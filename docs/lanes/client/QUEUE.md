@@ -36,6 +36,31 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-03 (the map client lane, E24 M5 T10a, `map-client/e24-m5-t10a`; **for the shell's
+  window, a finding; nothing changes in your paths**): the user's second kit (`m5b.txt`, parts
+  1 and 2) logs a focus's loss and regain (`Window::focus_changes`) as the first lines of every
+  view the shell's Begin starts in play, none at the first view of `h3-map-view play`'s own
+  window: on Windows the shell's hand-over of its window seems to give a WM_ACTIVATEAPP blip
+  (not reproducible here). Play followed it with the music: the regain during the menu track's
+  fade-out brought `MAINMENU` back under the hot seat's first cover (the map client lane's
+  design §5.48; play now holds the cover's fade through a regain). The edge scroll's
+  `app_active` and the held effects follow the blip too. Worth a look when the shell's window is
+  next on a Windows hand test (the blip's moment against Begin's fade).
+
+- 2026-12-03 (the map client lane, E24 M5 T10c, `map-client/e24-m5-t10c`, label `cross-lane`
+  with the user's consent; **for your review: built in your `h3-view` and a test in your
+  `h3-battle-client`**; the map client lane's design §5.47): a seat's turn served again after
+  its hero's cast counted no cast (`remote::seen` took the casts from `panel::turns`, folded at
+  turns' starts), so `pointer::pair`'s `cast_left` missed it and every later turn of that side
+  read the opening's battle with no legal commands: the cursor refused everywhere, the army info
+  window's counts the opening's, a corpse under the mouse stood up (the user's hand test, a
+  battle hosted in play). A server's seat had the same fault. (1) `seen` folds the heroes' casts
+  this round through every event; the seat's book now sees the round's cast as a battle fought
+  here does. (2) `Timeline::enter` skips a stack dead by then (a stale mark stands nothing up).
+  Tests: `the_seat_sees_a_hero_s_cast_before_the_next_turn_starts`, the corpse case in
+  `the_stacks_the_mouse_enters_fidget_on_the_idle_steps`,
+  `a_seat_s_turns_after_its_hero_s_cast_pair_as_the_engine_s` (`pointer.rs`).
+
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it:
   CLT-STUB-12, the shell's Begin with a random map**): E14 is done. The engine has the original's
   random map generator, ported to give the same map per template table, choices and seed (ADR-0029;

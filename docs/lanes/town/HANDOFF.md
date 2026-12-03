@@ -14,12 +14,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T68b** the Pond (TWN-PND-001, decision 261), **T68c** the Lighthouse (TWN-LHT-001,
   `TWN-QUIRK-24`, decision 262), **T69a** the Lookout's reveal at the build and the Necromancy's
   towns part (TWN-SGT-001, TWN-NEC-001; decisions 264, 265: T69 in two), **T69b** the Cover of
-  Darkness (TWN-COV-001, decision 266: whole; protocol v99). **Next T70** (the upgrade; cut at its
-  start), then T71, T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
-  work), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
-  E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
-  `-17`, `-18`.
-- **Open pull requests:** T69b's **#1363** (`town/e09-t69b`, `cross-lane`): watch it until it merges.
+  Darkness (TWN-COV-001, decision 266: whole; protocol v99), **T70** the creature upgrade
+  (TWN-UPG-001, `TWN-QUIRK-26`, `TWN-STUB-23`; decision 267: whole; protocol v101, replay format
+  v34, encoding v27). **Next T71** (the map, its replays, the census, the plans' properties with
+  the upgrade, the benchmarks; cut at its start), then T72 (design §138, `QUEUE.md`). In the inbox:
+  E18's counts rows (CT-66 to CT-85, with the current work), AI-Q47's faithful quirk, E10's
+  sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`,
+  `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
+- **Open pull requests:** T70's **#1379** (`town/e09-t70`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -28,15 +30,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Versions:** the lane's own: the town state hash (`TOWN_STATE_HASH_VERSION`, **v5**: T68b) and
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
   0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash **v45** since
-  T68b, replay format v33 since E10 T6, map import v32 since E10 T10a1, adventure part v27,
-  adventure state hash **v32** since T68c), the env's action encoding (v26 by T59b2) and the protocol's (**v99**
-  since T69b) are bumped `cross-lane`.
+  T68b, replay format **v34** since T70, map import v32 since E10 T10a1, adventure part v27,
+  adventure state hash **v32** since T68c), the env's action encoding (**v27** by T70) and the
+  protocol's (**v101** since T70) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
-  quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans encoding v27 (T70;
-  design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 267; quirks `TWN-QUIRK-28` (`-26` reserved for
-  T70; `-24`, `-25`, `-27` entered); stubs
-  `TWN-STUB-25` (`-23` reserved for T70; `-24` registered by T68a); experiment batch `TWN-8`; disputes `TD-37`; quirk
+  quirk registry's 74 positions (`TWN-QUIRK-24` at 73).
+- **Ids** (next): questions `TWN-Q42`; decisions 268; quirks `TWN-QUIRK-28` (`-24` to `-27`
+  entered); stubs `TWN-STUB-25` (`-23`, `-24` registered); experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
@@ -47,6 +47,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-03 — T70: the town's creature upgrade
+
+Baseline b089bdf (#1363 merged; the setup's light gates, CI's fingerprint on `master`); #1366
+(v100) merged mid-session and merged in. 64 files staged from the PC at the start. Decision 267
+(T70 whole). Built: `h3_towns::town_upgrades`, `upgrade_price`; `TownCommand::Upgrade` in
+`town/upgrade.rs` (`NotOwner`, `EmptySlot`, `NoUpgrade`, `CannotPay`), listed with the services;
+the wire, the word, the env's 14 entries. TWN-UPG-001 `verified`. `legal-towns-36` +0.83 % on
+`master`'s games after a design pass; `fork-towns-36` re-baselined (the games). No sub-agents.
 
 ### 2026-12-03 — T69b: the Cover of Darkness
 
@@ -66,13 +75,3 @@ with a `reveal` role; `h3_towns::necromancy_points`, `h3_heroes::necromancy`'s t
 value apart, f32 order), read at the battle's end and by the computer. TWN-SGT-001 `implemented`,
 TWN-NEC-001 `verified`. The Lookout changes the computer's games: `computer-turns-towns-36`
 re-baselined +19.0 % (the AI lane told); three `builds-*` goldens re-recorded. No sub-agents.
-
-### 2026-12-03 — T68c: the Lighthouse's towns
-
-Baseline 974aea3 (#1339; the setup's baseline stopped at coverage for the disk, every earlier step
-passed; CI's run on `master`). 14 files staged from the PC at the start. Decision 262 (T68c whole).
-Built: `h3_towns::has_lighthouse`, the towns' sea points in the `Merchants` block (a field of its
-own cost the forks, a trap), counted by `town::lighthouse` at the new game, a build and a capture,
-read by `lighthouse_points`; adventure state v32, the goldens re-recorded (hash lines only).
-TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. CI: an rmg property case `master` fails too (the
-rmg lane's inbox), then the hygiene guild flake, fixed (decision 263: `guildless`). No sub-agents.

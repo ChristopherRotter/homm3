@@ -53,7 +53,8 @@
 //! true` in `[replay]`, the game made endless, E10 T4 (decision 26, the fixtures' switch: it
 //! defeats nobody and never ends), absent for a game that ends by the rules; v33 `system for
 //! <player> hand-over`, the host's hand-over of a human player's colour to the computer, E10 T6a
-//! (GAM-END-008)):
+//! (GAM-END-008); v34 `town upgrade <town> visitor|garrison <slot> <creature>`, a stack of the
+//! town's visitor's army or of its upper bar's upgraded into the core creature, E09 T70):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -514,11 +515,22 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
         }
         // Format v31 (E09 T59b2).
         GameCommand::Town(TownCommand::Transform { town, army, slot }) => {
-            let army = match army {
-                TownArmy::Visitor => "visitor",
-                TownArmy::Garrison => "garrison",
-            };
+            let army = army_word(*army);
             format!("{player} town transform {} {army} {slot}", town.raw())
+        }
+        // Format v34 (E09 T70).
+        GameCommand::Town(TownCommand::Upgrade {
+            town,
+            army,
+            slot,
+            target,
+        }) => {
+            let army = army_word(*army);
+            let target = target.raw();
+            format!(
+                "{player} town upgrade {} {army} {slot} {target}",
+                town.raw()
+            )
         }
         // Format v26 (E08 T142a).
         GameCommand::Cast {
@@ -532,6 +544,14 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
             }
             text
         }
+    }
+}
+
+/// The word of a town's army (E09 T59b2's `town transform`, T70's `town upgrade`).
+const fn army_word(army: TownArmy) -> &'static str {
+    match army {
+        TownArmy::Visitor => "visitor",
+        TownArmy::Garrison => "garrison",
     }
 }
 
@@ -990,9 +1010,10 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
             let hero = hero.parse().map(HeroId::new).map_err(|_| bad())?;
             GameCommand::Town(TownCommand::University { town, hero })
         }
-        // Format v31 (E09 T59b2): a stack of a town's army transformed at its Transformer.
-        Some("town") if words.clone().next() == Some("transform") => {
-            let (_, Some(town), Some(army), Some(slot)) =
+        // Format v31 (E09 T59b2): a stack of a town's army transformed at its Transformer; v34
+        // (E09 T70) upgraded into the town's upgrade of its creature.
+        Some("town") if matches!(words.clone().next(), Some("transform" | "upgrade")) => {
+            let (Some(kind), Some(town), Some(army), Some(slot)) =
                 (words.next(), words.next(), words.next(), words.next())
             else {
                 return Err(bad());
@@ -1004,7 +1025,18 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
                 _ => return Err(bad()),
             };
             let slot = slot.parse().map_err(|_| bad())?;
-            GameCommand::Town(TownCommand::Transform { town, army, slot })
+            if kind == "transform" {
+                GameCommand::Town(TownCommand::Transform { town, army, slot })
+            } else {
+                let target = words.next().ok_or_else(bad)?.parse().map_err(|_| bad())?;
+                let target = CreatureTypeId::from_raw(target);
+                GameCommand::Town(TownCommand::Upgrade {
+                    town,
+                    army,
+                    slot,
+                    target,
+                })
+            }
         }
         // Format v24 (E09 T49a2): a town screen's opening; v25 (E09 T49b) a spell book's
         // purchase at its Mage Guild; v27 (E09 T58a1) a market window's opening; v29 (E09 T59a)

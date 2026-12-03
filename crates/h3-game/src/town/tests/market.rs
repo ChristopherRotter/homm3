@@ -521,7 +521,8 @@ fn listed_at(rules: &GameRuleset, game: &GameState, town: TownId) -> Vec<TownCom
                 | TownCommand::BuyWarMachine { town, .. }
                 | TownCommand::BuildBoat { town }
                 | TownCommand::University { town, .. }
-                | TownCommand::Transform { town, .. } => town,
+                | TownCommand::Transform { town, .. }
+                | TownCommand::Upgrade { town, .. } => town,
             };
             at == town
         })

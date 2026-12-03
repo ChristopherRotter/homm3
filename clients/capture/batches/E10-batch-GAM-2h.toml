@@ -1,0 +1,31 @@
+# E10 batch GAM-2, part h, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2h.toml as steps, on Easy, a single scenario (one player's name:
+# Red human, Blue and Tan the computer's), Red's starting bonus Gold. Red's day 1: the reads, End
+# Turn (Blue's and Tan's turns inside it: Blue should beat Tan's GAM-2-4t, the goal's hero); Red's
+# day 2: the computers' outcome; then End Turn to day 10 at most (`to_day`): the scenario should
+# end once Blue, without a town, is out of its days (`ended`, the boxes before it).
+#
+# The reads: `game:conditions` (E10 T11), `player:<colour>` (its days without a town), `hero[<name>]`
+# (on_map, tile, army), `game:ended`, `date`, an end-turn step's `end_messages` and `messages`.
+
+spec = "experiments/specs/E10-batch-GAM-2h.toml"
+players = ["Red"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-4"
+hero = "GAM-2-4"
+record = { "before: the conditions; Red's, Blue's and Tan's records; ended?" = ["text:conditions: ", "game:conditions", "text:red: ", "player:red", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-4"
+end_turn = true
+record = { "day 1's End Turn: the boxes; Red's day 2: Tan's record; GAM-2-4t; Blue's record; GAM-2-4b's tile and army; the conditions; ended?" = ["text:boxes: ", "end_messages", "text:Red's day 2: ", "messages", "text:tan: ", "player:tan", "text:GAM-2-4t on the map: ", "hero[GAM-2-4t]:on_map", "text:owner: ", "hero[GAM-2-4t]:owner", "text:blue: ", "player:blue", "text:GAM-2-4b: ", "hero[GAM-2-4b]:tile", "text:army: ", "hero[GAM-2-4b]:army", "text:conditions: ", "game:conditions", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:date: ", "date"] }
+
+[[step]]
+encounter = "GAM-2-4"
+end_turn = true
+to_day = 10
+record = { "the days after: the boxes; Blue's and Tan's records; ended? (its result, the screen); the date" = ["text:boxes: ", "end_messages", "text:the new turns: ", "messages", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:conditions: ", "game:conditions", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:date: ", "date"] }

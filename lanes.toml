@@ -268,7 +268,8 @@ paths = [
 # `cross-lane` through `h3-harvest`), the RMG rules and quirks, E14's epic, surveys and
 # experiments, `h3_map::generated` (the generated map to the writer, E14 T7c) and the bench
 # workloads (`benches/rmg/`, E14 T7e). The generator's output is written by the adventure lane's
-# `h3_map::writer`; a gap there goes to that lane's inbox.
+# `h3_map::writer`; a gap there goes to that lane's inbox. E30 (the custom generator on `h3-rmg`)
+# joined at its refinement (2026-12-03, RMG-Q4): its epic, design notes and surveys.
 [[lane]]
 name = "rmg"
 code = "RMG"
@@ -287,6 +288,8 @@ paths = [
     "experiments/specs/E14*",
     "experiments/results/E14*",
     "docs/epics/E14*",
+    "docs/epics/E30*",
+    "docs/rules/surveys/E30*",
     "docs/lanes/rmg/",
 ]
 

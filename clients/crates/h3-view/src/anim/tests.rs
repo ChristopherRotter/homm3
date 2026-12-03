@@ -3057,6 +3057,23 @@ fn the_stacks_the_mouse_enters_fidget_on_the_idle_steps() {
     let mut t = play(&o, &[]);
     t.enter(&[(50, 9)], 1, &fidget);
     assert_eq!(t, play(&o, &[]));
+    // A dead stack entered (E24 M5 T10c: a stale mark), with or without the group: nothing, it
+    // lies among the corpses.
+    let killed = play(
+        &o,
+        &[(
+            Some(100),
+            vec![struck(0, 1, 40, flags(false, false, false))],
+        )],
+    );
+    let after = killed.end + 100;
+    assert!(killed.at(after)[&1].dead());
+    let none = |_: u8| 0;
+    for frames in [&fidget as &dyn Fn(u8) -> u32, &none] {
+        let mut t = killed.clone();
+        t.enter(&[(after, 1)], 1, frames);
+        assert_eq!(t, killed);
+    }
 }
 
 #[test]

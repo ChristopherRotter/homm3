@@ -212,6 +212,11 @@
 //! transformed at its Skeleton Transformer (`TownCommand::Transform`, TWN-TRF-001), the visitor's
 //! army's slots 0 to [`ARMY_SLOTS`] − 1, then the upper bar's, by the town's entrance in the tile
 //! head, the building head 0; one action per listed transformation (a slot past them has none).
+//! Version 27 (E09 T70, the same, E09 decisions 253, 267; the town epic's design note §134)
+//! appends the upgrades' fourteen: [`TOWN_UPGRADE`] and its next, a stack of a town's army
+//! upgraded into the town's upgrade of its creature (`TownCommand::Upgrade`, TWN-UPG-001), the
+//! visitor's army's slots, then the upper bar's, as the Transformer's; the target is the town's
+//! (the decode reads the stack and the town's upgraded dwellings); one action per listed upgrade.
 
 use h3_adventure::{
     ALTAR_SLOTS, AdventureCommand, AdventureSpell, AltarPlaces, MarketParams, Pos, Reach,
@@ -230,7 +235,7 @@ use h3_towns::{BuildingId, MAX_BUILDINGS, TownArmy, TownCommand, TownHeroChange}
 use crate::action as battle;
 
 /// Version of this encoding; bump on any change of the layout above.
-pub const ACTION_ENCODING_VERSION: u32 = 26;
+pub const ACTION_ENCODING_VERSION: u32 = 27;
 
 /// Hero slots per player: the most heroes the original allows a player on the map.
 pub const HERO_SLOTS: usize = 8;
@@ -418,8 +423,13 @@ pub const TOWN_ARMIES: usize = 2;
 /// slot `s` is `TOWN_TRANSFORM + a * ARMY_SLOTS + s` ([`Action::town_transform`]).
 pub const TOWN_TRANSFORM: usize = TOWN_UNIVERSITY + TOWN_STUDENTS;
 
+/// The entry that upgrades the stack in slot 0 of the visitor's army of the town whose entrance
+/// is the tile in the tile head into the town's upgrade of its creature (E09 T70; TWN-UPG-001):
+/// army `a`'s slot `s` is `TOWN_UPGRADE + a * ARMY_SLOTS + s` ([`Action::town_upgrade`]).
+pub const TOWN_UPGRADE: usize = TOWN_TRANSFORM + TOWN_ARMIES * ARMY_SLOTS;
+
 /// Number of entries.
-pub const ENTRY_COUNT: usize = TOWN_TRANSFORM + TOWN_ARMIES * ARMY_SLOTS;
+pub const ENTRY_COUNT: usize = TOWN_UPGRADE + TOWN_ARMIES * ARMY_SLOTS;
 
 /// The building head's size (E09 T19c1): the most buildings of a town's record
 /// (`h3_towns::MAX_BUILDINGS`), each named by its index there.
@@ -624,6 +634,13 @@ impl Action {
         Self::map(TOWN_TRANSFORM + a * ARMY_SLOTS + slot, tile)
     }
 
+    /// Upgrades the stack in `slot` of army `a` (0 the visitor's, 1 the upper bar's) of the town
+    /// whose entrance is the tile at `tile` into the town's upgrade of its creature (E09 T70):
+    /// [`TOWN_UPGRADE`] plus `a` times [`ARMY_SLOTS`] plus `slot`.
+    pub const fn town_upgrade(tile: u32, a: usize, slot: usize) -> Self {
+        Self::map(TOWN_UPGRADE + a * ARMY_SLOTS + slot, tile)
+    }
+
     /// The hero in `slot` casts the adventure spell of behaviour `spell` at `tile` (E08 T144a2): its
     /// [`CAST_BASE`] entry; `tile` the target of Scuttle Boat or Dimension Door, 0 for the others.
     pub fn cast(slot: usize, spell: AdventureSpell, tile: u32) -> Self {
@@ -795,7 +812,8 @@ fn bound_spell(rules: &GameRuleset, spell: AdventureSpell) -> Option<SpellId> {
 /// [`TOWN_MARKET`] a town's market window, E09 T58a2, a [`WAR_MACHINE`] entry a war machine's
 /// purchase of its building, [`TOWN_BOAT`] a boat, E09 T59a, a [`TOWN_UNIVERSITY`] entry a
 /// University's opening for its student, E09 T59b1, a [`TOWN_TRANSFORM`] entry a transformation of
-/// its army's slot, E09 T59b2, a hero's cast entry of Summon Boat, Fly or Water Walk its cast, E08 T144a2; or with an open
+/// its army's slot, E09 T59b2, a [`TOWN_UPGRADE`] entry an upgrade of its army's slot, E09 T70, a
+/// hero's cast entry of Summon Boat, Fly or Water Walk its cast, E08 T144a2; or with an open
 /// decision its answers alone: `Decline`, and `Accept` while the offer stands,
 /// E08 T15a; a level-up's `First` and `Second`, E08 T30; a hire dialog's purchases by their
 /// creatures' places, E08 T95b), each hero slot with a tile to move to ([`legal_moves`]: none
@@ -837,7 +855,8 @@ pub fn legal_mask(
 /// and of the listed purchases of a [`WAR_MACHINE`] entry's building and of the listed boats after
 /// [`TOWN_BOAT`] (E09 T59a), and of the listed Universities' openings for a [`TOWN_UNIVERSITY`]
 /// entry's student after it (E09 T59b1), and of the listed transformations of a
-/// [`TOWN_TRANSFORM`] entry's army and slot after it (E09 T59b2), the targets of its hero's query after a cast entry of
+/// [`TOWN_TRANSFORM`] entry's army and slot after it (E09 T59b2), and of the listed upgrades of a
+/// [`TOWN_UPGRADE`] entry's army and slot after it (E09 T70), the targets of its hero's query after a cast entry of
 /// Scuttle Boat
 /// or Dimension Door ([`cast_targets`], E08 T144a2; 0 alone after a legal cast entry of another
 /// spell); none after an illegal entry or in the battle phase (none for the neutral seat).
@@ -928,6 +947,17 @@ pub fn tile_mask(
         for command in legal_commands(state, rules, seat.actor()) {
             if let GameCommand::Town(TownCommand::Transform { town, army, slot }) = command
                 && transform_entry(army, slot) == Some(entry)
+                && let Some(index) = town_tile(state, town)
+            {
+                mask[index as usize] = true;
+            }
+        }
+    } else if upgrade_slot(entry).is_some() {
+        for command in legal_commands(state, rules, seat.actor()) {
+            if let GameCommand::Town(TownCommand::Upgrade {
+                town, army, slot, ..
+            }) = command
+                && upgrade_entry(army, slot) == Some(entry)
                 && let Some(index) = town_tile(state, town)
             {
                 mask[index as usize] = true;
@@ -1066,8 +1096,31 @@ fn student_entry(state: &GameState, town: TownId, hero: HeroId) -> Option<usize>
 
 /// The army and slot of a [`TOWN_TRANSFORM`] entry (E09 T59b2); none for another entry.
 fn transform_slot(entry: usize) -> Option<(TownArmy, u8)> {
+    army_slot(entry, TOWN_TRANSFORM)
+}
+
+/// The [`TOWN_TRANSFORM`] entry of a transformation of `slot` of `army` (E09 T59b2); none for a
+/// slot past [`ARMY_SLOTS`].
+fn transform_entry(army: TownArmy, slot: u8) -> Option<usize> {
+    army_entry(army, slot, TOWN_TRANSFORM)
+}
+
+/// The army and slot of a [`TOWN_UPGRADE`] entry (E09 T70); none for another entry.
+fn upgrade_slot(entry: usize) -> Option<(TownArmy, u8)> {
+    army_slot(entry, TOWN_UPGRADE)
+}
+
+/// The [`TOWN_UPGRADE`] entry of an upgrade of `slot` of `army` (E09 T70); none for a slot past
+/// [`ARMY_SLOTS`].
+fn upgrade_entry(army: TownArmy, slot: u8) -> Option<usize> {
+    army_entry(army, slot, TOWN_UPGRADE)
+}
+
+/// The army and slot of an entry among the fourteen from `base` ([`TOWN_TRANSFORM`]'s,
+/// [`TOWN_UPGRADE`]'s): the visitor's army's slots, then the upper bar's; none for another entry.
+fn army_slot(entry: usize, base: usize) -> Option<(TownArmy, u8)> {
     let k = entry
-        .checked_sub(TOWN_TRANSFORM)
+        .checked_sub(base)
         .filter(|&k| k < TOWN_ARMIES * ARMY_SLOTS)?;
     let army = if k < ARMY_SLOTS {
         TownArmy::Visitor
@@ -1077,14 +1130,39 @@ fn transform_slot(entry: usize) -> Option<(TownArmy, u8)> {
     u8::try_from(k % ARMY_SLOTS).ok().map(|slot| (army, slot))
 }
 
-/// The [`TOWN_TRANSFORM`] entry of a transformation of `slot` of `army` (E09 T59b2); none for a
-/// slot past [`ARMY_SLOTS`].
-fn transform_entry(army: TownArmy, slot: u8) -> Option<usize> {
+/// The entry among the fourteen from `base` of `slot` of `army` ([`army_slot`]'s inverse); none
+/// for a slot past [`ARMY_SLOTS`].
+fn army_entry(army: TownArmy, slot: u8, base: usize) -> Option<usize> {
     let a = match army {
         TownArmy::Visitor => 0,
         TownArmy::Garrison => ARMY_SLOTS,
     };
-    below(usize::from(slot), ARMY_SLOTS, TOWN_TRANSFORM + a)
+    below(usize::from(slot), ARMY_SLOTS, base + a)
+}
+
+/// The creature the stack in `slot` of `army` at `town` would become by the town's upgrade (E09
+/// T70, TWN-UPG-001: [`h3_towns::TownUpgrades::target`]), the army as `apply` names it (the
+/// town's visitor's, any player's, or its upper bar's: the garrison hero's, else the town's
+/// garrison); none without a stack there or an upgrade of it. Whose army it is, and the price,
+/// are `apply`'s.
+fn upgrade_target(
+    state: &GameState,
+    rules: &GameRuleset,
+    (town, army, slot): (TownId, TownArmy, u8),
+) -> Option<CreatureTypeId> {
+    let adventure = state.adventure();
+    let stacks = match army {
+        TownArmy::Visitor => {
+            let hero = adventure.town_visitor(town)?;
+            &adventure.hero(hero)?.army[..]
+        }
+        TownArmy::Garrison => adventure
+            .town_hero(town)
+            .map_or_else(|| adventure.upper_bar(town), |on| &on.army[..]),
+    };
+    let creature = stacks.iter().find(|stack| stack.slot == slot)?.creature;
+    let record = state.towns().get(town)?;
+    h3_towns::town_upgrades(record, rules.towns()).target(creature)
 }
 
 /// The town and building of `command` when it is the town command of `entry`: [`BUILD`]'s build
@@ -1516,7 +1594,8 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
 /// for a war machine's purchase by its building's place ([`machine_entry`]) and [`TOWN_BOAT`] for
 /// a boat (E09 T59a), a [`TOWN_UNIVERSITY`] entry for a University's opening by its student's
 /// place ([`student_entry`], E09 T59b1), a [`TOWN_TRANSFORM`] entry for a transformation by its
-/// army and slot ([`transform_entry`], E09 T59b2), or a cast's by its hero's slot and its spell's behaviour (E08 T144a2,
+/// army and slot ([`transform_entry`], E09 T59b2), a [`TOWN_UPGRADE`] entry for an upgrade by its
+/// army and slot ([`upgrade_entry`], E09 T70), or a cast's by its hero's slot and its spell's behaviour (E08 T144a2,
 /// [`cast_command_entry`]; `legal_commands` lists those without a target).
 fn command_entry(
     state: &GameState,
@@ -1552,6 +1631,7 @@ fn command_entry(
         GameCommand::Town(TownCommand::Transform { army, slot, .. }) => {
             transform_entry(*army, *slot)
         }
+        GameCommand::Town(TownCommand::Upgrade { army, slot, .. }) => upgrade_entry(*army, *slot),
         other => tileless_entry(other, hire),
     }
 }
@@ -1659,7 +1739,9 @@ fn build_boat(
 /// [`WAR_MACHINE`] entry's place and its boat with [`TOWN_BOAT`] (building 0), or since E09 T59b1
 /// its University's opening for its visitor or garrison hero of a [`TOWN_UNIVERSITY`] entry's
 /// place (building 0), or since E09 T59b2 its transformation of a [`TOWN_TRANSFORM`] entry's army
-/// and slot (building 0), or since E08 T144a2
+/// and slot (building 0), or since E09 T70 its upgrade of a [`TOWN_UPGRADE`] entry's army and slot
+/// into the town's upgrade of the stack's creature (building 0; none without a stack the town
+/// upgrades), or since E08 T144a2
 /// a cast of its entry's hero and
 /// behaviour's bound spell (building 0): Scuttle Boat and Dimension Door at the tile, whichever
 /// it is (their target is `apply`'s to check, as the cast's other conditions), the others with
@@ -1726,6 +1808,16 @@ pub fn decode(
             town,
             army,
             slot,
+        }));
+    }
+    if let Some((army, slot)) = upgrade_slot(action.entry) {
+        let town = town_of_tile(state, action.tile)?;
+        let target = upgrade_target(state, rules, (town, army, slot))?;
+        return (action.building == 0).then_some(GameCommand::Town(TownCommand::Upgrade {
+            town,
+            army,
+            slot,
+            target,
         }));
     }
     if action.entry == BUILD || action.entry == RECRUIT {
@@ -1795,7 +1887,9 @@ pub fn decode(
 /// (E09 T58a2), a war machine's purchase by its building's [`WAR_MACHINE`] entry and a boat by
 /// [`TOWN_BOAT`], each with the town's entrance (E09 T59a), a University's opening by its
 /// student's [`TOWN_UNIVERSITY`] entry and the town's entrance (E09 T59b1), a transformation by
-/// its army's and slot's [`TOWN_TRANSFORM`] entry and the town's entrance (E09 T59b2), a cast by
+/// its army's and slot's [`TOWN_TRANSFORM`] entry and the town's entrance (E09 T59b2), an upgrade
+/// by its army's and slot's [`TOWN_UPGRADE`] entry and the town's entrance (E09 T70: its target
+/// the town's, which [`decode`] reads back; another target decodes to the town's), a cast by
 /// its hero's
 /// slot and its
 /// spell's behaviour, with
@@ -1861,6 +1955,12 @@ pub fn encode(
         }
         GameCommand::Town(TownCommand::Transform { town, army, slot }) => {
             let entry = transform_entry(*army, *slot)?;
+            return town_tile(state, *town).map(|tile| Action::map(entry, tile));
+        }
+        GameCommand::Town(TownCommand::Upgrade {
+            town, army, slot, ..
+        }) => {
+            let entry = upgrade_entry(*army, *slot)?;
             return town_tile(state, *town).map(|tile| Action::map(entry, tile));
         }
         GameCommand::Cast {

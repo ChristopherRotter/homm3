@@ -1,0 +1,46 @@
+# E10 batch GAM-2, part d, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2d.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold. GAM-2-7 starts on RT's entrance holding the Centaurs Axe (the condition's
+# artifact and town): Red's and Blue's End Turn of day 1, Red's day-2 start; then GAM-2-7 steps out
+# to (12, 15) and back onto the entrance (the town's visit). An End Turn or a walk that ends the
+# scenario stops on the won screen (`ended`, E10 T11); the steps after it read `not played: the
+# scenario ended` (VCMI's reading ends it on day 1).
+#
+# The reads: `town:x,y:<part>` (`standing` the hero on the entrance by the heroes' tiles,
+# `garrison_hero`), `hero:tile`, `hero:artifacts`, `game:ended`, an end-turn step's `end_messages`,
+# `messages` and `ended`, a walk's `order`, `town_screen` and `ended`.
+
+spec = "experiments/specs/E10-batch-GAM-2d.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-7"
+hero = "GAM-2-7"
+record = { "before: RT's visitor and garrison hero; GAM-2-7's tile and worn artifacts; ended?" = ["text:standing: ", "town:12,14:standing", "text:visitor: ", "town:12,14:visitor", "text:garrison hero: ", "town:12,14:garrison_hero", "text:GAM-2-7 on: ", "hero:tile", "text:worn: ", "hero:artifacts", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-7"
+end_turn = true
+record = { "Red's End Turn (day 1): the boxes; ended?" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:Blue's start: ", "messages"] }
+
+[[step]]
+encounter = "GAM-2-7"
+end_turn = true
+record = { "Blue's End Turn (day 1): the boxes; ended?" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended"], "Red's day-2 start: the boxes; ended?" = ["text:boxes: ", "messages", "text:ended: ", "game:ended", "text:current: ", "current", "text:date: ", "date"] }
+
+[[step]]
+encounter = "GAM-2-7"
+hero = "GAM-2-7"
+walk = [12, 15]
+expect = { battle = false }
+record = { "out of the town (12, 15): the boxes; ended?" = ["text:boxes: ", "order", "text:GAM-2-7 on: ", "hero:tile", "text:standing: ", "town:12,14:standing", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-7"
+hero = "GAM-2-7"
+walk = [12, 14]
+expect = { battle = false }
+record = { "back in (the visit): the boxes in order; the town screen; ended? (its result, the screen)" = ["text:order: ", "order", "text:town screen: ", "town_screen", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }

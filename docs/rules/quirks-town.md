@@ -331,6 +331,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-map/src/tests/towns.rs`, `a_hero_on_another_team_s_town_s_entrance_is_refused`; `crates/h3-game/src/town/tests/siege/ally.rs`, `twn_quirk_25_a_hero_of_another_team_than_the_town_s_on_its_entrance_is_met_as_a_hero`
 - Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 240); entered by E09 T67b, 2026-12-02
 
+### TWN-QUIRK-26 — The upgrade's price wraps
+- Class: exploit-fix, no flag (an exploit, which AGENTS.md always fixes; quirk candidate T-31, fixed by construction, the user's acceptance of the survey's calls at the checkpoint, 2026-12-01, TWN-Q39; the epic's decision 245 (9b))
+- Context / rules affected: town, the creature upgrade (TWN-UPG-001, E09 T70)
+- Original behavior: `upgrade_cost` 0x54E750 multiplies each resource's cost difference by the stack's count with `imul` in 32 bits (0x54E797); the button's test (0x5F41CD) compares it signed and the payment (0x4C6F06) subtracts it unchecked. Near 1.07 million Angels (Δ 2 000 gold) the price wraps negative: the button enables and the "payment" adds resources. The Hill Fort's price and the computer's inline price share it.
+- Intended/expected behavior: the price is taken in 64 bits and saturated to 32 bits (`h3_towns::upgrade_price`), above any treasury (2³¹ − 1, GAM-RES-001), so such an upgrade is refused (`CannotPay`) and never paid; the engine's Hill Fort already prices so (ADV-HFT-002). The base pack's most creatures a stack (1 000 000, ADV-ARM-007) keeps a stack below the wrap anyway.
+- Impact: none within the base pack's stack limit; a pack that raises it (or a crafted state) would otherwise gain resources from an upgrade.
+- Community status: not documented (the survey's comparison with VCMI 1.7.5 and the wiki, `docs/rules/surveys/E09-hero-buildings.md` §12, compares the price's terms only).
+- Sources: code reading (E09 T62; survey `docs/rules/surveys/E09-hero-buildings.md` §8.3, §13 T-31); no batch row (moot by construction; TWN-7-9 confirms the price's terms).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-towns/src/upgrade/tests.rs`, `the_price_is_the_cost_difference_times_the_count_in_64_bits`; `crates/h3-game/src/town/tests/upgrade.rs`, `each_refusal_changes_nothing_in_its_order` (200 000 000 imps with a stack's most raised: refused)
+- Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 245 (9b)); entered by E09 T70, 2026-12-03
+
 ### TWN-QUIRK-27 — The Treasury's unbounded growth
 - Class: fix, no flag (state-corrupting: an integer overflow, which AGENTS.md always fixes; quirk candidate T-32, fixed by construction, the user's acceptance of the survey's calls at the checkpoint, 2026-12-01, TWN-Q39; the epic's decision 245 (4))
 - Context / rules affected: town and game, the day's income on a week's first day (TWN-TRS-001, GAM-RES-001; E09 T68a)

@@ -2842,3 +2842,42 @@ numeric  = "integer"
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121 and 129; E09 decisions 242, 245 (7), 247 and 266; ADR-0016 points 5 and 6"
   confidence = "high"
+
+[[rule]]
+id       = "TWN-UPG-001"
+title    = "The town's creature upgrade: one whole stack at the cost difference"
+context  = "town"
+status   = "verified"
+summary  = "TownCommand::Upgrade { town, army, slot, target } turns the stack in slot of army into target, the town's upgrade of its creature: the stack's creature the town faction's base creature of a level (its record's) whose upgraded dwelling (a building of role dwelling with upgraded) was ever built in the town (built today included; the base dwelling and the hordes not tested; a superseded one counts), target that level's upgrade. The whole stack, its count kept, nothing merged, the army's last stack allowed, for the price: per resource of the target's cost, in its order, max(0, the target's cost - the creature's) times the count, no gold factor (the Hill Fort's ADV-HFT-002 scales its gold by level), in 64 bits saturated to 32 (TWN-QUIRK-26: T-31 fixed by construction), from the actor's treasury (the current player pays, never the town's owner: an ally's visitor pays itself). No visit, no movement point, no mark, nothing drawn, any number a turn: the original's creature dialog from the town screen or the Kingdom Overview's towns page alike (E09 decision 248, a one-shot command as BuyWarMachine). Army Garrison is the upper bar of the actor's own town (the garrison hero's army where one stands, else the town's garrison; no hero needed); Visitor the army of the actor's hero on the entrance of its own town or of an ally's (E10 T3c2's access: the host town's faction and dwellings; an ally's visitor's army at an own town never). Refused, in this order, each changing nothing: the actor's turn without a decision (GameState::check_ready), the town in the store (UnknownTown), the army (NotOwner: another player's town but an ally's visit, an ally's upper bar, an own town's visitor row without the actor's visitor; E09 T70's call, design note section 131's single refusal), a stack in the slot (EmptySlot, a slot past the army's too), the target the town's upgrade of the stack's creature (NoUpgrade; a type-6 specialty's target is TWN-STUB-23), the price within the treasury (the game's CannotPay). Applied: ResourcePaid per resource to the actor, the slot's creature replaced (AdventureState::transform_stack, the Transformer's change), StackChanged of the slot to the actor (an ally sees its ally's hero's stack, HeroStackSeen), then each view of the town the change made told to its viewer. legal_commands lists each stack the town upgrades at a price the treasury holds, the visitor's army's in slot order, then the upper bar's, after the town's transformations; at an ally's visit the visitor's army's alone. E09 T70 (design note section 131, decisions 234, 245 (9a, 9b), 248, 253, 267): h3_towns::town_upgrades, TownUpgrades::target, upgrade_price (the part's derived upgraded dwellings by level, unhashed); h3-game's town/upgrade.rs; no hash changed; the replay word `town upgrade <town> visitor|garrison <slot> <creature>` (format v34), protocol v101, the env's 14 TOWN_UPGRADE entries (encoding v27)."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-26"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 8): creature_dialog 0x4C6C50 read whole: the upgrade offered only when its caller passes a town and not as a popup (creature_dialog_create 0x5F3B50), from the town screen (town_garrison_click 0x5D4D6C, a row viewed only by its current player) and the Kingdom Overview's towns page (kingdom_overview_click 0x51F629, 0x51F683, no hero, no visit); the test 0x4C6C89 to 0x4C6D58: the creature's faction the town's, the town's base creature of a level L (town_creatures, faction x 14 + L) with the upgraded dwelling 37 + L in the every-built set, the upgrade creature_upgrade 0x47B1A0's (the table's entry L + 7), a type-6 specialty replacing it (0x4C6DE8); upgrade_cost 0x54E750 read whole: per resource max(0, upgrade - creature) x count in 32 bits (0x54E797, T-31), the whole stack; the current player pays (current_player_record 0x69CCB0), the slot's type replaced and its count kept (0x4C6EDF to 0x4C6F19)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7e.md and E09-batch-7e-run2.md, batch TWN-7 row TWN-7-9 (the capture harness under Wine, 2026-12-01, E09 T64): 2 Angels in a Castle with the upgraded dwelling 7 for 4 000 gold and 4 gems; 10 Pikemen to Halberdiers for 150 from the Kingdom Overview with no visit; Gelu's Sharpshooters in the town screen, Marksmen in the overview; Blue's hero in Red's allied Castle: Blue pays"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12 (CGTownInstance::fillUpgradeInfo, CGameHandler::upgradeCreature): the upgraded dwelling, the whole stack, the cost difference, the army's owner pays; a garrison from anywhere; a specialty's and the town's targets both offered (not followed: the original's town screen offers the specialty's alone); upgradeCreature checks the target by an assert only"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki (survey E09-hero-buildings.md section 12): the upgraded dwelling, the whole stack, the price shown first; Gelu's page the specialty's prices; no page on the upgrade's price"
+  url        = "https://heroes.thelazy.net/index.php/Gelu"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 (call 7), 131 and 134; E09 decisions 234, 245 (9a, 9b), 248, 253 and 267; ADR-0028 point 6, ADR-0017 point 10"
+  confidence = "high"

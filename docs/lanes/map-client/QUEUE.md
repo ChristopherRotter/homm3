@@ -57,42 +57,19 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
   `clients/out/win/`). **The second hand test** 2026-12-03 (the log's "M5's second hand test":
   `m5b-notes.txt`, staged; MCL-Q89 (a) and MCL-Q91 confirmed, MCL-Q90 answered): its findings
   cut by the user into T10a to T10d; T10b (the battle's cursor) and T10d (the mouse-over's
-  marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46). **Next:** T10a,
-  T10c, then a short third hand test, then M5 archived.
-
-### E24 M5 T10a — play's sounds (the second hand test's)
-
-- **Scope:** (1) Begin's hot seat: the shell's lent music (`MAINMENU.MP3`) plays on under the
-  first cover until its OK (the user, part 1): stopped where the original stops it (read: the
-  load, or the cover's fade, `Cue::Fade`). (2) MCL-Q90 answered (the user: a sound slip, fixed as
-  the drawing slips are): the date's window sounds its `newday.wav`/`newweek` only where a turn's
-  start or a cover builds it, not where a selection or a key's step builds it again; the
-  original's in the original's profile (`--bugs original`) for the comparisons. (3) The music
-  under the day's and the week's sound: the original fades it in a single scenario and in the hot
-  seat (the user's part 4c), against design §5.42's reading (only the cover's fade): read again
-  (`status_window_date`, the day's sample's play, Miles' sample-and-music calls) and built as the
-  original does.
-- **Acceptance:** each by a test of play's cues (`--cues`); the sequences `drawn` unchanged (or
-  re-recorded where the reading changes them); the short third hand test hears them.
-- **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
-
-### E24 M5 T10c — a dead stack drawn alive in a battle in play
-
-- **Scope:** the user's part 3 (`m5b-out/Judgement Day.player-1.jsonl`, staged into the sandbox:
-  Blue's Troglodytes, Harpies and Beholders against four Royal Griffin stacks): the Beholders (stack
-  2, 4 at the start) lose their last at event n80 (a good-morale second strike of stack 5), the
-  Troglodytes then move onto their hex 137 (n83), and the view still draws them with 4 in their
-  info box. The engine is right (`BattleEnded` with the Troglodytes alone). Replay the battle from
-  the record in the battle element, find where the view drops the deaths (a `GoodMorale`'s second
-  `Struck`, the count left after a Shield cast at n67 on that stack), fix where it lies: the
-  battle client is the client lane's (`h3-battle-client`): a `cross-lane` change with the user's
-  consent, or the client lane's inbox.
-- **Acceptance:** a test replaying the record's battle events that has stack 2 dead from n80;
-  the short third hand test.
-- **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
+  marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46), T10c and T10a
+  **done** 2026-12-03 (the log's "M5 T10c", "M5 T10a", design §5.47, §5.48). **Next:** a short
+  third hand test (the first cover silent, a selection's day sound, a hero's cast in a hosted
+  battle, the battle's cursor), then M5 archived.
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
+  your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the
+  original's creature dialog's Upgrade from the town screen or the Kingdom Overview: the whole
+  stack into the town's upgrade, for the cost difference times the count; `TownReject::NoUpgrade`,
+  `CannotPay`); the legal listing names each affordable one with its target.
 - 2026-12-03 (the client lane, E27 M5 T5b, `client/e27-m5-t5b`, label `cross-lane`; **for your
   review: built in your play's fade**, E27 decision 108, the user's consent; **and `MCL-STUB-8`'s
   reach**, decision 107): (1) `window::fade_in` now draws its two frames with Move Hero enabled

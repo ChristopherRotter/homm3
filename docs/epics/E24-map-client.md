@@ -261,8 +261,11 @@ clock and the battles as the original's.
   answered: a sound slip, fixed), its findings cut by the user into T10a to T10d (the queue has
   each): T10b **done** 2026-12-03 (the log's "M5 T10b", design §5.46: a battle's hidden cursor no
   longer taken for a lost one), T10d **done** 2026-12-03 (the log's "M5 T10d", design §5.46: a
-  visit's marks the mouse-over's; `MCL-STUB-23` narrowed); then T10a (play's sounds), T10c (a dead
-  stack drawn alive), a short third hand test and M5 archived.
+  visit's marks the mouse-over's; `MCL-STUB-23` narrowed), T10c **done** 2026-12-03 (the log's
+  "M5 T10c", design §5.47: a seat's turn after its hero's cast paired again, a corpse never stood
+  up by the mouse; `cross-lane` in the client lane's `h3-view`), T10a **done** 2026-12-03 (the
+  log's "M5 T10a", design §5.48: a cover's fade held through a regained focus, MCL-Q90's fix, the
+  single game's music fall `MCL-STUB-5`'s); then a short third hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

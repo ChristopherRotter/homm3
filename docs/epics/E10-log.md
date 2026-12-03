@@ -1159,3 +1159,53 @@ whole; the finder hashed only when set, as proposed.
   `adventure_replays` (the shipped maps' three), `h3-experiment`'s tests, the clients' `h3-view`
   `game_record` tests (the clients' workspace check stopped at SDL's source build, as in other
   sandboxes).
+
+### Increment 2, round 6: T11, batch GAM-2 (2026-12-03, `adventure/e10-t11`, `cross-lane`)
+
+**Baseline:** `master` 5e2f90e (T10c's #1366 and the client lane's #1367 merged; CI green on it;
+the setup's baseline ran the light gates only, the engine's code verified by CI). The user's
+computer was connected at the start: the 58 files of the Wine set staged (the 18 non-music files
+equal to `staged-sums-2026-11-25.txt`), the saves and the `sod-install` texts; the PC was not
+needed after that. **The user (decision 51)**, asked at the start with the cut into the human's
+own acts (T11a) and the rest (T11b): T11 whole, by sub-agents.
+
+- **Two workers, one after the other** (the runner kept their reports): the first built and ran
+  parts 2a to 2e (rows GAM-2-1, -2, -6, -7, -11; 35 minutes), the second 2f to 2l (rows GAM-2-3,
+  -4, -5, -8, -9 and GAM-2-10's original half; 52 minutes). Twelve maps written by `h3-experiment`
+  as T10c left it (no change), Easy but 2l (Hard), a hot seat or a single scenario as the row
+  needs; two runs each, `h3adv.py compare` showing draws only (the starting bonus's gold and
+  artifact, a monster's aggression, the week's creature).
+- **Variants** (the nearest that still settles the row): GAM-2-1 with the garrison empty and the
+  goal between the hero's count and twice it (the survey's setup reaches the count at the visit
+  either way), and a control hire; GAM-2-7's hero starting in the town with the artifact (the
+  victory's artifact is barred from the draws, so no Merchant sells it); GAM-2-4's last enemy out
+  by its days (a computer avoids a target Red can reach); GAM-2-8 in two maps (a computer holding
+  the goal's town is beaten only by taking it, which meets the goal); GAM-2-9 and -10 single
+  scenarios (a hot seat's battle between two humans stops the auto combat).
+- **The outcome** (survey `E10-conditions.md` §8.1): every row as read but **GAM-2-1: A-60
+  refuted.** A hero moved into a garrison leaves its player's hero list, so the original counts its
+  army once, in the town's bar, as the engine does (D-86 VCMI's); `ADV-QUIRK-64` withdrawn (the
+  ledger), GAM-VIC-005's summary and source and two comments in `h3-game` corrected; no engine
+  change. Confirmed: A-59 (`ADV-QUIRK-63`: the original drops goal 5 by Red's team byte against
+  Blue's colour; the engine keeps it, fixed), A-62 (`ADV-QUIRK-66`: a computer's defeat of the
+  goal hero ends nothing), A-63 (`ADV-QUIRK-67`: Hard's 220 scores 285), D-85 (the Lighthouses),
+  D-88 (the Grail's +25 the digger's: 249 against 224), D-89, D-90, decision 36 (goal 2 at the
+  turn's end), the bases 220, 222, 249, 224 by GAM-SCO-001's formula.
+- **Rules `verified`** with the results as sources: GAM-VIC-001, -003, -005, -006, -009, -010,
+  -011, -013, -014, -015, GAM-LOS-002, GAM-SCO-001 (its Grail term's engine half `ADV-STUB-23`),
+  -002.
+- **The harness** (`clients/capture/`, common): the won and lost screens after an End Turn, a
+  turn's boxes and a `town` step, the steps after the end skipped; a monster's aggression
+  required; a step's `+` field joining its actions'; a single scenario and a `new_game`'s own
+  players, difficulty and bonus; `info` (the scenario information's marks and texts), `score`
+  (the score screen dumped, the high score's entry read), the Grail's place written and a dig,
+  `walk = "hero:<name>"`, `game:conditions`, `game:grail`; the README's paragraphs "The goals'
+  moments" and "The conditions, the scenario's information and the score". The runner fixed
+  `own_texts` (a map event's `text` was not read, so its box took the nearest GENRLTXT label).
+  The base score is read from the screen's dump, not memory.
+- **Index row:** `docs/experiments/README.md`'s batch table (the battle lane's file, `cross-lane`).
+- **Verify** (`--scope adventure --summary --with-original-data`): every step passed (coverage
+  2 168 s, determinism 622 s, `bench-check` 848 s inside its gate, `original-data`) but
+  `check-exe-map` (the harness README cited the scenario information's vtable 0x641710; its
+  `docs/exe/map.toml` entry added after, the check then passed alone) and `check-lane` (by design;
+  `--cross-lane` passed). The harness's `test_h3adv.py` passes (28).

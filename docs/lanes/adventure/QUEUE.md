@@ -4,13 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 50 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole, T10b2 whole, T10c whole), the next 51; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T11 — batch GAM-2** (round 6; §37; needs the PC and the capture harness)
-
-- Rows GAM-2-1 to -9 and -11 (survey §8, design note §37), two runs each; GAM-2-10 the original's
-  half alone; scored, a row against its reading opening a fix task before the audit.
-- **Depends on:** T10c merged (#1366). **Status:** next; needs the PC.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 51 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole, T10b2 whole, T10c whole, T11 whole), the next 52; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T12 — the audit of increment 2** (round 7; §38)
 
@@ -18,10 +12,20 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `docs/06-security.md`); increment 2 closed (its scope, decisions 33 to 42 and on, tasks to
   `E10-archive.md`; the README's E10 row, `shared/`); increment 3's survey (the starting bonus and
   the handicap) queued.
-- **Depends on:** T11 scored. **Status:** queued.
+- **Depends on:** T11 scored (done 2026-12-03, survey `E10-conditions.md` §8.1: every row as read
+  but GAM-2-1, A-60 refuted; thirteen rules `verified`). **Status:** next.
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **in your paths, for your review; no hash changed**): the town's creature upgrade
+  (TWN-UPG-001). (1) The replay word `town upgrade <town> visitor|garrison <slot> <creature>`
+  (`h3-files`, the army's word shared with `town transform` as `army_word`): **replay format
+  v34**, the goldens' `format` lines (and the town map's random games where the random agent now
+  draws an upgrade, re-recorded). (2) The write is the town lane's `AdventureState::
+  transform_stack` (`h3-adventure`'s `town/transform.rs`), the Transformer's change, now the
+  upgrade's too. (3) The listing (`legal_commands`) lists each upgrade a player can afford, so
+  random play on maps with towns may draw them.
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
   E09 decision 266; **in your paths, for your review; nothing to do**): the fog may lose tiles
   (TWN-COV-001, ADR-0016 point 5): `fog::hide` (the reveal's disc cleared), `BitGrid::lost_in`

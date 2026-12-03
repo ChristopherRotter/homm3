@@ -4519,6 +4519,15 @@ The actor's turn checked by the caller; in order, each refusal changing nothing:
 Then the price paid, the slot's creature replaced in place, its count kept (`StackChanged` to the
 army's owner, the treasury told). No visit and no movement point; nothing drawn.
 
+*As built (T70, decision 267):* step 2's single refusal `NotOwner` also for an own town's visitor
+row without the actor's visitor; step 3's `EmptySlot` also past the army's slots; the price
+(`h3_towns::upgrade_price`) saturated to 32 bits, above any treasury; the write is the
+Transformer's `AdventureState::transform_stack`. The town part reads the upgraded dwellings by
+level from a derived set (`UpgradeRoles`, unhashed) with the services' record lookup
+(`service_offers`' `upgrades`, `serves_garrison` in place of `may_transform`); the listing's
+`Services` carries the upgrades as four bits a slot and the record (`legal-towns-36` +0.83 % on
+`master`'s games). The env's target is the town's, read back by the decode.
+
 ### 132. T-29 and the Thieves' Guild's tie (decisions 240, 236 (1), 245 (10); `TWN-QUIRK-25`)
 
 - **The refusal** (TWN-SET-010 amended): `h3_map::import` refuses a map that places a hero (not a

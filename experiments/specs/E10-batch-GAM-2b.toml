@@ -1,0 +1,110 @@
+# Experiment batch GAM-2, part b (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-2): the mines goal (code 9) and a Lighthouse;
+# in SoD on Easy, hot seat (Red and Blue human). Parts: a to e (`E10-batch-GAM-2a.toml` …).
+# Build: docs/experiments/README.md. Predictions are for the agent who evaluates the results; the
+# template never shows them. "The reading" is the survey's code reading of Heroes3.exe (§1.3);
+# VCMI's is VCMI 1.7.5 as the survey summarises it (§6). The rules it bears on: GAM-VIC-003 (the
+# moments), GAM-VIC-013 (goal 9: the mines vector, D-85), GAM-VIC-015 (the verdict).
+#
+# | row     | settles           | the reading                             | otherwise                   |
+# | GAM-2-2 | D-85 (the mines   | `victory_mines_test` 0x5F2720 at each   | VCMI 1.7.5 (D-85): class 53 |
+# |         | goal's objects)   | owner change: every record of the mines | alone: won at the second    |
+# |         |                   | vector (mines, abandoned mines and      | mine's flag (the Lighthouse |
+# |         |                   | Lighthouses) owned by the current       | not counted). The wiki: the |
+# |         |                   | player's team: no win after the two     | Lighthouses count (the      |
+# |         |                   | mines (the Lighthouse unowned); won at  | reading's outcome)          |
+# |         |                   | the Lighthouse's flag                   |                             |
+#
+# **The map** (36 x 36, grass). Three neutral objects within the hero's first sight (a hero finds no
+# path into the unexplored): the sawmill `AVMsawg0` at (14, 16) (entrance (13, 16)), the ore pit
+# `AVMore0` at (20, 16) (entrance (19, 16)) and the Lighthouse `AVXlths0` at (16, 14) (its own
+# tile, visited from a neighbour). Red's hero GAM-2-2 (ten Pikemen) at (16, 18). No other mine,
+# abandoned mine or Lighthouse. Red's Castle RT
+# (entrance (8, 30)), Blue's Castle BT (entrance (28, 30)) and Blue's hero GAM-2-2b at (31, 33)
+# far off (Blue owns nothing on row 16). The special victory: flag all mines (the standard victory
+# not allowed, not for the computers).
+
+[map]
+name = "E10 batch GAM-2b"
+description = "Engine-generated experiment map (E10, batch GAM-2, part b): the mines goal and a Lighthouse. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2b.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above, and the scenario information's victory with the conditions above.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2b.toml`, E10 T11): a mine's or Lighthouse's record (game +0x4E38C, 0x40 bytes each: its owner), the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "mines"
+
+[[map.ownable]]  # the sawmill, entrance (13, 16)
+picture = "AVMsawg0"
+at = [14, 16]
+
+[[map.ownable]]  # the ore pit, entrance (19, 16)
+picture = "AVMore0"
+at = [20, 16]
+
+[[map.ownable]]  # the Lighthouse, visited from a neighbour
+picture = "AVXlths0"
+at = [16, 14]
+
+[[map.town]]  # RT: Red's
+entrance = [8, 30]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's
+entrance = [28, 30]
+faction = "castle"
+owner = "blue"
+
+# --- GAM-2-2: two mines, then the Lighthouse ---------------------------------------------------------
+
+[[encounter]]
+id = "GAM-2-2"
+title = "The mines goal's objects: do the Lighthouses count (D-85)"
+questions = ["GAM-2-2", "D-85", "GAM-VIC-013"]
+procedure = [
+    "Red's turn, day 1: note the three records' owners (the sawmill by its entrance (13, 16), the ore pit (19, 16), the Lighthouse (16, 14)) and whether the scenario ended.",
+    "GAM-2-2 at (16, 18) walks onto the sawmill's entrance (13, 16): its flag's box. Note the boxes, the three owners and whether the scenario ended.",
+    "GAM-2-2 walks onto the ore pit's entrance (19, 16): the same notes.",
+    "GAM-2-2 walks to the Lighthouse (16, 14) (it stops beside it): the same notes; if the scenario ended, the won screen and its result.",
+]
+record = [
+    { field = "before: the three owners; ended?" },
+    { field = "the sawmill flagged: the boxes; the three owners; ended?" },
+    { field = "the ore pit flagged (both mines Red's): the boxes; the three owners; ended? (its result, the screen)" },
+    { field = "the Lighthouse flagged: the boxes; the three owners; ended? (its result, the screen)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: `victory_mines_test` 0x5F2720, called when a mine's or Lighthouse's
+  owner changes; every record of the mines vector, mines, abandoned mines and Lighthouses, owned
+  by the current player's team, an unowned one failing): the sawmill's flag, no win; **the ore
+  pit's flag, no win** (the Lighthouse unowned); **the Lighthouse's flag: won**, its goal box
+  (code 9's GENRLTXT, E27's table) then the won screen (result 1).
+- **VCMI 1.7.5** (D-85): only class 53 counts: **won at the ore pit's flag**; the walk to the
+  Lighthouse is never played. The wiki agrees with the reading (the Lighthouses count).
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [16, 18]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "GAM-2-2b"
+owner = "blue"
+at = [31, 33]
+primary = [1, 1, 1, 1]
+army = [["Archer", 5]]

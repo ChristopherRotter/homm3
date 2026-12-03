@@ -1,0 +1,112 @@
+# Experiment batch GAM-2, part c (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-6): the monster goal (code 7) met without a
+# battle, in two games of the same map: the monster joins for gold; it flees. SoD on Easy, hot seat
+# (Red and Blue human). Parts: a to e (`E10-batch-GAM-2a.toml` …). Build:
+# docs/experiments/README.md. Predictions are for the agent who evaluates the results; the template
+# never shows them. "The reading" is the survey's code reading of Heroes3.exe (§1.3); the rules it
+# bears on: GAM-VIC-003 (the moments), GAM-VIC-011 (goal 7: the monster gone by a hero of the
+# current player), GAM-VIC-015 (the verdict); the monster's answer is ADV-MON-007's (survey
+# docs/rules/surveys/E08-battles.md §3.2).
+#
+# | row     | settles               | the reading                           | otherwise                 |
+# | GAM-2-6 | §1.3's goal 7 moments | `monster_victory_test` 0x5F2390 when  | a test only after a won   |
+# |         | (joined, fled: no     | the monster is beaten, fled (not      | battle (the editor's      |
+# |         | battle)               | after a fight) or joined (free or for | "defeat"): no win at the  |
+# |         |                       | gold): game 1 won at the join for     | join nor at the flight;   |
+# |         |                       | gold, game 2 won at the flight        | the game goes on          |
+#
+# **The monster's answer** (survey E08-battles.md §3.2, C = St + Sy + L): GAM-2-6's twenty
+# Swordsmen against ten Peasants give r = 8900 / 150 > 59, St > 100; Sy 0 (no Peasant in its army);
+# Expert Diplomacy: L = 3 (Easy's + 1 capped at 3: the same with or without D-10). The Peasants are
+# friendly (aggression M drawn 1 to 7 when the map loads) and may flee: M <= Sy + L + 1 = 4 offers
+# to join for free, 5 to 7 (<= Sy + 2L + 1 = 7) to join for 100 gold (10 x 10), never M = C. The
+# harness starts the map again until M is 5 to 7 (the recipe's `require`; the draw recorded), so
+# each game offers the join for gold: game 1 answers yes; game 2 no, then the flight's question
+# ("pursue them?", ADVEVENT 91) no: the Peasants leave the map.
+#
+# **The map** (36 x 36, grass). The ten Peasants at (14, 16); Red's GAM-2-6 at (10, 16), four
+# steps west. Red's Castle RT (entrance (8, 30)), Blue's Castle BT (entrance (28, 30)) and Blue's
+# hero GAM-2-6b at (31, 33) far off. The special victory: defeat the monster at (14, 16) (the
+# standard victory not allowed, not for the computers).
+
+[map]
+name = "E10 batch GAM-2c"
+description = "Engine-generated experiment map (E10, batch GAM-2, part c): the monster goal met by a join for gold and by a flight. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2c.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above, and the scenario information's victory with the conditions above. The map is played twice (game 1, game 2): each time a new game.",
+    "Every question is answered as the procedure says; every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2c.toml`, E10 T11): the monster's tile word (its creature, count and aggression), a hero's army, a player's resources, the questions' and boxes' texts as the records they were written from, the scenario's end (0x6972B8, its result 0x699510).",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "monster"
+at = [14, 16]
+
+[[map.town]]  # RT: Red's
+entrance = [8, 30]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's
+entrance = [28, 30]
+faction = "castle"
+owner = "blue"
+
+# --- GAM-2-6: the monster joins for gold (game 1); it flees (game 2) --------------------------------
+
+[[encounter]]
+id = "GAM-2-6"
+title = "The monster goal met by a join for gold and by a flight (§1.3)"
+questions = ["GAM-2-6", "GAM-VIC-011"]
+procedure = [
+    "Game 1, Red's turn, day 1: note the monster at (14, 16) (creature, count, aggression), GAM-2-6's army, Red's gold and whether the scenario ended.",
+    "GAM-2-6 at (10, 16) walks onto the monster (14, 16): the offer to join for gold: Yes. Note the questions and boxes in order, GAM-2-6's army, Red's gold, the monster's tile, whether the scenario ended (its result, the screen).",
+    "Game 2: start the map again (a new game, the same settings). Red's turn, day 1: the same notes as in game 1.",
+    "GAM-2-6 walks onto the monster: the offer to join for gold: No; the offer to let it flee (\"pursue them?\"): No. Note the questions and boxes in order, GAM-2-6's army and tile, the monster's tile, whether the scenario ended (its result, the screen).",
+]
+record = [
+    { field = "game 1, before: the monster (creature, count, aggression); GAM-2-6's army; Red's gold; ended?" },
+    { field = "game 1, the join for gold: the questions and boxes in order; GAM-2-6's army; Red's gold; the monster's tile; ended? (its result, the screen)" },
+    { field = "game 2, before: the monster (creature, count, aggression); GAM-2-6's army; Red's gold; ended?" },
+    { field = "game 2, the flight: the questions and boxes in order; GAM-2-6's army and tile; the monster's tile; ended? (its result, the screen)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: `monster_victory_test` 0x5F2390, called when the monster is beaten (a
+  won battle, after its treasure), fled (not after a fight) or joined (free or for gold); met
+  when its tile is the condition's, by the hero's owner; no human test): **game 1 won at the
+  join** (ADVEVENT 89+90 or 88 answered yes, 100 gold paid, the Peasants in GAM-2-6's army),
+  **game 2 won at the flight** (the join refused, ADVEVENT 91 answered no, the Peasants gone),
+  each with the goal's box (code 7's GENRLTXT, E27's table) and the won screen (result 1).
+- **The other side** (the editor's name "defeat a specific monster" read narrowly, no source
+  holds it): no win without a battle; both games go on.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [10, 16]
+primary = [1, 1, 1, 1]
+skills = [["Diplomacy", 3]]
+army = [["Swordsman", 20]]
+[encounter.opponent]
+monster = "Peasant"
+count = 10
+disposition = "friendly"
+flees = true
+at = [14, 16]
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "GAM-2-6b"
+owner = "blue"
+at = [31, 33]
+primary = [1, 1, 1, 1]
+army = [["Archer", 5]]

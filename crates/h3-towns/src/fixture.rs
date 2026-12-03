@@ -375,6 +375,26 @@ pub(crate) fn smith_core() -> Ruleset {
     })
 }
 
+/// [`core`] with the costs the town's upgrade reads (E09 T70, TWN-UPG-001): the Keep's level 1
+/// `t:c10` 60 gold and its upgrade `t:c11` 75; level 2 `t:c20` 1 ore and 3 000 gold, its upgrade
+/// `t:c21` 3 ore and 5 000 gold (the original's Angels and Archangels in ore for gems); level 4
+/// `t:c40` 100 gold, its upgrade `t:c41` 1 wood and 50 gold.
+pub(crate) fn upgrade_core() -> Ruleset {
+    core_edited(&[], |pack| {
+        let costs: [(usize, &[(&str, u32)]); 6] = [
+            (10, &[("t:gold", 60)]),
+            (11, &[("t:gold", 75)]),
+            (20, &[("t:ore", 1), ("t:gold", 3000)]),
+            (21, &[("t:ore", 3), ("t:gold", 5000)]),
+            (40, &[("t:gold", 100)]),
+            (41, &[("t:wood", 1), ("t:gold", 50)]),
+        ];
+        for (at, cost) in costs {
+            pack.creatures[at].info.cost = cost.iter().map(|&(k, n)| (key(k), n)).collect();
+        }
+    })
+}
+
 /// What a hero needs to learn in a guild (E09 T48a, TWN-GLD-004): the hero parameters (spell level
 /// 2 learnable without Wisdom), Wisdom `t:wisdom` raising it by its level, a class and one hero
 /// type ([`SAGE`]), and a spell book ([`BOOK`], the `spell_book` effect) on a slot of its own.

@@ -1,0 +1,104 @@
+# Experiment batch GAM-2, part j (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-8, its first half): the capture goal (goal 6)
+# without the standard victory and not for the computers, the town captured by a computer. Part k
+# (`E10-batch-GAM-2k.toml`) the row's second half, the conquest. A single scenario on Easy: Red
+# the human, Blue the computer's. Build: docs/experiments/README.md. Predictions are for the agent
+# who evaluates the results; the template never shows them. "The reading" is the survey's code
+# reading of Heroes3.exe (§1.3: `victory_capture_town_met` 0x5F22A0 at the town's change of
+# owner, met by the new owner with the human test). The rules it bears on: GAM-VIC-003 (the human
+# test), GAM-VIC-010 (goal 6), GAM-VIC-015 (the verdict).
+#
+# | row       | settles     | the reading                                 | otherwise                  |
+# | GAM-2-8   | §1.3 (goal  | Blue (computer, its team without a human)   | the goal met by the new    |
+# | (capture) | 6's human   | captures the town: not met, nothing; play   | owner whoever it is: the   |
+# |           | test)       | goes on                                     | game ends, lost for Red    |
+#
+# **The map** (36 x 36, grass). A rock box (17, 8) to (33, 24) holding a grass room (18, 9) to (32,
+# 23): the neutral Castle XT (entrance (25, 18), its garrison explicitly empty), the goal's town,
+# and Blue's GAM-2-8b (ten Swordsmen) at (25, 21), three steps south of its gate. Red's Castle RT
+# (entrance (8, 8)) and Red's GAM-2-8 (one Pikeman) at (8, 11), outside the room: Red cannot reach
+# the room, so that Blue's planning sees no danger (survey E31-computer-player.md §1.9) and takes
+# the town.
+
+[map]
+name = "E10 batch GAM-2j"
+description = "Engine-generated experiment map (E10, batch GAM-2, part j): the capture goal without the standard victory, the town taken by a computer. Single scenario, Red human, Blue the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2j.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue is the computer's), difficulty **Easy**, Red's starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2j.toml`, E10 T11): the scenario's conditions as the game holds them (game +0x1F89C: the victory's code, its standard and computers flags, met and by whom), a town's owner, the players' records, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "town"
+at = [25, 18]
+
+[[map.patch]]  # the rock box
+terrain = "rock"
+from = [17, 8]
+to = [33, 24]
+
+[[map.patch]]  # its room
+terrain = "grass"
+from = [18, 9]
+to = [32, 23]
+
+[[map.town]]  # RT: Red's
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # XT: neutral, the goal's town
+entrance = [25, 18]
+faction = "castle"
+owner = "neutral"
+garrison = []
+
+# --- GAM-2-8: the town captured by a computer ------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-2-8"
+title = "The capture goal without the standard victory, not for the computers: a computer captures the town (§1.3)"
+questions = ["GAM-2-8", "GAM-VIC-003", "GAM-VIC-010"]
+procedure = [
+    "Red's turn, day 1: note the conditions, XT's owner and the players' records; End Turn. Blue's turn is the computer's.",
+    "Red's day 2: note every box of the computer's turn, XT's owner, Blue's record, the conditions and whether the scenario ended.",
+    "End Turn again: note every box, XT's owner and whether the scenario ended (day 3).",
+]
+record = [
+    { field = "before: the conditions; XT's owner; Red's and Blue's records; ended?" },
+    { field = "day 1's End Turn: the boxes; Red's day 2: XT's owner; Blue's record; GAM-2-8b's tile; the conditions; ended?" },
+    { field = "day 2's End Turn: the boxes; XT's owner; ended?; the date" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: goal 6 tested at the town's change of owner, met by the new owner, the
+  current player, only when its team holds a human or the computers-too flag is set): Blue takes
+  XT on day 1 (its owner blue at Red's day 2): **not met, nothing** (the conditions `met no`, no
+  box, the scenario goes on to day 3).
+- **Otherwise** (met by the new owner whoever it is): the game ends at the capture, lost for Red
+  (GENRLTXT 251, the lost screen).
+- **The engine** (GAM-VIC-003, GAM-VIC-010): the reading's.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [8, 11]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-8b"
+owner = "blue"
+at = [25, 21]
+primary = [1, 1, 1, 1]
+army = [["Swordsman", 10]]

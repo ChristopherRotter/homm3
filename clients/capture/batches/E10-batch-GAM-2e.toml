@@ -1,0 +1,78 @@
+# E10 batch GAM-2, part e, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2e.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold. Red's day 1: RT opened from the town list (`town`, no visit), its Marketplace
+# (building 14, `opens = "market"`): gold for one wood (31, the goal), Trade; RT again: the hall,
+# the Tavern (5), Build (26 wood); End Turn; Blue's End Turn; Red's day 2: the Marketplace, gold for
+# five wood (31), kept; End Turn. A step that ends the scenario (a town step's close or an End
+# Turn: E10 T11) stops on the won screen (`ended`); the steps after it read `not played: the
+# scenario ended` (the every-check reading ends it at the day-1 trade).
+#
+# The reads: `treasury:<colour>` (player +0x9C), `market:<part>` while the window shows (E08 T129a:
+# `pair`, `rate`, `slider`, `amount`), `gain` (the trade's change), `game:ended`, a step's
+# `messages` and `ended`, an end-turn step's `end_messages`.
+
+spec = "experiments/specs/E10-batch-GAM-2e.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-11"
+hero = "GAM-2-11"
+record = { "before: Red's and Blue's treasuries; ended?" = ["text:red: ", "treasury:red", "text:blue: ", "treasury:blue", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-11"
+town = [12, 14]
+[[step.actions]]
+building = 14
+opens = "market"
+[[step.actions]]
+click = ["give:gold", "want:wood"]
+[[step.actions]]
+amount = 1
+record = { "+day 1, the trade: the rate; Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" = ["text:pair: ", "market:pair", "text:rate: ", "market:rate", "text:slider: ", "market:slider", "text:amount: ", "market:amount"] }
+[[step.actions]]
+click = ["trade"]
+record = { "+day 1, the trade: the rate; Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" = ["text:the trade's change: ", "gain", "text:treasury: ", "treasury:red", "text:ended (in the window): ", "game:ended"] }
+[step.record]
+"+day 1, the trade: the rate; Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" = ["text:boxes: ", "messages", "text:ended (closed): ", "game:ended", "text:the step: ", "ended"]
+
+[[step]]
+encounter = "GAM-2-11"
+town = [12, 14]
+actions = [{ hall = true }, { slot = 5 }, { click = ["build"] }]
+record = { "day 1, the Tavern built: Red's wood and gold; the boxes; ended?" = ["text:treasury: ", "treasury:red", "text:RT's buildings: ", "town:12,14:built", "text:boxes: ", "messages", "text:ended: ", "game:ended", "text:the step: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-11"
+end_turn = true
+record = { "Red's End Turn (day 1): the boxes; ended?" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:Blue's start: ", "messages", "text:Blue: ", "treasury:blue"] }
+
+[[step]]
+encounter = "GAM-2-11"
+end_turn = true
+record = { "Blue's End Turn (day 1): the boxes; ended?" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended"], "Red's day-2 start: the boxes; Red's wood; ended?" = ["text:boxes: ", "messages", "text:treasury: ", "treasury:red", "text:ended: ", "game:ended", "text:current: ", "current", "text:date: ", "date"] }
+
+[[step]]
+encounter = "GAM-2-11"
+town = [12, 14]
+[[step.actions]]
+building = 14
+opens = "market"
+[[step.actions]]
+click = ["give:gold", "want:wood"]
+[[step.actions]]
+amount = 5
+record = { "+day 2, the trade: Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" = ["text:rate: ", "market:rate", "text:amount: ", "market:amount"] }
+[[step.actions]]
+click = ["trade"]
+record = { "+day 2, the trade: Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" = ["text:the trade's change: ", "gain", "text:treasury: ", "treasury:red", "text:ended (in the window): ", "game:ended"] }
+[step.record]
+"+day 2, the trade: Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" = ["text:boxes: ", "messages", "text:ended (closed): ", "game:ended", "text:the step: ", "ended"]
+
+[[step]]
+encounter = "GAM-2-11"
+end_turn = true
+record = { "Red's End Turn (day 2): the boxes; ended? (its result, the screen)" = ["text:boxes: ", "end_messages", "text:treasury: ", "treasury:red", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:current: ", "current"] }

@@ -4835,3 +4835,53 @@ object sharing the scope marked, each of the class and subclass known). Tests:
 table's scopes in `the_hover_s_facts_of_what_the_player_learnt`. **Left** (`MCL-STUB-23`
 narrowed): a once-mark a battle in the view drops, an asked object's mark (the Arena's, a
 School's), a Keymaster's Tent's key: until the next view.
+
+### M5 T10c — a seat's turn after its hero's cast (2026-12-03, `cross-lane`)
+
+On `map-client/e24-m5-t10c` (the user: T10c, then T10a, in two pull requests; the fix in the
+client lane's crates by a `cross-lane` pull request, consented). The PC's originals, MP3s, shell
+videos and the second kit's notes, log and records staged first; the setup's baseline stopped
+once fmt, clippy and the doc tests had passed (`master`'s CI green on both workflows stood for
+it). **Reproduced** from the record (`m5b-out/Judgement Day.player-1.jsonl`, Blue's Troglodytes,
+Harpies and Beholders against four Royal Griffin stacks; the header's protocol 98 read as 100 and
+its reveals dropped, a scratch copy): `h3-view play --battle 1` and a probe growing the timeline
+command by command as `take_served` does both end with the Beholders dead from n80 (counts
+4, 3, 2, 1, 0 at n49, n58, n73, n80): the timeline was right. The served turns rebuilt as
+`serve_turn` builds them showed the fault: the turn served again after Blue's Shield (n68,
+stack 1, round 3) counted no cast (`seen` took the casts from `panel::turns`, folded at turns'
+starts), so `pointer::pair` stopped on it and every later turn of Blue's paired with none: the
+opening's battle with no legal commands (design §5.47). **Built:** `h3_view::remote::seen` folds
+the heroes' casts through every event; `Timeline::enter` skips a stack dead by then. **Tests:**
+`the_seat_sees_a_hero_s_cast_before_the_next_turn_starts` (h3-view: the cast before the next
+turn, a round's reset, a mid-round opening, the `u8`'s bound), the corpse case in
+`the_stacks_the_mouse_enters_fidget_on_the_idle_steps`, and
+`a_seat_s_turns_after_its_hero_s_cast_pair_as_the_engine_s` (h3-battle-client: `battle.toml` in
+hot seat, Orrin's Shield then defends; the seat's served turns pair as the engine's, all
+human): each fails without its fix (the pairing's `Itself` for the seven turns after the cast).
+The record's probe again with the fix: the turn after the cast counts it, every human turn pairs
+(only the Griffins' computer turns none), the Troglodytes' turn after n80 has the Beholders dead.
+Not committed: the record (a whole game's, 120 KB, its header's protocol 98: a fixture would
+break at every protocol change); the in-process test stands for it. The client lane's inbox
+told. The third hand test looks at a cast in a seat's battle again.
+
+### M5 T10a — play's sounds of the second hand test (2026-12-03)
+
+On `map-client/e24-m5-t10a` (kept whole by the user; the session's second task after T10c,
+#1374). **Read** (design §5.48): `game_main`'s play stops no music; the adventure manager's start
+asks the terrain's track (0x4075BB) before the first cover (0x40769D), whose `music_fade_out`
+waits on the music thread's lock. Play cues the same order; the music's model, run on it in a
+probe (`MainMenu` playing, the terrain asked, the cover's fade as a lost focus), fades the menu's
+track out and holds the terrain's: the user's `MAINMENU` came from a focus regained during that
+fade-out (the kit's log: a loss and a regain open every view the shell starts), which the model
+answers as `music_resume` does. The day's sound lowers nothing; the original's fall of the music
+in a single game is its computers' turns' music (inferred), which `MCL-STUB-5` makes an instant.
+**Built:** `audio::music_follows_focus` (a regain under a cover leaves the music faded in the
+client's profile; the original's resumes it), `Player`'s profile (`Player::over(host, bugs)`);
+`Loop::choose`'s forced build of the date's window already shown sounds `newday.wav` in the
+original's profile only (MCL-Q90 (b)); `MCL-STUB-5`'s note names the computers' music. **Tests:**
+`a_cover_s_fade_holds_through_a_regained_focus_in_the_client_s_profile`; the client's profile in
+`the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again` (the step at 700
+of play's start: silent, the original's one `newday.wav`, the same window). Recorded comparisons
+run in the original's profile: nothing moves. The client lane's inbox told of the focus's blip at
+play's start in the shell. The third hand test hears the first cover silent (with or without a
+switch of windows) and a selection in the day's first three seconds silent.

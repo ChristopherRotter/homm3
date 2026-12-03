@@ -217,8 +217,8 @@ fn the_creatures_goal_counts_each_army_once_a_garrison_hero_s_in_its_town() {
     // Red's hero's nine imps and the town's three; blue's army never counts for red.
     assert_eq!(counted(12, false), Some(RED));
     assert_eq!(counted(13, false), None);
-    // In the garrison the hero's twelve count once (A-60 fixed, `ADV-QUIRK-64`: the original's
-    // 24, its hero and its town's bar).
+    // In the garrison the hero's twelve count once, in the town's bar, as in the original (batch
+    // GAM-2 row 1: the garrison hero leaves the hero list; A-60 refuted, E10 T11).
     assert_eq!(counted(12, true), Some(RED));
     assert_eq!(counted(13, true), None);
 }

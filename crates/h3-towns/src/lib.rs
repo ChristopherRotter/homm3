@@ -34,7 +34,8 @@
 //! Aurora set ([`draw_guild`], [`guild_level`], [`shown`], [`aurora_set`]; E09 T47a1), what a hero
 //! learns there ([`teaches`]; E09 T48a), the spell points a town gives ([`refills`], [`vortex`];
 //! E09 T49a1). Increment 7: the Lighthouse's towns ([`has_lighthouse`]; E09 T68c), the Necromancy's
-//! towns part ([`necromancy_points`]; E09 T69a).
+//! towns part ([`necromancy_points`]; E09 T69a), the creature upgrade ([`town_upgrades`],
+//! [`upgrade_price`]; E09 T70).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -81,6 +82,7 @@ mod setup;
 mod siege;
 mod store;
 mod tavern;
+mod upgrade;
 mod view;
 mod visit;
 mod week;
@@ -120,7 +122,7 @@ pub use ruleset::{
 };
 pub use service::{
     BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, check_boat,
-    check_transformer, check_university, check_war_machine, may_transform, service_offers,
+    check_transformer, check_university, check_war_machine, serves_garrison, service_offers,
     war_machine_buildings,
 };
 pub use setup::{
@@ -131,6 +133,7 @@ pub use setup::{
 pub use siege::{defender_bonus, fort_level, siege, siege_obstacles};
 pub use store::{MAX_TOWNS, TownFacts, Towns};
 pub use tavern::check_hire;
+pub use upgrade::{TownUpgrades, town_upgrades, upgrade_price};
 pub use view::has_tavern;
 pub use visit::{BuildingVisit, VisitGain, building_visit};
 pub use week::{

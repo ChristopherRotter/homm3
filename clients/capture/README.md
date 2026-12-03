@@ -1268,6 +1268,56 @@ crest), before the days' box; a capture opens the new owner's town screen; a hum
 its own turn keeps its map until End Turn; the computer's siege comes with GENRLTXT 48 (`%s's %s
 is under attack!`) first.
 
+**The goals' moments** (E10 T11, batch GAM-2; survey `docs/rules/surveys/E10-conditions.md` §1.3,
+§8). An End Turn, a new turn's boxes (`dismiss`) and a `town` step (no hero) end on the won or lost
+screen as a walk does (`scenario_over`: the end flag 0x6972B8 set and the map gone for
+`ENDED_QUIET` s): `ended` reads `result 1 (the display: <out>/ended.xwd)`, the boxes before it in
+`end_messages` (End Turn) or `messages`; once the flag is set only a message box's OK is clicked,
+never the shell's screens'. The steps after the end, up to a `new_game` step, are not played:
+their fields read `not played: the scenario ended` (`ENDED_SKIP`), so a recipe plays every
+reading's road and the one the game took shows where it ended. A `[[require]]` may name a
+monster's aggression, `{ monster = [x, y], aggression = [lowest, highest], what = "…" }`
+(`aggression_meets`): the map starts again until the draw at its load lies in the range (batch
+GAM-2c: 5 to 7, the join for gold's window; run 2 took three starts). A step's `+` field joins
+its actions' same field (read in a window, then after the screen closed) instead of replacing it.
+Observed (GAM-2a to -2e): a garrison hero is off its player's hero list (`heroes:red` `0`,
+`player:red` `heroes 0`); the goals' boxes: the creatures GENRLTXT 277 and the resources 279 at the
+turn's end, the mines 291 (after the Lighthouse's ADVEVENT 69), the monster 287 (after the join
+for gold's ADVEVENT 89+90, or the flight's 91), the transport 293 at the town's entry (no town
+screen); a `new_game` after a won screen starts the map anew.
+
+**The conditions, the scenario's information and the score** (E10 T11, batch GAM-2f to -2l;
+survey `docs/rules/surveys/E10-conditions.md` §1.2, §3). A recipe with one player's name
+(`players = ["Red"]`) plays a single scenario (`single_scenario`: New Game, Single Scenario, the
+difficulty, Red's bonus Gold, Begin; Red human, the other colours the computer's; the hot seat's
+OK waits for two names); a `new_game` step's own `players`, `difficulty` or `gold` start that
+game so (GAM-2i: game 1 hot seat, game 2 single). `game:conditions` reads the conditions as the
+game holds them (game +0x1F89C to +0x1F90C: `victory 5 (standard 1, computers 0, hero GAM-2-3b);
+met by red; loss 1 (hero GAM-2-5); loss met no`, 255 the standard alone or no loss);
+`game:grail` the Grail's place (+0x1F690 column, +0x1F692 row, +0x1F694 level, +0x1F696
+present), `grail_finder` 0x69950C and the conquest flag 0x69951C (`at 12,17,0 (present 1); finder
+red; conquest 1`). A writer's map holds no Grail (-1, -1, 255, present 0); a step's `grail = [x,
+y]` writes its place (the dig compares the tile with those fields and needs the present byte;
+the byte +0x1F695 between them is not the flag), and a `key = "d"` step digs (hero_dig 0x40EC90,
+the hero not moved today). An `info = "<name>"` step (no hero) presses I: the scenario's
+information (vtable 0x641710), its conditions' marks (`info:marks`: `scnrvict.def` frame the
+goal's code, 11 the standard alone; `scnrloss.def` frame 3 none), its texts labelled
+(`info:texts`: GENRLTXT 230 the hero's goal, 234 "also", 235 the standard victory, 228 the
+standard loss; the map's name and description `[other: n characters]`), the screen dumped
+(`<out>/<name>.xwd`), closed by Enter. A `score = "<name>"` step, played only after the won
+screen, dumps the score screen (`<out>/<name>.xwd`: its five values are drawn, an agent looks
+at it), clicks it away, types the step's `name` (default Red) into the new high score's dialog
+(vtable 0x63EBBC) and reads the entry the game made (`score`: `score 285; days 22`, from the
+manager 0x6993CC's scenarios' table, the row high_score_newest 0x67F1F8; the entry also goes
+into the run directory's `Data/HiScore.dat`, which later runs load: delete it after the runs). `walk = "hero:<name>"` walks onto that hero's tile as
+it stands when the step comes. Observed (GAM-2f to -2l): the score screen follows the won screen
+in a single scenario and in hot seat alike; a hot seat's battle between two humans stopped auto
+combat (`auto combat does not start`: play such rows as a single scenario); the dig's boxes read
+`GENRLTXT:16` (identify's `%s the %s`): they are GENRLTXT 59 with the artifact's name, then its
+description; the Grail's question at the hall GENRLTXT 598; a conquest's boxes GENRLTXT 6 (the
+last enemy vanquished), then 660; a computer without a town is out at its eighth day's start
+(GENRLTXT 9, then 660).
+
 **The town's trades** (E09 T54, batch TWN-6; survey `docs/rules/surveys/E09-trades.md` §2 to
 §6). A town screen's `building = <id>` clicks where the status line (item 151) names the
 building (its faction's names; the centre, then a grid 8 pixels apart from the middle out: the

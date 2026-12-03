@@ -1,0 +1,144 @@
+# Experiment batch GAM-2, part l (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 rows GAM-2-10 and GAM-2-9): the won scenario's score.
+# Three games on Hard, each a single scenario (Red human, Blue the computer's: a hot seat's battle
+# between two humans stopped the harness's auto combat), each won by Red's conquest on its first
+# turn (Blue's only hero beaten; Blue holds no town). GAM-2-10, the original's half alone (design §37):
+# game 1 Red digs the Grail up (its place written into the game: the harness's `grail`; the
+# puzzle bypassed) and keeps it; game 2 Red builds the Grail an event gave it. GAM-2-9: game 3 on
+# a written date (day 22) whose base is a multiple of 10. Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's code reading of Heroes3.exe (§3: `scenario_base_score` 0x4F3E30, the
+# final score trunc(base x the f32 factor), `grail_finder` 0x69950C set at a human's dig,
+# 0x40EFF3). The rules it bears on: GAM-SCO-001 (the base), GAM-SCO-002 (the final score).
+#
+# | row      | settles       | the reading                               | otherwise                   |
+# | GAM-2-10 | D-88 (the     | game 1 (dug up, not built): +25 (base 249 | the wiki (who built it):    |
+# |          | Grail's +25)  | on day 1 with one town and the conquest), | game 1 no +25 (224, 291),   |
+# |          |               | final 323; game 2 (built, not dug): no    | game 2 +25 (249, 323)       |
+# |          |               | +25 (base 224), final 291                 |                             |
+# | GAM-2-9  | A-63 (Hard's  | day 22, one town, the conquest: base 220, | 13 x base / 10 exactly: 286 |
+# |          | f32 factor)   | final 285 (13 x 220 / 10 - 1)             |                             |
+#
+# **The map** (36 x 36, grass; no teams). Red's Castle RT (entrance (12, 14); the Village Hall and
+# the Guardhouse built). Red's GAM-2-10 (one Pikeman) at (12, 17), three steps south of RT's gate;
+# a map event at (12, 16), on its way to the gate, giving Red's hero the Grail (game 2). Red's
+# GAM-2-10f (ten Archangels) at (20, 17) and Blue's GAM-2-10b (one Wood Elf), Blue's only
+# possession, at (21, 17), east of it. The day number is (month x 4 + week - 5) x 7 + day.
+
+[map]
+name = "E10 batch GAM-2l"
+description = "Engine-generated experiment map (E10, batch GAM-2, part l): the won scenario's score, the Grail's bonus and the Hard factor. Single scenario, Red human, Blue the computer, difficulty Hard; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "hard"
+instructions = [
+    "Copy `E10-batch-GAM-2l.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue is the computer's), difficulty **Hard**, Red's starting bonus Gold; each game anew. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "A battle: auto combat. Every message box is noted (its text's record or, played by hand, its words) and closed with its OK. On the won screen note the score screen's five values, then enter the name Red; the high score's entry is read.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2l.toml`, E10 T11): the Grail's place (game +0x1F690 column, +0x1F692 row, +0x1F694 level, +0x1F696 present; written for game 1's dig), `grail_finder` 0x69950C, the conquest flag 0x69951C, the date, Red's towns (+0x3E), a hero's backpack, a town's buildings, the scenario's end (0x6972B8, its result 0x699510), the new high score's entry (the manager 0x6993CC's scenarios' table, the row high_score_newest 0x67F1F8), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.town]]  # RT: Red's
+entrance = [12, 14]
+faction = "castle"
+owner = "red"
+buildings = ["dwelling 1"]
+
+[[map.event]]  # game 2's Grail
+at = [12, 16]
+text = "GAM-2-10's event: the Grail."
+players = ["red"]
+[map.event.gives]
+artifacts = ["The Grail"]
+
+# --- GAM-2-10: the Grail's +25 (games 1 and 2) -------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-2-10"
+title = "The score's Grail bonus: dug up and kept, or built from an event's gift (D-88)"
+questions = ["GAM-2-10", "D-88", "GAM-SCO-001", "GAM-SCO-002"]
+procedure = [
+    "Game 1, Red's turn, day 1: the Grail placed under GAM-2-10 (12, 17) (the harness writes its place; by hand: a shipped map's Grail and its puzzle). Note the Grail's place and finder; GAM-2-10 digs (D): note the boxes, the finder and GAM-2-10's backpack.",
+    "GAM-2-10f at (20, 17) steps onto Blue's GAM-2-10b at (21, 17): auto combat; Blue is out. Note the boxes, the conquest flag, Red's towns, the date and the won screen; then the score screen's values and the high score's entry (the name Red).",
+    "Game 2 (a new game): GAM-2-10 steps onto the event at (12, 16) (the Grail given: its box), then onto RT's gate (12, 14); in the town screen click the hall and answer yes to the Grail's question. Note the boxes, RT's buildings, GAM-2-10's backpack and the finder.",
+    "GAM-2-10f beats GAM-2-10b as in game 1: note the boxes, the conquest flag, Red's towns, the date, the won screen, the score screen's values and the high score's entry.",
+]
+record = [
+    { field = "game 1, before: the Grail (place, present, finder, conquest); the date; Red's record" },
+    { field = "game 1, the dig: the boxes in order; the Grail's finder; GAM-2-10's backpack" },
+    { field = "game 1, the battle: the winner; the boxes in order; the Grail and the conquest; Red's towns; the date; ended? (its result, the screen)" },
+    { field = "game 1, the score: the high score's entry (score, days)" },
+    { field = "game 2, the event: the boxes in order; GAM-2-10's backpack" },
+    { field = "game 2, the Grail built: the boxes and questions in order; RT's buildings; GAM-2-10's backpack; the Grail's finder" },
+    { field = "game 2, the battle: the winner; the boxes in order; the Grail and the conquest; Red's towns; the date; ended? (its result, the screen)" },
+    { field = "game 2, the score: the high score's entry (score, days)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§3: the base 200 - (days + 10) / (towns + 5) + 25 when `grail_finder` is the
+  viewing player + 25 with the conquest; the final trunc(base x 1.3f) on Hard): game 1 the dig's
+  box GENRLTXT 59 (the Grail found), the finder red, the Grail in GAM-2-10's backpack; won on day
+  1 by conquest (GENRLTXT 660) with one town: **base 200 - 1 + 25 + 25 = 249, final 323**. Game 2
+  the finder none (-1), building 26 in RT after the question; won on day 1: **base 224, final
+  291**.
+- **The wiki** (the bonus for the player who built it): game 1 224 and 291, game 2 249 and 323.
+- **The engine**: E09's increment 8 (the Grail) brings the engine's half.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Sorsha"
+specialty = "creature Swordsman"
+name = "GAM-2-10f"
+owner = "red"
+at = [20, 17]
+primary = [1, 1, 1, 1]
+army = [["Archangel", 10]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-10b"
+owner = "blue"
+at = [21, 17]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 1]]
+
+# --- GAM-2-9: the Hard factor on a base that is a multiple of 10 (game 3) -----------------------------------
+
+[[encounter]]
+id = "GAM-2-9"
+title = "The score's Hard factor on a base that is a multiple of 10 (A-63)"
+questions = ["GAM-2-9", "A-63", "GAM-SCO-001", "GAM-SCO-002"]
+procedure = [
+    "Game 3 (a new game), Red's turn: the date written as month 1, week 4, day 1 (day 22; by hand: play to day 22 without a second town). Note the date, Red's towns and the Grail's finder.",
+    "GAM-2-10f beats GAM-2-10b as in game 1: note the boxes, the conquest flag, Red's towns, the date, the won screen, the score screen's values and the high score's entry.",
+]
+record = [
+    { field = "game 3, before: the date; Red's record; the Grail and the conquest" },
+    { field = "game 3, the battle: the winner; the boxes in order; the Grail and the conquest; Red's towns; the date; ended? (its result, the screen)" },
+    { field = "game 3, the score: the high score's entry (score, days)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§3: the final score trunc(base x F) with F the f32 1.3, 10 905 190 / 2^23, below
+  1.3): day 22, one town, the conquest: base 200 - 32 / 6 + 25 = **220**, final **285** (13 x
+  220 / 10 - 1); the score screen's base 220 and final 285, the entry's score 285, days 22.
+- **Otherwise** (an exact 1.3): 286.
+- **The engine** (GAM-SCO-002: an i64 product and a shift, A-63 accepted): 285.
+"""
+[encounter.hero]
+type = "Edric"
+specialty = "creature Griffin"
+owner = "red"
+name = "GAM-2-9"
+at = [4, 30]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]

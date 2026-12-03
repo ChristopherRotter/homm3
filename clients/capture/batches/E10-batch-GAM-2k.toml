@@ -1,0 +1,38 @@
+# E10 batch GAM-2, part k, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2k.toml as steps, on Easy, a single scenario (one player's name:
+# Red human, Blue the computer's), Red's starting bonus Gold. Red's day 1: the reads, GAM-2-8c's
+# battle against Blue's only hero (auto combat); End Turn twice (days 2 and 3) unless the battle
+# ended the scenario.
+#
+# The reads: `game:conditions`, `game:grail` (its conquest flag, 0x69951C; E10 T11),
+# `town:x,y:owner`, `player:<colour>`, `game:ended`, `date`, a walk's `order`, `winner`, `ended`,
+# an end-turn step's `end_messages` and `messages`.
+
+spec = "experiments/specs/E10-batch-GAM-2k.toml"
+players = ["Red"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-8"
+hero = "GAM-2-8c"
+record = { "before: the conditions; Red's and Blue's records; ended?" = ["text:conditions: ", "game:conditions", "text:red: ", "player:red", "text:blue: ", "player:blue", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-8"
+hero = "GAM-2-8c"
+walk = [14, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "the battle: the winner; the boxes in order; Blue's record; the conquest flag; ended? (its result, the screen)" = ["text:winner: ", "winner", "text:boxes: ", "order", "text:blue: ", "player:blue", "text:the Grail and the conquest: ", "game:grail", "text:conditions: ", "game:conditions", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-8"
+end_turn = true
+record = { "End Turn (day 1): the boxes; ended?; the date" = ["text:boxes: ", "end_messages", "text:Red's day 2: ", "messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:date: ", "date"] }
+
+[[step]]
+encounter = "GAM-2-8"
+end_turn = true
+record = { "End Turn (day 2): the boxes; XT's owner; ended?; the date" = ["text:boxes: ", "end_messages", "text:Red's day 3: ", "messages", "text:XT: ", "town:28,30:owner", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:date: ", "date"] }
