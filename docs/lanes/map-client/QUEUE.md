@@ -50,8 +50,10 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
   hand test's findings cut into T9a to T9c by the user; the review list read (the log). T9a
   **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted); T9b **done**
   2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted); T9c1 to T9c3 **done**
-  2026-12-03 (design §5.43 to §5.45: `MCL-STUB-17` lifted). **Next:** one kit for a second hand
-  test of T9's fixes (the user: MCL-Q89 and MCL-Q91 look again), then M5 archived.
+  2026-12-03 (design §5.43 to §5.45: `MCL-STUB-17` lifted). The second kit **built** 2026-12-03
+  (the log's "M5 T9's kit": `m5b.cmd`, `m5b-notes.txt`, `m5b/` in the user's
+  `clients/out/win/`). **Next:** the user's second hand test of T9's fixes (MCL-Q89 and MCL-Q91
+  look again), its findings cut with the user, then M5 archived.
 
 ## Inbox
 

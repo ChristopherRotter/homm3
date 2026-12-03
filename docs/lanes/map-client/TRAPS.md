@@ -109,6 +109,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   root's debug engine binaries for `drawn`, left `check.sh`'s coverage failing on "No space left
   on device". After `drawn` delete the root's `target/debug`; before `check.sh` the client's
   `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`).
+- **apt can hang on `http://`** (M5 T9's kit, 2026-12-03): `apt-get update` timed out on
+  `archive.ubuntu.com` (504; the session's proxy serves HTTPS only), so `mingw-w64` (and
+  `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
+  `/etc/apt/sources.list.d/ubuntu.sources` to `https://` and set
+  `Acquire::https::Proxy "http://127.0.0.1:32889";` in `/etc/apt/apt.conf.d/`, then update.
 - **The VM restarts mid-run** (M3 T7a: twice in one session; files kept, jobs gone): a whole
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short
