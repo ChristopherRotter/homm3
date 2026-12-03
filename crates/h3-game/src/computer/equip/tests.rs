@@ -159,6 +159,8 @@ fn a_stacks_morale_and_luck_are_the_heros_and_the_creatures() {
     assert_eq!(stack_morale(&rules, c(5), -2, true), 0);
     assert_eq!(stack_morale(&rules, GOG, 2, true), 0);
     assert_eq!(stack_morale(&rules, GOG, -1, true), -1);
+    // A creature's least luck is no least morale.
+    assert_eq!(stack_morale(&rules, c(6), 2, false), 2);
     // The least luck (the Halfling's), held to 3.
     assert_eq!(stack_luck(&rules, c(6), -1), 1);
     assert_eq!(stack_luck(&rules, GOG, 4), 3);

@@ -15,6 +15,7 @@ use alloc::vec::Vec;
 use h3_adventure::Pos;
 use h3_content::{ArtifactClass, ContentPack, CreatureTypeId};
 use h3_contracts::ArmyStack;
+use h3_heroes::ArtifactPlace;
 use h3_kernel::arith::SignedX87;
 use h3_towns::{
     BuildingDef, BuildingRoles, GarrisonCreature, GarrisonStack, TownCommand, TownPack,
@@ -479,6 +480,45 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
     assert!(in_a_row(&commands, &window), "{commands:?}");
     assert!(worn_raws(&state).contains(&12));
     assert_eq!(state.adventure().merchants_stock()[0], None);
+    // Both rings worn with a morale of −1 each (artifacts 20 and 21: two of one artifact count
+    // once): the ring bought goes to the backpack, then the arrangement sheds both (the stacks'
+    // morale −1, then 0, then 1) and puts nothing on (the ring 12 is worth no more counted).
+    let harmful = tower_rules(10, |core| {
+        for at in [20, 21] {
+            core.artifacts[at].effects = vec![h3_content::HeroEffect::Morale {
+                amount: -1,
+                affects: h3_content::Affects::Own,
+            }];
+        }
+    });
+    let mut state = game(
+        &harmful,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &army, &[]),
+        |s| {
+            let mut worn = vec![None; h3_heroes::positions(harmful.core()).len()];
+            worn[2] = Some(ArtifactTypeId::from_raw(20).into());
+            worn[3] = Some(ArtifactTypeId::from_raw(21).into());
+            s.heroes[0].details.artifacts = Some(crate::HeroArtifactsSetup {
+                worn,
+                backpack: vec![],
+            });
+        },
+    );
+    let commands = visit(&mut state, &harmful, &mut even(), true);
+    let shed = |at: usize, to: usize| {
+        Step::Artifact(
+            (HERO, ArtifactPlace::Worn(h3_heroes::Position(at))),
+            (HERO, ArtifactPlace::Backpack(to)),
+        )
+    };
+    let arranged = [Step::Purchase(0, GOLD), Step::Leave, shed(2, 1), shed(3, 2)];
+    assert!(in_a_row(&commands, &arranged), "{commands:?}");
+    assert!(
+        worn_raws(&state)
+            .iter()
+            .all(|&raw| ![12, 20, 21].contains(&raw))
+    );
     // A full backpack: nothing bought, no window.
     let most = usize::from(rules.core().hero_params().unwrap().backpack);
     let mut state = game(

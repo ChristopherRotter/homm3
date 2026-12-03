@@ -675,43 +675,44 @@ fn price(
     (stock, weights): (&[i32], &[SignedX87]),
 ) -> Option<(i32, ResourceId)> {
     let rules = ctx.rules;
-    let market = rules.adventure().params().market()?;
-    let gold = market.cost();
-    let cost = rules
-        .core()
-        .artifact(artifact)
-        .and_then(|a| a.cost.iter().find(|&&(r, _)| r == gold))
-        .map_or(0, |&(_, c)| c);
-    let in_ = |resource: ResourceId| {
-        market
-            .artifact_price(count, cost, resource)
-            .map(|p| i32::try_from(p).unwrap_or(i32::MAX))
-    };
-    let weight = |resource: ResourceId| {
-        weights
-            .get(resource.index())
-            .copied()
-            .unwrap_or(SignedX87::ZERO)
-    };
-    let worth =
-        |amount: i32, resource| SignedX87::int(amount.into()).times(weight(resource)).ftol();
-    let p = in_(gold)?;
-    let start = (worth(p, gold), p, gold);
-    let resources = rules.core().resources().len();
-    let (_, price, resource) = (0..=u16::MAX)
-        .take(resources)
-        .map(ResourceId::from_raw)
-        .filter(|&r| r != gold)
-        .fold(start, |best, resource| {
-            let held = stock.get(resource.index()).copied().unwrap_or(0);
-            match in_(resource).filter(|&amount| amount <= held) {
-                Some(amount) if worth(amount, resource) <= best.0 => {
-                    (worth(amount, resource), amount, resource)
+    rules.adventure().params().market().and_then(|market| {
+        let gold = market.cost();
+        let cost = rules
+            .core()
+            .artifact(artifact)
+            .and_then(|a| a.cost.iter().find(|&&(r, _)| r == gold))
+            .map_or(0, |&(_, c)| c);
+        let in_ = |resource: ResourceId| {
+            market
+                .artifact_price(count, cost, resource)
+                .map(|p| i32::try_from(p).unwrap_or(i32::MAX))
+        };
+        let weight = |resource: ResourceId| {
+            weights
+                .get(resource.index())
+                .copied()
+                .unwrap_or(SignedX87::ZERO)
+        };
+        let worth =
+            |amount: i32, resource| SignedX87::int(amount.into()).times(weight(resource)).ftol();
+        let p = in_(gold)?;
+        let start = (worth(p, gold), p, gold);
+        let resources = rules.core().resources().len();
+        let (_, price, resource) = (0..=u16::MAX)
+            .take(resources)
+            .map(ResourceId::from_raw)
+            .filter(|&r| r != gold)
+            .fold(start, |best, resource| {
+                let held = stock.get(resource.index()).copied().unwrap_or(0);
+                match in_(resource).filter(|&amount| amount <= held) {
+                    Some(amount) if worth(amount, resource) <= best.0 => {
+                        (worth(amount, resource), amount, resource)
+                    }
+                    _ => best,
                 }
-                _ => best,
-            }
-        });
-    Some((price, resource))
+            });
+        Some((price, resource))
+    })
 }
 
 /// Each entry of the Artifact Merchants' stock with its price and its net to the player
