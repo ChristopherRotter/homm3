@@ -57,6 +57,18 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the client lane, E27 M5 T5b, `client/e27-m5-t5b`, label `cross-lane`; **for your
+  review: built in your play's fade**, E27 decision 108, the user's consent; **and `MCL-STUB-8`'s
+  reach**, decision 107): (1) `window::fade_in` now draws its two frames with Move Hero enabled
+  (the original draws the fade's picture before the start's selection, as under a hot seat's
+  first cover: your T9b `Loop::hand_over` covers the cover only, not the fade as the T2a note
+  below expected); the loop's first frame shows the start's choice as before (`scn-load`'s load
+  clip now exact). (2) The original's begun single games and hot seats show the map's first box
+  (its day-1 timed event) at the map's first frame: `adv-begin`'s and `scn-begin-filter`'s `load`
+  and `map`, `adv-hotseat-begin`'s `map` now wait on `MCL-STUB-8` too (besides `opt-restart`'s
+  `map` and the end recipes); when you lift it, tell this lane's inbox (the pass-over goes, these
+  lines are measured again).
+
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
   E09 decision 266; **yours: the fog taking tiles back**): protocol v99. A team's explored tiles
   can now be lost at a new day (the Cover of Darkness, TWN-COV-001): `AdventureEvent::TilesHidden

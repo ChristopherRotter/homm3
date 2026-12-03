@@ -159,6 +159,9 @@ steps = [
   "click:110,188", "move:790,300", "shot:name-press",
 ]
 
+# E27 M5 T5b (decision 107): `map` waits on `MCL-STUB-8`: after the cover's OK the original shows
+# the map's first box (its day-1 event) over most of the map, the day's window still under it;
+# play shows the map. Its masks are measured once play shows the box (none now).
 [[recipe]]
 id = "adv-hotseat-begin"
 what = "§3.6, §3.14, §3.17, §32: the hot seat (three players, two colours): a flag's press passes the colour on; the local player without a colour (GENRLTXT 531); the begin: the loading bar full, faded (`bar`, E27 M3 T6), to the first player's turn"
@@ -356,6 +359,9 @@ steps = [
   "click:514,519", "move:790,300", "shot:options-again",
 ]
 
+# E27 M5 T5b (*provisional*, decision 107): the `load` clip and `map` masked as `scn-load`'s,
+# and the gold's number (the gold bonus: the original's draw, `CLT-STUB-9`); the original
+# shows Arrogance's first box at the fade's end, play not yet (`MCL-STUB-8`): both wait on it.
 [[recipe]]
 id = "adv-begin"
 what = "§3.17, §32: Begin from the advanced options single (a town, a hero, the gold bonus): the loading bar full, faded (`bar`, E27 M3 T6), to the first adventure frame"
@@ -364,6 +370,10 @@ steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "move:790,300", "until:scenario_list", "click:514,519", "click:230,145", "click:306,145", "click:382,145", "click:382,145",
   "move:790,300", "shot:panel", "click-wait:497,555:3000", "clip:bar:90",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "mask:538,579,598,593",
   "clip-until:load:adventure", "shot:map",
 ]
 

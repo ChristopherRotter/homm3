@@ -996,10 +996,12 @@ impl Frame {
 /// caller's clock starts there). The window's events meanwhile, for the loop to take first (the
 /// original's queue, taken after the fade); a close ends the fade.
 ///
-/// The original draws the fade's picture before the start's selection sets Move Hero's state
-/// (its horseman shown under the fade, gone once the map is whole: recorded `scr-fine`): this
-/// draws the map's first draw, as under a hot seat's first cover (decision 90, the map-client
-/// lane's inbox).
+/// The original draws the fade's picture before the start's selection sets Move Hero's state:
+/// its horseman shown under the fade, gone once the map is whole (recorded `scr-fine`; E27 M5
+/// T5b, decision 108: `scn-load`'s, `adv-begin`'s and `scn-begin-filter`'s two fade frames). So
+/// the fade draws the map's first draw with Move Hero as the adventure dialog was built,
+/// enabled, as a hot seat's first cover does (E24 M5 T9b, `Loop::hand_over`); the map's loop
+/// then shows the start's choice from the path.
 fn fade_in(
     win: &mut Window,
     painter: &mut Painter<'_>,
@@ -1017,6 +1019,7 @@ fn fade_in(
             ended: false,
         });
         change.cursor.shown = false;
+        change.buttons.move_hero = true;
         let frame = Frame::of(painter, change, look, (&*win, maker))?;
         texture.show(win, painter, &frame, false)?;
         maker.recycle(Some(frame));
