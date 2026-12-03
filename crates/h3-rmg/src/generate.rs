@@ -55,7 +55,8 @@ use crate::treasures::{PileInput, TreasureInput, Treasured, treasures};
 
 /// The generator's version (ADR-0029 point 7): bumped whenever the same rmg part, profile,
 /// settings and seed can give another map (2: E14 T7e, `strict-fixed`'s maps: an RoE map's
-/// Conflux choice Random, RMG-QUIRK-32).
+/// Conflux choice Random, RMG-QUIRK-32; a monolith's Border Guard marks no cell holding an object,
+/// RMG-QUIRK-27).
 pub const RMG_GENERATOR_VERSION: u32 = 2;
 
 /// The call site of water's Random draw (`rmg_generator_create`, `rmg_water_draw`).

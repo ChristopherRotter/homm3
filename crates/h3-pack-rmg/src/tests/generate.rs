@@ -523,6 +523,49 @@ fn an_roe_maps_conflux_choice_is_taken_as_given_by_the_flag() {
     game::game_on("roe-conflux-fixed", &bytes, 0);
 }
 
+// covers: RMG-CON-019
+/// RMG-QUIRK-27's fixed side (E14 T7e, agent decision): a monolith's Border Guard marks no cell
+/// holding an object, so step 9's carve places no second Border Guard on its cell. E14 T7e's
+/// census case k=168 (`strict-fixed`, SoD, L, one level, no water, Ready or Not) placed two at
+/// (67, 29, 0) before, which the game's import refused (a shared type and anchor); now each stands
+/// on its own cell and a game is set up on the map.
+#[test]
+fn a_monoliths_border_guard_gets_no_second_on_its_cell() {
+    let mut towns = [None; 8];
+    towns[1] = Some(0);
+    let c = Choices {
+        size: MapSize::Large,
+        two_levels: false,
+        humans: [false; 8],
+        towns,
+        players: None,
+        teams: Some(6),
+        computers: Some(2),
+        computer_teams: Some(2),
+        water: Water::None,
+        monsters: Some(Monsters::Normal),
+        format: MapFormat::SoD,
+    };
+    let s = resolve_random(&c, &mut CrtRand::new(2_315_140_969)).unwrap();
+    let fixed = original("base:strict-fixed");
+    let map = run(fixed, &s, 247_853_602).0.unwrap();
+    assert_eq!(map.template_name, "Ready \nor Not");
+    let guards: Vec<[i32; 3]> = map
+        .objects
+        .placed()
+        .iter()
+        .filter(|o| o.class == 9)
+        .map(|o| o.position)
+        .collect();
+    assert!(guards.contains(&[67, 29, 0]), "{guards:?}");
+    let mut cells = guards.clone();
+    cells.sort_unstable();
+    cells.dedup();
+    assert_eq!(cells.len(), guards.len());
+    let bytes = h3_map::generated::write(&map, &fixed.0, &fixed.1).unwrap();
+    game::game_on("census-168", &bytes, 0);
+}
+
 // covers: RMG-TPL-008
 /// RMG-QUIRK-24: AB's 2SM2i(2) with three players puts the third on position 7, which no zone
 /// has, with the flag; without it the starts run out; four run out with it too.
@@ -985,6 +1028,14 @@ proptest! {
                 prop_assert!(fixed);
                 prop_assert_eq!(objects[g].class, 9);
             }
+            // Each Border Guard on its own cell (E14 T7e, RMG-QUIRK-27's fixed side: the game's
+            // import refuses two of one type on one anchor).
+            let mut guard_cells: Vec<[i32; 3]> =
+                objects.iter().filter(|o| o.class == 9).map(|o| o.position).collect();
+            let all = guard_cells.len();
+            guard_cells.sort_unstable();
+            guard_cells.dedup();
+            prop_assert_eq!(guard_cells.len(), all);
             for m in &treasured.monsters {
                 prop_assert_eq!(objects[m.object].class, 54);
                 prop_assert!(m.count >= 1);
