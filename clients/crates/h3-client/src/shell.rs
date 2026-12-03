@@ -603,32 +603,7 @@ impl Drawer {
                 arrow = &self.adventure;
             }
         } else if let Some(shown) = look::look(&self.layout, screen, front) {
-            let background = self
-                .batch
-                .picture(&shown.background)
-                .ok_or_else(|| format!("{}: not loaded", shown.background))?;
-            draw_image(&mut pixels, background, 0, 0);
-            for draw in &shown.draws {
-                h3_ui::paint::draw(&mut pixels, draw, &self.batch, self.bugs)?;
-            }
-            for stale in &shown.stale {
-                let mut kept = Pixels::new(WIDTH, HEIGHT, FORMAT).ok_or("no 800 × 600 screen")?;
-                draw_image(&mut kept, background, 0, 0);
-                for draw in &stale.draws {
-                    h3_ui::paint::draw(&mut kept, draw, &self.batch, self.bugs)?;
-                }
-                for &rect in &stale.rects {
-                    copy_rect(&mut pixels, &kept, rect);
-                }
-            }
-            for draw in &shown.over {
-                h3_ui::paint::draw(&mut pixels, draw, &self.batch, self.bugs)?;
-            }
-            // Play's start's fade (E27 M3 T6): the screen drawn, its channels shifted down.
-            if shown.shift > 0 {
-                let from = pixels.clone();
-                clips::faded(&from, &mut pixels, shown.shift);
-            }
+            paint(&mut pixels, &shown, &self.batch, self.bugs)?;
             cursor = shown.cursor;
             if shown.arrow == Arrow::Adventure {
                 arrow = &self.adventure;
@@ -645,6 +620,47 @@ impl Drawer {
         }
         Ok(pixels)
     }
+}
+
+/// `shown` painted over `pixels` (800 × 600) with `batch`'s assets in the profile `bugs`: its
+/// background copied whole, its dialog over it, the pieces a redraw left as last shown (the
+/// original's profile), the box over them, then the fade's step; no cursor (the shell's screens,
+/// and Save's screen over play: E27 M5 T4a).
+///
+/// # Errors
+/// What it draws from does not load.
+pub(crate) fn paint(
+    pixels: &mut Pixels,
+    shown: &look::Look,
+    batch: &Batch,
+    bugs: Bugs,
+) -> Result<(), String> {
+    let background = batch
+        .picture(&shown.background)
+        .ok_or_else(|| format!("{}: not loaded", shown.background))?;
+    draw_image(pixels, background, 0, 0);
+    for draw in &shown.draws {
+        h3_ui::paint::draw(pixels, draw, batch, bugs)?;
+    }
+    for stale in &shown.stale {
+        let mut kept = Pixels::new(WIDTH, HEIGHT, FORMAT).ok_or("no 800 × 600 screen")?;
+        draw_image(&mut kept, background, 0, 0);
+        for draw in &stale.draws {
+            h3_ui::paint::draw(&mut kept, draw, batch, bugs)?;
+        }
+        for &rect in &stale.rects {
+            copy_rect(pixels, &kept, rect);
+        }
+    }
+    for draw in &shown.over {
+        h3_ui::paint::draw(pixels, draw, batch, bugs)?;
+    }
+    // Play's start's fade (E27 M3 T6): the screen drawn, its channels shifted down.
+    if shown.shift > 0 {
+        let from = pixels.clone();
+        clips::faded(&from, pixels, shown.shift);
+    }
+    Ok(())
 }
 
 /// `from`'s pixels inside `rect` (left, top, width, height; clipped to the screen) copied onto
@@ -988,6 +1004,17 @@ fn menus(
         no_saves: Some(laid("shell.scenario.no-saves", Style::Ok)),
         // E27 M4 T5b1: the hot seat's load's Show Saved Games (GENRLTXT 656).
         list_saved: text("shell.scenario.list-saved"),
+        // E27 M5 T4a: the save mode's title (ArrayTxt.txt 231) and Save's overwrite question
+        // (GENRLTXT 494, the name the screen's to fill).
+        save_title: text("shell.scenario.save-title"),
+        overwrite: Some(scenario::Asking {
+            layout: layout.message.clone(),
+            fonts: [metrics(fonts.0), metrics(fonts.1)],
+            text: catalogue.text(
+                "shell.scenario.overwrite",
+                &Args::new().text("file", scenario::FILE),
+            ),
+        }),
     };
     // High Scores (E27 M4 T1a), the scores file's error box at a failed write named after the
     // window's file (T6, the review's item 7: `file_error_box`, GENRLTXT 11, style 1; the
@@ -1117,7 +1144,7 @@ struct PlayNotices {
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
     /// The words of the dialogs play hosts (E27 M5 T1b, T2b1, T3a): the system options' (their
-    /// questions among them), Save's notice (`shell.stub.save`, `CLT-STUB-17`, until T4).
+    /// questions among them), Save's notice (`shell.stub.save`, `CLT-STUB-17`, until T4b: the save's write).
     in_play: crate::in_play::Words,
 }
 
@@ -1660,7 +1687,16 @@ fn replayed_play(
         (&keys, drawer.bugs, false),
         settings,
         None,
-    );
+    )
+    // Save's screen (E27 M5 T4a): the saves as the replay's load mode lists them (the recipe's
+    // `games-time` given), the recipe's next background draws.
+    .with_saves(crate::in_play::Saves {
+        layout: &drawer.layout,
+        screen: &drawer.menus.scenario,
+        list: crate::in_play::Listing::Listed(r.saves().to_vec()),
+        backgrounds: Some(r.backgrounds().into()),
+        offset: h3_sdl::local_offset().unwrap_or(0),
+    });
     let start = crate::replay_play::Start {
         time: r.time(),
         pointer: r.pointer(),
@@ -2232,7 +2268,7 @@ fn in_window(
 
 /// What a listing of the saves could not read (E27 M4 T6, the review's B5 and B7:
 /// `crate::saves::Listing::unread`), a line each on standard error.
-fn tell_unread(unread: &[String]) {
+pub(crate) fn tell_unread(unread: &[String]) {
     for line in unread {
         eprintln!("h3-client shell: saves: {line}");
     }
@@ -2315,7 +2351,21 @@ fn hosted(
         (keys, drawer.bugs, audio),
         *settings,
         file,
-    );
+    )
+    // Save's screen (E27 M5 T4a): the saves' folder read again at each opening, the background
+    // drawn at random, the zone's present offset.
+    .with_saves(crate::in_play::Saves {
+        layout: &drawer.layout,
+        screen: &drawer.menus.scenario,
+        list: crate::in_play::Listing::Folder {
+            games: &drawer.games,
+            install: &options.install,
+            rules: &drawer.rules,
+            broken: &drawer.broken,
+        },
+        backgrounds: None,
+        offset: h3_sdl::local_offset().unwrap_or(0),
+    });
     let end = h3_map_client::play::play(
         &game,
         &drawer.rules,
@@ -2370,7 +2420,7 @@ fn refused_word(screen: Screen, line: &str) -> Option<&'static str> {
 
 /// The scenario screen's background drawn as the original draws it (`random_between(1, 100) <
 /// 51`: 1), from the system's randomness (none: 0).
-fn background_draw() -> u8 {
+pub(crate) fn background_draw() -> u8 {
     getrandom::u32().map_or(0, |v| u8::from(v % 100 + 1 < 51))
 }
 

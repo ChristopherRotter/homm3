@@ -1,0 +1,312 @@
+//! The scenario screen's save mode (E27 M5 T4a; `docs/epics/E27-design.md` §3.1 to §3.6, §4.4):
+//! `scenario_dialog_create` 0x579960 with 2, opened over play by the system options' Save
+//! (`game_save_dialog` 0x418160).
+//!
+//! - **The screen** ([`Scenario::saving`]): the load mode's list of the saves, but 16 rows
+//!   (`scenario_rows` 0x69FDC8) over the name's strip (388, `gsstrip.pcx`) and its edit (160, 61
+//!   with the terminator), the list's bar 428 high (0x57AE33, 480 in the other modes); the title
+//!   ArrayTxt.txt 231, Save (`scnrsav.def`) on Begin's place; no Show Available Scenarios, Random
+//!   Map or Advanced Options, no allies', enemies' or flags; the difficulty's buttons disabled,
+//!   one always selected (0x586060 called in the save mode whatever the list): the game's, or a
+//!   selected save's (recorded, `scn-save` row-1).
+//! - **The name** (`scenario_last_save` 0x68333C, `NEWGAME` at the start, cut at its first full
+//!   stop by the constructor's `strtok`): the edit holds it with the focus, the caret at its end.
+//!   The list selects the save of that file's name, else none (recorded, `scn-save` screen: no
+//!   row selected, no date). With none the panel shows the playing game's header
+//!   ([`Playing`]: its map's name, size, marks and texts, the game's difficulty and rating) and,
+//!   over saves, the original's description is the one the list's build gave the game, its first
+//!   save's (recorded: Middletown's under Arrogance's name, the first save by the version); the
+//!   client's shows the game's own (CLT-Q108 (b), decision 22).
+//! - **A row** (142 + *r*, `scenario_dialog_click`): its save selected, its file's name cut at its
+//!   first full stop into the edit, the caret at its end (`scenario_select` 0x585500); no double
+//!   press begins anything.
+//! - **The keys** (`scenario_dialog_proc` 0x587D00 through `dialog_proc_base` 0x41B1C0: the
+//!   focused edit first): in the original's profile the edit takes every key but Escape, Tab and
+//!   Enter ([`h3_ui::edit::Edit::key`]; Delete its own: no question, recorded `scn-save` delete;
+//!   Down nothing, recorded `scn-save` down); in the client's its own keys and the typed text
+//!   (CLT-Q127 (b)), the page keys the list's, Up and Down nothing (0x587EAD: not in the save
+//!   mode). Enter is Save's hotkey, Escape Back's.
+//! - **Save** (186, Enter; `save_name_confirm` 0x577360): the name cut at its first full stop;
+//!   empty, nothing; its file (the name and the game's extension, [`Playing::extension`]: the
+//!   caller's `.GM<n>`) among the saves listed (case aside): GENRLTXT 494 asked with the name
+//!   (style 2; recorded, `scn-save` overwrite), its OK ends the screen, its Cancel takes the box's
+//!   pixels back; no such file ends the screen at once ([`Scenario::save_name`]). The free
+//!   space's check (GENRLTXT 709, below 1 MB) and the save itself are the caller's (M5 T4b).
+//! - **Back** (188, Escape): the screen ends with no name.
+//!
+//! *Provisional* (the agent's, M5's review list): Enter goes through Save's button (its press
+//! frame and sample) as a hotkey, where the procedure also calls `save_name_confirm` at the key
+//! (0x58815F) once `dialog_proc_base` left it; the frames after the key's release are alike. The
+//! client's page keys over the save mode (the original's edit takes them).
+
+use alloc::boxed::Box;
+use alloc::string::String;
+
+use h3_ui::edit::{Edit, Scan};
+use h3_ui::ui::{Draw, Shown, State};
+
+use h3_render::Bugs;
+use h3_ui::scrollbar::Scrollbar;
+
+use super::load::Asked;
+use super::{
+    ADVANCED, ALLIES, ALLIES_LABEL, BACK, BEGIN, DIFFICULTIES, Did, ENEMIES, ENEMIES_LABEL, Ended,
+    Entry, KEPT_SAVE, LIST, RANDOM, Scenario, TEAMS, TITLE, hide,
+};
+use crate::shell::keys::{Command, Scroll};
+
+/// The name's strip (388: `gsstrip.pcx`, 0x57A9A9).
+pub const NAME_STRIP: u16 = 388;
+
+/// The name's edit (160: `edit_create` 0x57AA41).
+pub const NAME_EDIT: u16 = 160;
+
+/// The name's room with its terminator (0x57AA2F: 61).
+pub const NAME_ROOM: usize = 61;
+
+/// The list's rows in the save mode (`scenario_rows` 0x69FDC8: 16, the strip below them).
+pub const SAVE_ROWS: u16 = 16;
+
+/// The list's bar's height in the save mode (0x57AE33: 428; 480 in the other modes).
+pub const SAVE_BAR: i32 = 428;
+
+/// The game being played that the save mode saves (E27 M5 T4a): its map's header for the panel
+/// with no save selected, its difficulty, the extension its file takes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Playing {
+    /// The map's entry (the list's record of the game's map: its name, description, size, marks
+    /// and map difficulty); none when the maps listed lack it (the panel then as an empty
+    /// list's).
+    pub header: Option<Entry>,
+    /// The game's difficulty (0 easy to 4 impossible).
+    pub difficulty: u8,
+    /// The save's file's extension (`save_extension` 0x691268: `.GM` and the count of humans, the
+    /// caller's; CLT-Q169 (b) counts them at the begin).
+    pub extension: String,
+}
+
+/// The save mode's state (E27 M5 T4a).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Saving {
+    /// The name's edit, with the focus.
+    pub edit: Edit,
+    /// The game saved.
+    pub playing: Playing,
+    /// The name Save confirmed (the screen ended with it), none before.
+    pub name: Option<String>,
+}
+
+/// `text` cut at its first full stop (the constructor's `strtok`, `save_name_confirm`'s).
+#[must_use]
+pub fn cut_name(text: &str) -> &str {
+    text.split('.').next().unwrap_or_default()
+}
+
+/// The strip and the edit hidden (every mode's but the save mode's).
+pub(super) fn hide_items(shown: &mut Shown) {
+    hide(shown, NAME_STRIP);
+    hide(shown, NAME_EDIT);
+}
+
+impl Scenario {
+    /// The screen in its save mode (E27 M5 T4a; the module's docs): its entries the saves (each
+    /// with its [`super::Saved`]), Save's DEF `save` on Begin, the dates at the zone's present
+    /// `offset` (seconds east of UTC), the game `playing`. The kept name [`KEPT_SAVE`] in the edit;
+    /// its file's save selected, else none.
+    #[must_use]
+    pub fn saving(mut self, save: &str, offset: i32, playing: Playing) -> Self {
+        self.kept = String::from(KEPT_SAVE);
+        self.set_save(String::from(save), offset, playing);
+        self.selected = self.kept_row();
+        // The original's description is the one the list's build gave the game, its first save's
+        // (`scenario_list_finish` 0x582E90 selects row 0 first); `select` keeps it with no save
+        // selected. The client's the game's own (CLT-Q108 (b)).
+        if self.selected.is_none() && self.bugs == Bugs::Original {
+            let first = self.listed().next().map(|e| e.description.clone());
+            if let Some(text) = first {
+                self.describe(super::kept_description(&text, self.bugs));
+            }
+        }
+        self.select();
+        self.whole();
+        self
+    }
+
+    /// The save mode's screen made anew from this screen's layout, looks and texts (the shell's
+    /// new game's, E27 M5 T4a: Save in play opens it over the saves listed at that moment,
+    /// `saves`), as [`Scenario::saving`] makes it, its background `gamselb<background>.pcx`.
+    #[must_use]
+    pub fn saving_over(
+        &self,
+        saves: alloc::vec::Vec<Entry>,
+        (save, offset, background): (&str, i32, u8),
+        playing: Playing,
+    ) -> Self {
+        Self::new(
+            self.dialog.clone(),
+            (self.look.clone(), self.description.look().clone()),
+            self.texts.clone(),
+            saves,
+            self.bugs,
+        )
+        .saving(save, offset, playing)
+        .with_background(background)
+    }
+
+    /// Whether it is the save mode's (E27 M5 T4a).
+    #[must_use]
+    pub const fn is_save(&self) -> bool {
+        self.saving.is_some()
+    }
+
+    /// The name Save ended the screen with (E27 M5 T4a: cut at its first full stop, its file the
+    /// caller's to write with the game's extension); none in another mode, before Save, or after
+    /// Back.
+    #[must_use]
+    pub fn save_name(&self) -> Option<&str> {
+        self.saving.as_ref()?.name.as_deref()
+    }
+
+    /// The name's edit's text (E27 M5 T4a), none outside the save mode.
+    #[must_use]
+    pub fn save_text(&self) -> Option<&str> {
+        self.saving.as_ref().map(|s| s.edit.text())
+    }
+
+    /// The save mode set over the screen as [`Scenario::new`] made it: its items, the rows and the
+    /// bar, the edit, the list shown and built.
+    fn set_save(&mut self, save: String, offset: i32, playing: Playing) {
+        for id in [LIST, ADVANCED, RANDOM, ALLIES_LABEL, ENEMIES_LABEL, TEAMS] {
+            hide(&mut self.shown, id);
+        }
+        for id in ALLIES..ENEMIES + 8 {
+            hide(&mut self.shown, id);
+        }
+        for id in DIFFICULTIES {
+            let state = self.shown.state(id);
+            self.shown.states.insert(
+                id,
+                State {
+                    disabled: true,
+                    ..state
+                },
+            );
+        }
+        for id in [NAME_STRIP, NAME_EDIT] {
+            self.shown.states.insert(id, State::default());
+        }
+        self.shown
+            .texts
+            .insert(TITLE, self.texts.save_title.clone());
+        self.shown.defs.insert(BEGIN, save);
+        self.look.rows = SAVE_ROWS;
+        self.look.bar.size[1] = SAVE_BAR;
+        self.bar = Scrollbar::new(self.look.bar.clone());
+        let mut edit = Edit::new(&self.kept, NAME_ROOM);
+        edit.set_focus(true);
+        self.difficulty = playing.difficulty;
+        self.chosen = true;
+        self.saving = Some(Box::new(Saving {
+            edit,
+            playing,
+            name: None,
+        }));
+        self.offset = offset;
+        self.list_items(true);
+        self.showing = true;
+        self.built = true;
+        self.finish();
+        self.bar.reset(self.ticks());
+        self.set_bar();
+    }
+
+    /// The game's header the panel shows with no save selected (E27 M5 T4a).
+    pub(super) fn playing_header(&self) -> Option<&Entry> {
+        self.saving.as_ref()?.playing.header.as_ref()
+    }
+
+    /// The selection's change in the save mode (`scenario_select` 0x585500): a save's file's name
+    /// cut at its first full stop into the edit, the caret at its end; with none the game's
+    /// difficulty.
+    pub(super) fn save_selected(&mut self) {
+        let file = self.entry().map(|e| String::from(cut_name(&e.file)));
+        let Some(saving) = self.saving.as_mut() else {
+            return;
+        };
+        match file {
+            Some(name) => {
+                saving.edit = Edit::new(&name, NAME_ROOM);
+                saving.edit.set_focus(true);
+            }
+            None => self.difficulty = saving.playing.difficulty,
+        }
+    }
+
+    /// A key down to the name's edit (the save mode's; the advanced options' name's edit's rule,
+    /// [`Scenario::edit_key`]): in the original's profile by `scan`, every key but Escape, Tab and
+    /// Enter; in the client's by `command`, the edit's own keys, Save's and Back's and the list's
+    /// page keys the dialog's, any other key taken by the edit (its character typed through
+    /// [`Scenario::typed`]). Some(whether it changed) when the edit took it; none outside the save
+    /// mode.
+    pub(super) fn save_key(
+        &mut self,
+        scan: Option<Scan>,
+        command: Option<Command>,
+    ) -> Option<bool> {
+        let saving = self.saving.as_mut()?;
+        match self.bugs {
+            Bugs::Original => saving.edit.key(scan?).then_some(true),
+            Bugs::Fixed => match command {
+                Some(Command::Edit(caret)) => Some(saving.edit.caret_key(caret)),
+                Some(Command::Dialog(BEGIN | BACK)) => None,
+                Some(Command::List(Scroll::PageUp | Scroll::PageDown)) => None,
+                _ => Some(false),
+            },
+        }
+    }
+
+    /// A character typed to the name's edit (the client's profile), none outside the save mode.
+    pub(super) fn save_typed(&mut self, c: char) -> Option<bool> {
+        Some(self.saving.as_mut()?.edit.typed(c))
+    }
+
+    /// The name's edit drawn as the edit where the dialog draws its label.
+    pub(super) fn place_save_edit(&self, draws: &mut [Draw]) {
+        if let Some(saving) = &self.saving {
+            saving.edit.place(NAME_EDIT, draws);
+        }
+    }
+
+    /// Save (186, Enter; `save_name_confirm` 0x577360): the module's docs.
+    pub(super) fn confirm(&mut self) -> Did {
+        let Some(saving) = &self.saving else {
+            return Did::default();
+        };
+        let name = String::from(cut_name(saving.edit.text()));
+        if name.is_empty() {
+            return Did::default();
+        }
+        let file = alloc::format!("{name}{}", saving.playing.extension);
+        let exists = self
+            .entries
+            .iter()
+            .any(|e| e.file.eq_ignore_ascii_case(&file));
+        if exists && let Some(asking) = &self.texts.overwrite {
+            let message = asking.about(&name, self.bugs);
+            return self.notice(message, Asked::Overwrite);
+        }
+        self.saved()
+    }
+
+    /// The screen ended with the edit's name (Save, or the overwrite question's OK).
+    pub(super) fn saved(&mut self) -> Did {
+        let Some(saving) = self.saving.as_mut() else {
+            return Did::default();
+        };
+        saving.name = Some(String::from(cut_name(saving.edit.text())));
+        Did {
+            ended: Some(Ended::Scenario(true)),
+            ..Did::default()
+        }
+    }
+}
