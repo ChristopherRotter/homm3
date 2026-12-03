@@ -72,8 +72,8 @@ use h3_ui::input::{Held, Input};
 use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
 
 use super::credits::Credits;
-use super::lost::Lost;
 use super::keys::{Command, Context};
+use super::lost::Lost;
 use super::multiplayer::Multiplayer;
 use super::play::{Ending, Play};
 use super::scenario::Scenario;

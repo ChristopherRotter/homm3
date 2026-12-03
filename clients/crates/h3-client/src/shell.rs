@@ -1987,16 +1987,20 @@ fn in_window(
         .and_then(|b| h3_smacker::Clip::parse(b).ok());
     let mut lost_shown: (Option<Picture<'_, '_>>, usize) = (None, 0);
     let mut lost_heard = 0;
-    let mut lose_sample = drawer.lose.clone().filter(|_| effects_heard).and_then(|bytes| {
-        thread::Builder::new()
-            .name("h3-client shell's lost clip sound".to_owned())
-            .spawn(move || {
-                h3_view::clip_sound::ClipSound::smacker(&bytes)
-                    .ok()
-                    .and_then(|tracks| tracks.into_iter().next())
-            })
-            .ok()
-    });
+    let mut lose_sample = drawer
+        .lose
+        .clone()
+        .filter(|_| effects_heard)
+        .and_then(|bytes| {
+            thread::Builder::new()
+                .name("h3-client shell's lost clip sound".to_owned())
+                .spawn(move || {
+                    h3_view::clip_sound::ClipSound::smacker(&bytes)
+                        .ok()
+                        .and_then(|tracks| tracks.into_iter().next())
+                })
+                .ok()
+        });
     let mut lose_stream: Option<usize> = None;
     let install = options.install.clone();
     let mut lose_music = host.as_ref().and_then(|_| {
@@ -2210,7 +2214,10 @@ fn in_window(
                 let decoded = music.take().and_then(|t| t.join().ok());
                 let _ = host.add_track(MAIN_MUSIC, decoded.and_then(Result::ok).flatten());
             }
-            if lose_music.as_ref().is_some_and(thread::JoinHandle::is_finished) {
+            if lose_music
+                .as_ref()
+                .is_some_and(thread::JoinHandle::is_finished)
+            {
                 let decoded = lose_music.take().and_then(|t| t.join().ok());
                 let _ = host.add_track(LOSE_MUSIC, decoded.and_then(Result::ok).flatten());
             }
@@ -2442,7 +2449,9 @@ fn in_window(
                     let _ = host.request(LOSE_MUSIC, true);
                 }
                 if l.waits_for_music()
-                    && host.as_ref().is_none_or(|h| h.playing() != Some(LOSE_MUSIC))
+                    && host
+                        .as_ref()
+                        .is_none_or(|h| h.playing() != Some(LOSE_MUSIC))
                 {
                     ticked.ended = l.music_ended().ended;
                 }
@@ -2721,9 +2730,7 @@ fn lost_by(end: &h3_map_client::play::End, game: &h3_map_client::play::Game) -> 
             p.human
         }
     });
-    !humans
-        .into_iter()
-        .any(|p| result.winner == Some(p.team))
+    !humans.into_iter().any(|p| result.winner == Some(p.team))
 }
 
 /// The game the save at `path` holds (E27 M4 T4b2; `crate::save`): the file read, then loaded by

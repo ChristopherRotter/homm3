@@ -60,6 +60,8 @@ pub const SLEPT: u32 = 1_500;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Playing {
     header: Header,
+    /// Its frame time in 10 µs.
+    period: u32,
     done: u32,
     smack: SmackSchedule,
     sound: Option<SmackSound>,
@@ -92,6 +94,8 @@ enum State {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lost {
     header: Option<Header>,
+    /// The clip's frame time in 10 µs (a Smacker clip's only: another does not open).
+    period: Option<u32>,
     sound: Option<u32>,
     bugs: Bugs,
     slept: Option<u32>,
@@ -122,8 +126,13 @@ impl Lost {
         music: bool,
         hovers: Hovers,
     ) -> Self {
+        let period = header.and_then(|h| match h.pace {
+            Pace::Smacker(period) => Some(period),
+            Pace::Bink { .. } => None,
+        });
         Self {
-            header: header.filter(|h| matches!(h.pace, Pace::Smacker(_))),
+            header: header.filter(|_| period.is_some()),
+            period,
             sound,
             bugs,
             slept,
@@ -225,18 +234,17 @@ impl Lost {
                         self.push(Op::Black, now);
                     }
                     self.music_due = true;
-                    let playing = self.header.map(|header| Playing {
-                        header,
-                        done: 0,
-                        smack: SmackSchedule::default(),
-                        sound: match (self.sound, header.pace) {
-                            (Some(rate), Pace::Smacker(period)) => {
-                                Some(SmackSound::new(rate, period))
-                            }
-                            _ => None,
-                        },
-                        sounding: false,
-                    });
+                    let playing = self
+                        .header
+                        .zip(self.period)
+                        .map(|(header, period)| Playing {
+                            header,
+                            period,
+                            done: 0,
+                            smack: SmackSchedule::default(),
+                            sound: self.sound.map(|rate| SmackSound::new(rate, period)),
+                            sounding: false,
+                        });
                     self.state = State::Asleep {
                         at: now,
                         until: self.slept.map(|ms| now.wrapping_add(ms)),
@@ -293,9 +301,14 @@ impl Lost {
     /// One tick of the clip at `now`: a frame let through when due (`super::start::Start`'s own
     /// tick, the clip at (0, 0)).
     fn tick(&mut self, mut playing: Playing, now: u32) {
-        let Playing { header, done, .. } = playing;
-        let due = match (header.pace, playing.sound.as_mut()) {
-            (_, Some(sound)) => {
+        let Playing {
+            header,
+            period,
+            done,
+            ..
+        } = playing;
+        let due = match playing.sound.as_mut() {
+            Some(sound) => {
                 let (due, started) = sound.wait(now);
                 if started {
                     playing.sounding = true;
@@ -303,8 +316,7 @@ impl Lost {
                 }
                 due
             }
-            (Pace::Smacker(period), None) => smack_wait(&mut playing.smack, now, period, self.bugs),
-            (Pace::Bink { .. }, None) => false,
+            None => smack_wait(&mut playing.smack, now, period, self.bugs),
         };
         if !due {
             self.state = State::Playing(playing);
@@ -373,4 +385,4 @@ impl Lost {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

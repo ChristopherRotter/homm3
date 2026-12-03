@@ -565,15 +565,15 @@ fn what_the_viewer_cannot_do_stops_the_replay() {
     }
     // `until` checks, then steps: 20 ms waited three times.
     assert_eq!(replay(false, &["until:new_game_menu:20"]).2.time(), 30);
-    // A screen not built yet (the lost scenario's until E27 M5 T6; a restart's play is built
-    // since E27 M5 T3b, a begin's since M3 T6): nothing drawn or waited for on it; the pointer
-    // moves over it.
+    // A screen not built yet (the won scenario's until E27 M5 T6b; the lost one's built since
+    // T6a, a restart's play since E27 M5 T3b, a begin's since M3 T6): nothing drawn or waited
+    // for on it; the pointer moves over it.
     let mut shell = Shell::new(false);
     shell.end(Ended::MainMenu(Request::NewGame)).unwrap();
     shell.end(Ended::GameType(Choice::Single)).unwrap();
     shell.end(Ended::Scenario(true)).unwrap();
-    shell.end(Ended::Play(PlayEnd::Lost)).unwrap();
-    let not_built = Some(Stop::NotBuilt(Screen::Lost));
+    shell.end(Ended::Play(PlayEnd::Won)).unwrap();
+    let not_built = Some(Stop::NotBuilt(Screen::Won));
     for steps in [
         &["until:main_menu"][..],
         &["shot:menu"],
@@ -1409,13 +1409,56 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
             assert_eq!((stop, again.time()), (Some(Stop::Play), black + 1150));
         }
     }
-    // E27 M5 T6a: the game over, lost: at the black the lost screen, asleep until the frozen
-    // clock's next reading (the screen before it shown), its clip's first wait there, its frames,
-    // its fade and the main menu; a key ends it.
-    let mut ended = r.clone();
+    let mut early = r;
+    early.play_ended(
+        PlayEnd::Request(Request::MainMenu),
+        (picture, Bugs::Fixed),
+        [0, 0],
+        [1, 2],
+    );
+    assert_eq!(early.time(), black);
+    assert!(matches!(early.front(), Some(Front::Ending(e)) if e.shift() == 0));
+    let (_, stop, early) = replay_from(early, &["until:main_menu"]);
+    assert_eq!((stop, early.time()), (None, black + 150));
+    assert!(early.menu().is_some());
+}
+
+/// A game begun from the scenario screen, the replay at its loading screen's black (play due),
+/// at the clock it returns.
+fn at_play() -> (Replay, u32) {
+    let (_, stop, mut r) = replay(
+        false,
+        &[
+            "until:main_menu",
+            "click:643,70",
+            "click:649,65",
+            "until:scenario_list",
+            "click-wait:497,555:3000",
+            "clip:bar:90",
+            "step:10",
+        ],
+    );
+    assert_eq!(stop, None);
+    assert_eq!(
+        r.play(&parse("shot:map").unwrap(), &mut |_, _| Ok(())),
+        Ok(Some(Stop::Play))
+    );
+    let black = r.time();
+    (r, black)
+}
+
+#[test]
+fn a_lost_game_over_shows_the_lost_screen_then_the_main_menu() {
+    // E27 M5 T6a: the game over, lost: play's end fade, at the black the lost screen, asleep until
+    // the frozen clock's next reading (the screen before it shown), its clip's first wait there,
+    // its frames, its fade and the main menu; a key ends it.
+    let (r, black) = at_play();
+    let mut picture = Pixels::new(800, 600, FORMAT).unwrap();
+    picture.pixels_mut().fill(0xFFFF);
+    let mut ended = r;
     ended.play_ended(
         PlayEnd::Lost,
-        (picture.clone(), Bugs::Original),
+        (picture, Bugs::Original),
         [black + 800, black + 900],
         [400, 350],
     );
@@ -1434,19 +1477,10 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
     let (_, _, skipped) = replay_from(skipped, &["step:100:10"]);
     assert_eq!(skipped.screen(), Screen::MainMenu);
     let (_, _, out) = replay_from(ended, &["step:12750:10"]);
-    assert_eq!((out.screen(), out.time()), (Screen::MainMenu, black + 13_760));
-    let mut early = r;
-    early.play_ended(
-        PlayEnd::Request(Request::MainMenu),
-        (picture, Bugs::Fixed),
-        [0, 0],
-        [1, 2],
+    assert_eq!(
+        (out.screen(), out.time()),
+        (Screen::MainMenu, black + 13_760)
     );
-    assert_eq!(early.time(), black);
-    assert!(matches!(early.front(), Some(Front::Ending(e)) if e.shift() == 0));
-    let (_, stop, early) = replay_from(early, &["until:main_menu"]);
-    assert_eq!((stop, early.time()), (None, black + 150));
-    assert!(early.menu().is_some());
 }
 
 #[test]

@@ -603,10 +603,9 @@ impl Steps {
 
     /// The line `pass <k> <step> (the end facts)` for the step `k`, passed over.
     fn passed(&self, k: usize, text: &str) {
-        self.run
-            .borrow_mut()
-            .lines
-            .push(format!("pass {k} {text} (the original's end, E27 M5 T6a: over)"));
+        self.run.borrow_mut().lines.push(format!(
+            "pass {k} {text} (the original's end, E27 M5 T6a: over)"
+        ));
     }
 
     /// The step `k` passed over on the way to the recipe's end facts at `now` (E27 M5 T6a; the
@@ -681,11 +680,9 @@ impl Steps {
                 self.passed(k, text);
                 None
             }
-            Step::Until { .. } | Step::UntilButton { .. } | Step::Clip { .. } => Some(self.stop(
-                k,
-                String::from("a wait before the end facts"),
-                now,
-            )),
+            Step::Until { .. } | Step::UntilButton { .. } | Step::Clip { .. } => {
+                Some(self.stop(k, String::from("a wait before the end facts"), now))
+            }
         }
     }
 

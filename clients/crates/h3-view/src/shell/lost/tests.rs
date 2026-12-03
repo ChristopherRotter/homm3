@@ -76,7 +76,11 @@ fn on_the_frozen_clock_the_clip_waits_for_the_next_reading() {
     assert_eq!(seen[125], (13_610, 125));
     assert_eq!(lost.ops()[0], Op::Black);
     assert_eq!(lost.op_times()[0], 1_010);
-    let shows = lost.ops().iter().filter(|op| matches!(op, Op::Show(_))).count();
+    let shows = lost
+        .ops()
+        .iter()
+        .filter(|op| matches!(op, Op::Show(_)))
+        .count();
     assert_eq!(shows, 125);
     let tail: Vec<(Op, u32)> = lost
         .ops()
@@ -134,7 +138,13 @@ fn a_key_a_press_or_a_right_press_ends_the_clip_in_a_fade() {
 #[test]
 fn the_sleep_takes_its_inputs_and_on_the_window_s_clock_its_time() {
     // The window: 1.5 s asleep from the open, an input meanwhile flushed; the black at the open.
-    let mut lost = Lost::new((Some(LOSE), None), Bugs::Fixed, Some(SLEPT), false, Hovers::default());
+    let mut lost = Lost::new(
+        (Some(LOSE), None),
+        Bugs::Fixed,
+        Some(SLEPT),
+        false,
+        Hovers::default(),
+    );
     let _ = lost.clock(5_000);
     assert_eq!((lost.ops()[0], lost.op_times()[0]), (Op::Black, 5_000));
     assert!(!lost.shows_before());
@@ -149,7 +159,13 @@ fn the_sleep_takes_its_inputs_and_on_the_window_s_clock_its_time() {
 
 #[test]
 fn after_a_clip_that_ran_out_the_screen_waits_for_the_music() {
-    let mut lost = Lost::new((Some(LOSE), None), Bugs::Fixed, None, true, Hovers::default());
+    let mut lost = Lost::new(
+        (Some(LOSE), None),
+        Bugs::Fixed,
+        None,
+        true,
+        Hovers::default(),
+    );
     let _ = lost.clock(0);
     assert_eq!(run(&mut lost, (10, 10, 20_000), None), None);
     assert!(lost.waits_for_music());
@@ -157,7 +173,13 @@ fn after_a_clip_that_ran_out_the_screen_waits_for_the_music() {
     assert!(!lost.waits_for_music());
     assert_eq!(lost.music_ended(), crate::shell::menu::Did::default());
     // A skip ends it at the fade's black, music or not.
-    let mut lost = Lost::new((Some(LOSE), None), Bugs::Fixed, None, true, Hovers::default());
+    let mut lost = Lost::new(
+        (Some(LOSE), None),
+        Bugs::Fixed,
+        None,
+        true,
+        Hovers::default(),
+    );
     let _ = lost.clock(0);
     let _ = lost.clock(10);
     assert!(lost.skip().changed);
@@ -186,7 +208,13 @@ fn without_its_clip_the_screen_fades_at_once() {
 fn with_the_sound_on_the_frames_follow_the_track() {
     // 22 050 Hz, 16-bit stereo: the sound starts at the first frame's service, the close cuts it.
     let rate = 88_200;
-    let mut lost = Lost::new((Some(LOSE), Some(rate)), Bugs::Original, None, false, Hovers::default());
+    let mut lost = Lost::new(
+        (Some(LOSE), Some(rate)),
+        Bugs::Original,
+        None,
+        false,
+        Hovers::default(),
+    );
     let _ = lost.clock(0);
     assert!(run(&mut lost, (1, 1, 20_000), None).is_some());
     let ops = lost.ops();
@@ -195,7 +223,13 @@ fn with_the_sound_on_the_frames_follow_the_track() {
     assert!(sound.is_some() && closed > sound);
     assert_eq!(frames(&lost).len(), 126);
     // A skip cuts it instead.
-    let mut lost = Lost::new((Some(LOSE), Some(rate)), Bugs::Original, None, false, Hovers::default());
+    let mut lost = Lost::new(
+        (Some(LOSE), Some(rate)),
+        Bugs::Original,
+        None,
+        false,
+        Hovers::default(),
+    );
     let _ = lost.clock(0);
     assert_eq!(run(&mut lost, (1, 1, 2_000), Some(1_500)), Some(1_650));
     assert!(lost.ops().contains(&Op::Quiet(Part::Lose)));
@@ -261,4 +295,31 @@ fn its_picture_plays_the_clip_at_the_corner_and_fades_it() {
     assert!(picture.apply(Op::Frame(Part::Logo, 0)).is_err());
     assert_eq!(Part::Lose.index(), 34);
     assert_eq!(Part::Lose.file(true), "LOSEGAME.SMK");
+}
+
+#[test]
+fn its_front_takes_the_presses_and_shows_no_layout() {
+    // A left or a right press ends the clip, as a key; the layout draws nothing of it (its
+    // picture is the adapter's).
+    for right in [false, true] {
+        let mut lost = lost(Bugs::Original);
+        let _ = lost.clock(0);
+        let _ = lost.clock(10);
+        let mut front = crate::shell::menu::Front::Lost(alloc::boxed::Box::new(lost));
+        let did = if right {
+            front.right([1, 2])
+        } else {
+            front.press([1, 2])
+        };
+        assert!(did.changed, "{right}");
+        assert!(matches!(&front, crate::shell::menu::Front::Lost(l) if l.skipped()));
+        assert_eq!(front.arrow(), Arrow::Default);
+        let layout =
+            crate::shell::look::parse_layout(include_str!("../../../../../layouts/shell.toml"))
+                .unwrap();
+        assert_eq!(
+            crate::shell::look::look(&layout, crate::shell::Screen::Lost, Some(&front)),
+            None
+        );
+    }
 }
