@@ -11,26 +11,16 @@ CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
 decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
 T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95; T3 cut in two,
-decisions 96, 97, T3a done 2026-12-03): the epic's M5
+decisions 96, 97, T3a done 2026-12-03, T3b done 2026-12-03 whole, decisions 98 to 100): the epic's M5
 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T3b, play's end fade and Restart** (decisions 96, 97; §4.3, §4.6, §5.3; CLT-Q97,
-  CLT-Q178). **Acceptance:** exact against `opt-restart` (a hot-seat restart recorded, §6.4) and
-  the shots after play (`opt-questions`' `main-menu`, `opt-load`'s `menu`, `opt-quit`'s `ending`):
-  the fade after every end of play (`screen_fade_out`'s shifts 0, 1, 2 at 50 ms, then black; play's
-  last frame to the shell, an additive `h3-sdl` change); the loading screen and its fade,
-  each Random town as drawn, a new seed (play's provisional `End::Restart` replaced, its setup
-  `HotSeat::restarted`'s, T1a); `CLT-STUB-18` lifted. Found at T3a (design §4.10): the shell's
-  replay goes on after play's end already (`Replay::play_ended`); without the fade `opt-questions`'
-  `main-menu` is the original's pixels 110 ms early and `opt-load`'s `menu` differs only in its
-  arrow's colours (another cursor's DEF after play: the adventure arrow kept, to be checked).
-  **Depends on:** nothing. **Status:** ready.
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
-  `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3b. **Status:** waiting (T3b).
+  `scn-save`, `scn-save-none`; the save loads. **Depends on:** nothing (T3b done). **Status:**
+  ready.
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
   `save::Loaded::for_play`, play's `Game::played`). **Acceptance:**
   exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
@@ -40,32 +30,20 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
   2026-12-01). **Acceptance:**
   exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`,
   `end-week`, `end-lost-week`, `end-lost-skip`; the score `CLT-STUB-16` until E10 increment 2.
-  The hot seats' in-play shots (`end-score-press`'s `turn`, `message`) need the map-client
-  lane's two fixes (decision 90, its inbox 2026-12-02: Move Hero under the first cover, the
-  cover's wait only while its sample plays), then masks as `opt-first`'s `map`'s.
+  Play's end fade before the screens after play is built (T3b, `Ending`; the replay's resume
+  takes no game over yet: `replay_play::requested`); play's last frame at the game over (its last
+  box's close) to be checked against the recordings.
+  A hot seat's first box after its cover is not passed over (decision 88: a single game's first
+  input only), so the replay stops there (`end-score-press`, T3b's `opt-restart-hot`): extend
+  the pass-over (a question) or wait for `MCL-STUB-8`. The map-client lane's two cover fixes
+  (decision 90) are in (E24 M5 T9b: `end-score-press`'s `turn` exact); then masks as
+  `opt-first`'s `map`'s.
   **Depends on:** T5. **Status:** waiting (T5).
 - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
   every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows
   (`shared/`). **Depends on:** T6. **Status:** waiting (T6).
 
 ## Inbox
-
-- 2026-12-03 (the map-client lane, E24 M5 T9b, `map-client/e24-m5-t9b`; **your E27 M5 T1c2
-  note's (2) and (3) built; one shell recipe moved, yours to record**): play now starts a hot
-  seat's turn in the cover's OK's step (no wait for `NewWeek.wav`: the user's Windows run; MCL-Q89
-  holds why the code would wait while Miles reports the sample playing) and draws Move Hero
-  enabled under a game's first cover. `h3shell.py drawn --group options,scenario,advanced,end` on
-  the branch with your T2a and T2b2 merged: 73 recipes, only `end-score-press` not as recorded,
-  both shots closer to the original (measured against a kept `run --once` capture): `turn`
-  (t1000) now exact (174 pixels differing before your T2a's pointer, 668 on `master` before
-  T9b), `message` (t1100) 124 664 (306 931 before T9b: the map, panels and "Day 1" window now at
-  the OK's step; left: the day-1 box play does not show, `MCL-STUB-8`, 114 454; the seed's draws,
-  the lists' hero and town, the map's town, Sulfur 16 for our 10; the arrow under that box, the
-  original's default cursor). Your `drawn.txt` is not re-recorded. The `adv-*-make-*` recipes as
-  recorded (their saves are `h3-client save`'s). Also in your dialog's host (`dialogs::host`,
-  ours): `Serve` takes the focus's changes too, so a window switch under System Options fades
-  the music as the main loop does (MCL-Q91 (b), *provisional*); the user's "music stopped at
-  once" is asked of the next hand test (MCL-Q91 (a)).
 
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
   user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains

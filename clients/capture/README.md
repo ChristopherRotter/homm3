@@ -1954,9 +1954,10 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   run's `settings.toml` as the client's `[battle]` and `[system]` tables, `--settings`); a poke of
   a setting (design §4.5's addresses) is the shell's setting as play's next dialog opens.
   It stops at a `game+` poke (the end's conditions, M5 T6), at a shot, a wait or an input but a
-  move under the client's notice in place of a dialog (`CLT-STUB-17`, `CLT-STUB-18`: M5 T3 and
-  T4), and at
-  play's end or refusal before the recipe's (`play-ended`, `play refused`). A single game's first
+  move under the client's notice in place of a dialog (`CLT-STUB-17`: M5 T4), and at
+  play's end by the game over or its refusal before the recipe's (`play-ended`, `play refused`;
+  play's end by a request goes on in the shell's replay, E27 M5 T3a: after the fade of play's
+  last frame, T3b, a restart's loading screen and the game begun again with the next seed). A single game's first
   box (the map's timed events of day 1, which play does not show yet: `MCL-STUB-8`) is passed
   over: its OK's press finds no box before play's first input, so no input is given and the
   clock moves on by the input's step (`drawn` prints "passed over"). Every replayed game has the

@@ -29,16 +29,31 @@
 //!
 //! The busy cursor of Begin's tail (before 0x58C255) is not drawn: the loading screen shows no cursor
 //! (*provisional*: no recording shows the screen before the fade, whose mouse is hidden).
+//!
+//! **Play's end** (E27 M5 T3b, decision 97; design §5.3, §4.10): after every end of play the
+//! original's window manager fades the screen out (`game_main` after `executive_loop`: 0x602C50
+//! (1, 4, 0), `screen_fade_out`) before the next screen ([`Ending`]): play's last frame (the map
+//! as the close of the dialog that ended play draws it whole: play shows it before it returns,
+//! decision 99) with each channel shifted down 0, 1 and 2 bits, each step 50 ms of the clock
+//! after the last began, then black, where play's request is taken (the menu loop's top: the
+//! main menu, Load Game's menu, the end, or the restart's loading screen, §4.6). The cursor stays
+//! over it unfaded, the arrow play left: the adventure map's (`cradvntr.def`) in the original's
+//! profile (CLT-Q137 (b)'s class: the client's keeps the default one); the menu loop's top sets
+//! the default one again (0x4EE8CC: `mouse_set_cursor(0, 0)`) for the next screen (recorded: Load
+//! Game's menu after play shows it, `opt-load`'s `menu`).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
+use h3_render::screen::Screen as Pixels;
 use h3_ui::ui::Draw;
 use serde::Deserialize;
 
+use super::Ended;
 use super::keys::{Command, Context};
-use super::menu::{Did, Hovers, Menu};
-use super::start::FADE_STEP;
+use super::menu::{Arrow, Did, Hovers, Menu};
+use super::start::{FADE_STEP, faded};
 use crate::message::MessageBox;
 
 /// The bar's most pieces (`load_progress_step`'s 0x14).
@@ -241,6 +256,91 @@ impl Play {
     /// The key `by` released.
     pub fn key_up(&mut self, by: &str) -> Did {
         self.taking().map_or_else(Did::default, |m| m.key_up(by))
+    }
+}
+
+/// Play's end (E27 M5 T3b): play's last frame faded out, then play's request taken at the black
+/// ([`Ending::clock`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ending {
+    /// Play's last frame, the cursor not in it but where play drew it (the shell's covers it).
+    picture: Pixels,
+    /// The fade's shift showing: 0 to 2.
+    shift: u8,
+    /// When it began.
+    at: u32,
+    /// What ends play at the black (once: none after).
+    ended: Option<Ended>,
+    /// The arrow over the fade: the one play left.
+    arrow: Arrow,
+    /// The menus' last items carried on to the next screen, the default arrow among them.
+    hovers: Hovers,
+}
+
+impl Ending {
+    /// Play's end `ended` at `now`: its last frame `picture` (800 × 600, the game's format) as the
+    /// fade's first step, the arrow play left over it (the adventure map's in `bugs`' original
+    /// profile), the menus' last items `hovers` carried on with the default arrow (the menu loop's
+    /// top).
+    #[must_use]
+    pub fn new(picture: Pixels, ended: Ended, now: u32, hovers: Hovers, bugs: Bugs) -> Self {
+        Self {
+            picture,
+            shift: 0,
+            at: now,
+            ended: Some(ended),
+            arrow: match bugs {
+                Bugs::Original => Arrow::Adventure,
+                Bugs::Fixed => Arrow::Default,
+            },
+            hovers: Hovers {
+                arrow: Arrow::Default,
+                ..hovers
+            },
+        }
+    }
+
+    /// The shell's clock is `now`: the fade's steps due run, each 50 ms after the last began (the
+    /// first reading at or past it); after the third the black, and play's end with it. Whether
+    /// what shows changed, and the end.
+    pub fn clock(&mut self, now: u32) -> Did {
+        let mut did = Did::default();
+        while self.ended.is_some() && now.wrapping_sub(self.at) as i32 >= FADE_STEP as i32 {
+            if self.shift < 2 {
+                self.shift += 1;
+                self.at = now;
+                did.changed = true;
+            } else {
+                did.ended = self.ended.take();
+            }
+        }
+        did
+    }
+
+    /// The fade's shift showing.
+    #[must_use]
+    pub const fn shift(&self) -> u8 {
+        self.shift
+    }
+
+    /// What shows: play's last frame with its channels shifted down by the fade's step.
+    #[must_use]
+    pub fn frame(&self) -> Pixels {
+        let mut out = self.picture.clone();
+        faded(&self.picture, &mut out, self.shift);
+        out
+    }
+
+    /// The arrow over the fade: the one play left.
+    #[must_use]
+    pub const fn arrow(&self) -> Arrow {
+        self.arrow
+    }
+
+    /// The menus' last items carried on to the next screen, the default arrow among them.
+    #[must_use]
+    pub const fn hovers(&self) -> Hovers {
+        self.hovers
     }
 }
 

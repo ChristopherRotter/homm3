@@ -90,6 +90,7 @@ use h3_view::shell::keys::{self as shell_keys, Command, GAME_TYPE, MAIN_MENU};
 use h3_view::shell::look::{self, CursorLook, ShellLayout};
 use h3_view::shell::menu::{self, Arrow, Boxes, Front, Kind, Menu, Menus};
 use h3_view::shell::multiplayer::{self, Multiplayer, Texts};
+use h3_view::shell::play::Ending;
 use h3_view::shell::replay::{self, INPUT_STEP, Replay, Stop, Take};
 use h3_view::shell::scenario::{self, Begun, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
@@ -595,7 +596,13 @@ impl Drawer {
     ) -> Result<Pixels, String> {
         let mut pixels = Pixels::new(WIDTH, HEIGHT, FORMAT).ok_or("no 800 × 600 screen")?;
         let (mut cursor, mut arrow) = (true, &self.cursor);
-        if let Some(shown) = look::look(&self.layout, screen, front) {
+        // Play's end (E27 M5 T3b): play's last frame faded, the cursor over it unfaded.
+        if let Some(Front::Ending(ending)) = front {
+            pixels = ending.frame();
+            if ending.arrow() == Arrow::Adventure {
+                arrow = &self.adventure;
+            }
+        } else if let Some(shown) = look::look(&self.layout, screen, front) {
             let background = self
                 .batch
                 .picture(&shown.background)
@@ -1497,6 +1504,8 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
         r = r.with_sound(ms);
     }
     let mut k = 0;
+    // A restart's setup (E27 M5 T3b): the next play's, played at its loading screen's black.
+    let mut restart: Option<(Box<h3_game::GameSetup>, u64)> = None;
     while let Some((step, _)) = parsed.get(k) {
         let mut take = |r: &Replay, t: Take<'_>| -> Result<(), String> {
             catch_up(&mut picture, r.ops(), &mut applied)?;
@@ -1526,12 +1535,22 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             // Play (E27 M5 T1c1): the game begun played on from here in play's headless loop;
             // its end by a request the shell's again (E27 M5 T3a), the steps after it here.
             Some(Stop::Play) => {
-                let played = replayed_play(options, drawer, &r, (&parsed, k))?;
+                let played = replayed_play(options, drawer, &r, (&parsed, k), restart.take())?;
                 listing.extend(played.lines);
                 let Some(resume) = played.resume else {
                     break;
                 };
-                r.play_ended(resume.request, resume.time, resume.pointer);
+                // Play's end (E27 M5 T3b): its last frame faded out, a restart's setup kept for
+                // the next play (a new seed each).
+                let seed = played.seed.wrapping_add(1);
+                restart = resume.restart.map(|setup| (setup, seed));
+                let picture = narrowed(&resume.frame)?;
+                r.play_ended(
+                    resume.request,
+                    (picture, drawer.bugs),
+                    [resume.at, resume.time],
+                    resume.pointer,
+                );
                 k = resume.next;
                 continue;
             }
@@ -1587,6 +1606,7 @@ fn replayed_play(
     drawer: &Drawer,
     r: &Replay,
     (steps, first): (&[(replay::Step, String)], usize),
+    restart: Option<(Box<h3_game::GameSetup>, u64)>,
 ) -> Result<crate::replay_play::Played, String> {
     let Mode::Replay {
         frames,
@@ -1601,16 +1621,26 @@ fn replayed_play(
         .as_deref()
         .map(crate::replay_play::Probes::read)
         .transpose()?;
+    let seed = restart
+        .as_ref()
+        .map_or(crate::replay_play::REPLAY_SEED, |&(_, seed)| seed);
     let stop = |line: String| crate::replay_play::Played {
         lines: vec![line],
         resume: None,
+        seed,
     };
     let Some(begun) = r.begun() else {
         return Ok(stop(stopped(first, &Stop::Play)));
     };
     let at = (options.install.as_path(), &drawer.rules);
     let game = match begun_game(begun, at, &mut || {}) {
-        Ok(game) => game.for_play(&options.install, crate::replay_play::REPLAY_SEED),
+        // A restart's (E27 M5 T3b): the setup play handed back, the next seed.
+        Ok(mut game) => {
+            if let Some((setup, _)) = restart {
+                game.setup = *setup;
+            }
+            game.for_play(&options.install, seed)
+        }
         Err(e) => return Ok(stop(format!("stop {first} play the setup refused: {e}"))),
     };
     let folders = h3_map_client::play::Folders {
@@ -1636,14 +1666,35 @@ fn replayed_play(
         pointer: r.pointer(),
         input_step: *input_step,
     };
-    Ok(crate::replay_play::played(
-        (&game, &drawer.rules, &folders),
-        &mut dialogs,
-        (steps, first),
-        start,
-        probes,
-        frames,
-    ))
+    Ok(crate::replay_play::Played {
+        seed,
+        ..crate::replay_play::played(
+            (&game, &drawer.rules, &folders),
+            &mut dialogs,
+            (steps, first),
+            start,
+            probes,
+            frames,
+        )
+    })
+}
+
+/// A window's frame (`0x00RRGGBB`, 800 × 600) as the shell's pixels (E27 M5 T3b: play's last
+/// frame, widened from the game's 5-6-5, so narrowed back whole).
+///
+/// # Errors
+/// A frame of another size.
+fn narrowed(xrgb: &[u32]) -> Result<Pixels, String> {
+    let mut pixels = Pixels::new(WIDTH, HEIGHT, FORMAT).ok_or("no 800 × 600 screen")?;
+    if xrgb.len() != pixels.pixels().len() {
+        return Err(format!(
+            "play's last frame: {} pixels, not 800 × 600",
+            xrgb.len()
+        ));
+    }
+    let narrow = crate::replay_play::narrow(xrgb);
+    pixels.pixels_mut().copy_from_slice(&narrow);
+    Ok(pixels)
 }
 
 /// The shell in a window (T4): the built screens drawn, the words from standard input; the
@@ -1794,7 +1845,10 @@ fn in_window(
         // creatures once more than 200 ms passed (T1a; T6, the review's A3: under the idle 50 ms
         // wait their pace was 200 to 250 ms): the window's wait as the start's.
         let fading = matches!(&front, Some(Front::Play(p)) if !p.noticing())
-            || matches!(&front, Some(Front::Credits(_) | Front::Scores(_)));
+            || matches!(
+                &front,
+                Some(Front::Credits(_) | Front::Scores(_) | Front::Ending(_))
+            );
         // The edits' typing (T7b): text input while one has the focus.
         win.set_text_input(front.as_ref().is_some_and(Front::typing));
         // A held key's repeats on the scenario screen (E27 M4 T4b1: the original queues every key
@@ -1984,10 +2038,10 @@ fn in_window(
             Front::Multiplayer(m) => !m.cursor(),
             Front::Scenario(s) => !s.cursor(),
             Front::Play(p) => !p.noticing() || !p.menu().cursor(),
-            Front::Scores(_) | Front::Credits(_) => false,
+            Front::Scores(_) | Front::Credits(_) | Front::Ending(_) => false,
         });
         // Which arrow (CLT-Q137): the adventure map's after the scenario screen's busy cursor.
-        let arrow = front.as_ref().map(Front::hovers).unwrap_or_default().arrow;
+        let arrow = front.as_ref().map_or(Arrow::Default, Front::arrow);
         if !drawn && (cursor_stale || hidden != cursor_hidden || arrow != cursor_arrow) {
             let image = (!hidden).then(|| match arrow {
                 Arrow::Default => drawer.hardware.clone(),
@@ -2101,71 +2155,17 @@ fn in_window(
             }
             dirty = true;
         }
-        // Play's fade (T6), High Scores' creatures (E27 M4 T1a) and the credits (T2) on the
-        // window's clock; the credits' end the main menu, opened at the next turn.
-        if let Some(f @ (Front::Play(_) | Front::Scores(_) | Front::Credits(_))) = front.as_mut() {
+        // Play's fade (T6), High Scores' creatures (E27 M4 T1a), the credits (T2) and play's
+        // end (E27 M5 T3b) on the window's clock; the credits' end the main menu, play's end at
+        // its black the request it ended with, opened at the next turn (the program's end at
+        // once).
+        if let Some(
+            f @ (Front::Play(_) | Front::Scores(_) | Front::Credits(_) | Front::Ending(_)),
+        ) = front.as_mut()
+        {
             let ticked = f.clock(now(&win));
             dirty |= ticked.changed;
             if let Some(ended) = ticked.ended {
-                let _ = shell.end(ended);
-                println!("{}", text::describe(shell.screen()));
-                on = None;
-                previous = front.take();
-                continue;
-            }
-        }
-        // Play (E27, "Begin calls play"): at the loading screen's black, or at once on a
-        // restart's play (*provisional*: its loading screen, §4.6, is M5's with the system menu
-        // that asks for it), the game begun handed to the map client's play, the window and the
-        // sound lent; play's end the shell's (the main menu, Load Game's menu, the same game
-        // again, the end), play's refusal the client's notice over the main menu (none on a
-        // restart's: the main menu at once).
-        let due = match (&front, shell.screen()) {
-            (Some(Front::Play(p)), _) => p.noticing(),
-            (None, Screen::Play { restart: true }) => true,
-            _ => false,
-        };
-        if due {
-            let ended = match game.take() {
-                Some(mut begun) => match hosted(
-                    &begun,
-                    (drawer, &keys),
-                    options,
-                    (&mut win, &mut host),
-                    (&mut settings, settings_file.as_deref()),
-                ) {
-                    Ok(end) => {
-                        // A restart begins the game again from the setup play handed back: each
-                        // Random town and drawn starting hero as the engine drew them, a new seed
-                        // (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a).
-                        // stub: CLT-STUB-18 (the original's restart, its loading screen and fade,
-                        // design §4.6, until M5 T3b)
-                        if let h3_map_client::play::End::Restart(setup) = &end {
-                            begun.setup = (**setup).clone();
-                            game = Some(begun);
-                        }
-                        Some(play_ended(&end))
-                    }
-                    Err(e) => {
-                        eprintln!("h3-client shell: play refused the game: {e}");
-                        match front.as_mut() {
-                            Some(Front::Play(p)) => {
-                                p.notice(drawer.play.refused.clone());
-                                None
-                            }
-                            _ => Some(Ended::Play(PlayEnd::Request(Request::MainMenu))),
-                        }
-                    }
-                },
-                // A restart with no game kept (none reaches it): the main menu.
-                None if front.is_none() => Some(Ended::Play(PlayEnd::Request(Request::MainMenu))),
-                None => None,
-            };
-            // Play set its cursor, key repeats and text input: the shell's set again (the
-            // repeats and the input at the loop's top), the screen drawn whole.
-            cursor_stale = true;
-            dirty = true;
-            if let Some(ended) = ended {
                 let _ = shell.end(ended);
                 println!("{}", text::describe(shell.screen()));
                 if shell.screen() == Screen::End {
@@ -2175,6 +2175,48 @@ fn in_window(
                 previous = front.take();
                 continue;
             }
+        }
+        // Play (E27, "Begin calls play"): at the loading screen's black (a begin's, or a
+        // restart's: E27 M5 T3b, §4.6), the game begun handed to the map client's play, the
+        // window and the sound lent; play's refusal the client's notice over the main menu.
+        // Play's end (T3b, decision 97): its last frame faded out ([`Ending`]), the request it
+        // ended with taken at the black (the main menu, Load Game's menu, the same game again
+        // after its loading screen, the end).
+        if matches!(&front, Some(Front::Play(p)) if p.noticing())
+            && let Some(mut begun) = game.take()
+        {
+            match hosted(
+                &begun,
+                (drawer, &keys),
+                options,
+                (&mut win, &mut host),
+                (&mut settings, settings_file.as_deref()),
+            ) {
+                Ok(end) => {
+                    // A restart begins the game again from the setup play handed back: each
+                    // Random town and drawn starting hero as the engine drew them, a new seed
+                    // (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a).
+                    if let h3_map_client::play::End::Restart(setup) = &end {
+                        begun.setup = (**setup).clone();
+                        game = Some(begun);
+                    }
+                    let hovers = front.as_ref().map(Front::hovers).unwrap_or_default();
+                    let picture = narrowed(win.shown())?;
+                    let ending =
+                        Ending::new(picture, play_ended(&end), now(&win), hovers, drawer.bugs);
+                    front = Some(Front::Ending(Box::new(ending)));
+                }
+                Err(e) => {
+                    eprintln!("h3-client shell: play refused the game: {e}");
+                    if let Some(Front::Play(p)) = front.as_mut() {
+                        p.notice(drawer.play.refused.clone());
+                    }
+                }
+            }
+            // Play set its cursor, key repeats and text input: the shell's set again (the
+            // repeats and the input at the loop's top), the screen drawn whole.
+            cursor_stale = true;
+            dirty = true;
         }
         if dirty {
             let frame = if shell.screen() == Screen::Start {

@@ -383,7 +383,10 @@ a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). Pl
 single game's map in from the black (E27 M5 T2a): `until:adventure` matches at the fade's end, as
 the original's; play's objects' redraws run from there, the original's from the first box's close
 (passed over, `MCL-STUB-8`; masked as the objects). A viewer's clip begun before the black keeps
-no frame past the black's: begin an in-play clip at the black or later (`step` to it). **A keyboard layout
+no frame past the black's: begin an in-play clip at the black or later (`step` to it). Play's
+end fade (E27 M5 T3b) fades the window's last frame (`h3_sdl::Window::shown`): a frame play shows
+after a hosted dialog must go up whole (`texture.held = None`), or a partial upload leaves the
+dialog under the map's changed patches (the dialog's frames went past play's texture). **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file
