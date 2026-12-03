@@ -2,7 +2,8 @@
 //! towns' factions (TWN-SET-002), after the random heroes' draws ([`super::draw_heroes`]), then
 //! step 4, each town's garrison and buildings (TWN-SET-004, TWN-SET-003: `h3_towns::town_setup`),
 //! both from the setup stream; since E09 T18a the Shipyards without water once the static map fixed
-//! the towns' spots (TWN-SET-011); and each town's reveal at the start (TWN-CAP-001).
+//! the towns' spots (TWN-SET-011); and each town's reveal at the start (TWN-CAP-001), since E09
+//! T69a a building's at its build (TWN-SGT-001).
 
 use alloc::vec::Vec;
 
@@ -10,7 +11,7 @@ use h3_adventure::{StaticMap, TownReveal};
 use h3_content::FactionId;
 use h3_contracts::{PlayerId, TownId};
 use h3_kernel::Rng;
-use h3_towns::{BuiltTown, MAX_TOWNS, Reveal, Town, TownFaction};
+use h3_towns::{BuildingId, BuiltTown, MAX_TOWNS, Reveal, Town, TownFaction};
 
 use crate::{GameRuleset, GameSetup};
 
@@ -105,7 +106,30 @@ pub(crate) fn without_water<S>(towns: &mut [(Town, S)], map: &StaticMap, rules: 
 /// level (E09 T8a2).
 // rule: TWN-CAP-001
 pub(crate) fn adventure_reveal(town: &Town, rules: &GameRuleset) -> TownReveal {
-    match h3_towns::reveal(town, rules.towns()) {
+    to_adventure(h3_towns::reveal(town, rules.towns()))
+}
+
+/// What the build of `building` in `town` reveals to the town's owner (TWN-SGT-001; E09 T69a,
+/// design note §128; survey `E09-hero-buildings.md` §6.1, the original's `town_build_effects`
+/// 0x5BF0E3 to 0x5BF10C: the Tower's Lookout Tower 20 at its build), as the adventure takes it:
+/// the building's own `reveal` role, none for a building without one (the town's other
+/// buildings' reveals are the start's and the capture's, [`adventure_reveal`]).
+// rule: TWN-SGT-001
+pub(crate) fn build_reveal(
+    town: &Town,
+    building: BuildingId,
+    rules: &GameRuleset,
+) -> Option<TownReveal> {
+    let record = rules.towns().town(town.faction());
+    record
+        .and_then(|record| record.building(building))
+        .and_then(|b| b.roles.reveal)
+        .map(to_adventure)
+}
+
+/// The town part's reveal as the adventure's.
+fn to_adventure(reveal: Reveal) -> TownReveal {
+    match reveal {
         Reveal::Radius(radius) => TownReveal::Radius(radius),
         Reveal::All => TownReveal::All,
     }

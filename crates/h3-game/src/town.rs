@@ -53,6 +53,7 @@ pub(crate) mod leave;
 pub(crate) mod lighthouse;
 pub(crate) mod market;
 pub(crate) mod merchants;
+pub(crate) mod necromancy;
 pub(crate) mod offer;
 pub(crate) mod pool;
 pub(crate) mod portal;

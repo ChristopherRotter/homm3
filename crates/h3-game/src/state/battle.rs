@@ -729,9 +729,10 @@ impl GameState {
         // rule: GAM-BAT-006
         // The share, the creature and the count before the experience, as the original's
         // (0x4775A1 before 0x477747): a level the experience gives must not grow a specialist's.
+        // Since E09 T69a with its owner's towns' part (TWN-NEC-001).
         let raised = self
             .hero(hero)
-            .and_then(|d| necromancy(d, core))
+            .and_then(|d| necromancy(d, core, town::necromancy::points(self, rules, owner)))
             .map(|n| (n.creature, raised_count(rules, &outcome.stacks[l], n)));
         let base = battle_experience(rules, &outcome.stacks[l], defeated);
         // rule: TWN-SIE-006
