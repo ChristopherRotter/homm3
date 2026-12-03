@@ -1886,24 +1886,39 @@ pub(crate) fn window(
                     hardware: look.hardware(),
                     bugs: options.bugs,
                 };
-                // The dialog's samples first (E27 M5 T2b2: a press's, as play's own buttons').
-                let mut serve =
-                    |replay: &mut Replay, ms: u32, first: Vec<sound::Cue>| -> Result<(), String> {
-                        let Some((library, player)) = &mut *audio else {
-                            return Ok(());
-                        };
-                        for cue in first {
-                            player.cue(library, ms, &cue, &mut lines);
+                // The dialog's samples first (E27 M5 T2b2: a press's, as play's own buttons'), the
+                // focus's changes followed as the main loop's (MCL-Q91 (b), *provisional*: the
+                // sound faded and held without it).
+                let mut serve = |replay: &mut Replay,
+                                 ms: u32,
+                                 first: Vec<sound::Cue>,
+                                 focus: &[bool]|
+                 -> Result<(), String> {
+                    dialogs::follow_focus(focus, &mut focused, |on| {
+                        if let Some((library, player)) = &mut *audio {
+                            player.focus(library, on, &mut lines);
+                            lines.push(format!(
+                                "{} the focus: the sound {}",
+                                if on { "regained" } else { "lost" },
+                                if on { "resumed" } else { "held" }
+                            ));
                         }
-                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                            player.cue(library, t, &cue, &mut lines);
-                            if options.cues.is_some() {
-                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
-                            }
-                        }
-                        player.service(library, &mut lines);
-                        Ok(())
+                    });
+                    let Some((library, player)) = &mut *audio else {
+                        return Ok(());
                     };
+                    for cue in first {
+                        player.cue(library, ms, &cue, &mut lines);
+                    }
+                    for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                        player.cue(library, t, &cue, &mut lines);
+                        if options.cues.is_some() {
+                            cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                        }
+                    }
+                    player.service(library, &mut lines);
+                    Ok(())
+                };
                 let stop = stop_ns.map(|s| started.saturating_add(s));
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
                 drop(dialog);
@@ -1925,6 +1940,15 @@ pub(crate) fn window(
             if let Some(r) = run {
                 mouse = r.pointer.or(mouse);
             }
+            // The focus as it stands (MCL-Q91 (b)): the host told the sound each change but its
+            // last wait's.
+            let has_focus = win.focused();
+            if has_focus != focused
+                && let Some((library, player)) = &mut *audio
+            {
+                player.focus(library, has_focus, &mut lines);
+            }
+            focused = has_focus;
             // The close at the map's millisecond now, the mouse where it is (E27 M5 T2b1,
             // CLT-Q182 (b)): the timeline draws the screen whole there, the arrow at the mouse.
             let closing = run.map(|_| (clock.ms(win.ticks_ns()), mouse.unwrap_or(OFF)));

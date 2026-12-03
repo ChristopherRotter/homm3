@@ -194,3 +194,19 @@ fn the_dialog_s_cursor_is_the_adventure_arrow_and_the_settings_a_first_run_s() {
     assert!(first.show_route && first.move_reminder && !first.quick_combat);
     assert!(first.subtitles && first.town_outlines && first.spell_book && first.bink_video);
 }
+
+#[test]
+fn the_focus_s_changes_under_a_dialog_are_followed_as_the_main_loop_s() {
+    // MCL-Q91 (b): each change that moves the focus told in order, a loss and a regain of one
+    // wait both, a repeated one not.
+    let mut focused = true;
+    let mut told = Vec::new();
+    follow_focus(&[true, false, false, true], &mut focused, |on| {
+        told.push(on)
+    });
+    assert_eq!((told, focused), (vec![false, true], true));
+    let mut told = Vec::new();
+    follow_focus(&[false], &mut focused, |on| told.push(on));
+    follow_focus(&[], &mut focused, |on| told.push(on));
+    assert_eq!((told, focused), (vec![false], false));
+}
