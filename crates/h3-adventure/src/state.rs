@@ -2270,10 +2270,14 @@ impl AdventureState {
         // landing (its tile's guards attack once the hero is on land, `hero_lands_from_boat`'s
         // guard_attack; E08 T73). A step that does not enter tests no guard (T20b3a), nor a
         // boarding.
-        Ok(match guard {
+        let mut outcome = match guard {
             None => outcome,
             Some(guard) => self.visit_monster(rules, id, guard),
-        })
+        };
+        // E10 T10b1b (design note §26): the walk visits the object its last step returned, a
+        // hero, a boat or a coast too (0x4080E9), and the scenario's tests follow the visit.
+        outcome.moments.visit = visit.map(|_| id);
+        Ok(outcome)
     }
 
     /// The monster that guards `pos`, by object index (an added one's too), if one does
@@ -2774,7 +2778,9 @@ impl AdventureState {
             Effect::Mine => {
                 outcome = self.visit_mine((core, rules.1), (player, hero), object, sink);
             }
-            Effect::Lighthouse => self.visit_lighthouse((core, rules.1), player, object, sink),
+            Effect::Lighthouse => {
+                outcome.flagged_mine = self.visit_lighthouse((core, rules.1), player, object, sink);
+            }
             Effect::Weekly => outcome = self.visit_weekly(player, object, sink),
             Effect::Shipyard(price) => {
                 outcome = self.visit_shipyard((core, rules.1), (player, hero), object, price, sink);
@@ -2902,6 +2908,10 @@ impl AdventureState {
                 }
             }
         }
+        // rule: GAM-VIC-005, GAM-VIC-006
+        // E10 T10b1b: every object visit is a test moment at its end (`visit_and_update`
+        // 0x4AAAA0, `hero_visit_here` 0x4ACCA0 after `visit_object`; design note §26).
+        outcome.moments.visit = Some(hero);
         outcome
     }
 

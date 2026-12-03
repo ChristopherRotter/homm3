@@ -6567,3 +6567,243 @@ decided it.
 - **Not here:** the walk's reveal step by step and its stop (MCL-Q87, MCL-Q39, `MCL-STUB-24`); a
   random artifact's or dwelling's picture (`MCL-STUB-1`); a fringe object's other facts for the
   mouse-over (its armies and visits, as a start's).
+
+### 5.42 The hand-over, the sounds and the review's changes (M5 T9b)
+
+The user's hand test of the M5 kit (`clients/out/win/m5-notes.txt`, parts 1, 4 and 5; part 5 the
+original on Windows) and the review list (2026-12-02); the client lane's inbox note of E27 M5
+T1c2 (its items (2) and (3)).
+
+**The cover's wait after its OK** (§5.31's "After OK"; the user: play's map stayed covered until
+`NewWeek.wav` ended, the original on Windows "starts the player's turn at once without delay").
+- **Read again:** `wait_for_sample` 0x59A4C0 and `sample_wait` 0x599EC0 whole, the hand-over's
+  call (0x4CA8D7 to 0x4CA999: `play_sound_file` 0x59A470 returns the WAV in eax, the handle in
+  edx), `play_sample` 0x59A210's tests, and Miles' own `AIL_sample_status` (the installation's
+  `MSS32.DLL` 5.0e, 0x21004460 to 0x2100F3A0: the sample's +8, which its mixer sets). The wait's
+  deadline is `timeGetTime` plus 4 000 at its entry; with a handle, the sound on and the driver, it
+  loops while `AIL_sample_status` is 4 and the clock is short of it, pumping the messages and the
+  tick; then the sample ended. Nothing else is tested (no setting, no game type). A handle exists
+  only when `play_sample` started one: none without the driver or at the effects' volume 0
+  (0x59A24B), so no wait (the client lane's runs).
+- **Why Wine waits:** under the harness the status is `xdd.dll`'s hooks' (the WAV's frames at its
+  rate on the virtual clock, 5 759 ms), so the recordings wait as read. On Windows Miles answers
+  from its mixer, and the code waits for it the same way: a start in the OK's step there means no
+  sample played at the OK (Sound Volume 0, no driver, or an OK after the sound's end). The reading
+  finds nothing that skips the wait with `NewWeek.wav` audible and an early OK; a recording cannot
+  settle it (the harness answers the status itself): MCL-Q89.
+- **Built** (*provisional*, MCL-Q89 (a): the user's observation wins for play): play's hand-over
+  starts the turn in its OK's step. `Painter::play_seat` gives `HandOver::sample` none, so the
+  view's `covered_ok` (and a defended battle's `defend_ok`, the same cover) does not wait;
+  `Seated::sample` is gone, and play reads only the warning's length (`Session::warning_sample`,
+  was `samples`). The recorded sequences keep their wait: a recording's sound run gives the
+  sample's length (`paint`'s replay), play none. That is the switch, and the `seat-*` sequences
+  replay as recorded.
+
+**Move Hero under the game's first cover** (the client lane's `end-score-press`, `turn`: the
+horseman drawn enabled under the cover, blank once the map shows; play drew it blank).
+- **Why play differed:** a recording's live part holds move hero's state from memory
+  (`seat-start`: `buttons = [1, 1]` under the cover, 0 at the start at 4 560). Play's start from a
+  record has none, so `Buttons::of` gives the selected hero without a path: blank.
+- **The original** (inferred, the dialog's build not read): move hero stands as the adventure
+  dialog was built, enabled, until the first turn's start chooses the hero (0x4CCAB4;
+  `make_hero_path` from 0x417FE2 disables it without a path, §4.1). In a hot seat the cover comes
+  before that start (0x40769D), so the horseman shows under it (`seat-start`; `end-score-press`).
+- **Built:** `Loop::hand_over` sets move hero enabled for the opening cover (`Cover::opening`);
+  the start sets it from the path as before. `seat-start`'s replay is unchanged (its memory says 1
+  already).
+
+**The sounds at a turn's start** (the user: a hot seat's new week "played the 'new week'-sound
+twice"; switching between hero and town while it played "re-started it"; a single scenario's start
+had no new day's sound; does the original lower the music under them?).
+- **Read:** `wait_for_sample` 0x59A4C0's end (`AIL_end_sample` whether it waited or not);
+  `play_sample` 0x59A210 with `sample_channels` 0x684AB8 (category 3, `play_sound_async`'s:
+  handles 6 to 13, the first done, else the next in turn, cut; the table's third field steps so
+  that the last is never taken in turn and the first twice running); `play_sound_async` 0x59A590
+  and its thread `play_sound_async_wait` 0x59A6B0 (*provisional* name: 100-ms sleeps while the
+  sample plays, up to the time-out, then it ends; nothing of the music); `music_fade_out`
+  0x59B010's callers (the cover 0x4CA8CD, the network's turn window 0x419CAE, 0x45B95F: no sound
+  played once); `status_window_choose` 0x415DE0 and `status_window_date` 0x415FB0 with
+  `hero_select`'s call (0x41800B, with its c) and `town_select`'s full update (0x4179CE, the
+  chooser 1, 0, 0 at 0x4174BC); `adventure_manager_start`'s kinds (0x407597, 0x40759D: 0 for any
+  game); `game_main`'s first day (0x4EFE3E to 0x4EFE7B: a new game 101, a restart 107 or
+  `first_day_due`).
+- **Twice on a new week is the original's:** `NewWeek.wav` at the cover and `newweek.wav` (the
+  same 5 759-ms sample, §5.31) with the week's box after the start (`seat-new-week`: 7 500 and
+  11 760). But `wait_for_sample` ends the cover's before the start, so they never overlap (the
+  recording: 4 260 ms of the first, cut, then the second whole). Play let the cover's stream run
+  through the start: before T9b up to its last 1 759 ms, since part 1 (MCL-Q89 (a), no wait)
+  nearly whole under the week's. **Built:** `Cue::CoverEnd` (`Sound::cover_end`) at the wait's
+  end (`Loop::hand_start`: a recording's 4 000 ms after the OK, play's in the OK's step; a defended
+  battle's `defend_switch` too); play's `Player` stops the cover's stream. Heard now: the cover's
+  sound until the OK, then the week's from its start.
+- **A selection while the date's window shows:** a hero's selection with its c (a list's click,
+  the turn's start's), a town's and a key's step (0x4090FE) force the chooser; with the
+  date's kind still asked (its 3 000 ms from the start) `status_window_date` builds it again: on an
+  ordinary day `newday.wav` once more (a week's first day silent), never the cover's or the
+  week's sample. Each start takes a free handle of category 3 and plays over the one before, which
+  plays on. Play's view did so, but its player had one stream for every sound played once (M3
+  T5b2), so each start cut the one playing and began it again: the user's "re-started" (the cover's
+  `NewWeek.wav`, not cut, still under it). **Built:** the `Player`'s sounds played once on
+  `EFFECTS` (8) streams as category 3's handles: the first free (empty, not held), else the next in
+  turn as `play_sample` steps it; one sound's starts in one millisecond play as one (MCL-Q30: the
+  start's three `newday.wav` one, at its level, as play played them; *provisional*). The sound
+  again on a selection: MCL-Q90, built as the original's.
+- **A single game's first day:** its start asks no date's window (the kinds 0: the selected
+  hero's window), and `game_main` plays `newday.wav` once after the manager's start for a new
+  game or a restart (not a load), before the turn's timer and the first day's events. Play's view
+  has no cue for it. **Built:** `Session::first_day` (play's `Viewed`: the view's first,
+  uncovered, of a game with no command played; a save made before any reads the same) gives one
+  `Cue::Effect` of `[map.status.date] sound` at the view's 0, after the start's cues. A hot seat's
+  covered start sounds its own (`seat-start`'s three at the start, `game_main`'s among them).
+- **The music under them is left alone:** `play_sound_async` only services the stream, its thread
+  only waits for its sample, and only the cover fades the music; so in a single game the music
+  plays on at its volume under `newday.wav` and the week's sound. In a hot seat the cover faded it
+  and the start's `adventure_view_enter` asks the terrain's track again, fading in over 900 ms
+  (§3.11) under the start's sounds. Play does the same: nothing built.
+- **Moves nothing recorded:** `Cue::CoverEnd` starts no sample (the `<id>-sounds.txt` comparisons
+  list starts: the `seat-*` and `seat-defend-*` replays as before); the streams are play's alone;
+  no frame changes. Tests: `the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again`,
+  `a_hot_seat_s_cover_fades_the_music_and_plays_its_sound` (the end's cue and line),
+  `an_attack_without_sound_or_a_turn_after_it` (the switch without sound),
+  `a_lone_human_s_cover_in_place_holds_the_session_s_clock` (`first_day`),
+  `the_sounds_played_once_are_taken_in_turn_as_the_original_steps_them`.
+
+**The walk's end's visit: the step sound and the visit's sound** (the user: a chest's box at a
+walk's end opened with the horse's step sound looping until the box closed, and no "treasure
+found" sound).
+- **Read:** `visit_from_neighbour` 0x480240 whole: it starts with `hero_walk_end`'s work inlined
+  (0x480272 to 0x4802B3: the standing group, frame 0, the step sound stopped, both step-sound
+  globals 0, +0x204 0), then centres and draws the view, takes the points and runs the guard test;
+  `hero_move_loop`'s end (`hero_walk_end` 0x4080D2, then `visit_and_update` 0x4080E9 of the object
+  the last step returned) and a key's (0x40909B, 0x4090A9); `visit_and_update`'s start; the call
+  there before `visit_object`, `visit_sound` 0x4AB410 (*provisional* name), whole: a switch on the
+  visited tile's class names a WAV played by `play_sound_async` on category 3 (`Chest.wav` 82 and
+  101, `Treasure.wav` 5 and 86, a mine `flagmine.wav`, `mystery.wav` while its army holds creatures,
+  20 more groups; a resource, a monster, a town, a hero, a boat, an event or a scroll none: the
+  map's entry); `visit_treasure_chest` 0x4A6520 and `chest_gold_or_experience` 0x4A6440 (no sound of
+  their own before the box; the pickup's with the dissolve after it, as built); `message_box`
+  0x4F6570's callees (no sound).
+- **What play did:** a path's walk to an object visited from beside (a chest, a pile, an artifact,
+  a monster's offer, a guarded pile's question) opened its box with the step loop still playing:
+  its last node takes no step, so no step's end stopped it, and the view's walk's end
+  (`Loop::finish`) comes after the visit. No visit had a sound. An entrance at a walk's end (a
+  mine) had its step sound stopped by the last step already.
+- **Built:** `Loop::beside_start` stops the step sound as `visit_from_neighbour` does (every visit
+  from beside: `visit_beside`, `pass_by`). `Loop::visit_sound` at each human visit (from beside, an
+  entrance at a walk's or a key's step's end after `finish`, Space's hosted revisit), before the
+  visit's boxes: the tile's class from the mouse-over's facts with the visiting hero lifted
+  (`Hover::current`: another hero or a boat there is what the tile records), a mine's guards from
+  the facts' contents (`MCL-STUB-25`: the view's start's), cued by `Sound::visit_object` as a
+  `Cue::Effect` from the tables' new `[map.sound]` `visits` and `guarded_mine` (the 23 names
+  decoded with the effects). Nothing without the facts (*provisional*). Heard now: the step loop
+  stops at the chest, `Chest.wav` with its box, its pickup's sound at its removal.
+- **Moves nothing recorded:** no sound run visits an object with a sound (`seat-human-hero` a hero,
+  `seat-human-town` a town; the rest no visit); no frame changes; a silent sequence's cues log
+  gains the visits' lines. The window decodes 118 clips (was 96). Tests:
+  `a_chest_s_sound_with_its_box_the_step_sound_stopped_first`,
+  `a_mine_s_sound_at_the_step_s_end_before_its_box_by_its_guards`,
+  `a_visit_s_sound_needs_an_entrance_the_facts_and_the_sound`,
+  `a_visit_plays_its_class_s_sound_once`; the tables' tests extended.
+
+**The music under the System Options' notice** (the user: "Music is stopped at once, restarted
+later"). Read: the original keeps the music under its dialog (`system_options_open` 0x41AC00 and
+`system_options_create`, `_run`, `_proc` call nothing of the music but the Music Volume bar's
+`music_volume_apply` 0x59A1B0; the proc runs `adventure_tick` first). Play's hosted dialog
+(`dialogs::host`) serves the map's cues and the music's queue (a second ahead) at every pass, at
+most 250 ms apart, as the main loop; `Cue::Fade` is the cover's alone; the host's settings are only
+read back; the shell's notice touches no sound. Not found by reading and not heard here (no sound
+device): MCL-Q91, with a gap found on the way (a focus change during a hosted dialog dropped:
+`Window::wait` empties them each pass, `dialogs::host` never reads them). Nothing built then.
+After `master`'s E27 M5 T2b1 and T2b2 (the client's real System Options dialog, its press samples
+through the host's sound callback `dialogs::Serve`): the music still fed at every pass, the dialog
+touching none of it; the gap closed (*provisional*, MCL-Q91 (b)): `host` gives the callback the
+focus's changes of the wait before, play's `serve` follows them as the main loop does
+(`dialogs::follow_focus`: lost, the effects held and the music faded; regained, resumed), and the
+main loop's focus follows `Window::focused` after the run (the last wait's change), as after a
+battle. A headless window never moves the focus: no recorded item can move.
+
+**The Move Reminder with no points left** (the user: "One or more heroes may still move" asked at
+End Turn with no movement points left).
+- **Read:** End Turn's test (`adventure_command` 0x409D12 to 0x409D84: outside the tutorial,
+  `next_hero_exists` 0x4BAB90, Move Reminder 0x698778, then the question), `next_hero_find`
+  0x4BAA40 (any hero of the list awake and able to move), `hero_can_move` 0x4E5F30 whole (points
+  +0x4D at least `cheapest_step_from` 0x4B1880 of its tile, with its fly and water-walk levels or
+  a boat's), and the two walk ends that test it for the selected hero: `hero_move_loop`'s
+  0x408193 after the visit and the music, whatever is left of its path, and a key's step's
+  0x40913E after the status window; clear, each runs `make_hero_path` with 1, 0, 0,
+  `hero_list_update` with −1, 1, 1 and Next Hero's state (new in `map.toml`:
+  `walk_end_can_move_test`, `key_step_can_move_test`).
+- **What play did:** the kingdom's `movable` (the flag the recordings read as `hero_can_move`)
+  came from the record at a turn's start (points left, `engine::panels`) and was cleared in a turn
+  only where a path's walk stopped with no green arrow left; a walk onto its destination (the path
+  cleared) or ending in a visit left it set whatever the points: End Turn asked the reminder and
+  Next Hero stayed enabled with the points spent.
+- **The engine's facts suffice:** the engine drops a step's points below the cheapest step from
+  its tile to 0 (ADV-MOV-006, `Pricing::left_after`: the original's 0x481182, the same fly and
+  water-walk levels, `ADV-QUIRK-17`), so after any step its points left are `hero_can_move`'s; a
+  day's start's points pay any step; a boat's visit sets 0 (`Loop::moored`). No engine change, no
+  rule in the client; MCL-Q36's "can move" part needs nothing more (morale and luck still do).
+- **Built:** `Loop::spend` on one of the engine's walks (a record's, play's) sets the selected
+  hero's `movable` from the points it gives; `Loop::finish` on them runs the walk end's test
+  whatever is left of the path (`Loop::cannot_move_on`: the lists drawn, Next Hero by the
+  kingdom), for a key's step or a visit's end after `walk_done` (*provisional*: `Loop::stuck`'s
+  view redraws stay the boat's); a recording's walks keep the green arrows' rule. The panels'
+  `stub: MCL-Q36` marker on the flag gone (its comment says why).
+- **Can move:** the scripted games' records (`h3map.py drawn`) where a walk ends on its
+  destination or in a visit with no points left: the hero list drawn and Next Hero off at the
+  walk's end, as the original's; the recordings' sequences unchanged (their rule kept). Test:
+  `the_engine_s_points_left_tell_whether_its_hero_can_move_on`.
+
+**Auto Combat's refused choice** (the review list, the user 2026-12-02: Defend, never a retreat or
+a surrender; the original's Auto Combat has no refused choice). Play's host
+(`HotSeat::auto_played`, §5.36) put the player's first legal battle command the engine took in a
+refused choice's place: the engine lists Wait first, Defend, the moves, then the Retreat (and
+where legal the Surrender), so a refusal waited, and one with the rest refused left the battle.
+Built: `hot_seat::tried`: the choice, then Defend, then (*provisional*, none expected) the other
+legal battle commands but the Retreat and the Surrender; those two stay only as the human's
+answer to Auto Combat's question or offer. A computer colour's side in a human's battle
+(`HotSeat::sides`, not Auto Combat) kept its first-legal fallback (the same order since, below).
+Moves nothing recorded (no run has a refusal). Test:
+`auto_combat_s_refused_choice_is_replaced_by_defend`.
+
+**A defending human's level-up asked in the attacker's view** (`MCL-STUB-19` lifted; the review
+list, the user 2026-12-02).
+- **Read:** `adventure_battle` 0x4AE2F8 to 0x4AE440 (§5.34's reading checked): the attacking
+  hero's `hero_level_up` (0x4AE324, `edi`), then the defending hero's (`ebx`): in a network game
+  sent to its player elsewhere (0x4AE331 to 0x4AE3D8, `player_id_is_human_here`), outside one
+  `hero_level_up` at once (0x4AE42C), whose dialog a human's hero answers on the screen as it
+  is; the outcomes after them (0x4AE431 on: the raised creatures, the attacker lost 0x4AE6AC, the
+  defender 0x4AE80F). So a hot seat's defender that won answers its level-up over the attacker's
+  view in the attacker's turn, no cover, before the loser's hero leaves; the dialog in its
+  owner's colours (`seat-defend-level`, §5.34: a computer's attack, the dialog in Red's colours over
+  Blue's view at the fade in's end, Tan's dissolve after its OK). The two humans' case is read,
+  not recorded (`seat-human-hero`'s attacker wins).
+- **What play did** (T8, F1): the battle's return answered it with the engine's default and a
+  line in play's report.
+- **Built:** `HotSeat::held_over` (another player's level-up holding the game in the viewer's
+  turn); play's `Viewed` keeps the viewer's turn shown while it holds (`shows`), refuses the
+  viewer's own commands then (`held_refusal`: its End Turn a refusal), answers `Session::answer`
+  and `answer_default` through the holder's seat, and gives `Session::held_level`: the holder's
+  decision (`HotSeat::decision`) as a record's level-up (`h3_map_view::engine::leveled`: its type,
+  the offers' levels by its owner's view, its class) and its colour. The window lays it out
+  (`Painter::defender_level`: `record_level`'s dialog in the owner's colours, hosted) into the
+  find's fight at the battle's return (`Fight::defender_levels`); at its OK the answer is the
+  holder's and its next box the engine's next decision (`held_boxes`), keyed by the defender's
+  place among the map's heroes. The timeline shows them at the map's return where the viewer's
+  hero lost (`AfterBattle::Lost`, `Both`): over the map as the return drew it, none of the
+  viewer's panels', the mouse not looked at (as a defended battle's), then the hero's leave
+  (`Loop::lost`, `After::Lost`). A battle no find tells answers it with the engine's default as
+  the viewer's own (`close_levels`, `MCL-STUB-21` widened). Levels the engine takes at once (no
+  offer or one) show no dialog: `MCL-STUB-26`. *Provisional:* the hero's name the type's unless
+  the viewer's start chose its own (`name_of`).
+- **The computer side's fallback:** `HotSeat::sides` plays a computer colour's battle AI choice
+  the engine refuses as Auto Combat's (`HotSeat::side_played` in `tried`'s order: Defend, then the
+  other legal commands but the Retreat and the Surrender); before, the first legal it took (Wait;
+  a Retreat where nothing before it was taken). The unowned side's stays the session's.
+- **Moves nothing recorded:** a record's fight has no defender's level-ups, the record player's
+  defended battle is unchanged (`seat-defend-level`, `seat-defend-hero` and the `seat-human-*`
+  timelines replay as recorded in the timeline's tests); no run has a refusal. Tests:
+  `a_defending_human_s_level_ups_come_before_the_loser_leaves`,
+  `a_defender_s_level_up_is_asked_in_the_attacker_s_view_and_answered_by_its_seat`,
+  `a_computer_s_refused_battle_choice_is_replaced_by_defend`; `a_record_s_visits_and_level_ups`
+  extended (`engine::leveled`).

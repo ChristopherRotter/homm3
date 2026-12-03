@@ -605,10 +605,15 @@ fn the_game_s_start_covered_keeps_its_selection() {
         seat.sample = None;
         seat.framed = Some(5);
     }
+    // Move hero as play's start gives it (no path: blank; E24 M5 T9b).
+    start.buttons = None;
+    assert!(start.path.is_empty());
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     let s = l.state(0);
     // The frame's picture in the colours the human before's view drew it (play's).
     assert_eq!(s.drawn.cover.map(|c| c.frame), Some(5));
+    // Move hero drawn enabled under the game's start's cover, as the dialog was built.
+    assert!(s.buttons.move_hero);
     assert!(s.drawn.message.is_some());
     assert_eq!((s.player, s.shown), (0, Some(0)));
     assert!(s.hero.is_some() && s.points.is_some());
@@ -618,6 +623,50 @@ fn the_game_s_start_covered_keeps_its_selection() {
     let s = l.state(2);
     assert!(s.drawn.cover.is_none() && s.drawn.message.is_none());
     assert_eq!((s.cursor.kind, s.hero), (CURSOR_TYPE, start.hero));
+    // The start's choice of the hero sets it from the path: none, blank.
+    assert!(!s.buttons.move_hero);
+}
+
+#[test]
+fn the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again() {
+    // E24 M5 T9b (design §5.42): `wait_for_sample` ends what is left of the cover's sound at
+    // the wait's end: the recording's 4 000 ms after the OK, play's in the OK's step (MCL-Q89).
+    let (start, actions, ..) = seated("seat-hand-over");
+    let run = |from: u32, to: u32, l: &mut Loop, given: &[(u32, Action)]| {
+        let mut cues = Vec::new();
+        for t in from..=to {
+            let mut now: Vec<Action> = actions.get(&t).cloned().unwrap_or_default();
+            now.extend(given.iter().filter(|(at, _)| *at == t).map(|(_, a)| *a));
+            l.run(t, &now).unwrap();
+            cues.extend(l.take_cues());
+        }
+        cues
+    };
+    let at = |cues: &[(u32, Cue)], cue: &Cue| -> Vec<u32> {
+        cues.iter()
+            .filter(|(_, c)| c == cue)
+            .map(|(t, _)| *t)
+            .collect()
+    };
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let cues = run(1, 4660, &mut l, &[]);
+    assert_eq!(at(&cues, &Cue::CoverEnd), [4660]);
+    let mut play = start.clone();
+    if let Some(seat) = &mut play.seat {
+        seat.sample = None;
+    }
+    let mut p = Loop::start(rules(Bugs::Original), &play).unwrap();
+    let cues = run(1, 660, &mut p, &[]);
+    assert_eq!(at(&cues, &Cue::CoverEnd), [660]);
+    // A step by its key inside the start's date window's 3 000 ms builds the window again with
+    // its sound (0x4090FE, `status_window_choose` with 1, 1, 1: MCL-Q90, the original's); one
+    // after them builds the hero's, silent.
+    let newday = Cue::Effect("newday.wav".into());
+    let east = Action::Step(Direction::East);
+    let cues = run(4661, 6000, &mut l, &[(4700, east)]);
+    assert_eq!(at(&cues, &newday).len(), 1);
+    let cues = run(6001, 9500, &mut l, &[(8000, east)]);
+    assert!(at(&cues, &newday).is_empty());
 }
 
 #[test]

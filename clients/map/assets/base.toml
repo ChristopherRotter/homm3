@@ -550,6 +550,35 @@ abandoned = "LoopCave.wav"
 blocking = [{ class = 158, loop = "LoopVolc.wav" }]
 grounds = [21, 46, 222, 224, 225, 226, 227, 228, 229, 231]
 ground_loops = [{ class = 21, loop = "loopcurs.wav" }, { class = 46, loop = "LoopMagi.wav" }]
+# A human's visit's sound by the visited tile's class (E24 M5 T9b, design §5.42: `visit_sound`
+# 0x4AB410, the switch 0x4AB45E, called by `visit_and_update` 0x4AAAA0 before `visit_object`,
+# played by `play_sound_async` on category 3); a mine (53) `guarded_mine` while its army holds
+# creatures (`army_has_creatures` of the game's mine record +4), else its entry here.
+visits = [
+  { classes = [2, 6, 7, 22, 57, 63, 97], sound = "Mystery.wav" },
+  { classes = [4, 23, 51], sound = "Nomad.wav" },
+  { classes = [5, 86], sound = "Treasure.wav" },
+  { classes = [9, 10, 103, 212, 215], sound = "Cavehead.wav" },
+  { classes = [11, 31, 56, 64, 110], sound = "Morale.wav" },
+  { classes = [12, 38, 55], sound = "Expernce.wav" },
+  { classes = [13, 15, 27, 37, 42, 58, 60], sound = "Lighthouse.wav" },
+  { classes = [14, 28, 30, 52], sound = "Luck.wav" },
+  { classes = [16, 24, 62, 85], sound = "Rogue.wav" },
+  { classes = [17, 20, 33, 35, 78, 107], sound = "Military.wav" },
+  { classes = [25], sound = "Dragon.wav" },
+  { classes = [29, 39, 105, 109, 112], sound = "Genie.wav" },
+  { classes = [32, 80], sound = "GetProtection.wav" },
+  { classes = [41, 61, 81, 100, 102, 104, 113], sound = "Gazebo.wav" },
+  { classes = [47, 48, 49], sound = "Faerie.wav" },
+  { classes = [53], sound = "flagmine.wav" },
+  { classes = [59, 87, 91, 94, 95, 99, 106], sound = "Store.wav" },
+  { classes = [82, 101], sound = "Chest.wav" },
+  { classes = [83], sound = "Quest.wav" },
+  { classes = [84, 108], sound = "Graveyard.wav" },
+  { classes = [88, 89, 90, 96], sound = "Temple.wav" },
+  { classes = [92, 111], sound = "Danger.wav" },
+]
+guarded_mine = "mystery.wav"
 
 # The terrains by the .h3m's codes (the packs' [[terrain]] in this order); `cycles`: the palette
 # ranges the tick rotates (design §1.6); `music` the track the view's middle on it asks for

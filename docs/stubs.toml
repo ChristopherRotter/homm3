@@ -192,12 +192,6 @@ epic   = "E16"
 # where  = "clients/crates/h3-client/src/in_play.rs::InPlay::save"
 # reason = "Save's scenario screen over play (E27 design section 3.6, 4.4), which the system options' Save opens (E27 M5 T1b, decision 79: play's Dialogs trait), is a notice in the client's words in the viewing player's colours, its OK back to the map. Narrowed at E27 M5 T2b1 (the system options built); lifted at T4 (Save's screen); play's side (the trait, the save's game) is built"
 # epic   = "E27"
-#
-# [[stub]]
-# id     = "CLT-STUB-18"
-# where  = "clients/crates/h3-client/src/shell.rs::in_window"
-# reason = "Restart's OK (the system options' question, E27 M5 T3a) begins the scenario again as the shell's provisional restart does (E27 M5 T1a: the setup play hands back, a new seed), not as the original's restart (E27 design section 4.6: its loading screen and fade). Narrowed at E27 M5 T3a (the questions and the other ends built; until then the notice over the dialog); lifted at E27 M5 T3b"
-# epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
 
@@ -265,13 +259,6 @@ epic   = "E16"
 # reason = "A bonus or primary-skill object's box: a visit of an object class the client builds no find for shows no box in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp), though the original shows the object's. Its scope: every class `engine::visits::shown` gives nothing for, among them the Idol of Fortune, the Mercenary Camp, the Marletto Tower, the Garden of Revelation, the Library of Enlightenment, the Fountains of Fortune and of Youth, the Faerie Ring, the Swan Pond, the Rally Flag, the Oasis, the Stables. Narrowed by E24 M5 T8 (F3, R3-5, design section 5.40): live, the panels show what the visit's events give at once (`laid_live`'s `Told::Levels` with no level: the Camp's `HeroChanged` `GainPrimary`, the Idol's `OnceMarkChanged`), the record player's at the view's next start as before; the mouse-over's visited marks are the view's start's for every find (not this stub's). The boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a; the primary-skill objects one `Find` as the Star Axis', the Idol as the Temple), as the Temple's and the Star Axis' are"
 # epic   = "E24"
 
-# MCL-STUB-19, a comment for the same reason; its marker `// stub: MCL-STUB-19` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-19"
-# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::returned"
-# reason = "A two humans' battle's defender that won and levels up (GAM-BAT-008, a decision of its owner's outside its turn) is not asked its level-up in play (E24 M5 T8, F1, R1-2, design section 5.40): the original asks it over the attacker's view, uncovered (`seat-defend-level`, design sections 5.34 and 5.35); play's battle return answers it with the engine's default (`HotSeat::answer_default`) and a line in play's report, so the game goes on. Lifted with a level box built from the defender's decision (`HotSeat::decision`) and answered through its seat (M; the window and the timeline's level boxes)"
-# epic   = "E24"
-
 # MCL-STUB-20, a comment for the same reason; its marker `// stub: MCL-STUB-20` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-20"
@@ -283,7 +270,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-21"
 # where  = "clients/crates/h3-map-client/src/window.rs::close_levels"
-# reason = "A battle no find tells (a plain cut: another player's garrison attacked) leaves the viewer's level-ups with no dialog in play (E24 M5 T8, F6, design section 5.40): the window answers each with the engine's default (`Session::answer_default`) and a line in play's report, else every walk and End Turn stay refused. Lifted with the timeline carrying a plain cut's level boxes (`Loop::add_battle` with `LevelBox`es) and showing them at its return (M), or a garrison's battle told as a find of its own (MCL-STUB-12)"
+# reason = "A battle no find tells (a plain cut: another player's garrison attacked) leaves the viewer's level-ups with no dialog in play (E24 M5 T8, F6, design section 5.40): the window answers each with the engine's default (`Session::answer_default`) and a line in play's report, else every walk and End Turn stay refused. Since E24 M5 T9b (design section 5.42, MCL-STUB-19 lifted) also another human's level-up such a battle leaves holding the game in the viewer's turn (a defending human's, `Session::held_level`; its box rides on a find's fight, `Fight::defender_levels`), answered through its seat. Lifted with the timeline carrying a plain cut's level boxes (`Loop::add_battle` with `LevelBox`es) and showing them at its return (M), or a garrison's battle told as a find of its own (MCL-STUB-12)"
 # epic   = "E24"
 
 # MCL-STUB-22, a comment for the same reason; its marker `// stub: MCL-STUB-22` is in the code.
@@ -305,6 +292,20 @@ epic   = "E16"
 # id     = "MCL-STUB-24"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::carry_on"
 # reason = "A key or a click during a hero's walk does not stop it (E24 M5 T8's checkpoint, the user's hand test): the original stops the walk after the current step and reveals only the tiles walked; the view keeps the message that would stop it, and those behind it, for after the walk (since the checkpoint: before it, a click or a key just after a walk's click stopped the view's walk short of the engine's and ended play), because the engine applied the whole walk before the view draws a step (`MoveHero`). Lifted by MCL-Q87 (b): the walk one command streamed step by step by the server, its rest cancelled by the player (the adventure and server lanes' inboxes, 2026-12-02)"
+# epic   = "E24"
+
+# MCL-STUB-25, a comment for the same reason; its marker `// stub: MCL-STUB-25` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-25"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::visit_sound"
+# reason = "A mine's visit's sound reads its guards as the view's start's facts give them (E24 M5 T9b, design section 5.42): a mine whose guards the hero beat in the view sounds `mystery.wav` again at a revisit in that view, where the original's `visit_sound` 0x4AB410 tests the army then (`flagmine.wav`). Lifted with the facts' contents brought up to the battle's end (a won guards' battle clearing the mine's `Content::Mine` guards, `Hover::take`'s way: S)"
+# epic   = "E24"
+
+# MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-26"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::held_level"
+# reason = "Another human's level-up after a two humans' battle (a defender that won, E24 M5 T9b, design section 5.42: MCL-STUB-19 lifted) is asked in the attacker's view from its owner's open decision alone (`HotSeat::decision`: a level with two offers, GAM-DEC-002): a level with no offer or one, which the engine takes at once (GAM-BAT-008: a hero whose skills leave fewer than two to offer), shows no dialog in play, though the original shows its dialog (`hero_level_up` 0x4AE42C) with its one offer or none and an OK. The viewer's own such levels show (the record's `LevelGained` without a `LevelUpOpened`). Lifted with the owner's record's level events since the battle laid out (`engine::played`'s `level`, its `LevelGained` taken ones before the open one, the host's next given after each answer: M)"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.

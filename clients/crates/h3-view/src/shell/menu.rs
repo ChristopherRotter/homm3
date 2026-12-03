@@ -74,7 +74,7 @@ use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
 use super::credits::Credits;
 use super::keys::{Command, Context};
 use super::multiplayer::Multiplayer;
-use super::play::Play;
+use super::play::{Ending, Play};
 use super::scenario::Scenario;
 use super::scores::Scores;
 use super::{Choice, Ended, Game, Kind as ScenarioKind, PlayEnd, Request, Screen};
@@ -100,14 +100,20 @@ pub const TITLE: u16 = 105;
 /// loads until E20 and CLT-Q84) shows over the game type menu it was reached from (Load Game's
 /// Campaign or Tutorial), its OK back there. Play's (E27 M3 T6) shows over the main menu after
 /// the loading screen's fade where no play is hosted (a load's: CLT-STUB-13; a refusal; the replay
-/// and the words: [`super::play`]), its OK the main menu.
-pub const STUBS: [(Screen, Kind, Ended); 5] = [
+/// and the words: [`super::play`]), its OK the main menu; a restart's too (E27 M5 T3b: its
+/// loading screen as Begin's).
+pub const STUBS: [(Screen, Kind, Ended); 6] = [
     (Screen::Campaigns, Kind::GameType(Game::New), Ended::Back),
     (Screen::Tutorial, Kind::GameType(Game::New), Ended::Back),
     scenario(Game::Load, ScenarioKind::Campaign),
     scenario(Game::Load, ScenarioKind::Tutorial),
     (
         Screen::Play { restart: false },
+        Kind::Main,
+        Ended::Play(PlayEnd::Request(Request::MainMenu)),
+    ),
+    (
+        Screen::Play { restart: true },
         Kind::Main,
         Ended::Play(PlayEnd::Request(Request::MainMenu)),
     ),
@@ -123,11 +129,13 @@ const fn scenario(game: Game, kind: ScenarioKind) -> (Screen, Kind, Ended) {
 }
 
 /// A stub's name in its notice's key (`shell.stub.<name>`): the driver's name of its screen
-/// ([`super::text::name`]), `scenario` for each of the scenario screen's.
+/// ([`super::text::name`]), `scenario` for each of the scenario screen's, `play` for a restart's
+/// play too.
 #[must_use]
 pub fn stub_name(screen: Screen) -> alloc::string::String {
     match screen {
         Screen::Scenario(..) => alloc::string::String::from("scenario"),
+        Screen::Play { .. } => alloc::string::String::from("play"),
         _ => super::text::name(screen),
     }
 }
@@ -856,8 +864,9 @@ impl Menus {
             (Screen::HighScores, _) => Some(Front::Scores(Box::new(self.scores.opened(hovers)))),
             // The credits (E27 M4 T2): so too.
             (Screen::Credits, _) => Some(Front::Credits(Box::new(self.credits.opened(hovers)))),
-            // Play's start (E27 M3 T6): the loading screen, then the stub's menu under its notice.
-            (Screen::Play { restart: false }, _) => self
+            // Play's start (E27 M3 T6): the loading screen, then the stub's menu under its notice;
+            // a restart's too (E27 M5 T3b, §4.6: `loading_screen_open` as Begin's).
+            (Screen::Play { .. }, _) => self
                 .opened(screen, pointer, hovers)
                 .map(|m| Front::Play(Box::new(Play::new(m)))),
             _ => self
@@ -892,6 +901,8 @@ pub enum Front {
     Scores(Box<Scores>),
     /// The credits (E27 M4 T2).
     Credits(Box<Credits>),
+    /// Play's end (E27 M5 T3b): play's last frame faded out, then play's request.
+    Ending(Box<Ending>),
 }
 
 impl Front {
@@ -906,6 +917,17 @@ impl Front {
             Self::Play(p) => p.hovers(),
             Self::Scores(s) => s.hovers(),
             Self::Credits(c) => c.hovers(),
+            Self::Ending(e) => e.hovers(),
+        }
+    }
+
+    /// Which arrow the cursor is (CLT-Q137): the menus' last items' (their [`Hovers::arrow`]), but
+    /// over play's end the one play left (E27 M5 T3b, [`Ending::arrow`]).
+    #[must_use]
+    pub fn arrow(&self) -> Arrow {
+        match self {
+            Self::Ending(e) => e.arrow(),
+            _ => self.hovers().arrow,
         }
     }
 
@@ -919,6 +941,8 @@ impl Front {
             Self::Play(p) => p.context(),
             Self::Scores(s) => s.context(),
             Self::Credits(c) => c.context(),
+            // No key is taken while the fade runs (the original's waits on the clock alone).
+            Self::Ending(_) => Context::MainMenu,
         }
     }
 
@@ -933,6 +957,7 @@ impl Front {
             Self::Play(p) => alloc::vec![p.context()],
             Self::Scores(s) => alloc::vec![s.context()],
             Self::Credits(c) => alloc::vec![c.context()],
+            Self::Ending(_) => alloc::vec![self.context()],
         }
     }
 
@@ -940,7 +965,11 @@ impl Front {
     #[must_use]
     pub fn typing(&self) -> bool {
         match self {
-            Self::Menu(_) | Self::Play(_) | Self::Scores(_) | Self::Credits(_) => false,
+            Self::Menu(_)
+            | Self::Play(_)
+            | Self::Scores(_)
+            | Self::Credits(_)
+            | Self::Ending(_) => false,
             Self::Multiplayer(m) => m.typing(),
             Self::Scenario(s) => s.typing(),
         }
@@ -955,7 +984,11 @@ impl Front {
         match self {
             Self::Scores(s) => s.question(),
             Self::Scenario(s) => s.question(),
-            Self::Menu(_) | Self::Multiplayer(_) | Self::Play(_) | Self::Credits(_) => None,
+            Self::Menu(_)
+            | Self::Multiplayer(_)
+            | Self::Play(_)
+            | Self::Credits(_)
+            | Self::Ending(_) => None,
         }
     }
 
@@ -963,7 +996,11 @@ impl Front {
     /// T3c1).
     pub fn typed(&mut self, c: char) -> Did {
         match self {
-            Self::Menu(_) | Self::Play(_) | Self::Scores(_) | Self::Credits(_) => Did::default(),
+            Self::Menu(_)
+            | Self::Play(_)
+            | Self::Scores(_)
+            | Self::Credits(_)
+            | Self::Ending(_) => Did::default(),
             Self::Multiplayer(m) => m.typed(c),
             Self::Scenario(s) => s.typed(c),
         }
@@ -977,7 +1014,7 @@ impl Front {
             Self::Scenario(s) => s.moved(point),
             Self::Play(p) => p.moved(point),
             Self::Scores(s) => s.moved(point),
-            Self::Credits(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) => Did::default(),
         }
     }
 
@@ -990,6 +1027,7 @@ impl Front {
             Self::Play(p) => p.press(point),
             Self::Scores(s) => s.press(point),
             Self::Credits(c) => c.press(),
+            Self::Ending(_) => Did::default(),
         }
     }
 
@@ -1001,7 +1039,7 @@ impl Front {
             Self::Scenario(s) => s.release(),
             Self::Play(p) => p.release(),
             Self::Scores(s) => s.release(),
-            Self::Credits(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) => Did::default(),
         }
     }
 
@@ -1014,6 +1052,7 @@ impl Front {
             Self::Play(p) => p.right(point),
             Self::Scores(s) => s.right(),
             Self::Credits(c) => c.press(),
+            Self::Ending(_) => Did::default(),
         }
     }
 
@@ -1025,7 +1064,7 @@ impl Front {
             Self::Scenario(s) => s.right_release(),
             Self::Play(p) => p.right_release(),
             Self::Scores(s) => s.right_release(),
-            Self::Credits(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) => Did::default(),
         }
     }
 
@@ -1045,6 +1084,7 @@ impl Front {
             Self::Play(p) => p.key(command, by),
             Self::Scores(s) => s.key(command, by),
             Self::Credits(c) => c.key(by),
+            Self::Ending(_) => Did::default(),
         }
     }
 
@@ -1056,7 +1096,7 @@ impl Front {
             Self::Scenario(s) => s.key_up(by),
             Self::Play(p) => p.key_up(by),
             Self::Scores(s) => s.key_up(by),
-            Self::Credits(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) => Did::default(),
         }
     }
 
@@ -1078,6 +1118,7 @@ impl Front {
             Self::Play(p) => changed(p.clock(ms)),
             Self::Scores(s) => changed(s.clock(ms)),
             Self::Credits(c) => c.clock(ms),
+            Self::Ending(e) => e.clock(ms),
             Self::Menu(_) | Self::Multiplayer(_) => Did::default(),
         }
     }

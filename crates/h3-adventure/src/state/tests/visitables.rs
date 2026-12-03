@@ -229,7 +229,7 @@ fn a_bonus_gives_the_days_pair_once_until_a_battle_then_its_movement_and_the_kin
         let mut s = state(&rules, &[("t:idol", ONTO[0], 1)]);
         let start = points(&s);
         let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (day, 0));
-        assert_eq!(outcome, AdventureOutcome::default());
+        assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
         assert_eq!(s.visit_marks(HERO).bonuses().once, [bonus], "day {day}");
         // No points: the step's price alone; the kind mark learned, told once.
         assert_eq!(points(&s).1, start.1);
@@ -238,7 +238,7 @@ fn a_bonus_gives_the_days_pair_once_until_a_battle_then_its_movement_and_the_kin
         // Again the same day, or another (its mark held until a battle): nothing, told.
         for day in [day, 3] {
             let (outcome, events) = again(&mut s, &rules, (day, 0));
-            assert_eq!(outcome, AdventureOutcome::default());
+            assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
             let idol = nothing(&rules, "t:idol", ONTO[0], NothingWhy::Visited);
             assert_eq!(told(&events), [idol]);
             assert_eq!(s.visit_marks(HERO).bonuses().once, [bonus]);
@@ -283,7 +283,7 @@ fn a_fountain_of_fortune_gives_its_weeks_value_and_its_team_knows_it() {
     assert_eq!(values.len(), 2);
     assert!(values.iter().all(|v| [-1, 1, 2, 3].contains(v)));
     let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (1, 0));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert_eq!(s.visit_marks(HERO).bonuses().once, [once(5, 0, values[0])]);
     // No kind mark (the type has none), but the team knows the fountain: visited, never its
     // value (ADV-VIS-006).
@@ -385,14 +385,14 @@ fn each_fountain_of_fortune_gives_its_own_value_under_the_one_mark_of_every_foun
     // The second first, around the first (over (1, 2), not from above): its own value, the
     // second's.
     let (outcome, events) = go(&mut s, &rules, &[p(1, 2), ONTO[1]], (1, 0));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert_eq!(s.hero(HERO).unwrap().pos, ONTO[1]);
     assert_eq!(told(&events), []);
     assert_eq!(s.visit_marks(HERO).bonuses().once, [once(5, 0, -1)]);
     // The first the same week, before a battle: the kind's once-mark is one for every Fountain,
     // so nothing, told; the team knows both, visited.
     let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (1, 0));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let held = nothing(&rules, "t:fountain", ONTO[0], NothingWhy::Visited);
     assert_eq!(told(&events), [held]);
     assert_eq!(s.visit_marks(HERO).bonuses().once, [once(5, 0, -1)]);
@@ -451,7 +451,7 @@ fn a_magic_well_fills_the_spell_points_once_a_day_and_marks_no_full_hero() {
     let mut s = state(&rules, &[("t:well", ONTO[0], 1)]);
     // Full (the maximum 10): nothing, told, no day mark; the kind mark learned anyway.
     let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (1, 10));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let full = nothing(&rules, "t:well", ONTO[0], NothingWhy::Full);
     assert_eq!(told(&events), [kind_known(&rules, "t:well"), full]);
     assert!(s.visit_marks(HERO).timed().is_empty());
@@ -463,7 +463,7 @@ fn a_magic_well_fills_the_spell_points_once_a_day_and_marks_no_full_hero() {
     assert_eq!(s.visit_marks(HERO).timed(), [well]);
     // The same day: nothing, told.
     let (outcome, events) = again(&mut s, &rules, (1, 0));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let visited = nothing(&rules, "t:well", ONTO[0], NothingWhy::Visited);
     assert_eq!(told(&events), [visited]);
     // The next day's start drops the mark: it fills again.
@@ -487,7 +487,7 @@ fn a_second_magic_well_the_same_day_finds_the_types_day_mark_held() {
     // The second the same day, its points spent: nothing, told as visited, the one mark kept.
     let (outcome, events) = go(&mut s, &rules, &ONTO[1..], (1, 0));
     assert_eq!(s.hero(HERO).unwrap().pos, ONTO[1]);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let visited = nothing(&rules, "t:well", ONTO[1], NothingWhy::Visited);
     assert_eq!(told(&events), [visited]);
     assert_eq!(s.visit_marks(HERO).timed(), [well]);
@@ -514,7 +514,7 @@ fn a_magic_springs_entrances_each_fill_twice_the_maximum_once_a_week() {
     assert_eq!(outcome.hero, Some(set.clone()));
     assert_eq!(s.springs.as_deref(), Some(&vec![ONTO[0]]));
     let (outcome, events) = again(&mut s, &rules, (1, 0));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let emptied = nothing(&rules, "t:spring", ONTO[1], NothingWhy::Emptied);
     assert_eq!(told(&events), [emptied]);
     // The other entrance keeps its own state.
@@ -548,7 +548,7 @@ fn the_stables_give_the_weeks_movement_once_and_upgrade_at_every_visit() {
     s.hero_mut(HERO).unwrap().army = vec![stack(0, PIKEMAN, 5), stack(3, GNOLL, 2)];
     let (_, max) = points(&s);
     let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (1, 0));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     // The week's 400 to the points left and the maximum, the week mark (its land points: 400).
     assert_eq!(points(&s).1, max + 400);
     assert_eq!(s.visit_marks(HERO).timed(), [stables]);
@@ -603,7 +603,7 @@ fn a_second_stables_the_same_week_gives_no_movement_but_still_upgrades() {
     let before = points(&s);
     let (outcome, events) = go(&mut s, &rules, &ONTO[1..], (1, 0));
     assert_eq!(s.hero(HERO).unwrap().pos, ONTO[1]);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let after = points(&s);
     assert_eq!(after.1, before.1);
     assert!(after.0 < before.0, "{before:?} {after:?}");
@@ -683,13 +683,13 @@ fn the_sirens_take_their_part_once_and_again_after_a_battle_only_under_the_quirk
             outcome,
             AdventureOutcome {
                 drowned: Some(drowned),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HeroId::new(1))
             }
         );
         // The mark, no amounts (no battle bonus); held: nothing, told.
         assert_eq!(s.visit_marks(HERO).bonuses().once, [once(13, 0, 0)]);
         let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (1, 0));
-        assert_eq!(outcome, AdventureOutcome::default());
+        assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
         let visited = nothing(&rules, "t:sirens", ONTO[0], NothingWhy::Visited);
         assert_eq!(told(&events), [visited]);
         // A battle's end: `faithful` clears the mark (the original, A-44); `strict-fixed` keeps
@@ -716,7 +716,7 @@ fn the_sirens_take_their_part_once_and_again_after_a_battle_only_under_the_quirk
     let (outcome, events) = go(&mut s, &rules, &ONTO[..1], (1, 0));
     assert_eq!(
         (outcome, told(&events)),
-        (AdventureOutcome::default(), vec![])
+        (AdventureOutcome::visited(HeroId::new(1)), vec![])
     );
     assert_eq!(s.visit_marks(HERO).bonuses().once, [once(13, 0, 0)]);
 }

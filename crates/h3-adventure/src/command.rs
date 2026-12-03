@@ -206,6 +206,56 @@ impl fmt::Display for AdventureCommandError {
 
 impl core::error::Error for AdventureCommandError {}
 
+#[cfg(test)]
+impl AdventureOutcome {
+    /// The outcome of `hero`'s object visit that gives and opens nothing (E10 T10b1b: its
+    /// [`Moments::visit`]), for the tests' expected outcomes.
+    pub(crate) fn visited(hero: HeroId) -> Self {
+        Self::default().visited_by(hero)
+    }
+
+    /// This outcome as `hero`'s object visit reports it (E10 T10b1b: its [`Moments::visit`]).
+    pub(crate) fn visited_by(self, hero: HeroId) -> Self {
+        Self {
+            moments: Moments {
+                visit: Some(hero),
+                event: None,
+            },
+            ..self
+        }
+    }
+
+    /// `hero`'s object visit that flagged a mine or a Lighthouse (E10 T10b1b).
+    pub(crate) fn mine_flagged(hero: Option<HeroId>) -> Self {
+        Self {
+            flagged_mine: true,
+            moments: Moments {
+                visit: hero,
+                event: None,
+            },
+            ..Self::default()
+        }
+    }
+}
+
+/// The original's test moments an outcome reaches (E10 T10b1b, increment 2's design note §26 "As
+/// read"; ADR-0017 point 10's crossing): each names the hero whose visit or event it is. The
+/// original tests the scenario's creatures and resources goals after `visit_object` returns
+/// (`visit_and_update` 0x4AAAA0, `hero_visit_here` 0x4ACCA0: after the visit's dialogs and any
+/// battle it began) and after a map event's rewards (`event_fire` 0x4A0ED0); the game tests them
+/// once the player has no open decision the outcome opened (`h3_game`'s rests, GAM-DEC-007).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Moments {
+    /// The hero whose object visit the outcome is: an object visited at a move's end, again from
+    /// its tile (`Revisit`) or after its tile's guard (a monster attacked, a town entered or
+    /// besieged among them), a hero met or attacked, a boat boarded, a coast landed on (the
+    /// original's walk visits whatever object its last step returned, 0x4080E9). Not a guard's
+    /// attack (the step's, 0x481900), nor an event.
+    pub visit: Option<HeroId>,
+    /// The hero a map event's reward record was given to (its guards beaten first, or none).
+    pub event: Option<HeroId>,
+}
+
 /// What an accepted command gives its player beyond the map (ADR-0017 point 10): the resources it
 /// gains, which the game adds to the player's treasury (the context never sees a treasury), and
 /// the offer it opens, which the game opens as a pending decision if the player can pay its price
@@ -329,6 +379,16 @@ pub struct AdventureOutcome {
     /// each of the player's towns that has none (TWN-GRO-007), from the player's stream after the
     /// visit's draws.
     pub flagged_dwelling: bool,
+    /// Whether the outcome flagged a mine, an abandoned mine or a Lighthouse for its player
+    /// (ADV-OWN-001; E10 T10b1b, increment 2's design note §26: the original's `set_mine_owner`
+    /// 0x4C66E0 tests the mines goal at every owner it writes, GAM-VIC-013): a visit's flag, a
+    /// mine's after its guards were beaten ([`crate::AdventureState::give_won`]). The game tests
+    /// the scenario's mines goal for the player there.
+    pub flagged_mine: bool,
+    /// The original's test moments the outcome reaches (E10 T10b1b, increment 2's design note
+    /// §26; ADR-0017 point 10's crossing, no adventure state): the game tests the scenario's goals
+    /// there, once whatever the outcome opens is over.
+    pub moments: Moments,
     /// The tavern decision the visit of the map's Tavern opens for the visitor's owner
     /// (ADV-VIS-007, GAM-DEC-010; E09 T39a, the town epic's design note §66): the game opens it
     /// as the player's decision, whose hire places the hero on the Tavern's visitable tile

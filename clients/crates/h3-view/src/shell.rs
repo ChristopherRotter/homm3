@@ -275,7 +275,7 @@ impl Screen {
             | Self::Multiplayer(_)
             | Self::Scenario(Game::New, Kind::Single | Kind::Multiplayer)
             | Self::Scenario(Game::Load, Kind::Single | Kind::Multiplayer)
-            | Self::Play { restart: false }
+            | Self::Play { .. }
             | Self::HighScores
             | Self::Credits => Built::Whole,
             Self::Campaigns | Self::Tutorial | Self::Scenario(..) => Built::Stub,

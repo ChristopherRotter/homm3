@@ -15,6 +15,7 @@ use super::{
     smith, transform, university,
 };
 use crate::command::{GameCommandError, GameEvent, Sink};
+use crate::state::Moment;
 use crate::{GameRuleset, GameState};
 
 /// Runs `player`'s town command, whose turn [`GameState::check_ready`] checked: a recruitment
@@ -112,8 +113,10 @@ pub(crate) fn command<S: Sink>(
 /// made the town's Portal of Summoning stand draws it (TWN-GRO-007, E09 T26b, [`portal::at_build`]:
 /// a command's from `player`'s stream, an event's from the towns' stream), the towns' sea points
 /// counted anew before it (TWN-LHT-001, E09 T68c, [`lighthouse::changed`]: a hero at sea takes
-/// them at its next maximum); then
-/// [`GameEvent::TownBuilt`] to `player`, then each view the build changed told to its viewer
+/// them at its next maximum); then [`GameEvent::TownBuilt`] to `player`, then the scenario's town
+/// goals tested for `player` (E10 T10b1b, `cross-lane`: `town_build_effects` 0x5BF0C9 tests goal 3
+/// after every build, the Grail's build goal 4: [`Moment::Built`]), then each view the build
+/// changed told to its viewer
 /// ([`Told`]: the town's by every player that sees it; for a town without a standing Tavern
 /// before, the owner's of every town, whose garrison levels a new Tavern raises, TWN-VEW-002);
 /// then the town's heroes learn its guild's spells (TWN-GLD-005, E09 T48a, [`guild::learn`]: the
@@ -160,6 +163,8 @@ pub(crate) fn build_told<S: Sink>(
         building,
         event,
     });
+    // rule: GAM-VIC-007, GAM-VIC-008
+    state.moment(rules, Moment::Built { town, building }, player);
     told.tell(state, rules, sink);
     // rule: TWN-GLD-005
     guild::learn(state, rules, town, sink);

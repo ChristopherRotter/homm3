@@ -150,7 +150,7 @@ fn the_sea_s_finds_give_their_contents_from_a_boat_and_leave() {
     let rules = rules(true);
     let gains = |gains: &[(ResourceId, u32)]| AdventureOutcome {
         gains: gains.to_vec(),
-        ..AdventureOutcome::default()
+        ..AdventureOutcome::visited(HERO)
     };
     // Flotsam: its resources (survey `E08-sea.md` §8.2; a drawn nothing gives nothing).
     let flotsam = [(WOOD, 5), (GOLD, 200)];
@@ -160,7 +160,7 @@ fn the_sea_s_finds_give_their_contents_from_a_boat_and_leave() {
     );
     assert_eq!(
         visit(&rules, "t:flotsam", (Resolved::Nothing, &[]), hero()),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HeroId::new(1))
     );
     // The Sea Chest (§8.3): the artifact with the 1 000 gold; with a full backpack 1 500 gold
     // instead of both (E8-8); its 1 500 gold alone.
@@ -169,7 +169,7 @@ fn the_sea_s_finds_give_their_contents_from_a_boat_and_leave() {
         visit(&rules, "t:sea_chest", chest(), hero()),
         AdventureOutcome {
             gains: vec![(GOLD, 1000)],
-            ..gives(&[add(RING)])
+            ..gives(&[add(RING)]).visited_by(HERO)
         }
     );
     assert_eq!(
@@ -186,16 +186,16 @@ fn the_sea_s_finds_give_their_contents_from_a_boat_and_leave() {
     let survivor = || (Resolved::Artifact(RING), &[][..]);
     assert_eq!(
         visit(&rules, "t:survivor", survivor(), hero()),
-        gives(&[add(RING)])
+        gives(&[add(RING)]).visited_by(HERO)
     );
     assert_eq!(
         visit(&rules, "t:survivor", survivor(), full(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     // Without `ADV-QUIRK-22`'s flag the free finger takes the artifact of a full backpack.
     assert_eq!(
         visit(&strict, "t:survivor", survivor(), full(hero())),
-        gives(&[add(RING)])
+        gives(&[add(RING)]).visited_by(HERO)
     );
 }
 
@@ -214,7 +214,7 @@ fn a_bottle_s_message_is_read_by_its_visitor_s_owner_alone_and_the_bottle_leaves
     // The bottle: its message to red alone, then it leaves where both see it; nothing given.
     let mut state = afloat(&rules, "t:bottle");
     let (outcome, events) = step(&rules, &mut state, &[], &[AT]).unwrap();
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert_eq!(
         told(&events),
         vec![read("t:bottle"), removed(type_of(&rules, "t:bottle"))]

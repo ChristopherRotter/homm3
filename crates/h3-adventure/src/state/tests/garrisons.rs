@@ -252,7 +252,7 @@ fn a_garrison_of_the_mover_s_team_is_crossed_and_every_other_is_a_destination() 
     let (outcome, events) = walk(&mut ending, &rules, &east(3), &mut stream()).unwrap();
     assert_eq!(
         (outcome, after_steps(&events)),
-        (exchange(&rules, "t:garrison"), vec![])
+        (exchange(&rules, "t:garrison").visited_by(HERO), vec![])
     );
     assert_eq!(ending.hero(HERO).unwrap().pos, ENTRANCE);
     let visit = ending.visit_at(&rules.1, RED, ENTRANCE).unwrap();
@@ -323,7 +323,7 @@ fn another_s_or_a_neutral_garrison_holding_creatures_is_fought_at_once_unsplit()
             outcome,
             AdventureOutcome {
                 battle: Some(expected),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HeroId::new(1))
             }
         );
         assert_eq!(after_steps(&events), []);
@@ -345,7 +345,7 @@ fn an_empty_garrison_of_another_team_is_flagged_with_its_reveal() {
         );
         let (outcome, events) = walk(&mut state, &rules, &east(3), &mut stream()).unwrap();
         // The flag and its reveal around the entrance, then the exchange (ADV-GAR-003).
-        assert_eq!(outcome, flagged(&rules, "t:garrison"));
+        assert_eq!(outcome, flagged(&rules, "t:garrison").visited_by(HERO));
         assert_eq!(state.owner(0), Some(RED));
         let told = after_steps(&events);
         assert_eq!(
@@ -487,11 +487,14 @@ fn a_passed_garrison_of_the_hero_s_team_is_revisited_into_its_exchange() {
     // key over the hero's own garrison), with no step and no points spent.
     let back = [p(4, 1), ENTRANCE];
     let (outcome, _) = walk(&mut state, &rules, &back, &mut stream()).unwrap();
-    assert_eq!(outcome, exchange(&rules, "t:garrison"));
+    assert_eq!(outcome, exchange(&rules, "t:garrison").visited_by(HERO));
     assert_eq!(revisitable(&state, &rules, RED), [HERO]);
     let points = state.hero(HERO).unwrap().movement;
     let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut stream()).unwrap();
-    assert_eq!((outcome, events), (exchange(&rules, "t:garrison"), vec![]));
+    assert_eq!(
+        (outcome, events),
+        (exchange(&rules, "t:garrison").visited_by(HERO), vec![])
+    );
     assert_eq!(state.hero(HERO).unwrap().movement, points);
 }
 
@@ -548,7 +551,7 @@ fn a_flyer_passes_over_every_garrison_and_visits_its_team_s_where_its_flight_end
     let (outcome, events) = fly(&mut state, &rules, &east(3));
     assert_eq!(
         (outcome, after_steps(&events)),
-        (exchange(&rules, "t:garrison"), vec![])
+        (exchange(&rules, "t:garrison").visited_by(HERO), vec![])
     );
     assert_eq!(state.hero(HERO).unwrap().pos, ENTRANCE);
 }
@@ -572,10 +575,12 @@ fn a_guarded_garrison_of_the_hero_s_team_meets_its_guard_first_then_its_exchange
     setup.map.objects.insert(0, own);
     let mut state = started(&rules, &setup).unwrap();
     // The step onto the entrance ends the move: the guard's battle, the garrison's visit held for
-    // after it (decision 279), not crossed.
+    // after it (decision 279), not crossed. The guard's attack is no visit (E10 T10b1b: the
+    // original's step, 0x481900); the held visit is.
     let (outcome, _) = walk(&mut state, &rules, &east(3), &mut stream()).unwrap();
     assert_eq!(state.hero(HERO).unwrap().pos, ENTRANCE);
     assert_eq!((outcome.visit_after, outcome.exchange), (Some(HERO), None));
+    assert_eq!(outcome.moments.visit, None);
     assert!(outcome.battle.is_some());
     // Won: the monster leaves the map; the held visit is the exchange.
     let parts = (&rules.0, &rules.1, &details[..]);
@@ -588,7 +593,7 @@ fn a_guarded_garrison_of_the_hero_s_team_meets_its_guard_first_then_its_exchange
         (Weekday::FIRST, &mut stream()),
         &mut events,
     );
-    assert_eq!(held, exchange(&rules, "t:garrison"));
+    assert_eq!(held, exchange(&rules, "t:garrison").visited_by(HERO));
     assert_eq!(state.owner(0), Some(RED));
 }
 
@@ -847,7 +852,7 @@ fn an_ally_s_garrison_is_crossed_exchanged_unflagged_and_only_takes_stacks() {
     let (outcome, events) = walk(&mut ending, &rules, &east(3), &mut stream()).unwrap();
     assert_eq!(
         (outcome, after_steps(&events)),
-        (exchange(&rules, "t:garrison"), vec![])
+        (exchange(&rules, "t:garrison").visited_by(HERO), vec![])
     );
     assert_eq!(ending.owner(0), Some(BLUE));
     // The exchange: a stack into an empty slot stays; nothing leaves the garrison, nothing

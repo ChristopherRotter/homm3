@@ -61,6 +61,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
         object: None,
         army: None,
         defender: None,
+        defender_levels: Vec::new(),
     }
 }
 
@@ -941,7 +942,9 @@ fn a_draw_takes_the_hero_then_the_monster() {
     assert_eq!(refused, Some(Unplayable::NoPath([1, 1, 0])));
 }
 
-use crate::reach::{BattleAsked, Fought, Hosted};
+use crate::reach::{BattleAsked, Fought, Hosted, LevelAsked};
+
+use super::hosted::hosted_level;
 use crate::replay::{Change, Replay};
 
 /// A battle sequence's start live in play (E24 M5 T6a, design §5.33): the engine's walk `walk`
@@ -1631,4 +1634,69 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
     );
     let mut replay = Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
     replay.add_rest(BATTLE, &stale);
+}
+
+#[test]
+fn a_defending_human_s_level_ups_come_before_the_loser_leaves() {
+    // E24 M5 T9b (design §5.42, `MCL-STUB-19` lifted; `adventure_battle` 0x4AE42C before the
+    // outcomes): `seat-human-hero` lost by Red, Blue's defending hero levelling up. At the fade
+    // in's end (1 310) its level-up over the map, Red's hero still on it and in its list; at its
+    // OK Red's hero (the map's first) leaves as a lost one, its dissolve under way.
+    let lost = |levels: Vec<LevelBox>| Fight {
+        defender: Some(Defender::Hero),
+        defender_levels: levels,
+        ..fight(1, AfterBattle::Lost)
+    };
+    let (mut start, mut actions, ..) = humans("seat-human-hero");
+    actions.retain(|&t, _| t < 1310);
+    let level = LevelBox {
+        hosted: false,
+        level: 2,
+        dialog: laid("Level 2.", Style::Ok),
+        offers: Vec::new(),
+        primary: 1,
+        chosen: None,
+    };
+    start.finds[0].fight = Some(lost(vec![level]));
+    let l = run_start(&start, &actions, 1310);
+    assert!(l.boxed() && l.drawn().left.is_empty());
+    assert_eq!(l.kingdom.heroes.len(), start.kingdom.heroes.len());
+    actions.insert(1400, vec![Action::BoxKey(Key::Ok)]);
+    actions.insert(1460, vec![Action::BoxKeyUp(Key::Ok)]);
+    let l = run_start(&start, &actions, 1460);
+    assert!(!l.boxed() && l.dissolving.is_some());
+    assert_eq!(l.drawn().left, [0]);
+    assert_eq!(l.kingdom.heroes.len(), start.kingdom.heroes.len() - 1);
+    // None: the hero leaves at once, as before.
+    start.finds[0].fight = Some(lost(Vec::new()));
+    let l = run_start(&start, &actions, 1310);
+    assert!(!l.boxed() && l.drawn().left == [0]);
+    // Live, the host's (its host set once the battle is back, as a live view's): its OK asks the
+    // level-up of the hero on the find's tile (Blue's, the map's second), the click changing
+    // nothing; given no level after it, the hero leaves at the OK's release.
+    start.finds[0].fight = Some(lost(vec![hosted_level()]));
+    let hosted = |levels: Vec<((usize, u8), Vec<LevelBox>)>| {
+        let mut l = run_start(&start, &actions, 1309);
+        l.host = Some(Arc::new(Hosted {
+            levels,
+            ..Hosted::default()
+        }));
+        for t in 1310..=1460 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        l
+    };
+    let l = hosted(Vec::new());
+    let asked = LevelAsked {
+        at: 1460,
+        hero: 1,
+        level: 2,
+        offer: 0,
+    };
+    assert_eq!(l.level_asked(), Some(asked));
+    assert!(l.drawn().left.is_empty());
+    let l = hosted(vec![((1, 2), Vec::new())]);
+    assert_eq!(l.level_asked(), None);
+    assert!(!l.boxed() && l.drawn().left == [0]);
 }

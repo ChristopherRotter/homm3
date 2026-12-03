@@ -1,7 +1,4 @@
-commands = [
-    "0 town build 0 10",
-    "0 end-turn",
-]
+commands = ["0 town build 0 10"]
 checkpoints = []
 
 [replay]

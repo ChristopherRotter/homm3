@@ -4,12 +4,15 @@ use alloc::vec::Vec;
 use h3_render::Bugs;
 use h3_ui::ui::Draw;
 
-use super::{LoadingLook, Play, STEPS};
+use h3_render::screen::Screen as Pixels;
+
+use super::{Ending, LoadingLook, Play, STEPS};
+use crate::compose::FORMAT;
 use crate::message::{self, Key, Style};
 use crate::shell::keys::{Command, Context};
 use crate::shell::look::{look, parse_layout};
 use crate::shell::menu::tests::menus;
-use crate::shell::menu::{Did, Front, Hovers};
+use crate::shell::menu::{Arrow, Did, Front, Hovers};
 use crate::shell::{Ended, Game, Kind, PlayEnd, Request, Screen};
 
 const LAYOUT: &str = include_str!("../../../../../layouts/shell.toml");
@@ -215,19 +218,110 @@ fn the_engine_s_refusal_replaces_the_notice() {
     assert_eq!(play.menu().screen(), PLAY);
     assert_ne!(play.menu().box_draws(&layout.player_palette), before);
     // Play's start opens only after a begin's screen or a word: from no screen too; a restart's
-    // is not built (M4).
+    // as a begin's (E27 M5 T3b, §4.6), its stub's notice ending it with the main menu.
     let mut all = menus(Bugs::Fixed);
     assert!(matches!(
         all.front(PLAY, None, [0, 0]),
         Some(Front::Play(_))
     ));
-    assert!(
-        all.front(Screen::Play { restart: true }, None, [0, 0])
-            .is_none()
-    );
+    let restart = Screen::Play { restart: true };
+    let Some(Front::Play(mut again)) = all.front(restart, None, [0, 0]) else {
+        panic!("no restart's loading screen");
+    };
+    assert_eq!(again.menu().screen(), restart);
+    again.loaded(0);
+    again.clock(50);
+    again.clock(100);
+    again.clock(150);
+    assert!(again.noticing());
+    let at = ok(&again);
+    again.moved(at);
+    again.press(at);
     assert_eq!(
-        Screen::Play { restart: false }.built(),
-        crate::shell::Built::Whole
+        again.release().ended,
+        Some(Ended::Play(PlayEnd::Request(Request::MainMenu)))
     );
+    assert_eq!(restart.built(), crate::shell::Built::Whole);
     let _ = (Game::New, Kind::Single);
+}
+
+/// A picture of play's last frame: one pixel of each level.
+fn picture() -> Pixels {
+    let mut p = Pixels::new(800, 600, FORMAT).unwrap();
+    p.pixels_mut().fill(0xFFFF);
+    p.pixels_mut()[1] = 0x0821;
+    p
+}
+
+#[test]
+fn play_s_end_fades_its_last_frame_then_ends_at_the_black() {
+    // E27 M5 T3b (design §5.3, §4.10): play's end at 1000, its frame as it is (shift 0); each
+    // step 50 ms of the clock after the last began, the first reading at or past it; after the
+    // third the black and the request, once.
+    let ended = Ended::Play(PlayEnd::Request(Request::LoadGame));
+    let hovers = Hovers {
+        main: Some(3),
+        ..Hovers::default()
+    };
+    let mut e = Ending::new(picture(), ended, 1000, hovers, Bugs::Fixed);
+    assert_eq!((e.shift(), e.frame()), (0, picture()));
+    assert_eq!(e.clock(1049), Did::default());
+    assert_eq!(e.clock(1060), Did::CHANGED);
+    assert_eq!(e.shift(), 1);
+    // White's levels halved, the low pixel's gone.
+    let half = e.frame();
+    assert_eq!((half.pixels()[0], half.pixels()[1]), (0x7BEF, 0));
+    assert_eq!(e.clock(1109), Did::default());
+    assert_eq!(e.clock(1110), Did::CHANGED);
+    assert_eq!(e.frame().pixels()[0], 0x39E7);
+    assert_eq!(
+        e.clock(1160),
+        Did {
+            ended: Some(ended),
+            ..Did::default()
+        }
+    );
+    assert_eq!(e.clock(2000), Did::default());
+    // The arrow play left over the fade, the adventure map's in the original's profile alone
+    // (CLT-Q137 (b)'s class); the menus' last items carried on with the default arrow (the menu
+    // loop's top), as the front's.
+    assert_eq!((e.arrow(), e.hovers()), (Arrow::Default, hovers));
+    let adventure = Hovers {
+        arrow: Arrow::Adventure,
+        ..hovers
+    };
+    let original = Ending::new(picture(), ended, 0, adventure, Bugs::Original);
+    assert_eq!(
+        (original.arrow(), original.hovers()),
+        (Arrow::Adventure, hovers)
+    );
+    let front = Front::Ending(Box::new(original));
+    assert_eq!((front.arrow(), front.hovers()), (Arrow::Adventure, hovers));
+    assert_eq!(Front::Play(Box::new(play())).arrow(), Arrow::Default);
+}
+
+#[test]
+fn play_s_end_takes_no_input_and_draws_no_layout() {
+    // E27 M5 T3b: the fade waits on the clock alone; the adapter draws its frame, not the
+    // layout's.
+    let ended = Ended::Play(PlayEnd::Request(Request::MainMenu));
+    let ending = Ending::new(picture(), ended, 0, Hovers::default(), Bugs::Fixed);
+    let mut front = Front::Ending(Box::new(ending));
+    assert_eq!(front.hovers(), Hovers::default());
+    assert_eq!(front.context(), Context::MainMenu);
+    assert_eq!(front.contexts(), alloc::vec![Context::MainMenu]);
+    assert!(!front.typing() && front.question().is_none());
+    let none = Did::default();
+    assert_eq!(front.typed('a'), none);
+    assert_eq!(front.moved([1, 2]), none);
+    assert_eq!(front.press([1, 2]), none);
+    assert_eq!(front.release(), none);
+    assert_eq!(front.right([1, 2]), none);
+    assert_eq!(front.right_release(), none);
+    assert_eq!(front.key(None, Some(Command::Button(1)), "Return"), none);
+    assert_eq!(front.key_up("Return"), none);
+    assert_eq!(front.clock(10), none);
+    assert_eq!(front.clock(50), Did::CHANGED);
+    let layout = parse_layout(LAYOUT).unwrap();
+    assert_eq!(look(&layout, PLAY, Some(&front)), None);
 }

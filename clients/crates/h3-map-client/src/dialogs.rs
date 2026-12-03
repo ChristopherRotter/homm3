@@ -13,7 +13,8 @@
 //!   (`h3_map_view::timeline::Loop::dialog_asked`, in play with a host that takes dialogs:
 //!   `h3_map_view::reach::Hosted::dialogs`); the map's clock runs on under the dialog (the
 //!   original's `system_options_proc` calls `adventure_tick` first, design §4.2), its frames and
-//!   its sound's cues as they come, the dialog drawn over each, the adventure cursor's arrow at
+//!   its sound's cues as they come (the focus's changes too, as the main loop's: MCL-Q91 (b),
+//!   *provisional*), the dialog drawn over each, the adventure cursor's arrow at
 //!   the mouse (`system_options_open`: `mouse_set_cursor(0, 1)`, §4.1 corrected at E27 M5 T2b1);
 //!   every input the dialog's
 //!   until it closes; the window closed quits play. The map takes no input meanwhile; the host
@@ -342,9 +343,22 @@ pub(crate) fn compose(
     Ok(())
 }
 
-/// The run's sound (E27 M5 T2b2): given the replay, the map's millisecond and the cues to play
-/// first (the dialog's samples), it plays them and the replay's cues up to that millisecond.
-pub(crate) type Serve<'a> = dyn FnMut(&mut Replay, u32, Vec<Cue>) -> Result<(), String> + 'a;
+/// The run's sound (E27 M5 T2b2): given the replay, the map's millisecond, the cues to play
+/// first (the dialog's samples) and the focus's changes since it was last given (MCL-Q91 (b)),
+/// it follows the focus, plays the cues and the replay's cues up to that millisecond.
+pub(crate) type Serve<'a> =
+    dyn FnMut(&mut Replay, u32, Vec<Cue>, &[bool]) -> Result<(), String> + 'a;
+
+/// The focus's `changes` of a wait followed from `focused` (the main loop's rule, E24 M3 T7's
+/// review F4-8): each change that moves it told (`tell`), in order, a loss and a regain both.
+pub(crate) fn follow_focus(changes: &[bool], focused: &mut bool, mut tell: impl FnMut(bool)) {
+    for &on in changes {
+        if on != *focused {
+            tell(on);
+            *focused = on;
+        }
+    }
+}
 
 /// What the run reads of the map: its painter, its replay (run on to the clock), its clock, the
 /// frame's size, the hardware cursor as set when it shows the arrow (`crate::window::hardware`'s;
@@ -360,10 +374,13 @@ pub(crate) struct Map<'m, 'p> {
 
 /// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, the window is
 /// closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
-/// run to its clock (`sound` given the replay, the map's millisecond and the cues to play first:
-/// the cues up to it played, the streams kept going), the composite presented whole when the
-/// map's change, the dialog or the drawn arrow changed, then the window's inputs given to the
-/// dialog and the samples they started played (E27 M5 T2b2); the mouse starts at `mouse`.
+/// run to its clock (`sound` given the replay, the map's millisecond, the cues to play first and
+/// the focus's changes of the wait before: the cues up to it played, the streams kept going, the
+/// focus followed), the composite presented whole when the map's change, the dialog or the drawn
+/// arrow changed, then the window's inputs given to the dialog and the samples they started
+/// played (E27 M5 T2b2); the mouse starts at `mouse`. The last wait's focus changes may be left
+/// untold: the caller follows [`Window::focused`] after the run (MCL-Q91 (b), *provisional*: the
+/// original's `WM_ACTIVATEAPP` fades the music under its dialogs too).
 ///
 /// # Errors
 /// The map cannot be played on, a drawing fails, or `sound` fails.
@@ -394,6 +411,8 @@ pub(crate) fn host(
     // The map's change shown and the next one's millisecond; a whole redraw asked.
     let (mut shown, mut next): (Option<u32>, Option<u32>) = (None, None);
     let mut again = true;
+    // The focus's changes of the last wait, given to the sound at the next pass.
+    let mut focus = Vec::new();
     loop {
         let now = win.ticks_ns();
         if stop_ns.is_some_and(|s| now >= s) {
@@ -401,7 +420,8 @@ pub(crate) fn host(
         }
         let ms = clock.ms(now);
         let change = replay.at(ms).map_err(unplayable)?;
-        sound(replay, ms, Vec::new())?;
+        sound(replay, ms, Vec::new(), &focus)?;
+        focus.clear();
         // The hardware cursor as the drawn arrow (E27 M5 T3a): the dialog's, the default cursor's
         // under a box, hidden under a popup; set again only when it changed.
         if let Some(set) = hardware.as_deref_mut() {
@@ -436,12 +456,14 @@ pub(crate) fn host(
                     .min(WAIT_MS)
             });
         let events = win.wait(timeout);
+        focus.extend_from_slice(win.focus_changes());
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
         let pressed: Vec<Cue> = dialog.sounds().into_iter().map(Cue::Effect).collect();
         if !pressed.is_empty() {
-            sound(replay, clock.ms(win.ticks_ns()), pressed)?;
+            sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
+            focus.clear();
         }
         if taken.quit {
             run.quit = true;

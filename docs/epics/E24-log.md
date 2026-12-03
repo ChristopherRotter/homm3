@@ -4532,3 +4532,114 @@ during the setup's baseline (`master`'s green Clients run stood for it). Design 
   picture at the shroud's edge after the walk, as the next view's start draws it; the whole game
   16 views, 2264 of 2264 frames read back exact, 2595 composed afresh the same, 2313 changes the
   headless loop's; the replay 128 commands, day 8, 0x4848a783813540f6 as before.
+
+### M5 T9b — the hand-over, the sounds and the review's changes (2026-12-02 to 03)
+
+On `map-client/e24-m5-t9b` from T9a's `master` (f824880). Worked in parts, one worker each; the
+user's notes `m5-notes.txt` parts 1, 4, 5, the review list and the client lane's inbox note (E27
+M5 T1c2, items (2) and (3)). Design §5.42.
+
+- **Part 1, the cover's wait and Move Hero under the first cover.** Read again: `wait_for_sample`
+  0x59A4C0, `sample_wait` 0x599EC0, the hand-over's call and Miles' `AIL_sample_status` (5.0e):
+  the wait tests only Miles' "playing" and a 4-s deadline by `timeGetTime`, so it differs between
+  Wine (the harness's hooks answer by the WAV's length) and Windows (Miles' mixer) only in that
+  answer; the user's immediate start on Windows is unexplained by the code (no sample, or Miles'
+  answer): MCL-Q89. Built: play starts the turn in the OK's step (`play_seat`'s `HandOver::sample`
+  none, `Seated::sample` gone, `Session::warning_sample` reading the warning's length alone); the
+  recordings keep their wait. Move hero: play's first cover drew it blank (no path), the
+  recordings' memory enabled; `Loop::hand_over` sets it enabled for the opening cover. Tests:
+  `the_game_s_start_covered_keeps_its_selection` (move hero enabled under the cover, blank after
+  the start, play's start without buttons),
+  `a_lone_human_s_cover_in_place_holds_the_session_s_clock` (the warning's length read once); the
+  nine recorded hand-overs replay as recorded.
+- **Part 2, the sounds at a turn's start.** Read: `wait_for_sample`'s end, `play_sample` and
+  `sample_channels` (category 3: handles 6 to 13, the first done else the next in turn),
+  `play_sound_async` and its thread 0x59A6B0, `music_fade_out`'s callers, the chooser's forced
+  calls on a selection (0x41800B, 0x4174BC), `adventure_manager_start`'s kinds and `game_main`'s
+  first day (0x4EFE3E). Found: a new week's two `NewWeek.wav` are the original's, but it ends the
+  cover's at the wait's end (play let it run under the start); a selection or a key's step in the
+  date's window's 3 000 ms sounds `newday.wav` again over the one playing (play's one stream cut
+  and restarted it; MCL-Q90); a single game's start plays `newday.wav` from `game_main` (play
+  none); nothing lowers the music under these sounds. Built: `Cue::CoverEnd` at the hand-over's
+  start and a defended battle's switch; play's sounds played once on eight streams as category 3
+  (one sound's starts in one millisecond one, MCL-Q30); `Session::first_day`. Tests: the new
+  `the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again`, two extended;
+  the recorded hand-overs as recorded.
+- **Part 3, the walk's end's sounds and the music under System Options.** Read:
+  `visit_from_neighbour` 0x480240 whole (`hero_walk_end`'s work first), `hero_move_loop`'s and a
+  key's walk's end before `visit_and_update`, and `visit_sound` 0x4AB410 whole (new in `map.toml`:
+  a WAV by the visited tile's class on category 3, a mine's by its guards); the chest's visit and
+  `message_box` (no sound of their own); `system_options_open` and the dialog's functions (nothing
+  of the music). Found: play's visit from beside kept the step loop under its box, and no visit
+  had a sound. Built: `Loop::beside_start` stops the step sound; `Loop::visit_sound` at every human
+  visit (from beside, an entrance at a walk's end, Space's revisit) by the mouse-over's facts,
+  `Sound::visit_object`, `[map.sound]` `visits` and `guarded_mine` (MCL-STUB-25: a mine's guards
+  the view's start's). The System Options' music stop not found by reading (play's hosted dialog
+  serves the music as the main loop does): MCL-Q91, with the focus changes a hosted dialog drops.
+  Tests: four new, the tables' extended; `h3-map-view` at 100 % (lines and regions).
+- **Part 4, the Move Reminder's points and Auto Combat's refused choice.** Read: End Turn's test
+  (0x409D12 to 0x409D84), `next_hero_find` 0x4BAA40, `hero_can_move` 0x4E5F30 whole and the two
+  walk ends that test it (`hero_move_loop`'s 0x408193 whatever is left of the path, a key's
+  0x40913E; new in `map.toml`). Found: play cleared a hero's `movable` only where a path's walk
+  stopped short of green arrows; a walk onto its destination or into a visit kept it, so End Turn
+  asked the reminder with the points spent. The engine's drop to 0 below the cheapest step
+  (ADV-MOV-006) is the original's, so its points left are `hero_can_move`'s: no engine change.
+  Built: `Loop::spend` sets `movable` from the engine's walk's points, `Loop::finish` runs the
+  walk end's test on the engine's walks (`Loop::cannot_move_on`: the lists, Next Hero); the
+  panels' `stub: MCL-Q36` on the flag gone. Auto Combat (the review list): a refused choice is now
+  followed by Defend, then the other legal commands but the Retreat and the Surrender
+  (`hot_seat::tried`; before: the first legal, Wait). Tests:
+  `the_engine_s_points_left_tell_whether_its_hero_can_move_on`,
+  `auto_combat_s_refused_choice_is_replaced_by_defend`. No new question or stub.
+- **Part 5, a defending human's level-up and the computer side's fallback.** Read:
+  `adventure_battle` 0x4AE2F8 to 0x4AE440 (the attacker's `hero_level_up` 0x4AE324, the
+  defender's outside a network game 0x4AE42C, the outcomes after them). Built (`MCL-STUB-19`
+  lifted): `HotSeat::held_over`; play's view keeps the attacker's turn while the defender's
+  level-up holds, refuses its own commands, answers through the defender's seat and gives
+  `Session::held_level` (`engine::leveled` from the defender's decision, its colour); the window
+  lays it out (`Painter::defender_level`) into the find's fight (`Fight::defender_levels`), shown at
+  the map's return before the lost hero's leave (`Loop::lost`, `After::Lost`), each next box the
+  engine's next decision; a battle no find tells answers it by default (`MCL-STUB-21` widened).
+  A computer colour's refused battle choice now follows `tried` (`HotSeat::side_played`). New:
+  `MCL-STUB-26` (a level the engine takes at once shows no dialog). Tests: three new, one engine
+  test extended; `h3-map-view` at 100 % (lines and regions); the recorded timelines replay as
+  before (a record's fight has no defender's levels).
+- **Checks** (after part 5, from a fresh sandbox): `h3map.py drawn` (release `h3-map-view`, the
+  root's debug `h3` and `h3-server`): the 56 situations and 130 sequences the same. The window
+  game `judgement-day.window.txt` under Xvfb from the file: 16 views, 2438 of 2438 frames read
+  back exact, 2770 composed afresh the same, 2479 changes the headless loop's (T9a's 2264, 2595,
+  2313: the turns now start at the cover's OK, so the file's unchanged waits show more of each
+  turn; nothing compared against needed a change); the replay and both records byte for byte
+  the headless script's, `h3 adventure verify` ok, 128 commands, day 8, 0x4848a783813540f6 as
+  before. The shell's in-play shots (`h3shell.py drawn --group options,scenario,advanced,end`, 72
+  recipes): one moved, `end-score-press`, measured against a run of the original (`run --once`)
+  and `master`'s viewer: `turn` (t1000) 668 differing pixels on `master`, 174 now (Move Hero's
+  horseman drawn as the original's; left: the pointer, which play draws at the harness's park
+  (700, 300) where the original keeps Begin's (497, 555), as on `master`); `message` (t1100)
+  306 931 on `master` (still the cover), 124 800 now (the map, the panels and the date's window
+  as the original's; left: the original's day-1 box, which play does not show, the seed's draws,
+  the pointer). The `adv-*-make-*` recipes as recorded (their saves are `h3-client save`'s, not
+  play's). Not re-recorded here (the client lane's `shell/drawn.txt`). `clients/scripts/check.sh`:
+  every gate (coverage 0 missed lines, regions and functions). The map-client scope's verify
+  `--with-original-data`: `check-exe-map` failed on part 2's 0x45B95F (no entry): a site entry
+  added (`load_music_fade`); then exit 2, no failing step. **After the merges of `master`**
+  (E27 M5 T2a, T2b1, T2b2 in play's start and dialog host; #1330's game state hash v44; E10
+  T10b1a's protocol v96): the dialog host's conflict resolved (T2b2's `Serve` with the first cues
+  takes the focus's changes too, MCL-Q91 (b) built). Tests of both crates and clippy pass. The
+  pinned game's hash moved with v44 (v96 left it): 0x0aea129a99ff5b5d (was 0x4848a783813540f6;
+  128 commands, day 8); the window file under Xvfb again: 16 views, 2418 of 2418 frames read back
+  exact, 2755 made afresh the same, 2463 changes the headless loop's, its replay and both records
+  byte for byte the headless script's, `h3 adventure verify` ok; the test and both files' headers
+  say so. `h3map.py drawn`: 56 situations and 130 sequences the same. The shell's in-play shots
+  (73 recipes): only `end-score-press` not as recorded (the client lane's digests, not
+  re-recorded): `turn` (t1000) now exact (174 before: T2a gives play Begin's pointer), `message`
+  (t1100) 124 664 pixels (124 800 before): the original's day-1 box (`MCL-STUB-8`, 114 454 in its
+  box), the seed's draws (the lists' hero and town 8 586, the map's town about 5 759, Sulfur's
+  16 for 10), the arrow (38: the box's default cursor's in the original). `check.sh` every gate
+  (coverage 0 missed); the scoped verify `--with-original-data` exit 2, no failing step. **After
+  the third merge** (E27 M5 T3a in the dialog host: its hardware cursor beside the focus's
+  changes; #1338's game state hash v45): both crates' tests and clippy pass; the pinned hash
+  moved again, 0x5e3fb5c968350b0d (128 commands, day 8); the window file under Xvfb: 16 views,
+  2426 of 2426 frames read back exact, 2762 made afresh the same, 2466 changes the headless
+  loop's, its replay and both records byte for byte the headless script's, `h3 adventure verify`
+  ok; the test and both files' headers say so.

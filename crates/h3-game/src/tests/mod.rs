@@ -34,6 +34,7 @@ pub(crate) mod levels;
 mod manage;
 mod markets;
 mod mines;
+mod moments;
 mod monsters;
 mod moves;
 mod observe;

@@ -485,6 +485,9 @@ pub struct Window {
     /// The pointer's last point a wait gave, in the frame's pixels (E27 M5 T2a): a move's or a
     /// button's; none before any and once it left the window ([`Window::pointer`]).
     pointer: Option<(i32, i32)>,
+    /// The frame shown last on a display (E27 M5 T3b: [`Window::shown`]), black before the
+    /// first; a window with no display keeps its own ([`Headless`]).
+    shown: Vec<u32>,
 }
 
 /// A keyboard key down's modifiers as a window reads them (E27 M2 T7, T7b: the shell's key table
@@ -662,6 +665,11 @@ impl Window {
                 typed: Vec::new(),
                 headless: None,
                 pointer: None,
+                shown: vec![
+                    0;
+                    usize::try_from(u64::from(config.width) * u64::from(config.height))
+                        .unwrap_or(0)
+                ],
             };
             // The window's pixels per point, from its size at one point per frame pixel: the
             // display's usable area in pixels decides the scale (integers only).
@@ -754,6 +762,7 @@ impl Window {
                 frame: vec![0; pixels],
             }),
             pointer,
+            shown: Vec::new(),
         }
     }
 
@@ -827,6 +836,14 @@ impl Window {
     #[must_use]
     pub fn typed(&self) -> &[(usize, char)] {
         &self.typed
+    }
+
+    /// The frame shown last (`width × height` pixels, `0x00RRGGBB`; black before the first): what
+    /// the window shows, but a hardware cursor (E27 M5 T3b: play's last frame, which the shell
+    /// fades out after play's end).
+    #[must_use]
+    pub fn shown(&self) -> &[u32] {
+        self.headless.as_ref().map_or(&self.shown, |h| &h.frame)
     }
 
     /// SDL's clock: nanoseconds since SDL started.
@@ -1004,6 +1021,7 @@ impl Window {
             keep(&mut h.frame, frame, changed, [self.width, self.height]);
             return Ok(());
         }
+        keep(&mut self.shown, frame, changed, [self.width, self.height]);
         let pitch = int(self.width.saturating_mul(4));
         // SAFETY: the texture is `width × height` XRGB8888; `frame` holds that many pixels, and
         // each rectangle is cut to the frame before its first pixel is pointed at.
@@ -1848,7 +1866,9 @@ mod tests {
             .unwrap();
         assert_eq!((back.left, back.top), (0, 0));
         assert_eq!(back.pixels, vec![7, 2, 3, 4, 5, 6]);
+        // The frame shown last (E27 M5 T3b), kept through a refused present.
         assert!(win.present(&[0; 5]).is_err());
+        assert_eq!(win.shown(), &[7, 2, 3, 4, 5, 6]);
         // Text input on: the typed characters come; a script's clock before the window's is not
         // taken.
         win.set_text_input(true);

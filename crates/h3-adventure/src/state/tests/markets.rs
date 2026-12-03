@@ -158,7 +158,7 @@ fn a_markets_step_ends_the_move_and_opens_its_window_at_every_visit() {
         let outcome = rewards::visit(&rules, &mut state, &heroes);
         let opened = AdventureOutcome {
             service: Some(window),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         };
         assert_eq!(outcome, opened, "{k}");
         // Entered: the hero stands on the entrance, the move ended there.

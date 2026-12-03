@@ -239,8 +239,13 @@ clock and the battles as the original's.
   test's fixes (cut by the user: T9a the blockers, T9b the hand-over and sounds with the review's
   two changes, T9c the facts left; the queue has each): T9a **done** 2026-12-02 (kept whole by the
   user, a monster's word folded in; the log's "M5 T9a", design §5.41: a reveal's random objects
-  drawn as what they became, the fringe's too, `MCL-STUB-18` lifted); then a second hand test
-  (one kit after T9c) and M5 archived.
+  drawn as what they became, the fringe's too, `MCL-STUB-18` lifted); T9b **done** 2026-12-03
+  (kept whole in one pull request by the user, its parts done by six workers in turn; the log's
+  "M5 T9b", design §5.42: play starts a turn at the cover's OK, Move Hero under the first cover,
+  the cover's sound cut at its wait's end, eight effect streams, a single game's first
+  `newday.wav`, the walk's end's visit sounds, the Move Reminder by the points left, Auto Combat's
+  and a computer side's refused choice Defend; MCL-Q89 to Q91, `MCL-STUB-19` lifted,
+  `MCL-STUB-25`, `-26`); then T9c, a second hand test (one kit after T9c) and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
