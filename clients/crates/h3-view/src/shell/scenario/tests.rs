@@ -114,6 +114,12 @@ pub(crate) fn texts(bugs: Bugs) -> Texts {
             (BOX_PLAYER, bugs),
         )),
         list_saved: String::from("Show Saved Games"),
+        save_title: String::from("Save the game"),
+        overwrite: Some(Asking {
+            layout: layout.message.clone(),
+            fonts: [medium.clone(), small.clone()],
+            text: format!("{FILE} exists. Overwrite?"),
+        }),
     }
 }
 
@@ -1464,3 +1470,4 @@ fn a_select_keeping_the_map_keeps_the_description_s_scroll_in_the_client_s_profi
 mod hot_seat_load;
 mod load;
 mod review;
+mod save;

@@ -87,6 +87,9 @@ pub(super) enum Asked {
     Delete,
     /// The notice with no saves: its OK disables Load.
     NoSaves,
+    /// The save mode's overwrite question (E27 M5 T4a: GENRLTXT 494): its OK ends the screen
+    /// with the name.
+    Overwrite,
 }
 
 impl Scenario {
@@ -157,7 +160,7 @@ impl Scenario {
                 self.enable_load(false);
                 self.whole();
             }
-            Asked::Told | Asked::Delete => {}
+            Asked::Told | Asked::Delete | Asked::Overwrite => {}
         }
     }
 

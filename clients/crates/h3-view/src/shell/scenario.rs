@@ -128,6 +128,7 @@ mod advanced;
 mod description;
 mod load;
 mod random;
+mod save;
 
 use advanced::{Advanced, Map, Refusal};
 pub use advanced::{
@@ -140,6 +141,7 @@ use load::Asked;
 pub use load::{AUTOSAVE, Asking, DATE, FILE, Saved, is_autosave, local, sorts_first};
 pub use random::{Choices, HELPED as RANDOM_HELPED};
 use random::{Pressed, RandomMap};
+pub use save::{NAME_EDIT, NAME_ROOM, NAME_STRIP, Playing, SAVE_BAR, SAVE_ROWS, cut_name};
 
 /// Every asset the advanced options' look names (the adapter's batch at the shell's start).
 #[must_use]
@@ -681,6 +683,11 @@ pub struct Texts {
     pub no_saves: Option<MessageBox>,
     /// The hot seat's load's Show Saved Games (E27 M4 T5b1: GENRLTXT 656, the caption of 128).
     pub list_saved: String,
+    /// The save mode's title (E27 M5 T4a: `scenario_titles` 0x6A8098, ArrayTxt.txt 231).
+    pub save_title: String,
+    /// The save mode's overwrite question (E27 M5 T4a: GENRLTXT 494 with the name, style 2; none:
+    /// Save over an existing file saves at once).
+    pub overwrite: Option<Asking>,
 }
 
 /// The teams' dialog's look (`scenario_teams_dialog` 0x576540; the layout's `[scenario.teams]`):
@@ -881,6 +888,8 @@ pub struct Scenario {
     hot_seat: bool,
     /// The load mode's (E27 M4 T4b1), with Load's DEF (`scnrlod.def`); none for a new game.
     loading: Option<String>,
+    /// The save mode's (E27 M5 T4a): the name's edit, the game saved, the name confirmed.
+    saving: Option<Box<save::Saving>>,
     /// The zone's present offset from UTC in seconds (E27 M4 T4b1: a save's date, [`local`]).
     offset: i32,
     /// The original's profile: the difficulty's buttons and the rating as the last whole redraw
@@ -982,6 +991,7 @@ impl Scenario {
             hovers: Hovers::default(),
             hot_seat: false,
             loading: None,
+            saving: None,
             offset: 0,
             drawn_difficulties: [State::default(); 5],
             drawn_rating: String::new(),
@@ -992,6 +1002,7 @@ impl Scenario {
         };
         Advanced::hide_items(&mut scenario.shown);
         RandomMap::hide_items(&mut scenario.shown);
+        save::hide_items(&mut scenario.shown);
         scenario.list_items(false);
         scenario.selecting()
     }
@@ -1444,7 +1455,7 @@ impl Scenario {
     /// The map the screen gives the game (`scenario_to_game` 0x583580): a chosen random map's own
     /// record (E27 M3 T5a), else the entry selected.
     fn shown_entry(&self) -> Option<&Entry> {
-        self.random.record().or_else(|| self.entry())
+        (self.random.record().or_else(|| self.entry())).or_else(|| self.playing_header())
     }
 
     /// The map whose players the advanced options show: the one the screen gives the game, else
@@ -1832,10 +1843,12 @@ impl Scenario {
         else {
             return Did::CHANGED;
         };
-        let double = self.last_row.as_ref().is_some_and(|(at, last)| {
-            let soon = self.now.saturating_sub(*at) < DOUBLE_MS;
-            soon && (self.bugs == Bugs::Original || last.as_ref() == Some(&file))
-        });
+        // The save mode's row selects alone (E27 M5 T4a).
+        let double = self.saving.is_none()
+            && self.last_row.as_ref().is_some_and(|(at, last)| {
+                let soon = self.now.saturating_sub(*at) < DOUBLE_MS;
+                soon && (self.bugs == Bugs::Original || last.as_ref() == Some(&file))
+            });
         if double {
             // The client's begins the map pressed twice, selected first (a key between the
             // presses moved the selection off it).
@@ -1925,7 +1938,7 @@ impl Scenario {
         // neither (`scenario_info_draw` 0x584128 tests the list, not +0x37F; E27 M3 T5b: Show
         // Random Maps, then the tab again): the description and the flags keep what they showed.
         // The client's shows the random map's record (CLT-Q111 (b)).
-        if self.listed.is_empty() && self.bugs == Bugs::Original {
+        if self.listed.is_empty() && self.bugs == Bugs::Original && self.saving.is_none() {
             self.blank_panel();
             return;
         }
@@ -1987,7 +2000,7 @@ impl Scenario {
             .insert(LOSS_MARK, header.loss.map_or(3, u32::from));
         // No flags in a single load (`scenario_team_flags` 0x585300; E27 M4 T4b1); the hot seat's
         // load's as a new hot seat's (E27 M4 T5b1).
-        if flags && (self.loading.is_none() || self.hot_seat) {
+        if flags && self.saving.is_none() && (self.loading.is_none() || self.hot_seat) {
             self.team_flags(&entry);
         }
         self.random_size_mark();
@@ -2051,6 +2064,8 @@ impl Scenario {
         if let Some(saved) = self.entry().and_then(|e| e.saved) {
             self.difficulty = saved.difficulty;
         }
+        // The save mode's (E27 M5 T4a): the save's name into the edit, or the game's difficulty.
+        self.save_selected();
         // A changed selection makes the advanced options' rows again at their next showing
         // (+0x1854, 0x585574; E27 M3 T3a): the original's by the selection's index; the client's
         // by the map they read, at the show ([`Scenario::sync_options`], E27 M3 T7: CLT-Q152 (b)).
@@ -2064,7 +2079,7 @@ impl Scenario {
         }
         // The select of none (-1, an emptied list) empties the description (0x585639; E27 M3 T5b:
         // the game's map stays as it was).
-        if self.entry().is_none() && !self.random.chosen() {
+        if self.entry().is_none() && !self.random.chosen() && self.saving.is_none() {
             self.describe("");
         }
         let kept = self.bugs == Bugs::Fixed
@@ -2080,7 +2095,12 @@ impl Scenario {
     /// nothing over an empty shown list (0x583593; E27 M3 T5b: a chosen random map's record
     /// neither: its build sets the description itself).
     fn give_to_game(&mut self) {
-        if self.listed.is_empty() {
+        // The save mode with no save selected gives the game's header (E27 M5 T4a), the original
+        // over saves keeping the description the list's build gave (its first save's).
+        let saving = self.saving.is_some() && self.entry().is_none();
+        if (self.listed.is_empty() && !saving)
+            || (saving && !self.listed.is_empty() && self.bugs == Bugs::Original)
+        {
             return;
         }
         let (file, text) = self
@@ -2155,6 +2175,10 @@ impl Scenario {
     /// the hot seat's 83; [`Advanced::refusal`]), else the game begins (E27 M3 T6: the screen
     /// ends, [`Scenario::begun`] what it hands on).
     fn begin(&mut self) -> Did {
+        // The save mode's Save (E27 M5 T4a): the name confirmed.
+        if self.saving.is_some() {
+            return self.confirm();
+        }
         // stub: CLT-STUB-12
         // The load mode's Load (E27 M4 T4b2): the screen ends over a selected save. The hot
         // seat's in the client's profile refuses as Begin does where a name holds no colour (E27
@@ -2305,6 +2329,7 @@ impl Scenario {
             // The name's edit drawn as the edit where the dialog draws its items too (E27 M3 T3c1).
             advanced.place_edit(&mut draws);
         }
+        self.place_save_edit(&mut draws);
         draws
     }
 
@@ -2798,6 +2823,10 @@ impl Scenario {
                 self.ask_delete()
             }
             (Over::Nothing, Some(Command::List(scroll))) => {
+                // Up and Down move nothing in the save mode (0x587EAD, E27 M5 T4a).
+                if self.saving.is_some() && matches!(scroll, Scroll::Up | Scroll::Down) {
+                    return Did::default();
+                }
                 let list = !matches!(scroll, Scroll::Left | Scroll::Right);
                 // The description's bar steps at the key's release (E27 M3 T2c); in the client's
                 // profile it takes no list key while the list shows, Left and Right always
@@ -2825,6 +2854,10 @@ impl Scenario {
     /// taken by the edit (its character typed through [`Scenario::typed`]). Some(whether it
     /// changed) when the edit took it.
     fn edit_key(&mut self, scan: Option<Scan>, command: Option<Command>) -> Option<bool> {
+        // The save mode's name's edit (E27 M5 T4a).
+        if let Some(saving) = self.saving.as_mut() {
+            return Self::save_key(saving, self.bugs, scan, command);
+        }
         let advanced = self.advanced.as_mut().filter(|a| a.editing())?;
         let shown = &mut self.shown;
         match self.bugs {
@@ -2847,7 +2880,7 @@ impl Scenario {
     pub fn typing(&self) -> bool {
         self.bugs == Bugs::Fixed
             && self.over == Over::Nothing
-            && self.advanced.as_ref().is_some_and(Advanced::editing)
+            && (self.saving.is_some() || self.advanced.as_ref().is_some_and(Advanced::editing))
     }
 
     /// Where a key down is asked for its command, in order: an edit's own keys while the name's
@@ -2867,7 +2900,10 @@ impl Scenario {
         if !self.typing() {
             return Did::default();
         }
-        let changed = self.advanced.as_mut().is_some_and(|a| a.edit_typed(c));
+        let changed = match self.save_typed(c) {
+            Some(changed) => changed,
+            None => self.advanced.as_mut().is_some_and(|a| a.edit_typed(c)),
+        };
         Did {
             changed,
             ..Did::default()
@@ -2984,7 +3020,12 @@ impl Scenario {
             Outcome::Changed => Did::CHANGED,
             Outcome::Closed(id) => {
                 self.over = Over::Nothing;
+                // The overwrite question's OK ends the save mode's screen (E27 M5 T4a).
+                let saved = self.asked == Asked::Overwrite && id == crate::message::YES;
                 self.closed(id);
+                if saved {
+                    return Did::CHANGED.with(self.saved());
+                }
                 Did::CHANGED
             }
         }

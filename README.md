@@ -40,7 +40,7 @@ Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-lice
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-02.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-03.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -68,7 +68,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E25](docs/epics/E25-battle-ai-v2.md) | Battle AI v2: beat the faithful system actor | ai | `▓▓▓▓▓▓▓▓▓▓` 10 I done, open-ended | I10 closed (the ceiling: +0.085 possible against the fair actor, #2 holds +0.026); paused for E31; I11 (expert iteration) when it resumes |
 | [E14](docs/epics/E14-original-map-generator.md) | The original's random map generator: the same map per seed | rmg | `█████████░` 6/7 I | I1 closed (the reading, the oracle, the survey, the quirk ledger, the ADR draft); I2 closed (templates, the stream, the start); I3 closed (zones and terrain: steps 1 to 3 and the terrain painter); I4 closed (towns and connections: steps 4 to 7); I5 closed (mines and treasures: steps 8 to 10); I6 closed (rock, shores, obstacles, roads, rivers, the teams' draw: steps 11 to 15 and the whole stream equal to the original on the 25 oracle cases); I7 refined (the writer, a game on a generated map, the census) |
 | [E11](docs/epics/E11-historical-rules.md) | Historical rules of RoE and AB | battle | `░░░░░░░░░░` planned | waits for the original media of the older editions |
-| [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `███░░░░░░░` 2/7 I | I1, I2 closed (the reading of 255 functions and the survey; the module `h3_game::computer`: the values, the search, the planning and the walk, trace T-A's days 1 to 3 equal to the original's but for one stubbed slip); I3 (the towns: the trades, the builds, the hires, the town visit, trace T-C) refined in seven tasks |
+| [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `████░░░░░░` 3/7 I | I1–I3 closed (the reading of 255 functions and the survey; the module `h3_game::computer`: the values, the search, the planning and the walk, trace T-A's days 1 to 3 equal to the original's; the towns: the trades, the builds, the hires, the town visit, trace T-C's days 1 to 7 equal); I4 (the answers and the fights) next, to refine |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after all of E10 and E31 |
 | [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
 | [E18](docs/epics/E18-extensions.md) | HotA and WoG playable together: the extension shape (ranking, game options, switches, counts) | shared, then the owning lanes | `██████████` done | 2026-12-01 (ADR-0031; the counts' fixes in the lanes' inboxes) |
