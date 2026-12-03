@@ -10,6 +10,7 @@
 //!        [--profile base:faithful]
 //! h3 adventure run|verify|bench …   (h3_cli::adventure::cli)
 //! h3 ai bench …                      (h3_cli::ai, the AI lane's)
+//! h3 rmg generate …                  (h3_cli::rmg, the rmg lane's)
 //! ```
 // The CLI is an adapter: it may use the clock (bench timing) and the environment.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
@@ -37,7 +38,8 @@ const USAGE: &str = "usage:
                     [--sight all-seeing|fair] [--duel 0|1] [--packs-dir packs]
                     [--packs base,ab,sod] [--profile base:faithful]
   h3 adventure run|verify|bench …   (`h3 adventure` lists them)
-  h3 ai bench …                      (`h3 ai` lists them)";
+  h3 ai bench …                      (`h3 ai` lists them)
+  h3 rmg generate …                  (`h3 rmg` lists them)";
 
 struct Args {
     positional: Vec<String>,
@@ -444,6 +446,8 @@ fn main() -> ExitCode {
         h3_cli::adventure::cli::main(rest)
     } else if command == "ai" {
         h3_cli::ai::main(rest)
+    } else if command == "rmg" {
+        h3_cli::rmg::main(rest)
     } else {
         Args::parse(rest).and_then(|args| match command.as_str() {
             "run" => run(&args),
