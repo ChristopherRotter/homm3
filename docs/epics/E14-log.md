@@ -1677,3 +1677,31 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   `h3-pack-rmg` (`arch.toml`); the rmg part from `<packs>/<id>/rmg.toml` beside `h3-files`' core
   (the core's profile the game's); the provenance printed (generator version, part hash, profile,
   settings, seed: ADR-0029 point 7); the file gzipped; `h3 adventure run --map` plays it.
+
+## T7d2 — the CLI's command (2026-12-03)
+
+- **Sandbox:** the same chat as T7d1, after #1350 merged; the user asked for T7d2 in the same
+  session. One branch `shared/e14-t7d2` (`cross-lane`: `lanes.toml`, `arch.toml`, and the battle
+  lane's `h3-cli` `main.rs`, `lib.rs` and `Cargo.toml` for the dispatch line, the module and the
+  two dependencies).
+- **`h3 rmg generate`** (`crates/h3-cli/src/rmg/`, given to the lane in `lanes.toml`): reads
+  `<packs-dir>/<id>/core.toml` and, where it exists, `rmg.toml` for each of `--packs` (default
+  `base,ab,sod`), compiles them with `--profile` (`h3_pack_rmg::compile_with_core`, new: the core
+  the part is compiled on, which the generator and the writer take), resolves the tab's Random
+  choices from `--choices-seed` (the seed by default), generates with `--seed` (`NoTrace`), writes
+  the `.h3m` gzipped (`h3_map::writer::gzip`) to `--out` and prints the provenance (ADR-0029
+  point 7): the template, the generator's version, the part's hash and hash version, the core's
+  hash, the profile, the settings as the command's options, the seed, the uncompressed length;
+  with water Random the drawn water on a line of its own. The options: size, levels, humans by
+  colour index, towns by colour, players, teams, computers, computer teams (a count or
+  `random`), water, monsters, format.
+- **Tests** (`src/rmg/tests.rs`, 4, about 6 s in a debug build): `s1-2p`'s options give the
+  oracle's template and uncompressed length (`kept.txt`'s `template=`, `bytes=`: `3SB0b`,
+  26 057; the whole bytes are `h3-pack-rmg`'s phase-oracle comparison on the same path), the
+  provenance's lines, the settings line with the seed giving the same map again, the command
+  writing the file and `h3 adventure run`'s runner playing it two days; Random choices drawn from
+  the choices seed (the default the seed; water's draw named); every argument error and refusal a
+  message (the choices' `the choices: …`, the generation's with `--packs base`: no generator's
+  tables, a missing output directory); the humans and towns by colour.
+- **By hand:** `h3 rmg generate --out x.h3m --size s --seed 5` (Small Ring, 7 players and a
+  computer as drawn) and `h3 adventure run --map x.h3m --days 3`: 1 454 commands, no failure.
