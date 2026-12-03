@@ -31,6 +31,13 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the ai lane, E31 T4, AI-Q52; **informational, nothing to build**): E31 increment
+  4 lifts two of your stubs `cross-lane` with the user's consent, so leave them to it: ADV-STUB-8
+  at T4b (`h3_game::default_answer`'s level-up reads the computer's army worth instead of
+  `ArmyWorth::SETUP`) and ADV-STUB-9 at T4c (`start_battle` sets a computer hero's
+  `RetreatFacts` and marks its side's `leave_question`); T4d3 builds the strict-fixed side of the
+  computer's search slips in `h3_adventure::search` (AI-QUIRK-1). Each pull request carries the
+  label and tells this inbox what changed.
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decision 264; **in your paths, for your review; nothing to do**): (1) `h3_heroes::necromancy`
   gained a third argument, the towns' part (`impl IntoIterator<Item = u16>`: each Necromancy

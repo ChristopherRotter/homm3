@@ -32,15 +32,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t3g` (T3g and increment 3's close) and #1352 `shared/e31-i3`
-  (the README's E31 row, merges first); see the newest session. Merged in increment 3:
-  #1348 (T3f), #1339 (T3e), #1333 (T3d), #1326 (T3c), #1312 (T3b), #1305 (T3a), #1287 (T3), #1283;
-  the earlier ones in `E31-log.md`.
+- **Open pull requests:** `ai/e31-t4` (T4, the refinement; docs only); see the newest session.
+  Merged in increment 3: #1358 (T3g), #1352, #1348 (T3f), #1339 (T3e), #1333 (T3d), #1326 (T3c),
+  #1312 (T3b), #1305 (T3a), #1287 (T3), #1283; the earlier ones in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 8 (E31 T3g: a
   level-up inside an errand) and memory encoding v12 (`MEMORY_ENCODING_VERSION`, E31 T3f)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q51, AI-QUIRK-6 (AI-QUIRK-1 reserved for
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q53, AI-QUIRK-6 (AI-QUIRK-1 reserved for
   the slips), AI-STUB-38 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-014, CPU-ARM-010, CPU-TWN-024,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006; the survey's
@@ -67,8 +66,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `E31-archive.md`, the records in `E31-log.md`): the trades and the errands, the defence recruits,
   the build choice on the original's building ids, the hires and the gifts, the town visit, the
   equipped value and the Artifact Merchants; trace T-C equal on days 1 to 7, T-A again with the
-  Grail's slip ported; the property tests over the towns; AI-Q49 not reproduced. **Next: increment
-  4's refinement** with the user (the answers and the fights; `QUEUE.md`).
+  Grail's slip ported; the property tests over the towns; AI-Q49 not reproduced. **Increment 4
+  refined 2026-12-03** (AI-Q52; the answers and the fights, every slip of AI-QUIRK-1, trace T-A to
+  day 7: T4a to T4e in the epic file and `QUEUE.md`). **Next: T4a.**
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -77,6 +77,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-03 — E31 T4: increment 4's refinement
+
+- A cloud clone; the PC's Wine set staged at the start (58 files, all equal) for the tasks after
+  it. Measured about 2.5 KB of code (920 instructions); the engine's dialogs all answered by
+  `default_answer` today. The user (AI-Q52): five tasks, every slip in this increment (three slip
+  tasks by area), ADV-STUB-8 and -9 the ai lane's `cross-lane`, the trace's guards one-sided.
 
 ### 2026-12-03 — E31 T3g: trace T-C, the property tests over the towns
 
@@ -97,12 +104,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   read and built it; the original-data sweep in two release shards; `computer-turns-towns-36`
   +2.59 % (the purchases change the games), re-baselined naming that cause. The scoped verify
   passed but coverage, covered in a later commit and passed alone (`--only coverage`).
-
-### 2026-12-03 — E31 T3e: the town visit
-
-- A cloud clone; the PC's engine set staged at the start (the executable, the four LODs,
-  `maps.tar`, `extracted.tar`; no Wine set). T3d was merged (#1333). The user took T3e whole over a
-  proposed split. The setup's baseline duplicated CI's run on `master` and was stopped; the VM
-  restarted twice (files kept, long jobs lost): the original-data sweep ran in ten shards, the
-  scoped verify was not run (the gates by hand, `E31-log.md` T3e; CI's run on the pull request is
-  the record). Found: AI-Q49 (§5.5 #84) and a walk's visit-here loop (the inbox).

@@ -1682,3 +1682,40 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   examples but `h3-sim`'s (above). The benches inside 2 % (`computer-turns-towns-36` −0.16 %).
   The harness's unit tests (`test_h3trace`, 7). CI's full verify on the pull request is the
   record.
+
+## T4 — increment 4's refinement (2026-12-03, increment 4)
+
+- **The checkpoint** was T3g's (AI-Q51: increment 3 closed). A cloud clone; the PC's Wine set
+  staged at the start (the 58 files of `sync/staged-sums-2026-11-25.txt`, all equal) for the
+  tasks after this one.
+- **The measurement** (`docs/exe/map.toml`'s sizes, about 2.7 bytes an instruction): the yes or
+  no and the picks 0.25 KB (95 instructions: `ai_fight_answer` 0x52BD10, `ai_gold_offer_answer`
+  0x527F60, `ai_gold_or_experience` 0x527FE0, `ai_magic_school_choice` 0x527CD0), with the game's
+  computer branches of the dialogs §3.4 does not name, read at T4a; the purchases, exchanges and
+  level-up 1.4 (520); the attacker's split 0.8 (300): about 2.5 KB, 920 instructions, an eighth
+  of increment 3's 7 900. Ported already and reused: the object value (T2h), the fight estimate
+  (T2c), `army_fill_split`, the plan's creature and dwelling inits and the run (T2g, T3a), the
+  exchange (T3e), the stock's buy (T3f), `ai_artifact_value_to_player` (T2f, the retreat facts'
+  artifacts), the join without room (T3b), the pathfinder's uses of the fight answer (T2i0).
+- **What the engine has** (2026-12-03): the offers (`OfferKind`: the reveal, the pass, the free
+  and the gold join, the pursuit, the fight, the gift, the search, the box, the Pyramid, the boat,
+  the hire, the dwelling's guards), the choices (the chest, the Arena, the Schools), the
+  University, the hire dialog, the map's Tavern and markets (the Black Market's buy, ADV-MKT-006,
+  -007), the Altar, the Hill Fort, the meeting, the army dialog and the garrison's exchange
+  (`Together`), the level-up; each answered for a computer by `default_answer` today (AI-STUB-6:
+  every offer declined), so the walk plans visits whose dialogs it then declines (likely the
+  inbox's visit-here loop, checked at T4a). No Seer's Hut (E12's quests): its reward and quest
+  prices stay stubbed. A computer's battles are played already by the host's seat
+  (`h3_sim::computer::play`: `h3_battle_ai::choose` for an owned side, ADR-0030 point 7); missing
+  are a computer hero's `RetreatFacts` (ADV-STUB-9: only `wanted` is set) and its side's
+  `leave_question`, which `start_battle` never marks. The quirk registry and the profiles are
+  `h3-content`'s and the packs' (`quirk.battle.original_ai_slips`, BAT-QUIRK-25, the model).
+- **The slips** (survey §5.5): 49 rows of class `slip`, all ported as read; by area the values 26
+  (#3 to #6, #13, #14, #17, #18, #20, #40 to #42, #44, #46 to #50, #52, #67 to #73), the towns and
+  the answers 13 (#16, #19, #22 to #26, #28, #30 to #32, #35, #80), the planning and the search 10
+  (#1, #2, #34, #56, #58, #74 to #76, #78, #79; the search's in `h3_adventure::search`).
+- **The cut** (AI-Q52, the user present): five tasks for the answers, the fights, the slips and
+  the trace, the slips' task in three by area at the user's choice of every slip in this
+  increment: T4a to T4c, T4d1 to T4d3, T4e (the epic file's table). ADV-STUB-8 and ADV-STUB-9 the
+  ai lane's `cross-lane` (the adventure lane told in its inbox); trace T-A's guards one-sided, so
+  that the original's quick battle (§3.6 row 1, undecided) and the engine's fought battle agree.
