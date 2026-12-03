@@ -295,3 +295,41 @@ fn humans_and_towns_are_read_by_colour() {
     assert_eq!(none.size, MapSize::Medium);
     assert_eq!(none.format, MapFormat::SoD);
 }
+
+/// `bench` (E14 T7e, the lane's bench workload): `generate`'s options but `--out`, and `--maps`;
+/// the k-th map is `generate`'s with the seed and the choices seed plus k, nothing written.
+#[test]
+fn bench_generates_the_maps_of_the_following_seeds() {
+    let dir = scratch("bench");
+    let mut args = s1_2p(&dir);
+    args.drain(..2);
+    let options = options(&Args::parse(&args).unwrap()).unwrap();
+    let report = bench::run(&options, 2).unwrap();
+    let lines: Vec<&str> = report.lines().collect();
+    assert_eq!(lines.len(), 3, "{report}");
+    for (k, line) in (0..).zip(&lines[..2]) {
+        let mut next = options.clone();
+        next.seed += k;
+        next.choices_seed += k;
+        let map = generate(&next).unwrap();
+        let head = format!("seed {}: {} (2 players), ", next.seed, map.template);
+        assert!(line.starts_with(&head), "{line}");
+    }
+    assert!(lines[2].starts_with("maps: 2, generation "), "{report}");
+    assert!(!dir.join("s1-2p.h3m").exists());
+    let mut once = strings(&["bench", "--maps", "1"]);
+    once.extend(args);
+    assert_eq!(main(&once), Ok(()));
+    for (extra, error) in [
+        (&["--out", "x.h3m"][..], "unknown option --out"),
+        (&["--maps", "x"][..], "--maps: `x` is not a number in range"),
+        (&["--size", "x"][..], "--size: `x` is not s, m, l or xl"),
+    ] {
+        let mut bad = strings(&["bench"]);
+        bad.extend(strings(extra));
+        assert_eq!(main(&bad), Err(error.to_owned()));
+    }
+    let mut missing = options;
+    missing.packs_dir = dir.join("none");
+    assert!(bench::run(&missing, 1).unwrap_err().contains("core.toml"));
+}
