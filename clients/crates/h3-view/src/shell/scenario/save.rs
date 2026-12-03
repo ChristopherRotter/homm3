@@ -279,14 +279,18 @@ impl Scenario {
 
     /// Save (186, Enter; `save_name_confirm` 0x577360): the module's docs.
     pub(super) fn confirm(&mut self) -> Did {
-        let Some(saving) = &self.saving else {
-            return Did::default();
-        };
-        let name = String::from(cut_name(saving.edit.text()));
+        let (name, extension) = (self.saving.as_ref())
+            .map(|s| {
+                (
+                    String::from(cut_name(s.edit.text())),
+                    s.playing.extension.clone(),
+                )
+            })
+            .unwrap_or_default();
         if name.is_empty() {
             return Did::default();
         }
-        let file = alloc::format!("{name}{}", saving.playing.extension);
+        let file = alloc::format!("{name}{extension}");
         let exists = self
             .entries
             .iter()
@@ -300,10 +304,7 @@ impl Scenario {
 
     /// The screen ended with the edit's name (Save, or the overwrite question's OK).
     pub(super) fn saved(&mut self) -> Did {
-        let Some(saving) = self.saving.as_mut() else {
-            return Did::default();
-        };
-        saving.name = Some(String::from(cut_name(saving.edit.text())));
+        (self.saving.iter_mut()).for_each(|s| s.name = Some(String::from(cut_name(s.edit.text()))));
         Did {
             ended: Some(Ended::Scenario(true)),
             ..Did::default()
