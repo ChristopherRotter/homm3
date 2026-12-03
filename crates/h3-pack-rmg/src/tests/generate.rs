@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use h3_map::generated::GeneratedError;
+use h3_map::writer::WriteError;
 use h3_rmg::{
     Cells, Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap,
     GeneratorKind, GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters,
@@ -906,6 +908,27 @@ proptest! {
             if !fixed {
                 prop_assert!(objects.iter().all(|o| o.class != 9));
             }
+            // The writer (E14 T7c2): the map written in its format and read back, every placed
+            // object once, the template table's two first entries (the random monster's and the
+            // hole's) named by none. An RoE map with a Conflux (placed there too) is refused by
+            // the writer's RoE layout, eight factions, where the original writes it all the same
+            // (left to T7e's RoE census).
+            let conflux = run.format == MapFormat::RoE
+                && placed.towns.iter().any(|t| objects[t.object].subclass == 8);
+            match h3_map::generated::write(&map, &packs.0, &packs.1) {
+                Err(e) if conflux => {
+                    let roe = WriteError::OutOfRange { what: "town in an RoE map", value: 8 };
+                    prop_assert_eq!(e, GeneratedError::Write(roe));
+                }
+                written => {
+                    prop_assert!(written.is_ok(), "{:?}", written.err());
+                    let raw = h3_map::parse(&written.unwrap_or_default(), &h3_map::Limits::default());
+                    prop_assert!(raw.is_ok(), "{:?}", raw.err());
+                    let raw = raw.unwrap();
+                    prop_assert_eq!(raw.objects.len(), map.objects.placed().len());
+                    prop_assert!(raw.objects.iter().all(|o| o.template >= 2));
+                }
+            }
         }
     }
 }
@@ -1186,8 +1209,9 @@ struct Totals {
     rivers: usize,
     deltas: usize,
     teams: usize,
-    /// The cases whose written header and cells are the oracle's (E14 T7c1).
-    heads: usize,
+    /// The cases whose whole written map is the oracle's uncompressed map (E14 T7c2; its header
+    /// and cells checked first, T7c1).
+    maps: usize,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
@@ -1199,9 +1223,9 @@ fn phase_oracle(islands: bool) -> Totals {
     let plans = kept_plan();
     let memory = kept_zone_memory();
     let streams = kept_streams();
-    let heads = kept_heads();
+    let maps = kept_maps();
     assert_eq!(kept.len(), CORPUS.len());
-    assert_eq!(heads.len(), CORPUS.len());
+    assert_eq!(maps.len(), CORPUS.len());
     assert_eq!(plans.len(), CORPUS.len());
     let mut totals = Totals {
         junctions: 0,
@@ -1212,7 +1236,7 @@ fn phase_oracle(islands: bool) -> Totals {
         rivers: 0,
         deltas: 0,
         teams: 0,
-        heads: 0,
+        maps: 0,
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1325,30 +1349,49 @@ fn phase_oracle(islands: bool) -> Totals {
             streams[id],
             "{id}"
         );
-        // The written map's header and cells as the oracle's (`kept.txt`'s `head=`, RMG-WRT-001
-        // to -003, -005, -010; E14 T7c1).
+        // The written map as the oracle's: its header and cells (`kept.txt`'s `head=`, RMG-WRT-001
+        // to -003, -005, -010; E14 T7c1), then the whole (`bytes=`, `h3m=`: the template table,
+        // the objects and the end, RMG-WRT-006 to -009; E14 T7c2).
         let bytes = h3_map::generated::write(&map, &packs.0, &packs.1)
             .unwrap_or_else(|e| panic!("{id}: {e}"));
         let end = head_end(&bytes);
-        assert_eq!(digest16(&bytes[..end]), heads[id], "{id} head");
-        totals.heads += 1;
+        let kept = &maps[id];
+        assert_eq!(digest16(&bytes[..end]), kept.head, "{id} head");
+        assert_eq!(bytes.len(), kept.bytes, "{id} bytes");
+        assert_eq!(digest16(&bytes), kept.h3m, "{id} h3m");
+        totals.maps += 1;
     }
     totals
 }
 
-/// `kept.txt`'s `head=` by case: the first 16 hex digits of the SHA-256 of the oracle's map
-/// before its template table (`h3rmg.py`'s `head_end`; E14 T7c1).
-fn kept_heads() -> BTreeMap<String, String> {
+/// The oracle's map as `kept.txt` keeps it (`h3rmg.py`'s digests; never the map): its digest
+/// before the template table (`head=`, `h3rmg.py`'s `head_end`; E14 T7c1), its uncompressed
+/// length (`bytes=`) and digest (`h3m=`).
+struct KeptMap {
+    head: String,
+    bytes: usize,
+    h3m: String,
+}
+
+/// `kept.txt`'s maps by case.
+fn kept_maps() -> BTreeMap<String, KeptMap> {
     include_str!("../../../../clients/capture/rmg/kept.txt")
         .lines()
         .filter(|line| !line.starts_with('#'))
         .map(|line| {
             let id = line.split(' ').next().unwrap();
-            let head = line
-                .split(' ')
-                .find_map(|w| w.strip_prefix("head="))
-                .unwrap();
-            (id.to_owned(), head.to_owned())
+            let field = |name: &str| {
+                line.split(' ')
+                    .find_map(|w| w.strip_prefix(name))
+                    .unwrap()
+                    .to_owned()
+            };
+            let map = KeptMap {
+                head: field("head="),
+                bytes: field("bytes=").parse().unwrap(),
+                h3m: field("h3m="),
+            };
+            (id.to_owned(), map)
         })
         .collect()
 }
@@ -1496,7 +1539,8 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 // covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
 // covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
 // covers: RMG-RDR-005, RMG-RDR-006, RMG-RDR-007, RMG-RDR-008, RMG-RDR-009, RMG-WRT-004
-// covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-010
+// covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-006, RMG-WRT-007
+// covers: RMG-WRT-008, RMG-WRT-009, RMG-WRT-010
 // covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
 /// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_the_end`: each half
@@ -1551,7 +1595,10 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 /// `xl1-6p-c2` here), and every case's whole stream, the draws logged and the log's digest
 /// (`draws=`, `log=`: the harness's log rebuilt from the port's draws), equals the oracle's; the
 /// written map's header and cells (E14 T7c1: `h3_map::generated`) equal the oracle's map's before
-/// its template table in every case (`kept.txt`'s `head=`). No
+/// its template table in every case (`kept.txt`'s `head=`), and the whole uncompressed map (E14
+/// T7c2: the template table, the objects decorations first with their serials and bodies, the
+/// end) equals it byte for byte (`bytes=`, `h3m=`; the corpus's 25 maps, 22 689 to 438 813
+/// bytes). No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
 /// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).
@@ -1568,7 +1615,7 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
             rivers: 12,
             deltas: 12,
             teams: 3,
-            heads: 21,
+            maps: 21,
         }
     );
 }
@@ -1589,7 +1636,7 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
             rivers: 3,
             deltas: 3,
             teams: 3,
-            heads: 4,
+            maps: 4,
         }
     );
 }
@@ -1858,7 +1905,30 @@ fn the_corpus_lays_the_zones_out_as_the_original() {
 /// part gives no texts.
 #[test]
 fn a_generated_map_is_written_with_its_packs_texts() {
-    let packs = lone("lone:on", SYNTHETIC_RMG);
+    // The synthetic pack with the random monster's and the hole's templates, which the template
+    // table opens with (RMG-WRT-006); without them it cannot be written as the original writes.
+    let last = "colour = \"100000001000000000000000000000000000000000000000\" },\n]";
+    let line = |name: &str, class: u32| {
+        format!(
+            "  {{ picture = \"{name}\", passability = \"{}\", actions = \"{}\", \
+             editor_terrains = \"011111111\", terrains = \"011111111\", class = {class}, \
+             subclass = 0, group = 0, overlay = 0, width = 1, height = 1, colour = \"{}\" }},\n",
+            "0".to_owned() + &"1".repeat(47),
+            "1".to_owned() + &"0".repeat(47),
+            "1".to_owned() + &"0".repeat(47),
+        )
+    };
+    let rmg = SYNTHETIC_RMG.replacen(
+        last,
+        &format!(
+            "{}{}{}]",
+            &last[..last.len() - 1],
+            line("synth_monster.def", 71),
+            line("synth_hole.def", 124)
+        ),
+        1,
+    );
+    let packs = lone("lone:on", &rmg);
     let mut towns = [None; 8];
     towns[0] = Some(3);
     let s = settings(&Choices {
@@ -1868,6 +1938,32 @@ fn a_generated_map_is_written_with_its_packs_texts() {
     let map = run(&packs, &s, 7).0.unwrap();
     let bytes = h3_map::generated::write(&map, &packs.0, &packs.1).unwrap();
     let raw = h3_map::parse(&bytes, &h3_map::Limits::default()).unwrap();
+    // covers: RMG-WRT-006, RMG-WRT-007
+    // The template table opens with the two, which no object names; the objects are written
+    // decorations first, then the rest, each in placing order (here the towns of steps 4 and 5,
+    // then the mines of step 8: no decoration placed).
+    let classes: Vec<u32> = raw.templates.iter().map(|t| t.class).collect();
+    assert_eq!(classes[..2], [71, 124]);
+    let written: Vec<u32> = raw
+        .objects
+        .iter()
+        .map(|o| classes[o.template as usize])
+        .collect();
+    let tables = packs.1.generator().unwrap();
+    let decoration = |class: &u32| tables.object_settings_of(*class).unwrap().decoration;
+    let (mut order, rest): (Vec<u32>, Vec<u32>) = map
+        .objects
+        .placed()
+        .iter()
+        .map(|o| o.class)
+        .partition(decoration);
+    order.extend(rest);
+    assert_eq!(written, order);
+    assert_eq!(written, [98, 98, 98, 53, 53]);
+    assert_eq!(
+        h3_map::generated::write(&map, &packs.0, &lone("lone:on", SYNTHETIC_RMG).1),
+        Err(GeneratedError::Templates)
+    );
     assert_eq!(raw.header.name.as_bytes(), b"Synthetic Map");
     let description = format!(
         "Made by the synthetic generator: {}, seed 7, side 36, levels 1, players 1, computers 1, \
@@ -1903,7 +1999,7 @@ fn a_generated_map_is_written_with_its_packs_texts() {
     );
     assert_eq!(
         h3_map::generated::to_writer(&map, &packs.0, &other.1),
-        Err(h3_map::generated::GeneratedError::NoGenerator)
+        Err(GeneratedError::NoGenerator)
     );
 }
 
