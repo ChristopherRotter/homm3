@@ -1457,6 +1457,16 @@ pub enum AdventureEventKind {
         /// How many tiles the player had not explored before.
         count: u32,
     },
+    /// Tiles left a team's explored tiles at a new day's Cover of Darkness (TWN-COV-001, E09
+    /// T69b; ADR-0016 point 5: the fog may lose tiles): after every standing Cover's hide and the
+    /// re-reveal around every player's owned objects, how many tiles the team had explored and has
+    /// not now. Seen by that team's players alone, as its explored tiles are; neither the town nor
+    /// the tiles are named (the tiles' views come with what the viewer sees now, the server's
+    /// reveal).
+    TilesHidden {
+        /// How many tiles the team had explored before the hide and has not after the re-reveal.
+        count: u32,
+    },
     /// A player got the key of a colour by a Keymaster's tent's visit (ADV-VIS-003, E08 T15a);
     /// not told when it already held it. Seen by that player alone, as its keys are.
     KeyGained {

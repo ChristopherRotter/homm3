@@ -1786,6 +1786,27 @@ impl AdventureState {
     }
 
     /// Each hero reveals the tiles around it to its owner with its radius (ADV-FOG-001).
+    /// The teams' explored layers, by team, with the static map (E09 T69b, TWN-COV-001: a
+    /// Cover of Darkness's hide clears every team's but its owner's).
+    pub(crate) fn explored_layers(&mut self) -> (&mut [BitGrid], &StaticMap) {
+        (&mut self.explored, &self.map)
+    }
+
+    /// Every player's reveal around its heroes and owned objects, each for its team (E09 T69b,
+    /// TWN-COV-001: the re-reveal after a Cover's hide; ADV-OWN-002 widened): the start's reveals
+    /// ([`Self::start_game`]'s: each hero with its radius, then `reveal_owned` with the towns'
+    /// `towns`), as the original's `reveal_owned` 0x4C7C50 after `cover_of_darkness_hide`.
+    pub(crate) fn reveal_all_owned(
+        &mut self,
+        core: &Ruleset,
+        part: &AdventureRuleset,
+        heroes: &[Arc<HeroDetails>],
+        towns: &[TownReveal],
+    ) {
+        self.reveal_around_heroes(core, part, heroes);
+        self.reveal_owned(part, towns);
+    }
+
     fn reveal_around_heroes(
         &mut self,
         core: &Ruleset,

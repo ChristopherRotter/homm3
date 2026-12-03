@@ -146,6 +146,13 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## The property plans (`h3-map` `src/tests/play.rs`, `view.rs`; the adventure lane's files)
 
+- **The fog shrinks at a Cover** (E09 T69b, TWN-COV-001): from day 2 a standing Cover takes a
+  disc from every other team's explored grid at the new day, so a grid, a view's tiles, heroes,
+  boats, objects, towns and map garrisons may leave the view at a day change. `view.rs`'
+  `check_told` and `play.rs`' other-players check let them go only with a `TilesHidden` told to
+  the viewer, and require the tiles lost to be exactly its count. A new oracle that assumes the
+  explored tiles only grow reads `TilesHidden` the same way.
+
 - **A town's counts and Portal are its owner's view** (E09 T26a1, T26b): `check_towns` lets the
   counts change only with a week's start, a build or a town event of the town, the Portal only
   with a week's start, a build, a capture or a dwelling's flag for its owner, requires the

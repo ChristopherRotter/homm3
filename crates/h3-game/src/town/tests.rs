@@ -1069,6 +1069,7 @@ mod book;
 mod build;
 mod capture;
 mod command;
+mod cover;
 mod custom;
 mod events;
 mod garrison;

@@ -12,6 +12,14 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
+  E09 decision 266; **in your paths, for your review**): protocol v99: `AdventureEvent::TilesHidden
+  { count }` (a team's lost tiles at a Cover of Darkness's hide, to its players; folded as
+  nothing) and `GameReveal::lost` (`wire::game::LostView`, from the engine's `AdventureReveal::lost`
+  and `GameReveal::lost_garrisons`), which `GameObservation::reveal` drops after the tiles (no
+  retiling; `known` stays). The session already compared grids, not counts (T7b's review), so a
+  hide sends its `GameReveal`. Tests: the mapping's round trip, the event's, the JSON form, a fold
+  unit test of the drop; no golden replay meets a Cover yet (E09 T71's map will: the fold gate).
 - 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
   consent, E10 decision 49; **in your paths, mapped; for your review**): **protocol v98** (`lib.rs`'
   line): `wire::game::ManageReject::Critical {}` (a dismissal of the hero the scenario's loss

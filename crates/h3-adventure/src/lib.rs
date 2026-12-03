@@ -78,7 +78,8 @@ pub use market::{Lot, MarketParams, MarketParamsError};
 pub use movement::{day_points, diagonal_cost, land_table_points, native_terrain, sea_day_points};
 pub use observe::{
     AdventureObservation, AdventureReveal, BoatView, GarrisonHeroView, GuardsView, HeroView, Known,
-    KnownObject, KnownPart, MonsterView, ObjectView, OwnHeroView, RevealedTile, TileView,
+    KnownObject, KnownPart, LostSight, MonsterView, ObjectView, OwnHeroView, RevealedTile,
+    TileView,
 };
 pub use persistent::BitGrid;
 pub use reach::Reach;

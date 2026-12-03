@@ -60,6 +60,7 @@ mod build;
 mod building;
 mod capture;
 mod command;
+mod cover;
 mod derive;
 #[cfg(test)]
 mod fixture;
@@ -88,6 +89,7 @@ pub use build::{buildable, built_with, check_build, event_buildings, possible};
 pub use building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 pub use capture::{capitol_limit, reveal};
 pub use command::{TownArmy, TownCommand, TownCommandError, TownHeroChange};
+pub use cover::{cover_radius, sight_radius};
 pub use garrison::{GarrisonWeek, garrison_week};
 pub use growth::{GrowthInputs, event_creatures, growth, index_creature};
 pub use guild::{

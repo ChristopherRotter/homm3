@@ -31,6 +31,17 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
+  E09 decision 266; **in your paths, for your review; nothing to do**): the fog may lose tiles
+  (TWN-COV-001, ADR-0016 point 5): `fog::hide` (the reveal's disc cleared), `BitGrid::lost_in`
+  (`persistent.rs`: the tiles a later grid cleared, shared leaves skipped by pointer),
+  `AdventureEventKind::TilesHidden { count }`, `AdventureState::explored_layers` and
+  `reveal_all_owned` (`state.rs`, for the town lane's `town/cover.rs`); `AdventureState::reveal`
+  answers what the viewer saw through `since` and no longer sees (`AdventureReveal::lost`,
+  `LostSight`, computed only when a tile left the sight); ADV-OWN-002's summary amended. `h3-map`'s
+  `view.rs` and `play.rs` oracles: a `TilesHidden` lets a tile, hero, boat, object, town or
+  garrison leave the view, and the tiles a player's team lost are exactly the told count.
+  `day-start-guild-36` re-baselined (+11.29 % on `master`: its map's Cover hides every day).
 - 2026-12-03 (the ai lane, E31 T4, AI-Q52; **informational, nothing to build**): E31 increment
   4 lifts two of your stubs `cross-lane` with the user's consent, so leave them to it: ADV-STUB-8
   at T4b (`h3_game::default_answer`'s level-up reads the computer's army worth instead of
