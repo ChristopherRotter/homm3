@@ -6,16 +6,18 @@
 //! (20, 20) with the fixture's Grail building (its reveal every tile), blue's town 1 on (3, 0)
 //! with the fixture's silo given the role `cover` ([`COVER_RADIUS`]).
 
+use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureEventKind, Pos, Viewers};
-use h3_contracts::{PlayerId, TownId};
+use h3_adventure::{AdventureEventKind, Holds, ObjectSetup, Pos, Scenery, TileMask, Viewers};
+use h3_content::CreatureTypeId;
+use h3_contracts::{ArmyStack, PlayerId, TownId};
 use h3_towns::{BuildingsSetup, SlotSet};
 
 use super::command::end_turn;
 use super::{GRAIL_SLOT, SILO_SLOT, faction, rules_of, town_pack, towns_core, towns_setup};
 use crate::town::FactionChoice;
-use crate::{GameEvent, GameRuleset, GameSetup, GameState, apply};
+use crate::{GameEvent, GameRuleset, GameSetup, GameState, Viewer, apply, reveal};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -48,6 +50,32 @@ fn setup(rules: &GameRuleset, red: SlotSet, blue: SlotSet) -> GameSetup {
         };
     }
     setup
+}
+
+/// A neutral map garrison of the test part's `t:garrison` on [`GARRISON`], holding one imp.
+const GARRISON: Pos = Pos::new(8, 6, 0);
+
+fn map_garrison(rules: &GameRuleset) -> ObjectSetup {
+    ObjectSetup {
+        scenery: Scenery::default(),
+        anchor: GARRISON,
+        blocked: TileMask::from_bits(1),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("t:garrison"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        holds: Holds::Garrison {
+            army: vec![ArmyStack {
+                slot: 0,
+                creature: CreatureTypeId::from_raw(0),
+                count: 1,
+            }],
+            removable: true,
+        },
+        owner: None,
+    }
 }
 
 /// The tiles of the map, in tile order.
@@ -86,7 +114,10 @@ fn a_standing_cover_hides_from_day_2_and_the_owned_objects_reveal_again() {
     let rules = covered_rules();
     let grail = SlotSet::EMPTY.with(GRAIL_SLOT);
     let cover = SlotSet::EMPTY.with(SILO_SLOT);
-    let mut game = GameState::new(&rules, &setup(&rules, grail, cover), 7).unwrap();
+    let mut covered = setup(&rules, grail, cover);
+    covered.map.objects.push(map_garrison(&rules));
+    let mut game = GameState::new(&rules, &covered, 7).unwrap();
+    let red_day_1 = game.adventure().explored(RED).unwrap().clone();
     // Day 1: the Grail's every tile for red, the Cover standing hides nothing yet (the original
     // has no new day for day 1).
     assert!(explored(&game, RED).iter().all(|&e| e));
@@ -119,10 +150,22 @@ fn a_standing_cover_hides_from_day_2_and_the_owned_objects_reveal_again() {
     let told: Vec<_> = events.iter().filter(|e| hidden(e)).collect();
     assert_eq!(told.len(), 1, "{events:?}");
     let GameEvent::Adventure(told) = told[0] else {
-        unreachable!()
+        panic!("{told:?}")
     };
     assert_eq!(told.kind, AdventureEventKind::TilesHidden { count: lost });
     assert_eq!(told.seen_by, Viewers::NONE.with(RED));
+    // What red saw on day 1 and no longer sees, as the server's reveal names it: the map garrison
+    // in the disc (its object and its view); blue's town and hero stay seen, red's hero on (0, 0)
+    // revealing around itself again.
+    let lost = reveal(&game, &rules, Viewer::Player(RED), &red_day_1);
+    let garrison_type = rules.adventure().object_type_by_key("t:garrison").unwrap();
+    assert_eq!(lost.lost_garrisons, [(garrison_type, GARRISON)]);
+    assert_eq!(lost.adventure.lost.objects, [(garrison_type, GARRISON)]);
+    assert!(lost.adventure.lost.towns.is_empty() && lost.adventure.lost.heroes.is_empty());
+    // Through the grid now, nothing lost.
+    let now = game.adventure().explored(RED).unwrap().clone();
+    let none = reveal(&game, &rules, Viewer::Player(RED), &now);
+    assert!(none.adventure.lost.is_empty() && none.lost_garrisons.is_empty());
     let at = |f: fn(&GameEvent) -> bool| events.iter().position(f);
     let day = at(|e| matches!(e, GameEvent::DayStarted { .. })).unwrap();
     let hide = at(hidden).unwrap();

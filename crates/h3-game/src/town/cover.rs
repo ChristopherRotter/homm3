@@ -13,15 +13,15 @@ use h3_towns::Towns;
 
 use crate::GameRuleset;
 
+/// The towns with a standing Cover, each with its radius, and every town's re-reveal by `TownId`.
+pub(crate) type Covers = (Vec<(TownId, u8)>, Vec<TownReveal>);
+
 /// The towns of `towns` with a standing Cover of Darkness, each with its radius, in town order,
 /// and every town's re-reveal by `TownId` (its sight radius: 5, a Lookout Tower's 20; a Grail's
 /// whole map only at the start, the original's `reveal_owned` 0x4C7D44); none when no Cover
 /// stands, so that a new day without one reads no town twice and changes no fog (TWN-COV-001).
 // rule: TWN-COV-001
-pub(crate) fn covers(
-    towns: &Towns,
-    rules: &GameRuleset,
-) -> Option<(Vec<(TownId, u8)>, Vec<TownReveal>)> {
+pub(crate) fn covers(towns: &Towns, rules: &GameRuleset) -> Option<Covers> {
     let part = rules.towns();
     let ids = || {
         (0..towns.len())
@@ -30,8 +30,10 @@ pub(crate) fn covers(
     };
     let covers: Vec<(TownId, u8)> = ids()
         .filter_map(|town| {
-            let record = towns.get(town)?;
-            h3_towns::cover_radius(record, part).map(|radius| (town, radius))
+            let radius = towns
+                .get(town)
+                .and_then(|t| h3_towns::cover_radius(t, part));
+            radius.map(|radius| (town, radius))
         })
         .collect();
     if covers.is_empty() {

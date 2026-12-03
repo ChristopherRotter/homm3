@@ -91,14 +91,12 @@ pub(crate) fn lost_garrisons(
 ) -> Vec<(ObjectTypeId, Pos)> {
     let adventure = state.adventure();
     let map = adventure.map();
-    let Some(now) = adventure.explored(viewer) else {
+    let fits = |now: &&BitGrid| {
+        (now.width(), now.height(), now.levels()) == (since.width(), since.height(), since.levels())
+    };
+    let Some(now) = (adventure.explored(viewer)).filter(|now| fits(now) && *now != since) else {
         return Vec::new();
     };
-    if (now.width(), now.height(), now.levels()) != (since.width(), since.height(), since.levels())
-        || now == since
-    {
-        return Vec::new();
-    }
     garrisons(state)
         .filter_map(|index| {
             let object = &map.objects()[index];

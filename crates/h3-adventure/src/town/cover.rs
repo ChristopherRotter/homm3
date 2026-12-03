@@ -47,8 +47,8 @@ impl AdventureState {
             .iter()
             .filter_map(|&(town, radius)| {
                 let index = self.map().town_object(town)?;
-                let at = (self.map().town_entrance(town))
-                    .unwrap_or_else(|| self.object_at(index).anchor);
+                let anchor = self.object_at(index).anchor;
+                let at = self.map().town_entrance(town).unwrap_or(anchor);
                 Some((self.owner(index), at, radius))
             })
             .collect();

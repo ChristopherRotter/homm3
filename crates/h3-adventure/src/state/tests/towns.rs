@@ -1247,7 +1247,10 @@ fn a_cover_hides_from_every_other_team_and_the_owned_objects_reveal_again() {
     // Red's sawmill (8, 2), red's town 0 on (16, 3) with a Cover of radius 6, the neutral town 1
     // on (24, 3) with one of radius 3; every tile explored for both teams first.
     let rules = town_rules();
-    let setup = town_setup(objects(&rules), vec![vec![], vec![]]);
+    // A neutral sawmill on (23, 10) too, past both discs but near them.
+    let mut objects = objects(&rules);
+    objects.push(object(&rules, "t:sawmill", (23, 10), None));
+    let setup = town_setup(objects, vec![vec![], vec![]]);
     let reveals = [TownReveal::Radius(4), TownReveal::Radius(2)];
     let mut fresh = build(&rules, &setup).unwrap();
     fresh.start_game(&rules.0, &rules.1, &[], &reveals);
@@ -1260,7 +1263,12 @@ fn a_cover_hides_from_every_other_team_and_the_owned_objects_reveal_again() {
     assert_eq!(state, all);
     assert!(events.is_empty());
     let (red_town, neutral) = (Pos::new(16, 3, 0), Pos::new(24, 3, 0));
-    let covers = [(TownId::new(0), 6), (TownId::new(1), 3)];
+    // A `TownId` the map does not have hides nothing.
+    let covers = [
+        (TownId::new(0), 6),
+        (TownId::new(1), 3),
+        (TownId::new(9), 20),
+    ];
     state.hide_covered((&rules.0, &rules.1), &[], (&covers, &reveals), &mut events);
     // Each team keeps what its owner's Covers hide from the others, loses the rest of every
     // disc (the neutral town's from every team), and its start's reveals come back.
@@ -1287,6 +1295,15 @@ fn a_cover_hides_from_every_other_team_and_the_owned_objects_reveal_again() {
         assert_eq!(told.kind, AdventureEventKind::TilesHidden { count: lost });
     }
     assert_eq!(events.len(), 2);
+    // What blue saw and no longer sees (the server's reveal): both towns, their objects; not the
+    // sawmill, one of whose tiles it still sees, nor a hero or a boat.
+    let lost = state
+        .reveal(&rules.0, &rules.1, BLUE, all.explored(BLUE).unwrap())
+        .lost;
+    assert_eq!(lost.towns, [TownId::new(0), TownId::new(1)]);
+    let anchors: Vec<Pos> = lost.objects.iter().map(|&(_, at)| at).collect();
+    assert_eq!(anchors, [red_town, neutral]);
+    assert!(lost.heroes.is_empty() && lost.boats.is_empty());
     // Again: the same tiles hidden and given back, nothing more lost, nothing told.
     let after = state.clone();
     let mut again: Vec<AdventureEvent> = Vec::new();
