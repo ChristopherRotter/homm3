@@ -195,6 +195,14 @@ fn the_steps_read_as_the_harness_reads_them() {
             limit: 30
         }
     );
+    // E27 M5 T6a: the end facts.
+    assert_eq!(
+        read("over:lost:400,350"),
+        Step::Over {
+            end: PlayEnd::Lost,
+            pointer: [400, 350]
+        }
+    );
 }
 
 #[test]
@@ -230,6 +238,9 @@ fn a_step_not_the_harness_s_is_refused() {
         "press:ok:x",
         "until-button:",
         "until-button:ok:x",
+        "over:won:1,1",
+        "over:lost",
+        "over:lost:1",
     ];
     for step in bad {
         assert!(parse(step).is_err(), "{step}");
@@ -509,11 +520,17 @@ fn what_the_viewer_cannot_do_stops_the_replay() {
             screen: Screen::MainMenu,
         })
     };
-    let cases: [(bool, &[&str], Option<Stop>); 6] = [
+    let cases: [(bool, &[&str], Option<Stop>); 7] = [
         (
             false,
             &["poke:game+4:00"],
             Some(Stop::Harness("poke".into())),
+        ),
+        // E27 M5 T6a: the end facts are play's.
+        (
+            false,
+            &["over:lost:1,1"],
+            Some(Stop::Harness("over".into())),
         ),
         (
             false,
@@ -1219,7 +1236,7 @@ fn the_load_mode_takes_the_saves_times_a_held_key_and_delete_s_answers_and_loads
     assert!(clipped.crossing());
     let mut ended = clipped;
     let black = (Pixels::new(800, 600, FORMAT).unwrap(), Bugs::Original);
-    ended.play_ended(Request::MainMenu, black, [0, 0], [1, 2]);
+    ended.play_ended(PlayEnd::Request(Request::MainMenu), black, [0, 0], [1, 2]);
     assert!(!ended.crossing());
     assert_eq!(seen.len(), ((at_black.time() - r.time()) / 10) as usize);
     assert!(seen[0].starts_with("Clip { name: \"load\", first: true }"));
@@ -1237,7 +1254,7 @@ fn the_load_mode_takes_the_saves_times_a_held_key_and_delete_s_answers_and_loads
         (Request::MainMenu, Screen::MainMenu),
     ] {
         let mut ended = at_black.clone();
-        ended.play_ended(request, picture.clone(), [at, at], [1, 2]);
+        ended.play_ended(PlayEnd::Request(request), picture.clone(), [at, at], [1, 2]);
         let (_, stop, ended) = replay_from(ended, &["step:300:10"]);
         assert_eq!((stop, ended.screen()), (None, screen));
         let kept = request == Request::Restart;
@@ -1355,7 +1372,12 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
     ] {
         let mut ended = r.clone();
         let picture = (picture.clone(), Bugs::Original);
-        ended.play_ended(request, picture, [black + 800, black + 900], [455, 378]);
+        ended.play_ended(
+            PlayEnd::Request(request),
+            picture,
+            [black + 800, black + 900],
+            [455, 378],
+        );
         assert_eq!(
             ended.screen(),
             Screen::Play { restart: false },
@@ -1387,8 +1409,39 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
             assert_eq!((stop, again.time()), (Some(Stop::Play), black + 1150));
         }
     }
+    // E27 M5 T6a: the game over, lost: at the black the lost screen, asleep until the frozen
+    // clock's next reading (the screen before it shown), its clip's first wait there, its frames,
+    // its fade and the main menu; a key ends it.
+    let mut ended = r.clone();
+    ended.play_ended(
+        PlayEnd::Lost,
+        (picture.clone(), Bugs::Original),
+        [black + 800, black + 900],
+        [400, 350],
+    );
+    let (_, stop, ended) = replay_from(ended, &["step:100:10"]);
+    assert_eq!((stop, ended.screen()), (None, Screen::Lost));
+    let lost = |r: &Replay| match r.front() {
+        Some(Front::Lost(l)) => Some((l.shows_before(), l.ops().len())),
+        _ => None,
+    };
+    assert_eq!(lost(&ended), Some((true, 0)));
+    let (_, _, ended) = replay_from(ended, &["step:10"]);
+    assert_eq!(lost(&ended), Some((false, 1)));
+    let (_, stop, skipped) = replay_from(ended.clone(), &["step:1000:10", "key:space"]);
+    assert_eq!(stop, None);
+    assert!(matches!(skipped.front(), Some(Front::Lost(l)) if l.skipped()));
+    let (_, _, skipped) = replay_from(skipped, &["step:100:10"]);
+    assert_eq!(skipped.screen(), Screen::MainMenu);
+    let (_, _, out) = replay_from(ended, &["step:12750:10"]);
+    assert_eq!((out.screen(), out.time()), (Screen::MainMenu, black + 13_760));
     let mut early = r;
-    early.play_ended(Request::MainMenu, (picture, Bugs::Fixed), [0, 0], [1, 2]);
+    early.play_ended(
+        PlayEnd::Request(Request::MainMenu),
+        (picture, Bugs::Fixed),
+        [0, 0],
+        [1, 2],
+    );
     assert_eq!(early.time(), black);
     assert!(matches!(early.front(), Some(Front::Ending(e)) if e.shift() == 0));
     let (_, stop, early) = replay_from(early, &["until:main_menu"]);

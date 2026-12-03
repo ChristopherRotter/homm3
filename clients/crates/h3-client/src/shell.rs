@@ -90,6 +90,7 @@ use h3_view::message::{self, MessageBox, Style};
 use h3_view::shell::credits::{self, Credits};
 use h3_view::shell::keys::{self as shell_keys, Command, GAME_TYPE, MAIN_MENU};
 use h3_view::shell::look::{self, CursorLook, ShellLayout};
+use h3_view::shell::lost::{self, Lost};
 use h3_view::shell::menu::{self, Arrow, Boxes, Front, Kind, Menu, Menus};
 use h3_view::shell::multiplayer::{self, Multiplayer, Texts};
 use h3_view::shell::play::Ending;
@@ -457,6 +458,8 @@ const BUTTON_ENTRY: &str = "BUTTON";
 const BUTTON_VOLUME: u8 = 64;
 /// The menus' music (`main_menu_run` 0x4FB6E0: "MainMenu", `MAINMENU.MP3`).
 const MAIN_MUSIC: &str = "MainMenu";
+/// The lost screen's music (`scenario_lose_screen` 0x4EE2DE: "UltimateLose", once; E27 M5 T6a).
+const LOSE_MUSIC: &str = "UltimateLose";
 
 /// The shell's layout, its assets and its cursor: what draws a frame.
 struct Drawer {
@@ -473,6 +476,9 @@ struct Drawer {
     /// what the back buffer held).
     rim: Option<Pixels>,
     videos: Videos,
+    /// `LOSEGAME.SMK`'s bytes (E27 M5 T6a: the lost screen's clip), none when no archive holds
+    /// it (the screen then goes to its fade).
+    lose: Option<Vec<u8>>,
     /// The menus as they open: their dialogs and their boxes laid out (T6a, T6b1).
     menus: Menus,
     /// The press sample, when the sound archives hold it.
@@ -554,6 +560,12 @@ impl Drawer {
         };
         let (cursor, hardware) = arrow(&layout.cursor)?;
         let (adventure, adventure_hardware) = arrow(&layout.adventure_cursor)?;
+        let videos = Videos::open(install);
+        // The lost screen's clip (E27 M5 T6a), silent on the replay's frozen clock until the
+        // caller says otherwise ([`lost_screen`]).
+        let lose = videos.read(Part::Lose.file(false)).ok();
+        let mut menus = menus;
+        menus.lost = lost_screen(lose.as_deref(), bugs, (false, None, false));
         Ok(Self {
             layout,
             batch,
@@ -563,7 +575,8 @@ impl Drawer {
             adventure_hardware,
             bugs,
             rim,
-            videos: Videos::open(install),
+            videos,
+            lose,
             menus,
             button,
             rules,
@@ -611,16 +624,29 @@ impl Drawer {
                 arrow = &self.adventure;
             }
         }
-        if let Some([x, y]) = pointer.filter(|_| cursor) {
+        self.draw_arrow(&mut pixels, arrow, pointer.filter(|_| cursor));
+        Ok(pixels)
+    }
+
+    /// `arrow` drawn over `pixels` at `pointer`, if any.
+    fn draw_arrow(&self, pixels: &mut Pixels, arrow: &Cursor, pointer: Option<[i32; 2]>) {
+        if let Some([x, y]) = pointer {
             // The original's bug: the mouse's x rounded down to even first (0x50CE04, E17
             // design §9.9: fixed, reproduced for the comparisons only, as the battle's).
             let x = match self.bugs {
                 Bugs::Original => x & !1,
                 Bugs::Fixed => x,
             };
-            arrow.draw(&mut pixels, x, y);
+            arrow.draw(pixels, x, y);
         }
-        Ok(pixels)
+    }
+
+    /// The lost screen's frame (E27 M5 T6a): its clip's `picture` as shown, the default arrow
+    /// over it at `pointer`, if any (the end's path, `mouse_set_cursor`(0, 0)).
+    fn over_clip(&self, picture: &Pixels, pointer: Option<[i32; 2]>) -> Pixels {
+        let mut pixels = picture.clone();
+        self.draw_arrow(&mut pixels, &self.cursor, pointer);
+        pixels
     }
 }
 
@@ -1134,6 +1160,9 @@ fn menus(
             font(&layout.credits.font)?,
             bugs,
         ),
+        // The lost screen (E27 M5 T6a): its clip's header set once the videos are open
+        // (`Drawer::load`), the sleep and the music the window's (`in_window`).
+        lost: Lost::new((None, None), bugs, None, false, menu::Hovers::default()),
     };
     Ok((menus, rules, play, broken))
 }
@@ -1326,6 +1355,37 @@ fn parse_clips(bytes: &[Option<Vec<u8>>; 3]) -> [Option<Parsed<'_>>; 3] {
         });
     }
     parsed
+}
+
+/// The lost screen (E27 M5 T6a) over `LOSEGAME.SMK`'s `bytes` (none, or not a Smacker clip: the
+/// screen goes to its fade), in the profile `bugs`: with its sound when `sound` (the effects above
+/// 0 and a device), asleep `slept` ms on the caller's clock ([`lost::SLEPT`] on the window's; none
+/// on the replay's frozen one: until its next reading), waiting for the music when it plays
+/// (`music`).
+fn lost_screen(
+    bytes: Option<&[u8]>,
+    bugs: Bugs,
+    (sound, slept, music): (bool, Option<u32>, bool),
+) -> Lost {
+    let clip = bytes
+        .and_then(|b| h3_smacker::Clip::parse(b).ok())
+        .map(Parsed::Smacker);
+    let header = clip.as_ref().map(Parsed::header);
+    let rate = clip.as_ref().filter(|_| sound).and_then(Parsed::sound);
+    Lost::new((header, rate), bugs, slept, music, menu::Hovers::default())
+}
+
+/// The lost screen's picture (E27 M5 T6a) over `clip` (`LOSEGAME.SMK`) in the profile `bugs`,
+/// black; none when its decoder refuses it.
+fn lost_picture<'c, 'a>(clip: &'c h3_smacker::Clip<'a>, bugs: Bugs) -> Option<Picture<'c, 'a>> {
+    let decoder = h3_smacker::Decoder::new(clip).ok()?;
+    let header = Parsed::Smacker(clip.clone()).header();
+    let black = Pixels::new(WIDTH, HEIGHT, FORMAT)?;
+    let source = Source::Smacker {
+        reader: Box::new(clip.reader()),
+        decoder: Box::new(decoder),
+    };
+    Some(Picture::lose(black, (source, header), bugs))
 }
 
 impl Parsed<'_> {
@@ -1532,7 +1592,19 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
     )?;
     let mut applied = 0;
     let shell = Shell::new(options.intro);
-    let mut r = Replay::new(shell, *pointer, *input_step, Some(start), &drawer.menus)
+    // The lost screen (E27 M5 T6a): with the clips' sound when the effects are on; its sleep no
+    // time on the frozen clock, no music to wait for. Its picture made as it opens.
+    let mut menus = drawer.menus.clone();
+    menus.lost = lost_screen(drawer.lose.as_deref(), drawer.bugs, (sound, None, false));
+    let lose = drawer
+        .lose
+        .as_deref()
+        .and_then(|b| h3_smacker::Clip::parse(b).ok());
+    let mut lost: (Option<Picture<'_, '_>>, usize) = (None, 0);
+    // The last frame drawn (the lost screen asleep shows it).
+    let mut shown: Option<Pixels> = None;
+    let mut lost_heard: (usize, Vec<String>) = (0, Vec::new());
+    let mut r = Replay::new(shell, *pointer, *input_step, Some(start), &menus)
         .with_backgrounds(backgrounds);
     if sound && let Some(ms) = drawer.button_ms() {
         r = r.with_sound(ms);
@@ -1545,9 +1617,27 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             catch_up(&mut picture, r.ops(), &mut applied)?;
             let pixels = if r.screen() == Screen::Start {
                 picture.screen().clone()
+            } else if let (Some(Front::Lost(l)), Some(before)) = (r.front(), shown.as_ref())
+                && l.shows_before()
+            {
+                // The lost screen asleep on the frozen clock (E27 M5 T6a): the screen before it.
+                before.clone()
+            } else if let (Some(Front::Lost(l)), Some(clip)) = (r.front(), lose.as_ref()) {
+                // The lost screen (E27 M5 T6a): its clip's picture, made anew as a screen opens.
+                if lost.0.is_none() || l.ops().len() < lost.1 {
+                    lost = (lost_picture(clip, drawer.bugs), 0);
+                }
+                match lost.0.as_mut() {
+                    Some(p) => {
+                        catch_up(p, l.ops(), &mut lost.1)?;
+                        drawer.over_clip(p.screen(), Some(r.pointer()))
+                    }
+                    None => drawer.frame(r.screen(), Some(r.pointer()), r.front())?,
+                }
             } else {
                 drawer.frame(r.screen(), Some(r.pointer()), r.front())?
             };
+            shown = Some(pixels.clone());
             match t {
                 Take::Shot(name) => {
                     write(&frames.join(format!("{name}.565")), &raw(&pixels))?;
@@ -1565,7 +1655,30 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             }
             Ok(())
         };
-        match r.play(step, &mut take)? {
+        let stop = r.play(step, &mut take)?;
+        // The lost screen's sound (E27 M5 T6a), listed as the start's below.
+        if let Some(Front::Lost(l)) = r.front() {
+            if l.ops().len() < lost_heard.0 {
+                lost_heard.0 = 0;
+            }
+            let effects = options.effects.unwrap_or(0);
+            for (op, t) in l.ops().iter().zip(l.op_times()).skip(lost_heard.0) {
+                let file = Part::Lose.file(false);
+                let volume = h3_view::clip_sound::volume(
+                    h3_view::clip_sound::Format::Smacker,
+                    effects,
+                    drawer.bugs,
+                );
+                match op {
+                    Op::Sound(_) => lost_heard.1.push(format!("sound {file} t{t} v{volume}")),
+                    Op::Quiet(_) => lost_heard.1.push(format!("quiet {file} t{t}")),
+                    Op::Closed(_) => lost_heard.1.push(format!("closed {file} t{t}")),
+                    _ => {}
+                }
+            }
+            lost_heard.0 = l.ops().len();
+        }
+        match stop {
             // Play (E27 M5 T1c1): the game begun played on from here in play's headless loop;
             // its end by a request the shell's again (E27 M5 T3a), the steps after it here.
             Some(Stop::Play) => {
@@ -1584,7 +1697,7 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
                 restart = resume.restart.map(|setup| (setup, seed));
                 let picture = narrowed(&resume.frame)?;
                 r.play_ended(
-                    resume.request,
+                    resume.end,
                     (picture, drawer.bugs),
                     [resume.at, resume.time],
                     resume.pointer,
@@ -1618,6 +1731,7 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
         };
         listing.push(line);
     }
+    listing.extend(lost_heard.1);
     // The press samples (T6a), as the harness logs the original's.
     for p in r.samples() {
         listing.push(format!(
@@ -1855,6 +1969,42 @@ fn in_window(
             .spawn(move || h3_battle_client::audio::mp3(&install, "MAINMENU", &mut Vec::new()))
             .ok()
     });
+    // The lost screen (E27 M5 T6a): its 1.5 s of sleep on the window's clock, its clip with its
+    // sound when the effects are heard, `UltimateLose` decoded beside the window and waited for
+    // after a clip that ran to its end; the clip's picture made as the screen opens.
+    menus.lost = lost_screen(
+        drawer.lose.as_deref(),
+        drawer.bugs,
+        (
+            effects_heard,
+            Some(lost::SLEPT),
+            host.is_some() && music_setting > 0,
+        ),
+    );
+    let lose = drawer
+        .lose
+        .as_deref()
+        .and_then(|b| h3_smacker::Clip::parse(b).ok());
+    let mut lost_shown: (Option<Picture<'_, '_>>, usize) = (None, 0);
+    let mut lost_heard = 0;
+    let mut lose_sample = drawer.lose.clone().filter(|_| effects_heard).and_then(|bytes| {
+        thread::Builder::new()
+            .name("h3-client shell's lost clip sound".to_owned())
+            .spawn(move || {
+                h3_view::clip_sound::ClipSound::smacker(&bytes)
+                    .ok()
+                    .and_then(|tracks| tracks.into_iter().next())
+            })
+            .ok()
+    });
+    let mut lose_stream: Option<usize> = None;
+    let install = options.install.clone();
+    let mut lose_music = host.as_ref().and_then(|_| {
+        thread::Builder::new()
+            .name("h3-client shell's lost music".to_owned())
+            .spawn(move || h3_battle_client::audio::mp3(&install, "UltimateLose", &mut Vec::new()))
+            .ok()
+    });
     let music_volume = h3_view::options::sound_volume(h3_view::sound::MUSIC_VOLUME, music_setting);
     let mut presses: Vec<usize> = Vec::new();
     // The user's key file over the defaults, every key one the adapter knows (M2's review of
@@ -1939,7 +2089,7 @@ fn in_window(
         let fading = matches!(&front, Some(Front::Play(p)) if !p.noticing())
             || matches!(
                 &front,
-                Some(Front::Credits(_) | Front::Scores(_) | Front::Ending(_))
+                Some(Front::Credits(_) | Front::Scores(_) | Front::Ending(_) | Front::Lost(_))
             );
         // The edits' typing (T7b): text input while one has the focus.
         win.set_text_input(front.as_ref().is_some_and(Front::typing));
@@ -2060,6 +2210,10 @@ fn in_window(
                 let decoded = music.take().and_then(|t| t.join().ok());
                 let _ = host.add_track(MAIN_MUSIC, decoded.and_then(Result::ok).flatten());
             }
+            if lose_music.as_ref().is_some_and(thread::JoinHandle::is_finished) {
+                let decoded = lose_music.take().and_then(|t| t.join().ok());
+                let _ = host.add_track(LOSE_MUSIC, decoded.and_then(Result::ok).flatten());
+            }
             host.service(music_volume);
             presses.retain(|&stream| {
                 let playing = host.clip_playing(stream);
@@ -2130,7 +2284,7 @@ fn in_window(
             Front::Multiplayer(m) => !m.cursor(),
             Front::Scenario(s) => !s.cursor(),
             Front::Play(p) => !p.noticing() || !p.menu().cursor(),
-            Front::Scores(_) | Front::Credits(_) | Front::Ending(_) => false,
+            Front::Scores(_) | Front::Credits(_) | Front::Ending(_) | Front::Lost(_) => false,
         });
         // Which arrow (CLT-Q137): the adventure map's after the scenario screen's busy cursor.
         let arrow = front.as_ref().map_or(Arrow::Default, Front::arrow);
@@ -2257,7 +2411,11 @@ fn in_window(
             if let Some(front) = front.as_mut() {
                 front.clock(now(&win));
             }
-            if let (Some(host), true) = (host.as_mut(), front.is_some()) {
+            // The lost screen asks for its own music as it opens (E27 M5 T6a), below.
+            if let (Some(host), true) = (
+                host.as_mut(),
+                front.is_some() && !matches!(front, Some(Front::Lost(_))),
+            ) {
                 let _ = host.request(MAIN_MUSIC, false);
             }
             dirty = true;
@@ -2267,10 +2425,58 @@ fn in_window(
         // its black the request it ended with, opened at the next turn (the program's end at
         // once).
         if let Some(
-            f @ (Front::Play(_) | Front::Scores(_) | Front::Credits(_) | Front::Ending(_)),
+            f @ (Front::Play(_)
+            | Front::Scores(_)
+            | Front::Credits(_)
+            | Front::Ending(_)
+            | Front::Lost(_)),
         ) = front.as_mut()
         {
-            let ticked = f.clock(now(&win));
+            let mut ticked = f.clock(now(&win));
+            // The lost screen (E27 M5 T6a): `UltimateLose` once as it opens, its end waited for
+            // after a clip that ran to its end (none without the music).
+            if let Front::Lost(l) = f {
+                if l.take_music()
+                    && let Some(host) = host.as_mut()
+                {
+                    let _ = host.request(LOSE_MUSIC, true);
+                }
+                if l.waits_for_music()
+                    && host.as_ref().is_none_or(|h| h.playing() != Some(LOSE_MUSIC))
+                {
+                    ticked.ended = l.music_ended().ended;
+                }
+                // Its clip's sound started and stopped as its ops say.
+                if let Some(host) = host.as_mut() {
+                    if l.ops().len() < lost_heard {
+                        lost_heard = 0;
+                    }
+                    for op in l.ops().get(lost_heard..).unwrap_or_default() {
+                        match *op {
+                            Op::Sound(_) => {
+                                let decoded = lose_sample.take().and_then(|t| t.join().ok());
+                                if let Some(Some(sound)) = decoded {
+                                    let volume = h3_view::clip_sound::volume(
+                                        h3_view::clip_sound::Format::Smacker,
+                                        effects,
+                                        drawer.bugs,
+                                    );
+                                    lose_stream = host.play_clip(&sound, volume).ok();
+                                }
+                            }
+                            Op::Quiet(_) | Op::Closed(_)
+                                if matches!(op, Op::Quiet(_)) || drawer.bugs == Bugs::Original =>
+                            {
+                                if let Some(stream) = lose_stream.take() {
+                                    host.stop_clip(stream);
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                lost_heard = l.ops().len();
+            }
             dirty |= ticked.changed;
             if let Some(ended) = ticked.ended {
                 let _ = shell.end(ended);
@@ -2326,8 +2532,8 @@ fn in_window(
                     }
                     let hovers = front.as_ref().map(Front::hovers).unwrap_or_default();
                     let picture = narrowed(win.shown())?;
-                    let ending =
-                        Ending::new(picture, play_ended(&end), now(&win), hovers, drawer.bugs);
+                    let ended = play_ended(&end, lost_by(&end, &play));
+                    let ending = Ending::new(picture, ended, now(&win), hovers, drawer.bugs);
                     front = Some(Front::Ending(Box::new(ending)));
                 }
                 Err(e) => {
@@ -2345,6 +2551,20 @@ fn in_window(
         if dirty {
             let frame = if shell.screen() == Screen::Start {
                 picture.screen().clone()
+            } else if let (Some(Front::Lost(l)), Some(clip)) = (front.as_ref(), lose.as_ref()) {
+                // The lost screen (E27 M5 T6a): its clip's picture, made anew as a screen opens.
+                if lost_shown.0.is_none() || l.ops().len() < lost_shown.1 {
+                    lost_shown = (lost_picture(clip, drawer.bugs), 0);
+                }
+                match lost_shown.0.as_mut() {
+                    Some(p) => {
+                        catch_up(p, l.ops(), &mut lost_shown.1)?;
+                        drawer.over_clip(p.screen(), pointer.filter(|_| drawn))
+                    }
+                    None => {
+                        drawer.frame(shell.screen(), pointer.filter(|_| drawn), front.as_ref())?
+                    }
+                }
             } else {
                 drawer.frame(shell.screen(), pointer.filter(|_| drawn), front.as_ref())?
             };
@@ -2470,16 +2690,40 @@ fn hosted(
 
 /// How play ended (`h3_map_client::play::End`) as the shell's ending (E27, "Begin calls play"):
 /// the request play makes of the menu loop's top (§2.2: Main Menu the main menu, Load Load Game's
-/// menu, Restart play again, Quit the end). The game over (E27 M5 T1a) the main menu until M5 T6
-/// builds the screens after play (the lost and won screens, the score, the entry).
-fn play_ended(end: &h3_map_client::play::End) -> Ended {
+/// menu, Restart play again, Quit the end); the game over (E27 M5 T1a, §5.3) the lost screen when
+/// the screen's players `lost` it (E27 M5 T6a), else the main menu until M5 T6b builds the won
+/// screen, its score and the entry.
+fn play_ended(end: &h3_map_client::play::End, lost: bool) -> Ended {
     use h3_map_client::play::End;
-    Ended::Play(PlayEnd::Request(match end {
-        End::MainMenu | End::Over(_) => Request::MainMenu,
-        End::Load => Request::LoadGame,
-        End::Restart(_) => Request::Restart,
-        End::Quit => Request::Quit,
-    }))
+    Ended::Play(match end {
+        End::Over(_) if lost => PlayEnd::Lost,
+        End::MainMenu | End::Over(_) => PlayEnd::Request(Request::MainMenu),
+        End::Load => PlayEnd::Request(Request::LoadGame),
+        End::Restart(_) => PlayEnd::Request(Request::Restart),
+        End::Quit => PlayEnd::Request(Request::Quit),
+    })
+}
+
+/// Whether play's game over `end` is lost by the window's players (`scenario_result` 0, §5.3): no
+/// team won, or the winning team holds none of `game`'s humans (the colours with a name; the
+/// setup's human players for a game without names). Not a game over: false.
+fn lost_by(end: &h3_map_client::play::End, game: &h3_map_client::play::Game) -> bool {
+    let h3_map_client::play::End::Over(result) = end else {
+        return false;
+    };
+    let named = game.names.iter().any(Option::is_some);
+    let humans = game.setup.players.iter().filter(|p| {
+        if named {
+            game.names
+                .get(usize::from(p.colour))
+                .is_some_and(Option::is_some)
+        } else {
+            p.human
+        }
+    });
+    !humans
+        .into_iter()
+        .any(|p| result.winner == Some(p.team))
 }
 
 /// The game the save at `path` holds (E27 M4 T4b2; `crate::save`): the file read, then loaded by
@@ -2584,8 +2828,8 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{
-        Given, Mode, Options, PARK, loaded_game, merged, play_ended, refused_word, save_scores,
-        scores_text, skips_start,
+        Given, Mode, Options, PARK, loaded_game, lost_by, merged, play_ended, refused_word,
+        save_scores, scores_text, skips_start,
     };
     use h3_sdl::{Event, Key, KeyScan};
     use h3_ui::keys::Keys;
@@ -2639,7 +2883,8 @@ mod tests {
             (End::Load, Screen::GameType(Game::Load)),
             (End::Restart(setup), Screen::Play { restart: true }),
             (End::Quit, Screen::End),
-            // E27 M5 T1a: the game over the main menu until M5 T6's screens after play.
+            // E27 M5 T6a: the game over the lost screen when the window's players lost it, else
+            // the main menu until M5 T6b's won screen.
             (End::Over(over), Screen::MainMenu),
         ] {
             let mut shell = Shell::new(false);
@@ -2651,12 +2896,70 @@ mod tests {
                 shell.end(ended).unwrap();
             }
             assert_eq!(shell.screen(), Screen::Play { restart: false });
-            assert_eq!(shell.end(play_ended(&end)), Ok(screen), "{end:?}");
+            assert_eq!(shell.end(play_ended(&end, false)), Ok(screen), "{end:?}");
             // A restart's play ends as a first play's.
             if screen == (Screen::Play { restart: true }) {
-                assert_eq!(shell.end(play_ended(&End::MainMenu)), Ok(Screen::MainMenu));
+                assert_eq!(
+                    shell.end(play_ended(&End::MainMenu, false)),
+                    Ok(Screen::MainMenu)
+                );
             }
         }
+    }
+
+    /// E27 M5 T6a: a game over lost by the window's players (no team won, or none of theirs) the
+    /// lost screen; won, the main menu until the won screen (T6b).
+    #[test]
+    fn a_lost_game_over_is_the_lost_screen() {
+        use h3_map_client::play::{End, EndReason, GameResult};
+        use h3_view::shell::{Choice, Ended, Request, Screen, Shell};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let duel =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
+        let mut game = h3_map_client::play::Game {
+            map: duel.clone(),
+            setup: h3_map::import(&crate::begin::read(&duel).unwrap(), &rules).unwrap(),
+            names: [const { None }; 8],
+            duration: 10,
+            seed: 0,
+            played: Vec::new(),
+        };
+        let teams: Vec<(u8, u8, bool)> = game
+            .setup
+            .players
+            .iter()
+            .map(|p| (p.colour, p.team, p.human))
+            .collect();
+        assert!(teams.len() >= 2, "{teams:?}");
+        let (first, second) = (teams[0], teams[1]);
+        let over = |winner| {
+            End::Over(GameResult {
+                winner,
+                why: EndReason::Conquest,
+            })
+        };
+        // Named humans decide: the first colour's.
+        game.names = [const { None }; 8];
+        game.names[usize::from(first.0)] = Some(String::from("Ann"));
+        assert!(!lost_by(&over(Some(first.1)), &game));
+        assert!(lost_by(&over(Some(second.1)), &game));
+        assert!(lost_by(&over(None), &game));
+        assert!(!lost_by(&End::MainMenu, &game));
+        // With no names, the setup's humans.
+        game.names = [const { None }; 8];
+        let human = game.setup.players.iter().find(|p| p.human).map(|p| p.team);
+        assert_eq!(lost_by(&over(human), &game), human.is_none());
+        // The shell's end: the lost screen, then the main menu.
+        let mut shell = Shell::new(false);
+        for ended in [
+            Ended::MainMenu(Request::NewGame),
+            Ended::GameType(Choice::Single),
+            Ended::Scenario(true),
+        ] {
+            shell.end(ended).unwrap();
+        }
+        assert_eq!(shell.end(play_ended(&over(None), true)), Ok(Screen::Lost));
+        assert_eq!(shell.end(Ended::Done), Ok(Screen::MainMenu));
     }
 
     #[test]

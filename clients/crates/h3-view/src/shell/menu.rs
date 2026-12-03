@@ -72,6 +72,7 @@ use h3_ui::input::{Held, Input};
 use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
 
 use super::credits::Credits;
+use super::lost::Lost;
 use super::keys::{Command, Context};
 use super::multiplayer::Multiplayer;
 use super::play::{Ending, Play};
@@ -775,6 +776,9 @@ pub struct Menus {
     pub scores: Scores,
     /// The credits as they open (E27 M4 T2).
     pub credits: Credits,
+    /// The lost screen as it opens (E27 M5 T6a): `LoseGame`'s header and sound, the sleep on the
+    /// caller's clock, whether it waits for the music.
+    pub lost: Lost,
 }
 
 impl Menus {
@@ -865,6 +869,8 @@ impl Menus {
             (Screen::HighScores, _) => Some(Front::Scores(Box::new(self.scores.opened(hovers)))),
             // The credits (E27 M4 T2): so too.
             (Screen::Credits, _) => Some(Front::Credits(Box::new(self.credits.opened(hovers)))),
+            // The lost screen (E27 M5 T6a): opened at its first reading of the clock.
+            (Screen::Lost, _) => Some(Front::Lost(Box::new(self.lost.opened(hovers)))),
             // Play's start (E27 M3 T6): the loading screen, then the stub's menu under its notice;
             // a restart's too (E27 M5 T3b, §4.6: `loading_screen_open` as Begin's).
             (Screen::Play { .. }, _) => self
@@ -887,7 +893,8 @@ impl Menus {
 }
 
 /// What takes the inputs on a built screen (E27 M2 T7): a menu, the Multiplayer dialog, the
-/// scenario screen (E27 M3 T1a), play's start (T6), High Scores (E27 M4 T1a) or the credits (T2).
+/// scenario screen (E27 M3 T1a), play's start (T6), High Scores (E27 M4 T1a), the credits (T2),
+/// play's end (E27 M5 T3b) or the lost screen (T6a).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Front {
     /// A menu (a stub's menu under its notice among them).
@@ -904,6 +911,8 @@ pub enum Front {
     Credits(Box<Credits>),
     /// Play's end (E27 M5 T3b): play's last frame faded out, then play's request.
     Ending(Box<Ending>),
+    /// The lost screen (E27 M5 T6a): `LoseGame`, then the main menu.
+    Lost(Box<Lost>),
 }
 
 impl Front {
@@ -919,6 +928,7 @@ impl Front {
             Self::Scores(s) => s.hovers(),
             Self::Credits(c) => c.hovers(),
             Self::Ending(e) => e.hovers(),
+            Self::Lost(l) => l.hovers(),
         }
     }
 
@@ -942,8 +952,9 @@ impl Front {
             Self::Play(p) => p.context(),
             Self::Scores(s) => s.context(),
             Self::Credits(c) => c.context(),
-            // No key is taken while the fade runs (the original's waits on the clock alone).
-            Self::Ending(_) => Context::MainMenu,
+            // No key is taken while the fade runs (the original's waits on the clock alone); the
+            // lost screen takes the keys' names alone (`Lost::key`).
+            Self::Ending(_) | Self::Lost(_) => Context::MainMenu,
         }
     }
 
@@ -958,7 +969,7 @@ impl Front {
             Self::Play(p) => alloc::vec![p.context()],
             Self::Scores(s) => alloc::vec![s.context()],
             Self::Credits(c) => alloc::vec![c.context()],
-            Self::Ending(_) => alloc::vec![self.context()],
+            Self::Ending(_) | Self::Lost(_) => alloc::vec![self.context()],
         }
     }
 
@@ -970,7 +981,8 @@ impl Front {
             | Self::Play(_)
             | Self::Scores(_)
             | Self::Credits(_)
-            | Self::Ending(_) => false,
+            | Self::Ending(_)
+            | Self::Lost(_) => false,
             Self::Multiplayer(m) => m.typing(),
             Self::Scenario(s) => s.typing(),
         }
@@ -989,7 +1001,8 @@ impl Front {
             | Self::Multiplayer(_)
             | Self::Play(_)
             | Self::Credits(_)
-            | Self::Ending(_) => None,
+            | Self::Ending(_)
+            | Self::Lost(_) => None,
         }
     }
 
@@ -1001,7 +1014,8 @@ impl Front {
             | Self::Play(_)
             | Self::Scores(_)
             | Self::Credits(_)
-            | Self::Ending(_) => Did::default(),
+            | Self::Ending(_)
+            | Self::Lost(_) => Did::default(),
             Self::Multiplayer(m) => m.typed(c),
             Self::Scenario(s) => s.typed(c),
         }
@@ -1015,7 +1029,7 @@ impl Front {
             Self::Scenario(s) => s.moved(point),
             Self::Play(p) => p.moved(point),
             Self::Scores(s) => s.moved(point),
-            Self::Credits(_) | Self::Ending(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
         }
     }
 
@@ -1029,6 +1043,7 @@ impl Front {
             Self::Scores(s) => s.press(point),
             Self::Credits(c) => c.press(),
             Self::Ending(_) => Did::default(),
+            Self::Lost(l) => l.skip(),
         }
     }
 
@@ -1040,7 +1055,7 @@ impl Front {
             Self::Scenario(s) => s.release(),
             Self::Play(p) => p.release(),
             Self::Scores(s) => s.release(),
-            Self::Credits(_) | Self::Ending(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
         }
     }
 
@@ -1054,6 +1069,7 @@ impl Front {
             Self::Scores(s) => s.right(),
             Self::Credits(c) => c.press(),
             Self::Ending(_) => Did::default(),
+            Self::Lost(l) => l.skip(),
         }
     }
 
@@ -1065,7 +1081,7 @@ impl Front {
             Self::Scenario(s) => s.right_release(),
             Self::Play(p) => p.right_release(),
             Self::Scores(s) => s.right_release(),
-            Self::Credits(_) | Self::Ending(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
         }
     }
 
@@ -1086,6 +1102,7 @@ impl Front {
             Self::Scores(s) => s.key(command, by),
             Self::Credits(c) => c.key(by),
             Self::Ending(_) => Did::default(),
+            Self::Lost(l) => l.key(by),
         }
     }
 
@@ -1097,7 +1114,7 @@ impl Front {
             Self::Scenario(s) => s.key_up(by),
             Self::Play(p) => p.key_up(by),
             Self::Scores(s) => s.key_up(by),
-            Self::Credits(_) | Self::Ending(_) => Did::default(),
+            Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
         }
     }
 
@@ -1120,6 +1137,7 @@ impl Front {
             Self::Scores(s) => changed(s.clock(ms)),
             Self::Credits(c) => c.clock(ms),
             Self::Ending(e) => e.clock(ms),
+            Self::Lost(l) => l.clock(ms),
             Self::Menu(_) | Self::Multiplayer(_) => Did::default(),
         }
     }
