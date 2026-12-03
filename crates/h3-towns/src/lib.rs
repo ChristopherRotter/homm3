@@ -33,7 +33,8 @@
 //! weights, roles and parameters in the part (E09 T46), the guild's draw, what it shows and the
 //! Aurora set ([`draw_guild`], [`guild_level`], [`shown`], [`aurora_set`]; E09 T47a1), what a hero
 //! learns there ([`teaches`]; E09 T48a), the spell points a town gives ([`refills`], [`vortex`];
-//! E09 T49a1). Increment 7: the Lighthouse's towns ([`has_lighthouse`]; E09 T68c).
+//! E09 T49a1). Increment 7: the Lighthouse's towns ([`has_lighthouse`]; E09 T68c), the Necromancy's
+//! towns part ([`necromancy_points`]; E09 T69a).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -68,6 +69,7 @@ mod guild;
 mod income;
 mod lighthouse;
 mod market;
+mod necromancy;
 mod pond;
 mod portal;
 mod record;
@@ -100,6 +102,7 @@ pub use h3_heroes::PrimarySkill;
 pub use income::{daily_income, hall_level, treasury_gold};
 pub use lighthouse::has_lighthouse;
 pub use market::{TownMarket, check_market, marketplaces};
+pub use necromancy::necromancy_points;
 pub use pond::{PondDraw, draw_pond, has_pond};
 pub use portal::{has_portal, summon};
 pub use record::{CREATURE_INDEXES, MAX_AVAILABLE, Summoned, Town, TownEvent, TownStatic};

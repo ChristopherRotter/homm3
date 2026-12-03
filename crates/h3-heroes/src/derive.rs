@@ -844,8 +844,19 @@ pub struct Necromancy {
 /// for a specialist), +0.05, +0.10, +0.15 for the Amulet of the Undertaker, the Vampire's Cowl
 /// and Dead Man's Boots (each worn or through the Cloak of the Undead King, its combination), in
 /// single precision (quirk Q-0005), capped at 1.0; without the skill only +0.30 for the Cloak.
-/// Its town buildings' +0.10 and +0.20 come with towns (E09). The creature: [`raised_creature`].
-pub fn necromancy(details: &HeroDetails, ruleset: &Ruleset) -> Option<Necromancy> {
+///
+/// `towns` is the towns' part (TWN-NEC-001; E09 T69a, design note `E09-design.md` §130): the
+/// basis points of each `necromancy` building ever built in the hero's owner's towns, in the
+/// game's order of them (the original's +0.10 for a Necromancy Amplifier and +0.20 for a Soul
+/// Prison, town by town, 0x4E3E41 to 0x4E3EBC). Each is added after the artifacts and before the
+/// cap, one by one (under Q-0005 each sum stored in single precision, so the order counts), and
+/// only when one of the hero's secondary skills gives it a share: without the skill the Cloak's
+/// +0.30 stays alone (TD-36, E09 decision 243). The creature: [`raised_creature`].
+pub fn necromancy(
+    details: &HeroDetails,
+    ruleset: &Ruleset,
+    towns: impl IntoIterator<Item = u16>,
+) -> Option<Necromancy> {
     // rule: HER-NEC-001
     let single = single_precision(ruleset);
     let mut sum = RateSum::default();
@@ -856,9 +867,23 @@ pub fn necromancy(details: &HeroDetails, ruleset: &Ruleset) -> Option<Necromancy
             sum.add(bp.into(), growth, single);
         }
     }
+    // rule: TWN-NEC-001
+    let mut towns = towns.into_iter().peekable();
+    if towns.peek().is_some() && raises_by_skill(details, ruleset) {
+        for bp in towns {
+            sum.add(bp.into(), Growth::NONE, single);
+        }
+    }
     let share = sum.rate(FULL_BP.into());
     let creature = raised_creature(details, ruleset)?;
     (share.bp > 0).then_some(Necromancy { share, creature })
+}
+
+/// Whether one of the hero's secondary skills gives it a Necromancy share at its level: the
+/// original's test of the skill's level (hero +0xD5) before the towns' part (TWN-NEC-001).
+fn raises_by_skill(details: &HeroDetails, ruleset: &Ruleset) -> bool {
+    grown_skill_effects(details, ruleset)
+        .any(|(effect, _)| matches!(effect, HeroEffect::Necromancy { .. }))
 }
 
 /// The creature the hero's Necromancy raises (HER-NEC-002, E08 decision 30): of its `raises`

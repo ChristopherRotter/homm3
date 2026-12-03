@@ -91,11 +91,11 @@ checkpoints = [
     "0xc6efe4e6d8c263f5",
     "0x5d8c8dbb75a89fad",
     "0x44ad99c3f550a40e",
-    "0xafef7524a604665c",
-    "0xefeee77cee94374e",
-    "0xcccc51dbd3f573b1",
-    "0xc5ad883d6fe280e5",
-    "0x7a7bb9b50c0014a5",
+    "0xfe8512a582e31271",
+    "0x78bc66f9d370cdf3",
+    "0x47125d6bf645f840",
+    "0x0e36188929682528",
+    "0xa413d87f9eecf4d1",
 ]
 
 [replay]
@@ -136,7 +136,7 @@ import_version = 32
 
 [result]
 day = 15
-final_hash = "0xf1ebac71cb8dce3a"
+final_hash = "0x0673de71c8698154"
 
 [[players]]
 colour = 0

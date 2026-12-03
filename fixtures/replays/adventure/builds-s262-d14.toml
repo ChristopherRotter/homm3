@@ -91,15 +91,15 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x5e38058f59ad747e",
-    "0xee9c98508e143cb1",
-    "0x4a0aaaaf7afee968",
-    "0xbd5a119b80276ccd",
-    "0xfe3661c4b65080fb",
-    "0xa90804fd44a8c394",
-    "0xdfa4be13414f5332",
-    "0x5a5469a5fab221a4",
-    "0xb5c27d3af70cc7b4",
+    "0x02ea18c063271edd",
+    "0x8c95489ec28d0f51",
+    "0x0d49d9244d9eef1e",
+    "0xd3ac8d34b4db86e8",
+    "0x49a39a78c86d7fef",
+    "0x69d8a81303268719",
+    "0xfe0e70fc95582406",
+    "0x5dc14e90fe066290",
+    "0xe2c85749e02582e5",
 ]
 
 [replay]
@@ -140,7 +140,7 @@ import_version = 32
 
 [result]
 day = 15
-final_hash = "0xb5c27d3af70cc7b4"
+final_hash = "0xe2c85749e02582e5"
 
 [[players]]
 colour = 0
