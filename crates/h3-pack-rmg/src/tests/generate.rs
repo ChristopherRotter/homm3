@@ -5,15 +5,14 @@
 use std::collections::BTreeMap;
 
 use h3_map::generated::GeneratedError;
-use h3_map::writer::WriteError;
 use h3_rmg::{
     Cells, Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap,
     GeneratorKind, GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters,
-    Objects, PaintFault, PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT,
-    SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION,
-    SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault,
-    Trace, ValueInput, Water, ZoneGenerator, ZoneKind, ZoneMemory, generate, generator_spells,
-    guard_creatures, kept_templates, resolve_random,
+    Objects, PaintFault, PartitionFault, PositionError, Reward, SITE_ISLET_CENTRE,
+    SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER,
+    SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError,
+    StepState, TerrainFault, Trace, ValueInput, Water, ZoneGenerator, ZoneKind, ZoneMemory,
+    generate, generator_spells, guard_creatures, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -459,6 +458,71 @@ fn roe_zones_lose_a_monster_town_by_the_flag() {
     assert_eq!(towns("lone:off"), (0x010, 0x0FF));
 }
 
+// covers: RMG-SET-004, RMG-WRT-008
+/// RMG-QUIRK-32 (E14 T7e): an RoE map whose human colour 2 chose Conflux (the property test's
+/// regression case: S, one level, no water, RoE, the draws' seed 0, the seed 0). With the flag on
+/// (`faithful`) the choice is taken as given: a Conflux town is placed and written as it is
+/// (class 98, subclass 8; colour 2's allowed towns the mask's low byte, none), read back and a
+/// game set up on it (the import gives the colour Conflux, TWN-SET-001). Off (`strict-fixed`) the
+/// choice is Random: no Conflux town, nothing beyond the format, the description without that
+/// colour's town-choice clause.
+#[test]
+fn an_roe_maps_conflux_choice_is_taken_as_given_by_the_flag() {
+    let c = Choices {
+        size: MapSize::Small,
+        two_levels: false,
+        humans: [false, false, true, false, false, false, false, false],
+        towns: [None, Some(0), Some(8), None, Some(3), None, None, Some(1)],
+        players: None,
+        teams: None,
+        computers: None,
+        computer_teams: None,
+        water: Water::None,
+        monsters: None,
+        format: MapFormat::RoE,
+    };
+    let s = resolve_random(&c, &mut CrtRand::new(0)).unwrap();
+    let conflux = |map: &GeneratedMap| {
+        map.placed
+            .towns
+            .iter()
+            .filter(|t| map.objects.placed()[t.object].subclass == 8)
+            .count()
+    };
+    let clauses = |packs: &(Ruleset, RmgRuleset), raw: &h3_map::RawMap| {
+        let texts = &packs.1.generator().unwrap().texts;
+        let description = String::from_utf8_lossy(&raw.header.description.0);
+        description.matches(texts.town_choice.as_str()).count()
+    };
+    let faithful = original("base:faithful");
+    let map = run(faithful, &s, 0).0.unwrap();
+    assert_eq!(map.settings.towns[2], Some(8));
+    assert!(conflux(&map) > 0);
+    assert_eq!(map.colours.towns[2], 0x100);
+    assert!(beyond_format(&map).is_some());
+    let bytes = h3_map::generated::write(&map, &faithful.0, &faithful.1).unwrap();
+    let raw = h3_map::parse(&bytes, &h3_map::Limits::default()).unwrap();
+    let details = raw.players[2].details.as_ref().unwrap();
+    assert_eq!(details.allowed_towns, 0);
+    assert!(details.main_town.is_some());
+    let towns = raw
+        .objects
+        .iter()
+        .map(|o| &raw.templates[o.template as usize]);
+    assert!(towns.filter(|t| (t.class, t.subclass) == (98, 8)).count() > 0);
+    assert_eq!(clauses(faithful, &raw), 4);
+    let started = game::game_on("roe-conflux", &bytes, 0);
+    assert!(started.main_towns > 0);
+    let fixed = original("base:strict-fixed");
+    let map = run(fixed, &s, 0).0.unwrap();
+    assert_eq!(map.settings.towns[2], None);
+    assert_eq!((conflux(&map), beyond_format(&map)), (0, None));
+    let bytes = h3_map::generated::write(&map, &fixed.0, &fixed.1).unwrap();
+    let raw = h3_map::parse(&bytes, &h3_map::Limits::default()).unwrap();
+    assert_eq!(clauses(fixed, &raw), 3);
+    game::game_on("roe-conflux-fixed", &bytes, 0);
+}
+
 // covers: RMG-TPL-008
 /// RMG-QUIRK-24: AB's 2SM2i(2) with three players puts the third on position 7, which no zone
 /// has, with the flag; without it the starts run out; four run out with it too.
@@ -587,6 +651,66 @@ fn generations_that_cannot_run_are_refused() {
         GenerateError::from(SettingsError::Players(9)),
         GenerateError::Settings(SettingsError::Players(9))
     );
+}
+
+/// The first content `map` holds beyond its format (E14 T7e, the census's scan of
+/// `examples/census.rs` without AB's object table): a Conflux town (98/8) in RoE; a monster's,
+/// a Pandora's Box's or a seer hut's creature past the format's (RoE 118, AB 145); an artifact
+/// object's or a seer hut's quest artifact past the format's (RoE 127, AB 129); a prison's hero
+/// past its heroes (RoE 128, AB 156); a spell past 69; AB's dwellings (17/59 to 79 but 68) and
+/// random monsters 5 to 7 (162 to 164) in RoE; a monolith channel past 2 (43 to 45); a class past
+/// the format's (RoE 164, AB 221); a playing colour's Conflux among its allowed towns in RoE.
+/// `None`: none (an SoD map holds every content).
+fn beyond_format(map: &GeneratedMap) -> Option<String> {
+    let roe = match map.settings.format {
+        MapFormat::SoD => return None,
+        MapFormat::RoE => true,
+        MapFormat::AB => false,
+    };
+    let (creatures, artifacts, heroes, classes) = if roe {
+        (118, 127, 128, 165)
+    } else {
+        (145, 129, 156, 222)
+    };
+    let creature_past = |c: i32| u32::try_from(c).map_or(true, |c| c >= creatures);
+    let spell_past = |s: i32| !(0..70).contains(&s);
+    for (i, o) in map.objects.placed().iter().enumerate() {
+        let past = match o.class {
+            98 => roe && o.subclass == 8,
+            54 => o.subclass >= creatures,
+            5 => o.subclass >= artifacts,
+            17 => roe && (59..=79).contains(&o.subclass) && o.subclass != 68,
+            162..=164 => roe,
+            43..=45 => o.subclass >= 3,
+            c => c >= classes,
+        };
+        if past {
+            return Some(format!("object {i} {}/{}", o.class, o.subclass));
+        }
+    }
+    for t in &map.treasured.treasures {
+        let past = match &t.content {
+            Content::Prison { hero, .. } => *hero >= heroes,
+            Content::Pandora(Reward::Creature { creature, .. })
+            | Content::Seer {
+                reward: Reward::Creature { creature, .. },
+                ..
+            } => creature_past(*creature),
+            Content::Pandora(Reward::Spells(spells)) => spells.iter().any(|&s| spell_past(s)),
+            Content::Scroll { spell } => spell_past(*spell),
+            _ => false,
+        };
+        if past {
+            return Some(format!("object {} {:?}", t.object, t.content));
+        }
+    }
+    if let Some(s) = map.treasured.seers.iter().find(|s| s.quest >= artifacts) {
+        return Some(format!("hut {} quest {}", s.hut, s.quest));
+    }
+    let colours = &map.colours;
+    (0..8)
+        .find(|&c| roe && colours.towns[c] >> 8 != 0 && (colours.human[c] || colours.computer[c]))
+        .map(|c| format!("colour {c} towns {:#x}", colours.towns[c]))
 }
 
 fn any_choices() -> impl Strategy<Value = Choices> {
@@ -910,24 +1034,17 @@ proptest! {
             }
             // The writer (E14 T7c2): the map written in its format and read back, every placed
             // object once, the template table's two first entries (the random monster's and the
-            // hole's) named by none. An RoE map with a Conflux (placed there too) is refused by
-            // the writer's RoE layout, eight factions, where the original writes it all the same
-            // (left to T7e's RoE census).
-            let conflux = run.format == MapFormat::RoE
-                && placed.towns.iter().any(|t| objects[t.object].subclass == 8);
-            match h3_map::generated::write(&map, &packs.0, &packs.1) {
-                Err(e) if conflux => {
-                    let roe = WriteError::OutOfRange { what: "town in an RoE map", value: 8 };
-                    prop_assert_eq!(e, GeneratedError::Write(roe));
-                }
-                written => {
-                    prop_assert!(written.is_ok(), "{:?}", written.err());
-                    let raw = h3_map::parse(&written.unwrap_or_default(), &h3_map::Limits::default());
-                    prop_assert!(raw.is_ok(), "{:?}", raw.err());
-                    let raw = raw.unwrap();
-                    prop_assert_eq!(raw.objects.len(), map.objects.placed().len());
-                    prop_assert!(raw.objects.iter().all(|o| o.template >= 2));
-                }
+            // hole's) named by none; since E14 T7e every map, an RoE map with a Conflux town in
+            // `faithful` too (RMG-QUIRK-32), and in `strict-fixed` nothing beyond its format.
+            let written = h3_map::generated::write(&map, &packs.0, &packs.1);
+            prop_assert!(written.is_ok(), "{:?}", written.err());
+            let raw = h3_map::parse(&written.unwrap_or_default(), &h3_map::Limits::default());
+            prop_assert!(raw.is_ok(), "{:?}", raw.err());
+            let raw = raw.unwrap();
+            prop_assert_eq!(raw.objects.len(), map.objects.placed().len());
+            prop_assert!(raw.objects.iter().all(|o| o.template >= 2));
+            if fixed {
+                prop_assert_eq!(beyond_format(&map), None);
             }
         }
     }

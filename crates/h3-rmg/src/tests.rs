@@ -124,6 +124,35 @@ fn the_choices_have_the_originals_numbers() {
 }
 
 // covers: RMG-SET-004
+/// RMG-QUIRK-32 (E14 T7e): the town choices the generation uses. With `format_content` as given;
+/// without it an RoE map's Conflux choices are Random, the others kept; AB and SoD keep Conflux.
+#[test]
+fn an_roe_maps_conflux_choice_is_random_without_the_flag() {
+    let towns = [
+        Some(8),
+        Some(0),
+        None,
+        Some(8),
+        Some(7),
+        None,
+        None,
+        Some(3),
+    ];
+    let with = |format| Settings {
+        towns,
+        format,
+        ..settings()
+    };
+    let random = [None, Some(0), None, None, Some(7), None, None, Some(3)];
+    assert_eq!(with(MapFormat::RoE).towns_in_format(true), towns);
+    assert_eq!(with(MapFormat::RoE).towns_in_format(false), random);
+    for format in [MapFormat::AB, MapFormat::SoD] {
+        assert_eq!(with(format).towns_in_format(false), towns);
+    }
+    assert_eq!(CONFLUX, TOWN_TYPES - 1);
+}
+
+// covers: RMG-SET-004
 #[test]
 fn settings_the_tab_cannot_give_are_refused() {
     let ok = settings();
@@ -679,7 +708,7 @@ fn no_trace_keeps_nothing() {
     );
     assert_eq!(t, NoTrace);
     assert_eq!((SITE_WATER, SITE_TEMPLATE), (0x537C89, 0x549975));
-    assert_eq!(RMG_GENERATOR_VERSION, 1);
+    assert_eq!(RMG_GENERATOR_VERSION, 2);
 }
 
 #[test]

@@ -135,8 +135,8 @@ pub use plan::{
 pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{
-    COLOURS, Choices, MapFormat, MapSize, Monsters, Settings, SettingsError, TOWN_TYPES, Water,
-    resolve_random,
+    COLOURS, CONFLUX, Choices, MapFormat, MapSize, Monsters, Settings, SettingsError, TOWN_TYPES,
+    Water, resolve_random,
 };
 pub use strokes::{SITE_ROAD_RIVER_PICTURE, StrokeFault};
 pub use teams::{Colours, SITE_TEAM, Teams};

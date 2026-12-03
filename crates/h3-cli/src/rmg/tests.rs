@@ -89,7 +89,7 @@ fn a_corpus_case_is_written_as_the_oracles_map_and_played() {
     assert_eq!(lines.len(), 6);
     assert_eq!(lines[0], "template:   3SB0b");
     assert!(
-        lines[1].starts_with("generator:  1 (rmg part 0x"),
+        lines[1].starts_with("generator:  2 (rmg part 0x"),
         "{}",
         lines[1]
     );
