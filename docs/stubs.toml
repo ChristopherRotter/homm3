@@ -214,7 +214,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-5"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::computers"
-# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (an open decision of its answered first with the engine's default, and its battle side against a human's attack played by the host's battle AI, since E24 M5 T8; one that may act but neither answer nor end its turn stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`)"
+# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (an open decision of its answered first with the engine's default, and its battle side against a human's attack played by the host's battle AI, since E24 M5 T8; one that may act but neither answer nor end its turn stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`). Meanwhile the computers' music (`AITheme`, `Sound::computer`) plays an instant: a single game's new day lacks the original's fall and return of the music while the computers think (E24 M5 T10a, design §5.48)"
 # epic   = "E24"
 
 # MCL-STUB-7, a comment for the same reason; its marker `// stub: MCL-STUB-7` is in the code.

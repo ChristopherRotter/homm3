@@ -684,7 +684,7 @@ impl Sound<'_> {
             return Player::open(bugs);
         };
         let host = back.take().ok_or("no sound lent")?;
-        Player::over(host).map_err(|failed| {
+        Player::over(host, bugs).map_err(|failed| {
             let (e, host) = *failed;
             *back = Some(host);
             e

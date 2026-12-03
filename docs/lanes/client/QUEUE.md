@@ -34,6 +34,17 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-03 (the map client lane, E24 M5 T10a, `map-client/e24-m5-t10a`; **for the shell's
+  window, a finding; nothing changes in your paths**): the user's second kit (`m5b.txt`, parts
+  1 and 2) logs a focus's loss and regain (`Window::focus_changes`) as the first lines of every
+  view the shell's Begin starts in play, none at the first view of `h3-map-view play`'s own
+  window: on Windows the shell's hand-over of its window seems to give a WM_ACTIVATEAPP blip
+  (not reproducible here). Play followed it with the music: the regain during the menu track's
+  fade-out brought `MAINMENU` back under the hot seat's first cover (the map client lane's
+  design §5.48; play now holds the cover's fade through a regain). The edge scroll's
+  `app_active` and the held effects follow the blip too. Worth a look when the shell's window is
+  next on a Windows hand test (the blip's moment against Begin's fade).
+
 - 2026-12-03 (the map client lane, E24 M5 T10b, `map-client/e24-m5-t10b-t10d`; **for
   `h3-battle-client`'s window and the common `h3-sdl`**): the user's second hand test lost the
   hardware cursor in a battle in play: a cursor the battle hides (a ray, a stats popup:

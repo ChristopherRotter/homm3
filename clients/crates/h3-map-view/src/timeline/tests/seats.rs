@@ -667,6 +667,15 @@ fn the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again(
     assert_eq!(at(&cues, &newday).len(), 1);
     let cues = run(6001, 9500, &mut l, &[(8000, east)]);
     assert!(at(&cues, &newday).is_empty());
+    // In the client's profile the window is built again silent (MCL-Q90 (b), E24 M5 T10a: a
+    // sound slip); the original's sounds it, play's start as the recording's.
+    let mut f = Loop::start(rules(Bugs::Fixed), &play).unwrap();
+    run(1, 660, &mut f, &[]);
+    let fixed = run(661, 2000, &mut f, &[(700, east)]);
+    let original = run(661, 2000, &mut p, &[(700, east)]);
+    assert!(at(&fixed, &newday).is_empty());
+    assert_eq!(at(&original, &newday).len(), 1);
+    assert_eq!(f.drawn().kingdom.status, p.drawn().kingdom.status);
 }
 
 #[test]
