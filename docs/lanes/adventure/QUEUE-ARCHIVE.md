@@ -2936,3 +2936,14 @@ The inbox note acted upon (E10's decisions 1 and 6 now name E31):
 - **Inputs:** survey `docs/rules/surveys/E10-conditions.md` (T8a, 2026-12-02): its §9 (the
   interfaces' sketch), §10 (the rule ids) and §11 (the eight questions).
 - **Depends on:** T8a (done). **Status:** next.
+
+## E10 T12 (moved 2026-12-04, done whole: `adventure/e10-t12` and `shared/e10-t12`, decision 52; increment 2 closed; E10 T13a and T13b queued)
+
+**E10 T12 — the audit of increment 2** (round 7; §38)
+
+- Against §38's nine exit criteria with their evidence; ADR-0017 as built (`shared/`, with
+  `docs/06-security.md`); increment 2 closed (its scope, decisions 33 to 42 and on, tasks to
+  `E10-archive.md`; the README's E10 row, `shared/`); increment 3's survey (the starting bonus and
+  the handicap) queued.
+- **Depends on:** T11 scored (done 2026-12-03, survey `E10-conditions.md` §8.1: every row as read
+  but GAM-2-1, A-60 refuted; thirteen rules `verified`). **Status:** next.
