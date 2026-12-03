@@ -105,6 +105,19 @@ pub struct GameResult {
     pub why: EndReason,
 }
 
+/// A won game's score for one human player of the winning team (GAM-SCO-001, -002; E10 T10c,
+/// increment 2's design note §32): [`crate::GameState::score`], the observation's viewer's own.
+/// Not state: it follows from the ended game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Score {
+    /// The base (GAM-SCO-001): 200 − (day + 10) / (the player's towns + 5), + 25 for the Grail's
+    /// finder, + 25 for a conquest; negative after a long enough game.
+    pub base: i32,
+    /// The final score (GAM-SCO-002): the base times the difficulty's factor, truncated toward
+    /// zero.
+    pub total: i32,
+}
+
 impl CanonicalHash for GameResult {
     /// The winner (0 for none, else 1 and the team), then the reason's tag ([`EndReason::tag`]);
     /// a goal's or a loss's then its code and the player (E10 T10b1: v44's encoding extended,

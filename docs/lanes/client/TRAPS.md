@@ -382,7 +382,10 @@ original's frames and a clip of the map's animation on both sides before its mas
 a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). Play fades a
 single game's map in from the black (E27 M5 T2a): `until:adventure` matches at the fade's end, as
 the original's; play's objects' redraws run from there, the original's from the first box's close
-(passed over, `MCL-STUB-8`; masked as the objects). A viewer's `clip` of a fixed length begun before
+(passed over, `MCL-STUB-8`; masked as the objects). A begun game's map at `until:adventure` (a `load` clip's last frame too)
+shows the map's first box in the original (its day-1 timed event; after a hot seat's cover's OK
+too), which play passes over (`MCL-STUB-8`): look at the original's frame before taking a
+difference for draws (E27 M5 T5b: T5a took a box for draws; decision 107). A viewer's `clip` of a fixed length begun before
 the black keeps no frame past the black's: begin an in-play clip at the black or later (`step` to
 it); a `clip-until` for play's screen crosses it (E27 M5 T5a: the shell's frames to the black,
 play's from it, play's first frame always kept and checked for the screen, `Start::going_on`). Play's

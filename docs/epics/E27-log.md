@@ -2614,3 +2614,44 @@ prerequisites:
 - **The agent's calls** (*provisional*, decision 106: M5's review list): the crossing clip; a hot
   seat's load under the screen's names.
 - **Next:** T5b (the in-play maps masked and recorded under Wine).
+
+## M5 T5b — the in-play maps' comparisons (2026-12-03)
+
+- **The task:** decision 105's second part. The PC's 64 files staged first (SHA-256 checked
+  against the PC's `sha256sum`); the setup's baseline stopped for the captures (CI's green
+  Clients run on `master`, b089bdf, stood in); the VM restarted once mid-session (the ballast's
+  watcher with it; nothing lost).
+- **Measured** (`h3shell.py run --once` of scratch copies of the four recipes, not committed,
+  each with `clip:anim:2000` after `map`; `drawn` of the same; the frames compared with numpy,
+  the differences and both sides' animation grouped into boxes): `scn-load` (`small.GM1`,
+  Arrogance) differs only where `opt-first`'s `map` did (Sephinroth against Alamar, two random
+  monsters, the hero panel, the hero list's portrait, the sulfur bonus, the objects' phases), but
+  for 25 pixels of the unicorn's frames past x 186 and Move Hero in the fade's two frames.
+  **Found:** the begun games' `map` (and their `load` clip's last frame) show the map's first box
+  in the original (Arrogance's day-1 event; A Warm and Familiar Place's after the cover's OK, the
+  day's window frozen under it), which play passes over (`MCL-STUB-8`): T5a had taken the whole
+  difference for draws. The arrow over that box is the default cursor's (38 pixels at the
+  click's point). `adv-begin`'s gold differs by the bonus (20 700 against 20 000, `CLT-STUB-9`).
+  **Found:** the original's fade shows Move Hero's horseman (blank at the fade's end), play's
+  blank: the map-client lane's T9b fix covers a hot seat's cover only (`Loop::hand_over`); the
+  client lane's T2a note had expected it to cover the fade.
+- **Asked and answered** (the user): decision 107 (the begun games' first box waits on
+  `MCL-STUB-8`; the draws masked and recorded), decision 108 (Move Hero under the fade fixed here,
+  `cross-lane`).
+- **Built** (`cross-lane`, `h3-map-client`): `window::fade_in` draws its two frames with Move Hero
+  enabled, as the adventure dialog was built (the map's loop then shows the start's choice).
+  No unit test (a `Change` takes a 44-field `Draw`); the recordings check it: every fade frame
+  of `scn-load`, `adv-begin` and `scn-begin-filter` now the original's.
+- **Masks** (*provisional*, decision 107): `opt-first`'s twelve boxes with the unicorn's to x 192
+  before the `load` clip of `scn-load`, `scn-begin-filter` and `adv-begin`, and `adv-begin`'s
+  gold number (538, 579) to (598, 593); none for `adv-hotseat-begin` (its map under its box).
+  Outside them `scn-load`'s map and fade frames and 2 s of the map's animation on both sides are
+  the same; the two begins' differ only by the box and its arrow.
+- **Recorded:** `run --record` of the four (each twice; the makers' saves kept from the scratch
+  run): the three masked recipes the same in both runs; `adv-hotseat-begin`'s first run a step
+  off (TRAPS, "A run a step off"), its second as kept: its lines kept as they were, then played
+  again alone, as kept. `drawn --record`: 104 recipes, 933 exact of 948 drawn (931 before):
+  `scn-load` 25 of 25; `adv-begin` 2 of 4 and `scn-begin-filter` 6 of 8 (their `load` and `map`,
+  `MCL-STUB-8`); every other recipe as recorded.
+- **Gates:** see the pull request.
+- **Next:** T6 (the end of a scenario after play).

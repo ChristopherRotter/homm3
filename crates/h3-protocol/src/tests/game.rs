@@ -1281,6 +1281,10 @@ fn inverse_game(
             why: end_reason_back(r.why),
         }),
         conditions: conditions_back(g.conditions),
+        score: g.score.map(|s| h3_game::Score {
+            base: s.base,
+            total: s.total,
+        }),
     }
 }
 
@@ -1952,6 +1956,11 @@ pub(super) fn every_game_part(
             },
             loss: LossView::Time { days: 90 },
         },
+        // E10 T10c (v100): the viewer's score of the conquest.
+        score: Some(h3_game::Score {
+            base: 224,
+            total: 291,
+        }),
     }
 }
 
