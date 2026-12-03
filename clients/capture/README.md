@@ -2010,16 +2010,18 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   the run's `--games`, where it lists them again).
   It stops at a `game+` poke (the end's conditions) unless the recipe names its end facts after
   the last box (E27 M5 T6a, `over:lost:<x>,<y>`, a step the harness passes over: the game over,
-  lost, the pointer where that box's OK left the original's): then play's steps from the poke to
-  the facts are passed over (`drawn` prints "passed over"; an input's step moves the clock, a
-  passed press moves play's pointer to the facts' point), and play ends there with the lost
-  screen after its fade. It stops at
+  lost, the pointer where that box's OK left the original's; T6b's `over:won:<x>,<y>:<days>,<base>,
+  <total>,<difficulty>`, won with the score the original's score screen showed): then play's steps
+  from the poke to the facts are passed over (`drawn` prints "passed over"; an input's step moves
+  the clock, a passed press moves play's pointer to the facts' point), and play ends there with
+  the lost or won screen after its fade. It stops at
   play's end by the game over or its refusal before the recipe's (`play-ended`, `play refused`;
   play's end by a request goes on in the shell's replay, E27 M5 T3a: after the fade of play's
   last frame, T3b, a restart's loading screen and the game begun again with the next seed). A single game's first
   box (the map's timed events of day 1, which play does not show yet: `MCL-STUB-8`) is passed
   over: its OK's press finds no box before play's first input, so no input is given and the
-  clock moves on by the input's step (`drawn` prints "passed over"). Every replayed game has the
+  clock moves on by the input's step (`drawn` prints "passed over"); a hot seat's likewise after
+  its first cover's input (E27 M5 T6b, decision 111). Every replayed game has the
   seed 0, so the engine's draws are not the original's, nor are the map's animated objects (the
   original draws each one's phase at the map's load): an in-play shot masks both (E27 M5 T1c2,
   `opt-first`'s `map`: measured against the original's frames, `run --once` then `drawn`, and a

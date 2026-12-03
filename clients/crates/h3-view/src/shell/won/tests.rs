@@ -515,7 +515,7 @@ fn its_front_takes_the_inputs_and_shows_no_layout() {
     assert!(!front.clock(10).changed);
     assert_eq!(front.hovers(), Hovers::default());
     let Front::Won(won) = front else {
-        unreachable!()
+        panic!("not the won screen");
     };
     assert_eq!(won.name(), "Q");
     // Scan codes in the original's profile: a letter by its key.

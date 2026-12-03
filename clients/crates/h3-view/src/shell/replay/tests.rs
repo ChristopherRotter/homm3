@@ -18,7 +18,7 @@ use crate::shell::menu::Front;
 use crate::shell::menu::Kind as MenuKind;
 use crate::shell::menu::tests::menus;
 use crate::shell::start::{Header, Op, Pace, Part, Start};
-use crate::shell::{Choice, Ended, Game, Kind, PlayEnd, Request, Screen, Shell};
+use crate::shell::{Ended, Game, Kind, PlayEnd, Request, Screen, Shell};
 
 fn names(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| (*s).to_string()).collect()

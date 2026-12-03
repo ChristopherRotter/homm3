@@ -4,6 +4,34 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-04 (E27 M5 T6b, `client/e27-m5-t6b`: the score's inbox item, consumed by T6b's won
+  screen, and T6b's queue entry, moved verbatim):
+  - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
+    consent; **yours: the score for M5 T6b, no `CLT-STUB-16`**): the engine scores a won game
+    (GAM-SCO-001, -002; E10 design note §32): `h3_game::GameState::score(player) -> Option<Score>`
+    and `GameObservation::score` (`Score { base, total }`), for each human player of the winning
+    team not defeated, none otherwise; the total exact on every difficulty (on Hard a base that is a
+    multiple of 10 scores 13·base/10 − 1, A-63). The Grail's + 25 waits for E09's dig
+    (`ADV-STUB-23`). On the wire **protocol v100**: `wire::game::Score`, `GameObservation::score`
+    and `GameEvent::GameOver { result, score }` (the viewer's own, the session's projection);
+    `h3-view`'s `game_record/tests.rs` snapshot gained `score: None`. CLT-Q105's day and difficulty
+    are the game's (`GameObservation::day`, the setup's difficulty).
+  - **M5 T6b, the won screen, its score and the entry** (§5.5, §5.6, §5.3; decisions 80, 81,
+    109, 110; CLT-Q99, Q100, Q105, Q106). **Acceptance:** exact against the after-play parts of
+    `end-conquest`, `end-score-press` and `end-eleventh`: the won screen (`hsAnim` then `hsloop`,
+    Win Scenario looping, the score screen's ten texts over each frame), its end by a key or a
+    press, the entry (the name, OK and Enter, an empty name; CLT-Q100's client name in the
+    window), the new row written, High Scores with it in colour 8 and the eleventh row (CLT-Q99),
+    the fade to it. The score is the engine's (E10 T10c, the inbox's first entry:
+    `GameObservation::score`, the game over's `score`; no `CLT-STUB-16`); in the replay the end
+    facts give the original's values (extend T6a's `over:lost:<x>,<y>` to `over:won:…` with the
+    days, the base, the total and the difficulty: the poked state is not the engine's game).
+    T6a's path is in place: `play_ended` with `lost_by` (won: the main menu until this task),
+    `Replay::play_ended(PlayEnd)`, the passing over to the facts, the end fade.
+    A hot seat's first box after its cover is not passed over (decision 88: a single game's first
+    input only), so the replay stops there (`end-score-press`, before its pokes): extend the
+    pass-over (a question) or wait for `MCL-STUB-8`; then masks as T6a's `fade`.
+    **Depends on:** T6a (done). **Status:** ready.
 - 2026-12-03 (E27 M5 T4b, `client/e27-m5-t4b`: the queue's E27 header, moved verbatim to keep the
   queue in its size aim):
   **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).

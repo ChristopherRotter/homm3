@@ -557,7 +557,7 @@ impl Won {
         if part == Part::WinLoop
             && playing.sounding
             && playing.done > 0
-            && playing.done % playing.header.frames.max(1) == 0
+            && playing.done.is_multiple_of(playing.header.frames)
         {
             self.push(Op::Sound(part), now);
         }

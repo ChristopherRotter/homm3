@@ -1388,6 +1388,15 @@ T1b3b was kept whole (decision 16).
   frame gets the ten texts drawn again over it before it is shown. The font freed.
 - **Then** every clip stopped; `high_score_entry` with the final score, the days, the percent, the
   tab and the land (§5.6); the mouse shown, the window manager's +0x44 1 and 0x602C50 (1, 4, 0).
+- *Read and recorded (M5 T6b; `E27-log.md`, "M5 T6b"):* clip 35's flags all clear (no first frame
+  of the loop decoded at the hand-over, no screen call); the score screen opens at the end fade's
+  black's reading (1 300 in `end-conquest`), frame 0 decoded again at the first due tick (+ 100,
+  nothing new), frame *k* at the open + 100 (*k* + 1); `hsAnim`'s last frame decoded, its texts
+  drawn, never shown (the loop's rectangles: none yet); the loop's first `SmackWait` at the same
+  reading, its frame 0 a frame time later, its ring frame after its last; no cursor over the score
+  screen (the mouse hidden); the entry's status line's box black (as the Multiplayer dialog's);
+  OK's release starts the fade at its reading (half + 100 on the harness's step, quarter + 150,
+  High Scores at + 200), the cursor over it unfaded. The client: decision 113.
 
 ### 5.6 The new entry (`high_score_entry` 0x4E91D0)
 
