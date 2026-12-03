@@ -286,22 +286,13 @@ impl Planner<'_> {
     /// its tile (mode 5 for the walk's replans, the planner's mode: CPU-WLK-008) with the budget
     /// as its bound, its points left as its points, in a boat when it is, its jumps, the danger
     /// map, the fight answers of `asking` and the boat marks; none for a hero not on the map.
-    pub(super) fn search(&self, budget: i32, asking: Asking<'_, '_>) -> Option<ComputerSearch> {
+    pub(in crate::computer) fn search(
+        &self,
+        budget: i32,
+        asking: Asking<'_, '_>,
+    ) -> Option<ComputerSearch> {
         let (state, rules) = (self.state, self.rules);
-        let hero = self.on_map();
-        let start = SearchStart {
-            player: hero.owner,
-            hero: hero.id,
-            from: hero.pos,
-            boat: hero.boat.is_some(),
-            bound: u32::try_from(budget).unwrap_or(0),
-            points: hero.movement,
-            mode: self.mode,
-            fog: SearchFog::Computer,
-            window: None,
-            jumps: self.jumps,
-            open: false,
-        };
+        let start = self.start(budget);
         let asks = Asks {
             planner: self,
             asking,
@@ -315,6 +306,50 @@ impl Planner<'_> {
             &start,
             &asks,
         )
+    }
+
+    /// [`Self::search`] of the planner's hero as it stands in the planner, on the map or not
+    /// (`h3_adventure::AdventureState::computer_search_as`): a hire's prospects put a tavern
+    /// hero on a town's entrance (CPU-TWN-014).
+    pub(in crate::computer) fn placed_search(
+        &self,
+        budget: i32,
+        asking: Asking<'_, '_>,
+    ) -> ComputerSearch {
+        let (state, rules) = (self.state, self.rules);
+        let start = self.start(budget);
+        let asks = Asks {
+            planner: self,
+            asking,
+            danger: Some(self.danger),
+        };
+        let adventure = state.adventure();
+        let hero = self.on_map();
+        adventure.computer_search_as(
+            rules.core(),
+            rules.adventure(),
+            state.heroes(),
+            (&start, hero),
+            &asks,
+        )
+    }
+
+    /// The start of the hero's search with `budget` ([`Self::search`]).
+    fn start(&self, budget: i32) -> SearchStart {
+        let hero = self.on_map();
+        SearchStart {
+            player: hero.owner,
+            hero: hero.id,
+            from: hero.pos,
+            boat: hero.boat.is_some(),
+            bound: u32::try_from(budget).unwrap_or(0),
+            points: hero.movement,
+            mode: self.mode,
+            fog: SearchFog::Computer,
+            window: None,
+            jumps: self.jumps,
+            open: false,
+        }
     }
 
     /// The colleagues' claims (`ai_hero_reach_claims` 0x42F570 from 0x42F6BA; CPU-PLN-002): a
@@ -391,14 +426,15 @@ impl Planner<'_> {
     /// unexplored tile while the player owns
     /// a town; inside the patrol (`AI-STUB-5`: every tile); not the hero's own tile; of a claimed
     /// class ([`claimed`] of [`class_number`]) only when no colleague claims it at less cost.
-    /// Its cost the node's second cost (the third argument 0 from 0x42E0B0, 0x42E11F); its value
+    /// Its cost the node's second cost (the third argument 0 from 0x42E0B0, 0x42E11F), 10 000
+    /// with the planner's fixed cost (the third argument 1, a hire's prospects); its value
     /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag,
     /// else the object value (`ai_object_value` 0x528040, `objects::value`, which may change the
     /// cost); kept above 0, or at 0 while the hero's tile is in danger. The Grail step
     /// (0x42F35A..0x42F54E, the player's puzzle target +0x39) is not ported: the engine has no
     /// Grail on the map nor obelisks (`AI-STUB-15`).
     // rule: CPU-PLN-003
-    pub(super) fn candidates(
+    pub(in crate::computer) fn candidates(
         &self,
         search: &ComputerSearch,
         plans: &Plans,
@@ -446,7 +482,11 @@ impl Planner<'_> {
             {
                 continue;
             }
-            let mut cost = i32::from(node.cost2);
+            let mut cost = if self.fixed_cost {
+                super::FIXED_COST
+            } else {
+                i32::from(node.cost2)
+            };
             let value = if !explored && owns_town {
                 if self.flag {
                     UNEXPLORED.1

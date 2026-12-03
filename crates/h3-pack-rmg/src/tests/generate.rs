@@ -538,6 +538,29 @@ fn generations_that_cannot_run_are_refused() {
             }
         })
     );
+    // A treasure zone with a neutral town at position 8 generates to the end and is refused at
+    // the header's colours (E14 decision 33, RMG-WRT-002).
+    let far = one_template(&[
+        with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000000")),
+        zone_row(2, "computer_start", 10, 2, "000000010", "00000000"),
+        zone_row(3, "treasure", 10, 9, "100000000", "00000000").replace(
+            "neutral_towns = [0, 0, 0, 0]",
+            "neutral_towns = [1, 0, 0, 0]",
+        ),
+    ]);
+    let small = settings(&choices(MapSize::Small, 1, 1));
+    let (map, log) = run(&lone("lone:on", &far), &small, 0);
+    assert_eq!(
+        map,
+        Err(GenerateError::Positions {
+            template: 0,
+            error: PositionError::Outside {
+                zone: 2,
+                position: 8
+            }
+        })
+    );
+    assert_eq!(log.ends.len(), 16);
     let errors = [
         GenerateError::Settings(SettingsError::Players(0)),
         GenerateError::Core { part: 1, core: 2 },
@@ -1163,6 +1186,8 @@ struct Totals {
     rivers: usize,
     deltas: usize,
     teams: usize,
+    /// The cases whose written header and cells are the oracle's (E14 T7c1).
+    heads: usize,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
@@ -1174,7 +1199,9 @@ fn phase_oracle(islands: bool) -> Totals {
     let plans = kept_plan();
     let memory = kept_zone_memory();
     let streams = kept_streams();
+    let heads = kept_heads();
     assert_eq!(kept.len(), CORPUS.len());
+    assert_eq!(heads.len(), CORPUS.len());
     assert_eq!(plans.len(), CORPUS.len());
     let mut totals = Totals {
         junctions: 0,
@@ -1185,6 +1212,7 @@ fn phase_oracle(islands: bool) -> Totals {
         rivers: 0,
         deltas: 0,
         teams: 0,
+        heads: 0,
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1297,8 +1325,95 @@ fn phase_oracle(islands: bool) -> Totals {
             streams[id],
             "{id}"
         );
+        // The written map's header and cells as the oracle's (`kept.txt`'s `head=`, RMG-WRT-001
+        // to -003, -005, -010; E14 T7c1).
+        let bytes = h3_map::generated::write(&map, &packs.0, &packs.1)
+            .unwrap_or_else(|e| panic!("{id}: {e}"));
+        let end = head_end(&bytes);
+        assert_eq!(digest16(&bytes[..end]), heads[id], "{id} head");
+        totals.heads += 1;
     }
     totals
+}
+
+/// `kept.txt`'s `head=` by case: the first 16 hex digits of the SHA-256 of the oracle's map
+/// before its template table (`h3rmg.py`'s `head_end`; E14 T7c1).
+fn kept_heads() -> BTreeMap<String, String> {
+    include_str!("../../../../clients/capture/rmg/kept.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| {
+            let id = line.split(' ').next().unwrap();
+            let head = line
+                .split(' ')
+                .find_map(|w| w.strip_prefix("head="))
+                .unwrap();
+            (id.to_owned(), head.to_owned())
+        })
+        .collect()
+}
+
+/// The first 16 hex digits of `data`'s SHA-256 (`kept.txt`'s digests).
+fn digest16(data: &[u8]) -> String {
+    sha256(data)[..8]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// Where a generated map's template table starts, as `h3rmg.py`'s `head_end` finds it: after the
+/// header (the name and description, the colours, standard victory and loss, the teams, the
+/// allowed heroes, the format's zero counts and sets) and the cells.
+fn head_end(raw: &[u8]) -> usize {
+    let u32_at = |at: usize| u32::from_le_bytes(raw[at..at + 4].try_into().unwrap()) as usize;
+    let (format, size, levels) = (u32_at(0), u32_at(5), usize::from(raw[9]) + 1);
+    let (ab, sod) = (format >= 0x15, format >= 0x1C);
+    let mut at = 10;
+    for _ in 0..2 {
+        at += 4 + u32_at(at);
+    }
+    at += 1 + usize::from(ab);
+    for _ in 0..8 {
+        let plays = raw[at] != 0 || raw[at + 1] != 0;
+        at += 2;
+        if !plays {
+            at += if sod {
+                13
+            } else if ab {
+                12
+            } else {
+                6
+            };
+            continue;
+        }
+        at += 1 + usize::from(sod) + if ab { 2 } else { 1 } + 1;
+        let main = raw[at] != 0;
+        at += 1 + if main { 2 * usize::from(ab) + 3 } else { 0 };
+        let hero = raw[at + 1];
+        at += 2;
+        if hero != 0xFF {
+            at += 1 + 4 + u32_at(at + 1);
+        }
+        if ab {
+            assert_eq!(u32_at(at + 1), 0, "a colour's heroes");
+            at += 5;
+        }
+    }
+    assert_eq!(&raw[at..at + 2], [0xFF, 0xFF], "victory and loss");
+    at += 2;
+    at += 1 + if raw[at] != 0 { 8 } else { 0 };
+    at += if ab { 20 } else { 16 };
+    at += if ab { 4 } else { 0 } + usize::from(sod);
+    at += 31
+        + if sod {
+            18 + 13
+        } else if ab {
+            17
+        } else {
+            0
+        };
+    at += 4 + if sod { 156 } else { 0 };
+    at + size * size * levels * 7
 }
 
 /// `phases.txt`'s whole streams by case: the draws logged and the log's digest (`draws=`,
@@ -1381,6 +1496,7 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 // covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
 // covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
 // covers: RMG-RDR-005, RMG-RDR-006, RMG-RDR-007, RMG-RDR-008, RMG-RDR-009, RMG-WRT-004
+// covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-010
 // covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
 /// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_the_end`: each half
@@ -1433,7 +1549,9 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 /// writer (E14 T6d2): nothing draws between step 15 and it (the oracle's `generated` phase), its
 /// teams' draws equal the original's (6 cases draw, 4 to 8 draws: `m1-4p-t2`, `l1-6p-t3`,
 /// `xl1-6p-c2` here), and every case's whole stream, the draws logged and the log's digest
-/// (`draws=`, `log=`: the harness's log rebuilt from the port's draws), equals the oracle's. No
+/// (`draws=`, `log=`: the harness's log rebuilt from the port's draws), equals the oracle's; the
+/// written map's header and cells (E14 T7c1: `h3_map::generated`) equal the oracle's map's before
+/// its template table in every case (`kept.txt`'s `head=`). No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
 /// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).
@@ -1450,6 +1568,7 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
             rivers: 12,
             deltas: 12,
             teams: 3,
+            heads: 21,
         }
     );
 }
@@ -1470,6 +1589,7 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
             rivers: 3,
             deltas: 3,
             teams: 3,
+            heads: 4,
         }
     );
 }
@@ -1729,6 +1849,64 @@ fn the_corpus_lays_the_zones_out_as_the_original() {
 }
 
 /// A zone row of a test template: its id, kind, base, Ownership, town types and terrains.
+// covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-010
+/// A generated map written (E14 T7c1) and read back: the pack's name and description texts (the
+/// template's name, the seed, the side, the levels, the players and computers as run, the water's
+/// name, the strength, the format's suffix; per colour its human clause and its town choice by
+/// the colour's index, RMG-QUIRK-21's fifth item as read: red's Inferno named as Castle), the
+/// colours playing with their allowed towns and main towns. Without the generator's tables the
+/// part gives no texts.
+#[test]
+fn a_generated_map_is_written_with_its_packs_texts() {
+    let packs = lone("lone:on", SYNTHETIC_RMG);
+    let mut towns = [None; 8];
+    towns[0] = Some(3);
+    let s = settings(&Choices {
+        towns,
+        ..choices(MapSize::Small, 1, 1)
+    });
+    let map = run(&packs, &s, 7).0.unwrap();
+    let bytes = h3_map::generated::write(&map, &packs.0, &packs.1).unwrap();
+    let raw = h3_map::parse(&bytes, &h3_map::Limits::default()).unwrap();
+    assert_eq!(raw.header.name.as_bytes(), b"Synthetic Map");
+    let description = format!(
+        "Made by the synthetic generator: {}, seed 7, side 36, levels 1, players 1, computers 1, \
+         water wet, monsters 3 (second); one plays; one picks keep",
+        map.template_name
+    );
+    assert_eq!(
+        String::from_utf8_lossy(raw.header.description.as_bytes()),
+        description
+    );
+    for (c, player) in raw.players.iter().enumerate() {
+        let plays = map.colours.human[c] || map.colours.computer[c];
+        assert_eq!(
+            (player.human, player.computer),
+            (map.colours.human[c], plays),
+            "{c}"
+        );
+        let details = player.details.as_ref();
+        assert_eq!(details.is_some(), plays, "{c}");
+        if let Some(d) = details {
+            assert_eq!(d.allowed_towns, map.colours.towns[c], "{c}");
+            let main = d
+                .main_town
+                .as_ref()
+                .map(|m| [m.pos.x, m.pos.y, m.pos.z].map(i32::from));
+            assert_eq!(main, map.colours.main_towns[c], "{c}");
+        }
+    }
+    assert!(map.colours.human[0] && map.colours.main_towns[0].is_some());
+    let other = lone(
+        "lone:on",
+        &SYNTHETIC_RMG[..SYNTHETIC_RMG.find("\n[generator]").unwrap()],
+    );
+    assert_eq!(
+        h3_map::generated::to_writer(&map, &packs.0, &other.1),
+        Err(h3_map::generated::GeneratedError::NoGenerator)
+    );
+}
+
 fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrains: &str) -> String {
     format!(
         "{{ id = {id}, kind = \"{kind}\", base_size = {base}, humans = [0, 8], players = [0, 8], \

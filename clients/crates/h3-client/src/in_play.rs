@@ -15,9 +15,13 @@
 //!   style 1 in the viewing player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and
 //!   play goes on.
 //!
-//! *Provisional* (the agent's, M5's review list): the press samples are not heard over play (its
-//! dialogs' trait has no sound: M5 T2b2 with the presses); the right press opens no help popup yet
-//! (T2b2); a failed write of the settings file is told on standard error and play goes on.
+//!   The right press over an item shows its help in a popup of style 4 while the button is held,
+//!   the cursor hidden (E27 M5 T2b2). The press samples (a DEF button's own, a box's
+//!   `button_sample`, a box's OK over the dialog) are play's to play (`Dialog::sounds`: the
+//!   layout's `button.wav`, as play's own buttons' press).
+//!
+//! *Provisional* (the agent's, M5's review list): a failed write of the settings file is told on
+//! standard error and play goes on.
 
 use std::cell::Cell;
 use std::fs;
@@ -112,13 +116,26 @@ fn laid(
     text: &str,
     (colour, bugs): (u8, Bugs),
 ) -> Result<Open, String> {
+    laid_as(layout, batch, text, (Style::Ok, colour, bugs))
+}
+
+/// The box of `text` in `style`, as [`laid`].
+///
+/// # Errors
+/// The box's fonts are not loaded.
+fn laid_as(
+    layout: &MessageLayout,
+    batch: &Batch,
+    text: &str,
+    (style, colour, bugs): (Style, u8, Bugs),
+) -> Result<Open, String> {
     let font = |name: &str| {
         batch
             .font(name)
             .ok_or_else(|| format!("{name}: not loaded"))
     };
     let fonts = (font(&layout.font)?, font(&layout.caption_font)?);
-    let laid = message::layout(layout, fonts, text, Style::Ok, None, (colour, bugs));
+    let laid = message::layout(layout, fonts, text, style, None, (colour, bugs));
     Ok(Open::new(laid))
 }
 
@@ -167,6 +184,10 @@ impl Dialogs for InPlay<'_> {
         Ok(Box::new(SystemOptions {
             open,
             over: None,
+            help: None,
+            pointer: None,
+            sound: &self.system.sound,
+            sounds: Vec::new(),
             colour,
             layout: self.layout,
             batch: self.batch,
@@ -206,6 +227,22 @@ impl Dialogs for InPlay<'_> {
 
 /// A box's input (the notice's, the box over the system options): its outcome.
 fn box_input(open: &mut Open, keys: &Keys<Command>, input: &Input) -> Outcome {
+    box_input_sounding(open, keys, input).0
+}
+
+/// A box's input: its outcome, and whether its button went down (a press or a key down: its
+/// press sample, as the shell's boxes').
+fn box_input_sounding(open: &mut Open, keys: &Keys<Command>, input: &Input) -> (Outcome, bool) {
+    let Input::Event(event, _) = input else {
+        return (Outcome::Nothing, false);
+    };
+    let outcome = box_outcome(open, keys, input);
+    let down = matches!(event, Event::Click { down: true, .. } | Event::Key(_));
+    (outcome, down && outcome == Outcome::Changed)
+}
+
+/// A box's input: its outcome.
+fn box_outcome(open: &mut Open, keys: &Keys<Command>, input: &Input) -> Outcome {
     let Input::Event(event, scan) = input else {
         return Outcome::Nothing;
     };
@@ -248,11 +285,21 @@ fn draw_box(
 }
 
 /// The system options over the map (E27 M5 T2b1): the open dialog, the box over it (the
-/// no-sound box, or the stub's notice), how they draw; where the settings go at the close.
+/// no-sound box, or the stub's notice), an item's help popup (T2b2), how they draw; where the
+/// settings go at the close.
 struct SystemOptions<'a> {
     open: system::Open,
     /// The box over the dialog, and whether it is a stub's notice.
     over: Option<(Open, bool)>,
+    /// An item's help popup (style 4), while the right button is held (`popup_run_held`
+    /// 0x602A40).
+    help: Option<Open>,
+    /// The mouse's last point given (none before its first move: a right press then shows no
+    /// help; *provisional*, play gives the dialog no point as it opens).
+    pointer: Option<[i32; 2]>,
+    /// The press sample (the layout's `button.wav`), and the presses not yet asked for.
+    sound: &'a str,
+    sounds: Vec<String>,
     colour: u8,
     layout: &'a MessageLayout,
     batch: &'a Batch,
@@ -274,6 +321,40 @@ impl SystemOptions<'_> {
         if let Ok(open) = laid(self.layout, self.batch, text, (self.colour, self.bugs)) {
             self.over = Some((open, stub));
             self.stub.set(stub);
+        }
+    }
+
+    /// The right button pressed at the mouse's point: the help of the item there (none while the
+    /// mouse holds a DEF button, [`system::Open::help_at`]), in a popup of style 4 in the dialog's
+    /// colours, shown while the button is held.
+    fn right(&mut self) {
+        let Some(id) = self.pointer.and_then(|point| self.open.help_at(point)) else {
+            return;
+        };
+        let Some(text) = self.words.system.help(id) else {
+            return;
+        };
+        // The fonts were checked at the opening.
+        let style = (Style::Popup, self.colour, self.bugs);
+        if let Ok(open) = laid_as(self.layout, self.batch, text, style) {
+            self.help = Some(open);
+            self.changed = true;
+        }
+    }
+
+    /// The help popup's input (`popup_run_held` 0x602A40): a left press or release, or the right
+    /// release, closes it (what the mouse holds let go without its click: the client's, as the
+    /// combat options'); a key's release lets its button go without its click; the moves and
+    /// the keys are dropped.
+    fn help_input(&mut self, event: Event) {
+        match event {
+            Event::Click { .. } | Event::KeyUp(Key::RightButton) => {
+                self.help = None;
+                self.open.let_go(None);
+                self.changed = true;
+            }
+            Event::KeyUp(key) => self.changed |= self.open.let_go(Some(key.name())).changed,
+            _ => {}
         }
     }
 
@@ -302,7 +383,11 @@ impl Dialog for SystemOptions<'_> {
             return;
         }
         if let Some((open, _)) = &mut self.over {
-            match box_input(open, self.keys, input) {
+            let (outcome, down) = box_input_sounding(open, self.keys, input);
+            if down {
+                self.sounds.push(self.sound.to_owned());
+            }
+            match outcome {
                 Outcome::Nothing => {}
                 Outcome::Changed => self.changed = true,
                 Outcome::Closed(_) => {
@@ -316,6 +401,16 @@ impl Dialog for SystemOptions<'_> {
         let Input::Event(event, scan) = input else {
             return;
         };
+        match *event {
+            Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } => {
+                self.pointer = Some([x, y]);
+            }
+            _ => {}
+        }
+        if self.help.is_some() {
+            self.help_input(*event);
+            return;
+        }
         let did = match *event {
             Event::Click {
                 down: true,
@@ -323,6 +418,10 @@ impl Dialog for SystemOptions<'_> {
             } => self.open.press([x, y]),
             Event::Click { down: false, .. } => self.open.release(),
             Event::Pointer(Some((x, y))) => self.open.moved([x, y]),
+            Event::Key(Key::RightButton) => {
+                self.right();
+                system::Did::default()
+            }
             Event::KeyUp(Key::RightButton) => self.open.right_release(),
             Event::Key(key) if key != Key::RightButton => {
                 let shift = scan.is_some_and(|s| s.shift);
@@ -336,6 +435,11 @@ impl Dialog for SystemOptions<'_> {
             _ => system::Did::default(),
         };
         self.changed |= did.changed;
+        // A DEF button's own press sample and a box's `button_sample` (CLT-Q74: High and Low, DEF
+        // buttons among 235 to 242, sound once: their own loop takes the press).
+        for _ in 0..u8::from(did.button_sound) + u8::from(did.box_sound) {
+            self.sounds.push(self.sound.to_owned());
+        }
         if did.no_sound {
             let text = self.words.system.no_sound.clone();
             self.over(&text, false);
@@ -363,12 +467,24 @@ impl Dialog for SystemOptions<'_> {
         self.over.is_some()
     }
 
+    /// An item's help popup: the cursor hidden (`popup_run_held`).
+    fn hides_cursor(&self) -> bool {
+        self.help.is_some()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        core::mem::take(&mut self.sounds)
+    }
+
     fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
         let shown = &self.open.window;
         for draw in shown.dialog.draws(&shown.shown, self.players) {
             h3_ui::paint::draw(screen, &draw, self.batch, self.bugs)?;
         }
         if let Some((open, _)) = &self.over {
+            draw_box(open, screen, (self.batch, self.players, self.bugs))?;
+        }
+        if let Some(open) = &self.help {
             draw_box(open, screen, (self.batch, self.players, self.bugs))?;
         }
         self.changed = false;

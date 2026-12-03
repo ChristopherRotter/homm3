@@ -2255,3 +2255,95 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "The phase oracle (E14 T6d2, clients/capture/rmg/phases.txt): the write phase's draws (6 cases draw, 4 to 8 draws; none in the other 19) and every case's whole stream (draws=, log=) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end and the_islands_draw_and_dump_as_the_phase_oracle_to_the_end)"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-001"
+title    = "The writer: the header's format, size, levels, name and description"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_header 0x549CB0 writes the format by the version +8 (0x0E, 0x15, 0x1C), 1 (players), the width, whether the levels exceed one, the name 0x682900, the description (RMG-WRT-010), difficulty 1 and from AB on the level limit 0. Nothing in the uncompressed file depends on the time or the machine but the seed. The port: h3_map::generated::to_writer gives the writer's Map (its name and description from the rmg part's writer texts, harvested from the executable, E14 decision 34) and write_laid_out writes the same bytes. The gzip stream (wb6, OS 0x0B) is not compared: the writer's own gzip (miniz at 9) differs."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a): rmg_write_header 0x549CB0 (the name 0x549D5C, 0x549D6C; the description's c_sprintf 0x549DF6); the texts harvested into packs/sod/rmg.toml's [generator] (E14 T7c1); survey E14-generator.md §2.5 (\"The file\" 1, 4), §3.2.13"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c1, clients/capture/rmg/kept.txt's head=: the SHA-256 of the map before its template table): the port's header and cells equal the original's on the 25 corpus cases (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end and the_islands_draw_and_dump_as_the_phase_oracle_to_the_end)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-002"
+title    = "The writer: each colour's bools, allowed towns and main town"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_header 0x54A0A5 to 0x54A1BE: per zone generator (+0x10E4) with a town (+0x3C) whose zone's position (+0x1C) is not negative and whose colour (+0xEE4) is not negative: the colour's allowed towns gain 1 << (town type +0x4 & 31), any kind of zone; a human start (zone +4 = 0) whose colour is not yet human flags it and names its zone generator's first town's entrance (+0x30) the colour's main town; a computer start (1) whose colour is not yet computer flags it and names its town over the human start's. Then the human-flagged colours beyond the run's players, not human in the setup, turned computer only, colour 7 down (their main towns kept). A playing colour writes human = its human flag, computer = 1, the AI tactic 0, SoD's town-choice byte 0, its allowed towns (u8 in RoE, u16 from AB), random town 0, the main town (AB on: generate hero 1, type 0xFF; the entrance x, y, z: the town at that entrance whatever its owner, RMG-QUIRK-23), no random hero, hero type 0xFF, AB's 0 and no heroes. A colour nobody plays writes the unused layout (6, 12 or 13 bytes) with its allowed towns where a player's are. A zone with a town past position 7 reads the colours past their eight entries: the port refuses it (PositionError::Outside, E14 decision 33)."
+quirks   = ["RMG-QUIRK-23"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T7a read whole, T7c1): rmg_write_header 0x549CB0 (the loop 0x54A0A5 to 0x54A186: the position 0x54A0DA, the colour 0x54A0E5, +0x3C 0x54A0F4, the human start 0x54A0FE to 0x54A137, the computer start 0x54A13A to 0x54A16D, the allowed towns' bit 0x54A170 to 0x54A181; the human starts turned 0x54A18B to 0x54A1BE); survey E14-generator.md §2.5 (\"The file\" 1), §3.3.3 items 7 and 9"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c1, kept.txt's head=): equal on the 25 corpus cases"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-003"
+title    = "The writer: victory, loss, teams, allowed heroes, banned artifacts and the zero blocks"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_header after the colours: standard victory and loss; the teams (RMG-WRT-004); the allowed heroes, the generator's bans (+0xF88) inverted, 16 bytes of 128 in RoE, 20 of 156 from AB (the writer derives them as the editor's set less the placed prisons' heroes: equal); AB's u32 0 placeholders, SoD's 0 disposed heroes; 31 zero bytes; from AB on the banned artifacts: each of the 144 artifact records whose +0x14 is not -1 (a combination: the core's artifact of that code with parts) and 127 and 128 (0x54A78D, 0x54A790), AB's 17 bytes of 129 bits, SoD's 18 of 144; SoD's 9 + 4 zero bytes (no spell or skill banned); the rumours' u32 0; SoD's 156 zero hero bytes."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a, T7c1): rmg_write_header 0x549CB0 (the allowed heroes 0x54A529 to 0x54A6AA, the placeholders 0x54A6AD, the disposed heroes 0x54A6C7, the 31 bytes 0x54A6DE, the banned artifacts 0x54A700 to 0x54A7FB); survey E14-generator.md §2.5 (\"The file\" 1), §3.3.3 item 5"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c1, kept.txt's head=): equal on the 25 corpus cases"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-005"
+title    = "The writer: the cells"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_map writes every cell, level by level, row by row, through rmg_write_cell 0x532890: 7 bytes, the land (+0x24 bits 0-5), its picture (6-13), the river (14-17), its picture (18-25), the road (26-29), its picture (+0x28 bits 0-7), the flags (+0x28 bits 15-20 the land's, river's and road's mirror pairs as bits 0-5, bit 21 the shore as 0x40). The port gives them as the writer's given tiles; a land past rock, a river past 4, a road past 3, or a river's or road's picture or mirror bits without its type are refused (none in the corpus)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7c1): rmg_write_cell 0x532890; docs/exe/structs.toml's rmg_map_cell (+0x24, +0x28); survey E14-generator.md §2.5 (\"The file\" 3)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c1, kept.txt's head=): equal on the 25 corpus cases"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-010"
+title    = "The writer: the description"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_header 0x549DF6 to 0x54A004: c_sprintf of the format 0x68286C with the template's name (+0x10C4), the seed (+4, signed), the width (+0x18), the levels (+0x20), the players (+0xF48, humans and computers, before the header recounts them), the computers (+0xF50), the water's name (rmg_water_names by +0x10B8) and the monster strength (+0x10BC); then the version's suffix (0x68282C, 0x68283C, 0x682854; none past 2); then per colour 0 to 7 the separator (0x66032C), its name (rmg_colour_names) and the human clause (0x682820) when the setup marks it human (+0xED8), and the separator, its name, the town-choice clause (0x68280C) and the town type's name of the colour's index (rmg_town_names[colour], RMG-QUIRK-21's fifth item) when it has a town choice (+0xF24 not -1). The texts are the rmg part's, harvested (E14 decision 34)."
+quirks   = ["RMG-QUIRK-21"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a, T7c1): rmg_write_header 0x549CB0 (0x549DAB to 0x549DF6 the arguments, 0x549DFB to 0x549E54 the version, 0x549E59 to 0x54A004 the colours); survey E14-generator.md §2.5 (\"The file\" 4)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c1, kept.txt's head=): equal on the 25 corpus cases (red human in each, no town choice: the town-choice clause by the synthetic pack's test, h3-pack-rmg's a_generated_map_is_written_with_its_packs_texts)"
+  confidence = "high"

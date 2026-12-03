@@ -205,6 +205,9 @@ struct Seen {
     last_snapshots: usize,
     start_events: usize,
     clocks: usize,
+    /// The commands that ended the game, after which nobody has a turn (E10 T10b1a: the goal
+    /// replays end at their first or second command).
+    ends: usize,
     /// The most map commands a player spent in a turn and commands in a battle (E16 M5 T18), and
     /// the system's commands in a battle (T20).
     spent: (u32, u32, u32),
@@ -437,6 +440,7 @@ fn the_golden_replays_run_through_the_session() {
                 );
             }
             seen.commands += 1;
+            seen.ends += usize::from(shadow.is_over());
             // Halfway, the entries so far restore the game as it stands, told afresh.
             if done == middle {
                 let mut told_again = Vec::new();
@@ -486,13 +490,17 @@ fn the_golden_replays_run_through_the_session() {
     assert!(seen.commands > 14_000, "{seen:?}");
     assert!(seen.system > 0, "{seen:?}");
     assert!(seen.snapshots > 0, "{seen:?}");
-    assert!(seen.turns >= seen.commands - seen.system, "{seen:?}");
+    assert!(
+        seen.turns + seen.ends >= seen.commands - seen.system,
+        "{seen:?}"
+    );
+    assert!(seen.ends > 6, "{seen:?}");
     assert!(seen.casts > 0, "{seen:?}");
     assert!(seen.reveals > 1_000, "{seen:?}");
     assert!(seen.last_snapshots > 0, "{seen:?}");
     assert!(seen.start_events > 0, "{seen:?}");
     assert!(seen.clocks > 0, "{seen:?}");
-    assert_eq!(seen.restores, 140, "{seen:?}");
+    assert_eq!(seen.restores, 146, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");

@@ -12,6 +12,8 @@ h3-content.workspace = true
 h3-contracts.workspace = true
 h3-adventure.workspace = true
 h3-game.workspace = true
+# The generated map to the writer (ADR-0029 point 2, E14 T7c; `src/generated*`, the rmg lane's).
+h3-rmg.workspace = true
 miniz_oxide.workspace = true
 
 [dev-dependencies]

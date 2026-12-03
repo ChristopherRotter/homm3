@@ -1737,7 +1737,7 @@ id       = "GAM-END-004"
 title    = "The game ends by conquest when one team is left with a human"
 context  = "game"
 status   = "verified"
-summary  = "After a check's eliminations, with `left` the players not defeated: when `left` is one team and a human is among it, the game is over (`GameResult { winner: Some(team), why: Conquest }`; the clients show GENRLTXT 660 to its humans; a defeated ally is of the winning team, the clients decide what it shows). A game built with one team (one player alone, or every player allied) ends so at its first check (E10 decision 27, the original's verdict). A game built with no human player (a flag of the build, so a hand-over's cleared flags do not count) plays to one team, which wins by conquest without a human (*agent's call*, design note §12). Increment 2's special conditions come before it. The fixtures' switch gives no verdict. E10 T4 (`verdict`)."
+summary  = "After a check's eliminations, with `left` the players not defeated: when `left` is one team and a human is among it, the game is over (`GameResult { winner: Some(team), why: Conquest }`; the clients show GENRLTXT 660 to its humans; a defeated ally is of the winning team, the clients decide what it shows). A game built with one team (one player alone, or every player allied) ends so at its first check (E10 decision 27, the original's verdict). A game built with no human player (a flag of the build, so a hand-over's cleared flags do not count) plays to one team, which wins by conquest without a human (*agent's call*, design note §12). Since E10 T10b1a the scenario's special conditions come before it and it counts only when the victory is the standard one or allows it (GAM-VIC-015): Island of Fire, of one team without the standard, plays on. The fixtures' switch gives no verdict. E10 T4 (`verdict`), T10b1a."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1847,7 +1847,7 @@ id       = "GAM-VIC-001"
 title    = "The scenario's victory and loss come from the map, their objects resolved"
 context  = "game"
 status   = "implemented"
-summary  = "The game's setup carries the map's victory (standard, or one of the eleven special goals with the file's flags \"standard also\" and \"computers too\") and loss (standard, a town, a hero or the days): `GameSetup::victory`, `loss` (`h3_game::Victory`, `Goal`, `Loss`). The import resolves each tile as the original's start finds it: a town (goals 3, 4 with a tile, 6, 10; loss 0) by the town whose entrance the tile is (the anchor less two columns), named by its `TownId`; a hero (goal 5, loss 1) by the placed hero standing on it after a hero right of a town's entrance moved onto it (TWN-SET-010: Wings of War's), a random hero included (Thousand Islands'), named by its index among the setup's heroes (its `HeroId` at the build); a monster (goal 7) by the first wandering monster in object order anchored on it (a random monster included, drawn in place at the build), named by its index among the static map's objects; a hero or monster the tile does not name is `None` (the build drops the goal). The Grail goal's `0xFF` column names any town. Refused (*agent's calls*, increment 2's design note section 23; none of the shipped maps has one): a town condition whose tile is no town's entrance (`ImportError::VictoryTown`, `LossTown`: the original crashes on goal 6 and loss 0 and never meets 3 or 10), a negative count or amount (`VictoryAmount`: the original's u32 is never reached), a resource code past the seven; the reader refuses codes 11 and 12 (the campaigns' and HotA's: E20, E34). The setup's check refuses a condition naming an artifact, creature or resource not the ruleset's, a town past the setup's, a hero past its placed heroes or a monster that is no wandering monster (`GameSetupError::Condition`). The shipped maps: 52 special victories and 19 special losses, every hero and monster found (h3-map's original-data census). A hero is named by its `HeroId` (its index among the setup's heroes: the record the build places or draws, which a defeat and a re-hire keep, the original's \"by type\"). **The build settles them** once the heroes are placed and drawn, on the towns' owners as built, and the state keeps them (`GameState::victory`, `loss`; game state hash v44): after the standard flag's rewrite (GAM-VIC-002), each drop to the standard one in the original's order: goal 5 when its tile names no placed hero or the hero's owner's team holds a human (`ADV-QUIRK-63`: the original compares a human's team with the owner's colour number; fixed); goal 7 when its tile names no monster; goal 6 when its town's owner's team holds a human; loss 1 when its tile names no placed hero, when two or more teams hold a human (D-89, the original's; VCMI keeps it per human) or when the hero's owner's team holds none; loss 0 when two or more teams hold a human, when the town is unowned or when its owner's team holds none. A team holds a human when one of its players is human. The shipped maps (every colour a human may play human): no drop fires (h3-map's original-data census). E10 T10a1 (`h3_map::import` `conditions.rs`, map import v32; `h3_game::conditions::check`), T10a2 (`Conditions::settle`)."
+summary  = "The game's setup carries the map's victory (standard, or one of the eleven special goals with the file's flags \"standard also\" and \"computers too\") and loss (standard, a town, a hero or the days): `GameSetup::victory`, `loss` (`h3_game::Victory`, `Goal`, `Loss`). The import resolves each tile as the original's start finds it: a town (goals 3, 4 with a tile, 6, 10; loss 0) by the town whose entrance the tile is (the anchor less two columns), named by its `TownId`; a hero (goal 5, loss 1) by the placed hero standing on it after a hero right of a town's entrance moved onto it (TWN-SET-010: Wings of War's), a random hero included (Thousand Islands'), named by its index among the setup's heroes (its `HeroId` at the build); a monster (goal 7) by the first wandering monster in object order anchored on it (a random monster included, drawn in place at the build), named by its index among the static map's objects; a hero or monster the tile does not name is `None` (the build drops the goal). The Grail goal's `0xFF` column names any town. Refused (*agent's calls*, increment 2's design note section 23; none of the shipped maps has one): a town condition whose tile is no town's entrance (`ImportError::VictoryTown`, `LossTown`: the original crashes on goal 6 and loss 0 and never meets 3 or 10), a negative count or amount (`VictoryAmount`: the original's u32 is never reached), a resource code past the seven; the reader refuses codes 11 and 12 (the campaigns' and HotA's: E20, E34). The setup's check refuses a condition naming an artifact, creature or resource not the ruleset's, a town past the setup's, a hero past its placed heroes or a monster that is no wandering monster (`GameSetupError::Condition`). The shipped maps: 52 special victories and 19 special losses, every hero and monster found (h3-map's original-data census). A hero is named by its `HeroId` (its index among the setup's heroes: the record the build places or draws, which a defeat and a re-hire keep, the original's \"by type\"). **The build settles them** once the heroes are placed and drawn, on the towns' owners as built, and the state keeps them (`GameState::victory`, `loss`; game state hash v44): after the standard flag's rewrite (GAM-VIC-002), each drop to the standard one in the original's order: goal 5 when its tile names no placed hero or the hero's owner's team holds a human (`ADV-QUIRK-63`: the original compares a human's team with the owner's colour number; fixed); goal 7 when its tile names no monster; goal 6 when its town's owner's team holds a human; loss 1 when its tile names no placed hero, when two or more teams hold a human (D-89, the original's; VCMI keeps it per human) or when the hero's owner's team holds none; loss 0 when two or more teams hold a human, when the town is unowned or when its owner's team holds none. A team holds a human when one of its players is human. The shipped maps (every colour a human may play human): no drop fires (h3-map's original-data census). **Every viewer sees them as settled** (`GameObservation::conditions`, `h3_game::ConditionsView`; protocol v95), as the original's scenario information shows them to every player: the goal's kind and flags, its artifact, creature and count, resource and amount, its town's `TownId`; a hero by its type (a drawn random hero's as drawn, *agent's call*); a goal's monster by nothing (no object index, no tile); the latches never (`docs/06-security.md`). The shipped maps: the first player's view names each of the seven settled heroes by its record's type (h3-map's original-data census). E10 T10a1 (`h3_map::import` `conditions.rs`, map import v32; `h3_game::conditions::check`), T10a2 (`Conditions::settle`), T10a2b (`h3_game::conditions::view`)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1870,7 +1870,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E10 decision 39 (A-59 fixed, ADV-QUIRK-63; D-89 the original's); E10-design.md sections 23 and 24 (as built by T10a2: the hero by its HeroId)"
+  ref        = "E10 decision 39 (A-59 fixed, ADV-QUIRK-63; D-89 the original's); E10-design.md sections 23 and 24 (as built by T10a2: the hero by its HeroId) and 25 (the view, T10a2b)"
   confidence = "high"
 
 [[rule]]
@@ -1914,4 +1914,175 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md section 24 point 3 (T8b; built by T10a2)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-003"
+title    = "A goal is tested only at the original's moments, for the current player, with the human test"
+context  = "game"
+status   = "implemented"
+summary  = "Each special goal is tested only where the original calls its test (E10 decision 36, increment 2's design note section 26), for the current player: the outgoing one at a turn's end (`next_player_turn`: goals 0 to 4), the incoming human at its turn start before its check and the day's timed events (`player_turn_start`: goal 2), never at the game's first turn (A-57); T10b1b adds the moments inside play. Every test first requires the current player not defeated. Goals 0, 1, 2, 6, 8, 9 and 10 count only when the current player's team holds a human (one of its players' `human` flags as they stand: a handed-over colour no longer counts) or the goal's computers-too flag is set; goals 3, 4, 5 and 7 never test it (A-61 accepted, `ADV-QUIRK-65`: the editor sets the flag for 3, 4 and 7 on every map, goal 5 is the verdict's). A test met latches its player (`victory_met`) unless a latch is set, until the verdict reads it (GAM-VIC-015); it changes nothing else and tells nothing (`docs/06-security.md`). A game with the standard victory and loss tests nothing. E10 T10b1a (`h3_game::state::goals`, `GameState::moment`)."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; design note section 26's \"As read\"; docs/exe/map.toml): next_player_turn 0x4C6FFD, 0x4C7004 (the victory's tests 0x5F1610, 0x5F1B10, 0x5F1C80, 0x5F1D40, 0x5F1EF0 at the outgoing turn's end), player_turn_start 0x4CC816, 0x4CC823 (a human's turn start: loss_days_test, victory_resources_test); each test: the current player not defeated (game +0x1F636), player_id_is_human or the condition's computers-too flag (+2) for codes 0, 1, 2, 6, 8, 9, 10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp readVictoryLossConditions: a special victory as all of (is human, the goal) when computers may not win by it (survey E10-conditions.md section 6)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-004"
+title    = "Goal 0: a hero of the current player holds the artifact or every part of its set"
+context  = "game"
+status   = "implemented"
+summary  = "The artifact goal is met by the current player when one of its heroes (on the map, a town's visitor or a garrison hero) holds the artifact, worn or in its backpack, or, for a combination artifact, when one hero holds every part of its set (no shipped map's goal is a combination; the parts from the core's combinations). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, from T10b1b, at every artifact a hero gains by a rule (not the battle's spoils, a meeting's swap or the start's gifts). E10 T10b1a."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): scenario_conditions_test 0x5F1610 (read whole, E10 T8a): one of the current player's heroes holding the artifact (hero_has_artifact 0x4D91B0: the 19 worn slots or the 64 backpack slots), or for a combination artifact one hero holding every part counted from its set"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-005"
+title    = "Goal 1: the creatures over the current player's armies, each army once"
+context  = "game"
+status   = "implemented"
+summary  = "The creatures goal is met by the current player when the count of the creature (its upgrade not counted) over its heroes on the map (a visitor's too) and its towns' upper bars (a garrison hero's army where one stands, else the town's garrison) reaches the goal's count: each army once (A-60 fixed, `ADV-QUIRK-64`, E10 decision 37: the original counts a garrison hero's army twice; D-86 as VCMI). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, from T10b1b, at a visit's end and an event. Batch GAM-2's row 1 confirms the reading. E10 T10b1a."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): scenario_condition_test 0x5F1B10 (read whole, E10 T8a): army_count_of_type over every hero of the current player (hero +0x91) plus each of its towns' shown army (town_garrison_army 0x5C1460: a garrison hero's army in its place, so that army counts twice)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/CMap.cpp, lib/gameState/CGameState.cpp HAVE_CREATURES: each army once over the player's heroes and towns (survey E10-conditions.md section 6, D-86)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-006"
+title    = "Goal 2: the current player's stock of the resource"
+context  = "game"
+status   = "implemented"
+summary  = "The resources goal is met by the current player when its treasury holds at least the goal's amount of the resource. With the human test (GAM-VIC-003). Tested at the turn's end and at a human's turn start before its check and the day's timed events (T10b1a: the turn start finds the day's income), and, from T10b1b, at a visit's end and an event. The original's new-day test never meets (A-64 accepted, `ADV-QUIRK-68`, E10 decision 46: no engine moment). E10 T10b1a."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/exe/map.toml): victory_resources_test 0x5F1C80 (read whole, E10 T1a): the current player not defeated, its team with a human or the computers-too flag; met when the current player's resource (player +0x9C) is at least the amount; its eight callers pinned before T10b1 (design note section 26)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-007"
+title    = "Goal 3: the town's hall and fort, met by the town's owner"
+context  = "game"
+status   = "implemented"
+summary  = "The upgrade goal is met when the condition's town has an owner and its every-built set holds the hall the code asks (0 the Town Hall, 1 the City Hall, 2 the Capitol: the town pack's buildings of hall level 2 to 4; a higher code never) and the fort (0 the Fort, 1 the Citadel, 2 the Castle: fort level 1 to 3), by the town's owner, a computer too (no human test, A-61 accepted). Tested at the turn's end (T10b1a) and, from T10b1b, at a building's build. *Agent's call*: the original's building ids (7 to 9, 11 to 13) read through the pack's roles, the same buildings in every faction. E10 T10b1a."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): victory_upgrade_test 0x5F1D40 (read whole, E10 T8a): the town at the condition's tile with an owner; met by the owner when its every-built set (+0x158) has building 11, 12 or 13 for the hall code 0, 1, 2 (another never) and 7, 8 or 9 for the fort code"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp readVictoryLossConditions: the upgrade's codes, the hall code plus one as its hall level (survey E10-conditions.md section 6)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-008"
+title    = "Goal 4: the Grail's building in a town of the current player's team"
+context  = "game"
+status   = "implemented"
+summary  = "The Grail goal is met when a town of the current player's team (the condition's town, or any town for the file's any) has the Grail's building ever built (the town pack's `grail` role, the original's building 26), by that town's owner (no human test); with several, the owner of the lowest colour, then the first town (*agent's call*, the original's colours in order). Tested at the turn's end (T10b1a); met in play once E09's increment 8 builds the Grail (its build a `Built` moment, T10b1b). E10 T10b1a."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/exe/map.toml): victory_grail_test 0x5F1EF0 (read whole, E31 T1a3c): kind 4 and a current player not defeated; each town of each colour on its team at the condition's position (all ones: any town) with 26 in +0x158 sets the met colour to the town's owner"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-015"
+title    = "The verdict: the goal, the loss, the conquest only with the standard, no human left"
+context  = "game"
+status   = "implemented"
+summary  = "After a check's eliminations the verdict reads the latches (GAM-VIC-003) and clears them: (1) a goal met by a player ends the game, `GameResult { winner: its team, why: Goal { goal, player } }` (a computer's team too: the humans then lose); goal 5 only for a team holding a human, else its latch is cleared and the verdict goes on (A-62 fixed, `ADV-QUIRK-66`, E10 decision 38); (2) a loss met is a pending end without a winner: the time's (`TimeOut`), or a town's or hero's for a team holding a human (`Lost { loss, player }`), a team without one's cleared; (3) the conquest (GAM-END-004) only when the victory is the standard one or allows it, overriding a pending loss (the original overwrites it in the same check): a game of one team with a goal without the standard plays on (Island of Fire to its monster or its 112 days; the shipped maps' only such game, h3-map's original-data census); (4) the pending loss; (5) no human left (GAM-END-005). `EndReason` tags 2, 3, 4 (protocol v96); `GameOver` last (E10 decision 31). The fixtures' switch latches but never ends. E10 T10b1a (`state/end.rs` `verdict`)."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.4, E10-teams.md section 4.2): scenario_victory_test 0x4F15E0 (once met, the colour on the viewing player's team wins, another loses; code 5 only the first), scenario_loss_test 0x4F2960 (codes 0 and 1 for a colour on the viewing team, code 2 for anyone), then the standard victory only without a special goal or with its flag (+0x1F89D), overwriting a loss met in the same check, then no human left"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp checkForVictory: the special victory and loss as triggered events per player, the standard victory when the map's flag allows it (survey E10-conditions.md section 6)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-LOS-003"
+title    = "The time's loss at a human's turn start past the days"
+context  = "game"
+status   = "implemented"
+summary  = "The time loss is met at a human player's turn start (before its check and the day's timed events, never at the game's first turn) when the day number exceeds the days (day 85 for 84): the latch the current player's, and the verdict ends the game without a winner (`TimeOut`, GAM-VIC-015) unless a conquest that counts overrides it. The original's extra test at a network turn's end has no engine site (no visible difference, design note section 39). E10 T10b1a."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/exe/map.toml): loss_days_test 0x5F2F20 (read whole, E10 T1a): met once the day number ((month x 4 + week - 5) x 7 + day) exceeds the days; player_turn_start 0x4CC816 (a human's), next_player_turn 0x4C71E0 (a network game's)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp readVictoryLossConditions: the time as day > days (survey E10-conditions.md section 6)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 and 30 (T8b; built by T10b1a, decision 47)"
   confidence = "high"

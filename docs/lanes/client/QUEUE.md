@@ -10,29 +10,20 @@ M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin cal
 CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
 decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
-T2b1 done 2026-12-02, decision 93): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95): the epic's M5
+section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T2b2, the rest of the system options** (decision 92; §4.1, §4.2, §4.8; CLT-Q74,
-  CLT-Q102). **Scope:** the held presses (a button's press drawn, off it and back, the release
-  off it nothing) with their samples heard over play (the press sample `button.wav`: play's
-  `Dialog` has no sound yet, a `cross-lane` addition or a host's own stream; High and Low's one
-  click, CLT-Q74), the right press's popups (style 4, `Help.txt` 320 to 325 and 326 + (id − 201)
-  for 201 to 242; the title and a box's name none), `opt-first`'s dialog shots masked around the
-  dialog (T2b1's seven boxes, its `unmask` moved), another colour than Red recorded (§6.4: a
-  recipe whose human plays another colour). T2b1's dialog, settings and harness stand
-  (`h3_view::shell::system`, `h3_client::in_play`, `drawn`'s settings file). **Acceptance:**
-  exact against `opt-first` and the new colour's recipe. **Depends on:** nothing. **Status:**
-  ready.
 - **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98, CLT-Q178).
   **Acceptance:** exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; the
   dialog's Restart ending play with `End::Restart` (its setup `HotSeat::restarted`'s, T1a).
   `CLT-STUB-18` lifted (the four's stub's notice); the hardware cursor under a box over the
-  dialog (decision 93: the drawn arrow follows `Dialog::boxed`, the hardware one not yet).
-  **Depends on:** T2b2. **Status:** waiting (T2b2).
+  dialog and hidden under a help popup (decisions 93, 95: the drawn arrow follows
+  `Dialog::boxed` and `Dialog::hides_cursor`, the hardware one not yet). T2b2's popups, samples
+  and `opt-blue` stand. **Depends on:** nothing. **Status:** ready.
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
   `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3. **Status:** waiting (T3).
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
@@ -69,6 +60,23 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
   stop at once under play's notice; neither the original (its options keep the music, only the
   Music Volume bar touches it) nor play's dialog loop stops it as read (MCL-Q91, asked of the
   user's next hand test).
+
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
+  user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains
+  `Goal { goal: GoalKind, player }` (the special goal met by `player`, its team `winner`; GENRLTXT
+  of each goal code, E27's table), `Lost { loss: LossKind, player }` (a town's or a hero's loss,
+  no winner) and `TimeOut` (the days, no winner); `GoalKind` by the file's code order (Artifact to
+  Transport), `LossKind` Town or Hero. Only your tests name `EndReason::Conquest`; nothing breaks.
+- 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`, `cross-lane` with the
+  user's consent; **in your paths, one test literal; for your scenario information and end
+  screens**): **protocol v95**: `GameObservation::conditions` (`wire::game::Conditions { victory,
+  loss }`; GAM-VIC-001, E10 design note §25): the settled victory (`Standard {}` or `Special {
+  goal, standard_also, computers_too }`, `Goal` by the map file's code order: the artifact's,
+  creature's, resource's handles, counts and amounts, a town's id, a hero by its type's handle,
+  goal 7 `Monster {}` with no value) and loss (`Standard {}`, `Town`, `Hero { hero_type }`, `Time
+  { days }`), public, the same for every viewer (CLT-Q79's needs on the hosted side; E27 §5.2's
+  values). `h3-view`'s `game_record/tests.rs` snapshot builds the standard ones. The end's reasons
+  come with T10b1, the score (CLT-Q105) with T10c.
 
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint: the user's hand test of the shell's
   Begin on Windows, the kit in the user's `clients/out/win/m5/`; **yours, for the scenario screen

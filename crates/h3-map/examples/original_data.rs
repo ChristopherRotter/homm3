@@ -116,8 +116,8 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, BuildingsSetup, DEFAULT_DIFFICULTY, FactionChoice, GameCommand, GameEvent,
     GamePrisonerSetup, GameRuleset, GameSetup, GameSetupError, GameState, GarrisonCreature, Goal,
-    HeroDetailsSetup, HeroStatus, Loss, PlayerSetup, PlayerTavern, TimedEventSetup, TownFaction,
-    TownSetup, Victory, Viewer,
+    GoalView, HeroDetailsSetup, HeroStatus, Loss, LossView, PlayerSetup, PlayerTavern,
+    TimedEventSetup, TownFaction, TownSetup, Victory, VictoryView, Viewer,
 };
 use h3_map::model::{Artifacts, Bits, Body, Object, Player, RawMap, SeerTask, Text, Version};
 use h3_map::{ImportError, Limits, gunzip, import, import_map};
@@ -720,6 +720,7 @@ fn main() -> ExitCode {
         .into_iter()
         .chain(SURVEY_CONDITIONS)
         .chain(SETTLED_CONDITIONS)
+        .chain(FIRST_END_TURN)
     {
         let built = peaks.5.get(what).copied().unwrap_or(0);
         if built != census {
@@ -938,8 +939,10 @@ fn check(
             // E10 T7: the teams the import and the build give (increment 1's exit criterion 1).
             built_teams(&map, &setup, &game, &mut peaks.5).map_err(|e| format!("teams: {e}"))?;
             // E10 T10a2: the conditions the build settles (increment 2's exit criterion 2).
-            built_conditions(&setup, &game, &mut peaks.5)
+            built_conditions(&setup, (&game, rules), &mut peaks.5)
                 .map_err(|e| format!("conditions: {e}"))?;
+            // E10 T10b1a: the first End Turn's tests and verdict (increment 2's exit criterion 4).
+            first_end_turn(&game, rules, &mut peaks.5).map_err(|e| format!("verdict: {e}"))?;
             // E08 T144b: the prisoners in the store as their bodies say (ADV-PRI-001).
             built_prisoners(&map, &setup, &game, (rules, name), &mut peaks.17);
             // E09 T50: the spell sets as the map gives them, the guilds drawn and the start's
@@ -1328,14 +1331,17 @@ fn imported_conditions(setup: &GameSetup, counts: &mut BTreeMap<&'static str, us
 /// colour's, goal 6's towns neutral or a computer's, each map with a town or hero loss one human
 /// colour); the standard flag set on goal 5's five maps besides the map's 23; the victory's
 /// artifact of goals 0 and 10 drawn by no random artifact, bank or stock of the build on its six
-/// maps; each settled hero a record of its type (Thousand Islands' drawn).
-const SETTLED_CONDITIONS: [(&str, usize); 6] = [
+/// maps; each settled hero a record of its type (Thousand Islands' drawn). Since E10 T10a2b
+/// (increment 2's exit criterion 8): the first player's view names each settled hero by its
+/// record's type and shows the settled victory's and loss's kinds.
+const SETTLED_CONDITIONS: [(&str, usize); 7] = [
     (SETTLED_SPECIAL, 52),
     (SETTLED_LOSSES, 19),
     (SETTLED_DROPPED, 0),
     (SETTLED_STANDARD_ALSO, 28),
     (SETTLED_ARTIFACT_KEPT_OUT, 6),
     (SETTLED_HEROES, 7),
+    (VIEWED_HEROES, 7),
 ];
 
 const SETTLED_SPECIAL: &str = "settled: a special victory";
@@ -1344,13 +1350,69 @@ const SETTLED_DROPPED: &str = "settled: a goal or a loss dropped";
 const SETTLED_STANDARD_ALSO: &str = "settled: a special victory with the standard also";
 const SETTLED_ARTIFACT_KEPT_OUT: &str = "settled: the victory's artifact out of the build's draws";
 const SETTLED_HEROES: &str = "settled: a goal's or a loss's hero with its type";
+const VIEWED_HEROES: &str = "viewed: a goal's or a loss's hero by its record's type";
+
+/// The first End Turn's census (E10 T10b1a, GAM-VIC-015; increment 2's exit criterion 4, design
+/// note §31, §35): the games that end at it, and those of one team, which end by the conquest
+/// only when their victory counts the standard (Island of Fire plays on).
+const FIRST_END_TURN: [(&str, usize); 3] = [
+    (FIRST_END_TURN_ENDS, 0),
+    (ONE_TEAM_PLAYS_ON, 1),
+    (ONE_TEAM_CONQUEST, 0),
+];
+
+const FIRST_END_TURN_ENDS: &str = "verdict: a game of teams over at its first End Turn";
+const ONE_TEAM_PLAYS_ON: &str = "verdict: a game of one team on past its first End Turn";
+const ONE_TEAM_CONQUEST: &str = "verdict: a game of one team won by the conquest at once";
+
+/// E10 T10b1a: the first player's End Turn on the built game (its turn's end's tests and the
+/// check after them): a game of one team is over by the conquest exactly when its victory counts
+/// the standard; another's end is counted ([`FIRST_END_TURN`]).
+fn first_end_turn(
+    game: &GameState,
+    rules: &GameRuleset,
+    counts: &mut BTreeMap<&'static str, usize>,
+) -> Result<(), String> {
+    let mut add = |what| *counts.entry(what).or_default() += 1;
+    let mut played = game.clone();
+    let player = played.turn_group()[0];
+    let actor = Actor::Player(player);
+    h3_game::apply(
+        &mut played,
+        rules,
+        actor,
+        GameCommand::EndTurn,
+        &mut Vec::new(),
+    )
+    .map_err(|e| format!("End Turn refused: {e:?}"))?;
+    let teams: Vec<_> = (0..=u8::MAX)
+        .take(game.players())
+        .map(|p| game.team(PlayerId::new(p)))
+        .collect();
+    let one_team = teams.iter().all(|&team| team == teams[0]);
+    let standard = match game.victory() {
+        Victory::Standard => true,
+        Victory::Special { standard_also, .. } => standard_also,
+    };
+    match (one_team, played.result()) {
+        (true, None) if !standard => add(ONE_TEAM_PLAYS_ON),
+        (true, Some(result)) if standard && result.why == h3_game::EndReason::Conquest => {
+            add(ONE_TEAM_CONQUEST);
+        }
+        (true, result) => return Err(format!("one team, the standard {standard}: {result:?}")),
+        (false, Some(_)) => add(FIRST_END_TURN_ENDS),
+        (false, None) => {}
+    }
+    Ok(())
+}
 
 /// E10 T10a2 (GAM-VIC-001, -002, -016): counts the built game's settled conditions
 /// ([`SETTLED_CONDITIONS`]): a goal or a loss the build dropped, the standard flag, the victory's
-/// artifact against every draw of the build, each settled hero's record.
+/// artifact against every draw of the build, each settled hero's record; since E10 T10a2b the
+/// first player's view of them.
 fn built_conditions(
     setup: &GameSetup,
-    game: &GameState,
+    (game, rules): (&GameState, &GameRuleset),
     counts: &mut BTreeMap<&'static str, usize>,
 ) -> Result<(), String> {
     let mut add = |what| *counts.entry(what).or_default() += 1;
@@ -1404,6 +1466,7 @@ fn built_conditions(
         }
         other => return Err(format!("the loss settled as {other:?}")),
     }
+    let mut types = Vec::new();
     for hero in heroes {
         let placed = setup.heroes.get(hero.index()).ok_or("no placed hero")?;
         let record = game.heroes().get(hero.index()).ok_or("no record")?;
@@ -1414,6 +1477,46 @@ fn built_conditions(
             ));
         }
         add(SETTLED_HEROES);
+        types.push(Some(record.hero_type));
+    }
+    // E10 T10a2b: the view (GAM-VIC-001; increment 2's design note §25): the kinds as settled,
+    // each hero by its record's type.
+    let seen = h3_game::observe(game, rules, Viewer::Player(PlayerId::new(0))).conditions;
+    let kinds = (
+        matches!(seen.victory, VictoryView::Standard),
+        matches!(seen.loss, LossView::Standard),
+    );
+    if kinds
+        != (
+            game.victory() == Victory::Standard,
+            game.loss() == Loss::Standard,
+        )
+    {
+        return Err(format!("the view {seen:?}"));
+    }
+    let viewed: Vec<_> = [
+        match seen.victory {
+            VictoryView::Special {
+                goal: GoalView::Hero(hero_type),
+                ..
+            } => Some(hero_type),
+            _ => None,
+        },
+        match seen.loss {
+            LossView::Hero(hero_type) => Some(hero_type),
+            _ => None,
+        },
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if viewed != types {
+        return Err(format!(
+            "the view's heroes {viewed:?}, the records' {types:?}"
+        ));
+    }
+    for _ in &viewed {
+        add(VIEWED_HEROES);
     }
     Ok(())
 }

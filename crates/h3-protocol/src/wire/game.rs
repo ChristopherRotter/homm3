@@ -535,6 +535,10 @@ pub struct GameObservation {
     pub days_without_town: Option<u8>,
     /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.
     pub result: Option<GameResult>,
+    /// The scenario's victory and loss as the build settled them (GAM-VIC-001; v95, E10 T10a2b):
+    /// public, as the original's scenario information shows them to every player. No event
+    /// changes them: the fold keeps the snapshot's.
+    pub conditions: Conditions,
 }
 
 /// A month's kind (GAM-CAL-003): drawn on each month's first day after the first.
@@ -619,13 +623,177 @@ pub struct GameResult {
     pub why: EndReason,
 }
 
-/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4).
+/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's
+/// conditions since v96, E10 T10b1a, GAM-VIC-015).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EndReason {
     /// One team is left and a human is among its players.
     Conquest,
     /// No human is left among the players not defeated.
     NoHumanLeft,
+    /// The special goal met by `player` (v96): its team wins.
+    Goal {
+        /// The goal's kind ([`Conditions::victory`] gives the rest).
+        goal: GoalKind,
+        /// The player whose test met it.
+        player: u8,
+    },
+    /// The special town or hero loss met by `player` (v96): no winner.
+    Lost {
+        /// The loss's kind.
+        loss: LossKind,
+        /// The player who lost the town or the hero.
+        player: u8,
+    },
+    /// The scenario's days ran out (v96): no winner.
+    TimeOut,
+}
+
+/// A special victory goal's kind (`h3_game::GoalKind`; v96), the file's codes 0 to 10 in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GoalKind {
+    /// 0: acquire the artifact.
+    Artifact,
+    /// 1: accumulate creatures.
+    Creatures,
+    /// 2: accumulate a resource.
+    Resources,
+    /// 3: upgrade a town.
+    Upgrade,
+    /// 4: build the Grail's building.
+    Grail,
+    /// 5: defeat a hero.
+    Hero,
+    /// 6: capture the town.
+    Capture,
+    /// 7: defeat a monster.
+    Monster,
+    /// 8: flag every creature dwelling.
+    Dwellings,
+    /// 9: flag every mine.
+    Mines,
+    /// 10: carry an artifact to a town.
+    Transport,
+}
+
+/// A special loss's kind beside the time's (`h3_game::LossKind`; v96).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LossKind {
+    /// 0: the town lost.
+    Town,
+    /// 1: the hero lost.
+    Hero,
+}
+
+/// The scenario's conditions as every viewer sees them (`h3_game::ConditionsView`, GAM-VIC-001;
+/// v95, E10 T10a2b; `docs/06-security.md`): a hero by its type, a goal's monster by nothing, the
+/// goal or loss met never told before the game's result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Conditions {
+    /// The victory.
+    pub victory: Victory,
+    /// The loss beside the standard one.
+    pub loss: Loss,
+}
+
+/// The scenario's victory (`h3_game::VictoryView`; v95).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Victory {
+    /// Defeat every other team.
+    Standard {},
+    /// A special goal with its two flags, the standard one as the build rewrote it (GAM-VIC-002).
+    Special {
+        /// The goal.
+        goal: Goal,
+        /// Whether the standard victory also counts.
+        standard_also: bool,
+        /// Whether a computer player meeting the goal counts too.
+        computers_too: bool,
+    },
+}
+
+/// A special victory goal (`h3_game::GoalView`; v95), in the map file's code order, 0 to 10.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Goal {
+    /// 0: acquire the artifact.
+    Artifact {
+        /// The artifact's handle.
+        artifact: u16,
+    },
+    /// 1: accumulate creatures.
+    Creatures {
+        /// The creature's handle.
+        creature: u16,
+        /// How many.
+        count: u32,
+    },
+    /// 2: accumulate a resource.
+    Resources {
+        /// The resource's handle.
+        resource: u16,
+        /// How much.
+        amount: u32,
+    },
+    /// 3: upgrade a town.
+    Upgrade {
+        /// The town's id.
+        town: u16,
+        /// The hall's code (0 the Town Hall, 1 the City Hall, 2 the Capitol).
+        hall: u8,
+        /// The fort's code (0 the Fort, 1 the Citadel, 2 the Castle).
+        fort: u8,
+    },
+    /// 4: build the Grail's building.
+    Grail {
+        /// The town's id, or none for any town of the player's team.
+        town: Option<u16>,
+    },
+    /// 5: defeat a hero.
+    Hero {
+        /// The hero's type's handle (always one: the build drops a goal naming no hero).
+        hero_type: Option<u16>,
+    },
+    /// 6: capture the town.
+    Capture {
+        /// The town's id.
+        town: u16,
+    },
+    /// 7: defeat a monster, named by nothing.
+    Monster {},
+    /// 8: flag every creature dwelling.
+    Dwellings {},
+    /// 9: flag every mine.
+    Mines {},
+    /// 10: carry an artifact to a town.
+    Transport {
+        /// The artifact's handle.
+        artifact: u16,
+        /// The town's id.
+        town: u16,
+    },
+}
+
+/// The scenario's loss beside the standard one (`h3_game::LossView`; v95).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Loss {
+    /// The standard loss alone.
+    Standard {},
+    /// 0: lose the town.
+    Town {
+        /// The town's id.
+        town: u16,
+    },
+    /// 1: lose a hero.
+    Hero {
+        /// The hero's type's handle (always one: the build drops a loss naming no hero).
+        hero_type: Option<u16>,
+    },
+    /// 2: lost once the day number exceeds the days.
+    Time {
+        /// The days.
+        days: u16,
+    },
 }
 
 /// An open decision as its owner sees it; a battle is [`GameObservation::battle`].

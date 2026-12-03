@@ -20,4 +20,6 @@ toml.workspace = true
 workspace = true
 
 [dev-dependencies]
+# The corpus's written maps against the oracle's digests (E14 T7c).
+h3-map.workspace = true
 proptest.workspace = true

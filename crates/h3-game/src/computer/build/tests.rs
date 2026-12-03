@@ -62,12 +62,14 @@ const IDS_OF: [Option<u8>; 23] = [
 ];
 
 /// The record's building of index `at`.
-fn b(at: usize) -> BuildingId {
+pub(in crate::computer) fn b(at: usize) -> BuildingId {
     BuildingId::from_index(at).unwrap()
 }
 
 /// The fixture's rules with `more` made to the packs after the fixture's own edits.
-fn rules_with(more: impl FnOnce(&mut ContentPack, &mut TownPack)) -> GameRuleset {
+pub(in crate::computer) fn rules_with(
+    more: impl FnOnce(&mut ContentPack, &mut TownPack),
+) -> GameRuleset {
     let edit = |core: &mut ContentPack, towns: &mut TownPack| {
         core.creatures[0].info.cost = vec![(key("t:gold"), 10)];
         core.creatures[1].info.cost = vec![(key("t:gold"), 10), (key("t:wood"), 3)];
@@ -211,7 +213,7 @@ fn rules() -> GameRuleset {
 
 /// A record weighing the gold 1 and the wood 250 exactly (its means its demand: a factor of 1),
 /// with no reserve and the mean weight 50.
-fn even() -> Record {
+pub(in crate::computer) fn even() -> Record {
     Record {
         reserve: vec![0, 0],
         means: vec![1_000, 10],
@@ -223,7 +225,7 @@ fn even() -> Record {
 }
 
 /// The game on `rules` on `day` (from 1), red given `gold` and `wood`, `edit` made to its setup.
-fn on_day(
+pub(in crate::computer) fn on_day(
     rules: &GameRuleset,
     day: u32,
     (gold, wood): (u32, u32),
@@ -239,7 +241,7 @@ fn on_day(
 }
 
 /// Both players end their turns: the next day starts.
-fn end_day(state: &mut GameState, rules: &GameRuleset) {
+pub(in crate::computer) fn end_day(state: &mut GameState, rules: &GameRuleset) {
     for player in [RED, BLUE] {
         let mut events: Vec<crate::GameEvent> = Vec::new();
         let end = GameCommand::EndTurn;
@@ -281,7 +283,7 @@ fn weights(rules: &GameRuleset) -> Vec<SignedX87> {
 }
 
 /// The setup's players: red computer, blue human, on two teams; `difficulty` the game's.
-fn players(difficulty: u8) -> impl FnOnce(&mut GameSetup) {
+pub(in crate::computer) fn players(difficulty: u8) -> impl FnOnce(&mut GameSetup) {
     move |s: &mut GameSetup| {
         s.difficulty = difficulty;
         s.players[0].human = false;
@@ -673,7 +675,10 @@ fn choose_build(
 }
 
 /// The fixture's red rich in gold and wood, `edit` made to its setup.
-fn rich(rules: &GameRuleset, edit: impl FnOnce(&mut GameSetup)) -> GameState {
+pub(in crate::computer) fn rich(
+    rules: &GameRuleset,
+    edit: impl FnOnce(&mut GameSetup),
+) -> GameState {
     on_day(rules, 1, (100_000, 100), edit)
 }
 
@@ -956,7 +961,7 @@ fn the_grails_building_costs_the_next_factions_17_or_past_the_last_row() {
 }
 
 /// Red's hero.
-fn red_hero(state: &GameState) -> h3_contracts::HeroId {
+pub(in crate::computer) fn red_hero(state: &GameState) -> h3_contracts::HeroId {
     state
         .adventure()
         .heroes()
@@ -968,7 +973,7 @@ fn red_hero(state: &GameState) -> h3_contracts::HeroId {
 
 /// Red's turn from its first pass's end (its hero done) with `record`: the commands to its
 /// `EndTurn`, each applied, and the memory.
-fn middle_on(
+pub(in crate::computer) fn middle_on(
     state: &mut GameState,
     rules: &GameRuleset,
     record: Record,
@@ -1045,7 +1050,7 @@ fn the_middle_builds_and_a_computer_only_team_keeps_the_mark_a_second_day_below_
 }
 
 /// Blue ends its turn: the next day starts (red's ended).
-fn end_day_for_blue(state: &mut GameState, rules: &GameRuleset) {
+pub(in crate::computer) fn end_day_for_blue(state: &mut GameState, rules: &GameRuleset) {
     let mut events: Vec<crate::GameEvent> = Vec::new();
     let end = GameCommand::EndTurn;
     crate::apply(state, rules, crate::Actor::Player(BLUE), end, &mut events).unwrap();

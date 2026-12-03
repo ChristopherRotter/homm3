@@ -4211,6 +4211,189 @@ original = [{ at = "GENRLTXT:578" }]
 id = "shell.system.no-sound"
 original = [{ at = "GENRLTXT:151" }]
 
+# E27 M5 T2b2: the system options' help (`system_options_help` 0x6A7580's right-click field:
+# `Help.txt` 320 to 325 for Main Menu, Load, Save, Restart, Quit and Return, 326 + (id - 201) for
+# the items 201 to 242; 346 to 348 have no item), shown while the right button is held.
+[[key]]
+id = "shell.system.help.main-menu"
+original = [{ at = "HELP:320:1" }]
+
+[[key]]
+id = "shell.system.help.load"
+original = [{ at = "HELP:321:1" }]
+
+[[key]]
+id = "shell.system.help.save"
+original = [{ at = "HELP:322:1" }]
+
+[[key]]
+id = "shell.system.help.restart"
+original = [{ at = "HELP:323:1" }]
+
+[[key]]
+id = "shell.system.help.quit"
+original = [{ at = "HELP:324:1" }]
+
+[[key]]
+id = "shell.system.help.return"
+original = [{ at = "HELP:325:1" }]
+
+[[key]]
+id = "shell.system.help.music-0"
+original = [{ at = "HELP:326:1" }]
+
+[[key]]
+id = "shell.system.help.music-1"
+original = [{ at = "HELP:327:1" }]
+
+[[key]]
+id = "shell.system.help.music-2"
+original = [{ at = "HELP:328:1" }]
+
+[[key]]
+id = "shell.system.help.music-3"
+original = [{ at = "HELP:329:1" }]
+
+[[key]]
+id = "shell.system.help.music-4"
+original = [{ at = "HELP:330:1" }]
+
+[[key]]
+id = "shell.system.help.music-5"
+original = [{ at = "HELP:331:1" }]
+
+[[key]]
+id = "shell.system.help.music-6"
+original = [{ at = "HELP:332:1" }]
+
+[[key]]
+id = "shell.system.help.music-7"
+original = [{ at = "HELP:333:1" }]
+
+[[key]]
+id = "shell.system.help.music-8"
+original = [{ at = "HELP:334:1" }]
+
+[[key]]
+id = "shell.system.help.music-9"
+original = [{ at = "HELP:335:1" }]
+
+[[key]]
+id = "shell.system.help.effects-0"
+original = [{ at = "HELP:336:1" }]
+
+[[key]]
+id = "shell.system.help.effects-1"
+original = [{ at = "HELP:337:1" }]
+
+[[key]]
+id = "shell.system.help.effects-2"
+original = [{ at = "HELP:338:1" }]
+
+[[key]]
+id = "shell.system.help.effects-3"
+original = [{ at = "HELP:339:1" }]
+
+[[key]]
+id = "shell.system.help.effects-4"
+original = [{ at = "HELP:340:1" }]
+
+[[key]]
+id = "shell.system.help.effects-5"
+original = [{ at = "HELP:341:1" }]
+
+[[key]]
+id = "shell.system.help.effects-6"
+original = [{ at = "HELP:342:1" }]
+
+[[key]]
+id = "shell.system.help.effects-7"
+original = [{ at = "HELP:343:1" }]
+
+[[key]]
+id = "shell.system.help.effects-8"
+original = [{ at = "HELP:344:1" }]
+
+[[key]]
+id = "shell.system.help.effects-9"
+original = [{ at = "HELP:345:1" }]
+
+[[key]]
+id = "shell.system.help.hero-1"
+original = [{ at = "HELP:349:1" }]
+
+[[key]]
+id = "shell.system.help.hero-2"
+original = [{ at = "HELP:350:1" }]
+
+[[key]]
+id = "shell.system.help.hero-3"
+original = [{ at = "HELP:351:1" }]
+
+[[key]]
+id = "shell.system.help.hero-4"
+original = [{ at = "HELP:352:1" }]
+
+[[key]]
+id = "shell.system.help.enemy-2"
+original = [{ at = "HELP:353:1" }]
+
+[[key]]
+id = "shell.system.help.enemy-3"
+original = [{ at = "HELP:354:1" }]
+
+[[key]]
+id = "shell.system.help.enemy-4"
+original = [{ at = "HELP:355:1" }]
+
+[[key]]
+id = "shell.system.help.enemy-5"
+original = [{ at = "HELP:356:1" }]
+
+[[key]]
+id = "shell.system.help.scroll-0"
+original = [{ at = "HELP:357:1" }]
+
+[[key]]
+id = "shell.system.help.scroll-1"
+original = [{ at = "HELP:358:1" }]
+
+[[key]]
+id = "shell.system.help.scroll-2"
+original = [{ at = "HELP:359:1" }]
+
+[[key]]
+id = "shell.system.help.route"
+original = [{ at = "HELP:360:1" }]
+
+[[key]]
+id = "shell.system.help.reminder"
+original = [{ at = "HELP:361:1" }]
+
+[[key]]
+id = "shell.system.help.quick-combat"
+original = [{ at = "HELP:362:1" }]
+
+[[key]]
+id = "shell.system.help.subtitles"
+original = [{ at = "HELP:363:1" }]
+
+[[key]]
+id = "shell.system.help.low"
+original = [{ at = "HELP:364:1" }]
+
+[[key]]
+id = "shell.system.help.high"
+original = [{ at = "HELP:365:1" }]
+
+[[key]]
+id = "shell.system.help.outlines"
+original = [{ at = "HELP:366:1" }]
+
+[[key]]
+id = "shell.system.help.spell-book"
+original = [{ at = "HELP:367:1" }]
+
 # E27 M4 T1a: High Scores' headings (high_scores_draw 0x4E9E50: GENRLTXT 434 to 437, 673, 76;
 # docs/epics/E27-design.md §2.8). The rows' texts are the user's tables' (CampHigh.txt's
 # defaults, read by the adapter) and numbers.

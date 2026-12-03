@@ -143,13 +143,16 @@ impl<'a> Asked<'_, 'a> {
         armies::joined(factions, wears_alliance(self.state(), self.player()))
     }
 
-    /// The player's resources (+0x9C) by resource, as the original's `i32`.
+    /// The player's resources (+0x9C) by resource, as the original's `i32`: the hero's reads'
+    /// when they hold their own (`Valued::paying`, a hire's prospects), else the game's.
     pub(super) fn treasury(&self) -> Vec<i32> {
         let core = self.hero.rules.core();
-        let treasury = self.state().treasury(self.player()).unwrap_or_default();
-        (0..core.resources().len())
-            .map(|r| i32::from_ne_bytes(treasury.get(r).copied().unwrap_or(0).to_ne_bytes()))
-            .collect()
+        self.hero.treasury.clone().unwrap_or_else(|| {
+            let treasury = self.state().treasury(self.player()).unwrap_or_default();
+            (0..core.resources().len())
+                .map(|r| i32::from_ne_bytes(treasury.get(r).copied().unwrap_or(0).to_ne_bytes()))
+                .collect()
+        })
     }
 
     /// The player's stock of the towns' gold.
@@ -428,19 +431,12 @@ fn captured_income(asked: Asked<'_, '_>, (town, record_town): (TownId, &Town), c
     value
 }
 
-/// The army part of the asked hero's own `town`'s value (`ai_own_town_army_value` 0x52B090;
-/// CPU-TWN-003), `cost` the candidate's cost (its low 16 bits): a plan of the town's available
-/// creatures (0x42CE30: each index with a count, none free); A = [`Plan::exchange_value`] of the
-/// hero's army and the town's upper bar, its advantage over the garrison hero's primary sum (none:
-/// its own); B = [`Plan::purchase_value`] on the hero's army with the upper bar as the spare and the
-/// player's resources, the same plan; 0 when the cost is 400 or more and the AI value both put in
-/// is below a third of the army's value, else A / 2 + B.
-// rule: CPU-TWN-003
-pub(super) fn own_army_value(asked: Asked<'_, '_>, town: TownId, cost: i32) -> i32 {
-    let (state, rules) = (asked.state(), asked.hero.rules);
-    let (core, part) = (rules.core(), rules.towns());
-    let adventure = state.adventure();
-    let offers = state.towns().get(town).map_or(Vec::new(), |t| {
+/// `town`'s recruits as an army plan's offers (`ai_army_plan_init_town` 0x42D1B0 and the value's
+/// 0x42CE30 list the same): each creature index 0 to 13 whose available count (+0x16) is above 0,
+/// the index's creature with its count (an `i16`), not free.
+pub(super) fn recruits(state: &GameState, rules: &GameRuleset, town: TownId) -> Vec<Offer> {
+    let part = rules.towns();
+    state.towns().get(town).map_or(Vec::new(), |t| {
         let record = part.town(t.faction());
         (0..CREATURE_INDEXES)
             .filter_map(|index| {
@@ -455,7 +451,22 @@ pub(super) fn own_army_value(asked: Asked<'_, '_>, town: TownId, cost: i32) -> i
                     })
             })
             .collect()
-    });
+    })
+}
+
+/// The army part of the asked hero's own `town`'s value (`ai_own_town_army_value` 0x52B090;
+/// CPU-TWN-003), `cost` the candidate's cost (its low 16 bits): a plan of the town's available
+/// creatures (0x42CE30: each index with a count, none free); A = [`Plan::exchange_value`] of the
+/// hero's army and the town's upper bar, its advantage over the garrison hero's primary sum (none:
+/// its own); B = [`Plan::purchase_value`] on the hero's army with the upper bar as the spare and the
+/// player's resources, the same plan; 0 when the cost is 400 or more and the AI value both put in
+/// is below a third of the army's value, else A / 2 + B.
+// rule: CPU-TWN-003
+pub(super) fn own_army_value(asked: Asked<'_, '_>, town: TownId, cost: i32) -> i32 {
+    let (state, rules) = (asked.state(), asked.hero.rules);
+    let core = rules.core();
+    let adventure = state.adventure();
+    let offers = recruits(state, rules, town);
     let factions = armies::alliance_factions(rules);
     let join = asked.join(&factions);
     let morale = asked.morale();
@@ -504,7 +515,8 @@ fn visit_of(asked: Asked<'_, '_>, record_town: &Town) -> i32 {
         let offered = part.params().map_or(&[][..], |p| &p.university_skills[..]);
         let gains = asked.values().spells;
         let reads = skills::reads(state, rules, hero, &gains, asked.record);
-        value = skills::university_value(state, rules, hero, &reads, (offered, true));
+        let treasury = asked.treasury();
+        value = skills::university_value(rules, hero, &reads, (offered, Some(&treasury)));
     }
     if ever_built(record, record_town, |r| r.guild.is_some()) {
         if !h3_heroes::wears_spell_book(hero.details, core) {

@@ -859,3 +859,136 @@ the server lane's `h3-server/src/tests/record.rs` literals (the user's consent).
 - **Found, not this task's:** `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed on a random
   case (other guild slots under another seed) that fails the same on `master`'s code: the case
   left uncommitted, the lane's inbox has it.
+
+### Increment 2, round 3: T10a2b, the conditions' view and its wire (2026-12-02, `adventure/e10-t10a2b`, `cross-lane`)
+
+**Baseline:** `master` f6a6c12 (T10a2a's #1330 merged; CI's run on its code stood for the setup's
+baseline, only the light gates run). The user's computer was connected at the start: staged
+`Heroes3.exe` (SHA-256 `aac39e8c…`, equal), `h3maped.exe`, the four LODs, the DLLs, `maps.tar`,
+`extracted.tar`. The cut was decision 44's; `cross-lane` for `h3-protocol` (the server lane's
+mapping, decision 42) and the client lane's `h3-view` test literal of a wire observation.
+
+- **Built:** `h3_game::ConditionsView` (`VictoryView`, `GoalView`, `LossView`) and
+  `conditions::view` on the state's settled `victory` and `loss` (the latches never passed in):
+  every field as the state holds it, a hero (goal 5, loss 1) as its record's `HeroTypeId` (an
+  `Option`, always one after the settling), goal 7 as `GoalView::Monster` with no field (no
+  object index, no tile); `GameObservation::conditions`, the same for every viewer. GAM-VIC-001
+  amended (the view). No new rule id.
+- **The wire** (protocol **v95**, `lib.rs`' line): `wire::game::Conditions { victory, loss }`,
+  `Victory`, `Goal`, `Loss` (handles and ids `u16`, every variant a struct, as `Month`),
+  `GameObservation::conditions`; `map::game::conditions_view`. No event: the conditions never change
+  after the build, so the fold keeps the snapshot's (`tests/game_fold.rs`' part "the conditions",
+  no stub).
+- **Tests:** `h3-game`'s `tests/conditions.rs`: every goal and loss through the view with both
+  flag pairs (a hero by its type, none without one, a monster by nothing); a built game's views
+  for both players equal, the standard ones by default, goal 5 and loss 1 by their records' types
+  with the build's flag, goal 7 and the time. `h3-protocol`'s `tests/game.rs`: every goal and loss
+  maps back and round-trips (`conditions_back`), the JSON's form; `every_game_part` with a
+  transport and the time; the fold's part over the golden replays. `h3-map`'s census
+  (`original_data`, `built_conditions`): the first player's view shows the settled kinds and names
+  each of the seven settled heroes by its record's type. The client lane's `h3-view`
+  `game_record` test builds its snapshot with the standard conditions.
+- **Verify** (`--scope adventure --summary --with-original-data`, restarted once after a VM
+  restart): every step but `check-lane` (`--cross-lane` ok): coverage 1 984 s, determinism,
+  bench-check inside its gate, original-data (the census above). `cargo check --workspace
+  --all-targets` clean; `h3-protocol`'s `tests::game` and `tests::game_fold` (the golden replays'
+  fold, the new part) pass; the clients' `h3-view` `game_record` tests pass.
+
+### Increment 2: the readings for T10b1 and T10b2 (2026-12-02, `adventure/e10-t10a2b`, docs only)
+
+The user (decision 45, at T10a2b's session, the computer about to go): T10b1 whole, and its code
+readings now while `Heroes3.exe` is staged (SHA-256 `aac39e8c…`). `scripts/exe.py callers` on
+every condition test, then the sites read in their functions.
+
+- **Goals 1 and 2** (seven and eight sites, the survey's counts): the turn's end, a remote turn
+  (network only), a human's visit (`visit_and_update`) and a computer's (`hero_visit_here`) after
+  `visit_object` (its only two callers: every object visit tests at its end, after its dialogs and
+  battles), a town visit's end (inside the visit), a map event after its rewards (not after a lost
+  guard battle), goal 1 in `adventure_battle` only after a human attacker's win that raised
+  creatures (no check there), goal 2 at a human's turn start before the timed events, and at the
+  new day with current player 8: **A-64**, its defeated byte is the day, so it never meets
+  (`next_player_turn` steps to 8 before `new_day`, 0x4C71B5). Mapped in design note §26 ("As
+  read"): `TurnEnd`, a visit's end, `Event`, `HumanTurnStart`; `Battle` and `TownVisit` folded into
+  the visit's end, `NewDay` dropped.
+- **Goal 0:** `hero_give_artifact`'s test runs on its third argument; its 48 call sites' flag
+  tabulated (a scratch script over `exe.py fn --around`): the pickups, rewards, gifts, the Grail's
+  dig and the purchases test, the battle's spoils, a meeting's swap, the start's and the cheats do
+  not (§28: the design note had named the spoils).
+- **For T10b2:** Town Portal's arrival tests goal 10 alone (0x41D905; §29); `town_visit` 0x4AB179 is
+  the stackless garrison hero leaving an undefended town (`TWN-QUIRK-11`; the engine's
+  `release_town_hero`), its loss before the town's (§30).
+- **The checkpoint** (decision 46): A-64 the original's (`ADV-QUIRK-68` planned, T10b1); the town
+  visit's tests at the entry (a recruit or a trade in the screen it opened counting at the next
+  moment, §39). Six site entries in `docs/exe/map.toml` (`scripts/exe.py check` and
+  `check-exe-map` pass); the survey's A-64; T10b1's and T10b2's queue entries need no exe reading.
+
+### Increment 2, round 4: T10b1a, the goals of a state at the turn's moments, the verdict (2026-12-03, `adventure/e10-t10b1a`, `cross-lane`)
+
+**Baseline:** `master` 453f07c (T10a2b's #1334 merged; CI ran on it). The user's computer was
+connected at the start: staged `Heroes3.exe` (SHA-256 `aac39e8c…`, equal), `h3maped.exe`, the
+four LODs, `maps.tar`, `extracted.tar`, both `Objects.txt`. The setup's baseline stopped after its
+test step (its full coverage would have filled the disk; CI's run on `master` stands). **The
+user (decision 47)**, asked at the start over decision 45's one pull request: T10b1 cut at the
+adventure's boundary (T10b1a now, T10b1b next); the writer's conditions pulled from T10c so that
+the goals' maps and replays exist. `cross-lane` for `h3-protocol` (the wire, the golden counts)
+and `h3-server`'s count.
+
+- **Built** (`h3_game::state::goals`): `Moment` (`TurnEnd`, `HumanTurnStart`) and
+  `GameState::moment`: nothing on a game without a special condition or for a defeated player;
+  the goal's test where the moment tests it, then the time's, each latching its player unless a
+  latch is set (an `Arc::make_mut` of the calendar's block). Marked in `end_turn` after
+  `TurnEnded` and in `start_group` before a human's check (never the first turn). The human test
+  (GAM-VIC-003; A-61 accepted, `ADV-QUIRK-65`); goal 0 by worn and backpack artifacts of the
+  player's heroes and garrison heroes, a combination's parts on one hero (GAM-VIC-004); goal 1
+  over the heroes on the map and `upper_bars` (A-60 fixed, `ADV-QUIRK-64`, GAM-VIC-005); goal 2
+  by the treasury (GAM-VIC-006; A-64 accepted, `ADV-QUIRK-68`: no new-day moment); goals 3 and 4
+  by the every-built set through the pack's roles (GAM-VIC-007, -008; *agent's call*: hall level
+  code + 2, fort level code + 1, the `grail` role, the original's ids being those buildings in
+  every faction; goal 4's owner the lowest colour's when several meet it); the time at a human's
+  turn start (GAM-LOS-003).
+- **The verdict** (`state/end.rs`, GAM-VIC-015, GAM-END-004 amended): the goal (goal 5 only for a
+  team holding a human, A-62 fixed, `ADV-QUIRK-66`, tested with the latch set directly until
+  T10b2), the loss (pending, cleared for a team without a human), the conquest only with the
+  standard (overriding the pending loss), the pending loss, no human left; the latches it reads
+  cleared. `EndReason::Goal { goal: GoalKind, player }`, `Lost { loss: LossKind, player }`,
+  `TimeOut` (tags 2 to 4), `GoalKind`, `LossKind` with their codes; the result's hash extended
+  (game state hash v44 kept: no earlier result hashes otherwise). **Measured:** the payloads grew
+  `Option<GameResult>` from 3 to 5 bytes and `GameState` from 600 to 608: `fork-xl-144` and
+  `fork-meeting-xl-144` at +2.01 % (gate 2 %; `master` +1.7 %). Fixed by design, not re-baselined:
+  the state keeps the result packed in two bytes (`end::Ended`: the winner, the tag, the kind's
+  code, the player), `GameState::result` unpacks it (no longer `const`): both at +1.64 %.
+- **The wire** (protocol **v96**): `wire::game::EndReason`'s three variants, `GoalKind`, `LossKind`;
+  `map::game::game_result`, `goal_kind`; the tests' `end_reason_back` (shared with
+  `game_event.rs`), every kind round-trips, the JSON's form.
+- **The writer** (decision 47): `writer::Conditions { victory, loss }` (`h3_map::model`'s types,
+  the standard by default) and `write_with_conditions`; `write_laid_out` (and so `write`,
+  `write_with`, `write_in`) writes the standard ones, so every fixture's bytes stay. `write_victory`,
+  `write_loss` as the reader reads them; refused: an artifact or creature code past the format's,
+  a resource past seven, a negative count or amount. Tests: every goal and loss round-trips in RoE,
+  AB and SoD; the refusals. *Found by CI's Clients workflow:* the first cut put the conditions
+  into `Extras`, which the map client lane's `h3-map-view` builds field by field (six literals),
+  and `Layout` the generator lane's `h3-rmg` the same: a function of their own breaks no other
+  lane.
+- **The goal maps and replays** (`h3-map`'s `goals_map.rs`): one map, a condition each, six files
+  `e10-goal-{artifact,creatures,resources,upgrade,grail}-36.h3m`, `e10-loss-time-36.h3m`, and six
+  golden replays ended by them (`goal-resources-s1` at the human's day-2 turn start, after its
+  income; `goal-upgrade-s1` after a Town Hall built; `loss-time-s1` `TimeOut` on day 2). The
+  server lane's counts 140 to 146; `game_session.rs` counts the commands that end the game
+  (`Seen::ends`), after which nobody has a turn.
+- **The census** (`h3-map`'s `original_data`, `first_end_turn`): every shipped game's first End
+  Turn: Island of Fire, the one game of one team (its goal without the standard), plays on; no
+  other game ends there.
+- **Tests** (`h3-game`'s `tests/goals.rs`, 13): each goal's test, the human test, a defeated
+  player, a set latch kept, a test changing nothing but its latch, the turn's end and a human's
+  turn start in play, the verdict's order (the conquest with and without the standard, over a
+  pending loss, the goal before the loss, goal 5 and the losses for a team with and without a
+  human), one team playing on, the fixtures' switch latching without an end, a standard game
+  testing nothing.
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok) on the first build; then, after the coverage gaps (the kinds' codes, the new
+  tags and hashes, two `?` branches no caller reaches, a match arm behind an early return) and
+  the packed result: coverage ok (175 files, no exclusion), `clippy`, the golden replays
+  (`h3-cli`'s `adventure_replays`, the original data staged), `h3-protocol`'s `tests::game`,
+  `bench-check` of both XL fork workloads (+1.64 %), `cargo check --workspace --all-targets`,
+  `check-rules`, `check-docs`. Determinism and the original-data census ran on the first build
+  (the packing changes no hash).

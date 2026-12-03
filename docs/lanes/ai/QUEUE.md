@@ -29,9 +29,9 @@ resumes (the epic file); its tasks are cut then.
   of the start and the middle, the middle's start, the join without room; `POLICY_VERSION` 3,
   memory v8; `E31-log.md` T3b). **T3c done** (2026-12-02: the build choice, the original's
   buildable-now set and the Grail's slip cost, the two-day mark kept by the policy;
-  `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **Next:** T3d the hires, the allies' shares,
-  the middle whole (AI-STUB-3
-  lifted); T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
+  `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **T3d done** (2026-12-02: the hires with
+  the prospects, the allies' gifts, the middle whole; `POLICY_VERSION` 5, memory v10; AI-Q48;
+  `E31-log.md` T3d). **Next:** T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
   artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
   Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
   the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once
@@ -39,6 +39,16 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, E10 decision 47;
+  **informational, nothing to build**): the game now ends by the scenario's conditions
+  (GAM-VIC-015): `EndReason::Goal { goal, player }` (the goal's player's team the winner, a
+  computer's too, the humans then losing), `Lost { loss, player }` and `TimeOut` (no winner); the
+  conquest counts only when the victory allows the standard (Island of Fire plays on). The env's
+  `StepResult::result` passes them through unchanged (`h3-sim` and `h3-ffi` build as they were);
+  a reward or report reading only `winner` keeps working, one matching on `why` meets the three
+  new reasons. Goals are tested at a turn's end and a human's turn start now (T10b1b adds the
+  moments inside play), so a computer's seat meets a goal only with the map's computers-too flag
+  or goals 3 and 4 (GAM-VIC-003).
 - 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
   `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your

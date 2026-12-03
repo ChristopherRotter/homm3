@@ -792,3 +792,55 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the engine's in every profile
 - Regression test: `crates/h3-game/src/tests/conditions.rs`, `the_build_drops_the_goals_and_losses_the_original_drops` (the `crossed` seats)
 - Decided by / date: the user 2026-12-02 (E10 decision 39, ADV-Q66); recorded by E10 T10a2
+
+### ADV-QUIRK-64 — The creatures goal counts a garrison hero's army twice
+- Class: exploit, fixed (no flag; E10 decision 37; A-60)
+- Context / rules affected: game, GAM-VIC-005 (the special victory "accumulate creatures")
+- Original behavior: `scenario_condition_test` 0x5F1B10 counts the creature over every hero of the current player, a garrison hero included, and again over each of its towns' shown armies (`town_garrison_army` 0x5C1460), which is the garrison hero's army where one stands: moving a hero into a town's garrison row doubles its creatures toward the goal.
+- Intended/expected behavior: the engine counts each army once: the player's heroes on the map and its towns' upper bars (a garrison hero's army in its town's).
+- Impact: a hero moved into a garrison reaches the goal with half the creatures in the original; with the fix it needs them all. The shipped maps' creature goals are reached the same way otherwise.
+- Community status: not documented; VCMI counts each army once (D-86).
+- Sources: code reading, survey `E10-conditions.md` §1.3 and §6 (A-60, D-86); batch GAM-2's row 1 confirms the reading (T11).
+- Flag: none (an exploit, always fixed)
+- Defaults: the engine's in every profile
+- Regression test: `crates/h3-game/src/tests/goals.rs`, `the_creatures_goal_counts_each_army_once_a_garrison_hero_s_in_its_town`
+- Decided by / date: the user 2026-12-02 (E10 decision 37, ADV-Q66); recorded by E10 T10b1a
+
+### ADV-QUIRK-65 — Goals 3, 4, 5 and 7 ignore the computers-too flag
+- Class: harmless, accepted (no flag; E10 decision 37; A-61)
+- Context / rules affected: game, GAM-VIC-003 (the human test), GAM-VIC-007, GAM-VIC-008 (and goals 5 and 7, T10b2)
+- Original behavior: the tests of the town's upgrade (0x5F1D40), the Grail (0x5F1EF0), a hero's defeat (0x5F2100) and a monster's (0x5F2390) never read the condition's computers-too flag: a computer meets them as a human does; the others test the current player's team for a human unless the flag is set.
+- Intended/expected behavior: the original's. The editor sets the flag for goals 3, 4 and 7 on every map and never for goal 5, whose verdict is the human team's anyway (GAM-VIC-015, `ADV-QUIRK-66`).
+- Impact: none on the shipped maps; a hand-made map clearing the flag for goals 3, 4 or 7 still lets a computer win by them.
+- Community status: not documented; VCMI applies the flag to every goal.
+- Sources: code reading, survey `E10-conditions.md` §1.3 and §6 (A-61).
+- Flag: none (no shipped map differs)
+- Defaults: the original's in every profile
+- Regression test: `crates/h3-game/src/tests/goals.rs`, `the_upgrade_goal_is_met_by_the_towns_owner_with_its_hall_and_fort` (a computer's town meets it), `the_artifact_goal_is_met_by_a_hero_holding_it_or_every_part_of_its_set` (the human test)
+- Decided by / date: the user 2026-12-02 (E10 decision 37, ADV-Q66); recorded by E10 T10b1a
+
+### ADV-QUIRK-66 — Goal 5 counts only for the viewing player's team
+- Class: wrong player tested, fixed (no flag; E10 decision 38; A-62)
+- Context / rules affected: game, GAM-VIC-015 (the verdict), GAM-VIC-009 (goal 5, T10b2)
+- Original behavior: `scenario_victory_test` 0x4F15E0 ends the game by a defeated goal hero only when the met colour is on the viewing player's team: in a single player game the human's, in a hot seat whichever human viewed last; a computer's or a monster's defeat of the hero ends nothing and leaves the goal unmeetable.
+- Intended/expected behavior: the engine's verdict counts goal 5 for the met player's team when that team holds a human; otherwise it clears the latch and goes on (the standard victory, which goal 5 always has, decides).
+- Impact: a hot seat's end no longer depends on who viewed last; the single player game is unchanged.
+- Community status: the client lane's note of 2026-11-13; VCMI counts it for any human's team.
+- Sources: code reading, survey `E10-conditions.md` §1.3, §1.4 and §6 (A-62).
+- Flag: none (a reading with no engine counterpart: the engine has no viewing player)
+- Defaults: the engine's in every profile
+- Regression test: `crates/h3-game/src/tests/goals.rs`, `a_hero_goal_counts_only_for_a_team_holding_a_human` (the latch set directly until T10b2 tests goal 5 in play)
+- Decided by / date: the user 2026-12-02 (E10 decision 38, ADV-Q66); recorded by E10 T10b1a (the verdict), its test in play by T10b2
+
+### ADV-QUIRK-68 — The new day's test of the resources goal never meets
+- Class: harmless, accepted (no flag; E10 decision 46; A-64)
+- Context / rules affected: game, GAM-VIC-006 (the special victory "accumulate a resource"), GAM-VIC-003 (the moments)
+- Original behavior: `new_day` 0x4C8227 tests goal 2 after the day's income and runs the check only when it is met, but it runs with the current player 8 (no colour), whose "defeated" byte is the day's number (+0x1F63E, 1 to 7): the test's first condition always fails and the new day never meets the goal. A human's turn start tests it again (`player_turn_start` 0x4CC823) before the timed events, and finds the income there.
+- Intended/expected behavior: the original's: the engine has no new-day moment; the goal is tested at the turn's end and a human's turn start (and, from T10b1b, at a visit's end and an event).
+- Impact: none visible: a computer reaching the amount by its income meets it at its turn's end, a human at its turn start.
+- Community status: not documented.
+- Sources: code reading before T10b1 (design note §26's "As read", `docs/exe/map.toml` `new_day`); survey `E10-conditions.md` §6 (A-64).
+- Flag: none (a test that never meets has no engine counterpart)
+- Defaults: the original's in every profile
+- Regression test: `crates/h3-game/src/tests/goals.rs`, `a_goal_met_at_the_turns_end_ends_the_game_its_players_team_the_winner` (the income met at the human's turn start)
+- Decided by / date: the user 2026-12-02 (E10 decision 46); recorded by E10 T10b1a

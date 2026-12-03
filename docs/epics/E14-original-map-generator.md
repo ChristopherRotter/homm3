@@ -213,8 +213,22 @@ objects' values and the guards' strengths read from the original rather than gue
    position joins that colour's allowed towns **as read below position 8, no flag**, and past 7
    the port refuses it (T4e's `PositionError::Outside` extended to a zone with neutral towns only,
    a typed error in every profile; T7c).
+34. **T7c's cut and the description's texts** (the user, 2026-12-03): T7c in three parts, T7c1
+   (the `shared/` edge and paths; the header and the cells, compared with the oracle's maps up to
+   the template table: `kept.txt`'s `head=`), T7c2 (the template table, the order and every body:
+   the whole `.h3m` on 25 of 25), T7c3 (the fixed sides: RMG-QUIRK-16's flag with its re-hash
+   and re-record, -21's description). The description's texts (its `c_sprintf` format, the
+   version suffixes, the clauses, the colours', town types' and water settings' names) are
+   **harvested from the executable into `packs/sod/rmg.toml`'s `[generator]`**, none in the code.
 
 **Agent decisions** (change freely):
+
+- The banned artifacts 127 and 128 that `rmg_write_header` sets besides the combinations
+  (0x54A78D, 0x54A790) are a constant of `h3_map::generated`, as `h3_map::writer`'s format
+  defaults are (E14 T7c1); the combinations come from the core's artifacts (their parts).
+- The header's allowed towns and main towns per colour are `h3_rmg::Colours`' (the teams' code,
+  which already walks the same zone generators), the writer's input `h3_map::generated`'s (E14
+  T7c1).
 
 - The corpus tests generate only the steps they check (2026-12-02, the corpus tests' time): a test's
   trace stops the run after its last step (`Trace::stop_after`, `GenerateError::Stopped`), a test
@@ -264,7 +278,9 @@ about one session; the oracle's set staged from the PC where a task runs or comp
 |---|---|---|
 | T7a (done) | Exit (e) and the writer read first (code reading, docs only): WRT-007's object settings +0xC (which types are written first), the file's last fields not read; `rmg_write_map` and its bodies compared field by field with `h3_map::writer`: the final gap list (survey §3.3.3's seven, the obstacles and deltas anchored off the map, anything new); RMG-QUIRK-16, -21's description and -23's player block re-read; E18's counts-audit rows (CT-86 to CT-98) placed | the survey (§2.5, §3.3.3), WRT-001 to -010 rewritten where it moves them, `map.toml`; candidates for the user |
 | T7b (done) | The writer's gaps closed in `h3_map::writer` and the town lane's `writer/town.rs` (`cross-lane`, decision 32): one object list in the caller's order, identifiers as given, the template table as given, a Seer's Hut's reward, the banned artifacts as a set, the AB and RoE layouts, the main town's type byte and owner, and T7a's additions (survey §3.3.3's final list: 8 the decorations past the edges in the list, 9 an unused colour's allowed towns); the adventure and town lanes' inbox notes closed | the writer's tests; nothing generated yet |
-| T7c | `h3_map::generated` (the rmg lane's `crates/h3-map/src/generated*`, the edge `h3-map → h3-rmg`, `shared/`): `GeneratedMap` to the writer's `Map` and `Extras` (RMG-WRT-001 to -003, -005 to -010; the colours and teams of RMG-WRT-004; the header's main towns and allowed towns per colour, past position 7 refused (decision 33); the decoration flag +0xC as the packs' data, T7a); RMG-QUIRK-16 and -21's description | the uncompressed `.h3m` equal to the oracle's on 25 of 25 (`kept.txt`'s `bytes`, `h3m`) |
+| T7c1 (done) | The `shared/` edge `h3-map → h3-rmg` and the paths (#1335); `h3_map::generated::to_writer`: the header (RMG-WRT-001 to -003, -010; the colours' allowed and main towns, past position 7 refused, decision 33) and the cells (RMG-WRT-005), with the towns and prisons it names; the description's texts and the decoration flag +0xC harvested (decision 34) | the header and cells equal on 25 of 25 (`kept.txt`'s `head=`) |
+| T7c2 | The objects (RMG-WRT-006 to -009): the template table as given (the first prototypes of 71 and 124, then those in use by settings group), the order (decorations first), every body with its identifier (survey §2.5 "The file" 3, §3.3.3's table) | the uncompressed `.h3m` equal on 25 of 25 (`kept.txt`'s `bytes`, `h3m`); RMG-STUB-1 closed |
+| T7c3 | The fixed sides: RMG-QUIRK-16 (`quirk.rmg.witch_hut_mask`: a registry position, the re-hash, the replays), RMG-QUIRK-21's description (`quirk.rmg.cosmetic` off: the chosen town's name, the humans counted) | both sides tested |
 | T7d | A game on a generated map: the bytes read and imported (`h3_map::read`, the import) for the 25, a `GameSetup` on a generated map through the CLI; RMG-QUIRK-23 (the neutral main town, the town lane's answer) | the 25 games set up; the CLI's command; a test of each |
 | T7e | The census: RoE and AB oracle cases (the format's layouts against the original's files), port-only runs over more seeds and choices in both profiles without a failure (`strict-fixed` among them), E18's counts-audit rows as T7a placed them (below), the benchmark (the generation's workload, `homm3-bench-regression`) | the census's cases in `kept.txt`, its runs' record, the bench workload |
 | T7f | The closure: the client lane's (the shell's Begin, CLT-STUB-12) and the server lane's (a game offered on a random map) inboxes, README and BACKLOG, increment 7's checkpoint and E14's | E14 done with the user |
@@ -324,3 +340,9 @@ increment 5's (T5a to T5e) and increment 6's (T6a to T6d2): `E14-archive.md`.
   `Map` or `Extras`, the default layout byte for byte the old writer), `Format::Ab` and the RoE and
   AB layouts (header and bodies by version; towns, main towns and extra objects in RoE; AB's
   editor defaults measured on the 55 shipped AB maps); two workers; log `## T7b`.
+- T7c1 (2026-12-03, `cross-lane`, decision 34): the `shared/` edge and paths (#1335);
+  `h3_map::generated::to_writer` and `write`: the header and the cells equal the oracle's on 25
+  of 25 at the first run (`kept.txt`'s new `head=`, every `h3m=` and `gz=` reproduced); the
+  description's texts and the decoration flag harvested (`RMG_RULESET_HASH_VERSION` 8);
+  `h3_rmg::Colours`' allowed and main towns; RMG-WRT-001, -002, -003, -005, -010 catalogued;
+  RMG-STUB-1 moved to `h3_map::generated`; log `## T7c1`.
