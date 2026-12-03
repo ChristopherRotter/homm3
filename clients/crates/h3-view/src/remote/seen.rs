@@ -27,6 +27,19 @@ pub fn seen(
     t: u32,
     cost: impl Fn(Side, u16) -> u16,
 ) -> Observation {
+    seen_by(snapshot, events, timeline, t, &cost)
+}
+
+/// [`seen`]'s work, one function whatever the caller's `cost` (E24 M5 T10c's coverage): a generic
+/// body is one instantiation per caller's closure, and the coverage gate counts a generic
+/// function's regions by its best-covered instantiation alone, not by all of them together.
+fn seen_by(
+    snapshot: &Observation,
+    events: &[Event],
+    timeline: &Timeline,
+    t: u32,
+    cost: &dyn Fn(Side, u16) -> u16,
+) -> Observation {
     let mut now = crate::panel::turns(snapshot, events)
         .pop()
         .unwrap_or_else(|| snapshot.clone());

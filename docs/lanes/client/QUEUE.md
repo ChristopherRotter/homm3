@@ -36,6 +36,16 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-04 (the map client lane, E24 M5 T10's kit, `map-client/e24-m5-kit3`, label
+  `cross-lane`, T10c's consented fix completed; **for your review: a change in your `h3-view`, no
+  behaviour moved**): `clients/scripts/check.sh`'s coverage gate failed on `master` at 3ce078d
+  (and on #1374 before its merge): one region of `remote/seen.rs` missed although T10c's test takes
+  it. llvm-cov counts a generic function's regions by its best-covered instantiation, and
+  `seen`'s `cost: impl Fn` made each test's closure its own. `seen` is now a thin wrapper over
+  `seen_by(.., &dyn Fn)`: one body, every test's coverage together (the map client lane's TRAPS,
+  "A generic function's regions count by its best instantiation"). Other generic functions of
+  your crates with `impl Fn` parameters can show the same gap.
+
 - 2026-12-03 (the map client lane, E24 M5 T10a, `map-client/e24-m5-t10a`; **for the shell's
   window, a finding; nothing changes in your paths**): the user's second kit (`m5b.txt`, parts
   1 and 2) logs a focus's loss and regain (`Window::focus_changes`) as the first lines of every

@@ -407,10 +407,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the `GameReveal` lines dropped reads, and `h3-view play <record> --battle 1` replays its battle
   headless; never commit such a record as a fixture (it breaks at every protocol change).
 - **The clients' coverage gate counts regions** (M5 T10c, #1374): every line covered still fails
-  when an `if let` or a `match` arm's implicit path is never taken (CI's summary: one region
-  missed in `remote/seen.rs`). Before a pull request that adds a branch to a covered crate
-  (`h3-view`, `h3-map-view`, the foundation): `cargo llvm-cov -p <crate> --lib --text` in a target
-  directory of its own, the file's `^0` marks.
+  when an `if let` or a `match` arm's implicit path is never taken. Before a pull request that
+  adds a branch to a covered crate (`h3-view`, `h3-map-view`, the foundation): `cargo llvm-cov -p
+  <crate> --all-targets --summary-only` in a target directory of its own, the file's missed
+  regions.
+- **A generic function's regions count by its best instantiation** (M5 T10c's gap, found
+  2026-12-04: #1374 merged with its Clients run red, `master` red after it): llvm-cov's summary
+  takes a generic function's region count from its best-covered instantiation alone, not from all
+  together (lines are the union), so a branch one test takes through its own closure and another
+  test through another stays "missed" (`remote::seen`'s `cost: impl Fn`: every test's closure an
+  instantiation; the text report shows no `^0`). Find it in `cargo llvm-cov report --json`
+  (regions with count 0 per instantiation); fix it by a thin generic wrapper over a `&dyn Fn` body
+  (`seen_by`), not by a test fitted to one instantiation.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a
