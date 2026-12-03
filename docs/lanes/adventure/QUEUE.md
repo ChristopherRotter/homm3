@@ -10,7 +10,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 - Rows GAM-2-1 to -9 and -11 (survey §8, design note §37), two runs each; GAM-2-10 the original's
   half alone; scored, a row against its reading opening a fix task before the audit.
-- **Depends on:** T10c merged (#its pull request). **Status:** next; needs the PC.
+- **Depends on:** T10c merged (#1366). **Status:** next; needs the PC.
 
 **E10 T12 — the audit of increment 2** (round 7; §38)
 
