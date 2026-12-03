@@ -58,7 +58,9 @@ impl GameState {
     ///    [`GameEvent::WeekStarted`] with it, then the towns' week (E09 T26a1, TWN-GRO-003: every
     ///    town's counts grown with its inputs and the week's kind, `town::growth`, TWN-GRO-001),
     ///    then since E09 T49a1 every town's Mana Vortex flag set (TWN-GLD-009:
-    ///    [`h3_towns::Towns::start_week`], told with the week's views), then since E09 T37a the
+    ///    [`h3_towns::Towns::start_week`], told with the week's views), then since E09 T68b every
+    ///    town's Mystic Pond's week from the towns' stream (TWN-PND-001: `town::income::draw_ponds`,
+    ///    told with the week's views, paid in the day's income), then since E09 T37a the
     ///    taverns' release and fill from the taverns' stream, each changed
     ///    slot told to its player (TWN-TAV-002: `town::tavern::weekly`), then the adventure's week
     ///    step with the game's stream
@@ -89,7 +91,7 @@ impl GameState {
     ///    ADV-FOG-003).
     // rule: GAM-TRN-002, GAM-CAL-001, GAM-CAL-002, GAM-CAL-003, TWN-BLD-004, TWN-GRO-002
     // rule: TWN-GRO-003, TWN-GRO-004, TWN-GRO-006, TWN-GRO-007, TWN-VEW-004, TWN-TAV-002
-    // rule: TWN-TAV-005, TWN-GLD-008, TWN-GLD-009, TWN-STK-002
+    // rule: TWN-TAV-005, TWN-GLD-008, TWN-GLD-009, TWN-STK-002, TWN-PND-001
     pub(super) fn advance_day<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S) {
         let (core, part) = (rules.core(), rules.adventure());
         self.day = self.day.saturating_add(1);
@@ -129,6 +131,9 @@ impl GameState {
             // E09 T49a1: every town's Mana Vortex flag set (TWN-GLD-009), told with the week's
             // views.
             self.towns_mut().start_week();
+            // E09 T68b: the Mystic Ponds' week from the towns' stream (TWN-PND-001), told with the
+            // week's views and paid in the day's income.
+            town::income::draw_ponds(self, rules);
             // E09 T37a: the taverns' release and fill (TWN-TAV-002), told to each player.
             town::tavern::weekly(self, rules, sink);
             self.adventure

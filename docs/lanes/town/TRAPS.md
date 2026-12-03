@@ -59,6 +59,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   restores), `h3-server`'s `tests/record.rs`; their fold, query and session gates also play every
   replay. The scoped verify runs neither crate: after adding a replay run `cargo test
   --no-fail-fast -p h3-protocol -p h3-server` (CI's test run stops at the first failing binary).
+  A rehash too (E09 T68b): `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s checkpoint and
+  final hash in its broken-replay cases and its record line.
 - **The scoped verify's clippy skips `h3-sim`** (E09 T27's CI: a one-element `for` in a town-map
   test): after a change there run `cargo clippy --workspace --all-targets -- -D warnings`.
 - **A hire dialog's creatures for the env come from `GameState::hire_stock`** (E09 T27): a new
@@ -151,6 +153,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   flag is now set aside there too, allowed to clear with a `SetSpellPoints` told for the town's
   hero and to be set at a week's start, told to the owner. A new field of `Town` is taught to
   `check_towns`, not only to its command's check.
+
+- **A new part of the day's income meets `check_income`** (E09 T68b): the plans' income oracle
+  sums each player's day independently from the state before it (mines, towns, heroes, weekly
+  creatures); T68a's Treasury passed its CI by chance, T68b's Pond failed the play property at
+  once. A new income part is added there in the same task; a part drawn during the day (the Pond's
+  week) is read from the state after it, its draw checked by `check_towns`.
 
 - **A silent write of a hero's details meets two oracles** (E09 T49a1, the night's refill and a
   hire's Mana Vortex): `play.rs`' conservation (`check_conservation`) folds each hero's details

@@ -67,6 +67,7 @@ mod growth;
 mod guild;
 mod income;
 mod market;
+mod pond;
 mod portal;
 mod record;
 mod recruit;
@@ -97,6 +98,7 @@ pub use h3_contracts::Moat;
 pub use h3_heroes::PrimarySkill;
 pub use income::{daily_income, hall_level, treasury_gold};
 pub use market::{TownMarket, check_market, marketplaces};
+pub use pond::{PondDraw, draw_pond, has_pond};
 pub use portal::{has_portal, summon};
 pub use record::{CREATURE_INDEXES, MAX_AVAILABLE, Summoned, Town, TownEvent, TownStatic};
 pub use recruit::{
@@ -137,8 +139,9 @@ pub use week::{
 /// §26). v3 (E09 T25a): each town's fourteen available counts and its Portal after its mark
 /// ([`Town::available`], [`Town::portal`]; E09 design §40). v4 (E09 T47a2): each town's guild
 /// slots and Mana Vortex flag after its Portal, each static part's Aurora set after its events
-/// ([`Town::guild`], [`Town::vortex`], [`TownStatic::aurora`]; E09 design §86).
-pub const TOWN_STATE_HASH_VERSION: u32 = 4;
+/// ([`Town::guild`], [`Town::vortex`], [`TownStatic::aurora`]; E09 design §86). v5 (E09 T68b):
+/// each town's Mystic Pond's week after its Mana Vortex flag ([`Town::pond`]; E09 design §126).
+pub const TOWN_STATE_HASH_VERSION: u32 = 5;
 
 /// Version of the town ruleset part's canonical hash encoding (ADR-0028 points 5 and 9; owned by
 /// the town lane). v1 (E09 T5a1; the constant since T4b): the first encoding, the parameters and
