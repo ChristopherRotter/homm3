@@ -1018,7 +1018,7 @@ no guard count whole; those behind a guard (the node's +0xC) count through that 
 own heroes on the town's level that the search reached, M the best of their nodes' keys (with the
 guard on the way when negative); the prospects are (sum + M) / n, so a town that own heroes
 already reach is worth less. The army, owner, resources and recruits are restored; the hero's tile
-and its +0x109 are not (harmless for an offer that has no tile).
+and its +0x109 are not (harmless for an offer that has no tile). *T3d's re-read:* the player's heroes counted in n are its list's (+0x8), which a garrison hero leaves (`town_visitor_to_garrison` 0x4B9FC0); the guard test (0x431F11, 0x4320F5) misses the search's none (§5.5 #83); the candidates' cost is 10 000 (0x42F129) and the search is mode 5 (the mode flag clear) without the turn's flag.
 
 **Reads, draws, floats.** Every computer player's hero count; the offers' artifacts, skills and
 armies; through the candidates, the true map (§2.5). No draws. Floats: f64 for V and T, truncated.
@@ -2006,7 +2006,7 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | Hut of the Magi (37) | object value, the walk (§2.1, §1.10) | none | E12 |
 | Eye of the Magi (the Eye value) | turn start (§1.5) | none | E12 |
 | No garrison exchange in RoE's campaigns | answers (§3.4) | none (no campaigns) | E20 |
-| A computer-only team's build every second day on Easy and Normal | build choice (§3.1) | partial: TWN-BLD-004 (one a day for every player) | the town lane's (`E09-construction.md` §3), not placed; the policy keeps it itself until then |
+| A computer-only team's build every second day on Easy and Normal | build choice (§3.1) | partial: TWN-BLD-004 (one a day for every player) | the town lane's (`E09-construction.md` §3), not placed; the policy keeps it itself until then (since T3c, CPU-TWN-011) |
 | A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | not placed (adventure; §5.3 row 9) |
 | A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | not placed (adventure, ai) |
 | A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | none | not placed (battle, adventure) |
@@ -2036,7 +2036,7 @@ increment 2 (ADR draft point 1), the exploit-fix entries first.
 
 Counts: 36 slips, 6 state, 5 exploit-fix, 13 none, 2 fixed (one item); T2b's re-read added two
 state rows, #63 and #64, T2c's reading two more, #65 and #66 (10 state), T2d's two slips, #67
-and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none).
+and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes).
 
 | # | § | Candidate | Address | Class | Lane | Confirm | Note |
 |---|---|---|---|---|---|---|---|
@@ -2061,10 +2061,10 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 19 | §2.4 (d) | week-roll test counts day 7 itself | 0x529DEF | slip | ai | blind 0x529DEF; read at T2g (not blind) | ported as read (E31 T2g, CPU-TWN-002) |
 | 20 | §2.4 (e) | University test: 2 000 gold once, four skills summed | 0x525BF0 | slip | ai | blind 0x525BF0; read at T2e (0x525C17, 0x525C7B, not blind) | the University's value; ported as read (E31 T2e, CPU-SKL-003) |
 | 21 | §2.4 (f) | guild loop reads one level past the built one | Mage Guild value (no address) | none | ai | none | survey: harmless; the port reads the levels the guild shows (E31 T2g, CPU-TWN-004) |
-| 22 | §3.1 (a) | value × 1 000 in 32 bits wraps the victory's 5 000 000 | 0x42A150 | slip | ai | blind 0x42A150 | wrapped value still the largest |
-| 23 | §3.1 (b) | Citadel and Castle valued alike, one creature per dwelling, not growth | 0x42B670 | slip | ai | blind 0x42B670 |  |
-| 24 | §3.1 (c) | Necromancy Amplifier counts Necromancers (class 9), not Death Knights | 0x42AE00 (faction specials) | slip | ai | blind 0x42AE00 |  |
-| 25 | §3.2 | no second offer: compared with a stale slot (player address), never hires | 0x431745 | slip | ai | blind 0x431745 | only when no hero type is free |
+| 22 | §3.1 (a) | value × 1 000 in 32 bits wraps the victory's 5 000 000 | 0x42A150 | slip | ai | blind 0x42A150 | wrapped value still the largest; ported as read at T3c (CPU-TWN-009, re-read), the victory values AI-STUB-31 |
+| 23 | §3.1 (b) | Citadel and Castle valued alike, one creature per dwelling, not growth | 0x42B670 | slip | ai | blind 0x42B670 | ported as read at T3c (CPU-TWN-008, re-read) |
+| 24 | §3.1 (c) | Necromancy Amplifier counts Necromancers (class 9), not Death Knights | 0x42AE00 (faction specials) | slip | ai | blind 0x42AE00 | ported as read at T3c (CPU-TWN-008, re-read) |
+| 25 | §3.2 | no second offer: compared with a stale slot (player address), never hires | 0x431745 | slip | ai | blind 0x431745; re-read at T3d (not blind) | only when no hero type is free; ported as read at T3d (CPU-TWN-012) |
 | 26 | §3.3 (a) | victory hold destroys the garrison stacks the visitor did not take | 0x5253C4 | slip | ai | blind 0x5253C4 | the user, AI-Q31: issued as dismissals |
 | 27 | §3.3 (b) | formation keeps counts in 16 bits: >32 767 wraps (negative kept) | 0x42D922 | exploit-fix | ai | none | negative stack via army_add_stack |
 | 28 | §3.3 (c) | defence recruit drops a replaced garrison stack (#13 live in purchases) | 0x428580, 0x42C130 | slip | ai | blind 0x428580 | a choice (§3.6): issued as a recruit and a dismissal |
@@ -2119,6 +2119,7 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 77 | §1.11 | the reset clears the pass nodes only when a level or a jump is set, so they may keep an earlier run's | 0x56B759 to 0x56B787 (0x56B440) | none | ai | read at T2i0 | no search without levels or jumps makes a pass node; every search starts clear in the port |
 | 78 | §1.11 | a border gate and a border guard are passed by the current player's key, not the searching hero's owner's: an enemy's reach (mode 3) uses the computer's keys | 0x56ABB1 (0x56AB40) | slip | ai | read at T2i0, blind-confirmed | the danger map and the threat fold; ported as read (CPU-PTH-005) |
 | 79 | §1.11 | mode 4 sets both flying and water-walking levels from the masteries even where the spell cannot be cast, so Fly may be chosen onto water with only Water Walk castable | 0x56B6A3, 0x56B6FE (0x56B440), 0x4B2C31 (0x4B2300) | slip | ai | read at T2i0, blind-confirmed | the hero's own search; ported as read (CPU-PTH-007; the caller sets the levels as the original) |
-| 80 | §1.5 | the demand counts the Grail's building (26), which `town_buildable_now` keeps (no requirement, never built), at the cost `building_cost` reads past the faction's nine rows: the next faction's building 17, the Conflux's `superseded_buildings`' first row (1 ore, 3 crystal, 7 gold) | 0x5C0F20, 0x5C1080 (0x428740) | slip | ai | observed at T2k (trace T-A: the Castle's demand of 2 of each rare resource; the Conflux's row read in memory) | not ported: AI-STUB-26 (AI-Q45), the town pack has no building ids; increment 3 |
+| 80 | §1.5 | the demand counts the Grail's building (26), which `town_buildable_now` keeps (no requirement, never built), at the cost `building_cost` reads past the faction's nine rows: the next faction's building 17, the Conflux's `superseded_buildings`' first row (1 ore, 3 crystal, 7 gold) | 0x5C0F20, 0x5C1080 (0x428740) | slip | ai | observed at T2k (trace T-A: the Castle's demand of 2 of each rare resource; the Conflux's row read in memory) | ported as read at T3c (CPU-STA-003, `computer::build::cost_of`; AI-STUB-26 lifted), behind AI-QUIRK-1 at increment 4 |
 | 81 | §2.3 | a purchase step's scan trades for each offer before its count (0x42D4CF), so a later offer's trades may sell the surplus the chosen offer's count was paid from; the put then takes the cost without a test and the treasury goes below 0 | 0x42D4CF, 0x42D5DB (0x42D420) | exploit-fix | ai | read at T3a | fixed in every profile: the engine's recruit refuses an unpaid purchase (`CannotPay`), the port drops it and ends the run (AI-STUB-29) |
 | 82 | §3.3 | the formation keeps each stack's count in 16 bits on the way, so a stack above 32 767 comes back wrapped | 0x42D922, 0x42DA39, 0x42DAD9 (0x42D8E0) | exploit-fix | ai | read at T3a | fixed in every profile: the formation is the human's moves, which keep every count (CPU-ARM-007) |
+| 83 | §3.2 | the prospects' guard test takes a column of 255 to 511 as no guard, so a path's none (the start's packed −1) passes as the tile (−1, −1, −1): a candidate behind no guard with a key below 0 (a guarded teleporter's exit, a Castle Gate) reads and writes a node before the pathfinder's nodes, and a hero's none reads one | 0x431F11, 0x4320F5 (0x431BD0); 0x56B8CA | exploit-fix | ai | read at T3d | fixed in every profile (AI-QUIRK-5): such a candidate counts whole, such a hero adds no guard's key (CPU-TWN-014) |

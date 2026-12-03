@@ -31,7 +31,8 @@ pub const WITCH_HUT_OBJECT: u32 = 113;
 /// (`docs/formats/h3m.md`, "Object bodies by class": a string, 4 unused bytes; E08 T67).
 pub const SIGN_OBJECTS: [u32; 2] = [59, 91];
 /// A Witch Hut's possible skills as the editor sets them: all 28 but Leadership (6) and
-/// Necromancy (12); 213 of the 259 witch huts in the game's 56 SoD maps (E24 M1 T3a).
+/// Necromancy (12); 213 of the 259 witch huts in the game's 56 SoD maps (E24 M1 T3a), 316 of the
+/// 322 in its 55 AB maps (E14 T7b W2).
 pub const WITCH_HUT_SKILLS: [u8; 4] = [0xbf, 0xef, 0xff, 0x0f];
 /// The largest morale or luck a reward record gives or takes (the editor's range, −3 to 3).
 const MAX_MORALE: i8 = 3;
@@ -721,16 +722,17 @@ mod tests {
                 .push(reward(113, 0, RewardBody::WitchHut(Some(WITCH_HUT_SKILLS))))),
             refusal("witch hut skills in an RoE map", 0xbf)
         );
+        // E14 T7b W2: a town of RoE's eight factions is written, AB's Conflux refused.
         assert_eq!(
             roe(&|m| m.objects.push(MapObject::Town(Town {
                 tile: (20, 10),
-                template: template(98, 0),
+                template: template(98, 8),
                 owner: None,
                 garrison: None,
                 tight_formation: false,
                 buildings: TownBuildings::Standard { fort: true },
             }))),
-            refusal("town in an RoE map", 0)
+            refusal("town in an RoE map", 8)
         );
         assert_eq!(
             roe(

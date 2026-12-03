@@ -55,6 +55,7 @@ pub mod samples;
 pub mod scenario;
 pub mod scores;
 pub mod start;
+pub mod system;
 pub mod text;
 
 /// The screen play's end or a main menu command asks for (`screen_request` 0x6976D8; the main

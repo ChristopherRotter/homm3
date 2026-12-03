@@ -439,9 +439,13 @@ fn the_open_list_keeps_the_original_s_order_and_drops_its_best_at_500() {
     let rules = rules();
     let state = alone(&rules, &["ggg", "ggg", "ggg"], p(1, 1), vec![]);
     let start = start(p(1, 1), SearchMode::Local);
-    let (search, mut frame) = state
-        .prepare(&rules.0, &rules.1, &[], &start, &NoAsks)
-        .unwrap();
+    let (search, mut frame) = state.prepare(
+        &rules.0,
+        &rules.1,
+        &[],
+        (&start, state.hero(start.hero).unwrap()),
+        &NoAsks,
+    );
     search.begin(&mut frame);
     let origin = frame.bounds.index(p(1, 1), true).unwrap();
     let source = frame.load(origin);
@@ -1058,17 +1062,25 @@ fn the_guard_scan_goes_by_columns_and_leaves_out_the_one_met() {
         objects,
     );
     let start = start(p(1, 1), SearchMode::Local);
-    let (search, _) = guarded
-        .prepare(&rules.0, &rules.1, &[], &start, &NoAsks)
-        .unwrap();
+    let (search, _) = guarded.prepare(
+        &rules.0,
+        &rules.1,
+        &[],
+        (&start, guarded.hero(start.hero).unwrap()),
+        &NoAsks,
+    );
     assert_eq!(search.guarding(p(1, 1), None), Some(p(0, 2)));
     assert_eq!(search.guarding(p(1, 1), Some(p(0, 2))), Some(p(1, 0)));
     assert_eq!(search.guarding(p(1, 1), Some(p(1, 0))), Some(p(0, 2)));
     // On water only the water's monster guards.
     assert_eq!(search.guarding(p(2, 2), None), Some(p(2, 1)));
-    let (plain, _) = state
-        .prepare(&rules.0, &rules.1, &[], &start, &NoAsks)
-        .unwrap();
+    let (plain, _) = state.prepare(
+        &rules.0,
+        &rules.1,
+        &[],
+        (&start, state.hero(start.hero).unwrap()),
+        &NoAsks,
+    );
     assert_eq!(plain.guarding(p(1, 1), None), None);
 }
 

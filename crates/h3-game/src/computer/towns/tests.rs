@@ -452,7 +452,8 @@ fn a_visit_values_the_university_and_the_guilds_spells() {
             &record,
         );
         let offered = &rules.towns().params().unwrap().university_skills;
-        let university = skills::university_value(&state, &rules, fighter, &reads, (offered, true));
+        let university =
+            skills::university_tested(&state, &rules, fighter, &reads, (offered, true));
         let caster = spells::record(&state, &rules, fighter);
         (university, caster)
     };
@@ -491,7 +492,7 @@ fn a_visit_values_the_university_and_the_guilds_spells() {
         );
         let offered = &rules.towns().params().unwrap().university_skills;
         (
-            skills::university_value(&poor, &rules, fighter, &reads, (offered, true)),
+            skills::university_tested(&poor, &rules, fighter, &reads, (offered, true)),
             (),
         )
     };
@@ -518,7 +519,7 @@ fn a_visit_values_the_university_and_the_guilds_spells() {
     };
     let reads = skills::reads(&state, &rules, fighter, &gains, &listed);
     let offered = &rules.towns().params().unwrap().university_skills;
-    let university = skills::university_value(&state, &rules, fighter, &reads, (offered, true));
+    let university = skills::university_tested(&state, &rules, fighter, &reads, (offered, true));
     let listed_value = ask(&state, &rules, &hero, (&listed, &weights), |a| {
         visit_value(a, T0)
     });

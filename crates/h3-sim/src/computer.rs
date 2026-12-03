@@ -72,6 +72,13 @@ pub enum PlayError {
     },
 }
 
+/// The points a hired hero walks with at most in [`turn_bound`] (a tavern hero's day: its land
+/// maximum, at most about 2 000 with its army's speed, Logistics and a pair of boots).
+const HIRED_POINTS: u64 = 4_000;
+
+/// The spell points a hired hero casts with at most in [`turn_bound`].
+const HIRED_MANA: u64 = 1_000;
+
 /// The most commands of `player`'s turn in its frame, `EndTurn` included (E31 T2j: the heroes
 /// walk). Every command of a hero's walks takes from it at least one movement point (a move its
 /// steps, a visit and the visit here the overlay's 1) or one spell point (a cast, the Door), or
@@ -86,7 +93,12 @@ pub enum PlayError {
 /// and a Shipyard for each of its towns; plus, for each of its towns and each enemy hero on the
 /// map, the start's and the middle's defence recruits (six merges and, for each of the fourteen
 /// offers, its recruit's five commands and a payment's ten: a Marketplace, the window, a trade
-/// for each resource, the leave); plus the end.
+/// for each resource, the leave); since E31 T3c for each of its towns the middle's build (one a
+/// town a day) and its payment (a Marketplace in each town, the window, a trade for each pair of
+/// resources, the leave); since E31 T3d the middle's hire (the Tavern's build and the hire, and
+/// the hired hero's walking as a hero's at [`HIRED_POINTS`] points and [`HIRED_MANA`] spell
+/// points, more than a tavern hero's day) and its gifts (the window, a transfer of each resource
+/// to each other player, the leave); plus the end.
 pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let adventure = state.adventure();
     let mine = |owner: PlayerId| owner == player;
@@ -119,7 +131,13 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let enemies = adventure.heroes().iter().filter(|h| !mine(h.owner)).count();
     let towns = u64::try_from(towns).unwrap_or(u64::MAX);
     let defence = towns * u64::try_from(enemies).unwrap_or(u64::MAX) * 2 * (6 + 14 * 15);
-    let bound = walking + u64::from(gold) + towns + defence + 1;
+    let resources = state.treasury(player).map_or(0, <[u32]>::len);
+    let resources = u64::try_from(resources).unwrap_or(u64::MAX);
+    let builds = towns * (1 + towns + 2 + resources * resources);
+    let hire = 2 + 2 * HIRED_POINTS + 13 * 2 * HIRED_POINTS + HIRED_MANA + 4;
+    let players = u64::try_from(state.players()).unwrap_or(u64::MAX);
+    let gifts = 2 + resources * players;
+    let bound = walking + u64::from(gold) + towns + defence + builds + hire + gifts + 1;
     u32::try_from(bound).unwrap_or(u32::MAX)
 }
 

@@ -118,6 +118,10 @@ pub struct Options {
     /// Play's battles by hand in an unattended run (E24 M5 T7b, play's `--by-hand`,
     /// *provisional*): a live battle's humans take the window's mouse and keys, no presses.
     pub(crate) by_hand: bool,
+    /// The map faded in at the view's start after the host's black (E27 M5 T2a, decision 89:
+    /// the first view of a single human's game the host began, [`crate::play::play`]): see
+    /// [`fade_in`].
+    pub(crate) fade_in: bool,
 }
 
 /// How long a record may play before it must be at its end (E24 M4 T4c), ms: an hour.
@@ -189,6 +193,7 @@ impl Options {
             id,
             record,
             by_hand: false,
+            fade_in: false,
             keys,
             scale,
             vsync,
@@ -701,6 +706,7 @@ impl Options {
             cues: None,
             record: None,
             by_hand: false,
+            fade_in: false,
         }
     }
 }
@@ -941,6 +947,53 @@ impl Frame {
     }
 }
 
+/// A single game's map faded in at play's start, after the host's black (E27 M5 T2a, decision
+/// 89; E27 design §32.2, recorded `scr-fine`, `scr-start`): the map's first draw `first` shown with
+/// each channel shifted down 2, then 1 bit (`screen_fade_in` 0x6032E0, not read: as
+/// [`timeline::Switch`]'s map fade in after a battle), 50 ms apart, the mouse hidden (no cursor
+/// drawn; the system's still hidden as the host's loading screen left it, the loop's first frame
+/// sets it); the map's loop and its cursor from the fade's end, 100 ms after the black (the
+/// caller's clock starts there). The window's events meanwhile, for the loop to take first (the
+/// original's queue, taken after the fade); a close ends the fade.
+///
+/// The original draws the fade's picture before the start's selection sets Move Hero's state
+/// (its horseman shown under the fade, gone once the map is whole: recorded `scr-fine`): this
+/// draws the map's first draw, as under a hot seat's first cover (decision 90, the map-client
+/// lane's inbox).
+fn fade_in(
+    win: &mut Window,
+    painter: &mut Painter<'_>,
+    first: &Change,
+    look: Look,
+    (maker, texture): (&mut Maker, &mut Texture),
+) -> Result<Vec<Event>, String> {
+    let start = win.ticks_ns();
+    let mut events = Vec::new();
+    for (step, shift) in (1_u64..).zip([2_u8, 1]) {
+        let mut change = first.clone();
+        change.drawn.switch = Some(timeline::Switch {
+            battle: None,
+            shift,
+            ended: false,
+        });
+        change.cursor.shown = false;
+        let frame = Frame::of(painter, change, look, (&*win, maker))?;
+        texture.show(win, painter, &frame, false)?;
+        maker.recycle(Some(frame));
+        let due = start.saturating_add(step * u64::from(timeline::FADE_MS) * 1_000_000);
+        while win.ticks_ns() < due {
+            let left = (due - win.ticks_ns()).div_ceil(1_000_000);
+            let waited = win.wait(u32::try_from(left).unwrap_or(u32::MAX));
+            let quit = waited.contains(&Event::Quit);
+            events.extend(waited);
+            if quit {
+                return Ok(events);
+            }
+        }
+    }
+    Ok(events)
+}
+
 /// Sets the hardware cursor to the timeline's (`None`: the system's hidden over the window, as the
 /// cursor a walk hides), unless `set` holds it already; whether SDL made it (if not, the system's
 /// is hidden and `set` is `None`).
@@ -1139,6 +1192,14 @@ pub(crate) fn window(
         Host::Own => (None, None),
         Host::Lent { window, sound } => (Some(window), Some(sound)),
     };
+    // The mouse where the host's window last saw it (E27 M5 T2a, decision 90): the original's
+    // cursor shows there at the view's start (Begin's click after a single game's fade in,
+    // recorded `scr-start`), not at the harness's park; a frame's point, off the frame its
+    // nearest. None known: the park, as before.
+    let host_mouse = lent_window
+        .as_deref()
+        .and_then(Window::pointer)
+        .map(|(x, y)| [clamp(x, layout.frame[0]), clamp(y, layout.frame[1])]);
     // A record's battles (E24 M4 T5b1, design §5.20): hosted where the map hands each over.
     let mut battles = match &options.record {
         Some((path, _, packs)) => {
@@ -1183,6 +1244,9 @@ pub(crate) fn window(
         ..
     } = setup;
     start.live = true;
+    if let Some(at) = host_mouse {
+        start.pointer = at;
+    }
     // The chat the view before left (E24 M5 T5 part five, MCL-Q70), by the host's clock now.
     if let (Some(s), Some(turn), Some(win)) = (
         session.as_deref_mut(),
@@ -1274,7 +1338,6 @@ pub(crate) fn window(
     };
     // The hardware cursor as set (`None`: the system's hidden, as `Window::open` leaves it).
     let mut hw: Option<([u32; 2], bool)> = None;
-    let mut clock = Clock::new(win.ticks_ns(), 0);
     let mut shown: Option<Frame> = None;
     // The session's expiry given to the view (one a view: since E24 M5 T8, F1, R1-1, a turn run
     // out leaves it), and the timer's start told to the host, each turn's once (E24 M5 T5 part
@@ -1289,15 +1352,20 @@ pub(crate) fn window(
         size: layout.frame,
         ..Texture::default()
     };
-    let mut next = Some(Frame::of(
-        &mut painter,
-        replay.at(0).map_err(unplayable)?,
-        look,
-        (&*win, &mut maker),
-    )?);
+    let first = replay.at(0).map_err(unplayable)?;
+    // The map faded in first (E27 M5 T2a, decision 89), the inputs meanwhile the loop's first;
+    // the map's clock from its end.
+    let mut backlog = if options.fade_in {
+        fade_in(win, &mut painter, &first, look, (&mut maker, &mut texture))?
+    } else {
+        Vec::new()
+    };
+    let mut clock = Clock::new(win.ticks_ns(), 0);
+    let mut next = Some(Frame::of(&mut painter, first, look, (&*win, &mut maker))?);
     let mut held = HeldKeys::default();
-    // The mouse's last point, and the changes shown (the headless check's).
-    let mut mouse: Option<[i32; 2]> = None;
+    // The mouse's last point (the host's window's at the start), and the changes shown (the
+    // headless check's).
+    let mut mouse: Option<[i32; 2]> = host_mouse;
     // Whether the window had the focus at the last look (the edge scroll's `app_active`).
     let mut focused = true;
     let mut log: Vec<(Change, Option<usize>)> = Vec::new();
@@ -1377,7 +1445,13 @@ pub(crate) fn window(
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
         let mut pointer: Option<[i32; 2]> = None;
-        for event in win.wait(timeout) {
+        // The fade in's inputs first, at once (E27 M5 T2a).
+        let events = if backlog.is_empty() {
+            win.wait(timeout)
+        } else {
+            std::mem::take(&mut backlog)
+        };
+        for event in events {
             let now = win.ticks_ns();
             let key = match event {
                 Event::Quit => {
@@ -1762,7 +1836,12 @@ pub(crate) fn window(
                     }
                 };
                 if look.hardware() {
-                    hardware(&mut *win, &mut painter, &mut hw, Some(dialogs::arrow(OFF)))?;
+                    hardware(
+                        &mut *win,
+                        &mut painter,
+                        &mut hw,
+                        Some(dialogs::arrow(OFF, false)),
+                    )?;
                 }
                 let map = dialogs::Map {
                     painter: &mut painter,
@@ -1802,8 +1881,16 @@ pub(crate) fn window(
                 break Some(run);
             };
             win.set_text_input(false);
-            hosted(&mut start).closed.push(t);
-            replay.close_dialog(t);
+            if let Some(r) = run {
+                mouse = r.pointer.or(mouse);
+            }
+            // The close at the map's millisecond now, the mouse where it is (E27 M5 T2b1,
+            // CLT-Q182 (b)): the timeline draws the screen whole there, the arrow at the mouse.
+            let closing = run.map(|_| (clock.ms(win.ticks_ns()), mouse.unwrap_or(OFF)));
+            let host = hosted(&mut start);
+            host.closed.push(t);
+            host.closes.extend(closing);
+            replay.close_dialog(t, closing);
             let settings = s.settings();
             let end_of = run.and_then(|r| r.closed).and_then(|c| s.dialog_closed(c));
             if s.settings() != settings {
@@ -1820,9 +1907,6 @@ pub(crate) fn window(
                 lines.push(format!("{t} ms: the host's dialog ends play: {e:?}"));
                 end = e;
                 break 'run;
-            }
-            if let Some(r) = run {
-                mouse = r.pointer.or(mouse);
             }
             mouse_again = true;
             maker.recycle(next.take());

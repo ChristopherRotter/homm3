@@ -10,7 +10,7 @@
       "play-refused": "{Begin}\n\nThe game cannot begin with these choices.",
       "loaded": "{Load Game}\n\nThe saved game is loaded, but playing it is not available yet.",
       "load-refused": "{Load Game}\n\nThe saved game cannot be loaded.",
-      "system-options": "{System Options}\n\nThe system options are not available yet.",
+      "system-options": "{System Options}\n\nLoading, restarting or leaving the game from here is not available yet.",
       "save": "{Save Game}\n\nSaving a game in play is not available yet."
     }
   }

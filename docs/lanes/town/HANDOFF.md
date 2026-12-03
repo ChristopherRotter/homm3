@@ -24,7 +24,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   merged in order with its pull requests.
 - **Versions:** the lane's own: the town state hash (`TOWN_STATE_HASH_VERSION`, **v5**: T68b) and
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
-  0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash **v44** since
+  0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash **v45** since
   T68b, replay format v33 since E10 T6, map import v32 since E10 T10a1, adventure part v27,
   adventure state hash v31), the env's action encoding (v26 by T59b2) and the protocol's (**v95**
   since T68b) are bumped `cross-lane`.
@@ -49,7 +49,7 @@ In `TRAPS.md`.
 
 Baseline f824880 (#1324 merged; the setup's baseline lost to a VM restart, CI's runs on `master`
 stood for it). 17 files staged from the PC at the start. Decision 261 (T68b whole). Built:
-`Town::pond` (town state v5, game state v44), `Towns::draw_ponds` after the Vortex flags from the
+`Town::pond` (town state v5, game state v45), `Towns::draw_ponds` after the Vortex flags from the
 towns' stream, the payment in `add_income`, `TownBuildingsView::pond` and the wire's (protocol
 v95); the 143 goldens re-recorded (hash lines only). TWN-PND-001 `verified`. No sub-agents.
 

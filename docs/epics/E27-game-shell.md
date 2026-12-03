@@ -2,8 +2,8 @@
 
 Status: **refined** (2026-11-12, M0, with the user); **M1 to M4 closed** (2026-11-13, -17, -19,
 -21; `E27-archive.md`); the shell's own crate and Begin calling play done (2026-12-01); **M5
-refined** (2026-12-01, M5 T0, decisions 79 to 90); M5 T1a, T1b, T1c1 and T1c2 done; next **M5 T2**
-(`docs/lanes/client/QUEUE.md`).
+refined** (2026-12-01, M5 T0, decisions 79 to 93); M5 T1a, T1b, T1c1, T1c2, T2a and T2b1 done;
+next **M5 T2b2** (`docs/lanes/client/QUEUE.md`).
 Lane: **client** (E17 closed 2026-11-12; E24's hot seat, M5, consumes the scenario setup; the
 map-client lane is consulted). Follows E17 (the battle client: its compositor, SDL adapter, string
 catalogue and capture harness). Working detail (readings, the clips, layouts):
@@ -154,11 +154,36 @@ The user, 2026-12-02 (M5 T1c2):
     the black, so every in-play shot is 100 ms early. Built in play's start (`h3-map-client`,
     the label `cross-lane`) at T2's start, with play's start pointer (decision 90); the
     map-client lane's inbox told. Not chosen: asked of the map-client lane; no fade, 100 ms early
-    taken as a match.
+    taken as a match. *Corrected at T2a* (recorded `scr-start`): the redraws' grid runs from the
+    first box's close, which play passes over (`MCL-STUB-8`), not from Begin's time; play's runs
+    from the fade's end (the same in `opt-first`, its box closed there), and no grid was built.
 90. **Play's own differences to the map-client lane** (CLT-Q181 (a)): the cursor at the
     harness's park until the first move (this lane's, with decision 89), Move Hero under a hot
     seat's first cover, the cover's wait without sound: the map-client lane's inbox (2026-12-02).
     Not chosen: this lane fixing all three when its tasks need them.
+
+The user, 2026-12-02 (M5 T2a):
+
+91. **T2 cut in two** (as recommended): T2a play's start (`cross-lane` in `h3-map-client`: the
+    map's fade in, the window's pointer; `opt-first`'s `map` exact at t700), T2b the system
+    options dialog (exact against `opt-first`, `opt-rows`, `opt-bars`; cut again at its start if
+    it is large). Not chosen: T2 whole; T2a with the dialog's rows, boxes and bars, the popups
+    and presses a T2c.
+
+The user, 2026-12-02 (M5 T2b's start, T2b1):
+
+92. **T2b cut in two** (as recommended): T2b1 the dialog drawn (its rows, boxes and bars on a
+    release, the no-sound box in the original's profile, Return and Escape, Save; the settings in
+    `settings.toml`, handed to play; exact against `opt-rows`, `opt-bars`, masked as `opt-first`'s
+    `map` and recorded again), T2b2 the held presses with their samples, the right press's
+    popups, `opt-first` whole and the recording in another colour than Red. Not chosen: three
+    parts (the bars a part of their own); T2b whole.
+93. **Play's own differences under the dialog fixed here, `cross-lane`** (CLT-Q182 (b)): the
+    arrow over the dialog the adventure cursor's (`mouse_set_cursor(0, 1)`: design §4.1's reading
+    corrected), the default cursor's under a box over it; at the dialog's close the screen drawn
+    whole (the status bar's hint hidden) with the arrow at the mouse, at the close's millisecond
+    (the timeline told it). The map-client lane's inbox told. Not chosen: the arrow here and the
+    hint to the map-client lane's inbox (recommended); both to its inbox, masked meanwhile.
 
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
@@ -260,7 +285,7 @@ is human after it for E24 M5 (`save::Loaded`, `save::Humans`).
 
 ### M5 — in play (refined 2026-12-01, M5 T0)
 
-Decisions 69 and 79 to 90 bind it: the screens play reaches (the system options, Save from play,
+Decisions 69 and 79 to 91 bind it: the screens play reaches (the system options, Save from play,
 Restart, Load from play and a loaded game played) and the screens after play's end (the lost and
 won screens, the score, the entry, High Scores). Play's own boxes, a scenario's end included, are
 the map client's (decision 80). Each screen exact against its group's shots, now through play: the
@@ -296,8 +321,10 @@ another colour than Red, the hotkeys' press frames, a hot-seat restart, a 40-cha
 | T1b | The hosted dialogs' trait (decisions 79, 84; `cross-lane` in `h3-map-view` too, the user's consent at its start): the timeline's System Options button and O ask play's host; play's `Dialogs`/`Dialog`, `Closed`, `Settings`; the run over the running map; Save's game (`HotSeat::saved`); the shell's notices (`CLT-STUB-17`) | done 2026-12-02 |
 | T1c1 | The headless play (decisions 84, 87, 88): `h3_sdl::Window::headless` (a `Script`'s clock and inputs, the frames kept); the shell's replay's `Stop::Play` at a begun game's black, `h3_client::replay_play` playing the rest in play's own loop at the recipe's clock (`--probes` for play's screens and buttons; the settings' pokes; the first box passed over, `MCL-STUB-8`; a stop under `CLT-STUB-17`); `drawn` lists the in-play shots (3 recorded) | done 2026-12-02 |
 | T1c2 | The comparisons measured (decisions 87, 89, 90): the in-play recipes under Wine (as kept); `opt-first`'s `map` masked (12 boxes: the engine's draws, the objects' random phases, the starting bonus) and recorded again, play's pixels the original's 100 ms early (the fade in, CLT-Q180); `end-score-press`'s `turn` and `message` play's own differences (CLT-Q181); the inbox's T6c, T6d placed; the map-client lane told | done 2026-12-02 |
-| T2 | First play's start `cross-lane` (decisions 89, 90: the map's fade in, the redraws' grid from Begin's time, the window's pointer); the system options dialog (§4.1, §4.2, §4.5, §4.7; CLT-Q102): over the map in the viewing player's colours, every item, the presses on a release over them, the popups, the bars (the client never refuses one, CLT-Q44 (c)), the boxes and the rows; the settings in the client's `settings.toml` beside the combat options' (Autosave kept, no item), handed to play; exact against `opt-first`, `opt-rows`, `opt-bars` (another colour than Red recorded, §6.4) | after T1c2 |
-| T3 | The dialog's ends and Restart (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98): GENRLTXT 579 for Load, Main Menu and Quit (buttons, hotkeys, Cancel, Escape), Restart's 68 inside the dialog, Return and Escape; Load to Load Game's menu, Main Menu, Quit; Restart with the loading screen and its fade, each Random town as drawn, a new seed (play's provisional `End::Restart` replaced); exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit` (a hot-seat restart recorded, §6.4) | after T2 |
+| T2a | Play's start `cross-lane` (decisions 89 to 91): the map's fade in after the host's black, the map's clock from its end, the window's pointer (`h3_sdl::Window::pointer`); `opt-first`'s `map` exact at t700 | done 2026-12-02 |
+| T2b1 | The system options dialog drawn (decisions 92, 93; §4.1, §4.2, §4.5, §4.7; CLT-Q102, CLT-Q182): over the map in the viewing player's colours, the rows, boxes and bars on a release (the client never refuses a bar, CLT-Q44 (c); the no-sound box in the original's profile), Return and Escape, Save; Load, Main Menu, Quit and Restart the stub's notice (`CLT-STUB-18`); the settings in `settings.toml` beside the combat options' (`[system]`), handed to play, the recipe's registry the viewer's; `cross-lane`: the arrow over the dialog, the close's redraw; `opt-rows`, `opt-bars` masked around the dialog and exact | done 2026-12-02 |
+| T2b2 | The rest of the system options (decision 92): the held presses with their samples (the press samples heard over play), the right press's popups (Help.txt 320 to 365), `opt-first` whole (its dialog's shots masked around the dialog), another colour than Red recorded (§6.4); exact against `opt-first` | after T2b1 |
+| T3 | The dialog's ends and Restart (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98): GENRLTXT 579 for Load, Main Menu and Quit (buttons, hotkeys, Cancel, Escape), Restart's 68 inside the dialog, Return and Escape; Load to Load Game's menu, Main Menu, Quit; Restart with the loading screen and its fade, each Random town as drawn, a new seed (play's provisional `End::Restart` replaced; `CLT-STUB-18` lifted; the hardware cursor under a box over the dialog, decision 93); exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit` (a hot-seat restart recorded, §6.4) | after T2b2 |
 | T4 | Save from play (§3.6, §4.4; CLT-Q169 (b)): the scenario screen's save mode over play (the list with the name's strip, rows to the name, the keys, Delete in the edit, the overwrite question both ways, a new name), the save written (the engine's replay so far and the client's table, `<name>.GM<n>` by the humans at the begin), GENRLTXT 351, back to play; exact against `scn-save`, `scn-save-none` | after T3 |
 | T5 | A loaded game played (decision 82; CLT-Q160 (a), CLT-Q170 (a)): Load Game's load into play through T1's entry (the loading screen and fade as a begin's), the humans as saved; a load whose names change the humans the notice until the engine's step (`CLT-STUB-13` narrowed); Load from play (T3) into it; exact against `scn-load`'s `load` clip and `map` | after T4 |
 | T6 | The end of a scenario after play (§5.3 to §5.6; decisions 80, 81; CLT-Q99, Q100, Q105, Q106): from play's end with its result (`End::Over`, T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`, 2026-12-01), the lost screen (`LOSEGAME.SMK`, `UltimateLose`, the skip after 1.5 s), the won screen (`hsAnim` and `hsloop`, Win Scenario, the score screen; the score `CLT-STUB-16` until E10 increment 2), the entry (the name, OK and Enter, an empty name), High Scores with the new row and the eleventh row; the viewer driven by each recipe's end facts (the recipes poke the original's state, which the engine's game cannot take); exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`, `end-week`, `end-lost-week`, `end-lost-skip` | after T5 |

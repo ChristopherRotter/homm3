@@ -65,6 +65,36 @@ class Settings(unittest.TestCase):
         self.assertIn("[HKEY_CURRENT_USER\\Software\\Wine\\Drivers]", self.written({}))
 
 
+class ViewerSettings(unittest.TestCase):
+    """The viewer's settings file (E27 M5 T2b1): the registry a run starts from, as the client's
+    `[battle]` and `[system]` tables."""
+
+    def tables(self, recipe):
+        return tomllib.loads(h3shell.viewer_settings(recipe))
+
+    def test_setup_s_values_with_the_effects_at_0(self):
+        t = self.tables({"id": "x"})
+        self.assertEqual(t["battle"]["music_volume"], 0)
+        self.assertEqual(t["battle"]["sound_volume"], 0)
+        self.assertEqual(t["battle"]["animate_spellbook"], 0)
+        self.assertEqual(t["system"]["show_route"], 1)
+        self.assertEqual(t["system"]["bink_video"], 1)
+        # A value the registry lacks is left out (the reader's 0).
+        self.assertNotIn("walk_speed", t["system"])
+        self.assertNotIn("show_intro", t["system"])
+
+    def test_the_recipe_s_registry_wins_but_the_effects(self):
+        t = self.tables({"id": "x", "registry": {"Walk Speed": 3, "Music Volume": 5,
+                                                 "Sound Volume": 7, "Town Outlines": 1}})
+        self.assertEqual((t["system"]["walk_speed"], t["system"]["town_outlines"]), (3, 1))
+        self.assertEqual((t["battle"]["music_volume"], t["battle"]["sound_volume"]), (5, 0))
+
+    def test_a_sound_recipe_has_h3drive_s_volume(self):
+        t = self.tables({"id": "x", "sound": True})
+        self.assertEqual(t["battle"]["sound_volume"], h3drive.SOUND_VOLUME)
+        self.assertEqual(t["battle"]["last_sound_volume"], h3drive.SOUND_VOLUME)
+
+
 class Kept(unittest.TestCase):
     def test_a_shot_and_a_clip(self):
         self.assertEqual(h3shell.kept_line("m", ("menu", "shot", 10, "ab")), "m menu t10 ab")

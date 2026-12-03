@@ -97,7 +97,13 @@ fn the_commands_have_names_in_the_shell_s_table() {
             "scenario-page-down",
             "scenario-left",
             "scenario-right",
-            "scenario-delete"
+            "scenario-delete",
+            "system-load",
+            "system-save",
+            "system-restart",
+            "system-main-menu",
+            "system-quit",
+            "system-return"
         ]
     );
     assert_eq!(Command::from_name("quit"), Some(Command::Button(105)));
@@ -170,6 +176,27 @@ fn the_dialogs_hotkeys_are_taken_over_their_dialogs() {
         Some(Command::Dialog(520))
     );
     assert_eq!(keys.command(Context::Multiplayer, false, "Return"), None);
+    // E27 M5 T2b1: the system options' over play's map, Return's key Escape.
+    for (key, id) in [
+        ("L", 102),
+        ("S", 106),
+        ("R", 107),
+        ("M", 108),
+        ("Q", 105),
+        ("Escape", 0x7802),
+    ] {
+        assert_eq!(
+            keys.command(Context::SystemOptions, false, key),
+            Some(Command::System(id))
+        );
+    }
+    assert_eq!(keys.command(Context::SystemOptions, false, "Return"), None);
+    assert_eq!(
+        Command::System(0x7802).context(),
+        Some(Context::SystemOptions)
+    );
+    assert_eq!(Command::System(1).context(), None);
+    assert_eq!(Command::System(1).name(), "");
     // An id without a hotkey: no name, no context.
     assert_eq!(Command::Dialog(1).name(), "");
     assert_eq!(Command::Dialog(1).context(), None);

@@ -836,39 +836,39 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x98cb30fe70775fc1",
-    "0x9775f6b5a0360c63",
-    "0x29eebf562821dd88",
-    "0xdd424c7a738941b8",
-    "0x26179920fb7a8b4f",
-    "0xcf2ca278ab9be614",
-    "0xc438b9318cd2773d",
-    "0x1b341c051f4f4664",
-    "0x48c65fedc333ad18",
-    "0xa8f2dca479be526a",
-    "0xd2e24f51ce5ac1ed",
-    "0xecd05fa6af98f544",
-    "0x377dc8dbaa91d7f3",
-    "0x4c49a0daf4941565",
-    "0x08a2f94b8f0e3d1e",
-    "0xf5a8b1a01d06b528",
-    "0x97533ecb60af42b4",
-    "0xcc28212a3dfd9700",
-    "0x4169448f973904bf",
-    "0xc06b6cf76e3d76ac",
-    "0x8255e79903cc3c29",
-    "0x6ca2797b94637c2f",
-    "0xe8d65b25f2c0a26f",
-    "0xf13b00202a37a33d",
-    "0x335149b9cf42fbe8",
-    "0x635fce2c9d4109d8",
-    "0x981f8db6b821f7ad",
-    "0x6c809a7ef5a8b1f7",
-    "0xb4c19ee988f71c9c",
-    "0x8a5900a138e9074c",
-    "0xb2fb62b5bde30649",
-    "0x2a40ab80968d9638",
-    "0xfa6ac448621c6c80",
+    "0x975795663d8b1484",
+    "0xde37c41355417bd4",
+    "0x10aad74ae384dccb",
+    "0xec1c6c4ba2de032b",
+    "0x54f8f6d610bb2d9c",
+    "0xeb4f56f76ee4c691",
+    "0x3a043d8e51b0032e",
+    "0xed898358d8593e5f",
+    "0x2bebb1d137dad95f",
+    "0xa16e755579111ee1",
+    "0x2c40f4e91292e102",
+    "0xd38344640b9ed30b",
+    "0xd319dd30b4f93d5a",
+    "0xa79725d87a8af722",
+    "0x90ca014c7790e3e1",
+    "0xc84d8a4cb8dd5f0f",
+    "0x61837dcd2f471587",
+    "0x4129eb5893d60cc7",
+    "0x385060bf2ced9ddc",
+    "0x60c957c7c506540b",
+    "0x8cb2746bd51b27fa",
+    "0x6cd4af3a8f0af588",
+    "0xbea8703cc427d3b0",
+    "0x7b4b3df8d73cb586",
+    "0x0171bf540156d91b",
+    "0xd8cebab03b8a5d7f",
+    "0x5536c8c93c033c72",
+    "0x540d421af9533930",
+    "0xfa8494a0bf9e51ab",
+    "0xe822cec58cfb663b",
+    "0x3de7d1448b1b09ae",
+    "0x2738a6b76b71045b",
+    "0x955613b472a94c63",
 ]
 
 [replay]
@@ -899,7 +899,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 44
+game_state_hash_version = 45
 adventure_state_hash_version = 31
 checkpoint_every = 25
 
@@ -910,7 +910,7 @@ import_version = 32
 
 [result]
 day = 29
-final_hash = "0xe068a0012c350722"
+final_hash = "0x0620aba09554baa5"
 
 [[players]]
 colour = 0

@@ -100,7 +100,7 @@ search the parent directories).
   (`h3_map_client::play::play`), and its end is the shell's (its quit key the main menu); a load
   still ends at the client's notice (`CLT-STUB-13`), and the replay stops at play. Since E27 M5
   T1b the shell lends play its dialogs (`h3_map_client::play::Dialogs`): the System Options
-  button and O open them over the running map, each a notice in the client's words until M5 T2
+  button and O open them over the running map, each a notice in the client's words until M5 T2b
   and T4 (`CLT-STUB-17`).
 - **A look at the drawers:** `cargo run --release -p h3-battle-client -- sprite CPKMAN.DEF --group 2
   --background CmBkGrMt.pcx [--mirror]` draws every frame of one group of a DEF side by side over
@@ -176,7 +176,8 @@ search the parent directories).
   the combat options dialog on a human's turn (E17 M6 T4a, design §12.12); its settings come from
   the user's `settings.toml` (`--settings`, else in the working directory; its `[battle]` table of
   the original's registry values, *provisional*), else a first run's, and are written back there
-  (whole, through a sibling file) as the dialog closes after a click and at F5 to F8; every setting is in effect (the combat speed: an explicit
+  (whole, through a sibling file, the file's other tables kept: the shell's system options'
+  `[system]`, E27 M5 T2b1) as the dialog closes after a click and at F5 to F8; every setting is in effect (the combat speed: an explicit
   `--speed` wins for the run) but the spell book's animation, kept only. The mouse is the battle's (E17 M3 T6c-2,
   design §9.10): its cursor, the stack it marks and enters, its hints in the log; a panel button
   shows its click frame while the mouse or its hotkey (S, R, O, A, C, W, D, Space) holds it, the

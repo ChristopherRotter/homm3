@@ -1401,3 +1401,115 @@ One session, no worker; no oracle run (the corpus's digests are committed).
 - **The user** (decision 32): increment 6 closed; increment 7 cut into T7a to T7f as proposed and
   refined now; T7b closes the writer's gaps in `h3_map::writer` and `writer/town.rs`,
   `cross-lane` (RMG-Q2's provision; the adventure and town lanes told).
+
+## T7a — the writer read first (2026-12-02)
+
+- **Sandbox:** a new chat; the PC's repo folder was behind GitHub (T6d2 and increment 6's
+  checkpoint had merged, #1327): GitHub's state taken. Staged the oracle's set from the PC (67
+  files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run needed). The setup's baseline
+  passed every gate through `test` and was stopped in coverage (CI's run on `master`'s 43dfcc6
+  stands for it). Branch `rmg/e14-t7a`, docs only.
+- **WRT-007** (exit (e)): `rmg_write_map` 0x54ABF0 read whole. The objects (+0xEC8's vector) whose
+  template's own class (object +0x4, prototype +0x0, template +0x1C) has the decoration flag in
+  the object settings (+0xC, 0x54AD93) first, then the rest (0x54ADD8), each in placing order;
+  the flag is `object_settings_init`'s from `object_classes_decoration` 0x63A854: classes 114-161
+  and 165-211 (the corpus's 116-161, 199, 206-211 and 143 agree). The file's last fields: the
+  progress report 0x7D0, the events' u32 0, nothing after. The template table: the prototypes
+  whose use count +0x8 is above 0 (raised at creation, lowered at an unplaced object's deletion
+  and a quest artifact's retype, as `h3-rmg` already counts); their masks the generator's +0x4
+  and +0xC, equal to the text on all 1 328 lines of AB's and SoD's tables, none two equal, the
+  priority byte the overlay field's 0 or 1.
+- **The header's colour loop** (0x54A0A5 to 0x54A39B): the first human start's town per colour
+  gives the human bool and the main town (+0x30), the first computer start's the computer bool
+  and the main town over it; every zone with a town at a coloured position, any kind, ORs its
+  town type into the allowed towns (a treasure or junction zone past position 7 reads past
+  +0xEE4: unreachable in the shipped tables). A colour with neither bool writes the unused layout
+  after its allowed towns. Per-version fields of the header and the 15 bodies listed (survey
+  §3.3.3, gap 6).
+- **Field by field against `h3_map::writer`** (as of 43dfcc6): T1c2's seven gaps stand, made
+  precise; new: 8 decorations anchored past the right and bottom edges (inside `Extras`' limits,
+  outside the typed objects'), 9 an unused colour's allowed towns (unreachable). The port's data:
+  the decoration flag is not in the packs (T7c). Not gaps: everything else (the list in §3.3.3).
+- **Two scratch measurements** (a test appended to `h3-pack-rmg`'s `generate.rs`, run in release,
+  reverted; the corpus with the model's own bytes and 400, then 300, port-only choices of the
+  three formats, every fourth `strict-fixed`): 423 and 323 maps. No cell with a river's or road's
+  picture or mirror bits without its type (0 of 5 953 824 cells); 11 929 decorations past an edge,
+  at most 6 columns right and 3 rows below (lakes 126: 6; mountains 134: 6 217 objects), none
+  wholly off the map, no negative position, nothing else past an edge, no river delta past one;
+  serials at most 2 860; Pandora's Boxes at most 19 spells; 379 prisons with 0 experience (the SoD
+  flag 0); the bans equal the base's and the placed prisons' heroes on 323 of 323 (as
+  `without_prisoners` derives them); main towns 1 941 the colour's own, 3 neutral (RMG-QUIRK-23),
+  none another's, every one the town's anchor less two columns; Seer's Huts' rewards 600
+  experience, 685 creature, 604 gold.
+- **Re-read:** RMG-QUIRK-16 (0xEFDF at 0x534141, from AB on), RMG-QUIRK-21's fifth item (the
+  description's sprintf takes +0xF48 before the recount; the town's name by the colour's index,
+  0x549FBA), RMG-QUIRK-23's writer half (the town at the entrance whatever its owner).
+- **E18's rows placed** (the epic, under "Increment 7's tasks"): T7e CT-86 to CT-92, CT-95 and
+  CT-96 (the part's compile refuses content past SoD's rows; CT-89's creatures are keyed by
+  content key already, `CREATURE_KEYS`); no change CT-93, CT-94, CT-97, CT-98.
+- **Decision 33** (the user, one by one): the decorations past the edges are harmless, as read,
+  no flag; a treasure or junction zone's town at a coloured position joins the allowed towns as
+  read below 8, and the port refuses one past 7 (T4e's refusal extended to neutral towns, T7c).
+
+## T7b — the writer's gaps closed (2026-12-02)
+
+- **Sandbox:** a new chat; the PC's repo folder was behind GitHub (#1329, T7a, had merged):
+  GitHub's state taken. Staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`,
+  58 sums checked; no oracle run). The setup's baseline ran the light gates (CI's fingerprint on
+  `master`'s 86007d4). Branch `rmg/e14-t7b`, `cross-lane` (decision 32: `crates/h3-map/src/writer*`,
+  the adventure lane's, and `writer/town.rs`, the town lane's).
+- **The cut:** asked with three options (three parts, two, whole); the user kept T7b whole. Two
+  workers, one after the other: W1 the SoD gaps (survey §3.3.3 items 1-5, 7-9), W2 the RoE and AB
+  layouts (item 6).
+- **The seam** (agent decision, change freely): `Map` and `Extras` are struct literals in other
+  lanes' code (the adventure lane's TRAPS: `Map`; the map client's `situation.rs` builds `Extras`
+  field by field), so nothing is added to them. A new `writer::Layout` carries what the generator
+  lays out otherwise, written by a new `write_laid_out(map, extras, layout, format)`; the old
+  entry points call it with `Layout::default()`, which writes the old bytes (every earlier test
+  unchanged, one test compares the bytes).
+- **W1** (`5ff23e2`, `writer/layout.rs` new): `Layout::order` (`Slot { object: ObjectRef, identifier }`,
+  `ObjectRef::Placed` by `Map::placed`'s order or `Extra` by `Extras::objects`' index): every object
+  once, in that order, a given identifier where the body has one (items 1, 2), the extra objects
+  keeping `Extras`' limits wherever they stand (item 8); `templates` written as given, each object
+  naming the first equal entry, an object in none refused (item 3); `rewards` by the extra object's
+  index, the reader's `model::Reward`, all eleven kinds after the quest, a reward without a quest or
+  not a Seer's Hut's refused (item 4); `banned_artifacts: Option<Vec<u16>>` the whole set, refused
+  together with `Map::banned_artifacts` (item 5); `main_towns: [Option<GivenMainTown>; 8]`: the
+  flag and type byte as given, the referenced town's entrance whatever its owner (RMG-QUIRK-23), a
+  colour nobody plays, one with a main town of its own or a reference not a town refused (item 7,
+  `writer/town.rs`); `unused_towns` written in an unused colour's layout, refused for a colour that
+  plays (item 9). A given order without a given table keeps the writer's own table.
+- **W2** (`b0d1db7`): `Format::Ab` (0x15). `Codes::refuse` split into `since_ab` (refused in RoE)
+  and `since_sod` (refused in RoE and AB), each check placed by the reader's version branches; the
+  header by version (level limit AB on; allowed towns u8 or u16; SoD's town-choice byte; the main
+  town's generate-hero and type bytes AB on, RoE always generating its hero; AB on the byte after
+  the hero type and the heroes' list; an unused colour's 6, 12 or 13 bytes; allowed heroes 16 or 20
+  bytes; AB on the placeholders, SoD's disposed heroes; banned artifacts AB 17 bytes, SoD 18, RoE
+  none; SoD's spells, skills and 156 hero bytes); the bodies (AB on the identifiers of heroes,
+  prisons, random heroes, monsters and towns; a hero's experience SoD a flag and the u32, AB and
+  RoE the u32; AB on the biography flag and sex 0xFF, AB's one spell byte 0xFE, SoD's spells' and
+  primary skills' flags; codes one byte in RoE everywhere; a town's required spells AB on, its
+  alignment SoD's; a Seer's Hut's RoE artifact byte, AB on its quest; a Witch Hut's mask, a
+  garrison's removable flag AB on; a random dwelling's factions 1 or 2 bytes; a timed event's human
+  flag SoD's). Lifted in RoE: towns of the eight factions (Conflux refused), the main town (one
+  without its hero refused), the extra objects whose bodies the reader reads (RoE's random
+  dwelling's one faction byte `0xFF`: no RoE map has one to measure).
+- **AB's editor defaults** (measured on the 55 shipped AB maps, a scratch example not committed):
+  the allowed heroes as SoD's (35 of 55); banned artifacts 127 and 128 (`AB_BANNED_ARTIFACTS`, 47
+  of 55); a Witch Hut's skills as SoD's (316 of 322); an abandoned mine's resources `0x7E` (82 of
+  86; RoE 16 of 18); a random dwelling's nine factions (139 of 156); a hero's spell byte 0xFE
+  (`AB_TYPE_SPELLS`, 164 of 164).
+- **Tests:** W1 nine in `layout.rs` (order and identifiers, an order that misses or repeats, the
+  template table, the rewards and their refusals, the banned set, the main towns, an unused
+  colour's towns) and the default layout's bytes in `extras.rs`; W2 five (`tests::versions`: an RoE
+  and an AB map holding every object they can, read back; AB refusing what only SoD holds; RoE
+  refusing a Conflux and a quest it cannot hold). Two earlier tests changed by W2: `rewards.rs`'
+  `roe_maps_hold_what_roe_can` refuses a Conflux, not a Castle; W1's
+  `an_roe_map_refuses_extra_objects` removed. `cargo test -p h3-map` (252 + 7), `-p h3-experiment`
+  (its three RoE refusals unchanged), `cargo check --workspace --all-targets`, the map client's
+  `h3-map-view`, `h3-map`'s `original_data` (160 maps): pass.
+- **Open, for T7c and T7e:** the extra objects' bodies in AB stay the SoD editor's defaults (a
+  town's standard buildings with a fort is not AB's most common body, about 220 of some 480); a
+  hero's spell set in AB is refused, not mapped to the one byte; an RoE main town's type byte is
+  dropped. T7c's byte comparison (SoD) and T7e's RoE and AB oracle cases show which of these the
+  generator reaches.

@@ -4143,13 +4143,73 @@ id = "shell.stub.loaded"
 [[key]]
 id = "shell.stub.load-refused"
 
-# E27 M5 T1b (CLT-STUB-17): the dialogs play hosts over the map until they are built, in the
-# viewing player's colours: the system options' (until M5 T2), Save's screen's (until T4).
+# E27 M5 T1b (CLT-STUB-17, CLT-STUB-18): the dialogs play hosts over the map until they are built,
+# in the viewing player's colours: the system options' Load, Main Menu, Quit and Restart (their
+# questions and ends, until M5 T3), Save's screen's (until T4).
 [[key]]
 id = "shell.stub.system-options"
 
 [[key]]
 id = "shell.stub.save"
+
+# E27 M5 T2b1: the system options' texts (system_options_create 0x5B1790; docs/epics/E27-design.md
+# §4.1): the title, the rows' names, the boxes' names; the no-sound box of a bar at volume 0
+# without the audio device (the original's profile, 0x5B3315).
+[[key]]
+id = "shell.system.title"
+original = [{ at = "GENRLTXT:569" }]
+
+[[key]]
+id = "shell.system.hero-speed"
+original = [{ at = "GENRLTXT:570" }]
+
+[[key]]
+id = "shell.system.enemy-speed"
+original = [{ at = "GENRLTXT:571" }]
+
+[[key]]
+id = "shell.system.scroll-speed"
+original = [{ at = "GENRLTXT:572" }]
+
+[[key]]
+id = "shell.system.video-quality"
+original = [{ at = "GENRLTXT:21" }]
+
+[[key]]
+id = "shell.system.music"
+original = [{ at = "GENRLTXT:395" }]
+
+[[key]]
+id = "shell.system.effects"
+original = [{ at = "GENRLTXT:396" }]
+
+[[key]]
+id = "shell.system.route"
+original = [{ at = "GENRLTXT:573" }]
+
+[[key]]
+id = "shell.system.reminder"
+original = [{ at = "GENRLTXT:574" }]
+
+[[key]]
+id = "shell.system.quick-combat"
+original = [{ at = "GENRLTXT:575" }]
+
+[[key]]
+id = "shell.system.subtitles"
+original = [{ at = "GENRLTXT:576" }]
+
+[[key]]
+id = "shell.system.outlines"
+original = [{ at = "GENRLTXT:577" }]
+
+[[key]]
+id = "shell.system.spell-book"
+original = [{ at = "GENRLTXT:578" }]
+
+[[key]]
+id = "shell.system.no-sound"
+original = [{ at = "GENRLTXT:151" }]
 
 # E27 M4 T1a: High Scores' headings (high_scores_draw 0x4E9E50: GENRLTXT 434 to 437, 673, 76;
 # docs/epics/E27-design.md §2.8). The rows' texts are the user's tables' (CampHigh.txt's

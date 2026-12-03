@@ -114,6 +114,28 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   its errand's last step is the dialog's `Close` (an errand refused falls back to the default).
   The computer's `Army` has the original's seven slots: test a join on a seven-slot fixture
   (`objects::tests::rules`), never the town fixtures' two (their slots 2 to 6 look free).
+- **The builds** (E31 T3c, `computer/build.rs`, CPU-TWN-007 to -011): every read is keyed on the
+  town pack's `original_id`; a building without one is never valued nor in a chain, and the crate's
+  town fixtures have none (`build/tests.rs`'s fixture sets them, its core's fourth creature keyed
+  `t:elf` for the battle part's row; a second faction's record cannot join the town fixtures: the
+  Grail's cost test compiles a `TownRuleset` alone). The fixtures' setup builds every town's
+  Village Hall. After each build the weights are recomputed, so a test's next choice is the
+  reweighed record's (`start::reweigh`). The day's marks the policy keeps (CPU-TWN-011) reach the
+  readers through `build::marked` and `errand::Ctx::kept`: a new reader of a town's day's mark (the
+  visit's dwelling, T3e) reads both. A game whose players share one team ends at its first command
+  (GAM-END): test such a team's reads directly, not through a turn.
+- **The hires and the gifts** (E31 T3d, `computer/hire.rs`, `computer/shares.rs`, CPU-TWN-012 to
+  -015): the middle's rest is two passes, `Pass::Hire` and `Pass::Shares`, each starting an errand
+  the next waits for. The prospects search from a hero the map does not hold
+  (`Planner::placed_search`, `AdventureState::computer_search_as`); `Planner::search` still gives
+  none for a hero off the map. The values read the treasury through `Asked::treasury` (the
+  prospects' overlay, `Valued::paying`): a new read of the treasury in a value goes through it,
+  never `state.treasury`. A tavern hero's army and points come from `GameState::away_hero`.
+  Tests: `hire::tests::rules` (the build fixture with a Tavern and both tavern classes; a second
+  offer needs a cleric free, so added heroes take the last knight types); a hired hero walks in the
+  second pass and its battle leaves the turn without a command (loop until `choose` gives none).
+  The test adventure pack allows three players, and a team of all of them ends the game at its
+  first command: a gift is applied only with the third on its own team, holding a hero.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the
@@ -122,8 +144,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   choice. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
   skills on both sides: give them eight Expert skills, and let the harness write the engine's
   primary skills, spell points and chest words into the original. What an increment does not port
-  must stay idle on the trace's map (T-A's drain); the town pack has no original building ids
-  (AI-STUB-26).
+  must stay idle on the trace's map (T-A's drain).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

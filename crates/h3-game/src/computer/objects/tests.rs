@@ -1008,7 +1008,7 @@ fn the_experience_and_skill_objects_value_their_gifts() {
             .unwrap()
             .resolved
             .skills();
-        super::super::skills::university_value(
+        super::super::skills::university_tested(
             asked.state(),
             &rules,
             asked.fighter(),

@@ -716,7 +716,11 @@ fn main() -> ExitCode {
     failures += guild_differences(&peaks.16);
     failures += increment_15_differences(&peaks.17);
     failures += trade_differences(&peaks.18);
-    for (what, census) in SURVEY_TEAMS.into_iter().chain(SURVEY_CONDITIONS) {
+    for (what, census) in SURVEY_TEAMS
+        .into_iter()
+        .chain(SURVEY_CONDITIONS)
+        .chain(SETTLED_CONDITIONS)
+    {
         let built = peaks.5.get(what).copied().unwrap_or(0);
         if built != census {
             println!("h3-map: {what}: {built}, the survey's census {census}");
@@ -933,6 +937,9 @@ fn check(
             built_heroes(&setup, &game, rules, map.header.size, &mut peaks.5);
             // E10 T7: the teams the import and the build give (increment 1's exit criterion 1).
             built_teams(&map, &setup, &game, &mut peaks.5).map_err(|e| format!("teams: {e}"))?;
+            // E10 T10a2: the conditions the build settles (increment 2's exit criterion 2).
+            built_conditions(&setup, &game, &mut peaks.5)
+                .map_err(|e| format!("conditions: {e}"))?;
             // E08 T144b: the prisoners in the store as their bodies say (ADV-PRI-001).
             built_prisoners(&map, &setup, &game, (rules, name), &mut peaks.17);
             // E09 T50: the spell sets as the map gives them, the guilds drawn and the start's
@@ -1313,6 +1320,102 @@ fn imported_conditions(setup: &GameSetup, counts: &mut BTreeMap<&'static str, us
         }
         Loss::Time { .. } => add("loss: the time"),
     }
+}
+
+/// The settled conditions of the built games (E10 T10a2, GAM-VIC-001, -002, -016; increment 2's
+/// exit criterion 2; survey `E10-conditions.md` §2, "The start's drops"): with every colour a
+/// human may play human (the import's), no drop fires (goal 5's heroes all a computer-only
+/// colour's, goal 6's towns neutral or a computer's, each map with a town or hero loss one human
+/// colour); the standard flag set on goal 5's five maps besides the map's 23; the victory's
+/// artifact of goals 0 and 10 drawn by no random artifact, bank or stock of the build on its six
+/// maps; each settled hero a record of its type (Thousand Islands' drawn).
+const SETTLED_CONDITIONS: [(&str, usize); 6] = [
+    (SETTLED_SPECIAL, 52),
+    (SETTLED_LOSSES, 19),
+    (SETTLED_DROPPED, 0),
+    (SETTLED_STANDARD_ALSO, 28),
+    (SETTLED_ARTIFACT_KEPT_OUT, 6),
+    (SETTLED_HEROES, 7),
+];
+
+const SETTLED_SPECIAL: &str = "settled: a special victory";
+const SETTLED_LOSSES: &str = "settled: a special loss";
+const SETTLED_DROPPED: &str = "settled: a goal or a loss dropped";
+const SETTLED_STANDARD_ALSO: &str = "settled: a special victory with the standard also";
+const SETTLED_ARTIFACT_KEPT_OUT: &str = "settled: the victory's artifact out of the build's draws";
+const SETTLED_HEROES: &str = "settled: a goal's or a loss's hero with its type";
+
+/// E10 T10a2 (GAM-VIC-001, -002, -016): counts the built game's settled conditions
+/// ([`SETTLED_CONDITIONS`]): a goal or a loss the build dropped, the standard flag, the victory's
+/// artifact against every draw of the build, each settled hero's record.
+fn built_conditions(
+    setup: &GameSetup,
+    game: &GameState,
+    counts: &mut BTreeMap<&'static str, usize>,
+) -> Result<(), String> {
+    let mut add = |what| *counts.entry(what).or_default() += 1;
+    let mut heroes = Vec::new();
+    match (setup.victory, game.victory()) {
+        (Victory::Standard, Victory::Standard) => {}
+        (Victory::Special { .. }, Victory::Standard) => add(SETTLED_DROPPED),
+        (
+            Victory::Special { goal, .. },
+            Victory::Special {
+                goal: settled,
+                standard_also,
+                ..
+            },
+        ) if goal == settled => {
+            add(SETTLED_SPECIAL);
+            if standard_also {
+                add(SETTLED_STANDARD_ALSO);
+            }
+            match goal {
+                Goal::Artifact(artifact) | Goal::Transport { artifact, .. } => {
+                    let drawn = game.adventure().map().objects().iter().any(|object| {
+                        object.resolved.stock().contains(&artifact)
+                            || match &object.resolved {
+                                h3_adventure::Resolved::Artifact(a) => *a == artifact,
+                                h3_adventure::Resolved::Bank { artifacts, .. } => {
+                                    artifacts.contains(&artifact)
+                                }
+                                _ => false,
+                            }
+                    });
+                    if drawn {
+                        return Err(format!("the victory's artifact {artifact:?} drawn"));
+                    }
+                    add(SETTLED_ARTIFACT_KEPT_OUT);
+                }
+                Goal::Hero(hero) => heroes.extend(hero),
+                _ => {}
+            }
+        }
+        other => return Err(format!("the victory settled as {other:?}")),
+    }
+    match (setup.loss, game.loss()) {
+        (Loss::Standard, Loss::Standard) => {}
+        (_, Loss::Standard) => add(SETTLED_DROPPED),
+        (loss, settled) if loss == settled => {
+            add(SETTLED_LOSSES);
+            if let Loss::Hero(hero) = loss {
+                heroes.extend(hero);
+            }
+        }
+        other => return Err(format!("the loss settled as {other:?}")),
+    }
+    for hero in heroes {
+        let placed = setup.heroes.get(hero.index()).ok_or("no placed hero")?;
+        let record = game.heroes().get(hero.index()).ok_or("no record")?;
+        if placed.hero_type.is_some_and(|ty| ty != record.hero_type) {
+            return Err(format!(
+                "hero {hero:?}'s record is no {:?}",
+                placed.hero_type
+            ));
+        }
+        add(SETTLED_HEROES);
+    }
+    Ok(())
 }
 
 /// The maps that define teams and those that do not, as survey `E10-teams.md` §1 counts them

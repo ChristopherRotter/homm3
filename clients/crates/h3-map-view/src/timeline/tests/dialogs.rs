@@ -41,11 +41,15 @@ fn the_system_options_ask_the_host_for_its_dialog_in_play() {
     l.command(3, panels::id::SYSTEM).unwrap();
     assert_eq!(l.dialog_asked(), Some(2));
     // Closed by the host: listed, the question cleared; another millisecond's close leaves it.
-    l.close_dialog(5);
+    l.close_dialog(5, None);
     assert_eq!(l.dialog_asked(), Some(2));
-    l.close_dialog(2);
+    l.close_dialog(2, Some((4, [700, 300])));
     assert_eq!(l.dialog_asked(), None);
-    assert_eq!(l.host.as_ref().unwrap().closed, [5, 2]);
+    let host = l.host.as_ref().unwrap();
+    assert_eq!(
+        (&host.closed[..], &host.closes[..]),
+        (&[5, 2][..], &[(4, [700, 300])][..])
+    );
     // The command at a millisecond closed already (a run from before it) asks nothing; a later
     // one asks again.
     l.command(2, panels::id::SYSTEM).unwrap();
@@ -72,7 +76,7 @@ fn without_a_host_that_takes_them_the_system_options_stay_unbuilt() {
         Err(Unplayable::Command(panels::id::SYSTEM))
     );
     // A close with no host: nothing listed.
-    l.close_dialog(1);
+    l.close_dialog(1, Some((1, [0, 0])));
     assert!(l.host.is_none());
 }
 
@@ -88,10 +92,43 @@ fn the_replay_tells_the_dialog_asked_and_keeps_its_close_from_the_start() {
     r.give(200, Action::KeyUp(Hotkey::System));
     r.at(300).unwrap();
     assert_eq!(r.dialog_asked(), Some(200));
-    r.close_dialog(200);
+    r.close_dialog(200, None);
     assert_eq!(r.dialog_asked(), None);
     // Run again from before the command (a later action given earlier): not asked again.
     r.give(150, Action::Pointer([400, 300]));
     r.at(400).unwrap();
     assert_eq!(r.dialog_asked(), None);
+}
+
+#[test]
+fn a_dialog_s_close_draws_the_screen_whole_with_the_arrow_at_the_mouse() {
+    // E27 M5 T2b1 (CLT-Q182 (b), `opt-rows`' `returned`): at the close's millisecond the status
+    // bar's hint hidden (the original's profile; the client's draws the mouse's item's again off
+    // the view, MCL-Q22) and the adventure cursor's arrow at the mouse's point, no mouse-over;
+    // known from the start, a run again from before it draws it again.
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let mut r = Replay::new(rules(bugs), &play(Some(dialogs())), BTreeMap::new()).unwrap();
+        r.give(100, Action::Pointer([700, 300]));
+        r.give(150, Action::Key(Hotkey::System));
+        r.give(200, Action::KeyUp(Hotkey::System));
+        let before = r.at(300).unwrap();
+        assert_eq!(r.dialog_asked(), Some(200));
+        assert_ne!(before.drawn.hint, Hint::Empty);
+        r.close_dialog(200, Some((400, [566, 495])));
+        let closed = r.at(400).unwrap();
+        assert_eq!(closed.t, 400);
+        assert_eq!(
+            (closed.cursor.kind, closed.cursor.frame, closed.cursor.shown),
+            (CURSOR_TYPE, 0, true)
+        );
+        assert_eq!(closed.cursor.at, rules(bugs).drawn_at([566, 495]));
+        if bugs == Bugs::Original {
+            assert_eq!(closed.drawn.hint, Hint::Empty);
+        }
+        // The screen before the close as it was.
+        assert_eq!(r.at(399).unwrap().drawn.hint, before.drawn.hint);
+        // Another millisecond's run passes no close.
+        r.give(500, Action::Pointer([566, 495]));
+        assert_eq!(r.at(500).unwrap().cursor.at, closed.cursor.at);
+    }
 }

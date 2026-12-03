@@ -79,8 +79,8 @@ pub enum OwnedBody {
     Resources(u8),
     /// A random dwelling (classes [`RANDOM_DWELLING_OBJECT`] to
     /// [`RANDOM_DWELLING_BY_FACTION_OBJECT`]; E08 T89a) not tied to a town: its body's town
-    /// identifier is 0 (survey `docs/rules/surveys/E08-dwellings.md` §3.1). SoD only: an RoE map
-    /// holds none (the census, survey §1).
+    /// identifier is 0 (survey `docs/rules/surveys/E08-dwellings.md` §3.1). AB and SoD only: an
+    /// RoE map holds none (the census, survey §1; E14 T7b W2: AB's faction set is two bytes too).
     RandomDwelling {
         /// Its owner, as [`OwnedBody::Owner`]'s.
         owner: Option<u8>,
@@ -133,8 +133,8 @@ pub struct TimedEvent {
     pub resources: [i32; 7],
     /// The players it fires for, a bit per colour (bit 0 red … bit 7 pink).
     pub players: u8,
-    /// It fires for a human player. An RoE map stores no such flag (the game reads every event as
-    /// a human's), so it writes only `true`.
+    /// It fires for a human player. An RoE or AB map stores no such flag (the game reads every
+    /// event as a human's; E14 T7b W2: SoD's alone), so it writes only `true`.
     pub human: bool,
     /// It fires for a computer player.
     pub computer: bool,
@@ -168,7 +168,7 @@ pub(super) fn validate(map: &Map, object: &OwnedObject, codes: &Codes) -> Result
                 return Err(out_of_range("abandoned mine class", class));
             }
             if class == ABANDONED_MINE_OBJECT {
-                codes.refuse("SoD's abandoned mine in an RoE map", class)?;
+                codes.since_ab("SoD's abandoned mine in an RoE map", class)?;
             }
             if resources == 0 || resources & !ABANDONED_MINE_RESOURCES != 0 {
                 return Err(out_of_range("abandoned mine resources", resources));
@@ -188,7 +188,7 @@ pub(super) fn validate(map: &Map, object: &OwnedObject, codes: &Codes) -> Result
             if !fits {
                 return Err(out_of_range("random dwelling class", class));
             }
-            codes.refuse("random dwelling in an RoE map", class)?;
+            codes.since_ab("random dwelling in an RoE map", class)?;
             validate_owner(map, owner)?;
             if factions.is_some() == (class == RANDOM_DWELLING_BY_FACTION_OBJECT) {
                 return Err(out_of_range(
@@ -224,10 +224,10 @@ pub(super) fn validate(map: &Map, object: &OwnedObject, codes: &Codes) -> Result
                 return Err(out_of_range("garrison class", class));
             }
             if class == VERTICAL_GARRISON_OBJECT {
-                codes.refuse("AB's vertical garrison in an RoE map", class)?;
+                codes.since_ab("AB's vertical garrison in an RoE map", class)?;
             }
             if !removable {
-                codes.refuse("a garrison not removable in an RoE map", 0u8)?;
+                codes.since_ab("a garrison not removable in an RoE map", 0u8)?;
             }
             validate_owner(map, owner)?;
             codes.army(&army)?;
@@ -277,7 +277,7 @@ pub(super) fn write_body(out: &mut Out, body: OwnedBody) {
         } => {
             out.u32(owner(o));
             out.army(&army);
-            if out.1 == Format::Sod {
+            if out.1.at_least_ab() {
                 out.bool(removable);
             }
             out.bytes(&[0; 8]);
@@ -287,12 +287,12 @@ pub(super) fn write_body(out: &mut Out, body: OwnedBody) {
 
 pub(super) fn validate_event(event: &TimedEvent, codes: &Codes) -> Result<(), WriteError> {
     if !event.human {
-        codes.refuse("timed event without human players in an RoE map", 0u8)?;
+        codes.since_sod("timed event without human players in an RoE map", 0u8)?;
     }
     Ok(())
 }
 
-/// The map's timed events: their count, then each (an RoE map without the human flag).
+/// The map's timed events: their count, then each (an RoE or AB map without the human flag).
 pub(super) fn write_events(out: &mut Out, events: &[TimedEvent]) -> Result<(), WriteError> {
     out.u32(super::len32(events.len()));
     for event in events {

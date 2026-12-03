@@ -379,7 +379,11 @@ client's own play in `h3_sdl::Window::headless`, so a map-client merge can move 
 wait whose timeout is 0 has a frame due (presented after the wait): the steps run at the next. The in-play masks (E27 M5 T1c2) cover the engine's draws and every animated object (the
 original's phases are its draws at the map's load): a new in-play shot is measured against the
 original's frames and a clip of the map's animation on both sides before its masks are recorded;
-a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). **A keyboard layout
+a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). Play fades a
+single game's map in from the black (E27 M5 T2a): `until:adventure` matches at the fade's end, as
+the original's; play's objects' redraws run from there, the original's from the first box's close
+(passed over, `MCL-STUB-8`; masked as the objects). A viewer's clip begun before the black keeps
+no frame past the black's: begin an in-play clip at the black or later (`step` to it). **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file
@@ -393,6 +397,14 @@ a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). **
   bar or picture takes a `Draw::Darken` of its own (the load's duration bar, design §42.1). A
   control the original leaves "not enabled" (bit 2 cleared: a single player's handicap, a load's)
   is drawn up, not disabled.
+- **A verdict's count is unmasked; two arrows alike** (E27 M5 T2b1): `drawn`'s "not the
+  original's: N pixels in [box]" counts every pixel that differs from the original's run frame,
+  masked or not, so a masked in-play shot reads thousands of pixels when only its cursor is off:
+  compare the two frames with the shot's masks (`h3shell.shot_masks`) before reading a count. A
+  cursor off in a few low bits of its colours is another DEF over the same shape: `crdeflt.def`
+  and `cradvntr.def` frame 0 are near alike; draw each DEF's frame at the point and see which
+  matches. And a `thiscall`'s arguments are pushed right to left: `push 1; push 0; call
+  mouse_set_cursor` is `(0, 1)` (design §4.1 read it (0, 0): CLT-Q182).
 - **A flag a path tests, read in one function** (E27 M3 T1b2): grep every write of it before
   building or capturing the path (`scripts/exe.py grep '\+ 0x1864\]'`): design §3.3's first
   showing with GENRLTXT 503 was a network game's alone, the constructor setting the flag (a

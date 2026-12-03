@@ -6,7 +6,7 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 
 - **slip** (36): a value or choice of the computer's own that reads a wrong record, argument or test, or computes a slip, and changes only the computer's choices. All of them sit behind **AI-QUIRK-1** (`quirk.computer.original_ai_slips`, fix-optional: kept in `faithful`, valued as the rule in `strict-fixed`; the ADR draft's point 10, as BAT-QUIRK-25 for battle). The id is reserved: its entry is written with the first slip built (E31 increment 4), each slip confirmed by a blind re-read of its deciding addresses before it is built (Q30) and listed there with its test.
 - **state** (6): the lane that owns the rule enters its own entry when it builds the rule (survey §5.3; the battle, adventure and town lanes' inboxes).
-- **exploit-fix** (5): a crash or a corrupted state, never reproduced. The three in the computer's own code are below; the map loader's two (§5.5 #54, a 49th Seer's Hut divides by zero at the load; #60, a creature quest's counts read without a length test) are the adventure lane's reader's refusals, in its inbox (E31 T1b).
+- **exploit-fix** (5, then #81 to #83 found by the ports): a crash or a corrupted state, never reproduced. The ones in the computer's own code are below; the map loader's two (§5.5 #54, a 49th Seer's Hut divides by zero at the load; #60, a creature quest's counts read without a length test) are the adventure lane's reader's refusals, in its inbox (E31 T1b).
 - **none** (13) and **fixed** (2: #36 and #55, the Seer's luck reward valued as luck in every profile): ported as read, or as the rule, without an entry.
 
 ## Entries
@@ -51,3 +51,16 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: when the attacker's split is ported (E31 increment 4): a split against an empty army and against a threshold of 65 536, both profiles, no stack split
 - Decided by / date: the survey's second look (E31 T1b), the user at the checkpoint, 2026-11-24 (AI-Q31)
+
+### AI-QUIRK-5 — A hire's prospects read a path's absent guard before the pathfinder's nodes
+- Class: exploit-fix
+- Context / rules affected: computer, a hire's prospects in a town (`ai_town_hero_prospects` 0x431BD0: the guard test at 0x431F11 and in the heroes' loop at 0x4320F5; the search's none written at the start, `pathfinder_run` 0x56B8CA); survey §3.2, §5.5 #83; CPU-TWN-014 (E31 T3d)
+- Original behavior: a candidate whose node's key is below 0 adds its value to the node of the guard its path met (+0xC) unless that guard's column, shifted into a word's top ten bits, is 0x3FC0 or more (a column of 255 to 511). A path that met no guard keeps the start's packed −1 (column 0x3FF): the test takes it for a guard at the tile (−1, −1, −1), whose node lies before the pathfinder's nodes; its reached flag is read and cleared and its key raised, a write outside the array. A key below 0 without a guard comes from a guarded teleporter's exits or a Castle Gate not built. The heroes' loop reads the same node's key the same way (a read only).
+- Intended/expected behavior: a path with no guard counts its candidate whole and adds no guard's key to a hero's.
+- Impact: game-breaking (a write outside the pathfinder's nodes)
+- Community status: unknown
+- Sources: code reading (E31 T3d; survey §3.2, §5.5 #83; `docs/exe/map.toml` 0x431F11, 0x56B8CA)
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-game/src/computer/hire/tests.rs::the_tally_counts_the_candidates_their_guards_and_the_heroes_reached` (CPU-TWN-014): a candidate with a key below 0 and no guard counts whole; the tally reads no profile, so the same under each
+- Decided by / date: the ai lane at E31 T3d (2026-12-02), by the survey's class (§5.5: a corrupted state is an exploit-fix, AI-Q31)

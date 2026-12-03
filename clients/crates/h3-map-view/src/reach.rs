@@ -159,6 +159,9 @@ pub struct Hosted {
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again.
     pub closed: Vec<u32>,
+    /// Each hosted dialog's close (E27 M5 T2b1, CLT-Q182 (b)): the map's millisecond it closed
+    /// at and the mouse's point then ([`crate::timeline::Loop::close_dialog`]).
+    pub closes: Vec<(u32, [i32; 2])>,
 }
 
 impl Hosted {

@@ -630,6 +630,29 @@ Epic: `docs/epics/E08-adventure-map.md`; done tasks in `E08-log.md`; the chronic
 
 ## Notices from other lanes and finished items, newest first
 
+- *(Moved 2026-12-02 by the rmg lane, E14 T7b: gaps (1) to (6) closed in `h3_map::writer`, `cross-lane`; the inbox holds the review note.)* 2026-11-24 (the rmg lane, E14 T1c3, `rmg/e14-t1c3`, RMG-Q2; **for your planning: needed before
+  E14 increment 7**, which follows E14's increments 2 to 6; this replaces the rmg lane's T1c2 note):
+  the user decided that E14 writes the original generator's maps through `h3_map::writer` with
+  the gaps below closed (not a writer of `RawMap`), the uncompressed `.h3m` byte for byte against
+  the oracle's 21 maps, and that a game on a generated map reads and imports those bytes as any
+  map. What the writer lacks (survey `docs/rules/surveys/E14-generator.md` §3.3.3): (1) **one
+  object list in the caller's order**, both levels and every kind interleaved (today the typed
+  surface objects, then the underground's, then `Extras`); (2) **identifiers as given** for towns,
+  monsters and prisons (the generator's serial, never the written index + 1); (3) **the template
+  table as given** (its order, not first use, and two unused leading entries: the random
+  monster's and the hole's first prototypes); (4) **a Seer's Hut's reward** (experience, one
+  creature stack or gold) with its one-artifact quest, deadline −1, no texts (`Extras::quests`
+  writes no reward); (5) **the banned artifacts as a whole set** (the generator bans 127-140; the
+  writer cannot leave out the editor's 141-143); (6) the **AB layout** (0x15) and towns and
+  `Extras` in **RoE** (E14 increment 7's census adds such cases; the corpus is SoD). The rmg lane
+  turns its `GeneratedMap` into the writer's `Map` and `Extras` in `crates/h3-map/src/generated*`
+  (its paths from increment 7, with the edge `h3-map → h3-rmg`; ADR-0029 point 2). A gap still open when E14 increment 7
+  starts is closed by the rmg lane, `cross-lane` with the user's consent. **Update (E14 decision 32,
+  2026-12-02):** increment 7 has started with gaps (1) to (6) open, and the user consented: the
+  rmg lane closes them in `h3_map::writer` at E14 T7b, `cross-lane`; leave them to it (it will ask
+  for your review on that PR). For E12's order: the
+  generated maps hold 115 Seer's Huts (18 of 21 maps), 278 Obelisks (20) and 5 Sanctuaries, all
+  blockers in the import today.
 - 2026-11-12 (T112 done, `shared/e08-t112`: decision 318): the town lane's note below moved from the inbox, acted on (ADR-0016 point 3's text before E09's garrison hero paragraph, its clause dropped; ADR-0017 point 3's drops before E09's garrison heroes' turn start).
   - 2026-11-12 (the town lane, E09 T24, branch `shared/e09-t24`, `cross-lane`; **for T112's
     merge order**): T24 moved E09 increment 3's drafts into ADR-0013 (point 16.4), ADR-0016 (points

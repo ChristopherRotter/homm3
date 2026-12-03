@@ -13,7 +13,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
 
 use super::*;
-use crate::computer::memory::{Memory, Pass, Plan, Plans, Turn, ZEROED};
+use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Turn, ZEROED};
 use crate::computer::objects::tests::{self as fixture, object};
 use crate::computer::plan::tests::{jump_rules, jump_rules_with, spell, worn};
 use crate::computer::plan::{Candidate, Danger};
@@ -84,6 +84,7 @@ fn turn() -> Turn {
         walk: None,
         errand: None,
         fold: None,
+        marks: Marks::default(),
     }
 }
 
@@ -1606,7 +1607,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         ..turn()
     })
     .encode();
-    // From the end: the plans' count (4), the fold's tag (5), the errand's tag (6), the phase
+    // From the end, past the marks' two counts (8): the plans' count (4), the fold's tag (5), the errand's tag (6), the phase
     // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
     // a move's last (8) and ending (7).
@@ -1622,7 +1623,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();
-        let at = edited.len() - back;
+        let at = edited.len() - back - 8;
         edited[at] = value;
         assert_eq!(Memory::decode(&edited), malformed, "{back}");
     }

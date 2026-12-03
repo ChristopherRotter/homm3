@@ -17,6 +17,12 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   `wire::game::TownBuildings::pond` (`Option<Amount>`: the Mystic Pond's week, TWN-PND-001, drawn on
   a week's first day; none before the first draw), mapped in `map/game.rs`' `town_buildings` and
   folded from `TownChanged` as the rest of the buildings; the round-trip and fold tests carry it.
+- 2026-12-02 (the adventure lane, E10 T10a2a, `adventure/e10-t10a2a`, `cross-lane` with the
+  user's consent; **informational, nothing to do**): the game state hash v44 (the scenario's
+  settled conditions and their latches) rehashed every golden adventure replay; your
+  `tests/record.rs` literals of `army-dialog-s1`'s checkpoint and final hash moved with them in
+  that pull request. The conditions' view and its wire (`GameObservation::conditions`, your
+  mapping and protocol number) come with E10 T10a2b, `cross-lane` again.
 
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q87; **for your planning; the
   user's direction, nothing blocks**): a hero's walk stopped by the player mid-way, as the

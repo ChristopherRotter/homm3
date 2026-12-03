@@ -189,8 +189,14 @@ epic   = "E16"
 #
 # [[stub]]
 # id     = "CLT-STUB-17"
-# where  = "clients/crates/h3-client/src/in_play.rs::InPlay::notice"
-# reason = "The dialogs play hosts over its running map (E27 M5 T1b, decision 79: play's Dialogs trait, the System Options button and its hotkey O) are each a notice in the client's words in the viewing player's colours, its OK back to the map: the system options dialog (design section 4.1, 4.2) is not built, so neither its Load, Main Menu, Restart and Quit (their questions, play's ends) nor its Save (Save's scenario screen over play, section 3.6, 4.4) is reachable by hand. Lifted at E27 M5 T2 (the dialog) and T4 (Save's screen); play's side (the trait, its ends, the save's game) is built"
+# where  = "clients/crates/h3-client/src/in_play.rs::InPlay::save"
+# reason = "Save's scenario screen over play (E27 design section 3.6, 4.4), which the system options' Save opens (E27 M5 T1b, decision 79: play's Dialogs trait), is a notice in the client's words in the viewing player's colours, its OK back to the map. Narrowed at E27 M5 T2b1 (the system options built); lifted at T4 (Save's screen); play's side (the trait, the save's game) is built"
+# epic   = "E27"
+#
+# [[stub]]
+# id     = "CLT-STUB-18"
+# where  = "clients/crates/h3-client/src/in_play.rs::SystemOptions::input"
+# reason = "The system options' Load, Main Menu, Quit and Restart (E27 design section 4.2, 4.3: GENRLTXT 579, Restart's 68 inside the dialog, CLT-Q98; play's ends) show the client's notice over the dialog, its OK back to it, and end nothing (E27 M5 T2b1). Lifted at E27 M5 T3; play's ends (End::Load, MainMenu, Restart, Quit) are built"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
@@ -375,12 +381,6 @@ reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other 
 epic   = "E25"
 
 [[stub]]
-id     = "AI-STUB-3"
-where  = "crates/h3-game/src/computer/turn.rs::fold"
-reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001; the middle's start since T3b, CPU-TWN-006): ai_turn_middle 0x428DD0 (survey section 1.5) lowers the recruit reserve by the day's income and folds the enemies' reach twice (the defence recruits, the threats); its rest, the build loop (T3c), the hire, the weights again and the allies' shares (T3d), is not ported: after the folds the turn's flag is set again and the second pass begins"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-4"
 where  = "crates/h3-game/src/computer/turn.rs::hero_turn"
 reason = "The original's computer player (E31 T2a): a hero standing on a town's entrance at its turn's start visits the town first (ai_town_visit 0x5253D0, survey sections 1.3 step 1 and 3.3: the garrison and the swap, the recruits, the guild, the stock, the Blacksmith, the University, the book, the Grail); not ported until increment 3 (the towns): the hero goes on at once"
@@ -491,12 +491,6 @@ reason = "The original's computer player (E31 T2j): its Dimension Door relocates
 epic   = "E08"
 
 [[stub]]
-id     = "AI-STUB-26"
-where  = "crates/h3-game/src/computer/start.rs::buildable_now"
-reason = "The original's computer player (E31 T2k, trace T-A; survey section 5.5 #80, a slip): its resource demand (ai_resource_weights 0x428740) counts the Grail's building (26), which town_buildable_now 0x5C0F20 keeps while it is not built and not forbidden (its requirement mask is 0), at the cost building_cost 0x5C1080 reads past the faction's nine rows of special_building_costs 0x6A82DC: the next faction's building 17 (the Castle's the Rampart's Mystic Pond, 2 of each resource and 2 000 gold), the Conflux's superseded_buildings 0x6A8BB8's first row (1 ore, 3 crystal, 7 gold; both observed). The engine's demand leaves the Grail's building out: the town pack does not carry the original's building ids that the cost's row needs (the user, AI-Q45: stubbed); lifted in increment 3 (the towns), whose builds key on those ids"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
 reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
@@ -518,4 +512,10 @@ epic   = "E31"
 id     = "AI-STUB-30"
 where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
 reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-31"
+where  = "crates/h3-game/src/computer/build.rs::castle_value"
+reason = "The original's computer player (E31 T3c): the build choice's values read the scenario's victory condition: the Citadel's and the Castle's 5 000 000 when the condition is to upgrade this town (game +0x1F89C kind 3, its position) and the fort level it asks is not built (ai_build_castle_value 0x42B670), a hall's 5 000 000 from the hall level it asks (ai_build_hall_value 0x42B8B0, also where = build.rs::hall_value); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
 epic   = "E31"

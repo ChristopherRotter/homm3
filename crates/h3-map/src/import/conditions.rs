@@ -8,7 +8,7 @@
 //! 12 (the campaigns' and HotA's: E20, E34).
 
 use h3_adventure::{ObjectSetup, Pos};
-use h3_contracts::TownId;
+use h3_contracts::{HeroId, TownId};
 use h3_game::{GameHeroSetup, GameRuleset, Goal, Loss, Victory};
 
 use super::{ImportError, artifact, codes, creature, entrances, resource};
@@ -41,10 +41,14 @@ impl Places<'_> {
             .map(|(_, id)| TownId::new(id))
     }
 
-    /// The placed hero standing on `pos`, by its index among the setup's heroes.
-    fn hero(&self, pos: model::Pos) -> Option<u32> {
+    /// The placed hero standing on `pos`, by its `HeroId` (its index among the setup's heroes).
+    fn hero(&self, pos: model::Pos) -> Option<HeroId> {
         let pos = tile(pos);
-        index(self.heroes.iter().position(|hero| hero.pos == pos))
+        self.heroes
+            .iter()
+            .zip(0..=u16::MAX)
+            .find(|(hero, _)| hero.pos == pos)
+            .map(|(_, id)| HeroId::new(id))
     }
 
     /// The first wandering monster in object order anchored on `pos`, by its index among the

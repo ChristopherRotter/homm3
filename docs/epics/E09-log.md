@@ -7985,8 +7985,9 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
   whose towns' draws follow it); `add_income` pays each owned town's week on a week's first day
   (the Treasury's gate), so the day's income, the computer's projections and their `ResourceGained`
   carry it; a neutral town's week is drawn and paid to nobody. The first week is empty (no draw at
-  the new game or a build). The game state hash **v44** (the store's encoding v5, as v26, v28 and
-  v38 followed the store's).
+  the new game or a build). The game state hash **v45** (the store's encoding v5, as v26, v28 and
+  v38 followed the store's; first taken as v44, then v45 when the adventure lane's E10 T10a2a
+  merged first with v44, the goldens re-recorded again on top of its).
 - **The view and the wire:** `TownBuildingsView::pond` (the owner's, and an ally's visitor's
   player's while it visits), told with the week's views; `wire::game::TownBuildings::pond`
   (`Option<Amount>`), **protocol v95**; the round-trip and fold tests carry a week. `PondDraw`
@@ -8018,3 +8019,5 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
   (`week-start-taverns-36` +1.76 %, `day-start-towns-36` +1.37 %, on their baselines).
 - **Verify:** `verify --scope town --summary --with-original-data` every step but `check-lane` (by
   design; `check-lane --cross-lane` ok); the server scope's coverage (`h3-protocol`'s mapping).
+  Then `master` merged in (E10 T10a2a's v44, E31 T3d, E14 T7b, E27 T2b1): the game state hash
+  v45, the 143 goldens and the server's pins again.

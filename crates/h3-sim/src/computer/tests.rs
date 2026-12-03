@@ -142,7 +142,9 @@ fn a_garrison_hero_done_swaps_back_with_a_weaker_visitor() {
         }
         let memory = &mut memories[usize::from(acting.raw())];
         let command = choose(&state, &FAITHFUL, acting, memory, &mut rng).unwrap();
-        if state.day() == 2 && acting == blue && matches!(command, GameCommand::Town(_)) {
+        // The garrison's moves (since E31 T3c the middle also builds).
+        let heroes = matches!(command, GameCommand::Town(TownCommand::Heroes { .. }));
+        if state.day() == 2 && acting == blue && heroes {
             moves.push(command.clone());
         }
         apply(

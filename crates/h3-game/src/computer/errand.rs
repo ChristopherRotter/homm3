@@ -15,8 +15,11 @@
 //! listings before it is given (a merge past a stack's most, a hero's last stack): one the engine
 //! refuses is dropped with the rest of the errand. Since E31 T3b the defence recruits start runs
 //! (`super::defence`, CPU-TWN-006) and an open army dialog starts a join without room
-//! (`super::armies::join`, CPU-ARM-008); T3c (the build choice's payment), T3d and T3e (the
-//! visit) start the others.
+//! (`super::armies::join`, CPU-ARM-008); since T3c the middle's builds are one
+//! (`super::build::Builds`, CPU-TWN-010: each choice's payment, purchase and weights); since T3d
+//! the middle's hire (`super::hire::Hire`, CPU-TWN-013: the Tavern's build, the hire) and its
+//! allies' shares (`super::shares::Shares`, CPU-TWN-015: the market window's transfers); T3e (the
+//! visit) starts the others.
 
 use alloc::vec::Vec;
 
@@ -28,7 +31,10 @@ use h3_towns::{BuildingId, TownCommand};
 use super::armies::arrange::Formation;
 use super::armies::join::Join;
 use super::armies::run::Run;
+use super::build::Builds;
+use super::hire::Hire;
 use super::memory::{Reader, write_count};
+use super::shares::Shares;
 use super::start::Record;
 use super::trades::Payment;
 use crate::{
@@ -37,12 +43,14 @@ use crate::{
 };
 
 /// What a call of an errand reads and writes besides the errand: the turn's record, whose weights
-/// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`).
+/// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`), and the
+/// towns whose day's mark the policy keeps (`super::build::marked`, CPU-TWN-011).
 pub(super) struct Ctx<'c> {
     pub(super) state: &'c GameState,
     pub(super) rules: &'c GameRuleset,
     pub(super) player: PlayerId,
     pub(super) record: &'c mut Record,
+    pub(super) kept: &'c [TownId],
 }
 
 /// An errand in progress (CPU-TRN-006): the commands of its last batch not given yet, in order,
@@ -66,6 +74,12 @@ pub(super) enum Routine {
     Formation(Formation),
     /// A join without room (`ai_join_without_room` 0x52BC60; CPU-ARM-008).
     Join(Join),
+    /// The middle's builds (`ai_town_build_choice` 0x42AE00 while it builds; CPU-TWN-010).
+    Build(Builds),
+    /// The middle's hire (`ai_hero_hire` 0x431800's purchase and hire; CPU-TWN-013).
+    Hire(Hire),
+    /// The middle's gifts to its allies (`ai_ally_resource_share` 0x429110; CPU-TWN-015).
+    Shares(Shares),
 }
 
 impl Errand {
@@ -98,6 +112,9 @@ impl Errand {
                 Routine::Run(run) => run.next(ctx, &mut self.queue),
                 Routine::Formation(formation) => formation.next(ctx, &mut self.queue),
                 Routine::Join(join) => join.next(ctx, &mut self.queue),
+                Routine::Build(builds) => builds.next(ctx, &mut self.queue),
+                Routine::Hire(hire) => hire.next(ctx, &mut self.queue),
+                Routine::Shares(shares) => shares.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -107,8 +124,9 @@ impl Errand {
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
     /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
-    /// 3 a join) and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`,
-    /// `Join::encode`).
+    /// 3 a join, 4 the builds, 5 a hire, 6 the shares) and the routine (`Payment::encode`,
+    /// `Run::encode`, `Formation::encode`, `Join::encode`, `Builds::encode`, `Hire::encode`,
+    /// `Shares::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -129,6 +147,18 @@ impl Errand {
                 out.push(3);
                 join.encode(out);
             }
+            Routine::Build(builds) => {
+                out.push(4);
+                builds.encode(out);
+            }
+            Routine::Hire(hire) => {
+                out.push(5);
+                hire.encode(out);
+            }
+            Routine::Shares(shares) => {
+                out.push(6);
+                shares.encode(out);
+            }
         }
     }
 
@@ -144,6 +174,9 @@ impl Errand {
             [1] => Routine::Run(Run::decode(reader)?),
             [2] => Routine::Formation(Formation::decode(reader)?),
             [3] => Routine::Join(Join::decode(reader)?),
+            [4] => Routine::Build(Builds::decode(reader)?),
+            [5] => Routine::Hire(Hire::decode(reader)?),
+            [6] => Routine::Shares(Shares::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })
@@ -232,6 +265,10 @@ pub(super) enum Step {
     Dismiss(At),
     /// Closes the open army dialog (`Answer::Close`), losing what its group holds.
     CloseDialog,
+    /// Hires the player's tavern hero in a slot at a town (`TownCommand::Hire`).
+    Hire(TownId, u8),
+    /// Gives so many of a resource to a player (`MarketAnswer::Transfer`).
+    Transfer(ResourceId, u32, PlayerId),
 }
 
 impl Step {
@@ -262,6 +299,14 @@ impl Step {
             }),
             Self::Dismiss(at) => army(ArmyCommand::Dismiss { at: at.slot() }),
             Self::CloseDialog => GameCommand::Answer(Answer::Close),
+            Self::Hire(town, slot) => GameCommand::Town(TownCommand::Hire { town, slot }),
+            Self::Transfer(resource, amount, to) => {
+                GameCommand::Answer(Answer::Market(MarketAnswer::Transfer {
+                    resource,
+                    amount,
+                    to,
+                }))
+            }
         }
     }
 
@@ -300,8 +345,8 @@ impl Step {
     }
 
     /// The step as the encoding writes it: its tag (u8, the variants' order from 0) and its
-    /// fields: a town, a hero, a resource and a creature as u16, a building and a slot as u8, a
-    /// count as u32, a slot of a bar as [`At::encode`].
+    /// fields: a town, a hero, a resource and a creature as u16, a building, a slot and a player
+    /// as u8, a count and an amount as u32, a slot of a bar as [`At::encode`].
     fn encode(self, out: &mut Vec<u8>) {
         let tag: u8 = match self {
             Self::Build(..) => 0,
@@ -315,6 +360,8 @@ impl Step {
             Self::Split(..) => 8,
             Self::Dismiss(_) => 9,
             Self::CloseDialog => 10,
+            Self::Hire(..) => 11,
+            Self::Transfer(..) => 12,
         };
         out.push(tag);
         match self {
@@ -342,6 +389,15 @@ impl Step {
                 out.extend_from_slice(&count.to_le_bytes());
             }
             Self::Dismiss(at) => at.encode(out),
+            Self::Hire(town, slot) => {
+                out.extend_from_slice(&town.raw().to_le_bytes());
+                out.push(slot);
+            }
+            Self::Transfer(resource, amount, to) => {
+                out.extend_from_slice(&resource.raw().to_le_bytes());
+                out.extend_from_slice(&amount.to_le_bytes());
+                out.push(to.raw());
+            }
             Self::Leave | Self::Close | Self::CloseDialog => {}
         }
     }
@@ -378,6 +434,17 @@ impl Step {
             8 => Self::Split(At::decode(reader)?, At::decode(reader)?, reader.word()?),
             9 => Self::Dismiss(At::decode(reader)?),
             10 => Self::CloseDialog,
+            11 => {
+                let town = TownId::new(id(reader)?);
+                let [slot] = reader.take()?;
+                Self::Hire(town, slot)
+            }
+            12 => {
+                let resource = ResourceId::from_raw(id(reader)?);
+                let amount = reader.word()?;
+                let [to] = reader.take()?;
+                Self::Transfer(resource, amount, PlayerId::new(to))
+            }
             _ => return None,
         };
         Some(step)
@@ -390,4 +457,4 @@ fn army(command: ArmyCommand) -> GameCommand {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

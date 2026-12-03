@@ -13,7 +13,7 @@ use h3_towns::{BuildingId, TownCommand};
 
 use super::*;
 use crate::computer::errand::{At, Bar, Step};
-use crate::computer::memory::{Memory, Pass, Turn};
+use crate::computer::memory::{Marks, Memory, Pass, Turn};
 use crate::computer::start::tests::{BLUE_HERO, IMP, RED, RED_HERO, T0, both_red, game, rules};
 use crate::computer::start::{self, Record, reaches};
 use crate::computer::trades::tests::drive;
@@ -43,6 +43,7 @@ fn defend_all(state: &mut GameState, rules: &GameRuleset, fold: &mut Fold) -> Ve
             rules,
             player: RED,
             record: &mut record,
+            kept: &[],
         };
         let Some((errand, first)) = fold.defend(&mut ctx) else {
             return commands;
@@ -113,6 +114,7 @@ impl Fold {
             rules,
             player: RED,
             record: &mut record,
+            kept: &[],
         };
         self.clone().defend(&mut ctx).map(|(_, command)| command)
     }
@@ -196,6 +198,7 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         walk: None,
         errand: None,
         fold: None,
+        marks: Marks::default(),
     };
     let _ = memory.turn_of(1, |_| turn, |_| true);
     let mut rng = Rng::for_stream(9, StreamId::AGENT);
