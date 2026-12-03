@@ -73,7 +73,9 @@ pub use command::{
 /// The scenario's conditions as the setup gives them (E10 T10a1; GAM-VIC-001): what a
 /// [`GameSetup`]'s `victory` and `loss` hold; since T10a2b their view
 /// ([`GameObservation::conditions`]).
-pub use conditions::{ConditionsView, Goal, GoalView, Loss, LossView, Victory, VictoryView};
+pub use conditions::{
+    ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
+};
 pub use end::{Defeat, DefeatReason, EndReason, GameResult};
 pub use garrisons::MapGarrisonView;
 /// A map Tavern's visit (E09 T39a; `h3_adventure`'s type): what [`GameState::tavern`] gives.

@@ -41,7 +41,8 @@ use h3_contracts::PlayerId;
 use super::GameState;
 use crate::GameRuleset;
 use crate::command::{GameCommandError, GameEvent, Sink};
-use crate::end::{Defeat, DefeatReason, EndReason, GameResult};
+use crate::conditions::{Goal, Loss, LossKind, Victory};
+use crate::end::{Defeat, DefeatReason, EndReason, Ended, GameResult};
 
 mod defeat;
 
@@ -65,8 +66,8 @@ impl GameState {
     }
 
     /// The game's result, once a check ended it (GAM-END-007; public).
-    pub const fn result(&self) -> Option<GameResult> {
-        self.result
+    pub fn result(&self) -> Option<GameResult> {
+        self.result.map(Ended::result)
     }
 
     /// Whether the game is over (GAM-END-007): every command is refused.
@@ -185,24 +186,74 @@ impl GameState {
         }
     }
 
-    /// The verdict (GAM-END-004, -005; design note §12), with `left` the players not defeated:
-    /// one team left with a human among it, a conquest, that team the winner (a game built with
-    /// one team at its first check, E10 decision 27); no human left, the end, the winner the one
-    /// team left if one. A game built with no human ends when one team is left, by conquest, or
-    /// when nobody is (the module's agent's calls).
-    // rule: GAM-END-004, GAM-END-005
-    fn verdict(&self) -> Option<GameResult> {
+    /// The verdict (GAM-END-004, -005; design note §12; since E10 T10b1 GAM-VIC-015, increment
+    /// 2's design note §31), with `left` the players not defeated, reading and clearing the
+    /// latches the moments' tests set (`state/goals.rs`):
+    ///
+    /// 1. **A goal met** by `c`: the game is over, `c`'s team the winner (a computer's too, the
+    ///    humans then lose); goal 5 (a hero) only for a team holding a human, else the latch is
+    ///    cleared and the verdict goes on (A-62 fixed, `ADV-QUIRK-66`).
+    /// 2. **A loss met** by `c`: the time, or a town or hero with a human on `c`'s team, is a
+    ///    pending end without a winner; a town's or hero's of a team without a human is cleared.
+    /// 3. **The conquest** (GAM-END-004) only when the victory is the standard one or allows it:
+    ///    one team left with a human among it, a conquest, that team the winner (a game built
+    ///    with one team at its first check, E10 decision 27), overriding a pending loss (the
+    ///    original overwrites it in the same check). A game built with no human ends when one
+    ///    team is left, by conquest.
+    /// 4. The pending loss ends the game.
+    /// 5. **No human left** (GAM-END-005): the end, the winner the one team left if one; a game
+    ///    built with no human only when nobody is left (the module's agent's calls).
+    // rule: GAM-VIC-015, GAM-END-004, GAM-END-005
+    fn verdict(&mut self) -> Option<GameResult> {
+        let conditions = self.conditions();
+        if let Some(player) = conditions.victory_met {
+            self.latch(|c| c.victory_met = None);
+            if let Victory::Special { goal, .. } = conditions.victory
+                && (!matches!(goal, Goal::Hero(_)) || self.team_holds_human(player))
+            {
+                return Some(GameResult {
+                    winner: self.team(player),
+                    why: EndReason::Goal {
+                        goal: goal.kind(),
+                        player,
+                    },
+                });
+            }
+        }
+        let pending = conditions.loss_met.and_then(|player| {
+            self.latch(|c| c.loss_met = None);
+            match conditions.loss {
+                Loss::Time { .. } => Some(EndReason::TimeOut),
+                Loss::Town(_) if self.team_holds_human(player) => Some(EndReason::Lost {
+                    loss: LossKind::Town,
+                    player,
+                }),
+                Loss::Hero(_) if self.team_holds_human(player) => Some(EndReason::Lost {
+                    loss: LossKind::Hero,
+                    player,
+                }),
+                Loss::Standard | Loss::Town(_) | Loss::Hero(_) => None,
+            }
+        });
         let left = || self.players.iter().filter(|p| p.defeated.is_none());
         let first = left().next().map(|p| p.team);
         let team = first.filter(|&team| left().all(|p| p.team == team));
         let human = left().any(|p| p.human);
-        if let Some(team) = team
+        let standard = match conditions.victory {
+            Victory::Standard => true,
+            Victory::Special { standard_also, .. } => standard_also,
+        };
+        if standard
+            && let Some(team) = team
             && (human || !self.human_at_build)
         {
             return Some(GameResult {
                 winner: Some(team),
                 why: EndReason::Conquest,
             });
+        }
+        if let Some(why) = pending {
+            return Some(GameResult { winner: None, why });
         }
         (!human && (self.human_at_build || first.is_none())).then_some(GameResult {
             winner: team,
@@ -216,7 +267,7 @@ impl GameState {
     /// [`GameEvent::GameOver`] as the command's last event (E10 decision 31).
     // rule: GAM-END-007
     fn end(&mut self, result: GameResult) {
-        self.result = Some(result);
+        self.result = Some(Ended::new(result));
         for player in &mut self.players {
             player.acting = false;
         }
