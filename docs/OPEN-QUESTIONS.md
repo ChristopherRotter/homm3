@@ -125,18 +125,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-#### AI-Q49 — The University's ninth skill paid for (E31 T3e, survey §5.5 #84; blocks nothing)
-
-`ai_university` 0x524ED0 tests the hero's skill count once, before its loop: a hero that learns
-its eighth skill at the Conflux's University (or the map's, increment 4) and still holds 2 000
-gold picks again, `ai_takes_new_secondary_skill` accepting the offered skill that ranks first
-among the unknown ones, and pays 2 000 gold for a ninth skill `hero_learn_secondary_skill`
-0x4E22D0 refuses silently, again until the gold falls below 2 000. The human's University
-(GAM-DEC-006, TWN-UNI-001) sells no skill without an open slot, so the port leaves the University
-there (CPU-TWN-021). Options: (a) **not reproduced** (recommended): the loss only hurts the
-computer and needs its own rule; recorded as a known difference; (b) a rule of the town lane's: a
-computer's purchase that pays for a refused skill, a flag on in `faithful`. For increment 3's
-checkpoint (T3g).
+(no open questions)
 
 ### Client lane (`CLT-Q<n>`)
 
@@ -941,6 +930,17 @@ can be built. **Built (b)'s drawing** for want of (a)'s facts: the bar 0 from th
 as the original; `find-swan-pond`'s two frames under the box differ by the bar alone (134
 pixels, recorded). **Recommended (b)**: the stale bar shows points the hero no longer has, a
 redraw the handler leaves out, no rule. Blocks nothing.
+
+#### MCL-Q93 — The Sirens' experience under a level limit (E24 M5 T9c3, a reading)
+
+The Sirens' box (ADVEVENT 132, `visit_sirens` 0x4A59F0) prints what `sirens_losses` returns,
+before `hero_gain_experience` gives it; under a scenario's level limit that call lowers the
+experience to the cap (`hero_gain_experience` 0x4E33B0), so the box can tell more experience
+than the hero gets. The engine tells the experience given (`GainExperience`, under the limit),
+which play's box prints. Options: (a) the original's: the box tells the losses' worth, which
+needs it from the engine (an event field, the adventure lane's); (b) the client's: the box
+tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
+**Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

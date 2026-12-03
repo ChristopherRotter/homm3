@@ -22,6 +22,19 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
+  consent, E10 decisions 40 and 49; **in your paths, for your review; one item for E09 increment
+  7**): (1) `town/leave.rs`' `check_dismissal` takes the scenario's loss hero and refuses its
+  dismissal with `ManageError::Critical` after `InTown`, before `LastHero` (the original's
+  `hero_screen_refresh` 0x4E1A8E, `hero_mission_critical` 0x5F2A40); `TWN-STUB-16` lifted, the
+  legal listing with it. (2) The scenario's capture moments are marked in `GameState::
+  settle_outcome` around your `town::capture` (goal 6, loss 0, and loss 1 for the stackless
+  garrison hero it releases), nothing in `capture.rs`. (3) **For E09 increment 7 (Town
+  Portal, `ADV-STUB-20`):** the spell's arrival tests the transport goal alone (`hero_relocate_spell`
+  0x41D905: goal 10 with the chosen town and the hero, after the mana; no town visit, so no goals
+  1 and 2): mark `state.moment(rules, Moment::Entered { town, hero }, player)` at the arrival
+  (E10 design note §29).
+
 - 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
   hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town
   above Easy, the original's computer moves artifacts between the town's visitor and its garrison

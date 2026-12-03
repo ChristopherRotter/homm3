@@ -1968,7 +1968,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             count: 21,
         },
-        // E09 T69b (v98).
+        // E09 T69b (v99).
         K::TilesHidden { count: 420 },
         K::KeyGained { key: 4 },
         K::HeroRemoved { hero, pos: at },

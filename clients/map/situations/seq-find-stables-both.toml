@@ -1,0 +1,14 @@
+# A find told (E24 M5 T9c3; clients/map/sequences.toml `find-stables-both`; E24 design §5.45):
+# the Stables' movement and its upgrade (ADVEVENT 139, the Champions' picture): the Cavaliers
+# made Champions in the status window after its box.
+# As `seq-find-stables`, the Ranger's army written (4 Cavaliers, 5 Pikemen), the lists and the
+# status window drawn again by the town's selection, the hero chosen back.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2, army = [[10, 4], [0, 5]] }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXstbl0.def", at = [5, 4] }]
+select = { town = [16, 12] }
+reselect = [5, 5]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

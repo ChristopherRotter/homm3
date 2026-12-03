@@ -1243,7 +1243,7 @@ id       = "GAM-MAN-003"
 title    = "A player dismisses a hero on the map"
 context  = "game"
 status   = "verified"
-summary  = "In its turn, with no decision open (else `DecisionOpen`, a meeting's, an army dialog's or an exchange's too), a player dismisses one of its heroes (`Manage::Dismiss`): the game checks, in this order, that the hero is the player's (`NotYourHero`: another player's, a tavern hero, one out of the game), on the map (`NotOnMap`: its garrison hero, whom the town screen offers no dismissal), not a town's visitor standing on its entrance (`InTown`, TD-22: the original's reading), and not the player's one hero on the map while it owns no town (`LastHero`); a refusal is typed and changes nothing. The hero then leaves the game without returning (TWN-TAV-006): the adventure takes it off the map (its marks gone, its boat freed, ADV-SEA-006), told to its owner and the players that see its tile as `HeroRemoved` (with its boat's `BoatRemoved`), and its type goes free in the hero pool with its record and every artifact it holds (none stripped), one creature of its type's first starting stack, its spell points full and its points the land maximum over the cleared army (TWN-QUIRK-12); no draw, nothing more told (the pool is hidden). The listing per hero (GAM-MAN-002) gives the dismissal last, outside a decision, when it passes. No env entry (a management command, E09 decision 120). Not yet: the loss condition \"lose this hero\" that forbids it (TWN-STUB-16, E10's scenarios). E09 T38b2 (design note E09-design.md section 69): `Manage::Dismiss`, `ManageError::{NotOnMap, InTown, LastHero}`, h3_game's `town::leave::dismiss`, h3_adventure's `remove_hero`; replay format v18 `dismiss <hero>`, protocol v72."
+summary  = "In its turn, with no decision open (else `DecisionOpen`, a meeting's, an army dialog's or an exchange's too), a player dismisses one of its heroes (`Manage::Dismiss`): the game checks, in this order, that the hero is the player's (`NotYourHero`: another player's, a tavern hero, one out of the game), on the map (`NotOnMap`: its garrison hero, whom the town screen offers no dismissal), not a town's visitor standing on its entrance (`InTown`, TD-22: the original's reading), since E10 T10b2 not the hero the scenario's loss names (`Critical`, GAM-LOS-002), and not the player's one hero on the map while it owns no town (`LastHero`); a refusal is typed and changes nothing. The hero then leaves the game without returning (TWN-TAV-006): the adventure takes it off the map (its marks gone, its boat freed, ADV-SEA-006), told to its owner and the players that see its tile as `HeroRemoved` (with its boat's `BoatRemoved`), and its type goes free in the hero pool with its record and every artifact it holds (none stripped), one creature of its type's first starting stack, its spell points full and its points the land maximum over the cleared army (TWN-QUIRK-12); no draw, nothing more told (the pool is hidden). The listing per hero (GAM-MAN-002) gives the dismissal last, outside a decision, when it passes. No env entry (a management command, E09 decision 120). E09 T38b2 (design note E09-design.md section 69): `Manage::Dismiss`, `ManageError::{NotOnMap, InTown, LastHero}`, h3_game's `town::leave::dismiss`, h3_adventure's `remove_hero`; replay format v18 `dismiss <hero>`, protocol v72; E10 T10b2 `Critical` (protocol v98)."
 numeric  = "integer"
 quirks   = ["TWN-QUIRK-12"]
 
@@ -2040,6 +2040,57 @@ summary  = "The Grail goal is met when a town of the current player's team (the 
   confidence = "high"
 
 [[rule]]
+id       = "GAM-VIC-009"
+title    = "Goal 5: the hero defeated in a battle between heroes, by the other side's owner"
+context  = "game"
+status   = "implemented"
+summary  = "The hero goal is met at a battle's settle between two heroes, for each hero that left its player (lost, retreated, surrendered; both in a battle both lost): by the other side's owner when the hero is the settled `HeroId` (the record a re-hire keeps, the original's by type). No human test here: the verdict counts it only for a team holding a human (GAM-VIC-015, A-62 fixed). A hero lost to a monster, a bank, a garrison or a neutral town meets nothing. Tested for the attacker's owner, the current player (who must not be defeated). The battle's setup marks the goal's hero `wanted` in its side's retreat facts whatever the flags (the battle's computer reads it; `ADV-STUB-9`'s other facts E31's). E10 T10b2 (`end_battle`'s `battle_moments`, `start_battle`)."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): victory_hero_defeat_test 0x5F2100 (read whole, E10 T8a): code 5, a hero given, the current player not defeated, no human test; met by the winner's colour argument when the hero's type is the condition's; adventure_battle 0x4AD470 calls it after a battle between heroes (the attacker's colour for the defender's hero on a won attack, the defender's for the attacker's on a lost one, both on a draw); ai_retreat_test 0x41E570 reads code 5 and the hero's type"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-010"
+title    = "Goal 6: the town captured by the current player"
+context  = "game"
+status   = "implemented"
+summary  = "The capture goal is met when the condition's town is captured, by the new owner, the current player, with the human test (GAM-VIC-003): an undefended town's entry and a siege's capture alike (`town::capture` from the game's `settle_outcome`). The build drops the goal when the town's owner's team holds a human (GAM-VIC-002). E10 T10b2."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): victory_capture_town_met 0x5F22A0 (read whole, E10 T8a): the current player not defeated, its team with a human or the computers-too flag, met by the town's new owner; called by town_change_owner 0x4C6450 once victory_capture_town_is 0x5F2260 holds"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-011"
+title    = "Goal 7: the monster gone by a hero of the current player"
+context  = "game"
+status   = "implemented"
+summary  = "The monster goal is met when the condition's wandering monster (its object index) leaves the map by a hero of the current player: its battle won, after its treasure; its flight let go (a declined pursuit, not after a fight); its join, free or for gold, with or without room. A draw's or a lost battle's removal meets nothing. By the hero's owner, the current player; no human test. The adventure's outcome names the object (`Moments::monster`). E10 T10b2."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): monster_victory_test 0x5F2390 (read whole, E10 T8a): code 7, the current player not defeated, no human test, the monster's tile the condition's, met by the hero's owner; its callers monster_fight 0x4A6CD1 (a won battle after its treasure), monster_flee_offer 0x4A6FE4 (the monster fled), monster_visit_decision 0x4A7916, 0x4A7963 (joined free or for gold)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+[[rule]]
 id       = "GAM-VIC-012"
 title    = "Goal 8: every dwelling owned by the current player's team"
 context  = "game"
@@ -2081,6 +2132,23 @@ summary  = "The mines goal is met by the current player when every mine, abandon
   confidence = "high"
 
 [[rule]]
+id       = "GAM-VIC-014"
+title    = "Goal 10: the artifact carried into the current player's own town"
+context  = "game"
+status   = "implemented"
+summary  = "The transport goal is met when a hero of the current player enters the condition's town while the town is the player's own (a visit of its own town, an undefended capture's entry; not an ally's town, not a siege's capture, whose winner stays outside) and the hero holds the artifact or every part of its combination, with the human test (GAM-VIC-003); not while the hero stays (D-90). Town Portal's arrival tests it too once E09's increment 7 builds the spell (`ADV-STUB-20`; the town lane's inbox). E10 T10b2 (`Moment::Entered` at the outcome's `town_entered`)."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): victory_town_visit_test 0x5F2860 (read whole, E10 T8a): the current player not defeated, its team with a human or the computers-too flag, the tile the condition's town; met by the hero's owner when it holds the artifact, by the current player when it holds every part; town_visit calls it at 0x4AB0A7 only when the town's owner is the current player (0x4AB095), after an undefended capture at 0x4AB22A, never after a siege; hero_relocate_spell 0x41D905"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+[[rule]]
 id       = "GAM-VIC-015"
 title    = "The verdict: the goal, the loss, the conquest only with the standard, no human left"
 context  = "game"
@@ -2102,6 +2170,40 @@ summary  = "After a check's eliminations the verdict reads the latches (GAM-VIC-
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-LOS-001"
+title    = "Loss 0: the town captured, for its former owner"
+context  = "game"
+status   = "implemented"
+summary  = "The town loss is met when the condition's town is captured (an undefended entry or a siege's capture), for its former owner (a neutral town's capture meets nothing); the losses' tests read no defeat. The verdict ends the game without a winner for a team holding a human (`Lost`, GAM-VIC-015) unless a conquest that counts overrides it. The build keeps the loss only when one team holds the humans and owns the town (D-89, GAM-VIC-002). E10 T10b2."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): loss_town_test 0x5F2E40 (read whole, E10 T8a): kind 0 and the town's tile the condition's, met with the former owner; town_visit's calls at a capture 0x4AB1D0, 0x4AB379"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-LOS-002"
+title    = "Loss 1: the hero gone from its player, for its former owner; its dismissal refused"
+context  = "game"
+status   = "implemented"
+summary  = "The hero loss is met when the condition's hero (its `HeroId`) leaves its player: lost, retreated or surrendered in any battle (a monster's too), or as the stackless garrison hero (`TWN-QUIRK-11`) of its town an enemy entered, released before the town's own tests; for its former owner. The verdict as the town loss's. The hero cannot be dismissed (`ManageError::Critical`, after `InTown`, before `LastHero`; not listed). E10 T10b2 (`battle_moments`, the capture's moments; `check_dismissal`, decision 40, `TWN-STUB-16` lifted)."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md sections 1.3 and 5; docs/exe/map.toml): loss_hero_test 0x5F2E10 (read whole, E10 T8a): hero_mission_critical 0x5F2A40 holds (kind 1, the hero's type the condition's), met with the former owner; its callers adventure_battle (either side's loss, after the hero left the game), battle_aftermath 0x4ACA6C and town_visit 0x4AB179 (the stackless garrison hero); hero_screen_refresh 0x4E1A8E disables the dismissal while hero_mission_critical holds"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
   confidence = "high"
 
 [[rule]]

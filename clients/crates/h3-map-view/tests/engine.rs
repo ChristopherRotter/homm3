@@ -2020,6 +2020,23 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
                     creature: c[2],
                 },
             },
+            // E24 M5 T9c3: the Sirens' loss and the Stables' upgrade, numbered too.
+            GameEvent::Adventure {
+                event: AdventureEvent::SirensLoss {
+                    hero: red,
+                    slot: 1,
+                    creature: c[0],
+                    count: 1,
+                },
+            },
+            GameEvent::Adventure {
+                event: AdventureEvent::CreaturesUpgraded {
+                    hero: red,
+                    slot: 1,
+                    from: c[1],
+                    to: c[2],
+                },
+            },
             GameEvent::CreaturesRaised {
                 player: 0,
                 hero: red,
@@ -3171,6 +3188,135 @@ fn what_a_record_s_visits_tell() {
         })
     );
     assert_eq!(found(30, Vec::new()), None);
+    // E24 M5 T9c3: a Magic Spring's points set against what the hero held, else emptied or full;
+    // the Sirens' once-mark with the experience and its slots after the losses, else visited; the
+    // Stables' week mark and its Cavaliers upgraded (their count the held stack's), else visited.
+    let stack = |creature, count| Some(h3_map_view::live::Stack { creature, count });
+    let holding = |events| engine::Visit {
+        held: engine::Held {
+            mana: 5,
+            army: [stack(0, 10), None, stack(10, 4), None, None, None, None],
+            ..engine::Held::default()
+        },
+        ..visit(events)
+    };
+    let told_by = |class, events| find(visits::told(&holding(events), [class, 0], "Rion"));
+    let set = changed(HeroChange::SetSpellPoints { points: 20 });
+    assert_eq!(
+        told_by(48, vec![set]).map(|f| (f.0, f.1.mana)),
+        Some((
+            Find::Spring {
+                emptied: false,
+                full: false,
+                mana: 15
+            },
+            15
+        ))
+    );
+    let nothing = |why| {
+        adventure(AdventureEvent::NothingGained {
+            hero: 0,
+            object_type: 1,
+            anchor,
+            why,
+        })
+    };
+    for (why, emptied, full) in [
+        (NothingWhy::Emptied, true, false),
+        (NothingWhy::Full, false, true),
+    ] {
+        let event = nothing(why);
+        assert_eq!(
+            told_by(48, vec![event]).map(|f| f.0),
+            Some(Find::Spring {
+                emptied,
+                full,
+                mana: 0
+            })
+        );
+    }
+    assert_eq!(told_by(48, Vec::new()), None);
+    let loss = |slot, creature, count| {
+        adventure(AdventureEvent::SirensLoss {
+            hero: 0,
+            slot,
+            creature,
+            count,
+        })
+    };
+    let sirens_mark = adventure(AdventureEvent::OnceMarkChanged {
+        hero: 0,
+        bonus: VisitBonus {
+            mark: 20,
+            morale: 0,
+            luck: 0,
+        },
+        held: true,
+    });
+    let drowned = [stack(0, 7), None, stack(10, 3), None, None, None, None];
+    // A slot the hero did not hold as its walk began changes nothing.
+    let lost = vec![
+        sirens_mark.clone(),
+        loss(0, 0, 3),
+        loss(2, 10, 1),
+        loss(5, 0, 1),
+        changed(HeroChange::GainExperience { amount: 130 }),
+    ];
+    assert_eq!(
+        told_by(92, lost).map(|f| (f.0, f.1.experience, f.1.army, f.1.slotted)),
+        Some((
+            Find::Sirens {
+                visited: false,
+                experience: 130,
+                army: drowned
+            },
+            130,
+            drowned,
+            true
+        ))
+    );
+    for (events, visited) in [(vec![sirens_mark], false), (vec![visited.clone()], true)] {
+        assert_eq!(
+            told_by(92, events).map(|f| f.0),
+            Some(Find::Sirens {
+                visited,
+                experience: 0,
+                army: [None; 7]
+            })
+        );
+    }
+    assert_eq!(told_by(92, Vec::new()), None);
+    let week = adventure(AdventureEvent::TimedMarkChanged {
+        hero: 0,
+        object_type: 1,
+        held: true,
+    });
+    let upgraded = adventure(AdventureEvent::CreaturesUpgraded {
+        hero: 0,
+        slot: 2,
+        from: 10,
+        to: 11,
+    });
+    let champions = [None, None, stack(11, 4), None, None, None, None];
+    for (events, moves, upgrades, army) in [
+        (vec![week.clone()], true, false, [None; 7]),
+        (vec![week, upgraded.clone()], true, true, champions),
+        (vec![upgraded], false, true, champions),
+        (vec![visited.clone()], false, false, [None; 7]),
+    ] {
+        assert_eq!(
+            told_by(94, events).map(|f| (f.0, f.1.army)),
+            Some((
+                Find::Stables {
+                    moves,
+                    upgrades,
+                    army
+                },
+                army
+            ))
+        );
+    }
+    assert_eq!(told_by(94, Vec::new()), None);
     assert_eq!(
         find(found(100, vec![experience.clone()])).map(|f| (f.0, f.1.experience)),
         Some((Find::Stone { visited: false }, 1000))
@@ -3570,6 +3716,7 @@ fn what_a_record_s_box_tells() {
             mana: 10,
             morale: 1,
             luck: 0,
+            ..engine::Held::default()
         },
         levels: Vec::new(),
         // The walk's own events bring the morale on: what the Box changes is told against it.
@@ -5575,8 +5722,8 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
     };
     assert_eq!(levels, &[0]);
     assert!(lay(None).is_empty());
-    // E24 M5 T8 (F3, R3-5): a box not built (`MCL-STUB-17`: a Camp's gain on a class with no
-    // find) with no level-up: live, what it gives the panels at once; a record's, nothing.
+    // E24 M5 T8 (F3, R3-5): a box not built (a Camp's gain on a class with no find, a Wagon's)
+    // with no level-up: live, what it gives the panels at once; a record's, nothing.
     let camp = engine::Visit {
         events: vec![h3_protocol::wire::game::GameEvent::HeroChanged {
             player: 0,

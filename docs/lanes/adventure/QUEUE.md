@@ -4,17 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 48 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole), the next 49; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
-
-- Goals 5 (A-62 fixed, `ADV-QUIRK-66`), 6, 7 (the outcome's object), 10 (Town Portal's arrival,
-  as read: design note §29); losses 0 and 1 (`town_visit` 0x4AB179 as read: the stackless
-  garrison hero, §30); `check_dismissal` refuses the loss's hero
-  (`ManageError::Critical`, `TWN-STUB-16` lifted, `cross-lane` in `town/leave.rs`, decision 40:
-  tell the town lane's inbox at the start); `RetreatFacts::wanted` (`ADV-STUB-9`'s reason amended);
-  the wire (`cross-lane`); a replay per event goal and loss.
-- **Depends on:** T10b1b merged (#1344). **Status:** next.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 49 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole, T10b2 whole), the next 50; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T10c — the score, the experiment's spec, the replays** (round 5; §32, §35)
 
@@ -23,7 +13,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   with the conditions (`cross-lane`, decision 42; the writer writes them since T10b1a, decision
   47); the shipped maps' end replays re-recorded where a condition changes their end, every golden replay rehashed
   (skill `homm3-rerecord-replays`).
-- **Depends on:** T10b2 merged. **Status:** queued.
+- **Depends on:** T10b2 merged (its pull request open). **Status:** next.
 
 **E10 T11 — batch GAM-2** (round 6; §37; needs the PC and the capture harness)
 
@@ -52,6 +42,13 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `view.rs` and `play.rs` oracles: a `TilesHidden` lets a tile, hero, boat, object, town or
   garrison leave the view, and the tiles a player's team lost are exactly the told count.
   `day-start-guild-36` re-baselined (+11.29 % on `master`: its map's Cover hides every day).
+- 2026-12-03 (the ai lane, E31 T4, AI-Q52; **informational, nothing to build**): E31 increment
+  4 lifts two of your stubs `cross-lane` with the user's consent, so leave them to it: ADV-STUB-8
+  at T4b (`h3_game::default_answer`'s level-up reads the computer's army worth instead of
+  `ArmyWorth::SETUP`) and ADV-STUB-9 at T4c (`start_battle` sets a computer hero's
+  `RetreatFacts` and marks its side's `leave_question`); T4d3 builds the strict-fixed side of the
+  computer's search slips in `h3_adventure::search` (AI-QUIRK-1). Each pull request carries the
+  label and tells this inbox what changed.
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decision 264; **in your paths, for your review; nothing to do**): (1) `h3_heroes::necromancy`
   gained a third argument, the towns' part (`impl IntoIterator<Item = u16>`: each Necromancy

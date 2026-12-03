@@ -346,7 +346,8 @@ fn a_declined_flight_lets_the_monster_go_without_its_treasure() {
     let mut events: Vec<AdventureEvent> = Vec::new();
     let pursue = offer(2, 0, OfferKind::Pursue).unwrap();
     let next = s.decline_offer(triple(&rules, &[]), &pursue, &mut events);
-    assert_eq!(next, AdventureOutcome::default());
+    // Its flight is goal 7's moment (E10 T10b2).
+    assert_eq!(next, AdventureOutcome::default().monster_gone(0));
     assert!(s.is_removed(0));
     assert_eq!(s.guard_of(&rules.1, Pos::new(1, 1, 0)), None);
     assert_eq!(
@@ -467,6 +468,7 @@ fn an_offer_whose_monster_is_gone_does_nothing_and_a_join_without_room_is_report
             no_room: Some(group),
             ..AdventureOutcome::default()
         }
+        .monster_gone(0)
     );
     assert_eq!(s.hero(HERO).unwrap().army, army);
     assert!(s.is_removed(0));

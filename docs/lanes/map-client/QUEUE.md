@@ -30,7 +30,8 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 (`MCL-STUB-19` to `-23` since T8); its checkpoint 2026-12-02 cut T9 into T9a to T9c; T9a (kept
 whole by the user, a monster's word folded in) done 2026-12-02; T9b (kept whole in one pull request
 by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` since T9b); T9c
-cut in three by the user at its start (2026-12-03), the kit after all three; T9c1 done 2026-12-03.
+cut in three by the user at its start (2026-12-03), the kit after all three; T9c1 to T9c3 done
+2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`).
 
 ### E24 M5 T8 — M5's closure
 
@@ -48,37 +49,38 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
   `clients/out/win/` (`m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`); the
   hand test's findings cut into T9a to T9c by the user; the review list read (the log). T9a
   **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted); T9b **done**
-  2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted). **Next:** T9c; M5 archived
-  after T9 and a second hand test of its fixes (one kit after T9c, the user).
-
-### E24 M5 T9c — the map's facts left (the user's group C)
-
-- **Scope:** `MCL-STUB-17` (the boxes of the 17 classes whose visit shows none; the user saw
-  nothing at an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red
-  path past today's reach to the adventure lane (MCL-Q88). **Cut in three by the user at its
-  start** (2026-12-03), one kit and the second hand test after all three:
-  - **T9c1 — Judgement Day's and the primary skills':** the Idol of Fortune (38, the Temple's
-    shape by the day of the week) and the four primary-skill objects (the Mercenary Camp 51, the
-    Marletto Tower 23, the Garden of Revelation 32 as the Star Axis' find; the Library of
-    Enlightenment 41 with its refusal). **Done** 2026-12-03 (the log's "M5 T9c1", design
-    §5.43).
-  - **T9c2 — the luck, morale and movement objects:** the Buoy 11, the Swan Pond 14, the Faerie
-    Ring 28, the Fountains of Fortune 30 and of Youth 31, the Mermaids 52, the Oasis 56, the Rally
-    Flag 64, the Watering Hole 110. **Done** 2026-12-03 (the log's "M5 T9c2", design §5.44;
-    MCL-Q92).
-  - **T9c3 — the rest:** the Magic Spring 48, the Sirens 92, the Stables 94. Depends on T9c1.
-- **Depends on:** T9b (done 2026-12-03). **Status:** T9c1 and T9c2 done; **next T9c3**.
+  2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted); T9c1 to T9c3 **done**
+  2026-12-03 (design §5.43 to §5.45: `MCL-STUB-17` lifted). **Next:** one kit for a second hand
+  test of T9's fixes (the user: MCL-Q89 and MCL-Q91 look again), then M5 archived.
 
 ## Inbox
 
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
-  E09 decision 266; **yours: the fog taking tiles back**): protocol v98. A team's explored tiles
+  E09 decision 266; **yours: the fog taking tiles back**): protocol v99. A team's explored tiles
   can now be lost at a new day (the Cover of Darkness, TWN-COV-001): `AdventureEvent::TilesHidden
   { count }` (to the team's players; the fold does nothing with it), then the `GameReveal` brings
   the lost tiles' views (hidden) and `GameReveal::lost` (`LostView`: the heroes, objects, empty
   boats, towns and map garrisons the viewer no longer sees), which `GameObservation::reveal`
   drops. `h3-map-view`'s tests' four `GameReveal` literals took `lost: LostView::default()` in this
   pull request; a view that keeps its own copy of the fog or the objects drops them too.
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the
+  user's consent; **for your hero screen, when you draw the dismissal**): **protocol v98**:
+  `wire::game::ManageReject::Critical {}`, the dismissal refused for the hero the scenario's loss
+  names (the original's hero screen disables its Dismiss button then, `hero_screen_refresh`
+  0x4E1A8E); the legal listing leaves it out. Six more goal maps (`fixtures/maps/e10-goal-hero-36`,
+  `-capture-36`, `-monster-36`, `-transport-36`, `e10-loss-town-36`, `-hero-36`) end on day 1 if a
+  hand test wants them.
+- 2026-12-03 (the client lane, E27 M5 T4b, `client/e27-m5-t4b`; **play's status bar after Save, two
+  differences found, masked in `scn-save` meanwhile**, decision 90's way): (1) after Save's screen
+  closes the original redraws the adventure screen whole (`game_save_dialog` 0x418243:
+  `adventure_full_update(1, 0)`, Back too) and its status bar shows **empty** under GENRLTXT 351's
+  box (`scn-save` saved, saved-new); play keeps the last hint (the system options' "Adventure
+  Options", or the tile's). (2) After a box closes with no pointer move since it opened, the
+  original shows the hint at the pointer on its next tick (`scn-save` map-2: Pine Trees at the
+  box's OK); play shows it only at a move. `h3shell.py drawn --only scn-save` and the frames of
+  `run --only scn-save` show both; unmask the status bar (`mask:10,555,598,574`) in `scn-save`'s
+  four map shots when built, and record again (`run --only scn-save --record`).
+
 - 2026-12-03 (the town lane, E09 T68c, `town/e09-t68c`, PR #1345, `cross-lane`; **yours when it
   merges, with the original data**): the adventure state hash v32 (each player's towns' sea
   points) moves every game's state hash, so `h3-map-client`'s

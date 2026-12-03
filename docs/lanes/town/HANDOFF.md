@@ -14,7 +14,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T68b** the Pond (TWN-PND-001, decision 261), **T68c** the Lighthouse (TWN-LHT-001,
   `TWN-QUIRK-24`, decision 262), **T69a** the Lookout's reveal at the build and the Necromancy's
   towns part (TWN-SGT-001, TWN-NEC-001; decisions 264, 265: T69 in two), **T69b** the Cover of
-  Darkness (TWN-COV-001, decision 266: whole; protocol v98). **Next T70** (the upgrade; cut at its
+  Darkness (TWN-COV-001, decision 266: whole; protocol v99). **Next T70** (the upgrade; cut at its
   start), then T71, T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
   work), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
@@ -29,7 +29,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
   0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash **v45** since
   T68b, replay format v33 since E10 T6, map import v32 since E10 T10a1, adventure part v27,
-  adventure state hash **v32** since T68c), the env's action encoding (v26 by T59b2) and the protocol's (**v98**
+  adventure state hash **v32** since T68c), the env's action encoding (v26 by T59b2) and the protocol's (**v99**
   since T69b) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans encoding v27 (T70;
@@ -54,7 +54,7 @@ Baseline 0fcd072 (#1354 merged; the setup's baseline lost to a VM restart at its
 every earlier step passed). 10 files staged from the PC at the start. Decision 266 (T69b whole).
 Built: `h3_towns::cover_radius`, `sight_radius`; `AdventureState::hide_covered` (`fog::hide`, the
 re-reveal, `TilesHidden { count }` per team) from `advance_day` before the income; the reveal's lost
-parts on the wire (`GameReveal::lost`, protocol v98), dropped by the fold. TWN-COV-001 `verified`.
+parts on the wire (`GameReveal::lost`, protocol v99), dropped by the fold. TWN-COV-001 `verified`.
 No state version, no golden moved. `h3-map`'s oracles take the hide. No sub-agents.
 
 ### 2026-12-03 — T69a: the Lookout's reveal at the build, the Necromancy's towns part

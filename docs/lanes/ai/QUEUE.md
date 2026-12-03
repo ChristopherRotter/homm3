@@ -18,29 +18,21 @@ resumes (the epic file); its tasks are cut then.
 
 **E31** (`docs/epics/E31-original-computer-player.md`, AI-Q22; refined 2026-11-21): in progress
 (since T45, AI-Q23); **increment 1 closed 2026-11-24** (AI-Q31), **increment 2 closed
-2026-12-01** (T2k, AI-Q44, AI-Q45); their tasks in `QUEUE-ARCHIVE.md`, their records in
-`E31-log.md`.
+2026-12-01** (T2k, AI-Q44, AI-Q45), **increment 3 closed 2026-12-03** (T3g, AI-Q51; AI-Q49 not
+reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
-- **E31 increment 3, the towns** (refined 2026-12-01, AI-Q46; the epic file's "Increment 3",
-  its record `E31-log.md` T3): seven tasks by dependency, about one session each, T3a and T3b
-  small enough to pair. **T3a done** (2026-12-01: the trades, the run's real purchases, the
-  formation and the frame's errands, `E31-log.md` T3a; no caller yet; AI-Q47 the computer's own
-  trade lot a faithful quirk for the town lane). **T3b done** (2026-12-02: the defence recruits
-  of the start and the middle, the middle's start, the join without room; `POLICY_VERSION` 3,
-  memory v8; `E31-log.md` T3b). **T3c done** (2026-12-02: the build choice, the original's
-  buildable-now set and the Grail's slip cost, the two-day mark kept by the policy;
-  `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **T3d done** (2026-12-02: the hires with
-  the prospects, the allies' gifts, the middle whole; `POLICY_VERSION` 5, memory v10; AI-Q48;
-  `E31-log.md` T3d). **T3e done** (2026-12-03: the town visit, the exchange carried out, the
-  recruits and the dwelling, the guild, the book, the war machines, the University; `POLICY_VERSION`
-  6, memory v11; AI-Q49 for the checkpoint; `E31-log.md` T3e). **T3f done** (2026-12-03: the
-  equipped value with the stacks' morale and luck read whole, the arrangement after a gain as the
-  human's artifact moves, the Artifact Merchants at the human's prices; the visit's two-hero
-  exchange an asymmetry stubbed, AI-Q50; `POLICY_VERSION` 7, memory v12; `E31-log.md` T3f).
-  **Next:** T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
-  the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once
-  buildings idle, and no garrison hero beside a computer's visitor above Easy, AI-STUB-36), then
-  increment 3's checkpoint (AI-Q49).
+- **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
+  increment 4, the record `E31-log.md` T4), in order, about one session each:
+  - **T4a** — the yes or no and the picks (the fight answer, the joins, the gold or experience,
+    the Schools, the Arena; the game's computer branches of the other dialogs), and the inbox's
+    visit-here loop below (likely the declined dialogs: check it here). **Next.**
+  - **T4b** — the visits' purchases, the exchanges, the level-up; ADV-STUB-8 `cross-lane`.
+  - **T4c** — the fights: ADV-STUB-9 `cross-lane` (the retreat facts, the leave question), the
+    attacker's split.
+  - **T4d1** — AI-QUIRK-1 registered (a `shared/` pull request for the registry and the
+    profiles first) and the values' 26 slips; **T4d2** the towns' and the answers' 13 and the new;
+    **T4d3** the planning's and the search's 10 (`h3_adventure::search` `cross-lane`).
+  - **T4e** — trace T-A to day 7 with one-sided guards, the shipped maps' sweep, the checkpoint.
 
 ## Inbox
 
@@ -53,6 +45,15 @@ resumes (the epic file); its tasks are cut then.
   the planes, so a lost tile shows hidden; E31's vision and memory (your note of 2026-12-01) now
   meet a shrinking grid. `AdventureReveal` gained `lost` (`LostSight`), `h3_game::GameReveal`
   `lost_garrisons`.
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, E10 decision 49;
+  **informational, nothing to build**): the event goals and losses are tested in play now (a hero
+  defeated, a town captured, a monster gone, an artifact carried into an own town; a town or a
+  hero lost), so the env's games on maps with those conditions can end by them (`Goal`, `Lost`).
+  `legal_management` no longer lists `Manage::Dismiss` for the hero the loss names (refused as
+  `ManageError::Critical`); `start_battle` sets `RetreatFacts::wanted` for the side whose hero
+  goal 5 names, which `h3-battle-ai`'s retreat reads (ADV-STUB-9's other facts stay yours, E31).
+  `h3-sim` and `h3-ffi` build as they were.
+
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decisions 264, 265; **in your paths, for your review; a re-baseline to know of**): (1)
   `h3_heroes::necromancy` takes the towns' part (TWN-NEC-001: each Necromancy Amplifier's 1 000

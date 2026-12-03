@@ -190,6 +190,15 @@ fn the_pattern_is_any_gm_and_one_character() {
 }
 
 #[test]
+fn a_plain_name_is_one_listed_file_of_the_folder() {
+    // E27 M5 T4b: Save's write and Delete's never leave the saves' folder.
+    assert!(plain("a.GM1") && plain("AUTT2 name.gm2"));
+    for name in ["/a.GM1", "a/b.GM1", "../a.GM1", "a.txt", "", ".GM1/x"] {
+        assert!(!plain(name), "{name}");
+    }
+}
+
+#[test]
 fn delete_removes_a_listed_file_of_the_folder_alone() {
     // E27 M4 T4b2: Delete's OK.
     let (dir, games) = dirs("delete");

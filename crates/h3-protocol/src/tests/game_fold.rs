@@ -488,7 +488,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 149, "the golden adventure replays");
+    assert_eq!(files.len(), 155, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -2916,7 +2916,7 @@ fn a_view_of_the_largest_sides_folds_its_far_corner_without_a_panic() {
     assert_eq!(far.adventure.tiles.len(), 0);
 }
 
-/// What a Cover of Darkness's hide takes from a viewer (E09 T69b, TWN-COV-001; protocol v98):
+/// What a Cover of Darkness's hide takes from a viewer (E09 T69b, TWN-COV-001; protocol v99):
 /// after the reveal's tiles, the heroes, objects, empty boats, towns' and map garrisons' views
 /// named lost go; what the viewer learned by visits stays, and a name the view does not hold
 /// changes nothing. `TilesHidden` itself folds as nothing.

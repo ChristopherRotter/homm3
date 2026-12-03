@@ -8171,7 +8171,7 @@ during the setup's baseline (at its coverage step, every earlier step passed).
   `since` and no longer sees (`AdventureReveal::lost`, `LostSight`: the heroes, typed objects,
   empty boats and towns, read through the two grids the other way round, only when a tile left the
   sight); `h3_game::GameReveal::lost_garrisons` (the map garrisons a tile of which it had explored
-  and has none now); on the wire `GameReveal::lost` (`LostView`, protocol v98) and
+  and has none now); on the wire `GameReveal::lost` (`LostView`, protocol v99) and
   `AdventureEvent::TilesHidden { count }`; `GameObservation::reveal` drops the lost after the
   tiles (no retiling: the tiles come whole; `known` stays). The session compared grids already.
 - **Agent's calls (change freely):** `TilesHidden` carries the count, as `TilesRevealed`, told

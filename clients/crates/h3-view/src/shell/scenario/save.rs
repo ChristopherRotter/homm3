@@ -10,7 +10,9 @@
 //!   one always selected (0x586060 called in the save mode whatever the list): the game's, or a
 //!   selected save's (recorded, `scn-save` row-1).
 //! - **The name** (`scenario_last_save` 0x68333C, `NEWGAME` at the start, cut at its first full
-//!   stop by the constructor's `strtok`): the edit holds it with the focus, the caret at its end.
+//!   stop by the constructor's `strtok`; since E27 M5 T4b kept between visits, the load mode's
+//!   too: a row's select keeps its file, Save the name with the game's extension, 0x5774DE): the
+//!   edit holds it with the focus, the caret at its end.
 //!   The list selects the save of that file's name, else none (recorded, `scn-save` screen: no
 //!   row selected, no date). With none the panel shows the playing game's header
 //!   ([`Playing`]: its map's name, size, marks and texts, the game's difficulty and rating) and,
@@ -30,8 +32,9 @@
 //!   empty, nothing; its file (the name and the game's extension, [`Playing::extension`]: the
 //!   caller's `.GM<n>`) among the saves listed (case aside): GENRLTXT 494 asked with the name
 //!   (style 2; recorded, `scn-save` overwrite), its OK ends the screen, its Cancel takes the box's
-//!   pixels back; no such file ends the screen at once ([`Scenario::save_name`]). The free
-//!   space's check (GENRLTXT 709, below 1 MB) and the save itself are the caller's (M5 T4b).
+//!   pixels back; no such file ends the screen at once ([`Scenario::save_name`]). The save itself
+//!   is the caller's (E27 M5 T4b), its want of room the screen's box again
+//!   ([`Scenario::refuse_save`]: GENRLTXT 709).
 //! - **Back** (188, Escape): the screen ends with no name.
 //!
 //! *Provisional* (the agent's, M5's review list): Enter goes through Save's button (its press
@@ -51,7 +54,7 @@ use h3_ui::scrollbar::Scrollbar;
 use super::load::Asked;
 use super::{
     ADVANCED, ALLIES, ALLIES_LABEL, BACK, BEGIN, DIFFICULTIES, Did, ENEMIES, ENEMIES_LABEL, Ended,
-    Entry, KEPT_SAVE, LIST, RANDOM, Scenario, TEAMS, TITLE, hide,
+    Entry, LIST, RANDOM, Scenario, TEAMS, TITLE, hide,
 };
 use crate::shell::keys::{Command, Scroll};
 
@@ -94,6 +97,9 @@ pub(super) struct Saving {
     pub playing: Playing,
     /// The name Save confirmed (the screen ended with it), none before.
     pub name: Option<String>,
+    /// The kept save's file before Save kept its own (E27 M5 T4b: [`Scenario::refuse_save`]
+    /// puts it back).
+    pub before: Option<String>,
 }
 
 /// `text` cut at its first full stop (the constructor's `strtok`, `save_name_confirm`'s).
@@ -111,11 +117,13 @@ pub(super) fn hide_items(shown: &mut Shown) {
 impl Scenario {
     /// The screen in its save mode (E27 M5 T4a; the module's docs): its entries the saves (each
     /// with its [`super::Saved`]), Save's DEF `save` on Begin, the dates at the zone's present
-    /// `offset` (seconds east of UTC), the game `playing`. The kept name [`KEPT_SAVE`] in the edit;
-    /// its file's save selected, else none.
+    /// `offset` (seconds east of UTC), the game `playing`. The kept save's file `kept`
+    /// (`scenario_last_save`: [`super::KEPT_SAVE`] at the program's start, then what the last save or
+    /// load screen kept, E27 M5 T4b) cut at its first full stop in the edit; its save selected,
+    /// else none.
     #[must_use]
-    pub fn saving(mut self, save: &str, offset: i32, playing: Playing) -> Self {
-        self.kept = String::from(KEPT_SAVE);
+    pub fn saving(mut self, (save, offset): (&str, i32), playing: Playing, kept: &str) -> Self {
+        self.kept = String::from(kept);
         self.set_save(String::from(save), offset, playing);
         self.selected = self.kept_row();
         // The original's description is the one the list's build gave the game, its first save's
@@ -134,13 +142,15 @@ impl Scenario {
 
     /// The save mode's screen made anew from this screen's layout, looks and texts (the shell's
     /// new game's, E27 M5 T4a: Save in play opens it over the saves listed at that moment,
-    /// `saves`), as [`Scenario::saving`] makes it, its background `gamselb<background>.pcx`.
+    /// `saves`), as [`Scenario::saving`] makes it with the kept save's file `kept`, its
+    /// background `gamselb<background>.pcx`.
     #[must_use]
     pub fn saving_over(
         &self,
         saves: alloc::vec::Vec<Entry>,
         (save, offset, background): (&str, i32, u8),
         playing: Playing,
+        kept: &str,
     ) -> Self {
         Self::new(
             self.dialog.clone(),
@@ -149,8 +159,15 @@ impl Scenario {
             saves,
             self.bugs,
         )
-        .saving(save, offset, playing)
+        .saving((save, offset), playing, kept)
         .with_background(background)
+    }
+
+    /// The drawing's profile (E27 M5 T4b: the save mode's caller counts the extension's humans by
+    /// it).
+    #[must_use]
+    pub const fn bugs(&self) -> Bugs {
+        self.bugs
     }
 
     /// Whether it is the save mode's (E27 M5 T4a).
@@ -165,6 +182,13 @@ impl Scenario {
     #[must_use]
     pub fn save_name(&self) -> Option<&str> {
         self.saving.as_ref()?.name.as_deref()
+    }
+
+    /// The game's file's extension (E27 M5 T4b: [`Playing::extension`]), none outside the save
+    /// mode.
+    #[must_use]
+    pub fn save_extension(&self) -> Option<&str> {
+        self.saving.as_ref().map(|s| s.playing.extension.as_str())
     }
 
     /// The name's edit's text (E27 M5 T4a), none outside the save mode.
@@ -210,6 +234,7 @@ impl Scenario {
             edit,
             playing,
             name: None,
+            before: None,
         }));
         self.offset = offset;
         self.list_items(true);
@@ -264,9 +289,36 @@ impl Scenario {
         }
     }
 
-    /// A character typed to the name's edit (the client's profile), none outside the save mode.
+    /// A character typed to the name's edit (the client's profile), none outside the save mode;
+    /// the save let go when the name no longer names it ([`Scenario::save_edited`]).
     pub(super) fn save_typed(&mut self, c: char) -> Option<bool> {
-        Some(self.saving.as_mut()?.edit.typed(c))
+        let typed = self.saving.as_mut()?.edit.typed(c);
+        Some(typed | self.save_edited())
+    }
+
+    /// After a key or a character the name's edit took (E27 M5 T4b: the save name's own key,
+    /// `sub_57D0B0`, `edit_key` then the check): a selected save let go when the edit's text is no
+    /// longer the kept save's name (case aside; the save mode keeps it cut at its first full
+    /// stop, `scenario_select` 0x5856A6), as `scenario_select(-1, 1)` does: the game's panel, the
+    /// kept save as it was, the screen redrawn whole (the selection changed). Recorded,
+    /// `scn-save` name-cleared: the first Backspace lets `AUTOSAVE.GM1` go; Delete at the
+    /// name's end changes nothing and keeps it (`delete`). Whether it let one go.
+    pub(super) fn save_edited(&mut self) -> bool {
+        let Some(saving) = self.saving.as_deref() else {
+            return false;
+        };
+        if self.selected.is_none()
+            || saving
+                .edit
+                .text()
+                .eq_ignore_ascii_case(cut_name(&self.kept))
+        {
+            return false;
+        }
+        self.selected = None;
+        self.select();
+        self.whole();
+        true
     }
 
     /// The name's edit drawn as the edit where the dialog draws its label.
@@ -301,12 +353,39 @@ impl Scenario {
         self.saved()
     }
 
-    /// The screen ended with the edit's name (Save, or the overwrite question's OK).
+    /// The screen ended with the edit's name (Save, or the overwrite question's OK): the name
+    /// and the game's extension kept for the next opening (0x5774DE: `scenario_last_save`, E27
+    /// M5 T4b), the kept file before it held for [`Scenario::refuse_save`].
     pub(super) fn saved(&mut self) -> Did {
-        (self.saving.iter_mut()).for_each(|s| s.name = Some(String::from(cut_name(s.edit.text()))));
+        if let Some(s) = self.saving.as_deref_mut() {
+            let name = String::from(cut_name(s.edit.text()));
+            let file = alloc::format!("{name}{}", s.playing.extension);
+            s.before = Some(core::mem::replace(&mut self.kept, file));
+            s.name = Some(name);
+        }
         Did {
             ended: Some(Ended::Scenario(true)),
             ..Did::default()
+        }
+    }
+
+    /// The save the screen ended with found no room (E27 M5 T4b; *provisional*, M5's review list:
+    /// the original's `save_name_confirm` asks the drive's free space before anything, below 1 MB
+    /// GENRLTXT 709 and the screen stays, 0x57736F; the client has no free space to ask without a
+    /// dependency, so its caller's write failing for room stands for it, after the overwrite
+    /// question where there was one): the screen goes on as before Save, the name not taken and
+    /// the kept file as it was, GENRLTXT 709 over it ([`super::Texts::no_room`]; none: no box).
+    pub fn refuse_save(&mut self) -> Did {
+        let Some(s) = self.saving.as_deref_mut() else {
+            return Did::default();
+        };
+        s.name = None;
+        if let Some(before) = s.before.take() {
+            self.kept = before;
+        }
+        match self.texts.no_room.clone() {
+            Some(message) => self.notice(message, Asked::Told),
+            None => Did::CHANGED,
         }
     }
 }

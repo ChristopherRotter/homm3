@@ -1,8 +1,10 @@
-//! The goal maps committed under `fixtures/maps/` (E10 T10b1a, T10b1b; increment 2's design note
-//! `E10-design.md` §35): one map, written by [`crate::writer`] with a special condition each
+//! The goal maps committed under `fixtures/maps/` (E10 T10b1a, T10b1b, T10b2; increment 2's design
+//! note `E10-design.md` §35): one map, written by [`crate::writer`] with a special condition each
 //! (`write_with_conditions`), for a golden replay ended by its goal at the turn's moments
 //! (GAM-VIC-004 to -008), at a moment inside play (a build, a flag, a visit's end; GAM-VIC-007,
-//! -012, -013, -006) or by the time (GAM-LOS-003). Red (human, Castle) holds a town and Orrin,
+//! -012, -013, -006), at an event (a hero's defeat, a capture, a monster gone, a town entered;
+//! GAM-VIC-009, -010, -011, -014), by a town or a hero lost (GAM-LOS-001, -002) or by the time
+//! (GAM-LOS-003). Red (human, Castle) holds a town and Orrin,
 //! Blue (the computer's, Rampart) a town and a hero, each on its own team. The test checks that each committed file reads to the
 //! map written here, imports with its conditions, and that the replay's commands end the game as
 //! the replay does. It rewrites the files when `H3_WRITE_FIXTURES` is set (a change invalidates
@@ -17,9 +19,11 @@ use super::towns_map::{entrance, town, with_army};
 use crate::writer as w;
 use crate::{Limits, import, read};
 use h3_adventure::{AdventureCommand, Pos};
+use h3_battle::Command as BattleCommand;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
-    Actor, EndReason, GameCommand, GameResult, GameState, Goal, GoalKind, Loss, Victory, apply,
+    Actor, Answer, Consent, EndReason, GameCommand, GameResult, GameState, Goal, GoalKind, Loss,
+    LossKind, Victory, apply,
 };
 use h3_towns::TownCommand;
 
@@ -42,6 +46,17 @@ const START_GOLD: i32 = 20_000;
 /// The tile north-east of Orrin where the visit fixtures' object is visited (its entrance, or a
 /// pile's tile).
 const VISITED: (u8, u8) = (8, 9);
+/// Gnolls' template (`Objects.txt`, class 54, subclass 98).
+const GNOLLS: &str = "AVWgnll0.def 011111111111111111111111111111111111111111111111 \
+     100000000000000000000000000000000000000000000000 111111111 000000001 54 98 2 0";
+/// Pikemen (creature 0).
+const PIKEMAN: u16 = 0;
+/// Blue's Rampart moved so that its entrance is [`VISITED`] (the capture's map).
+const BLUES_NEAR: (u8, u8) = (10, 9);
+/// The tile below red's Castle's entrance (7, 5), where blue's hero waits (the town's loss).
+const BELOW_REDS: (u8, u8) = (7, 6);
+/// Orrin's walk north from (7, 10) into red's Castle's entrance (7, 5).
+const INTO_REDS: &[(u8, u8)] = &[(7, 9), (7, 8), (7, 7), (7, 6), (7, 5)];
 /// A gold pile's template (`Objects.txt`).
 const GOLD_PILE: &str = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
      100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
@@ -55,6 +70,16 @@ enum Step {
     Build,
     /// Orrin's step onto [`VISITED`] (`0 move 0 8,9,0`), visiting the object there.
     Visit,
+    /// A player's hero's walk along a path (`<player> move <hero> <path>`).
+    Move {
+        player: u8,
+        hero: u16,
+        path: &'static [(u8, u8)],
+    },
+    /// A player's battle command (`<player> battle <command>`).
+    Battle(u8, BattleCommand),
+    /// Red's answer to an offer (`0 answer offer accept|decline`).
+    Offer(Consent),
 }
 
 /// A goal map: its file, the map's victory and loss, what it changes in [`map`], and its
@@ -94,8 +119,22 @@ fn goal(goal: GoalKind) -> EndReason {
     EndReason::Goal { goal, player: RED }
 }
 
-/// The nine maps and replays (`fixtures/replays/adventure/goal-*-s1`, `loss-time-s1`).
-fn fixtures() -> [Fixture; 9] {
+fn lost(loss: LossKind) -> EndReason {
+    EndReason::Lost { loss, player: RED }
+}
+
+/// A condition's position of `tile`, on the surface.
+fn pos((x, y): (u8, u8)) -> w::Pos {
+    w::Pos { x, y, z: 0 }
+}
+
+/// Blue's Adela (object 1) moved to `tile`, with `army` (her type's when empty).
+fn adela_to(map: &mut w::Map, tile: (u8, u8), army: &[(u16, u16)]) {
+    map.objects[1] = w::MapObject::Hero(with_army(tile, 1, 9, army));
+}
+
+/// The fifteen maps and replays (`fixtures/replays/adventure/goal-*-s1`, `loss-*-s1`).
+fn fixtures() -> [Fixture; 15] {
     [
         // Orrin carries the Centaur's Axe: Red's first End Turn meets the goal.
         Fixture {
@@ -235,6 +274,104 @@ fn fixtures() -> [Fixture; 9] {
             commands: &[Step::Visit],
             end: (1, goal(GoalKind::Resources)),
         },
+        // E10 T10b2, the goals and losses of an event. Adela with a Pikeman north-east of Orrin:
+        // Orrin attacks, Adela retreats: blue's hero defeated by red (`victory_hero_defeat_test`
+        // 0x5F2100).
+        Fixture {
+            name: "e10-goal-hero-36.h3m",
+            victory: special(w::VictoryGoal::DefeatHero { pos: pos(VISITED) }),
+            loss: w::Loss::Standard,
+            edit: |map| adela_to(map, VISITED, &[(PIKEMAN, 1)]),
+            commands: &[
+                Step::Visit,
+                Step::Battle(0, BattleCommand::Defend),
+                Step::Battle(1, BattleCommand::Retreat),
+            ],
+            end: (1, goal(GoalKind::Hero)),
+        },
+        // Blue's Rampart, its garrison empty and no visitor, entered north-east of Orrin
+        // (`victory_capture_town_met` 0x5F22A0).
+        Fixture {
+            name: "e10-goal-capture-36.h3m",
+            victory: special(w::VictoryGoal::CaptureTown { pos: pos(VISITED) }),
+            loss: w::Loss::Standard,
+            edit: |map| {
+                map.objects[3] = w::MapObject::AnyTown(town(BLUES_NEAR, Some(RAMPART), Some(1)))
+            },
+            commands: &[Step::Visit],
+            end: (1, goal(GoalKind::Capture)),
+        },
+        // Five Gnolls north-east of Orrin flee from his Archangels: red lets them go
+        // (`monster_victory_test` 0x5F2390 from `monster_flee_offer`).
+        Fixture {
+            name: "e10-goal-monster-36.h3m",
+            victory: special(w::VictoryGoal::DefeatMonster { pos: pos(VISITED) }),
+            loss: w::Loss::Standard,
+            edit: |map| {
+                map.objects.push(w::MapObject::Monster(w::Monster {
+                    tile: VISITED,
+                    template: w::ObjectTemplate::from_objects_txt(GNOLLS).unwrap(),
+                    count: 5,
+                    disposition: 2,
+                    never_flees: false,
+                    fixed_count: true,
+                    treasure: None,
+                }));
+            },
+            commands: &[Step::Visit, Step::Offer(Consent::Decline)],
+            end: (1, goal(GoalKind::Monster)),
+        },
+        // Orrin carries the Centaur's Axe north into red's Castle (`victory_town_visit_test`
+        // 0x5F2860 at the own town's visit).
+        Fixture {
+            name: "e10-goal-transport-36.h3m",
+            victory: special(w::VictoryGoal::TransportArtifact {
+                artifact: u8::try_from(AXE).unwrap(),
+                pos: reds_town(),
+            }),
+            loss: w::Loss::Standard,
+            edit: |map| {
+                if let w::MapObject::Hero(orrin) = &mut map.objects[0] {
+                    orrin.artifacts = Some(w::HeroArtifacts {
+                        worn: [None; w::ARTIFACT_SLOTS],
+                        backpack: vec![AXE],
+                    });
+                }
+            },
+            commands: &[Step::Move {
+                player: 0,
+                hero: 0,
+                path: INTO_REDS,
+            }],
+            end: (1, goal(GoalKind::Transport)),
+        },
+        // Adela below red's undefended Castle enters it on blue's first turn (`loss_town_test`
+        // 0x5F2E40).
+        Fixture {
+            name: "e10-loss-town-36.h3m",
+            victory: w::Victory::Standard,
+            loss: w::Loss::LoseTown { pos: reds_town() },
+            edit: |map| adela_to(map, BELOW_REDS, &[]),
+            commands: &[
+                Step::EndTurn(0),
+                Step::Move {
+                    player: 1,
+                    hero: 1,
+                    path: &[(7, 5)],
+                },
+            ],
+            end: (1, lost(LossKind::Town)),
+        },
+        // Orrin attacks Adela north-east of him and retreats: red's hero gone (`loss_hero_test`
+        // 0x5F2E10 after the battle).
+        Fixture {
+            name: "e10-loss-hero-36.h3m",
+            victory: w::Victory::Standard,
+            loss: w::Loss::LoseHero { pos: pos((7, 10)) },
+            edit: |map| adela_to(map, VISITED, &[(PIKEMAN, 1)]),
+            commands: &[Step::Visit, Step::Battle(0, BattleCommand::Retreat)],
+            end: (1, lost(LossKind::Hero)),
+        },
     ]
 }
 
@@ -304,7 +441,8 @@ fn map() -> w::Map {
 }
 
 // covers: GAM-VIC-004, GAM-VIC-005, GAM-VIC-006, GAM-VIC-007, GAM-VIC-008, GAM-LOS-003, GAM-VIC-015
-// covers: GAM-VIC-012, GAM-VIC-013
+// covers: GAM-VIC-012, GAM-VIC-013, GAM-VIC-009, GAM-VIC-010, GAM-VIC-011, GAM-VIC-014
+// covers: GAM-LOS-001, GAM-LOS-002
 #[test]
 fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/maps");
@@ -347,12 +485,14 @@ fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
             }
             other => panic!("{name}: {other:?}"),
         }
-        let days = matches!(state.loss(), Loss::Time { days: 1 });
-        assert_eq!(
-            days,
-            matches!(fixture.loss, w::Loss::TimeExpires { .. }),
-            "{name}"
-        );
+        let kept = match (state.loss(), fixture.loss) {
+            (Loss::Time { days }, w::Loss::TimeExpires { .. }) => days == 1,
+            (Loss::Town(town), w::Loss::LoseTown { .. }) => town == TownId::new(0),
+            (Loss::Hero(hero), w::Loss::LoseHero { .. }) => hero == Some(HeroId::new(0)),
+            (Loss::Standard, w::Loss::Standard) => true,
+            _ => false,
+        };
+        assert!(kept, "{name}: {:?}", state.loss());
         // The Town Hall of the Castle's record.
         let record = (FAITHFUL.towns())
             .town(state.towns().get(TownId::new(0)).unwrap().faction())
@@ -386,10 +526,21 @@ fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
                         GameCommand::Adventure(AdventureCommand::MoveHero { hero, path }),
                     )
                 }
+                Step::Move { player, hero, path } => {
+                    let path = (path.iter())
+                        .map(|&(x, y)| Pos::new(x.into(), y.into(), 0))
+                        .collect();
+                    let hero = HeroId::new(hero);
+                    let command = AdventureCommand::MoveHero { hero, path };
+                    (player, GameCommand::Adventure(command))
+                }
+                Step::Battle(player, command) => (player, GameCommand::Battle(command)),
+                Step::Offer(consent) => (0, GameCommand::Answer(Answer::Offer(consent))),
             };
             let mut events = Vec::new();
             let actor = Actor::Player(PlayerId::new(player));
-            apply(&mut state, &FAITHFUL, actor, command, &mut events).unwrap();
+            let applied = apply(&mut state, &FAITHFUL, actor, command, &mut events);
+            applied.unwrap_or_else(|e| panic!("{name}: command {i}: {e:?}"));
             assert_eq!(state.is_over(), i == last, "{name}: command {i}");
         }
         let (day, why) = fixture.end;

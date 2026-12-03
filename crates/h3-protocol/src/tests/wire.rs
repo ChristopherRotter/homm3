@@ -890,7 +890,7 @@ fn reveal() -> game::GameReveal {
         heroes: view.heroes[..1].to_vec(),
         towns: view.towns[..1].to_vec(),
         garrisons: view.garrisons[..1].to_vec(),
-        // E09 T69b (v98).
+        // E09 T69b (v99).
         lost: game::LostView {
             heroes: vec![3],
             objects: vec![game::ObjectRef {

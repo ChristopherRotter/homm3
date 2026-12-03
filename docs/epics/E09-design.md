@@ -4483,7 +4483,7 @@ map's heroes by their radius, the owned objects; a garrison hero, off the map, r
 its own, as at the start), then each team with a net loss (`BitGrid::lost_in`) is told the count
 (`TilesHidden { count }`; the tiles' views come with the server's reveal). The reveal answers what
 the viewer lost (`LostSight`: heroes, objects, empty boats, towns; the game's lost map garrisons),
-on the wire `GameReveal::lost` (protocol v98), which the fold drops; what it learned by visits
+on the wire `GameReveal::lost` (protocol v99), which the fold drops; what it learned by visits
 stays. No state field or hash version (the grids were hashed).
 
 ### 130. The Necromancy's towns part (TWN-NEC-001; decisions 243, 245 (8), 249)

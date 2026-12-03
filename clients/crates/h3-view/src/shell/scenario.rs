@@ -688,6 +688,9 @@ pub struct Texts {
     /// The save mode's overwrite question (E27 M5 T4a: GENRLTXT 494 with the name, style 2; none:
     /// Save over an existing file saves at once).
     pub overwrite: Option<Asking>,
+    /// The save mode's box when the save finds no room (E27 M5 T4b: GENRLTXT 709 in an OK box,
+    /// [`Scenario::refuse_save`]; none: the screen stays as it was).
+    pub no_room: Option<MessageBox>,
 }
 
 /// The teams' dialog's look (`scenario_teams_dialog` 0x576540; the layout's `[scenario.teams]`):
@@ -1017,6 +1020,23 @@ impl Scenario {
         self
     }
 
+    /// The file kept for the next opening (`scenario_last_map` in a new game's screen,
+    /// `scenario_last_save` in the load and save modes: E27 M5 T4b, the save mode's next visit and
+    /// the load mode's after play).
+    #[must_use]
+    pub fn kept(&self) -> &str {
+        &self.kept
+    }
+
+    /// The load mode's kept save's file set to `file` (E27 M5 T4b: the one static the save mode in
+    /// play shares with it, `scenario_last_save` 0x68333C), for its next opening; a new game's
+    /// screen keeps its map.
+    pub fn keep_save(&mut self, file: &str) {
+        if self.loading.is_some() {
+            self.kept = String::from(file);
+        }
+    }
+
     /// The map `left` kept, for the screen's next opening (E27 M3 T2c: `scenario_last_map`
     /// 0x683238 outlives the screen); the save, the load mode's (E27 M4 T4b1:
     /// `scenario_last_save` 0x68333C). A screen of the other mode's keeps nothing here.
@@ -1045,7 +1065,12 @@ impl Scenario {
     pub fn loading(mut self, begin: &str, offset: i32) -> Self {
         self.kept = String::from(KEPT_SAVE);
         self.set_load(String::from(begin), offset);
-        self.selecting()
+        let mut made = self.selecting();
+        // The kept save is a visit's (`scenario_last_save` 0x68333C, written by a select of the
+        // screen as it runs), not the making's: `NEWGAME` until the first visit (E27 M5 T4b:
+        // play's Save starts from it).
+        made.kept = String::from(KEPT_SAVE);
+        made
     }
 
     /// Whether it is the load mode's (E27 M4 T4b1).
@@ -2792,6 +2817,10 @@ impl Scenario {
         if self.over == Over::Nothing
             && let Some(taken) = self.edit_key(scan, command)
         {
+            // The save mode's edit lets a save go that it no longer names (E27 M5 T4b).
+            if taken {
+                self.save_edited();
+            }
             return Did {
                 changed: taken,
                 ..Did::default()

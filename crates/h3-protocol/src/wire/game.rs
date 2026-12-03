@@ -425,7 +425,7 @@ pub struct GameReveal {
     /// The viewer's views of the map garrisons a tile of which it explored since, in their
     /// places' order, as [`GameObservation::garrisons`] holds them (ADV-GAR-006; protocol v54).
     pub garrisons: Vec<MapGarrison>,
-    /// What the viewer saw and no longer sees (E09 T69b, TWN-COV-001; protocol v98): empty but
+    /// What the viewer saw and no longer sees (E09 T69b, TWN-COV-001; protocol v99): empty but
     /// after a Cover of Darkness's hide.
     pub lost: LostView,
 }

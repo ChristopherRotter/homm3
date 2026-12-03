@@ -381,11 +381,13 @@ TWN-VIS-002). The build tasks E09 T66 to T71 implement it, each with its view te
 gate checks that every change is told.
 
 - **A team's lost tiles:** the Cover of Darkness's hide takes tiles out of a team's explored grid
-  (ADR-0016 point 5: the fog may now shrink). Each team is told only its own lost tiles
-  (`TilesHidden`, the tiles alone, not the town), never another team's; the re-reveal around the
-  owned objects is told as every reveal (`TilesRevealed`, to the team that gains). The protocol's
-  fold and the server's projection treat a lost tile as one never explored (T69 builds both), so
-  a viewer is shown nothing on it until it is explored again.
+  (ADR-0016 point 5: the fog may now shrink). Each team is told only how many tiles it lost
+  (`TilesHidden`, a count: neither the town nor the tiles), never another team's; the lost tiles'
+  views and the re-reveal around the owned objects come with the server's reveal by the viewer's
+  grid, as a step's reveal. The server's reveal also names what the viewer saw and no longer sees
+  (`GameReveal::lost`: heroes, objects, empty boats, towns' and map garrisons' views; protocol v98,
+  E09 T69b) and the protocol's fold drops it, so a lost tile is shown as one never explored until
+  it is explored again; what the viewer learned by its visits stays.
 - **What a building gives is derived, never named:** the visit's gains (the primary skill, the
   experience, the Stables' points), the Treasury's gold, the Pond's resource, the towns' sea
   points and the Necromancy's towns part are the part's and the state's at the moment they

@@ -1147,6 +1147,11 @@ fn save_s_screen_in_play_takes_the_saves_as_listed_and_the_draws_left() {
     let small = r.saves().iter().find(|e| e.file == "small.GM1");
     assert_eq!(small.and_then(|e| e.saved).map(|s| s.time), Some(7));
     assert_eq!(r.saves().len(), menus.load.entries().len());
+    // E27 M5 T4b: the kept save Save's screen starts from, and what it left after play.
+    let mut r = r;
+    assert_eq!(r.kept_save(), crate::shell::scenario::KEPT_SAVE);
+    r.keep_save("small.GM1");
+    assert_eq!(r.kept_save(), "small.GM1");
 }
 
 #[test]

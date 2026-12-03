@@ -652,3 +652,50 @@ fn a_guarded_pile_without_a_question_fights_at_once_and_keeps_its_guards_survivo
     );
     assert_eq!(state.treasury(RED).unwrap()[0], 2000);
 }
+
+/// [`game`] with the monster goal naming object 0 (E10 T10b2).
+fn monster_goal(rules: &GameRuleset, objects: Vec<ObjectSetup>) -> GameState {
+    let mut setup = setup();
+    setup.difficulty = 1;
+    setup.map.objects = objects;
+    setup.victory = Victory::Special {
+        goal: Goal::Monster(Some(0)),
+        standard_also: true,
+        computers_too: false,
+    };
+    GameState::new(rules, &setup, 7).unwrap()
+}
+
+// covers: GAM-VIC-011
+#[test]
+fn the_monster_goal_is_met_when_the_monster_joins_flees_or_falls() {
+    let won = Some(EndReason::Goal {
+        goal: GoalKind::Monster,
+        player: RED,
+    });
+    let why = |state: &GameState| state.result().map(|result| result.why);
+    let at = Pos::new(1, 1, 0);
+    // Joined: the acceptance's check ends the game.
+    let rules = rules();
+    let joins = || vec![object(&rules, "t:monster", at, gogs(4, 0))];
+    let mut joined = monster_goal(&rules, joins());
+    play(&mut joined, &rules, RED, move_hero(0, &[at])).unwrap();
+    assert_eq!(why(&joined), None);
+    play(&mut joined, &rules, RED, ACCEPT).unwrap();
+    assert_eq!(why(&joined), won);
+    // Let go: the declined flight.
+    let mut fled = monster_goal(&rules, joins());
+    play(&mut fled, &rules, RED, move_hero(0, &[at])).unwrap();
+    play(&mut fled, &rules, RED, DECLINE).unwrap();
+    assert_eq!(why(&fled), None);
+    play(&mut fled, &rules, RED, DECLINE).unwrap();
+    assert_eq!(why(&fled), won);
+    // Beaten: the won battle, after its treasure.
+    let rules = valued("t:faithful");
+    let objects = vec![object(&rules, "t:monster", at, gogs(1, 4))];
+    let mut beaten = monster_goal(&rules, objects);
+    play(&mut beaten, &rules, RED, move_hero(0, &[at])).unwrap();
+    fight_out(&mut beaten, &rules);
+    assert_eq!(beaten.treasury(RED).unwrap()[0], 2100);
+    assert_eq!(why(&beaten), won);
+}

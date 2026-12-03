@@ -908,6 +908,7 @@ fn manage_reject(error: ManageError) -> ManageReject {
         },
         ManageError::NotOnMap => ManageReject::NotOnMap {},
         ManageError::InTown => ManageReject::InTown {},
+        ManageError::Critical => ManageReject::Critical {},
         ManageError::LastHero => ManageReject::LastHero {},
     }
 }

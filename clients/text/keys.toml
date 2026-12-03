@@ -1321,6 +1321,51 @@ original = [{ at = "ADVEVENT:78" }]
 id = "map.find.well-full"
 original = [{ at = "ADVEVENT:79" }]
 
+# E24 M5 T9c3 (design §5.45): the Magic Spring's (`visit_magic_spring` 0x4A3590: 74 the spell points
+# doubled, 75 emptied this week, 76 at twice the maximum), the Sirens' (`visit_sirens` 0x4A5980: 132
+# the creatures drowned and the experience, 133 visited, 134 none lost) and the Stables'
+# (`visit_stables` 0x4A60A0: 136 nothing, 137 the movement, 138 the Cavaliers upgraded, 139 both).
+[[key]]
+id = "map.find.spring"
+original = [{ at = "ADVEVENT:74" }]
+
+[[key]]
+id = "map.find.spring-emptied"
+original = [{ at = "ADVEVENT:75" }]
+
+[[key]]
+id = "map.find.spring-full"
+original = [{ at = "ADVEVENT:76" }]
+
+[[key]]
+id = "map.find.sirens"
+args = { experience = "number" }
+original = [{ at = "ADVEVENT:132", printf = ["experience"] }]
+
+[[key]]
+id = "map.find.sirens-visited"
+original = [{ at = "ADVEVENT:133" }]
+
+[[key]]
+id = "map.find.sirens-none"
+original = [{ at = "ADVEVENT:134" }]
+
+[[key]]
+id = "map.find.stables-none"
+original = [{ at = "ADVEVENT:136" }]
+
+[[key]]
+id = "map.find.stables"
+original = [{ at = "ADVEVENT:137" }]
+
+[[key]]
+id = "map.find.stables-upgrade"
+original = [{ at = "ADVEVENT:138" }]
+
+[[key]]
+id = "map.find.stables-both"
+original = [{ at = "ADVEVENT:139" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]
@@ -3415,6 +3460,18 @@ id = "shell.scenario.overwrite"
 args = { file = "text" }
 original = [{ at = "GENRLTXT:494", printf = ["file"] }]
 
+# E27 M5 T4b: the box over the map once the game is saved (game_save_dialog 0x41835A: GENRLTXT 351
+# with the name, style 1) and the save mode's box with no room (save_name_confirm 0x57737B:
+# GENRLTXT 709, style 1).
+[[key]]
+id = "shell.scenario.saved"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:351", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.no-room"
+original = [{ at = "GENRLTXT:709" }]
+
 [[key]]
 id = "shell.scenario.broken"
 original = [{ at = "GENRLTXT:505" }]
@@ -4277,11 +4334,6 @@ id = "shell.stub.loaded"
 
 [[key]]
 id = "shell.stub.load-refused"
-
-# E27 M5 T1b (CLT-STUB-17): Save's screen in play until it is built (M5 T4), in the viewing
-# player's colours; since M5 T4a the notice after Save's name, until the save is written (T4b). (The system options' notice, CLT-STUB-18's, left at M5 T3a: their questions.)
-[[key]]
-id = "shell.stub.save"
 
 # E27 M5 T2b1: the system options' texts (system_options_create 0x5B1790; docs/epics/E27-design.md
 # §4.1): the title, the rows' names, the boxes' names; the no-sound box of a bar at volume 0
