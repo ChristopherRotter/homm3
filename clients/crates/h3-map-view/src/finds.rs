@@ -26,6 +26,12 @@
 //! event's guards and an event with a text and no reward (`event_fire` 0x4A0ED0 not read past
 //! `grant_rewards`).
 //!
+//! Since E24 M5 T9c1 (design §5.43) the Mercenary Camp's, the Marletto Tower's and the Garden of
+//! Revelation's boxes as the Star Axis' ([`Find::Primary`]), the Library of Enlightenment's
+//! (admitted, visited, refused by the selected hero's standing: the live part's `[hover]`
+//! `standing`) and an Idol of Fortune's (its pictures by the day of the week, the live part's
+//! date at 0).
+//!
 //! A flag raised (E24 M4 T2d1, design §5.6, *provisional*): a mine's and a Lighthouse's visit
 //! by a hero not of their owner's team ([`Find::flag_of`]: no guards) tells its box (MINEEVNT's
 //! record of the mine's resource with the resource's daily income, ADVEVENT 69), then the object
@@ -739,7 +745,7 @@ impl Find {
             Self::Idol { visited, .. } => Self::Idol {
                 visited,
                 luck: day == 7 || day % 2 == 1,
-                morale: day == 7 || day % 2 == 0,
+                morale: day == 7 || day.is_multiple_of(2),
             },
             other => other,
         }

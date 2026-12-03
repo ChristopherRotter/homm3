@@ -6,7 +6,12 @@
 //!   morale gained, else nothing gained, visited), a resource pile (79: the resource gained), an
 //!   artifact (5: the artifact added), a Learning Stone (100: the experience gained; its box's
 //!   picture the record's amount), a Star Axis (61: its Spell Power gained) and a Windmill (112:
-//!   the resource gained, else emptied); the object taken where an `ObjectRemoved` says so.
+//!   the resource gained, else emptied); the object taken where an `ObjectRemoved` says so. Since
+//!   E24 M5 T9c1 (design §5.43) the Mercenary Camp (51), the Marletto Tower (23) and the Garden of
+//!   Revelation (32) as the Star Axis (their skill gained), the Library of Enlightenment (41: its
+//!   four skills gained) and an Idol of Fortune (38: its once-mark's luck, morale or both); each
+//!   visited by a `NothingGained`, which the engine gives the once-per-hero objects at no visit
+//!   yet (MCL-Q42), nor the Library's refusal by the level.
 //! - **A question or a choice** ([`Told::Ask`], [`crate::asks::Ask`]) with the record's answer
 //!   ([`Answered`]): the Arena (4: the skill raised by the answer's gain), Pandora's Box (6: the
 //!   answer's gains as its rewards), a treasure chest (101: the part chosen by the answer's

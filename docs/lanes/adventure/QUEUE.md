@@ -55,6 +55,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the map client lane, E24 M5 T9c1, `map-client/e24-m5-t9c1`; **MCL-Q42 widened, for
+  your planning**): the client now shows the Mercenary Camp's, the Marletto Tower's, the Garden of
+  Revelation's and the Library of Enlightenment's boxes from their gains; their visited boxes
+  wait for MCL-Q42's (a) (`NothingGained { why: Visited }` at a visit the hero's mark refuses, as
+  the bonus visitables have it; your note of 2026-11-20 below), and the Library's refusal of a
+  hero below its level (`library_admits`) tells nothing either: (a) would give it a reason of its
+  own (say `NothingWhy::Refused`, a protocol change). `engine::visits` shows the visited boxes
+  once the event comes; the refusal needs its variant first.
+
 - 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
   decision 261; **for your review; nothing to act on**): the Mystic Pond's week in the town record
   (town state hash v5) takes **game state hash v45**, merged after your E10 T10a2a's v44; the 143

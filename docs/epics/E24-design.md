@@ -6807,3 +6807,36 @@ list, the user 2026-12-02).
   `a_defender_s_level_up_is_asked_in_the_attacker_s_view_and_answered_by_its_seat`,
   `a_computer_s_refused_battle_choice_is_replaced_by_defend`; `a_record_s_visits_and_level_ups`
   extended (`engine::leveled`).
+
+### 5.43 The Idol of Fortune's and the primary-skill objects' boxes (M5 T9c1)
+
+The user's hand test (`m5-notes.txt` part 1: "Visiting Idol of Fortune did nothing"),
+`MCL-STUB-17`; T9c cut in three by the user (2026-12-03), this its first part.
+
+- **Read** (the handlers' human paths, `exe.py fn`; their rules read whole by E08 T55a2 and
+  T108a2): `visit_marletto_tower` 0x4A2050 and its three like (the Garden of Revelation
+  0x4A2710, the Mercenary Camp 0x4A38B0, the Star Axis 0x4A3DC0, §5.3): visited, ADVEVENT 40,
+  60, 81, 101 alone; else 39, 59, 80, 100 with the skill's picture (type 31 + the skill,
+  subtype 1: "+1 …"). `visit_library_of_enlightenment` 0x4A3280: visited (hero +0x6F) 67, else
+  the level (+0x55) plus twice Diplomacy's (+0xCD) below 10 refused, 68 (no mark), else 66 and
+  +2 each; no picture in any. `visit_idol_of_fortune` 0x4A12F0: a luck's or morale's mark held,
+  63 alone; else by the day of the week (game +0x1F63E) 62 with the luck's picture (11) on odd
+  days, the morale's (14) on even ones, both on the seventh, the luck's first (left), each
+  subtype 0.
+- **Built** (`finds`): `Find::Primary { skill, visited }` in the Star Axis' place
+  (`PRIMARY_CLASSES` by skill: 51, 23, 61, 32), `Find::Library { visited, refused }`,
+  `Find::Idol { visited, luck, morale }`; Part A's facts: the Idol's day the live part's date
+  at 0 (`Find::on_day`), the Library's refusal by the selected hero's `standing`, which the
+  live part's `[hover]` gains (`h3mem`: the level plus twice Diplomacy's; `Find::standing`).
+  The record's and live play's (`engine::visits`): each its gain (`GainPrimary`, the Idol's
+  `OnceMarkChanged`: its pictures by the luck and morale gained), visited by a
+  `NothingGained { Visited }`: the Idol's comes; the once-per-hero objects' and the Library's
+  refusal give no event (MCL-Q42, widened; the adventure lane's inbox), so those boxes wait for
+  the engine (no inference from the walk: M5's rule, the engine the only authority).
+- **Recorded** (all exact, every frame): `find-camp`, `find-marletto`, `find-library`,
+  `find-library-refused` (the hero below the object, stepping up: the tile left of the entrance
+  is the object's), `find-garden`, `find-idol` (day 1: the luck), `find-idol-seventh` (day 7,
+  the date written with a town's selection and the hero chosen back: both pictures). A new
+  sequence's movement bar is drawn from its recorded timeline (TRAPS): each recorded, its
+  timeline copied in, then `--reuse`.
+- **Left** (`MCL-STUB-17`): T9c2's and T9c3's classes.

@@ -16,14 +16,19 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `MCL-STUB-18` lifted). **T9b done** 2026-12-03 (kept whole in one PR by the user, six workers in
   turn; design §5.42: play starts a turn at the cover's OK, the start's and the visits' sounds, the
   Move Reminder by the points left, a refused battle choice Defend, a defending human's level-up
-  asked; `MCL-STUB-19` lifted). **Next: T9c**, then one kit and a second hand test (MCL-Q89 and
-  MCL-Q91 ask the user to look again), M5 archived and the README's E24 row (a `shared/` PR).
+  asked; `MCL-STUB-19` lifted). T9c cut in three by the user (2026-12-03): **T9c1 done**
+  2026-12-03 (design §5.43: the Idol of Fortune's, the Mercenary Camp's, the Marletto Tower's,
+  the Garden of Revelation's and the Library's boxes; `MCL-STUB-17` narrowed, MCL-Q42 widened).
+  **Next: T9c2** (the luck, morale and movement objects), T9c3, then one kit and a second hand
+  test (MCL-Q89 and MCL-Q91 ask the user to look again), M5 archived and the README's E24 row (a
+  `shared/` PR).
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q91 (none blocks; MCL-Q87 the
-  walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q83 a scripted computer,
+  walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused visit's
+  event (widened at T9c1: the Library's refusal), MCL-Q83 a scripted computer,
   MCL-Q89 the cover's wait and MCL-Q91 the music under System Options for the next hand test).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-17`, `-20` to
   `-26`. Next ids **MCL-Q92**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-03): T9b's #1343 (`map-client/e24-m5-t9b`). The review branches
+- **Open pull requests** (2026-12-03): T9c1's PR_NUMBER (`map-client/e24-m5-t9c1`). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -49,6 +54,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-03, E24 M5 T9c1** (T9c cut in three by the user at its start; the kit after all
+  three). The PC's originals and MP3s staged first; the setup's baseline stopped (`master`'s CI
+  stood for it). Read the five handlers' boxes; built `Find::Primary` (the Star Axis' find by
+  skill), `Find::Library`, `Find::Idol`, the live part's `standing`; seven `find-*` sequences
+  recorded, every frame exact. The once-per-hero objects' visited boxes and the Library's refusal
+  wait for the engine's event (MCL-Q42 widened, the adventure lane told). Checks: `drawn` all the
+  same but the seven new, `check.sh` and the verify green.
+
 - **2026-12-03, E24 M5 T9b** (kept whole in one PR by the user, its work spread over six
   workers run one at a time: five parts, then the checks). The PC's originals, MP3s, shell videos
   and the user's hand-test notes staged first; the setup's baseline stopped (`master`'s CI stood
@@ -68,11 +81,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   placeholder: the engine shows the fringe's objects (ADV-FOG-005), so a reveal's own objects now
   carry the pictures, owners and words. The window game whole: 16 views exact, the hash kept. The
   VM restarted during the baseline (`master`'s CI stood for it).
-
-- **2026-12-02, E24 M5 T8's checkpoint.** The first kit never reached the user's checkout: built
-  again from cc0f1f0 and put on the user's machine through the PC's shell (five parts written
-  anew; part 3's duel map has no pictures: `m5-part3.cmd` on Judgement Day). Fixed: the shell's
-  Begin gave play the build machine's map folder. The client lane's E27 M5 T1a, T1b reviewed. The
-  user's hand test: about twenty findings, cut into T9a to T9c; the walk's stop and the red path
-  asked of the engine lanes (MCL-Q87, MCL-Q88); the walk's error fixed. The review list read (two
-  changes for T9b). The PC's shell dropped twice, the VM restarted twice.

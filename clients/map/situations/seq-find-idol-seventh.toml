@@ -1,0 +1,16 @@
+# A find told (E24 M5 T9c1; clients/map/sequences.toml `find-idol-seventh`; E24 design §5.43):
+# an Idol of Fortune on the week's seventh day: its luck and its morale (ADVEVENT 62, the
+# luck's picture, then the morale's). The date written with the town's selection, the hero
+# chosen back.
+# Red's hero on (4, 4) steps right onto it (its entrance (5, 4)); Red's town out of the way,
+# so that no visit's scenario test warns of a town lost; Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVSidol0.def", at = [5, 4] }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+select = { town = [16, 12] }
+reselect = [4, 4]
+date = [1, 1, 7]
