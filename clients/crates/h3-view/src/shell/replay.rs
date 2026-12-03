@@ -36,7 +36,7 @@
 //! modes' notice is the client's stub: a replay stops at a shot or a wait under it, and at any
 //! input but a move ([`Stop::Stub`]; M2's review: an input fed the notice before); so does the
 //! scenario screen's Begin with a random map chosen (E27 M3 T5b: the original generates it), and
-//! play's notice after the loading screen's fade (E27 M3 T6: the original's play, E24 M5).
+//! play's notice after the loading screen's fade with no game to play (E27 M3 T6).
 //!
 //! A box of the original's over a front (E27 M4 T1b: High Scores' Reset question,
 //! [`Front::question`]) takes the harness's `press`, `point` and `until-button`: its button found
@@ -47,15 +47,19 @@
 //! at its next opening ([`Step::GamesTime`]); `key-hold` gives the key's presses as the display's
 //! auto-repeat gives them in the harness's hold ([`held_presses`]), then its release. Delete's
 //! question and the notice with no saves (T4b2) are the original's boxes ([`Front::question`]:
-//! `press` finds their buttons); Load starts play as Begin does, a stop under play's notice; the
-//! saves Delete left are the next opening's (the original reads its folder again).
+//! `press` finds their buttons); Load starts play as Begin does (the adapter's play at the black
+//! since E27 M5 T5a); the saves Delete left are the next opening's (the original reads its
+//! folder again).
 //!
 //! Play (E27 M5 T1c1, decision 87): a game begun ([`Replay::begun`], the scenario screen's choices
 //! at its Begin) is the adapter's to play from the loading screen's black on, as the window hands
 //! it to play there: every step then stops the replay with [`Stop::Play`], not taken, and the
 //! adapter plays it and the rest in play's headless loop on the same clock. An `until` for a
 //! screen of play's (a name the shell does not know: `adventure`) during the fade steps the clock
-//! to the black first. A load's play stays the client's notice (`CLT-STUB-13`, M5 T5). Play's end
+//! to the black first. A load (E27 M5 T5a, decision 82: [`Replay::loaded`], the save the load
+//! mode's Load named and the hot seat's names) is the adapter's to play the same way: it loads the
+//! save and plays it, or stops under the client's notice where the load changes the save's humans
+//! (`CLT-STUB-13`, narrowed). Play's end
 //! by a request (E27 M5 T3a: the system options' Load, Main Menu and Quit) is the replay's again
 //! ([`Replay::play_ended`]): the shell's menu loop takes it at the adapter's clock and pointer, the
 //! steps after it played on the screen it opens.
@@ -387,7 +391,8 @@ pub enum Stop {
     /// `until-button`'s wait): its probes' name.
     NoButton(String),
     /// Play is due (E27 M5 T1c1): a game begun, the loading screen's fade at its black; the step
-    /// not taken, the adapter's to play in play with the rest ([`Replay::begun`]).
+    /// not taken, the adapter's to play in play with the rest ([`Replay::begun`]; a save loaded:
+    /// [`Replay::loaded`], E27 M5 T5a).
     Play,
     /// None of the screens shows (at the end of the wait, for `until` and `clip-until`).
     NotShown {
@@ -426,6 +431,19 @@ pub struct Replay {
     backgrounds: alloc::collections::VecDeque<u8>,
     /// The game Begin began (E27 M5 T1c1): its choices, for the adapter's play.
     begun: Option<Begun>,
+    /// The save the load mode's Load named (E27 M5 T5a), for the adapter's play.
+    loaded: Option<ToLoad>,
+}
+
+/// A save the load mode's Load named (E27 M5 T5a, decision 82), for the adapter to load and play:
+/// its file's name in the saves' folder and, for a hot seat's load, the names by the colour each
+/// holds (CLT-Q160 (a); none for a single load, CLT-Q170 (a)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToLoad {
+    /// The save's file's name.
+    pub file: String,
+    /// The hot seat's names by colour, red first; none for a single load.
+    pub seated: Option<[Option<String>; 8]>,
 }
 
 /// What a menu is given, in order (an input of the harness's may be several).
@@ -537,6 +555,7 @@ impl Replay {
             kept: Vec::new(),
             backgrounds: alloc::collections::VecDeque::new(),
             begun: None,
+            loaded: None,
         }
     }
 
@@ -548,13 +567,20 @@ impl Replay {
         self.begun.as_ref()
     }
 
-    /// Whether the loading screen of a game begun shows (its bar, its fade, its black): the game
-    /// is kept only while it shows.
-    const fn to_play(&self) -> bool {
-        self.begun.is_some()
+    /// The save the load mode's Load named (E27 M5 T5a), kept for the adapter's play
+    /// ([`Stop::Play`]) while its loading screen shows; none otherwise.
+    #[must_use]
+    pub const fn loaded(&self) -> Option<&ToLoad> {
+        self.loaded.as_ref()
     }
 
-    /// Whether play is due: a game begun at the loading screen's black ([`Stop::Play`]).
+    /// Whether the loading screen of a game begun or a save loaded shows (its bar, its fade, its
+    /// black): the game is kept only while it shows.
+    const fn to_play(&self) -> bool {
+        self.begun.is_some() || self.loaded.is_some()
+    }
+
+    /// Whether play is due: a game begun or loaded at the loading screen's black ([`Stop::Play`]).
     fn playing(&self) -> bool {
         self.to_play() && self.noticing()
     }
@@ -841,6 +867,16 @@ impl Replay {
             (Ended::Play(PlayEnd::Request(Request::Restart)), _) => self.begun.take(),
             _ => None,
         };
+        // The save Load named (E27 M5 T5a), the same way; a loaded game's restart begins it again
+        // from the setup play handed back.
+        self.loaded = match (ended, previous.as_ref()) {
+            (Ended::Scenario(true), Some(Front::Scenario(s))) => s.loaded().map(|file| ToLoad {
+                file: String::from(file),
+                seated: s.seated(),
+            }),
+            (Ended::Play(PlayEnd::Request(Request::Restart)), _) => self.loaded.take(),
+            _ => None,
+        };
         let screen = self.screen();
         self.front = whole(&mut self.menus, screen, previous, self.pointer);
         if let Some(front) = self.front.as_mut() {
@@ -1032,9 +1068,17 @@ impl Replay {
             ClipEnd::After(ms) => (*ms, None),
             ClipEnd::Shown { screens, limit } => (*limit, Some(screens.as_slice())),
         };
-        if let Some(stop) = screens
-            .and_then(|s| self.known(s))
-            .or_else(|| self.unbuilt())
+        // Until a screen of play's (E27 M5 T5a: `scn-load`'s `clip-until:load:adventure`): a game
+        // begun or loaded, the clip's frames kept up to the fade's black, where play is due and
+        // the adapter plays the step again in play (its frames from the black on).
+        let play_s = self.to_play() && screens.is_some_and(|s| self.known(s).is_some());
+        if let Some(stop) = (!play_s)
+            .then(|| {
+                screens
+                    .and_then(|s| self.known(s))
+                    .or_else(|| self.unbuilt())
+            })
+            .flatten()
         {
             return Ok(Some(stop));
         }
@@ -1042,6 +1086,9 @@ impl Replay {
         let end = self.time.saturating_add(until);
         while self.time < end {
             self.tick(step);
+            if play_s && self.playing() {
+                return Ok(Some(Stop::Play));
+            }
             take(self, Take::Clip { name, first: false })?;
             if screens.is_some_and(|s| self.any_shown(s)) {
                 return Ok(None);

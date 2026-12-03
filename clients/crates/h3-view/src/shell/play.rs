@@ -21,11 +21,11 @@
 //!   On the harness's frozen clock: the steps at Begin's release, + 100 ms (the input's step) and
 //!   + 150 (`adv-begin`'s `bar` clip: 1 100 and 1 150).
 //! - **The notice** (decision 44): at the black ([`Play::noticing`]) the window's adapter plays a
-//!   begun game; otherwise the client's notice shows over the main menu
-//!   ([`super::menu::STUBS`]: `shell.stub.play`, or the adapter's own, [`Play::notice`]: the
-//!   engine's or play's refusal of the game, a load's end: CLT-STUB-13, play takes no loaded game
-//!   yet); its OK ends play with the main menu. A replay and the words stop under it (no capture
-//!   of play's screens in the shell's recipes).
+//!   begun game, or a loaded one (E27 M5 T5a, decision 82: restored from its commands);
+//!   otherwise the client's notice shows over the main menu ([`super::menu::STUBS`]:
+//!   `shell.stub.play`, or the adapter's own, [`Play::notice`]: the engine's or play's refusal of
+//!   the game, a load whose names change the save's humans: CLT-STUB-13, narrowed); its OK ends
+//!   play with the main menu. A replay and the words stop under it.
 //!
 //! The busy cursor of Begin's tail (before 0x58C255) is not drawn: the loading screen shows no cursor
 //! (*provisional*: no recording shows the screen before the fade, whose mouse is hidden).
@@ -90,7 +90,7 @@ enum State {
 }
 
 /// Play's start: the loading screen, then the stub's menu under its notice.
-// stub: CLT-STUB-13 (play: a loaded game kept, play takes none yet)
+// stub: CLT-STUB-13 (play: a load whose names change the save's humans kept, play takes none)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Play {
     count: u8,

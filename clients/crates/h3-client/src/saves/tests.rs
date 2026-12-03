@@ -311,6 +311,67 @@ fn a_hot_seat_save_holds_its_players_choices_and_duration() {
     let _ = fs::remove_dir_all(&install);
 }
 
+/// E27 M5 T5a (decision 82; CLT-Q160 (a), CLT-Q170 (a)): a load is played when its humans are the
+/// save's (a hot seat's names on the save's colours, their names then the game's; a single save
+/// loaded single), refused for play when it changes them (`CLT-STUB-13`, narrowed: a hot-seat
+/// save loaded single, fewer or more names); no humans told plays it as saved.
+#[test]
+fn a_load_is_played_only_with_the_save_s_humans() {
+    use crate::save::Humans;
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let (install, _games) = dirs("played-as");
+    let seated = Seated {
+        players: vec![
+            Player::parse("0:A:random:random:gold").unwrap(),
+            Player::parse("1:B:random:random:gold").unwrap(),
+        ],
+        duration: UNLIMITED,
+    };
+    let pair = made_with(&install, &rules, DUEL, (1, 1), &seated, "Pair").unwrap();
+    let loaded = crate::save::load(&pair, &install, &rules).unwrap();
+    let saved = loaded.for_play(&install);
+    // The hot seat's names on the save's two colours: played, as saved.
+    let names = pair.names.clone();
+    assert_eq!(
+        loaded.played_as(&install, Some(&Humans::Named(names.clone()))),
+        Some(saved.clone())
+    );
+    // Other names on the same colours: played under the screen's names.
+    let mut renamed = names.clone();
+    renamed[1] = Some(String::from("C"));
+    let played = loaded
+        .played_as(&install, Some(&Humans::Named(renamed.clone())))
+        .unwrap();
+    assert_eq!(played.names, renamed);
+    assert_eq!(
+        (played.setup, played.played),
+        (saved.setup.clone(), saved.played.clone())
+    );
+    // Fewer names, more names, the save loaded single: the humans changed, not played.
+    let mut fewer = names.clone();
+    fewer[1] = None;
+    assert_eq!(
+        loaded.played_as(&install, Some(&Humans::Named(fewer))),
+        None
+    );
+    let mut more = names;
+    more[2] = Some(String::from("D"));
+    assert_eq!(loaded.played_as(&install, Some(&Humans::Named(more))), None);
+    assert_eq!(loaded.played_as(&install, Some(&Humans::Alone(0))), None);
+    // No humans told: as saved.
+    assert_eq!(loaded.played_as(&install, None), Some(saved));
+    // A single save loaded single: its one human the current player, played as saved.
+    let single = made(&install, &rules, DUEL, (1, 1), "One").unwrap();
+    let alone = crate::save::load(&single, &install, &rules).unwrap();
+    let humans = alone.humans(None).unwrap();
+    assert!(matches!(humans, Humans::Alone(_)));
+    assert_eq!(
+        alone.played_as(&install, Some(&humans)),
+        Some(alone.for_play(&install))
+    );
+    let _ = fs::remove_dir_all(&install);
+}
+
 #[test]
 fn a_hot_seat_player_parses_from_its_five_fields() {
     let p = Player::parse("5:C:2:32:artifact").unwrap();

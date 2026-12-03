@@ -4327,8 +4327,8 @@ id = "shell.stub.play"
 [[key]]
 id = "shell.stub.play-refused"
 
-# E27 M4 T4b2: play's notice after the load mode's Load: the save loaded (the game kept for E24
-# M5), or the load's refusal.
+# E27 M4 T4b2: play's notice after the load mode's Load: the save loaded (since E27 M5 T5a only a
+# load whose names change the save's humans: CLT-STUB-13, narrowed), or the load's refusal.
 [[key]]
 id = "shell.stub.loaded"
 
