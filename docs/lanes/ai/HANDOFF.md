@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t3f` (T3f; see the newest session). Merged in increment 3: #1339
+- **Open pull requests:** #1348 `ai/e31-t3f` (T3f; see the newest session). Merged in increment 3: #1339
   (T3e), #1333 (T3d), #1326 (T3c), #1312 (T3b), #1305 (T3a), #1287 (T3), #1283; the earlier ones in
   `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
