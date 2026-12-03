@@ -6,11 +6,16 @@
 use std::sync::{Arc, LazyLock};
 
 use h3_adventure::{AdventureCommand, Pos};
+use h3_content::ResourceId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::computer::{Memory, choose};
-use h3_game::{Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, apply};
+use h3_game::{
+    Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, TimedEventSetup, apply,
+};
 use h3_kernel::{Rng, StreamId};
-use h3_towns::{TownCommand, TownHeroChange};
+use h3_towns::{
+    BuildingsSetup, GarrisonCreature, GarrisonStack, SlotSet, TownCommand, TownHeroChange,
+};
 use proptest::prelude::*;
 
 use super::*;
@@ -169,6 +174,98 @@ fn a_garrison_hero_done_swaps_back_with_a_weaker_visitor() {
     );
 }
 
+/// A town map's setup (`map` from 1: the town maps) at `difficulty` with its towns made random
+/// (E31 T3g, the property tests over the towns): town k's buildings the custom set of the bits
+/// `built[k]` (the slots' bits, none forbidden), its garrison the stacks `garrisons[k]` (each a
+/// level 1 to 7, its upgrade or not, a count; slots in order), and on day 1 each player's
+/// treasury moved by `gifts[p]` (a timed event for every kind of player; an amount takes, never
+/// below 0).
+fn random_towns(
+    map: usize,
+    difficulty: u8,
+    built: &[u64],
+    garrisons: &[Vec<(u8, bool, u32)>],
+    gifts: &[[i32; 7]],
+) -> GameSetup {
+    let mut setup = setup(map, difficulty);
+    for (k, town) in setup.towns.iter_mut().enumerate() {
+        town.buildings = BuildingsSetup::Custom {
+            built: SlotSet::from_bits(built[k % built.len()]),
+            forbidden: SlotSet::EMPTY,
+        };
+        let stacks = &garrisons[k % garrisons.len()];
+        town.garrison = Some(
+            (0..=u8::MAX)
+                .zip(stacks)
+                .map(|(slot, &(level, upgraded, count))| GarrisonStack {
+                    slot,
+                    creature: GarrisonCreature::Random { level, upgraded },
+                    count,
+                })
+                .collect(),
+        );
+    }
+    for (index, gift) in (0..=u8::MAX).zip(gifts).take(setup.players.len()) {
+        let resources: Vec<(ResourceId, i32)> = (0..=u16::MAX)
+            .zip(gift)
+            .filter(|&(_, &amount)| amount != 0)
+            .map(|(resource, &amount)| (ResourceId::from_raw(resource), amount))
+            .collect();
+        if !resources.is_empty() {
+            let message = u16::try_from(setup.events.len()).unwrap();
+            setup.events.push(TimedEventSetup {
+                players: vec![PlayerId::new(index)],
+                human: true,
+                computer: true,
+                first_day: 1,
+                interval: 0,
+                resources,
+                message,
+            });
+        }
+    }
+    setup
+}
+
+/// A day's resources moved (E31 T3g): wood and ore, the rare four, gold.
+fn gift() -> impl Strategy<Value = [i32; 7]> {
+    (
+        [-30_i32..40, -15..20, -30..40, -15..20, -15..20, -15..20],
+        -20_000_i32..30_000,
+    )
+        .prop_map(|(some, gold)| [some[0], some[1], some[2], some[3], some[4], some[5], gold])
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(24))]
+
+    // covers: CPU-TWN-006, CPU-TWN-010, CPU-TWN-013, CPU-TWN-016, CPU-TRD-005, CPU-TRN-006
+    #[test]
+    fn the_computer_plays_random_towns_legally_at_every_difficulty(
+        map in 1..MAPS.len(),
+        difficulty in 0_u8..5,
+        seed in any::<u64>(),
+        days in 1_u32..8,
+        built in proptest::collection::vec(any::<u64>(), 1..6),
+        garrisons in proptest::collection::vec(
+            proptest::collection::vec((1_u8..=7, any::<bool>(), 1_u32..40), 0..5),
+            1..6,
+        ),
+        gifts in proptest::collection::vec(gift(), 8),
+    ) {
+        // Whatever the towns hold, the treasuries and the difficulty: every command the
+        // computer gives in its builds, trades, hires, recruits and visits is legal, the same on
+        // copies, and each turn within its bound.
+        let setup = random_towns(map, difficulty, &built, &garrisons, &gifts);
+        let state = GameState::new(&FAITHFUL, &setup, seed);
+        // A building set the build refuses (a slot the faction lacks, the Grail's): not a town.
+        prop_assume!(state.is_ok());
+        let state = state.unwrap().endless();
+        let played = play(&FAITHFUL, state, seed, days, true);
+        prop_assert_eq!(played.map(|played| played.day), Ok(days + 1));
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
 
@@ -183,4 +280,31 @@ proptest! {
         let played = play(&FAITHFUL, game(&setup(map, difficulty), seed), seed, days, true);
         prop_assert_eq!(played.map(|played| played.day), Ok(days + 1));
     }
+}
+
+// covers: CPU-TRN-006
+#[test]
+fn a_level_up_a_build_opens_is_answered_before_the_builds_go_on() {
+    // The property test's case (E31 T3g): on the guild map at Easy, red's Dungeon (T1) holds the
+    // Academy of Battle Scholars, and its hero standing in it from the start has never visited
+    // its buildings; the middle's build of the Harpy Loft visits them (TWN-ONC-001), the
+    // Academy's 1 000 experience opens a level-up, which the computer answers before the next
+    // build or recruit (the engine refuses every other command while it is open).
+    let built = [17_110_907_095_845_246_543_u64];
+    let garrisons = vec![vec![(1_u8, false, 2_u32), (3, true, 14), (5, false, 3)]];
+    let gifts = [
+        [20, 5, 1, 9, 8, -10, 13_870],
+        [-26, -9, -28, 13, 0, 10, -13_205],
+        [21, 19, 11, 19, 13, 4, 16_776],
+        [28, 10, -19, 9, 15, -5, 16_539],
+        [23, 7, 36, -7, -3, 12, -10_550],
+        [18, -9, -18, 2, 1, 0, -16_507],
+        [20, 19, -30, -7, 12, -12, -7_856],
+        [-25, 18, 38, -5, -1, 7, 29_050],
+    ];
+    let setup = random_towns(4, 0, &built, &garrisons, &gifts);
+    let state = GameState::new(&FAITHFUL, &setup, 0).unwrap().endless();
+    let played = play(&FAITHFUL, state, 0, 1, true).unwrap();
+    assert_eq!(played.day, 2);
+    assert!(played.answers > 0, "{played:?}");
 }

@@ -1,0 +1,214 @@
+# Trace T-C (E31 T3g; docs/epics/E31-design.md §1, decision 1): the original's computer player's
+# towns compared decision by decision with the engine's port (`h3_game::computer`), days 1 to 7 at
+# Hard. Played by the capture harness, not by hand, as trace T-A (`E31-trace-a.toml`): the
+# original under Wine in hot seat with Red and Blue, xdd.dll's H3AI hooks logging Tan's turns
+# (`clients/capture/h3trace.py run --trace c`), `h3 ai trace` the engine's side, `h3trace.py diff`
+# the comparison (the runbook, `clients/capture/README.md`, "The computer's trace (E31 T2k)").
+#
+# **What it exercises** (increment 3): the build choice and its payment with trades at the
+# Marketplace (CPU-TWN-008 to -010, CPU-TRD-001 to -005), the hires at the Tavern (CPU-TWN-012 to
+# -014), the town visit's recruits, guild, book, war machines and Artifact Merchants (CPU-TWN-016
+# to -023), the formation and the runs (CPU-ARM-006, -007). Tan holds two towns: a Castle with a
+# Tavern and the first dwelling, and a Tower with a Marketplace, the Artifact Merchants and the
+# first dwelling, and one hero. **The gold short:** a timed event on day 1 takes Tan's gold to 1 000
+# and its wood and ore to 3 at its turn start on both sides (the harness first writes the engine's
+# treasury into the original: the engine starts every player on the human row, GAM-RES-002, the
+# original a computer on its own, 5 000 gold less at Hard); a gold mine brings the hires within
+# reach. In the engine's run (seed 1) Tan builds every day but the first, recruits on days 3 and 7,
+# hires on day 5, trades at the Marketplace, buys a spell book and sends a hero into a garrison on
+# day 7.
+#
+# **Hard** (difficulty 2): a computer-only team's build mark (every second day below Hard,
+# CPU-TWN-011) and Easy's handicaps do not apply.
+#
+# **The setup's draws made equal by the harness** (`h3trace.py`'s sync, from the engine's start
+# record): Tan's treasury; each player's two Tavern offers with the offered heroes' armies,
+# experience and level seeds (drawn at the new game on both sides, GAM-SET-001, TWN-TAV-002); each
+# town's Mage Guild slots (drawn at the new game, TWN-GLD); the Artifact Merchants' stock. A hire
+# draws the Tavern's next offer on each side: the harness writes the engine's offers again before
+# each of Tan's turns.
+#
+# **Kept idle** (not ported or not built yet): no garrison hero in Tan's towns at the start (the
+# visit's two-hero exchange, AI-STUB-36, moves only artifacts, of which no hero has any but a spell
+# book); the hero carries Rampart creatures, which neither town upgrades (a hero's
+# upgrade at a visit, AI-STUB-34); no building a hero visits once in either town's list (Tower's
+# Library, Wall of Knowledge: AI-STUB-34); no Grail (AI-STUB-32); no monster, chest or object with
+# a draw or experience; the hero level 1 with a custom experience (500: no level-up, no draw), its
+# skills and primary skills given.
+#
+# **Red and Blue** (the hot seat's humans) only end their turns, walled in by rock in the
+# north-east and south-east corners as in trace T-A, each with a Castle of the Village Hall alone
+# (Red's entrance (31, 8), Blue's (31, 33)): a player without a town loses on day 7.
+#
+# Layout (column, row): Tan's Castle entrance (8, 30), its Tower entrance (22, 15); Sorsha (12, 27)
+# with 10 Centaurs and 6 Dwarves. Near the Castle: 300 gold (13, 23), 5 wood (5, 21), the sawmill
+# (entrance (15, 31)), the gold mine (entrance (17, 26)). Near the Tower: 5 ore (14, 12), the ore
+# pit (entrance (17, 18)), 400 gold (24, 21). Between them: 3 crystal (14, 17).
+
+[map]
+name = "E31 trace T-C"
+description = "Engine-generated trace map (E31 T3g): two computer towns (Tan's Castle with a Tavern, Tower with a Marketplace and the Artifact Merchants), two heroes, the gold short; Red and Blue walled in, only ending their turns. Played by the capture harness, not by hand."
+size = 36
+terrain = "grass"
+difficulty = "hard"
+instructions = [
+    "This map is played by the capture harness (`clients/capture/h3trace.py run --trace c`), not by hand: the original's computer player Tan plays days 1 to 7 while Red and Blue only end their turns.",
+    "Played by hand anyway: hot seat, Red and Blue human, difficulty **Hard**, every starting bonus Gold; end each human turn at once.",
+]
+
+# --- Tan's towns: no garrison hero, empty garrisons --------------------------------------------
+
+[[map.town]]
+entrance = [8, 30]
+faction = "castle"
+owner = "tan"
+buildings = ["tavern", "dwelling 1"]
+garrison = []
+
+[[map.town]]
+entrance = [22, 15]
+faction = "tower"
+owner = "tan"
+buildings = ["marketplace", "artifact merchants", "dwelling 1"]
+garrison = []
+
+# --- the gold short: Tan's gold to 1 000, its wood and ore to 3 at its first turn start ---------
+
+[[map.timed_event]]
+name = "Short"
+message = "Your gold, wood and ore are spent."
+day = 1
+interval = 0
+players = ["tan"]
+human = false
+computer = true
+resources = { gold = -14000, wood = -12, ore = -12 }
+
+# --- the piles (amounts as the map stores them: gold in hundreds) ------------------------------
+
+[[map.pile]]
+resource = "gold"
+row = 23
+from = 13
+to = 13
+amount = 3
+
+[[map.pile]]
+resource = "wood"
+row = 21
+from = 5
+to = 5
+amount = 5
+
+[[map.pile]]
+resource = "ore"
+row = 12
+from = 14
+to = 14
+amount = 5
+
+[[map.pile]]
+resource = "gold"
+row = 21
+from = 24
+to = 24
+amount = 4
+
+[[map.pile]]
+resource = "crystal"
+row = 17
+from = 14
+to = 14
+amount = 3
+
+# --- the mines (unowned, unguarded; entered at the tile west of `at`) --------------------------
+
+[[map.ownable]]
+picture = "AVMsawg0"
+at = [16, 31]
+
+[[map.ownable]]
+picture = "AVMgold0"
+at = [18, 26]
+
+[[map.ownable]]
+picture = "AVMore0"
+at = [18, 18]
+
+# --- Red's and Blue's pockets, each with a town (a player without one loses on day 7, GAM-END) ---
+
+[[map.patch]]
+terrain = "rock"
+from = [25, 0]
+to = [35, 10]
+
+[[map.patch]]
+terrain = "grass"
+from = [26, 1]
+to = [34, 9]
+
+[[map.patch]]
+terrain = "rock"
+from = [25, 25]
+to = [35, 35]
+
+[[map.patch]]
+terrain = "grass"
+from = [26, 26]
+to = [34, 34]
+
+[[map.town]]
+entrance = [31, 8]
+faction = "castle"
+owner = "red"
+buildings = []
+garrison = []
+
+[[map.town]]
+entrance = [31, 33]
+faction = "castle"
+owner = "blue"
+buildings = []
+garrison = []
+
+[[encounter]]
+id = "TC-Red"
+title = "Trace T-C: Tan's days 1 to 7 (played by the harness)"
+questions = ["CPU-TWN-010", "CPU-TWN-013", "CPU-TWN-016"]
+procedure = [
+    "Each day: Red ends its turn, Blue ends its turn, Tan (the computer) plays. The harness reads Tan's turns from xdd.dll's log (H3AI) and the state at each of Red's turns.",
+]
+record = [
+    { field = "anything odd" },
+]
+predictions = """
+- The engine's trace (`h3 ai trace`) is the prediction: `h3trace.py diff` compares it with the
+  original's turn by turn (target/e31-t3g/diff.md).
+"""
+
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [27, 9]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+owner = "blue"
+name = "TC-Blue"
+at = [27, 34]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+
+[[encounter.also]]
+type = "Sorsha"
+specialty = "creature Swordsman"
+owner = "tan"
+name = "Sorsha"
+at = [12, 27]
+experience = 500
+primary = [2, 2, 1, 1]
+skills = [["Leadership", 1], ["Offense", 1]]
+army = [["Centaur", 10], ["Dwarf", 6]]

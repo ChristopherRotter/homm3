@@ -37,6 +37,17 @@ def record_raw(weight):
     return raw.hex().upper()
 
 
+def town_raw(built, recruits, garrison_hero=-1):
+    """A town record (E31 T3g): its buildings standing (+0x150), its recruits (+0x16), no army."""
+    raw = bytearray(h3mem.TOWN_SIZE)
+    struct.pack_into("<i", raw, h3mem.TOWN_GARRISON_HERO, garrison_hero)
+    struct.pack_into("<i", raw, h3mem.TOWN_GARRISON_HERO + 4, -1)
+    struct.pack_into("<7i", raw, h3mem.TOWN_ARMY, *([-1] * 7))
+    struct.pack_into("<Q", raw, h3mem.TOWN_STANDING, sum(1 << b for b in built))
+    struct.pack_into("<14h", raw, h3mem.TOWN_RECRUITS, *recruits)
+    return raw.hex().upper()
+
+
 def candidate_raw(x, y, value, cost):
     raw = struct.pack("<Iii", (y << 16) | x, value, cost) + bytes([0, 0, 0, 0])
     return raw.hex().upper()
@@ -64,9 +75,10 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((turn["day"], turn["player"]), (1, 2))
         self.assertEqual(turn["start"]["demand"], [20, 0, 20, 0, 0, 0, 5000])
         self.assertEqual(turn["start"]["weight_bits"], [0x4014000000000000] * 7)
-        self.assertEqual(turn["start"]["mean"], 1039)
         kinds = [e["event"] for e in turn["events"]]
         self.assertEqual(kinds, ["hero", "search", "walk", "middle"])
+        # The mean weight as the middle reads it (E31 T3g: a payment with trades sets it again).
+        self.assertEqual(turn["events"][3]["mean"], 1039)
         search = turn["events"][1]
         self.assertEqual((search["chosen"], search["rate"], search["budget"], search["replan"]),
                          ([17, 7, 0], 11577, 1000, False))
@@ -121,6 +133,46 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(by_key["d1.h7.1.s1.draws"][2:5],
                          ("2 draws (2 forced); in another order", "2 draws; in another order",
                           "different"))
+
+    def test_the_towns_compare_by_their_records_and_the_kits_by_their_ids(self):
+        # E31 T3g: the towns logged in the player's list order (+0x40) sort by their records'
+        # index (the map's, the engine's TownId order); the offers come from the turn's end.
+        lines = LOG.split("\n")
+        end = next(i for i, l in enumerate(lines) if l.startswith("turn-end"))
+        lines[end:end] = [f"town-final 408BD8 1 {town_raw([10, 14], [16] + [0] * 13)}",
+                          f"town-final 408BD8 0 {town_raw([5, 10, 30], [14] + [0] * 13)}"]
+        player = bytearray.fromhex(player_raw(2000))
+        struct.pack_into("<2i", player, h3mem.PLAYER_OFFERS, 113, 58)
+        lines[-1] = f"turn-end 408BD8 2 1 {player.hex().upper()} {record_raw(5.0)}"
+        (ours,) = h3trace.parse("\n".join(lines))
+        self.assertEqual([t["built"] for t in ours["end"]["towns"]], [[5, 10, 30], [10, 14]])
+        self.assertEqual(ours["end"]["offers"], [113, 58])
+        ours["offers_before"] = [113, 46]
+        ours["end"]["kits"] = [{"hero": 7, "spells": [35, 27], "worn": {"16": 3, "17": 0},
+                                "backpack": []}]
+        theirs = json.loads(json.dumps(ours))
+        theirs["end"]["kits"] = [{"hero": 7, "mana": 10, "spells": [27, 35],
+                                  "worn": [-1] * 18 + [0], "backpack": []}]
+        theirs["end"]["offers"] = [{"hero": 113}, {"hero": 108}]
+        theirs["offers_before"] = [113, 46]
+        rows = lambda t: {r[0]: (r[2], r[4]) for r in t.rows}
+        table = rows(h3trace.compare_turn(1, ours, theirs, {}))
+        # The Catapult every original hero wears left out, the book at either position.
+        self.assertEqual(table["d1.end.kit7"][1], "equal")
+        self.assertEqual(table["d1.end.offers"], ([113, "drawn"], "equal"))
+        self.assertEqual(table["d1.end.town1.recruits"], ([16] + [0] * 13, "equal"))
+        theirs["end"]["towns"][1]["built"] = [10, 11, 14]
+        table = rows(h3trace.compare_turn(1, ours, theirs, {}))
+        self.assertEqual(table["d1.end.town1.built"][1], "different")
+        self.assertEqual(table["d1.middle.mean"][1], "equal")
+
+    def test_a_hero_hired_in_the_middle_has_no_start_weight(self):
+        # E31 T3g: its first turn is in the second pass (0x526194).
+        lines = LOG.split("\n")
+        middle_end = next(i for i, l in enumerate(lines) if l.startswith("middle-end"))
+        lines.insert(middle_end + 1, f"hero 526194 58 {hero_raw(58, (8, 30, 0), 1500)}")
+        (turn,) = h3trace.parse("\n".join(lines))
+        self.assertEqual([h for h, _ in turn["start"]["experience"]], [7])
 
     def test_a_search_is_noise_bound_within_100_over_76(self):
         self.assertTrue(h3trace.noise_bound({"scored": [[0, 0, 0, 1300], [1, 0, 0, 1000]]}))

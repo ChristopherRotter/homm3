@@ -1611,3 +1611,74 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   errand, a least luck asked for morale) the next commit covered; coverage run again alone
   (`--only coverage`) passed. The benches inside 2 % (`computer-turns-towns-36` +0.00 % on the
   new baseline). CI's full verify on the pull request is the record.
+
+## T3g — trace T-C, days 1 to 7; the property tests over the towns (2026-12-03, increment 3)
+
+- **Whole, one session** (the user's choice over a proposed split at the first diff). A cloud
+  clone; the PC's Wine set staged at the start (the 58 files of `sync/staged-sums-2026-11-25.txt`,
+  every SHA-256 equal), the PC's tools gone soon after. The setup's baseline duplicated CI's run on
+  `master` and was stopped; Wine and the harness built by `clients/capture/setup.sh`.
+- **The map** `experiments/specs/E31-trace-c.toml` (36 × 36, Hard): Tan's Castle (a Tavern, the
+  first dwelling) and Tower (a Marketplace, the Artifact Merchants, the first dwelling), empty
+  garrisons, Sorsha (level 1, a custom experience of 500, Rampart creatures, no book), piles, a
+  sawmill, an ore pit and a gold mine; a day-1 event takes Tan's gold to 1 000 and its wood and
+  ore to 3; Red and Blue walled in, each with a Castle (a player without a town loses on day 7,
+  which ended the first draft's games). Tuned on the engine's side until the seven days held
+  builds, recruits, a hire, a trade, a book and the garrison steps; with two heroes or more gold
+  the hires or the trades did not come. No variant bought from the merchants (the stock's nets
+  below 0 for this map's heroes, up to 15 000 gold).
+- **The harness** (`h3trace.py --trace c`, `TRACES`; `h3 ai trace`): the engine's start record
+  prints the tavern offers with their heroes, the guilds' slots and the merchants' stock; `run`
+  writes them into the original with Tan's treasury (the original's computer row at Hard and its
+  starting bonus: 10 700 gold, the engine's human row 15 000) and writes Tan's offers again before
+  each of its turns (the hire of day 5 drew 33 in the original, 108 in the engine). The turn's end
+  prints the towns' buildings standing by original id and creatures available, the heroes' kits
+  and the offers; the computer's non-move commands become `command` events (`info` rows). The
+  middle's trace event carries the record's mean weight (`TraceEvent::Middle { mean }`).
+- **The first diff's five harness slips, fixed:** the towns logged in the player's list order
+  (+0x40), not the records' (the map's); every original hero wears a Catapult (position 16) and
+  its book at 17, the engine's book at 18 and no Catapult (the kits compare the worn ids, the
+  Catapult left out); the offers read at Red's day 8 came after the new week's draws (now from
+  `turn-end`'s player record); a hero hired in the middle has no start weight (the start's
+  experience weights from the first pass only); the original's "start: mean" was the middle's
+  read of +0x160, which the day-7 visit's payment with trades had set again (506 against the
+  start's 538), now the middle's row on both sides.
+- **The result:** days 1 to 7 equal in every row (409 equal, 35 equal with forced noise: 46 + 4,
+  47 + 3, 44 + 6, 47 + 5, 69 + 7, 80 + 4, 76 + 6), two original runs (`seed1a`, `seed1b`) agreeing
+  event for event; 1 533 draws, all forced (212, 147, 140, 116, 346, 305, 267). The town decisions
+  compared: the middle's builds (day 2 the Castle's Town Hall; 3 the Tower's Tavern; 4 its Town
+  Hall; 6 the Castle's Marketplace and the Tower's Mage Guild), the visits' recruits (14 Pikemen
+  on day 3, 16 Gremlins on day 7) and formations, the hire of day 5 (the second offer, at the
+  Castle), the day-7 visit's spell book, its payment of a missing Blacksmith with two lots of gold
+  for wood, no machine after, the garrison's entry and swap, the guild's spells learned at the
+  opening, the treasury and the mean weight at each middle. **Exit criterion met** for the towns
+  this map reaches; not reached: the merchants' purchases, the guild's levels bought at a visit,
+  the University, the allies' gifts (no ally).
+- **Trace T-A again** (today's engine, the original's Grail cost **not** zeroed): days 1 to 3
+  equal in every row (79 + 5, 93 + 1, 89 + 1; 574 draws, 297, 193, 84): the Grail's slip cost
+  ported at T3c (AI-STUB-26 lifted) holds against the original.
+- **The property tests over the towns** (`h3-sim`'s `computer::tests`): the town maps with every
+  town's buildings a random custom set, random garrisons and each player's treasury moved on day 1
+  by a random event, every difficulty, days 1 to 7: every command legal, the same on copies, each
+  turn within its bound (24 cases; 400 locally). Its eighth case found a bug, kept as a regression
+  case and a test: on the guild map at Easy a Dungeon with the Academy of Battle Scholars, whose
+  hero stood in it from the start, built the Harpy Loft in the middle; the build visits the town's
+  buildings (TWN-ONC-001), the Academy's 1 000 experience opened a level-up, and the errand's next
+  recruit was refused (`DecisionOpen`). **Fixed:** `choose` answers a level-up of its own first,
+  before an errand goes on (the original answers it inside the call that gained it; the default
+  answer, AI-STUB-6); `POLICY_VERSION` 8; CPU-TRN-001 and -006 amended.
+- **Agent's decisions** (change freely): the trace's town comparison is of each day's end state and
+  the middle's start (the original's turn cannot be polled between the hooks; the engine's commands
+  shown for reading); a hired hero's replacement offer is each side's own draw, written as the
+  engine's before the next turn; the kits compare artifacts by id.
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, by hand: the scoped
+  verify's debug run was stopped after 70 minutes): 800 games of the 160 shipped maps,
+  difficulties 0 to 4, the five month maps to day 28: 28 350 turns, 1 192 515 commands (T3f's
+  1 192 417: the level-ups answered inside errands), 151 543 battle commands, the longest turn
+  1 027 (T3e's visit-here loop, the inbox), no refusal, stall or turn past its bound; 40 minutes.
+- **Verify:** the scoped verify with the original data passed every step but coverage and
+  `original-data`: coverage twice lost to the VM's restarts in its step (the touched files at
+  100 % from `h3-game`'s own tests, `cargo llvm-cov -p h3-game --lib`), `original-data` its
+  examples but `h3-sim`'s (above). The benches inside 2 % (`computer-turns-towns-36` −0.16 %).
+  The harness's unit tests (`test_h3trace`, 7). CI's full verify on the pull request is the
+  record.

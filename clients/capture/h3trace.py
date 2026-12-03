@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
-"""The computer player's trace (E31 T2k, *provisional*; docs/epics/E31-design.md §1, trace T-A;
-clients/capture/README.md, "The computer's trace (E31 T2k)"): the original's computer player Tan
-plays a trace map's first days under Wine while Red and Blue (hot seat) only end their turns;
+"""The computer player's trace (E31 T2k, *provisional*; docs/epics/E31-design.md §1, traces T-A
+and, since E31 T3g, T-C; clients/capture/README.md, "The computer's trace (E31 T2k)"): the
+original's computer player Tan plays a trace map's first days under Wine while Red and Blue (hot
+seat) only end their turns;
 xdd.dll's H3AI hooks (xdd.c section 12) log Tan's turns, which the memory cannot be polled
 during; the log is parsed into the same structure `h3 ai trace` prints for the engine, and the two
 are compared.
 
-  h3trace.py run [--map <h3m>] [--engine <jsonl>] [--days 3] [--out <dir>] [--seed <n>]
-                [--no-grail-cost] [--noise <jsonl>]
-                            the original's run: the map (default experiments/out/E31-trace-a.h3m,
-                            compiled from experiments/specs/E31-trace-a.toml when missing) in hot
-                            seat at Normal, the starting bonuses Gold; at Red's day 1 the start
+  h3trace.py run [--trace a|c] [--map <h3m>] [--engine <jsonl>] [--days <n>] [--out <dir>]
+                [--seed <n>] [--no-grail-cost] [--noise <jsonl>]
+                            the original's run of trace `--trace` (TRACES: a, the default, T-A at
+                            Normal for 3 days into target/e31-t2k; c, T-C at Hard for 7 days into
+                            target/e31-t3g): the map (default experiments/out/E31-trace-<t>.h3m,
+                            compiled from experiments/specs/E31-trace-<t>.toml when missing) in hot
+                            seat at the trace's difficulty, the starting bonuses Gold; since E31
+                            T3g, where the engine's start record has them, also Tan's treasury,
+                            every player's tavern offers with their heroes' armies, experience,
+                            primary skills and spell points, the towns' guild slots and the
+                            merchants' stock written as the engine's, and before each of Tan's
+                            turns its offers again (a hire draws the next on each side); at Red's
+                            day 1 the start
                             state read and the setup's draws made the engine's (`--engine`, its
                             start record; default: `h3 ai trace` run now into
-                            target/e31-t2k/engine/trace.jsonl): Tan's heroes' primary skills,
+                            <target>/engine/trace.jsonl): Tan's heroes' primary skills,
                             spell points (the level seeds stay), the chests' contents; the days
-                            played; <dir>/trace.json (default target/e31-t2k/original/run1);
+                            played; <dir>/trace.json (default <target>/original/run1);
                             `--seed` (default 1; 0 none) seeds the game's generator before Begin
                             (h3drive's `seed`): two runs of one seed log the same turns;
                             `--no-grail-cost` (a diagnostic) zeroes the Grail building's cost,
@@ -30,7 +39,10 @@ are compared.
                             the H3AI log alone into the turns' records
   h3trace.py diff <original trace.json> <engine trace.jsonl> [--other <trace.json>]
                             [--out <diff.md>] [--notes <notes.json>]
-                            the comparison, a table a day (diff.md, default target/e31-t2k/diff.md;
+                            the comparison, a table a day (diff.md, default <target>/diff.md of
+                            the run's trace; since E31 T3g with the middle's resources and mean
+                            weight, each town's buildings standing and creatures available, each
+                            hero's kit and the tavern offers kept or drawn;
                             per search its noise's draw count (`.draws`, the tiles one side alone
                             scored named) and, when the original's draws were all forced, a
                             noise-bound destination compared in full: equal (forced) or different;
@@ -57,6 +69,15 @@ from h3drive import ROOT, Game
 MAP = ROOT / "experiments" / "out" / "E31-trace-a.h3m"
 SPEC = ROOT / "experiments" / "specs" / "E31-trace-a.toml"
 TARGET = ROOT / "target" / "e31-t2k"
+# The traces (E31 design §1): T-A (T2k) and T-C (T3g, the towns: Hard, seven days).
+TRACES = {
+    "a": {"name": "T-A", "task": "E31 T2k", "map": MAP, "spec": SPEC, "target": TARGET,
+          "difficulty": "normal", "days": 3},
+    "c": {"name": "T-C", "task": "E31 T3g",
+          "map": ROOT / "experiments" / "out" / "E31-trace-c.h3m",
+          "spec": ROOT / "experiments" / "specs" / "E31-trace-c.toml",
+          "target": ROOT / "target" / "e31-t3g", "difficulty": "hard", "days": 7},
+}
 HUMANS = ["Red", "Blue"]
 TAN = 2
 AI_HOOKS = 10  # xdd.c section 12's table
@@ -69,11 +90,12 @@ FIRST_PASS, REPLAN = "525F9F", "430359"
 
 
 # -- the engine's side ------------------------------------------------------------------------
-def engine_trace(map_path, out, days, seed=1):
-    """`h3 ai trace`'s lines for the map (run now into `out`): a list of records."""
+def engine_trace(map_path, out, days, seed=1, difficulty="normal"):
+    """`h3 ai trace`'s lines for the map (run now into `out`) at `difficulty`: a list of records."""
     out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["cargo", "run", "-q", "--release", "-p", "h3-cli", "--", "ai", "trace",
                     "--map", str(map_path), "--days", str(days), "--seed", str(seed),
+                    "--difficulty", str(h3mem.DIFFICULTIES.index(difficulty)),
                     "--out", str(out)], cwd=ROOT, check=True)
     return read_lines(out)
 
@@ -131,10 +153,14 @@ def read_state(mem):
                                     "level": h["hero_level"], "seed": h["seed"],
                                     "skills": [[h3mem.SKILLS.index(n), v]
                                                for n, v in h["skill_order"]],
-                                    "max_points": h["day_points"], "owner": h["owner"]}
+                                    "max_points": h["day_points"], "owner": h["owner"],
+                                    # E31 T3g: the kit (spells, worn by position, backpack)
+                                    "spells": h["spells"], "worn": h["positions"],
+                                    "backpack": h["backpack"]}
                    for h in heroes if h["owner"] >= 0],
         "towns": [t for t in mem.towns() if t["owner"] == TAN],
         "objects": objects,
+        "offers": mem.player(TAN)["offers"],
     }
 
 
@@ -208,6 +234,7 @@ def sync(mem, engine_start):
             if a != b:
                 notes.append(f"hero {index}: {what} {a} in the original, {b} in the engine "
                              "(not written)")
+    notes += sync_towns(mem, engine_start)
     for chest in engine_start["chests"]:
         x, y, z = chest["anchor"]
         at = mem.object_at(x, y, z)
@@ -224,6 +251,98 @@ def sync(mem, engine_start):
     return notes
 
 
+def sync_towns(mem, engine_start):
+    """E31 T3g (trace T-C): the towns' setup draws made the engine's, where its start record has
+    them: Tan's treasury (the engine starts every player on the human row, GAM-RES-002; the
+    original a computer on its own), each player's tavern offers with their heroes' records
+    (`sync_offers`), each town's mage guild slots (drawn at the new game; the map's town order on
+    both sides) and the Artifact Merchants' stock (game +0x1F664). Returns the notes."""
+    notes = []
+    players = {p["colour"]: p for p in engine_start.get("players", [])}
+    if "taverns" not in engine_start:
+        return notes
+    theirs = players.get(TAN, {}).get("resources")
+    ours = resources_of(mem.player(TAN))
+    if theirs and ours != theirs:
+        address = mem.game() + h3mem.PLAYERS + h3mem.PLAYER_SIZE * TAN + 0x9C
+        mem.write_bytes(address, struct.pack("<7i", *theirs))
+        notes.append(f"Tan's treasury {ours} written {theirs}")
+    for tavern in engine_start["taverns"]:
+        notes += sync_offers(mem, tavern["colour"], tavern["offers"])
+    towns = mem.towns()
+    for index, levels in enumerate(engine_start.get("guilds", [])):
+        if index >= len(towns):
+            notes.append(f"town {index}: none in the original")
+            continue
+        town = towns[index]
+        mine = town["guild_slots"]
+        if mine != levels:
+            for level, slots in enumerate(levels):
+                mem.write_bytes(town["at"] + h3mem.TOWN_GUILD_SPELLS + 24 * level,
+                                struct.pack("<6i", *slots))
+            notes.append(f"town {index}: guild slots {mine} written {levels}")
+    stock = engine_start.get("stock")
+    if stock is not None and mem.stock() != stock:
+        notes.append(f"the merchants' stock {mem.stock()} written {stock}")
+        mem.write_bytes(mem.game() + h3mem.STOCK, struct.pack("<7i", *stock))
+    return notes
+
+
+def sync_offers(mem, colour, offers):
+    """A player's two tavern offers (player +0x28, +0x2C) made the engine's `offers` (its trace's
+    records: each the type, experience, primary skills, spell points and army, or None), the pool
+    kept (game +0x4DF18: a type no longer offered free again, an offered one reserved, 0x40), each
+    offered hero's record written: its army (the seven slots), experience, primary skills and
+    spell points; its skills and spells (the type's) only compared. Returns the notes."""
+    notes = []
+    player = mem.player(colour)
+    pool = mem.pool()
+    record = mem.game() + h3mem.PLAYERS + h3mem.PLAYER_SIZE * colour + h3mem.PLAYER_OFFERS
+    for slot, offer in enumerate(offers):
+        mine = player["offers"][slot]
+        ty = -1 if offer is None else offer["hero"]
+        if mine != ty:
+            if mine >= 0 and pool[mine] == h3mem.POOL_RESERVED and mine not in [
+                    o and o["hero"] for o in offers]:
+                mem.write_pool_state(mine, -1)
+            if ty >= 0:
+                mem.write_pool_state(ty, h3mem.POOL_RESERVED)
+            mem.write_bytes(record + 4 * slot, struct.pack("<i", ty))
+            notes.append(f"colour {colour} slot {slot}: offer {mine} written {ty}")
+        if offer is None or "army" not in offer:
+            continue
+        hero = mem.hero(ty)
+        at = mem.hero_record(ty)
+        types, counts = [-1] * 7, [0] * 7
+        for s, creature, count in offer["army"]:
+            types[s], counts[s] = creature, count
+        if hero["slots"] != [[t, c] for t, c in zip(types, counts)]:
+            mem.write_bytes(at + h3mem.ARMY, struct.pack("<7i", *types))
+            mem.write_bytes(at + h3mem.ARMY + 28, struct.pack("<7i", *counts))
+            notes.append(f"hero {ty}: army {hero['army']} written {offer['army']}")
+        if "experience" not in offer:
+            continue
+        if hero["experience"] != offer["experience"]:
+            mem.write_experience(ty, offer["experience"])
+            notes.append(f"hero {ty}: experience {hero['experience']} written "
+                         f"{offer['experience']}")
+        if hero["primary"] != offer["primary"]:
+            mem.write_bytes(at + h3mem.PRIMARY, struct.pack("<4b", *offer["primary"]))
+            notes.append(f"hero {ty}: primary {hero['primary']} written {offer['primary']}")
+        if hero["spell_points"] != offer["mana"]:
+            mem.write_mana(ty, offer["mana"])
+            notes.append(f"hero {ty}: spell points {hero['spell_points']} written "
+                         f"{offer['mana']}")
+        skills = sorted([h3mem.SKILLS.index(n), v] for n, v in hero["skill_order"])
+        for what, a, b in (("level", hero["hero_level"], offer["level"]),
+                           ("skills", skills, sorted(offer["skills"])),
+                           ("spells", hero["spells"], sorted(offer["spells"]))):
+            if a != b:
+                notes.append(f"hero {ty}: {what} {a} in the original, {b} in the engine "
+                             "(not written)")
+    return notes
+
+
 # -- the run ----------------------------------------------------------------------------------
 def grail_cost_address(faction):
     """The Grail building's (26) cost in `building_cost` 0x5C1080's faction table."""
@@ -236,18 +355,25 @@ def noise_values(engine):
             for e in line["events"] if e["event"] == "search" for d in e.get("draws", [])]
 
 
-def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False, noise=None):
-    out = Path(out or TARGET / "original" / "run1")
+def run(map_path=None, engine=None, days=None, out=None, seed=1, no_grail_cost=False,
+        noise=None, trace="a"):
+    settings = TRACES[trace]
+    difficulty = settings["difficulty"]
+    days = days or settings["days"]
+    out = Path(out or settings["target"] / "original" / "run1")
     out.mkdir(parents=True, exist_ok=True)
-    map_path = Path(map_path)
+    map_path = Path(map_path or settings["map"])
     if not map_path.exists():
         map_path.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["cargo", "run", "-q", "--release", "-p", "h3-experiment", "--", str(SPEC),
-                        "--install", str(ROOT / "original-data" / "install"), "--map",
-                        str(map_path)], cwd=ROOT, check=True)
+        subprocess.run(["cargo", "run", "-q", "--release", "-p", "h3-experiment", "--",
+                        str(settings["spec"]), "--install", str(ROOT / "original-data" / "install"),
+                        "--map", str(map_path), "--template",
+                        str(settings["target"] / "template.md")], cwd=ROOT, check=True)
     lines = (read_lines(engine) if engine
-             else engine_trace(map_path, TARGET / "engine" / "trace.jsonl", days))
+             else engine_trace(map_path, settings["target"] / "engine" / "trace.jsonl", days,
+                               difficulty=difficulty))
     engine_start = lines[0]
+    engine_turns = [line for line in lines if line.get("kind") == "turn"]
     game = Game(out)
     os.environ["H3AI"] = "1"
     forced = None
@@ -259,10 +385,10 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
         forced = {"engine": str(noise), "values": len(values)}
     try:
         game.start(map_path)
-        h3adv.to_hot_seat(game, HUMANS, "normal", gold=3, seed=seed)
+        h3adv.to_hot_seat(game, HUMANS, difficulty, gold=3, seed=seed)
         mem = h3mem.Mem()
-        if mem.difficulty() != "normal":
-            raise RuntimeError(f"the game's difficulty is {mem.difficulty()}, not normal")
+        if mem.difficulty() != difficulty:
+            raise RuntimeError(f"the game's difficulty is {mem.difficulty()}, not {difficulty}")
         hooked = game.ack(need=True)[18]
         if hooked != AI_HOOKS:
             raise RuntimeError(f"xdd.dll placed {hooked} of the {AI_HOOKS} computer hooks "
@@ -281,10 +407,16 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
                 notes.append(f"diagnostic: the Grail building's cost of faction "
                              f"{town['faction']} zeroed")
         states = [read_state(mem)]
-        for _ in range(days):
+        for day in range(days):
             h3adv.end_turn(game, mem)  # Red
             h3adv.end_turn(game, mem)  # Blue, then Tan plays
             states.append(read_state(mem))
+            # E31 T3g: a hire draws the next offer on each side; the engine's written again
+            # before Tan's next turn (its offers at this turn's end).
+            if day + 1 < days and day < len(engine_turns) and "offers" in engine_turns[day]["end"]:
+                again = sync_offers(mem, TAN, engine_turns[day]["end"]["offers"])
+                notes += [f"before day {day + 2}: {n}" for n in again]
+                states[-1]["offers"] = mem.player(TAN)["offers"]
         log = game.clock_dir / "ai.log"
         turns = parse(log.read_text())
     finally:
@@ -292,8 +424,8 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
         os.environ.pop("H3AI", None)
         os.environ.pop("H3AINOISE", None)
     attach_objects(turns, states)
-    trace = {"map": str(map_path), "seed": seed, "before_sync": before, "sync": notes,
-             "states": states, "turns": turns, "noise": forced}
+    trace = {"map": str(map_path), "trace": trace, "seed": seed, "before_sync": before,
+             "sync": notes, "states": states, "turns": turns, "noise": forced}
     (out / "trace.json").write_text(json.dumps(trace, indent=1))
     (out / "ai.log").write_text(log.read_text())
     print(f"{out / 'trace.json'}: {len(turns)} turns of Tan; the sync: "
@@ -304,11 +436,18 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
 
 
 def attach_objects(turns, states):
-    """Each turn's objects before (the human's read before it) and after (the next one's)."""
+    """Each turn's objects before (the human's read before it) and after (the next one's); since
+    E31 T3g Tan's heroes' kits after it (the next read: a new day changes no spell or artifact)
+    and Tan's tavern offers before and after it."""
     for t, turn in enumerate(turns):
         if t + 1 < len(states):
             turn["end"]["objects"] = objects_now(states[t + 1])
             turn["objects_before"] = objects_now(states[t])
+            if "offers" in states[t + 1]:
+                turn["end"]["kits"] = [{"hero": h["hero"], "spells": h["spells"],
+                                        "worn": h["worn"], "backpack": h["backpack"]}
+                                       for h in states[t + 1]["heroes"] if h["owner"] == TAN]
+                turn["offers_before"] = states[t]["offers"]
 
 
 # The classes a visit takes off the map (the piles 79, the Treasure Chest 101): another object
@@ -380,14 +519,20 @@ def parse(text):
                                        "hero": hero_point(hero),
                                        "ai_experience": hero["ai_experience"]})
                 turn["start"].setdefault("experience", [])
-                if not any(h == hero["index"] for h, _ in turn["start"]["experience"]):
+                # A hero hired in the middle first plays in the second pass, its weight not one
+                # of the turn start's (E31 T3g).
+                if site == FIRST_PASS and not any(
+                        h == hero["index"] for h, _ in turn["start"]["experience"]):
                     turn["start"]["experience"].append([hero["index"], hero["ai_experience"]])
         elif event in ("middle", "middle-end"):
             middle = h3mem.decode_player(unhex(parts[3]), int(parts[2]))
             if event == "middle":
-                turn["start"].update({"mean": middle["mean"], "artifacts": middle["artifacts"],
+                # The player's +0x160 at the middle's start: the start's, or the last payment's
+                # with trades (CPU-TRD-005; E31 T3g), compared with the engine's middle event.
+                turn["start"].update({"artifacts": middle["artifacts"],
                                       "player_weight_bits": middle["weight_bits"]})
-                turn["events"].append({"event": "middle", "resources": resources_of(middle)})
+                turn["events"].append({"event": "middle", "resources": resources_of(middle),
+                                       "mean": middle["mean"]})
             else:
                 turn["middle_after"] = resources_of(middle)
         elif event == "town":
@@ -429,15 +574,22 @@ def parse(text):
         elif event == "town-final":
             town = h3mem.town_fields(int(parts[2]), 0, unhex(parts[3]))
             turn["end"]["towns"].append({
+                "index": town["index"],
                 "anchor": None, "place": town["place"], "garrison_hero": town["garrison_hero"],
                 "visitor": town["visiting_hero"],
                 "garrison": [[t, c] for t, c in town["army"] if t >= 0 and c > 0],
-                "built": town["built"]})
+                "built": town["built"], "recruits": town["recruits"]})
         elif event == "turn-end":
             player = h3mem.decode_player(unhex(parts[4]), int(parts[2]))
             record = h3mem.decode_ai_record(unhex(parts[5]))
             turn["end"]["resources"] = resources_of(player)
             turn["end"]["ai"] = {k: record[k] for k in ("means", "demand", "weight_bits")}
+            # E31 T3g: the towns in their records' order (the map's, the engine's TownId order;
+            # the player's list +0x40 has its own), the tavern offers (+0x28, +0x2C) at the turn's
+            # end (a read at the next human turn comes after a new week's draws).
+            turn["end"]["towns"].sort(key=lambda t: t["index"])
+            turn["end"]["offers"] = list(struct.unpack_from("<2i", unhex(parts[4]),
+                                                            h3mem.PLAYER_OFFERS))
             if draws:  # never: a draw is a search's
                 turn["stray_draws"] = [d for d, _ in draws]
             turn, draws = None, []
@@ -508,9 +660,25 @@ def hero_turns(turn):
     for e in turn["events"]:
         if e["event"] == "hero":
             groups.append((e, []))
-        elif e["event"] in ("search", "walk", "town") and groups:
+        elif e["event"] == "middle":
+            groups.append(({"event": "middle"}, []))
+        elif e["event"] in ("search", "walk", "town", "command") and groups:
             groups[-1][1].append(e)
-    return groups
+    return [g for g in groups if g[0]["event"] == "hero"]
+
+
+def middle_commands(turn):
+    """The engine's commands of a turn's middle (after its middle event, before the next hero
+    turn): their texts."""
+    out, inside = [], False
+    for e in turn["events"]:
+        if e["event"] == "middle":
+            inside = True
+        elif e["event"] == "hero":
+            inside = False
+        elif inside and e["event"] == "command":
+            out.append(e["text"])
+    return out
 
 
 class Table:
@@ -559,7 +727,7 @@ def compare_turn(day, ours, theirs, notes):
     """The table of one day's computer turn: the original's `ours`, the engine's `theirs`."""
     t = Table(notes)
     so, st = ours["start"], theirs["start"]
-    for field in ("means", "demand", "reserve", "eyes", "mean", "artifacts"):
+    for field in ("means", "demand", "reserve", "eyes", "artifacts"):
         t.add(f"d{day}.start.{field}", f"start: {field}", so.get(field), st.get(field))
     t.add(f"d{day}.start.weights", "start: resource weights (f64 bits)",
           so.get("weight_bits"), st.get("weight_bits"))
@@ -630,18 +798,38 @@ def compare_turn(day, ours, theirs, notes):
             t.add(f"{name}.w{j + 1}", "  walk: end, points after, the visit",
                   a and walk_text(a), b and walk_text(b), "equal" if same else "different")
         town_o = [e for e in xs if e["event"] == "town"]
-        if town_o:
-            t.add(f"{name}.town", "  town visit", str(town_o), None)
+        commands = [e["text"] for e in ys if e["event"] == "command"]
+        if town_o or commands:
+            # For reading (E31 T3g): the original's visits (ai_town_visit's calls) and the
+            # engine's town and army commands of the hero's turn; their effects are compared in
+            # the end state's rows.
+            t.add(f"{name}.town", "  town visits; the engine's commands",
+                  ", ".join(f"town {e['town']}" for e in town_o) or "none",
+                  "; ".join(commands) or "none", "info")
     eo = {h["hero"]: h for h in ours["end"]["heroes"]}
     et = {h["hero"]: h for h in theirs["end"]["heroes"]}
     for h in sorted(set(eo) | set(et)):
         t.add(f"d{day}.end.hero{h}", f"end: hero {h}", eo.get(h) and hero_text(eo[h]),
               et.get(h) and hero_text(et[h]))
+    mo = next((e["resources"] for e in ours["events"] if e["event"] == "middle"), None)
+    mt = next((e["resources"] for e in theirs["events"] if e["event"] == "middle"), None)
+    if mt is not None:
+        t.add(f"d{day}.middle", "the middle: resources at its start", mo, mt)
+        meano = next((e.get("mean") for e in ours["events"] if e["event"] == "middle"), None)
+        meant = next((e.get("mean") for e in theirs["events"] if e["event"] == "middle"), None)
+        t.add(f"d{day}.middle.mean", "the middle: the mean weight at its start (+0x160)",
+              meano, meant)
+        commands = middle_commands(theirs)
+        if commands:
+            t.add(f"d{day}.middle.commands", "the middle: the engine's commands",
+                  "(the end state's rows)", "; ".join(commands), "info")
     t.add(f"d{day}.end.resources", "end: resources", ours["end"].get("resources"),
           theirs["end"].get("resources"))
     town = lambda towns: [(x["garrison_hero"], x["visitor"], x["garrison"]) for x in towns]
     t.add(f"d{day}.end.town", "end: town (garrison hero, visitor, garrison)",
           town(ours["end"]["towns"]), town(theirs["end"]["towns"]))
+    if "kits" in theirs["end"]:
+        compare_towns(t, day, ours, theirs)
     objects = lambda objs: sorted((tuple(o["anchor"]), o["removed"], o["owner"]) for o in objs
                                   if not o.get("picture", "").lower().startswith("ah"))
     eng = [o for o in theirs["end"].get("objects", []) if o.get("type") != "base:town"]
@@ -652,6 +840,53 @@ def compare_turn(day, ours, theirs, notes):
     t.add(f"d{day}.end.objects", "end: objects taken or owned (anchor: taken, owner)",
           changed(ob), changed({a: v for a, v in eb.items() if a in ob}))
     return t
+
+
+# The Catapult (artifact 3): every hero of the original wears one (position 16); the engine's
+# heroes none (a siege's catapult is the battle's).
+CATAPULT = 3
+
+
+def kit_of(kit):
+    """A hero's kit as both sides compare it: its spells ascending, the artifacts it wears
+    ascending (by id: the positions are numbered apart, the engine's book at 18 and the
+    original's at 17; the Catapult left out) and its backpack in order."""
+    worn = kit["worn"]
+    worn = worn.values() if isinstance(worn, dict) else worn
+    return {"spells": sorted(kit["spells"]),
+            "worn": sorted(a for a in worn if a >= 0 and a != CATAPULT),
+            "backpack": list(kit["backpack"])}
+
+
+def offers_pattern(before, after):
+    """A turn's tavern offers as both sides compare them: per slot the type kept, or "drawn"
+    when the slot changed in the turn (a hire's draw is each side's own, written again before
+    the next turn)."""
+    return [a if a == b else "drawn" for b, a in zip(before, after)]
+
+
+def compare_towns(t, day, ours, theirs):
+    """E31 T3g's rows: each town's buildings standing (original ids) and creatures available, each
+    hero's kit, the tavern offers kept or drawn."""
+    to, tt = ours["end"]["towns"], theirs["end"]["towns"]
+    for i in range(max(len(to), len(tt))):
+        a = to[i] if i < len(to) else None
+        b = tt[i] if i < len(tt) else None
+        t.add(f"d{day}.end.town{i}.built", f"end: town {i}'s buildings standing",
+              a and a.get("built"), b and b.get("built"))
+        t.add(f"d{day}.end.town{i}.recruits", f"end: town {i}'s creatures available",
+              a and a.get("recruits"), b and b.get("recruits"))
+    ko = {k["hero"]: kit_of(k) for k in ours["end"].get("kits", [])}
+    kt = {k["hero"]: kit_of(k) for k in theirs["end"].get("kits", [])}
+    for h in sorted(set(ko) | set(kt)):
+        t.add(f"d{day}.end.kit{h}", f"end: hero {h}'s spells, artifacts and backpack",
+              ko.get(h), kt.get(h))
+    if "offers_before" in ours and "offers_before" in theirs:
+        mine = offers_pattern(ours["offers_before"], ours["end"]["offers"])
+        other = offers_pattern(theirs["offers_before"],
+                               [o["hero"] if o else -1 for o in theirs["end"]["offers"]])
+        t.add(f"d{day}.end.offers", "end: Tan's tavern offers (kept, or drawn by a hire)",
+              mine, other)
 
 
 def agreement(first, second):
@@ -732,6 +967,9 @@ def loaded(path):
     """An original run's trace.json, its turns' objects taken from its states again (so that a
     change of `objects_now` reads an old run alike)."""
     trace = json.loads(Path(path).read_text())
+    log = Path(path).with_name("ai.log")
+    if log.exists():
+        trace["turns"] = parse(log.read_text())
     attach_objects(trace["turns"], trace.get("states", []))
     return trace
 
@@ -742,11 +980,20 @@ def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
     engine's trace `engine`, a table a day; with `diagnostic` a second original run compared the
     same way after it (its rows' keys prefixed `x.`)."""
     ours = loaded(original)
-    theirs = [l for l in read_lines(engine) if l.get("kind") == "turn"]
+    lines = read_lines(engine)
+    theirs = [l for l in lines if l.get("kind") == "turn"]
+    # E31 T3g: Tan's offers before each turn (the start's, then the turn before's end).
+    before = next(([o["hero"] if o else -1 for o in tv["offers"]]
+                   for tv in lines[0].get("taverns", []) if tv["colour"] == TAN), None)
+    for turn in theirs:
+        if before is not None and "offers" in turn["end"]:
+            turn["offers_before"] = before
+            before = [o["hero"] if o else -1 for o in turn["end"]["offers"]]
+    settings = TRACES[ours.get("trace", "a")]
     notes_path = Path(notes_path or Path(out).with_name("notes.json"))
     notes = json.loads(notes_path.read_text()) if notes_path.exists() else {}
     head = notes.get("head", [])
-    text = ["# Trace T-A: the original against the engine (E31 T2k)", "",
+    text = [f"# Trace {settings['name']}: the original against the engine ({settings['task']})", "",
             f"Original: `{original}`" + (f" (seed {ours['seed']})" if ours.get("seed") else "")
             + f"; engine: `{engine}`.", ""] + head
     if other:
@@ -795,10 +1042,10 @@ def main(args):
     if args and args[0] == "run":
         flags = [a for a in args[1:] if a == "--no-grail-cost"]
         opts = options([a for a in args[1:] if a not in flags],
-                       {"--map", "--engine", "--days", "--out", "--seed", "--noise"})
-        run(opts.get("--map", MAP), opts.get("--engine"), int(opts.get("--days", 3)),
+                       {"--map", "--engine", "--days", "--out", "--seed", "--noise", "--trace"})
+        run(opts.get("--map"), opts.get("--engine"), int(opts.get("--days", 0)) or None,
             opts.get("--out"), int(opts.get("--seed", 1)) or None, bool(flags),
-            opts.get("--noise"))
+            opts.get("--noise"), opts.get("--trace", "a"))
     elif len(args) >= 2 and args[0] == "parse":
         opts = options(args[2:], {"--out"})
         turns = parse(Path(args[1]).read_text())
@@ -809,8 +1056,10 @@ def main(args):
             print(text)
     elif len(args) >= 3 and args[0] == "diff":
         opts = options(args[3:], {"--other", "--out", "--notes", "--diagnostic"})
-        diff(args[1], args[2], opts.get("--other"), opts.get("--out", TARGET / "diff.md"),
-             opts.get("--notes"), opts.get("--diagnostic"))
+        trace = json.loads(Path(args[1]).read_text()).get("trace", "a")
+        diff(args[1], args[2], opts.get("--other"),
+             opts.get("--out", TRACES[trace]["target"] / "diff.md"), opts.get("--notes"),
+             opts.get("--diagnostic"))
     else:
         sys.exit(__doc__)
 
