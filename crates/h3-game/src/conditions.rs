@@ -94,6 +94,94 @@ pub enum Goal {
     },
 }
 
+impl Goal {
+    /// The goal's kind ([`GoalKind`]): what a game's end by it names (E10 T10b1).
+    pub const fn kind(self) -> GoalKind {
+        match self {
+            Self::Artifact(_) => GoalKind::Artifact,
+            Self::Creatures { .. } => GoalKind::Creatures,
+            Self::Resources { .. } => GoalKind::Resources,
+            Self::Upgrade { .. } => GoalKind::Upgrade,
+            Self::Grail { .. } => GoalKind::Grail,
+            Self::Hero(_) => GoalKind::Hero,
+            Self::Capture(_) => GoalKind::Capture,
+            Self::Monster(_) => GoalKind::Monster,
+            Self::Dwellings => GoalKind::Dwellings,
+            Self::Mines => GoalKind::Mines,
+            Self::Transport { .. } => GoalKind::Transport,
+        }
+    }
+}
+
+/// A special victory goal's kind, without its fields ([`Goal::kind`]; E10 T10b1, increment 2's
+/// design note §31): the goal a game's end names ([`crate::EndReason::Goal`]), the scenario's
+/// conditions giving the rest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GoalKind {
+    /// 0: acquire the artifact.
+    Artifact,
+    /// 1: accumulate creatures.
+    Creatures,
+    /// 2: accumulate a resource.
+    Resources,
+    /// 3: upgrade a town.
+    Upgrade,
+    /// 4: build the Grail's building.
+    Grail,
+    /// 5: defeat a hero.
+    Hero,
+    /// 6: capture the town.
+    Capture,
+    /// 7: defeat a monster.
+    Monster,
+    /// 8: flag every creature dwelling.
+    Dwellings,
+    /// 9: flag every mine.
+    Mines,
+    /// 10: carry an artifact to a town.
+    Transport,
+}
+
+impl GoalKind {
+    /// The goal's code in the file and the original, 0 to 10 (the game state hash's and the
+    /// wire's).
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Artifact => 0,
+            Self::Creatures => 1,
+            Self::Resources => 2,
+            Self::Upgrade => 3,
+            Self::Grail => 4,
+            Self::Hero => 5,
+            Self::Capture => 6,
+            Self::Monster => 7,
+            Self::Dwellings => 8,
+            Self::Mines => 9,
+            Self::Transport => 10,
+        }
+    }
+}
+
+/// A special loss's kind beside the time's ([`crate::EndReason::Lost`]; E10 T10b1, increment 2's
+/// design note §31): the time's loss ends the game as [`crate::EndReason::TimeOut`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LossKind {
+    /// 0: the town lost.
+    Town,
+    /// 1: the hero lost.
+    Hero,
+}
+
+impl LossKind {
+    /// The loss's code in the file and the original, 0 or 1 (the game state hash's and the wire's).
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Town => 0,
+            Self::Hero => 1,
+        }
+    }
+}
+
 /// The scenario's loss condition beside the standard one (GAM-VIC-001).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Loss {

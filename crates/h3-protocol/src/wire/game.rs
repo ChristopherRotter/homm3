@@ -623,13 +623,66 @@ pub struct GameResult {
     pub why: EndReason,
 }
 
-/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4).
+/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's
+/// conditions since v96, E10 T10b1a, GAM-VIC-015).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EndReason {
     /// One team is left and a human is among its players.
     Conquest,
     /// No human is left among the players not defeated.
     NoHumanLeft,
+    /// The special goal met by `player` (v96): its team wins.
+    Goal {
+        /// The goal's kind ([`Conditions::victory`] gives the rest).
+        goal: GoalKind,
+        /// The player whose test met it.
+        player: u8,
+    },
+    /// The special town or hero loss met by `player` (v96): no winner.
+    Lost {
+        /// The loss's kind.
+        loss: LossKind,
+        /// The player who lost the town or the hero.
+        player: u8,
+    },
+    /// The scenario's days ran out (v96): no winner.
+    TimeOut,
+}
+
+/// A special victory goal's kind (`h3_game::GoalKind`; v96), the file's codes 0 to 10 in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GoalKind {
+    /// 0: acquire the artifact.
+    Artifact,
+    /// 1: accumulate creatures.
+    Creatures,
+    /// 2: accumulate a resource.
+    Resources,
+    /// 3: upgrade a town.
+    Upgrade,
+    /// 4: build the Grail's building.
+    Grail,
+    /// 5: defeat a hero.
+    Hero,
+    /// 6: capture the town.
+    Capture,
+    /// 7: defeat a monster.
+    Monster,
+    /// 8: flag every creature dwelling.
+    Dwellings,
+    /// 9: flag every mine.
+    Mines,
+    /// 10: carry an artifact to a town.
+    Transport,
+}
+
+/// A special loss's kind beside the time's (`h3_game::LossKind`; v96).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LossKind {
+    /// 0: the town lost.
+    Town,
+    /// 1: the hero lost.
+    Hero,
 }
 
 /// The scenario's conditions as every viewer sees them (`h3_game::ConditionsView`, GAM-VIC-001;

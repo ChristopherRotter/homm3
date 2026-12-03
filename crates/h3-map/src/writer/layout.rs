@@ -470,6 +470,7 @@ mod tests {
                 extra_town,
             ],
             quests: BTreeMap::new(),
+            ..Extras::default()
         };
         let layout = Layout {
             order: vec![
@@ -1421,6 +1422,7 @@ mod tests {
                 tiles: vec![],
                 objects,
                 quests: BTreeMap::from([(3, seer), (20, guard)]),
+                ..Extras::default()
             };
             let placed = map.placed().count();
             let mut all: Vec<ObjectRef> = (0..placed).map(ObjectRef::Placed).collect();

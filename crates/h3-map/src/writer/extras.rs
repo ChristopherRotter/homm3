@@ -12,7 +12,7 @@ use super::{
     ARMY_SLOTS, Codes, Map, ObjectTemplate, Out, RoadKind, Terrain, Town, TownBuildings,
     WriteError, out_of_range, write_army, write_town,
 };
-use crate::model::{Mission, Reward};
+use crate::model::{Loss, Mission, Reward, Victory};
 
 /// River kinds in map files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,6 +88,14 @@ pub struct Extras {
     /// object's index in the written list plus one: the map's placed objects, then these; or as
     /// a [`Layout`](super::Layout) gives it, E14 T7b).
     pub quests: BTreeMap<usize, Mission>,
+    /// The scenario's victory condition (E10 T10b1a, pulled forward from T10c by E10 decision 47;
+    /// increment 2's design note §35): written in the header's record as the reader reads it
+    /// (`docs/formats/h3m.md`); the standard one by default. Its tiles are written as given: the
+    /// import refuses one that names no town, hero or monster (GAM-VIC-001).
+    pub victory: Victory,
+    /// The scenario's loss condition beside the standard one (E10 T10b1a), as
+    /// [`Extras::victory`].
+    pub loss: Loss,
 }
 
 /// The classes whose bodies name a hero: a hero, a prison, a random hero, a hero placeholder.
@@ -696,6 +704,7 @@ mod tests {
                 object(0, (26, 24), template(215, 0)),
             ],
             quests: BTreeMap::new(),
+            ..Extras::default()
         };
         extras.quests.insert(3, Mission::Artifacts(vec![7]));
         extras.quests.insert(4, Mission::KillCreature(12));

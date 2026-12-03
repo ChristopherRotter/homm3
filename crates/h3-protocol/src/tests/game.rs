@@ -1249,12 +1249,41 @@ fn inverse_game(
         days_without_town: g.days_without_town,
         result: g.result.map(|r| h3_game::GameResult {
             winner: r.winner,
-            why: match r.why {
-                EndReason::Conquest => h3_game::EndReason::Conquest,
-                EndReason::NoHumanLeft => h3_game::EndReason::NoHumanLeft,
-            },
+            why: end_reason_back(r.why),
         }),
         conditions: conditions_back(g.conditions),
+    }
+}
+
+/// The wire's end reason back in the engine's (E10 T4, v92; the conditions' since v96).
+pub(super) fn end_reason_back(why: EndReason) -> h3_game::EndReason {
+    match why {
+        EndReason::Conquest => h3_game::EndReason::Conquest,
+        EndReason::NoHumanLeft => h3_game::EndReason::NoHumanLeft,
+        EndReason::Goal { goal, player } => h3_game::EndReason::Goal {
+            goal: match goal {
+                GoalKind::Artifact => h3_game::GoalKind::Artifact,
+                GoalKind::Creatures => h3_game::GoalKind::Creatures,
+                GoalKind::Resources => h3_game::GoalKind::Resources,
+                GoalKind::Upgrade => h3_game::GoalKind::Upgrade,
+                GoalKind::Grail => h3_game::GoalKind::Grail,
+                GoalKind::Hero => h3_game::GoalKind::Hero,
+                GoalKind::Capture => h3_game::GoalKind::Capture,
+                GoalKind::Monster => h3_game::GoalKind::Monster,
+                GoalKind::Dwellings => h3_game::GoalKind::Dwellings,
+                GoalKind::Mines => h3_game::GoalKind::Mines,
+                GoalKind::Transport => h3_game::GoalKind::Transport,
+            },
+            player: PlayerId::new(player),
+        },
+        EndReason::Lost { loss, player } => h3_game::EndReason::Lost {
+            loss: match loss {
+                LossKind::Town => h3_game::LossKind::Town,
+                LossKind::Hero => h3_game::LossKind::Hero,
+            },
+            player: PlayerId::new(player),
+        },
+        EndReason::TimeOut => h3_game::EndReason::TimeOut,
     }
 }
 
@@ -1963,7 +1992,42 @@ fn the_games_end_maps_back_and_round_trips() {
         ),
         (None, Some(7), None),
     ];
-    for (why, days, result) in ends {
+    // E10 T10b1a (v96): every goal's kind, both losses' and the time's.
+    let goals = [
+        h3_game::GoalKind::Artifact,
+        h3_game::GoalKind::Creatures,
+        h3_game::GoalKind::Resources,
+        h3_game::GoalKind::Upgrade,
+        h3_game::GoalKind::Grail,
+        h3_game::GoalKind::Hero,
+        h3_game::GoalKind::Capture,
+        h3_game::GoalKind::Monster,
+        h3_game::GoalKind::Dwellings,
+        h3_game::GoalKind::Mines,
+        h3_game::GoalKind::Transport,
+    ];
+    let conditions = (goals.into_iter().map(|goal| h3_game::GameResult {
+        winner: Some(1),
+        why: h3_game::EndReason::Goal {
+            goal,
+            player: PlayerId::new(2),
+        },
+    }))
+    .chain(
+        [h3_game::LossKind::Town, h3_game::LossKind::Hero].map(|loss| h3_game::GameResult {
+            winner: None,
+            why: h3_game::EndReason::Lost {
+                loss,
+                player: PlayerId::new(3),
+            },
+        }),
+    )
+    .chain([h3_game::GameResult {
+        winner: None,
+        why: h3_game::EndReason::TimeOut,
+    }])
+    .map(|result| (None, None, Some(result)));
+    for (why, days, result) in ends.into_iter().chain(conditions) {
         let mut o = h3_game::GameObservation {
             battle: None,
             days_without_town: days,
@@ -2094,6 +2158,24 @@ fn the_games_json_is_serdes_default_form() {
         }),
         r#"{"winner":null,"why":"NoHumanLeft"}"#
     );
+    assert_eq!(
+        text(&GameResult {
+            winner: Some(0),
+            why: EndReason::Goal {
+                goal: GoalKind::Resources,
+                player: 1
+            }
+        }),
+        r#"{"winner":0,"why":{"Goal":{"goal":"Resources","player":1}}}"#
+    );
+    assert_eq!(
+        text(&EndReason::Lost {
+            loss: LossKind::Hero,
+            player: 2
+        }),
+        r#"{"Lost":{"loss":"Hero","player":2}}"#
+    );
+    assert_eq!(text(&EndReason::TimeOut), r#""TimeOut""#);
     assert_eq!(
         text(&HireTarget::Hero { hero: 4 }),
         r#"{"Hero":{"hero":4}}"#
