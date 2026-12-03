@@ -4643,3 +4643,35 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   2426 of 2426 frames read back exact, 2762 made afresh the same, 2466 changes the headless
   loop's, its replay and both records byte for byte the headless script's, `h3 adventure verify`
   ok; the test and both files' headers say so.
+
+### M5 T9c1 — the Idol of Fortune's and the primary-skill objects' boxes (2026-12-03)
+
+On `map-client/e24-m5-t9c1` from T9b's `master` (5de8048). The user cut T9c in three at its
+start (T9c1 Judgement Day's and the primary skills', T9c2 the luck, morale and movement
+objects, T9c3 the Magic Spring, the Sirens, the Stables; one kit after all three). Design §5.43.
+The PC's originals, the 40 MP3s and the hand-test notes staged first; the setup's baseline
+stopped (`master`'s green Clients run stood for it).
+
+- **Read:** the five handlers' human paths (`exe.py fn`): the boxes' ADVEVENT records and
+  pictures (design §5.43; `docs/exe/map.toml`'s five entries). The Star Axis' code is the
+  Marletto Tower's, the Garden's and the Camp's; the Library's three boxes have no picture; the
+  Idol's pictures by the day, the luck's first.
+- **Built:** `finds::Find::Primary` (the Star Axis' find by skill, `PRIMARY_CLASSES`,
+  `Find::primary`), `Find::Library` (`Find::standing`, `LIBRARY_STANDING`), `Find::Idol`
+  (`Find::on_day`); eleven catalogue keys (`clients/text/keys.toml`, ADVEVENT only); Part A's
+  facts from the live part (`Facts::standing`, `h3mem`'s `[hover]` `standing`; the Idol's day
+  the live part's date); `engine::visits::shown` tells each by its gain, visited by
+  `NothingGained`. *Agent decision (change freely):* the Star Axis folded into `Find::Primary`;
+  the Library's refusal from the hero's level and Diplomacy in Part A only.
+- **Not inferred:** the engine gives no event at a once-per-hero object's refused visit nor at
+  the Library's refusal (MCL-Q42, widened; the adventure lane's inbox): the visited and refused
+  boxes in play wait for it, though the walk's end could tell them (M5's rule: the engine the
+  only authority).
+- **Recorded:** seven sequences (`find-camp`, `find-marletto`, `find-garden`, `find-library`,
+  `find-library-refused`, `find-idol`, `find-idol-seventh`), every frame exact. Three objects
+  block the tile left of their entrance: their hero stands below and steps up. The disk check's
+  ballast (TRAPS) was needed once.
+- **Checks:** `drawn` all the same but the seven new (each recorded by `drawn --only <id>
+  --record`); tests: `the_primary_skill_objects_the_library_and_the_idol`,
+  `what_a_record_s_visits_tell` (the new classes), the `[hover]` `standing`; `check.sh` and the
+  scoped verify green.

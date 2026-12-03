@@ -11,7 +11,7 @@ use h3_towns::{TownRuleset, Towns};
 
 use super::leave::{self, Leave};
 use super::view::Told;
-use super::{adventure_reveal, portal};
+use super::{adventure_reveal, lighthouse, portal};
 use crate::command::{AdventureSink, Sink};
 use crate::{GameRuleset, GameState};
 
@@ -28,8 +28,9 @@ use crate::{GameRuleset, GameState};
 /// limit on the store of towns ([`Towns::apply_capitol_limit`]) with whether `player` owns another
 /// town (by the adventure's owners) with a standing Capitol ([`holds_capitol`]), then a standing
 /// Portal of Summoning that holds nothing drawn for `player` from its stream (TWN-GRO-007, E09
-/// T26b, decision 82: [`portal::at_capture`]), then each view the capture changed told to its
-/// viewer (E09 T18b2a, [`Told`]: the town's by every player that
+/// T26b, decision 82: [`portal::at_capture`]), then the towns' sea points counted anew
+/// (TWN-LHT-001, E09 T68c, [`lighthouse::changed`]: `strict-fixed`'s own towns), then each view
+/// the capture changed told to its viewer (E09 T18b2a, [`Told`]: the town's by every player that
 /// sees it, its owner, mark, Capitol and garrison; for a town with a standing Tavern, the old and
 /// the new owner's of every town, whose garrison levels it counts, TWN-VEW-002; E09 T8a2 told the
 /// Capitol's limit alone). One infallible application: the step checked it; a town the store or
@@ -37,6 +38,7 @@ use crate::{GameRuleset, GameState};
 /// by the setup's teams (E10 T3a, `AdventureState::allied`): a town of the hero's team is no
 /// capture.
 // rule: TWN-CAP-001, TWN-CAP-002, TWN-BLD-004, TWN-VEW-002, TWN-GRO-007, TWN-SET-005
+// rule: TWN-LHT-001
 pub(crate) fn capture<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -87,6 +89,8 @@ pub(crate) fn capture<S: Sink>(
         .apply_capitol_limit(town, part, holds_another);
     // rule: TWN-GRO-007
     portal::at_capture(state, rules, town, player);
+    // rule: TWN-LHT-001
+    lighthouse::changed(state, rules);
     told.tell(state, rules, sink);
 }
 

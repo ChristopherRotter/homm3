@@ -1078,6 +1078,7 @@ mod heroes;
 mod hire;
 mod income;
 mod learn;
+mod lighthouse;
 mod mana;
 mod market;
 mod merchants;

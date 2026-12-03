@@ -115,6 +115,11 @@ pub struct Facts {
     /// Per map object, what the viewer knows of it (E24 M3 T6a2a, design §4.11): none known for
     /// a live part written before.
     pub visits: Vec<Visit>,
+    /// The selected hero's level plus twice its Diplomacy's level (E24 M5 T9c1, design §5.43:
+    /// the Library of Enlightenment's test, `visit_library_of_enlightenment` 0x4A32D7, the
+    /// hero's u16 +0x55 and +0xCD); none without a hero selected or in a live part written
+    /// before.
+    pub standing: Option<i32>,
     /// The contents of the objects of the owners' and contents' hints (E24 M3 T6a2b, design
     /// §4.12), by object: a mine's, a creature bank's, a Shrine's, a Tree of Knowledge's, a Witch
     /// Hut's, a Seer's Hut's and a Quest Guard's; none for a live part written before.
@@ -149,6 +154,8 @@ struct Written {
     day_points: i32,
     #[serde(default)]
     visits: Vec<(u8, i8)>,
+    #[serde(default)]
+    standing: Option<i32>,
     #[serde(flatten)]
     contents: contents::Written,
 }
@@ -192,7 +199,7 @@ impl Facts {
     /// string per row of every level in turn, `1` guarded), `reach` (`[[x, y, cost], ...]`
     /// of the selected hero's level) with `day_points` and `visits` (`[[known, mark], ...]`, one
     /// per object: known 0 or 1, the mark -1 none, 0 not visited, 1 visited; left out none
-    /// known), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
+    /// known), since E24 M5 T9c1 `standing` (left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
     /// a part is missing or wrong.
     #[must_use]
     pub fn read(
@@ -274,6 +281,7 @@ impl Facts {
                     })
                 })
                 .collect::<Option<_>>()?,
+            standing: w.standing,
             contents,
         })
     }

@@ -24,7 +24,8 @@
 //! and resolves it for E08's market decision ([`market`]); since E09 T59a, T59b1 and T59b2 the
 //! services ([`smith`], [`boat`], [`university`], [`transform`]; listed by [`services`]); since
 //! E09 T67a its heroes visit its buildings ([`buildings`]: the Vortex, the Stables, the building
-//! visited once).
+//! visited once); since E09 T68c it counts the towns' Lighthouses into the adventure's towns' sea
+//! points ([`lighthouse`]).
 
 use alloc::vec::Vec;
 
@@ -49,6 +50,7 @@ pub(crate) mod heroes;
 pub(crate) mod hire;
 pub(crate) mod income;
 pub(crate) mod leave;
+pub(crate) mod lighthouse;
 pub(crate) mod market;
 pub(crate) mod merchants;
 pub(crate) mod offer;

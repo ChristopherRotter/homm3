@@ -305,6 +305,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-game/src/town/tests/transform.rs`, `the_visitor_transforms_a_whole_stack_into_its_target_for_free` (one command, one stack, changed in place)
 - Decided by / date: the user, 2026-11-24 (TWN-Q35; decision 207); entered by E09 T59b2, 2026-11-28
 
+### TWN-QUIRK-24 — Every Castle Lighthouse serves every player's heroes
+- Class: fix-optional (the user, 2026-12-01, TWN-Q39, quirk candidate T-30; the epic's decision 241; E08's A-30, ADR-0013 point 13.6)
+- Context / rules affected: town and adventure, a hero's day's sea points (TWN-LHT-001; ADV-OWN-005, HER-ADV-009's input; E09 T68c)
+- Original behavior: `hero_max_land_movement` 0x4E4990's sea branch (0x4E4A81 to 0x4E4B03), after the map Lighthouses the hero's owner holds, adds `movement_lighthouse` (0x698B0C, 500) for each town of the map that is a Castle with the Lighthouse (17) built, with no owner test: a neutral's, an enemy's and an ally's Lighthouse speed every player's boats as much as the owner's (the computer's estimates of enemy heroes too).
+- Intended/expected behavior: with the flag off only the player's own towns with a standing Lighthouse count for its heroes (VCMI's); with it on, the original's. Either way the towns' sea points are counted at the new game, a build and a capture (`h3_game`'s `town::lighthouse`) and read where the map's Lighthouses are (a turn's start in a boat, a boarding).
+- Impact: gameplay: under the original a Lighthouse helps the enemy's sea movement as much as its owner's (TWN-7-6: 1 500 + 3 × 500 with one enemy and two neutral Lighthouses); one shipped map starts with one built (The Mandate of Heaven #0, neutral; survey `docs/rules/surveys/E09-hero-buildings.md` §1.6).
+- Community status: the Heroes 3 wiki calls it a bug of the original that HotA fixed; VCMI 1.7.5 gives the town's Lighthouse to its owner's heroes only (survey §12).
+- Sources: code reading (E09 T62; survey `docs/rules/surveys/E09-hero-buildings.md` §5, §13 T-30); batch TWN-7's row TWN-7-6 (`experiments/results/E09-batch-7b.md`, `-7b-run2.md`: 3 000 sea points on days 2 and 3; survey §14.1, T-30 confirmed).
+- Flag: `quirk.town.lighthouse_every_owner` (`LIGHTHOUSE_EVERY_OWNER`, registry position 73, E09 T65)
+- Defaults: faithful = on (every town of the map for every player), strict-fixed = off (each player's own towns)
+- Regression test: `crates/h3-pack/src/tests.rs`, `the_harvested_flag_of_e09_increment_7` (the profiles, E09 T65); the rule's `crates/h3-game/src/town/tests/lighthouse.rs`, `the_new_game_counts_each_town_s_lighthouse_by_the_profile` and `a_capture_moves_the_lighthouse_to_its_new_owner_only_when_owners_count` (E09 T68c)
+- Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 241); confirmed by batch TWN-7 (E09 T64, TWN-7-6); the flag added by E09 T65, 2026-12-01; the entry made by E09 T68c, 2026-12-03
+
 ### TWN-QUIRK-25 — Another team's hero on the entrance of a player's own town
 - Class: exploit-fix, no flag (an exploit, which AGENTS.md always fixes; quirk candidate T-29, the user's own option at the checkpoint, 2026-12-01, TWN-Q39; the epic's decision 240)
 - Context / rules affected: town and adventure, a hero on a town's entrance (TWN-SET-010, TWN-VIS-002, TWN-SIE-001, E09 T67b)
