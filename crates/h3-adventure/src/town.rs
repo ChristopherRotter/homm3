@@ -28,8 +28,8 @@ mod visit;
 pub use hire::TavernVisit;
 pub(crate) use merchants::Merchants;
 pub(crate) use rows::TownHeroes;
-pub(crate) use sea::TownSea;
 pub use rows::{TownHeroError, TownHeroMove};
+pub(crate) use sea::TownSea;
 
 use h3_content::{Formation, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};

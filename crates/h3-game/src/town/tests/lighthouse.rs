@@ -26,7 +26,10 @@ fn rules(every: bool, part: bool) -> GameRuleset {
     rules_with(
         |core| {
             if every {
-                let profile = core.profiles.iter_mut().find(|p| p.key == key("t:faithful"));
+                let profile = core
+                    .profiles
+                    .iter_mut()
+                    .find(|p| p.key == key("t:faithful"));
                 let flag = ("quirk.town.lighthouse_every_owner".into(), true);
                 profile.unwrap().quirks.push(flag);
             }

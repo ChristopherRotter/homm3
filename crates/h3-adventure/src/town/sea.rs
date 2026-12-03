@@ -92,7 +92,9 @@ mod tests {
     use super::*;
     use crate::ruleset::{AdventurePack, ObjectKindDef, ObjectTypeDef, Visit};
     use crate::setup::Pos;
-    use crate::testing::{PIKEMAN, draws, hero_at, key, movement_rules_with, movement_rules, world};
+    use crate::testing::{
+        PIKEMAN, draws, hero_at, key, movement_rules, movement_rules_with, world,
+    };
 
     const RED: PlayerId = PlayerId::new(0);
     const BLUE: PlayerId = PlayerId::new(1);
@@ -174,7 +176,10 @@ mod tests {
         state.start_turn(&rules.0, &rules.1, &[], RED);
         let hero = state.hero(SAILOR).unwrap();
         assert_eq!((hero.movement, hero.max_movement), (2500, 2500));
-        assert_eq!(state.day_maximum_of(&rules.0, &rules.1, &[], SAILOR), Some(2500));
+        assert_eq!(
+            state.day_maximum_of(&rules.0, &rules.1, &[], SAILOR),
+            Some(2500)
+        );
         // A hero on land takes none.
         state.start_turn(&rules.0, &rules.1, &[], BLUE);
         let blue = state.hero(HeroId::new(2)).unwrap();
