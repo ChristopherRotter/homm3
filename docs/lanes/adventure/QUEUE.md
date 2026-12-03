@@ -51,6 +51,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `LostSight`, computed only when a tile left the sight); ADV-OWN-002's summary amended. `h3-map`'s
   `view.rs` and `play.rs` oracles: a `TilesHidden` lets a tile, hero, boat, object, town or
   garrison leave the view, and the tiles a player's team lost are exactly the told count.
+  `day-start-guild-36` re-baselined (+11.29 % on `master`: its map's Cover hides every day).
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decision 264; **in your paths, for your review; nothing to do**): (1) `h3_heroes::necromancy`
   gained a third argument, the towns' part (`impl IntoIterator<Item = u16>`: each Necromancy

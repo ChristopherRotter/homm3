@@ -8197,9 +8197,17 @@ during the setup's baseline (at its coverage step, every earlier step passed).
 - **The bench:** the daily scan of the towns for a Cover (inlined into `advance_day`):
   `day-start-builds-36` +0.24 %, `day-start-towns-36` +0.18 %, `day-start-xl-144` +0.16 % on
   `master` built in the same sandbox (3 137 690, 3 193 833, 1 480 717), the same functions; no
-  game of the workloads builds a Cover. A Cover's day on a 144 × 144 two-level map with eight
+  game of those workloads builds a Cover. The scoped verify's bench found `day-start-guild-36`
+  +11.72 % on its baseline: the guild map has a Necropolis with its Cover standing, so every day
+  start runs the hide (`hide_covered` 130 843 Ir, 9.4 %; about 2 700 Ir a Cover's day on 36 × 36),
+  every other counted function `master`'s; re-baselined at +11.29 % on `master`'s 1 245 262
+  measured here. `week-start-taverns-36` +1.99 % on its baseline, `master` +1.80 % here. A Cover's day on a 144 × 144 two-level map with eight
   teams and two Covers (a scratch measure, not committed): 271 000 Ir (`fog::hide` 185 000 for its
   14 discs, `reveal_owned` 49 000, `lost_in` 23 000), about five XL day starts, only on the days a
   Cover stands.
 - **The goldens:** none moved (no golden replay meets a Cover; T71's map will, and the fold gate
   then meets `GameReveal::lost`).
+- **The scoped verify** (with the original data): clippy's type complexity (a `Covers` alias) and
+  46 uncovered regions (the lost towns and a still-seen object in the reveal, a lost map garrison,
+  two fallbacks that cannot be reached, rewritten) fixed with tests; `check-lane` fails by design
+  (`check-lane --cross-lane` passes); the rest passed.
