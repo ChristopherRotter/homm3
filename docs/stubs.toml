@@ -533,7 +533,13 @@ reason = "The original's computer player (E31 T3e): in an own town with points l
 epic   = "E09"
 
 [[stub]]
-id     = "AI-STUB-35"
-where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): in an own town with points left, the Artifact Merchants (ai_artifact_merchants_visit 0x5259E0 with ai_buy_stock_artifacts 0x524400) and above Easy with a garrison hero the artifact exchange both ways (ai_heroes_artifact_exchange 0x433FE0) are increment 3's T3f"
+id     = "AI-STUB-36"
+where  = "crates/h3-game/src/computer/visit.rs::machines"
+reason = "The original's computer player (E31 T3f): in an own town with points left, above Easy with a garrison hero, the two heroes' artifact exchange both ways (ai_heroes_artifact_exchange 0x433FE0, the visitor to the garrison hero then back, at 0x5258EC and 0x5258F5) is not ported: the human's town screen moves no artifact between its two heroes (its portraits swap them, RoE manual p. 54; town_garrison_click modes 7 to 9), so the exchange is an asymmetry (survey section 5.3, an eleventh rule, AI-Q50), the town lane's to decide (its inbox); the exchange itself is ported with the meeting's (ai_meeting 0x525DC0, increment 4)"
+epic   = "E09"
+
+[[stub]]
+id     = "AI-STUB-37"
+where  = "crates/h3-game/src/computer/visit.rs::Visit::stock"
+reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds with the answers and the visits' gains of increment 4"
 epic   = "E31"

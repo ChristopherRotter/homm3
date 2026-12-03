@@ -276,7 +276,7 @@ impl Visit {
                 }
             }
             Stage::Merchants => self.merchants(ctx, record),
-            Stage::Stock => self.stock(ctx, queue),
+            Stage::Stock => self.stock(ctx, record, queue),
             Stage::Received => {
                 let player = (ctx.player, &*ctx.record);
                 queue.extend(equip::received(state, ctx.rules, player, self.hero));
@@ -374,12 +374,7 @@ impl Visit {
     fn merchants(&self, ctx: &mut Ctx<'_>, record: &Town) -> Stage {
         let (state, rules, town) = (ctx.state, ctx.rules, self.town);
         let faction = record.faction();
-        let building = rules
-            .towns()
-            .town(faction)
-            .and_then(|r| r.building_by_original_id(MERCHANTS))
-            .filter(|_| MERCHANT_TOWNS.contains(&faction.raw()));
-        let Some(building) = building else {
+        let Some(building) = merchants_of(rules, record) else {
             return machines(state);
         };
         if record.built().contains(building) {
@@ -427,10 +422,11 @@ impl Visit {
     /// window left when open); else of the stock's entries ([`chosen`]) the one of greatest net
     /// above 0, the first on ties, bought in the market window of the town (opened first) paying
     /// in its resource; none: the window left when open, then the hero's artifacts arranged. The
-    /// game emptied its entry. A part that completes a combination is not assembled
-    /// (`AI-STUB-37`).
+    /// game emptied its entry. Without the merchants standing (their build refused by the engine
+    /// after the original's tests passed) nothing is bought: the original's purchases do not test
+    /// the building. A part that completes a combination is not assembled (`AI-STUB-37`).
     // rule: CPU-TWN-023
-    fn stock(&self, ctx: &Ctx<'_>, queue: &mut Vec<Step>) -> Stage {
+    fn stock(&self, ctx: &Ctx<'_>, record: &Town, queue: &mut Vec<Step>) -> Stage {
         let state = ctx.state;
         let most = ctx
             .rules
@@ -441,7 +437,8 @@ impl Visit {
             .hero(self.hero)
             .is_some_and(|d| d.backpack.len() >= most);
         let open = state.market(ctx.player).is_some();
-        let next = if full { None } else { chosen(ctx) };
+        let standing = merchants_of(ctx.rules, record).is_some_and(|b| record.built().contains(b));
+        let next = if full || !standing { None } else { chosen(ctx) };
         // stub: AI-STUB-37
         if let Some((entry, pay)) = next {
             queue.extend((!open).then_some(Step::Market(self.town)));
@@ -640,6 +637,17 @@ impl Visit {
             stage,
         })
     }
+}
+
+/// The Artifact Merchants' building of `record`'s faction (the original's 17) in a Tower or a
+/// Dungeon (the original's towns 2 and 5), none in another town.
+fn merchants_of(rules: &crate::GameRuleset, record: &Town) -> Option<BuildingId> {
+    let faction = record.faction();
+    rules
+        .towns()
+        .town(faction)
+        .and_then(|r| r.building_by_original_id(MERCHANTS))
+        .filter(|_| MERCHANT_TOWNS.contains(&faction.raw()))
 }
 
 /// The stage after the Artifact Merchants: above Easy the war machines, else the University. The

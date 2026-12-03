@@ -409,9 +409,10 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
 
 /// The fixture with T0 a Tower (the original's town 2: two factions before `t:town`), its
 /// building 11 (the original's 17, 2 000 gold and 2 wood) the Artifact Merchants; the merchants'
-/// stock two treasures and a major: the core's artifacts padded to 13 (the original's ids), 12
-/// (`Attack/Defense 9`: a ring worth 9 / 40 of the army's value as a candidate) of `cost` gold
-/// and 7 (`1`, no cost) the only treasures, no major; `more` made after.
+/// stock two treasures and a major: of the core's 130 artifacts (the original's ids) 12 (code 0
+/// with 9: a ring worth 9 / 40 of the army's value as a candidate) of `cost` gold and 7 (no cost)
+/// the only treasures, the rest relics without a cost (the major's draw falls back to any class);
+/// `more` made after.
 fn tower_rules(cost: u32, more: impl FnOnce(&mut ContentPack)) -> GameRuleset {
     rules_and(|core, towns| {
         for k in ["t:f0", "t:f1"] {
@@ -426,13 +427,6 @@ fn tower_rules(cost: u32, more: impl FnOnce(&mut ContentPack)) -> GameRuleset {
             ArtifactClass::Treasure,
             ArtifactClass::Major,
         ];
-        let ring = core.artifacts[4].clone();
-        for at in core.artifacts.len()..13 {
-            let mut artifact = ring.clone();
-            artifact.key = key(&alloc::format!("t:art{at}"));
-            artifact.war_machine = None;
-            core.artifacts.push(artifact);
-        }
         for artifact in &mut core.artifacts {
             artifact.class = ArtifactClass::Relic;
         }
@@ -470,8 +464,7 @@ fn worn_raws(state: &GameState) -> Vec<u16> {
 #[test]
 fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price() {
     // The ring 12 at 10 gold costs 100 gold at one Marketplace (in wood 1, weighed 250): its net
-    // to the 250 gogs' hero 2 250 less 100; the treasure 7 has no price, the major none of the
-    // pack's. Bought in the window opened for it, then none left: the window left; the ring worn
+    // to the 250 gogs' hero 2 250 less 100; the treasure 7 and the major's relic have no price. Bought in the window opened for it, then none left: the window left; the ring worn
     // at its first ring position by the purchase, nothing to arrange.
     let rules = tower_rules(10, |_| {});
     let army = [(0, GOG, 250)];

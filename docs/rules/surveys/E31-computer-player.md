@@ -776,8 +776,9 @@ demand) is traded at the market rate for the short resources, Marketplaces bough
    real, §3.3 (c)). (c) `ai_dwelling_value` mixes the current player's treasury and team with
    the hero's owner's artifact and weights (the same on its own turn). (d) `ai_buy_marketplaces`
    tests the current player's resources, not the town owner's.
-6. **Not read**: `ai_army_plan_init_creature` 0x42CF50 (`ai_army_plan_init_town_value` 0x42CE30, formerly `ai_army_offers_add`, read at E31 T2g: the own town's plan of its available creatures),
-   `stack_base_morale`'s middle. Read at E31 T3a: `market_trade_factor` 0x5ECD20 (the computer's
+6. **Not read**: `ai_army_plan_init_creature` 0x42CF50 (`ai_army_plan_init_town_value` 0x42CE30, formerly `ai_army_offers_add`, read at E31 T2g: the own town's plan of its available creatures).
+   `stack_base_morale`'s middle read at E31 T3f (the hero's morale `hero_morale` with no clamp, the
+   Alliance's towns: map.toml). Read at E31 T3a: `market_trade_factor` 0x5ECD20 (the computer's
    units given per unit wanted, never better than the human's lot: map.toml, CPU-TRD-004), and the
    affordable count's interpolation only when the next breakpoint is more than one above (0x42AAB2;
    the count is the breakpoint itself else). Read at T1a3c (§3.3):
@@ -1147,7 +1148,15 @@ first, each taken when it raises the receiver's value. The value (`ai_hero_equip
 0x433C60): the army's AI value with each stack's morale and luck factors, times the attack/defense
 factor, plus the two best spells' values, plus each worn artifact's own value.
 `ai_artifact_received` 0x433B40 (after every artifact a computer hero gains) is the same arrangement
-of one hero alone.
+of one hero alone. Read whole at T3f with the stacks' morale and luck the value asks
+(`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0, `stack_base_luck` 0x44B2D0, never read
+before; map.toml): with no special ground, a stack's morale is 0 for a creature without morale,
+else the hero's own and the army's base (`stack_base_morale`'s army part, CPU-ARM-001), at least 1
+for the Minotaurs, 0 when positive under the Spirit of Oppression (84), held to ±3; its luck the
+hero's own (0 under the Hourglass, 85), at least 1 for the Halfling, held to ±3 (CPU-ART-012). The
+exchange between a town's two heroes is the computer's alone: the human's town screen swaps them
+and moves nothing between them (the RoE manual, p. 54; `town_garrison_click` modes 7 to 9), an
+eleventh rule asymmetry (§5.3, AI-Q50); the meeting's exchange is the human's too.
 
 **The war machines** (above Easy; `ai_buy_war_machine` 0x525CA0): the faction's Blacksmith machine
 (`blacksmith_war_machines` 0x6AA9F8: Ballista for Castle, Dungeon and Conflux, Ammo Cart for Tower,
@@ -1947,6 +1956,13 @@ town lane's (its inbox, 2026-12-01; the computer's lot in `faithful`, the human'
 `strict-fixed`); until it is built the policy trades as a human at the engine's lot (CPU-TRD-004).
 
 
+**An eleventh rule** (E31 T3f; AI-Q50): at a visit of an own town above Easy the computer moves
+artifacts between the town's visitor and its garrison hero (`ai_heroes_artifact_exchange` 0x433FE0
+both ways at 0x5258EC, 0x5258F5); the human's town screen has no such exchange (its two portraits
+swap the heroes and their armies, the RoE manual's page 54 (https://heroes.shoutwiki.com/wiki/Restoration_of_Erathia_Manual_Page_54);
+`town_garrison_click` modes 7 to 9; the HD Mod added one). The user (AI-Q50): an asymmetry row, the town lane's (its inbox, 2026-12-03); until it
+decides the policy plays as a human and does not exchange (AI-STUB-36).
+
 **The sources beside the reading** (the wiki and VCMI, read at T1b; `docs/04-rules-and-sources.md`
 §2): the wiki's Difficulty level and AI Behavior pages agree where they speak: the computer builds
 every second day on Easy and Normal and no level-7 dwelling on Easy (§3.1, the town lane's rule),
@@ -2125,3 +2141,4 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 82 | §3.3 | the formation keeps each stack's count in 16 bits on the way, so a stack above 32 767 comes back wrapped | 0x42D922, 0x42DA39, 0x42DAD9 (0x42D8E0) | exploit-fix | ai | read at T3a | fixed in every profile: the formation is the human's moves, which keep every count (CPU-ARM-007) |
 | 83 | §3.2 | the prospects' guard test takes a column of 255 to 511 as no guard, so a path's none (the start's packed −1) passes as the tile (−1, −1, −1): a candidate behind no guard with a key below 0 (a guarded teleporter's exit, a Castle Gate) reads and writes a node before the pathfinder's nodes, and a hero's none reads one | 0x431F11, 0x4320F5 (0x431BD0); 0x56B8CA | exploit-fix | ai | read at T3d | fixed in every profile (AI-QUIRK-5): such a candidate counts whole, such a hero adds no guard's key (CPU-TWN-014) |
 | 84 | §3.3 | the University's loop tests the skill count once, before it: a hero that learns its eighth skill there and still holds 2 000 gold picks again, `ai_takes_new_secondary_skill` accepting the offered skill that ranks first among the unknown ones, and pays 2 000 gold for a ninth skill `hero_learn_secondary_skill` refuses silently, until the gold falls below 2 000 | 0x524EDE, 0x524F84, 0x524F94 (0x524ED0); 0x4E22D2 | state | ai, town | read at T3e | not reproduced: the human's University (GAM-DEC-006) sells no skill without an open slot, so the port leaves it (CPU-TWN-021); faithful play would need a rule of the town lane's (AI-Q49, for increment 3's checkpoint) |
+| 85 | §3.3 | the arrangement tries an artifact on with `hero_equip_artifact`, which equips a Spell Book at the empty book position with Titan's Thunder; `hero_remove_artifact` leaves it: a hero without a book that is offered Titan's Thunder (its own backpack's at a gain, another's in an exchange) keeps a Spell Book whether it takes the Thunder or not, and the values after count its spells | 0x4E2A64 (0x4E2A00); 0x433EF7, 0x433E98 (0x433E20) | exploit-fix | ai | read at T3f | not reproduced: a book no human command gives; the port values the copy without it and moves no book (CPU-ART-013) |

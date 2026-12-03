@@ -147,6 +147,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `visit/tests.rs` on the build fixture with a Blacksmith and the skills padded to eight (Wisdom),
   driving each visit with its errand's encoding and every prefix read back; the trades need a
   Marketplace and the record's means above its demand to sell anything.
+- **The arrangement and the merchants** (E31 T3f, `computer/equip.rs`, the visit's `merchants` and
+  `stock`, CPU-ART-012, -013, CPU-TWN-022, -023): the original puts artifacts on and off to value
+  them; the port values a copy of the hero's details (`Valued::with` and a caster record per copy:
+  a whole equipped value each, so an offer costs a value per position) and gives only the human's
+  moves that end where the original's do, each asked of `legal_management` before it is given. The
+  walk is the original's positions 0 to 16: every slot's first four positions but the spell book's
+  (SoD's fifth misc never). The merchants' prices are the human's (`MarketParams::artifact_price`
+  at the trader's count), the original's choice of resource kept. Tests: `equip/tests.rs` on the
+  artifact values' fixture (`artifacts::tests::rules_and_battle`: 141 artifacts, the battle part's
+  least morale and luck; Attack and Defense 0 make the factor 1); `visit/tests.rs`' `tower_rules`
+  inserts two factions so `t:town` is the Tower (the original's 2), its building 11 the merchants.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the
