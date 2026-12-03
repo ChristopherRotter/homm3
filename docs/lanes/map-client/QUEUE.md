@@ -29,7 +29,8 @@ user; the game re-made with every dwelling's offer declined) done 2026-12-01 (`M
 since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done 2026-12-02
 (`MCL-STUB-19` to `-23` since T8); its checkpoint 2026-12-02 cut T9 into T9a to T9c; T9a (kept
 whole by the user, a monster's word folded in) done 2026-12-02; T9b (kept whole in one pull request
-by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` since T9b).
+by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` since T9b); T9c
+cut in three by the user at its start (2026-12-03), the kit after all three.
 
 ### E24 M5 T8 — M5's closure
 
@@ -52,10 +53,19 @@ by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` 
 
 ### E24 M5 T9c — the map's facts left (the user's group C)
 
-- **Scope:** `MCL-STUB-17` (the Idol of Fortune's and the like's boxes; the user saw nothing at
-  an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red path past
-  today's reach to the adventure lane (MCL-Q88).
-- **Depends on:** T9b (done 2026-12-03). **Status:** queued.
+- **Scope:** `MCL-STUB-17` (the boxes of the 17 classes whose visit shows none; the user saw
+  nothing at an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red
+  path past today's reach to the adventure lane (MCL-Q88). **Cut in three by the user at its
+  start** (2026-12-03), one kit and the second hand test after all three:
+  - **T9c1 — Judgement Day's and the primary skills':** the Idol of Fortune (38, the Temple's
+    shape by the day of the week) and the four primary-skill objects (the Mercenary Camp 51, the
+    Marletto Tower 23, the Garden of Revelation 32 as the Star Axis' find; the Library of
+    Enlightenment 41 with its refusal). **in progress** (2026-12-03, `map-client/e24-m5-t9c1`).
+  - **T9c2 — the luck, morale and movement objects:** the Buoy 11, the Swan Pond 14, the Faerie
+    Ring 28, the Fountains of Fortune 30 and of Youth 31, the Mermaids 52, the Oasis 56, the Rally
+    Flag 64, the Watering Hole 110. Depends on T9c1.
+  - **T9c3 — the rest:** the Magic Spring 48, the Sirens 92, the Stables 94. Depends on T9c1.
+- **Depends on:** T9b (done 2026-12-03). **Status:** T9c1 in progress.
 
 ## Inbox
 
