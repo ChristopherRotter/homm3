@@ -1527,17 +1527,14 @@ pub fn sirens_keep(count: i32) -> i32 {
     }
     // The exact product is `exact` times 2^−53; its nearest double keeps 53 significant bits.
     let exact = n * SIRENS_KEEP;
-    let bits = u128::BITS - exact.leading_zeros();
-    let rounded = match bits.checked_sub(53) {
-        Some(shift) if shift > 0 => {
-            let (high, low) = (exact >> shift, exact & ((1 << shift) - 1));
-            let half = 1 << (shift - 1);
-            let up = low > half || (low == half && high & 1 == 1);
-            (high + u128::from(up)) << shift
-        }
-        _ => exact,
-    };
-    i32::try_from(rounded >> 53).unwrap_or(count)
+    // Two creatures or more: the product holds 54 bits or more, so at least one is rounded off.
+    let shift = (u128::BITS - exact.leading_zeros())
+        .saturating_sub(53)
+        .max(1);
+    let (high, low) = (exact >> shift, exact & ((1 << shift) - 1));
+    let half = 1 << (shift - 1);
+    let up = low > half || (low == half && high & 1 == 1);
+    i32::try_from(((high + u128::from(up)) << shift) >> 53).unwrap_or(count)
 }
 
 /// One of an event's boxes (`grant_rewards` 0x49FA90's, shown by `message_box_pictures` 0x4F7690:

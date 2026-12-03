@@ -2020,6 +2020,23 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
                     creature: c[2],
                 },
             },
+            // E24 M5 T9c3: the Sirens' loss and the Stables' upgrade, numbered too.
+            GameEvent::Adventure {
+                event: AdventureEvent::SirensLoss {
+                    hero: red,
+                    slot: 1,
+                    creature: c[0],
+                    count: 1,
+                },
+            },
+            GameEvent::Adventure {
+                event: AdventureEvent::CreaturesUpgraded {
+                    hero: red,
+                    slot: 1,
+                    from: c[1],
+                    to: c[2],
+                },
+            },
             GameEvent::CreaturesRaised {
                 player: 0,
                 hero: red,
