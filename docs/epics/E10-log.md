@@ -1204,3 +1204,8 @@ own acts (T11a) and the rest (T11b): T11 whole, by sub-agents.
   `own_texts` (a map event's `text` was not read, so its box took the nearest GENRLTXT label).
   The base score is read from the screen's dump, not memory.
 - **Index row:** `docs/experiments/README.md`'s batch table (the battle lane's file, `cross-lane`).
+- **Verify** (`--scope adventure --summary --with-original-data`): every step passed (coverage
+  2 168 s, determinism 622 s, `bench-check` 848 s inside its gate, `original-data`) but
+  `check-exe-map` (the harness README cited the scenario information's vtable 0x641710; its
+  `docs/exe/map.toml` entry added after, the check then passed alone) and `check-lane` (by design;
+  `--cross-lane` passed). The harness's `test_h3adv.py` passes (28).
