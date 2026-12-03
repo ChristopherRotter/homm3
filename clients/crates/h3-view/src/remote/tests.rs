@@ -857,6 +857,14 @@ fn the_seat_sees_a_hero_s_cast_before_the_next_turn_starts() {
         [Some(2), None]
     );
     assert_eq!(casts(&opening, &vec![cast; 300]), [Some(u8::MAX), None]);
+    // A cast told of the side without a hero (a hostile server's): nothing counted.
+    let heroless = Event::SpellCast {
+        side: Side::Defender,
+        spell: SUMMON,
+        target: Target::None {},
+        second: Target::None {},
+    };
+    assert_eq!(casts(&opening, &[turn, heroless]), [Some(0), None]);
 }
 
 /// A query once the record is open (E17 M5 T6b1): its sequence number, its answer by that number.
