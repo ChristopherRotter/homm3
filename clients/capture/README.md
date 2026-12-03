@@ -1278,11 +1278,13 @@ their fields read `not played: the scenario ended` (`ENDED_SKIP`), so a recipe p
 reading's road and the one the game took shows where it ended. A `[[require]]` may name a
 monster's aggression, `{ monster = [x, y], aggression = [lowest, highest], what = "…" }`
 (`aggression_meets`): the map starts again until the draw at its load lies in the range (batch
-GAM-2c: 5 to 7, the join for gold's window; run 2 took three starts). Observed (GAM-2a to -2c): a
-garrison hero is off its player's hero list (`heroes:red` `0`, `player:red` `heroes 0`); the
-creatures goal's box at the turn's end is GENRLTXT 277, the mines goal's GENRLTXT 291 (after the
-Lighthouse's ADVEVENT 69), the monster goal's GENRLTXT 287 (after the join for gold's ADVEVENT
-89+90, or the flight's 91); a `new_game` after a won screen starts the map anew.
+GAM-2c: 5 to 7, the join for gold's window; run 2 took three starts). A step's `+` field joins
+its actions' same field (read in a window, then after the screen closed) instead of replacing it.
+Observed (GAM-2a to -2e): a garrison hero is off its player's hero list (`heroes:red` `0`,
+`player:red` `heroes 0`); the goals' boxes: the creatures GENRLTXT 277 and the resources 279 at the
+turn's end, the mines 291 (after the Lighthouse's ADVEVENT 69), the monster 287 (after the join
+for gold's ADVEVENT 89+90, or the flight's 91), the transport 293 at the town's entry (no town
+screen); a `new_game` after a won screen starts the map anew.
 
 **The town's trades** (E09 T54, batch TWN-6; survey `docs/rules/surveys/E09-trades.md` §2 to
 §6). A town screen's `building = <id>` clicks where the status line (item 151) names the

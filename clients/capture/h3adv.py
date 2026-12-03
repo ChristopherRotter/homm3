@@ -6716,10 +6716,15 @@ def batch(recipe_path, map_path=None, out=None):
             # E08 T110 (batch E12a's E12-1): a step `skip_quietly = true` that is not played
             # records nothing (a branch of a row that rarely plays).
             quiet = obs.get("skipped") and step.get("skip_quietly")
-            obs["record"].update({} if quiet else {
-                field: ([[obs["skipped"]]] if field.startswith("row:") else obs["skipped"])
-                if obs.get("skipped") else record_value(obs, field, what, mem)
-                for field, what in step.get("record", {}).items()})
+            for field, got in ({} if quiet else {
+                    field: ([[obs["skipped"]]] if field.startswith("row:") else obs["skipped"])
+                    if obs.get("skipped") else record_value(obs, field, what, mem)
+                    for field, what in step.get("record", {}).items()}).items():
+                # E10 T11 (batch GAM-2e): a step's `+` field joins its actions' same field (read
+                # in the window, then after the screen closed), as the actions' join each other.
+                if field.startswith("+") and field in obs["record"] and not obs.get("skipped"):
+                    got = f"{obs['record'][field]}; {got}"
+                obs["record"][field] = got
             over = bool(obs.get("ended")) or (over and not step.get("new_game"))
             steps.append(obs)
             log.write(json.dumps(obs) + "\n")
