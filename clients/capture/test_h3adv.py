@@ -308,5 +308,103 @@ class Requirements(unittest.TestCase):
             h3adv.unmet({"require": [{**need, "bank": {}}]}, mem)
 
 
+class Conditions(unittest.TestCase):
+    """E10 T11 (batch GAM-2f to -2k): the conditions, the Grail, the high score's entry, the
+    scenario's information's labels, a walk onto a hero and a new game's own players."""
+
+    def test_the_conditions_record(self):
+        mem = BytesMem()
+        raw = bytearray(h3mem.CONDITIONS_SIZE)
+        raw[0:3] = bytes([5, 1, 0])
+        struct.pack_into("<i", raw, 0x34, 23)
+        raw[0x48], raw[0x49] = 1, 2
+        raw[0x4C] = 1
+        struct.pack_into("<i", raw, 0x68, 7)
+        raw[0x6F] = 0xFF
+        mem.write_bytes(GAME + h3mem.CONDITIONS, bytes(raw))
+        got = mem.conditions()
+        self.assertEqual(got, {"victory": 5, "standard": 1, "computers": 0, "hero": 23, "met": 1,
+                               "met_by": 2, "loss": 1, "loss_hero": 7, "loss_met": 0,
+                               "loss_met_by": -1})
+        names = {23: "GAM-2-3b", 7: "GAM-2-5"}.get
+        self.assertEqual(h3adv.conditions_text(got, names),
+                         "victory 5 (standard 1, computers 0, hero GAM-2-3b); met by tan; "
+                         "loss 1 (hero GAM-2-5); loss met no")
+        dropped = {**got, "victory": 255, "met": 0, "loss": 255}
+        self.assertEqual(h3adv.conditions_text(dropped, names),
+                         "victory 255 (the standard alone); met no; loss 255 (none)")
+
+    def test_the_grail_written_and_read(self):
+        mem = BytesMem()
+        mem.write_bytes(h3mem.GRAIL_FINDER, struct.pack("<i", -1))
+        mem.write_bytes(GAME + h3mem.GRAIL_PLACE, bytes([0xFF] * 5 + [0x7F, 0]))
+        self.assertEqual(mem.grail()["exists"], 0)
+        mem.write_grail(12, 17)
+        self.assertEqual(mem.read(GAME + h3mem.GRAIL_PLACE + 5, 2), b"\x7f\x01")
+        self.assertEqual(mem.grail(), {"tile": [12, 17, 0], "exists": 1, "finder": -1,
+                                       "conquest": 0})
+        self.assertEqual(h3adv.grail_text(mem.grail()),
+                         "at 12,17,0 (present 1); finder none; conquest 0")
+        mem.write_bytes(h3mem.GRAIL_FINDER, struct.pack("<i", 0))
+        mem.write_bytes(h3mem.BY_CONQUEST, b"\x01")
+        self.assertEqual(h3adv.grail_text(mem.grail()),
+                         "at 12,17,0 (present 1); finder red; conquest 1")
+
+    def test_the_newest_score(self):
+        mem = BytesMem()
+        manager = 0x3000000
+        mem.write_bytes(h3mem.HIGH_SCORES_POINTER, struct.pack("<I", manager))
+        mem.write_bytes(h3mem.HIGH_SCORE_NEWEST, struct.pack("<2i", -1, -1))
+        self.assertIsNone(mem.newest_score())
+        self.assertEqual(h3adv.score_text(None), "none")
+        row = bytearray(h3mem.SCORE_SIZE)
+        row[0:3], row[0x29:0x2D] = b"Red", b"Land"
+        struct.pack_into("<2i", row, 0x54, 285, 22)
+        mem.write_bytes(manager + h3mem.SCENARIO_SCORES + 2 * h3mem.SCORE_SIZE, bytes(row))
+        mem.write_bytes(h3mem.HIGH_SCORE_NEWEST + 4, struct.pack("<i", 2))
+        got = mem.newest_score()
+        self.assertEqual(got, {"row": 2, "player": "Red", "land": "Land", "score": 285,
+                               "days": 22})
+        self.assertEqual(h3adv.score_text(got), "score 285; days 22")
+
+    def test_the_information_s_labels(self):
+        victories, losses = ["Defeat All Enemies", "Acquire Artifact", "Defeat Hero"], ["Lose"]
+        self.assertEqual(h3adv.info_label("Defeat  Hero", victories, losses, "or"),
+                         "[VCDESC:2]")
+        self.assertEqual(h3adv.info_label("Defeat Hero or Defeat All Enemies", victories,
+                                          losses, "or"), "[VCDESC:2] [GENRLTXT:5] [VCDESC:0]")
+        self.assertEqual(h3adv.info_label("Lose", victories, losses, "or"), "[LCDESC:0]")
+        self.assertEqual(h3adv.info_label("12", victories, losses, "or"), "12")
+        also = "You may also defeat all heroes and towns."
+        with mock.patch.object(h3adv.h3lod, "matches", return_value=["16", "230"]):
+            self.assertEqual(h3adv.info_label(f"Defeat the hero 'X'.  {also}", victories, losses,
+                                              "or", also), "[GENRLTXT:230] [GENRLTXT:234]")
+
+    def test_a_walk_onto_a_hero(self):
+        heroes = {"GAM-2-4b": {"tile": (16, 17, 0)}, "Below": {"tile": (3, 4, 1)}}
+
+        def named(name):
+            if name not in heroes:
+                raise KeyError(name)
+            return heroes[name]
+
+        mem = SimpleNamespace(hero_named=named)
+        step = {"hero": "GAM-2-4", "walk": "hero:GAM-2-4b"}
+        self.assertEqual(h3adv.hero_target(step, mem)["walk"], [16, 17])
+        self.assertEqual(h3adv.hero_target({**step, "walk": "hero:Below"}, mem)["walk"],
+                         [3, 4, 1])
+        gone = {**step, "walk": "hero:Gone"}
+        self.assertIs(h3adv.hero_target(gone, mem), gone)
+        plain = {"hero": "x", "walk": [1, 2]}
+        self.assertIs(h3adv.hero_target(plain, mem), plain)
+        self.assertEqual(h3adv.expand(step, mem), [{**step, "walk": [16, 17]}])
+
+    def test_a_new_game_s_own_players(self):
+        recipe = {"players": ["Red", "Blue"], "difficulty": "easy", "gold": True, "spec": "s"}
+        self.assertEqual(h3adv.new_game_recipe(recipe, {"new_game": True}), recipe)
+        self.assertEqual(h3adv.new_game_recipe(recipe, {"new_game": True, "players": ["Red"]}),
+                         {**recipe, "players": ["Red"]})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,41 @@
+# E10 batch GAM-2, part f, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2f.toml as steps, on Easy, a single scenario (one
+# player's name: Red human, Blue the computer's), Red's starting bonus Gold. Red's day 1: the
+# conditions as the game holds them (`game:conditions`), the scenario information (`info`: I, its
+# marks and texts read, the screen dumped for an agent to look at), GAM-2-3's battle against the
+# goal's hero (auto combat), End Turn (Blue's computer turn inside it) unless the battle ended the
+# scenario, Red's day 2's reads.
+#
+# The reads: `game:conditions` (E10 T11: the victory's code, 255 the standard alone, its flags and
+# hero, met by whom; the loss), `teams`, `player:<colour>`, `info:marks` (the conditions' marks
+# and their frames), `info:texts` (labelled), `info:vtable`, `info:dump`, `game:ended`, a walk's
+# `order`, `winner`, `stacks:end`, an end-turn step's `end_messages`.
+
+spec = "experiments/specs/E10-batch-GAM-2f.toml"
+players = ["Red"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-3"
+hero = "GAM-2-3"
+record = { "before: the teams; the conditions; Red's and Blue's records; ended?" = ["text:teams: ", "teams", "text:conditions: ", "game:conditions", "text:red: ", "player:red", "text:blue: ", "player:blue", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-3"
+info = "info"
+record = { "the scenario information: the conditions' marks; its texts (victory, loss)" = ["text:marks: ", "info:marks", "text:texts: ", "info:texts", "text:dialog: ", "info:vtable", "text:screen: ", "info:dump"] }
+
+[[step]]
+encounter = "GAM-2-3"
+hero = "GAM-2-3"
+walk = [14, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "the battle: the winner; the stacks at the end" = ["text:winner: ", "winner", "text:end: ", "stacks:end"], "after the battle: the boxes in order; the conditions; Blue's record; ended? (its result, the screen)" = ["text:boxes: ", "order", "text:conditions: ", "game:conditions", "text:blue: ", "player:blue", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-3"
+end_turn = true
+record = { "End Turn (if played): the boxes; ended?; Red's day 2: the conditions; Blue's record; the date" = ["text:boxes: ", "end_messages", "text:Red's day 2: ", "messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:conditions: ", "game:conditions", "text:blue: ", "player:blue", "text:date: ", "date"] }

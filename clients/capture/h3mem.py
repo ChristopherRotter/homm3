@@ -439,6 +439,36 @@ OUT_OF_GAME, TEAMS, SHOWN_PLAYER, HALL_BITS = 0x1F636, 0x1F879, 0x69778C, (13, 1
 # E10 T5a (batch GAM-1; E27 design §5, docs/exe/map.toml 0x4EF840): the scenario's end flag and
 # its result (0 lost, 1 won), each read as a byte.
 SCENARIO_ENDED, SCENARIO_RESULT = 0x6972B8, 0x699510
+# E10 T11 (batch GAM-2f to -2k; docs/exe/structs.toml, map.toml): the scenario's conditions as the
+# game holds them (game +0x1F89C to +0x1F90C: the victory's code, its standard and computers
+# flags, the hero's type +0x34 (code 5), met +0x48 and by +0x49; the loss's code +0x4C, its hero's
+# type +0x68, met +0x6E and by +0x6F), the Grail's place (+0x1F690 column, +0x1F692 row, i16;
+# +0x1F694 level, +0x1F696 the map has one, u8), grail_finder 0x69950C (-1 none),
+# victory_by_conquest 0x69951C, the high scores' manager (0x6993CC: the scenarios' table +0x484,
+# 11 records of 100 bytes: the player +0, the land +0x29, the score +0x54, the days +0x58) and
+# high_score_newest 0x67F1F4 (an i32 per tab: 0 the campaigns, 1 the scenarios).
+CONDITIONS, CONDITIONS_SIZE, GRAIL_PLACE = 0x1F89C, 0x70, 0x1F690
+GRAIL_FINDER, BY_CONQUEST = 0x69950C, 0x69951C
+HIGH_SCORES_POINTER, HIGH_SCORE_NEWEST, SCENARIO_SCORES, SCORE_SIZE = 0x6993CC, 0x67F1F4, 0x484, 100
+
+
+def decode_conditions(raw):
+    """The conditions' record (`CONDITIONS_SIZE` bytes from game +0x1F89C) as a dict: `victory`
+    (the code, 255 the standard alone), `standard`, `computers`, `hero` (code 5's type), `met`,
+    `met_by`; `loss` (255 none), `loss_hero` (kind 1's type), `loss_met`, `loss_met_by`."""
+    return {"victory": raw[0], "standard": raw[1], "computers": raw[2],
+            "hero": struct.unpack_from("<i", raw, 0x34)[0], "met": raw[0x48],
+            "met_by": struct.unpack_from("<b", raw, 0x49)[0], "loss": raw[0x4C],
+            "loss_hero": struct.unpack_from("<i", raw, 0x68)[0], "loss_met": raw[0x6E],
+            "loss_met_by": struct.unpack_from("<b", raw, 0x6F)[0]}
+
+
+def decode_score_row(raw):
+    """A high score record (`SCORE_SIZE` bytes): the player, the land, the score and the days."""
+    def text(at):
+        return raw[at:at + 41].split(b"\0")[0].decode("cp1252")
+    score, days = struct.unpack_from("<2i", raw, 0x54)
+    return {"player": text(0), "land": text(0x29), "score": score, "days": days}
 # The status window of a resource found (kind 6; E24 M4 T2a1, design §5.3): the manager's +0x3A0
 # the resource, +0x3A4 the amount, +0x3A8 the text (the game's string: its characters' pointer
 # at +0x4, its length at +0x8), as status_resource_set 0x416060 writes them for a pile's visit.
@@ -989,6 +1019,33 @@ class Mem:
         """Whether the scenario ended (E10 T5a; `scenario_ended` 0x6972B8) and its result
         (`scenario_result` 0x699510: 0 lost, 1 won; E27 design §5)."""
         return bool(self.read(SCENARIO_ENDED, 1)[0]), self.read(SCENARIO_RESULT, 1)[0]
+
+    def conditions(self):
+        """The scenario's conditions as the game holds them (E10 T11; decode_conditions)."""
+        return decode_conditions(self.read(self.game() + CONDITIONS, CONDITIONS_SIZE))
+
+    def grail(self):
+        """The Grail's place (x, y, level), whether the map has one, the finder (-1 none) and the
+        conquest flag (E10 T11)."""
+        x, y, level, _, has = struct.unpack("<2h3B", self.read(self.game() + GRAIL_PLACE, 7))
+        return {"tile": [x, y, level], "exists": has, "finder": self.i32(GRAIL_FINDER),
+                "conquest": self.read(BY_CONQUEST, 1)[0]}
+
+    def write_grail(self, x, y, level=0):
+        """The Grail placed on (x, y, level) and marked present (E10 T11, batch GAM-2k: the dig
+        compares the dug tile with +0x1F690 to +0x1F694 and needs +0x1F696, hero_dig 0x40EF46; the
+        byte +0x1F695 between them is left as it is: 0x7F on a map without a Grail)."""
+        self.write_bytes(self.game() + GRAIL_PLACE, struct.pack("<2hB", x, y, level))
+        self.write_bytes(self.game() + GRAIL_PLACE + 6, b"\x01")
+
+    def newest_score(self):
+        """The single scenarios' high score entry made this run (E10 T11): its row (high_score_newest
+        +4) and record (decode_score_row), None while none was made (-1)."""
+        row = self.i32(HIGH_SCORE_NEWEST + 4)
+        if not 0 <= row < 11:
+            return None
+        base = self.u32(HIGH_SCORES_POINTER) + SCENARIO_SCORES
+        return {"row": row, **decode_score_row(self.read(base + SCORE_SIZE * row, SCORE_SIZE))}
 
     def hero(self, index):
         """The hero `index`'s record decoded (`decode_hero`; E31 T2k: a raw record of xdd.dll's
