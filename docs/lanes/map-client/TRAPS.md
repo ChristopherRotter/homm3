@@ -367,6 +367,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   into each (E17 M5 T2b), whatever the mouse does: a battle by hand needs `play --by-hand` (M5
   T7b). A game by hand: `h3play.py` (the runbook, "A game by hand in play"); End Turn asks the
   move reminder's question while a hero may move, and a new week's box follows the cover's.
+  `h3play.py` needs `xdpyinfo` (`apt install x11-utils`; not in the sandbox's image, M5 T9b).
+- **Play does not wait at the cover; a recording does** (M5 T9b, MCL-Q89): play starts a hot
+  seat's turn in the cover's OK's step (the user's Windows run), while a sound recording of the
+  original under Wine waits up to 4 s for `NewWeek.wav` (the harness's `xdd.dll` answers the
+  sample's status from the WAV's length). The record player keeps the wait (a recording's sound
+  run passes the sample's length): a `seat-*` sequence and play differ there by design.
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge
