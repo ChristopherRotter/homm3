@@ -774,6 +774,9 @@ pub struct TownRuleset {
     /// Each record's buildings the services read, in faction order beside `towns` (E09 T59a,
     /// [`crate::check_war_machine`], [`crate::check_boat`]; derived, not hashed).
     services: Vec<ServiceRoles>,
+    /// Each record's upgraded dwellings by level, in faction order beside `towns` (E09 T70,
+    /// [`crate::town_upgrades`]; derived, not hashed).
+    upgrades: Vec<UpgradeRoles>,
     hash: u64,
 }
 
@@ -983,6 +986,44 @@ impl ServiceRoles {
     }
 }
 
+/// A record's upgraded dwellings by level (TWN-UPG-001; E09 T70, [`crate::town_upgrades`]: the
+/// original's test of the upgraded dwelling `37 + L` in the ever-built set, survey
+/// `E09-hero-buildings.md` §8.2; derived from the record when the part is built, so that the legal
+/// listing's test of a town walks none of its buildings: `bench-check`'s `legal-towns-36`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct UpgradeRoles {
+    /// The buildings of role `dwelling` that are `upgraded`, of level `at + 1` at `at`.
+    pub(crate) by_level: [BuildingSet; MAX_CREATURE_LEVELS],
+    /// Their union: a town that ever built none of them upgrades nothing.
+    pub(crate) any: BuildingSet,
+}
+
+impl UpgradeRoles {
+    /// The upgraded dwellings of `record`'s buildings; a level past [`MAX_CREATURE_LEVELS`] is
+    /// none's (the compile keeps a dwelling's level within the record's).
+    fn of(record: &TownRecord) -> Self {
+        let ids = (0..).map_while(BuildingId::from_index);
+        record
+            .buildings
+            .iter()
+            .zip(ids)
+            .filter_map(|(b, id)| {
+                b.roles
+                    .dwelling
+                    .filter(|d| d.upgraded)
+                    .map(|d| (d.level, id))
+            })
+            .fold(Self::default(), |mut roles, (level, id)| {
+                let at = usize::from(level).checked_sub(1);
+                if let Some(set) = at.and_then(|at| roles.by_level.get_mut(at)) {
+                    *set = set.with(id);
+                    roles.any = roles.any.with(id);
+                }
+                roles
+            })
+    }
+}
+
 /// What the week's draw reads (TWN-GRO-002, E09 T26a2; [`crate::draw_week`]), derived from the
 /// records when the part is built, so that a week's draw walks neither the records nor a town's
 /// buildings (`bench-check`: both every week cost `day-start-builds-36` +8.7 %).
@@ -1057,6 +1098,7 @@ impl TownRuleset {
             guilds: towns.iter().map(GuildRoles::of).collect(),
             markets: towns.iter().map(MarketRoles::of).collect(),
             services: towns.iter().map(ServiceRoles::of).collect(),
+            upgrades: towns.iter().map(UpgradeRoles::of).collect(),
             towns,
             hash: 0,
         };
@@ -1139,6 +1181,28 @@ impl TownRuleset {
     ) -> Option<(&TownRecord, MarketRoles)> {
         let at = self.record_index(faction)?;
         Some((&self.towns[at], self.markets[at]))
+    }
+
+    /// The town record of `faction` with its upgraded dwellings by level (E09 T70), if it has
+    /// one.
+    pub(crate) fn town_with_upgrade_roles(
+        &self,
+        faction: FactionId,
+    ) -> Option<(&TownRecord, &UpgradeRoles)> {
+        let at = self.record_index(faction)?;
+        Some((&self.towns[at], &self.upgrades[at]))
+    }
+
+    /// The town record of `faction` with its buildings' roles the services read and its upgraded
+    /// dwellings by level (E09 T70: the legal listing's one lookup of a town's record), if it has
+    /// one.
+    #[inline]
+    pub(crate) fn town_with_offer_roles(
+        &self,
+        faction: FactionId,
+    ) -> Option<(&TownRecord, ServiceRoles, &UpgradeRoles)> {
+        let at = self.record_index(faction)?;
+        Some((&self.towns[at], self.services[at], &self.upgrades[at]))
     }
 
     /// The town record of `faction` with its buildings' roles the services read (E09 T59a), if

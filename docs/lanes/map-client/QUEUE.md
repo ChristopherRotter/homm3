@@ -57,6 +57,12 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
+  your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the
+  original's creature dialog's Upgrade from the town screen or the Kingdom Overview: the whole
+  stack into the town's upgrade, for the cost difference times the count; `TownReject::NoUpgrade`,
+  `CannotPay`); the legal listing names each affordable one with its target.
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
   E09 decision 266; **yours: the fog taking tiles back**): protocol v99. A team's explored tiles
   can now be lost at a new day (the Cover of Darkness, TWN-COV-001): `AdventureEvent::TilesHidden

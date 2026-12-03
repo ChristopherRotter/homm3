@@ -36,6 +36,20 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **in your paths, for your review; and for E31's town visit**): (1) **action
+  encoding v27**: `TOWN_UPGRADE` (187) and its 13 next, a stack of a town's army upgraded
+  (`TownCommand::Upgrade`, TWN-UPG-001), the visitor's army's seven slots then the upper bar's, by
+  the town's entrance, building 0 (`ENTRY_COUNT` 201); the decode reads the target back from the
+  stack and the town (`upgrade_target`); the transformer's and the upgrade's entries share
+  `army_slot` and `army_entry`; `tests/towns.rs`' `an_upgrade_action_names_its_town_by_the_entrance_and_the_stack_by_its_entry`.
+  (2) The random agent draws the listed upgrades, so the town map's random games changed (the
+  bot reports regenerated). (3) **For E31 (survey `E31-computer-player.md` §3.3, §3.6):** the
+  computer's town visit can now issue the upgrade as a command: `TownCommand::Upgrade { town,
+  army, slot, target }`, the whole stack, the price `h3_towns::upgrade_price` (the cost
+  difference times the count in 64 bits, `TWN-QUIRK-26`: the original's inline 32-bit price
+  wraps alike), the target `h3_towns::town_upgrades(town, part).target(creature)`; the visitor's
+  army (an ally's town too) or an own town's upper bar.
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
   E09 decision 266; **for your planning; nothing in your crates changed**): the Cover of Darkness
   is built (TWN-COV-001): from day 2, at every new day before the income, a team's explored grid

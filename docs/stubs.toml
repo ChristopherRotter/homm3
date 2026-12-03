@@ -354,6 +354,12 @@ where  = "crates/h3-game/src/town/income.rs::add_income"
 reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and the Mystic Pond's resource (TWN-PND-001; E09 T68b) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
 epic   = "E09"
 
+[[stub]]
+id     = "TWN-STUB-23"
+where  = "crates/h3-towns/src/upgrade.rs::TownUpgrades::target"
+reason = "A hero's specialty of type 6 (Gelu's, Dracon's: the specialty table 0x679C80) replaces the town's upgrade target in the town screen when the creature or its town upgrade is one of the specialty's (creature_dialog 0x4C6DE8; survey E09-hero-buildings.md section 8.2; batch TWN-7's TWN-7-9: Gelu's Archers become Sharpshooters in the town screen, Marksmen from the Kingdom Overview, which passes no hero). The packs give no type-6 specialty yet, so TownCommand::Upgrade (TWN-UPG-001; E09 T70) accepts the town's target alone. Lifted when a pack gives the specialty: the command's target then the town's or, with a hero of the row (the visitor, the garrison hero), its specialty's, the price the cost difference to the target chosen"
+epic   = "E09"
+
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]

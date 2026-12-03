@@ -87,6 +87,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 265. **The computer's artifact values read the towns' part too** (the user at T69's start, `AskUserQuestion`; recommended): the original's `hero_necromancy_power` adds the towns for every caller, so the computer's Necromancy room (`computer/artifacts.rs`, the AI lane's) takes them with the battle's end and the fight's estimate (design §130 named only those two); the AI lane told in its inbox. Not chosen: 0 there, left to the AI lane.
 266. **T69b whole, one pull request** (the user at T69b's start, `AskUserQuestion`; the agent recommended two): the town part's Cover and sight radii, the adventure's hide and re-reveal with `TilesHidden` (a count, to the team), the new-day hook, the reveal's lost parts and the fold's drop on the wire (protocol v99), the bench, `cross-lane`; T70 next. Not chosen: T69b1 the engine with the event mapped, then T69b2 the projection and the fold; three pull requests.
 
+267. **T70 whole, one pull request** (the user at T70's start, `AskUserQuestion`; the agent recommended T70a, the command, the listing, the wire and the word, now and T70b, the env's 14 entries, later): `TownCommand::Upgrade` with its refusals and price, the listing, the wire (protocol v101), the word (replay format v34), the env's 14 `TOWN_UPGRADE` entries (encoding v27), `cross-lane`; T71 next. Not chosen: T70a now and T70b later; T70a and T70b both this session. *Agent's calls (change freely):* design §131's single refusal for the army, `NotOwner` (an own town's visitor row without the actor's visitor too); `EmptySlot` for a slot past the army's; the price saturated to 32 bits above any treasury; the env's target the town's, read back by the decode; the upgrades listed after the transformations; `h3_towns::serves_garrison` in place of `may_transform` and the upgrades read with the services (one lookup of the record).
+
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
 - **T61** the audit of increment 6's exit criteria, its closure, this refinement. Done 2026-12-01 (decisions 233–237; `E09-log.md`).
@@ -103,7 +105,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T68c** the Lighthouse. Done 2026-12-03 (decision 262; `E09-log.md`; TWN-LHT-001 `verified`; `TWN-QUIRK-24` entered; adventure state hash v32).
 - **T69a** the Lookout's reveal at the build, the Necromancy's towns part. Done 2026-12-03 (decisions 264, 265; `E09-log.md`; TWN-SGT-001 `implemented`, TWN-NEC-001 `verified`; no state version).
 - **T69b** the Cover of Darkness. Done 2026-12-03 (decision 266; `E09-log.md`; TWN-COV-001 `verified`; protocol v99; no state version).
-- **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T70** the upgrade. Done 2026-12-03 (decision 267; `E09-log.md`; TWN-UPG-001 `verified`; `TWN-QUIRK-26` entered, `TWN-STUB-23` registered; protocol v101, replay format v34, action encoding v27).
+- **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 

@@ -345,7 +345,12 @@ pub mod wire;
 /// `GameReveal::lost` (`wire::game::LostView`: the heroes, objects, empty boats, towns and map
 /// garrisons a viewer saw and no longer sees, which the fold drops: a lost tile as one never
 /// explored).
-pub const PROTOCOL_VERSION: u32 = 99;
+/// v101 (E09 T70, the town lane's, `cross-lane`; E09's increment 7's design note §131, §134;
+/// after E10 T10c's v100, #1366): the town's creature upgrade, `TownCommand::Upgrade` (a town,
+/// the army by `TownArmy`, its slot and the target creature, checked against the town's) and its
+/// refusal `TownReject::NoUpgrade`; no new event (the price is `ResourcePaid`, the stack
+/// `StackChanged`).
+pub const PROTOCOL_VERSION: u32 = 101;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

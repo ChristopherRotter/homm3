@@ -1096,5 +1096,6 @@ mod smith;
 mod tavern;
 mod transform;
 mod university;
+mod upgrade;
 mod view;
 mod visit;

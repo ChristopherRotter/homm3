@@ -348,6 +348,27 @@ fn commands_round_trip_through_their_text() {
             }),
             "1 town transform 2 garrison 6",
         ),
+        // Format v34 (E09 T70): a town's upgrade by its town, army, slot and target.
+        (
+            PlayerId::new(0),
+            GameCommand::Town(TownCommand::Upgrade {
+                town: TownId::new(6),
+                army: TownArmy::Visitor,
+                slot: 0,
+                target: CreatureTypeId::from_raw(11),
+            }),
+            "0 town upgrade 6 visitor 0 11",
+        ),
+        (
+            PlayerId::new(1),
+            GameCommand::Town(TownCommand::Upgrade {
+                town: TownId::new(2),
+                army: TownArmy::Garrison,
+                slot: 6,
+                target: CreatureTypeId::from_raw(139),
+            }),
+            "1 town upgrade 2 garrison 6 139",
+        ),
         // Format v26 (E08 T142a): a cast on the map, by its hero and spell, its target if any.
         (
             PlayerId::new(0),
@@ -626,6 +647,13 @@ fn commands_round_trip_through_their_text() {
         "0 town transform 2 bar 0",
         "0 town transform 2 garrison x",
         "0 town transform 2 garrison 0 now",
+        "0 town upgrade 2 visitor 0",
+        "0 town upgrade x visitor 0 11",
+        "0 town upgrade 2 bar 0 11",
+        "0 town upgrade 2 garrison x 11",
+        "0 town upgrade 2 garrison 0 x",
+        "0 town upgrade 2 garrison 0 70000",
+        "0 town upgrade 2 garrison 0 11 now",
         "0 cast",
         "0 cast 1",
         "0 cast h1 6",

@@ -184,9 +184,23 @@ pub enum TownCommand {
         /// The army's slot.
         slot: u8,
     },
+    /// Upgrades the stack in a slot of the upper bar of a town of the actor's, or of the actor's
+    /// visitor's army in a town of its team, into the town's upgrade of its creature, its count
+    /// kept, for the cost difference times the count (TWN-UPG-001; E09 T70, v101).
+    Upgrade {
+        /// The town.
+        town: u16,
+        /// The army: the visitor's or the upper bar's.
+        army: TownArmy,
+        /// The army's slot.
+        slot: u8,
+        /// The creature the stack becomes (checked against the town's upgrade).
+        target: u16,
+    },
 }
 
-/// The army of a town a transformation names (`h3_towns::TownArmy`; E09 T59b2, v90).
+/// The army of a town a transformation names (`h3_towns::TownArmy`; E09 T59b2, v90), since v101
+/// an upgrade too (E09 T70).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum TownArmy {
@@ -905,6 +919,9 @@ pub enum TownReject {
     NoTransformer {},
     /// The stack's creature is its own target (TWN-TRF-001; v90).
     NothingToTransform {},
+    /// The town does not upgrade the stack's creature into the command's target (TWN-UPG-001;
+    /// E09 T70, v101).
+    NoUpgrade {},
 }
 
 /// Why the adventure map refused a command (`h3_adventure::AdventureCommandError`); a step is
