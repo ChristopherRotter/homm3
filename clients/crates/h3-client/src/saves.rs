@@ -445,8 +445,14 @@ pub fn made_with(
         commands.push((actor, GameCommand::EndTurn));
     }
     let map_ref = crate::save::map(install, map)?;
-    let replay = Replay::record_commands(rules, (&game.setup, map_ref), MADE_SEED, commands, crate::save::CHECKPOINT_EVERY)
-        .map_err(|e| format!("{map}: {e:?}"))?;
+    let replay = Replay::record_commands(
+        rules,
+        (&game.setup, map_ref),
+        MADE_SEED,
+        commands,
+        crate::save::CHECKPOINT_EVERY,
+    )
+    .map_err(|e| format!("{map}: {e:?}"))?;
     // The game's draws at the save (E27 M4 T6): the hot seat's load shows them.
     let drawn = crate::save::drawn(&game.setup, &state);
     Ok(crate::save::Save::of(name, &game, replay).with_drawn(drawn))

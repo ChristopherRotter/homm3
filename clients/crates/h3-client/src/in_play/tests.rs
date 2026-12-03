@@ -579,7 +579,8 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
         Vec::new(),
         Bugs::Original,
     );
-    let outside = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
+    let outside =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
     let inside = install.join(h3_battle_client::maps::MAPS).join(DUEL);
     // The folder a file: it cannot be made.
     fs::write(&games, "a file").unwrap();

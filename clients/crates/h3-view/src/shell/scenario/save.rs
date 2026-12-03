@@ -307,7 +307,11 @@ impl Scenario {
         let Some(saving) = self.saving.as_deref() else {
             return false;
         };
-        if self.selected.is_none() || saving.edit.text().eq_ignore_ascii_case(cut_name(&self.kept))
+        if self.selected.is_none()
+            || saving
+                .edit
+                .text()
+                .eq_ignore_ascii_case(cut_name(&self.kept))
         {
             return false;
         }

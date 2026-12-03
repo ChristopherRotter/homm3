@@ -183,12 +183,8 @@ impl Saves<'_> {
             times.borrow().apply(&mut saves);
         }
         let save = self.layout.scenario.save_begin.as_str();
-        self.screen.saving_over(
-            saves,
-            (save, self.offset, background),
-            playing,
-            &self.kept,
-        )
+        self.screen
+            .saving_over(saves, (save, self.offset, background), playing, &self.kept)
     }
 }
 
@@ -271,7 +267,10 @@ impl SaveScreen<'_, '_> {
     /// The game written as the save `name` (`<name>.GM<n>` in the saves' folder, made if it is
     /// missing; the file before it replaced whole or kept: `crate::save::write_save`).
     fn write(&self, name: &str) -> Result<(), Refused> {
-        let recorded = self.recorded.as_ref().map_err(|e| Refused::Failed(e.clone()))?;
+        let recorded = self
+            .recorded
+            .as_ref()
+            .map_err(|e| Refused::Failed(e.clone()))?;
         let save = recorded.save(name, &self.game, self.saves.table);
         let extension = self.screen.save_extension().unwrap_or_default();
         let games = self.saves.folder.games;
