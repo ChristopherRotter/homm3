@@ -6,26 +6,30 @@
 //!
 //! [`to_writer`] gives the header (RMG-WRT-001 to -003, -010: the name and description, the
 //! colours' bools, allowed towns and main towns, the teams, the allowed heroes and the banned
-//! artifacts) and the cells (RMG-WRT-005) as the original writes them (E14 T7c1), with the
-//! objects the header names: the towns (a main town is one of them) and the prisons (their heroes
-//! leave the allowed heroes). The other objects, the template table as given and the objects'
-//! order come with E14 T7c2 (RMG-STUB-1).
+//! artifacts) and the cells (RMG-WRT-005) as the original writes them (E14 T7c1); the template
+//! table as given (RMG-WRT-006), the objects in the original's order with the generator's serials
+//! (RMG-WRT-007) and every object's body as its kind's writer writes it (RMG-WRT-008), so that the
+//! whole uncompressed file is the original's (E14 T7c2).
 //!
 //! [`writer`]: crate::writer
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    Cell, Cells, Content, GeneratedMap, MapFormat, Object, ObjectTemplate as RmgTemplate,
-    RmgRuleset, Shape, WriterTexts,
+    Cell, Cells, Content, GeneratedMap, GeneratorKind, GeneratorTables, MapFormat,
+    Monster as Guard, OBJECT_TYPES, ObjectTemplate as RmgTemplate, Reward, RmgRuleset, Shape, Town,
+    WriterTexts,
 };
 
 use crate::import::codes::ARTIFACTS;
+use crate::model::{Mission, Reward as SeerReward, Rewards, Stack};
 use crate::writer::{
-    AnyTown, Extras, Format, GivenMainTown, GivenTile, Hero, Layout, Map, MapObject, ObjectRef,
-    ObjectTemplate, PLAYERS, Player, Prison, RiverKind, RoadKind, Teams, Terrain, TownBuildings,
-    TownSpells, Underground, WriteError, write_laid_out,
+    AnyObject, AnyTown, Extras, Format, GivenMainTown, GivenTile, Hero, Layout, Map, MapObject,
+    Monster, ObjectRef, ObjectTemplate, PLAYERS, Player, Prison, RewardBody, RewardObject,
+    RiverKind, RoadKind, Slot, Teams, Terrain, TownBuildings, TownSpells, Underground, WriteError,
+    write_laid_out,
 };
 
 #[cfg(test)]
@@ -62,6 +66,10 @@ pub enum GeneratedError {
     },
     /// An object the writer cannot place: its index among the generator's placed objects.
     Object(usize),
+    /// The template table cannot be written as the original writes it: the random monster's or
+    /// the hole's class has no prototype, a prototype names no template, or two entries are equal
+    /// (the writer names an object's template by the first equal entry).
+    Templates,
     /// A colour's main town names no town's entrance.
     MainTown(u8),
     /// The writer refuses the map.
@@ -79,6 +87,10 @@ impl fmt::Display for GeneratedError {
                 )
             }
             Self::Object(index) => write!(f, "the placed object {index} does not fit a map file"),
+            Self::Templates => write!(
+                f,
+                "the template table cannot be written as the original generator writes it"
+            ),
             Self::MainTown(colour) => {
                 write!(f, "colour {colour}'s main town names no town's entrance")
             }
@@ -97,6 +109,23 @@ impl From<WriteError> for GeneratedError {
 
 /// The class of a town's objects (`Objects.txt`).
 const TOWN_CLASS: u32 = 98;
+/// The class of a resource pile: step 8's beside a mine (`rmg_resource_object_vtable`, no record
+/// of its own).
+const RESOURCE_CLASS: u32 = 79;
+/// The class of a shipyard: step 6's (`rmg_dwelling_object_vtable`, no record of its own).
+const SHIPYARD_CLASS: u32 = 87;
+/// The classes whose first prototypes open the template table (`rmg_write_map` 0x54ACD0 and
+/// 0x54ACE1: the vectors +0x4A8 and +0x7F8), the random monster's and the hole's; no object names
+/// them.
+const FIRST_TEMPLATES: [usize; 2] = [71, 124];
+/// A guard monster's disposition (+0x24: 3, hostile, for every guard).
+const GUARD_DISPOSITION: u8 = 3;
+/// The skills a generated Witch Hut allows, written from AB on (`rmg_witch_hut_object_write`
+/// 0x5340C0, the constant 0xEFDF at 0x534141: skills 0 to 15 but Navigation 5 and Necromancy 12):
+/// RMG-QUIRK-16 as read.
+const WITCH_HUT_SKILLS: [u8; 4] = [0xDF, 0xEF, 0, 0];
+/// A seer hut's gold reward's resource (+0x24).
+const GOLD: u8 = 6;
 /// The artifacts `rmg_write_header` bans besides the combinations, AB's two (0x54A78D, 0x54A790:
 /// bits 127 and 128 set in the set's words; survey §2.5 "The file" 1). The writer's own layout,
 /// as `h3_map::writer`'s defaults are (agent decision, E14 T7c1).
@@ -105,26 +134,37 @@ const WRITER_BANNED_ARTIFACTS: [u16; 2] = [127, 128];
 /// (0x54A71B to 0x54A782).
 const ARTIFACT_RECORDS: u16 = 144;
 
-/// The generated map `generated` as the writer's input (RMG-WRT-001 to -003, -005, -010; E14
-/// T7c1), `core` the ruleset it was generated on (the combinations' artifacts), `part` its rmg
-/// part (the writer's texts, the object templates).
+/// The generated map `generated` as the writer's input (RMG-WRT-001 to -003, -005 to -010; E14
+/// T7c1, T7c2), `core` the ruleset it was generated on (the combinations' artifacts), `part` its
+/// rmg part (the writer's texts, the object templates and settings).
 ///
 /// # Errors
-/// [`GeneratedError`]: the part without the generator's tables; a cell, object or main town the
-/// writer cannot hold.
+/// [`GeneratedError`]: the part without the generator's tables; a cell, object, template table or
+/// main town the writer cannot hold as the original writes it.
 // rule: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-010
 pub fn to_writer(
     generated: &GeneratedMap,
     core: &Ruleset,
     part: &RmgRuleset,
 ) -> Result<Written, GeneratedError> {
-    let texts = &part.generator().ok_or(GeneratedError::NoGenerator)?.texts;
+    let tables = part.generator().ok_or(GeneratedError::NoGenerator)?;
+    let texts = &tables.texts;
     let format = match generated.settings.format {
         MapFormat::RoE => Format::RoE,
         MapFormat::AB => Format::Ab,
         MapFormat::SoD => Format::Sod,
     };
     let colours = &generated.colours;
+    // RoE's header holds a colour's allowed towns in one byte: the original writes the mask's low
+    // byte, so a Conflux (placed in RoE too, survey §2.2) is not among them.
+    let towns = |c: usize| {
+        let mask = colours.towns[c];
+        if format == Format::RoE {
+            mask & 0xFF
+        } else {
+            mask
+        }
+    };
     let mut players: [Option<Player>; PLAYERS] = Default::default();
     let mut unused_towns = [0; PLAYERS];
     for (c, player) in players.iter_mut().enumerate() {
@@ -133,14 +173,14 @@ pub fn to_writer(
             *player = Some(Player {
                 human,
                 computer: true,
-                towns: colours.towns[c],
+                towns: towns(c),
             });
         } else {
-            unused_towns[c] = colours.towns[c];
+            unused_towns[c] = towns(c);
         }
     }
-    // stub: RMG-STUB-1
-    let (surface, below) = objects(generated, part)?;
+    let laid = objects(generated, part, tables, format)?;
+    let [surface, below] = laid.levels;
     let side = generated.cells.size().0;
     let size = u8::try_from(side).map_err(|_| WriteError::OutOfRange {
         what: "map side",
@@ -185,23 +225,28 @@ pub fn to_writer(
     Ok(Written {
         extras: Extras {
             tiles: tiles(&generated.cells)?,
-            ..Extras::default()
+            objects: laid.extras,
+            quests: laid.quests,
         },
         layout: Layout {
+            order: laid.order,
+            templates: laid.templates,
+            rewards: laid.rewards,
             banned_artifacts: (format != Format::RoE).then(|| banned_artifacts(core, format)),
             main_towns,
             unused_towns,
-            ..Layout::default()
         },
         map,
         format,
     })
 }
 
-/// The generated map's uncompressed `.h3m` ([`to_writer`], then [`write_laid_out`]).
+/// The generated map's uncompressed `.h3m` ([`to_writer`], then [`write_laid_out`]): ending as
+/// `rmg_write_map` ends it, with the timed events' count 0 and no padding (RMG-WRT-009).
 ///
 /// # Errors
 /// As [`to_writer`] and [`write_laid_out`].
+// rule: RMG-WRT-009
 pub fn write(
     generated: &GeneratedMap,
     core: &Ruleset,
@@ -408,72 +453,502 @@ pub(crate) fn template(t: &RmgTemplate) -> ObjectTemplate {
     }
 }
 
-/// The towns (`AnyTown`: their owner, a fort for a castle; RMG-WRT-008's town) and the prisons
-/// (their hero and experience) by level, in placing order: towns first, then prisons.
+/// What the generator writes after a placed object's header: its object's kind, the vtable whose
+/// slot 3 `rmg_write_map` calls (survey §2.5 "The file" 3; RMG-WRT-008).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Body<'g> {
+    /// The header alone (`rmg_object_write` 0x533170): step 10's plain objects and Keymaster's
+    /// Tents, the gates, monoliths and Border Guards, the obstacles, the river deltas.
+    Header,
+    /// A town (`rmg_town_object_write` 0x5332F0): its serial, owner and fort.
+    Town(&'g Town),
+    /// A guard monster (`rmg_monster_object_write` 0x5331F0): its serial and count.
+    Guard(&'g Guard),
+    /// A mine, a dwelling or a shipyard (`rmg_dwelling_object_write` 0x533460): owner 0xFF.
+    Owned,
+    /// A random or quest artifact (`rmg_artifact_object_write` 0x533500): no message.
+    Artifact,
+    /// A resource, random or not (`rmg_resource_object_write` 0x5335C0): no message, amount 0.
+    Resource,
+    /// A Pandora's Box (`rmg_pandora_object_write` 0x5336F0): its reward.
+    Pandora(&'g Reward),
+    /// A prison (`rmg_prison_object_write` 0x533C80): its hero, its serial and the hero's
+    /// experience.
+    Prison {
+        hero: i32,
+        serial: i32,
+        experience: i32,
+    },
+    /// A Scholar (`rmg_scholar_object_write` 0x533E70): a random bonus.
+    Scholar,
+    /// A shrine (`rmg_shrine_object_write` 0x533F40): a random spell.
+    Shrine,
+    /// A spell scroll (`rmg_scroll_object_write` 0x533FF0): its spell.
+    Scroll(i32),
+    /// A Witch Hut (`rmg_witch_hut_object_write` 0x5340C0): [`WITCH_HUT_SKILLS`].
+    WitchHut,
+    /// A seer hut (`rmg_seer_object_write` 0x533A90): its quest artifact and its reward.
+    Seer { quest: u32, reward: &'g Reward },
+}
+
+/// Each placed object's [`Body`], by its index among the placed objects: as the steps' records
+/// name it (the towns; the guard monsters of steps 6, 8 and 10; the mines; step 10's treasures,
+/// a seer hut's quest artifact an artifact; the seer huts with their quest artifact's reward),
+/// else by its class (step 6's shipyards, step 8's resources, the header alone). An object two
+/// records name, or a record past the placed objects, is refused.
+fn bodies(generated: &GeneratedMap) -> Result<Vec<Body<'_>>, GeneratedError> {
+    let placed = generated.objects.placed();
+    let treasured = &generated.treasured;
+    let mut bodies: Vec<Option<Body<'_>>> = vec![None; placed.len()];
+    for town in &generated.placed.towns {
+        record(&mut bodies, town.object, Body::Town(town))?;
+    }
+    let guards = generated
+        .connected
+        .monsters
+        .iter()
+        .chain(&generated.mined.monsters)
+        .chain(&treasured.monsters);
+    for guard in guards {
+        record(&mut bodies, guard.object, Body::Guard(guard))?;
+    }
+    for &mine in &generated.mined.mines {
+        record(&mut bodies, mine, Body::Owned)?;
+    }
+    for treasure in &treasured.treasures {
+        let body =
+            treasure_body(&treasure.content).ok_or(GeneratedError::Object(treasure.object))?;
+        record(&mut bodies, treasure.object, body)?;
+    }
+    for seer in &treasured.seers {
+        let reward = treasured
+            .treasures
+            .iter()
+            .find_map(|t| match &t.content {
+                Content::Seer { reward, .. } if t.object == seer.artifact => Some(reward),
+                _ => None,
+            })
+            .ok_or(GeneratedError::Object(seer.hut))?;
+        let quest = seer.quest;
+        record(&mut bodies, seer.hut, Body::Seer { quest, reward })?;
+    }
+    let by_class = |class| match class {
+        SHIPYARD_CLASS => Body::Owned,
+        RESOURCE_CLASS => Body::Resource,
+        _ => Body::Header,
+    };
+    Ok(bodies
+        .into_iter()
+        .zip(placed)
+        .map(|(body, object)| body.unwrap_or_else(|| by_class(object.class)))
+        .collect())
+}
+
+/// `body` as the placed object `index`'s; refused when another record named it or past them.
+fn record<'g>(
+    bodies: &mut [Option<Body<'g>>],
+    index: usize,
+    body: Body<'g>,
+) -> Result<(), GeneratedError> {
+    let slot = bodies
+        .get_mut(index)
+        .filter(|slot| slot.is_none())
+        .ok_or(GeneratedError::Object(index))?;
+    *slot = Some(body);
+    Ok(())
+}
+
+/// The body of step 10's treasure holding `content`, by its object's kind: a seer hut's quest
+/// artifact is an artifact (its hut is [`Body::Seer`]); a plain kind that is none of the
+/// generators' (a reward's or a looped kind's) none.
+fn treasure_body(content: &Content) -> Option<Body<'_>> {
+    Some(match content {
+        Content::Plain(kind) => match kind {
+            GeneratorKind::Plain => Body::Header,
+            GeneratorKind::RandomArtifact => Body::Artifact,
+            GeneratorKind::Resource => Body::Resource,
+            GeneratorKind::Dwelling => Body::Owned,
+            GeneratorKind::Scholar => Body::Scholar,
+            GeneratorKind::Shrine => Body::Shrine,
+            GeneratorKind::WitchHut => Body::WitchHut,
+            _ => return None,
+        },
+        Content::Pandora(reward) => Body::Pandora(reward),
+        Content::Tent { .. } => Body::Header,
+        &Content::Prison {
+            hero,
+            serial,
+            experience,
+        } => Body::Prison {
+            hero,
+            serial,
+            experience,
+        },
+        &Content::Scroll { spell } => Body::Scroll(spell),
+        Content::Seer { .. } => Body::Artifact,
+    })
+}
+
+/// The placed objects as the writer takes them (RMG-WRT-006 to -008).
+struct Laid {
+    /// The typed objects of each level, in placing order.
+    levels: [Vec<MapObject>; 2],
+    /// The other objects in placing order, whose map editor's default body is the generator's.
+    extras: Vec<AnyObject>,
+    /// The seer huts' quests, by their index among `extras`.
+    quests: BTreeMap<usize, Mission>,
+    /// The seer huts' rewards, alike.
+    rewards: BTreeMap<usize, SeerReward>,
+    /// Every object in the written order, with its serial where its body writes one.
+    order: Vec<Slot>,
+    /// The template table.
+    templates: Vec<ObjectTemplate>,
+}
+
+/// An object for the writer: typed with its identifier, or an extra object of this template.
+enum Typed {
+    Typed(Box<MapObject>, Option<u32>),
+    Extra(ObjectTemplate),
+}
+
+/// Where an object goes among the writer's input: a level's typed objects or the extra objects,
+/// at an index there.
+#[derive(Debug, Clone, Copy)]
+enum At {
+    Level(u8, usize),
+    Extra(usize),
+}
+
+/// The placed objects as the writer's input (RMG-WRT-006 to -008; E14 T7c2): each with its
+/// [`Body`] (`format` RoE's Witch Hut without skills), a typed object where the generator's body is
+/// not the map editor's default (a town, a guard monster, a prison, a Pandora's Box, a scroll, a
+/// Witch Hut), an extra object where it is (checked by class: [`editor_body_fits`]); the
+/// generator's serials as the towns', guards' and prisons' identifiers; the written order
+/// ([`order`]) and the template table ([`template_table`]).
+// rule: RMG-WRT-006, RMG-WRT-007, RMG-WRT-008
 fn objects(
     generated: &GeneratedMap,
     part: &RmgRuleset,
-) -> Result<(Vec<MapObject>, Vec<MapObject>), GeneratedError> {
+    tables: &GeneratorTables,
+    format: Format,
+) -> Result<Laid, GeneratedError> {
     let placed = generated.objects.placed();
-    let mut levels: [Vec<MapObject>; 2] = [Vec::new(), Vec::new()];
-    let at = |index: usize| -> Result<(&Object, (u8, u8), usize), GeneratedError> {
-        let object = placed.get(index).ok_or(GeneratedError::Object(index))?;
-        let [x, y, z] = object.position;
-        let tile = (u8::try_from(x).ok(), u8::try_from(y).ok());
-        match (tile, usize::try_from(z)) {
-            ((Some(x), Some(y)), Ok(z @ 0..=1)) => Ok((object, (x, y), z)),
-            _ => Err(GeneratedError::Object(index)),
-        }
+    let bodies = bodies(generated)?;
+    let mut laid = Laid {
+        levels: [Vec::new(), Vec::new()],
+        extras: Vec::new(),
+        quests: BTreeMap::new(),
+        rewards: BTreeMap::new(),
+        order: Vec::with_capacity(placed.len()),
+        templates: template_table(generated, part)?,
     };
-    for town in &generated.placed.towns {
-        let (object, tile, z) = at(town.object)?;
+    let mut written = Vec::with_capacity(placed.len());
+    for (index, (object, body)) in placed.iter().zip(bodies).enumerate() {
+        let refused = || GeneratedError::Object(index);
+        let [x, y, z] = object.position;
+        let (tile, level) = match (u8::try_from(x), u8::try_from(y), u8::try_from(z)) {
+            (Ok(x), Ok(y), Ok(z @ 0..=1)) => ((x, y), z),
+            _ => return Err(refused()),
+        };
         let template = part
             .object_templates()
             .get(object.template)
-            .ok_or(GeneratedError::Object(town.object))?;
-        levels[z].push(MapObject::AnyTown(AnyTown {
-            tile,
-            template: self::template(template),
-            owner: u8::try_from(town.owner).ok(),
-            alignment: None,
-            main: None,
-            name: None,
-            garrison: None,
-            tight_formation: false,
-            buildings: TownBuildings::Standard { fort: town.castle },
-            events: Vec::new(),
-            spells: TownSpells::default(),
-        }));
-    }
-    for treasure in &generated.treasured.treasures {
-        if let Content::Prison {
-            hero, experience, ..
-        } = treasure.content
-        {
-            let (_, tile, z) = at(treasure.object)?;
-            let hero_type =
-                u8::try_from(hero).map_err(|_| GeneratedError::Object(treasure.object))?;
-            levels[z].push(MapObject::Prison(Prison {
+            .map(template)
+            .ok_or_else(refused)?;
+        let (class, subclass) = (template.class, template.subclass);
+        let serial = |serial: i32| u32::try_from(serial).map_err(|_| refused());
+        let reward = |template, body| {
+            Box::new(MapObject::Reward(RewardObject {
                 tile,
-                prisoner: Hero {
+                template,
+                body,
+            }))
+        };
+        let typed = match body {
+            Body::Town(town) => Typed::Typed(
+                Box::new(MapObject::AnyTown(AnyTown {
                     tile,
-                    owner: 0,
-                    hero_type,
-                    class: 0,
+                    template,
+                    owner: u8::try_from(town.owner).ok(),
+                    alignment: None,
+                    main: None,
                     name: None,
-                    experience: u32::try_from(experience).ok().filter(|&e| e > 0),
-                    skills: None,
-                    army: None,
+                    garrison: None,
                     tight_formation: false,
-                    artifacts: None,
-                    spells: None,
-                    primary: None,
-                },
-            }));
+                    buildings: TownBuildings::Standard { fort: town.castle },
+                    events: Vec::new(),
+                    spells: TownSpells::default(),
+                })),
+                Some(serial(town.serial)?),
+            ),
+            Body::Guard(guard) => Typed::Typed(
+                Box::new(MapObject::Monster(Monster {
+                    tile,
+                    template,
+                    count: low_word(guard.count),
+                    disposition: GUARD_DISPOSITION,
+                    never_flees: false,
+                    fixed_count: false,
+                    treasure: None,
+                })),
+                Some(serial(guard.serial)?),
+            ),
+            Body::Prison {
+                hero,
+                serial: prison,
+                experience,
+            } => Typed::Typed(
+                Box::new(MapObject::Prison(Prison {
+                    tile,
+                    prisoner: Hero {
+                        tile,
+                        owner: 0,
+                        hero_type: u8::try_from(hero).map_err(|_| refused())?,
+                        class: 0,
+                        name: None,
+                        experience: u32::try_from(experience).ok().filter(|&e| e > 0),
+                        skills: None,
+                        army: None,
+                        tight_formation: false,
+                        artifacts: None,
+                        spells: None,
+                        primary: None,
+                    },
+                })),
+                Some(serial(prison)?),
+            ),
+            Body::Pandora(rewards) => {
+                let rewards = pandora(rewards).ok_or_else(refused)?;
+                let body = RewardBody::Pandora {
+                    message: None,
+                    rewards,
+                };
+                Typed::Typed(reward(template, body), None)
+            }
+            Body::Scroll(spell) => {
+                let spell = u8::try_from(spell).map_err(|_| refused())?;
+                let body = RewardBody::Scroll {
+                    message: None,
+                    spell,
+                };
+                Typed::Typed(reward(template, body), None)
+            }
+            Body::WitchHut => {
+                let skills = (format != Format::RoE).then_some(WITCH_HUT_SKILLS);
+                Typed::Typed(reward(template, RewardBody::WitchHut(skills)), None)
+            }
+            Body::Header
+            | Body::Owned
+            | Body::Artifact
+            | Body::Resource
+            | Body::Scholar
+            | Body::Shrine
+            | Body::Seer { .. } => Typed::Extra(template),
+        };
+        let at = match typed {
+            Typed::Typed(object, identifier) => {
+                let objects = &mut laid.levels[usize::from(level)];
+                objects.push(*object);
+                (At::Level(level, objects.len() - 1), identifier)
+            }
+            Typed::Extra(template) => {
+                if !editor_body_fits(body, class, subclass) {
+                    return Err(refused());
+                }
+                let k = laid.extras.len();
+                if let Body::Seer { quest, reward } = body {
+                    let quest = u16::try_from(quest).map_err(|_| refused())?;
+                    laid.quests.insert(k, Mission::Artifacts(vec![quest]));
+                    laid.rewards
+                        .insert(k, seer_reward(reward).ok_or_else(refused)?);
+                }
+                laid.extras.push(AnyObject {
+                    level,
+                    tile,
+                    template,
+                    owner: None,
+                });
+                (At::Extra(k), None)
+            }
+        };
+        written.push(at);
+    }
+    laid.order = order(generated, tables, &written, laid.levels[0].len());
+    Ok(laid)
+}
+
+/// The written order (`rmg_write_map` 0x54AD64 to 0x54ADEA; RMG-WRT-007): first the objects
+/// whose template's own class is a decoration (the object settings' +0xC, `object_decoration`),
+/// then the rest, each pass in placing order across both levels; `written` each placed object's
+/// place among the writer's input and its serial, `surface` the surface's typed objects (the
+/// underground's are counted after them).
+// rule: RMG-WRT-007
+fn order(
+    generated: &GeneratedMap,
+    tables: &GeneratorTables,
+    written: &[(At, Option<u32>)],
+    surface: usize,
+) -> Vec<Slot> {
+    let decoration = |class| {
+        tables
+            .object_settings_of(class)
+            .is_some_and(|settings| settings.decoration)
+    };
+    let slot = |&(at, identifier): &(At, Option<u32>)| Slot {
+        object: match at {
+            At::Level(0, k) => ObjectRef::Placed(k),
+            At::Level(_, k) => ObjectRef::Placed(surface + k),
+            At::Extra(k) => ObjectRef::Extra(k),
+        },
+        identifier,
+    };
+    let placed = generated.objects.placed();
+    let mut order = Vec::with_capacity(written.len());
+    for first in [true, false] {
+        for (object, at) in placed.iter().zip(written) {
+            if decoration(object.class) == first {
+                order.push(slot(at));
+            }
         }
     }
-    let [surface, below] = levels;
-    Ok((surface, below))
+    order
+}
+
+/// The template table as `rmg_write_map` writes it (0x54AC75 to 0x54AD33; RMG-WRT-006): the
+/// first prototypes of the random monster's and the hole's classes ([`FIRST_TEMPLATES`]), then
+/// every prototype in use (+0x8 above 0) by class group, each group in its order; an object
+/// names its prototype's entry. The writer names an object's template by the first equal entry,
+/// so two equal entries are refused (none in SoD's and AB's tables, whose lines all differ).
+// rule: RMG-WRT-006
+fn template_table(
+    generated: &GeneratedMap,
+    part: &RmgRuleset,
+) -> Result<Vec<ObjectTemplate>, GeneratedError> {
+    let objects = &generated.objects;
+    let prototypes = objects.prototypes();
+    let of = |prototype: &usize| {
+        prototypes
+            .get(*prototype)
+            .and_then(|p| part.object_templates().get(p.template))
+            .map(template)
+            .ok_or(GeneratedError::Templates)
+    };
+    let mut table = Vec::new();
+    for class in FIRST_TEMPLATES {
+        let first = objects
+            .group(class)
+            .first()
+            .ok_or(GeneratedError::Templates)?;
+        table.push(of(first)?);
+    }
+    for class in 0..OBJECT_TYPES {
+        for prototype in objects.group(class) {
+            if prototypes.get(*prototype).is_some_and(|p| p.used > 0) {
+                table.push(of(prototype)?);
+            }
+        }
+    }
+    for (k, entry) in table.iter().enumerate() {
+        if table[..k].contains(entry) {
+            return Err(GeneratedError::Templates);
+        }
+    }
+    Ok(table)
+}
+
+/// Whether the map editor's default body of an extra object of `class` and `subclass` (the
+/// writer's [`Extras`]) is the one the generator writes for `body`: none for the header alone;
+/// owner 0xFF for a dwelling, a lighthouse, a shipyard or a mine (an abandoned mine's
+/// resources not); no message for an artifact; no message and amount 0 for a resource; a random
+/// bonus for a Scholar, a random spell for a shrine; the quest and reward given for a seer hut.
+fn editor_body_fits(body: Body<'_>, class: u32, subclass: u32) -> bool {
+    match body {
+        Body::Header => !matches!(
+            class,
+            5 | 6
+                | 17..=20
+                | 26
+                | 33
+                | 34
+                | 36
+                | 42
+                | 53
+                | 54
+                | 59
+                | 62
+                | 65..=77
+                | 79
+                | 81
+                | 83
+                | 87..=91
+                | 93
+                | 98
+                | 113
+                | 162..=164
+                | 214..=220
+        ),
+        Body::Owned => {
+            matches!(class, 17..=20 | 42 | 87) || matches!(class, 53 | 220) && subclass < 7
+        }
+        Body::Artifact => matches!(class, 5 | 65..=69),
+        Body::Resource => matches!(class, 76 | 79),
+        Body::Scholar => class == 81,
+        Body::Shrine => matches!(class, 88..=90),
+        Body::Seer { .. } => class == 83,
+        Body::Town(_)
+        | Body::Guard(_)
+        | Body::Pandora(_)
+        | Body::Prison { .. }
+        | Body::Scroll(_)
+        | Body::WitchHut => false,
+    }
+}
+
+/// A Pandora's Box's rewards as `rmg_pandora_object_write` writes them: its experience, its gold
+/// (the seventh resource), its spells in the generator's order or its one creature, nothing else.
+/// `None` for a value the format cannot hold (a negative experience, a creature or spell past
+/// its field).
+fn pandora(reward: &Reward) -> Option<Rewards> {
+    let mut rewards = Rewards::default();
+    match reward {
+        &Reward::Creature { creature, count } => rewards.creatures.push(Stack {
+            creature: u16::try_from(creature).ok()?,
+            count: u16::try_from(count).ok()?,
+        }),
+        &Reward::Experience(points) => rewards.experience = u32::try_from(points).ok()?,
+        &Reward::Gold(gold) => rewards.resources[usize::from(GOLD)] = gold,
+        Reward::Spells(spells) => {
+            rewards.spells = spells
+                .iter()
+                .map(|&spell| u8::try_from(spell).ok())
+                .collect::<Option<_>>()?;
+        }
+    }
+    Some(rewards)
+}
+
+/// A seer hut's reward as `rmg_seer_object_write` writes it: experience when positive, else its
+/// creature, else its gold as the seventh resource. `None` for what the generator never gives a
+/// seer hut (spells, experience not positive) or a value past its field.
+fn seer_reward(reward: &Reward) -> Option<SeerReward> {
+    Some(match *reward {
+        Reward::Experience(points) if points > 0 => SeerReward::Experience(points.unsigned_abs()),
+        Reward::Creature { creature, count } => SeerReward::Creatures(Stack {
+            creature: u16::try_from(creature).ok()?,
+            count: u16::try_from(count).ok()?,
+        }),
+        Reward::Gold(gold) => SeerReward::Resource {
+            resource: GOLD,
+            amount: u32::try_from(gold).ok()?,
+        },
+        Reward::Experience(_) | Reward::Spells(_) => return None,
+    })
+}
+
+/// The low 16 bits of `count`, as a guard's count is written (+0x20 as a u16).
+fn low_word(count: i32) -> u16 {
+    let [low, high, ..] = count.to_le_bytes();
+    u16::from_le_bytes([low, high])
 }
 
 /// The town whose entrance is `entrance` among `map`'s placed objects, in the writer's order.

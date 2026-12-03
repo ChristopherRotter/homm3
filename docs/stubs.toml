@@ -419,12 +419,6 @@ epic   = "E31"
 # --- rmg (RMG-STUB-<n>) ---
 
 [[stub]]
-id     = "RMG-STUB-1"
-where  = "crates/h3-map/src/generated.rs::to_writer"
-reason = "the writer's input holds the header, the cells, the towns and the prisons (E14 T7c1: the header and cells equal the oracle's on the 25 corpus cases, kept.txt's head=); the other objects with their bodies, the template table as given and the objects' order (decorations first) come with E14 T7c2 (generate ends after step 15 and the teams' draw since E14 T6d2, its writer's content in h3_map::generated)"
-epic   = "E14"
-
-[[stub]]
 id     = "AI-STUB-16"
 where  = "crates/h3-game/src/computer/artifacts.rs::hero_value"
 reason = "The original's computer player (E31 T2f): an artifact that is the victory condition's (game +0x1F89C kind 0, acquire, or 10, transport, its artifact +0x1F8A0) is worth 5 000 000 before its effects (ai_hero_artifact_value 0x4336C0 at 0x4338CA); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4)"

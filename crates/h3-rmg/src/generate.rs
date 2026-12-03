@@ -258,8 +258,8 @@ impl fmt::Display for GenerateError {
     }
 }
 
-/// A generated map: what the frame, steps 1 to 15 and the teams' draw make (stub RMG-STUB-1: the
-/// writer's content comes with increment 7).
+/// A generated map: what the frame, steps 1 to 15 and the teams' draw make; `h3_map::generated`
+/// writes it as the original's file (E14 T7c).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one

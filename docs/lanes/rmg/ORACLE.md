@@ -53,7 +53,9 @@ choices. Since T3a three cases for RMG-QUIRK-24, their seeds found by the port's
 of them computer-only in the second). Since T4d1 `m1-2p-ready` (Ready or Not, M, seed 2120000037), whose connections 4-5, 6-5 and 7-5 carry the Border Guard flag: no Border Guard is placed (E14 T4d1, seven such maps tried): not for want of room, as T4d1 read it, but because the Keymaster colour +0xF5C is never initialised and matches no tent (RMG-QUIRK-27, E14 T4d2). Each `kept.txt` line: the seed and template the description names, the format, size,
 levels, the decompressed map's length and the first 16 hex digits of the SHA-256 of the map
 before its template table (`head=`: the header and the cells, `h3rmg.head_end`; since E14 T7c1),
-of the map and of its gzip file.
+of the map and of its gzip file. `h3-pack-rmg`'s corpus tests compare the port's written map with
+`head=`, `bytes=` and `h3m=` (since E14 T7c2: the whole uncompressed map); `gz=` is never compared
+(the game's zlib at level 6, OS 0x0B, against the writer's miniz).
 
 ## What it showed (2026-11-23)
 
