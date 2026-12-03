@@ -16,12 +16,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   towns part (TWN-SGT-001, TWN-NEC-001; decisions 264, 265: T69 in two), **T69b** the Cover of
   Darkness (TWN-COV-001, decision 266: whole; protocol v99), **T70** the creature upgrade
   (TWN-UPG-001, `TWN-QUIRK-26`, `TWN-STUB-23`; decision 267: whole; protocol v101, replay format
-  v34, encoding v27). **Next T71** (the map, its replays, the census, the plans' properties with
-  the upgrade, the benchmarks; cut at its start), then T72 (design §138, `QUEUE.md`). In the inbox:
+  v34, encoding v27), **T71a** the census and **T71b** the plans' properties (decision 268: T71 in
+  three; no version). **Next T71c** (the hero buildings' map, its replays, the goldens' counts, a
+  workload; cut at its start), then T72 (design §138, `QUEUE.md`). In the inbox:
   E18's counts rows (CT-66 to CT-85, with the current work), AI-Q47's faithful quirk, E10's
   sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`,
   `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T70's **#1379** (`town/e09-t70`, `cross-lane`): watch it until it merges.
+- **Open pull requests:** T71a and T71b's (`town/e09-t71ab`, `cross-lane`): watch it until it
+  merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -35,7 +37,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   protocol's (**v101** since T70) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73).
-- **Ids** (next): questions `TWN-Q42`; decisions 268; quirks `TWN-QUIRK-28` (`-24` to `-27`
+- **Ids** (next): questions `TWN-Q42`; decisions 269; quirks `TWN-QUIRK-28` (`-24` to `-27`
   entered); stubs `TWN-STUB-25` (`-23`, `-24` registered); experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
@@ -47,6 +49,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-04 — T71a, T71b: the census of the buildings for heroes; the plans meet them
+
+Baseline 3ce078d (#1379 merged; the setup's baseline stopped in coverage, CI's run on `master`
+for the rest). 63 files staged from the PC at the start; the VM restarted twice, nothing lost.
+Decision 268 (T71 in three, T71a and T71b in one pull request). Built: the census
+(`built_hero_buildings`, 76 pinned counts; three survey slips corrected), eight hero towns in
+`SERVICE_TOWNS` and the cover test `the_plans_use_the_hero_buildings`; two oracle gaps of T67a's
+visit closed (`accepted_builds`, `check_town_open`) and the hygiene's never-seen tiles made the
+tiles ever explored (a Cover's hide, `master`'s gap). No engine change. No sub-agents.
 
 ### 2026-12-03 — T70: the town's creature upgrade
 
@@ -65,13 +77,3 @@ Built: `h3_towns::cover_radius`, `sight_radius`; `AdventureState::hide_covered` 
 re-reveal, `TilesHidden { count }` per team) from `advance_day` before the income; the reveal's lost
 parts on the wire (`GameReveal::lost`, protocol v99), dropped by the fold. TWN-COV-001 `verified`.
 No state version, no golden moved. `h3-map`'s oracles take the hide. No sub-agents.
-
-### 2026-12-03 — T69a: the Lookout's reveal at the build, the Necromancy's towns part
-
-Baseline b01b7d0 (#1345 merged; the setup's baseline lost to a VM restart at its `test` step, CI's
-green run on `master` stood for it). 14 files staged from the PC at the start. Decisions 264 (T69
-in two), 265 (the computer's artifact values read the towns). Built: `reveal_town` after a build
-with a `reveal` role; `h3_towns::necromancy_points`, `h3_heroes::necromancy`'s towns argument (each
-value apart, f32 order), read at the battle's end and by the computer. TWN-SGT-001 `implemented`,
-TWN-NEC-001 `verified`. The Lookout changes the computer's games: `computer-turns-towns-36`
-re-baselined +19.0 % (the AI lane told); three `builds-*` goldens re-recorded. No sub-agents.

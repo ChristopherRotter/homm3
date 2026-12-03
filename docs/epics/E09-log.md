@@ -8295,3 +8295,76 @@ bench-check's `week-start-taverns-36` +2.08 % on its baseline (`master` +1.96 % 
 `cargo clippy --workspace --all-targets` (one `cloned_ref_to_slice_refs` in `h3-sim`'s test,
 fixed), `cargo test -p h3-protocol -p h3-server` and `verify --scope server --only coverage`
 passed. No sub-agents.
+
+### T71a, T71b — the census of the buildings for heroes; the plans meet them and the upgrade (2026-12-04)
+
+One session, the user present at the start; branch `town/e09-t71ab`, `cross-lane` (the adventure
+lane's `h3-map` census `examples/original_data.rs` and plans `src/tests/play.rs`, `view.rs`,
+`play/services.rs`, `proptest-regressions/tests/view.txt`; as T60a's and T60b's). **The cut**
+(decision 268): T71 in three, T71a and T71b now in one pull request, T71c (the map, its
+replays, the goldens' counts, a workload) next. 63 files staged from the PC at the start (the
+four LODs, the executables, the DLLs, both `.snd`, the videos, both tars, the three `sod-install`
+texts, the three saves, the 40 MP3s). Starting point: `master` at 3ce078d (T70's #1379 merged);
+the setup's baseline stopped in its coverage step (its earlier steps passed; CI's run on
+`master` stands for the rest; `master`'s Clients job failed on one line of `h3-view`'s coverage,
+the client lane's). The VM restarted twice; nothing was lost (every commit pushed).
+
+- **The census** (`built_hero_buildings`, `hero_building_differences`, `SURVEY_HERO_BUILDINGS`,
+  `SURVEY_UPGRADED_LEVELS`; beside T60a's in the imported branch): each of the twelve by its base
+  pack key built at the start (and neutral), forbidden (and owned) and built by a town event (and
+  already standing); the towns holding one; the heroes in such towns (the Stables or a building
+  visited once: none; one of the twelve: Undead Unrest's), the garrison heroes (none), the heroes
+  in a boat (none), the heroes on a town's entrance by the town's owner (561 their own player's,
+  no ally's, enemy's or neutral town's); the towns with an upgraded dwelling (93 on 36 maps, 50
+  owned) by level and owner, the owned and the neutral towns holding a stack the town upgrades
+  (13 on 7 maps, 13 on 12), the stacks by army (24 a visitor's, 20 a garrison's); the Necropolis
+  towns (75 on 50 maps, 28 owned on 27), with the Cover owned (Knee Deep in the Dead), able to
+  build it (27 on 26); the Castle towns with a boat spot (24, 12 owned) and a Shipyard (7, 1
+  owned), the Fortress towns with a Shipyard (2). **Checked** (an error fails the map): the
+  engine's `building_visit` (the Stables, the building visited once), `has_pond`,
+  `treasury_gold`, `cover_radius` and `has_lighthouse` against the census's keys, and each stack's
+  `town_upgrades` target against the census's reading of the record (the faction's base creature
+  of a level whose upgraded dwelling stands, with an upgrade); no map refused as T-29's
+  (`Unsupported::HeroAtEnemyTown`'s reason among the import's outcomes). 160 of 160 maps hold; the
+  example 31 s in a debug build.
+- **Three of the survey's counts were its text's slips** (pinned as read, the survey's §1.2,
+  §1.4, §1.6 notes since): the twelve stand in **27** towns, not 26 (36 standing, nine a town's
+  second); the 13 neutral towns with an upgradable stack are on **12** maps, not 11; §1.6's "28 that
+  can build the Cover on 20 maps" are all 28 owned Necropolis towns, on 27 maps, **27 on 26** able.
+- **Mutations (census):** `town_upgrades` reading every level as built fails 9 maps (A Viking We
+  Shall Go's town 26 first: the engine upgrades a Gnoll the census does not); the Treasury read
+  as the Pond fails Good Witch Bad Witch, Island of Fire, Peacemaker and more.
+- **The plans** (`play/services.rs`): eight hero towns appended to `SERVICE_TOWNS` after
+  `TRADE_KINDS` (6), each visited, with the Town Hall, the Fort, the level-1 dwelling and its
+  upgrade and a stack of the level's base creature in the garrison's first slot and the visitor's
+  last (`ServiceTown::upgrade`; the count the drawn codes' first): a Castle (the Blacksmith, a
+  Shipyard, the Lighthouse, the Stables), a Rampart (the Pond, the Treasury), a Tower (the
+  Blacksmith, Mage Guild 1, the Wall of Knowledge, the Lookout), an Inferno (Mage Guild 1, the
+  Order of Fire), a Necropolis (Mage Guild 1, the Cover, the Amplifier), a Dungeon (the
+  Blacksmith, the Academy), a Stronghold (the Hall of Valhalla), a Fortress (the Tavern, the Cage
+  of Warlords). `services()` draws a trades' kind or a hero kind in one draw of two; the trades'
+  cover test keeps its draws (`service_town()` over the trades' kinds). The cover test
+  `the_plans_use_the_hero_buildings` (256 cases, release 6.3 s): two to four hero towns in
+  `plan()`'s plans cleared of the layers around the heroes, runs of `Step::Town` with four ends of
+  turn in seventeen steps (to a week's second start, the Ponds' first draw), the oracles of the
+  services' test plus `check_progression` and `check_week`; counts asserted: 321 towns, 265 gains
+  (marks of the buildings visited once taken), 136 Pond draws, 3 046 tiles hidden as told, 59
+  upgrades of a visitor's stack and 106 of the upper bar's, 75 war machines (T61's note).
+- **Two oracle gaps met** (T67a's visit, never listed in an opening before): `accepted_builds`
+  counted an opening as changing something only through the heroes' details and the towns, so
+  the engine's opening whose change is the adventure's alone (the Stables' points and week mark,
+  TWN-STB-001) was "not expected"; `check_town_open` required the heroes on the map unchanged. Now
+  the first reads the adventure too and the second models each hero's Stables and building visited
+  once in the visit's order (the points and mark; a primary skill at most the maximum, or the
+  experience by the Learning, under the level limit). **Mutations:** the town's Stables giving
+  nothing fails the cover test at once ("a listed opening changed nothing"); a building visited
+  once giving twice its amount fails `check_town_open`'s primary skills.
+- **The hygiene gap met** (the properties at raised cases, the trap's routine: the play block at
+  480, passed; the view block at 240): `a_viewer_learns_nothing_it_cannot_see` took what the viewer
+  never sees from the tiles explored at the game's end, but a Cover hides explored tiles at a new
+  day (T69b), so a tile seen on day 1 and hidden later was varied (a seen tile's objects differing,
+  a plan without service towns: `master`'s gap). Now the tiles explored at any point of the game;
+  the seed kept in `proptest-regressions/tests/view.txt`; the view block at 240 passes.
+- **Versions:** none moved. Ids: decisions next 269; no rule, quirk, stub or question new.
+
+**Verify:** (below, filled at the end).
