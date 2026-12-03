@@ -45,6 +45,19 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-03 (the map client lane, E24 M5 T10b, `map-client/e24-m5-t10b-t10d`; **for
+  `h3-battle-client`'s window and the common `h3-sdl`**): the user's second hand test lost the
+  hardware cursor in a battle in play: a cursor the battle hides (a ray, a stats popup:
+  `Hosted::cursor_at`'s `visible` false, then `set_cursor(None)`) was taken for one SDL lost
+  (`!win.hardware_cursor()`), and the rest of the battle went on with a drawn cursor (on Windows
+  stuck at the "invalid" icon) and left the map's hidden. Fixed in play's host
+  (`h3_map_client::battles::pass`) by a new, additive `h3_sdl::Window::cursor_lost` (a hardware
+  cursor wanted and none held; test `a_hidden_cursor_is_not_a_lost_one`). `h3-view window`'s own
+  loop (`h3_battle_client::window`, "A hardware cursor SDL could not remake") has the same check:
+  `!drawn_cursor && win.cursor_lost()` there too. Also for E24 M5 T10c, the map client lane's
+  next: the same battle drew a dead stack alive (the record's Beholders dead at a good-morale
+  second strike, still drawn with their first count); its fix may land in the battle element (a
+  `cross-lane` pull request with the user's consent, or a note here).
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
   user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains
   `Goal { goal: GoalKind, player }` (the special goal met by `player`, its team `winner`; GENRLTXT

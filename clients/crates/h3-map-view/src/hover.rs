@@ -868,8 +868,8 @@ impl Hover {
     /// it; its kind known, each object of its class and subclass with it. An object whose hint
     /// shows no mark gets none; without the scopes (a recording's live part) the object alone,
     /// where its hint shows a mark.
-    // stub: MCL-STUB-23 (a once-mark a battle in the view drops stays marked; a Keymaster's Tent's
-    // key not followed: both until the next view)
+    // stub: MCL-STUB-23 (a once-mark a battle in the view drops stays marked; an asked object's
+    // mark and a Keymaster's Tent's key not followed: until the next view)
     pub fn mark(&mut self, object: usize, marks: Marks) {
         let kinds: BTreeMap<usize, (u32, u32)> = if marks.known {
             self.tiles

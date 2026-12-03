@@ -850,69 +850,6 @@ a path to any reachable tile with the day each step falls on (the adventure lane
 inbox); (b) the client searches itself (the costs a rules table: not wanted, M5 T0). **The user
 (2026-12-02): (a), asked of the adventure lane.** Meanwhile today's reach only. Blocks nothing.
 
-#### MCL-Q89 — The hand-over's wait for its sound after the cover's OK (E24 M5 T9b, the user's hand test)
-
-After a hot seat's "<name>'s turn." box the original runs `wait_for_sample` 0x59A4C0 on the
-cover's `NewWeek.wav` (5 759 ms): while Miles says the sample plays (`AIL_sample_status` 4), at
-most 4 000 ms by `timeGetTime`; no other test (design §5.42). The Wine recordings wait so (their
-status is the harness's hooks', the WAV's length on the virtual clock: an OK in its first 1 759 ms
-starts the turn 4 s later); the client lane's runs with no sound driver or the effects at 0 start
-at once (no sample). The user's run of the original on Windows started the turn at the OK at once
-(`m5-notes.txt` part 5); the reading finds nothing that would skip the wait with `NewWeek.wav`
-audible and an early OK, so either no sample played there (Sound Volume 0, no driver) or Windows'
-Miles reports it done early (not read: Miles' mixer). Options for play: (a) the turn starts in
-the OK's step always; (b) the code's rule: wait while play's own cover sound plays (none with its
-effects off or no audio device), at most 4 s; (c) 4 s always (play before T9b: neither). **Built
-(provisional): (a)**, the user's observation winning for play; the recorded `seat-*` sequences keep
-their wait (they are the Wine recordings). **Recommended:** (a), unless a re-check in the original
-(Sound Volume above 0, `NewWeek.wav` heard at the cover, OK pressed at once) shows a wait of about
-4 s: then (b). Blocks nothing.
-
-#### MCL-Q90 — A selection sounds the date's window again (E24 M5 T9b, a reading; the user's hand test)
-
-In the 3 000 ms the date's window is asked after a turn's start, a hero's selection (a list's
-click, the start's own), a town's (`town_select`'s full update) and a hero's step by a key force
-the status window's chooser (`status_window_choose` 0x415DE0 from 0x41800B, 0x4174BC, 0x4090FE),
-and the date's kind, still asked, builds the date's window again (`status_window_date` 0x415FB0):
-on an ordinary day `newday.wav` starts once more, on a free one of category 3's sample handles,
-over the one still playing (design §5.42). Clicking between a hero and a town early in a day
-sounds the fanfare at each click. Options: (a) the original's; (b) the client sounds the date's
-window only where a turn's start or a cover builds it, not where a selection or a step builds it
-again, the original's behind `--bugs original` for the comparisons. **Built (a)** (play's player
-had cut and begun its one stream again at each: the user's "re-started"; now it plays over the one
-before, as category 3's handles). **Recommended (a)**: an audible part of the original's day start
-that a player meets (unlike MCL-Q30's in-phase doubles, which add only level); (b) if the user
-finds it noise. Blocks nothing.
-
-#### MCL-Q91 — The music under the System Options' notice (E24 M5 T9b, the user's hand test)
-
-The user's hand test (`m5-notes.txt` part 1): in play the System Options button (or O) "Music is
-stopped at once, restarted later". Read: the original keeps the music playing under its dialog
-(`system_options_open` 0x41AC00, `system_options_create`, `_run` and `_proc` call nothing of the
-music but the Music Volume bar's `music_volume_apply` 0x59A1B0; the proc runs `adventure_tick`
-first; the music's own thread plays on). Play's code read for the stop: the hosted dialog's loop
-(`h3_map_client::dialogs::host`) runs the map and serves its cues and the music's queue (one second
-ahead) at every pass, at most 250 ms apart, as the main loop does; no cue fades the music there
-(`Cue::Fade` is the hand-over's cover's alone); no setting is applied (the host's settings are
-only read back); the shell's notice (`h3-client`'s `in_play`, the client lane's) touches no sound.
-The cause is not found by reading, and the sandbox has no sound device to hear it (the session's
-record has no line of that run: part 1 of the first run printed none). Found on the way: a focus
-change while a hosted dialog shows is dropped (`Window::wait` empties the focus changes at each
-pass and `dialogs::host` never reads them), so the music does not fade when the player switches
-windows with the notice open, where the original's `WM_ACTIVATEAPP` fades it everywhere. Options:
-(a) the user notes at the next hand test when the music stops (at the button's press, at the
-notice's draw, after a second) and whether the window kept the focus, play's report line `the
-host's system options hosted, … frames shown` with it; then fixed where it is; (b) besides, the
-focus changes during a hosted dialog given to the map's sound (play's: `dialogs::host` reporting
-them, the main loop's focus kept). **Built nothing.** **Recommended (a) and (b)** (b's a small
-change of play's, with T9c or the kit's fixes). Blocks nothing. **Since (T9b, after `master`'s
-E27 M5 T2b1 and T2b2):** the merged host with the client's real dialog still feeds the music at
-every pass (the replay's cues, `player.service`; the dialog's press samples through the same
-callback) and the dialog touches no music; (b) built, *provisional*: `dialogs::host` gives the
-focus's changes to play's sound (`Serve`, `dialogs::follow_focus`: faded and held as in the main
-loop), the main loop's focus following `Window::focused` after it. The question asks only (a),
-the user's observation.
-
 #### MCL-Q92 — The Swan Pond's points during its box (E24 M5 T9c2, a recording)
 
 The Swan Pond (`visit_object`'s case 14, inline at 0x4A8BB1) sets the hero's points left to 0

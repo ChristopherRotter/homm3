@@ -31,7 +31,9 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 whole by the user, a monster's word folded in) done 2026-12-02; T9b (kept whole in one pull request
 by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` since T9b); T9c
 cut in three by the user at its start (2026-12-03), the kit after all three; T9c1 to T9c3 done
-2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`).
+2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`). The second hand test
+(2026-12-03) cut by the user into T10a to T10d, M5 archived after them and a short third hand
+test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed).
 
 ### E24 M5 T8 — M5's closure
 
@@ -52,8 +54,42 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
   2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted); T9c1 to T9c3 **done**
   2026-12-03 (design §5.43 to §5.45: `MCL-STUB-17` lifted). The second kit **built** 2026-12-03
   (the log's "M5 T9's kit": `m5b.cmd`, `m5b-notes.txt`, `m5b/` in the user's
-  `clients/out/win/`). **Next:** the user's second hand test of T9's fixes (MCL-Q89 and MCL-Q91
-  look again), its findings cut with the user, then M5 archived.
+  `clients/out/win/`). **The second hand test** 2026-12-03 (the log's "M5's second hand test":
+  `m5b-notes.txt`, staged; MCL-Q89 (a) and MCL-Q91 confirmed, MCL-Q90 answered): its findings
+  cut by the user into T10a to T10d; T10b (the battle's cursor) and T10d (the mouse-over's
+  marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46). **Next:** T10a,
+  T10c, then a short third hand test, then M5 archived.
+
+### E24 M5 T10a — play's sounds (the second hand test's)
+
+- **Scope:** (1) Begin's hot seat: the shell's lent music (`MAINMENU.MP3`) plays on under the
+  first cover until its OK (the user, part 1): stopped where the original stops it (read: the
+  load, or the cover's fade, `Cue::Fade`). (2) MCL-Q90 answered (the user: a sound slip, fixed as
+  the drawing slips are): the date's window sounds its `newday.wav`/`newweek` only where a turn's
+  start or a cover builds it, not where a selection or a key's step builds it again; the
+  original's in the original's profile (`--bugs original`) for the comparisons. (3) The music
+  under the day's and the week's sound: the original fades it in a single scenario and in the hot
+  seat (the user's part 4c), against design §5.42's reading (only the cover's fade): read again
+  (`status_window_date`, the day's sample's play, Miles' sample-and-music calls) and built as the
+  original does.
+- **Acceptance:** each by a test of play's cues (`--cues`); the sequences `drawn` unchanged (or
+  re-recorded where the reading changes them); the short third hand test hears them.
+- **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
+
+### E24 M5 T10c — a dead stack drawn alive in a battle in play
+
+- **Scope:** the user's part 3 (`m5b-out/Judgement Day.player-1.jsonl`, staged into the sandbox:
+  Blue's Troglodytes, Harpies and Beholders against four Royal Griffin stacks): the Beholders (stack
+  2, 4 at the start) lose their last at event n80 (a good-morale second strike of stack 5), the
+  Troglodytes then move onto their hex 137 (n83), and the view still draws them with 4 in their
+  info box. The engine is right (`BattleEnded` with the Troglodytes alone). Replay the battle from
+  the record in the battle element, find where the view drops the deaths (a `GoodMorale`'s second
+  `Struck`, the count left after a Shield cast at n67 on that stack), fix where it lies: the
+  battle client is the client lane's (`h3-battle-client`): a `cross-lane` change with the user's
+  consent, or the client lane's inbox.
+- **Acceptance:** a test replaying the record's battle events that has stack 2 dead from n80;
+  the short third hand test.
+- **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
 
 ## Inbox
 

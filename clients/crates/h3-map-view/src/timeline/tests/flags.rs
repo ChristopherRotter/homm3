@@ -280,7 +280,7 @@ fn a_find_s_marks_are_the_mouse_over_s_with_its_flag() {
         );
         start.finds[0].marked = Some((
             0,
-            crate::hover::Marks {
+            hover::Marks {
                 visited: true,
                 known: false,
             },
