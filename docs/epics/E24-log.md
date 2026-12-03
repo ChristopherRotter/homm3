@@ -4709,3 +4709,9 @@ the session); the setup's baseline stopped (`master`'s green Clients run stood f
   `replays_the_recorded_finds` (with `find-swan-pond` and `find-oasis`: the visit end's slot and
   buttons), the situations' word check; `check.sh` (all gates, coverage 100 %) and the scoped
   verify green.
+- **`master` merged** (0f1a302: the town lane's Lighthouse, adventure state hash v32): Judgement
+  Day's pinned hash moved (0x58461e75a900b286, the game the same: 128 commands, day 8). The window
+  game run again stalled on Blue's day 4: T9c1's boxes on its path (two Idols of Fortune, the
+  Mercenary Camp) had no Enter in `judgement-day.window.txt`, so its inputs fell out of step from
+  day 2 (T9c1 had not run it). An Enter after each: 16 views, every frame exact and the headless
+  loop's; the hash in the test and both files' headers (TRAPS: run it after a find's box too).

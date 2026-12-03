@@ -387,6 +387,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   that moves a hash) or of play's or the script's input, run it (`cargo test -p h3-map-client
   judgement_day`); when the hash moves, run the window file again (`h3play.py run`, its
   `game.toml` the script's replay) and write the new hash in the test and both files' headers.
+  A box play newly shows on the game's path needs its Enter in the window file (T9c1's Idols and
+  Camp went unnoticed until T9c2's run): run the window file after a find's box is built too.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a

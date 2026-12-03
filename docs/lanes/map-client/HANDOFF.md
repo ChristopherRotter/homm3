@@ -63,7 +63,10 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `visit_and_update` past the visit; built `Find::Bonus`, `Find::Fortune`, the Temple's seventh
   day, the visit end's redraws and test, the beside visits by `NOT_ENTERED`; eleven sequences
   recorded, every frame exact but the Swan Pond's two (MCL-Q92). Staging traps noted (TRAPS).
-  Checks: `drawn` all the same but the eleven new, `check.sh` and the verify green.
+  `master` merged (the Lighthouse's hash v32): Judgement Day pinned again (0x58461e75a900b286);
+  the window game had stalled since T9c1 (its Idols' and Camp's boxes unanswered): an Enter
+  each, 16 views exact. Checks: `drawn` all the same but the eleven new, `check.sh` and the
+  verify green.
 
 - **2026-12-03, E24 M5 T9c1** (T9c cut in three by the user at its start; the kit after all
   three). The PC's originals and MP3s staged first; the setup's baseline stopped (`master`'s CI
