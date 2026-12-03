@@ -1,0 +1,98 @@
+# Experiment batch GAM-2, part k (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-8, its second half): the capture goal (goal 6)
+# without the standard victory and not for the computers, every enemy beaten while the goal's town
+# stays neutral. Part j (`E10-batch-GAM-2j.toml`) the row's first half (a computer's capture). A
+# single scenario on Easy: Red the human, Blue the computer's. Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's code reading of Heroes3.exe (§1.4: the standard victory counts only
+# when there is no special goal or the goal allows it, +0x1F89D; a conquest without it does not
+# end the game). The rules it bears on: GAM-VIC-015 (the verdict), GAM-END-004 (the conquest).
+#
+# | row        | settles     | the reading                                | otherwise                  |
+# | GAM-2-8    | §1.4 (the   | Red beats Blue's only hero (Blue holds no  | VCMI-like (no enemy left   |
+# | (conquest) | conquest    | town): Blue out, no enemy left: nothing    | wins): GENRLTXT 660 and    |
+# |            | without the | (no standard); play goes on (End Turn to   | the won screen at the      |
+# |            | standard)   | day 2 and 3)                               | battle                     |
+#
+# **The variant**: the survey's row has the computer take the town first and Red beat every enemy
+# then; a computer holding the goal's town is never beaten without that town's capture, which
+# meets the goal for Red. So the conquest is played on its own map, the goal's town left neutral.
+# **The map** (36 x 36, grass). The neutral Castle XT (entrance (28, 30), its garrison explicitly
+# empty), the goal's town, far off. Red's Castle RT (entrance (8, 8)) and Red's GAM-2-8c (ten
+# Archangels) at (12, 17); Blue's GAM-2-8d (one Wood Elf), Blue's only possession, at (14, 17).
+
+[map]
+name = "E10 batch GAM-2k"
+description = "Engine-generated experiment map (E10, batch GAM-2, part k): the capture goal without the standard victory, every enemy beaten. Single scenario, Red human, Blue the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2k.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue is the computer's), difficulty **Easy**, Red's starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "A battle: auto combat. Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2k.toml`, E10 T11): the scenario's conditions as the game holds them (game +0x1F89C: the victory's code, its standard and computers flags), the conquest flag (0x69951C), a town's owner, the players' records, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "town"
+at = [28, 30]
+
+[[map.town]]  # RT: Red's
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # XT: neutral, the goal's town, far off
+entrance = [28, 30]
+faction = "castle"
+owner = "neutral"
+garrison = []
+
+# --- GAM-2-8: every enemy beaten without the standard victory ----------------------------------------------
+
+[[encounter]]
+id = "GAM-2-8"
+title = "The capture goal without the standard victory: every enemy beaten, the town neutral (§1.4)"
+questions = ["GAM-2-8", "GAM-VIC-015", "GAM-END-004"]
+procedure = [
+    "Red's turn, day 1: note the conditions and the players' records.",
+    "GAM-2-8c at (12, 17) steps onto Blue's GAM-2-8d at (14, 17): auto combat. Note the winner, every box after the battle in order, Blue's record, the conquest flag and whether the scenario ended.",
+    "If the scenario has not ended: End Turn twice; note every box and whether the scenario ended (days 2 and 3).",
+]
+record = [
+    { field = "before: the conditions; Red's and Blue's records; ended?" },
+    { field = "the battle: the winner; the boxes in order; Blue's record; the conquest flag; ended? (its result, the screen)" },
+    { field = "End Turn (day 1): the boxes; ended?; the date" },
+    { field = "End Turn (day 2): the boxes; XT's owner; ended?; the date" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.4: after the eliminations the special victory, else the loss, then the
+  standard victory only when the goal allows it, +0x1F89D clear here; then no human left): Blue
+  out at the battle (no hero, no town), **no box of victory, nothing ends**; the game plays on to
+  days 2 and 3 (`game:ended` no; XT still neutral).
+- **Otherwise** (no enemy left wins whatever the goal): GENRLTXT 660 and the won screen (result 1)
+  at the battle.
+- **The engine** (GAM-VIC-015: a game of one team with a goal without the standard plays on):
+  the reading's.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+name = "GAM-2-8c"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Archangel", 10]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-8d"
+owner = "blue"
+at = [14, 17]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 1]]
