@@ -163,7 +163,7 @@ fn recruit(state: &GameState, rules: &GameRuleset, player: PlayerId, town: TownI
 /// its upgrade alone) with that count, not free, sold by the town's first standing building
 /// whose recruitment sells the index (`h3_towns::recruit_source`, the building the run's
 /// recruit opens: the human's purchase; the index's one count, whichever building sells it).
-fn offers(part: &TownRuleset, town: &Town) -> Vec<Sold> {
+pub(super) fn offers(part: &TownRuleset, town: &Town) -> Vec<Sold> {
     let record = part.town(town.faction());
     let sellers = h3_towns::recruiting(town, part);
     (0..CREATURE_INDEXES)

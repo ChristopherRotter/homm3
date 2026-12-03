@@ -50,6 +50,7 @@ fn memory(state: &GameState) -> Memory {
         pass: Pass::First,
         flag: false,
         next: None,
+        visit: None,
         asleep: vec![HERO],
         record: Record {
             markets: 1,

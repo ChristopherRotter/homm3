@@ -1152,11 +1152,12 @@ of one hero alone.
 **The war machines** (above Easy; `ai_buy_war_machine` 0x525CA0): the faction's Blacksmith machine
 (`blacksmith_war_machines` 0x6AA9F8: Ballista for Castle, Dungeon and Conflux, Ammo Cart for Tower,
 Inferno and Stronghold, First Aid Tent for Rampart, Necropolis and Fortress) and in a Stronghold the
-Ballista Yard's Ballista: bought when H lacks it, values it above 0 and the resources cover its
-creature's cost; the building first when missing. The value is never weighed against the price.
+Ballista Yard's Ballista: bought when H lacks it, values it at other than 0 (0x525CE4, re-read at
+T3e: a value below 0 buys too) and the resources cover its creature's cost; the building first
+when missing. The value is never weighed against the price.
 
-**The University** (`ai_university` 0x524ED0, also the map's University): while H has fewer than 8
-skills and the player 2 000 gold, the best of the four skills H may learn (its class allows it,
+**The University** (`ai_university` 0x524ED0, also the map's University): H with fewer than 8
+skills (tested once, before the loop: §5.5 #84) and while the player holds 2 000 gold, the best of the four skills H may learn (its class allows it,
 `ai_takes_new_secondary_skill` accepts it), at Basic for 2 000 gold.
 
 **Reads, draws, floats.** Its own heroes, towns, garrisons and treasury; the difficulty, the victory
@@ -2036,7 +2037,7 @@ increment 2 (ADR draft point 1), the exploit-fix entries first.
 
 Counts: 36 slips, 6 state, 5 exploit-fix, 13 none, 2 fixed (one item); T2b's re-read added two
 state rows, #63 and #64, T2c's reading two more, #65 and #66 (10 state), T2d's two slips, #67
-and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes).
+and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes), T3e's #84 (state).
 
 | # | § | Candidate | Address | Class | Lane | Confirm | Note |
 |---|---|---|---|---|---|---|---|
@@ -2123,3 +2124,4 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 81 | §2.3 | a purchase step's scan trades for each offer before its count (0x42D4CF), so a later offer's trades may sell the surplus the chosen offer's count was paid from; the put then takes the cost without a test and the treasury goes below 0 | 0x42D4CF, 0x42D5DB (0x42D420) | exploit-fix | ai | read at T3a | fixed in every profile: the engine's recruit refuses an unpaid purchase (`CannotPay`), the port drops it and ends the run (AI-STUB-29) |
 | 82 | §3.3 | the formation keeps each stack's count in 16 bits on the way, so a stack above 32 767 comes back wrapped | 0x42D922, 0x42DA39, 0x42DAD9 (0x42D8E0) | exploit-fix | ai | read at T3a | fixed in every profile: the formation is the human's moves, which keep every count (CPU-ARM-007) |
 | 83 | §3.2 | the prospects' guard test takes a column of 255 to 511 as no guard, so a path's none (the start's packed −1) passes as the tile (−1, −1, −1): a candidate behind no guard with a key below 0 (a guarded teleporter's exit, a Castle Gate) reads and writes a node before the pathfinder's nodes, and a hero's none reads one | 0x431F11, 0x4320F5 (0x431BD0); 0x56B8CA | exploit-fix | ai | read at T3d | fixed in every profile (AI-QUIRK-5): such a candidate counts whole, such a hero adds no guard's key (CPU-TWN-014) |
+| 84 | §3.3 | the University's loop tests the skill count once, before it: a hero that learns its eighth skill there and still holds 2 000 gold picks again, `ai_takes_new_secondary_skill` accepting the offered skill that ranks first among the unknown ones, and pays 2 000 gold for a ninth skill `hero_learn_secondary_skill` refuses silently, until the gold falls below 2 000 | 0x524EDE, 0x524F84, 0x524F94 (0x524ED0); 0x4E22D2 | state | ai, town | read at T3e | not reproduced: the human's University (GAM-DEC-006) sells no skill without an open slot, so the port leaves it (CPU-TWN-021); faithful play would need a rule of the town lane's (AI-Q49, for increment 3's checkpoint) |
