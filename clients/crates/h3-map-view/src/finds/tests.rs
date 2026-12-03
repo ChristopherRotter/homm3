@@ -18,6 +18,13 @@ fn texts() -> Catalogue {
         r#""library": "LIBRARY", "library-visited": "LIBRARY0", "#,
         r#""library-refused": "LIBRARY NO", "idol": "IDOL", "idol-visited": "IDOL0", "#,
         r#""temple": "TEMPLE", "temple-visited": "TEMPLE0", "#,
+        r#""buoy": "BUOY", "buoy-visited": "BUOY0", "swan-pond": "SWAN", "#,
+        r#""swan-pond-visited": "SWAN0", "faerie-ring": "RING", "faerie-ring-visited": "RING0", "#,
+        r#""fortune": "FORTUNE", "fortune-visited": "FORTUNE0", "youth": "YOUTH", "#,
+        r#""youth-visited": "YOUTH0", "mermaids": "MERMAIDS", "mermaids-visited": "MERMAIDS0", "#,
+        r#""oasis": "OASIS", "oasis-visited": "OASIS0", "rally-flag": "RALLY", "#,
+        r#""rally-flag-visited": "RALLY0", "watering-hole": "HOLE", "#,
+        r#""watering-hole-visited": "HOLE0", "#,
         r#""witch-hut": "HUT: {{skill}}", "witch-hut-known": "HUT KNOWN: {{skill}}", "#,
         r#""witch-hut-full": "HUT FULL: {{skill}}", "pile": "Some {{resource}} lies here.", "#,
         r#""well": "WELL", "well-again": "WELL2", "well-full": "WELL0", "#,
@@ -241,8 +248,35 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
     );
     assert_eq!(
         Find::of([96, 0], None, visited, None, sign),
-        Some(Find::Temple { visited: true })
+        Some(Find::Temple {
+            visited: true,
+            seventh: false
+        })
     );
+    // E24 M5 T9c2: a luck, morale or movement object by its class; a Fountain of Fortune's luck
+    // its word's bits 13 to 16, signed (none without its word).
+    assert_eq!(
+        Find::of([64, 0], None, visited, None, sign),
+        Some(Find::Bonus {
+            class: 64,
+            visited: true
+        })
+    );
+    assert_eq!(
+        Find::of([30, 0], Some(0xF << 13 | 0x1E0), None, None, sign),
+        Some(Find::Fortune {
+            visited: false,
+            luck: -1
+        })
+    );
+    assert_eq!(
+        Find::of([30, 0], Some(3 << 13), visited, None, sign),
+        Some(Find::Fortune {
+            visited: true,
+            luck: 3
+        })
+    );
+    assert_eq!(Find::of([30, 0], None, None, None, sign), None);
     let hut = Content::WitchHut {
         known: true,
         skill: Some((2, true)),
@@ -597,8 +631,11 @@ fn each_finds_box_and_its_visited_one() {
     };
     assert_eq!(told(&axis), told_text("AXIS", &[(33, 1)]));
     assert_eq!(told(&axis.visited()), told_text("AXIS0", &[]));
-    let temple = Find::Temple { visited: false };
-    assert_eq!(told(&temple), told_text("TEMPLE", &[(14, 1)]));
+    let temple = Find::Temple {
+        visited: false,
+        seventh: false,
+    };
+    assert_eq!(told(&temple), told_text("TEMPLE", &[(14, 0)]));
     assert_eq!(told(&temple.visited()), told_text("TEMPLE0", &[]));
     let hut = Find::WitchHut {
         skill: Some(2),
@@ -712,7 +749,11 @@ fn what_a_visit_gives_the_panels() {
         .gain(&art),
         Gain::default()
     );
-    assert_eq!(Find::Temple { visited: false }.gain(&art).morale, [1, 2]);
+    let temple = Find::Temple {
+        visited: false,
+        seventh: false,
+    };
+    assert_eq!(temple.gain(&art).morale, [1, 2]);
     // The Learning Stone's experience (E24 M4 T2c: its levels' dialogs after its box).
     assert_eq!(
         Find::Stone { visited: false }.gain(&art),
@@ -908,4 +949,72 @@ fn the_primary_skill_objects_the_library_and_the_idol() {
         assert_eq!(told(&dated.visited()), told_text("IDOL0", &[]));
         assert_eq!(dated.visited().gain(&art), Gain::default());
     }
+}
+
+#[test]
+fn the_luck_morale_and_movement_objects() {
+    // E24 M5 T9c2 (design §5.44): each its box with the morale's picture (14), then the luck's
+    // (11), subtype 0; its visited box alone; the morale and luck gained, nothing visited.
+    let art = art();
+    for (class, given, again, pictures, morale, luck) in [
+        (11, "BUOY", "BUOY0", vec![(14, 0)], 1, 0),
+        (14, "SWAN", "SWAN0", vec![(11, 0)], 0, 2),
+        (28, "RING", "RING0", vec![(11, 0)], 0, 1),
+        (31, "YOUTH", "YOUTH0", vec![(14, 0)], 1, 0),
+        (52, "MERMAIDS", "MERMAIDS0", vec![(11, 0)], 0, 1),
+        (56, "OASIS", "OASIS0", vec![(14, 0)], 1, 0),
+        (64, "RALLY", "RALLY0", vec![(14, 0), (11, 0)], 1, 1),
+        (110, "HOLE", "HOLE0", vec![(14, 0)], 1, 0),
+    ] {
+        let find = Find::Bonus {
+            class,
+            visited: false,
+        };
+        assert_eq!(told(&find), told_text(given, &pictures));
+        assert_eq!(told(&find.visited()), told_text(again, &[]));
+        let gain = find.gain(&art);
+        assert_eq!((gain.morale, gain.luck), ([morale; 2], luck));
+        assert_eq!(find.visited().gain(&art), Gain::default());
+        assert_eq!(find.clone().on_day(7), find);
+    }
+    assert_eq!(Find::bonus(30), None);
+    assert!(CLASSES.windows(2).all(|w| w[0] < w[1]));
+    assert!(BONUSES.iter().all(|b| CLASSES.contains(&b.class)));
+    // A class not among them tells nothing.
+    let stray = Find::Bonus {
+        class: 30,
+        visited: false,
+    };
+    assert_eq!(stray.told(&art, &texts()), None);
+    assert_eq!(stray.gain(&art), Gain::default());
+
+    // A Fountain of Fortune: the good luck's picture above 0, else the bad luck's (13); its
+    // luck gained; visited (56) alone.
+    for (luck, kind) in [(3, 11), (1, 11), (0, 13), (-1, 13)] {
+        let fortune = Find::Fortune {
+            visited: false,
+            luck,
+        };
+        assert_eq!(told(&fortune), told_text("FORTUNE", &[(kind, 0)]));
+        assert_eq!(fortune.gain(&art).luck, luck);
+        assert_eq!(told(&fortune.visited()), told_text("FORTUNE0", &[]));
+        assert_eq!(fortune.visited().gain(&art), Gain::default());
+    }
+
+    // The Temple on the week's seventh day: two morale pictures, visited alone either day.
+    let temple = Find::Temple {
+        visited: false,
+        seventh: false,
+    };
+    let seventh = temple.clone().on_day(7);
+    assert_eq!(
+        seventh,
+        Find::Temple {
+            visited: false,
+            seventh: true
+        }
+    );
+    assert_eq!(told(&seventh), told_text("TEMPLE", &[(14, 0), (14, 0)]));
+    assert_eq!(told(&seventh.visited()), told_text("TEMPLE0", &[]));
+    assert_eq!(seventh.clone().on_day(6), temple);
 }

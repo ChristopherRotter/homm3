@@ -30,7 +30,7 @@ use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::{self, Find, Gain, Told};
-use h3_map_view::hover::{Facts, Hover, Tile};
+use h3_map_view::hover::{self, Facts, Hover, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
@@ -2304,7 +2304,11 @@ impl<'a> Painter<'a> {
                         found: find.found(texts),
                         taken: find.taken().then_some(o),
                         event: false,
-                        blocks: find.taken().then_some(o),
+                        // A taken object's entrance, and (E24 M5 T9c2, design §5.44) one of a
+                        // class the game never enters (`hover::NOT_ENTERED`: the Buoy, the
+                        // Mermaids), visited from beside.
+                        blocks: (find.taken() || hover::NOT_ENTERED.contains(&tile.class))
+                            .then_some(o),
                         ask: None,
                         flag: None,
                         fight: None,

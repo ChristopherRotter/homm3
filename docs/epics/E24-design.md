@@ -6840,3 +6840,54 @@ The user's hand test (`m5-notes.txt` part 1: "Visiting Idol of Fortune did nothi
   sequence's movement bar is drawn from its recorded timeline (TRAPS): each recorded, its
   timeline copied in, then `--reuse`.
 - **Left** (`MCL-STUB-17`): T9c2's and T9c3's classes.
+
+### 5.44 The luck, morale and movement objects' boxes (M5 T9c2)
+
+`MCL-STUB-17`'s second part (T9c cut in three by the user, 2026-12-03).
+
+- **Read** (the handlers' human paths, `exe.py fn`; their rules read whole by E08 T108a2): each
+  an OK box, visited (the hero's mark held, +0x105) its ADVEVENT alone, else its ADVEVENT with
+  pictures, each subtype 0: the Buoy (11, inline at 0x4A88FA) 21 with the morale's (14), visited
+  22; the Swan Pond (14, 0x4A8BB1) 29 with the luck's (11), 30; the Faerie Ring (28, 0x4A8ED6)
+  49 with the luck's, 50; the Mermaids (52, 0x4A968E) 83 with the luck's, 82; the Fountain of
+  Youth (31, `visit_fountain_of_youth` 0x4A25F0) 57 with the morale's, 58; the Oasis (56,
+  0x4A3CA0) 95 with the morale's, 94; the Watering Hole (110, 0x4A7EA0) 166 with the morale's,
+  167; the Rally Flag (64, 0x4A44C0) 111 with the morale's, then the luck's, 110; the Fountain of
+  Fortune (30, 0x4A2480) 55 with the good luck's (11) when its value (the entrance word's bits
+  13 to 16, signed) is above 0, else the bad luck's (13), 56. The movement objects add their
+  points after the box and call `hero_list_update` (−1, 1, 1); the Swan Pond takes them to 0
+  before its box and calls nothing (MCL-Q92). **The Temple** (`visit_temple` 0x4A6200, read
+  again): on the week's seventh day the morale's picture twice (0x4A6292's pushes), which M4
+  T2a1's find drew once; each subtype 0, not 1 (no caption: no frame changes).
+- **`visit_and_update` after the box** (0x4AAAA0, read past `visit_object`): `minimap_redraw`,
+  `hero_list_update` (−1, 1, 0), `town_list_update`, the quest log's, cast's and sleep's
+  buttons, `status_window_choose` (1, 1, 1), the resource bar; then the step's end's test (a
+  key's 0x40913E, the path's 0x408193): a hero that cannot move on, Move Hero off and Next Hero
+  by `next_hero_exists`. Recorded: `find-oasis`' bar at 2 400 and `find-swan-pond`'s buttons 0 0
+  at the box's close (1060), another find's buttons kept (`find-windmill`'s 1 1).
+- **Built** (`finds`): `Find::Bonus { class, visited }` for the eight of one shape (`BONUSES`:
+  each class's keys and the morale and luck its visit gives, the panels' `Gain`),
+  `Find::Fortune { visited, luck }` (its luck from the word in Part A, the live part's `[hover]`
+  words), `Find::Temple`'s `seventh` (`Find::on_day`, as the Idol's); eighteen catalogue keys
+  (ADVEVENT only). The record's and live play's (`engine::visits::shown`): a bonus object's find
+  by its once-mark's morale or luck gained, the Fountain's by its luck (−1 included: the bad
+  luck's picture), the Temple's seventh day by its morale 2; each visited by a `NothingGained {
+  Visited }`, which the engine gives (ADV-BON-002 to -008). The timeline (`Loop::found_end`): the
+  visit's end takes memory's points (the recording's at the box's close), draws both lists, builds
+  the status window again and tests the step's end (a recording's hero with no points left
+  cannot move on). The painter: a Part A find of a class the game never enters
+  (`hover::NOT_ENTERED`: the Buoy, the Mermaids) is visited from beside, as a pile.
+- **The harness:** a situation's visit gives a Fountain of Fortune's luck (`fortune`,
+  `h3mem.WORD_FIELDS`, as a Tree's price), which the load draws (−1 to 3). A hero on the tile
+  left of an object is anchored on the object's tile (one column right): the word written there
+  finds two objects, so the Fountain's hero stands below it. A hero boarding at the staging
+  (`walk`) has its `points` written back, which needs another selection and the hero chosen back
+  (`select`, `reselect`) so that the lists show them.
+- **Recorded** (eleven, every timeline as recorded): `find-buoy` and `find-mermaids` from a boat
+  (a lake laid with `patches`), `find-swan-pond`, `find-faerie-ring`, `find-fortune` (+2),
+  `find-fortune-bad` (−1), `find-youth`, `find-oasis`, `find-rally-flag`, `find-watering-hole`,
+  `find-temple-seventh` (as `find-idol-seventh`): every frame exact but `find-swan-pond`'s two
+  under its box (the bar alone, 134 pixels: MCL-Q92).
+- **Left** (`MCL-STUB-17`): T9c3's classes, the Magic Spring, the Sirens, the Stables. Play's
+  bar during a movement object's box shows the points after the visit (the engine's walk's
+  last `MovementChanged`, MCL-Q39), where the original's shows them at the box's close.

@@ -1,0 +1,13 @@
+# A find told (E24 M5 T9c2; clients/map/sequences.toml `find-fortune`; E24 design §5.44):
+# a Fountain of Fortune's luck +2, its word written (ADVEVENT 55, the good luck's picture).
+# Red's hero on (5, 5) steps up onto it (its one tile (5, 4): a hero on (4, 4) would be anchored
+# there too, and the word written needs one object); Red's town out of the way,
+# so that no visit's scenario test warns of a town lost; Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVSfntn0.def", at = [5, 4] }]
+visits = [{ at = [5, 4], fortune = 2 }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

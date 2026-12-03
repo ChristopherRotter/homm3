@@ -460,8 +460,10 @@ BOX_BUTTONS = range(0x7801, 0x780B)
 MESSAGE_BOX_STYLE, MESSAGE_BOX_CHOSEN = 0x699520, 0x6993D4
 # The words the map's load draws that a situation's visit may write (E24 M4 T2b1, design §5.4):
 # a monster's aggression (class 54, bits 12-16 signed), a chest's gold in 500s (class 101, bits
-# 11-14; bit 10 its artifact's flag), a Tree of Knowledge's price (class 102, bits 13-15).
-WORD_FIELDS = {"aggression": (54, 12, 5), "gold": (101, 11, 4), "price": (102, 13, 3)}
+# 11-14; bit 10 its artifact's flag), a Tree of Knowledge's price (class 102, bits 13-15); since
+# E24 M5 T9c2 a Fountain of Fortune's luck (class 30, bits 13-16 signed: E24 design §5.44).
+WORD_FIELDS = {"aggression": (54, 12, 5), "gold": (101, 11, 4), "price": (102, 13, 3),
+               "fortune": (30, 13, 4)}
 CHEST_ARTIFACT_BIT = 10
 # A hero's Diplomacy level (the secondary skills' levels +0xC9, Diplomacy the fifth).
 DIPLOMACY = SECONDARY + 4
@@ -2432,7 +2434,8 @@ class Mem:
         """Writes the fields of `WORD_FIELDS` that `fields` names into the word of the object
         anchored on (x, y) of the surface (E24 M4 T2b1, design §5.4): what the map's load drew,
         a monster's aggression, a chest's gold (its artifact's flag cleared: gold, not an
-        artifact) or a Tree's price, on its first entrance tile; refused on another class."""
+        artifact), a Tree's price or (E24 M5 T9c2) a Fountain of Fortune's luck, on its first
+        entrance tile; refused on another class."""
         game = self.game()
         side = self.i32(game + MAP_SIDE)
         templates = self.template_bytes()

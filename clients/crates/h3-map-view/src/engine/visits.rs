@@ -11,7 +11,10 @@
 //!   Revelation (32) as the Star Axis (their skill gained), the Library of Enlightenment (41: its
 //!   four skills gained) and an Idol of Fortune (38: its once-mark's luck, morale or both); each
 //!   visited by a `NothingGained`, which the engine gives the once-per-hero objects at no visit
-//!   yet (MCL-Q42), nor the Library's refusal by the level.
+//!   yet (MCL-Q42), nor the Library's refusal by the level. Since E24 M5 T9c2 (design §5.44) the
+//!   luck, morale and movement objects ([`crate::finds::BONUSES`]: their once-mark's morale or
+//!   luck gained), a Fountain of Fortune (30: its once-mark's luck, its picture by the sign) and
+//!   a Temple's seventh day (its morale +2: two pictures); each visited by a `NothingGained`.
 //! - **A question or a choice** ([`Told::Ask`], [`crate::asks::Ask`]) with the record's answer
 //!   ([`Answered`]): the Arena (4: the skill raised by the answer's gain), Pandora's Box (6: the
 //!   answer's gains as its rewards), a treasure chest (101: the part chosen by the answer's
@@ -98,6 +101,8 @@ const STONE: u32 = 100;
 const IDOL: u32 = 38;
 /// The Library of Enlightenment's (E24 M5 T9c1).
 const LIBRARY: u32 = 41;
+/// A Fountain of Fortune's (E24 M5 T9c2).
+const FORTUNE: u32 = 30;
 /// A Windmill's.
 const WINDMILL: u32 = 112;
 /// The Arena's.
@@ -737,9 +742,40 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             flag: None,
         });
     }
+    // A luck, morale or movement object (E24 M5 T9c2): its once-mark's morale or luck gained,
+    // or visited (`NothingGained`); its points the record's `MovementChanged`, not a box's.
+    if Find::bonus(class).is_some() {
+        let given = gained.morale != [0; 2] || gained.luck != 0;
+        return (visited || given).then_some(Told::Find {
+            find: Find::Bonus {
+                class,
+                visited: !given,
+            },
+            gain: gained,
+            taken,
+            flag: None,
+        });
+    }
     match class {
-        TEMPLE if visited => find(Find::Temple { visited: true }),
-        TEMPLE if gained.morale != [0; 2] => find(Find::Temple { visited: false }),
+        TEMPLE if visited => find(Find::Temple {
+            visited: true,
+            seventh: false,
+        }),
+        // Its morale +2 on the week's seventh day (E24 M5 T9c2): two pictures.
+        TEMPLE if gained.morale != [0; 2] => find(Find::Temple {
+            visited: false,
+            seventh: gained.morale[0] > 1,
+        }),
+        // A Fountain of Fortune (E24 M5 T9c2): its once-mark's luck gained (its value, never 0:
+        // the engine's ADV-BON-003), its picture by the sign; else visited.
+        FORTUNE if gained.luck != 0 => find(Find::Fortune {
+            visited: false,
+            luck: gained.luck,
+        }),
+        FORTUNE if visited => find(Find::Fortune {
+            visited: true,
+            luck: 0,
+        }),
         // The Library of Enlightenment (E24 M5 T9c1): its four skills gained, or visited
         // (MCL-Q42, as a primary-skill object's); its refusal by the level the engine tells as
         // nothing (MCL-Q42's).
@@ -815,8 +851,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
         // `crate::asks`' *Not built*), told as nothing.
         DWELLINGS => None,
-        // stub: MCL-STUB-17 (a bonus visitable's box: no find built for its class, T9c2's and
-        // T9c3's; live its gain alone, `laid_live`)
+        // stub: MCL-STUB-17 (a bonus visitable's box: no find built for its class, T9c3's: the
+        // Magic Spring, the Sirens, the Stables; live its gain alone, `laid_live`)
         _ => None,
     }
 }
