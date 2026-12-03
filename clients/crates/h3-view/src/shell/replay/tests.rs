@@ -1212,8 +1212,15 @@ fn the_load_mode_takes_the_saves_times_a_held_key_and_delete_s_answers_and_loads
     assert_eq!((seen.len(), stop), (0, Some(Stop::Play)));
     // A clip until play's screen: the fade's frames each 10 ms from the load's, to the black
     // (not taken: play's), where play is due; with no game to play the screen is unknown.
+    assert!(!at_black.crossing());
     let (seen, stop, clipped) = replay_from(r.clone(), &["clip-until:load:adventure:10:120000"]);
     assert_eq!((stop, clipped.time()), (Some(Stop::Play), at_black.time()));
+    // The clip goes on in play (its step not begun anew) until play's end.
+    assert!(clipped.crossing());
+    let mut ended = clipped;
+    let black = (Pixels::new(800, 600, FORMAT).unwrap(), Bugs::Original);
+    ended.play_ended(Request::MainMenu, black, [0, 0], [1, 2]);
+    assert!(!ended.crossing());
     assert_eq!(seen.len(), ((at_black.time() - r.time()) / 10) as usize);
     assert!(seen[0].starts_with("Clip { name: \"load\", first: true }"));
     let (_, stop, _) = replay(false, &["until:main_menu", "clip-until:load:adventure"]);

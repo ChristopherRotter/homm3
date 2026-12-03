@@ -168,6 +168,7 @@ fn steps(name: &str, list: &[&str]) -> (Steps, Rc<RefCell<Run>>, PathBuf) {
         quit: false,
         due_waits: 0,
         given: false,
+        going_on: false,
         run: Rc::clone(&run),
     };
     (steps, run, frames)
@@ -384,6 +385,37 @@ fn clips_keep_each_changed_frame_until_their_end() {
     );
     assert!(frames.join("fade/t1010.565").exists());
     assert!(run.borrow().done && run.borrow().stop.is_none());
+}
+
+#[test]
+fn a_clip_going_on_from_the_shell_checks_its_first_frame() {
+    // E27 M5 T5a (`adv-hotseat-begin`'s `clip-until:load:turn_dialog|adventure` across the
+    // loading screen's black): its screen showing in play's first frame ends it there, the next
+    // step at once; not showing, it goes on as a clip begun in play.
+    let (mut s, run, _) = steps("going-on", &["clip-until:load:adventure", "shot:turn"]);
+    s.going_on = true;
+    let mut frame = blank();
+    adventure(&mut frame);
+    assert_eq!(wait(&mut s, 1_000, 250, &frame), (1_000, vec![Event::Quit]));
+    assert_eq!(
+        run.borrow().lines,
+        vec!["clip load t1000", "shot turn t1000"]
+    );
+    let (mut s, run, _) = steps("going-on-not", &["clip-until:load:adventure", "shot:turn"]);
+    s.going_on = true;
+    let blank = blank();
+    assert_eq!(wait(&mut s, 1_000, 250, &blank), (1_010, vec![]));
+    assert!(!s.going_on);
+    assert_eq!(wait(&mut s, 1_010, 250, &frame), (1_010, vec![Event::Quit]));
+    assert_eq!(
+        run.borrow().lines,
+        vec!["clip load t1000", "clip load t1010", "shot turn t1010"]
+    );
+    // A screen with no probes stops it.
+    let (mut s, run, _) = steps("going-on-unknown", &["clip-until:load:nowhere"]);
+    s.going_on = true;
+    assert_eq!(wait(&mut s, 1_000, 250, &blank), (1_000, vec![Event::Quit]));
+    assert_eq!(run.borrow().stop.as_deref(), Some("stop 0 unknown nowhere"));
 }
 
 #[test]

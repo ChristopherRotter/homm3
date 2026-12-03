@@ -12,7 +12,9 @@
 //!   is 0 has a frame due at its clock, so the steps wait for the next (the frame a wait is given
 //!   is then the one shown at its clock). The window's pointer at play's start is the recipe's
 //!   where the shell's replay left it (E27 M5 T2a: `Script::pointer`, Begin's click), which play
-//!   takes for its cursor.
+//!   takes for its cursor. A `clip-until` for play's screen begun on the loading screen goes on
+//!   here from the black (E27 M5 T5a: [`Start::going_on`]): its first frame in play is checked
+//!   for its screen, as the original's check after the step that reached the black.
 //! - **The inputs** as `xdotool` gives them to the window: a click a move, a press and a
 //!   release; `down` and `right` a move and a press; a key its down (with Shift as `shift+`
 //!   holds it) and up, a typed text a key a character (the character typed while the window takes
@@ -307,6 +309,8 @@ pub struct Steps {
     due_waits: u32,
     /// An input given in play, or the first box's press passed over (only before both).
     given: bool,
+    /// The first step a clip going on from the shell's frames (E27 M5 T5a), until it runs.
+    going_on: bool,
     run: Rc<RefCell<Run>>,
 }
 
@@ -529,6 +533,18 @@ impl Steps {
                         ClipEnd::After(ms) => (ms, None),
                         ClipEnd::Shown { screens, limit } => (limit, Some(screens)),
                     };
+                    // A clip going on from the shell's frames (E27 M5 T5a, the loading screen's
+                    // fade into play): its first frame here is the original's check after the
+                    // step that reached the black, so its screen may end it at once.
+                    if std::mem::take(&mut self.going_on)
+                        && let Some(s) = &screens
+                    {
+                        match self.any_shows(s, frame) {
+                            Ok(true) => continue,
+                            Ok(false) => {}
+                            Err(n) => return self.stop(k, format!("unknown {n}"), now),
+                        }
+                    }
                     self.active = Some(Active::Clip {
                         name,
                         end: now + u64::from(until) * MS,
@@ -727,12 +743,15 @@ impl Dialogs for Lent<'_, '_> {
     }
 }
 
-/// Where the replay's play starts: the recipe's clock (ms), the pointer and the input's step.
+/// Where the replay's play starts: the recipe's clock (ms), the pointer and the input's step;
+/// whether its first step is a clip going on from the shell's frames (E27 M5 T5a:
+/// `Replay::crossing`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Start {
     pub time: u32,
     pub pointer: [i32; 2],
     pub input_step: u32,
+    pub going_on: bool,
 }
 
 /// Where the shell's replay goes on after play ended by a request (E27 M5 T3a): the request, the
@@ -791,6 +810,7 @@ pub(crate) fn played(
         quit: false,
         due_waits: 0,
         given: false,
+        going_on: from.going_on,
         run: Rc::clone(&run),
     };
     let mut win = Window::headless(SIZE[0], SIZE[1], start, Box::new(script));

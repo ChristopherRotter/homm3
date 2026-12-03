@@ -1751,6 +1751,7 @@ fn replayed_play(
         time: r.time(),
         pointer: r.pointer(),
         input_step: *input_step,
+        going_on: r.crossing(),
     };
     let played = crate::replay_play::played(
         (&game, &drawer.rules, &folders),

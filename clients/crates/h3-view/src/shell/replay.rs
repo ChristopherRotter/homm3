@@ -433,6 +433,8 @@ pub struct Replay {
     begun: Option<Begun>,
     /// The save the load mode's Load named (E27 M5 T5a), for the adapter's play.
     loaded: Option<ToLoad>,
+    /// A clip under way at the fade's black (E27 M5 T5a): its step goes on in play.
+    crossing: bool,
 }
 
 /// A save the load mode's Load named (E27 M5 T5a, decision 82), for the adapter to load and play:
@@ -556,6 +558,7 @@ impl Replay {
             backgrounds: alloc::collections::VecDeque::new(),
             begun: None,
             loaded: None,
+            crossing: false,
         }
     }
 
@@ -572,6 +575,14 @@ impl Replay {
     #[must_use]
     pub const fn loaded(&self) -> Option<&ToLoad> {
         self.loaded.as_ref()
+    }
+
+    /// Whether play became due during a clip until a screen of play's (E27 M5 T5a): the adapter
+    /// plays the clip's step on in play as going on (its first frame there checked, as the
+    /// original's check after the step that reached the black), not begun anew.
+    #[must_use]
+    pub const fn crossing(&self) -> bool {
+        self.crossing
     }
 
     /// Whether the loading screen of a game begun or a save loaded shows (its bar, its fade, its
@@ -709,6 +720,7 @@ impl Replay {
         let hovers = self.front.as_ref().map(Front::hovers).unwrap_or_default();
         let ended = Ended::Play(PlayEnd::Request(request));
         let mut ending = Ending::new(picture, ended, at.max(self.time), hovers, bugs);
+        self.crossing = false;
         self.time = self.time.max(time);
         self.pointer = pointer;
         // One reading steps the fade once at most: its black comes at a later step.
@@ -1087,6 +1099,7 @@ impl Replay {
         while self.time < end {
             self.tick(step);
             if play_s && self.playing() {
+                self.crossing = true;
                 return Ok(Some(Stop::Play));
             }
             take(self, Take::Clip { name, first: false })?;

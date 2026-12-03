@@ -135,6 +135,9 @@ adv-hotseat-begin flag-red-2 t1900 92f4e3c9f0787f58
 adv-hotseat-begin flag-green-1 t2100 88c8940b2e754df2
 adv-hotseat-begin flag-red-3 t2300 40ef83f4f8ad6981
 adv-hotseat-begin bar clip 2@2400-2450 e74665741b77693c
+adv-hotseat-begin load clip 2@2490-2500 f6609e69f142d02d
+adv-hotseat-begin turn t2500 5a17d32ddf7a5469
+adv-hotseat-begin map t3100 4b9fb59de5fd018b
 adv-hotseat-two panel t1100 e6ba9f6c74576e0c
 adv-hotseat-two flag-green-1 t1300 5292fbeb7d2f8085
 adv-hotseat-two begin-1 t1400 c3d6fc1896e1bf80
@@ -238,6 +241,8 @@ adv-random-options list t2000 8719425170a4629c
 adv-random-options options-again t2200 b9af94980d7875a0
 adv-begin panel t1000 2ba2a5a0b018d34c
 adv-begin bar clip 2@1100-1150 65a5ff92411b272f
+adv-begin load clip 4@1190-1300 aceb23b13d82a7db
+adv-begin map t1300 478e91a7a1463b19
 end-score-press turn t1000 0509d41fd6ff7e44
 end-score-press message t1100 e829cc7978227546
 menu-main menu t0 e62581b7ce362971
@@ -760,6 +765,8 @@ scn-begin-filter begin t900 677b47e0b6080048
 scn-begin-filter after t1000 44a0a43ca06ea665
 scn-begin-filter all t1200 01e77c19facb27b6
 scn-begin-filter row-first t1800 1654554dddaa8267
+scn-begin-filter load clip 5@1900-2100 135b1d456290439b
+scn-begin-filter map t2100 98e717c5e3b51c1a
 scn-empty-filter extra-large t800 a368ad5743d461dd
 scn-empty-filter teams t900 13a461a92f382dab
 scn-empty-filter teams-closed t1000 db5fa5a3e1ccb135
@@ -824,6 +831,8 @@ scn-load delete t5400 bd16f4cd3806539a
 scn-load delete-cancelled t5500 d225e60297382274
 scn-load delete-2 t5600 7f56ff6e04ebfae5
 scn-load deleted t5700 46e325dd73272e20
+scn-load load clip 5@5800-6000 985a743d239f7bae
+scn-load map t6000 43b116db2ce34b1c
 scn-load-last screen t900 2607bb5fda1d4554
 scn-load-last delete t1000 22ff543a1de4145e
 scn-load-last deleted t1200 0ae0359960acf387
