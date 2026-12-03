@@ -1106,3 +1106,56 @@ moments first: T10b2 whole.
   xtask` run beside it relinked its binary (`TRAPS.md`). Apart: `cargo check --workspace
   --all-targets`, `h3-cli`'s `adventure_replays` (155, the shipped maps' three too), `h3-protocol`'s
   and `h3-server`'s replay tests.
+
+### Increment 2, round 5: T10c, the score, the experiment's spec (2026-12-03, `adventure/e10-t10c`, `cross-lane`)
+
+**Baseline:** `master` c94e72f (T10b2's #1356, the AI lane's #1358, the client lane's #1359 and
+the map client lane's #1360 merged; CI's run on it in progress). The user's computer was connected
+at the start: staged `Heroes3.exe` (SHA-256 `aac39e8c…`, equal), `h3maped.exe`, the four LODs, the
+DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, the saves and the `sod-install` texts.
+The setup's baseline was stopped: the first edits had been made in its tree while it ran (its
+xtask tests met a module declared before its file), so CI's run on `master` stands. **The user
+(decision 50)**, asked at the start with the cut into the score and the experiment's spec: T10c
+whole; the finder hashed only when set, as proposed.
+
+- **Read first:** `difficulty_score_factors` 0x67F558 from `Heroes3.exe`: `0x3F4CCCCD`,
+  `0x3F800000`, `0x3FA66666`, `0x3FCCCCCD`, `0x40000000` (0.8, 1, 1.3, 1.6, 2 as `f32`),
+  13 421 773 / 2²⁴, 1, 10 905 190 / 2²³, 13 421 773 / 2²³, 2 exactly (the survey's §3).
+- **Built, the game** (`state/score.rs`): `GameState::score(player) -> Option<Score>`
+  (`h3_game::Score { base, total }`, `end.rs`): the base (GAM-SCO-001) from the day, the player's
+  own towns at the end, the Grail's finder and a conquest; the total (GAM-SCO-002) the `i64`
+  product over the factor's power of two, toward zero (A-63, `ADV-QUIRK-67` written). *Agent's
+  calls* (change freely): a defeated player of the winning team has no score; a difficulty past
+  the five scores with Normal's factor. `GameState::grail_finder` (`ADV-STUB-23` written: never
+  set until E09's increment 8 digs): a byte (`NO_GRAIL_FINDER`, the original's −1), since an
+  `Option<PlayerId>` grew `GameState` from 600 to 608 bytes (measured; the fork gate's trap) and
+  the byte stays in the padding (600). Hashed only when set: the fixtures' switch's byte's bit 1,
+  the id after it (v45's encoding extended; no golden moved). `GameObservation::score`, the
+  viewer's own.
+- **Built, the wire** (`h3-protocol`, the server lane's, `cross-lane`): protocol v99,
+  `wire::game::Score`, `GameObservation::score`, `GameEvent::GameOver { result, score }`; the
+  engine's `GameOver` is public, so `map::game::events` maps it without a score and
+  `map::game::scored` adds the viewer's own, which the session's `tell` does for each viewer; the
+  fold sets it with the result. The client lane's `h3-view` snapshot literal gained `score: None`.
+- **Built, the experiment** (`h3-experiment`, the battle lane's, `cross-lane`, decision 42):
+  `[map.victory]` (`VictorySpec`; `GOALS`, each goal's fields and no other) and `[map.loss]`
+  (`LossSpec`), `h3_experiment::conditions` (checked by `build_only`, which writes the template's
+  "Conditions" line), the CLI writing through `write_with_conditions`; `docs/experiments/
+  README.md`'s paragraph.
+- **The replays:** none re-recorded or rehashed (no hash moved); the shipped maps' three end
+  replays checked with the original data (`the_shipped_maps_replays_end_with_reds_seven_days`).
+- **Tests:** `h3-game`'s `tests/score.rs` (the base's terms; the totals on each difficulty and
+  past them, the factors against the `f32` bits; the property against the exact `f32` product
+  for every `i16` base; who scores after a conquest, a goal and the time; the finder's 25 and
+  hash; the observation's own score), `h3-protocol`'s `game_event.rs` (`scored`), the fold's part
+  "the end" and its golden run, `game_session.rs`, `game.rs`; `h3-experiment`'s two tests (each
+  goal and loss read back from the written header, the template's line; the refusals).
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok): coverage 1 672 s, determinism 521 s, `bench-check` of every adventure
+  workload inside its gate (761 s; no re-baseline), `original-data` (re-run once the other two
+  LODs and the `H3ab_bmp` texts were copied into the clone: `sandbox-setup.sh` copies two LODs
+  and `H3bitmap`'s `Objects.txt` only, and the harvester's check wants `H3sprite.lod`). Apart:
+  `cargo check --workspace --all-targets`, `h3-protocol`'s and `h3-server`'s tests, `h3-cli`'s
+  `adventure_replays` (the shipped maps' three), `h3-experiment`'s tests, the clients' `h3-view`
+  `game_record` tests (the clients' workspace check stopped at SDL's source build, as in other
+  sandboxes).
