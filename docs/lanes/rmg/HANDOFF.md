@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E14** (the original's random map generator, ported to give the same map per seed): in progress since 2026-11-23. **Increments 1 to 6 closed** (the last 2026-12-02, decision 32; `docs/epics/E14-archive.md`): the survey `docs/rules/surveys/E14-generator.md`, the ledger `docs/rules/quirks-rmg.md`, the oracle and the phase oracle `ORACLE.md`, **ADR-0029**; `h3-rmg`: the rmg part, the frame, steps 1 to 15, the painters and the teams' draw (**the whole stream and every step's cells equal the phase oracle on 25 of 25**), the catalog `docs/rules/catalog/rmg.toml`. **Increment 7 refined** (decision 32; T7c cut in three, decision 34): **T7a to T7c3 done** (T7c2 2026-12-03: **the whole uncompressed `.h3m` equal the oracle's on 25 of 25**, `kept.txt`'s `bytes=` and `h3m=`; T7c3 2026-12-03: RMG-QUIRK-16's flag and -21's description, both sides tested).
 - **Next:** **T7d**, a game on a generated map (read, import, `GameSetup`, the CLI; RMG-QUIRK-23's neutral main town still the town lane's question). For T7e: an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses (the property test pins the refusal; a candidate for the user; the log's `## T7c2`).
-- **Open pull requests:** see the newest session entry (T7c3's `shared/e14-t7c3`, `cross-lane`): watch it until it merges. (#1342 T7c2 merged 2026-12-03.)
+- **Open pull requests:** #1347 (`shared/e14-t7c3`, T7c3, `cross-lane`): watch it until it merges. (#1342 T7c2 merged 2026-12-03.)
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/` `h3-map`'s `src/generated*` (since T7c1, #1335), the packs' `rmg.toml`, the RMG rules (`docs/rules/catalog/rmg.toml`) and quirks, E14's epic, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8 (T7c1), `RMG_GENERATOR_VERSION` 1 (no map written before increment 7; `h3-rmg`); the core's `RULESET_HASH_VERSION` 54 (T2c, shared). `CrtRand` has none (its sequence is the original's).
 - **Ids:** questions `RMG-Q<n>` (next 4; none open), quirks `RMG-QUIRK-<n>` (next 32; four candidates open in the ledger, increments 3 and 4's, for increment 7's census), stubs `RMG-STUB-<n>` (next 5; none open: RMG-STUB-1 closed at T7c2), decisions next 35. Registry: 78 of 128 positions taken (52, 53, 56 to 72, 74 to 77 the rmg lane's `quirk.rmg` flags, 73 the town lane's); `faithful`'s core hash `0x69e0e2d235178fc9` (E14 T7c3), `strict-fixed`'s `0x0bd901a144728cc7`.
@@ -15,7 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
-### 2026-12-03 (3) — T7c3: the fixed sides (`shared/e14-t7c3`, `cross-lane`)
+### 2026-12-03 (3) — T7c3: the fixed sides (#1347 `shared/e14-t7c3`, `cross-lane`)
 
 A new chat; #1342 merged; GitHub's taken. Staged the oracle's set (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. T7c3 whole: `quirk.rmg.witch_hut_mask` at position 77 (off: 0x0FFFEFDF; the corpus's 40 Witch Huts both ways), RMG-QUIRK-21's description with `quirk.rmg.cosmetic` off (the town chosen, the humans counted; the computers the rest, an agent decision), `faithful`'s core hash `0x69e0e2d235178fc9`: 142 replays' hash lines, `h3-server`'s pin, the bot reports, three inboxes. Full record: the log's `## T7c3`.
 
