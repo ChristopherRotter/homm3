@@ -1053,6 +1053,9 @@ T1b3 was cut in two (decision 14): the end of a scenario is T1b3b's.
   buttons among them) play their own press sample too: High and Low (239, 240, inside 235 to 242)
   read as clicking twice (as the combat options' speeds, CLT-Q74: a DEF button's own loop swallows
   the press, so likely one click; checked when M4 builds the dialog, with a sound recording).
+  *Recorded at E27 M5 T2b2* (an observation run with sound, not kept): Low, High, a box, a speed
+  and Load each start one `button.wav` (151 ms) at their press, a bar and a right press none: one
+  click, as built.
 - **A click** (0x200/0xD) by id (switch 0x5B328C):
   - 102 Load, 108 Main Menu, 105 Quit: GENRLTXT 579 (style 2); OK (0x7805) closes the dialog
     with the id (the window manager's +0x38, the message 0x200/10, 2), Cancel keeps it open.
@@ -1162,6 +1165,21 @@ the generator is not reset there, so its other draws are new (*inferred*).
 The dialog over the map with a first run's settings and with each row's other choices; a bar of
 each volume; each box both ways; a right press's popup per item kind; the three questions (579 for
 Load, Main Menu, Quit; 68 for Restart) and the save's message (351); Return and Escape.
+
+### 4.9 What the recordings add (E27 M5 T2b2, `opt-first`, `opt-blue`)
+
+- **The popups** (style 4, centred, framed in the viewing player's colours): one for every item
+  201 to 242 (a hidden bar, a row's chosen button too) and the six buttons; none over the title or
+  a box's name. While one shows the cursor is hidden (`popup_run_held` 0x602A40, as the shell's
+  menus' popups, §13.3); a left press or release, or the right release, closes it.
+- **The arrow over the dialog at an even x** (E17's 0x50CE04): presses at x 455 and 421 draw it a
+  pixel left, as everywhere else in the original (play's own cursor rounds so already).
+- **Another colour** (§6.4): the human Blue (Arrogance's advanced options' flag) sees the dialog,
+  its popups and the no-sound box in Blue's colours; the map's scenario message shows at Blue's
+  turn too (after the computer Red's first turn, which play does not take: MCL-STUB-5).
+- **The map's ambient loops** start again at the dialog's close (the sound observation: the map's
+  two loops at the close's millisecond), so the open's unread call (§4.1) likely stops them: play's
+  sound, the map-client lane's inbox.
 
 ## 5. The end of a scenario (M1 T1b3b, 2026-11-12)
 

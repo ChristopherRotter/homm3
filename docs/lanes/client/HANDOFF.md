@@ -19,11 +19,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   over, `MCL-STUB-8`), the measure under Wine (`opt-first`'s `map` masked, play's pixels the
   original's 100 ms early: the map's fade in at play's start, this lane's `cross-lane` with play's
   start pointer, decisions 89, 90). **T2 cut in two** (decision 91): T2a done 2026-12-02 (play's
-  start, `cross-lane`). **T2b cut in two** (decision 92): **T2b1 done** 2026-12-02 (the system
-  options dialog drawn, `h3_view::shell::system`, hosted by `h3_client::in_play`, its settings in
-  `settings.toml`'s `[system]`; `cross-lane` in play, CLT-Q182 (b), decision 93: the arrow over the
-  dialog, the close's redraw; `opt-rows`, `opt-bars` exact). **Next: M5 T2b2** (the presses, the
-  popups, `opt-first`, another colour), then T3 to T7 (the queue). Later: E28 (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
+  start, `cross-lane`). **T2b cut in two** (decision 92): T2b1 done 2026-12-02 (the dialog drawn,
+  `h3_view::shell::system`, hosted by `h3_client::in_play`, `settings.toml`'s `[system]`;
+  `cross-lane` in play, decision 93); **T2b2 done** 2026-12-03, whole (decisions 94, 95: the help
+  popups, the press samples over play; `cross-lane` in play's host: the even-x arrow, none under
+  a popup, `Dialog::sounds`; `opt-first`, `opt-blue` exact). **Next: M5 T3**, then T4 to T7. Later: E28 (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
   Decisions to carry (the epic's pointer names them; all in the archive): the dialogs' input one
   implementation (20; `h3_ui::input`); the shell's code as the battle's (21); every pixel of a
   Smacker clip through its palette (24); every clip's sound at the effects setting (27); the
@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   saves to be reworked later to be independent of the engine's version); the shell's recipes
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open
-  pull request: M5 T2b1's **#1332** (`client/e27-m5-t2b1`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  pull request: M5 T2b2's **#1336** (`client/e27-m5-t2b2`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -67,7 +67,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-02, E27 M5 T2b1 (done; `client/e27-m5-t2b1`, #1332, `cross-lane`).** The PC's 64 files
+- **2026-12-03, E27 M5 T2b2 (done; `client/e27-m5-t2b2`, #1336, `cross-lane`).** The PC's 64 files
+  staged first. Taken whole (decision 94). The help popups, the press samples over play; found
+  under Wine the hidden cursor under a popup and the even-x arrow, built in play's host with the
+  samples (decision 95, the map-client lane's inbox told); CLT-Q74 heard once by an observation
+  run. `opt-first` 75 of 75, new `opt-blue` 7 of 7; the four groups 588 exact (507 before).
+  Record: `E27-log.md`, "M5 T2b2".
+- **2026-12-02, E27 M5 T2b1 (done; #1332 merged, `cross-lane`).** The PC's 64 files
   staged first (sums checked). T2b cut in two by the user (decision 92). Built the dialog, its
   settings file and the harness's settings (`drawn` writes the recipe's registry); found under
   Wine the original's adventure arrow over the dialog and its whole redraw at the close
@@ -77,6 +83,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 - **2026-12-02, E27 M5 T2a (done; #1325, `cross-lane`).** T2 cut in two (decision 91). Built
   play's start: the map's fade in after the black, the window's pointer (`h3_sdl::Window::pointer`);
   `opt-first map` exact at t700. Record: `E27-log.md`, "M5 T2a".
-- **2026-12-02, E27 M5 T1c2 (done; #1321).** The in-play recipes measured under Wine: the map's
-  fade in (CLT-Q180 (a), decision 89), play's own differences to the map-client lane (CLT-Q181
-  (a), decision 90); `opt-first`'s 12 masks. Record: `E27-log.md`, "M5 T1c2".

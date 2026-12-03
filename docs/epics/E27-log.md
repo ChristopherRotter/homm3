@@ -2376,3 +2376,41 @@ prerequisites:
   past its map (74 new lines, not exact: its dialog's shots are T2b2's), `opt-questions` to its
   first question (the stub's notice); the options group recorded in `drawn.txt`.
 - **Next:** T2b2.
+
+## M5 T2b2 — the rest of the system options (2026-12-03)
+
+- **The task:** M5 T2b's second half (decision 92), taken whole by the user over a proposed split
+  (decision 94). The PC's 64 files staged first (sums checked against the PC's `sha256sum`); the
+  baseline `check.sh` green to its coverage step, CI green on `master`.
+- **Already there from T2b1:** the held presses (a DEF button's press frame, off it and back, the
+  release off it nothing; a box or bar held) through the shared input: `opt-first`'s 24 press and
+  left shots exact once its masks were right.
+- **Built** (the lane's): the right press's help (`h3_view::shell::system::help_key`,
+  `Texts::help`, `Open::help_at`; the catalogue's `shell.system.help.*`, `Help.txt` 320 to 325 and
+  326 to 367 but 346 to 348, 45 keys): in `h3_client::in_play` a popup of style 4 in the dialog's
+  colours while the right button is held, the moves and keys dropped, a left press or release or
+  the right release closing it (what the mouse holds let go, as the combat options'); the mouse's
+  point kept from the inputs (*provisional*: none before the first move). The press samples: a DEF
+  button's own, a box's `button_sample`, a box's OK over the dialog going down, each the layout's
+  `button.wav` once (CLT-Q74: High and Low once).
+- **Built `cross-lane`** (decision 95, the user's consent; the map-client lane's inbox told): in
+  play's dialog host the drawn arrow at an even x in the original's profile
+  (`dialogs::drawn_at`, `Map::bugs`), none while `Dialog::hides_cursor` (new, provided), and
+  `Dialog::sounds` (new, provided) drained after each pass's inputs and played by play's `Player`
+  as its own buttons' press (`Cue::Effect`; the callback `dialogs::Serve`).
+- **Found under Wine** (design §4.9): the original hides the cursor under a help popup; presses at
+  an odd x draw the arrow a pixel left (E17's 0x50CE04), as play's own cursor already did. An
+  observation run with sound (a recipe added for the run, not kept: play writes no `sample` lines
+  and the original's log holds the map's loops, `TRAPS.md`): Low, High, a box, a speed and Load
+  one `button.wav` each, a bar and a right press none; the map's two loops start again at the
+  dialog's close (the map-client lane's inbox).
+- **Recorded under Wine:** `opt-first` with its dialog's shots masked as `opt-rows`' (seven boxes
+  while the dialog shows, all twelve once closed): both runs the same, 74 lines changed. New
+  `opt-blue` (§6.4): Arrogance's human Blue by the advanced options' flag, the scenario's message
+  closed, the dialog alone compared (the map around it masked: the computer Red's first turn,
+  which play's computers do not take, MCL-STUB-5): the dialog, Load's press and its release off
+  it, a help popup, the no-sound box and its close, in Blue's colours; both runs the same.
+- **Compared:** `opt-first` 75 of 75 exact, `opt-blue` 7 of 7. `drawn --group
+  options,scenario,advanced,end`: 73 recipes, 588 shots exact (507 before), nothing else moved;
+  the options group recorded in `drawn.txt`.
+- **Next:** T3 (the dialog's ends and Restart; the hardware cursor under a box and a popup).

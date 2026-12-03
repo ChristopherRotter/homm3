@@ -5,8 +5,8 @@
 //! army dialog, since T63a a choice or a University, since T95b a hire dialog), the heroes it sees with their types and its own heroes'
 //! details (T18b, GAM-HER-001), each context's observation for the viewer (since T19a its
 //! battle's, as its side sees it; since E09 T8c1 the towns it sees, TWN-VEW-001 to -003; since E08
-//! T114b the map garrisons it sees, ADV-GAR-006), and the
-//! projection of the game's events. The seed, the streams and the state hash never show
+//! T114b the map garrisons it sees, ADV-GAR-006; since E10 T10a2b the scenario's conditions,
+//! GAM-VIC-001), and the projection of the game's events. The seed, the streams and the state hash never show
 //! (ADR-0017 point 5).
 
 use alloc::sync::Arc;
@@ -22,6 +22,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 
 use crate::command::GameEvent;
+use crate::conditions::ConditionsView;
 use crate::end::{Defeat, GameResult};
 use crate::garrisons::{MapGarrisonView, garrison_views, revealed};
 use crate::town::tavern::TavernHeroView;
@@ -102,6 +103,10 @@ pub struct GameObservation {
     pub days_without_town: Option<u8>,
     /// The game's result, once it is over (GAM-END-004 to -007; E10 T4): public.
     pub result: Option<GameResult>,
+    /// The scenario's victory and loss as the build settled them (GAM-VIC-001; E10 T10a2b,
+    /// increment 2's design note §25): public, as the original's scenario information shows them
+    /// to every player; a hero by its type, a goal's monster by nothing, the latches never.
+    pub conditions: ConditionsView,
 }
 
 /// An open decision as its owner sees it (E08 T30): a battle is [`GameObservation::battle`].
@@ -566,6 +571,10 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         days_without_town: state.days_without_town(player),
         // rule: GAM-END-007
         result: state.result(),
+        // rule: GAM-VIC-001
+        conditions: crate::conditions::view(state.victory(), state.loss(), |hero| {
+            state.hero(hero).map(|details| details.hero_type)
+        }),
     }
 }
 

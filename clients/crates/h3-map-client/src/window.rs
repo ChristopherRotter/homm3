@@ -1849,20 +1849,26 @@ pub(crate) fn window(
                     clock: &clock,
                     frame: look.frame,
                     hardware: look.hardware(),
+                    bugs: options.bugs,
                 };
-                let mut serve = |replay: &mut Replay, ms: u32| -> Result<(), String> {
-                    let Some((library, player)) = &mut *audio else {
-                        return Ok(());
-                    };
-                    for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                        player.cue(library, &cue, &mut lines);
-                        if options.cues.is_some() {
-                            cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                // The dialog's samples first (E27 M5 T2b2: a press's, as play's own buttons').
+                let mut serve =
+                    |replay: &mut Replay, ms: u32, first: Vec<sound::Cue>| -> Result<(), String> {
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, &cue, &mut lines);
                         }
-                    }
-                    player.service(library, &mut lines);
-                    Ok(())
-                };
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, &cue, &mut lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut lines);
+                        Ok(())
+                    };
                 let stop = stop_ns.map(|s| started.saturating_add(s));
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
                 drop(dialog);
