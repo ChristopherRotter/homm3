@@ -38,6 +38,9 @@
 //! T3e the town visit (`visit`, CPU-TWN-016 to -021: at a hero's turn on its town's entrance and a
 //! walk's entry into one; the exchange carried out, `armies::exchange`, CPU-ARM-009; the recruits
 //! and the visit's dwelling, the guild, the book, the war machines, the University, the opening).
+//! Since T3f a hero's value as equipped and the arrangement of its artifacts after a gain
+//! (`equip`, CPU-ART-012, -013: the human's artifact moves) and the visit's Artifact Merchants
+//! (CPU-TWN-022, -023: their building and their purchases at the human's prices).
 //!
 //! [`GameCommand`]: crate::GameCommand
 
@@ -45,6 +48,7 @@ mod armies;
 mod artifacts;
 mod build;
 mod defence;
+mod equip;
 mod errand;
 mod fight;
 mod hire;
@@ -84,8 +88,10 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// and the original's buildable-now set, the second day of a computer-only team's mark; v5 (T3d):
 /// the middle's hire, its weights and its gifts to its allies; v6 (T3e): the town visit at a hero's
 /// turn on its town's entrance and at a walk's entry into one (the exchange, the recruits, the
-/// dwelling, the guild, the book, the war machines, the University, the opening).
-pub const POLICY_VERSION: u32 = 6;
+/// dwelling, the guild, the book, the war machines, the University, the opening); v7 (T3f): the
+/// visit's Artifact Merchants (their building, their purchases) and the hero's artifacts arranged
+/// after them.
+pub const POLICY_VERSION: u32 = 7;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

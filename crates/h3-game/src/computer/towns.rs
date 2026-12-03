@@ -22,7 +22,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{ObjectKind, Pos};
 use h3_content::{ArtifactTypeId, CreatureTypeId, FactionId, SpellId};
-use h3_contracts::{ArmyStack, PlayerId, TownId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::ArtifactInstance;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 use h3_towns::{BuildingRoles, CREATURE_INDEXES, Town, TownRecord, index_creature};
@@ -87,6 +87,12 @@ pub(super) fn morale(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) 
 /// Whether any of `player`'s heroes, on the map or in a town's garrison, wears the Angelic
 /// Alliance (`player_hero_wears_artifact` 0x4BACB0 with 129): the army plans' Alliance flag (+8).
 pub(super) fn wears_alliance(state: &GameState, player: PlayerId) -> bool {
+    alliance_worn(state, player, None)
+}
+
+/// [`wears_alliance`] over the player's heroes but `except` (E31 T3f: the arrangement values a
+/// copy of that hero).
+pub(super) fn alliance_worn(state: &GameState, player: PlayerId, except: Option<HeroId>) -> bool {
     let adventure = state.adventure();
     let on_map = adventure
         .heroes()
@@ -95,14 +101,17 @@ pub(super) fn wears_alliance(state: &GameState, player: PlayerId) -> bool {
         .map(|h| h.id);
     let garrisons =
         towns_of(state, player).filter_map(|town| adventure.town_hero(town).map(|h| h.id));
-    on_map.chain(garrisons).any(|hero| {
-        state.hero(hero).is_some_and(|d| {
-            d.worn
-                .iter()
-                .flatten()
-                .any(|i| i.artifact == armies::ANGELIC_ALLIANCE)
+    on_map
+        .chain(garrisons)
+        .filter(|&hero| Some(hero) != except)
+        .any(|hero| {
+            state.hero(hero).is_some_and(|d| {
+                d.worn
+                    .iter()
+                    .flatten()
+                    .any(|i| i.artifact == armies::ANGELIC_ALLIANCE)
+            })
         })
-    })
 }
 
 /// What the values read of the hero and its owner: the hero's reads (`artifacts::Valued`: the

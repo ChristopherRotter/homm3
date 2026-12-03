@@ -32,13 +32,17 @@ use super::*;
 use crate::tests::{adventure_pack, battle_part_with, core_pack, key, setup};
 use crate::{Actor, GameCommand, GameEvent, GameSetup, apply};
 
-const RED: PlayerId = PlayerId::new(0);
+pub(in crate::computer) const RED: PlayerId = PlayerId::new(0);
 
 /// The army's value the hero codes are valued with.
 const A: i32 = 10_000;
 
 /// An artifact of the test packs: `k` in `slot` (none: the backpack's), `effects` its effects.
-fn artifact(k: &str, slot: Option<&str>, effects: Vec<HeroEffectDef>) -> ArtifactDef {
+pub(in crate::computer) fn artifact(
+    k: &str,
+    slot: Option<&str>,
+    effects: Vec<HeroEffectDef>,
+) -> ArtifactDef {
     ArtifactDef {
         key: key(k),
         name: "Artifact".into(),
@@ -54,7 +58,20 @@ fn artifact(k: &str, slot: Option<&str>, effects: Vec<HeroEffectDef>) -> Artifac
 
 /// The rules: the crate's test core as the module's doc says, with `artifacts` artifacts in all
 /// (at least 5) and `edit` made to the pack.
-fn rules_of(artifacts: usize, edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
+pub(in crate::computer) fn rules_of(
+    artifacts: usize,
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
+    rules_and_battle(artifacts, edit, |_| {})
+}
+
+/// [`rules_of`] with `battle` made to the battle part's pack after the fixture's rows (E31 T3f:
+/// the creatures' least morale and luck).
+pub(in crate::computer) fn rules_and_battle(
+    artifacts: usize,
+    edit: impl FnOnce(&mut ContentPack),
+    battle: impl FnOnce(&mut h3_content_battle::BattlePack),
+) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, ai) in pack.creatures.iter_mut().zip([10, 40, 50]) {
         creature.info.ai_value = ai;
@@ -168,6 +185,7 @@ fn rules_of(artifacts: usize, edit: impl FnOnce(&mut ContentPack)) -> GameRulese
                 ..gust.clone()
             });
         }
+        battle(pack);
     });
     GameRuleset::new(
         Arc::clone(&core),
@@ -184,13 +202,17 @@ fn rules() -> GameRuleset {
 }
 
 /// The crate's test game on `rules`.
-fn game(rules: &GameRuleset) -> GameState {
+pub(in crate::computer) fn game(rules: &GameRuleset) -> GameState {
     GameState::new(rules, &setup(), 3).unwrap()
 }
 
 /// Red's hero with 250 gogs (worth [`A`]), the spell book worn, the gust and the blaze learned,
 /// Spell Power 3, Knowledge 2, `skills`.
-fn hero(state: &GameState, rules: &GameRuleset, skills: &[(u16, u8)]) -> (HeroOnMap, HeroDetails) {
+pub(in crate::computer) fn hero(
+    state: &GameState,
+    rules: &GameRuleset,
+    skills: &[(u16, u8)],
+) -> (HeroOnMap, HeroDetails) {
     let core = rules.core();
     let mut on_map = state
         .adventure()
@@ -231,7 +253,7 @@ fn valued<'a>(
 }
 
 /// The id of artifact `raw` as an instance without a spell.
-fn item(raw: u16) -> ArtifactInstance {
+pub(in crate::computer) fn item(raw: u16) -> ArtifactInstance {
     ArtifactTypeId::from_raw(raw).into()
 }
 
