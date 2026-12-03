@@ -138,7 +138,7 @@ anyway; T1a's §4.1 lists the check's own moments.
 | Code | Test | Called | Human test | Met when | Met by |
 |---|---|---|---|---|---|
 | 0 artifact | `scenario_conditions_test` 0x5F1610 | the turn's end; every artifact a hero gains (`hero_give_artifact`) | yes | a hero of the current player holds it, or (a combination artifact) one hero holds every part of its set | current |
-| 1 creatures | `scenario_condition_test` 0x5F1B10 | the turn's end; after a battle, an event, a visit, a town's visit | yes | the type's count (its upgrade not counted) over the current player's heroes plus each of its towns' shown army ≥ the count; a garrison hero's army is the town's shown army, so it counts twice (A-60) | current |
+| 1 creatures | `scenario_condition_test` 0x5F1B10 | the turn's end; after a battle, an event, a visit, a town's visit | yes | the type's count (its upgrade not counted) over the current player's heroes plus each of its towns' shown army ≥ the count; a garrison hero's army is the town's shown army, so it would count twice (A-60) were the hero in the list; it is not (§8.1, row 1: once) | current |
 | 2 resources | `victory_resources_test` 0x5F1C80 | the turn's end, a human's turn start, the new day (its check only then), an event, a visit | yes | the current player's stock ≥ the amount | current |
 | 3 upgrade | `victory_upgrade_test` 0x5F1D40 | the turn's end; a building built | **no** | the town has an owner and its hall and fort codes are built | the town's owner |
 | 4 Grail | `victory_grail_test` 0x5F1EF0 | the turn's end; the Grail built (also by a computer's visit) | **no** | a town of the current player's team (the condition's, or any) has building 26 | the town's owner |
@@ -281,7 +281,7 @@ all mines", the score's formula without its rounding.
 | Id | Dispute | The original (code) | VCMI / wiki | Recommendation |
 |---|---|---|---|---|
 | D-85 | the mines goal's objects | every mines' record: mines (53), abandoned mines (220), Lighthouses (42) | VCMI class 53 alone; the wiki: Lighthouses count | the original (the wiki agrees); a batch row |
-| D-86 | the creatures' count | a garrison hero's army twice (A-60) | VCMI each army once | to the checkpoint with A-60 |
+| D-86 | the creatures' count | a garrison hero's army twice (A-60) | VCMI each army once | to the checkpoint with A-60; batch GAM-2 (§8.1): the original counts once too |
 | D-87 | one player alone | goals 0, 4, 10 lose the standard flag | VCMI every goal | the original (no shipped map differs) |
 | D-88 | the score's Grail bonus | the human who dug the Grail up | the wiki: who installed it in a town | the code; a batch row |
 | D-89 | the town and hero losses with two or more human teams | dropped at the start | VCMI keeps them, per human | the original |
@@ -299,6 +299,7 @@ both (§1.3).
 - **A-60** the creatures goal counts a garrison hero's army twice (§1.3): moving the hero into the
   garrison row doubles its count toward the goal, an exploit. Recommended: fixed (each army once,
   as VCMI); a batch row first confirms that a garrison hero is in its player's hero list.
+  **Refuted** by batch GAM-2's row 1 (§8.1): the hero leaves the list; `ADV-QUIRK-64` withdrawn.
 - **A-61** goals 3, 4, 5 and 7 ignore the computers-too flag. The editor sets it for 3, 4, 7 and
   never for 5; goal 5's verdict is the viewing team's anyway. Recommended: the original's for 3,
   4, 7 (accepted, no shipped map differs); goal 5 as A-62.
