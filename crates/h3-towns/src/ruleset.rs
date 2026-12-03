@@ -758,6 +758,10 @@ pub struct TownRuleset {
     /// T68c, [`crate::has_lighthouse`]: the game counts every town's at a build and a capture;
     /// derived, not hashed).
     lighthouses: Vec<(FactionId, BuildingSet)>,
+    /// Each record's buildings of role `necromancy`, where it has some, in faction order (E09
+    /// T69a, [`crate::necromancy_points`]: the Necromancy asks every owned town at a battle's end
+    /// and in the computer's estimates; derived, not hashed).
+    necromancers: Vec<(FactionId, BuildingSet)>,
     /// Each record's buildings the town screen's opening reads, in faction order beside `towns`
     /// (E09 T49a2, [`crate::opening_gives`]; derived, not hashed).
     guilds: Vec<GuildRoles>,
@@ -1045,6 +1049,7 @@ impl TownRuleset {
             portals: role_sets(&towns, |r| r.portal),
             ponds: role_sets(&towns, |r| r.pond),
             lighthouses: role_sets(&towns, |r| r.lighthouse),
+            necromancers: role_sets(&towns, |r| r.necromancy.is_some()),
             guilds: towns.iter().map(GuildRoles::of).collect(),
             markets: towns.iter().map(MarketRoles::of).collect(),
             services: towns.iter().map(ServiceRoles::of).collect(),
@@ -1098,6 +1103,12 @@ impl TownRuleset {
     /// without one or a faction without a record.
     pub(crate) fn lighthouses(&self, faction: FactionId) -> BuildingSet {
         set_of(&self.lighthouses, faction)
+    }
+
+    /// The buildings of role `necromancy` of `faction`'s record (E09 T69a); none for a record
+    /// without one or a faction without a record.
+    pub(crate) fn necromancers(&self, faction: FactionId) -> BuildingSet {
+        set_of(&self.necromancers, faction)
     }
 
     /// The town record of `faction` with its buildings' roles an opening reads (E09 T49a2), if

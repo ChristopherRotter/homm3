@@ -8094,3 +8094,47 @@ from the PC at the start (the executable, the four LODs, the text tables, the ma
   E31 T3f (#1348), E24 M5 T9c1 (#1349: the adventure lane's inbox, both notes kept). The map client
   lane told that its Judgement Day test (original data only, skipped on CI) pins a final hash the
   adventure state hash v32 moves.
+
+### T69a — the Lookout's reveal at the build, the Necromancy's towns part (2026-12-03)
+
+One session, the user present at the start; branch `town/e09-t69a`, `cross-lane` (the adventure
+lane's `h3-heroes` `derive.rs` and its tests, `h3-adventure`'s `state/tests/towns.rs`, `h3-game`'s
+`state/battle.rs`, the AI lane's `computer/fight.rs`, `computer/artifacts.rs` and
+`computer-turns-towns-36`, the heroes catalog's HER-NEC-001, three goldens). **T69 in two**
+(decision 264): T69a this session, T69b the Cover later; **the computer's artifact values read the
+towns too** (decision 265). 14 files staged from the PC at the start; the VM restarted during the
+setup's baseline (at its `test` step), and CI's green run on `master` b01b7d0 stood for it.
+
+- **The Lookout** (TWN-SGT-001): `build_told` reveals the built building's own `reveal` role
+  (`town::build::build_reveal`; the original's 0x5BF0E3 reveals the Lookout's 20, not the town's
+  largest) right after `TownBuilt` and the build moment, through the town lane's new
+  `AdventureState::reveal_town` (`h3-adventure` `town/reveal.rs`; the capture's reveal and its
+  `TilesRevealed` now shared as `reveal_around`); a town event's build too. No state version.
+- **The Necromancy** (TWN-NEC-001): `h3_towns::necromancy_points` (each building of role
+  `necromancy` ever built, the record's order; the part's derived `necromancers` sets first, as the
+  Lighthouses'); `h3_game`'s `town::necromancy::points` (the owner's towns in `TownId` order, none
+  for no owner or a neutral town); `h3_heroes::necromancy(details, ruleset, towns)` adds each value
+  one by one after the artifacts and before the cap, only when a secondary skill gives a share
+  (`raises_by_skill`, asked only when some town gives a part). Each value apart, not their sum:
+  under Q-0005 the order moves the f32's last bit in about one multi-town case in eight (0.3 +
+  0.1 + 0.2 + 0.1 is 0x3f333334, 0.3 + 0.1 + 0.1 + 0.2 f32(0.7)), which can cost a raised creature
+  at an exact boundary. Read at the battle's end, the computer's fight estimate and its artifacts'
+  Necromancy room.
+- **Rules:** TWN-SGT-001 entered `implemented` (the reading, VCMI and the wiki agree; no row
+  observed the build), TWN-NEC-001 `verified` (batch TWN-7's TWN-7-8 and -8b); HER-NEC-001's
+  summary amended. Design note §128 and §130 "As built".
+- **Tests:** `h3-heroes`' towns part (with the skill, the cap, without the skill the Cloak's
+  alone, nothing without it; under Q-0005 the order's last bit); `h3-towns`' ever-built order;
+  `h3-adventure`'s build reveal (the player alone, nothing else changed, a missing town nothing);
+  `h3-game`'s Lookout build (the disc, red alone, told right after `TownBuilt`; a silo none) and
+  the Necromancy (each player's own towns, `TownId` order, a neutral's for nobody; the battle's
+  end raising 1, 2 and 4 imps by the towns, none without the skill).
+- **The bench:** the new code costs nothing measurable (1.7 M Ir of `computer-turns-towns-36`;
+  `random-play-duel-36` +1.01 %, `siege-towns-36` +1.51 % on their baselines). But the Lookout's
+  reveal changes the computer's games on `e09-towns-36.h3m` (9 125 commands for 7 588; a scratch
+  build without the build's reveal plays `master`'s 7 588): `computer-turns-towns-36` re-baselined
+  at +19.0 % on `master`'s 21 307 277 448 (`Planner::destination` 18.12 G to 21.89 G; CI's
+  `bench` job took 13 of its 60 minutes on `master`, so its games were not shortened). The AI
+  lane told.
+- **The goldens:** of the 152 adventure replays only `builds-s262-d14`, `-s271-d14` and
+  `-s290-d14` moved (their builds reveal), the checkpoints and final hashes alone.

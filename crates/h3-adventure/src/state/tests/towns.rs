@@ -943,6 +943,44 @@ fn a_capture_writes_the_owner_empties_the_garrison_and_reveals_around_the_entran
     assert!(events.is_empty());
 }
 
+// covers: TWN-SGT-001
+#[test]
+fn a_build_s_reveal_explores_around_the_entrance_for_the_player_alone() {
+    // E09 T69a: the capture's reveal without the capture, for the town's owner.
+    let rules = town_rules();
+    let setup = town_setup(objects(&rules), vec![garrison(), vec![]]);
+    let mut state = started(&rules, &setup).unwrap();
+    let town = rules.1.object_type_by_key("t:town").unwrap();
+    let owners = (state.owner(1), state.owner(2));
+    let before = state.explored(BLUE).unwrap().count();
+    let red = state.explored(RED).unwrap().clone();
+    let mut events = Vec::new();
+    state.reveal_town(TownId::new(0), BLUE, TownReveal::Radius(2), &mut events);
+    let blue = state.explored(BLUE).unwrap();
+    let at = |x, y| Pos::new(x, y, 0);
+    assert!(blue.get(at(16, 5)) && !blue.get(at(16, 6)));
+    assert!(blue.get(at(18, 3)) && !blue.get(at(19, 3)));
+    assert_eq!(
+        events,
+        [AdventureEvent {
+            kind: AdventureEventKind::TilesRevealed {
+                object_type: town,
+                count: blue.count() - before,
+            },
+            seen_by: Viewers::NONE.with(BLUE),
+        }]
+    );
+    // Nothing else changes: no owner, no other player's tiles.
+    assert_eq!((state.owner(1), state.owner(2)), owners);
+    assert_eq!(state.explored(RED).unwrap(), &red);
+    // A `TownId` the map does not have changes nothing and tells nothing.
+    let before = state.clone();
+    let mut events = Vec::new();
+    state.reveal_town(TownId::new(2), BLUE, TownReveal::All, &mut events);
+    assert_eq!(state, before);
+    assert!(events.is_empty());
+}
+
 /// A two-level grass map of 8 × 6 tiles a level with a town on (4, 4) of the surface, red's at
 /// the start, red's hero 1 on (0, 0) and blue's hero 2 on (7, 5) of the surface.
 fn two_levels(rules: &Rules) -> AdventureSetup {

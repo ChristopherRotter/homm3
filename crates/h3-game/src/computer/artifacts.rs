@@ -543,16 +543,20 @@ pub(super) const SLIP: bool = true;
 
 /// The hero's Necromancy share's room (0x432640, 0x4333A0): `h = trunc((1.0 − s) × 100.0)` of its
 /// share `s` (`hero_necromancy_power` 0x4E3CD0 in single precision: `h3_heroes::necromancy`,
-/// capped at 1.0 and 0 with nothing to raise, `AI-STUB-17`), then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a
+/// with its owner's towns' part since E09 T69a, TWN-NEC-001 and E09 decision 265, capped at 1.0
+/// and 0 with nothing to raise, `AI-STUB-17`), then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a
 /// candidate.
 fn room(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
-    let share = h3_heroes::necromancy(v.hero.details, v.rules.core()).map_or(X87::ZERO, |n| {
-        n.share
-            .single
-            .map(core::num::NonZeroU32::get)
-            .map(X87::from_f32_bits)
-            .unwrap_or(X87::ratio(n.share.bp, FULL_BP.into(), SINGLE_BITS).unwrap_or(X87::ZERO))
-    });
+    // rule: TWN-NEC-001
+    let towns = crate::town::necromancy::points(v.state, v.rules, Some(v.hero.on_map.owner));
+    let share =
+        h3_heroes::necromancy(v.hero.details, v.rules.core(), towns).map_or(X87::ZERO, |n| {
+            n.share
+                .single
+                .map(core::num::NonZeroU32::get)
+                .map(X87::from_f32_bits)
+                .unwrap_or(X87::ratio(n.share.bp, FULL_BP.into(), SINGLE_BITS).unwrap_or(X87::ZERO))
+        });
     let h = SignedX87::ONE
         .minus(share.into())
         .times(SignedX87::int(100))
