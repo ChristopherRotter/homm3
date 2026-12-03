@@ -1258,6 +1258,14 @@ impl Window {
         self.hardware.is_some()
     }
 
+    /// Whether a hardware cursor is wanted and SDL holds none (E24 M5 T10b): the image last set
+    /// could not be made again at a new scale. A cursor hidden (`set_cursor(None)`) is not lost,
+    /// nor is one no display can show.
+    #[must_use]
+    pub fn cursor_lost(&self) -> bool {
+        self.cursor.is_some() && self.hardware.is_none()
+    }
+
     /// The hardware cursor again when the frame's scale changed; if SDL cannot make it, the
     /// system's cursor stays hidden and [`Window::hardware_cursor`] says so.
     fn refresh_cursor(&mut self) {
@@ -1787,6 +1795,25 @@ mod tests {
         fn pointer(&self) -> Option<(i32, i32)> {
             Some((7, 8))
         }
+    }
+
+    #[test]
+    fn a_hidden_cursor_is_not_a_lost_one() {
+        // E24 M5 T10b: a battle hid its cursor (a stats popup, a ray) and took that for a hardware
+        // cursor lost. Hidden, or refused by a window with no display, none is wanted: not lost.
+        let mut win = Window::headless(3, 2, 0, Box::new(Pointed));
+        assert!(win.set_cursor(None).is_ok());
+        assert!(!win.hardware_cursor());
+        assert!(!win.cursor_lost());
+        let image = CursorImage {
+            width: 1,
+            height: 1,
+            hot_x: 0,
+            hot_y: 0,
+            rgba: vec![0; 4],
+        };
+        assert!(win.set_cursor(Some(image)).is_err());
+        assert!(!win.cursor_lost());
     }
 
     #[test]
