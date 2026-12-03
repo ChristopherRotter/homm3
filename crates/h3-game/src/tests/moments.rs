@@ -85,6 +85,10 @@ fn a_visits_test_waits_for_the_decision_it_opened() {
     play(&mut met, &rules, RED, move_hero(0, &[AT])).unwrap();
     assert!(met.choice(RED).is_some());
     assert_eq!((met.held_rests(), met.latches()), (1, (None, None)));
+    // The held test is state: in the hash (its kind 5).
+    let mut bare = met.clone();
+    bare.drop_rests();
+    assert_ne!(met.state_hash(), bare.state_hash());
     play(&mut met, &rules, RED, gold.clone()).unwrap();
     assert_eq!(why(&met), red_won(GoalKind::Resources));
     // One short: tested, not met, the rest gone.

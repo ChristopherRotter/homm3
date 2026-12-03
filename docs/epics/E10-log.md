@@ -1041,3 +1041,11 @@ builds and flags, then the visit's moments); the build's moment `cross-lane` in 
   unchanged. The server lane's counts 149 (`h3-protocol`'s `game_fold`, `game_session`,
   `h3-server`'s `record`); both lanes' tests pass.
 - **Residuals** (§39): a landing lost to its tile's guard still tests; an assembly tests nothing.
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok) and coverage, whose nine misses were the new rest's hash
+  (`rests.rs` kind 5), now hashed by `a_visits_test_waits_for_the_decision_it_opened` (left to
+  CI's coverage); `bench-check` of every adventure workload, determinism; `original-data` passed
+  once the staged sprite archives were copied in (the setup copies the engine's two LODs alone).
+  Apart: `cargo check --workspace --all-targets`, `h3-map-view` in `clients/`, `h3-cli`'s
+  `adventure_replays` (149, the shipped maps' three too), `h3-protocol`'s and `h3-server`'s
+  replay tests.
