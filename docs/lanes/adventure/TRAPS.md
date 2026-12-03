@@ -65,7 +65,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   them in the same pull request (`cross-lane`, the user's consent). Such a bump also moves every
   golden another lane merges while its pull request is open, which GitHub still shows mergeable:
   merge `master` in and re-record once more right before the merge (E08 T132b: #1053's six
-  taverns replays left `master` red).
+  taverns replays left `master` red). A replay whose last command ends the game gives nobody a
+  turn after it: `game_session.rs` counts such commands (`Seen::ends`, E10 T10b1a) beside its
+  turns.
 - A scripted replay holds no refused command (`run --script` stops at the first): a refusal on a
   fixture map is that map's `h3-map` test (E08 T135b1: the full hero's purchase). Its words name
   worn artifacts by the engine's positions (`w<position>`: misc 9 to 13, the war machines 14 to
