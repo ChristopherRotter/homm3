@@ -262,7 +262,9 @@ fn run(
 
 /// The oracle's corpus (`clients/capture/rmg/corpus.toml`; `kept.txt`'s templates, the
 /// original's under Wine, `docs/lanes/rmg/ORACLE.md`): id, size, levels, players, teams,
-/// computers, computer teams (the tab's: 0 none), water, monsters, seed, the template.
+/// computers, computer teams (the tab's: 0 none), water, monsters, seed, the template; the
+/// format (the generator's version, SoD's unless a case sets it past the scenario screen, E14
+/// T7e) and a colour's town choice set so (colour, town; none: every choice Random).
 type Case = (
     &'static str,
     MapSize,
@@ -275,52 +277,81 @@ type Case = (
     Monsters,
     u32,
     &'static str,
+    MapFormat,
+    Option<(usize, u8)>,
 );
 
 #[rustfmt::skip]
-const CORPUS: [Case; 25] = {
+const CORPUS: [Case; 32] = {
+    use MapFormat::{AB, RoE, SoD};
     use MapSize::{ExtraLarge as XL, Large as L, Medium as M, Small as S};
     use Monsters::{Normal as Nm, Strong as St, Weak as Wk};
     use Water::{Islands as I, None as D, Normal as N};
     [
-        ("s1-2p", S, 1, 2, 0, 0, 0, N, Nm, 1_000_000_000, "3SB0b"),
-        ("s1-2p-dry", S, 1, 2, 0, 0, 0, D, Wk, 1_100_000_000, "2SM2i"),
-        ("s1-2p-c1-islands", S, 1, 2, 0, 1, 0, I, St, 1_200_000_000, "5SB0b"),
-        ("s2-2p", S, 2, 2, 0, 0, 0, N, Nm, 1_300_000_000, "2SM4d"),
-        ("m1-4p", M, 1, 4, 0, 0, 0, N, Nm, 1_400_000_000, "4MM2h"),
-        ("m1-4p-t2", M, 1, 4, 2, 0, 0, D, St, 1_500_000_000, "4SM0g"),
-        ("m2-2p", M, 2, 2, 0, 0, 0, N, Nm, 1_000_000_000, "Dragons"),
-        ("m2-4p", M, 2, 4, 0, 0, 0, N, Wk, 1_600_000_000, "2SM4d(2)"),
-        ("m2-3p-c2-islands", M, 2, 3, 0, 2, 1, I, Nm, 1_700_000_000, "8SM0c"),
-        ("l1-4p-a", L, 1, 4, 0, 0, 0, N, Nm, 1_763_900_000, "6LM10"),
-        ("l1-4p-b", L, 1, 4, 0, 0, 0, N, Nm, 1_763_900_001, "7SB0c"),
-        ("l1-4p-c", L, 1, 4, 0, 0, 0, N, Nm, 1_763_900_002, "Ring"),
-        ("l1-6p-t3", L, 1, 6, 3, 0, 0, N, Nm, 1_800_000_000, "Meeting \nin Muzgob"),
-        ("l1-8p-dry", L, 1, 8, 0, 0, 0, D, Nm, 1_900_000_000, "8MM0b"),
-        ("l2-4p", L, 2, 4, 0, 0, 0, N, Nm, 2_000_000_000, "Dwarven Tunnels"),
-        ("l2-2p-c4-islands", L, 2, 2, 0, 4, 1, I, St, 2_100_000_000, "Dragons"),
-        ("xl1-4p-seed1", XL, 1, 4, 0, 0, 0, N, Nm, 1, "Dwarven Tunnels"),
-        ("xl1-6p-c2", XL, 1, 6, 2, 2, 0, N, Wk, 2_147_483_647, "8XM8"),
-        ("xl2-4p-seed0", XL, 2, 4, 0, 0, 0, N, Nm, 0, "8XM12"),
-        ("xl2-8p-t4-islands", XL, 2, 8, 4, 0, 0, I, St, 123_456_789, "8XM8"),
-        ("m1-2p-t1", M, 1, 2, 1, 0, 0, N, Nm, 1_400_000_001, "3SB0b"),
-        ("s1-3p-2sm2i2", S, 1, 3, 0, 0, 0, N, Nm, 1_350_000_003, "2SM2i(2)"),
-        ("s1-2p-2sm0k", S, 1, 2, 0, 0, 0, N, Nm, 1_350_000_000, "2SM0k"),
-        ("s1-1p-c1-2sm0k", S, 1, 1, 0, 1, 0, N, Nm, 1_450_000_002, "2SM0k"),
-        ("m1-2p-ready", M, 1, 2, 0, 0, 0, N, Nm, 2_120_000_037, "Ready \nor Not"),
+        ("s1-2p", S, 1, 2, 0, 0, 0, N, Nm, 1_000_000_000, "3SB0b", SoD, None),
+        ("s1-2p-dry", S, 1, 2, 0, 0, 0, D, Wk, 1_100_000_000, "2SM2i", SoD, None),
+        ("s1-2p-c1-islands", S, 1, 2, 0, 1, 0, I, St, 1_200_000_000, "5SB0b", SoD, None),
+        ("s2-2p", S, 2, 2, 0, 0, 0, N, Nm, 1_300_000_000, "2SM4d", SoD, None),
+        ("m1-4p", M, 1, 4, 0, 0, 0, N, Nm, 1_400_000_000, "4MM2h", SoD, None),
+        ("m1-4p-t2", M, 1, 4, 2, 0, 0, D, St, 1_500_000_000, "4SM0g", SoD, None),
+        ("m2-2p", M, 2, 2, 0, 0, 0, N, Nm, 1_000_000_000, "Dragons", SoD, None),
+        ("m2-4p", M, 2, 4, 0, 0, 0, N, Wk, 1_600_000_000, "2SM4d(2)", SoD, None),
+        ("m2-3p-c2-islands", M, 2, 3, 0, 2, 1, I, Nm, 1_700_000_000, "8SM0c", SoD, None),
+        ("l1-4p-a", L, 1, 4, 0, 0, 0, N, Nm, 1_763_900_000, "6LM10", SoD, None),
+        ("l1-4p-b", L, 1, 4, 0, 0, 0, N, Nm, 1_763_900_001, "7SB0c", SoD, None),
+        ("l1-4p-c", L, 1, 4, 0, 0, 0, N, Nm, 1_763_900_002, "Ring", SoD, None),
+        ("l1-6p-t3", L, 1, 6, 3, 0, 0, N, Nm, 1_800_000_000, "Meeting \nin Muzgob", SoD, None),
+        ("l1-8p-dry", L, 1, 8, 0, 0, 0, D, Nm, 1_900_000_000, "8MM0b", SoD, None),
+        ("l2-4p", L, 2, 4, 0, 0, 0, N, Nm, 2_000_000_000, "Dwarven Tunnels", SoD, None),
+        ("l2-2p-c4-islands", L, 2, 2, 0, 4, 1, I, St, 2_100_000_000, "Dragons", SoD, None),
+        ("xl1-4p-seed1", XL, 1, 4, 0, 0, 0, N, Nm, 1, "Dwarven Tunnels", SoD, None),
+        ("xl1-6p-c2", XL, 1, 6, 2, 2, 0, N, Wk, 2_147_483_647, "8XM8", SoD, None),
+        ("xl2-4p-seed0", XL, 2, 4, 0, 0, 0, N, Nm, 0, "8XM12", SoD, None),
+        ("xl2-8p-t4-islands", XL, 2, 8, 4, 0, 0, I, St, 123_456_789, "8XM8", SoD, None),
+        ("m1-2p-t1", M, 1, 2, 1, 0, 0, N, Nm, 1_400_000_001, "3SB0b", SoD, None),
+        ("s1-3p-2sm2i2", S, 1, 3, 0, 0, 0, N, Nm, 1_350_000_003, "2SM2i(2)", SoD, None),
+        ("s1-2p-2sm0k", S, 1, 2, 0, 0, 0, N, Nm, 1_350_000_000, "2SM0k", SoD, None),
+        ("s1-1p-c1-2sm0k", S, 1, 1, 0, 1, 0, N, Nm, 1_450_000_002, "2SM0k", SoD, None),
+        ("m1-2p-ready", M, 1, 2, 0, 0, 0, N, Nm, 2_120_000_037, "Ready \nor Not", SoD, None),
+        ("s1-2p-roe", S, 1, 2, 0, 0, 0, N, Nm, 1_010_000_002, "2SM2a", RoE, None),
+        ("m2-4p-roe-dry", M, 2, 4, 0, 0, 0, D, Wk, 1_020_000_002, "4SM4e", RoE, None),
+        ("l1-3p-c2-roe-islands", L, 1, 3, 0, 2, 1, I, St, 1_030_000_001, "5SB0a", RoE, None),
+        ("s2-2p-ab-islands", S, 2, 2, 0, 0, 0, I, Nm, 1_040_000_001, "2SM2h", AB, None),
+        ("m1-4p-t2-ab", M, 1, 4, 2, 0, 0, N, Nm, 1_050_000_002, "4SM3i", AB, None),
+        ("xl1-4p-c2-ab-dry", XL, 1, 4, 0, 2, 0, D, Nm, 1_060_000_002, "6LM10", AB, None),
+        ("m1-2p-roe-conflux", M, 1, 2, 0, 0, 0, N, Nm, 1_070_000_000, "8MM0e", RoE, Some((0, 8))),
     ]
 };
 
 /// The settings of a corpus case.
 fn corpus_settings(case: usize) -> (&'static str, Settings, u32, &'static str) {
-    let (id, size, levels, players, teams, computers, computer_teams, water, monsters, seed, name) =
-        CORPUS[case];
+    let (
+        id,
+        size,
+        levels,
+        players,
+        teams,
+        computers,
+        computer_teams,
+        water,
+        monsters,
+        seed,
+        name,
+        format,
+        town,
+    ) = CORPUS[case];
+    let mut towns = [None; 8];
+    if let Some((colour, t)) = town {
+        towns[colour] = Some(t);
+    }
     let c = Choices {
         two_levels: levels == 2,
         teams: Some(teams),
         computer_teams: Some(computer_teams),
         water,
         monsters: Some(monsters),
+        towns,
+        format,
         ..choices(size, players, computers)
     };
     (id, settings(&c), seed, name)
@@ -1415,6 +1446,8 @@ struct Totals {
     main_towns: usize,
     /// The cases with a neutral main town (RMG-QUIRK-23).
     neutral_main_towns: Vec<&'static str>,
+    /// The cases whose map the `strict-fixed` core's writer refuses (RMG-QUIRK-32, E14 T7e).
+    refused_fixed: Vec<&'static str>,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
@@ -1444,6 +1477,7 @@ fn phase_oracle(islands: bool) -> Totals {
         games: 0,
         main_towns: 0,
         neutral_main_towns: Vec::new(),
+        refused_fixed: Vec::new(),
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1577,9 +1611,21 @@ fn phase_oracle(islands: bool) -> Totals {
         }
         // RMG-QUIRK-16 (E14 T7c3): every generated Witch Hut allows skills 0 to 15 but Navigation
         // and Necromancy as read; written with `quirk.rmg.witch_hut_mask` off (the `strict-fixed`
-        // core's), every skill but those two, and nothing else in its body changes.
-        let fixed = h3_map::generated::write(&map, &original("base:strict-fixed").0, &packs.1)
-            .unwrap_or_else(|e| panic!("{id}: {e}"));
+        // core's), every skill but those two, and nothing else in its body changes. An RoE Witch
+        // Hut has no mask (E14 T7e: its body empty either way).
+        let fixed = h3_map::generated::write(&map, &original("base:strict-fixed").0, &packs.1);
+        // RMG-QUIRK-32 (E14 T7e): the `strict-fixed` core's writer refuses an RoE map's Conflux
+        // town, which `faithful` writes as the original does (`m1-2p-roe-conflux`).
+        if s.format == MapFormat::RoE && s.towns.contains(&Some(8)) {
+            let refused = h3_map::writer::WriteError::OutOfRange {
+                what: "town in an RoE map",
+                value: 8,
+            };
+            assert_eq!(fixed, Err(GeneratedError::Write(refused)), "{id}");
+            totals.refused_fixed.push(id);
+            continue;
+        }
+        let fixed = fixed.unwrap_or_else(|e| panic!("{id}: {e}"));
         let huts = |bytes: &[u8]| {
             let raw = h3_map::parse(bytes, &h3_map::Limits::default()).unwrap();
             raw.objects
@@ -1592,10 +1638,15 @@ fn phase_oracle(islands: bool) -> Totals {
         };
         let (read, fixed) = (huts(&bytes), huts(&fixed));
         assert_eq!(read.len(), fixed.len(), "{id}");
+        let masks: [&[u8]; 2] = if s.format == MapFormat::RoE {
+            [&[], &[]]
+        } else {
+            [&[0xDF, 0xEF, 0, 0], &[0xDF, 0xEF, 0xFF, 0x0F]]
+        };
         for ((at, as_read), (fixed_at, fixed)) in read.iter().zip(&fixed) {
             assert_eq!(at, fixed_at, "{id}");
-            assert_eq!(as_read[..], [0xDF, 0xEF, 0, 0], "{id}");
-            assert_eq!(fixed[..], [0xDF, 0xEF, 0xFF, 0x0F], "{id}");
+            assert_eq!(as_read[..], *masks[0], "{id}");
+            assert_eq!(fixed[..], *masks[1], "{id}");
         }
         totals.witch_huts += read.len();
     }
@@ -1780,15 +1831,15 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 // covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-006, RMG-WRT-007
 // covers: RMG-WRT-008, RMG-WRT-009, RMG-WRT-010
 // covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
-/// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
-/// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_the_end`: each half
+/// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 26 cases on land here,
+/// the six on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_the_end`: each half
 /// takes about half the time, and the test threads run them at once), step 2's unwritten bytes
 /// as the memory record measured them (`zones.txt`, RMG-QUIRK-1, asked for by the kinds it
 /// records): each case draws the original's template (the first `rand()` after `srand(seed)`, no
 /// water Random drawing before it, over the templates kept in SoD's table: the only draw before
 /// step 1) and ends every step, every zone generator has its template zone; the port's draws
 /// before step 1, in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
-/// with the cells) have the phase oracle's digests (`clients/capture/rmg/phases.txt`) in all 25
+/// with the cells) have the phase oracle's digests (`clients/capture/rmg/phases.txt`) in all 32
 /// cases. RMG-QUIRK-13 and -25 in `faithful` are among them: `xl1-4p-seed1`'s zone 3 and
 /// `xl2-8p-t4-islands`' zone 4, human starts with only their border cells, get no town. Step 6
 /// whole (E14 T4d1): first the original's lanes (`plan.txt`: `rmg_free_lanes_draw`'s, their
@@ -1835,41 +1886,50 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 /// written map's header and cells (E14 T7c1: `h3_map::generated`) equal the oracle's map's before
 /// its template table in every case (`kept.txt`'s `head=`), and the whole uncompressed map (E14
 /// T7c2: the template table, the objects decorations first with their serials and bodies, the
-/// end) equals it byte for byte (`bytes=`, `h3m=`; the corpus's 25 maps, 22 689 to 438 813
+/// end) equals it byte for byte (`bytes=`, `h3m=`; the corpus's 32 maps, 22 573 to 438 813
 /// bytes), its generated Witch Huts with RMG-QUIRK-16's mask as read and, written with the
 /// `strict-fixed` core, with every skill but Navigation and Necromancy (E14 T7c3). A game is set
 /// up on every written map (E14 T7d1: gzipped, read and imported as a map file, built with the
-/// case's seed): 75 main towns here, each generating its player's hero on its entrance as the
+/// case's seed): 93 main towns here, each generating its player's hero on its entrance as the
 /// town's visitor, each its player's own. No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
-/// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).
+/// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`). The counts above are
+/// the 25 SoD cases'; since E14 T7e the corpus holds 7 cases generated with another version
+/// (`xdd.dll`'s parameters' hook, `docs/lanes/rmg/ORACLE.md`): RoE `s1-2p-roe`,
+/// `m2-4p-roe-dry`, `l1-3p-c2-roe-islands`, `m1-2p-roe-conflux` (red's choice Conflux) and AB
+/// `s2-2p-ab-islands`, `m1-4p-t2-ab`, `xl1-4p-c2-ab-dry`, each equal to the original draw for
+/// draw, step by step and byte for byte (the formats 0x0E and 0x15: the RoE and AB layouts, the
+/// extra objects' AB bodies); an RoE Witch Hut has no mask. `m1-2p-roe-conflux`'s main town is a
+/// Conflux town (class 98, subclass 8) and red's allowed towns the byte 0, as the original
+/// writes them (RMG-QUIRK-32 in `faithful`); the `strict-fixed` core's writer refuses that map.
 #[test]
 fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
     assert_eq!(
         phase_oracle(false),
         Totals {
-            junctions: 6,
-            undergrounds: 5,
-            quests: 89,
-            seers: 88,
+            junctions: 7,
+            undergrounds: 6,
+            quests: 115,
+            seers: 114,
             blocked: vec!["xl1-6p-c2"],
-            rivers: 12,
-            deltas: 12,
-            teams: 3,
-            maps: 21,
-            witch_huts: 29,
-            games: 21,
-            main_towns: 75,
+            rivers: 16,
+            deltas: 13,
+            teams: 4,
+            maps: 26,
+            witch_huts: 37,
+            games: 26,
+            main_towns: 93,
             neutral_main_towns: vec![],
+            refused_fixed: vec!["m1-2p-roe-conflux"],
         }
     );
 }
 
-/// The same on the corpus's four islands cases; with the 21 on land, 7 cases with a junction
-/// zone, 8 with two levels, 121 quest artifacts drawn and 120 seer huts placed, 2 cases' seer
-/// huts blocked, 15 cases with rivers and 15 deltas, 6 cases with teams drawn, 40 generated Witch
-/// Huts written, 25 games set up with 96 main towns. One main town here is neutral
+/// The same on the corpus's six islands cases; with the 26 on land, 8 cases with a junction
+/// zone, 10 with two levels, 156 quest artifacts drawn and 155 seer huts placed, 2 cases' seer
+/// huts blocked, 19 cases with rivers and 16 deltas, 8 cases with teams drawn, 49 generated Witch
+/// Huts written, 32 games set up with 121 main towns. One main town here is neutral
 /// (RMG-QUIRK-23, E14 T7d1): `l2-2p-c4-islands`' purple's, whose hero stands on its entrance
 /// (9, 39, 0) as its visitor while the town stays neutral, as in the original.
 #[test]
@@ -1878,18 +1938,19 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
         phase_oracle(true),
         Totals {
             junctions: 1,
-            undergrounds: 3,
-            quests: 32,
-            seers: 32,
+            undergrounds: 4,
+            quests: 41,
+            seers: 41,
             blocked: vec!["xl2-8p-t4-islands"],
             rivers: 3,
             deltas: 3,
-            teams: 3,
-            maps: 4,
-            witch_huts: 11,
-            games: 4,
-            main_towns: 21,
+            teams: 4,
+            maps: 6,
+            witch_huts: 12,
+            games: 6,
+            main_towns: 28,
             neutral_main_towns: vec!["l2-2p-c4-islands"],
+            refused_fixed: vec![],
         }
     );
 }
@@ -1898,7 +1959,7 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
 /// The piles' quirks fixed over the corpus (E14 T5e): `faithful` with RMG-QUIRK-15's, -29's and
 /// -30's flags off (`quirk.rmg.pile_unguarded`, `quirk.rmg.pile_guard_shift`,
 /// `quirk.rmg.pile_way_in_other_zone`) draws and dumps as the phase oracle through step 9 in every
-/// case and reaches step 10, whose draws differ in 22 of the 25 (equal in `s1-2p`, `s1-2p-dry`,
+/// case and reaches step 10, whose draws differ in 29 of the 32 (equal in `s1-2p`, `s1-2p-dry`,
 /// `s2-2p`; the runs stop there). Measured one flag at a time (T5e): RMG-QUIRK-15's off changes
 /// step 10 in 1 case (`m1-2p-ready`), -29's in 20, -30's in 11.
 #[test]
@@ -1952,7 +2013,7 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
 // covers: RMG-ZON-010, RMG-ZON-011, RMG-TRS-004
 /// The oracle model's own bytes (RMG-QUIRK-1: the temporary zone's 0BB, a water zone's nine town
 /// types) give the oracle's whole stream, every phase's draws and dumps, the draws logged and the
-/// log's digest, on 23 of the corpus's 25 (E14 T6d2; steps 2 to 13 since T6b, 2 to 10 since T5e,
+/// log's digest, on 30 of the corpus's 32 (E14 T6d2; steps 2 to 13 since T6b, 2 to 10 since T5e,
 /// 2 to 8 since T5b, step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and
 /// fourteenth water zones have none set (one draw fewer in step 2, every later step moved).
 /// Through step 8 no step of the corpus changes with a water zone's town type: `m2-4p`'s sixth
@@ -1963,9 +2024,9 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
 /// types (Pandora's Box 6, dwellings 17, seer huts 83) stands on water, so a candidate valued by
 /// it finds none and draws nothing: every +0x8 from -1 to 8 gave the same step 10 on all 25 (E14
 /// T5e, measured with the port's water zones set to each; the phase oracle's test checks that no
-/// such prototype stands on water). The 16 cases whose measured bytes are all the model's own
+/// such prototype stands on water). The 20 cases whose measured bytes are all the model's own
 /// generate as the phase oracle's test does (the same answers to the same asks, its kinds
-/// checked there): only the 9 others run, to the end.
+/// checked there): only the 12 others run, to the end.
 #[test]
 fn the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two() {
     let packs = original("base:faithful");
@@ -2011,7 +2072,10 @@ fn the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two() {
             "l1-4p-c",
             "l2-2p-c4-islands",
             "xl2-4p-seed0",
-            "m1-2p-ready"
+            "m1-2p-ready",
+            "m2-4p-roe-dry",
+            "s2-2p-ab-islands",
+            "m1-2p-roe-conflux"
         ]
     );
     assert_eq!(differ, ["l1-4p-b", "xl2-4p-seed0"]);
@@ -2048,7 +2112,7 @@ fn the_corpus_appends_the_originals_water_zones() {
     let packs = original("base:faithful");
     let kept = kept_water();
     let layout = kept_layout();
-    assert_eq!(kept.values().map(Vec::len).sum::<usize>(), 55);
+    assert_eq!(kept.values().map(Vec::len).sum::<usize>(), 73);
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         let mut t = Phases::measured(id, Some(2));
