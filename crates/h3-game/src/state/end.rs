@@ -36,15 +36,13 @@
 //! header's `endless`). A hosted game, the shipped maps' and every game built otherwise end by the
 //! rules.
 
-use alloc::sync::Arc;
-
 use h3_contracts::PlayerId;
 
 use super::GameState;
 use crate::GameRuleset;
 use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::conditions::{Goal, Loss, LossKind, Victory};
-use crate::end::{Defeat, DefeatReason, EndReason, GameResult};
+use crate::end::{Defeat, DefeatReason, EndReason, Ended, GameResult};
 
 mod defeat;
 
@@ -68,8 +66,8 @@ impl GameState {
     }
 
     /// The game's result, once a check ended it (GAM-END-007; public).
-    pub const fn result(&self) -> Option<GameResult> {
-        self.result
+    pub fn result(&self) -> Option<GameResult> {
+        self.result.map(Ended::result)
     }
 
     /// Whether the game is over (GAM-END-007): every command is refused.
@@ -209,7 +207,7 @@ impl GameState {
     fn verdict(&mut self) -> Option<GameResult> {
         let conditions = self.conditions();
         if let Some(player) = conditions.victory_met {
-            self.clear_latches(true, false);
+            self.latch(|c| c.victory_met = None);
             if let Victory::Special { goal, .. } = conditions.victory
                 && (!matches!(goal, Goal::Hero(_)) || self.team_holds_human(player))
             {
@@ -223,7 +221,7 @@ impl GameState {
             }
         }
         let pending = conditions.loss_met.and_then(|player| {
-            self.clear_latches(false, true);
+            self.latch(|c| c.loss_met = None);
             match conditions.loss {
                 Loss::Time { .. } => Some(EndReason::TimeOut),
                 Loss::Town(_) if self.team_holds_human(player) => Some(EndReason::Lost {
@@ -263,27 +261,13 @@ impl GameState {
         })
     }
 
-    /// Clears the victory's latch, the loss's, or both, once the verdict read them (copying the
-    /// calendar's block when a fork shares it).
-    fn clear_latches(&mut self, victory: bool, loss: bool) {
-        if let Some(calendar) = self.calendar.as_mut() {
-            let conditions = &mut Arc::make_mut(calendar).conditions;
-            if victory {
-                conditions.victory_met = None;
-            }
-            if loss {
-                conditions.loss_met = None;
-            }
-        }
-    }
-
     /// The end (GAM-END-007; design note §13): the result set, every running turn ended without
     /// `TurnEnded`, every open decision and held rest dropped (a level-up, the capture's town: the
     /// original shows no town screen after a capture's check). [`crate::apply`] tells
     /// [`GameEvent::GameOver`] as the command's last event (E10 decision 31).
     // rule: GAM-END-007
     fn end(&mut self, result: GameResult) {
-        self.result = Some(result);
+        self.result = Some(Ended::new(result));
         for player in &mut self.players {
             player.acting = false;
         }

@@ -143,6 +143,24 @@ pub enum GoalKind {
 }
 
 impl GoalKind {
+    /// The kind of `code` ([`Self::code`]): 10 and past it the transport (the state's packed
+    /// result, `crate::end::Ended`, holds only the codes it wrote).
+    pub(crate) const fn from_code(code: u8) -> Self {
+        match code {
+            0 => Self::Artifact,
+            1 => Self::Creatures,
+            2 => Self::Resources,
+            3 => Self::Upgrade,
+            4 => Self::Grail,
+            5 => Self::Hero,
+            6 => Self::Capture,
+            7 => Self::Monster,
+            8 => Self::Dwellings,
+            9 => Self::Mines,
+            _ => Self::Transport,
+        }
+    }
+
     /// The goal's code in the file and the original, 0 to 10 (the game state hash's and the
     /// wire's).
     pub const fn code(self) -> u8 {
@@ -173,6 +191,14 @@ pub enum LossKind {
 }
 
 impl LossKind {
+    /// The kind of `code` ([`Self::code`]): 0 the town, any other the hero.
+    pub(crate) const fn from_code(code: u8) -> Self {
+        match code {
+            0 => Self::Town,
+            _ => Self::Hero,
+        }
+    }
+
     /// The loss's code in the file and the original, 0 or 1 (the game state hash's and the wire's).
     pub const fn code(self) -> u8 {
         match self {

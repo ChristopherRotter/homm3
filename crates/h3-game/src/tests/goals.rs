@@ -10,7 +10,10 @@ use h3_contracts::TownId;
 use h3_heroes::{ArtifactInstance, wearing};
 use h3_towns::{BuildingId, TownCommand, TownHeroChange};
 
+use h3_kernel::hash::hash_of;
+
 use super::*;
+use crate::end::Ended;
 use crate::state::Moment;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 use crate::{GoalKind, HeroArtifactsSetup, LossKind};
@@ -326,11 +329,13 @@ fn the_upgrade_goal_is_met_by_the_towns_owner_with_its_hall_and_fort() {
     build(&mut game0, &rules, T0, CASTLE);
     assert_eq!(turn_end(&mut game0, &rules, RED), Some(RED));
     // A code past the Capitol is never met.
-    let mut never = game(&rules, upgrade(T0, 3, 0), Loss::Standard, |_| ());
-    for building in [TOWN_HALL, 2, CAPITOL, FORT, 5, CASTLE] {
-        build(&mut never, &rules, T0, building);
+    for (hall, fort) in [(3, 0), (0, 3)] {
+        let mut never = game(&rules, upgrade(T0, hall, fort), Loss::Standard, |_| ());
+        for building in [TOWN_HALL, 2, CAPITOL, FORT, 5, CASTLE] {
+            build(&mut never, &rules, T0, building);
+        }
+        assert_eq!(turn_end(&mut never, &rules, RED), None);
     }
-    assert_eq!(turn_end(&mut never, &rules, RED), None);
     // No human test: blue's town, red's turn's end, met by blue, a computer.
     let mut blues = game(&rules, upgrade(T1, 2, 0), Loss::Standard, |setup| {
         setup.players[1].human = false;
@@ -517,6 +522,10 @@ fn a_hero_goal_counts_only_for_a_team_holding_a_human() {
             ..
         }
     ));
+    // An event's goal: no moment of the turn tests it.
+    for moment in [Moment::TurnEnd, Moment::HumanTurnStart] {
+        assert_eq!(tested(&mut game.clone(), &rules, moment, RED), (None, None));
+    }
     // A-62 fixed (`ADV-QUIRK-66`): blue's computer team's latch is cleared, the game goes on.
     let mut blues = game.clone();
     blues.set_latches(Some(BLUE), None);
@@ -592,4 +601,73 @@ fn a_standard_game_tests_nothing() {
         game.set_latches(Some(RED), Some(RED));
         assert_eq!(game, before);
     }
+}
+
+// covers: GAM-VIC-015
+#[test]
+fn every_end_has_its_tag_codes_and_hash_and_the_state_keeps_it_packed() {
+    let goals = [
+        Goal::Artifact(RING),
+        Goal::Creatures {
+            creature: IMP,
+            count: 1,
+        },
+        Goal::Resources {
+            resource: GOLD,
+            amount: 1,
+        },
+        Goal::Upgrade {
+            town: T0,
+            hall: 0,
+            fort: 0,
+        },
+        Goal::Grail { town: None },
+        Goal::Hero(None),
+        Goal::Capture(T0),
+        Goal::Monster(None),
+        Goal::Dwellings,
+        Goal::Mines,
+        Goal::Transport {
+            artifact: RING,
+            town: T0,
+        },
+    ];
+    let mut reasons = vec![
+        EndReason::Conquest,
+        EndReason::NoHumanLeft,
+        EndReason::TimeOut,
+    ];
+    for (goal, code) in goals.into_iter().zip(0..) {
+        let kind = goal.kind();
+        assert_eq!(
+            (kind.code(), GoalKind::from_code(kind.code())),
+            (code, kind)
+        );
+        reasons
+            .extend([RED, PlayerId::new(7)].map(|player| EndReason::Goal { goal: kind, player }));
+    }
+    for (loss, code) in [LossKind::Town, LossKind::Hero].into_iter().zip(0..) {
+        assert_eq!((loss.code(), LossKind::from_code(code)), (code, loss));
+        reasons.extend([BLUE, PlayerId::new(7)].map(|player| EndReason::Lost { loss, player }));
+    }
+    let tags: Vec<u8> = reasons[..5].iter().map(|why| why.tag()).collect();
+    assert_eq!(tags, [0, 1, 4, 2, 2]);
+    let lost = EndReason::Lost {
+        loss: LossKind::Town,
+        player: RED,
+    };
+    assert_eq!(lost.tag(), 3);
+    // Every result packs and unpacks as it was, and hashes apart from every other.
+    let mut hashes = Vec::new();
+    for why in reasons {
+        for winner in [None, Some(0), Some(7)] {
+            let result = GameResult { winner, why };
+            assert_eq!(Ended::new(result).result(), result);
+            hashes.push(hash_of(&result));
+        }
+    }
+    let count = hashes.len();
+    hashes.sort_unstable();
+    hashes.dedup();
+    assert_eq!(hashes.len(), count);
 }

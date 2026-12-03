@@ -3,6 +3,8 @@
 //! them. The check that sets them is the state's (`state/end.rs`, GAM-END-006). Since E10 T10b1
 //! the scenario's special conditions end it too (GAM-VIC-015; increment 2's design note §31).
 
+use core::num::NonZeroU16;
+
 use h3_contracts::PlayerId;
 use h3_kernel::{CanonicalHash, StateHasher};
 
@@ -127,5 +129,53 @@ impl CanonicalHash for GameResult {
             }
             EndReason::Conquest | EndReason::NoHumanLeft | EndReason::TimeOut => {}
         }
+    }
+}
+
+/// The game's result as the state keeps it (E10 T10b1a): two bytes, where an `Option<GameResult>`
+/// took five once a goal's and a loss's reasons carried their kind and player (three before), and
+/// the state three more (a fork copies it; the XL fork workloads stood at +1.7 % of their 2 %
+/// gate, the adventure lane's `TRAPS.md`). The bits: 15 set, 11 to 14 the winner's team plus one
+/// (0 none), 8 to 10 the reason's tag ([`EndReason::tag`]), 4 to 7 a goal's or a loss's code, 0
+/// to 3 its player; teams and players are below 8 (a colour each at most).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Ended(NonZeroU16);
+
+impl Ended {
+    /// `result` packed.
+    pub(crate) fn new(result: GameResult) -> Self {
+        let nibble = |value: u8| u16::from(value) & 0xF;
+        let winner = result.winner.map_or(0, |team| nibble(team.wrapping_add(1)));
+        let (code, player) = match result.why {
+            EndReason::Goal { goal, player } => (goal.code(), player.raw()),
+            EndReason::Lost { loss, player } => (loss.code(), player.raw()),
+            EndReason::Conquest | EndReason::NoHumanLeft | EndReason::TimeOut => (0, 0),
+        };
+        let tag = u16::from(result.why.tag()) & 0x7;
+        let bits = 0x8000 | winner << 11 | tag << 8 | nibble(code) << 4 | nibble(player);
+        Self(NonZeroU16::new(bits).unwrap_or(NonZeroU16::MAX))
+    }
+
+    /// The result unpacked.
+    pub(crate) fn result(self) -> GameResult {
+        let bits = self.0.get();
+        let byte = |shift: u16, mask: u16| (bits >> shift & mask).to_le_bytes()[0];
+        let player = PlayerId::new(byte(0, 0xF));
+        let code = byte(4, 0xF);
+        let why = match byte(8, 0x7) {
+            0 => EndReason::Conquest,
+            1 => EndReason::NoHumanLeft,
+            2 => EndReason::Goal {
+                goal: GoalKind::from_code(code),
+                player,
+            },
+            3 => EndReason::Lost {
+                loss: LossKind::from_code(code),
+                player,
+            },
+            _ => EndReason::TimeOut,
+        };
+        let winner = byte(11, 0xF).checked_sub(1);
+        GameResult { winner, why }
     }
 }

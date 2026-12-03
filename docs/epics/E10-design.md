@@ -799,7 +799,9 @@ as §13, `GameOver` last (decision 31). The endless switch (decision 26) latches
 (`Arc::make_mut` on the calendar's block); `EndReason::Goal { goal: GoalKind, player }`, `Lost {
 loss: LossKind, player }`, `TimeOut` (tags 2, 3, 4; `GoalKind::code`, `LossKind::code`), the
 result's hash extended with the kind's code and the player (no earlier result hashes otherwise:
-game state hash v44 kept); protocol v96. Goal 5's and the losses' latches are tested by setting
+game state hash v44 kept); protocol v96. The state keeps the result packed in two bytes
+(`end::Ended`): the payloads grew `Option<GameResult>` from 3 to 5 bytes and `GameState` from 600
+to 608, the XL fork workloads to +2.01 % (gate 2 %); packed, +1.64 % (`master` +1.7 %). Goal 5's and the losses' latches are tested by setting
 them directly until T10b2 sets them in play. The shipped maps: Island of Fire, the one game of
 one team, plays on past its first End Turn; no other game ends there (h3-map's census).
 

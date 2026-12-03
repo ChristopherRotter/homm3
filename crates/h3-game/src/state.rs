@@ -31,7 +31,7 @@ use crate::command::{
     TavernAnswer, UniversityAnswer,
 };
 use crate::conditions::Conditions;
-use crate::end::{Defeat, GameResult};
+use crate::end::{Defeat, Ended};
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
@@ -408,7 +408,7 @@ pub struct GameState {
     adventure: AdventureState,
     /// The game's result, once a check ended it (GAM-END-007; E10 T4, design note §8, §13): every
     /// command is refused from then on.
-    result: Option<GameResult>,
+    result: Option<Ended>,
     /// Whether a player was human at the build (GAM-END-005; E10 T4, design note §12): a game
     /// built with none never ends for want of a human, it plays to one team (`state/end.rs`'s
     /// agent's call). The build's, so that a hand-over's cleared flag (GAM-END-008) leaves it.
@@ -2056,7 +2056,7 @@ impl CanonicalHash for GameState {
         }
         // v43 (E10 T4): the game's result, whether a player was human at the build and the
         // fixtures' switch (E10 decision 26).
-        hash_option(self.result.as_ref(), h);
+        hash_option(self.result.map(Ended::result).as_ref(), h);
         h.write_bool(self.human_at_build);
         h.write_bool(self.endless);
         // v44 (E10 T10a2): the settled conditions and their latches.

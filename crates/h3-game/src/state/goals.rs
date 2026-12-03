@@ -76,9 +76,10 @@ impl GameState {
         }
     }
 
-    /// Writes a latch into the calendar's block (copied when a fork shares it): only a moment's
-    /// test calls it, on a game whose block holds special conditions.
-    fn latch(&mut self, write: impl FnOnce(&mut Conditions)) {
+    /// Writes a latch into the calendar's block (copied when a fork shares it): a moment's test
+    /// and the verdict's clearing call it, on a game whose block holds special conditions (none
+    /// written without a block).
+    pub(super) fn latch(&mut self, write: impl FnOnce(&mut Conditions)) {
         if let Some(calendar) = self.calendar.as_mut() {
             write(&mut alloc::sync::Arc::make_mut(calendar).conditions);
         }
@@ -96,29 +97,16 @@ impl GameState {
         computers_too: bool,
         player: PlayerId,
     ) -> Option<PlayerId> {
-        let tests = match moment {
-            Moment::TurnEnd => matches!(
-                goal,
-                Goal::Artifact(_)
-                    | Goal::Creatures { .. }
-                    | Goal::Resources { .. }
-                    | Goal::Upgrade { .. }
-                    | Goal::Grail { .. }
-            ),
-            Moment::HumanTurnStart => matches!(goal, Goal::Resources { .. }),
-        };
-        if !tests {
-            return None;
-        }
+        let turn_end = moment == Moment::TurnEnd;
         // rule: GAM-VIC-003
         let counts = || computers_too || self.team_holds_human(player);
         match goal {
             // rule: GAM-VIC-004
-            Goal::Artifact(artifact) => {
+            Goal::Artifact(artifact) if turn_end => {
                 (counts() && self.holds_artifact(rules, player, artifact)).then_some(player)
             }
             // rule: GAM-VIC-005
-            Goal::Creatures { creature, count } => {
+            Goal::Creatures { creature, count } if turn_end => {
                 let held = |army: &[ArmyStack]| {
                     (army.iter())
                         .filter(|stack| stack.creature == creature)
@@ -143,7 +131,7 @@ impl GameState {
                 (counts() && held >= amount).then_some(player)
             }
             // rule: GAM-VIC-007
-            Goal::Upgrade { town, hall, fort } => {
+            Goal::Upgrade { town, hall, fort } if turn_end => {
                 let owner = self.town_owner(town)?;
                 let hall = Some(*HALL_LEVELS.get(usize::from(hall))?);
                 let fort = Some(*FORT_LEVELS.get(usize::from(fort))?);
@@ -152,25 +140,20 @@ impl GameState {
                 .then_some(owner)
             }
             // rule: GAM-VIC-008
-            Goal::Grail { town } => {
-                let team = self.team(player)?;
+            Goal::Grail { town } if turn_end => {
+                let team = self.team(player);
                 let towns = (0..=u16::MAX).map(TownId::new).take(self.towns.len());
                 towns
                     .filter(|&id| town.is_none_or(|town| town == id))
                     .filter_map(|id| self.town_owner(id).map(|owner| (id, owner)))
                     .filter(|&(id, owner)| {
-                        self.team(owner) == Some(team)
-                            && self.town_built(rules, id, |roles| roles.grail)
+                        self.team(owner) == team && self.town_built(rules, id, |roles| roles.grail)
                     })
                     .min_by_key(|&(id, owner)| (self.colour(owner), id))
                     .map(|(_, owner)| owner)
             }
-            Goal::Hero(_)
-            | Goal::Capture(_)
-            | Goal::Monster(_)
-            | Goal::Dwellings
-            | Goal::Mines
-            | Goal::Transport { .. } => None,
+            // The goals of an event (T10b1b, T10b2), and goals 0, 1, 3, 4 at a turn start.
+            _ => None,
         }
     }
 
