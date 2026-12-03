@@ -871,7 +871,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         SPRING => {
             let before = i32::from(visit.held.mana);
             let mana = i32::from(held(visit.held, events).mana).saturating_sub(before);
-            (mana != 0).then(|| Told::Find {
+            (mana != 0).then_some(Told::Find {
                 find: Find::Spring {
                     emptied: false,
                     full: false,
@@ -899,7 +899,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 )
             });
             let army = slots_after(visit, events);
-            (marked || army.iter().any(Option::is_some)).then(|| Told::Find {
+            (marked || army.iter().any(Option::is_some)).then_some(Told::Find {
                 find: Find::Sirens {
                     visited: false,
                     experience: gained.experience,
@@ -934,7 +934,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                     }
                 )
             });
-            (moves || upgrades || visited).then(|| Told::Find {
+            (moves || upgrades || visited).then_some(Told::Find {
                 find: Find::Stables {
                     moves,
                     upgrades,
