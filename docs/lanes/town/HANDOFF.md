@@ -12,12 +12,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie, **T67c** the view oracles' waiting
   level-ups (decision 260: T68 in three), **T68a** the Treasury (TWN-TRS-001, `TWN-QUIRK-27`),
   **T68b** the Pond (TWN-PND-001, decision 261), **T68c** the Lighthouse (TWN-LHT-001,
-  `TWN-QUIRK-24`, decision 262). **Next T69** (the Lookout's reveal, the Cover, the Necromancy's
-  towns part; cut at its start), then T70 to T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  `TWN-QUIRK-24`, decision 262), **T69a** the Lookout's reveal at the build and the Necromancy's
+  towns part (TWN-SGT-001, TWN-NEC-001; decisions 264, 265: T69 in two). **Next T69b** (the Cover
+  of Darkness; cut at its start), then T70 to T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
   work), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T68c's **#1345** (`town/e09-t68c`, `cross-lane`): watch it until it merges.
+- **Open pull requests:** T69a's (`town/e09-t69a`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -32,7 +33,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans encoding v27 (T70;
   design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 264; quirks `TWN-QUIRK-28` (`-26` reserved for
+- **Ids** (next): questions `TWN-Q42`; decisions 266; quirks `TWN-QUIRK-28` (`-26` reserved for
   T70; `-24`, `-25`, `-27` entered); stubs
   `TWN-STUB-25` (`-23` reserved for T70; `-24` registered by T68a); experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
@@ -45,6 +46,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-03 — T69a: the Lookout's reveal at the build, the Necromancy's towns part
+
+Baseline b01b7d0 (#1345 merged; the setup's baseline lost to a VM restart at its `test` step, CI's
+green run on `master` stood for it). 14 files staged from the PC at the start. Decisions 264 (T69
+in two), 265 (the computer's artifact values read the towns). Built: `reveal_town` after a build
+with a `reveal` role; `h3_towns::necromancy_points`, `h3_heroes::necromancy`'s towns argument (each
+value apart, f32 order), read at the battle's end and by the computer. TWN-SGT-001 `implemented`,
+TWN-NEC-001 `verified`. The Lookout changes the computer's games: `computer-turns-towns-36`
+re-baselined +19.0 % (the AI lane told); three `builds-*` goldens re-recorded. No sub-agents.
 
 ### 2026-12-03 — T68c: the Lighthouse's towns
 
@@ -63,12 +74,3 @@ stood for it). 17 files staged from the PC at the start. Decision 261 (T68b whol
 `Town::pond` (town state v5, game state v45), `Towns::draw_ponds` after the Vortex flags from the
 towns' stream, the payment in `add_income`, `TownBuildingsView::pond` and the wire's (protocol
 v97); the goldens re-recorded (hash lines only). TWN-PND-001 `verified`. No sub-agents.
-
-### 2026-12-02 — T67c and T68a: the view oracles' waiting level-ups, the Treasury
-
-Baseline 1efb6f4 (#1317 merged; CI green; the setup's light gates passed). 17 files staged from the
-PC at the start. Decision 260 (T67c, then T68 in three; T68a this session, its own PR). T67c
-(#1322, merged): `check_told` keeps each viewer's level-ups waiting behind its shown decision across
-commands, `check_progression` passes a waiting one; the seed added. T68a: `h3_towns::treasury_gold`
-in `town::add_income` on a week's first day (TWN-TRS-001 `verified`, `TWN-QUIRK-27` entered,
-`TWN-STUB-24` registered). No sub-agents.
