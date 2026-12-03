@@ -698,7 +698,10 @@ impl GameState {
     /// point 10): first, since E10 T10b1b, the scenario's tests of a visit's or an event's end
     /// held as the visit's lowest rest (`Rest::Tests`, a game whose goal they may meet alone);
     /// then the capture of the undefended town the step entered (TWN-CAP-001,
-    /// TWN-CAP-002, E09 T8a2: [`town::capture`]), at once; after a visit that flagged a dwelling
+    /// TWN-CAP-002, E09 T8a2: [`town::capture`]), at once, and since E10 T10b2 its scenario's
+    /// moments (the released garrison hero's loss, the capture's goal and loss); the entered
+    /// town's buildings visited and its transport goal's test (E10 T10b2: `Moment::Entered`),
+    /// a wandering monster's removal's (`Moment::MonsterGone`); after a visit that flagged a dwelling
     /// the player's empty Portals of Summoning drawn from its stream (TWN-GRO-007, E09 T26b:
     /// `town::portal::on_flag`) and the dwellings goal's test, after a mine's or a Lighthouse's
     /// flag the mines goal's (E10 T10b1b: `Moment::DwellingOwner`, `MineOwner`); then the visit
@@ -752,7 +755,13 @@ impl GameState {
             }
             // rule: TWN-CAP-001, TWN-CAP-002
             if let Some(captured) = outcome.capture {
+                let before = self.before_capture(captured);
                 town::capture(self, rules, (captured, player), sink);
+                // rule: GAM-VIC-010, GAM-LOS-001, GAM-LOS-002
+                // E10 T10b2: the released garrison hero's loss, then the capture's goal and loss.
+                if let Some(before) = before {
+                    self.captured(rules, (captured, player), before);
+                }
             }
             // rule: TWN-GLD-005, TWN-GLD-009, TWN-STB-001, TWN-ONC-001
             // E09 T48b: the visit's end, after a capture's effects (design §89, §90); since E09
@@ -760,6 +769,15 @@ impl GameState {
             // visited with it (design §121 call 1).
             if let Some(entered) = outcome.town_entered {
                 town::buildings::visit(self, rules, entered, sink);
+                // rule: GAM-VIC-014
+                if let Some(hero) = moments.visit {
+                    let town = entered;
+                    self.moment(rules, Moment::Entered { town, hero }, player);
+                }
+            }
+            // rule: GAM-VIC-011
+            if let Some(index) = moments.monster {
+                self.moment(rules, Moment::MonsterGone { index }, player);
             }
             // rule: TWN-GRO-007
             if outcome.flagged_dwelling {

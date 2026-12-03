@@ -125,8 +125,8 @@ fn an_event_fires_on_the_step_onto_its_tile_and_ends_the_move_there() {
     // no visit (E10 T10b1b).
     assert_eq!((outcome.gains, outcome.dropped), (vec![(GOLD, 100)], 2));
     let moments = Moments {
-        visit: None,
         event: Some(HERO),
+        ..Moments::default()
     };
     assert_eq!(outcome.moments, moments);
     assert!(s.is_removed(0));

@@ -336,7 +336,10 @@ pub mod wire;
 /// v97 (E09 T68b, the town lane's, `cross-lane`; E09's increment 7's design note §126, §133): the
 /// Mystic Pond's week, `wire::game::TownBuildings::pond` (the resource and the amount drawn on a
 /// week's first day, TWN-PND-001), folded from `TownChanged` as the rest of the buildings.
-pub const PROTOCOL_VERSION: u32 = 97;
+/// v98 (E10 T10b2, the adventure lane's, `cross-lane`; E10's increment 2's design note §30,
+/// §33): the dismissal's refusal `ManageReject::Critical` (the hero the scenario's loss condition
+/// names, GAM-LOS-002).
+pub const PROTOCOL_VERSION: u32 = 98;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

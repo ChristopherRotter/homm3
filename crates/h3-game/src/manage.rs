@@ -174,6 +174,9 @@ pub enum ManageError {
     NotOnMap,
     /// The hero to dismiss visits a town, standing on its entrance (GAM-MAN-003, TD-22).
     InTown,
+    /// The hero to dismiss is the one the scenario's loss condition names (GAM-LOS-002; E10
+    /// T10b2, decision 40: the original's hero screen disables the dismissal).
+    Critical,
     /// The hero to dismiss is the player's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero,
 }
@@ -200,6 +203,7 @@ impl fmt::Display for ManageError {
             Self::Combine(error) => write!(f, "{error}"),
             Self::NotOnMap => f.write_str("the hero is in a town's garrison, not on the map"),
             Self::InTown => f.write_str("the hero visits a town"),
+            Self::Critical => f.write_str("the scenario is lost with the hero"),
             Self::LastHero => {
                 f.write_str("the hero is the player's last on the map, and it owns no town")
             }

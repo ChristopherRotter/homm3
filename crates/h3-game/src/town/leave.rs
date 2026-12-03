@@ -177,7 +177,8 @@ pub(crate) fn after_battle<S: Sink>(
 /// (`NotYourHero`: another player's, a tavern hero, one out of the game), on the map (`NotOnMap`:
 /// its garrison hero, whom the town screen offers no dismissal), not a town's visitor on its
 /// entrance (`InTown`: the original's `hero_screen_refresh` 0x4E1A6B tests the tile, TD-22's
-/// reading, decision 118; VCMI's button does not), not the player's one hero on the map while it
+/// reading, decision 118; VCMI's button does not), since E10 T10b2 not the hero the scenario's
+/// loss keeps (`Critical`, [`check_dismissal`]), not the player's one hero on the map while it
 /// owns no town (`LastHero`). The caller checked the turn and that no decision is open. Then the
 /// adventure takes it off the map (`AdventureState::remove_hero`: `HeroRemoved` to its owner and
 /// the players that see its tile, its boat freed, its marks gone) and it leaves without return
@@ -203,7 +204,7 @@ pub(crate) fn dismiss<S: Sink>(
         return Err(ManageError::NotOnMap);
     }
     if let Some(on) = adventure.hero(hero).filter(|on| on.owner == player) {
-        check_dismissal(adventure, player, on)?;
+        check_dismissal(adventure, player, on, state.critical_hero())?;
     }
     let (adventure, _) = state.adventure_with_heroes();
     let removed = adventure
@@ -215,23 +216,28 @@ pub(crate) fn dismiss<S: Sink>(
 
 /// Checks that `player`'s hero on the map `on` may be dismissed (GAM-MAN-003; [`dismiss`]'s map
 /// half, and the listing's, `crate::legal_management`): not a town's visitor on its entrance
-/// (`InTown`, TD-22), not the player's one hero on the map while it owns no town (`LastHero`).
+/// (`InTown`, TD-22), since E10 T10b2 not the hero the scenario's loss keeps, `critical`
+/// (`Critical`, GAM-LOS-002: `hero_screen_refresh` 0x4E1A8E, `hero_mission_critical` 0x5F2A40;
+/// E10 decision 40, `cross-lane`), not the player's one hero on the map while it owns no town
+/// (`LastHero`).
 ///
 /// # Errors
 ///
-/// `InTown`, then `LastHero`.
-// rule: GAM-MAN-003
+/// `InTown`, then `Critical`, then `LastHero`.
+// rule: GAM-MAN-003, GAM-LOS-002
 pub(crate) fn check_dismissal(
     adventure: &AdventureState,
     player: PlayerId,
     on: &HeroOnMap,
+    critical: Option<HeroId>,
 ) -> Result<(), ManageError> {
     let map = adventure.map();
     if map.town_at(on.pos).is_some() {
         return Err(ManageError::InTown);
     }
-    // stub: TWN-STUB-16 (the loss condition "lose this hero", `hero_mission_critical` 0x5F2A40:
-    // E10's scenarios)
+    if critical == Some(on.id) {
+        return Err(ManageError::Critical);
+    }
     let others = adventure
         .heroes()
         .iter()

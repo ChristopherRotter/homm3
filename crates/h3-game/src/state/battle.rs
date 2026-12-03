@@ -16,7 +16,7 @@ use h3_battle::{BattleState, Command, Event, Visibility, generate_setup_obstacle
 use h3_content::{FULL_BP, OBSTACLES_FROM_TILE, Ruleset, SINGLE_PRECISION_RATES, SPLIT_FROM_TILE};
 use h3_contracts::{
     Army, ArmyStack, BattleHero, BattleOutcome, BattleResult, BattleSetup, BattleSide, HeroId,
-    PlayerId, StackOrigin, StackRecord, TownId,
+    PlayerId, RetreatFacts, StackOrigin, StackRecord, TownId,
 };
 use h3_heroes::{
     HeroChange, Necromancy, check_change, derive_battle_hero, gained_experience, learns_spell,
@@ -180,7 +180,8 @@ impl GameState {
     /// counts as human (GAM-BAT-010; false for a side without a player), each side's player
     /// colour and each hero's sex the map gave (GAM-BAT-012), the battlefield picture's variant
     /// and the attacking hero's own ground (GAM-BAT-011, GAM-BAT-013), the retreat facts at their
-    /// default (`ADV-STUB-9`) — and its obstacles; the battle's own seed is the attacking player's
+    /// default (`ADV-STUB-9`) but since E10 T10b2 `wanted` for the side whose hero the settled
+    /// goal 5 names (GAM-VIC-009, design note §34) — and its obstacles; the battle's own seed is the attacking player's
     /// stream's next draw, and the obstacles' seed the tile's under `ADV-QUIRK-5` (`faithful`),
     /// else the stream's draw after it (ADR-0017 point 4). Against a wandering monster (E08
     /// T20b2) the defending side has no hero and no owner, its army the monster split into stacks
@@ -228,6 +229,8 @@ impl GameState {
             | Defender::Bank { .. } => None,
         };
         let sides: [Option<&Combatant>; 2] = [Some(&start.attacker), defending];
+        // rule: GAM-VIC-009
+        let wanted = self.wanted_hero();
         // rule: ADV-MIN-002, TWN-SIE-001
         // A side's owner: a hero's, or an owned mine's guards' without a hero (E08 T84a); since
         // E10 T3c1 a siege's ally's visitor's the town owner's (`town::defending_side`).
@@ -319,8 +322,15 @@ impl GameState {
             // rule: GAM-BAT-010
             difficulty: self.adventure.difficulty(),
             human,
-            // stub: ADV-STUB-9 (the retreat facts stay at their default, which never retreats)
-            retreat: Default::default(),
+            // stub: ADV-STUB-9 (the other retreat facts stay at their default, which never
+            // retreats: E31's)
+            // rule: GAM-VIC-009
+            // E10 T10b2: the goal's hero wanted, whatever the flags or the side (`ai_retreat_test`
+            // 0x41E570).
+            retreat: sides.map(|side| RetreatFacts {
+                wanted: side.is_some_and(|side| wanted == Some(side.hero)),
+                ..RetreatFacts::default()
+            }),
             // rule: GAM-BAT-013
             attacker_ground: start.attacker_ground.clone(),
             // rule: GAM-BAT-011
@@ -543,7 +553,8 @@ impl GameState {
     /// players (the battle's seats, the surrender's payer and payee); since E10 T3c1 the heroes'
     /// part and the levels go to each hero's own owner, who need not play its side (an ally's
     /// visitor defending a siege on the town owner's side, TWN-SIE-001: the original's
-    /// `hero_level_up` 0x4DA720 reads the hero's own +0x22).
+    /// `hero_level_up` 0x4DA720 reads the hero's own +0x22). Then (E10 T10b2) the scenario's
+    /// moments of the heroes that left ([`Self::battle_moments`]: goal 5, loss 1).
     // rule: GAM-BAT-002, GAM-BAT-003, GAM-BAT-005, GAM-BAT-008, ADV-MON-010, ADV-PIK-004
     // rule: GAM-BAT-014, GAM-DEC-007, TWN-SET-005, TWN-CAP-003, TWN-TAV-006
     pub(crate) fn end_battle<S: Sink>(
@@ -661,6 +672,9 @@ impl GameState {
         // rule: TWN-TAV-006, TWN-SET-005
         let survivors = BattleSide::BOTH.map(|side| &outcome.survivors[side.index()].stacks[..]);
         town::leave::after_battle(self, rules, (&left, heroes), (result, survivors), sink);
+        // rule: GAM-VIC-009, GAM-LOS-002
+        // E10 T10b2: after the heroes left the game (`adventure_battle`'s tests, 0x4AE6D5 on).
+        self.battle_moments(rules, (owners, heroes), &left);
     }
 
     /// The heroes' part of an ended battle's outcome (ADR-0017 point 11; E08 T19a2a), after the

@@ -749,3 +749,427 @@ fn every_end_has_its_tag_codes_and_hash_and_the_state_keeps_it_packed() {
     hashes.dedup();
     assert_eq!(hashes.len(), count);
 }
+
+/// The goals' and losses' game with blue a computer (E10 T10b2): an event's goal names blue's
+/// piece (goals 5 and 6 drop a human's) and the town and hero losses stand only for a single human
+/// team (D-89).
+fn against_computer(rules: &GameRuleset, victory: Victory, loss: Loss) -> GameState {
+    game(rules, victory, loss, |setup| setup.players[1].human = false)
+}
+
+/// The wandering monster of IMPs pushed as the static map's object 2 (after the towns' 0 and 1).
+fn with_monster(rules: &GameRuleset, setup: &mut GameSetup) {
+    setup.map.objects.push(h3_adventure::ObjectSetup {
+        anchor: Pos::new(2, 3, 0),
+        blocked: h3_adventure::TileMask::from_bits(1),
+        visitable: h3_adventure::TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("t:monster"),
+        amount: None,
+        drawn: h3_adventure::TileMask::default(),
+        monster: Some(h3_adventure::MonsterSetup {
+            creature: Some(IMP),
+            count: 5,
+            disposition: 4,
+            never_flees: true,
+            no_growth: true,
+            treasure: Vec::new(),
+            artifact: None,
+        }),
+        guards: None,
+        scenery: h3_adventure::Scenery::default(),
+        holds: h3_adventure::Holds::Nothing,
+        owner: None,
+    });
+}
+
+// covers: GAM-VIC-009, GAM-VIC-010, GAM-VIC-011, GAM-VIC-003
+#[test]
+fn the_event_goals_are_met_at_their_events_by_their_players() {
+    let rules = rules();
+    // Goal 5: blue's hero defeated, by the other side's owner, no human test (the verdict's).
+    let hero = against_computer(
+        &rules,
+        special(Goal::Hero(Some(HeroId::new(1))), true, false),
+        Loss::Standard,
+    );
+    let defeated = |hero, by| Moment::Defeated {
+        hero: HeroId::new(hero),
+        by,
+    };
+    assert_eq!(
+        tested(&mut hero.clone(), &rules, defeated(1, RED), RED),
+        (Some(RED), None)
+    );
+    assert_eq!(
+        tested(&mut hero.clone(), &rules, defeated(1, BLUE), RED),
+        (Some(BLUE), None)
+    );
+    assert_eq!(
+        tested(&mut hero.clone(), &rules, defeated(0, BLUE), RED),
+        (None, None)
+    );
+    let left = Moment::Left {
+        hero: HeroId::new(1),
+        owner: BLUE,
+    };
+    assert_eq!(tested(&mut hero.clone(), &rules, left, RED), (None, None));
+    // Goal 6: blue's town captured, by the current player, with its human test.
+    let capture = |computers_too| {
+        let victory = special(Goal::Capture(T1), true, computers_too);
+        against_computer(&rules, victory, Loss::Standard)
+    };
+    let captured = |town| Moment::Captured {
+        town,
+        from: Some(BLUE),
+    };
+    assert_eq!(
+        tested(&mut capture(false), &rules, captured(T1), RED),
+        (Some(RED), None)
+    );
+    assert_eq!(
+        tested(&mut capture(false), &rules, captured(T0), RED),
+        (None, None)
+    );
+    assert_eq!(
+        tested(&mut capture(false), &rules, captured(T1), BLUE),
+        (None, None)
+    );
+    assert_eq!(
+        tested(&mut capture(true), &rules, captured(T1), BLUE),
+        (Some(BLUE), None)
+    );
+    assert_eq!(
+        tested(&mut capture(false), &rules, Moment::TurnEnd, RED),
+        (None, None)
+    );
+    // Goal 7: the monster object gone, by the current player, no human test.
+    let monster = game(
+        &rules,
+        special(Goal::Monster(Some(2)), true, false),
+        Loss::Standard,
+        |setup| {
+            setup.players[1].human = false;
+            with_monster(&rules, setup);
+        },
+    );
+    let gone = |index| Moment::MonsterGone { index };
+    assert_eq!(
+        tested(&mut monster.clone(), &rules, gone(2), BLUE),
+        (Some(BLUE), None)
+    );
+    assert_eq!(
+        tested(&mut monster.clone(), &rules, gone(3), RED),
+        (None, None)
+    );
+    assert_eq!(
+        tested(&mut monster.clone(), &rules, Moment::Visit, RED),
+        (None, None)
+    );
+}
+
+// covers: GAM-VIC-014, GAM-VIC-003
+#[test]
+fn the_transport_goal_is_met_by_a_hero_carrying_it_into_its_own_town() {
+    let rules = rules();
+    let carried_by = |artifact, human: bool, computers_too: bool| {
+        let victory = special(Goal::Transport { artifact, town: T0 }, true, computers_too);
+        let mut game = game(&rules, victory, Loss::Standard, |setup| {
+            setup.players[0].human = human;
+        });
+        game.set_backpack(HeroId::new(0), vec![held(RING), held(BOOK)]);
+        game
+    };
+    let carried = |artifact, computers_too| carried_by(artifact, true, computers_too);
+    let entered = |town, hero| Moment::Entered {
+        town,
+        hero: HeroId::new(hero),
+    };
+    assert_eq!(
+        tested(&mut carried(RING, false), &rules, entered(T0, 0), RED),
+        (Some(RED), None)
+    );
+    // Every part of a combination.
+    assert_eq!(
+        tested(&mut carried(SET, false), &rules, entered(T0, 0), RED),
+        (Some(RED), None)
+    );
+    // Not another hero, not without it, not in another town, not in a town not its own.
+    assert_eq!(
+        tested(&mut carried(RING, false), &rules, entered(T0, 1), RED),
+        (None, None)
+    );
+    let mut without = carried(RING, false);
+    without.set_backpack(HeroId::new(0), vec![held(BOOK)]);
+    assert_eq!(
+        tested(&mut without, &rules, entered(T0, 0), RED),
+        (None, None)
+    );
+    let elsewhere = |town| {
+        let victory = special(
+            Goal::Transport {
+                artifact: RING,
+                town,
+            },
+            true,
+            false,
+        );
+        let mut game = game(&rules, victory, Loss::Standard, |_| ());
+        game.set_backpack(HeroId::new(0), vec![held(RING)]);
+        game
+    };
+    assert_eq!(
+        tested(&mut elsewhere(T0), &rules, entered(T1, 0), RED),
+        (None, None)
+    );
+    assert_eq!(
+        tested(&mut elsewhere(T1), &rules, entered(T1, 0), RED),
+        (None, None)
+    );
+    // The human test: a computer's team only with the flag.
+    let computer = |computers_too| {
+        let mut game = carried_by(RING, false, computers_too);
+        tested(&mut game, &rules, entered(T0, 0), RED)
+    };
+    assert_eq!(computer(false), (None, None));
+    assert_eq!(computer(true), (Some(RED), None));
+    // Never at the turn's end.
+    assert_eq!(
+        tested(&mut carried(RING, false), &rules, Moment::TurnEnd, RED),
+        (None, None)
+    );
+}
+
+// covers: GAM-LOS-001, GAM-LOS-002
+#[test]
+fn the_town_and_hero_losses_are_met_at_their_events_for_the_former_owner() {
+    let rules = rules();
+    let town = against_computer(&rules, Victory::Standard, Loss::Town(T0));
+    let captured = |town, from| Moment::Captured { town, from };
+    assert_eq!(
+        tested(&mut town.clone(), &rules, captured(T0, Some(RED)), BLUE),
+        (None, Some(RED))
+    );
+    assert_eq!(
+        tested(&mut town.clone(), &rules, captured(T0, None), BLUE),
+        (None, None)
+    );
+    assert_eq!(
+        tested(&mut town.clone(), &rules, captured(T1, Some(BLUE)), RED),
+        (None, None)
+    );
+    let hero = against_computer(&rules, Victory::Standard, Loss::Hero(Some(HeroId::new(0))));
+    let left = |hero, owner| Moment::Left {
+        hero: HeroId::new(hero),
+        owner,
+    };
+    assert_eq!(
+        tested(&mut hero.clone(), &rules, left(0, RED), BLUE),
+        (None, Some(RED))
+    );
+    assert_eq!(
+        tested(&mut hero.clone(), &rules, left(1, BLUE), BLUE),
+        (None, None)
+    );
+    let defeated = Moment::Defeated {
+        hero: HeroId::new(0),
+        by: BLUE,
+    };
+    assert_eq!(
+        tested(&mut hero.clone(), &rules, defeated, BLUE),
+        (None, None)
+    );
+    // The verdict: red's loss, no winner.
+    let mut lost = hero;
+    lost.moment(&rules, left(0, RED), BLUE);
+    let why = EndReason::Lost {
+        loss: LossKind::Hero,
+        player: RED,
+    };
+    assert_eq!(
+        checked(&mut lost, &rules).map(|r| (r.winner, r.why)),
+        Some((None, why))
+    );
+}
+
+// covers: GAM-VIC-009, GAM-LOS-002
+#[test]
+fn a_battles_moments_name_its_defeated_heroes_and_those_that_left() {
+    let rules = rules();
+    let (red, blue) = (HeroId::new(0), HeroId::new(1));
+    let both = |game: &GameState| {
+        let adventure = game.adventure();
+        [red, blue].map(|id| adventure.hero(id).unwrap().clone())
+    };
+    let fought = against_computer(
+        &rules,
+        special(Goal::Hero(Some(blue)), true, false),
+        Loss::Hero(Some(red)),
+    );
+    let [reds, blues] = both(&fought);
+    let moments = |owners, heroes, left: &[h3_adventure::HeroOnMap]| {
+        let mut after = fought.clone();
+        after.battle_moments(&rules, (owners, heroes), left);
+        after.latches()
+    };
+    let sides = [Some(RED), Some(BLUE)];
+    let heroes = [Some(red), Some(blue)];
+    // Red's attack won: blue's hero defeated by red.
+    assert_eq!(
+        moments(sides, heroes, core::slice::from_ref(&blues)),
+        (Some(RED), None)
+    );
+    // Lost (or retreated, or surrendered): red's hero gone, defeated by blue.
+    assert_eq!(
+        moments(sides, heroes, core::slice::from_ref(&reds)),
+        (None, Some(RED))
+    );
+    // Both lost.
+    assert_eq!(
+        moments(sides, heroes, &[reds.clone(), blues]),
+        (Some(RED), Some(RED))
+    );
+    // A battle without a hero on the other side: no defeat, the loss all the same.
+    assert_eq!(
+        moments(
+            [Some(RED), None],
+            [Some(red), None],
+            core::slice::from_ref(&reds)
+        ),
+        (None, Some(RED))
+    );
+    // A standard game tests nothing.
+    let mut standard = game(&rules, Victory::Standard, Loss::Standard, |_| ());
+    let before = standard.clone();
+    standard.battle_moments(&rules, (sides, heroes), core::slice::from_ref(&reds));
+    assert_eq!(standard, before);
+}
+
+// covers: GAM-VIC-010, GAM-LOS-001, GAM-LOS-002, GAM-VIC-015
+#[test]
+fn a_capture_tests_the_released_garrison_heros_loss_then_the_town() {
+    let rules = rules();
+    let red = HeroId::new(0);
+    // Red's hero in its town's garrison without a stack (`TWN-QUIRK-11`), the town undefended.
+    let garrisoned = |loss| {
+        let mut game = game(&rules, Victory::Standard, loss, |setup| {
+            setup.players[1].human = false;
+            setup.heroes[0].pos = ENTRANCE;
+        });
+        let enter = TownCommand::Heroes {
+            town: T0,
+            change: TownHeroChange::Enter,
+        };
+        play(&mut game, &rules, RED, GameCommand::Town(enter));
+        let (adventure, _) = game.adventure_with_heroes();
+        adventure.end_battle(rules.core(), &[(red, Some(&[]))], &mut Vec::new());
+        assert!(game.adventure().town_hero(T0).unwrap().army.is_empty());
+        game
+    };
+    let capture = h3_adventure::AdventureOutcome {
+        capture: Some(T0),
+        ..Default::default()
+    };
+    let captured = |loss| {
+        let mut game = garrisoned(loss);
+        game.settle_outcome(&rules, BLUE, capture.clone(), &mut Vec::new());
+        assert!(game.adventure().town_hero(T0).is_none());
+        game.latches()
+    };
+    assert_eq!(captured(Loss::Hero(Some(red))), (None, Some(RED)));
+    assert_eq!(captured(Loss::Town(T0)), (None, Some(RED)));
+    assert_eq!(captured(Loss::Standard), (None, None));
+    // Red's capture of blue's town meets the goal.
+    let mut goal = against_computer(
+        &rules,
+        special(Goal::Capture(T1), true, false),
+        Loss::Standard,
+    );
+    let outcome = h3_adventure::AdventureOutcome {
+        capture: Some(T1),
+        ..Default::default()
+    };
+    goal.settle_outcome(&rules, RED, outcome, &mut Vec::new());
+    assert_eq!(goal.latches(), (Some(RED), None));
+    let why = EndReason::Goal {
+        goal: GoalKind::Capture,
+        player: RED,
+    };
+    assert_eq!(
+        checked(&mut goal, &rules).map(|r| (r.winner, r.why)),
+        Some((Some(0), why))
+    );
+}
+
+// covers: GAM-VIC-009
+#[test]
+fn a_battle_names_the_goals_hero_wanted_on_its_side() {
+    let rules = rules();
+    let (red, blue) = (HeroId::new(0), HeroId::new(1));
+    let wanted = |victory| {
+        let mut game = against_computer(&rules, victory, Loss::Standard);
+        let adventure = game.adventure();
+        let combatant = |id: HeroId| {
+            let hero = adventure.hero(id).unwrap();
+            h3_adventure::Combatant {
+                hero: id,
+                owner: hero.owner,
+                army: hero.army.clone(),
+                formation: hero.formation,
+                tactics: hero.tactics,
+            }
+        };
+        let start = h3_adventure::BattleStart {
+            attacker: combatant(red),
+            defender: h3_adventure::Defender::Hero(combatant(blue)),
+            tile: adventure.hero(blue).unwrap().pos,
+            terrain: TerrainId::from_raw(0),
+            battlefield: None,
+            background: 0,
+            attacker_ground: None,
+            town: None,
+        };
+        game.start_battle(&rules, RED, start, &mut Vec::new());
+        let state = game.battle(RED).unwrap().state();
+        h3_contracts::BattleSide::BOTH
+            .map(|side| h3_battle::computer::retreat_facts(state, side).wanted)
+    };
+    assert_eq!(
+        wanted(special(Goal::Hero(Some(blue)), true, false)),
+        [false, true]
+    );
+    assert_eq!(wanted(Victory::Standard), [false, false]);
+}
+
+// covers: GAM-LOS-002, GAM-MAN-003
+#[test]
+fn the_losss_hero_cannot_be_dismissed() {
+    let rules = rules();
+    let hero = HeroId::new(0);
+    let dismiss = GameCommand::Manage(Manage::Dismiss { hero });
+    let mut kept = against_computer(&rules, Victory::Standard, Loss::Hero(Some(hero)));
+    assert!(
+        !legal_management(&kept, &rules, Actor::Player(RED), hero)
+            .contains(&Manage::Dismiss { hero })
+    );
+    let before = kept.clone();
+    let refused = apply(
+        &mut kept,
+        &rules,
+        Actor::Player(RED),
+        dismiss.clone(),
+        &mut Vec::new(),
+    );
+    assert_eq!(
+        refused,
+        Err(GameCommandError::Manage(ManageError::Critical))
+    );
+    assert_eq!(kept, before);
+    // Without the loss it may go.
+    let mut free = against_computer(&rules, Victory::Standard, Loss::Standard);
+    assert!(
+        legal_management(&free, &rules, Actor::Player(RED), hero)
+            .contains(&Manage::Dismiss { hero })
+    );
+    play(&mut free, &rules, RED, dismiss);
+    assert!(free.adventure().hero(hero).is_none());
+}

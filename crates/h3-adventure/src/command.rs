@@ -220,6 +220,19 @@ impl AdventureOutcome {
             moments: Moments {
                 visit: Some(hero),
                 event: None,
+                ..self.moments
+            },
+            ..self
+        }
+    }
+
+    /// This outcome as a monster's removal at object index `index` reports it (E10 T10b2: its
+    /// [`Moments::monster`]).
+    pub(crate) fn monster_gone(self, index: u32) -> Self {
+        Self {
+            moments: Moments {
+                monster: Some(index),
+                ..self.moments
             },
             ..self
         }
@@ -231,7 +244,7 @@ impl AdventureOutcome {
             flagged_mine: true,
             moments: Moments {
                 visit: hero,
-                event: None,
+                ..Moments::default()
             },
             ..Self::default()
         }
@@ -254,6 +267,12 @@ pub struct Moments {
     pub visit: Option<HeroId>,
     /// The hero a map event's reward record was given to (its guards beaten first, or none).
     pub event: Option<HeroId>,
+    /// The wandering monster a hero of the outcome's player removed from the map, by its object
+    /// index (E10 T10b2; increment 2's design note §29, goal 7's object): its battle won, after
+    /// its treasure (`monster_fight` 0x4A6CD1), its flight let go (`monster_flee_offer`
+    /// 0x4A6FE4: not after a fight), its join, free or for gold, with or without room
+    /// (`monster_visit_decision` 0x4A7916, 0x4A7963). Not a draw's nor a lost battle's.
+    pub monster: Option<u32>,
 }
 
 /// What an accepted command gives its player beyond the map (ADR-0017 point 10): the resources it
