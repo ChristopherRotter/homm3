@@ -48,6 +48,7 @@ fn west() -> (Vec<Arrow>, Move) {
 /// A record's find at `EAST` of the walk `walk`: its box `text`, `gain` at its close.
 fn told(walk: usize, text: &str, gain: Gain) -> Found {
     Found {
+        marked: None,
         at: EAST,
         first: vec![(laid(text, Style::Ok), Gain::default())],
         again: None,

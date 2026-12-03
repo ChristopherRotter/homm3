@@ -77,6 +77,7 @@ fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = FINDING.iter().find(|(f, ..)| *f == id).unwrap();
     let (mut start, actions, ms, timeline) = started(entry);
     start.finds = vec![Found {
+        marked: None,
         at: ENTRANCE,
         first: vec![(laid("Found.", Style::Ok), Gain::default())],
         again: Some(laid("Again.", Style::Ok)),
@@ -357,6 +358,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let (mut start, actions, ms, timeline) = started(entry);
     let found = match id {
         "find-pile" => Found {
+            marked: None,
             at: ENTRANCE,
             first: Vec::new(),
             again: None,
@@ -379,6 +381,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             levels: Vec::new(),
         },
         "find-artifact" => Found {
+            marked: None,
             at: ENTRANCE,
             first: vec![(laid("Axe.", Style::Ok), Gain::default())],
             again: None,
@@ -397,6 +400,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             levels: Vec::new(),
         },
         _ => Found {
+            marked: None,
             at: ENTRANCE,
             first: vec![
                 (laid("Mana.", Style::Ok), Gain::default()),

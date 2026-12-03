@@ -113,6 +113,7 @@ fn question(id: &str) -> Found {
     };
     let beside = matches!(id, "ask-pile" | "ask-artifact");
     Found {
+        marked: None,
         at: ENTRANCE,
         first: Vec::new(),
         again: None,

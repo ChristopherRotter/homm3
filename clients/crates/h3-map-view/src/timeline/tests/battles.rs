@@ -70,6 +70,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
 /// boxes after it and the flag (retreated from: none of them, the hero gone, E24 M5 T1b).
 fn battled(id: &str) -> Found {
     let plain = Found {
+        marked: None,
         at: AT,
         first: Vec::new(),
         again: None,
@@ -418,6 +419,7 @@ fn defended(id: &str) -> Found {
         )
     };
     Found {
+        marked: None,
         at,
         first: Vec::new(),
         again: None,

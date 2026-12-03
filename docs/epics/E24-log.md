@@ -4778,3 +4778,60 @@ would leave soon).
   set (TRAPS).
 - **Next:** the user's hand test; its findings cut with the user; then M5 archived and the
   README's E24 row (a `shared/` PR).
+
+### M5's second hand test — the findings and their cut (2026-12-03)
+
+The user ran `m5b.cmd` on the PC (`m5b-notes.txt`, `m5b.txt`, `m5b-out/` staged into the
+session; the PC's own copies kept). **Part 1** (hot seat from Begin): the main menu's music plays
+on under the first cover until its OK; a Marletto Tower visited still hints "Not visited", and
+Space's visit again tells nothing (MCL-Q42: the engine's event); the day's fanfare at each
+selection in the first three seconds is the original's too, **MCL-Q90 answered**: a sound slip,
+fixed as the drawing slips are; the rest fine (MCL-Q89's cover and MCL-Q91's dialog as built).
+**Part 2** (single scenario): fine. **Part 3** (two humans, `h3-map-view play`): after a cast
+the battle's cursor stuck at the "invalid" icon for the rest of the battle; a dead stack drawn
+alive (the Beholders, 4 in their info box, the Troglodytes moved onto their hex); after the
+battle the map's cursor invisible (`m5b.txt`: `battle: hardware cursor lost; drawn instead`, the
+view's report `drawn cursor`). The record (`Judgement Day.player-1.jsonl`) shows the engine
+right: the Beholders' last falls at n80 (a good-morale second strike), the Troglodytes move to
+hex 137 at n83, `BattleEnded` leaves the Troglodytes alone. **Part 4** (the original): the
+music fades under the day's and the week's sound in a single scenario and in the hot seat
+(against design §5.42's reading); the rest as play's. **MCL-Q89** (a) and **MCL-Q91** kept as
+built (`QUESTIONS-ANSWERED.md`). **The cut** (the user, 2026-12-03): T10a play's sounds (the
+lent music under the first cover, MCL-Q90's fix, the music's fade under the day's sound), T10b
+the battle's cursor, T10c the dead stack drawn alive, T10d the mouse-over's marks after a visit;
+the Marletto Tower's silent visit again stays MCL-Q42's (the adventure lane's inbox). M5 archived
+after them and a short third hand test. This session: T10b and T10d (the user's choice).
+
+### M5 T10b — the battle's hidden cursor not taken for a lost one (2026-12-03)
+
+On `map-client/e24-m5-t10b-t10d`. **Found:** `battles::pass` sets the battle's cursor as the
+hardware cursor and, when `Hosted::cursor_at` says it hides (a ray, a stats popup, Auto Combat's
+animations), `set_cursor(None)`; its next check `!win.hardware_cursor()` (meant for a cursor SDL
+could not make again at a new scale) then read the hidden cursor as lost, logged "battle:
+hardware cursor lost; drawn instead" and drew the cursor in the frame for the rest of the battle.
+**Reproduced** under Xvfb (`h3play.py run`, `judgement-day.window.txt` to its Auto Combat battle
+on day 3, a trace of `set_cursor` then dropped): the line came at the battle's first hidden
+cursor. On X11 the map's hardware cursor came back after the battle; on the user's Windows it did
+not (not reproducible here; the map's own hide-and-show, which the user's walks show working,
+is the path left). **Built:** `h3_sdl::Window::cursor_lost` (additive, the common foundation: an
+image set and no hardware cursor held), asked by `battles::pass` instead; test
+`a_hidden_cursor_is_not_a_lost_one`. The same run again: no such line, every view's report
+`hardware cursor`. `h3-view window`'s own loop has the same check: the client lane's inbox.
+The drawn cursor (F9) is not changed; the third hand test looks at the battle's and the map's
+cursor after a cast, a stats popup and the battle's end.
+
+### M5 T10d — the mouse-over's marks after a visit (2026-12-03, `MCL-STUB-23` narrowed)
+
+On the same branch. **Built** (design §5.46): the `[hover]` table's `scopes` (`engine::hover`'s
+`scope`: a kind's once-mark by its number, a Magic Well's and the Stables' timed mark by type,
+another VISITS object its own, none for the classes without a mark and a Keymaster's Tent);
+`hover::Scope`, `Facts::scopes` (left out, none: a recording's); `engine::visits::marks`
+(`hover::Marks` of a visit's events: a find's mark unless it gave nothing, or by an event; its
+kind by `KindKnown`) carried by `Laid::marks` into play's find (`Found::marked`, the map's object);
+the timeline gives them to the mouse-over with the find's flag (`Loop::mark`, `Hover::mark`: each
+object sharing the scope marked, each of the class and subclass known). Tests:
+`the_scopes_read_from_the_live_parts_table`, `a_visit_in_the_view_marks_what_shares_its_mark`,
+`a_find_s_marks_are_the_mouse_over_s_with_its_flag`, `what_a_visit_s_events_mark`, the hover
+table's scopes in `the_hover_s_facts_of_what_the_player_learnt`. **Left** (`MCL-STUB-23`
+narrowed): a once-mark a battle in the view drops, an asked object's mark (the Arena's, a
+School's), a Keymaster's Tent's key: until the next view.

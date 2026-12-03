@@ -30,7 +30,7 @@ use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::{self, Find, Gain, Told};
-use h3_map_view::hover::{self, Facts, Hover, Tile};
+use h3_map_view::hover::{self, Facts, Hover, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
@@ -2261,6 +2261,7 @@ impl<'a> Painter<'a> {
                         );
                         if let Some(told) = flagged.and_then(|find| find.told(art, texts)) {
                             out.push(Found {
+                                marked: None,
                                 at: pos,
                                 first: vec![(self.told(&told)?, Gain::default())],
                                 again: None,
@@ -2322,6 +2323,7 @@ impl<'a> Painter<'a> {
                         _ => None,
                     };
                     out.push(Found {
+                        marked: None,
                         at: pos,
                         first,
                         again,
@@ -2414,6 +2416,7 @@ impl<'a> Painter<'a> {
             kept,
             blocks,
             levels,
+            marks,
         } in laid
         {
             // The object's owner the view's (E24 M5 T8, F3, R3-3: a mine's, which its tile does
@@ -2423,6 +2426,7 @@ impl<'a> Painter<'a> {
                 .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
                 .map_or([0, 0], |tile| [tile.class, tile.subclass]);
             let mut found = Found {
+                marked: None,
                 at: pos,
                 first: Vec::new(),
                 again: None,
@@ -2682,6 +2686,12 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                 }
             }
+            // What the visit tells the mouse-over of its object (E24 M5 T10d, `MCL-STUB-23`
+            // narrowed): its mark and kind at its boxes' close; none for a hero placed on no
+            // object.
+            if marks != Marks::default() && o != engine::visits::NO_OBJECT {
+                found.marked = Some((o, marks));
+            }
             out.push(found);
         }
         Ok(out)
@@ -2870,6 +2880,7 @@ impl<'a> Painter<'a> {
             .map(|reward| Ok((self.pictured(&reward.told)?, reward.shows)))
             .collect::<Result<Vec<_>, String>>()?;
         Ok(Some(Found {
+            marked: None,
             at,
             first,
             again: None,
@@ -2999,6 +3010,7 @@ impl<'a> Painter<'a> {
         if !ask.asks() {
             let shown = self.told(&ask.told(&tables.texts))?;
             return Ok(Some(Found {
+                marked: None,
                 at: pos,
                 first: vec![(Arc::clone(&shown), Gain::default())],
                 again: Some(shown),
@@ -3015,6 +3027,7 @@ impl<'a> Painter<'a> {
             }));
         }
         Ok(Some(Found {
+            marked: None,
             at: pos,
             first: Vec::new(),
             again: None,
