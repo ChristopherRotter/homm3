@@ -108,8 +108,8 @@ pub use town::{
 };
 
 use crate::gzip::crc32;
-pub use crate::model::Teams;
 use crate::model::Version;
+pub use crate::model::{Loss, Pos, Teams, Victory, VictoryGoal};
 
 /// Why a map could not be written.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1034,6 +1034,35 @@ pub fn write_laid_out(
     layout: &Layout,
     format: Format,
 ) -> Result<Vec<u8>, WriteError> {
+    write_with_conditions(map, extras, layout, format, Conditions::default())
+}
+
+/// The scenario's conditions a map's header holds (E10 T10b1a, decision 47 pulled them from
+/// T10c; increment 2's design note §35): the victory and the loss as the reader reads them
+/// (`docs/formats/h3m.md`), the standard ones by default. Their tiles are written as given: the
+/// import refuses one that names no town, hero or monster (GAM-VIC-001). Apart from [`Extras`]
+/// and [`Layout`], which other lanes build field by field.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Conditions {
+    /// The victory.
+    pub victory: Victory,
+    /// The loss beside the standard one.
+    pub loss: Loss,
+}
+
+/// [`write_laid_out`] with the scenario's `conditions` in the header (E10 T10b1a): with the
+/// standard ones, its bytes.
+///
+/// # Errors
+/// As [`write_laid_out`]; also a victory naming an artifact or creature code past the format's,
+/// a transported artifact past it, a resource past the seven, or a negative count or amount.
+pub fn write_with_conditions(
+    map: &Map,
+    extras: &Extras,
+    layout: &Layout,
+    format: Format,
+    conditions: Conditions,
+) -> Result<Vec<u8>, WriteError> {
     let codes = Codes::of(format);
     validate(map, &codes)?;
     extras::validate(map, extras, &codes)?;
@@ -1058,8 +1087,8 @@ pub fn write_laid_out(
         };
         write_colour(&mut out, map, colour, player.as_ref(), given)?;
     }
-    out.u8(0xff); // victory: standard
-    out.u8(0xff); // loss: standard
+    write_victory(&mut out, &codes, conditions.victory)?;
+    write_loss(&mut out, conditions.loss);
     match &map.teams {
         None => out.u8(0),
         Some(teams) => {
@@ -1439,6 +1468,118 @@ struct PlayerLayout<'a> {
     unused_towns: u16,
 }
 
+/// The scenario's victory record (E10 T10b1a; `docs/formats/h3m.md`, the reader's `victory`):
+/// `0xFF` for the standard one, else the goal's code, the two flags and the goal's fields, an
+/// artifact or creature code one byte in RoE and two from AB on, a transported artifact one byte
+/// in every version, a tile as its three bytes.
+///
+/// # Errors
+/// [`WriteError::OutOfRange`] for an artifact or creature code past the format's, a transported
+/// artifact past 255, a resource past the seven, or a negative count or amount.
+fn write_victory(out: &mut Out, codes: &Codes, victory: Victory) -> Result<(), WriteError> {
+    let Victory::Special {
+        allow_standard,
+        applies_to_ai,
+        goal,
+    } = victory
+    else {
+        out.u8(0xff);
+        return Ok(());
+    };
+    let amount = |what, value: i32| {
+        u32::try_from(value)
+            .map(|_| ())
+            .map_err(|_| out_of_range(what, value.unsigned_abs()))
+    };
+    match goal {
+        VictoryGoal::AcquireArtifact { artifact } => codes.artifact(artifact)?,
+        VictoryGoal::AccumulateCreatures { creature, count } => {
+            codes.creature(creature)?;
+            amount("victory creature count", count)?;
+        }
+        VictoryGoal::AccumulateResources {
+            resource,
+            amount: value,
+        } => {
+            if u32::from(resource) >= RESOURCE_COUNT {
+                return Err(out_of_range("victory resource", resource));
+            }
+            amount("victory resource amount", value)?;
+        }
+        VictoryGoal::TransportArtifact { artifact, .. } => codes.artifact(artifact)?,
+        VictoryGoal::UpgradeTown { .. }
+        | VictoryGoal::BuildGrail { .. }
+        | VictoryGoal::DefeatHero { .. }
+        | VictoryGoal::CaptureTown { .. }
+        | VictoryGoal::DefeatMonster { .. }
+        | VictoryGoal::FlagDwellings
+        | VictoryGoal::FlagMines => {}
+    }
+    let pos = |out: &mut Out, pos: Pos| out.bytes(&[pos.x, pos.y, pos.z]);
+    let code = match goal {
+        VictoryGoal::AcquireArtifact { .. } => 0,
+        VictoryGoal::AccumulateCreatures { .. } => 1,
+        VictoryGoal::AccumulateResources { .. } => 2,
+        VictoryGoal::UpgradeTown { .. } => 3,
+        VictoryGoal::BuildGrail { .. } => 4,
+        VictoryGoal::DefeatHero { .. } => 5,
+        VictoryGoal::CaptureTown { .. } => 6,
+        VictoryGoal::DefeatMonster { .. } => 7,
+        VictoryGoal::FlagDwellings => 8,
+        VictoryGoal::FlagMines => 9,
+        VictoryGoal::TransportArtifact { .. } => 10,
+    };
+    out.u8(code);
+    out.bool(allow_standard);
+    out.bool(applies_to_ai);
+    match goal {
+        VictoryGoal::AcquireArtifact { artifact } => out.code(Some(artifact)),
+        VictoryGoal::AccumulateCreatures { creature, count } => {
+            out.code(Some(creature));
+            out.bytes(&count.to_le_bytes());
+        }
+        VictoryGoal::AccumulateResources { resource, amount } => {
+            out.u8(resource);
+            out.bytes(&amount.to_le_bytes());
+        }
+        VictoryGoal::UpgradeTown {
+            pos: at,
+            hall,
+            castle,
+        } => {
+            pos(out, at);
+            out.u8(hall);
+            out.u8(castle);
+        }
+        VictoryGoal::BuildGrail { pos: at }
+        | VictoryGoal::DefeatHero { pos: at }
+        | VictoryGoal::CaptureTown { pos: at }
+        | VictoryGoal::DefeatMonster { pos: at } => pos(out, at),
+        VictoryGoal::FlagDwellings | VictoryGoal::FlagMines => {}
+        VictoryGoal::TransportArtifact { artifact, pos: at } => {
+            out.u8(artifact);
+            pos(out, at);
+        }
+    }
+    Ok(())
+}
+
+/// The scenario's loss record (E10 T10b1a; the reader's `loss`): `0xFF` for the standard one,
+/// else its code and a tile's three bytes or the days.
+fn write_loss(out: &mut Out, loss: Loss) {
+    match loss {
+        Loss::Standard => out.u8(0xff),
+        Loss::LoseTown { pos } | Loss::LoseHero { pos } => {
+            out.u8(u8::from(matches!(loss, Loss::LoseHero { .. })));
+            out.bytes(&[pos.x, pos.y, pos.z]);
+        }
+        Loss::TimeExpires { days } => {
+            out.u8(2);
+            out.u16(days);
+        }
+    }
+}
+
 /// A colour's header record.
 fn write_colour(
     out: &mut Out,
@@ -1804,6 +1945,7 @@ impl Out {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Limits, parse};
 
     const PIKEMAN: &str = "AvWPike.def 011111111111111111111111111111111111111111111111 \
                            100000000000000000000000000000000000000000000000 111111111 000000100 \
@@ -2064,6 +2206,123 @@ mod tests {
         ] {
             assert_eq!(terrain.interior_view(), first);
         }
+    }
+
+    /// The conditions' record (E10 T10b1a): every goal with its flags and every loss reads back
+    /// as written in each format; the standard ones write the bytes [`write`] wrote before.
+    #[test]
+    fn the_conditions_round_trip_in_every_format() {
+        let mut map = smoke_like_map();
+        map.objects.clear();
+        let layout = Layout::default();
+        let standard = Conditions::default();
+        let bytes = write_with_conditions(&map, &Extras::default(), &layout, Format::Sod, standard);
+        assert_eq!(bytes.unwrap(), write(&map).unwrap());
+        let pos = Pos { x: 9, y: 4, z: 0 };
+        let any = Pos {
+            x: 0xff,
+            y: 0xff,
+            z: 0xff,
+        };
+        let goals = [
+            VictoryGoal::AcquireArtifact { artifact: 7 },
+            VictoryGoal::AccumulateCreatures {
+                creature: 13,
+                count: 300,
+            },
+            VictoryGoal::AccumulateResources {
+                resource: 6,
+                amount: 75_000,
+            },
+            VictoryGoal::UpgradeTown {
+                pos,
+                hall: 2,
+                castle: 1,
+            },
+            VictoryGoal::BuildGrail { pos: any },
+            VictoryGoal::DefeatHero { pos },
+            VictoryGoal::CaptureTown { pos },
+            VictoryGoal::DefeatMonster { pos },
+            VictoryGoal::FlagDwellings,
+            VictoryGoal::FlagMines,
+            VictoryGoal::TransportArtifact { artifact: 5, pos },
+        ];
+        let losses = [
+            Loss::Standard,
+            Loss::LoseTown { pos },
+            Loss::LoseHero { pos },
+            Loss::TimeExpires { days: 84 },
+        ];
+        for format in [Format::RoE, Format::Ab, Format::Sod] {
+            for (i, goal) in goals.into_iter().enumerate() {
+                let conditions = Conditions {
+                    victory: Victory::Special {
+                        allow_standard: i % 2 == 0,
+                        applies_to_ai: i % 3 == 0,
+                        goal,
+                    },
+                    loss: losses[i % losses.len()],
+                };
+                let extras = Extras::default();
+                let bytes = write_with_conditions(&map, &extras, &layout, format, conditions);
+                let raw = parse(&bytes.unwrap(), &Limits::default()).unwrap();
+                assert_eq!(
+                    (raw.victory, raw.loss),
+                    (conditions.victory, conditions.loss),
+                    "{goal:?}"
+                );
+            }
+        }
+    }
+
+    /// A condition naming a code the format cannot hold, a resource past the seven or a negative
+    /// count or amount is refused (E10 T10b1a).
+    #[test]
+    fn a_condition_the_format_cannot_hold_is_refused() {
+        let mut map = smoke_like_map();
+        map.objects.clear();
+        let pos = Pos { x: 1, y: 1, z: 0 };
+        let refused = |goal, format| {
+            let conditions = Conditions {
+                victory: Victory::Special {
+                    allow_standard: true,
+                    applies_to_ai: false,
+                    goal,
+                },
+                loss: Loss::Standard,
+            };
+            let (extras, layout) = (Extras::default(), Layout::default());
+            let written = write_with_conditions(&map, &extras, &layout, format, conditions);
+            let error = written.unwrap_err();
+            let WriteError::OutOfRange { what, .. } = error else {
+                panic!("{error:?}");
+            };
+            what
+        };
+        let artifact = VictoryGoal::AcquireArtifact { artifact: 200 };
+        assert_eq!(refused(artifact, Format::RoE), "artifact");
+        let creature = VictoryGoal::AccumulateCreatures {
+            creature: 200,
+            count: 1,
+        };
+        assert_eq!(refused(creature, Format::RoE), "creature");
+        let count = VictoryGoal::AccumulateCreatures {
+            creature: 1,
+            count: -1,
+        };
+        assert_eq!(refused(count, Format::Sod), "victory creature count");
+        let resource = VictoryGoal::AccumulateResources {
+            resource: 7,
+            amount: 1,
+        };
+        assert_eq!(refused(resource, Format::Sod), "victory resource");
+        let amount = VictoryGoal::AccumulateResources {
+            resource: 0,
+            amount: -5,
+        };
+        assert_eq!(refused(amount, Format::Sod), "victory resource amount");
+        let carried = VictoryGoal::TransportArtifact { artifact: 200, pos };
+        assert_eq!(refused(carried, Format::RoE), "artifact");
     }
 
     #[test]

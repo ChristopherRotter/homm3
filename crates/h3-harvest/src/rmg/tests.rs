@@ -90,21 +90,38 @@ fn masks() -> BTreeMap<String, Msk> {
     ])
 }
 
-/// The object settings of three classes: 0 not entered, 1 filed among class 0, 2 entered from
-/// above and removable.
+/// The object settings of three classes: 0 not entered, 1 filed among class 0 and a decoration,
+/// 2 entered from above and removable.
 fn settings() -> Vec<h3_formats::exe::ObjectSettingsData> {
-    let class =
-        |class_group, not_entered, from_above, removable| h3_formats::exe::ObjectSettingsData {
+    let class = |class_group, not_entered, from_above, removable, decoration| {
+        h3_formats::exe::ObjectSettingsData {
             not_entered,
             from_above,
             removable,
+            decoration,
             class_group,
-        };
+        }
+    };
     vec![
-        class(0, true, false, false),
-        class(0, false, false, false),
-        class(2, false, true, true),
+        class(0, true, false, false, false),
+        class(0, false, false, false, true),
+        class(2, false, true, true, false),
     ]
+}
+
+/// The writer's texts: one colour, one town, one water setting; a quote to escape.
+fn texts() -> h3_formats::exe::RmgTextData {
+    h3_formats::exe::RmgTextData {
+        name: "Map".into(),
+        description: "Made \"%s\" %i".into(),
+        versions: ["; a".into(), "; b".into(), "; c".into()],
+        separator: "; ".into(),
+        human: " plays".into(),
+        town_choice: " takes ".into(),
+        colours: vec!["red".into()],
+        towns: vec!["keep".into()],
+        waters: vec!["dry".into()],
+    }
 }
 
 fn rand_trn() -> TextTable {
@@ -222,6 +239,7 @@ fn the_tables_are_kept_as_read() {
                 [0, 0, 0, 0, 0, 99],
             ],
             generators: generators(),
+            texts: texts(),
         },
     };
     let (ab, sod) = harvest(&tables, Vec::new()).unwrap();
@@ -241,7 +259,7 @@ fn the_tables_are_kept_as_read() {
     // The object settings: a mark per class, the groups that are not their class.
     assert!(sod.contains(
         "object_not_entered = \"100\"\nobject_from_above = \"001\"\nobject_removable = \"001\"\n\
-         object_class_groups = [[1, 0]]\n"
+         object_decoration = \"010\"\nobject_class_groups = [[1, 0]]\n"
     ));
     // The guard tables, each its line, after the object settings.
     assert!(sod.contains("object_class_groups = [[1, 0]]\n# The connections' guard value tables"));
@@ -263,6 +281,13 @@ fn the_tables_are_kept_as_read() {
         "reward_budget = [1, 2, 3, 4, 5, 6, 7]\nreward_rounding = [50, 12, 5]\n\
          seer_reward_offset = 4000\nreward_creatures = [118, 145]\ndwelling_subtypes = [58, \
          80]\nprison_heroes = [128, 145]\ndwelling_creatures = [106, 96]\n"
+    ));
+    // The writer's texts after the generators' constants, a quote escaped.
+    assert!(sod.contains(
+        "map_name = \"Map\"\ndescription = \"Made \\\"%s\\\" %i\"\ndescription_versions = \
+         [\"; a\", \"; b\", \"; c\"]\ndescription_separator = \"; \"\ndescription_human = \
+         \" plays\"\ndescription_town_choice = \" takes \"\ncolour_names = [\"red\"]\n\
+         town_names = [\"keep\"]\nwater_names = [\"dry\"]\n"
     ));
     // Column 6 set after 4: the last set wins; a space is not set; strength by its first letter.
     assert!(ab.contains(

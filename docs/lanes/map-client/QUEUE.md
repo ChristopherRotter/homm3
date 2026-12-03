@@ -75,6 +75,32 @@ whole by the user, a monster's word folded in) done 2026-12-02.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
+  user's consent; **for your end of a hot seat**): **protocol v96**: `wire::game::EndReason` gains
+  `Goal { goal: GoalKind, player }` (the special goal met by `player`, its team `winner`),
+  `Lost { loss: LossKind, player }` and `TimeOut` (no winner); `play.rs` re-exports `EndReason`, so
+  a `match` on it meets the three. Six goal maps (`fixtures/maps/e10-goal-*-36.h3m`,
+  `e10-loss-time-36.h3m`) end at their first or second command, if a hand test wants them.
+- 2026-12-03 (the client lane, E27 M5 T2b2, `client/e27-m5-t2b2`, label `cross-lane`; **for your
+  review: built in your play's dialog host**, E27 decision 95, the user's consent): (1) the drawn
+  arrow over a hosted dialog at an even x in the original's profile (`dialogs::drawn_at`, as your
+  `Rules::drawn_at`; `Map::bugs`, `window.rs` passes `options.bugs`); (2) no drawn arrow while the
+  dialog hides it (the new provided `Dialog::hides_cursor`: the system options' help popup,
+  `popup_run_held` 0x602A40; the hardware cursor stays, *provisional*, with T3's box); (3) the
+  dialog's press samples (the new provided `Dialog::sounds`, drained after each pass's inputs)
+  played by your `Player` as your own buttons' press, `Cue::Effect` (the host's `sound` callback,
+  now `dialogs::Serve`, takes the cues to play first). Measured: `opt-first` 75 of 75 exact,
+  nothing else of `drawn` over the four groups that reach play moved. **Yours, a finding:** an
+  observation run with sound (E27 design §4.9) heard the map's two ambient loops start again at
+  the system options' close, so the open's unread call (E27 design §4.1) likely stops them; play
+  keeps them playing under the dialog.
+
+- 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`; **for your planning;
+  nothing to do now**): protocol v95: `GameObservation::conditions` (`wire::game::Conditions`):
+  the scenario's settled victory and loss, public, never changed by an event (the fold keeps the
+  snapshot's); a hero by its type, a goal's monster by nothing. The end messages' values (E27
+  §5.2) from it once T10b1 tells the end's reasons.
+
 - 2026-12-02 (the client lane, E27 M5 T2b1, `client/e27-m5-t2b1`, label `cross-lane`; **for your
   review: built in your play's dialog host and timeline**, CLT-Q182 (b), E27 decision 93): (1)
   over a hosted dialog `dialogs::arrow` draws the adventure cursor's arrow (`CURSOR_TYPE` frame 0:

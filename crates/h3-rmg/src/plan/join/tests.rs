@@ -131,6 +131,7 @@ fn entrance_settings() -> Vec<ObjectSettings> {
             not_entered: class < 2,
             from_above: class == 2,
             removable: class == 1,
+            decoration: false,
             class_group: class,
         })
         .collect()

@@ -22,6 +22,7 @@ mod events;
 mod exchanges;
 mod factory;
 mod garrisons;
+mod goals;
 mod handover;
 mod heroes;
 mod hill_fort;

@@ -8,12 +8,14 @@
 //! the original game need (moved here from `h3-formats` with the content split, R01a).
 //!
 //! E08 T3: the reader ([`read`], [`parse`] into [`model::RawMap`]); T5a and T6a: the [`import`]
-//! into `h3_game::GameSetup`.
+//! into `h3_game::GameSetup`. E14 T7c: [`generated`], the map generation context's generated map
+//! to the writer (the rmg lane's).
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
 mod cursor;
 mod error;
+pub mod generated;
 mod gzip;
 mod import;
 mod limits;

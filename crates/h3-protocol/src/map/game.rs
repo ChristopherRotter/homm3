@@ -20,8 +20,8 @@ use h3_adventure::{
     RevealedTile as EngineRevealedTile, StaticTile, TileMask, TileView,
     UniversityPlace as EngineUniversityPlace, UniversityVisit as EngineVisit,
 };
-use h3_content::{CreatureTypeId, Formation as EngineFormation, ResourceId, SpellId};
-use h3_contracts::{ArmyStack as EngineStack, FortLevel};
+use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
+use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
     GuildHero as EngineGuildHero, GuildPart as EngineGuildPart, GuildPlayer as EngineGuildPlayer,
@@ -42,16 +42,17 @@ use h3_kernel::handle::Handle;
 use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, Artifact,
-    ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Decision, Defeat, DefeatReason, EndReason,
-    Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack,
-    Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, HeroDetails, HeroInfo,
-    HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget,
-    HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Lot, MapGarrison, MapHero,
-    MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
-    OfferKind, OfferLevels, OwnMapHero, Player, Pos, PrimarySkill, ResourceLot, RevealedArea,
-    RevealedView, SaleLots, SkillLevel, SlotState, StockEntry, Summoned, TavernHero,
-    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot,
-    UniversitySeen, UniversityVisit, VisitBonus, Week,
+    ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat, DefeatReason,
+    EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
+    GarrisonStack, Goal, GoalKind, Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking,
+    GuildRow, HeroDetails, HeroInfo, HillFortRow, HillFortState, HillFortWindow, Hire,
+    HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
+    Loss, LossKind, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
+    Monster, Month, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnMapHero, Player, Pos,
+    PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, SkillLevel, SlotState,
+    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
+    TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen, UniversityVisit, Victory, VisitBonus,
+    Week,
 };
 
 mod command;
@@ -134,6 +135,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle,
         days_without_town,
         result,
+        conditions,
     } = o;
     GameObservation {
         viewer: viewer.raw(),
@@ -171,6 +173,65 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle: battle.as_ref().map(crate::map::observation),
         days_without_town: *days_without_town,
         result: result.map(game_result),
+        conditions: conditions_view(*conditions),
+    }
+}
+
+/// The scenario's conditions on the wire (E10 T10a2b, v95): every field by its handle or id.
+fn conditions_view(c: h3_game::ConditionsView) -> Conditions {
+    use h3_game::{GoalView, LossView, VictoryView};
+    Conditions {
+        victory: match c.victory {
+            VictoryView::Standard => Victory::Standard {},
+            VictoryView::Special {
+                goal,
+                standard_also,
+                computers_too,
+            } => Victory::Special {
+                goal: match goal {
+                    GoalView::Artifact(artifact) => Goal::Artifact {
+                        artifact: artifact.raw(),
+                    },
+                    GoalView::Creatures { creature, count } => Goal::Creatures {
+                        creature: creature.raw(),
+                        count,
+                    },
+                    GoalView::Resources { resource, amount } => Goal::Resources {
+                        resource: resource.raw(),
+                        amount,
+                    },
+                    GoalView::Upgrade { town, hall, fort } => Goal::Upgrade {
+                        town: town.raw(),
+                        hall,
+                        fort,
+                    },
+                    GoalView::Grail { town } => Goal::Grail {
+                        town: town.map(TownId::raw),
+                    },
+                    GoalView::Hero(hero_type) => Goal::Hero {
+                        hero_type: hero_type.map(HeroTypeId::raw),
+                    },
+                    GoalView::Capture(town) => Goal::Capture { town: town.raw() },
+                    GoalView::Monster => Goal::Monster {},
+                    GoalView::Dwellings => Goal::Dwellings {},
+                    GoalView::Mines => Goal::Mines {},
+                    GoalView::Transport { artifact, town } => Goal::Transport {
+                        artifact: artifact.raw(),
+                        town: town.raw(),
+                    },
+                },
+                standard_also,
+                computers_too,
+            },
+        },
+        loss: match c.loss {
+            LossView::Standard => Loss::Standard {},
+            LossView::Town(town) => Loss::Town { town: town.raw() },
+            LossView::Hero(hero_type) => Loss::Hero {
+                hero_type: hero_type.map(HeroTypeId::raw),
+            },
+            LossView::Time { days } => Loss::Time { days },
+        },
     }
 }
 
@@ -190,7 +251,7 @@ pub(super) const fn defeat_reason(why: h3_game::DefeatReason) -> DefeatReason {
     }
 }
 
-/// The game's result on the wire (E10 T4, v92).
+/// The game's result on the wire (E10 T4, v92; the scenario's conditions since v96, E10 T10b1a).
 pub(super) const fn game_result(
     h3_game::GameResult { winner, why }: h3_game::GameResult,
 ) -> GameResult {
@@ -199,7 +260,36 @@ pub(super) const fn game_result(
         why: match why {
             h3_game::EndReason::Conquest => EndReason::Conquest,
             h3_game::EndReason::NoHumanLeft => EndReason::NoHumanLeft,
+            h3_game::EndReason::Goal { goal, player } => EndReason::Goal {
+                goal: goal_kind(goal),
+                player: player.raw(),
+            },
+            h3_game::EndReason::Lost { loss, player } => EndReason::Lost {
+                loss: match loss {
+                    h3_game::LossKind::Town => LossKind::Town,
+                    h3_game::LossKind::Hero => LossKind::Hero,
+                },
+                player: player.raw(),
+            },
+            h3_game::EndReason::TimeOut => EndReason::TimeOut,
         },
+    }
+}
+
+/// A goal's kind on the wire (E10 T10b1a, v96).
+const fn goal_kind(goal: h3_game::GoalKind) -> GoalKind {
+    match goal {
+        h3_game::GoalKind::Artifact => GoalKind::Artifact,
+        h3_game::GoalKind::Creatures => GoalKind::Creatures,
+        h3_game::GoalKind::Resources => GoalKind::Resources,
+        h3_game::GoalKind::Upgrade => GoalKind::Upgrade,
+        h3_game::GoalKind::Grail => GoalKind::Grail,
+        h3_game::GoalKind::Hero => GoalKind::Hero,
+        h3_game::GoalKind::Capture => GoalKind::Capture,
+        h3_game::GoalKind::Monster => GoalKind::Monster,
+        h3_game::GoalKind::Dwellings => GoalKind::Dwellings,
+        h3_game::GoalKind::Mines => GoalKind::Mines,
+        h3_game::GoalKind::Transport => GoalKind::Transport,
     }
 }
 
@@ -1330,7 +1420,7 @@ fn object(o: &ObjectView) -> Object {
         ),
         visited: *visited,
         boat_tile: boat_tile.map(pos),
-        town: town.map(h3_contracts::TownId::raw),
+        town: town.map(TownId::raw),
     }
 }
 

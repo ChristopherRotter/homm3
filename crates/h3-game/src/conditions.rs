@@ -6,11 +6,12 @@
 //! the game does not have ([`GameSetupError::Condition`]). Since E10 T10a2 the build settles them
 //! as the original's start does ([`Conditions::settle`]: the standard flag's rewrite, the drops;
 //! the victory artifact out of the draws, [`victory_artifact`]) and the state keeps them with
-//! their two latches (design note §24, §25); the tests at the original's moments come with T10b1
-//! and T10b2.
+//! their two latches (design note §24, §25), and since T10a2b every viewer sees them
+//! ([`ConditionsView`], the latches left out); the tests at the original's moments come with
+//! T10b1 and T10b2.
 
 use h3_adventure::AdventureState;
-use h3_content::{ArtifactTypeId, CreatureTypeId, ResourceId};
+use h3_content::{ArtifactTypeId, CreatureTypeId, HeroTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::{CanonicalHash, StateHasher};
 
@@ -93,6 +94,120 @@ pub enum Goal {
     },
 }
 
+impl Goal {
+    /// The goal's kind ([`GoalKind`]): what a game's end by it names (E10 T10b1).
+    pub const fn kind(self) -> GoalKind {
+        match self {
+            Self::Artifact(_) => GoalKind::Artifact,
+            Self::Creatures { .. } => GoalKind::Creatures,
+            Self::Resources { .. } => GoalKind::Resources,
+            Self::Upgrade { .. } => GoalKind::Upgrade,
+            Self::Grail { .. } => GoalKind::Grail,
+            Self::Hero(_) => GoalKind::Hero,
+            Self::Capture(_) => GoalKind::Capture,
+            Self::Monster(_) => GoalKind::Monster,
+            Self::Dwellings => GoalKind::Dwellings,
+            Self::Mines => GoalKind::Mines,
+            Self::Transport { .. } => GoalKind::Transport,
+        }
+    }
+}
+
+/// A special victory goal's kind, without its fields ([`Goal::kind`]; E10 T10b1, increment 2's
+/// design note §31): the goal a game's end names ([`crate::EndReason::Goal`]), the scenario's
+/// conditions giving the rest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GoalKind {
+    /// 0: acquire the artifact.
+    Artifact,
+    /// 1: accumulate creatures.
+    Creatures,
+    /// 2: accumulate a resource.
+    Resources,
+    /// 3: upgrade a town.
+    Upgrade,
+    /// 4: build the Grail's building.
+    Grail,
+    /// 5: defeat a hero.
+    Hero,
+    /// 6: capture the town.
+    Capture,
+    /// 7: defeat a monster.
+    Monster,
+    /// 8: flag every creature dwelling.
+    Dwellings,
+    /// 9: flag every mine.
+    Mines,
+    /// 10: carry an artifact to a town.
+    Transport,
+}
+
+impl GoalKind {
+    /// The kind of `code` ([`Self::code`]): 10 and past it the transport (the state's packed
+    /// result, `crate::end::Ended`, holds only the codes it wrote).
+    pub(crate) const fn from_code(code: u8) -> Self {
+        match code {
+            0 => Self::Artifact,
+            1 => Self::Creatures,
+            2 => Self::Resources,
+            3 => Self::Upgrade,
+            4 => Self::Grail,
+            5 => Self::Hero,
+            6 => Self::Capture,
+            7 => Self::Monster,
+            8 => Self::Dwellings,
+            9 => Self::Mines,
+            _ => Self::Transport,
+        }
+    }
+
+    /// The goal's code in the file and the original, 0 to 10 (the game state hash's and the
+    /// wire's).
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Artifact => 0,
+            Self::Creatures => 1,
+            Self::Resources => 2,
+            Self::Upgrade => 3,
+            Self::Grail => 4,
+            Self::Hero => 5,
+            Self::Capture => 6,
+            Self::Monster => 7,
+            Self::Dwellings => 8,
+            Self::Mines => 9,
+            Self::Transport => 10,
+        }
+    }
+}
+
+/// A special loss's kind beside the time's ([`crate::EndReason::Lost`]; E10 T10b1, increment 2's
+/// design note §31): the time's loss ends the game as [`crate::EndReason::TimeOut`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LossKind {
+    /// 0: the town lost.
+    Town,
+    /// 1: the hero lost.
+    Hero,
+}
+
+impl LossKind {
+    /// The kind of `code` ([`Self::code`]): 0 the town, any other the hero.
+    pub(crate) const fn from_code(code: u8) -> Self {
+        match code {
+            0 => Self::Town,
+            _ => Self::Hero,
+        }
+    }
+
+    /// The loss's code in the file and the original, 0 or 1 (the game state hash's and the wire's).
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Town => 0,
+            Self::Hero => 1,
+        }
+    }
+}
+
 /// The scenario's loss condition beside the standard one (GAM-VIC-001).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Loss {
@@ -110,6 +225,149 @@ pub enum Loss {
         /// The days.
         days: u16,
     },
+}
+
+/// The scenario's conditions as every viewer sees them ([`crate::GameObservation::conditions`];
+/// E10 T10a2b; GAM-VIC-001; increment 2's design note §25, `docs/06-security.md`): the victory
+/// and the loss as the build settled them, as the original's scenario information and its end
+/// messages show them. A hero is named by its type, a goal's monster by nothing (an object is
+/// named by type and anchor, never by index); the latches never show.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ConditionsView {
+    /// The settled victory.
+    pub victory: VictoryView,
+    /// The settled loss.
+    pub loss: LossView,
+}
+
+/// The settled victory as a viewer sees it ([`Victory`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum VictoryView {
+    /// Defeat every other team.
+    #[default]
+    Standard,
+    /// A special goal with its two flags, the standard one as the build rewrote it.
+    Special {
+        /// The goal.
+        goal: GoalView,
+        /// Whether the standard victory also counts.
+        standard_also: bool,
+        /// Whether a computer player meeting the goal counts too.
+        computers_too: bool,
+    },
+}
+
+/// A special victory goal as a viewer sees it ([`Goal`]), in the file's code order, 0 to 10.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GoalView {
+    /// 0: acquire the artifact.
+    Artifact(ArtifactTypeId),
+    /// 1: accumulate creatures.
+    Creatures {
+        /// The creature.
+        creature: CreatureTypeId,
+        /// How many.
+        count: u32,
+    },
+    /// 2: accumulate a resource.
+    Resources {
+        /// The resource.
+        resource: ResourceId,
+        /// How much.
+        amount: u32,
+    },
+    /// 3: upgrade a town.
+    Upgrade {
+        /// The town.
+        town: TownId,
+        /// The hall's code (0 the Town Hall, 1 the City Hall, 2 the Capitol).
+        hall: u8,
+        /// The fort's code (0 the Fort, 1 the Citadel, 2 the Castle).
+        fort: u8,
+    },
+    /// 4: build the Grail's building in the town, or in any town of the player's team (`None`).
+    Grail {
+        /// The town, if one.
+        town: Option<TownId>,
+    },
+    /// 5: defeat a hero, by its type (a drawn random hero's as drawn, *agent's call*): always
+    /// one, the build dropping a goal that names no placed hero.
+    Hero(Option<HeroTypeId>),
+    /// 6: capture the town.
+    Capture(TownId),
+    /// 7: defeat a monster, named by nothing (its messages take no value).
+    Monster,
+    /// 8: flag every creature dwelling.
+    Dwellings,
+    /// 9: flag every mine.
+    Mines,
+    /// 10: carry an artifact to a town.
+    Transport {
+        /// The artifact.
+        artifact: ArtifactTypeId,
+        /// The town.
+        town: TownId,
+    },
+}
+
+/// The settled loss as a viewer sees it ([`Loss`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum LossView {
+    /// The standard loss alone.
+    #[default]
+    Standard,
+    /// 0: lose the town.
+    Town(TownId),
+    /// 1: lose a hero, by its type: always one, the build dropping a loss that names no placed
+    /// hero.
+    Hero(Option<HeroTypeId>),
+    /// 2: lost once the day number exceeds the days.
+    Time {
+        /// The days.
+        days: u16,
+    },
+}
+
+/// The view of the state's settled conditions (E10 T10a2b; increment 2's design note §25): every
+/// field as the state holds it but a hero, named by its type (`hero_type`: a `HeroId`'s), and a
+/// monster, named by nothing; the latches left out.
+// rule: GAM-VIC-001
+pub(crate) fn view(
+    victory: Victory,
+    loss: Loss,
+    hero_type: impl Fn(HeroId) -> Option<HeroTypeId>,
+) -> ConditionsView {
+    let victory = match victory {
+        Victory::Standard => VictoryView::Standard,
+        Victory::Special {
+            goal,
+            standard_also,
+            computers_too,
+        } => VictoryView::Special {
+            goal: match goal {
+                Goal::Artifact(artifact) => GoalView::Artifact(artifact),
+                Goal::Creatures { creature, count } => GoalView::Creatures { creature, count },
+                Goal::Resources { resource, amount } => GoalView::Resources { resource, amount },
+                Goal::Upgrade { town, hall, fort } => GoalView::Upgrade { town, hall, fort },
+                Goal::Grail { town } => GoalView::Grail { town },
+                Goal::Hero(hero) => GoalView::Hero(hero.and_then(&hero_type)),
+                Goal::Capture(town) => GoalView::Capture(town),
+                Goal::Monster(_) => GoalView::Monster,
+                Goal::Dwellings => GoalView::Dwellings,
+                Goal::Mines => GoalView::Mines,
+                Goal::Transport { artifact, town } => GoalView::Transport { artifact, town },
+            },
+            standard_also,
+            computers_too,
+        },
+    };
+    let loss = match loss {
+        Loss::Standard => LossView::Standard,
+        Loss::Town(town) => LossView::Town(town),
+        Loss::Hero(hero) => LossView::Hero(hero.and_then(&hero_type)),
+        Loss::Time { days } => LossView::Time { days },
+    };
+    ConditionsView { victory, loss }
 }
 
 /// Checks the setup's conditions (GAM-VIC-001; increment 2's design note §24): each artifact,

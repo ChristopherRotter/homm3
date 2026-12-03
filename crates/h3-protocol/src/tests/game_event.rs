@@ -1187,10 +1187,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
         G::GameOver { result } => GameEvent::GameOver {
             result: GameResult {
                 winner: result.winner,
-                why: match result.why {
-                    w::EndReason::Conquest => EndReason::Conquest,
-                    w::EndReason::NoHumanLeft => EndReason::NoHumanLeft,
-                },
+                why: super::game::end_reason_back(result.why),
             },
         },
         G::PlayerHandedOver { player } => GameEvent::PlayerHandedOver { player: p(player) },

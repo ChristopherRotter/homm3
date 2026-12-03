@@ -31,13 +31,14 @@ use crate::command::{
     TavernAnswer, UniversityAnswer,
 };
 use crate::conditions::Conditions;
-use crate::end::{Defeat, GameResult};
+use crate::end::{Defeat, Ended};
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
 use crate::{
     GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Loss, TimedEventSetup, Victory,
 };
+pub(crate) use goals::Moment;
 pub(crate) use levels::Progression;
 use rests::{Held, Rest};
 
@@ -46,6 +47,7 @@ mod battle;
 mod cast;
 mod day;
 mod end;
+mod goals;
 mod hill_fort;
 mod hire;
 mod levels;
@@ -406,7 +408,7 @@ pub struct GameState {
     adventure: AdventureState,
     /// The game's result, once a check ended it (GAM-END-007; E10 T4, design note §8, §13): every
     /// command is refused from then on.
-    result: Option<GameResult>,
+    result: Option<Ended>,
     /// Whether a player was human at the build (GAM-END-005; E10 T4, design note §12): a game
     /// built with none never ends for want of a human, it plays to one team (`state/end.rs`'s
     /// agent's call). The build's, so that a hand-over's cleared flag (GAM-END-008) leaves it.
@@ -597,11 +599,13 @@ impl GameState {
     }
 
     /// Ends `player`'s turn (`EndTurn`). Since E10 T4 the game's end is checked after
-    /// `TurnEnded` (GAM-END-006), then the player's days without a town count down (GAM-END-002),
-    /// unless the check ended the game (GAM-END-007: nothing advances). When every player of the
-    /// group has ended its turn the next group's turn starts; after the last group the day
-    /// advances (GAM-TRN-002) and the first group's turn starts; a group without a player left to
-    /// act is passed over ([`Self::pass_turn`], GAM-END-003). A rejected command changes nothing.
+    /// `TurnEnded` (GAM-END-006), since E10 T10b1 after the turn end's tests of the scenario's
+    /// goals (`goals::Moment::TurnEnd`), then the player's days without a town count down
+    /// (GAM-END-002), unless the check ended the game (GAM-END-007: nothing advances). When every
+    /// player of the group has ended its turn the next group's turn starts; after the last group
+    /// the day advances (GAM-TRN-002) and the first group's turn starts; a group without a player
+    /// left to act is passed over ([`Self::pass_turn`], GAM-END-003). A rejected command changes
+    /// nothing.
     // rule: GAM-END-006, GAM-END-002
     pub(crate) fn end_turn<S: Sink>(
         &mut self,
@@ -614,6 +618,8 @@ impl GameState {
         // rule: TWN-TAV-005
         town::tavern::clear_marks(self, Some(player));
         sink.emit(GameEvent::TurnEnded { player });
+        // E10 T10b1a: the turn's end's tests (`next_player_turn` 0x4C6FFD, 0x4C7004).
+        self.moment(rules, Moment::TurnEnd, player);
         // E10 T4: the check, then the outgoing player's count-down (the original's
         // `next_player_turn` 0x4C7019, 0x4C7133; none once the check ended the game, 0x4C701E).
         self.check_end(rules, sink);
@@ -1646,8 +1652,9 @@ impl GameState {
     /// start-of-turn step for it (the adventure's movement points, ADV-MOV-002), and then the
     /// map's timed events fire for it (GAM-CAL-004, E08 T85b: [`Self::fire_events`]), then its
     /// towns' events (TWN-EVT-001, E09 T18c: `town::fire_events`). Since E10 T4 a defeated
-    /// player is passed over (GAM-END-003); with `check`, a human player's turn start checks the
-    /// game's end after `TurnStarted` and before its timed events (GAM-END-006: the original's
+    /// player is passed over (GAM-END-003); with `check`, a human player's turn start tests the
+    /// scenario's resources goal and days (E10 T10b1, `goals::Moment::HumanTurnStart`) and checks
+    /// the game's end after `TurnStarted` and before its timed events (GAM-END-006: the original's
     /// `player_turn_start` 0x4CC831; a computer's runs none, nor the game's first turn), a player
     /// it defeats starting nothing more; last, a player whose days without a town count tells
     /// them (GAM-END-002, [`GameEvent::DaysLeft`]). Once a check ended the game no other player
@@ -1669,6 +1676,9 @@ impl GameState {
             town::tavern::start_turn(self, rules, player);
             sink.emit(GameEvent::TurnStarted { player });
             if check && self.players[player.index()].human {
+                // E10 T10b1a: a human's turn start's tests (`player_turn_start` 0x4CC816,
+                // 0x4CC823), then its check.
+                self.moment(rules, Moment::HumanTurnStart, player);
                 self.check_end(rules, sink);
                 if !self.players[player.index()].acting {
                     continue;
@@ -2046,7 +2056,7 @@ impl CanonicalHash for GameState {
         }
         // v43 (E10 T4): the game's result, whether a player was human at the build and the
         // fixtures' switch (E10 decision 26).
-        hash_option(self.result.as_ref(), h);
+        hash_option(self.result.map(Ended::result).as_ref(), h);
         h.write_bool(self.human_at_build);
         h.write_bool(self.endless);
         // v44 (E10 T10a2): the settled conditions and their latches.

@@ -7990,7 +7990,7 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
   merged first with v44, the goldens re-recorded again on top of its).
 - **The view and the wire:** `TownBuildingsView::pond` (the owner's, and an ally's visitor's
   player's while it visits), told with the week's views; `wire::game::TownBuildings::pond`
-  (`Option<Amount>`), **protocol v95**; the round-trip and fold tests carry a week. `PondDraw`
+  (`Option<Amount>`), **protocol v97** (first v95; the adventure lane's T10a2b and T10b1a took v95 and v96); the round-trip and fold tests carry a week. `PondDraw`
   re-exported by `h3-game`.
 - **The oracles:** `h3-map`'s view oracle builds the week; `check_towns` (the plans' record
   oracle, the trap "a new field of `Town`") lets the week move only with a week's start, requires
@@ -8020,4 +8020,6 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
 - **Verify:** `verify --scope town --summary --with-original-data` every step but `check-lane` (by
   design; `check-lane --cross-lane` ok); the server scope's coverage (`h3-protocol`'s mapping).
   Then `master` merged in (E10 T10a2a's v44, E31 T3d, E14 T7b, E27 T2b1): the game state hash
-  v45, the 143 goldens and the server's pins again.
+  v45, the 143 goldens and the server's pins again. A second merge (E10 T10a2b, T10b1a, E14 T7c1,
+  E27 T2b2): the protocol v97 after the adventure lane's v95 and v96; its six new goal and loss
+  goldens re-recorded (the others kept their hashes).

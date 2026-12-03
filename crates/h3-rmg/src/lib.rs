@@ -115,11 +115,12 @@ pub use painter::{
     SITE_ROCK_PICTURE_SHAPE,
 };
 pub use part::{
-    CREATURE_LEVELS, Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorKind,
-    GeneratorTables, GuardTables, LAYOUT_POINTS, MAX_PICTURES, MAX_SHAPE, NO_LIMIT, OBJECT_TYPES,
-    ObjectGenerator, ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
-    ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
-    RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, Zone, ZoneKind,
+    CREATURE_LEVELS, Connection, ConnectionOverride, DESCRIPTION_CONVERSIONS, GUARD_STRENGTHS,
+    GeneratorKind, GeneratorTables, GuardTables, LAYOUT_POINTS, MAX_PICTURES, MAX_SHAPE, NO_LIMIT,
+    OBJECT_TYPES, ObjectGenerator, ObjectGeneratorTables, ObjectSettings, ObjectTemplate,
+    ObjectTemplateLine, ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack,
+    RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, WriterTexts,
+    Zone, ZoneKind,
 };
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
@@ -154,8 +155,9 @@ pub use h3_kernel::rng::CrtRand;
 /// part hashes change for the same tables (2: the generator's tables, E14 T2c; 3: step 1's
 /// tables, E14 T3c; 4: the terrain painter's picture sets, E14 T3e; 5: the object templates'
 /// `.msk` footprints and colour masks, the object settings, E14 T4b; 6: the guard tables, E14
-/// T4d2; 7: the object generators, E14 T5c).
-pub const RMG_RULESET_HASH_VERSION: u32 = 7;
+/// T4d2; 7: the object generators, E14 T5c; 8: the object settings' decoration flag and the
+/// writer's texts, E14 T7c1).
+pub const RMG_RULESET_HASH_VERSION: u32 = 8;
 
 #[cfg(test)]
 mod tests;

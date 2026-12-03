@@ -16,9 +16,10 @@ use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
 use h3_contracts::{ArmyStack as EngineStack, FortLevel, HeroId, PlayerId, TownId};
 use h3_game::{
-    BuildingId, BuildingSet, DecisionView, GameRuleset, GarrisonStackView, GarrisonView,
-    GuildSlots, HireView, LevelUpView, MapGarrisonView, MonthKind, PlayerView,
-    SlotState as EngineSlot, TownBuildingsView, TownOwnerView, TownView, Viewer, WeekKind,
+    BuildingId, BuildingSet, DecisionView, GameRuleset, GarrisonStackView, GarrisonView, GoalView,
+    GuildSlots, HireView, LevelUpView, LossView, MapGarrisonView, MonthKind, PlayerView,
+    SlotState as EngineSlot, TownBuildingsView, TownOwnerView, TownView, VictoryView, Viewer,
+    WeekKind,
 };
 use h3_heroes::PrimarySkill as EnginePrimary;
 use h3_kernel::handle::Handle;
@@ -1257,11 +1258,95 @@ fn inverse_game(
         days_without_town: g.days_without_town,
         result: g.result.map(|r| h3_game::GameResult {
             winner: r.winner,
-            why: match r.why {
-                EndReason::Conquest => h3_game::EndReason::Conquest,
-                EndReason::NoHumanLeft => h3_game::EndReason::NoHumanLeft,
-            },
+            why: end_reason_back(r.why),
         }),
+        conditions: conditions_back(g.conditions),
+    }
+}
+
+/// The wire's end reason back in the engine's (E10 T4, v92; the conditions' since v96).
+pub(super) fn end_reason_back(why: EndReason) -> h3_game::EndReason {
+    match why {
+        EndReason::Conquest => h3_game::EndReason::Conquest,
+        EndReason::NoHumanLeft => h3_game::EndReason::NoHumanLeft,
+        EndReason::Goal { goal, player } => h3_game::EndReason::Goal {
+            goal: match goal {
+                GoalKind::Artifact => h3_game::GoalKind::Artifact,
+                GoalKind::Creatures => h3_game::GoalKind::Creatures,
+                GoalKind::Resources => h3_game::GoalKind::Resources,
+                GoalKind::Upgrade => h3_game::GoalKind::Upgrade,
+                GoalKind::Grail => h3_game::GoalKind::Grail,
+                GoalKind::Hero => h3_game::GoalKind::Hero,
+                GoalKind::Capture => h3_game::GoalKind::Capture,
+                GoalKind::Monster => h3_game::GoalKind::Monster,
+                GoalKind::Dwellings => h3_game::GoalKind::Dwellings,
+                GoalKind::Mines => h3_game::GoalKind::Mines,
+                GoalKind::Transport => h3_game::GoalKind::Transport,
+            },
+            player: PlayerId::new(player),
+        },
+        EndReason::Lost { loss, player } => h3_game::EndReason::Lost {
+            loss: match loss {
+                LossKind::Town => h3_game::LossKind::Town,
+                LossKind::Hero => h3_game::LossKind::Hero,
+            },
+            player: PlayerId::new(player),
+        },
+        EndReason::TimeOut => h3_game::EndReason::TimeOut,
+    }
+}
+
+/// The wire's conditions back in the engine's types (E10 T10a2b, v95).
+fn conditions_back(c: Conditions) -> h3_game::ConditionsView {
+    let town = TownId::new;
+    h3_game::ConditionsView {
+        victory: match c.victory {
+            Victory::Standard {} => VictoryView::Standard,
+            Victory::Special {
+                goal,
+                standard_also,
+                computers_too,
+            } => VictoryView::Special {
+                goal: match goal {
+                    Goal::Artifact { artifact } => GoalView::Artifact(Handle::from_raw(artifact)),
+                    Goal::Creatures { creature, count } => GoalView::Creatures {
+                        creature: Handle::from_raw(creature),
+                        count,
+                    },
+                    Goal::Resources { resource, amount } => GoalView::Resources {
+                        resource: Handle::from_raw(resource),
+                        amount,
+                    },
+                    Goal::Upgrade {
+                        town: t,
+                        hall,
+                        fort,
+                    } => GoalView::Upgrade {
+                        town: town(t),
+                        hall,
+                        fort,
+                    },
+                    Goal::Grail { town: t } => GoalView::Grail { town: t.map(town) },
+                    Goal::Hero { hero_type } => GoalView::Hero(hero_type.map(Handle::from_raw)),
+                    Goal::Capture { town: t } => GoalView::Capture(town(t)),
+                    Goal::Monster {} => GoalView::Monster,
+                    Goal::Dwellings {} => GoalView::Dwellings,
+                    Goal::Mines {} => GoalView::Mines,
+                    Goal::Transport { artifact, town: t } => GoalView::Transport {
+                        artifact: Handle::from_raw(artifact),
+                        town: town(t),
+                    },
+                },
+                standard_also,
+                computers_too,
+            },
+        },
+        loss: match c.loss {
+            Loss::Standard {} => LossView::Standard,
+            Loss::Town { town: t } => LossView::Town(town(t)),
+            Loss::Hero { hero_type } => LossView::Hero(hero_type.map(Handle::from_raw)),
+            Loss::Time { days } => LossView::Time { days },
+        },
     }
 }
 
@@ -1835,6 +1920,18 @@ pub(super) fn every_game_part(
             winner: Some(0),
             why: h3_game::EndReason::Conquest,
         }),
+        // E10 T10a2b (v95): a transport and the time.
+        conditions: h3_game::ConditionsView {
+            victory: VictoryView::Special {
+                goal: GoalView::Transport {
+                    artifact: Handle::from_raw(5),
+                    town: TownId::new(1),
+                },
+                standard_also: true,
+                computers_too: false,
+            },
+            loss: LossView::Time { days: 90 },
+        },
     }
 }
 
@@ -1909,7 +2006,42 @@ fn the_games_end_maps_back_and_round_trips() {
         ),
         (None, Some(7), None),
     ];
-    for (why, days, result) in ends {
+    // E10 T10b1a (v96): every goal's kind, both losses' and the time's.
+    let goals = [
+        h3_game::GoalKind::Artifact,
+        h3_game::GoalKind::Creatures,
+        h3_game::GoalKind::Resources,
+        h3_game::GoalKind::Upgrade,
+        h3_game::GoalKind::Grail,
+        h3_game::GoalKind::Hero,
+        h3_game::GoalKind::Capture,
+        h3_game::GoalKind::Monster,
+        h3_game::GoalKind::Dwellings,
+        h3_game::GoalKind::Mines,
+        h3_game::GoalKind::Transport,
+    ];
+    let conditions = (goals.into_iter().map(|goal| h3_game::GameResult {
+        winner: Some(1),
+        why: h3_game::EndReason::Goal {
+            goal,
+            player: PlayerId::new(2),
+        },
+    }))
+    .chain(
+        [h3_game::LossKind::Town, h3_game::LossKind::Hero].map(|loss| h3_game::GameResult {
+            winner: None,
+            why: h3_game::EndReason::Lost {
+                loss,
+                player: PlayerId::new(3),
+            },
+        }),
+    )
+    .chain([h3_game::GameResult {
+        winner: None,
+        why: h3_game::EndReason::TimeOut,
+    }])
+    .map(|result| (None, None, Some(result)));
+    for (why, days, result) in ends.into_iter().chain(conditions) {
         let mut o = h3_game::GameObservation {
             battle: None,
             days_without_town: days,
@@ -1924,6 +2056,90 @@ fn the_games_end_maps_back_and_round_trips() {
                 wire.days_without_town
             ),
             (why.map(|_| 40), days)
+        );
+        in_tile_order(&mut o.adventure.objects);
+        in_place_order(&mut o.garrisons);
+        assert_eq!(inverse_game(&wire, None), o);
+        round_trips(&wire);
+    }
+}
+
+/// The scenario's conditions on the wire (E10 T10a2b, v95; GAM-VIC-001): every goal with and
+/// without the flags, every loss; the observation maps back and round-trips, a goal's monster
+/// named by nothing.
+#[test]
+fn the_conditions_map_back_and_round_trip() {
+    let town = TownId::new;
+    let goals = [
+        GoalView::Artifact(Handle::from_raw(7)),
+        GoalView::Creatures {
+            creature: Handle::from_raw(12),
+            count: 300,
+        },
+        GoalView::Resources {
+            resource: Handle::from_raw(6),
+            amount: 100_000,
+        },
+        GoalView::Upgrade {
+            town: town(2),
+            hall: 1,
+            fort: 2,
+        },
+        GoalView::Grail { town: None },
+        GoalView::Grail {
+            town: Some(town(3)),
+        },
+        GoalView::Hero(Some(Handle::from_raw(40))),
+        GoalView::Hero(None),
+        GoalView::Capture(town(0)),
+        GoalView::Monster,
+        GoalView::Dwellings,
+        GoalView::Mines,
+        GoalView::Transport {
+            artifact: Handle::from_raw(128),
+            town: town(1),
+        },
+    ];
+    let victories = goals
+        .into_iter()
+        .zip([(false, true), (true, false)].into_iter().cycle())
+        .map(
+            |(goal, (standard_also, computers_too))| VictoryView::Special {
+                goal,
+                standard_also,
+                computers_too,
+            },
+        )
+        .chain([VictoryView::Standard]);
+    let losses = [
+        LossView::Standard,
+        LossView::Town(town(4)),
+        LossView::Hero(Some(Handle::from_raw(9))),
+        LossView::Hero(None),
+        LossView::Time { days: 112 },
+    ];
+    for (victory, loss) in victories.zip(losses.into_iter().cycle()) {
+        let mut o = h3_game::GameObservation {
+            battle: None,
+            conditions: h3_game::ConditionsView { victory, loss },
+            ..every_game_part(None, MonthKind::Normal)
+        };
+        let wire = observation(&o);
+        assert_eq!(
+            matches!(
+                victory,
+                VictoryView::Special {
+                    goal: GoalView::Monster,
+                    ..
+                }
+            ),
+            matches!(
+                wire.conditions.victory,
+                Victory::Special {
+                    goal: Goal::Monster {},
+                    ..
+                }
+            )
         );
         in_tile_order(&mut o.adventure.objects);
         in_place_order(&mut o.garrisons);
@@ -1957,7 +2173,44 @@ fn the_games_json_is_serdes_default_form() {
         r#"{"winner":null,"why":"NoHumanLeft"}"#
     );
     assert_eq!(
+        text(&GameResult {
+            winner: Some(0),
+            why: EndReason::Goal {
+                goal: GoalKind::Resources,
+                player: 1
+            }
+        }),
+        r#"{"winner":0,"why":{"Goal":{"goal":"Resources","player":1}}}"#
+    );
+    assert_eq!(
+        text(&EndReason::Lost {
+            loss: LossKind::Hero,
+            player: 2
+        }),
+        r#"{"Lost":{"loss":"Hero","player":2}}"#
+    );
+    assert_eq!(text(&EndReason::TimeOut), r#""TimeOut""#);
+    assert_eq!(
         text(&HireTarget::Hero { hero: 4 }),
         r#"{"Hero":{"hero":4}}"#
+    );
+    // E10 T10a2b (v95).
+    assert_eq!(
+        text(&Conditions {
+            victory: Victory::Special {
+                goal: Goal::Monster {},
+                standard_also: true,
+                computers_too: false,
+            },
+            loss: Loss::Time { days: 90 },
+        }),
+        r#"{"victory":{"Special":{"goal":{"Monster":{}},"standard_also":true,"computers_too":false}},"loss":{"Time":{"days":90}}}"#
+    );
+    assert_eq!(
+        text(&Conditions {
+            victory: Victory::Standard {},
+            loss: Loss::Hero { hero_type: Some(3) },
+        }),
+        r#"{"victory":{"Standard":{}},"loss":{"Hero":{"hero_type":3}}}"#
     );
 }

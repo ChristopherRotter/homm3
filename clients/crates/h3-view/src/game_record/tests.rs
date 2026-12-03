@@ -423,7 +423,9 @@ fn a_start_while_a_battle_is_open_ends_that_one_unended() {
 
 /// The whole game as the player sees it (`GameSnapshot`), its battle `battle`.
 fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
-    use h3_protocol::wire::game::{Adventure, GameObservation, Month, Week};
+    use h3_protocol::wire::game::{
+        Adventure, Conditions, GameObservation, Loss, Month, Victory, Week,
+    };
     let adventure = Adventure {
         viewer: 0,
         width: 0,
@@ -464,6 +466,10 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             battle,
             days_without_town: None,
             result: None,
+            conditions: Conditions {
+                victory: Victory::Standard {},
+                loss: Loss::Standard {},
+            },
         },
     }
 }

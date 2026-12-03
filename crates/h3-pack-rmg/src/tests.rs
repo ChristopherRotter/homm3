@@ -219,6 +219,7 @@ fn the_synthetic_tables_compile_as_written() {
                 factor_high: [0, 2, 3, 4, 4, 6],
             },
             objects: synthetic_object_generators(),
+            texts: synthetic_texts(),
         })
     );
     let generator = part.generator().unwrap();
@@ -259,17 +260,40 @@ fn synthetic_object_generators() -> ObjectGeneratorTables {
     }
 }
 
-/// The synthetic pack's object settings: class 53 not entered and from above, 5 removable, 136
-/// among 135.
+/// The synthetic pack's object settings: class 53 not entered and from above, 5 removable, the
+/// decorations 114 to 161 and 165 to 211, 136 among 135.
 fn synthetic_object_settings() -> Vec<ObjectSettings> {
     (0..232u8)
         .map(|class| ObjectSettings {
             not_entered: class == 53,
             from_above: class == 53,
             removable: class == 5,
+            decoration: (114..=161).contains(&class) || (165..=211).contains(&class),
             class_group: if class == 136 { 135 } else { class },
         })
         .collect()
+}
+
+/// The synthetic pack's writer's texts (E14 T7c1).
+fn synthetic_texts() -> WriterTexts {
+    let names = |v: &[&str]| v.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+    WriterTexts {
+        map_name: "Synthetic Map".into(),
+        description: "Made by the synthetic generator: %s, seed %i, side %i, levels %i, players \
+                      %i, computers %i, water %s, monsters %i"
+            .into(),
+        versions: [" (base)".into(), " (first)".into(), " (second)".into()],
+        separator: "; ".into(),
+        human: " plays".into(),
+        town_choice: " picks ".into(),
+        colours: names(&[
+            "one", "two", "three", "four", "five", "six", "seven", "eight",
+        ]),
+        towns: names(&[
+            "keep", "grove", "spire", "pit", "crypt", "warren", "camp", "mire", "nexus",
+        ]),
+        waters: names(&["dry", "wet", "isles"]),
+    }
 }
 
 /// The synthetic pack's picture sets, its runs expanded.
@@ -389,6 +413,11 @@ fn the_generators_tables_are_checked_and_replaced() {
             "{ kind = \"plain\", type = 2,",
             "{ kind = \"plain\", type = -1,",
         ),
+        // The writer's texts: a conversion missing, a name missing from each list (E14 T7c1).
+        ("monsters %i\"", "monsters\""),
+        ("\"seven\", \"eight\"]", "\"seven\"]"),
+        ("\"mire\", \"nexus\"]", "\"mire\"]"),
+        ("\"wet\", \"isles\"]", "\"wet\"]"),
     ] {
         let text = SYNTHETIC_RMG.replacen(from, to, 1);
         assert_eq!(
@@ -402,17 +431,23 @@ fn the_generators_tables_are_checked_and_replaced() {
          map_limits = []\nzone_limits = [[0, 1]]\nlayout_cos = {COS:?}\nlayout_sin = {COS:?}\n\
          terrain_towns = {:?}\nnative_terrains = {:?}\npicture_sets = [{}]\n\
          rock_pictures = []\nobject_not_entered = \"{none}\"\nobject_from_above = \"{none}\"\n\
-         object_removable = \"{none}\"\nobject_class_groups = []\n\
+         object_removable = \"{none}\"\nobject_decoration = \"{none}\"\n\
+         object_class_groups = []\n\
          guard_threshold_low = {six:?}\nguard_threshold_high = {six:?}\n\
          guard_factor_low = {six:?}\nguard_factor_high = {six:?}\nobject_generators = []\n\
          reward_budget = [1, 2, 3, 4, 5, 6, 7]\nreward_rounding = [0, 0, 0]\n\
          seer_reward_offset = 0\nreward_creatures = [0, 0]\ndwelling_subtypes = [0, 0]\n\
-         prison_heroes = [1, 1]\ndwelling_creatures = []\n",
+         prison_heroes = [1, 1]\ndwelling_creatures = []\nmap_name = \"M\"\n\
+         description = \"%s%i%i%i%i%i%s%i\"\ndescription_versions = [\"\", \"\", \"\"]\n\
+         description_separator = \"\"\ndescription_human = \"\"\ndescription_town_choice = \"\"\n\
+         colour_names = {eight:?}\ntown_names = {nine:?}\nwater_names = [\"\", \"\", \"\"]\n",
         [[8, -1, 0, 0]; 9],
         [8; 9],
         "{ through_dirt = false, land = false, share = 0, pictures = [] }, ".repeat(9),
         none = "0".repeat(232),
         six = [7; 6],
+        eight = ["c"; 8],
+        nine = ["t"; 9],
     );
     let part = compile(
         &[(SYNTHETIC_CORE, SYNTHETIC_RMG), (SYNTHETIC_EXT_CORE, &ext)],
@@ -430,9 +465,11 @@ fn the_generators_tables_are_checked_and_replaced() {
             not_entered: false,
             from_above: false,
             removable: false,
+            decoration: false,
             class_group: 136,
         }
     );
+    assert_eq!(part.generator().unwrap().texts.map_name, "M");
     // The compiler checks the settings' number too (a table built without the parser).
     let core = core(&[SYNTHETIC_CORE], PROFILE);
     let mut pack = parse_rmg(&manifest(SYNTHETIC_CORE), SYNTHETIC_RMG).unwrap();
@@ -531,7 +568,21 @@ fn the_hash_covers_every_table() {
         ("object_not_entered = \"0", "object_not_entered = \"1"),
         ("object_from_above = \"0", "object_from_above = \"1"),
         ("object_removable = \"0", "object_removable = \"1"),
+        ("object_decoration = \"0", "object_decoration = \"1"),
         ("[[136, 135]]", "[[136, 134]]"),
+        // The writer's texts (E14 T7c1).
+        ("\"Synthetic Map\"", "\"Synthetic map\""),
+        ("generator: %s", "generator %s"),
+        ("\" (base)\"", "\" (Base)\""),
+        (
+            "description_separator = \"; \"",
+            "description_separator = \", \"",
+        ),
+        ("\" plays\"", "\" is human\""),
+        ("\" picks \"", "\" takes \""),
+        ("\"one\"", "\"One\""),
+        ("\"keep\"", "\"Keep\""),
+        ("\"dry\"", "\"Dry\""),
         // The guard tables (E14 T4d2).
         (
             "guard_threshold_low = [50000",
@@ -688,6 +739,7 @@ fn malformed_files_are_refused() {
         ("object_not_entered = \"0", "object_not_entered = \""),
         ("object_from_above = \"0", "object_from_above = \"00"),
         ("object_removable = \"0", "object_removable = \"x"),
+        ("object_decoration = \"0", "object_decoration = \"x"),
         ("[[136, 135]]", "[[232, 135]]"),
         ("heroes_roe = \"1101\"", "heroes_roe = \"11x1\""),
         // A flag or a variant of 2, more than 127 pictures in a set or in rock's.
