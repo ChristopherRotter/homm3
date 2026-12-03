@@ -30,7 +30,8 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 (`MCL-STUB-19` to `-23` since T8); its checkpoint 2026-12-02 cut T9 into T9a to T9c; T9a (kept
 whole by the user, a monster's word folded in) done 2026-12-02; T9b (kept whole in one pull request
 by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` since T9b); T9c
-cut in three by the user at its start (2026-12-03), the kit after all three; T9c1 done 2026-12-03.
+cut in three by the user at its start (2026-12-03), the kit after all three; T9c1 to T9c3 done
+2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`).
 
 ### E24 M5 T8 — M5's closure
 
@@ -48,26 +49,9 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
   `clients/out/win/` (`m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`); the
   hand test's findings cut into T9a to T9c by the user; the review list read (the log). T9a
   **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted); T9b **done**
-  2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted). **Next:** T9c; M5 archived
-  after T9 and a second hand test of its fixes (one kit after T9c, the user).
-
-### E24 M5 T9c — the map's facts left (the user's group C)
-
-- **Scope:** `MCL-STUB-17` (the boxes of the 17 classes whose visit shows none; the user saw
-  nothing at an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red
-  path past today's reach to the adventure lane (MCL-Q88). **Cut in three by the user at its
-  start** (2026-12-03), one kit and the second hand test after all three:
-  - **T9c1 — Judgement Day's and the primary skills':** the Idol of Fortune (38, the Temple's
-    shape by the day of the week) and the four primary-skill objects (the Mercenary Camp 51, the
-    Marletto Tower 23, the Garden of Revelation 32 as the Star Axis' find; the Library of
-    Enlightenment 41 with its refusal). **Done** 2026-12-03 (the log's "M5 T9c1", design
-    §5.43).
-  - **T9c2 — the luck, morale and movement objects:** the Buoy 11, the Swan Pond 14, the Faerie
-    Ring 28, the Fountains of Fortune 30 and of Youth 31, the Mermaids 52, the Oasis 56, the Rally
-    Flag 64, the Watering Hole 110. **Done** 2026-12-03 (the log's "M5 T9c2", design §5.44;
-    MCL-Q92).
-  - **T9c3 — the rest:** the Magic Spring 48, the Sirens 92, the Stables 94. Depends on T9c1.
-- **Depends on:** T9b (done 2026-12-03). **Status:** T9c1 and T9c2 done; **next T9c3**.
+  2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted); T9c1 to T9c3 **done**
+  2026-12-03 (design §5.43 to §5.45: `MCL-STUB-17` lifted). **Next:** one kit for a second hand
+  test of T9's fixes (the user: MCL-Q89 and MCL-Q91 look again), then M5 archived.
 
 ## Inbox
 

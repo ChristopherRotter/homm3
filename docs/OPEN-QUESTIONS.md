@@ -942,6 +942,17 @@ as the original; `find-swan-pond`'s two frames under the box differ by the bar a
 pixels, recorded). **Recommended (b)**: the stale bar shows points the hero no longer has, a
 redraw the handler leaves out, no rule. Blocks nothing.
 
+#### MCL-Q93 — The Sirens' experience under a level limit (E24 M5 T9c3, a reading)
+
+The Sirens' box (ADVEVENT 132, `visit_sirens` 0x4A59F0) prints what `sirens_losses` returns,
+before `hero_gain_experience` gives it; under a scenario's level limit that call lowers the
+experience to the cap (`hero_gain_experience` 0x4E33B0), so the box can tell more experience
+than the hero gets. The engine tells the experience given (`GainExperience`, under the limit),
+which play's box prints. Options: (a) the original's: the box tells the losses' worth, which
+needs it from the engine (an event field, the adventure lane's); (b) the client's: the box
+tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
+**Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
