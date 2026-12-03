@@ -333,7 +333,10 @@ pub mod wire;
 /// §33): the game's end by the scenario's conditions (GAM-VIC-015), `EndReason::Goal` (a goal's
 /// kind, `wire::game::GoalKind`, and the player who met it), `EndReason::Lost` (a town's or a
 /// hero's, `wire::game::LossKind`, and the player who lost it) and `EndReason::TimeOut`.
-pub const PROTOCOL_VERSION: u32 = 96;
+/// v97 (E09 T68b, the town lane's, `cross-lane`; E09's increment 7's design note §126, §133): the
+/// Mystic Pond's week, `wire::game::TownBuildings::pond` (the resource and the amount drawn on a
+/// week's first day, TWN-PND-001), folded from `TownChanged` as the rest of the buildings.
+pub const PROTOCOL_VERSION: u32 = 97;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

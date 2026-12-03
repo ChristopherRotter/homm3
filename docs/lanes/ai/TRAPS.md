@@ -99,8 +99,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   opens one answers and closes it itself. Its army steps (`Move`, `Split`, `Dismiss`) are asked
   of `legal_management`/`legal_town_management` before they are given; one the engine would
   refuse ends the errand (AI-STUB-28), never a command `apply` refuses. A caller starts one as
-  `Errand::of(routine)` in `Turn::errand` and gives its first `resume`'s command (`Site::Visit` and
-  the formation stay `expect(dead_code)` until T3e).
+  `Errand::of(routine)` in `Turn::errand` and gives its first `resume`'s command.
 - **The reach folds** (E31 T3b, `computer/defence.rs`, CPU-TWN-006): `Pass::Start` and
   `Pass::Middle` run the defence fold before the threat fold, on one set of searches kept in the
   memory's `Fold` (the recruits change nothing a search reads). Until the start's fold ends,
@@ -136,6 +135,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   second pass and its battle leaves the turn without a command (loop until `choose` gives none).
   The test adventure pack allows three players, and a team of all of them ends the game at its
   first command: a gift is applied only with the third on its own team, holding a hero.
+- **The town visit** (E31 T3e, `computer/visit.rs`, `armies/exchange.rs`, CPU-TWN-016 to -021,
+  CPU-ARM-009): every hero picked on its own town's entrance visits first (the original's at each
+  `ai_hero_turn`), so a frame test with a hero on T0's entrance now sees the visit's commands (its
+  formation's move, the `Open`) before the garrison step; `Turn::visit` keeps the hero whose turn
+  goes on after it. A walk's move into its own town returns `Resumed::Visit` and keeps the walk at
+  `Phase::Visited` for the step's bookkeeping after the errand. A visit's sub-routines (exchange,
+  formation, runs, payments) live in its `Stage`: an errand is one routine. The exchange cannot
+  move a hero's last stack out first: a transfer lands in a free slot first. The engine gives a
+  step's visit of the buildings at the entry (TWN-ONC-001), the original at the visit's end. Tests:
+  `visit/tests.rs` on the build fixture with a Blacksmith and the skills padded to eight (Wisdom),
+  driving each visit with its errand's encoding and every prefix read back; the trades need a
+  Marketplace and the record's means above its demand to sell anything.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the

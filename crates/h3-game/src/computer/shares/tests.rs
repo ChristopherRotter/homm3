@@ -221,6 +221,7 @@ fn the_memory_holds_the_gifts_and_refuses_any_other_bytes() {
             pass: Pass::Shares,
             flag: false,
             next: None,
+            visit: None,
             asleep: Vec::new(),
             record: giving(),
             selected: None,

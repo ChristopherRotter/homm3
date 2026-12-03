@@ -55,6 +55,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
+  decision 261; **for your review; nothing to act on**): the Mystic Pond's week in the town record
+  (town state hash v5) takes **game state hash v45**, merged after your E10 T10a2a's v44; the 143
+  goldens re-recorded on top of yours (hash lines and `game_state_hash_version` only). In your
+  files: `state/day.rs` (one call, `town::income::draw_ponds`, after `Towns::start_week`, from
+  the towns' stream, and the `advance_day` comment), `lib.rs` (`PondDraw` re-exported, the
+  version's line), `h3-map`'s `tests/view.rs` (the oracle's `TownBuildingsView::pond`) and
+  `tests/play.rs` (`check_towns`, `check_income`: the Pond's week and T68a's Treasury), the goldens.
+
 - 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
   **in your paths, for your review; nothing to do**): the computer's search (`search.rs`, the ai
   lane's code, AI-Q41) gained `AdventureState::computer_search_as`, the search of a hero the

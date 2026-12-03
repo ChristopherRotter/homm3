@@ -62,7 +62,7 @@ id       = "CPU-TRN-004"
 title    = "A computer hero's turn and its garrison step"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer hero's turn (ai_hero_turn 0x5261F0): a hero on a town's entrance visits the town first (AI-STUB-4, increment 3); a patrolling hero of radius 0 never moves (AI-STUB-5); with points left the selection and the kept danger map (CPU-WLK-010), the boat marks (CPU-WLK-007) and the search (CPU-PLN-008); a destination starts the walk (CPU-WLK-001), after which the hero is not done (it is picked again while it has points), else the hero is done. Last, after the walk, the garrison step (0x52667F..0x526699): a hero still on the map without points (the overlay's, CPU-WLK-011) or done, standing on the entrance of a town of its owner's, goes into the garrison when no hero holds it (TownHeroChange::Enter; where the engine refuses it, the armies not merging, there is no step, as the original's town_visitor_to_garrison 0x4B9FC0 does nothing when army_absorb refuses); with a garrison hero the two change places (TownHeroChange::Swap) when the garrison hero has points left and is not done, or its army holds a creature and is worth less than the visitor's (army_value 0x44AC80: each stack's creature's AI value times its count, summed; h3_adventure::army_value). No step where the engine refuses the move."
+summary  = "A computer hero's turn (ai_hero_turn 0x5261F0): a hero on its own town's entrance visits the town first, at every pick (CPU-TWN-016, since E31 T3e: an errand, after which the same hero's turn goes on, the frame keeping it with its alone flag); a patrolling hero of radius 0 never moves (AI-STUB-5); with points left the selection and the kept danger map (CPU-WLK-010), the boat marks (CPU-WLK-007) and the search (CPU-PLN-008); a destination starts the walk (CPU-WLK-001), after which the hero is not done (it is picked again while it has points), else the hero is done. Last, after the walk, the garrison step (0x52667F..0x526699): a hero still on the map without points (the overlay's, CPU-WLK-011) or done, standing on the entrance of a town of its owner's, goes into the garrison when no hero holds it (TownHeroChange::Enter; where the engine refuses it, the armies not merging, there is no step, as the original's town_visitor_to_garrison 0x4B9FC0 does nothing when army_absorb refuses); with a garrison hero the two change places (TownHeroChange::Swap) when the garrison hero has points left and is not done, or its army holds a creature and is worth less than the visitor's (army_value 0x44AC80: each stack's creature's AI value times its count, summed; h3_adventure::army_value). No step where the engine refuses the move."
 numeric  = "integer"
 
   [[rule.source]]
@@ -75,7 +75,7 @@ id       = "CPU-TRN-005"
 title    = "The computer player's memory"
 context  = "computer"
 status   = "implemented"
-summary  = "What the computer player keeps outside the game state (ADR-0030 point 5; h3_game::computer::Memory), one per computer player, empty at its first turn in a game (the original's records survive from an earlier game: a quirk candidate, not reproduced): since E31 T2a the frame of the turn it plays: the turn's day, its pass, the turn's flag, the hero a garrison sent out, the heroes done (the original's sleep +0x11C, cleared at each of its turn starts); since T2d the start's records (CPU-STA-001), kept until its next turn start, so that its answers in the other players' turns read the last start's. Its canonical encoding v2 (little-endian: the version; 0 without a turn, else 1, the day u32, the pass u8, the flag u8, the hero sent out as 0 or 1 and its id u16, the count u32 of heroes done and their ids u16 in ascending order; then the record: the Eye value i32, the number of resources u32 and per resource the reserve, the means and the demand i32, the rate's row u8 (1 to 10), the mean weight i32, and three lists each its length u32 and its entries in ascending id order: the heroes' experience weights (u16, f32 bits u32), the threats (u16, i32 not 0), the towns' counts (u16, u8 not 0)) is the only one its decoder accepts; its hash is FNV-1a over the encoding. The heroes' destinations, the only fields the original carries into the next turn (+0x35, +0x41), come with the planning (T2i: v5, the kept plans). Since T2j (v6, h3_game::computer::MEMORY_ENCODING_VERSION's doc) the turn's frame keeps the selected hero with its danger map (CPU-WLK-010, the non-zero tiles alone), the points overlay (CPU-WLK-011) and the walk in progress (CPU-WLK-001: its path's tiles, marks and costs, its index, the cost stood on, the first step's flag, the budget, the destination and score, the reveal's tile, the boat marks, its phase); the decoder refuses a walk's index past its path and a move's end outside it. Since T3a (v7) the errand in progress after the walk (CPU-TRN-006: its queue of steps and its routine, a payment, a run or a formation, Errand::encode's doc); the decoder refuses an unknown tag, a building past a record's most and a run's best past its offers or the seven slots. Since T3b (v8) the passes of the start and the middle among the pass's codes, the reach fold in progress after the errand (CPU-TWN-006: its searches, each the enemy hero and the towns it reached, and its place), the errands' join, the group's bar and the dialog's close. Since T3c (v9) the errands' builds (CPU-TWN-010: the excluded creatures as one flag each, the phase with its choice and payment) and, after the reach fold, the marks the policy keeps (CPU-TWN-011: today's, then the next day's, each a list of towns in ascending order). Since T3d (v10) the passes of the middle's hire and gifts among the pass's codes (5, 6), the errands' hire (CPU-TWN-013: its town, the Tavern to build, the slot) and gifts (CPU-TWN-015: the window's town, the allies, the next, the window open), and the steps' hire and transfer."
+summary  = "What the computer player keeps outside the game state (ADR-0030 point 5; h3_game::computer::Memory), one per computer player, empty at its first turn in a game (the original's records survive from an earlier game: a quirk candidate, not reproduced): since E31 T2a the frame of the turn it plays: the turn's day, its pass, the turn's flag, the hero a garrison sent out, the heroes done (the original's sleep +0x11C, cleared at each of its turn starts); since T2d the start's records (CPU-STA-001), kept until its next turn start, so that its answers in the other players' turns read the last start's. Its canonical encoding v2 (little-endian: the version; 0 without a turn, else 1, the day u32, the pass u8, the flag u8, the hero sent out as 0 or 1 and its id u16, the count u32 of heroes done and their ids u16 in ascending order; then the record: the Eye value i32, the number of resources u32 and per resource the reserve, the means and the demand i32, the rate's row u8 (1 to 10), the mean weight i32, and three lists each its length u32 and its entries in ascending id order: the heroes' experience weights (u16, f32 bits u32), the threats (u16, i32 not 0), the towns' counts (u16, u8 not 0)) is the only one its decoder accepts; its hash is FNV-1a over the encoding. The heroes' destinations, the only fields the original carries into the next turn (+0x35, +0x41), come with the planning (T2i: v5, the kept plans). Since T2j (v6, h3_game::computer::MEMORY_ENCODING_VERSION's doc) the turn's frame keeps the selected hero with its danger map (CPU-WLK-010, the non-zero tiles alone), the points overlay (CPU-WLK-011) and the walk in progress (CPU-WLK-001: its path's tiles, marks and costs, its index, the cost stood on, the first step's flag, the budget, the destination and score, the reveal's tile, the boat marks, its phase); the decoder refuses a walk's index past its path and a move's end outside it. Since T3a (v7) the errand in progress after the walk (CPU-TRN-006: its queue of steps and its routine, a payment, a run or a formation, Errand::encode's doc); the decoder refuses an unknown tag, a building past a record's most and a run's best past its offers or the seven slots. Since T3b (v8) the passes of the start and the middle among the pass's codes, the reach fold in progress after the errand (CPU-TWN-006: its searches, each the enemy hero and the towns it reached, and its place), the errands' join, the group's bar and the dialog's close. Since T3c (v9) the errands' builds (CPU-TWN-010: the excluded creatures as one flag each, the phase with its choice and payment) and, after the reach fold, the marks the policy keeps (CPU-TWN-011: today's, then the next day's, each a list of towns in ascending order). Since T3d (v10) the passes of the middle's hire and gifts among the pass's codes (5, 6), the errands' hire (CPU-TWN-013: its town, the Tavern to build, the slot) and gifts (CPU-TWN-015: the window's town, the allies, the next, the window open), and the steps' hire and transfer. Since T3e (v11) the hero whose turn goes on after its visit (its id and alone flag, after the hero sent out), the walk's visited phase, the errands' visit (CPU-TWN-016: its hero, town, points flag and stage, with its exchange, formation, runs, purchase and payment) and the steps' book, machine, University, its purchase and leaving, and the opening."
 numeric  = "integer"
 
   [[rule.source]]
@@ -93,7 +93,7 @@ id       = "CPU-TRN-006"
 title    = "The frame's errands"
 context  = "computer"
 status   = "implemented"
-summary  = "A routine the original runs inside one call, writing the game as it goes (a payment with trades, CPU-TRD-005; the army plan's run with its purchases, CPU-ARM-006; the formation, CPU-ARM-007), is in the port an errand of the turn's frame (h3_game::computer's errand, in the memory beside the walk): the human's commands, one a call, computed on the state at that call or kept from a short batch one state gave (a payment's trades, a purchase's recruit and moves), which only those commands change; the errand keeps the routine's continuation (the scan's position, the best so far, the plan's copies, the balance), never a copy of the game. The frame resumes it first, before an open decision's answer (its own dialogs: the hire dialog, the market window) and before the walk and the passes; an errand over leaves the frame to go on. An army command of a batch (a move, a split, a dismissal) is given only as the engine's legal listings list it; one refused drops the errand with the rest of its batch (AI-STUB-28). Since E31 T3b the defence recruits start runs (CPU-TWN-006) and an open army dialog a join without room (CPU-ARM-008, which answers and closes the dialog)."
+summary  = "A routine the original runs inside one call, writing the game as it goes (a payment with trades, CPU-TRD-005; the army plan's run with its purchases, CPU-ARM-006; the formation, CPU-ARM-007), is in the port an errand of the turn's frame (h3_game::computer's errand, in the memory beside the walk): the human's commands, one a call, computed on the state at that call or kept from a short batch one state gave (a payment's trades, a purchase's recruit and moves), which only those commands change; the errand keeps the routine's continuation (the scan's position, the best so far, the plan's copies, the balance), never a copy of the game. The frame resumes it first, before an open decision's answer (its own dialogs: the hire dialog, the market window, the University) and before the walk and the passes; an errand over leaves the frame to go on. An army command of a batch (a move, a split, a dismissal) is given only as the engine's legal listings list it; one refused drops the errand with the rest of its batch (AI-STUB-28). Since E31 T3b the defence recruits start runs (CPU-TWN-006) and an open army dialog a join without room (CPU-ARM-008, which answers and closes the dialog); since T3e a town's visit is one (CPU-TWN-016)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1028,6 +1028,97 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 3.4; E31 T1a3d1, read again at T3b): ai_join_without_room 0x52BC60 (its plan's arguments 0x52BC81 to 0x52BCE9), ai_army_plan_init_creature 0x42CF50, grant_rewards 0x49FA90 (the computer's join per stack 0x4A09D4)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ARM-009"
+title    = "The army exchange carried out"
+context  = "computer"
+status   = "implemented"
+summary  = "An exchange of a computer hero's army with another army (ai_army_exchange_apply 0x42C3B0, as ai_town_visit_recruit 0x42BA60 inlines it at a town's visit with the town's upper bar: its garrison hero's army, else its garrison) is CPU-ARM-004's exchange value played on the real armies: the hero's same-type stacks merged into the first, its worthless stacks shed into the other army (CPU-ARM-003), then each transfer (ai_army_exchange_step 0x42C280, its flag the other army holding more than one stack: a lone stack's whole forced as a swap, or all but one) while one gains, weighted by the primary advantage over 40 (the hero's primary sum less the other hero's, none: the whole sum, its low 16 bits, at least 0). The original writes both armies; the port gives the human's moves, an errand (CPU-TRN-006): the merges and the shed as moves, each transfer the whole stack moved (into its slot or onto its creature's stack) or the part split off onto the slot (its total there); a stack it displaces goes where the plan sends it (onto its creature's stack or into an empty slot of the other army; into the slot a whole stack leaves: one move swaps the two), the transfer landing in the hero's first free slot first so that the hero's last stack never leaves alone (ADV-ARM-002). An exchange's displaced stack always finds room in the other army. Each call reads the armies again from the game, which after each batch are the plan's slot for slot. The formation (CPU-ARM-007) follows."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_town_visit_recruit 0x42BA60 (0x42BB1D to 0x42BBAE: the Alliance flag, town_garrison_army 0x5C1460, hero_morale, hero_primary_sum's difference as a word at least 0, ai_army_merge_types 0x42D870, ai_army_plan_shed 0x42C5B0, ai_army_exchange_step 0x42C280 while above 0 with army_stack_count above 1, ai_army_arrange 0x42D8E0), ai_army_exchange_apply 0x42C3B0"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-016"
+title    = "The computer's town visit"
+context  = "computer"
+status   = "implemented"
+summary  = "A computer hero visits a town (ai_town_visit 0x5253D0) at each of its turns (each pick) while it stands on the entrance of a town of its owner's, and when a walk's move enters one (its own or one it captured; an ally's with E10's teams), before the step's bookkeeping. Where a human works in the town screen it runs, in the original's order: the Grail carried (AI-STUB-32); in an own town the victory town's hold (AI-STUB-33), then with movement points left (the turn's overlay at the visit's start; nothing in the visit spends them) the recruits (the exchange with the upper bar, CPU-ARM-009, the formation, CPU-TWN-017) and the guild (CPU-TWN-018); in any town the spell book (CPU-TWN-019); in an own town with points left the upgrades and the building a hero visits once (AI-STUB-34), the Artifact Merchants and the artifact exchange (AI-STUB-35) and above Easy the war machines (CPU-TWN-020); in any town the Magic University (CPU-TWN-021); last the town's buildings visited by the garrison hero, then the visitor (town_visit_buildings 0x5BD8E0 at 0x525977 and 0x5259B1), as the human's opening of the town (TownCommand::Open, TWN-GLD-006, which also teaches both). Each purchase is the human's command; the visit is an errand of the frame (CPU-TRN-006). The engine gives a step's visit of the town's buildings when the step enters the town (TWN-ONC-001), before the visit's purchases; the original at the visit's end."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey sections 1.3, 3.3; E31 T1a3c, read again at T3e): ai_town_visit 0x5253D0 (the Grail 0x5253DD to 0x525447, the owner test 0x52547A, ai_victory_town_hold 0x525488, the points 0x52548D and 0x525543, 0x42BA60 at 0x5254A5, 0x42BEB0 at 0x5254BD, the book 0x5254C2 to 0x525531, the upgrades 0x52555C to 0x5256A2, the visiting building's switch 0x5256E7, ai_artifact_merchants_visit 0x5258CC, the difficulty 0x5258D7, ai_heroes_artifact_exchange 0x5258EC and 0x5258F5, ai_buy_war_machine 0x52590C and 0x52591F, the University 0x525929 to 0x52595C, adventure_hero_stop 0x52596B, town_visit_buildings 0x525977 and 0x5259B1); ai_hero_turn 0x5261F0 at 0x526239 to 0x526262 (town_at_entrance at every call)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-017"
+title    = "The computer's recruits and dwelling at a town's visit"
+context  = "computer"
+status   = "implemented"
+summary  = "At a visit of its own town with points left (ai_town_visit_recruit 0x42BA60), after the exchange and the formation (CPU-ARM-009, CPU-ARM-007), the army plan's run (CPU-ARM-006) on the hero's army with the town's upper bar as the spare, the town's fourteen counts above 0 as its offers (none free), the hero's owner's resources, the Alliance flag and the hero's morale, the costs not weighed and with trades. Then, unless the town is marked built today (its day's mark or the second day the policy keeps, CPU-TWN-011) or, on Easy, its owner's team has no human: of the base dwellings (the original's 30 to 36, in that order) buildable now (town_buildable_now) whose cost the resources cover in every resource, the one whose purchase of a week's growth of its level's creature (its own growth, not free, the costs not weighed) is worth most above 0 to the hero's army with the upper bar as the spare and the resources less its cost (ai_army_purchase_value), the first on ties, is built (TownCommand::Build; the original's direct build takes the cost without town_buy's tests and ignores the recruit reserve), and the run is made once more on the town's counts as the build left them. Never an upgraded dwelling or a horde here."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_town_visit_recruit 0x42BA60 (the plan's +0x28 cleared at 0x42BBC5, ai_army_plan_run 0x42BBE7, the town's day mark 0x42BC01, the Easy test 0x42BC0D to 0x42BC62, town_buildable_now 0x42BC76, the dwellings 30 to 36 at 0x42BC8E to 0x42BDB8 with creature +0x44, ai_army_purchase_value 0x42BD8C, the build 0x42BDE0 and the cost 0x42BDEF, the counts again 0x42BE10 to 0x42BE64, the run 0x42BE83)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-018"
+title    = "The computer's guild purchase at a town's visit"
+context  = "computer"
+status   = "implemented"
+summary  = "At a visit of its own town with points left (ai_town_guild_buy 0x42BEB0), the next Mage Guild level L (the town's guild level as the original's building id) is bought unless L is five or more, or L reaches the hero's Wisdom level plus 2, or the town cannot buy it (town_can_buy: not marked built today, buildable now); when the hero's Spell Power and Knowledge (the effective values, as signed bytes) are both 3 or more, or, for the first level only, neither Dispel nor Cure is among its available spells; and, unless L is the first and the record's means reach its demand in wood and ore (the first and the third resource), only when none of the player's towns has a higher guild still below the hero's limit whose next level it can buy. The cost is paid with trades first (ai_pay_with_trades, count 1, CPU-TRD-005), then, the treasury covering it and the town not marked, TownCommand::Build."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_town_guild_buy 0x42BEB0 (the level +0x14 at 0x42BEC1, 5 at 0x42BEC5, Wisdom +0xD0 at 0x42BED4, town_can_buy 0x42BEE7, Spell Power +0x478 and Knowledge +0x479 at 0x42BEF4 to 0x42BF1E, the spells +0x455 and +0x453 at 0x42BF28 and 0x42BF36, the means +0x24, +0x2C against the demand +0x40, +0x48 at 0x42BF48, the other towns 0x42BF60 to 0x42BFD8, ai_pay_with_trades 0x42BFF7, current_player_can_pay_building 0x42C000, the mark 0x42C01E, town_buy 0x42C029)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-019"
+title    = "The computer's spell book at a town's visit"
+context  = "computer"
+status   = "implemented"
+summary  = "At any visit (0x5254C2 to 0x525531), with or without points, the computer buys its hero a spell book without a question when the town's Mage Guild stands, the owner's treasury covers the book's price (the original's 500 gold; the town part's) and the hero wears none (TownCommand::BuySpellBook, which then teaches the town's heroes; the original teaches the visitor alone, town_heroes_learn_spells)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E09 T42b, E31 T1a3c, read again at T3e): ai_town_visit 0x5253D0 at 0x5254C2 to 0x52553E (the gold +0xB4 against 0x1F4, building_bits[0] in +0x158, hero_wears_artifact 0, hero_give_artifact, the 500 taken, town_heroes_learn_spells)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-020"
+title    = "The computer's war machines at a town's visit"
+context  = "computer"
+status   = "implemented"
+summary  = "At a visit of its own town with points left above Easy (ai_buy_war_machine 0x525CA0), for the Blacksmith (the original's 16) and then the building 22 (the Stronghold's Ballista Yard), each by the machine its record sells: nothing when the hero carries the machine (worn or in its backpack), values it at 0 (ai_hero_artifact_value as a candidate, counted, CPU-ART-009; never weighed against the price; a value below 0 buys) or the treasury does not cover its creature's cost in every resource; a standing building sells it now (TownCommand::BuyWarMachine); a missing one is bought first (town_buy: the town not marked and the building buildable now, the cost paid with trades, its tests, TownCommand::Build), then the machine's cost is tested again."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_buy_war_machine 0x525CA0 (hero_has_artifact 0x525CB5, ai_hero_artifact_value 0x525CCD with dl 0 and the flag 1, its test for 0 at 0x525CE4, war_machine_creature 0x525CD6, the cost 0x525D08 to 0x525D1C, the building in +0x158 at 0x525D24, town_buy 0x525D47, the cost again 0x525D60, the payment 0x525D7F, hero_give_artifact 0x525DB0); ai_town_visit 0x5253D0 at 0x5258FA to 0x525924 (blacksmith_war_machines 0x6AA9F8, the Stronghold's 22 with the Ballista)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-021"
+title    = "The computer at a town's Magic University"
+context  = "computer"
+status   = "implemented"
+summary  = "At any visit of a town whose Magic University stands (ai_university 0x524ED0 with conflux_university_skills), a hero with fewer than the most skills and an owner with 2 000 gold learns, while 2 000 gold remain, of the University's skills in their order those its class may get (a weight above 0), it lacks and it would take (ai_takes_new_secondary_skill, HER-LVL-006), the one of greatest value (ai_secondary_skill_value with its flag, CPU-SKL-001), at least 0, the last on ties, at Basic; none: the end. The skill count is tested once before the loop. The port opens the University (TownCommand::University) only when the first purchase would take a skill, then buys each skill by its slot (UniversityAnswer::Buy) and leaves."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_university 0x524ED0 (the count +0x101 against 8 at 0x524EDE, the gold +0xB4 against 0x7D0 at 0x524EF0 and 0x524FA6, the class weight +0x18 at 0x524F2F, the skill +0xC9 at 0x524F37, ai_takes_new_secondary_skill 0x524F48, ai_secondary_skill_value 0x524F57 with its jl at 0x524F5E, hero_learn_secondary_skill at Basic 0x524F84, the 2 000 taken 0x524F94)"
   confidence = "high"
 
 [[rule]]

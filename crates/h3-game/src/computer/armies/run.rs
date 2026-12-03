@@ -14,7 +14,7 @@
 //! The two shapes of the callers: the plan's army the town's upper bar with no spare
 //! (`ai_town_defence_recruit` 0x428580, since T3b `super::super::defence`: a replaced stack is
 //! lost, dismissed), or a visiting hero's army with the upper bar as the spare
-//! (`ai_town_visit_recruit` 0x42BA60, T3e).
+//! (`ai_town_visit_recruit` 0x42BA60, since T3e `super::super::visit`).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -31,7 +31,7 @@ use crate::computer::memory::Reader;
 use crate::computer::trades::{Payment, treasury};
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 /// Where a run's plan finds its armies in the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,11 +39,8 @@ pub(in crate::computer) enum Site {
     /// The plan's army is the town's upper bar (its garrison hero's army, else its garrison), no
     /// spare (the defence recruits, `super::super::defence`).
     Upper(TownId),
-    /// The plan's army is the hero's, visiting the town; the spare the town's upper bar.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "no caller before E31 T3e: the town visit")
-    )]
+    /// The plan's army is the hero's, visiting the town; the spare the town's upper bar
+    /// (`ai_town_visit_recruit` 0x42BA60, since T3e `super::super::visit`).
     Visit(HeroId, TownId),
 }
 

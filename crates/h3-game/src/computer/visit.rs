@@ -1,0 +1,769 @@
+//! The town visit (E31 T3e; survey `docs/rules/surveys/E31-computer-player.md` §3.3):
+//! `ai_town_visit` 0x5253D0 ([`Visit`], CPU-TWN-016), where a human works in the town screen, as an
+//! errand of the frame (`super::errand`, CPU-TRN-006). It runs at a hero's turn when the hero
+//! stands on its own town's entrance (`ai_hero_turn` 0x526262, `super::turn`) and when a walk's
+//! move enters such a town (`town_visit` 0x4AB0CE, `super::walk`): an own one or one it captured
+//! (an ally's with E10's teams: `h3_adventure::allied` is the player alone). In the original's
+//! order:
+//!
+//! 1. the Grail carried to a town that may build its building (`AI-STUB-32`, E09 increment 8);
+//! 2. in an own town the victory town's hold (`ai_victory_town_hold` 0x525200, `AI-STUB-33`, E10),
+//!    then with points left (+0x4D, the turn's overlay) the recruits (`ai_town_visit_recruit`
+//!    0x42BA60: the exchange with the upper bar, `super::armies::exchange`; the formation; the run
+//!    with its trades; the visit's dwelling and the run once more; CPU-TWN-017) and the guild
+//!    (`ai_town_guild_buy` 0x42BEB0, CPU-TWN-018);
+//! 3. the spell book (0x5254C2 to 0x525531, CPU-TWN-019);
+//! 4. in an own town with points left: the upgrades and the building a hero visits once
+//!    (`AI-STUB-34`, E09 increment 7), the Artifact Merchants and the artifact exchange (T3f,
+//!    `AI-STUB-35`) and, above Easy, the war machines (`ai_buy_war_machine` 0x525CA0, CPU-TWN-020);
+//! 5. the Magic University (`ai_university` 0x524ED0, CPU-TWN-021);
+//! 6. the town's buildings visited by the garrison hero, then the visitor (`town_visit_buildings`
+//!    0x5BD8E0 at 0x525977 and 0x5259B1): the human's opening of the town (`TownCommand::Open`).
+//!
+//! Every purchase is the human's command: the recruits the town's hire dialog (`super::armies::run`),
+//! the buildings `TownCommand::Build` (the guild's and a missing Blacksmith's paid with trades
+//! first, `super::trades::Payment`), the book `BuySpellBook`, the machines `BuyWarMachine`, the
+//! skills the University's decision. The engine gives a step's visit of the town's buildings at the
+//! step that enters it (TWN-ONC-001, the town lane's), before the computer's purchases; the
+//! original at the visit's end.
+
+#[cfg(test)]
+mod tests;
+
+use alloc::vec;
+use alloc::vec::Vec;
+
+use h3_content::{MAX_HERO_SKILLS, SkillId, SpellId};
+use h3_contracts::{HeroId, TownId};
+use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
+use h3_towns::{BuildingId, Town};
+
+use super::armies::arrange::Formation;
+use super::armies::exchange::Exchange;
+use super::armies::run::{Run, Site};
+use super::armies::{Offer, Plan, creature_costs, short};
+use super::artifacts::{self, Valued};
+use super::build::{self, buildable_now, cost_of};
+use super::defence;
+use super::errand::{Ctx, Step};
+use super::fight::Fighter;
+use super::memory::Reader;
+use super::skills;
+use super::spells;
+use super::towns::{self, Asked, wears_alliance};
+use super::trades::{Payment, read_ints, treasury, write_ints};
+use super::turn::{owner, primary_sum_of, towns_of};
+use crate::{Actor, legal_commands};
+
+/// The levels of a Mage Guild the computer buys (0x42BEC5: up to the fifth).
+const GUILD_LEVELS: u8 = 5;
+
+/// The guild levels a hero learns without Wisdom (0x42BEDB: two).
+const LEVELS_WITHOUT_WISDOM: i32 = 2;
+
+/// The Spell Power and Knowledge from which a hero buys any guild level (0x42BF05: 3).
+const CASTER: i8 = 3;
+
+/// Dispel and Cure, the first guild level's spells whose lack makes a weak caster buy it (0x42BF28,
+/// 0x42BF36: the available spells' 37 and 35).
+const FIRST_LEVEL_SPELLS: [SpellId; 2] = [SpellId::from_raw(37), SpellId::from_raw(35)];
+
+/// The original's ids of the base dwellings, levels 1 to 7 (0x42BC8E: 30 to 36).
+const DWELLINGS: core::ops::RangeInclusive<u8> = 30..=36;
+
+/// The original's ids of the buildings that sell a war machine, in the visit's order: the
+/// Blacksmith (16) and the Stronghold's Ballista Yard (22) (0x52590C, 0x52591F).
+const SMITHS: [u8; 2] = [16, 22];
+
+/// The gold a University's skill costs the computer, and its loop's test (0x524EF0, 0x524F94).
+const UNIVERSITY_GOLD: i32 = 2000;
+
+/// The Wisdom skill (the original's skill 7).
+const WISDOM: SkillId = SkillId::from_raw(7);
+
+/// A town visit in progress (`ai_town_visit` 0x5253D0; CPU-TWN-016): the visiting hero, the town,
+/// whether the hero had points left when the visit began (+0x4D: nothing in the visit spends
+/// them) and where the visit stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Visit {
+    hero: HeroId,
+    town: TownId,
+    moves: bool,
+    stage: Stage,
+}
+
+/// A building the visit buys through `town_buy` 0x5BF3C0's path (paid with trades first): its
+/// building, its cost by resource and, for a war machine's building, the smith's place in
+/// [`SMITHS`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Purchase {
+    building: BuildingId,
+    cost: Vec<i32>,
+    smith: Option<u8>,
+}
+
+/// Where a [`Visit`] stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Stage {
+    /// Its start: the town's owner and the points.
+    Start,
+    /// The exchange with the upper bar (CPU-ARM-009).
+    Exchange(Exchange),
+    /// The formation after it (CPU-ARM-007).
+    Formation(Formation),
+    /// The recruits' run (CPU-ARM-006).
+    Recruits(Run),
+    /// The visit's dwelling.
+    Dwelling,
+    /// The dwelling built: the run on the town's counts again is next.
+    Grow,
+    /// That run.
+    Grown(Run),
+    /// The guild's choice.
+    Guild,
+    /// A purchase paid with trades.
+    Pay(Purchase, Payment),
+    /// A purchase's tests and its build.
+    Buy(Purchase),
+    /// The spell book.
+    Book,
+    /// The war machine of the smith at this place of [`SMITHS`].
+    Smith(u8),
+    /// A smith's building built: its machine next.
+    Machine(u8, BuildingId),
+    /// The University's choice.
+    University,
+    /// The University's decision open: its purchases.
+    Learning,
+    /// The opening of the town.
+    Open,
+    /// The visit's end.
+    Over,
+}
+
+impl Visit {
+    /// The visit of `town` by `hero`, `moves` whether it has points left (the turn's overlay).
+    pub(super) const fn new(hero: HeroId, town: TownId, moves: bool) -> Self {
+        Self {
+            hero,
+            town,
+            moves,
+            stage: Stage::Start,
+        }
+    }
+
+    /// The visit's next batch (CPU-TWN-016; `Errand::resume` gives it), false at its end: the
+    /// steps of the module's order, each a stage that ends in the next one. The visit ends at once
+    /// for a hero no longer on the map or a town not in the store.
+    // rule: CPU-TWN-016
+    pub(super) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
+        let (state, town) = (ctx.state, self.town);
+        let Some((_, record)) = state
+            .adventure()
+            .hero(self.hero)
+            .zip(state.towns().get(town))
+        else {
+            return false;
+        };
+        let own = owner(state, town) == Some(ctx.player);
+        let errands = own && self.moves;
+        self.stage = match core::mem::replace(&mut self.stage, Stage::Over) {
+            Stage::Start => {
+                // stub: AI-STUB-32
+                // stub: AI-STUB-33
+                if errands {
+                    Stage::Exchange(self.exchange(ctx))
+                } else {
+                    Stage::Book
+                }
+            }
+            Stage::Exchange(mut exchange) => {
+                if exchange.next(ctx, queue) {
+                    Stage::Exchange(exchange)
+                } else {
+                    Stage::Formation(Formation::new(state, ctx.rules, self.hero))
+                }
+            }
+            Stage::Formation(mut formation) => {
+                if formation.next(ctx, queue) {
+                    Stage::Formation(formation)
+                } else {
+                    Stage::Recruits(self.run(ctx, record))
+                }
+            }
+            Stage::Recruits(mut run) => {
+                if run.next(ctx, queue) {
+                    Stage::Recruits(run)
+                } else {
+                    Stage::Dwelling
+                }
+            }
+            Stage::Dwelling => {
+                let chosen = dwelling(ctx, (self.hero, town), record)
+                    .filter(|&building| offered(ctx, town, building));
+                chosen.map_or(Stage::Guild, |building| {
+                    queue.push(Step::Build(town, building));
+                    Stage::Grow
+                })
+            }
+            Stage::Grow => Stage::Grown(self.run(ctx, record)),
+            Stage::Grown(mut run) => {
+                if run.next(ctx, queue) {
+                    Stage::Grown(run)
+                } else {
+                    Stage::Guild
+                }
+            }
+            Stage::Guild => {
+                let purchase = guild(ctx, (self.hero, town), record);
+                purchase.map_or(Stage::Book, |purchase| paid(ctx, purchase))
+            }
+            Stage::Pay(purchase, mut payment) => {
+                if payment.next(ctx, queue) {
+                    Stage::Pay(purchase, payment)
+                } else {
+                    Stage::Buy(purchase)
+                }
+            }
+            Stage::Buy(purchase) => {
+                let built = pays(ctx, &purchase.cost)
+                    && !build::marked(state, ctx.kept, town)
+                    && offered(ctx, town, purchase.building);
+                queue.extend(built.then_some(Step::Build(town, purchase.building)));
+                match purchase.smith {
+                    None => Stage::Book,
+                    Some(at) if built => Stage::Machine(at, purchase.building),
+                    Some(at) => Stage::Smith(at.wrapping_add(1)),
+                }
+            }
+            Stage::Book => {
+                queue.extend(book(ctx, (self.hero, town), record).then_some(Step::Book(town)));
+                // stub: AI-STUB-34
+                // stub: AI-STUB-35
+                if errands && state.adventure().difficulty() > 0 {
+                    Stage::Smith(0)
+                } else {
+                    Stage::University
+                }
+            }
+            Stage::Smith(at) => self.smith(ctx, record, at, queue),
+            Stage::Machine(at, building) => {
+                let machine = machine_cost(ctx, record, building);
+                let buys = machine.is_some_and(|cost| pays(ctx, &cost));
+                queue.extend(buys.then_some(Step::Machine(town, building)));
+                Stage::Smith(at.wrapping_add(1))
+            }
+            Stage::University => {
+                let first = university(ctx, (self.hero, town), record);
+                first.map_or(Stage::Open, |_| {
+                    queue.push(Step::University(town, self.hero));
+                    Stage::Learning
+                })
+            }
+            Stage::Learning => {
+                let open = ctx.state.university(ctx.player);
+                let legal = legal_commands(ctx.state, ctx.rules, Actor::Player(ctx.player));
+                let chosen = open
+                    .zip(learned(ctx, self.hero))
+                    .and_then(|(open, skill)| open.skills.iter().position(|&s| s == skill))
+                    .and_then(|slot| u8::try_from(slot).ok())
+                    // §5.5 #84: a ninth skill the engine refuses (no slot open) ends it.
+                    .filter(|&slot| legal.contains(&Step::Learn(slot).command()));
+                queue.push(chosen.map_or(Step::Graduate, Step::Learn));
+                if chosen.is_some() {
+                    Stage::Learning
+                } else {
+                    Stage::Open
+                }
+            }
+            Stage::Open => {
+                queue.push(Step::Open(town));
+                Stage::Over
+            }
+            Stage::Over => return false,
+        };
+        true
+    }
+
+    /// The exchange of the recruits (`ai_town_visit_recruit` 0x42BA60 at 0x42BB1D to 0x42BBA9): the
+    /// Alliance's flag of the hero's owner, the hero's own morale, its primary sum less the
+    /// garrison hero's (none: its own), as a word.
+    fn exchange(&self, ctx: &Ctx<'_>) -> Exchange {
+        let (state, rules) = (ctx.state, ctx.rules);
+        let sum = |hero| {
+            state
+                .hero(hero)
+                .map_or(0, |d| primary_sum_of(d, rules.core()))
+        };
+        let held = state
+            .adventure()
+            .town_hero(self.town)
+            .map_or(0, |g| sum(g.id));
+        let advantage = sum(self.hero).wrapping_sub(held);
+        Exchange::new(
+            (self.hero, self.town),
+            (
+                wears_alliance(state, ctx.player),
+                hero_morale(ctx, self.hero),
+                i16::from_ne_bytes(advantage.to_ne_bytes()),
+            ),
+        )
+    }
+
+    /// The recruits' run (`ai_army_plan_run` 0x42D690 at 0x42BBE7 and 0x42BE83; CPU-ARM-006) of
+    /// the town's counts as they stand (`ai_army_plan_init_town` 0x42D1B0, `defence::offers`) on
+    /// the hero's army with the upper bar as the spare, the costs not weighed, with trades.
+    fn run(&self, ctx: &Ctx<'_>, record: &Town) -> Run {
+        let offers = defence::offers(ctx.rules.towns(), record);
+        Run::new(
+            ctx.state,
+            Site::Visit(self.hero, self.town),
+            offers,
+            (
+                wears_alliance(ctx.state, ctx.player),
+                hero_morale(ctx, self.hero),
+            ),
+            (false, true),
+        )
+    }
+
+    /// A smith's war machine (`ai_buy_war_machine` 0x525CA0; CPU-TWN-020): the building of the
+    /// original's id at `at` of [`SMITHS`] that sells a machine; nothing when the hero carries the
+    /// machine, values it at 0 (`artifacts::hero_value` as a candidate, counted) or the treasury
+    /// does not cover its creature's cost; a standing building sells it now, a missing one is
+    /// bought first (`town_buy` 0x5BF3C0: the town not marked and the building buildable now, paid
+    /// with trades, its tests, then the machine's cost again). Past the smiths: the University.
+    // rule: CPU-TWN-020
+    fn smith(&self, ctx: &mut Ctx<'_>, record: &Town, at: u8, queue: &mut Vec<Step>) -> Stage {
+        let (rules, town) = (ctx.rules, self.town);
+        let Some(&id) = SMITHS.get(usize::from(at)) else {
+            return Stage::University;
+        };
+        let next = Stage::Smith(at.wrapping_add(1));
+        let sells = rules.towns().town(record.faction()).and_then(|r| {
+            let building = r.building_by_original_id(id);
+            building.zip(
+                building
+                    .and_then(|b| r.building(b))
+                    .and_then(|b| b.war_machine),
+            )
+        });
+        let Some((building, artifact)) = sells else {
+            return next;
+        };
+        let wanted = with_valued(ctx, self.hero, |valued| {
+            let item = ArtifactInstance {
+                artifact,
+                spell: None,
+            };
+            !towns::carries(valued.hero.details, artifact)
+                && artifacts::hero_value(valued, item, false, true) != 0
+        });
+        let cost = machine_cost(ctx, record, building);
+        if !(wanted && cost.is_some_and(|cost| pays(ctx, &cost))) {
+            return next;
+        }
+        if record.built().contains(building) {
+            queue.push(Step::Machine(town, building));
+            return next;
+        }
+        if !can_buy(ctx, (town, record), building) {
+            return next;
+        }
+        let cost = rules
+            .towns()
+            .town(record.faction())
+            .map_or(Vec::new(), |r| {
+                r.building(building).map_or(Vec::new(), |b| {
+                    cost_of((rules.core(), rules.towns()), record.faction(), b)
+                })
+            });
+        paid(
+            ctx,
+            Purchase {
+                building,
+                cost,
+                smith: Some(at),
+            },
+        )
+    }
+
+    /// The visit as the encoding writes it: the hero and the town (u16 each), the points flag
+    /// (u8), then the stage (u8, the variants' order from 0) and its fields: an exchange
+    /// (`Exchange::encode`), a formation (`Formation::encode`), a run (`Run::encode`), a purchase
+    /// (its building u8, its cost: its length u32 and each i32, its smith u8 0xFF for none) with
+    /// its payment (`Payment::encode`), a smith's place (u8) and a building (u8).
+    pub(super) fn encode(&self, out: &mut Vec<u8>) {
+        out.extend_from_slice(&self.hero.raw().to_le_bytes());
+        out.extend_from_slice(&self.town.raw().to_le_bytes());
+        out.push(u8::from(self.moves));
+        let purchase = |out: &mut Vec<u8>, p: &Purchase| {
+            out.push(p.building.raw());
+            write_ints(out, &p.cost);
+            out.push(p.smith.unwrap_or(u8::MAX));
+        };
+        match &self.stage {
+            Stage::Start => out.push(0),
+            Stage::Exchange(exchange) => {
+                out.push(1);
+                exchange.encode(out);
+            }
+            Stage::Formation(formation) => {
+                out.push(2);
+                formation.encode(out);
+            }
+            Stage::Recruits(run) => {
+                out.push(3);
+                run.encode(out);
+            }
+            Stage::Dwelling => out.push(4),
+            Stage::Grow => out.push(5),
+            Stage::Grown(run) => {
+                out.push(6);
+                run.encode(out);
+            }
+            Stage::Guild => out.push(7),
+            Stage::Pay(p, payment) => {
+                out.push(8);
+                purchase(out, p);
+                payment.encode(out);
+            }
+            Stage::Buy(p) => {
+                out.push(9);
+                purchase(out, p);
+            }
+            Stage::Book => out.push(10),
+            Stage::Smith(at) => out.extend_from_slice(&[11, *at]),
+            Stage::Machine(at, building) => out.extend_from_slice(&[12, *at, building.raw()]),
+            Stage::University => out.push(13),
+            Stage::Learning => out.push(14),
+            Stage::Open => out.push(15),
+            Stage::Over => out.push(16),
+        }
+    }
+
+    /// The visit [`Self::encode`] wrote, if the bytes are one's (a building past a record's most
+    /// refused).
+    pub(super) fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let hero = reader.hero()?;
+        let town = TownId::new(u16::from_le_bytes(reader.take()?));
+        let moves = reader.flag()?;
+        let building = |reader: &mut Reader<'_>| {
+            let [raw] = reader.take()?;
+            BuildingId::from_index(raw.into())
+        };
+        let purchase = |reader: &mut Reader<'_>| {
+            let building = building(reader)?;
+            let cost = read_ints(reader)?;
+            let [smith] = reader.take()?;
+            Some(Purchase {
+                building,
+                cost,
+                smith: (smith != u8::MAX).then_some(smith),
+            })
+        };
+        let stage = match reader.take()? {
+            [0] => Stage::Start,
+            [1] => Stage::Exchange(Exchange::decode(reader)?),
+            [2] => Stage::Formation(Formation::decode(reader)?),
+            [3] => Stage::Recruits(Run::decode(reader)?),
+            [4] => Stage::Dwelling,
+            [5] => Stage::Grow,
+            [6] => Stage::Grown(Run::decode(reader)?),
+            [7] => Stage::Guild,
+            [8] => {
+                let p = purchase(reader)?;
+                Stage::Pay(p, Payment::decode(reader)?)
+            }
+            [9] => Stage::Buy(purchase(reader)?),
+            [10] => Stage::Book,
+            [11] => Stage::Smith(reader.take::<1>()?[0]),
+            [12] => {
+                let [at] = reader.take()?;
+                Stage::Machine(at, building(reader)?)
+            }
+            [13] => Stage::University,
+            [14] => Stage::Learning,
+            [15] => Stage::Open,
+            [16] => Stage::Over,
+            _ => return None,
+        };
+        Some(Self {
+            hero,
+            town,
+            moves,
+            stage,
+        })
+    }
+}
+
+/// The purchase paid with trades first (`ai_pay_with_trades` 0x42A470 with its count 1: the
+/// guild's at 0x42BFF7, `town_buy`'s computer hook `ai_town_buy_hook` 0x526D20 for a smith's):
+/// the payment's stage, or the purchase's tests at once when it trades nothing.
+fn paid(ctx: &mut Ctx<'_>, purchase: Purchase) -> Stage {
+    match Payment::start(ctx, purchase.cost.clone(), 1) {
+        Some(payment) => Stage::Pay(purchase, payment),
+        None => Stage::Buy(purchase),
+    }
+}
+
+/// The hero's own morale (`hero_morale` 0x4E39B0 clamped; `towns::morale`), 0 for a hero not on the
+/// map.
+fn hero_morale(ctx: &Ctx<'_>, hero: HeroId) -> i16 {
+    let state = ctx.state;
+    let on_map = state.adventure().hero(hero);
+    on_map.zip(state.hero(hero)).map_or(0, |(on_map, details)| {
+        towns::morale(state, ctx.rules, Fighter { on_map, details })
+    })
+}
+
+/// `f` of the hero's reads (`artifacts::Valued` on the turn's record and its weights, its caster
+/// record); `f`'s default for a hero not on the map.
+fn with_valued<T: Default>(ctx: &Ctx<'_>, hero: HeroId, f: impl FnOnce(&Valued<'_>) -> T) -> T {
+    let (state, rules) = (ctx.state, ctx.rules);
+    let on_map = state.adventure().hero(hero);
+    on_map
+        .zip(state.hero(hero))
+        .map_or_else(T::default, |(on_map, details)| {
+            let fighter = Fighter { on_map, details };
+            let weights = ctx.record.weights(rules);
+            let caster = spells::record(state, rules, fighter);
+            let valued = Valued::with(state, rules, (ctx.record, &weights), (fighter, caster));
+            f(&valued)
+        })
+}
+
+/// Whether the treasury covers `cost` in every resource (`current_player_can_pay_building`
+/// 0x461130's test).
+fn pays(ctx: &Ctx<'_>, cost: &[i32]) -> bool {
+    let stock = treasury(ctx.state, ctx.player);
+    let at = |r: usize| stock.get(r).copied().unwrap_or(0);
+    cost.iter().enumerate().all(|(r, &c)| at(r) >= c)
+}
+
+/// Whether the town's hall offers `building` payable now (`TownCommand::Build`'s test).
+fn offered(ctx: &Ctx<'_>, town: TownId, building: BuildingId) -> bool {
+    let offer = ctx.state.town_offer(ctx.rules, ctx.player, town);
+    offer.is_some_and(|offer| offer.payable.contains(building))
+}
+
+/// `town_can_buy` 0x5C0D20: the town not marked (its day's mark or the policy's kept one) and
+/// `building` buildable now.
+fn can_buy(ctx: &Ctx<'_>, (town, record): (TownId, &Town), building: BuildingId) -> bool {
+    !build::marked(ctx.state, ctx.kept, town)
+        && buildable_now(ctx.state, ctx.rules, ctx.player, (town, record)).contains(building)
+}
+
+/// The cost by resource of the war machine `building` sells: its machine's creature's.
+fn machine_cost(ctx: &Ctx<'_>, record: &Town, building: BuildingId) -> Option<Vec<i32>> {
+    let rules = ctx.rules;
+    rules
+        .towns()
+        .town(record.faction())
+        .and_then(|part| part.building(building))
+        .and_then(|b| b.war_machine)
+        .and_then(|artifact| rules.core().artifact(artifact))
+        .and_then(|artifact| artifact.war_machine)
+        .map(|creature| creature_costs(rules, creature))
+}
+
+/// The visit's dwelling (`ai_town_visit_recruit` 0x42BA60 at 0x42BBEC to 0x42BDE0; CPU-TWN-017):
+/// none when the town is marked (its day's mark or the policy's kept one) or on Easy for a player
+/// whose team has no human; else of the base dwellings (the original's 30 to 36, in that order)
+/// buildable now whose cost the treasury covers in every resource, the one whose purchase of a
+/// week's growth of its level's creature (its own growth, not free) is worth most above 0 to the
+/// hero's army with the upper bar as the spare and the treasury less the cost
+/// (`Plan::purchase_value`, the costs not weighed), the first on ties.
+// rule: CPU-TWN-017
+fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Option<BuildingId> {
+    let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
+    let easy_alone = state.adventure().difficulty() == 0 && !build::team_has_human(state, player);
+    if build::marked(state, ctx.kept, town) || easy_alone {
+        return None;
+    }
+    let army = state
+        .adventure()
+        .hero(hero)
+        .map_or(&[][..], |h| &h.army[..]);
+    let upper = state.adventure().upper_bar(town);
+    let now = buildable_now(state, rules, player, (town, record));
+    let factions = super::armies::alliance_factions(rules);
+    let join = super::armies::joined(&factions, wears_alliance(state, player));
+    let morale = hero_morale(ctx, hero);
+    let stock = treasury(state, player);
+    let parts = rules.towns().town(record.faction());
+    let valued = DWELLINGS.enumerate().filter_map(|(level, original)| {
+        let (part, building) =
+            parts.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))?;
+        let creature = part.creatures.get(level).map(|c| c.base);
+        let info = creature.and_then(|c| rules.core().creature(c).map(|i| (c, i.growth)));
+        let cost = part.building(building).map_or(Vec::new(), |b| {
+            cost_of((rules.core(), rules.towns()), record.faction(), b)
+        });
+        let after: Vec<i32> = (0..stock.len().max(cost.len()))
+            .map(|r| {
+                let held = stock.get(r).copied().unwrap_or(0);
+                held.wrapping_sub(cost.get(r).copied().unwrap_or(0))
+            })
+            .collect();
+        let (creature, growth) = info.filter(|_| now.contains(building))?;
+        if after.iter().any(|&left| left < 0) {
+            return None;
+        }
+        let offer = Offer {
+            creature,
+            count: short(i32::from(growth)),
+            free: false,
+        };
+        let mut plan = Plan::new(rules, &[], vec![offer]).unweighed();
+        let value = plan.purchase_value((army, Some(upper)), after, (join, morale));
+        Some((value, building))
+    });
+    // The first of the greatest above 0 (`min_by_key`'s first on ties).
+    valued
+        .filter(|&(value, _)| value > 0)
+        .min_by_key(|&(value, _)| core::cmp::Reverse(value))
+        .map(|(_, building)| building)
+}
+
+/// The guild's purchase (`ai_town_guild_buy` 0x42BEB0; CPU-TWN-018): the next level L (the town's
+/// guild level, `h3_towns::guild_level`, as the original's building id) unless it is the sixth or
+/// more, or L reaches the hero's Wisdom plus 2, or the town cannot buy it ([`can_buy`]); the
+/// hero's Spell Power and Knowledge (the worn artifacts', their signed byte) both 3 or more, or,
+/// for the first level only, neither Dispel nor Cure among its available spells; then, unless L is
+/// the first and the record's means reach its demand in the first and the third resource (wood and
+/// ore), none when another of the player's towns has a higher guild below the hero's limit whose
+/// next level it can buy. Its cost as the original reads it.
+// rule: CPU-TWN-018
+fn guild(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Option<Purchase> {
+    let (state, rules) = (ctx.state, ctx.rules);
+    let part = rules.towns();
+    let level = h3_towns::guild_level(record, part);
+    let faction = part.town(record.faction());
+    let next = faction.and_then(|f| f.building_by_original_id(level));
+    state
+        .hero(hero)
+        .zip(faction.zip(next))
+        .and_then(|(details, (faction, building))| {
+            let wisdom = details
+                .skills
+                .iter()
+                .find(|&&(s, _)| s == WISDOM)
+                .map_or(0, |&(_, l)| i32::from(l));
+            let limit = wisdom.wrapping_add(LEVELS_WITHOUT_WISDOM);
+            let learns = level < GUILD_LEVELS && i32::from(level) < limit;
+            if !(learns && can_buy(ctx, (town, record), building)) {
+                return None;
+            }
+            let [_, _, power, knowledge] = h3_heroes::primary_skills(details, rules.core());
+            let caster = [power, knowledge]
+                .iter()
+                .all(|&v| i8::from_ne_bytes([v]) >= CASTER);
+            let available = h3_heroes::available_spells(details, rules.core()).unwrap_or_default();
+            let has_first = FIRST_LEVEL_SPELLS.iter().any(|s| available.contains(s));
+            if !caster && (level > 0 || has_first) {
+                return None;
+            }
+            let at = |list: &[i32], r: usize| list.get(r).copied().unwrap_or(0);
+            let (means, demand) = (&ctx.record.means, &ctx.record.demand);
+            let covered = at(means, 0) >= at(demand, 0) && at(means, 2) >= at(demand, 2);
+            let higher = |other: TownId| {
+                state.towns().get(other).is_some_and(|theirs| {
+                    let guild = h3_towns::guild_level(theirs, part);
+                    let next = part
+                        .town(theirs.faction())
+                        .and_then(|r| r.building_by_original_id(guild));
+                    guild > level
+                        && i32::from(guild) < limit
+                        && next.is_some_and(|b| can_buy(ctx, (other, theirs), b))
+                })
+            };
+            if (level > 0 || !covered) && towns_of(state, ctx.player).any(higher) {
+                return None;
+            }
+            let cost = faction.building(building).map_or(Vec::new(), |b| {
+                cost_of((rules.core(), part), record.faction(), b)
+            });
+            Some(Purchase {
+                building,
+                cost,
+                smith: None,
+            })
+        })
+}
+
+/// Whether the visit buys the hero a spell book (0x5254C2 to 0x525531; CPU-TWN-019): the town's
+/// guild stands, the treasury covers the book's price (the part's; the original's 500 gold) and the
+/// hero wears no spell book (artifact 0, `hero_wears_artifact`).
+// rule: CPU-TWN-019
+fn book(ctx: &Ctx<'_>, (hero, _): (HeroId, TownId), record: &Town) -> bool {
+    let (state, rules) = (ctx.state, ctx.rules);
+    let price = h3_towns::check_spell_book(record, rules.towns());
+    let wears = state
+        .hero(hero)
+        .is_some_and(|details| h3_heroes::wears_spell_book(details, rules.core()));
+    price.is_ok_and(|price| state.can_pay(ctx.player, price)) && !wears
+}
+
+/// The skill the University's first purchase would take (`ai_university` 0x524ED0's tests before
+/// its loop; CPU-TWN-021): none unless the town's University stands (`h3_towns::check_university`),
+/// the hero knows fewer than the most skills and the treasury holds 2 000 gold ([`learned`]).
+// rule: CPU-TWN-021
+fn university(ctx: &Ctx<'_>, (hero, _): (HeroId, TownId), record: &Town) -> Option<SkillId> {
+    let stands = h3_towns::check_university(record, ctx.rules.towns()).is_ok();
+    let room = ctx
+        .state
+        .hero(hero)
+        .is_some_and(|details| details.skills.len() < MAX_HERO_SKILLS);
+    learned(ctx, hero).filter(|_| stands && room)
+}
+
+/// The skill `ai_university` 0x524ED0's loop learns next (CPU-TWN-021; the visit buys it only where
+/// the engine's University lists the purchase: the original's loop, its skill count tested once,
+/// pays 2 000 gold for a ninth skill `hero_learn_secondary_skill` 0x4E22D0 refuses, survey §5.5
+/// #84, which the human's University cannot): none while the treasury
+/// holds less than 2 000 gold; else of the part's four skills, in their order, those the hero's
+/// class may get (a weight above 0), it lacks and it would take (`computer_takes_new_skill`), the
+/// one of greatest value (`computer_skill_value`, the flag-set path's reads), at least 0, the last
+/// on ties.
+// rule: CPU-TWN-021
+fn learned(ctx: &Ctx<'_>, hero: HeroId) -> Option<SkillId> {
+    let rules = ctx.rules;
+    let core = rules.core();
+    let offered = rules
+        .towns()
+        .params()
+        .map_or(&[][..], |p| &p.university_skills[..]);
+    with_valued(ctx, hero, |valued| {
+        let asked = Asked {
+            hero: valued,
+            record: ctx.record,
+        };
+        if asked.gold() < UNIVERSITY_GOLD {
+            return None;
+        }
+        let details = valued.hero.details;
+        let gains = asked.values().spells;
+        let reads = skills::reads(ctx.state, rules, valued.hero, &gains, ctx.record);
+        let class = core
+            .hero_type(details.hero_type)
+            .and_then(|h| core.hero_class(h.class));
+        let weighed = |skill: SkillId| {
+            class.is_some_and(|c| c.skill_weights.iter().any(|&(s, w)| s == skill && w > 0))
+        };
+        let lacks = |skill: SkillId| details.skills.iter().all(|&(s, _)| s != skill);
+        // The last of the greatest on ties (`max_by_key`'s), from 0.
+        offered
+            .iter()
+            .copied()
+            .filter(|&skill| {
+                weighed(skill)
+                    && lacks(skill)
+                    && computer_takes_new_skill(details, core, &reads, skill)
+            })
+            .map(|skill| (computer_skill_value(details, core, &reads, skill), skill))
+            .filter(|&(value, _)| value >= 0)
+            .max_by_key(|&(value, _)| value)
+            .map(|(_, skill)| skill)
+    })
+}

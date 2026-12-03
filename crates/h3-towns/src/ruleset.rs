@@ -751,6 +751,9 @@ pub struct TownRuleset {
     /// Each record's buildings of role `portal`, where it has some, in faction order (E09 T26b,
     /// [`crate::has_portal`]; derived, not hashed).
     portals: Vec<(FactionId, BuildingSet)>,
+    /// Each record's buildings of role `pond`, where it has some, in faction order (E09 T68b,
+    /// [`crate::has_pond`]: the week's draw tests every town; derived, not hashed).
+    ponds: Vec<(FactionId, BuildingSet)>,
     /// Each record's buildings the town screen's opening reads, in faction order beside `towns`
     /// (E09 T49a2, [`crate::opening_gives`]; derived, not hashed).
     guilds: Vec<GuildRoles>,
@@ -761,6 +764,35 @@ pub struct TownRuleset {
     /// [`crate::check_war_machine`], [`crate::check_boat`]; derived, not hashed).
     services: Vec<ServiceRoles>,
     hash: u64,
+}
+
+/// Each record's buildings of the role `role` picks, where it has some, in faction order (the
+/// part's derived sets: the Portals', E09 T26b; the Ponds', E09 T68b).
+fn role_sets(
+    towns: &[TownRecord],
+    role: impl Fn(&BuildingRoles) -> bool,
+) -> Vec<(FactionId, BuildingSet)> {
+    towns
+        .iter()
+        .map(|record| {
+            let ids = (0..).map_while(BuildingId::from_index);
+            let set = record
+                .buildings
+                .iter()
+                .zip(ids)
+                .filter(|(b, _)| role(&b.roles))
+                .fold(BuildingSet::EMPTY, |set, (_, id)| set.with(id));
+            (record.faction, set)
+        })
+        .filter(|(_, set)| !set.is_empty())
+        .collect()
+}
+
+/// The set of `faction` among `sets` ([`role_sets`]); none for a faction without one.
+fn set_of(sets: &[(FactionId, BuildingSet)], faction: FactionId) -> BuildingSet {
+    sets.iter()
+        .find_map(|&(f, set)| (f == faction).then_some(set))
+        .unwrap_or(BuildingSet::EMPTY)
 }
 
 /// A record's buildings of the roles a town screen's opening reads (E09 T49a2,
@@ -1002,25 +1034,12 @@ impl TownRuleset {
     /// The part of `params` and `towns` (in faction order) on `core`, hashed; the derivations'
     /// tests build theirs so (`crate::fixture`).
     pub(crate) fn new(core: &Ruleset, params: Option<TownParams>, towns: Vec<TownRecord>) -> Self {
-        let portals = towns
-            .iter()
-            .map(|record| {
-                let ids = (0..).map_while(BuildingId::from_index);
-                let set = record
-                    .buildings
-                    .iter()
-                    .zip(ids)
-                    .filter(|(b, _)| b.roles.portal)
-                    .fold(BuildingSet::EMPTY, |set, (_, id)| set.with(id));
-                (record.faction, set)
-            })
-            .filter(|(_, set)| !set.is_empty())
-            .collect();
         let mut part = Self {
             core_hash: core.content_hash(),
             params,
             week: WeekDraw::of(&towns),
-            portals,
+            portals: role_sets(&towns, |r| r.portal),
+            ponds: role_sets(&towns, |r| r.pond),
             guilds: towns.iter().map(GuildRoles::of).collect(),
             markets: towns.iter().map(MarketRoles::of).collect(),
             services: towns.iter().map(ServiceRoles::of).collect(),
@@ -1061,10 +1080,13 @@ impl TownRuleset {
     /// The buildings of role `portal` of `faction`'s record (E09 T26b); none for a record without
     /// one or a faction without a record.
     pub(crate) fn portals(&self, faction: FactionId) -> BuildingSet {
-        self.portals
-            .iter()
-            .find_map(|&(f, set)| (f == faction).then_some(set))
-            .unwrap_or(BuildingSet::EMPTY)
+        set_of(&self.portals, faction)
+    }
+
+    /// The buildings of role `pond` of `faction`'s record (E09 T68b); none for a record without
+    /// one or a faction without a record.
+    pub(crate) fn ponds(&self, faction: FactionId) -> BuildingSet {
+        set_of(&self.ponds, faction)
     }
 
     /// The town record of `faction` with its buildings' roles an opening reads (E09 T49a2), if

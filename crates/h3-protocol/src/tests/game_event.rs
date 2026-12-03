@@ -984,6 +984,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                 guild: guild_back(&b.guild),
                 aurora: b.aurora,
                 vortex: b.vortex,
+                pond: b.pond.map(super::game::pond_back),
             }),
         },
         G::TownStackSeen {
@@ -1559,6 +1560,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 guild: GuildSlots::EMPTY.with(2, 0, Handle::from_raw(41)),
                 aurora: false,
                 vortex: true,
+                pond: None,
             }),
         },
         GameEvent::TownStackSeen {

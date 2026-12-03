@@ -29,7 +29,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::search::marks::{BOAT, FLY, PLACE, STOP, VISIT_HERE, WATER_WALK};
 use h3_adventure::{AdventureCommand, AdventureSpell, HeroOnMap, Pos, SearchMode};
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
 pub(super) use boats::{marks, purchase};
@@ -39,7 +39,7 @@ use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_
 use super::objects;
 use super::plan::{Candidate, Walking, entrance, from_neighbour, spell_of};
 use super::start;
-use super::turn::planning;
+use super::turn::{owner, planning};
 use crate::{Actor, GameCommand, GameRuleset, GameState, legal_commands};
 
 /// The replans' budget at least (0x430160: 350).
@@ -100,6 +100,9 @@ pub(super) enum Phase {
     },
     /// A command that ends the walk was given (the Door, Summon Boat, the visit here).
     Over,
+    /// The stretch to the node `end` entered an own town, whose visit (`super::visit`) ran before
+    /// the step's bookkeeping, which is next (E31 T3e).
+    Visited(usize),
 }
 
 /// A walk in progress (`ai_hero_walk` 0x42FEE0's frame; CPU-WLK-001).
@@ -137,6 +140,9 @@ pub(super) enum Resumed {
     Command(GameCommand),
     /// The walk of this hero is over (its reveal done).
     Over(HeroId),
+    /// The hero's move entered its own town (`town_visit` 0x4AB0CE): its visit runs first
+    /// (`ai_town_visit` 0x5253D0, E31 T3e); the walk goes on at the next call after it.
+    Visit(HeroId, TownId),
 }
 
 /// What one of the walk's routines leaves the walk to do.
@@ -146,6 +152,8 @@ enum Next {
     On,
     /// Give this command.
     Command(GameCommand),
+    /// Visit this town first.
+    Visit(TownId),
     /// End the walk.
     End,
 }
@@ -235,38 +243,48 @@ impl Walk {
     /// the turn's frame, or its end, its reveal done ([`Self::reveal`]). The hero no longer the
     /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D).
     pub(super) fn resume(mut self, ctx: &mut Ctx<'_>) -> Resumed {
+        let hero = self.hero;
         match self.go(ctx) {
-            Some(command) => {
+            Next::Command(command) => {
                 ctx.turn.walk = Some(self);
                 Resumed::Command(command)
             }
-            None => {
+            Next::Visit(town) => {
+                ctx.turn.walk = Some(self);
+                Resumed::Visit(hero, town)
+            }
+            Next::On | Next::End => {
                 self.reveal(ctx);
-                Resumed::Over(self.hero)
+                Resumed::Over(hero)
             }
         }
     }
 
-    /// The walk's phases from where it stands: the next command, or none at its end.
+    /// The walk's phases from where it stands: the next command, a town's visit, or its end.
     // rule: CPU-WLK-001
-    fn go(&mut self, ctx: &mut Ctx<'_>) -> Option<GameCommand> {
+    fn go(&mut self, ctx: &mut Ctx<'_>) -> Next {
         loop {
             let adventure = ctx.state.adventure();
-            let hero = adventure
+            let Some(hero) = adventure
                 .hero(self.hero)
-                .filter(|hero| hero.owner == ctx.player)?;
+                .filter(|hero| hero.owner == ctx.player)
+            else {
+                return Next::End;
+            };
             let next = match self.phase {
                 Phase::Start => self.begin(ctx, hero),
                 Phase::Node => self.node(ctx, hero),
                 Phase::Walking => self.walking(ctx, hero),
                 Phase::Step => self.step(ctx, hero),
                 Phase::Moved { end, last, ending } => self.moved(ctx, hero, (end, last, ending)),
+                Phase::Visited(end) => {
+                    visit(ctx, hero, self.path[end].pos);
+                    Next::End
+                }
                 Phase::Over => Next::End,
             };
-            match next {
-                Next::On => {}
-                Next::Command(command) => return Some(command),
-                Next::End => return None,
+            if next != Next::On {
+                return next;
             }
         }
     }
@@ -480,6 +498,12 @@ impl Walk {
     ) -> Next {
         match ending {
             Ending::Visit => {
+                let entered = ctx.state.adventure().map().town_at(hero.pos);
+                let town = entered.filter(|&town| owner(ctx.state, town) == Some(ctx.player));
+                if let Some(town) = town {
+                    self.phase = Phase::Visited(end);
+                    return Next::Visit(town);
+                }
                 visit(ctx, hero, self.path[end].pos);
                 return Next::End;
             }
@@ -606,6 +630,10 @@ impl Walk {
                 });
             }
             Phase::Over => out.push(5),
+            Phase::Visited(end) => {
+                out.push(6);
+                write_count(out, end);
+            }
         }
     }
 
@@ -657,6 +685,10 @@ impl Walk {
                 (next <= end && end < path.len()).then_some(Phase::Moved { end, last, ending })?
             }
             5 => Phase::Over,
+            6 => {
+                let end = reader.word()? as usize;
+                (end < path.len()).then_some(Phase::Visited(end))?
+            }
             _ => return None,
         };
         (next <= path.len()).then_some(Self {

@@ -59,10 +59,6 @@ pub(in crate::computer) fn arranged(rules: &GameRuleset, army: &Army) -> Army {
 
 impl Formation {
     /// The formation of `hero`'s army as the state holds it (empty for a hero not on the map).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "no caller before E31 T3e: the visit's exchanges")
-    )]
     pub(in crate::computer) fn new(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Self {
         let stacks = state
             .adventure()
