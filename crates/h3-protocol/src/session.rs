@@ -684,9 +684,9 @@ impl<'r> Session<'r> {
             ClientMessage::GameJoin { .. } | ClientMessage::GameWatch { .. } => {
                 out.push(refused(conn, Refusal::NoSuchGame));
             }
-            ClientMessage::GameCommand { seq, .. } | ClientMessage::GameQuery { seq, .. } => {
-                out.push(game_unseated(conn, seq));
-            }
+            ClientMessage::GameCommand { seq, .. }
+            | ClientMessage::GameQuery { seq, .. }
+            | ClientMessage::Resign { seq } => out.push(game_unseated(conn, seq)),
             // The connection's (`crate::connection`: the hello, the ping, the account's) and the
             // lobby's (`crate::lobby`), not the game's.
             ClientMessage::Hello { .. }

@@ -366,7 +366,12 @@ pub mod wire;
 /// `GameRejected` with the new `GameReject::NotOver` or `GameReject::Unverified`; a seat's
 /// `Pause` after the end is refused `GameOver`; an ended game's timers stop (a player whose clock
 /// ran told it stopped, after the end's events).
-pub const PROTOCOL_VERSION: u32 = 103;
+/// v104 (E16 M7 T3, the leaving seat; SRV-Q39 (a)): a seat's `ClientMessage::Resign` hands its
+/// player's colour to the computer (the system's `HandOver`, answered `GameAccepted` with it, then
+/// `Goodbye { HandedOver }`); a seat away beyond the server's grace while another is held is
+/// handed over too; a handed-over player's seat is refused `Refusal::HandedOver`, gets no
+/// `GameTurn`, and its turns are ended by the server at once (its battle sides the computer's).
+pub const PROTOCOL_VERSION: u32 = 104;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -1647,6 +1647,17 @@ pub enum ClientMessage {
         /// The game.
         game: u32,
     },
+    /// Resign the seat's player from the running whole game (E16 M7 T3, v104; SRV-Q39 (a)): the
+    /// server hands its colour to the computer at once (`SystemCommand::HandOver`, the system's;
+    /// every player told `PlayerHandedOver`), answers `GameAccepted` with that command, then
+    /// closes the connection with `Goodbye { HandedOver }`: the seat is no one's any more
+    /// (`Refused { HandedOver }` to a join). The message names no player: only the seat's own is
+    /// handed over. `GameRejected` as a command's (`NotSeated`, `NotStarted`, the engine's:
+    /// `GameOver`, `Defeated`), the seat kept.
+    Resign {
+        /// The client's sequence number.
+        seq: u32,
+    },
 }
 
 /// Why a join, a game's creation or an account's request was refused; the connection stays open.
@@ -1698,6 +1709,9 @@ pub enum Refusal {
     NoSuchSeason,
     /// The whole game has no such player (E16 M5 T8a, v45): its seats are the map's players.
     NoSuchSeat,
+    /// The whole game's player was handed to the computer (E16 M7 T3, v104): its seat resigned,
+    /// or stayed away beyond the server's grace; it is no one's any more.
+    HandedOver,
 }
 
 /// Why the server closes the connection.
@@ -1736,6 +1750,9 @@ pub enum GoodbyeReason {
     /// The game had not started and none of its seats is held any more (E16 M3 T4a): it is gone,
     /// and its spectators with it.
     Abandoned,
+    /// The seat's player resigned from the whole game (E16 M7 T3, v104): its colour is the
+    /// computer's, its seat no one's. The game may still take the connection as a spectator.
+    HandedOver,
 }
 
 /// A message from the server. `n` counts the messages a viewer received from its game, so a gap

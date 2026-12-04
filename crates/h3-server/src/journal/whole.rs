@@ -7,7 +7,8 @@
 //! seat taken (by an account, with its login name), the start, a command (the host's with its
 //! actor, a seat's with its number; in the replay's text form), a state hash, a pause and a
 //! resume, the time the clock counted (E16 M5 T16: format 1 still, the line is new and every
-//! journal written so far reads the same). A whole game's journal has its own format ([`GAME_JOURNAL_FORMAT_VERSION`]), beside the
+//! journal written so far reads the same), a seat's stretch away and its end (E16 M7 T3: format 1
+//! still, as T16's). A whole game's journal has its own format ([`GAME_JOURNAL_FORMAT_VERSION`]), beside the
 //! battle's.
 //!
 //! Provisional (the 2a review list): the directory, the lines, the replay's map named by its
@@ -123,6 +124,11 @@ enum GameLine {
     Resumed {},
     /// [`GameEntry::Elapsed`]: the milliseconds the running timers counted (E16 M5 T16).
     Elapsed { ms: u64 },
+    /// [`GameEntry::Absent`]: the milliseconds a seat's stretch away grew by (E16 M7 T3;
+    /// additive).
+    Absent { player: u8, ms: u64 },
+    /// [`GameEntry::Back`]: a seat's stretch away ended (E16 M7 T3; additive).
+    Back { player: u8 },
 }
 
 impl GameLine {
@@ -152,6 +158,13 @@ impl GameLine {
             GameEntry::Paused => Self::Paused {},
             GameEntry::Resumed => Self::Resumed {},
             GameEntry::Elapsed(ms) => Self::Elapsed { ms },
+            GameEntry::Absent(player, ms) => Self::Absent {
+                player: player.raw(),
+                ms,
+            },
+            GameEntry::Back(player) => Self::Back {
+                player: player.raw(),
+            },
         }
     }
 
@@ -184,6 +197,8 @@ impl GameLine {
             Self::Paused {} => GameEntry::Paused,
             Self::Resumed {} => GameEntry::Resumed,
             Self::Elapsed { ms } => GameEntry::Elapsed(ms),
+            Self::Absent { player, ms } => GameEntry::Absent(PlayerId::new(player), ms),
+            Self::Back { player } => GameEntry::Back(PlayerId::new(player)),
         })
     }
 }

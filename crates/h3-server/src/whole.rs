@@ -229,6 +229,9 @@ pub(crate) struct Prepared {
     stores: Stores,
     /// How long its seats may all stay empty while it runs before it pauses (E16 M5 T9b).
     empty_game: Option<Duration>,
+    /// How long a seat may stay away before its player is the computer's (E16 M7 T3): the
+    /// hosting's `[limits] whole_grace_ms`, whatever it was.
+    grace: Option<u64>,
     /// A new game or a restored one (E16 M5 T9b).
     begin: Begin,
 }
@@ -297,6 +300,7 @@ impl Prepared {
             data: server.data.clone(),
             stores,
             empty_game: deadline(limits.empty_game_ms),
+            grace: limits.whole_grace(),
             begin: Begin::New,
         })
     }
@@ -362,6 +366,7 @@ impl Prepared {
             data: server.data.clone(),
             stores,
             empty_game: deadline(limits.empty_game_ms),
+            grace: limits.whole_grace(),
             begin: Begin::Restored(Restored {
                 path: path.to_path_buf(),
                 entries: read.entries,
@@ -547,6 +552,9 @@ impl Hosting for Prepared {
             rng: Rng::for_stream(self.computer_seed, StreamId::AGENT),
         };
         let mut out = Vec::new();
+        // A seat away beyond the grace is handed over (E16 M7 T3): at once for a restored game
+        // whose journal a crash cut between a stretch's end and its hand-over.
+        session.hand_over_after(self.grace);
         session.computer(Box::new(computer), &mut out);
         // The game's clock (E16 M5 T17): the milliseconds since this thread hosts it, read before
         // every call; its first reading counts nothing (a restore's downtime never counts). The

@@ -24,6 +24,16 @@ M4's checkpoint passed 2026-10-12 (SRV-Q22); T8 and M4's review items done the s
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-04 (E16 M7 T3, the leaving seat): reviewed and archived, verbatim; T3's `tests/game_leave.rs` asserts a handed-over player's battle side asked the leave question and played by the computer to the battle's end:
+  - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **in your paths, for your
+    review; nothing to build**): (1) `measure.rs`' busy agent records through
+    `AdventureEnv::step_journaled`: since E31 T4c (AI-Q53) the env answers a computer side's handed
+    automatic Ballista turn itself after a step (GAM-BAT-015 marks every non-human hero's side for
+    the leave question, BAT-Q65 (b)), and the journal must hold those commands too. (2) A hosted
+    game's non-human players' battle sides are marked now: the session's system play
+    (`session/game.rs`' `choices`) falls through to the first legal command at such a turn
+    (`Automatic`), and an `h3_battle_ai` bot answers it (BAT-AI-027); such a side's hero may
+    retreat now (its facts set), returning to its owner's tavern (TWN-TAV-006).
 - 2026-12-04 (E16 M7 T1, the inbox's triage; SRV-Q39): the 63 notes below left the inbox, verbatim: the other lanes' reviews and notices (protocol v69 to v101, the hashes, the golden counts; reviewed in T1, `E16-log.md`), the planning notes their tasks built, the flaky clock test's three reports (fixed in T1: the stop's flush), and the notes M7's tasks take (E10 T1b, T4, T6a: T2 and T3; BAT-Q65 (b): T3).
   - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
     decision 267; **in your paths, mapped; for your review**): protocol **v101** (after E10 T10c's
