@@ -1487,3 +1487,59 @@ builds with an Artifact bonus for every player; on all 65 colours with two or mo
 treasure goes to the first placed hero (18 fixed-type colours where it is not the type order's
 first, 31 with a random hero, 16 the same); no placed hero starts with the Bow of the
 Sharpshooter's other parts.
+
+### Increment 3, round 4: T15b, the day's income (2026-12-04, `adventure/e10-t15b`, `cross-lane`)
+
+**Baseline:** `master` 734b691 (T15a's #1412 merged); the setup's light gates on CI's fingerprint.
+The user's computer attached at the start: the four LODs, the executables, the DLLs, the sounds,
+`H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar` and `extracted.tar` staged (`Heroes3.exe` SHA-256
+`aac39e8c…3d7d`, as before); the computer left during the session, nothing more needed. **The
+cut:** T15b whole (the user's instruction for this session: confirm only a significantly big task's
+seam; T15b is smaller than T15a).
+
+**Built** (design note §47, §48):
+- `h3-game`'s new `state/income.rs` (`scale`): for a computer (a player whose `human` is unset at
+  the income: a hand-over changes it) its difficulty row's gold factor on the start's gold
+  (GAM-DIF-002: trunc(fl(g × f)), f `X87::ratio` of the row's fraction), then the quarter on the
+  row's resources and the sevenths on every resource but the gold (GAM-DIF-001: t = floor(7w / 4),
+  s = sevenths × the income after the quarter, each spread as T div 7 + [k < T mod 7], k =
+  (weekday − 1 − i) mod 7, the original's (date + 6 − i) mod 7; computed in 64 bits, saturating);
+  then the handicap (GAM-HCP-002: the six r − fl(r × c), c `left_out` = the 53-bit (100 − kept) /
+  100, 0.15 and 0.3 as `handicap_factors` 0x677998; the gold g × `share`, the start's double;
+  A-65). `start::kept` serves both cuts. A part without `[params.start]` scales nothing (the gold
+  is named there, as for the start's cut).
+- `GameState::day_income`: the sources as before, then `scale` with the seat's row, handicap and
+  the calendar's weekday today (the day already advanced at the income, as the original's
+  `new_day`), then the Treasuries' interest outside both (TD-33). Its readers (the day's start,
+  the Thieves' Guild's row, the computer's turn start and trades) take the scaled income.
+- The town lane's `town/income.rs` (`cross-lane`, E10 decision 61): `add_income` returns the
+  Treasuries' gold apart (index, sum) instead of adding it; the Ponds' resource stays inside.
+  `TWN-STUB-24` lifted (registry entry removed; TWN-TRS-001's text amended).
+- **The reading re-checked** at 0x4B8E4F to 0x4B9060 (`scripts/exe.py fn`): the quarter's
+  (7w + 3·[w < 0]) sar 2 and the magic division by 7, the offsets 6 and 4, the sevenths' (date − i
+  + 6) mod 7; the doubles' bits read from the executable (0x677998 0.15 and 0.3; 0x63BA08 0.75,
+  0x63E698 1.25, 0x63B8D8 1.5; 0x63E690 0.85, 0x63E688 0.7).
+- **Rules and quirks:** GAM-HCP-002, GAM-DIF-001, -002 written (`implemented`; batch GAM-3's rows
+  GAM-3-4 to -6 verify them at T16); GAM-RES-003 amended; `ADV-QUIRK-69` gains the day's gold.
+
+**Tests:** `h3-game`'s `tests/income.rs` (11): a core with the original's seven resources in its
+order, red's town a silo of 6 wood and 6 ore and a Treasury: row GAM-3-6 day by day through the
+day's start (wood 11, 11, 10, 9, 9, 9, 9 and ore 9, 9, 11, 11, 10, 9, 9 by the weekday, 68 each a
+week; gold 750 and the Treasury's tenth outside on day 8), the gold by each difficulty and a human
+whole, Expert's day, a hand-over read the next day (and by `day_income`'s projection), Mild and
+Severe through a week with the Treasury uncut, a handicapped Impossible computer, A-65's day sums,
+the doubles' bits, saturation and a part without the start's parameters; three properties (the
+products equal the exact rational ones; a week's raise sums to its quarter and sevenths, the
+compounded wood and ore at least the added sum; a cut income never above the uncut).
+
+**Measured** (skill `homm3-bench-regression`, right after the first build, `master` in
+`target/wt-master` in the same sandbox): `day-start-xl-144` 1 486 444 Ir against `master`'s
+1 484 082 (+0.16 %), `day-start-towns-36` 3 167 045 against 3 165 177 (+0.06 %); per function
+`GameState::day_income` +282 and +896 Ir (`scale` inlined), `town::add_income` −1 384 on the
+towns' map, the rest the allocator. Inside the gate and the stored baselines: none re-baselined.
+
+**Goldens:** the three `original/` replays (Easy, computer seats: the gold factor 3/4) re-recorded
+from their own commands with a throwaway test (checkpoints and final hashes only);
+`golden_adventure_replays_reproduce_their_hashes` (every other golden unchanged: their computers
+play Normal) and `the_shipped_maps_replays_end_with_reds_seven_days` pass with the originals
+staged. The bot reports unchanged (their seats human, the part unchanged).
