@@ -154,6 +154,17 @@ fn a_resigning_seat_hands_its_colour_to_the_computer_which_ends_its_turns() {
             reason: Refusal::HandedOver
         }]
     );
+    // A stranger's claim is refused as at any seat: the hand-over is told only to the seat's own
+    // claim (M7's review), never to a connection probing the seats.
+    for (token, reason) in [
+        (Some("guess"), Refusal::BadToken),
+        (None, Refusal::SeatTaken),
+    ] {
+        assert_eq!(
+            to(&send(&mut s, E, join(1, token)), E),
+            [ServerMessage::Refused { reason }]
+        );
+    }
     // Player 0 plays on alone: the host ends player 1's turns at once (the system's journaled
     // steps), so the game never waits for it, until the days without a town end it (GAM-END-002).
     let mut seq = 10;
@@ -389,4 +400,43 @@ fn a_handed_over_colours_battle_side_is_the_computers_asked_the_leave_question()
         assert!(seq < 2_000, "the battle did not end");
     }
     assert!(played > 0);
+}
+
+#[test]
+fn an_owner_away_its_grace_while_its_level_up_holds_the_game_is_handed_over() {
+    // Player 0's hero levels up after its battle at command 1; no level-up limit (M7's review):
+    // only the grace ends the hold of an owner gone, its hand-over, then the default answer.
+    let (rules, setup, replay) = one("rewards-stone-guard-s1");
+    let mut s = hosted(&rules, &humans(setup), replay.seed, Some(10_000));
+    for (seq, (actor, engine)) in replay.commands[..=1].iter().enumerate() {
+        let Actor::Player(player) = *actor else {
+            panic!("command {seq} is the system actor's");
+        };
+        let message = ClientMessage::GameCommand {
+            seq: u32::try_from(seq).unwrap(),
+            command: command(engine),
+        };
+        send(&mut s, conn(player.raw()), message);
+    }
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    s.drain_entries().for_each(drop);
+    s.disconnected(conn(0));
+    assert_eq!(s.deadline(), Some(10_000));
+    let mut out = Vec::new();
+    s.elapse(9_999, &mut out);
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    s.elapse(10_000, &mut out);
+    assert_eq!(s.state().human(P0), Some(false));
+    assert_eq!(s.state().waiting_for(), None);
+    let system = |command| GameEntry::Command(Actor::System, h3_game::GameCommand::System(command));
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(
+        entries[..4],
+        [
+            GameEntry::Elapsed(10_000),
+            GameEntry::Absent(P0, 10_000),
+            system(SystemCommand::HandOver { player: P0 }),
+            system(SystemCommand::Answer { player: P0 }),
+        ]
+    );
 }

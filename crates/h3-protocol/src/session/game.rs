@@ -138,6 +138,14 @@
 //!   it with `FetchReplay` (answered `Replay`, which takes no number, as `Record`; `NotOver`
 //!   before the end, `Unverified` if withheld). The seats and spectators stay until they leave,
 //!   as a battle's.
+//! - **The leaving seat** (E16 M7 T3; SRV-Q39 (a)). A seat's `Resign` hands its own player to
+//!   the computer (the system's `HandOver`, journaled and told as a command), then closes its
+//!   connection (`Goodbye { HandedOver }`). With a grace ([`GameSession::hand_over_after`]) a
+//!   seat away that long in one stretch while another seat is held is handed over by the host,
+//!   its level-up's hold too; the stretch counts on the host's clock and is journaled (`Absent`,
+//!   `Back` when the seat is taken again), so a restore keeps it. A handed-over player's seat is
+//!   refused `HandedOver` to its own claim, gets no `GameTurn`, and the host ends its turns,
+//!   answers its decisions and plays its battle sides (`computer_plays`) until E31.
 //! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked),
 //!   ignored here; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
@@ -1183,14 +1191,15 @@ impl<'r> GameSession<'r> {
         let Some(seat) = seats.get_mut(usize::from(player)) else {
             return out.push(refused(conn, Refusal::NoSuchSeat));
         };
-        // Its player was handed over (E16 M7 T3): no one's any more.
-        if self.state.human(PlayerId::new(player)) == Some(false) {
-            return out.push(refused(conn, Refusal::HandedOver));
-        }
         let login = self.logins.get(&conn);
         let claim = (seat.token.as_str(), seat.issued, seat.account.as_deref());
         if let Some(reason) = refusal(claim, token, login.map(String::as_str)) {
             return out.push(refused(conn, reason));
+        }
+        // Its player was handed over (E16 M7 T3): no one's any more. Told only to the seat's own
+        // claim (M7's review): a stranger learns no hand-over by probing the seats.
+        if self.state.human(PlayerId::new(player)) == Some(false) {
+            return out.push(refused(conn, Refusal::HandedOver));
         }
         let token = handed(claim, login.map(String::as_str));
         let (first, last, login) = (!seat.issued, seat.last, login.cloned());
@@ -1766,7 +1775,14 @@ impl<'r> GameSession<'r> {
             let out = self.clock.hold_out()
                 || self.clock.turn_out(state, owner)
                 || self.computer_plays(owner);
-            return out.then(|| system(SystemCommand::Answer { player: owner }));
+            if out {
+                return Some(system(SystemCommand::Answer { player: owner }));
+            }
+            // An owner away its grace is handed over while its level-up holds the game (M7's
+            // review): the engine takes the hold's owner's hand-over, then its default answer.
+            return self
+                .overdue_seat(owner)
+                .then(|| system(SystemCommand::HandOver { player: owner }));
         }
         if let Some(player) = self.overdue() {
             return Some(system(SystemCommand::HandOver { player }));
@@ -1980,11 +1996,16 @@ impl<'r> GameSession<'r> {
 
     /// The first player whose seat stayed away its grace (E16 M7 T3): the host hands it over.
     fn overdue(&self) -> Option<PlayerId> {
-        let grace = self.grace?;
-        let mut seats = players().zip(self.taken());
-        seats
-            .find(|(player, seat)| seat.away >= grace && self.in_play(*player))
-            .map(|(player, _)| player)
+        players()
+            .take(self.taken().len())
+            .find(|player| self.overdue_seat(*player))
+    }
+
+    /// Whether `player`'s seat stayed away its grace and its player is a human still in the game.
+    fn overdue_seat(&self, player: PlayerId) -> bool {
+        let away = self.taken().get(player.index()).map(|seat| seat.away);
+        matches!((self.grace, away), (Some(grace), Some(away)) if away >= grace)
+            && self.in_play(player)
     }
 
     /// Whether the host's computer plays `player`'s colour (E16 M7 T3): a game of connections'

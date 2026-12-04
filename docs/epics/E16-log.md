@@ -3903,3 +3903,41 @@ client workspace's five literals in the same pull request, `cross-lane`.
   (a scenario's form), not its ranking; the wire's integer 32-bit; the options in the card too
   (the card's rulesets are the battle offers' only, as since M6); a client chooses no options
   (an offer is the operator's; a client-chosen setup would be a protocol step with E28's lobby).
+
+### M7 T5 — the closure (2026-12-04, protocol v107)
+
+Baseline: `master` 0c6892a (#1411 merged; the setup's run verified its code by CI's fingerprint).
+No original data. The user: the closure as the queue gives it.
+- **The review** (a fresh, read-only agent over the non-test code of T1 to T4, #1389, #1395,
+  #1408, #1411, against `docs/06-security.md`, the M7 decisions, SRV-Q39, SRV-Q40 and `TRAPS.md`):
+  no major finding, four minor, four nits, each confirmed against the code. Found sound: no leak
+  (`FetchReplay` a seat's only, `NotOver` until the host's verdict, which `finish` gives before the
+  ending call's frames; the void file's diagnosis and the log's `why` never a hash; no stretch on
+  any message; options only from the operator's compiled setup, none from a client); the resign's
+  player the seat's (`seat_of`, the system's origin), its refusals in order without an entry or
+  a number; `Elapsed` then `Absent` before a command's entry, live and in `rerun`; `append`
+  before `finish` before `deliver` on every path, a game ended by the start's own steps finished
+  at its first event; `next_end` and `deadline` with the graces, never 0; `keeps_open`
+  exhaustive; every ruleset in `h3-server` compiled through its setup, a restore's header
+  checked, the options in key order and off their defaults, the engine's bounds `i32`.
+- **Minor, fixed:** (1) a whole game's replay, bounded by no total command count (SRV-Q30), passes
+  the outbound queue's 2 MiB at about 72 000 commands (29 bytes a command): its `FetchReplay`
+  was refused by the queue and the seat dropped `TooSlow`, every time. The user chose the
+  recommendation: `game::Outbox::offer` queues a frame larger than its bound alone, into an empty
+  queue (no wire change; a slow reader holds at most that frame; a join's snapshot still follows
+  its `GameJoined`, so a large map's is not helped). Test: `game::tests::a_queue_counts_the_bytes_it_holds`.
+  (2) An owner away its grace while its level-up held the game was never handed over (`due`
+  returned at the hold before `overdue`): with `level_up_ms = 0` the game waited until it came
+  back. The hold's step hands the owner over when its seat is overdue (`overdue_seat`; the engine
+  takes the hold's owner's hand-over), then its default answer (`tests/game_leave.rs`'
+  `an_owner_away_its_grace_while_its_level_up_holds_the_game_is_handed_over`). (3) A handed-over
+  seat was refused `HandedOver` before its claim was checked, so any connection knowing the game
+  could probe which colours left, also in a game closed to spectators: the claim first now, a
+  stranger's `BadToken` or `SeatTaken` as at any seat (**protocol v107**, the refusal's new
+  meaning; the resign test). (4) No `h3-server` test ended a game otherwise than by a seat's
+  command: `tests/whole_leave.rs`' `the_last_humans_resign_ends_the_game_archived_before_it_is_told`.
+- **Nits, fixed:** (5) `GoodbyeReason::HandedOver`'s doc (the connection closes; a new one may
+  watch); (6) the resign's refusals name `WaitingForLevelUp` (`wire.rs`, `06-security.md`); (7) the
+  module docs of `session::game` and `h3-server`'s `whole` describe T3; (8) the stop's flush of a
+  game's queued frames bounded by one `LINGER` in all (`timeout_at`), not the idle timeout per
+  frame, so a slow reader cannot outlast `SHUTDOWN_GRACE` (its doc corrected).

@@ -379,7 +379,10 @@ pub mod wire;
 /// lobby's `Offer` and `MapOffer` and a card's `CardContent` name the game options off their
 /// defaults (`options`, in key order, as the replay header records them); their `packs` are the
 /// load order the setup's ranking chose.
-pub const PROTOCOL_VERSION: u32 = 106;
+/// v107 (E16 M7 T5, the closure's review): `Refusal::HandedOver` only to a join that holds the
+/// seat's claim (its token or account); another's is refused `BadToken` or `SeatTaken` as at any
+/// seat, so a stranger learns no hand-over by probing the seats.
+pub const PROTOCOL_VERSION: u32 = 107;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
