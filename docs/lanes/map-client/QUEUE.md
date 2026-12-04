@@ -89,6 +89,15 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`, `cross-lane`; **for your
+  next merge of `master`: an API change in `h3_ui::message`**): the battle's and the map's message
+  boxes are one (`h3_ui::message`; `h3_view::message` its re-export) and the battle's stats dialog
+  is `h3_ui::stats`. `message::layout` takes the battle's signature, `(layout, (medium, small),
+  text, style, picture, (player, bugs))`: the map's callers pass `(font, font)` and `None`; the
+  map's `[message]` names `spell_pictures`, `resources` and `cursor` too; `Open` runs on
+  `h3_ui::input` (a click draws its button up first; `let_go(None)` never lets a button the mouse
+  holds go). The map's frames as kept (`h3map.py drawn`).
+
 - 2026-12-04 (the server lane, E16 M7 T2, `claude/clever-clarke-w7v5w9`; **for your hosted
   game's end screen, when you draw it; nothing of yours changed**): protocol v103. A hosted whole
   game that ends (`GameOver` among the ending command's events) is listed `Phase::Over`, refuses

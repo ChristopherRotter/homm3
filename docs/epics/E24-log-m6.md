@@ -43,3 +43,33 @@ or captured; the original's data not staged.
   dismissal, E09 T59b1's University, E09 T58b's market, E08 T142a, T143a and T143b's casts, E08
   T134a's Altar) moved verbatim into this sub-lane's inbox; E08 T137b's (the Prison, the Market
   of Time, the cast) and T114b's (the garrison's popup) stay in the lane's, the map's.
+
+### M6 T1a — the creature dialog and one message box in `h3-ui` (2026-12-04)
+
+On `map-client/e24-m6-t1a`, `master` at 0a22a18; `cross-lane` into the client lane's `h3-view`
+(the consent of T0) and the common `h3-ui`. No map window yet; both viewers' behaviour unchanged.
+
+- **T1's cut** (the user, at its start): T1a the move (this task), T1b the creature dialog on the
+  map with its Dismiss and Upgrade and the split dialog, T1c the army dialog and a mine's Leave
+  Guards (the sub-lane's queue). The message box under the creature dialog: **made one** (the
+  user's choice over growing the map's copy by what the dialog needs and leaving the battle's
+  boxes on their own).
+- **One message box** (`h3_ui::message`): the map's copy (E24 M4 T1a, grown with the choices at
+  M4 T2b2) took back the battle's popup (style 4: 128 wide at least, no buttons nor their room),
+  its one picture (`layout`'s `picture`, the ids `PICTURE`), its frame colours by the acting side
+  (`framed`, CLT-Q28 (2)), its public `frame` (the battle's and the shell's own frames) and the
+  layout's three fields (`spell_pictures`, `resources`, `cursor`: the map's `[message]` names them
+  too); its buttons run on `h3_ui::input` (decision 20) as the battle's did, so two of the map's
+  copy's ways changed, neither of which play used: a button the mouse holds is never let go by
+  `let_go(None)` (its own loop drops the right press), and a click draws its button up first.
+  `layout` takes the battle's signature (the map's two callers pass `None`); `h3_view::message` is
+  its re-export; the battle's tests joined the map's (the picture, the popup, the colours).
+- **The creature dialog** (`h3_ui::stats`): `h3_view::stats` with `describe` and its tests moved
+  whole, its imports the crate's own; `h3_view::stats` its re-export, so the battle client's paths
+  (`h3_view::stats::…`, `h3_view::message::…`) and the shell's compile unchanged.
+- **Checked:** the client workspace's tests (2 407, all passing after the boxes' merge);
+  `clients/scripts/check.sh` after the move (fmt, clippy, doc tests, deny, coverage 100 % with its
+  exclusions, ci paths); the battle's `h3drive.py drawn` (270 sequences and situations, none not
+  the same) and the map's `h3map.py drawn` (56 situations and every sequence and scripted game,
+  none not the same: the choice boxes and End Turn's question among them), the engine's `h3` and
+  `h3-server` of `master` for the scripted ones. Nothing captured under Wine (no frame changed).

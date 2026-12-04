@@ -1,8 +1,12 @@
-//! The message box (`message_box` 0x4F6570, `message_box_build` 0x4F6990; E17 design §7.19), the
-//! part both viewers share (E24 M4 T1a, *provisional*): a text in a framed dialog sized to it, with
-//! an OK, or an OK and a Cancel. [`layout`] lays the box out as the executable's 0x4F5D80 does and
-//! builds its items as `ui` items; [`Open`] is the box on the screen, taking presses, moves and keys
-//! until a button's click closes it.
+//! The message box (`message_box` 0x4F6570, `message_box_build` 0x4F6990; E17 M5 T4a, E17 design
+//! §7.19), the one both viewers show (E24 M6 T1a): a text in a framed dialog sized to it, with an
+//! OK, or an OK and a Cancel, and at most one picture with its caption (an adventure spell's
+//! description). [`layout`] lays the box out as the executable's 0x4F5D80 does and builds its items
+//! as `ui` items; [`Open`] is the box on the screen, taking presses, moves and keys until a button's
+//! click closes it, its buttons on the dialogs' one input ([`crate::input`], decision 20).
+//!
+//! Style 4, the right button's popup (E17 M6 T2a2b1, E17 design §12.3), is a box without buttons
+//! shown while the right button is held (`popup_run_held` 0x602A40).
 //!
 //! The pictures (E24 M4 T2a2, design §5.3: the finds told): [`told`], a box of 0x4F6570 with up to
 //! three pictures under its text (a slot of 0x4F4EB0 each, [`Picture`]), and [`pictures`], the box
@@ -10,11 +14,12 @@
 //! larger share, laid out from the bottom (E17 design §12.21). A box with pictures holds a hidden
 //! frame around each (a choice's mark, [`CHOICE`] on: hidden at once, never drawn, so not built).
 //!
-//! Origin: a copy of the client lane's `h3_view::message` (E17 M5 T4a, M5 T8b2, M6 T5c, M7 T1b,
-//! M7 T2), trimmed to what the adventure map's boxes need (E24 M4 T1a: End Turn's question, the
-//! week's and the month's message; E24 M4 T2a2: the pictures, its `Slot`, `Rows` and `row_xs`
-//! copied): no popup (style 4), no frame colours by the acting side (CLT-Q28 (2) is the battle's).
-//! The battle's own stays the client lane's; whether it moves here is theirs to say.
+//! Origin: the client lane's `h3_view::message` (E17 M5 T4a, M5 T8b2, M6 T5c, M7 T1b, M7 T2),
+//! copied here for the adventure map's boxes (E24 M4 T1a: End Turn's question, the week's and the
+//! month's message; E24 M4 T2a2: the pictures) and grown there (the choices); the two made one again
+//! at E24 M6 T1a (the user's decision, `cross-lane`): the battle's popup, its one picture
+//! ([`PICTURE`]), its frame colours by the acting side ([`framed`], CLT-Q28 (2)) and its [`frame`]
+//! joined this one, and `h3_view::message` re-exports it.
 //!
 //! The choices (E24 M4 T2b2 part B, design §5.4, *provisional*): [`Style::Choose`] and
 //! [`Style::ChooseCancel`] (styles 7 and 10), their OK disabled until a picture is chosen, each
@@ -40,6 +45,7 @@ use h3_render::Bugs;
 use h3_render::text::{line_count, widest_line, widest_word, wrapped_width};
 use serde::Deserialize;
 
+use crate::input::{self, Input};
 use crate::text::encode_1252;
 use crate::ui::{
     Area, Button, Def, Dialog, Draw, Frames, Item, Label, Picture as Image, Shown, State,
@@ -55,6 +61,8 @@ pub const OK: u16 = 0x7802;
 pub const YES: u16 = 0x7805;
 /// A style-2 box's Cancel.
 pub const NO: u16 = 0x7806;
+/// A box of [`layout`]'s picture's DEF item and its caption (the executable's −1).
+pub const PICTURE: u16 = 0xFFFF;
 /// A choice box's Cancel (styles 3 and 10, 0x4F6E5B; E24 M4 T2b2 part B).
 pub const CANCEL: u16 = 0x7801;
 /// The first picture's hidden frame (a choice's mark, 0x4F6990: slot n's `CHOICE + n`, hidden at
@@ -104,6 +112,15 @@ pub struct MessageLayout {
     pub caption_font: String,
     /// The palette the fonts' colours come from (`game.pal`).
     pub font_palette: String,
+    /// The spells' pictures (`spellScr.def`, a picture slot of type 9; its frame the spell's
+    /// number).
+    pub spell_pictures: String,
+    /// The resources' pictures (`resour82.def`, a picture slot of types 0 to 6, 0x4F4F5A; its
+    /// frame the type, 6 the gold: E17 M6 T5b2a, Auto Combat's offer).
+    pub resources: String,
+    /// The cursor while the box is open (`crdeflt.def`'s frame 0: `mouse_set_cursor(0, 0)` at
+    /// 0x4F74AC).
+    pub cursor: String,
 }
 
 /// The buttons a box has (the style, 0x4F6C93).
@@ -113,6 +130,9 @@ pub enum Style {
     Ok,
     /// Style 2: an OK ([`YES`], Enter) and a Cancel ([`NO`], Escape).
     OkCancel,
+    /// Style 4: no button, the right button's popup (E17 M6 T2a2b1): at least 128 wide, no room
+    /// for buttons (0x4F5FDA, 0x4F603B, 0x4F60D4).
+    Popup,
     /// Style 7 (E24 M4 T2b2 part B): the pictures to choose, each with its hidden frame, and an
     /// OK ([`OK`], Enter) disabled until one is chosen (0x4F7083), placed as style 1's.
     Choose,
@@ -177,9 +197,12 @@ const TEXT_TOP: i64 = 30;
 /// before them (30).
 const BUTTONS: i64 = 50;
 const CAPTION_BOTTOM: i64 = 30;
-/// A box's least width and height (256, 128).
+/// A box's least width and height (256, 128); a popup's least width (128, 0x4F5FE2).
 const BOX_LEAST: [i64; 2] = [256, 128];
-/// The client's largest box (E17 M5 T8b2): the screen's multiples of 64.
+const POPUP_LEAST_WIDTH: i64 = 128;
+/// The client's largest box (E17 M5 T8b2, R5a's): the screen's multiples of 64. The executable's
+/// grows past the screen with a word wider than [`TEXT_WIDTH_MOST`] or a caption too high, which
+/// none of the game's texts has; a server's name can (its frame's ids would wrap round).
 const BOX_MOST: [i64; 2] = [768, 576];
 /// The screen the box is centred on (800 × 600).
 const SCREEN: [i64; 2] = [800, 600];
@@ -195,27 +218,44 @@ const BACK_BOTTOM: i32 = 62;
 /// A caption's least and most width (50, 110).
 const CAPTION_WIDTH: [i64; 2] = [50, 110];
 
-/// Lays out a box of `style` showing `text` (in the medium font `medium`) as the executable does
-/// (0x4F5D80, 0x48FF00, 0x4F6990), its frame in the colours of `player` (the player whose view the
-/// screen shows, `viewing_player` 0x4CEA20), centred on the screen, in the profile `bugs`: the
-/// executable's text at x 20, 5 pixels left of the box's centre, the client's centred on the box
-/// (CLT-Q28 (1), answered (c) at E17 M5 T8c with the user's directive: a text the original sets off
-/// its centre is centred).
+/// The player whose colours a box's frame takes (CLT-Q28 (2), answered (c) at E17 M5 T8c): the
+/// executable's the player whose view the screen shows (`viewing_player` 0x4CEA20: in hot seat
+/// the adventure map's current player), so a hot-seat defender's questions come framed in the
+/// attacker's colours while the panel and the book take the defender's; the client's the acting
+/// side's player (`acting`, when there is one), the original's for the comparisons only.
+#[must_use]
+pub fn framed(bugs: Bugs, viewing: u8, acting: Option<u8>) -> u8 {
+    match (bugs, acting) {
+        (Bugs::Fixed, Some(player)) => player,
+        _ => viewing,
+    }
+}
+
+/// Lays out a box of `style` showing `text` (in the medium font `medium`) and `picture` (its
+/// caption in the small font `small`) as the executable does (0x4F5D80, 0x4F4EB0's tail,
+/// 0x48FF00, 0x4F6990), its frame in the colours of `player` ([`framed`]; on the adventure map the
+/// player whose view the screen shows, `viewing_player` 0x4CEA20), centred on the screen, in the
+/// profile `bugs`: the executable's text at x 20, 5 pixels left of the box's centre, the client's
+/// centred on the box (CLT-Q28 (1), answered (c) at E17 M5 T8c with the user's directive: a text
+/// the original sets off its centre is centred). The picture's DEF item and caption take the id
+/// [`PICTURE`].
 #[must_use]
 pub fn layout(
     layout: &MessageLayout,
-    medium: &Font,
+    (medium, small): (&Font, &Font),
     text: &str,
     style: Style,
+    picture: Option<&Picture>,
     (player, bugs): (u8, Bugs),
 ) -> MessageBox {
-    // No picture: no caption measured in the small font.
+    let pictures: Vec<(&Picture, [u16; 2])> =
+        picture.map(|p| (p, [PICTURE; 2])).into_iter().collect();
     build(
         layout,
-        (medium, medium),
+        (medium, small),
         text,
         (style, bugs == Bugs::Fixed, bugs),
-        (&[], None),
+        (&pictures, None),
         player,
     )
 }
@@ -347,14 +387,21 @@ fn build(
     }
     let text_height = text_height.min(TEXT_HEIGHT_MOST);
     // The box's width: the text's (at least 40 beside it, 0x4F5EC0), or the pictures' rows'.
-    let width = up64(rows.width().max(text_width + TEXT_MARGIN)).clamp(BOX_LEAST[0], BOX_MOST[0]);
+    let least = if style == Style::Popup {
+        POPUP_LEAST_WIDTH
+    } else {
+        BOX_LEAST[0]
+    };
+    let width = up64(rows.width().max(text_width + TEXT_MARGIN)).clamp(least, BOX_MOST[0]);
     let text_width = width - TEXT_MARGIN;
-    // The box's height: the text's and the pictures' rows', the buttons'.
-    let used = text_height + 60 + rows.height() + BUTTONS;
+    // The box's height: the text's and the pictures' rows', the buttons'. A popup has no
+    // buttons, nor their room.
+    let buttons = if style == Style::Popup { 0 } else { BUTTONS };
+    let used = text_height + 60 + rows.height() + buttons;
     let height = up64(used).clamp(BOX_LEAST[1], BOX_MOST[1]);
     let text_top = TEXT_TOP + (height - used) / 2;
     let place = [(SCREEN[0] - width) / 2, (SCREEN[1] - height) / 2];
-    let mut items = frame(layout, [width, height]);
+    let mut items = frame((&layout.background, &layout.frame), [width, height]);
     let last_piece = items.iter().map(Item::id).max().unwrap_or(BACKGROUND);
     let text_left = if centred {
         (width - text_width) / 2
@@ -381,6 +428,7 @@ fn build(
             let x = (i32_of(width) - BACK[0]) / 2;
             items.extend(button(layout, (0x7866, OK), &layout.ok, [x, back_y]));
         }
+        Style::Popup => {}
         Style::OkCancel => {
             items.extend(button(layout, (0x7869, YES), &layout.ok, [left, back_y]));
             items.extend(button(
@@ -415,7 +463,7 @@ fn build(
     // The pictures in slot order (0x4F7154 to 0x4F7377): each DEF item, then its caption when it
     // has one; in the choice styles its frame one pixel out, hidden (elsewhere never shown, so
     // not built).
-    let places = rows.places(&slots, width, height - BUTTONS, bugs);
+    let places = rows.places(&slots, width, height - buttons, bugs);
     let first_caption = places.first().map(|&(_, top)| top);
     for (slot, (((p, [def, caption]), s), (x, caption_top))) in
         pictures.iter().zip(&slots).zip(places).enumerate()
@@ -731,11 +779,14 @@ impl Slot {
     }
 }
 
-/// The frame's items (0x48FF00) of a box `size` (multiples of 64): the background's tiles from
-/// [`BACKGROUND`] on, each cut to the box, then the frame's pieces: the four corners, the top
-/// and bottom edges, the left and right edges. A box of at most [`BOX_MOST`] has at most 47 (ids
-/// 200 to 246: none reaches the buttons' or the pictures').
-fn frame(layout: &MessageLayout, [width, height]: [i64; 2]) -> Vec<Item> {
+/// The frame's items (`dialog_frame_build` 0x48FF00) of a box `size` (multiples of 64), its
+/// background tile and frame pieces `(background, pieces)` (`diboxbck.pcx`, `dialgbox.def`): the
+/// background's tiles from [`BACKGROUND`] on, each cut to the box, then the frame's pieces: the
+/// four corners, the top and bottom edges, the left and right edges, in the DEF's own colours (a
+/// box recolours them itself). A box of at most [`BOX_MOST`] has at most 47 (ids 200 to 246: none
+/// reaches the buttons' or the pictures').
+#[must_use]
+pub fn frame((background, pieces): (&str, &str), [width, height]: [i64; 2]) -> Vec<Item> {
     let mut items = Vec::new();
     let mut next = BACKGROUND;
     let mut id = || {
@@ -748,7 +799,7 @@ fn frame(layout: &MessageLayout, [width, height]: [i64; 2]) -> Vec<Item> {
     let tile = |at: [i64; 2], size: [i64; 2], id: u16| {
         Item::Picture(Image {
             id,
-            picture: layout.background.clone(),
+            picture: String::from(background),
             at: [i32_of(at[0]), i32_of(at[1])],
             size: Some([i32_of(size[0]), i32_of(size[1])]),
             hint: None,
@@ -775,7 +826,7 @@ fn frame(layout: &MessageLayout, [width, height]: [i64; 2]) -> Vec<Item> {
     let piece = |at: [i64; 2], frame: u32, id: u16| {
         Item::Def(Def {
             id,
-            def: Some(layout.frame.clone()),
+            def: Some(String::from(pieces)),
             at: [i32_of(at[0]), i32_of(at[1])],
             size: [i32_of(PIECE), i32_of(PIECE)],
             frame,
@@ -854,31 +905,24 @@ pub enum Outcome {
     Closed(u16),
 }
 
-/// The box on the screen: its layout, its buttons' states, the button a press or a key holds and
-/// the picture chosen (styles 7 and 10).
+/// The box on the screen: its layout, its buttons' states, the button a press or a key holds
+/// (`crate::input`, decision 20: the dialogs' one input; its buttons alone, no DEF picture of the
+/// frame taking a press) and the picture chosen (styles 7 and 10).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The laid-out box.
     pub message: MessageBox,
-    held: Option<Held>,
+    input: Input,
     chosen: Option<u16>,
-}
-
-/// A button held down: by the mouse (whether the mouse is over it) or by its key.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Held {
-    id: u16,
-    key: Option<String>,
-    over: bool,
 }
 
 impl Open {
     /// The box shown.
     #[must_use]
-    pub const fn new(message: MessageBox) -> Self {
+    pub fn new(message: MessageBox) -> Self {
         Self {
             message,
-            held: None,
+            input: Input::default(),
             chosen: None,
         }
     }
@@ -891,10 +935,10 @@ impl Open {
     }
 
     /// The left button pressed at `point`: a button there goes down (the DEF button's handler
-    /// 0x456328), unless disabled; since E24 M4 T2b2 part B a choice frame there is chosen
-    /// ([`Open::choose`]; *provisional*: at the press, the frame's own message not read).
+    /// 0x4564D6; E17 M3 T6c-2's), unless disabled; since E24 M4 T2b2 part B a choice frame there
+    /// is chosen ([`Open::choose`]; *provisional*: at the press, the frame's own message not read).
     pub fn press(&mut self, point: [i32; 2]) -> Outcome {
-        if self.held.is_some() {
+        if self.input.held().is_some() {
             return Outcome::Nothing;
         }
         if let Some(Item::Area(a)) = self.message.dialog.item_at(point)
@@ -902,14 +946,11 @@ impl Open {
         {
             return self.choose(a.id);
         }
-        match self.message.dialog.button_at(point) {
-            Some(id) if !self.message.shown.state(id).disabled => self.hold(Held {
-                id,
-                key: None,
-                over: true,
-            }),
-            _ => Outcome::Nothing,
+        if self.message.dialog.button_at(point).is_none() {
+            return Outcome::Nothing;
         }
+        let MessageBox { dialog, shown } = &mut self.message;
+        outcome(self.input.press(dialog, shown, point))
     }
 
     /// A choice frame's command (`dialog_default_proc` 0x4F0FC0, styles 7 and 10): frame `id`
@@ -933,48 +974,24 @@ impl Open {
 
     /// The mouse moved to `point`: the button it holds follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Outcome {
-        let Some(held) = self.held.as_ref().filter(|h| h.key.is_none()) else {
-            return Outcome::Nothing;
-        };
-        let over = self.message.dialog.button_at(point) == Some(held.id);
-        if over == held.over {
-            return Outcome::Nothing;
-        }
-        let id = held.id;
-        self.held = Some(Held {
-            id,
-            key: None,
-            over,
-        });
-        self.set_pressed(id, over);
-        Outcome::Changed
+        let MessageBox { dialog, shown } = &mut self.message;
+        outcome(self.input.moved(dialog, shown, point))
     }
 
     /// The left button released, or the right one while the mouse holds a button (the DEF
-    /// button's own loop ends at either, `def_button_message` 0x456451 and 0x456338): the button it
-    /// held clicks when the mouse is still over it.
+    /// button's own loop ends at either, `def_button_message` 0x456451 and 0x456338; E17 M7 T2,
+    /// CLT-Q72 (a)): the button it held clicks when the mouse is still over it, drawn up first.
     pub fn release(&mut self) -> Outcome {
-        match self.held.take_if(|h| h.key.is_none()) {
-            Some(h) if h.over => Outcome::Closed(h.id),
-            Some(h) => {
-                self.set_pressed(h.id, false);
-                Outcome::Changed
-            }
-            None => Outcome::Nothing,
-        }
+        outcome(self.input.release(&mut self.message.shown))
     }
 
-    /// A key down giving `key` (the name of the key `by`, whose release clicks): its button goes
-    /// down.
+    /// A key down giving `key` (the adapter's name of the key `by`, whose release clicks): its
+    /// button goes down; a disabled button takes no key (a choice's OK before its choice).
     pub fn key(&mut self, key: Key, by: &str) -> Outcome {
-        if self.held.is_some() {
-            return Outcome::Nothing;
-        }
         let ids: &[u16] = match key {
             Key::Ok => &[OK, YES],
             Key::Cancel => &[NO, CANCEL],
         };
-        // A disabled button takes no key (a choice's OK before its choice).
         let has = |id: &&u16| {
             !self.message.shown.state(**id).disabled
                 && self
@@ -985,50 +1002,39 @@ impl Open {
                     .any(|i| matches!(i, Item::Button(b) if b.id == **id))
         };
         match ids.iter().find(has) {
-            Some(&id) => self.hold(Held {
-                id,
-                key: Some(String::from(by)),
-                over: true,
-            }),
+            Some(&id) => outcome(self.input.key(&mut self.message.shown, id, by)),
             None => Outcome::Nothing,
         }
     }
 
-    /// A key up: the button its key held clicks (0x4564D6).
+    /// A key up: the button its key held clicks (0x45659F), drawn up first.
     pub fn key_up(&mut self, key: &str) -> Outcome {
-        match self.held.take_if(|h| h.key.as_deref() == Some(key)) {
-            Some(h) => Outcome::Closed(h.id),
-            None => Outcome::Nothing,
-        }
+        outcome(self.input.key_up(&mut self.message.shown, key))
     }
 
     /// Whether the mouse holds a button down: its own loop runs until a release (`def_button_message`
-    /// 0x45641C), every key and the right press dropped, the moves only its own.
+    /// 0x45641C; E17 M7 T2, CLT-Q72 (a)), every key and the right press dropped, the moves only
+    /// its own (it follows them on and off; the dialog's hints do not).
     #[must_use]
-    pub fn holds_mouse(&self) -> bool {
-        self.held.as_ref().is_some_and(|h| h.key.is_none())
+    pub const fn holds_mouse(&self) -> bool {
+        self.input.holds_button()
     }
 
-    /// Lets the button held by key `by` (none: by the mouse) go without its click, drawn up again
-    /// (a release a loop of its own took: CLT-Q39, MCL-Q24).
+    /// Lets the button held by key `by` go without its click, drawn up again (a release a loop of
+    /// its own took: CLT-Q39, E17 M6 T2a2b1, as the map's MCL-Q24). A button the mouse holds is
+    /// never let go so (its own loop drops the right press: [`Input::let_go`]).
     pub fn let_go(&mut self, by: Option<&str>) -> Outcome {
-        match self.held.take_if(|h| h.key.as_deref() == by) {
-            Some(h) => {
-                self.set_pressed(h.id, false);
-                Outcome::Changed
-            }
-            None => Outcome::Nothing,
-        }
+        outcome(self.input.let_go(&mut self.message.shown, by))
     }
+}
 
-    fn hold(&mut self, held: Held) -> Outcome {
-        self.set_pressed(held.id, true);
-        self.held = Some(held);
-        Outcome::Changed
-    }
-
-    fn set_pressed(&mut self, id: u16, pressed: bool) {
-        self.message.shown.states.entry(id).or_default().pressed = pressed;
+/// The shared input's answer as the box's: a click closes it, a button drawn down or up changes
+/// it.
+const fn outcome(did: input::Did) -> Outcome {
+    match did.clicked {
+        Some(id) => Outcome::Closed(id),
+        None if did.changed => Outcome::Changed,
+        None => Outcome::Nothing,
     }
 }
 
