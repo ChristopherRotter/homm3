@@ -2097,7 +2097,7 @@ pub(crate) fn window(
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
             if let (Some(n), Some(list)) = (added.iter().find_map(|m| m.battle), &live_battles) {
                 lines.push(format!("{t} ms: the walk began a battle"));
-                first_live(s, list, n, &mut painter, &mut lines)?;
+                first_live(s, (list, audio.as_mut()), n, &mut painter, &mut lines)?;
             }
             start.moves.get_or_insert_default().extend_from_slice(added);
             start.finds.extend_from_slice(&found);
@@ -2203,7 +2203,13 @@ pub(crate) fn window(
             // switch at the box's close fades in.
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
                 lines.push(format!("{t} ms: the answer began a battle"));
-                first_live(s, list, fight.battle, &mut painter, &mut lines)?;
+                first_live(
+                    s,
+                    (list, audio.as_mut()),
+                    fight.battle,
+                    &mut painter,
+                    &mut lines,
+                )?;
             }
             hosted(&mut start).answers.push((key, shown.clone()));
             if let Some(found) = start.finds.get_mut(key.find) {
@@ -2408,11 +2414,11 @@ pub(crate) fn window(
                 ));
             };
             let paused = clock.paused();
-            let sound = audio.as_mut().and_then(|(_, player)| {
+            let sound = audio.as_mut().and_then(|(library, player)| {
                 if paused {
                     player.pause(false);
                 }
-                player.lend()
+                player.lend(library, &mut lines)
             });
             let run = battles::Run {
                 unattended,
@@ -2583,11 +2589,11 @@ pub(crate) fn window(
                 continue 'run;
             };
             let paused = clock.paused();
-            let sound = audio.as_mut().and_then(|(_, player)| {
+            let sound = audio.as_mut().and_then(|(library, player)| {
                 if paused {
                     player.pause(false);
                 }
-                player.lend()
+                player.lend(library, &mut lines)
             });
             let run = battles::Run {
                 unattended,
@@ -2868,14 +2874,19 @@ fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
 
 /// The first frame of the viewer's battle numbered `n` the session `s` holds (E24 M5 T6a, design
 /// §5.33), which its switch fades in, drawn by `list`'s element for `painter` (none drawn where
-/// the session holds none or it does not load: noted in `lines`).
+/// the session holds none or it does not load: noted in `lines`). Since E24 M5 T11c the tracks
+/// the battle will ask of the host's music decoded ahead on `audio`'s threads (the hand-over's
+/// freeze, design §5.51).
 fn first_live(
     s: &mut dyn Session,
-    list: &Battles,
+    (list, audio): (&Battles, Option<&mut (Library, Player)>),
     n: u32,
     painter: &mut Painter<'_>,
     lines: &mut Vec<String>,
 ) -> Result<(), String> {
+    if let Some((library, player)) = audio {
+        player.ahead(library, &list.tracks());
+    }
     if let Some(seat) = s.opening()
         && let Some(screen) = battles::first_game_frame(list, seat, lines)?
     {

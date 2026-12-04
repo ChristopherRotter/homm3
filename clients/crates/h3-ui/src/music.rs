@@ -25,7 +25,8 @@
 //!   (`music_stop_fade` alone: the place kept, then paused) once the lock is free; a track opened
 //!   meanwhile is not started (0x59AA15: `app_active`), so it stays silent. Regaining it
 //!   (`music_resume` 0x59AC00) asks for the track the thread opened last again, whatever is
-//!   pending: it comes back, faded in, where its fade began.
+//!   pending: it comes back, faded in, where its fade began. The client's (E24 M5 T11c,
+//!   MCL-Q95): a track pending stays the one to come.
 //!
 //! - **A track played once** (E17 M7 T3c: the battle's end tune, `play_music` with a loop count
 //!   of 1, 0x477905; E17 design §8.2): asked for as any other ([`Music::request_once`]), so it
@@ -239,7 +240,11 @@ impl Music {
     /// status 4: being opened, fading in, playing; one fading out already is faded by its own
     /// thread) is faded out by the stub once the lock is free. Regained (`music_resume`
     /// 0x59AC00): the track the thread opened last asked for again, the one pending replaced (a
-    /// stream held since its opening closed, a looping track's place kept).
+    /// stream held since its opening closed, a looping track's place kept). The client's (E24 M5
+    /// T11c, MCL-Q95, a sound slip fixed as MCL-Q90's answer says): a track asked for and not yet
+    /// opened stays the one to come, so a regain within a request's fade-out (a battle's combat
+    /// music after its start sound, the terrain's after the main menu's) no longer brings the
+    /// track fading out back for good.
     pub fn focus(&mut self, active: bool) {
         if active == self.active {
             return;
@@ -255,6 +260,9 @@ impl Music {
                 self.places.insert(name.clone(), *at);
             }
             self.stream = Stream::Closed;
+        }
+        if self.bugs == Bugs::Fixed && self.pending.is_some() {
+            return;
         }
         if let Some(name) = &self.playing {
             self.pending = Some(name.clone());

@@ -156,6 +156,13 @@ impl Battles {
         self.settings
     }
 
+    /// The tracks each battle hosted here asks of the host's music: its combat music and the
+    /// end's tunes (E24 M5 T11c: decoded ahead, `audio::Player::ahead`).
+    #[must_use]
+    pub fn tracks(&self) -> Vec<String> {
+        h3_battle_client::window::battle_tracks(self.source.seed)
+    }
+
     /// How many battles the record holds.
     pub fn len(&self) -> usize {
         self.list.len()
@@ -365,6 +372,18 @@ fn pass(
     if !focused {
         hosted.focus(false);
     }
+    // The battle's sound in the report (E24 M5 T11c, the third hand test's 3: the map's track
+    // heard through a whole battle): its library and device, then each change of the music's
+    // track and of the focus, at its millisecond since the hand-over.
+    hosted.describe_sound(lines);
+    let began = win.ticks_ns();
+    let since = |now: u64| now.saturating_sub(began) / 1_000_000;
+    let mut music = hosted.music().map(str::to_owned);
+    lines.push(format!(
+        "battle: the music {} at the hand-over{}",
+        music.as_deref().unwrap_or("none"),
+        if focused { "" } else { ", the focus lost" }
+    ));
     loop {
         let now = win.ticks_ns();
         if run.stop_ns.is_some_and(|s| now >= s) {
@@ -384,6 +403,11 @@ fn pass(
             if has_focus != focused {
                 hosted.focus(has_focus);
                 focused = has_focus;
+                lines.push(format!(
+                    "battle: {} ms in, the focus {}",
+                    since(win.ticks_ns()),
+                    if focused { "regained" } else { "lost" }
+                ));
             }
         }
         for event in events {
@@ -449,6 +473,14 @@ fn pass(
             redraw = true;
         }
         let battle_ms = hosted.sound(win.ticks_ns());
+        if hosted.music() != music.as_deref() {
+            music = hosted.music().map(str::to_owned);
+            lines.push(format!(
+                "battle: {} ms in, the music {}",
+                since(win.ticks_ns()),
+                music.as_deref().unwrap_or("none")
+            ));
+        }
         let due = hosted.due(battle_ms)?;
         let pointer = (drawn_cursor && cursor_visible)
             .then_some(hosted.pointer())
