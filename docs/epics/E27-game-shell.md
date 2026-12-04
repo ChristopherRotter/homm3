@@ -82,7 +82,7 @@ The user, 2026-12-01 (M5 T0, once the shell hosts play; `CLT-Q174` to `CLT-Q177`
 79. **Play hosts the shell's dialogs** (CLT-Q174 (a)): play's API (`h3_map_client::play`) gains a
     small trait through which the shell hands play its in-play dialogs (the system options, Save's
     scenario screen) as elements play hosts over its running map, as it hosts a battle (the map's
-    animations go on under them, `adventure_tick`, design §4.2); the dialogs' code is the client
+    animations go on under them, `adventure_tick`, design §4.2; a misreading: the map stands still, decision 116); the dialogs' code is the client
     lane's, play's change built by this lane `cross-lane` in `h3-map-client` with the user's
     consent (the map-client lane's inbox told). Not chosen: play ending and resumed by the shell;
     the map-client lane building the dialogs from this lane's models.

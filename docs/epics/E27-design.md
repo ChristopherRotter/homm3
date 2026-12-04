@@ -1044,7 +1044,7 @@ T1b3 was cut in two (decision 14): the end of a scenario is T1b3b's.
 ### 4.2 The procedure and the run
 
 - `system_options_proc` 0x5B3140 (vtable +0x24), as the combat options' (E17-design §12.12):
-  `adventure_tick` first (the map's animations go on); a right press (0xC or 0xE with the right
+  `adventure_tick` first (the tick alone: the map stands still, E27 M5 T7, decision 116; read as "the map's animations go on" until then); a right press (0xC or 0xE with the right
   button's flag 0x200) on 102, 105 to 108, 30722 or 201 to 242 shows a popup (style 4) of
   `system_options_help` 0x6A7580's right-click text: Help.txt 320 to 325 for Main Menu, Load, Save,
   Restart, Quit and Return, 326 + (id − 201) for an id 201 to 242 (the bars, the speeds' names,
