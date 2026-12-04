@@ -14,7 +14,7 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | wog | E35 (WoG's content): its epic, survey and the catalogue of the WoG builds; the building after the base game and E18 | [HANDOFF](lanes/wog/HANDOFF.md), [QUEUE](lanes/wog/QUEUE.md) |
 | ai | `h3-sim`, `h3-ffi`, `python/` | [HANDOFF](lanes/ai/HANDOFF.md), [QUEUE](lanes/ai/QUEUE.md) |
 | server | `h3-protocol`, `h3-server` | [HANDOFF](lanes/server/HANDOFF.md), [QUEUE](lanes/server/QUEUE.md) |
-| client | `clients/` (own Cargo workspace): the battle client (E17, closed), then the game shell (E27) | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
+| client | `clients/` (own Cargo workspace): the battle client (E17) and the game shell (E27), both closed; next E28's refinement | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
 | map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/` | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md) |
 
 **E18** (the extension shape, shared) is **done** (2026-12-01): ADR-0031 accepted (Q61), ADR-0006 and ADR-0007 amended; `h3-content` has the setup's ranking (`RulesetSetup`), game options (`options.toml`) and switches (`[[switch]]`, per-context registries); the follow-ups (the counts' fixes, the parts' registries, the profile-only compiles, the protocol) are in the lanes' inboxes.
