@@ -16,7 +16,7 @@ design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit crite
   `docs/03-domain.md`'s terms (the starting bonus, the handicap, the computer's difficulty bonus);
   `docs/06-security.md`'s line (each player's handicap and drawn bonus public; the choices the
   host's); `BACKLOG.md`'s and the README's E10 rows (increment 3 refined, next the build).
-- **Depends on:** T13b (#?, merged). **Status:** next.
+- **Depends on:** T13b (#1399, merged). **Status:** next.
 
 **E10 T15a — the setup's choices and the start** (design note §40 to §46)
 
