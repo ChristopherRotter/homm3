@@ -1,0 +1,183 @@
+//! A hosted whole game's leaving seats (E16 M7 T3; SRV-Q39 (a)): a seat that resigns hands its
+//! colour to the computer at once, its connection closed, and after a restart the colour is still
+//! the computer's (its seat refused, its turns ended by the server); a seat away beyond `[limits]
+//! whole_grace_ms` while the other is held is handed over, its stretch kept across a restart (the
+//! stop journals it); one taken again before then keeps its seat and its stretch ends.
+
+use std::time::Duration;
+
+use h3_contracts::PlayerId;
+use h3_game::{Actor, SystemCommand};
+use h3_protocol::session::game::GameEntry;
+use h3_protocol::wire::game::{GameCommand, GameEvent};
+use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
+
+use super::whole::{goodbye_after, next, rejoined, started_with, with_map};
+use super::{fast, greeted};
+use crate::config::{Config, Limits};
+use crate::journal::whole as journal;
+use crate::start;
+
+/// Player 1's hand-over, the system's command as its journal holds it.
+const HAND_OVER: GameEntry = GameEntry::Command(
+    Actor::System,
+    h3_game::GameCommand::System(SystemCommand::HandOver {
+        player: PlayerId::new(1),
+    }),
+);
+
+/// The duel map offered, a seat's grace `grace_ms`.
+fn with_grace(grace_ms: u64) -> Config {
+    Config {
+        limits: Limits {
+            whole_grace_ms: grace_ms,
+            ..fast()
+        },
+        ..with_map()
+    }
+}
+
+/// Whether `message` tells player 1's hand-over.
+fn handed(message: &ServerMessage) -> bool {
+    matches!(message, ServerMessage::GameEvents { events, .. }
+        if events.contains(&GameEvent::PlayerHandedOver { player: 1 }))
+}
+
+/// The entries of game `game`'s journal in `config`'s data directory.
+fn journaled(config: &Config, game: u32) -> Vec<GameEntry> {
+    let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
+    journal::read(&path).unwrap().entries
+}
+
+/// A join of game `game`'s player 1 with `token` is refused: its seat is no one's.
+async fn refused_seat(running: &crate::Running, game: u32, token: String) {
+    let mut back = greeted(running).await;
+    let join = ClientMessage::GameJoin {
+        game,
+        player: 1,
+        token: Some(token),
+    };
+    back.send(&join).await.unwrap();
+    assert_eq!(
+        back.recv().await,
+        Some(ServerMessage::Refused {
+            reason: Refusal::HandedOver
+        })
+    );
+    back.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_resigned_seats_colour_stays_the_computers_through_a_restart() {
+    let config = with_grace(0);
+    let running = start(&config).await.unwrap();
+    let (mut a, mut b, game, [t0, t1]) = started_with(&running, "duel-map", None).await;
+    // Player 1 resigns: answered with the system's hand-over, then its connection closes.
+    b.send(&ClientMessage::Resign { seq: 0 }).await.unwrap();
+    next(&mut b, |m| match m {
+        ServerMessage::GameAccepted {
+            seq: 0, command, ..
+        } => {
+            assert!(matches!(command, GameCommand::System { .. }), "{command:?}");
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(goodbye_after(&mut b).await, GoodbyeReason::HandedOver);
+    next(&mut a, |m| handed(&m).then_some(())).await;
+    // Journaled as the system's before it was told.
+    assert!(journaled(&config, game).contains(&HAND_OVER));
+    a.close().await;
+    running.shutdown().await;
+    // Restored: player 1's seat is no one's, player 0 plays on and its turns come back at once
+    // (the server ends player 1's).
+    let running = start(&config).await.unwrap();
+    refused_seat(&running, game, t1).await;
+    let mut a = greeted(&running).await;
+    rejoined(&mut a, game, (0, &t0)).await;
+    for seq in 0..3 {
+        let end_turn = ClientMessage::GameCommand {
+            seq,
+            command: GameCommand::EndTurn {},
+        };
+        a.send(&end_turn).await.unwrap();
+        next(&mut a, |m| {
+            matches!(m, ServerMessage::GameTurn { .. }).then_some(())
+        })
+        .await;
+    }
+    let ended = GameEntry::Command(
+        Actor::System,
+        h3_game::GameCommand::System(SystemCommand::EndTurn {
+            player: PlayerId::new(1),
+        }),
+    );
+    assert!(journaled(&config, game).contains(&ended));
+    a.close().await;
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_seat_away_beyond_the_grace_is_handed_over_its_stretch_kept_through_a_restart() {
+    let config = with_grace(2_000);
+    let running = start(&config).await.unwrap();
+    let (a, b, game, [t0, t1]) = started_with(&running, "duel-map", None).await;
+    // Player 1's connection is gone while player 0's is held: its stretch counts until the stop,
+    // which journals it.
+    b.close().await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    a.close().await;
+    running.shutdown().await;
+    let away: u64 = (journaled(&config, game).iter())
+        .filter_map(|e| match e {
+            GameEntry::Absent(player, ms) if *player == PlayerId::new(1) => Some(*ms),
+            _ => None,
+        })
+        .sum();
+    assert!(away > 0, "the stretch was not journaled");
+    assert!(!journaled(&config, game).contains(&HAND_OVER));
+    // Restored: nothing counts until player 0 is back; then player 1's stretch goes on, past the
+    // grace it is handed over, told to player 0, and its seat is no one's.
+    let running = start(&config).await.unwrap();
+    let mut a = greeted(&running).await;
+    rejoined(&mut a, game, (0, &t0)).await;
+    next(&mut a, |m| handed(&m).then_some(())).await;
+    assert!(journaled(&config, game).contains(&HAND_OVER));
+    refused_seat(&running, game, t1).await;
+    a.close().await;
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_seat_taken_again_within_the_grace_through_a_restart_is_kept() {
+    let config = with_grace(2_000);
+    let running = start(&config).await.unwrap();
+    let (a, b, game, [t0, t1]) = started_with(&running, "duel-map", None).await;
+    b.close().await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    a.close().await;
+    running.shutdown().await;
+    // Restored: player 1 is back first (nothing counts while no seat is held), its stretch ends.
+    let running = start(&config).await.unwrap();
+    let mut b = greeted(&running).await;
+    rejoined(&mut b, game, (1, &t1)).await;
+    let mut a = greeted(&running).await;
+    rejoined(&mut a, game, (0, &t0)).await;
+    // Both held beyond the grace: player 1 keeps its seat (its record answers it).
+    tokio::time::sleep(Duration::from_millis(2_500)).await;
+    b.send(&ClientMessage::FetchRecord { seq: 7 })
+        .await
+        .unwrap();
+    next(&mut b, |m| {
+        matches!(m, ServerMessage::Record { seq: 7, .. }).then_some(())
+    })
+    .await;
+    let entries = journaled(&config, game);
+    assert!(entries.contains(&GameEntry::Back(PlayerId::new(1))));
+    assert!(!entries.contains(&HAND_OVER));
+    for client in [a, b] {
+        client.close().await;
+    }
+    running.shutdown().await;
+}

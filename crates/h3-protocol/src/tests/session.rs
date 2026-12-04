@@ -508,6 +508,15 @@ fn a_whole_games_messages_are_no_battles() {
             code: crate::wire::game::GameReject::NotSeated {}
         }]
     );
+    // A whole game's resignation too (E16 M7 T3): a battle's seat resigns by surrendering.
+    assert_eq!(
+        to(&send(&mut s, A, ClientMessage::Resign { seq: 5 }), A),
+        [ServerMessage::GameRejected {
+            n: 0,
+            seq: 5,
+            code: crate::wire::game::GameReject::NotSeated {}
+        }]
+    );
     assert_eq!(s.state_hash(), hash);
     assert!(
         drained(&mut s)

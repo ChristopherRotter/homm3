@@ -16,6 +16,7 @@ mod game_computer;
 mod game_end;
 mod game_event;
 mod game_fold;
+mod game_leave;
 mod game_limits;
 mod game_manifest;
 mod game_mutation;

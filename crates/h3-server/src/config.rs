@@ -53,6 +53,7 @@
 //! commands_per_turn = 1000           # a whole game's seat: its map commands in one of its turns
 //! commands_per_battle = 4000         # a whole game's seat: its commands in one of its battles
 //! system_commands_per_battle = 10000 # the server's in one battle of a whole game; reached: void
+//! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
 //!
 //! [[offer]]                          # what a client may create a game from; at least one
 //! id = "duel"                        # as `CreateGame` names it
@@ -618,6 +619,10 @@ pub struct Limits {
     /// whose sides the computer plays has no other end the server can force. They count the
     /// computer's answers to a seat's commands too: keep it well above `commands_per_battle`.
     pub system_commands_per_battle: u32,
+    /// A whole game's seat away this many milliseconds in one stretch, while the game runs and
+    /// another seat is held, is handed to the computer (E16 M7 T3, SRV-Q39 (a); 0: never;
+    /// *provisional* default, five minutes, a ranked battle's `grace_ms`).
+    pub whole_grace_ms: u64,
 }
 
 impl Default for Limits {
@@ -648,6 +653,7 @@ impl Default for Limits {
             commands_per_turn: CommandBounds::DEFAULT.per_turn,
             commands_per_battle: CommandBounds::DEFAULT.per_battle,
             system_commands_per_battle: CommandBounds::DEFAULT.system_per_battle,
+            whole_grace_ms: 300_000,
         }
     }
 }
@@ -705,6 +711,7 @@ impl Limits {
             ),
             ("empty_game_ms", self.empty_game_ms, 0, YEAR_MS),
             ("paused_game_ms", self.paused_game_ms, 0, YEAR_MS),
+            ("whole_grace_ms", self.whole_grace_ms, 0, YEAR_MS),
             (
                 "failed_logins_per_address",
                 u64::from(self.failed_logins_per_address),
@@ -786,6 +793,15 @@ impl Limits {
             per_turn: self.commands_per_turn,
             per_battle: self.commands_per_battle,
             system_per_battle: self.system_commands_per_battle,
+        }
+    }
+
+    /// A whole game's grace for a seat away (E16 M7 T3): none for `whole_grace_ms = 0`.
+    pub const fn whole_grace(&self) -> Option<u64> {
+        if self.whole_grace_ms == 0 {
+            None
+        } else {
+            Some(self.whole_grace_ms)
         }
     }
 }
