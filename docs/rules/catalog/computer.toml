@@ -1986,3 +1986,40 @@ numeric  = "integer"
   kind       = "design"
   ref        = "ADR-0030 point 3: the human's management commands in the meeting and the exchange (GAM-MAN-001), its close"
   confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-011"
+title    = "The facts of a computer hero's retreat test"
+context  = "computer"
+status   = "implemented"
+summary  = "What the original's retreat test (ai_retreat_test 0x41E570, BAT-AI-001) reads of a computer side's hero beyond the battle, which the game's battle setup takes for such a side (GAM-BAT-015): its experience points (+0x51); its artifacts' worth: over its 19 worn positions (+0x12D) and 64 backpack places (+0x1D4), each artifact's value to the side's player (ai_artifact_value_to_player 0x433AA0, CPU-ART-011: at least 10) or half its gold cost (the integer half toward zero), the larger, summed in 32 bits (a negative sum taken as 0, which the original's signed tests treat alike); and whether a town of the hero's own owner other than the battle's has a Tavern (the player's list of towns and the Tavern's bit: none, or only the battle's town when the side defends, is no). The victory condition's hero stays the game's (GAM-VIC-009). The values read the player's record, which the original keeps from its last turn start or build; the record is the policy's memory, outside the state (ADR-0030 point 5), so the facts compute its weights and its heroes' spell gains from the state at the battle (start::valued, the turn start's own functions). E31 T4c: computer::retreat_facts."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4c): ai_retreat_test 0x41E570 at 0x41E626 to 0x41E6E2 (the hero's owner +0x22, the player's towns +0x3E and +0x40, the Tavern's bits building_bits +0x28 and +0x2C, the battle's town +0x53C8 and the side 1) and 0x41E739 to 0x41E81E (the side's player +0x54A8, ai_artifact_value_to_player 0x433AA0, the artifact table's +4 halved by cdq, sub, sar 1, the larger of the two, 0x98 bytes worn and 0x200 carried, the signed tests against 0x3E8 and 0x7D0); battle catalog BAT-AI-001's sources"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 points 5 and 6 (a rule that needs the computer's numbers computes them from the state it sees, calling the policy's code); ADR-0027 point 14 (BattleSetup.retreat)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-012"
+title    = "The attacker's split before a battle with a human side"
+context  = "computer"
+status   = "implemented"
+summary  = "A computer attacker reshapes its army against the defending side before a battle with a human side (ai_battle_army_split 0x42DB20, called by adventure_battle 0x4AD470 after battle_side_setup for an attacking player not human, 0x4AE290, only on the path of a battle with a human side, 0x4AD5EE): (1) each later stack of a slot's creature merged into the slot, slots 0 to 5; (2) no free slot (7 less its stacks): nothing more; (3) each enemy stack valued at its creature's AI value times its count (32 bits) stored as an f32 times f, the enemy hero's attack and defence factor (hero_attack_defense_factor 0x4E5400, 1.0 without one) over its own stored as an f32, truncated: M the largest from 0, the enemy shooters' sum S and count n; (4) each own shooter in slot order as the army stands (a part made later is met again) cut into parts of about 5M into the free slots F (ai_army_split_into_free_slots 0x42DD70: p = AI value times count over the threshold, at most F + 1 and the count; p of 1 or less nothing; else each empty slot in order takes the count left over the parts left until one part is left: p - 1 stacks made), F less the stacks made, none left: nothing more; (5) with n above 0, A the own shooters' AI value times count (32 bits, no factor) and B the own other stacks, A below S: k = (n - A n / S + 1) / 2 - B (each division toward zero), k above 0: each own other stack cut into parts of about M with min(F, k) free slots; (6) the formation (ai_army_arrange 0x42D8E0, CPU-ARM-007). The threshold and the free slots are read as 16-bit words (0x42DDA1: a threshold above 32 767 wraps), ported as read (survey section 5.5 #37's attacker half, a slip for AI-QUIRK-1 at T4d2); a division that crashes the original (a threshold whose low half is 0, S of 0 with A below it, -2^31 by -1) counts nothing (AI-QUIRK-4). A human makes the same in the hero screen before the attacking move (a choice), so the policy gives it as an errand of the human's merges, splits and moves when its walk's stretch ends in such a battle, before that move (computer::walk's armed phase): the defending side as the move meets it, an enemy hero of a human player (in a town it visits, the town owner's side) with its army, a human player's town by its upper bar (its garrison hero's army with that hero, else its garrison), map garrison or mine by its army; a siege's visitor's army without its garrison merged in (AI-STUB-40). The defender's split (survey section 3.6 row 8) is a rule of the battle's start, the battle and adventure lanes'. E31 T4c: computer::battle::before_attack and split."
+numeric  = "float"
+quirks   = ["AI-QUIRK-4"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4c, read whole): ai_battle_army_split 0x42DB20 (the merge loop 0x42DB43 to 0x42DB8A with army_clear_slot, army_stack_count at 0x42DB8F, hero_attack_defense_factor of the other hero or 1.0 at 0x42DBB8 to 0x42DBDE, the enemy loop 0x42DBE1 to 0x42DC3F with crt_ftol at 0x42DC13 and the shooter flag +0x10 bit 4, the shooters' loop 0x42DC48 to 0x42DC89 with lea eax, [eax + eax*4], the others' sums 0x42DCA4 to 0x42DCDA, the idiv at 0x42DCEA and the halving at 0x42DCF3 to 0x42DCF6, the others' loop 0x42DD09 to 0x42DD42, ai_army_arrange at 0x42DD47 and 0x42DD5B), ai_army_split_into_free_slots 0x42DD70 (movsx of the threshold at 0x42DDA1 and of the free slots at 0x42DDA8, the clamps to F + 1 and the count, the empty slots' loop with army_add_stack 0x44ACE0, the return p - 1); adventure_battle 0x4AD470 at 0x4AD500 to 0x4AD52D (player_id_is_human of both sides), 0x4AD5EE and 0x4AE281 to 0x4AE290; survey section 3.5"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 point 3 (the human's management commands, asked of the engine before they are given); E31's epic, increment 4's T4c (the attacker's split as the hero's splits and merges before the attacking move, against a human side only, as read)"
+  confidence = "high"

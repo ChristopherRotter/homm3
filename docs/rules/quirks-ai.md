@@ -49,7 +49,7 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 - Sources: code reading (survey §3.5, "Quirk candidates" (b); `docs/exe/map.toml` 0x42DDA1)
 - Flag: none (fixed in every profile)
 - Defaults: faithful = fixed, strict-fixed = fixed
-- Regression test: when the attacker's split is ported (E31 increment 4): a split against an empty army and against a threshold of 65 536, both profiles, no stack split
+- Regression test: `crates/h3-game/src/computer/battle/tests.rs::the_split_stops_with_no_free_slot_and_never_divides_by_zero` (CPU-ANS-012, E31 T4c): a split against an empty army, against a threshold whose low half is 0 (5 × 65 536) and with S of 0 below a wrapped own sum, no stack split; the split reads no profile, so the same under each
 - Decided by / date: the survey's second look (E31 T1b), the user at the checkpoint, 2026-11-24 (AI-Q31)
 
 ### AI-QUIRK-5 — A hire's prospects read a path's absent guard before the pathfinder's nodes

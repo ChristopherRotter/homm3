@@ -1828,3 +1828,76 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   hero's level-up and the default's counted worth (`computer/tests.rs`), the level-up's raised
   primary (`spells/tests.rs`: Wisdom at SP 4 beats Logistics, at SP 3 not). The object values'
   fixture gained a Trading Post, an Altar, a map Tavern and a dwelling of gogs and imps.
+
+## T4c — the fights: the retreat facts, the leave question, the attacker's split (2026-12-04, increment 4)
+
+- **Whole** (the user, over a proposed split of the facts from the split, AI-Q53). Read first,
+  `Heroes3.exe`, whole: `ai_battle_army_split` 0x42DB20 and `ai_army_split_into_free_slots`
+  0x42DD70 (the survey's §3.5 confirmed and "The port (E31 T4c)" added), `adventure_battle`'s
+  human tests (0x4AD500, 0x4AD51C: the path of a battle with a human side; 0x4AE281: the split
+  only for an attacker not human), and `ai_retreat_test` 0x41E570's facts (0x41E626 to 0x41E6E2:
+  the hero's owner's towns and the Tavern's bit, the battle's town for a defender; 0x41E739 to
+  0x41E81E: the side's player's values, the half cost, the larger, 19 worn and 64 carried).
+- **Built: the facts** (`computer/battle.rs`, CPU-ANS-011): `retreat_facts`, the experience, the
+  artifacts' worth (`artifacts::value_to_player` on `start::valued`, the turn start's weights and
+  heroes' values computed from the state: the record is the memory's, ADR-0030 point 5), the
+  Tavern towns of the hero's own owner but the battle's. **ADV-STUB-9 lifted `cross-lane`**
+  (GAM-BAT-015): `start_battle` gives each side with a hero whose player is not human the facts
+  (`wanted` as before for every side) and the leave question (`BattleSetup.leave_question`).
+- **The env** (AI-Q53): `AdventureEnv::step_command` answers each handed automatic Ballista turn
+  of a player's side after the step's command (`Automatic { ask_no_more: true }`, at most two a
+  step: each side once a battle), so the agents and the encodings are as before;
+  `step_journaled` tells a recorder each command applied with the state after it
+  (`Replay::record_random`, the adventure lane's `replay.rs`; the server's busy agent,
+  `measure.rs`); `step_decoded` unchanged.
+- **Built: the split** (`computer/battle.rs`, CPU-ANS-012): `split` (the merges as
+  `Army::merge_types`, the enemy values in x87 with the factors' f32 quotient, the shooters'
+  parts of 5M, the others' of M with min(F, k), the 16-bit threshold as read, a crashing division
+  none: AI-QUIRK-4), `split_off`, `defending` (the side as the move meets it: an enemy human's hero,
+  a human's town's upper bar, map garrison or mine; a siege's visitor without the garrison's merge,
+  AI-STUB-40) and `before_attack` (the errand: the merges and splits as the human's moves and
+  splits, then the formation, `Formation::of`). The walk's stretch whose ending is a visit asks it
+  before its move: an errand, the walk at `Phase::Armed` (`Resumed::Errand`, the turn's
+  `resumed`), then the move without the split again; an errand that gives nothing lets the walk go
+  on at once (the sweep's first run hung inside one `choose` on `Dead and Buried.h3m` at
+  difficulty 1, day 8: the frame fell through to the next hero, whose plan replaced the walk;
+  fixed, tested). `POLICY_VERSION` 11, memory encoding v14.
+- **Agent's calls (change freely):** the facts' record from the state at the battle (not the
+  memory's); the facts for the side's player (an ally's visitor's siege: the town owner's values,
+  the hero's owner's taverns), as read; the env answers with `ask_no_more` (the side asked no
+  more, one answer a battle); the split before the stretch's move rather than at its end (the
+  army is the same, the stretch's points unchanged); the defending side read from the state
+  (never a command applied on a copy, `TRAPS.md`); the threshold's 16-bit read kept as read, a
+  slip of the attacker's split for T4d2 (survey §5.5 #37's attacker half; its defender half the
+  battle and adventure lanes' rule).
+- **Tests** (coverage of the touched files from `h3-game`'s and `h3-sim`'s own tests):
+  `battle/tests.rs` (nine: the facts with and without a Tavern and the battle's town, the worth's
+  larger of the value and the half cost at five costs, a battle's facts and questions for one and
+  two computer sides; the split's merges and shooters' parts, the factor, the wrapped threshold,
+  the others against enemy shooters, k of 0 and A of S or more, no free slot, the crashing
+  divisions with AI-QUIRK-4's 5 × 65 536, the free slots used up; the defending side of a hero, a
+  garrison, a mine, an abandoned mine, a dwelling, a plain tile, a town's garrison, an empty town,
+  a visitor; the errand and a human attacker), `walk/tests.rs` (the armed phase and its encoding;
+  a computer turn attacking a human's hero merges its stacks before the move), the expected
+  setups of `tests/battles.rs` and `town/tests/siege.rs`; `h3-sim`'s
+  `the_env_answers_a_computer_sides_handed_ballista_turn_itself` (red and blue the computer, one
+  answer each, the journaled game verifies).
+- **The workloads:** `computer-turns-towns-36` 25 634 325 460 Ir (+1.08 % on the baseline;
+  `master` 25 505 416 451, +0.51 %: the same games, the same shape, the search's run no longer
+  inlined into `computer_search_as`); `random-play-duel-36` 1 297 077 400 (`master` 1 296 479 828,
+  +0.05 %; both +1 % on the baseline, `master`'s drift); `random-play-end-duel-36` +0.08 % on the
+  baseline. Not re-baselined. The 155 golden adventure replays unchanged (the duel's players are
+  human); the bot reports (battle sets) untouched.
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, two shards of 80
+  maps): 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
+  28 350 turns, 1 180 923 commands (T4b's 1 180 003), 61 792 answers (61 380), 261 565 battle
+  commands (261 422), no refusal, stall or turn past its bound; the longest turn 157 commands
+  (T4b's 157). Its first run hung (the empty errand above), found by timing each game.
+- **Verify** (scoped, without the original-data step: `h3-sim`'s example is the sweep above, run
+  by hand in release): every step passed but `check-lane` (`cross-lane` by design: `check-lane
+  --cross-lane` and `cargo check --workspace --all-targets` passed), the bench step's every ai and
+  adventure workload within its gate (`siege-towns-36` +1.61 % on its baseline, `master` +1.51 %;
+  `computer-turns-towns-36` +1.07 %); its first run found the memory test's version bytes (v14),
+  then fixed. After `master`'s T71c merged in, `h3-game`'s tests and the golden adventure replays
+  passed again. A stale first verify ran beside the
+  second for a while (both wrote one log): kill a verify that failed before starting another.

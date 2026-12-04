@@ -251,10 +251,10 @@ fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
     let every = usize::try_from(options.checkpoint_every).unwrap_or(usize::MAX);
     let (mut commands, mut checkpoints) = (Vec::new(), Vec::new());
     let mut made = 0;
-    let mut push = |env: &AdventureEnv, actor: Actor, command: GameCommand| {
+    let mut push = |state: &GameState, actor: Actor, command: GameCommand| {
         commands.push((actor, command));
         if commands.len().checked_rem(every) == Some(0) {
-            checkpoints.push(env.state_hash());
+            checkpoints.push(state.state_hash());
         }
         commands.len()
     };
@@ -272,18 +272,21 @@ fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
                     let command = GameCommand::Manage(Manage::Tactics { hero, on });
                     (env.step_command(seat, command.clone(), &mut NoopSink))
                         .map_err(|e| err(&format_args!("a flag: {e:?}")))?;
-                    push(&env, seat.actor(), command);
+                    push(env.state(), seat.actor(), command);
                 }
             }
         }
-        let (_, command) = (env.step_decoded(seat, action, &mut NoopSink))
+        // Each command the step applied, the env's own answers of handed turns too (E31 T4c).
+        let mut journal = |state: &GameState, actor: Actor, command: GameCommand| {
+            match command {
+                GameCommand::EndTurn => made = 0,
+                GameCommand::Battle(_) => {}
+                _ => made += 1,
+            }
+            push(state, actor, command);
+        };
+        (env.step_journaled(seat, action, &mut NoopSink, &mut journal))
             .map_err(|e| err(&format_args!("a command: {e:?}")))?;
-        match command {
-            GameCommand::EndTurn => made = 0,
-            GameCommand::Battle(_) => {}
-            _ => made += 1,
-        }
-        push(&env, seat.actor(), command);
     }
     Ok(Replay {
         header: ReplayHeader::current(&offer.rules),
