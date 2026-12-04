@@ -1172,6 +1172,7 @@ ERA and HotA differ in part (luck's four parts).
 | Switch (proposed) | SoD (`sod`) | ERA 2.304 (`era`) | HotA 1.8.1 (`hota`) | Lane |
 |---|---|---|---|---|
 | `switch.battle.luck` | no bad luck (negative luck counts 0); a lucky strike adds +100 % to the bonus sum, on the attacked stack only; no luck without a hero (Q-0003, `faithful`) (BAT-LCK-001, -002) | negative luck halves the damage; positive luck doubles the whole damage on every target; the Hourglass of the Evil Hour stops positive luck only | negative luck halves (1/12, 1/6, 1/4); luck without a hero; a lucky strike doubles the total on every target (HT-52) | battle |
+| `switch.battle.double_damage` | a death blow and the Ballista's double damage add +100 % to the bonus sum: the base damage doubled (BAT-DMG-007, BAT-WAR-006) | the whole damage doubled (ERA 2.204, beside its luck of 2.205; an ERA rule, not a SoD bug: the user at WOG-Q5's battle items, the battle lane's note of 2026-12-01) | to compare | battle |
 | `switch.battle.shackles` | Shackles of War forbid retreat to both sides, also against a side without a hero (BAT-FLE-001, HER-BAT-006) | only between two heroes | only between two heroes (HT-54) | battle |
 | `switch.game.starting_army` | the second and third stacks by chance (88 %, 25 %; GAM-SET-001) | every hero starts with three stacks | always every stack (HT-42) | adventure |
 | `switch.town.starting_dwellings` | a standard town with the map's Fort: the level-1 dwelling and, by a draw, the level-2 (TWN-SET-003) | a town with a fort always has two dwelling levels | starting towns with two dwellings (HT-61) | town |
@@ -1209,8 +1210,8 @@ fix read against the entry) when its lane builds the profiles.
 
 **New flags** (ERA fixes a SoD bug no ledger holds; the owning lane checks whether the engine
 reproduces it, adds a `faithful`-on flag if it should, off in both ERA profiles; sent to the
-lanes' inboxes at T1f, E35 decision 17): the Ballista's and the Dread
-Knight's double damage, the damage against a low Defense (Q-0005's staging), a counter-strike's
+lanes' inboxes at T1f, E35 decision 17): the damage against a low Defense (Q-0005's staging), a
+counter-strike's
 active side, a two-hex creature's step back, Berserk's saved extra round, clones in the battle's
 results and Vampirism on a clone (battle); stale maximum movement points and route lengths, the
 Stables in the days' count, a University's visit, the Refugee Camp's Pikemen, Uland's Advanced
