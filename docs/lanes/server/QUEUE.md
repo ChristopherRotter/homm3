@@ -12,6 +12,10 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
+  AI-Q52; **in your paths, for your review; nothing to do**): `base:faithful`'s core ruleset hash
+  moved with the new flag `quirk.computer.original_ai_slips` (AI-QUIRK-1): `tests/record.rs`'
+  header-mismatch case names the new hash `0x00de211bfe1ede6e`.
 - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **in your paths, for your
   review; nothing to build**): (1) `measure.rs`' busy agent records through
   `AdventureEnv::step_journaled`: since E31 T4c (AI-Q53) the env answers a computer side's handed

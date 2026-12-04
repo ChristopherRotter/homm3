@@ -12,6 +12,12 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
+  AI-Q52; **in your paths, for your review; nothing to do**): `quirk.computer.original_ai_slips`
+  (AI-QUIRK-1, registry position 80, `h3_content::ORIGINAL_COMPUTER_SLIPS`) is on in
+  `packs/base/core.toml`'s `faithful` and off in its `strict-fixed`, the same in `h3-harvest`'s
+  profile text (the harvest check equal); `packs/synthetic` unchanged, so your golden replays
+  are too. Only `h3_game::computer` reads it.
 - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
   consent, E10 decision 42; **in your paths, for your review; nothing to do**): `h3-experiment`'s
   map spec takes the scenario's conditions for batch GAM-2: `MapSpec::victory` (`[map.victory]`,
