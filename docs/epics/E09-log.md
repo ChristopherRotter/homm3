@@ -8367,4 +8367,14 @@ the client lane's). The VM restarted twice; nothing was lost (every commit pushe
   the seed kept in `proptest-regressions/tests/view.txt`; the view block at 240 passes.
 - **Versions:** none moved. Ids: decisions next 269; no rule, quirk, stub or question new.
 
-**Verify:** (below, filled at the end).
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data`: every step passes but
+`check-lane` (by design; `check-lane --cross-lane --base origin/master` ok): test 19 s, coverage
+1 888 s, determinism 579 s; the VM restarted in the bench step, then `--only
+bench-check,doc-drift,original-data` passed (bench-check 675 s, every workload inside its gate, no
+engine code changed: `week-start-taverns-36` +1.98 % and `siege-towns-36` +1.53 % are the sandbox's
+drift; original-data 100 s, the census among it). `cargo check --workspace --all-targets` and
+`cargo clippy -p h3-map --all-targets -- -D warnings` clean; all of `h3-map`'s tests in release
+(268) passed.
+
+**The queue:** T71a and T71b out; T71c next (the map, its replays, the goldens' counts, a
+workload), then T72. Ids: decisions next 269.
