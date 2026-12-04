@@ -26,7 +26,9 @@ The user's choices at T1b's start: two pieces, the creature dialog **with its fa
 stack's numbers with the hero's, its morale and luck with their sources, added to the engine's view
 under T0's `cross-lane` consent), then the split dialog; both **recorded over the original's hero
 screen with the host masked** (the order kept: play reaches them with T1c's army dialog, then T3's
-hero screen). The reading: design §6.1.
+hero screen); and (17:54) **`cross-lane` into the ai and battle lanes to avoid duplicated
+derivations** (the computer's port of a stack's morale and luck shared, not copied). The reading:
+design §6.1.
 
 ##### E24 M6 T1b1 — the creature dialog on the map with its facts
 
