@@ -143,7 +143,7 @@ fn an_exchange_without_its_hero_ends_and_has_one_encoding() {
     assert!(queue.is_empty());
     let mut bytes = Vec::new();
     gone.encode(&mut bytes);
-    assert_eq!(bytes, [9, 0, 0, 0, 1, 0xFE, 0xFF, 3, 0, 0]);
+    assert_eq!(bytes, [9, 0, 0, 0, 0, 1, 0xFE, 0xFF, 3, 0, 0]);
     let mut reader = Reader(&bytes);
     assert_eq!(Exchange::decode(&mut reader), Some(gone));
     for end in 0..bytes.len() {

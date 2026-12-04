@@ -79,7 +79,7 @@ fn elsewhere(case: &Case<'_>, rules: &GameRuleset, k: &str, kind: OfferKind) -> 
         anchor: Pos::new(11, 11, 0),
         kind,
     };
-    case.ask(|a| offered(a, &offer))
+    case.ask(|a| Some(offered(a, &offer)))
 }
 
 /// The choice `kind` of the shared game's object `k` to red's hero.
@@ -103,7 +103,7 @@ fn beside(case: &mut Case<'_>, k: &str) {
 fn consent(case: &mut Case<'_>, rules: &GameRuleset, k: &str, kind: OfferKind) -> Option<Consent> {
     beside(case, k);
     let offer = offer(rules, k, kind);
-    case.ask(|a| offered(a, &offer))
+    case.ask(|a| Some(offered(a, &offer)))
 }
 
 // covers: CPU-ANS-005, CPU-TRN-001
@@ -169,7 +169,11 @@ fn the_dialogs_without_a_question_the_free_join_and_the_hire() {
     let hire = OfferKind::Hire {
         creatures: vec![IMP],
     };
-    assert_eq!(consent(&mut case, &rules, "t:hut_dwelling", hire), None);
+    // A dwelling another player's (here none's) flag holds: declined (CPU-ANS-006).
+    assert_eq!(
+        consent(&mut case, &rules, "t:hut_dwelling", hire),
+        Some(Consent::Decline)
+    );
 }
 
 // covers: CPU-ANS-001
@@ -219,7 +223,7 @@ fn a_guarded_visit_goes_ahead_when_its_object_value_is_above_zero() {
     // No object of the offer's type beside the hero: declined.
     case.hero.0.pos = Pos::new(11, 11, 0);
     let lost = offer(&rules, "t:box", OfferKind::OpenBox);
-    assert_eq!(case.ask(|a| offered(a, &lost)), Some(Consent::Decline));
+    assert_eq!(case.ask(|a| offered(a, &lost)), Consent::Decline);
 }
 
 // covers: CPU-ANS-002

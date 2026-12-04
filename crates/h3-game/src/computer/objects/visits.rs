@@ -690,7 +690,7 @@ fn market_price(
 /// player cannot pay a resource of it, and nothing within a cost of 500: survey §5.5 #5, a slip
 /// ported as read), 0 when the price is above the value.
 // rule: CPU-OBJ-011
-fn war_machine(
+pub(in crate::computer) fn war_machine(
     asked: Asked<'_, '_>,
     (creature, artifact): (h3_content::CreatureTypeId, h3_content::ArtifactTypeId),
     cost: i32,

@@ -40,7 +40,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_content::{ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
-use h3_contracts::{HeroId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
 use h3_kernel::arith::SignedX87;
 use h3_towns::{BuildingId, Town};
@@ -438,7 +438,13 @@ impl Visit {
             .is_some_and(|d| d.backpack.len() >= most);
         let open = state.market(ctx.player).is_some();
         let standing = merchants_of(ctx.rules, record).is_some_and(|b| record.built().contains(b));
-        let next = if full || !standing { None } else { chosen(ctx) };
+        let entries = merchants_entries(state);
+        let count = crate::town::market::count(state, ctx.rules, ctx.player);
+        let next = if full || !standing {
+            None
+        } else {
+            chosen(Buyer::of(ctx), (&entries, count))
+        };
         // stub: AI-STUB-37
         if let Some((entry, pay)) = next {
             queue.extend((!open).then_some(Step::Market(self.town)));
@@ -670,11 +676,10 @@ fn machines(state: &GameState) -> Stage {
 /// weighed worth is not above the cheapest so far (the later on ties). None without a price in
 /// gold (no market parameters, no cost).
 fn price(
-    ctx: &Ctx<'_>,
+    rules: &crate::GameRuleset,
     (artifact, count): (ArtifactTypeId, u8),
     (stock, weights): (&[i32], &[SignedX87]),
 ) -> Option<(i32, ResourceId)> {
-    let rules = ctx.rules;
     rules.adventure().params().market().and_then(|market| {
         let gold = market.cost();
         let cost = rules
@@ -715,21 +720,59 @@ fn price(
     })
 }
 
-/// Each entry of the Artifact Merchants' stock with its price and its net to the player
-/// (CPU-TWN-022, -023): the price as a human pays it ([`price`]) at the trader's count; the
+/// Who buys from a stock (CPU-TWN-023; since E31 T4b a Black Market's too, CPU-ANS-009): the
+/// game, the rules, the player and its turn's record (the weights).
+#[derive(Clone, Copy)]
+pub(super) struct Buyer<'b> {
+    pub(super) state: &'b GameState,
+    pub(super) rules: &'b crate::GameRuleset,
+    pub(super) player: PlayerId,
+    pub(super) record: &'b super::start::Record,
+}
+
+impl<'b> Buyer<'b> {
+    /// The errand's buyer.
+    fn of(ctx: &'b Ctx<'_>) -> Self {
+        Self {
+            state: ctx.state,
+            rules: ctx.rules,
+            player: ctx.player,
+            record: ctx.record,
+        }
+    }
+}
+
+/// A stock's entries, each its index and its artifact (none: sold or empty), and the count of
+/// Marketplaces its prices are at.
+pub(super) type Stock<'s> = (&'s [(u8, Option<ArtifactTypeId>)], u8);
+
+/// The Artifact Merchants' entries (`h3_adventure::AdventureState::merchants_stock`) by index.
+fn merchants_entries(state: &GameState) -> Vec<(u8, Option<ArtifactTypeId>)> {
+    (0..=u8::MAX)
+        .zip(state.adventure().merchants_stock().iter().copied())
+        .collect()
+}
+
+/// Each entry of a stock (the Artifact Merchants', a Black Market's) with its price and its net to
+/// the player (CPU-TWN-022, -023, CPU-ANS-009): the price as a human pays it ([`price`]) at the
+/// stock's count (the trader's, the market's); the
 /// net its value to the player (`ai_artifact_value_to_player` 0x433AA0, [`artifacts::value_to_player`])
 /// less the price at its resource's weight, truncated; none for an entry sold or without a price.
-fn nets(ctx: &Ctx<'_>) -> Vec<(u8, (i32, ResourceId), i32)> {
-    let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
-    let weights = ctx.record.weights(rules);
+fn nets(buyer: Buyer<'_>, (entries, count): Stock<'_>) -> Vec<(u8, (i32, ResourceId), i32)> {
+    let Buyer {
+        state,
+        rules,
+        player,
+        record,
+    } = buyer;
+    let weights = record.weights(rules);
     let stock = treasury(state, player);
-    let count = crate::town::market::count(state, rules, player);
-    let heroes = artifacts::players_heroes(state, rules, (ctx.record, &weights), (player, &[]));
-    (0..=u8::MAX)
-        .zip(state.adventure().merchants_stock())
-        .filter_map(|(entry, &artifact)| {
+    let heroes = artifacts::players_heroes(state, rules, (record, &weights), (player, &[]));
+    entries
+        .iter()
+        .filter_map(|&(entry, artifact)| {
             let artifact = artifact?;
-            let (amount, resource) = price(ctx, (artifact, count), (&stock, &weights))?;
+            let (amount, resource) = price(rules, (artifact, count), (&stock, &weights))?;
             let value = artifacts::value_to_player(&heroes, ArtifactInstance::from(artifact));
             let weight = weights
                 .get(resource.index())
@@ -746,7 +789,9 @@ fn nets(ctx: &Ctx<'_>) -> Vec<(u8, (i32, ResourceId), i32)> {
 /// The stock's worth to the Artifact Merchants' building (CPU-TWN-022): the sum of each entry's
 /// net, at least 0, whose price the resources `left` after the building cover ([`nets`]).
 fn worth(ctx: &Ctx<'_>, left: &[i32]) -> i32 {
-    nets(ctx)
+    let entries = merchants_entries(ctx.state);
+    let count = crate::town::market::count(ctx.state, ctx.rules, ctx.player);
+    nets(Buyer::of(ctx), (&entries, count))
         .into_iter()
         .filter(|&(_, (amount, resource), _)| {
             amount <= left.get(resource.index()).copied().unwrap_or(0)
@@ -756,12 +801,12 @@ fn worth(ctx: &Ctx<'_>, left: &[i32]) -> i32 {
 
 /// The stock's entry the next purchase takes and the resource it pays in (CPU-TWN-023): of the
 /// entries whose price the treasury covers ([`nets`]), the greatest net above 0, the first on ties.
-fn chosen(ctx: &Ctx<'_>) -> Option<(u8, ResourceId)> {
-    let stock = treasury(ctx.state, ctx.player);
-    nets(ctx)
+pub(super) fn chosen(buyer: Buyer<'_>, stock: Stock<'_>) -> Option<(u8, ResourceId)> {
+    let held = treasury(buyer.state, buyer.player);
+    nets(buyer, stock)
         .into_iter()
         .filter(|&(_, (amount, resource), net)| {
-            net > 0 && amount <= stock.get(resource.index()).copied().unwrap_or(0)
+            net > 0 && amount <= held.get(resource.index()).copied().unwrap_or(0)
         })
         .min_by_key(|&(_, _, net)| core::cmp::Reverse(net))
         .map(|(entry, (_, resource), _)| (entry, resource))
@@ -998,9 +1043,8 @@ fn university(ctx: &Ctx<'_>, (hero, _): (HeroId, TownId), record: &Town) -> Opti
 /// on ties.
 // rule: CPU-TWN-021
 fn learned(ctx: &Ctx<'_>, hero: HeroId) -> Option<SkillId> {
-    let rules = ctx.rules;
-    let core = rules.core();
-    let offered = rules
+    let offered = ctx
+        .rules
         .towns()
         .params()
         .map_or(&[][..], |p| &p.university_skills[..]);
@@ -1009,31 +1053,39 @@ fn learned(ctx: &Ctx<'_>, hero: HeroId) -> Option<SkillId> {
             hero: valued,
             record: ctx.record,
         };
-        if asked.gold() < UNIVERSITY_GOLD {
-            return None;
-        }
-        let details = valued.hero.details;
-        let gains = asked.values().spells;
-        let reads = skills::reads(ctx.state, rules, valued.hero, &gains, ctx.record);
-        let class = core
-            .hero_type(details.hero_type)
-            .and_then(|h| core.hero_class(h.class));
-        let weighed = |skill: SkillId| {
-            class.is_some_and(|c| c.skill_weights.iter().any(|&(s, w)| s == skill && w > 0))
-        };
-        let lacks = |skill: SkillId| details.skills.iter().all(|&(s, _)| s != skill);
-        // The last of the greatest on ties (`max_by_key`'s), from 0.
-        offered
-            .iter()
-            .copied()
-            .filter(|&skill| {
-                weighed(skill)
-                    && lacks(skill)
-                    && computer_takes_new_skill(details, core, &reads, skill)
-            })
-            .map(|skill| (computer_skill_value(details, core, &reads, skill), skill))
-            .filter(|&(value, _)| value >= 0)
-            .max_by_key(|&(value, _)| value)
-            .map(|(_, skill)| skill)
+        learned_of(asked, offered)
     })
+}
+
+/// [`learned`]'s pick of the skills `offered` for the asked hero (since E31 T4b a University's on
+/// the map too, CPU-ANS-009).
+// rule: CPU-TWN-021
+pub(super) fn learned_of(asked: Asked<'_, '_>, offered: &[SkillId]) -> Option<SkillId> {
+    if asked.gold() < UNIVERSITY_GOLD {
+        return None;
+    }
+    let rules = asked.hero.rules;
+    let core = rules.core();
+    let hero = asked.fighter();
+    let details = hero.details;
+    let gains = asked.values().spells;
+    let reads = skills::reads(asked.state(), rules, hero, &gains, asked.record);
+    let class = core
+        .hero_type(details.hero_type)
+        .and_then(|h| core.hero_class(h.class));
+    let weighed = |skill: SkillId| {
+        class.is_some_and(|c| c.skill_weights.iter().any(|&(s, w)| s == skill && w > 0))
+    };
+    let lacks = |skill: SkillId| details.skills.iter().all(|&(s, _)| s != skill);
+    // The last of the greatest on ties (`max_by_key`'s), from 0.
+    offered
+        .iter()
+        .copied()
+        .filter(|&skill| {
+            weighed(skill) && lacks(skill) && computer_takes_new_skill(details, core, &reads, skill)
+        })
+        .map(|skill| (computer_skill_value(details, core, &reads, skill), skill))
+        .filter(|&(value, _)| value >= 0)
+        .max_by_key(|&(value, _)| value)
+        .map(|(_, skill)| skill)
 }

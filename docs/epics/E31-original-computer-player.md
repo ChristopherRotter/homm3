@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a done, T4b next; started after E25's increment
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a and T4b done, T4c next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -112,6 +112,13 @@ Each increment is refined (its tasks cut by size) at its start.
    **Done:** T4a (2026-12-03): the offers' yes or no and the choices' picks (`computer/answer.rs`,
    CPU-ANS-001 to -005, `POLICY_VERSION` 9; AI-STUB-6 narrowed to T4b's dialogs); the inbox's
    visit-here loop is a meeting through a Subterranean Gate, T4b's (record `E31-log.md` T4a).
+   T4b (2026-12-03, whole): the visits' purchases (`computer/shop.rs`, CPU-ANS-006 to -009: a
+   dwelling's and a camp's hire without the trades, AI-STUB-38; the factory; the Hill Fort; the
+   Black Market with the arrangement after; the map University; the other windows left), the
+   meeting's and the map garrison's exchanges (`computer/meeting.rs`, CPU-ANS-010; the artifacts
+   both ways, CPU-ART-014; an ally's hero left, AI-STUB-39), the level-up's own choice
+   (CPU-SKL-004); ADV-STUB-8 narrowed `cross-lane` (the default's counted army); the meeting loop
+   gone; `POLICY_VERSION` 10, memory v13 (record `E31-log.md` T4b).
 
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at

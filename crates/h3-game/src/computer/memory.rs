@@ -51,8 +51,10 @@ use super::walk::Walk;
 /// the hero whose turn goes on after its visit, the walk's visited phase, the errands' visit and
 /// its exchange, the steps' book, machine, University, its purchase and leaving, and the opening;
 /// v12 (T3f): the visit's Artifact Merchants, stock and arrangement stages, a purchase's stock
-/// after, the steps' artifact move and stock purchase.
-pub const MEMORY_ENCODING_VERSION: u32 = 12;
+/// after, the steps' artifact move and stock purchase; v13 (T4b): the errands' meeting and
+/// arrangement, an exchange's side (a town, a hero, a map garrison) for its town, a map garrison's
+/// bar.
+pub const MEMORY_ENCODING_VERSION: u32 = 13;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -320,6 +322,12 @@ impl Memory {
             .as_ref()
             .filter(|turn| turn.day == day)
             .map(|turn| (&turn.record, &self.plans))
+    }
+
+    /// The record of the memory's last turn, whatever its day (E31 T4b: a level-up in another
+    /// player's turn reads the record the computer's last turn left, as the original's lives on).
+    pub(super) fn last_record(&self) -> Option<&Record> {
+        self.turn.as_ref().map(|turn| &turn.record)
     }
 
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`

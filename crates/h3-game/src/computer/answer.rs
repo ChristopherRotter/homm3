@@ -4,9 +4,10 @@
 //! Knowledge) and the picks of a choice (a chest's gold or experience, the Arena's and the
 //! Schools' skills), each as the human's answer; the dialogs whose computer branch of
 //! `visit_object` 0x4A84F0 asks nothing (the Cartographer, a Shipyard's boat) declined and the
-//! border guard passed (CPU-ANS-001 to -005). The purchases' dialogs (a dwelling's and a camp's
-//! hire, the Hill Fort, the Black Market), the exchanges and the level-up are T4b's: the caller
-//! answers them by default meanwhile (`AI-STUB-6`).
+//! border guard passed (CPU-ANS-001 to -005). Since E31 T4b a hire question by the purchases it
+//! leads to (`super::shop::question`, CPU-ANS-006, -007), the purchases' windows (`super::shop`,
+//! the caller's), the exchanges (`super::meeting`) and the level-up's choice ([`level_up`],
+//! CPU-SKL-004).
 
 use h3_adventure::{Choice, ChoiceKind, HeroOnMap, ObjectTypeId, Offer, OfferKind, Pos};
 use h3_contracts::{HeroId, PlayerId};
@@ -21,6 +22,7 @@ use super::start::Record;
 use super::towns::Asked;
 use crate::{
     Answer, ArenaChoice, ChestChoice, Consent, GameCommand, GameRuleset, GameState, SchoolChoice,
+    SkillOffer,
 };
 
 /// The gold a School asks, as the computer pushes it (0x4A7B9A: 1 000).
@@ -34,9 +36,9 @@ const SKILL_CAP: i8 = 99;
 const BACKPACK: usize = 64;
 
 /// The answer to `player`'s open offer or choice, if the computer answers it here: none for any
-/// other decision, for a purchase's question (T4b), or while its memory holds no turn of the day
-/// (the record the values read; the caller then answers by default). The offer's or choice's
-/// hero is the player's own, the visit its walk's.
+/// other decision, or while its memory holds no turn of the day (the record the values read; the
+/// caller then answers by default). The offer's or choice's hero is the player's own, the visit
+/// its walk's.
 pub(super) fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -46,7 +48,7 @@ pub(super) fn answer(
     let (record, plans) = memory.record_of(state.day())?;
     if let Some(offer) = state.decision(player) {
         return with_asking(state, rules, (record, plans), offer.hero, |asking| {
-            offered(asking, offer)
+            Some(offered(asking, offer))
         })
         .map(|consent| GameCommand::Answer(Answer::Offer(consent)));
     }
@@ -59,7 +61,7 @@ pub(super) fn answer(
 
 /// The object value's question for `hero` with its owner's turn record and the hero's kept
 /// destination (`Asking`), handed to `f`; none for a hero not on the map.
-fn with_asking<T>(
+pub(super) fn with_asking<T>(
     state: &GameState,
     rules: &GameRuleset,
     (record, plans): (&Record, &Plans),
@@ -125,9 +127,9 @@ fn chosen(asking: Asking<'_, '_>, choice: &Choice) -> Answer {
     }
 }
 
-/// The computer's consent to `offer` (CPU-ANS-001, -002, -003, -005), none for a dwelling's or a
-/// camp's hire (T4b).
-fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Option<Consent> {
+/// The computer's consent to `offer` (CPU-ANS-001, -002, -003, -005; since E31 T4b a hire
+/// question's, CPU-ANS-006, -007).
+fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Consent {
     let asked = asking.asked;
     let state = asked.state();
     let rules = asked.hero.rules;
@@ -179,13 +181,17 @@ fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Option<Consent> {
         | OfferKind::Guarded { .. } => {
             pos.is_some_and(|pos| objects::visit_answer(asking, pos) > 0)
         }
-        OfferKind::Hire { .. } => return None,
+        // rule: CPU-ANS-006, CPU-ANS-007
+        OfferKind::Hire { .. } => {
+            let index = pos.and_then(|pos| state.adventure().tile_index(pos));
+            super::shop::question(asked, offer, index)
+        }
     };
-    Some(if yes {
+    if yes {
         Consent::Accept
     } else {
         Consent::Decline
-    })
+    }
 }
 
 /// The School's pick (CPU-ANS-004): the School of War's gold weighed against a level's
@@ -253,7 +259,12 @@ fn lower_second(details: &HeroDetails, skills: [PrimarySkill; 2]) -> bool {
 /// visited from it (an object it stands on), else the first of the eight tiles around it, in
 /// the directions' order from the north clockwise, it is visited from (a pickup, a monster);
 /// none when none is.
-fn visited(state: &GameState, on_map: &HeroOnMap, ty: ObjectTypeId, anchor: Pos) -> Option<Pos> {
+pub(super) fn visited(
+    state: &GameState,
+    on_map: &HeroOnMap,
+    ty: ObjectTypeId,
+    anchor: Pos,
+) -> Option<Pos> {
     let adventure = state.adventure();
     let names = |pos: Pos| {
         adventure
@@ -305,7 +316,7 @@ fn tomb_at(state: &GameState, rules: &GameRuleset, pos: Pos) -> bool {
 }
 
 /// The class of the object type `ty`, none for a type the part does not hold.
-fn class_of(rules: &GameRuleset, ty: ObjectTypeId) -> Option<Class> {
+pub(super) fn class_of(rules: &GameRuleset, ty: ObjectTypeId) -> Option<Class> {
     rules
         .adventure()
         .object_type(ty)
@@ -324,6 +335,31 @@ fn gold_price(rules: &GameRuleset, price: &[(h3_content::ResourceId, u32)]) -> i
 /// `n` as the original's `i32`.
 fn word(n: u32) -> i32 {
     i32::from_ne_bytes(n.to_ne_bytes())
+}
+
+/// The computer's answer to `player`'s open level-up (`ai_level_up_choice` 0x52BBD0 with its flag
+/// set; CPU-SKL-004): its hero's choice of the two offers (`super::skills::level_up_choice`) on the
+/// record of its memory's last turn, the hero on the map or in a town's garrison; none before the
+/// memory holds a turn (the caller answers by default: the original's start-up record, `AI-STUB-6`).
+// rule: CPU-SKL-004
+pub(super) fn level_up(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &Memory,
+) -> Option<GameCommand> {
+    let adventure = state.adventure();
+    let open = state.open_level_up(player).zip(memory.last_record());
+    open.and_then(|((view, level_up), record)| {
+        let on_map = adventure
+            .hero(view.hero)
+            .or_else(|| adventure.garrisoned(view.hero).map(|(_, h)| h));
+        on_map.zip(state.hero(view.hero)).map(|(on_map, details)| {
+            let hero = Fighter { on_map, details };
+            let choice = super::skills::level_up_choice(state, rules, hero, &level_up, record);
+            GameCommand::Answer(Answer::LevelUp(SkillOffer::of(choice)))
+        })
+    })
 }
 
 #[cfg(test)]
