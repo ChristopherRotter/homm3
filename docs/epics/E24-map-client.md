@@ -324,7 +324,9 @@ today (`MCL-STUB-7`, narrowed per window).
   sequences that open it) and compared frame by frame; play's frames where a scripted game gives
   both the same commands.
 - **Tasks** (this sub-lane's queue has each in full; each cut with the user at its start): T0, M6
-  refined (**done** 2026-12-04: `E24-log-m6.md`, "M6 T0"); T1 the army's parts; T2 the recruit
+  refined (**done** 2026-12-04: `E24-log-m6.md`, "M6 T0"); T1 the army's parts (cut at its start
+  with the user: T1a the creature dialog and one message box in `h3-ui`, T1b the creature dialog
+  on the map and the split dialog, T1c the army dialog and Leave Guards); T2 the recruit
   dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5 the
   spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
