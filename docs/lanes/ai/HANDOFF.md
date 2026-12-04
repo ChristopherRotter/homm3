@@ -18,14 +18,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the ai PR `ai/e31-t4d1a` (T4d1a, `cross-lane`); watch it until it
-  merges. Merged in increment 4: #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b),
-  #1369 (T4a), #1361 (T4); increment 3's and earlier in `E31-log.md`.
+- **Open pull requests:** #1418 `ai/e31-t4d1b` (T4d1b); watch it until it merges. Merged in
+  increment 4: #1409 (T4d1a), #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b), #1369
+  (T4a), #1361 (T4); increment 3's and earlier in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 12 (E31 T4d1a: AI-QUIRK-1
-  read) and memory encoding v14 (`MEMORY_ENCODING_VERSION`, T4c: the walk's armed
-  phase) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q54, AI-QUIRK-6 (AI-QUIRK-1
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 13 (E31 T4d1b: the artifacts'
+  slips without AI-QUIRK-1) and memory encoding v14 (`MEMORY_ENCODING_VERSION`, T4c: the walk's armed
+  phase) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q55, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-024,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-013; the survey's
@@ -58,8 +58,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   T4b done (the purchases, the exchanges, the level-up; the meeting loop gone), T4c done (a
   computer side's retreat facts and leave question, ADV-STUB-9 lifted; the env answers its agents'
   handed Ballista turns, AI-Q53; the attacker's split), T4d1a done (AI-QUIRK-1 registered and read, the object and skill
-  values' nine slips both ways; T4d1 cut in three at the user's choice). **Next: T4d1b** (the
-  artifacts' 11), then T4d1c (the army, town and start values' 6).
+  values' nine slips both ways; T4d1 cut in three at the user's choice), T4d1b done (the artifacts'
+  11 both ways, AI-Q54's fixed sides). **Next: T4d1c** (the army, town and start values' 6), then
+  T4d2, T4d3, T4e.
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -68,6 +69,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-04 — E31 T4d1b: the artifacts' 11 slips
+
+- A cloud clone; the PC's engine and Wine sets staged at the start (the PC gone within the hour).
+  The user took T4d1b whole over a proposed cut and chose three fixed sides (AI-Q54). The VM
+  restarted while the question waited (the setup's baseline lost; CI green on `master`). The blind
+  re-read agreed on all eleven; the workload −0.62 % on `master` (the flag read once per hero).
 
 ### 2026-12-04 — E31 T4d1a: AI-QUIRK-1 and the values' first nine slips
 
@@ -84,13 +92,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   T4c whole over a proposed split (AI-Q53) and chose the env's own answer to its agents' handed
   Ballista turns. Cross-lane edits: `start_battle`, the adventure and town tests' expected setups,
   the server's busy recorder; their inboxes told. The split's 16-bit threshold goes to T4d2.
-
-### 2026-12-03 — E31 T4b: the purchases, the exchanges, the level-up
-
-- A cloud clone; the PC's engine set staged at the start (the PC needed for nothing after). The
-  user took T4b whole over a proposed split (purchases; exchanges and level-up). The setup's
-  baseline ran the light gates (CI's fingerprint on `master`). Three gaps the engine's open
-  dialogs or rules leave, stubbed and sent to their lanes' inboxes: the dwelling's trades and
-  replaced stacks (AI-STUB-38, the town lane's AI-Q47 port), an ally's meeting (AI-STUB-39, the
-  adventure lane's call), ADV-STUB-8 narrowed rather than lifted (the default's other reads). The
-  original-data sweep in two release shards; the meeting loop gone.

@@ -21,7 +21,8 @@
 //!   the host's mouse the dialog's first input (E27 M5 T7: [`give_mouse`]), every input the
 //!   dialog's until it closes; the window closed quits play. The map takes no input meanwhile;
 //!   the host tells the timeline the dialog closed (`Replay::close_dialog`: at the close's
-//!   millisecond the screen drawn whole, the arrow at the mouse's point; E27 M5 T2b1; Save's
+//!   millisecond the screen drawn whole, at once, not after the main loop's wait for input, E24
+//!   M5 T11d; the arrow at the mouse's point; E27 M5 T2b1; Save's
 //!   [`Closed::Saved`] box over it, E27 M5 T7) and gives the mouse's point again.
 //! - **The cursor and the press samples** (E27 M5 T2b2, CLT-Q182 (b)'s class, the user's consent):
 //!   the arrow drawn at an even x in the original's profile (its drawing bug, as the map's own
