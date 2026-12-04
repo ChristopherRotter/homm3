@@ -1,0 +1,29 @@
+# Instruction-count baseline of one `cargo xtask bench-check` workload (valgrind/callgrind, event
+# Ir); the directory names the owning lane (lanes.toml). Counts are deterministic for a given
+# toolchain + target + source and are compared only when both match this file. A change above
+# `threshold_percent` fails verify. Update intentionally with
+# `cargo xtask bench-check --update --workload <name>` and state the reason in the commit message.
+
+toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
+target = "x86_64-unknown-linux-gnu"
+
+[workload]
+description = "E09 T71c (decisions 268, 269, the town epic's design note §136: the listing measured where every building for heroes stands): the legal commands but the moves (h3_game::legal_commands) before each step of a player's seat in the map's phase, over 16 random games of 7 days on the hero buildings map (e09-heroes-36.h3m, 36 x 36, ten towns: red's Tower with the Wall of Knowledge, Stronghold with the Hall of Valhalla, Inferno with Mage Guild 1, Dungeon with a Tavern and the Academy, Castle with the Stables, Rampart with the Treasury, the Mystic Pond and the upgraded Centaur Stables, Necropolis and Castle with a Shipyard; the neutral Rampart with a Pond; blue's Fortress with the Cage of Warlords; a visitor at four towns, two boats): 3 293 listings, about 33 300 Ir a listing; the hall's offer 33 % (h3_towns::build::buildable, offered_as 26 %), holds_capitol 22 %, the windows' answers 7 % (market_answers 5 %), the casts 5 %, the services' listing with the upgrades 3 % (h3_game::town::services::listed), the opening's offers with the heroes' marks and the Stables' week mark 2 % (h3_game::town::guild::offers); counts only inside h3_cli::adventure::bench::legal_queries; a new workload, no engine code changed (master's code); 39 s under callgrind"
+args = [
+    "adventure",
+    "bench",
+    "--endless",
+    "--map",
+    "fixtures/maps/e09-heroes-36.h3m",
+    "--workload",
+    "legal",
+    "--games",
+    "16",
+    "--days",
+    "7",
+    "--seed",
+    "1",
+]
+collect = "*legal_queries*"
+instructions = 109602362
+threshold_percent = 2

@@ -216,7 +216,13 @@ fn map() -> w::Map {
             vec![MAGE_GUILD_1, WALL_OF_KNOWLEDGE],
             empty,
         ),
-        ("Valhalla", STRONGHOLD, Some(0), vec![HALL_OF_VALHALLA], empty),
+        (
+            "Valhalla",
+            STRONGHOLD,
+            Some(0),
+            vec![HALL_OF_VALHALLA],
+            empty,
+        ),
         ("Pyre", INFERNO, Some(0), vec![MAGE_GUILD_1], empty),
         ("Scholarium", DUNGEON, Some(0), vec![TAVERN, ACADEMY], empty),
         ("Paddock", CASTLE, Some(0), vec![STABLES], empty),
@@ -492,10 +498,7 @@ fn the_hero_buildings_map_is_committed_as_written() {
     assert_eq!(state.adventure().owner(spring.unwrap()), None);
     // The Harbour's spot on the lake (TWN-SET-011), the boats beside the sailors.
     assert_eq!(
-        state
-            .adventure()
-            .map()
-            .town_boat_spot(TownId::new(HARBOUR)),
+        state.adventure().map().town_boat_spot(TownId::new(HARBOUR)),
         Some(at(SPOT))
     );
     for tile in BOATS {
@@ -642,7 +645,12 @@ fn the_week_runs_the_stables_the_treasury_and_the_ponds() {
     let held = treasury(&state, RED);
     step(&mut state, BLUE, GameCommand::EndTurn);
     assert_eq!(points(&state, RIDER), (maximum, maximum));
-    let drawn = state.towns().get(TownId::new(VAULT)).unwrap().pond().unwrap();
+    let drawn = state
+        .towns()
+        .get(TownId::new(VAULT))
+        .unwrap()
+        .pond()
+        .unwrap();
     assert!(
         state
             .towns()
@@ -749,11 +757,13 @@ fn gloom_s_cover_hides_the_scout_s_first_sight_from_day_2() {
         .map()
         .town_entrance(TownId::new(GLOOM))
         .unwrap();
-    let radius = u32::from(h3_towns::cover_radius(
-        state.towns().get(TownId::new(GLOOM)).unwrap(),
-        FAITHFUL.towns(),
-    )
-    .unwrap());
+    let radius = u32::from(
+        h3_towns::cover_radius(
+            state.towns().get(TownId::new(GLOOM)).unwrap(),
+            FAITHFUL.towns(),
+        )
+        .unwrap(),
+    );
     assert_eq!(explored(&state, RED), walked.0);
     let now = explored(&state, BLUE);
     let mut lost = 0_u32;
@@ -801,7 +811,12 @@ fn the_vault_upgrades_its_centaurs_in_both_armies() {
     // Refused: the Dwarves (their cottage not upgraded), the herder's Pikemen (not the town's),
     // an empty slot; blue's at red's town.
     let no_upgrade = GameCommandError::Town(TownCommandError::NoUpgrade);
-    refused(&state, RED, upgrade(TownArmy::Garrison, 1), no_upgrade.clone());
+    refused(
+        &state,
+        RED,
+        upgrade(TownArmy::Garrison, 1),
+        no_upgrade.clone(),
+    );
     refused(&state, RED, upgrade(TownArmy::Visitor, 1), no_upgrade);
     refused(
         &state,
@@ -811,7 +826,14 @@ fn the_vault_upgrades_its_centaurs_in_both_armies() {
     );
     // Each army's Centaurs for the price's difference per creature.
     let price = |count: u32| -> Vec<u32> {
-        let cost = |key| FAITHFUL.core().creature(creature(key)).unwrap().cost.clone();
+        let cost = |key| {
+            FAITHFUL
+                .core()
+                .creature(creature(key))
+                .unwrap()
+                .cost
+                .clone()
+        };
         let (from, to) = (cost("base:centaur"), cost("base:centaur_captain"));
         let mut price = vec![0; FAITHFUL.core().resources().len()];
         for &(resource, amount) in &to {
@@ -849,4 +871,3 @@ fn the_vault_upgrades_its_centaurs_in_both_armies() {
     );
     step(&mut state, RED, GameCommand::EndTurn);
 }
-

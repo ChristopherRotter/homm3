@@ -8390,3 +8390,57 @@ HANDOFF's open pull request line and this log's tail conflicted.
 
 **The queue:** T71a and T71b out; T71c next (the map, its replays, the goldens' counts, a
 workload), then T72. Ids: decisions next 269.
+
+### T71c — the hero buildings map, its replays, its workload (2026-12-04)
+
+One session, the user present at the start; branch `town/e09-t71c`, `cross-lane` (the adventure
+lane's `h3-map` tests (`tests/mod.rs`, the new `tests/town_heroes_map.rs`), the fixture and its
+README row, the golden replays, `h3-cli`'s `tests/adventure_replays.rs`, `benches/adventure/`;
+the server lane's `h3-protocol` and `h3-server` golden counts; as T60c's). **The cut** (decision
+269): T71c whole, the user's choice (the agent recommended two parts). 63 files staged from the
+PC at the start (the four LODs, the executables, the DLLs, both `.snd`, the videos, both tars,
+the three `sod-install` texts, the three saves, the 40 MP3s). Starting point: `master` at
+2049ae9 (#1384, T71a and T71b, merged); the VM restarted in the setup's baseline (its test step),
+CI's run on `master` standing for it. No sub-agents.
+
+- **The hero buildings map** (`fixtures/maps/e09-heroes-36.h3m`, `h3-map`'s `town_heroes_map.rs`;
+  SoD, 36 × 36 of grass, a lake along the south): red's Tower "Athenaeum" 0 (Mage Guild 1, the
+  Wall of Knowledge), Stronghold "Valhalla" 1 (the Hall of Valhalla), Inferno "Pyre" 2 (Mage
+  Guild 1), Dungeon "Scholarium" 3 (a Tavern, the Battle Scholar Academy), Castle "Paddock" 4 (the
+  Stables), Rampart "Vault" 5 (the Mystic Pond, the Treasury, the upgraded Centaur Stables, the Dwarf
+  Cottage; ten Centaurs and five Dwarves), Necropolis "Gloom" 8 (a Fort) and Castle "Harbour" 9 (a
+  Shipyard, its spot on the lake); the neutral Rampart "Spring" 6 (a Pond, ten Centaurs); blue's
+  Fortress "Warren" 7 (the Cage of Warlords). Heroes: red's Alchemist beside the Athenaeum's
+  entrance, Barbarian on Valhalla's, Demoniac on the Pyre's, Knight beside the Paddock's, Ranger on
+  the Vault's (six Centaurs, four Pikemen), Knight on the coast below the Harbour; blue's
+  Beastmaster on the Warren's, Witch south-east of Gloom, Beastmaster on the coast in the east; an
+  empty boat beside each sailor. The Order of Fire, the Lighthouse and the Cover are left to build
+  (a standing Cover or Lighthouse would act in every replay of the map). The buildings are named
+  by the base pack's slots (the Fortress's Cage of Warlords 18, not VCMI's table's 20). A new
+  fixture (decision 269's call): the trades map's eight replays kept.
+- **The replays** (seed 1, each with its test; `--checkpoint-every 1`): `town-heroes-gains-s1`
+  (10 commands: the Wall of Knowledge's knowledge at the visit's end, a second visit marked; the
+  Hall of Valhalla's attack at the opening; the Order of Fire's power at its build; the Academy's
+  1 000 experience to the hired Wizard, 88 → 1 088, its level-up answered; blue's Cage of Warlords'
+  defence at its opening), `town-heroes-week-s1` (17: the Stables at the visit's end, 1 630 →
+  1 889 of 2 030 points, once a week, each turn's start to day 7 at 2 030, day 8 1 630 again; day 8
+  the Treasury's 6 800 of the 68 000 gold before the income beside the day's 8 000, the Vault's
+  Pond two crystal paid to red and shown in its view, the Spring's four mercury drawn and paid to
+  nobody, no Pond before), `town-heroes-lighthouse-s1` (6: red's Knight boards at 1 500 sea points;
+  the Harbour's Lighthouse gives every player 500 (`faithful`), the Knight at sea untouched; blue's
+  Beastmaster boards with it counted; each starts day 2's turn at sea with it),
+  `town-heroes-cover-s1` (7: Gloom's Cover built on day 1; the Witch walks ten tiles east in two
+  moves, a path crossing only explored tiles; day 2 hides 110 tiles from blue, told
+  `TilesHidden { count: 110 }` to blue alone, every lost tile in the disc, red's grid kept; day 3
+  nothing more told), `town-heroes-upgrade-s1` (3: the Vault's ten Centaurs to Centaur Captains for
+  200 gold, the Ranger's six for 120; the tests refuse the Dwarves and the Pikemen `NoUpgrade` and
+  an empty slot `EmptySlot`). The Stables and the week's economy share a replay (both run to day
+  8). The goldens to 160 (`h3-protocol`'s fold and session, `h3-server`'s record): the fold gate
+  meets `TilesHidden` and the reveal's lost parts and passes unchanged; `h3-cli`'s replays and
+  both suites pass over them.
+- **The workload** `legal-heroes-36` (new: the listing before each step of 16 random games of 7
+  days on the map; 3 293 listings, 109 602 362 Ir, about 33 300 a listing; `master`'s engine code,
+  39 s under callgrind): the hall's offer 33 % (`h3_towns::build::buildable`, `offered_as` 26 %),
+  `holds_capitol` 22 %, the windows' answers 7 %, the casts 5 %, the services' listing with the
+  upgrades 3 %, the opening's offers with the marks and the Stables 2 %.
+- **Versions:** none moved. Ids: decisions next 270; no rule, quirk, stub or question new.
