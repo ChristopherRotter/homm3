@@ -1,5 +1,6 @@
-//! Origin: `h3_view::message`'s tests (E17 M5 T4a, T8b2, M6 T5c, M7 T1b, M7 T2); the pictures'
-//! (E24 M4 T2a2) through [`told`] and [`pictures`].
+//! Origin: `h3_view::message`'s tests (E17 M5 T4a, T8b2, M6 T2a2b1, M6 T5c, M7 T1b, M7 T2); the
+//! pictures' (E24 M4 T2a2) through [`told`] and [`pictures`]; the battle's own (the one picture,
+//! the popup, the frame's colours) joined at E24 M6 T1a.
 
 use super::*;
 use alloc::string::ToString;
@@ -33,11 +34,15 @@ fn assets() -> MessageLayout {
         font: "medfont.fnt".to_string(),
         caption_font: "smalfont.fnt".to_string(),
         font_palette: "game.pal".to_string(),
+        spell_pictures: "spellScr.def".to_string(),
+        resources: "resour82.def".to_string(),
+        cursor: "crdeflt.def".to_string(),
     }
 }
 
 fn boxed(text: &str, style: Style, bugs: Bugs) -> MessageBox {
-    layout(&assets(), &font(8, 16), text, style, (3, bugs))
+    let medium = font(8, 16);
+    layout(&assets(), (&medium, &medium), text, style, None, (3, bugs))
 }
 
 fn label(message: &MessageBox, id: u16) -> &Label {
@@ -284,11 +289,13 @@ fn a_button_let_go_is_drawn_up_without_its_click() {
     assert_eq!(open.let_go(Some("Return")), Outcome::Changed);
     assert!(!open.message.shown.state(YES).pressed);
     assert_eq!(open.key_up("Return"), Outcome::Nothing);
-    // Held by the mouse: let go by none.
+    // Held by the mouse: never let go so (its own loop drops the right press, E17 M7 T2); its
+    // release clicks, drawn up first.
     assert_eq!(open.press([x + 60, y + 70]), Outcome::Changed);
-    assert_eq!(open.let_go(None), Outcome::Changed);
-    assert!(!open.holds_mouse());
-    assert_eq!(open.release(), Outcome::Nothing);
+    assert_eq!(open.let_go(None), Outcome::Nothing);
+    assert!(open.holds_mouse());
+    assert_eq!(open.release(), Outcome::Closed(YES));
+    assert!(!open.message.shown.state(YES).pressed);
 }
 
 #[test]
@@ -303,6 +310,9 @@ fn the_layout_section_reads_from_toml() {
         font = "medfont.fnt"
         caption_font = "smalfont.fnt"
         font_palette = "game.pal"
+        spell_pictures = "spellScr.def"
+        resources = "resour82.def"
+        cursor = "crdeflt.def"
         "#,
     )
     .unwrap();
@@ -810,4 +820,71 @@ fn only_the_first_two_frames_choose() {
     assert_eq!(open.press(point), Outcome::Changed);
     assert_eq!(open.chosen(), Some(CHOICE));
     assert!(!open.message.shown.states.contains_key(&(CHOICE + 1)));
+}
+
+#[test]
+fn a_boxs_one_picture_takes_the_picture_id() {
+    // The battle's box with one picture (an adventure spell's description, E17 M5 T4a): as a told
+    // box's first slot, its DEF item and caption both [`PICTURE`].
+    let medium = font(8, 16);
+    let small = font(5, 10);
+    let picture = Picture {
+        def: "spellScr.def".to_string(),
+        frame: 9,
+        size: [83, 61],
+        caption: "View Air".to_string(),
+    };
+    let m = layout(
+        &assets(),
+        (&medium, &small),
+        "x",
+        Style::Ok,
+        Some(&picture),
+        (0, Bugs::Original),
+    );
+    // 16 + 60 + 20 + 63 + 10 + 50 = 219, rounded up to 256.
+    assert_eq!(m.dialog.shadow, Some([256, 256]));
+    assert_eq!(label(&m, TEXT).at, [20, 30 + (256 - 219) / 2]);
+    // The slot 85 x 63, centred, its caption (85 wide: the picture's) 30 above the buttons' room.
+    let def = m
+        .dialog
+        .items
+        .iter()
+        .find_map(|i| match i {
+            Item::Def(d) if d.id == PICTURE => Some(d),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!((def.at, def.size, def.frame), ([85, 103], [85, 63], 9));
+    let caption = label(&m, PICTURE);
+    assert_eq!((caption.at, caption.size), ([85, 166], [85, 10]));
+    assert_eq!(caption.font, "smalfont.fnt");
+    assert_eq!(m.shown.texts[&PICTURE], "View Air");
+    // The picture keeps its own colours.
+    assert!(!m.shown.players.contains_key(&PICTURE));
+}
+
+#[test]
+fn the_frame_takes_the_acting_players_colours_in_the_clients_profile() {
+    // CLT-Q28 (2): the original's the viewing player's, the client's the acting side's player.
+    assert_eq!(framed(Bugs::Original, 0, Some(1)), 0);
+    assert_eq!(framed(Bugs::Fixed, 0, Some(1)), 1);
+    assert_eq!(framed(Bugs::Fixed, 2, None), 2);
+}
+
+#[test]
+fn a_popup_has_no_buttons_and_a_narrower_least_box() {
+    // Style 4 (E17 M6 T2a2b1): at least 128 wide, no buttons nor their room.
+    let m = boxed("x", Style::Popup, Bugs::Original);
+    // 128 x 128 (16 + 60 = 76, rounded up to 128), centred.
+    assert_eq!(m.dialog.shadow, Some([128, 128]));
+    assert_eq!(m.dialog.place, [336, 236]);
+    assert!(!m.dialog.items.iter().any(|i| matches!(i, Item::Button(_))));
+    // The text centred in the height left by no buttons: 30 + (128 - 76) / 2.
+    assert_eq!(label(&m, TEXT).at[1], 56);
+    // Its frame's items, public for the battle's own frames: the box's.
+    assert_eq!(
+        frame(("diboxbck.pcx", "dialgbox.def"), [128, 128]),
+        m.dialog.items[..m.dialog.items.len() - 1]
+    );
 }

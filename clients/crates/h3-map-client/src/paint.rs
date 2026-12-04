@@ -1581,7 +1581,16 @@ impl<'a> Painter<'a> {
             .ok_or_else(|| format!("{}: not decoded", layout.font))?;
         let texts = &assets.tables.texts;
         let framed = (self.live.viewer, assets.bugs);
-        let laid = |text: &str, style| Arc::new(message::layout(layout, font, text, style, framed));
+        let laid = |text: &str, style| {
+            Arc::new(message::layout(
+                layout,
+                (font, font),
+                text,
+                style,
+                None,
+                framed,
+            ))
+        };
         let question = laid(&turn::question(texts), Style::OkCancel);
         let art = &assets.tables.map.turn;
         // The week of the Deity's growth, its first creature's, read when a recording's turn needs

@@ -80,9 +80,10 @@ pub(super) fn laid(text: &str, style: Style) -> Arc<MessageBox> {
     };
     Arc::new(message::layout(
         &layout.message,
-        &font,
+        (&font, &font),
         text,
         style,
+        None,
         (0, Bugs::Original),
     ))
 }
