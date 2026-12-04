@@ -8573,7 +8573,13 @@ were closed archived (`QUEUE-ARCHIVE.md`, decision 275); the rest kept, placed b
 *Noted for T73:* the rmg lane's survey `E14-generator.md` lists the Obelisks among the generator's
 blockers "until E12"; they are E09 increment 8's.
 
-**Verify:** (in progress)
+**Verify:** on the branch over `master` d59db23 (the server lane's #1389 merged meanwhile; the
+work moved onto it before the first commit): `cargo xtask verify --scope town --summary
+--with-original-data`: every step passes (fmt, clippy, check-arch, check-rules, check-stubs,
+check-docs, check-exe-map, clients-lock, check-lane, test, coverage 1 804 s, determinism 579 s,
+bench-check 831 s with every workload inside its gate, doc-drift, original-data 54 s; `deny` and
+`ffi-smoke` out of the scope). On `shared/e09-t72` (#1392): `check-docs`, `check-lane` (a
+`shared` change). CI on the pull requests is the record.
 
 **The queue:** T72 out; T73 next (increment 8's survey and its checkpoint), T74 queued. Ids:
 decisions next 276, questions `TWN-Q43`.

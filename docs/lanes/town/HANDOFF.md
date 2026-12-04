@@ -17,8 +17,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   in `E09-log.md`. In the inbox: the notes decision 275 keeps for increments 8 and 9. Waiting
   elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a
   pack's type-6 specialty).
-- **Open pull requests:** T72's (`town/e09-t72`) and `shared/e09-t72` (the README's row; merge
-  first): watch them until they merge.
+- **Open pull requests:** T72's (`town/e09-t72`) and #1392 `shared/e09-t72` (the README's row;
+  merge first): watch them until they merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -52,7 +52,8 @@ the PC at the start. Decision 270 (T72 whole, sub-agents as needed). The twelve 
 hold; criterion 2's gap (the mark through dismissal and re-hire, untested) closed by a test in
 `h3-game`'s `town/tests/visit.rs`. Increment 7 moved to the archive, the README's row in
 `shared/e09-t72`. Increment 8 refined (`TWN-Q42`, decisions 271 to 275), increment 9 sketched; eight
-inbox notes archived. One read-only sub-agent (increment 8's first look).
+inbox notes archived. One read-only sub-agent (increment 8's first look). Scoped verify with the
+original data on `master` d59db23: every step passes.
 
 ### 2026-12-04 — T71c: the hero buildings map, its replays, its workload
 
