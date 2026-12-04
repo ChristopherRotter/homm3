@@ -4915,3 +4915,35 @@ was done).
   lane's `h3-view`, T10c's consented fix completed); the client lane's inbox told.
 - **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the user; then M5
   archived and the README's E24 row (a `shared/` PR).
+
+### M5's third hand test — the findings and their cut (2026-12-04)
+
+The user ran `m5c.cmd` on the PC (`m5c-notes.txt`, `m5c.txt`, `m5c-out/` staged into the
+session; the PC's own copies kept). **Part 1** (hot seat from Begin): the covers' and a
+selection's sounds as built (T10a, MCL-Q90's fix: no remark); the options' "Return to game" has
+a noticeable delay where it should close at once. **Part 2** (two humans, `h3-map-view play`,
+seeds and the replay in `m5c-out/`, 59 commands to day 5, final hash `0x0296c9d4f816ea5e`):
+1. the hero next to the Griffins on the map: no attack cursor over them;
+2. a noticeable freeze at the battle's start, during the fade-in;
+3. the map's music played on in the battle;
+4. Wait and the battle's other buttons: no click sound;
+5. after a cast the battle's cursor still wrong: first the plain pointer, the "blocked" one after
+   the options opened and closed; the active stack's movement shadow gone ("a wider problem with
+   the active stack's state");
+6. after that battle the map's game options no longer opened; End Turn mended the cursor (the
+   view's report: `drawn cursor`, the hardware cursor lost in that view);
+7. Red's hero approaching Blue's: Blue's hero not drawn in Red's view, and stayed hidden; Blue
+   saw Red's approach;
+8. Blue attacking Red ended play, no crash: `the walk began a battle`, 192 ms later `the turn's
+   time ran out` (play's `command`: the view no longer shows the running turn), then `no human's
+   turn runs: play ends`, exit code 0 (two humans' battles built at T9b).
+
+**The cut** (the user, 2026-12-04), in this order, a fourth hand test after them:
+- **T11a** the battle after a cast (5, 6): the battle's state, cursor and shadow after a hero's
+  cast, the map's options after such a battle; the battle window's part likely `cross-lane`.
+- **T11b** two humans meeting (7, 8): play ended at a human's attack on another's hero; the
+  attacked hero hidden in the attacker's... in the approaching side's view.
+- **T11c** the battle's start and sound in play (2, 3, 4): the fade-in's freeze, the map's music
+  in the battle, the buttons' clicks.
+- **T11d** the map's small ones (1, part 1's): the attack cursor beside a guard, the options'
+  "Return to game" delay.
