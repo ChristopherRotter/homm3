@@ -81,8 +81,9 @@ is that sub-lane's to take.
   decisions, exit, the task cut. Its first build task puts the seam for the server under play's
   session (`h3_map_client::hot_seat`: the commands sent, the frames and records taken) with no
   behaviour changed, early, since M6's and M7's screens go through that session (the epic's "The
-  parallel plan"); the server lane's state (E16) and the client lane's shell read
-  first.
+  parallel plan"); the server lane's state (E16), the client lane's shell and its E28 (ranked
+  play over the server's wire: the server browser, the login, the queue in the client's window;
+  next in that lane) read first, the seam with E28 agreed with the user.
 - **Acceptance:** the epic's M8 section refined; its first tasks in this queue; the log's "M8 T0".
 - **Depends on:** M5 closed (T8). **Status:** waiting (M5's closure).
 
