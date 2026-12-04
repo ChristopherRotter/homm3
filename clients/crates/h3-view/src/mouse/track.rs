@@ -190,6 +190,13 @@ pub struct Start {
     /// moves the cast held dropped, the mouse's hex forgotten and the mouse posted where it rests,
     /// the log settled (*provisional*: read, not recorded), the turn the human's from then.
     pub hands_over: Option<u32>,
+    /// A human's own hero's cast at whose end its stack's turn goes on (E24 M5 T11a; the
+    /// dispatcher's turn going on, 0x479C6A to 0x479D76): the mouse's hex forgotten, the log
+    /// settled and the mouse posted where it rests (0x479D55 to 0x479D76), without the flush;
+    /// the movement shade the action cleared (0x478E51) drawn again in the client's profile
+    /// alone (the original's redraws it only for another stack, 0x479CD3: a slip, fixed as the
+    /// drawing's are).
+    pub resumes: Option<u32>,
 }
 
 /// What the mouse shows over time.
@@ -449,6 +456,9 @@ struct Handler<'l> {
     handing: Option<u32>,
     /// The turn now, the computer's as it started, is the human's since such a stop.
     handed: bool,
+    /// The end of a human's own hero's cast under way, where its stack's turn goes on (E24 M5
+    /// T11a, [`Start::resumes`]).
+    resuming: Option<u32>,
 }
 
 /// A spell's aim under way (`enter_player_cast` 0x59EC50's loop, its handler 0x5A3070).
@@ -1132,6 +1142,7 @@ impl<'l> Handler<'l> {
             drawn: Drawn::default(),
             shown: Shown::default(),
             handing: None,
+            resuming: None,
             handed: false,
         };
         h.cells
@@ -1169,7 +1180,7 @@ impl Handler<'_> {
                 let start = starts.get(at.started).copied().unwrap_or_default();
                 at.started += 1;
                 self.busy = true;
-                self.handing = start.hands_over;
+                (self.handing, self.resuming) = (start.hands_over, start.resumes);
                 self.set_frame(now, self.layout.mouse.panel_frame);
                 if start.unmarks {
                     self.set_marked(now, None);
@@ -1188,7 +1199,7 @@ impl Handler<'_> {
                 at.turn += 1;
                 self.turn = at.turn;
                 self.busy = false;
-                (self.handing, self.handed) = (None, false);
+                (self.handing, self.handed, self.resuming) = (None, false, None);
                 let Some(turn) = turns.get(at.turn) else {
                     return;
                 };
@@ -1233,6 +1244,7 @@ impl Handler<'_> {
         at: &Cursor,
         name: &dyn Fn(&Hint, &Observation) -> String,
     ) {
+        self.resume(now, turns, at, name);
         let Some(stop) = self.handing.filter(|&t| t <= now) else {
             return;
         };
@@ -1250,6 +1262,39 @@ impl Handler<'_> {
             }
             self.show_shades(stop);
         }
+    }
+}
+
+impl Handler<'_> {
+    /// A human's own hero's cast ended by `now` (E24 M5 T11a, [`Start::resumes`]; `at` where
+    /// [`follow`] is in `turns`): its stack's turn goes on as the original's dispatcher goes on
+    /// (0x479D55 to 0x479D76): the mouse's hex forgotten, the log settled and the mouse posted
+    /// where it rests; the movement shade drawn again in the client's profile alone. On a turn
+    /// no human plays here the action's pointer stays (0x479D87).
+    fn resume(
+        &mut self,
+        now: u32,
+        turns: &[Turn<'_>],
+        at: &Cursor,
+        name: &dyn Fn(&Hint, &Observation) -> String,
+    ) {
+        let Some(stop) = self.resuming.filter(|&t| t <= now) else {
+            return;
+        };
+        self.resuming = None;
+        let Some(turn) = turns.get(at.turn).filter(|t| self.human(t)) else {
+            return;
+        };
+        self.busy = false;
+        if turn.field.bugs == Bugs::Fixed {
+            self.reach = reach(turn);
+        }
+        self.shown.log.push((stop, Logged::Settle));
+        self.hex = None;
+        if let Some(point) = self.point {
+            self.take(stop, point, Some(&turn.field), name);
+        }
+        self.show_shades(stop);
     }
 }
 
