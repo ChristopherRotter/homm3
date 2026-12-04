@@ -128,6 +128,24 @@ pub(super) fn recorded(
     record
 }
 
+/// The parts of `player`'s turn-start record that its artifact values read (`artifacts::Valued`):
+/// the resource weights' inputs ([`weights`]) and each of its heroes' values per unit
+/// ([`heroes`]), beside the heroes' caster records, computed on the state as it stands. For a rule
+/// of the game that reads the computer's numbers outside its turn (E31 T4c: the retreat facts,
+/// `super::battle`): the memory's record is the policy's, so such a rule computes them from the
+/// state it sees (ADR-0030 point 5), where the original reads the record its last turn start or
+/// build wrote.
+pub(super) fn valued(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+) -> (Record, Vec<(HeroId, CasterRecord)>) {
+    let mut record = weights(state, rules, player);
+    let (heroes, casters) = heroes(state, rules, player);
+    record.heroes = heroes;
+    (record, casters)
+}
+
 /// The records of `player`'s turn start with no defence recruit ([`recorded`] on its own
 /// searches): the tests' records of a start state.
 #[cfg(test)]

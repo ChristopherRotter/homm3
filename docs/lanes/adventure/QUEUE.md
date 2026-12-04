@@ -4,32 +4,34 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; increment 2 closed 2026-12-04 by T12's audit, its decisions 33 to 52 in `E10-archive.md` too; the next decision 53; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T13a — increment 3's survey: the starting bonus and the handicap** (E10 decision 5; its cut
-at its start)
-
-- The original's code reading of the starting bonus (gold, a resource, an artifact or random)
-  and its draw, what Artifact gives a colour with no hero (`docs/epics/E27-design.md` §3.17), no
-  Resource under a random town (§3.9), the amounts the popups state, and the handicap's three
-  levels (game +0x1F6A8; §26.3); the census of the 160 shipped maps, VCMI and the wiki; disputes
-  `D-<n>` (next 91) and reading quirk candidates `A-<n>` (next 65); the batch's plan for the
-  readings at risk; the interfaces' sketch (`GameSetup`, the build, the views, the wire, the
-  shell's `CLT-STUB-9` and `CLT-STUB-10`, `h3-battle-client`'s `begin::Game::bonuses`); T13b's
-  questions. A new survey `docs/rules/surveys/E10-bonus.md`.
-- **Inputs:** the epic's sketch item 3; the client lane's note of 2026-11-19 (E27 M3 T7: the
-  bonus kept across a map change; the inbox below); E27's design §3, §26.3.
-- **Depends on:** T12 (done 2026-12-04: increment 2 closed). **Status:** next.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; increment 2 closed 2026-12-04 by T12's audit, its decisions 33 to 52 in `E10-archive.md` too; decision 53 T13a whole, the next 54; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T13b — increment 3's checkpoint, design note, drafts and cut** (E10 decision 5)
 
 - The checkpoint's questions to the user (`ADV-Q67` on), the design note's increment 3 part in
   `E10-design.md`, the ADR amendment drafts in `docs/lanes/adventure/adr-drafts/`, the cut into
   rounds with the exit criteria; the user's acceptance before the build.
-- **Depends on:** T13a.
+- **Inputs:** survey `docs/rules/surveys/E10-bonus.md` (T13a, 2026-12-04): §9's eleven questions
+  (the scope with the computer's factors, D-91 to D-94, A-65, A-66, the default bonus, the
+  faction's draw, the stubs, batch GAM-3), §6 the batch's rows, §7 the interfaces' sketch, §8 the
+  rule ids.
+- **Depends on:** T13a (done 2026-12-04, decision 53). **Status:** next.
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane` with the user's consent (AI-Q52,
+  AI-Q53); **in your paths, for your review; nothing to build**): **ADV-STUB-9 lifted**.
+  `GameState::start_battle` (`state/battle.rs`, GAM-BAT-015) gives each side with a hero whose
+  player is not human the retreat test's facts (`h3_game::computer::retreat_facts`, CPU-ANS-011:
+  experience, the artifacts' worth on the record computed from the state, a Tavern town of the
+  hero's owner other than the battle's; `wanted` as before for every side) and marks it for the
+  leave question (`BattleSetup.leave_question`, BAT-Q65 (b)); battle state hashes of such battles
+  move (your golden replays did not: the duel's players are human). `tests/battles.rs`'
+  `expected_setup` adds them. The adventure env (`h3-sim`) answers a marked agent side's handed
+  Ballista turn itself (`Automatic { ask_no_more: true }`, AI-Q53); a recorder of env games takes
+  `AdventureEnv::step_journaled` (each command applied, the env's own answers too), as
+  `Replay::record_random` now does; `step_decoded` alone misses them. GAM-BAT-015 is in your
+  catalog `game.toml`.
 - 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`, `cross-lane` with the user's consent (AI-Q52);
   **in your paths, for your review; one decision yours**): (1) `h3_game::default_answer`'s
   level-up (`legal.rs`) reads the hero's army counted (`h3_heroes::counted_worth`: 1 000 and 500

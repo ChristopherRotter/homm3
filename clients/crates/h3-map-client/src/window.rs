@@ -53,7 +53,7 @@ use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
 use h3_map_view::notice::{self, Notice};
-use h3_map_view::reach::{Fought, Hosted, Pick, Reach};
+use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
@@ -71,7 +71,7 @@ use h3_ui::keys::Window as Own;
 
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
-use crate::dialogs::{self, Closed, Dialog, Settings};
+use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
@@ -122,6 +122,9 @@ pub struct Options {
     /// the first view of a single human's game the host began, [`crate::play::play`]): see
     /// [`fade_in`].
     pub(crate) fade_in: bool,
+    /// The graphics options (E27 M5 T7, decision 116): play's host's ([`crate::play::Folders`]),
+    /// the default's elsewhere.
+    graphics: Graphics,
 }
 
 /// How long a record may play before it must be at its end (E24 M4 T4c), ms: an hour.
@@ -194,6 +197,7 @@ impl Options {
             record,
             by_hand: false,
             fade_in: false,
+            graphics: Graphics::default(),
             keys,
             scale,
             vsync,
@@ -747,6 +751,7 @@ impl Options {
             record: None,
             by_hand: false,
             fade_in: false,
+            graphics: folders.graphics,
         }
     }
 }
@@ -1298,8 +1303,10 @@ pub(crate) fn window(
         start.host = Some(Hosted {
             picks,
             notices: painter.notices()?,
-            // The host's dialogs (E27 M5 T1b): the System Options button asks for them.
+            // The host's dialogs (E27 M5 T1b): the System Options button asks for them; the map
+            // under them as the graphics option says (E27 M5 T7, decision 116).
             dialogs: session.as_deref().is_some_and(|s| s.dialogs()),
+            animated_under_dialogs: options.graphics.animated_map_under_dialogs,
             ..Hosted::default()
         });
     }
@@ -1922,7 +1929,7 @@ pub(crate) fn window(
                     "{t} ms: the host's {} hosted, {} frames shown, {}",
                     if save { "save" } else { "system options" },
                     run.frames,
-                    run.closed
+                    (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
                 ));
                 if run.closed == Some(Closed::Save) && !save {
@@ -1933,7 +1940,7 @@ pub(crate) fn window(
                 break Some(run);
             };
             win.set_text_input(false);
-            if let Some(r) = run {
+            if let Some(r) = &run {
                 mouse = r.pointer.or(mouse);
             }
             // The focus as it stands (MCL-Q91 (b)): the host told the sound each change but its
@@ -1946,21 +1953,40 @@ pub(crate) fn window(
             }
             focused = has_focus;
             // The close at the map's millisecond now, the mouse where it is (E27 M5 T2b1,
-            // CLT-Q182 (b)): the timeline draws the screen whole there, the arrow at the mouse.
-            let closing = run.map(|_| (clock.ms(win.ticks_ns()), mouse.unwrap_or(OFF)));
+            // CLT-Q182 (b)): the timeline draws the screen whole there, the arrow at the mouse;
+            // a save's box over it (E27 M5 T7, decision 116, B2: Save's GENRLTXT 351, the map
+            // still under it), laid out here (one that does not lay out told, none shown).
+            let told = match run.as_ref().and_then(|r| r.closed.as_ref()) {
+                Some(Closed::Saved(text)) => match painter.plain(text) {
+                    Ok(laid) => Some(laid),
+                    Err(why) => {
+                        lines.push(format!("{t} ms: the save's box: {why}"));
+                        None
+                    }
+                },
+                _ => None,
+            };
+            let closing = run.as_ref().map(|_| Closing {
+                at: clock.ms(win.ticks_ns()),
+                point: mouse.unwrap_or(OFF),
+                told,
+            });
             let host = hosted(&mut start);
             host.closed.push(t);
-            host.closes.extend(closing);
+            host.closes.extend(closing.clone().map(|c| (t, c)));
+            let closed_at = closing.as_ref().map(|c| c.at);
             replay.close_dialog(t, closing);
             let settings = s.settings();
-            let end_of = run.and_then(|r| r.closed).and_then(|c| s.dialog_closed(c));
+            let end_of = (run.as_ref())
+                .and_then(|r| r.closed.clone())
+                .and_then(|c| s.dialog_closed(c));
             if s.settings() != settings {
                 lines.push(format!(
                     "{t} ms: the host's settings changed: {:?}",
                     s.settings()
                 ));
             }
-            if run.is_some_and(|r| r.quit) {
+            if run.as_ref().is_some_and(|r| r.quit) {
                 end = End::Quit;
                 break 'run;
             }
@@ -1969,7 +1995,7 @@ pub(crate) fn window(
                 // `cross-lane`): the original draws the screen at the dialog's close, then its
                 // window manager fades it out (0x602C50 (1, 4, 0), E27 design §5.3), which the
                 // host does from the window's last frame (`h3_sdl::Window::shown`).
-                if let Some((ms, _)) = closing {
+                if let Some(ms) = closed_at {
                     let change = replay.at(ms).map_err(unplayable)?;
                     if look.hardware()
                         && !hardware(&mut *win, &mut painter, &mut hw, Some(change.cursor))?

@@ -30,8 +30,10 @@
 //! - **What stops it** (a `stop` line, play then quit by the window's close): a screen or a button
 //!   with no probes, one that does not show in its wait, the harness's own steps but a poke of a
 //!   setting and `games-time` (E27 M5 T4b: the saves' times Save's screen lists them at, the
-//!   dialogs' [`Times`]), play's end before the recipe's by the game over (the screens after
-//!   play, M5 T6).
+//!   dialogs' [`Times`]), play's end before the recipe's by the engine's own game over (E27 M5 T7,
+//!   C4: no recipe reaches it, the original's ends come from its pokes and the end facts below),
+//!   a typed character no window key names while a hosted dialog types (E27 M5 T7, B1,
+//!   decision 117: its edit would drop it without a word).
 //! - **What goes on in the shell** (E27 M5 T3a, T3b): play's end before the recipe's by a request
 //!   (the system options' Load, Main Menu, Quit, Restart) is the shell's replay's again
 //!   ([`Played::resume`]): play's end at the window's clock with its last frame (the shell fades
@@ -511,6 +513,10 @@ impl Steps {
                 }
                 Step::Pause => {}
                 Step::Input(input) => {
+                    if let Some(c) = untyped(&input, typing) {
+                        let why = format!("unknown key {c:?} typed (no h3_sdl::Key names it)");
+                        return self.stop(k, why, now);
+                    }
                     return self.give(&input, now, typing);
                 }
                 Step::Button {
@@ -577,6 +583,10 @@ impl Steps {
                             Err(n) => return self.stop(k, format!("unknown {n}"), now),
                         }
                     }
+                    // A crossing `clip-until`'s limit starts again here at the black (E27 M5 T7,
+                    // the second review's item 16; *provisional*): the shell's part of it is not
+                    // taken off, so in all it waits longer than its limit before it stops as not
+                    // shown (only a failing recipe waits so; a passing one ends at its screen).
                     self.active = Some(Active::Clip {
                         name,
                         end: now + u64::from(until) * MS,
@@ -798,6 +808,20 @@ fn key_of(name: &str) -> (Key, bool) {
     (Key::from_name(&bare).unwrap_or(Key::Other), shift)
 }
 
+/// The first character of a typed text `input` that no window key names ([`key_of`]'s
+/// [`Key::Other`]) while the window types (`typing`: a hosted dialog's edit, E27 M5 T7, B1,
+/// decision 117; *provisional*, the agent's helper): the edit takes a key's scan code by its
+/// name, so it would drop the character without a word; the replay stops there instead. None for
+/// any other input, or with no typing (a hotkey's `Key::Other` is the window's too).
+fn untyped(input: &replay::Input, typing: bool) -> Option<char> {
+    match input {
+        replay::Input::Type(text) if typing => text
+            .chars()
+            .find(|&c| key_of(&String::from(c)).0 == Key::Other),
+        _ => None,
+    }
+}
+
 impl Script for Steps {
     fn wait(&mut self, now: u64, timeout_ms: u32, shown: &[u32], text_input: bool) -> Waited {
         let limit = now.saturating_add(u64::from(timeout_ms) * MS);
@@ -851,6 +875,14 @@ impl Lent<'_, '_> {
     fn take_pokes(&mut self) {
         self.dialogs.settings = self.poked();
         self.run.borrow_mut().pokes.clear();
+    }
+
+    /// The host's settings as play left them (E27 M5 T7, A6; *provisional*, the agent's): the
+    /// dialogs' with the pokes not yet taken, for the next play (the original's settings outlive
+    /// a play).
+    fn left(mut self) -> system::Settings {
+        self.take_pokes();
+        self.dialogs.settings
     }
 }
 
@@ -911,6 +943,13 @@ pub(crate) struct Played {
     /// The won screen's victory by the recipe's end facts (E27 M5 T6b; the caller's, from the
     /// game played), none without them.
     pub victory: Option<h3_view::shell::won::Victory>,
+    /// The host's settings as play left them (E27 M5 T7, A6: the dialogs' changes and the pokes,
+    /// the next play's; *provisional*, the agent's field), none when play did not run.
+    pub settings: Option<system::Settings>,
+    /// The run's saves listed again after play (E27 M5 T7, B6; the caller's; *provisional*, the
+    /// agent's field), with the recipe's times: the shell's load mode's next; none when play did
+    /// not run.
+    pub saves: Option<Vec<h3_view::shell::scenario::Entry>>,
 }
 
 /// The viewer's steps from `first` on (`steps`, each with its text) played in play over `game`
@@ -955,6 +994,7 @@ pub(crate) fn played(
         run: Rc::clone(&run),
     };
     let end = play::play(game, rules, &mut win, &mut None, folders, Some(&mut lent));
+    let settings = lent.left();
     let mut run = run.borrow_mut();
     let mut lines = std::mem::take(&mut run.lines);
     let next = run.next;
@@ -996,8 +1036,11 @@ pub(crate) fn played(
                     won: None,
                 });
             }
+            // The engine's own game over (E27 M5 T7, C4): no recipe reaches it (the original's
+            // ends are poked, then named by the end facts, `over`), so its screens after play
+            // have nothing to compare; a stop, not taken as the facts are.
             None => lines.push(format!(
-                "stop {next} play-ended {} (the screens after play: M5 T6)",
+                "stop {next} play-ended {} (the engine's own: recipes end by end facts)",
                 ended(&end)
             )),
         },
@@ -1009,11 +1052,14 @@ pub(crate) fn played(
         seed: REPLAY_SEED,
         kept: None,
         victory: None,
+        settings: Some(settings),
+        saves: None,
     }
 }
 
 /// The request of play's `end` the shell's replay goes on with (E27 M5 T3a: Load Game's menu,
-/// the main menu, the end; T3b: the restart); none for the game over (M5 T6).
+/// the main menu, the end; T3b: the restart); none for the engine's game over (a stop: no recipe
+/// reaches it, E27 M5 T7, C4).
 const fn requested(end: &End) -> Option<Request> {
     match end {
         End::Load => Some(Request::LoadGame),

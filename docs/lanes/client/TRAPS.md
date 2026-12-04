@@ -360,7 +360,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   without a click: the start's clips then take a key). `h3_sdl::Key` names a fixed set of keys: a
   hotkey whose key has no variant there reaches the replay but never the window (E27 M2 T6b1: the
   main menu's N and L), so a new screen's hotkeys are checked in the window too; any other key
-  reaches it as `Key::Other` (it skips the start, E27 M3 T1a). **The scenario screen's
+  reaches it as `Key::Other` (it skips the start, E27 M3 T1a); in play a typed character no
+  `Key` names stops the replay while a hosted dialog types (E27 M5 T7, B1): a recipe types only
+  A, C to F, H, K to W, Z (any case), 1, 2 and space into Save's edit. **The scenario screen's
   background** is drawn at random (E27 M3 T1a): under the harness the original's draws are fixed
   by its frozen clock, and the viewer takes them from a recipe's `backgrounds` (0 at an opening
   past them), so a recipe whose original opening shows `gamselb1.pcx` lists it. **A recipe's
@@ -393,11 +395,17 @@ end fade (E27 M5 T3b) fades the window's last frame (`h3_sdl::Window::shown`): a
 after a hosted dialog must go up whole (`texture.held = None`), or a partial upload leaves the
 dialog under the map's changed patches (the dialog's frames went past play's texture). A recipe on the adventure map parks
 the pointer at (700, 300), the runbook's point (E27 M5 T4a): at (790, 300) play's edge zone (16
-pixels) scrolls the view, under a hosted dialog too, where the original's under the harness never
-does, so every later map shot differs whole; a hosted dialog's own in-play shots before the close
-do not show it. **Save in play writes** (E27 M5 T4b): the replay's into its `--games` (`drawn`'s
+pixels) scrolls the view, where the original's under the harness never does, so every later map
+shot differs whole. **The map under a hosted dialog stands still** (E27 M5 T7, decision 116,
+CLT-Q184: the original's dialogs run the tick alone; play's timeline `under_dialog`): no objects'
+step, idle redraw, edge scroll or expiry until the close (the objects only with `[graphics]
+animated_map_under_dialogs`). The object masks hid play's animating there for all of M5: a mask
+over what should stand still is checked by comparing the client's own consecutive shots under the
+dialog outside it (0 pixels), not against the original. **Save in play writes** (E27 M5 T4b): the replay's into its `--games` (`drawn`'s
 run folder), where its next opening lists it again; a replay by hand or a window without
-`--games` writes into the working directory's `games`. The load mode's kept save is a visit's
+`--games` writes into the working directory's `games`; since E27 M5 T7 (B6) the replay's load
+mode lists the run's `--games` again after each play (with the recipe's times) and its Delete
+removes the file from the run's folder. The load mode's kept save is a visit's
 (its prototype keeps `NEWGAME`: the making's select does not count), and Save in play starts from
 it. A recipe that opens the scenario screen again in play gives each opening's background draw
 (`scn-save`: `[0, 0, 1]`), else every later opening differs whole at the screen's edges. **The end
@@ -497,7 +505,11 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   `end-v4-lost`'s shot 10 ms late); each was as kept in both runs played again alone. Play such a
   recipe again before calling it changed. A closure's full replay: about 4 hours on one instance
   (`start-bink` and `start-bink-sound` 53 and 55 minutes each); a runner that writes each recipe's
-  line as it ends resumes after a VM restart.
+  line as it ends resumes after a VM restart. After a VM restart (E27 M5 T7) the harness's own Xvfb
+  had no other client, reset whenever `wineserver -k` ended the last game, and five recipes failed
+  at their first `xdotool` ("Can't open display: (null)"): `h3drive.py` and `h3shell.py` start it with
+  `-noreset` since; an Xvfb started before that change keeps resetting (end it, or hold a client
+  on it: `DISPLAY=:99 xprop -root -spy &`, `x11-utils`).
 - **Sandbox routines as a skill:** GitHub (pull requests and CI by REST), waiting for long jobs, worktrees for concurrent fixers, VM restarts: the skill `homm3-sandbox-session`.
 - **A replay test's stack** (E27 M5 T6a): a debug `Replay` is 45 KB and each temporary takes its own
   slot, so a test function holding many (`begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay`:

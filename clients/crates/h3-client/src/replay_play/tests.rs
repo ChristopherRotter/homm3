@@ -137,6 +137,60 @@ fn a_poke_of_a_setting_is_the_host_s_setting() {
     }
 }
 
+/// The shell's dialogs over the committed layout with no assets (enough for their settings), in
+/// the original's profile, from `settings`; the keys the defaults.
+fn with_dialogs<T>(settings: system::Settings, f: impl FnOnce(&mut InPlay<'_>) -> T) -> T {
+    let text =
+        fs::read_to_string(h3_battle_client::assets::clients_dir().join("layouts/shell.toml"))
+            .unwrap();
+    let layout = h3_view::shell::look::parse_layout(&text).unwrap();
+    let batch = h3_view::batch::Batch::with_bugs(h3_render::Bugs::Original);
+    let catalogue = h3_ui::text::Catalogue { packs: Vec::new() };
+    let words = in_play::Words {
+        system: system::Texts::new(&catalogue),
+        saved: String::new(),
+    };
+    let keys = h3_ui::keys::Keys::original();
+    let mut dialogs = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, h3_render::Bugs::Original, false),
+        settings,
+        None,
+    );
+    f(&mut dialogs)
+}
+
+#[test]
+fn the_settings_play_leaves_are_the_dialogs_with_the_pokes_not_yet_taken() {
+    // E27 M5 T7 (A6): a play's settings carried into the next play (a restart's, a load's) are
+    // the host's as its dialogs left them, with the pokes given since the last dialog opened.
+    let walked = system::Settings {
+        walk_speed: 1,
+        ..system::Settings::FIRST_RUN
+    };
+    with_dialogs(walked, |dialogs| {
+        let run = Rc::new(RefCell::new(Run::default()));
+        run.borrow_mut()
+            .pokes
+            .push(String::from("poke:0x698764:03000000"));
+        let lent = Lent {
+            dialogs,
+            run: Rc::clone(&run),
+        };
+        let left = lent.left();
+        assert_eq!(
+            left,
+            system::Settings {
+                effects: 3,
+                ..walked
+            }
+        );
+        assert_eq!(dialogs.settings, left);
+        assert!(run.borrow().pokes.is_empty());
+    });
+}
+
 #[test]
 fn a_recipe_s_key_names_are_the_window_s_keys() {
     assert_eq!(key_of("o"), (Key::O, false));
@@ -334,9 +388,9 @@ fn the_inputs_are_xdotool_s_events() {
 
 #[test]
 fn a_typed_text_comes_with_its_characters_while_the_window_types() {
-    let (mut s, _, _) = steps("typed", &["type:aB", "key:shift+a"]);
+    let (mut s, _, _) = steps("typed", &["type:aD", "key:shift+a"]);
     let w = s.wait(1_000 * MS, 250, &widened(&blank()), true);
-    assert_eq!(w.typed, vec![(1, 'a'), (3, 'B')]);
+    assert_eq!(w.typed, vec![(1, 'a'), (3, 'D')]);
     assert_eq!(
         w.scans,
         vec![
@@ -349,6 +403,30 @@ fn a_typed_text_comes_with_its_characters_while_the_window_types() {
     let w = s.wait(1_100 * MS, 250, &widened(&blank()), true);
     assert_eq!(w.scans[0], Some(KeyScan { shift: true }));
     assert!(w.typed.is_empty());
+}
+
+#[test]
+fn a_typed_character_no_key_names_stops_the_replay_while_the_window_types() {
+    // E27 M5 T7 (B1, decision 117): Save's edit takes a key's scan code by its name, so a typed
+    // character the window's keys cannot name (B, the underscore) would be dropped without a
+    // word; while the window types the replay stops there, naming it. With no typing the text's
+    // keys are given (a hotkey's `Key::Other`).
+    let (mut s, run, _) = steps("untyped", &["type:Big_1"]);
+    let w = s.wait(1_000 * MS, 250, &widened(&blank()), true);
+    assert_eq!(w.events, vec![Event::Quit]);
+    assert_eq!(
+        run.borrow().stop.as_deref(),
+        Some("stop 0 unknown key 'B' typed (no h3_sdl::Key names it)")
+    );
+    let (mut s, run, _) = steps("untyped-hotkeys", &["type:Big_1"]);
+    let w = s.wait(1_000 * MS, 250, &widened(&blank()), false);
+    assert_eq!(w.events.first(), Some(&Event::Key(Key::Other)));
+    assert!(run.borrow().stop.is_none() && w.typed.is_empty());
+    assert_eq!(
+        untyped(&replay::Input::Type(String::from("aD 1")), true),
+        None
+    );
+    assert_eq!(untyped(&replay::Input::Up, true), None);
 }
 
 #[test]

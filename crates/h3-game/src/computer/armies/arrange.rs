@@ -64,9 +64,15 @@ impl Formation {
             .adventure()
             .hero(hero)
             .map_or(&[][..], |h| &h.army[..]);
+        Self::of(rules, hero, &Army::of(stacks))
+    }
+
+    /// The formation of `hero` once its army is `army` (E31 T4c: after the attacker's split,
+    /// `super::super::battle`, whose merges and splits come first in its errand).
+    pub(in crate::computer) fn of(rules: &GameRuleset, hero: HeroId, army: &Army) -> Self {
         Self {
             hero,
-            target: arranged(rules, &Army::of(stacks)),
+            target: arranged(rules, army),
         }
     }
 

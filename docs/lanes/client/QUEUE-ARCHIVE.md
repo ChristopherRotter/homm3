@@ -4,6 +4,25 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-04 (E27 M5 T7, `client/e27-m5-t7`: T7's queue entry, done, and the coverage item
+  (reviewed: the client workspace's coverage at 100 % of lines and regions), moved verbatim):
+  - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
+    every recipe played again under Wine (the lines waiting on `MCL-STUB-8` named: `adv-begin`'s and
+    `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s and `opt-restart`'s `map`; decision
+    107; `end-score-press`'s `message`), `opt-restart-hot`'s in-play shots masked (since decision 111
+    it plays past its first box: its `question`, `fade`, `map` and `closed` differ by the hot seat's
+    draws of Red's Random town and hero, measure them as `end-score-press`'s `fade`), M5 to the
+    archive, the README's and BACKLOG's rows (`shared/`). **Depends on:** T6b (done). **Status:**
+    ready.
+  - 2026-12-04 (the map client lane, E24 M5 T10's kit, `map-client/e24-m5-kit3`, label
+    `cross-lane`, T10c's consented fix completed; **for your review: a change in your `h3-view`, no
+    behaviour moved**): `clients/scripts/check.sh`'s coverage gate failed on `master` at 3ce078d
+    (and on #1374 before its merge): one region of `remote/seen.rs` missed although T10c's test takes
+    it. llvm-cov counts a generic function's regions by its best-covered instantiation, and
+    `seen`'s `cost: impl Fn` made each test's closure its own. `seen` is now a thin wrapper over
+    `seen_by(.., &dyn Fn)`: one body, every test's coverage together (the map client lane's TRAPS,
+    "A generic function's regions count by its best instantiation"). Other generic functions of
+    your crates with `impl Fn` parameters can show the same gap.
 - 2026-12-04 (E27 M5 T6b, `client/e27-m5-t6b`: the score's inbox item, consumed by T6b's won
   screen, and T6b's queue entry, moved verbatim):
   - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's

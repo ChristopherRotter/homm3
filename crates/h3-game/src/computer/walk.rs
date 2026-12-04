@@ -25,6 +25,7 @@ mod path;
 #[cfg(test)]
 mod tests;
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use h3_adventure::search::marks::{BOAT, FLY, PLACE, STOP, VISIT_HERE, WATER_WALK};
@@ -34,6 +35,8 @@ use h3_kernel::Rng;
 
 pub(super) use boats::{marks, purchase};
 
+use super::battle;
+use super::errand::Errand;
 use super::fight::Fighter;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects;
@@ -103,6 +106,9 @@ pub(super) enum Phase {
     /// The stretch to the node `end` entered an own town, whose visit (`super::visit`) ran before
     /// the step's bookkeeping, which is next (E31 T3e).
     Visited(usize),
+    /// At the node after the attacker's split for its stretch's battle with a human side (E31
+    /// T4c, `super::battle::before_attack`): the stretch's move, without the split again.
+    Armed,
 }
 
 /// A walk in progress (`ai_hero_walk` 0x42FEE0's frame; CPU-WLK-001).
@@ -143,6 +149,9 @@ pub(super) enum Resumed {
     /// The hero's move entered its own town (`town_visit` 0x4AB0CE): its visit runs first
     /// (`ai_town_visit` 0x5253D0, E31 T3e); the walk goes on at the next call after it.
     Visit(HeroId, TownId),
+    /// The errand to run before the walk goes on (E31 T4c: the attacker's split before its
+    /// move); the walk goes on at the next call after it.
+    Errand(Box<Errand>),
 }
 
 /// What one of the walk's routines leaves the walk to do.
@@ -154,6 +163,8 @@ enum Next {
     Command(GameCommand),
     /// Visit this town first.
     Visit(TownId),
+    /// Run this errand first.
+    Errand(Box<Errand>),
     /// End the walk.
     End,
 }
@@ -253,6 +264,10 @@ impl Walk {
                 ctx.turn.walk = Some(self);
                 Resumed::Visit(hero, town)
             }
+            Next::Errand(errand) => {
+                ctx.turn.walk = Some(self);
+                Resumed::Errand(errand)
+            }
             Next::On | Next::End => {
                 self.reveal(ctx);
                 Resumed::Over(hero)
@@ -276,6 +291,7 @@ impl Walk {
                 Phase::Node => self.node(ctx, hero),
                 Phase::Walking => self.walking(ctx, hero),
                 Phase::Step => self.step(ctx, hero),
+                Phase::Armed => self.stretch(ctx, hero, true),
                 Phase::Moved { end, last, ending } => self.moved(ctx, hero, (end, last, ending)),
                 Phase::Visited(end) => {
                     visit(ctx, hero, self.path[end].pos);
@@ -400,7 +416,7 @@ impl Walk {
         if boarding {
             return boats::step(ctx, self, hero, node.pos);
         }
-        self.stretch(ctx, hero)
+        self.stretch(ctx, hero, false)
     }
 
     /// The move of the stretch from the node (CPU-WLK-003): to the first node on that is a place,
@@ -420,7 +436,7 @@ impl Walk {
     /// it is the path's last or the node after it costs more than the points left before it
     /// (0x4302B9..0x4302D4: two steps against the points). Its end ([`ending`]) read now.
     // rule: CPU-WLK-003
-    fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+    fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap, armed: bool) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
         let i = self.next;
         let flies = flies(ctx, hero);
@@ -476,6 +492,14 @@ impl Walk {
             .is_none_or(|after| i32::from(after.cost) - last_before > left);
         let node = self.path[end];
         let ending = ending((state, rules), hero, (node, flies, last), goal);
+        // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
+        let split = (!armed && ending == Ending::Visit)
+            .then(|| battle::before_attack(state, rules, (ctx.player, hero.id), node.pos))
+            .flatten();
+        if let Some(errand) = split {
+            self.phase = Phase::Armed;
+            return Next::Errand(Box::new(errand));
+        }
         let path = stretch.iter().map(|node| node.pos).collect();
         self.phase = Phase::Moved { end, last, ending };
         Next::Command(GameCommand::Adventure(AdventureCommand::MoveHero {
@@ -589,7 +613,8 @@ impl Walk {
     /// cost i32, near and must-go u8 0 or 1) and the score (i32); the reveal's tile (u8 0 none,
     /// else 1 and the tile); the boat marks, their number (u32) and each tile; the phase (u8: 0
     /// the start, 1 a node, 2 walking, 3 the step, 4 moved and its end u32, its last u8 0 or 1, its
-    /// ending u8 0 plain, 1 a visit, 2 a guard; 5 over).
+    /// ending u8 0 plain, 1 a visit, 2 a guard; 5 over; 6 visited and its end u32; 7 armed, E31
+    /// T4c).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         write_count(out, self.path.len());
@@ -634,6 +659,7 @@ impl Walk {
                 out.push(6);
                 write_count(out, end);
             }
+            Phase::Armed => out.push(7),
         }
     }
 
@@ -689,6 +715,7 @@ impl Walk {
                 let end = reader.word()? as usize;
                 (end < path.len()).then_some(Phase::Visited(end))?
             }
+            7 => Phase::Armed,
             _ => return None,
         };
         (next <= path.len()).then_some(Self {
