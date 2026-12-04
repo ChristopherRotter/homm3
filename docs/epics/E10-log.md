@@ -1379,3 +1379,7 @@ non-campaign MP3s (`Heroes3.exe` SHA-256 equal). Survey `docs/rules/surveys/E10-
 - **For T13b:** batch GAM-3's seven rows (§6; the harness's rows need the bonus and the hot seat's
   handicap, and two memory records), the interfaces' sketch (§7), rule groups `GAM-BON`, `GAM-HCP`,
   `GAM-DIF` (§8), eleven questions (§9).
+
+**Verify:** docs only (no code changed; T8b's practice): `check-docs`, `check-exe-map`,
+`check-lane`, `check-rules`, `check-stubs`, `check-arch`, fmt, clippy and the doc tests passed in the scoped
+verify, stopped at its coverage step; CI's full verify is the record.

@@ -52,8 +52,8 @@ handicap (in part). Addresses and names: `docs/exe/map.toml`; the game record's 
   difficulty (already GAM-RES-002's data, unused: every player gets the human row, E08 decision
   16); its gold income × 0.75 on Easy, × 1.25 on Expert, × 1.5 on Impossible; on Expert and
   Impossible its six resources' income raised (wood and ore a quarter, then every one (d − 2)
-  sevenths), each spread over the week by the day so the week's sum is exact. The wiki's and
-  VCMI's numbers add the two raises; the reading compounds them (D-94).
+  sevenths), each spread over the week by the day (with an unchanged income the week's sum is
+  exact). The wiki's and VCMI's numbers add the two raises; the reading compounds them (D-94).
 - **The census** (§3): 742 playable colours on 159 maps (609 a human may play). **28 colours start
   without a hero** (8 a human may play: Kingdom for Sale's and its allied twin's Green and Orange,
   Rebellion's Red, Search for the Grail's Blue, South of Hell's and its twin's Tan): Artifact gives
@@ -155,8 +155,8 @@ gold), resource specialists and the Crystal Dragons' 3 crystal:
   7). **Wood** (offset 6) and **ore** (offset 4) first gain t div 7, plus 1 when k < t mod 7, t =
   trunc(7w / 4): a quarter of the week's income spread over its days. Then **each of the six
   resources but gold** i (0 wood to 5 gems, offset 6 − i) gains s div 7, plus 1 when k < s mod 7,
-  s = (difficulty − 2) × its income **after** the quarter. Over a week each gains exactly its
-  quarter and its sevenths; wood and ore compound (§4, D-94).
+  s = (difficulty − 2) × its income **after** the quarter. With an unchanged income a week gives
+  each exactly its quarter and its sevenths; wood and ore compound (§4, D-94).
 - **The handicap's resources** (0x4B8FE5, read whole): for each colour with a handicap, not
   defeated, resources 0 to 5: r ← `crt_ftol`(r − r × `handicap_factors`[h]) (0x677998: 0, 0.15,
   0.3). After the computer's bonus, so a handicapped computer loses its share of the bonus too.
@@ -197,9 +197,9 @@ The x87 runs at 53 bits (Q-0005, batch 2b R1; `h3_kernel::arith::X87`). In exact
 |---|---|---|
 | start, mild | trunc(fl(r × 0.85)) | floor(85 r / 100) for every r below 2 000 000 |
 | start, severe | trunc(fl(r × 0.7)) | floor(7 r / 10), **less one** for r = 90, 170, 180, 330 … (37 443 of the first 2 000 000) |
-| day, resources | trunc(fl(r − fl(r × 0.15))), with 0.3 | floor(85 r / 100), floor(7 r / 10): always |
+| day, resources | trunc(fl(r − fl(r × 0.15))), with 0.3 | floor(85 r / 100), floor(7 r / 10) for every r below 2 000 000 |
 | day, gold | as the start | as the start |
-| computer's gold | × 0.75, × 1.25, × 1.5 | floor(3r/4), floor(5r/4), floor(3r/2): always |
+| computer's gold | × 0.75, × 1.25, × 1.5 | floor(3r/4), floor(5r/4), floor(3r/2) for every r below 2 000 000 |
 
 Starting amounts that severe shorts: gold 20 500 to 21 000 (Normal with the Gold bonus → 14 349
 … 14 699), 10 500 to 11 000 (Expert), 700 (Impossible), a computer's 5 500 to 5 800 and 10 500
