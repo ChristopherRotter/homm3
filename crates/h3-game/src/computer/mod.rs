@@ -52,6 +52,7 @@
 mod answer;
 mod armies;
 mod artifacts;
+mod battle;
 mod build;
 mod defence;
 mod equip;
@@ -82,6 +83,7 @@ mod tests;
 use h3_contracts::PlayerId;
 use h3_kernel::Rng;
 
+pub(crate) use battle::retreat_facts;
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 

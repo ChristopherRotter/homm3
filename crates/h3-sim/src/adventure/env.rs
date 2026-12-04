@@ -13,14 +13,18 @@
 use std::fmt;
 use std::sync::Arc;
 
-use h3_battle::LegalCommands;
-use h3_contracts::PlayerId;
+use h3_battle::{Command, LegalCommands};
+use h3_contracts::{BattleSide, PlayerId};
 use h3_game::{
-    GameCommand, GameCommandError, GameObservation, GameResult, GameRuleset, GameSetup,
+    Actor, GameCommand, GameCommandError, GameObservation, GameResult, GameRuleset, GameSetup,
     GameSetupError, GameState, Sink, Viewer, apply, observe,
 };
 
 use super::action::{self, Action, BuildingMask, EntryMask, Phase, Seat};
+
+/// What a journaled step tells of each command it applied ([`AdventureEnv::step_journaled`]):
+/// the state after it, its actor and the command.
+pub type Journal<'j> = &'j mut dyn FnMut(&GameState, Actor, GameCommand);
 
 /// Result of one environment step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -395,8 +399,9 @@ impl AdventureEnv {
     }
 
     /// Like [`step_with`](Self::step_with), also returning the game command the action decoded to
-    /// (what a replay records, E08 T9b): one reachable-tiles query, as a step; the command is
-    /// cloned for the caller, which a plain step does not pay.
+    /// (E08 T9b): one reachable-tiles query, as a step; the command is cloned for the caller,
+    /// which a plain step does not pay. A recorder takes [`step_journaled`](Self::step_journaled),
+    /// which also gives the env's own answers after it (E31 T4c).
     ///
     /// # Errors
     ///
@@ -413,6 +418,26 @@ impl AdventureEnv {
         Ok((result, command))
     }
 
+    /// Like [`step_with`](Self::step_with), telling `journal` each game command the step applied
+    /// in order, with its actor and the state after it (what a replay records, E08 T9b; its
+    /// checkpoints' hashes): the action's command, then the env's own answers of the agents'
+    /// handed automatic turns (E31 T4c, [`Self::step_command`]).
+    ///
+    /// # Errors
+    ///
+    /// A [`StepError`]; the environment is then unchanged, no event was emitted and nothing told.
+    pub fn step_journaled<S: Sink>(
+        &mut self,
+        seat: impl Into<Seat>,
+        action: Action,
+        sink: &mut S,
+        journal: Journal<'_>,
+    ) -> Result<StepResult, StepError> {
+        let seat = seat.into();
+        let command = self.decode(seat, action)?;
+        self.play(seat, command, sink, Some(journal))
+    }
+
     /// The command `action` decodes to for `seat`, unless the episode is over.
     fn decode(&self, seat: Seat, action: Action) -> Result<GameCommand, StepError> {
         if self.is_done() {
@@ -423,7 +448,12 @@ impl AdventureEnv {
 
     /// Plays a game command for `seat` as a step, issued as the seat's actor ([`Seat::actor`]):
     /// a path of the player's own choice, which an action cannot name (a client computes its own
-    /// paths, T8b2a).
+    /// paths, T8b2a). Since E31 T4c (AI-Q53) the env then answers each automatic Ballista's turn
+    /// handed to a player's battle side (BAT-WAR-009: a computer player's hero's side is asked
+    /// its leave question, GAM-BAT-015) as that player's `Automatic { ask_no_more: true }`: its
+    /// agent is never asked, and the machine acts at once as on an unmarked side, so the action
+    /// encodings, which have no entry for it, and the agents' decisions stay as they were; the
+    /// answers are the step's own commands too (a recorder's, [`Self::step_journaled`]).
     ///
     /// # Errors
     ///
@@ -435,20 +465,44 @@ impl AdventureEnv {
         command: GameCommand,
         sink: &mut S,
     ) -> Result<StepResult, StepError> {
+        self.play(seat.into(), command, sink, None)
+    }
+
+    /// The step of `command` for `seat` ([`Self::step_command`]), each command applied told to
+    /// `journal` when given.
+    fn play<S: Sink>(
+        &mut self,
+        seat: Seat,
+        command: GameCommand,
+        sink: &mut S,
+        mut journal: Option<Journal<'_>>,
+    ) -> Result<StepResult, StepError> {
         if self.is_done() {
             return Err(StepError::EpisodeOver);
         }
         // E10 T6b: the players defeated before the step, to tell its new defeats (the env keeps
         // no field of its own: a fork's copy stays as it was, measured on `fork-*`).
         let before = Players::defeated(&self.state);
-        apply(
-            &mut self.state,
-            &self.rules,
-            seat.into().actor(),
-            command,
-            sink,
-        )
-        .map_err(StepError::Rejected)?;
+        let actor = seat.actor();
+        let told = journal.is_some().then(|| command.clone());
+        apply(&mut self.state, &self.rules, actor, command, sink).map_err(StepError::Rejected)?;
+        let mut tell = |state: &GameState, actor, command: Option<GameCommand>| {
+            journal
+                .as_deref_mut()
+                .zip(command)
+                .map(|(journal, command)| journal(state, actor, command))
+        };
+        tell(&self.state, actor, told);
+        // Each side answers once a battle (its mark cleared): at most both sides of one battle.
+        for _ in BattleSide::BOTH {
+            let Some(player) = self.handed() else {
+                break;
+            };
+            let actor = Actor::Player(player);
+            let answer = GameCommand::Battle(Command::Automatic { ask_no_more: true });
+            let applied = apply(&mut self.state, &self.rules, actor, answer.clone(), sink);
+            tell(&self.state, actor, applied.ok().map(|()| answer));
+        }
         self.steps = self.steps.saturating_add(1);
         let result = self.state.result();
         let new = Players(Players::defeated(&self.state).0 & !before.0);
@@ -459,6 +513,19 @@ impl AdventureEnv {
             result,
             defeated: new,
         })
+    }
+
+    /// The player whose battle side's turn is an automatic Ballista's handed to it (BAT-WAR-009,
+    /// `h3_battle::BattleState::automatic_turn`), if any: the env's own answer is due (E31 T4c).
+    fn handed(&self) -> Option<PlayerId> {
+        (0..=u8::MAX)
+            .take(self.state.players())
+            .map(PlayerId::new)
+            .find(|&player| {
+                self.state.battle(player).is_some_and(|battle| {
+                    battle.owner_to_act() == Some(player) && battle.state().automatic_turn()
+                })
+            })
     }
 
     /// An independent copy (for search and rollouts).

@@ -454,6 +454,82 @@ fn a_stretch_onto_a_guard_ends_the_walk_and_one_onto_an_object_visits_it() {
     assert_eq!(turn.spent, []);
 }
 
+// covers: CPU-WLK-003, CPU-ANS-012
+#[test]
+fn a_stretch_onto_a_human_hero_splits_the_attacker_first_then_moves() {
+    let rules = fixture::rules();
+    let imp = h3_content::CreatureTypeId::from_raw(0);
+    let gog = h3_content::CreatureTypeId::from_raw(1);
+    let mut state = fixture::game(&rules, vec![], |s| {
+        s.players[0].human = false;
+        s.players[1].human = true;
+        s.heroes[0].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 5), (gog, 3), (imp, 4)]));
+        s.heroes[1].pos = p(2, 0);
+    });
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let path = vec![node(p(1, 0), STEP, 100), node(p(2, 0), STEP, 200)];
+    assert_eq!(
+        call((&state, &rules), (&mut turn, &mut plans), walk(path)),
+        moving(&[p(1, 0)])
+    );
+    fixture::play(&mut state, &rules, fixture::walk(&[p(1, 0)]));
+    let walk = turn.walk.take().unwrap();
+    let Resumed::Errand(errand) = call((&state, &rules), (&mut turn, &mut plans), walk) else {
+        panic!("no errand");
+    };
+    assert_eq!(kept(&turn).phase, Phase::Armed);
+    let to = |slot| crate::computer::errand::At(crate::computer::errand::Bar::Hero(HERO), slot);
+    assert_eq!(
+        errand.queue,
+        [crate::computer::errand::Step::Move(to(2), to(0))]
+    );
+    // Its merges, splits and formation given (here, not), the move without the split again.
+    let walk = turn.walk.take().unwrap();
+    assert_eq!(
+        call((&state, &rules), (&mut turn, &mut plans), walk),
+        moving(&[p(2, 0)])
+    );
+}
+
+// covers: CPU-ANS-012, CPU-TRN-006
+#[test]
+fn a_computer_hero_attacking_a_human_hero_merges_its_stacks_before_the_move() {
+    let rules = fixture::rules();
+    let imp = h3_content::CreatureTypeId::from_raw(0);
+    let gog = h3_content::CreatureTypeId::from_raw(1);
+    let mut state = fixture::game(&rules, vec![], |s| {
+        s.players[0].human = false;
+        s.players[1].human = true;
+        let strong = fixture::army(&[(imp, 400), (gog, 100), (imp, 5)]);
+        s.heroes[0].army = crate::HeroArmy::Custom(strong);
+        s.heroes[1].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 1)]));
+        s.heroes[1].pos = p(3, 0);
+    })
+    .endless();
+    let mut memory = Memory::new();
+    let commands: Vec<GameCommand> = red_turn(&mut state, &rules, &mut memory)
+        .into_iter()
+        .map(|(command, _)| command)
+        .collect();
+    let attack = commands
+        .iter()
+        .position(|c| *c == fixture::walk(&[p(3, 0)]));
+    let merge = commands
+        .iter()
+        .position(|c| matches!(c, GameCommand::Manage(_)));
+    assert!(
+        merge.zip(attack).is_some_and(|(m, a)| m < a),
+        "{commands:?}"
+    );
+    assert!(state.battle(RED).is_some());
+    let army = &state.adventure().hero(HERO).unwrap().army;
+    assert_eq!(
+        army.iter().filter(|s| s.creature == imp).count(),
+        1,
+        "{army:?}"
+    );
+}
+
 /// Red's commands by `choose` from the memory `memory`, each applied, to its `EndTurn`
 /// (at most 64); the memory after each.
 fn red_turn(
@@ -1547,6 +1623,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         },
         Phase::Over,
         Phase::Visited(1),
+        Phase::Armed,
     ];
     for phase in phases {
         let memory = holding(Turn {
@@ -1615,7 +1692,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
     // a move's last (8) and ending (7).
     let edits: [(&[u8], usize, u8); 8] = [
-        (&node, 7, 7),
+        (&node, 7, 8),
         (&moved, 7, 3),
         (&moved, 8, 2),
         (&node, 27, 2),

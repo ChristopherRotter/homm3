@@ -53,8 +53,8 @@ use super::walk::Walk;
 /// v12 (T3f): the visit's Artifact Merchants, stock and arrangement stages, a purchase's stock
 /// after, the steps' artifact move and stock purchase; v13 (T4b): the errands' meeting and
 /// arrangement, an exchange's side (a town, a hero, a map garrison) for its town, a map garrison's
-/// bar.
-pub const MEMORY_ENCODING_VERSION: u32 = 13;
+/// bar; v14 (T4c): the walk's armed phase, after the attacker's split.
+pub const MEMORY_ENCODING_VERSION: u32 = 14;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not

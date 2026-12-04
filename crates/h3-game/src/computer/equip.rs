@@ -115,7 +115,7 @@ fn stack_luck(rules: &GameRuleset, creature: CreatureTypeId, luck: i32) -> i32 {
 /// `hero_attack_defense_factor` 0x4E5400: √((1 + 0.05 D)(1 + 0.05 A)) of the hero's Attack A
 /// and Defense D (`h3_heroes::attack_defense`, 0 to 99), each term in double precision, the root
 /// stored as a float (as ADV-MON-007's power reads it).
-fn attack_defense_factor(details: &HeroDetails, core: &Ruleset) -> X87 {
+pub(super) fn attack_defense_factor(details: &HeroDetails, core: &Ruleset) -> X87 {
     let (attack, defense) = h3_heroes::attack_defense(details, core);
     let twentieth = X87::ratio(1, 20, DOUBLE_BITS).unwrap_or(X87::ZERO);
     let term = |skill: u8| X87::int(skill.into()).times(twentieth).plus(X87::ONE);
