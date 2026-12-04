@@ -31,14 +31,16 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{
-    ArtifactTypeId, CreatureFlag, CreatureInfo, CreatureTypeId, FactionId, HeroEffect,
-};
+use h3_content::{CreatureFlag, CreatureTypeId, FactionId};
 use h3_contracts::ArmyStack;
 use h3_kernel::arith::SignedX87;
 
 use super::memory::Reader;
 use crate::GameRuleset;
+// E24 M6 T1b1: the map's derivation of an army's base morale, moved from here (the user,
+// 2026-12-04).
+use crate::facts::{self, faction, info, is_one_of};
+pub(super) use crate::facts::{ANGELIC_ALLIANCE, alliance_factions, has, joined};
 
 pub(super) mod arrange;
 pub(super) mod exchange;
@@ -56,14 +58,8 @@ const SLOWEST: u8 = 20;
 /// What the plan adds to the army's value in the speed's loss (0x42CA70: 500).
 const SPEED_BASE: i32 = 500;
 
-/// The Angelic Alliance (the original's artifact 129): its flag joins the alignments.
-pub(super) const ANGELIC_ALLIANCE: ArtifactTypeId = ArtifactTypeId::from_raw(129);
-
 /// The Necropolis (the original's town 4): its creatures need morale 2, not 1 (0x42C94E).
 const NECROPOLIS: FactionId = FactionId::from_raw(4);
-
-/// The Angel and the Archangel (12, 13): either in the army gives its base morale 1 more.
-const ANGELS: [u16; 2] = [12, 13];
 
 /// The Minotaur and the Minotaur King (78, 79): they do not count among the morale's stacks.
 const MINOTAURS: [u16; 2] = [78, 79];
@@ -207,90 +203,28 @@ pub(super) const fn short(value: i32) -> i16 {
     i16::from_le_bytes([low, high])
 }
 
-/// `creature`'s core info.
-fn info(rules: &GameRuleset, creature: CreatureTypeId) -> Option<&CreatureInfo> {
-    rules.core().creature(creature)
-}
-
 /// `creature`'s AI value (creature +0x40), 0 for one the core lacks.
 pub(super) fn ai_value(rules: &GameRuleset, creature: CreatureTypeId) -> i32 {
     info(rules, creature).map_or(0, |c| word(c.ai_value))
 }
 
-/// Whether `creature` has `flag`.
-pub(super) fn has(rules: &GameRuleset, creature: CreatureTypeId, flag: CreatureFlag) -> bool {
-    info(rules, creature).is_some_and(|c| c.flags.contains(flag))
-}
-
-/// `creature`'s faction, none for a neutral one.
-fn faction(rules: &GameRuleset, creature: CreatureTypeId) -> Option<FactionId> {
-    info(rules, creature).and_then(|c| c.faction)
-}
-
-/// Whether `creature` is one of `ids`.
-fn is_one_of(creature: CreatureTypeId, ids: [u16; 2]) -> bool {
-    ids.contains(&creature.raw())
-}
-
-/// An army's alignments as `army_alignment_count` 0x44ABB0 counts them: each stack but a war
-/// machine's by its faction (the neutral first), and how many hold one.
+/// An army's alignments as `army_alignment_count` 0x44ABB0 counts them
+/// ([`facts::raw_alignments`]).
 fn raw_alignments(rules: &GameRuleset, army: &Army) -> (u16, Vec<u8>) {
-    let mut counts = vec![0_u8; rules.core().factions().len() + 1];
-    for &(c, _) in army.0.iter().flatten() {
-        if !has(rules, c, CreatureFlag::WarMachine) {
-            let at = faction(rules, c).map_or(0, |f| f.index() + 1);
-            counts
-                .get_mut(at)
-                .into_iter()
-                .for_each(|n| *n = n.wrapping_add(1));
-        }
-    }
-    let held = counts.iter().filter(|&&n| n > 0).count();
-    (u16::try_from(held).unwrap_or(u16::MAX), counts)
+    facts::raw_alignments(rules, creatures(army))
 }
 
-/// An army's base morale without a hero, a town or an enemy (`stack_base_morale` 0x44AE60's army
-/// part; CPU-ARM-001), `join` the Alliance's factions when its flag is set: 2 less its raw
-/// alignments, with the Alliance one more for each faction it joins past the first present; 1
-/// less with an undead stack; 1 more with an Angel or an Archangel.
+/// An army's base morale without a hero, a town or an enemy as the computer asks it
+/// (`stack_base_morale` 0x44AE60's army part; CPU-ARM-001), `join` the Alliance's factions when its
+/// flag is set: the map's ([`facts::base_morale`], GAM-HER-005).
 // rule: CPU-ARM-001
 pub(super) fn base_morale(rules: &GameRuleset, army: &Army, join: &[FactionId]) -> i32 {
-    let (held, counts) = raw_alignments(rules, army);
-    let joined = (1..counts.len())
-        .filter(|&at| counts[at] > 0)
-        .filter(|&at| FactionId::from_index(at - 1).is_some_and(|f| join.contains(&f)))
-        .count();
-    let joined = i32::try_from(joined).unwrap_or(i32::MAX);
-    let mut held = i32::from(held);
-    if joined > 1 {
-        held = held.wrapping_add(1 - joined);
-    }
-    let stacks = || army.0.iter().flatten().map(|&(c, _)| c);
-    let undead = stacks().any(|c| has(rules, c, CreatureFlag::Undead));
-    let angels = stacks().any(|c| is_one_of(c, ANGELS));
-    (2 - held) - i32::from(undead) + i32::from(angels)
+    facts::base_morale(rules, creatures(army), join)
 }
 
-/// The factions the Angelic Alliance joins (`alignment_join_towns` 0x44A460: Castle, Rampart,
-/// Tower, Stronghold and Fortress): its own `alignment_group`, as the battle reads it
-/// (BAT-HER-007), none without the artifact.
-pub(super) fn alliance_factions(rules: &GameRuleset) -> Vec<FactionId> {
-    let core = rules.core();
-    core.artifact(ANGELIC_ALLIANCE)
-        .into_iter()
-        .flat_map(|a| &a.effects)
-        .filter_map(|e| match e {
-            HeroEffect::AlignmentGroup { factions } => Some(factions),
-            _ => None,
-        })
-        .flatten()
-        .copied()
-        .collect()
-}
-
-/// The factions an army plan joins (its +8 flag): the Alliance's `factions` when `on`, else none.
-pub(super) fn joined(factions: &[FactionId], on: bool) -> &[FactionId] {
-    if on { factions } else { &[] }
+/// The creatures of `army`'s stacks, in slot order.
+fn creatures(army: &Army) -> impl Iterator<Item = CreatureTypeId> + Clone + '_ {
+    army.0.iter().flatten().map(|&(c, _)| c)
 }
 
 /// An offer of a plan (`ai_army_offer`, 12 bytes): a creature, its count (an `i16`) and whether

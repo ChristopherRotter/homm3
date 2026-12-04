@@ -207,6 +207,99 @@ pub(crate) fn stat_changes(
     changes
 }
 
+/// A stack's statistics as a battle starts it ([`stack_stats`]): the numbers its stats dialog
+/// shows before any timed effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StackStats {
+    /// Attack.
+    pub attack: u16,
+    /// Defense.
+    pub defense: u16,
+    /// The damage range's low end, at most its high end.
+    pub damage_min: u16,
+    /// The damage range's high end.
+    pub damage_max: u16,
+    /// A creature's full hit points, at least 1.
+    pub max_hp: u32,
+    /// Speed.
+    pub speed: u8,
+}
+
+/// The statistics of a stack of creature `id` (`creature` its row) led by `hero` as a battle
+/// starts it, `native` its native-terrain bonus (BAT-TER-001: 1 on its native terrain, else 0):
+/// the creature's attack and defense plus `native` and the hero's attack and defense
+/// (BAT-HER-002), a war machine's damage times the hero's attack plus 1 (BAT-WAR-005), its speed
+/// plus `native`, then each changed by the hero's statistic effects ([`stat_changes`],
+/// BAT-HER-005) and kept in range (attack, defense, speed and damage at least 0, hit points at
+/// least 1, the low damage at most the high). The original's `hero_bonuses_to_stack` 0x4E6120,
+/// which the battle's stack setup (0x43D8B0) and the adventure map's creature dialog
+/// (`creature_dialog_create` 0x5F3B50) both call: the map's with no terrain, `native` 0
+/// (GAM-HER-004, E24 M6 T1b1: public for that).
+// rule: BAT-HER-002, BAT-WAR-005, BAT-HER-005
+pub fn stack_stats(
+    ruleset: &BattleRuleset,
+    hero: Option<&BattleHero>,
+    (id, creature): (CreatureTypeId, &CreatureType),
+    native: u8,
+) -> StackStats {
+    let (hero_attack, hero_defense) = hero.map_or((0, 0), |hero| (hero.attack, hero.defense));
+    let machine_factor = if creature.flags.contains(CreatureFlag::WarMachine) {
+        hero.map_or(1, |hero| u16::from(hero.attack) + 1)
+    } else {
+        1
+    };
+    let [attack, defense, speed, hit_points, min_damage, max_damage] =
+        stat_changes(ruleset, hero, (id, creature));
+    let damage_max = changed_u16(
+        creature.damage_max.saturating_mul(machine_factor),
+        max_damage,
+    );
+    let max_hp = changed(creature.hit_points.into(), hit_points, 1, u32::MAX.into());
+    let speed = changed(
+        creature.speed.saturating_add(native).into(),
+        speed,
+        0,
+        u8::MAX.into(),
+    );
+    StackStats {
+        attack: changed_u16(
+            creature
+                .attack
+                .saturating_add(native.into())
+                .saturating_add(hero_attack.into()),
+            attack,
+        ),
+        defense: changed_u16(
+            creature
+                .defense
+                .saturating_add(native.into())
+                .saturating_add(hero_defense.into()),
+            defense,
+        ),
+        damage_min: changed_u16(
+            creature.damage_min.saturating_mul(machine_factor),
+            min_damage,
+        )
+        .min(damage_max),
+        damage_max,
+        // Within `u32` after the clamp.
+        max_hp: u32::try_from(max_hp).unwrap_or(u32::MAX),
+        // Within `u8` after the clamp.
+        speed: u8::try_from(speed).unwrap_or(u8::MAX),
+    }
+}
+
+/// `value` changed by `delta`, kept within `min..=max` (BAT-HER-005).
+fn changed(value: i64, delta: i64, min: i64, max: i64) -> i64 {
+    value.saturating_add(delta).clamp(min, max)
+}
+
+/// A `u16` statistic changed by `delta`, kept within its type (BAT-HER-005).
+fn changed_u16(value: u16, delta: i64) -> u16 {
+    // Within `u16` after the clamp.
+    u16::try_from(changed(value.into(), delta, 0, u16::MAX.into())).unwrap_or(u16::MAX)
+}
+
 /// A stack's traits and regeneration with its hero's trait effects (BAT-HER-006): for creature
 /// `id`, a matching `NoRangePenalty` adds the traits `NO_DISTANCE_PENALTY` and `NO_WALL_PENALTY`
 /// (the original's wall test exempts the side whose hero wears the Golden Bow or the Bow of the

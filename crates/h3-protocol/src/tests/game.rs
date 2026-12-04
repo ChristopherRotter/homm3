@@ -309,6 +309,92 @@ fn info_back(h: &HeroInfo) -> h3_game::HeroInfo {
         hero_type: Handle::from_raw(h.hero_type),
         details: h.details.as_ref().map(|d| Arc::new(details_back(d))),
         army: h.army.as_deref().map(army_back),
+        facts: h.facts.as_ref().map(facts_back),
+    }
+}
+
+/// An own hero's facts back in the engine's types (v106).
+fn facts_back(f: &HeroFacts) -> h3_game::HeroFacts {
+    h3_game::HeroFacts {
+        morale_luck: f.morale_luck.iter().map(morale_luck_back).collect(),
+        stacks: f
+            .stacks
+            .iter()
+            .map(|s| h3_game::StackFacts {
+                slot: s.slot,
+                attack: s.attack,
+                defense: s.defense,
+                damage: s.damage,
+                health: s.health,
+                speed: s.speed,
+                morale: s.morale,
+                luck: s.luck,
+            })
+            .collect(),
+    }
+}
+
+/// A hero's morale or luck change or cap back in the engine's types.
+fn morale_luck_back(m: &crate::wire::MoraleLuck) -> h3_contracts::BattleEffect {
+    use crate::wire::{Affects as A, MoraleLuck as M, Source as S};
+    use h3_contracts::{BattleEffect as E, EffectSource};
+    let affects = |a: &A| match a {
+        A::Own => h3_content::Affects::Own,
+        A::Enemy => h3_content::Affects::Enemy,
+        A::Both => h3_content::Affects::Both,
+    };
+    let source = |s: &S| match *s {
+        S::Skill { skill, level } => EffectSource::Skill {
+            skill: Handle::from_raw(skill),
+            level,
+        },
+        S::Artifact { artifact } => EffectSource::Artifact(Handle::from_raw(artifact)),
+        S::Specialty => EffectSource::Specialty,
+        S::Visit { mark } => EffectSource::Visit { mark },
+        S::Building { faction, index } => EffectSource::Building {
+            faction: Handle::from_raw(faction),
+            index,
+        },
+        S::Temporary => EffectSource::Temporary,
+    };
+    match m {
+        M::Morale {
+            amount,
+            affects: a,
+            source: s,
+        } => E::Morale {
+            amount: *amount,
+            affects: affects(a),
+            source: source(s),
+        },
+        M::Luck {
+            amount,
+            affects: a,
+            source: s,
+        } => E::Luck {
+            amount: *amount,
+            affects: affects(a),
+            source: source(s),
+        },
+        M::MoraleAtMost {
+            value,
+            affects: a,
+            source: s,
+        } => E::MoraleAtMost {
+            value: *value,
+            affects: affects(a),
+            source: source(s),
+        },
+        M::LuckAtMost {
+            value,
+            affects: a,
+            source: s,
+        } => E::LuckAtMost {
+            value: *value,
+            affects: affects(a),
+            source: source(s),
+        },
+        M::AlignmentGroup { .. } => panic!("an alignment group is no hero's fact"),
     }
 }
 
@@ -1741,6 +1827,75 @@ fn every_decision() -> Vec<DecisionView> {
 }
 
 /// A whole observation with every optional part present, over the hand-built adventure map.
+/// An own hero's facts with a morale and a luck change and cap of every source and side and two
+/// stacks (v106).
+fn facts() -> h3_game::HeroFacts {
+    use h3_content::Affects as A;
+    use h3_contracts::{BattleEffect as E, EffectSource as S};
+    h3_game::HeroFacts {
+        morale_luck: vec![
+            E::Morale {
+                amount: 1,
+                affects: A::Own,
+                source: S::Skill {
+                    skill: Handle::from_raw(3),
+                    level: 2,
+                },
+            },
+            E::Luck {
+                amount: -1,
+                affects: A::Enemy,
+                source: S::Artifact(Handle::from_raw(9)),
+            },
+            E::MoraleAtMost {
+                value: 0,
+                affects: A::Both,
+                source: S::Specialty,
+            },
+            E::LuckAtMost {
+                value: 0,
+                affects: A::Own,
+                source: S::Visit { mark: 1 },
+            },
+            E::Morale {
+                amount: 2,
+                affects: A::Own,
+                source: S::Building {
+                    faction: Handle::from_raw(2),
+                    index: 21,
+                },
+            },
+            E::Luck {
+                amount: 1,
+                affects: A::Own,
+                source: S::Temporary,
+            },
+        ],
+        stacks: vec![
+            h3_game::StackFacts {
+                slot: 0,
+                attack: 7,
+                defense: 9,
+                damage: [2, 3],
+                health: 15,
+                speed: 6,
+                morale: 4,
+                luck: -1,
+            },
+            h3_game::StackFacts {
+                slot: 4,
+                attack: 300,
+                defense: 0,
+                damage: [40, 50],
+                health: 1000,
+                speed: 255,
+                morale: -128,
+                luck: 3,
+            },
+        ],
+    }
+}
+
 pub(super) fn every_game_part(
     decision: Option<DecisionView>,
     month: MonthKind,
@@ -1874,12 +2029,15 @@ pub(super) fn every_game_part(
                 hero_type: Handle::from_raw(33),
                 details: Some(Arc::new(details)),
                 army: None,
+                // E24 M6 T1b1 (v106): its facts, every kind of morale and luck effect.
+                facts: Some(facts()),
             },
             h3_game::HeroInfo {
                 id: HeroId::new(9),
                 hero_type: Handle::from_raw(70),
                 details: None,
                 army: None,
+                facts: None,
             },
         ],
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).

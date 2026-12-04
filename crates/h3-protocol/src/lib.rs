@@ -370,7 +370,13 @@ pub mod wire;
 /// `AdventureEvent::HeroSighted` (a hero come into the viewer's sight: its id, type where the
 /// game's store holds it, owner, tile and boat's type), told just before the step, jump or garrison exit that brings it there, so that the fold
 /// adds the hero and its type (`SRV-STUB-3`'s gap).
-pub const PROTOCOL_VERSION: u32 = 104;
+/// v106 (E24 M6 T1b1, the map-client lane's sub-lane map-client-sub1, `cross-lane`; after E16 M7
+/// T3's v105, #1408): an own hero's facts, `HeroInfo::facts` (`wire::game::HeroFacts`: its morale
+/// and luck effects with their sources as `MoraleLuck`, and per stack of its army
+/// `wire::game::StackFacts`, its numbers, morale and luck with the hero; GAM-HER-004,
+/// GAM-HER-005), for its owner only; derived by `observe` alone, a fold keeps them as they were
+/// (`MCL-STUB-100`).
+pub const PROTOCOL_VERSION: u32 = 106;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

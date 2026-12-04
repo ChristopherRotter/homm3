@@ -56,6 +56,17 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
   (`0x6b2b44bcc8ee8b09` → `0x00de211bfe1ede6e`): the 156 `base:faithful` replays of
   `fixtures/replays/adventure/` were re-recorded from their commands and only `ruleset_hash`
   moved (the seven `strict-fixed` ones are unchanged). Only `h3_game::computer` reads the flag.
+- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
+  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
+  of 2026-12-04 (one derivation per rule); **for your review**): in `h3-game`, the new public
+  module `facts` (`h3_game::hero_facts`, `HeroFacts`, `StackFacts`; GAM-HER-004, GAM-HER-005 in
+  `game.toml`) and the observation's `HeroInfo::facts` (an own hero's, for its owner only, derived
+  in `observe`'s `hero_infos` by `facts::own_facts`: each own hero's `derive_battle_hero` with its
+  battle bonuses on the map). `facts` also holds the map's stack morale and luck (`base_morale`,
+  `stack_morale`, `stack_luck`, `hero_morale_and_luck`, `alliance_worn`, `alliance_factions`,
+  `joined`, `wears`), moved from the computer's `armies.rs`, `equip.rs`, `artifacts.rs` and
+  `towns.rs` unchanged (the computer calls them). No state, hash or replay changes. Tests:
+  `tests/facts.rs` (with a battle's cross-check).
 - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane` with the user's consent (AI-Q52,
   AI-Q53); **in your paths, for your review; nothing to build**): **ADV-STUB-9 lifted**.
   `GameState::start_battle` (`state/battle.rs`, GAM-BAT-015) gives each side with a hero whose

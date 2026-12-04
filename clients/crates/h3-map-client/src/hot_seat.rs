@@ -1426,9 +1426,16 @@ pub(crate) mod tests {
             let record = engine::parse(&hot.record(seat.player).unwrap()).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
+            // An own hero's facts are `observe`'s alone (protocol v106, `MCL-STUB-100`): the
+            // fold keeps them as they were.
+            let unfacted = |view: &GameObservation| {
+                let mut view = view.clone();
+                view.heroes.iter_mut().for_each(|hero| hero.facts = None);
+                view
+            };
             assert_eq!(
-                seat.view.as_ref(),
-                Some(&observed),
+                seat.view.as_ref().map(unfacted),
+                Some(unfacted(&observed)),
                 "colour {}",
                 seat.colour
             );

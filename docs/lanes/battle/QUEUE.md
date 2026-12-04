@@ -12,6 +12,14 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
+  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
+  of 2026-12-04 (one derivation per rule); **for your review**): `Stack::new`'s statistics moved,
+  unchanged, into the public `h3_battle::stack_stats` (`hero.rs`, with `StackStats`; `changed`,
+  `changed_u16` with it): the original's `hero_bonuses_to_stack` 0x4E6120, which the map's
+  creature dialog also calls; the adventure's `h3_game::facts` calls it with no native bonus
+  (GAM-HER-004). Your tests pass unchanged; the rule markers BAT-HER-002, BAT-WAR-005 and
+  BAT-HER-005 moved with the code.
 - 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
   AI-Q52; **in your paths, for your review; nothing to do**): `quirk.computer.original_ai_slips`
   (AI-QUIRK-1, registry position 80, `h3_content::ORIGINAL_COMPUTER_SLIPS`) is on in
