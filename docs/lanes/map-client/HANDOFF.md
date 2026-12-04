@@ -24,14 +24,22 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   test"): its findings cut by the user into T11a to T11d (the queue's T8 entry); **T11a done**
   2026-12-04 (design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b (two
   humans meeting: play ended at Blue's attack on Red; Blue's hero hidden in Red's view), then
-  T11c, T11d, a fourth hand test, M5 archived and the README's E24 row (a `shared/` PR).
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88, Q92, Q93 (none blocks;
+  T11c, T11d, a fourth hand test, M5 archived and the README's E24 row (a `shared/` PR); then
+  **M8 T0** (the queue).
+- **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
+  parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
+  (`sub2/`), beside this lane's M5 and M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
+  range: this lane MCL-Q94 to Q199, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to
+  Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
+  MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
+  sub-lanes' to take.
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93 (none blocks; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): #1387, T11a (`map-client/e24-m5-t11a`, `cross-lane`; watch it until it merges; #1380 merged). The review branches
+- **Open pull requests** (2026-12-04): none of this lane's own (#1387, T11a, and #1398, the sub-lanes' docs, merged); `shared/sub-lanes` #1397 (the sub-lanes' definition) and `map-client-sub1`'s #1400 (M6 T0) open. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -57,6 +65,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-04, the sub-lanes for M6 and M7** (the user's plan: this lane M5, then M8; M6 and
+  M7 beside it). Its frictions named to the user (the dialogs both screens show, the unrefined
+  milestones, the one-agent rule, the files every agent appends to, M8's session underneath, the
+  user's checks): `shared/sub-lanes` (#1397) defines sub-lanes; this lane's docs give each its
+  HANDOFF, QUEUE, log, design file, id ranges and blocks, the epic its M6, M7 and parallel plan,
+  this queue M8 T0. Then M6 T0 in `map-client-sub1`.
+
 - **2026-12-04, E24 M5's third hand test and T11a.** The user's `m5c` notes staged and cut
   into T11a to T11d. T11a: the seat's pairing ruled out by a probe of the record; the mouse's
   track stayed busy after a hero's own cast (also in a battle fought here); the original's turn
@@ -70,13 +85,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   short, an artifact of a generic's instantiations (TRAPS); `seen` made a wrapper over a `&dyn`
   body, `seen.rs` 0 missed under `cargo llvm-cov -p h3-view`; fmt, clippy (`h3-view`), the
   callers type-checked. PR #1380; then the user's hand test.
-
-- **2026-12-03, E24 M5 T10c and T10a** (the user's cut: T10c, then T10a, two pull requests; T10c's
-  fix `cross-lane`, consented). GitHub's `master` was ahead of the PC (#1368 merged): its commits
-  won. The PC's originals, MP3s, shell videos and the second kit's files staged first; the setup's
-  baseline stopped after fmt, clippy and the doc tests (`master`'s CI green). T10c: the record
-  replayed headless and by a probe as the seat grows it: the timeline right, the served turns
-  wrong after Blue's Shield (`seen`'s casts); fixed in `h3-view`, tested in both crates. T10a: the
-  menu's music and the music's fall were not what the cut assumed (a focus blip, the computers'
-  turns: design §5.48); the cover's fade and MCL-Q90 fixed in the client's profile. Checks: the
-  crates' tests with the originals, clippy, fmt, the scoped verify; #1374, #1376.

@@ -1,6 +1,6 @@
 # E10 — Game orchestration: teams, the scenario's conditions and its end
 
-Status: **in progress** (refined 2026-11-21, the user, ADV-Q62). E10 opened in the adventure lane once E08 closed with increment 15 (E08 decisions 394, 396; E08 T145, 2026-11-27). **Increment 1** (the teams and the game's end) closed on 2026-12-01 (T7) and **increment 2** (the special victory and loss conditions and the score) on 2026-12-04 (T12, the audit); their scopes, decisions 8–52 and tasks are in `E10-archive.md`, their design notes in `E10-design.md` (§1 to §21, §22 to §39). **Increment 3:** its survey **T13a** done (`docs/rules/surveys/E10-bonus.md`); **next** its checkpoint **T13b**, `docs/lanes/adventure/QUEUE.md`. E08 built E10's players, turns, battle integration and projections in `h3-game` (ADR-0017); what is left is listed here. Done tasks get one line in their increment's list; their records are in `E10-log.md`.
+Status: **in progress** (refined 2026-11-21, the user, ADV-Q62). E10 opened in the adventure lane once E08 closed with increment 15 (E08 decisions 394, 396; E08 T145, 2026-11-27). **Increment 1** (the teams and the game's end) closed on 2026-12-01 (T7) and **increment 2** (the special victory and loss conditions and the score) on 2026-12-04 (T12, the audit); their scopes, decisions 8–52 and tasks are in `E10-archive.md`, their design notes in `E10-design.md` (§1 to §21, §22 to §39). **Increment 3** (the starting bonus and the handicap): its survey **T13a** and its checkpoint **T13b** done (decisions 53 to 61; design note `E10-design.md` §40 to §54), the draft applied to ADR-0017 by **T14**; **next the build, T15a**, `docs/lanes/adventure/QUEUE.md`. E08 built E10's players, turns, battle integration and projections in `h3-game` (ADR-0017); what is left is listed here. Done tasks get one line in their increment's list; their records are in `E10-log.md`.
 
 ## Goal
 
@@ -21,6 +21,14 @@ A game played to its end as the original plays it: the map's alliances, the play
 Decisions 8 to 32 were increment 1's, 33 to 52 increment 2's: `E10-archive.md` (cited as "E10 decision N"). The decisions from 53 on go here.
 
 53. **T13a whole** (the user, 2026-12-04, at T13a's start, after the reading was measured: the deciding code about 140 instructions of `new_game_heroes`, the income's handicap read by E08): the survey in one session and one pull request. Not chosen: T13a and T13b's questions in one session; two parts, the bonus first.
+54. **Increment 3's scope: all three** (the user, 2026-12-04, T13b; ADV-Q67; recommended): the starting bonus, the handicap and the computer's difficulty factors (its starting row, its gold factor, its resource raise on Expert and Impossible), the last gated by `PlayerSetup::human`; E08 decision 16's "every player the human row" ends. Not chosen: the computer's factors left to E31.
+55. **D-91, D-92, D-94 the reading's** (recommended): Random gold or resource for a player without a first hero; the artifact to the first hero in the original's sense (a fixed pick at a generating main town, the first in object order, the main town's); the computer's wood and ore raise compounded. Not chosen: VCMI's and the wiki's.
+56. **D-93 the original's handicap alone** (recommended): 15 % or 30 % off the seven starting amounts and every day's income, truncated, the Treasuries outside. Not chosen: VCMI's free-form handicap as a later non-original option.
+57. **A-65 and A-66 accepted, no flag** (recommended; `ADV-QUIRK-69`, `-70`): severe's × 0.7 modelled exactly in every profile; Artifact without a hero accepted, nothing given. Not chosen: an exact 70 % in `strict-fixed`; Artifact refused at the setup's validation.
+58. **No bonus and no handicap by default** (recommended): the import, a hand-built setup and an older replay build as before; the shell, the server and the env choose. Not chosen: the original's record (Random, none), every shipped map's golden moving.
+59. **`CLT-STUB-9` and `-10` lifted here, `cross-lane`** (the user; not the recommendation): the clients hand the bonus and the handicap into the setup in increment 3's last building task. Not chosen: the client lane after the engine's round.
+60. **Batch GAM-3 beside the build** (recommended): the build on the reading; the batch once the user's computer is attached; a refuted row fixed before the audit. Not chosen: the batch first.
+61. **The note, the draft and the cut as written** (the user after the note, ADV-Q67's last round): design note `E10-design.md` §40 to §54, the draft `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md` (points 1, 8, 9, 10), the agent's calls, and the `cross-lane` changes: the `PlayerSetup` literals, the town lane's `town/income.rs` (the Treasuries' interest apart, `TWN-STUB-24`), `h3-protocol`, the clients, `h3-experiment`. Not chosen: the Treasuries' split by the town lane; reading first.
 
 ## Closed increments
 
@@ -34,17 +42,19 @@ Their scope, decisions and task lists are in `E10-archive.md` (cited as "E10 dec
 ## Increment 3: tasks
 
 - **T13a** done 2026-12-04 (decision 53): survey `docs/rules/surveys/E10-bonus.md` (the bonus and the handicap at the new game and in the income, the computer's difficulty factors beside them; the census; D-91 to D-94, A-65, A-66; batch GAM-3's plan; the interfaces' sketch; eleven questions for T13b).
-- **Next:** **T13b** (the checkpoint, the design note, the drafts and the cut; E10 decision 5). `docs/lanes/adventure/QUEUE.md`.
+- **T13b** done 2026-12-04 (decisions 54 to 61, ADV-Q67): the checkpoint (the scope with the computer's factors; D-91 to D-94; A-65, A-66 accepted; no bonus by default; the clients' stubs here; the batch beside the build), design note §40 to §54, the draft (points 1, 8, 9, 10), the cut.
+- **T14** done 2026-12-04 (`shared/e10-t14`): the draft applied to ADR-0017 (points 1, 8, 9, 10) and deleted, the ADR index, `docs/03-domain.md`'s starting bonus, handicap and computer's difficulty bonus, `docs/06-security.md`'s increment 3 section, the README's and `BACKLOG.md`'s E10 rows.
+- **Next**, in rounds (design note §53; each task's cut confirmed at its start): **T15a** (the setup's choices and the start: the seat's row, the bonus with its first hero and faction, the handicap's start, the data, the state; game state hash v46, ruleset part v28, replay format v35); **T15b** (the day's income: the computer's factors, the handicap, the Treasuries apart, `cross-lane`); **T15c** (the views, the wire, the env, the clients' stubs, the experiment's spec; `cross-lane`); **T16** (batch GAM-3, the user's computer); **T17** (the audit; increment 3 and E10 closed). `docs/lanes/adventure/QUEUE.md`.
 
 ## Increments (sketch; the cut of each decided at its refinement, as E08 decision 48)
 
 1. **The teams and the game's end** (closed 2026-12-01; `E10-archive.md`).
 2. **The special victory and loss conditions and the score** (closed 2026-12-04; `E10-archive.md`).
-3. **The starting bonus and the handicap.** The bonus (gold, a resource, an artifact, or random) and its draw, what Artifact gives a colour with no hero (E27 design §3.17), no Resource under a random town (§3.9), the amounts the popups state; the handicap's three levels (game +0x1F6A8; §26.3); the shell's `CLT-STUB-9` and `CLT-STUB-10` lifted, the begin's hand-over (`h3-battle-client`'s `begin::Game::bonuses`).
+3. **The starting bonus and the handicap** (refined at T13b, decisions 54 to 61: with the computer's difficulty factors; design note §40 to §54). The bonus (gold, a resource, an artifact, or random) and its draw, what Artifact gives a colour with no hero (E27 design §3.17), no Resource under a random town (§3.9), the amounts the popups state; the handicap's three levels (game +0x1F6A8; §26.3); the shell's `CLT-STUB-9` and `CLT-STUB-10` lifted, the begin's hand-over (`h3-battle-client`'s `begin::Game::bonuses`).
 
 ## Inputs
 
-- The adventure lane's queue inbox: the client lane's notes of 2026-11-12 (E27 M0, CLT-Q79, CLT-Q81: what `GameSetup` lacks), 2026-11-12 (E27 M1 T1b3b: the end flag `scenario_ended` 0x6972B8, the shell's needs), 2026-11-13 (E27 M1 T3: the defeat-a-hero reading, the score), 2026-11-17 (E27 M3 T2a: the flag's rewrite), 2026-11-19 (E27 M3 T7: the bonus kept across a map change); the map client lane's of 2026-11-19 (E24 M4 T4a1: the seven days' banishment).
+- The adventure lane's queue inbox (the notes of 2026-11-13 and 2026-11-17, increment 2's, moved to `QUEUE-ARCHIVE.md` by T13b): the client lane's notes of 2026-11-12 (E27 M0, CLT-Q79, CLT-Q81: what `GameSetup` lacks), 2026-11-12 (E27 M1 T1b3b: the end flag `scenario_ended` 0x6972B8, the shell's needs), 2026-11-13 (E27 M1 T3: the defeat-a-hero reading, the score), 2026-11-17 (E27 M3 T2a: the flag's rewrite), 2026-11-19 (E27 M3 T7: the bonus kept across a map change); the map client lane's of 2026-11-19 (E24 M4 T4a1: the seven days' banishment).
 - `docs/epics/E27-design.md` §3 (the setup's readings), §5 (the end screens, the score), §21.1, §26.3.
 - The server lane: E16's "Later" (removing a player, a game's end).
 

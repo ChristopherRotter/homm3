@@ -34,7 +34,11 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`). The second hand test
 (2026-12-03) cut by the user into T10a to T10d, M5 archived after them and a short third hand
 test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed). The third hand
-test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them.
+test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them. **M6 and M7
+run beside this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`,
+their tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue
+keeps M5's rest, then M8. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+is that sub-lane's to take.
 
 ### E24 M5 T8 — M5's closure
 
@@ -71,6 +75,18 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
   "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b.
 
+### E24 M8 T0 — M8 refined with the user
+
+- **Scope:** M8 (live play against the server; the epic's "Later") refined with the user: scope,
+  decisions, exit, the task cut. Its first build task puts the seam for the server under play's
+  session (`h3_map_client::hot_seat`: the commands sent, the frames and records taken) with no
+  behaviour changed, early, since M6's and M7's screens go through that session (the epic's "The
+  parallel plan"); the server lane's state (E16), the client lane's shell and its E28 (ranked
+  play over the server's wire: the server browser, the login, the queue in the client's window;
+  next in that lane) read first, the seam with E28 agreed with the user.
+- **Acceptance:** the epic's M8 section refined; its first tasks in this queue; the log's "M8 T0".
+- **Depends on:** M5 closed (T8). **Status:** waiting (M5's closure).
+
 ## Inbox
 
 - 2026-12-04 (the client lane, E27 M5 T7, `client/e27-m5-t7`, label `cross-lane`, the user's
@@ -96,12 +112,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   hovered button" static already shows within one game (`opt-questions`' `restart-cancelled` and
   `restart-key`, exact): your fix or copy can reuse it rather than add a second memory.
 
-- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
-  decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
-  your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the
-  original's creature dialog's Upgrade from the town screen or the Kingdom Overview: the whole
-  stack into the town's upgrade, for the cost difference times the count; `TownReject::NoUpgrade`,
-  `CannotPay`); the legal listing names each affordable one with its target.
 - 2026-12-03 (the client lane, E27 M5 T5b, `client/e27-m5-t5b`, label `cross-lane`; **for your
   review: built in your play's fade**, E27 decision 108, the user's consent; **and `MCL-STUB-8`'s
   reach**, decision 107): (1) `window::fade_in` now draws its two frames with Move Hero enabled
@@ -122,13 +132,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   boats, towns and map garrisons the viewer no longer sees), which `GameObservation::reveal`
   drops. `h3-map-view`'s tests' four `GameReveal` literals took `lost: LostView::default()` in this
   pull request; a view that keeps its own copy of the fog or the objects drops them too.
-- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the
-  user's consent; **for your hero screen, when you draw the dismissal**): **protocol v98**:
-  `wire::game::ManageReject::Critical {}`, the dismissal refused for the hero the scenario's loss
-  names (the original's hero screen disables its Dismiss button then, `hero_screen_refresh`
-  0x4E1A8E); the legal listing leaves it out. Six more goal maps (`fixtures/maps/e10-goal-hero-36`,
-  `-capture-36`, `-monster-36`, `-transport-36`, `e10-loss-town-36`, `-hero-36`) end on day 1 if a
-  hand test wants them.
 - 2026-12-03 (the client lane, E27 M5 T4b, `client/e27-m5-t4b`; **play's status bar after Save, two
   differences found, masked in `scn-save` meanwhile**, decision 90's way): (1) after Save's screen
   closes the original redraws the adventure screen whole (`game_save_dialog` 0x418243:
@@ -316,19 +319,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   original's set by default and for the comparisons. A small task (the sound's settings, the step's
   road read from the view's tile); not in M5's scope.
 
-- 2026-11-28 (the town lane, E09 T59b1, `town/e09-t59b1`, `cross-lane` with the user's consent;
-  **in your paths, two test literals; for your review**): protocol **v88**'s `UniversityVisit`
-  names its place (`place: UniversitySeen`, `Object { object: ObjectRef }` or `Town { town }`) in
-  place of `object_type` and `anchor`, as does `GameEvent::UniversityOpened`: a town's Magic
-  University (TWN-UNI-001) opens the same decision. Your `h3-map-client` `window.rs` test literal
-  and `h3-map-view` `notice/tests.rs`' (now a town's University) follow so that the workspace
-  builds; the notice of a University is unchanged.
-- 2026-11-27 (the town lane, E09 T58b, `town/e09-t58b`, `cross-lane`; **in your paths, one line;
-  for your review**): protocol **v86** adds `MarketWindow::artifact_sales` (a town's artifact sale:
-  each place of the hero's that sells, its artifact and price per resource), `MarketScreen::SellArtifact`,
-  `MarketAnswer::SellArtifact { place, take }`, `MarketReject::Place` and `NotTradable`; your
-  `h3-map-view` `notice/tests.rs`' window literal gained `artifact_sales: Vec::new()` so that the
-  workspace builds. The notice of a market window is unchanged.
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **for `MCL-STUB-4`, nothing to
   do now**): E10 increment 1 designs the seven days (`docs/epics/E10-design.md` §10, §15): the
   engine will tell `LastTownLost { player }` (to the player, at the check that sets the days),
@@ -336,18 +326,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   player), with the original's boxes the clients' rule (E10 decision 12: GENRLTXT 7 only when the
   player is in turn; a banished human told GENRLTXT 9 in the third person). Your record's
   `game-week` (Blue banished on day 8) is the rule's timeline. Built at E10 T4 (protocol v86).
-- 2026-11-25 (the adventure lane, E08 T143b; **for your planning, nothing blocks**): protocol
-  v84 casts Dimension Door. Its arrival is `AdventureEvent::HeroTeleported` (a teleporter's: each
-  end `None` where the viewer does not see it; a hero in a boat takes the boat), after the
-  owner's `SpellCast`; a wrong target is the owner's `CastFailed { reason: Target }` (GENRLTXT 71,
-  the hero stays, its points and the cast spent). Refusals: `SpellReject::NoPoints` (126),
-  `NoCastsLeft` (339), `OutOfWindow` and `NotFree` (no cursor), `WrongKind` (an explored water or
-  land target of the wrong kind under `strict-fixed`: no cursor there; under `faithful`,
-  `ADV-QUIRK-55`, the original's cursor and 71). The door's cursor: under `faithful`
-  (`ADV-QUIRK-51`) the original's on any free tile of the 19 × 17 window, hidden ones too; under
-  `strict-fixed` on a seen free tile of the hero's kind or any hidden tile, the hidden target
-  revealed alone when it fails. `SpellReject::NotBuilt` is gone. `legal_commands` lists no cast
-  until T144a.
 
 - 2026-11-25 (the ai lane, E31 T2a, `ai/e31-t2a`; **the entry point for `MCL-STUB-5`, for your
   planning**): the original's computer player is `h3_game::computer::choose(&GameState,
@@ -377,19 +355,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   "no path"), `taverns-hires-s1` player 0 (a hired hero's walk: "no path") and `builds-rows-s1`
   player 0 ("a record's walk … of a hero not listed"). The record player's (M4 T4c), not play's.
 
-- 2026-11-25 (the adventure lane, E08 T143a; **for your planning, nothing blocks**): protocol
-  v83 casts Summon Boat and Scuttle Boat. A cast's `SpellCast` now comes before its effect's
-  events; a charged failure follows it as the owner's `GameEvent::CastFailed { hero, spell,
-  reason }` (`Chance`: GENRLTXT 337 Summon Boat, 338 Scuttle Boat; `NoBoat`: 336; `Target`: a
-  hidden target revealed empty under `strict-fixed`). The boats: `AdventureEvent::BoatSummoned
-  { boat, from, to, facing }` (the original's dissolve at each end the viewer sees; an end it
-  does not see is `None`, as a jump's), `BoatCreated { tile, boat_type }` (facing 2, as
-  `BoatBuilt`), `BoatScuttled { tile, boat }`; refusals `SpellReject::NoWater` (335),
-  `OutOfWindow`, `NoBoat` (no cursor; 334 aboard is `InBoat`, as Fly's 193). Scuttle Boat's
-  cursor: under `faithful` (`ADV-QUIRK-52`) the original's, on any empty boat of the 19 × 17
-  window, hidden ones too; under `strict-fixed` on a seen empty boat or any hidden tile of the
-  window, the hidden target revealed alone at the cast. `legal_commands` lists no cast until T144a.
-
 - 2026-11-24 (the adventure lane, E08 T142b; **for your planning, nothing blocks; no version
   moved**): a flying hero's paths now cross tiles its player has not explored, by
   `ADV-QUIRK-15` (increment 15's design note `E08-design.md` §11.1): under `faithful` as the
@@ -400,15 +365,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   those steps reveal (the undone passes'), as an event's stop leaves the rest of the path
   unwalked. The client's path drawing and its arrival need nothing but the engine's reach and
   events; the original's cursor over hidden tiles is the faithful side's.
-
-- 2026-11-24 (the adventure lane, E08 T142a; **for your planning, nothing blocks**): protocol
-  v82 carries the cast on the map: `GameCommand::Cast { hero, spell, target }`, the owner's
-  `GameEvent::SpellCast { hero, spell, mastery, cost }` and `AdventureEvent::DaySpellsChanged
-  { hero, spells }` (Fly's and Water Walk's levels, the day's Dimension Doors), and
-  `OwnMapHero::spells`; the refusals `GameReject::Cast` mirror the original's boxes (GENRLTXT 207
-  the points, 748 Cursed Ground, 685 an anti-magic garrison, 193 Fly aboard; a re-cast is the
-  original's silent nothing). Fly and Water Walk only so far (T143 the boats and the door), and
-  `legal_commands` lists no cast until T144a.
 
 - 2026-11-23 (the adventure lane, E08 T141a, `adventure/e08-t141a`; **for your planning**): the
   Prison and the Market of Time are typed (map import v29); a visit's events (protocol v81): the
@@ -433,15 +389,6 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   engine step that changes a loaded game's human flags is asked of the adventure lane (its inbox).
   E27 M5 (the system menu in play, Options, Save from play, Restart, the end of a scenario) is
   refined once E24 M5 hosts play.
-
-- 2026-11-20 (the adventure lane, E08 T134a, `adventure/e08-t134a`, `cross-lane`; **built, for
-  your view's fold; nothing to do now**): the Altar of Sacrifice is entered and its visit sets the
-  team's kind mark (k 28: `KindKnown`), then opens `DecisionView::Altar` (`AltarView`: the screens,
-  the places, each artifact's and stack's experience, the experience to the next level) with
-  `GameEvent::AltarOpened`; a sacrifice tells `HeroChanged` (each removal, then the experience) or
-  `StackChanged`, and when its levels open a level-up `DecisionClosed`, `LevelUpOpened`, then
-  after the level-ups `AltarOpened` again (decision 371, your note of 2026-11-18 below).
-  `h3-map`'s `tests/view.rs` folds `Open::Altar` beside `Open::Market`.
 
 - 2026-11-19 (the client lane, E27 M3 T6, `client/e27-m3-t6`; **for E24 M5, nothing to do now**):
   the scenario screen's Begin now builds the game's setup and the engine validates it

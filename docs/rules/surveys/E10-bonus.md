@@ -266,7 +266,8 @@ wood and ore +39 %, the rare four +14 %, Impossible +50 %, +53 %, +28 %, spread 
 without income. Nothing on the starting bonus but the manual's "starting bonus options"; the
 amounts are the popups' (§2).
 
-**Disputes:**
+**Disputes** (decided at T13b, ADV-Q67: D-91, D-92, D-94 the reading's, decision 55; D-93 the
+original's, decision 56):
 
 - **D-91 — Random for a colour without a hero.** The reading: gold or resource (1..2), never
   Artifact. VCMI: all three, Artifact then giving nothing. The popup (GENRLTXT 95) names all
@@ -289,7 +290,7 @@ amounts are the popups' (§2).
   agree. Impact: the computer's economy on the two hardest levels, only when the computer's
   factors are built (§9 question 1). **Recommended: the reading.** Row GAM-3-6.
 
-**Quirk candidates:**
+**Quirk candidates** (classed at T13b, decision 57: both accepted, no flag; `ADV-QUIRK-69`, `-70`):
 
 - **A-65 — severe's × 0.7 truncates one below 70 %** for some amounts (§1.6): the start's seven
   resources and the day's gold; the day's six resources never (they subtract 0.3 times the
@@ -380,6 +381,11 @@ income (D-93, A-65, TD-33); `GAM-RES-002` amended (the computer's row) and `GAM-
 computer's resource bonus (D-94), `-002` its gold factor, if the computer's factors are in.
 
 ## 9. For T13b: the checkpoint's questions
+
+*Answered at T13b (2026-12-04, ADV-Q67; E10 decisions 54 to 61):* 1 all three; 2, 3, 5 the
+reading's; 4 the reading only; 6 and 7 accepted, no flag (`ADV-QUIRK-69`, `-70`); 8 no bonus; 9 at
+the build (the agent's call); 10 `cross-lane` here; 11 beside the build. Design note
+`E10-design.md` §40 to §54.
 
 1. **Scope:** the bonus and the handicap, and the computer's factors (its starting row, its
    resource bonus, its gold factor; E10's per the E08 and E31 surveys, the same functions,

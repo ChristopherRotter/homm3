@@ -1,7 +1,8 @@
-# E10 design notes: increment 1 (the teams and the game's end) and increment 2 (the conditions and the score)
+# E10 design notes: increment 1 (the teams and the game's end), increment 2 (the conditions and the score) and increment 3 (the starting bonus and the handicap)
 
 Increment 1's note is §1 to §21 (Parts A to D); increment 2's is §22 to §39 (Parts E to H, from
-"Increment 2" below). The code cites each as "increment N's design note §M".
+"Increment 2" below); increment 3's §40 to §54 (Parts I to L, from "Increment 3"). The code cites
+each as "increment N's design note §M".
 
 Written by T1b (2026-11-27; E10 decisions 4, 5, 7 and the checkpoint's 9 to 19). The code cites it
 as "increment 1's design note §M". Inputs: the survey `docs/rules/surveys/E10-teams.md` ("survey
@@ -1063,3 +1064,304 @@ lane's file last in round 4; the writer with the score so the batch follows the 
   either way). A hero beaten by a town's garrison without a hero (an owned town's) meets no goal 5
   (§29's "between heroes"; the original passes the town's owner as the defending colour there:
   not read further).
+
+# Increment 3 (the starting bonus and the handicap)
+
+Written by T13b (2026-12-04; E10 decisions 5, 7 and the checkpoint's 54 to 60). The code cites it
+as "increment 3's design note §M". Inputs: the survey `docs/rules/surveys/E10-bonus.md` ("survey
+§N" in this part), ADR-0017. Draft: `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`
+(points 1, 8, 9, 10). ADR-0016 needs none (the adventure gains one draw on its artifacts' marks at
+the build, no state), nor ADR-0028 (the town lane's `town/income.rs` reports the Treasuries' gold
+apart, `cross-lane`, §47).
+
+**The checkpoint's answers** (ADV-Q67, the user at T13b's start; decisions 54 to 60): the scope
+all three, the bonus, the handicap and the computer's difficulty factors (54); D-91, D-92 and D-94
+the reading's (55); D-93 the original's handicap alone, nothing of VCMI's (56); A-65 and A-66
+accepted with no flag (57); no bonus and no handicap by default for the import, a hand-built setup
+and an older replay (58); `CLT-STUB-9` and `-10` lifted here, `cross-lane` (59); batch GAM-3
+beside the build, once the user's computer is attached (60). *Agent's calls* (changeable): the
+faction of a Random choice drawn at the build when the resource bonus alone reads it (survey §9
+question 9; §43); the numbers as the adventure part's data (§45); the new facts hashed only when
+set (§46); a combination the bonus's artifact completes not assembled at the build (§44).
+
+## Part I — the setup and the start
+
+### 40. The setup's choices (GAM-BON-001, GAM-HCP-001)
+
+`PlayerSetup` gains two fields (`h3-game`'s types; *agent's call* for every name):
+
+- `bonus: Option<BonusChoice>`: `None` no bonus (the default, decision 58; the original's other
+  start with the loading screen's steps gives none either, survey §1.5), else
+  `BonusChoice::Artifact`, `Gold`, `Resource` or `Random`, in the original's code order (0 to 3,
+  the record's +0x6C).
+- `handicap: Handicap`: `None` (the default), `Mild` or `Severe` (0 to 2, +0x78).
+
+Nothing is validated beyond the values, which the types hold: Artifact for a player with no hero
+is accepted and gives nothing (A-66 accepted, decision 57, `ADV-QUIRK-70`); Resource under a
+Random choice is accepted (the original's screen skips it; the engine draws the faction, §43); a
+handicap for any seat, a single human's and a computer's included (the original's screen offers it
+in the hot seat and network play only: the shell's rule; the wiki's "a human or a computer may get
+one"). The host chooses both (the shell, the server, the env, `h3-experiment`); `h3-map`'s import
+leaves the defaults (a map holds neither). Every `PlayerSetup` literal outside `h3-game`
+(`h3-map`'s import and tests, the example `original_data`, `h3-sim`'s `tests/end.rs`, `h3-cli`'s
+`ai/census.rs`) gains the defaults in the same pull request, `cross-lane` where the file is another
+lane's (mechanical, as T3a's team).
+
+### 41. The build's per-player step (GAM-RES-002 amended, GAM-BON-001 to -004, GAM-HCP-001)
+
+`GameState::new` runs the original's per-colour loop (survey §1.2) for each player in the setup's
+order (colour order; every player plays: no colour has neither a hero nor a town, survey §3):
+
+1. **The starting row** (GAM-RES-002 amended, decision 54): the difficulty's human row for a
+   player whose `human` is set, its computer row otherwise (the pack's, unused until now; E08
+   decision 16's "every player the human row" ends). The original's draw of a computer's kind (P
+   +0x34) is E31's: not drawn.
+2. **The bonus** when one is set (§42 to §44): Random drawn and kept as the player's drawn bonus
+   (§46); the gold, the resource or the artifact given.
+3. **The handicap's start** (GAM-HCP-001): each of the seven amounts r ← trunc(fl(r × f)), f the
+   double 0.85 or 0.7, in `h3_kernel::arith::X87` at 53 bits (§48; A-65 accepted,
+   `ADV-QUIRK-69`).
+
+The bonus draws **from the setup stream**, after every other draw of the build and **before the
+Artifact Merchants' stock** (`town::merchants::at_setup`, the stream's last draws), so the
+merchants' picker sees the bonus's artifact marked given (survey §1.2). The treasuries are made
+from the rows, the bonus's amounts and the handicap. A game with no bonus draws nothing more: the
+setup stream, the merchants' stock and every golden replay's draws stay (decision 58). A campaign's
+skip of the bonus is E20's.
+
+### 42. Random, gold and the resource (GAM-BON-001 to -003; D-91 the reading's)
+
+- **Random** (GAM-BON-001): with a first hero (§44) a draw of 0 to 2 (artifact, gold, resource),
+  without one of 1 to 2 (gold, resource; D-91, decision 55; row GAM-3-1).
+- **Gold** (GAM-BON-002): + 100 × a draw of 5 to 10.
+- **The resource** (GAM-BON-003): by the player's faction (§43, §45): Castle, Necropolis,
+  Stronghold and Fortress one draw of 5 to 10 added to wood and to ore; Rampart crystal, Tower gems,
+  Inferno and Conflux mercury, Dungeon sulfur a draw of 3 to 6. A player with no faction (a start
+  with no choice) gets nothing, as the original's faction outside 0 to 8 (no shipped colour). The
+  engine draws each amount once (the original draws 3 to 6 first and discards it for the wood and
+  ore factions): the streams are the engine's (ADR-0003), the distribution the original's.
+
+### 43. The faction of a Random choice (agent's call; survey §9 question 9)
+
+The resource reads the player's resolved faction (TWN-SET-001, `HeroPool`'s: a fixed choice, a
+town's, or the build's draw for a start that reads it). A Random choice no start reads is drawn
+today at the player's first tavern fill, from the taverns' stream (E09's design note §61). **The
+resource bonus draws it at the build** when it needs it (the bonus Resource, or Random drawn as
+the resource), from the setup stream with the fill's draw (uniform over the allowed factions), and
+keeps it as the player's faction, so the first fill reads it and draws none. The original draws
+every Random choice before the new game (a human's at the header's read, a computer's at the begin:
+survey §1.1), so its faction too is fixed before the bonus. Only a game with a resource bonus and
+such a choice moves its taverns' stream. Not chosen: the bonus after the first fill (its artifact
+must draw before the merchants, which would split the bonus in two).
+
+### 44. The artifact and the first hero (GAM-BON-004; D-92 the reading's, A-66 accepted)
+
+- **The first hero** (D-92, decision 55; row GAM-3-2), derived by the build for each player and
+  kept only for the bonus: for a human player, the hero its generating main town gets from a fixed
+  pick (`PlayerStart`'s pick; a Random pick is the original's −1); else its first placed or random
+  hero in the setup's order (`GameSetup::heroes`: the import keeps the map's object order, which
+  T15a checks against survey §3's 46 colours where it is not the type order's first); else its
+  main town's generated hero (a computer's, a Random pick's). None: no first hero.
+- **The artifact:** a treasure from the random artifacts' picker (ADV-OBJ-006, class Treasure, as
+  `random_artifact_of_level(2)`) on the marks the build's draws left (the bans, the victory's
+  artifact among them, GAM-VIC-016, and every artifact drawn before), marked given: a new
+  `h3-adventure` draw on the adventure state's marks beside the merchants' (*agent's call* for its
+  name). Given to the first hero by `h3_heroes::HeroChange::AddArtifact` (HER-CHG-002: the first
+  worn position that takes it, else the backpack's end; the original's `hero_give_artifact` with
+  its flags 1, 1), on the build's store before it is shared. No first hero: nothing drawn, the
+  drawn bonus still Artifact (A-66, `ADV-QUIRK-70`; row GAM-3-3). A refused give (no position, a
+  full backpack: never at a start) gives nothing (*agent's call*).
+- **A combination it completes** (SoD; Bow of Elven Cherrywood is the one treasure part): not
+  assembled at the build; its player assembles it by the command, as after any pickup
+  (HER-ART-006). The original asks the local human at once and builds a computer's (survey §1.2):
+  the computer's is E31's turn, a prompt the clients' (*agent's call*; §54). Goal 0's test after
+  the give (the original's third flag) never meets (the victory's artifact is never drawn): not
+  run.
+
+### 45. The numbers as data (adventure ruleset part v28)
+
+ADR-0006 tier 1, in the adventure part beside the starting rows (GAM-RES-002's `adventure.toml`,
+the adventure lane's pack; *agent's call*: the game's rules read the adventure part's parameters
+as the rows do):
+
+- **the bonus:** the gold's unit and range (100; 5 to 10); per faction (the core's keys) its
+  resources and range (survey §1.2's nine cases);
+- **the handicaps:** per level the percent kept (85, 70); the arithmetic is the original's two forms
+  (§48);
+- **the computer's factors** per difficulty row: its gold factor as a fraction (3/4, 1, 1, 5/4,
+  3/2) and its resource raise (the quarter on wood and ore, and the (d − 2) sevenths on the six:
+  none, none, none, one, two; the shape T15a's).
+
+Each double the original multiplies by is the 53-bit rounding of its fraction (`X87::ratio(85, 100,
+53)` is 0x3FEB333333333333), a unit test checking each against the executable's bits (survey
+§1.6); `h3-kernel` gains nothing. Every replay's `adventure_ruleset_hash` moves with the part (a
+header line, no state).
+
+### 46. The state and the views (game state hash v46)
+
+- `GameState`'s player record gains its **handicap** (read every day, §47) and its **drawn bonus**
+  (`Option<Bonus>`: `Artifact`, `Gold` or `Resource`; none without a choice), hashed **only when
+  set** (a flag of the players' encoding, as T10c's finder); the first hero is not kept. A game
+  with neither hashes as before. *Agent's call:* v46 if the encoding of an unset player moves, else
+  v45's extended (T10c's precedent); T15a decides at the build.
+- **The views:** `PlayerView` gains `handicap` and `bonus` (the drawn kind), public: the original's
+  in-play scenario information shows every colour's handicap and drawn bonus (survey §1.5). The
+  amounts are not told: the player sees its treasury and its hero.
+- No event: the start is the first observation's, as the taverns' first fill.
+
+**The goldens:** 16 of the fixtures' adventure replays seat a computer (the goal maps and
+`teams-conquest-s1`, all on Normal): their computer's treasury starts with the computer row, so
+their hashes move from the start; the commands stay (no computer seat in them buys more than its
+row; T15a confirms by replaying). The shipped maps' three end replays (`original/`) likewise, re-
+recorded with the originals staged (the user's computer; until then `--with-original-data` fails
+on them, which the lane HANDOFF names). Every other replay keeps its hash.
+
+## Part J — the day's income
+
+### 47. The income's order (GAM-DIF-001, -002, GAM-HCP-002; TD-33; `TWN-STUB-24` lifted)
+
+`day_income` composes a player's income as the original's `player_daily_income` (survey §1.4):
+
+1. **The six resources** as now (the mines, the towns' silos and Ponds, the heroes' artifacts and
+   specialists, the armies' weekly resources); **the gold** as `player_gold_income`'s sum (the
+   gold mines, the towns', the heroes' and garrison heroes') **without the Treasuries' interest**.
+2. **A computer's gold factor** (GAM-DIF-002): trunc(fl(g × f)), f the difficulty's; a computer is
+   a player whose `human` is unset now (read each day: a hand-over changes it, as the original's P
+   +0xE2).
+3. **A computer's resource raise** (GAM-DIF-001; Expert and Impossible; D-94 the reading's,
+   decision 55; row GAM-3-6): wood and ore + t div 7, + 1 when k < t mod 7, t = trunc(7w / 4); then
+   every one of the six + s div 7, + 1 when k < s mod 7, s = (d − 2) × its income after the
+   quarter; k = (weekday + offset) mod 7 with the original's offsets (wood 6, ore 4; resource i 6 −
+   i) and the calendar's weekday (`GameState::weekday`, the original's +0x1F63E) at the new day's
+   income.
+4. **The handicap** (GAM-HCP-002; D-93 the original's, decision 56): each of the six r ←
+   trunc(fl(r − fl(r × c))), c 0.15 or 0.3; the gold trunc(fl(g × f)), f 0.85 or 0.7 (A-65: one
+   below 70 % for some sums).
+5. **The Treasuries' interest** (TWN-TRS-001) added to the gold outside both factors (TD-33, E09
+   decision 244); the Ponds' resource is inside (step 1).
+
+The town lane's `town::add_income` reports the Treasuries' gold apart (`cross-lane` in
+`town/income.rs`, lifting `TWN-STUB-24`; the user's consent at the note's acceptance). Its readers
+take the raised and handicapped income, as the original's (the Thieves' Guild's row, the
+computer's weights through the public `day_income`, E31 T2d). A defeated player has no income, as
+now.
+
+### 48. The arithmetic (A-65 accepted, `ADV-QUIRK-69`)
+
+Every product in `X87`: the integer exact (`X87::int`), the factor its 53-bit value, `times` and
+`minus` as the FPU rounds, then `trunc` (`crt_ftol`); no float. As survey §1.6: mild exact,
+severe's start and day's gold one below 70 % for some amounts, the day's six never; the computer's
+factors exact (computed the same way all the same). A property checks the products against the
+doubles' products in exact rationals, as T10c's for the score.
+
+## Part K — elsewhere
+
+### 49. The wire, the env, the server, the clients
+
+- **The wire** (`h3-protocol`, its version the server lane's; `cross-lane` in the task that adds the
+  views, the global trap): `PlayerView`'s `handicap` and `bonus`.
+- **The env** (`h3-sim`, the AI lane's): a seat's bonus and handicap among `AdventureEnv`'s setup
+  choices, none by default; `cross-lane` only where its build breaks, else its inbox; the
+  encodings unchanged.
+- **The server** (its inbox): a hosted game's seats choose both in its lobby, the setup as the
+  shell's.
+- **The clients** (decision 59, `cross-lane` in T15c): `h3_client::begin::Game` hands its
+  `bonuses` and `handicaps` into the setup's players (the screen's `Bonus` to `BonusChoice`, its
+  handicap to `Handicap`), lifting `CLT-STUB-9` and `-10`; the save's `[save]` table as E27 §46.3
+  and the client lane's `TRAPS.md` say (read first); the map client's in-play scenario information
+  (E24) from `PlayerView`, its inbox.
+- **`h3-experiment`'s spec** (`cross-lane`, as decision 42): each player's bonus and handicap, for
+  batch GAM-3.
+
+### 50. Replays, properties, benchmarks
+
+- **Replays** (adventure replay format **v35**): `PlayerChoices` gains the bonus and the handicap
+  (written only when set; an older replay reads none, decision 58). New goldens on fixture maps:
+  each bonus kind (Random with and without a first hero, Artifact on a first hero that is not the
+  list's first, Artifact without a hero, the resource of a Random choice), mild and severe through
+  a week's incomes, a computer on Easy, Expert and Impossible through a week (the raise's days).
+- **Properties:** with no bonus and no handicap a game plays as before (random setups); a
+  handicapped income never exceeds the same income without; a week's raise sums to its quarter
+  and sevenths for an unchanged income; the products equal the exact rational ones.
+- **Benchmarks:** `day_income` runs each day for every player and in the computer's and the
+  Thieves' Guild's reads: T15b measures the day workloads against `master` at its first build
+  (skill `homm3-bench-regression`).
+
+### 51. Versions, rule ids, quirks, stubs
+
+- **Versions:** game state hash v46 (or v45 extended, §46), adventure ruleset part v28 and
+  adventure replay format v35 (T15a); `h3-protocol`'s at T15c (the server lane's). Unchanged: the
+  adventure state hash, the map import, the action encoding.
+- **Rule ids** (survey §8): `GAM-BON-001` to `-004`, `GAM-HCP-001` (T15a), `GAM-HCP-002`,
+  `GAM-DIF-001`, `-002` (T15b); GAM-RES-002 amended (T15a), GAM-RES-003 amended (T15b: the
+  computer's bonus and the handicap no longer "not modelled").
+- **Quirks:** `ADV-QUIRK-69` (A-65, accepted, no flag; T15a, the day's gold T15b), `ADV-QUIRK-70`
+  (A-66, accepted; T15a).
+- **Stubs:** `TWN-STUB-24` lifted (T15b), `CLT-STUB-9`, `-10` lifted (T15c); both `cross-lane`.
+- **Disputes:** D-91, D-92, D-94 the reading's (decision 55), D-93 the original's (56).
+
+## Part L — batch GAM-3 and the cut
+
+### 52. Batch GAM-3 (survey §6; decision 60)
+
+The seven rows as planned, with the harness's additions (each row's bonus pressed and the hot
+seat's handicaps; the drawn bonus at game +0x1F864 + c and the day's income at P +0x108 read from
+memory; the capture harness is a common path), run once the user's computer is attached and
+`h3-experiment`'s spec has the choices (T15c); the engine's half on writer maps, as GAM-2's. A row
+against its reading opens a fix task before the audit.
+
+### 53. Shared and `cross-lane` work; the building tasks; the exit criteria
+
+**Decision 61** (the user after the note, ADV-Q67's last round): the note, the draft, the cut and
+the agent's calls as written, with the `cross-lane` changes below.
+
+**Shared:** T14 (`shared/e10-t14`): the draft applied to ADR-0017 (points 1, 8, 9, 10);
+`docs/03-domain.md`'s terms (the starting bonus, the handicap, the computer's difficulty bonus);
+`docs/06-security.md`'s line (each player's handicap and drawn bonus public; the choices the
+host's). The audit's `shared/` task amends them as built. **`cross-lane` elsewhere:** the
+`PlayerSetup` literals (T15a), the town lane's `town/income.rs` (T15b), `h3-protocol`, the clients
+and `h3-experiment` (T15c), `h3-sim` only where its build breaks. **The inboxes:** server, AI and
+map client (T15c's notes), town (T15b's change told).
+
+**The building tasks**, in rounds of one or two (each task's cut confirmed at its start):
+
+| Round | Tasks | Content |
+|---|---|---|
+| 2 | **T14** | `shared/`: the draft applied, the glossary, `docs/06-security.md` |
+| 3 | **T15a** | the setup's choices, the build's step (the rows by seat, the bonus with its first hero and faction, the handicap's start), the numbers as data, the state (§40 to §46; game state hash v46, adventure ruleset part v28, replay format v35; GAM-RES-002, GAM-BON-001 to -004, GAM-HCP-001; `ADV-QUIRK-69`, `-70`); the goldens rehashed (the three originals when staged) |
+| 4 | **T15b** | the day's income (§47, §48; GAM-DIF-001, -002, GAM-HCP-002; `TWN-STUB-24` lifted `cross-lane`; measured at once) |
+| 5 | **T15c** | the views and the wire, the env, the clients' stubs, the experiment's spec, the new goldens (§46's views, §49, §50; `cross-lane`) |
+| 6 | **T16** | batch GAM-3 (§52; needs the user's computer) |
+| 7 | **T17** | the audit against the exit criteria; the ADR as built (`shared/`); increment 3 closed, and E10 with it (the README's row, `BACKLOG.md`) |
+
+*Agent's calls:* the start whole in one task, so the hash and the replay format move once (T15a);
+the income apart, being a hot path measured on its own (T15b); every reader and the `cross-lane`
+changes outside the engine last (T15c), so the batch follows the build.
+
+**Increment 3's exit criteria:**
+1. A setup carries each player's bonus and handicap, none by default; the import, a hand-built
+   setup and an older replay build as before (decision 58).
+2. The build gives each player its seat's starting row, the bonus as the original (Random gold or
+   resource without a first hero; the faction's resource; a treasure to the first hero, nothing
+   without one), then the handicap on all seven (GAM-RES-002, GAM-BON-001 to -004, GAM-HCP-001;
+   D-91, D-92; A-66).
+3. The day's income as the original: a computer's gold factor and resource raise, the handicap on
+   the six and the gold, the Treasuries outside (GAM-DIF-001, -002, GAM-HCP-002; D-94; TD-33).
+4. The arithmetic exact against the original's doubles (A-65).
+5. Each player's handicap and drawn bonus public in the views and on the wire; the env, the
+   clients (`CLT-STUB-9`, `-10` lifted) and the experiment's spec choose them.
+6. Every new rule has its id, source and tests; the gates pass (coverage, determinism with the new
+   and rehashed replays, the benchmarks at their baselines); batch GAM-3 run and scored, its rows'
+   rules `verified`.
+
+### 54. Risks and open points
+
+- **The three original replays** move with the computer's row: re-recorded once the originals are
+  staged (T15a if the user's computer is attached, else a residual in the lane HANDOFF until then).
+- **The import's hero order** is taken as the map's object order (§44): T15a checks it on the 46
+  colours (original data).
+- **A combination** the bonus's treasure completes is not assembled at the build (§44): no shipped
+  map starts a hero with the other parts of Bow of the Sharpshooter (T15a checks with the census).
+- **Not built here:** the computer's kind draw and its other reads at the start (E31), the
+  tutorial's Random for every colour (decision 1), the campaigns' bonuses (E20), the network
+  game's records (the host's).

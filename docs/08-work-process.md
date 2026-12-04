@@ -224,6 +224,30 @@ under an autonomy contract in their HANDOFF with three tiers: *agent decides* (m
 milestone review*, *stop the line* (seams and contracts, heavy dependencies, licence, anything
 touching another lane). A fresh reviewer agent checks each milestone before the user does.
 
+**Sub-lanes** (the user, 2026-12-04, first for E24's M6 and M7). With the user's consent a lane
+runs independent milestones or increments in parallel on **temporary sub-lanes**, named
+`<lane>-sub<n>`, one agent at a time each, beside the lane's own agent.
+
+- **Not a lane of `lanes.toml`:** a sub-lane owns no paths. Its pull requests are its lane's: a
+  branch `<lane>/<task>` (the task's name says whose: `map-client/e24-m6-t1`), the lane's
+  `check-lane`, scoped verify, autonomy contract or checkpoints, and its consents (`cross-lane`).
+- **Its own state:** `docs/lanes/<lane>/sub<n>/HANDOFF.md` (the lane HANDOFF's shape and budget)
+  and `QUEUE.md` (its tasks; the `in progress` mark and the runner/worker model as a lane's). Its
+  agent reads them in place of the lane's, and the lane's `TRAPS.md` as before. The lane
+  HANDOFF names each sub-lane, its scope and its id ranges.
+- **No file every agent appends to:** each sub-lane gets its own id ranges (questions, quirks,
+  stubs) and its own block in `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; the epic keeps a
+  section per milestone, and the epic's log and design notes get a file per sub-lane
+  (`<epic>-log-m6.md`, `<epic>-design-m6.md`). Merge `master` into the branch before each push
+  (other agents of the lane move the same code).
+- **One inbox:** other lanes keep writing to the lane's `QUEUE.md`; each sub-lane takes the
+  entries of its scope into its own queue in its next pull request.
+- **Work the sub-lanes share** (a component both need) has one owner, agreed with the user at
+  their refinement; the other waits for its merge or reorders its tasks.
+- **At its end** (its milestone closed and archived): its log and design files stay, its
+  `HANDOFF.md` and `QUEUE.md` go (a queue's open tasks and inbox lines back to the lane's), the
+  lane HANDOFF drops it, its id ranges retire unused.
+
 ## Branches, pull requests and syncing
 
 GitHub (`ChristopherRotter/homm3`) holds the durable copy, and **pull requests are how work

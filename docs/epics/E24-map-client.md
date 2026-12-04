@@ -7,9 +7,12 @@ T6b2a); **M3 refined** (2026-10-28, M3 T0, with the user); **M3 closed** (2026-1
 review list accepted at T7c1); **M4 refined** (2026-10-31, M4 T0, with the user); **M4 closed** (2026-11-23,
 T6: six reviewers, their findings fixed or asked; the review list accepted at M5 T0); **M5
 refined** (2026-11-24, M5 T0, with the user: the milestones split, M5 the hot seat on the
-adventure map, M6 to M8 sketched); next M5 T5 (`docs/lanes/map-client/QUEUE.md`).
+adventure map, M6 to M8 sketched); **M6 and M7 opened in parallel** (2026-12-04, the user: on
+the sub-lanes `map-client-sub1` and `-sub2` beside the lane's M5, then M8; "The parallel plan"
+below); **M6 refined** (2026-12-04, M6 T0, with the user); each lane's and sub-lane's next task
+in its `QUEUE.md`.
 Lane: map-client (`docs/lanes/map-client/HANDOFF.md`: the autonomy contract, the user's asset
-notes). Opened 2026-10-23 when the user split the client lane at E17 M3's closure (CLT-Q18).
+notes; its sub-lanes' `sub1/` and `sub2/`). Opened 2026-10-23 when the user split the client lane at E17 M3's closure (CLT-Q18).
 Decisions so far live here (no ADR of its own yet; ADR-0020 and ADR-0024 bind it as they bind
 E17). Working detail (code readings, formats, layouts): `docs/epics/E24-design.md`, created by
 the first task that has detail to record; done tasks in full: [`E24-log.md`](E24-log.md).
@@ -84,7 +87,8 @@ inside a game are the battle client's (E17); this epic hands them over.
 
 Each milestone ends at a checkpoint with the user, after a fresh reviewer agent checked it. The
 autonomy contract (lane HANDOFF) says what the agent decides alone in between. Tasks: the lane's
-`QUEUE.md`, each about half a context.
+`QUEUE.md`, each about half a context; M6's and M7's in their sub-lanes' queues (`sub1/`,
+`sub2/`), since the user ran them beside M5 and M8 ("The parallel plan", after M7).
 
 ### M1 — stills of the map view (closed 2026-10-24)
 
@@ -277,14 +281,99 @@ clock and the battles as the original's.
   script and in the window by hand, every command the engine's; no rules table or map text read
   in play; M5's review list accepted; a hand test on the user's machine.
 
+### M6 — the hero's screens (refined 2026-12-04, M6 T0, with the user; the sub-lane `map-client-sub1`)
+
+The hero's own screens and the windows a visit opens, in play's hot seat: each the original's,
+drawn from the engine's view and answered with the engine's commands, where play shows a notice
+today (`MCL-STUB-7`, narrowed per window).
+
+- **Scope:** the hero screen (from the hero list's portrait or a hero clicked on the map: its
+  skills, morale, luck, experience, spell points, the army with its moves, split and dismissal,
+  formation and tactics, the artifacts worn and in the backpack with their moves and
+  combinations, Dismiss with protocol v98's refusal); the army's parts (the creature dialog with
+  Dismiss, and Upgrade where a town opens it; the split dialog; the army dialog, GAM-DEC-004, and a
+  mine's Leave Guards); the recruit dialog (a dwelling's or a Refugee Camp's hire, GAM-DEC-008);
+  the meeting (GAM-DEC-003) and a map garrison's exchange (GAM-DEC-009); the spell book on the map
+  and the casts (GAM-SPL-001, E08 increment 15: their cursors, boxes and events); the visit windows
+  (a Shipyard's boat, a market, an Altar of Sacrifice with its level-ups drawn over it, a Hill
+  Fort, a University, a map Tavern; GAM-DEC-006, -010 to -013, ADV-SHY-002); the dialogs the town
+  screen shows too, built for M7 to host (the parallel plan); the inbox's notes for them (this
+  sub-lane's queue). **Not in M6:** the town screen (M7); the kingdom overview, the quest log and
+  the adventure options (the view of the world, the puzzle map, the dig: unplaced, M6 T0); live
+  play (M8).
+- **Decisions (the user, M6 T0, 2026-12-04):**
+  - **The scope:** the sketch plus a University, a map Tavern and a map garrison's exchange; the
+    kingdom overview, the quest log and the adventure options stay unplaced.
+  - **The battle's dialogs move into `h3-ui`:** the client lane's spell book (`h3_view::book`) and
+    the creature's stats dialog (`h3_view::stats`) are the dialogs the map shows too (the map's
+    book with its adventure spells; the map's creature dialog with Dismiss and Upgrade), so they
+    move into the common `h3-ui` (M3 T0's one crate both viewers share) and both viewers use them:
+    `cross-lane` pull requests (the user's consent), noted in the client lane's inbox; no second
+    copy.
+  - **The hero's facts from the engine, added by this sub-lane:** what the hero screen shows and
+    the view lacks (MCL-Q65: the primary skills with the artifacts', morale and luck with their
+    reasons; MCL-Q61: the hero's own name and portrait; MCL-Q66: a level-up offer's level) this
+    sub-lane adds to the engine's view before the screen draws it: the derivation where the
+    engine keeps it (`h3-heroes`, the global trap "Hero-level properties"), the fields in
+    `h3-protocol`'s wire, in `cross-lane` pull requests (the user's consent), noted in the
+    adventure and server lanes' inboxes; the client's tables for them (`artifact_skills`,
+    `[map.level_up]`) go then.
+  - **The dialogs the town shares first** (so M7 hosts them early; the parallel plan confirmed:
+    they are M6's): T1 the army's parts, T2 the recruit dialog, then the rest.
+- **Recorded and compared as M5:** each window recorded under Wine by the harness (situations and
+  sequences that open it) and compared frame by frame; play's frames where a scripted game gives
+  both the same commands.
+- **Tasks** (this sub-lane's queue has each in full; each cut with the user at its start): T0, M6
+  refined (**done** 2026-12-04: `E24-log-m6.md`, "M6 T0"); T1 the army's parts; T2 the recruit
+  dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5 the
+  spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
+  closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
+  [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
+- **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
+  command the engine's; no client table for a fact these screens show; M6's review list
+  accepted; a hand test on the user's machine.
+
+### M7 — the town screen (opened 2026-12-04 on the sub-lane `map-client-sub2`; refined at M7 T0)
+
+- **Sketch** (M5 T0): the town lane's builds (`TownCommand::Build`, `TownOffer`), the
+  recruitment, the tavern, the Mage Guild and its book, as play needs them; the town's own parts
+  first, M6's shared dialogs hosted once merged (the parallel plan).
+- **Tasks:** `docs/lanes/map-client/sub2/QUEUE.md`; done tasks in full in
+  [`E24-log-m7.md`](E24-log-m7.md), the design in [`E24-design-m7.md`](E24-design-m7.md) (§7).
+
+### The parallel plan (the user, 2026-12-04)
+
+M5's rest and M6 to M8 split along the seam between the hero's screens, the town screen and the
+transport, on three agents at once (`docs/08-work-process.md`, "Sub-lanes"); the lane HANDOFF
+holds the id ranges. The user's plan; the points after the first the agent's, *provisional*, each
+confirmed at the milestones' T0s.
+
+- **Who:** the lane M5 (T11b to T11d, a fourth hand test, the closure), then M8; `map-client-sub1`
+  M6; `map-client-sub2` M7. Each milestone begins with its T0 with the user, as M5 did.
+- **The dialogs both screens show have one owner, M6's** (confirmed by the user at M6 T0). The original shows the same dialog
+  from a map's object and from a town: the recruit dialog (a dwelling's hire, the town's
+  recruitment), the market (a Trading Post, the Marketplace), the Shipyard, the Tavern (a map
+  Tavern's, the town's), the creature dialog (its Upgrade in a town: the town lane's E09 T70
+  note) and the army's exchange and split (the meeting's, the town's garrison and visitor bars),
+  the spell book, the hero screen opened from a town. M6 builds them; M7 builds the town's own
+  parts first (the town's view, the hall and its builds, the fort, the Mage Guild, the windows of
+  the buildings only a town has) and hosts M6's once merged. A shared dialog M7 needs before M6
+  has it is asked of the user, never built twice.
+- **Where the agents meet:** each screen in modules of its own, joined to play at one place (the
+  notices of `MCL-STUB-7` narrowed per screen); `h3_map_view::timeline`, `notice` and
+  `h3_map_client`'s `play`, `hot_seat`, `window` and `paint` are what all three change: merge
+  `master` before each push.
+- **The session underneath:** M6's and M7's screens send their commands and take their facts
+  through play's session (`h3_map_client::hot_seat`), never around it; M8's first build task puts
+  the seam for the server under that session with no behaviour changed.
+- **The user's checks:** a kit and its notes named by milestone (`m6a`, `m7a`, …) in the user's
+  `clients/out/win/`, so that hand tests of different milestones do not mix; the README's E24 row
+  updated by whichever agent closes a milestone, in its `shared/` pull request.
+
 ### Later (refined when they come)
 
-- **M6, the hero's screens:** the hero screen, the meeting, the spell book with the adventure
-  casts (E08 increment 15), the army dialogs, the visit windows (a hire, a Shipyard, a Market,
-  an Altar with its level-ups drawn over it, a Hill Fort); the inbox's notes for them.
-- **M7, the town screen:** the town lane's builds (`TownCommand::Build`, `TownOffer`), the
-  recruitment, the tavern, the Mage Guild and its book, as play needs them.
-- **M8, live play against the server.**
+- **M8, live play against the server** (the lane's, after M5; its first build task the session's
+  seam, the parallel plan).
 - **The pictures from the server** (M5 T0's decision): an ADR amending ADR-0020 point 8, then the
   cross-lane work (the import keeping the map's pictures, the wire revealing them as discovered);
   placed with the user after M5.
