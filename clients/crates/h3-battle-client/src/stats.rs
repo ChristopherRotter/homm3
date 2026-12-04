@@ -13,7 +13,7 @@ use h3_towns::TownRuleset;
 use h3_ui::text::{Args, Catalogue};
 use h3_view::message::MessageBox;
 use h3_view::stats::{
-    Account, Building, Described, Effect, Field, HeroList, Hints, Memory, Modal, Pair, Stats,
+    Account, Building, Described, Effect, Field, Form, HeroList, Hints, Memory, Modal, Pair, Stats,
     StatsLayout, Steps, Texts,
 };
 use h3_view::tables::Tables;
@@ -348,6 +348,7 @@ pub fn of(sources: &Sources<'_>, observation: &Observation, id: u8, modal: bool)
         ability: Some(ability),
         cast,
         modal,
+        form: Form::Battle,
     })
 }
 

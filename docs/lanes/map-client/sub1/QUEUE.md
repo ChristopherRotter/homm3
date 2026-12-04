@@ -20,16 +20,34 @@ made one in `h3-ui` (the user's choice over extending the map's copy). **T1a don
 (the log's "M6 T1a": one message box and the creature dialog in `h3-ui`, `h3_ui::message` and
 `h3_ui::stats`).
 
-#### E24 M6 T1b — the creature dialog on the map and the split dialog
+#### E24 M6 T1b — the creature dialog on the map and the split dialog (cut by the user at its start, 2026-12-04: T1b1, T1b2)
 
-- **Scope:** the creature dialog shown on the map with its Dismiss (`Manage::Army`'s dismissal)
-  and its Upgrade for M7 to open from a town (`creature_dialog` 0x4C6C50,
-  `creature_dialog_upgrade_payment`; the inbox's E09 T70 note, protocol v101); the split dialog
-  (`split_dialog` 0x449E90, `split_dialog_create` 0x449790); read, recorded under Wine and compared
-  frame by frame.
-- **Acceptance:** their recordings exact; the creature dialog's Upgrade ready for M7 (its seam
-  told in `sub2/QUEUE.md`'s inbox).
-- **Depends on:** T1a (done). **Status:** ready.
+The user's choices at T1b's start: two pieces, the creature dialog **with its facts** first (each
+stack's numbers with the hero's, its morale and luck with their sources, added to the engine's view
+under T0's `cross-lane` consent), then the split dialog; both **recorded over the original's hero
+screen with the host masked** (the order kept: play reaches them with T1c's army dialog, then T3's
+hero screen). The reading: design §6.1.
+
+##### E24 M6 T1b1 — the creature dialog on the map with its facts
+
+- **Scope:** the engine's facts (`h3-game`'s view of an own hero, `h3-protocol`'s `HeroInfo`,
+  the fold's gap a stub; the adventure and server lanes' inboxes told); the dialog on the map
+  (`creature_dialog` 0x4C6C50, `creature_dialog_create` 0x5F3B50: the viewer's colours, the lines
+  with the hero's, morale and luck with their descriptions, Dismiss with its question answered by
+  `Manage::Army`'s dismissal, Upgrade with its payment for M7, the ability text without either);
+  recorded under Wine over the original's hero screen, the host masked, and compared frame by
+  frame.
+- **Acceptance:** the dialog's recordings exact; the facts from the engine (no client table);
+  Dismiss's command the engine's; the Upgrade's seam told in `sub2/QUEUE.md`'s inbox.
+- **Depends on:** T1a (done). **Status:** in progress (2026-12-04: the reading done, design §6.1).
+
+##### E24 M6 T1b2 — the split dialog
+
+- **Scope:** the split dialog (`split_dialog` 0x449E90, `split_dialog_create` 0x449790: its
+  pictures, counts, slider and keys), answered by `ArmyCommand::Split`; read, recorded over the
+  original's hero screen (its split button), the host masked, and compared.
+- **Acceptance:** its recordings exact; its command the engine's.
+- **Depends on:** T1b1. **Status:** waiting.
 
 #### E24 M6 T1c — the army dialog and a mine's Leave Guards
 
@@ -41,7 +59,7 @@ made one in `h3-ui` (the user's choice over extending the map's copy). **T1a don
 - **Acceptance:** the army dialog and the Leave Guards in play in place of their notices
   (`MCL-STUB-7` narrowed); their recordings exact; the battle's creature dialog captures as
   before.
-- **Depends on:** T1b. **Status:** waiting.
+- **Depends on:** T1b (T1b1, T1b2). **Status:** waiting.
 
 ### E24 M6 T2 — the recruit dialog
 
