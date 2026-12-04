@@ -12,6 +12,15 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **in your paths, for your
+  review; nothing to build**): (1) `measure.rs`' busy agent records through
+  `AdventureEnv::step_journaled`: since E31 T4c (AI-Q53) the env answers a computer side's handed
+  automatic Ballista turn itself after a step (GAM-BAT-015 marks every non-human hero's side for
+  the leave question, BAT-Q65 (b)), and the journal must hold those commands too. (2) A hosted
+  game's non-human players' battle sides are marked now: the session's system play
+  (`session/game.rs`' `choices`) falls through to the first legal command at such a turn
+  (`Automatic`), and an `h3_battle_ai` bot answers it (BAT-AI-027); such a side's hero may
+  retreat now (its facts set), returning to its owner's tavern (TWN-TAV-006).
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **in your paths, mapped; for your review**): protocol **v101** (after E10 T10c's
   v100, #1366): `TownCommand::Upgrade { town, army, slot, target }` both ways (the army

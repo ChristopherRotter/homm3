@@ -281,6 +281,10 @@ fn the_split_stops_with_no_free_slot_and_never_divides_by_zero() {
     // An empty enemy army: M 0, no threshold, no part (the original divides by 0).
     let own = army(&[(0, CART, 300)]);
     assert_eq!(split_of(&rules, own, &army(&[]), EVEN).0, own);
+    // AI-QUIRK-4: M 65 536 (1 024 gogs worth 64), so 5 M's low half 0; the split reads no
+    // profile, so the same under each.
+    let rich = artifacts::tests::rules_of(5, |pack| pack.creatures[1].info.ai_value = 64);
+    assert_eq!(split_of(&rich, own, &army(&[(0, GOG, 1024)]), EVEN).0, own);
     // A shooter of no count: S 0, and the own shooters' 32-bit sum below it (50 000 000 carts
     // wrap): no division by S.
     let own = army(&[(0, CART, 50_000_000)]);

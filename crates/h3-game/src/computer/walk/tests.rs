@@ -528,6 +528,22 @@ fn a_computer_hero_attacking_a_human_hero_merges_its_stacks_before_the_move() {
         1,
         "{army:?}"
     );
+    // Nothing to merge, split or arrange: the errand gives nothing and the walk moves at once.
+    let mut state = fixture::game(&rules, vec![], |s| {
+        s.players[0].human = false;
+        s.players[1].human = true;
+        s.heroes[0].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 400)]));
+        s.heroes[1].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 1)]));
+        s.heroes[1].pos = p(3, 0);
+    })
+    .endless();
+    let commands: Vec<GameCommand> = red_turn(&mut state, &rules, &mut Memory::new())
+        .into_iter()
+        .map(|(command, _)| command)
+        .collect();
+    assert!(!commands.iter().any(|c| matches!(c, GameCommand::Manage(_))));
+    assert_eq!(commands.last(), Some(&fixture::walk(&[p(3, 0)])));
+    assert!(state.battle(RED).is_some());
 }
 
 /// Red's commands by `choose` from the memory `memory`, each applied, to its `EndTurn`

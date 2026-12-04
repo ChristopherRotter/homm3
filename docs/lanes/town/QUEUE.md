@@ -21,6 +21,16 @@ criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **for your review; one item
+  when you choose**): (1) `town/tests/siege.rs`' `expected_setup` adds a computer side's retreat
+  facts and leave question (GAM-BAT-015, `h3_game::computer::retreat_facts`; ADV-STUB-9 lifted):
+  the siege tests with a computer defender expect them. (2) **AI-STUB-40, yours to close when you
+  choose:** the computer attacker's split (CPU-ANS-012) reads the defending army as the original's
+  `adventure_battle` stores it, which for a siege a town's visitor defends is the visitor's army
+  after the garrison's merge (TWN-SIE-002); `h3_adventure::town::merge` is crate-private, so the
+  split reads the visitor's army as it stands. A public pure read (say
+  `AdventureState::merged_visitor(core, part, town) -> Option<Vec<ArmyStack>>`, the merge on
+  copies) would let the ai lane close the stub.
 - 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`; **for your AI-Q47 item below, when you build
   it**): the original's computer trades inside a map visit too: at a dwelling and a Refugee Camp
   its run pays each candidate with trades (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire`

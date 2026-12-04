@@ -113,7 +113,12 @@ pub(super) fn step(
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
                 Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
-                Resumed::Errand(errand) => resumed(state, rules, player, turn, *errand),
+                // An errand that gives nothing (the attacker's split with nothing to change):
+                // the walk goes on at once.
+                Resumed::Errand(errand) => match resumed(state, rules, player, turn, *errand) {
+                    None => continue,
+                    command => command,
+                },
                 Resumed::Over(hero) => {
                     let on_map = state.adventure().hero(hero);
                     on_map.into_iter().for_each(|hero| {

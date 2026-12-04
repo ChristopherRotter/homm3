@@ -537,3 +537,9 @@ id     = "AI-STUB-39"
 where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
 reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), the adventure lane's to decide (its inbox)"
 epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-40"
+where  = "crates/h3-game/src/computer/battle.rs::defending"
+reason = "The original's computer player (E31 T4c): the attacker's split (CPU-ANS-012) reads the defending army as adventure_battle stores it, which for a siege a town's visitor defends is the visitor's army after the town's garrison merged into it (TWN-SIE-002, garrison_merge 0x44B820, in town_visit before the battle); the merge is h3_adventure's (crate-private), so the split reads the visitor's army as it stands. A public read of the merged army (the town lane's) would close it"
+epic   = "E31"
