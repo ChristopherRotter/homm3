@@ -20,16 +20,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `cross-lane` in the client lane's `h3-view`); **T10a** (a cover's fade held through a regained
   focus: the menu's music under the first cover came back at a focus blip; MCL-Q90's fix; the
   single game's music fall is the computers' turns', `MCL-STUB-5`) **done** 2026-12-03 (design
-  §5.48). **Next:** a short third hand test (a kit: the first cover silent, a selection's day
-  sound, a hero's cast in a hosted battle, the battle's cursor), then M5 archived and the README's
-  E24 row (a `shared/` PR).
+  §5.48). **The third kit** built 2026-12-04 (`m5c-kit.zip`, attached to the session's chat:
+  the user unzips it into `clients\out\win\`; two parts: the covers' and a selection's sounds, a
+  hero's cast and the cursor in play's battles); T10c's coverage gap (`master`'s Clients red)
+  fixed with it. **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the
+  user, then M5 archived and the README's E24 row (a `shared/` PR).
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88, Q92, Q93 (none blocks;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-03): T10a #1376 (`map-client/e24-m5-t10a`; T10c's #1374 merged). The review branches
+- **Open pull requests** (2026-12-04): #1380, the third kit and T10c's coverage gap (`map-client/e24-m5-kit3`, `cross-lane`; watch it until it merges). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -55,6 +57,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-04, E24 M5 T10's kit** (the third hand test's; the PC about to leave: its
+  originals, MP3s, shell videos and the second kit's files staged first, the bridge gone before
+  the kit was done). Built both exes of 3ce078d for Windows with their data and packs (`m5c`),
+  zipped and attached to the chat. `master`'s Clients run was red: T10c's `seen.rs` one region
+  short, an artifact of a generic's instantiations (TRAPS); `seen` made a wrapper over a `&dyn`
+  body, `seen.rs` 0 missed under `cargo llvm-cov -p h3-view`; fmt, clippy (`h3-view`), the
+  callers type-checked. PR #1380; then the user's hand test.
+
 - **2026-12-03, E24 M5 T10c and T10a** (the user's cut: T10c, then T10a, two pull requests; T10c's
   fix `cross-lane`, consented). GitHub's `master` was ahead of the PC (#1368 merged): its commits
   won. The PC's originals, MP3s, shell videos and the second kit's files staged first; the setup's
@@ -72,10 +82,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `set_cursor`, dropped) and fixed; the mouse-over's marks built from the engine's scopes and a
   visit's events. MCL-Q89 to Q91 closed. The client lane's inbox told (`h3-view window`'s same
   check). Checks: `check.sh` all gates, `drawn` all the same, the scoped verify; #1368.
-
-- **2026-12-03, E24 M5 T9's kit** (the PC about to leave: everything staged first). GitHub's
-  `master` was ahead of the PC again (T9c3's #1360 merged): its commits won, so the session built
-  the second kit instead. `apt` over `http://` timed out (TRAPS: `https://`). Built both exes of
-  07fa306 for Windows, the kit's data and packs beside them; the zip put into the user's
-  `clients/out/win/` and unpacked there through the PC's shell, attached to the chat too. The
-  sheet's four parts check T9's fixes against the first test's findings. No code changed.

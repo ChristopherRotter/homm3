@@ -278,6 +278,7 @@ fn the_menus_and_the_multiplayer_dialog_are_built_the_others_stubs_or_not() {
             (Screen::Play { restart: false }, Built::Whole),
             (Screen::Play { restart: true }, Built::Whole),
             (Screen::Lost, Built::Whole),
+            (Screen::Won, Built::Whole),
             (Screen::GameType(Game::New), Built::Whole),
             (Screen::Multiplayer(Game::New), Built::Whole),
             (Screen::Scenario(Game::New, Kind::Single), Built::Whole),

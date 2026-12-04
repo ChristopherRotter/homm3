@@ -878,3 +878,56 @@ fn the_shell_opens_it_from_the_main_menu_and_its_front_takes_the_inputs() {
     let shown = look::look(&layout, Screen::HighScores, Some(&box_front)).unwrap();
     assert!(!shown.over.is_empty());
 }
+
+#[test]
+fn a_won_game_s_entry_takes_its_rank_or_the_eleventh_row() {
+    // E27 M5 T6b (`high_score_entry` 0x4E91D0, CLT-Q99): the scenarios' rows score 200 − 10 i.
+    let record = |player: &str, score| Record {
+        player: String::from(player),
+        land: String::from("Arrogance"),
+        days: 1,
+        score,
+    };
+    let newest_colour = look().newest;
+    let coloured = |scores: &Scores| {
+        scores
+            .draws("PLAYERS.PAL")
+            .into_iter()
+            .filter(|d| matches!(d, Draw::Label { item, .. } if item.colour == newest_colour))
+            .count()
+    };
+    let mut scores = scores(Bugs::Original);
+    assert_eq!(scores.take_save(), None);
+    // 224 beats the first: the rows move down one, the eleventh lost.
+    assert_eq!(scores.enter(record("T2", 224)), 0);
+    let rows = scores.tables().of(Tab::Scenarios);
+    assert_eq!((rows.len(), rows[0].player.as_str()), (ROWS, "T2"));
+    assert_eq!(
+        (rows[1].player.as_str(), rows[10].player.as_str()),
+        ("S0", "S9")
+    );
+    assert_eq!(coloured(&scores), 5);
+    assert!(scores.take_save().unwrap().contains("T2"));
+    // 165 between rows: its place.
+    assert_eq!(scores.enter(record("Mid", 165)), 5);
+    // 88 misses the ten: the eleventh row, whatever it held.
+    assert_eq!(scores.enter(record("Low", 88)), 10);
+    let rows = scores.tables().of(Tab::Scenarios);
+    assert_eq!(rows[10].player, "Low");
+    // An empty row (−1) takes even a score below it.
+    let mut scores = crate::shell::scores::tests::scores(Bugs::Original);
+    let mut tables = scores.tables().clone();
+    tables.scenarios[3].score = -1;
+    scores = scores.with_tables(tables);
+    assert_eq!(scores.enter(record("Neg", -5)), 3);
+    // A short table: its end.
+    let mut tables = scores.tables().clone();
+    tables.scenarios.truncate(2);
+    scores = scores.with_tables(tables);
+    assert_eq!(scores.enter(record("Few", -50)), 2);
+    // The newest row kept for the next opening, as the tables.
+    let mut next = crate::shell::scores::tests::scores(Bugs::Original);
+    next.keep(&scores);
+    assert_eq!(next.opened(Hovers::default()).tables(), scores.tables());
+    assert_eq!(coloured(&next.opened(Hovers::default())), 5);
+}

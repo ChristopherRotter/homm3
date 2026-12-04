@@ -8296,6 +8296,11 @@ bench-check's `week-start-taverns-36` +2.08 % on its baseline (`master` +1.96 % 
 fixed), `cargo test -p h3-protocol -p h3-server` and `verify --scope server --only coverage`
 passed. No sub-agents.
 
+**After the merge** (#1379, 3ce078d, merged while the pull request's CI ran): `master`'s CI failed
+bench-check on `week-start-taverns-36` alone, +2.05 % (CI's count 1 887 159; `master` +1.96 % in
+the sandbox before T70, T70 +0.11 % of inlining noise on it, the counted functions the same):
+re-baselined to CI's count in `town/e09-t70-bench`.
+
 ### T71a, T71b — the census of the buildings for heroes; the plans meet them and the upgrade (2026-12-04)
 
 One session, the user present at the start; branch `town/e09-t71ab`, `cross-lane` (the adventure
@@ -8375,6 +8380,13 @@ engine code changed: `week-start-taverns-36` +1.98 % and `siege-towns-36` +1.53 
 drift; original-data 100 s, the census among it). `cargo check --workspace --all-targets` and
 `cargo clippy -p h3-map --all-targets -- -D warnings` clean; all of `h3-map`'s tests in release
 (268) passed.
+
+**CI on the pull request (#1384):** gates and replays green; bench-check failed on
+`week-start-taverns-36` alone (+2.05 %, `master`'s, re-baselined by #1383); coverage failed once on
+`h3-server`'s timed `a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`
+(an `unwrap` on `None`; untouched here) and passed on its re-run; the Clients workflow on
+`master`'s uncovered `h3-view` line. `master` merged in after #1383 (and #1380 to #1382): the
+HANDOFF's open pull request line and this log's tail conflicted.
 
 **The queue:** T71a and T71b out; T71c next (the map, its replays, the goldens' counts, a
 workload), then T72. Ids: decisions next 269.

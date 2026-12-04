@@ -147,6 +147,11 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   whose random games grow (E09 T38a2: the hires tripled `reach-towns-36`'s queries, 107 s under
   callgrind for 17 s) adds to that job in every pull request's run: time a re-baselined workload against `master`'s and shorten its games in the same task when it
   grew by more than a few seconds.
+- **A workload already near the gate on `master` fails on noise** (E09 T70: `week-start-taverns-36`
+  at +1.96 % on `master` in the sandbox, +0.11 % of inlining noise, failed `master`'s CI after the
+  merge at +2.05 %): when the lane's bench shows a workload above about +1.8 % on `master` built in
+  the same sandbox, re-baseline it in the task's pull request with that reason (CI counts as the
+  sandbox does, within a few hundred Ir).
 - **The adventure benchmarks follow the heap:** a change that only adds a few small allocations
   at the build (the town part's content) moved `day-start-xl-144` by +1.6 % through glibc's
   `_int_malloc` alone (E09 T8c2). Compare per function with `master` built in the same sandbox

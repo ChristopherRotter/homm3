@@ -60,7 +60,7 @@ epic   = "E26"
 [[stub]]
 id     = "ADV-STUB-8"
 where  = "crates/h3-game/src/legal.rs::default_answer"
-reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the setup's inputs (ArmyWorth::SETUP and the map's terrain shares), as at load (GAM-SET-002): the original's flag-set path when the dialog's time runs out reads the computer player's state with the army counted (survey E08-progression.md §10.4, ADV-Q17, decision 60), which the engine gets with E13 (E10 decision 6)"
+reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
 epic   = "E31"
 
 [[stub]]
@@ -383,7 +383,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a): an open decision of the computer's that its answers (CPU-ANS-001 to -005: the offers' yes or no, the chest, the Arena, the Schools) do not take, in its turn or not, is answered by h3_game::default_answer (the system actor's default: a dwelling's or a camp's hire offer declined, a dialog closed, a level-up's original choice with the setup's values, ADV-STUB-8), not by the computer's own (survey sections 3.4 and 3.5: ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10, the War Machine Factory, the Hill Fort, the Black Market, ai_garrison_visit 0x524370, ai_meeting 0x525DC0, ai_level_up_choice 0x52BBD0): E31 T4b"
+reason = "The original's computer player (E31 T2a; narrowed at T4a and T4b): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting), and the decisions of increment 4's later tasks (survey sections 3.4 and 3.5: the Seer's reward, E12; the battle's retreat and surrender, T4c)"
 epic   = "E31"
 
 [[stub]]
@@ -530,4 +530,16 @@ epic   = "E09"
 id     = "AI-STUB-37"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::stock"
 reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds with the answers and the visits' gains of increment 4"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-38"
+where  = "crates/h3-game/src/computer/shop.rs::purchase"
+reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays each candidate's whole count with trades (ai_pay_with_trades 0x42A470, its own lot in no window, AI-Q47) and replaces the hero's weakest stack (lost) for a better creature in a full army; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001: no market window, no army move), so the policy runs the plan on the treasury and the army as they stand, and a purchase that would replace a stack, or that the hero's unmerged army has no room for (the engine's hire range), ends the run (also where a dwelling of several creatures gives its first level free before the plan would take it: the accepted question joins them first); lifted when the computer's trade (AI-Q47, the town lane's) and an army step are open inside the dialog, or the policy prepares them before the step that visits"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-39"
+where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
+reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), the adventure lane's to decide (its inbox)"
 epic   = "E31"

@@ -2702,3 +2702,52 @@ prerequisites:
   (TRAPS).
 - **Gates:** see the pull request.
 - **Next:** T6b (the won screen, its score, the entry and High Scores).
+
+## M5 T6b — the won screen, its score and the entry (2026-12-04)
+
+- **The task:** taken whole by the user at its start (decision 111: the agent had proposed the
+  won screen with its score, then the entry and High Scores), with a hot seat's first box passed
+  over in the replay and play's game over carrying the day and the score (`cross-lane`, decision
+  112). The PC's 64 files staged first (SHA-256 checked against the PC's `sha256sum`); the setup's
+  baseline stopped for the captures (CI's green Clients run on `master`, 141ebc4, stood in).
+- **Read** (`scenario_win_screen` 0x4F3F60 and `scenario_score_screen` 0x4F3AB0 whole,
+  `smacker_tick` 0x598EB0 again, the clip table's entry 35, `screen_fade_out` 0x6030E0's first
+  step): clip 35 `hsAnim`/`hsloop` with its flags all clear (no first frame decoded at the
+  hand-over, no screen call); `video_play_in_dialog` playing on, not shown; the score screen's
+  redraw decodes frame 0, its loop checks the input before the frame (a key down but F4, a left or
+  right press or release, 8, 0x10, 0x20, 0x40), each ready frame gets the ten texts then
+  `video_show`; at the start's last frame the start closes and the loop takes over (its first
+  `SmackWait` at the same reading), the loop's last frame followed by `SmackNextFrame`'s ring
+  frame; after the entry `mouse_show` and the fade (1, 4, 0) from the back buffer.
+- **Recorded** (`end-conquest`, `end-score-press`, `end-eleventh` under Wine): play's end fade at
+  the victory box's OK + 50 (as T6a's), its half at + 100, the quarter + 150, the black and the
+  score screen whole at + 200 (1 300); frame 0 again at 1 400 (nothing new), frame *k* at 1 300 +
+  100 (*k* + 1); `hsAnim`'s last (14 800) never shown; the loop's frame 0 at 14 900, its ring frame
+  after its 45th; no cursor over the score screen; the entry with the cursor, an 8-pixel shadow,
+  its status line's box black; OK's release starts the fade at its reading, half + 100, quarter +
+  150, High Scores at + 200 with the cursor unfaded over the fade.
+- **Built:** `h3_view::shell::won` (`Won`, `WonLook`, `Victory`; the clip's ticks on
+  `smack_wait`/`SmackSound`, the original's frame 0 again and last frame unshown, the inputs, the
+  entry over the layout's `[won.entry]` dialog, the fade), `Front::Won`, `Menus::won`,
+  `Screen::Won` built; `start::Part::Win`, `Part::WinLoop`, `Op::Texts`, `Picture::win`,
+  `Picture::back_mut`; `h3_smacker::Reader::ring_back`; `Scores::enter` (CLT-Q99) and `keep`
+  carrying the newest rows; `scores::creature_of`; `Context::Entry` with `entry-ok` (Enter);
+  `Replay::won_by`, `Step::Over`'s `won` (`replay::WonFacts`); `h3-client`: the won screen's
+  picture and texts in the replay and the window, "Win Scenario" looping, the parts' sound (the
+  loop's track again at each pass), `victory` (the name and the land of the game played), the
+  scores file written as High Scores opens after the entry, every creature's DEF a score can earn;
+  `replay_play`: the end facts' victory, a hot seat's first box passed over after its cover's
+  input; `h3-map-client` (`cross-lane`): `play::Over` (the result, the day, the screen's
+  player's colour and score). Keys `shell.won.*` (GENRLTXT 439 to 442, 677, 97).
+- **Measured:** the three recipes gained their end facts (`over:won:400,350:…`, the pointer from
+  the fade's cursor) and their clip split in two (`fade` from the OK's + 100, masked as T6a's;
+  `end-score-press`'s hero sprite and info panel wider: the engine's draws of Red's Random town
+  and hero) and re-recorded under Wine (both runs the same). First `drawn`: fade and score exact;
+  the entry's status line black in the original (fixed: its box filled, as the Multiplayer
+  dialog's); High Scores' new row's creature missing (its DEF not loaded: fixed). Then every
+  after-play shot exact (20 of 21 drawn; `end-score-press`'s `message` play's first box,
+  `MCL-STUB-8`). `drawn` after merging `master`: 104 recipes, 960 exact of 979 drawn, recorded;
+  `opt-restart-hot` now plays past its first box, its `question`, `fade`, `map` and `closed`
+  differing by the hot seat's draws (T7 measures their masks).
+- **Gates:** see the pull request.
+- **Next:** T7 (M5's closure and E27's).

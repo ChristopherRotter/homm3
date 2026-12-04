@@ -167,7 +167,9 @@ fn steps(name: &str, list: &[&str]) -> (Steps, Rc<RefCell<Run>>, PathBuf) {
         active: None,
         quit: false,
         due_waits: 0,
-        given: false,
+        given: 0,
+        passed_box: false,
+        covers: 0,
         going_on: false,
         passing: None,
         run: Rc::clone(&run),
@@ -547,6 +549,21 @@ fn the_first_box_play_does_not_show_is_passed_over_before_play_s_first_input() {
     assert_eq!(wait(&mut s, 1_000, 250, &frame).1.len(), 1);
     assert_eq!(wait(&mut s, 1_100, 250, &frame).1, vec![Event::Quit]);
     assert_eq!(run.borrow().stop.as_deref(), Some("stop 1 no-button ok"));
+    // A hot seat's (E27 M5 T6b, decision 111): after its first cover's input, not after two.
+    let (mut s, run, _) = steps("pass-hot", &["key:Return", "press:ok"]);
+    s.covers = 1;
+    assert!(!wait(&mut s, 1_000, 250, &frame).1.is_empty());
+    assert_eq!(wait(&mut s, 1_100, 250, &frame), (1_200, vec![]));
+    assert_eq!(
+        run.borrow().lines,
+        vec!["pass 1 press:ok (no box: play shows no timed event's, MCL-STUB-8)"]
+    );
+    let (mut s, run, _) = steps("pass-hot-late", &["key:Return", "move:1,1", "press:ok"]);
+    s.covers = 1;
+    let _ = wait(&mut s, 1_000, 250, &frame);
+    let _ = wait(&mut s, 1_100, 250, &frame);
+    assert_eq!(wait(&mut s, 1_200, 250, &frame).1, vec![Event::Quit]);
+    assert_eq!(run.borrow().stop.as_deref(), Some("stop 2 no-button ok"));
 }
 
 #[test]
@@ -592,7 +609,7 @@ fn the_end_facts_pass_over_the_poked_end_and_close_play() {
             "pass 4 press:ok (the original's end, E27 M5 T6a: over)",
         ]
     );
-    assert_eq!(run.over, Some((PlayEnd::Lost, 1_200 * MS)));
+    assert_eq!(run.over, Some((PlayEnd::Lost, 1_200 * MS, None)));
     assert_eq!(run.after, Some((1_300 * MS, [400, 350])));
     assert_eq!(run.next, 6);
     assert!(run.stop.is_none() && !run.done);

@@ -308,3 +308,114 @@ fn the_flag_set_path_reads_the_computers_values_and_a_university_sums_what_it_wo
 fn rules_machine() -> GameRuleset {
     rules(SpellAiKind::Damage, true)
 }
+
+// covers: CPU-SKL-004
+#[test]
+fn a_level_ups_choice_reads_the_hero_with_its_primary_skill_raised() {
+    use h3_heroes::{Choice, LevelUp, OfferLevels, Offers, PrimarySkill};
+    let rules = rules(SpellAiKind::Damage, false);
+    let state = game(&rules, false);
+    let (on_map, details) = caster(&state, &rules, true, &[(AIR, 1)]);
+    let hero = Fighter {
+        on_map: &on_map,
+        details: &details,
+    };
+    // The record's gains: one Spell Power worth 93. Wisdom (7) is SP × 93 / 2: 139 at 3, 186 at
+    // 4; Logistics (2) the counted army's 1 400 / 10: 140.
+    let mut record = start::record(&state, &rules, RED);
+    let gains = SpellGains {
+        power: 93,
+        ..SpellGains::default()
+    };
+    record.heroes = vec![(
+        on_map.id,
+        start::HeroValues {
+            experience: 0,
+            spells: gains,
+        },
+    )];
+    let level_up = |primary, offers| LevelUp {
+        level: 2,
+        primary,
+        offers,
+        offered: OfferLevels::default(),
+    };
+    let wisdom = SkillId::from_raw(7);
+    let logistics = SkillId::from_raw(2);
+    let choice = |primary, offers| {
+        skills::level_up_choice(&state, &rules, hero, &level_up(primary, offers), &record)
+    };
+    // Both new: Spell Power raised, Wisdom; Knowledge raised, Logistics.
+    let both = Offers::Two(wisdom, logistics);
+    assert_eq!(choice(PrimarySkill::Power, both), Choice::First);
+    assert_eq!(choice(PrimarySkill::Knowledge, both), Choice::Second);
+    // A tie: the first.
+    let same = Offers::Two(logistics, logistics);
+    assert_eq!(choice(PrimarySkill::Attack, same), Choice::First);
+    // Both known (Air and, on a copy, Logistics): the higher value, the first on a tie.
+    let mut knowing = details.clone();
+    knowing.skills.push((logistics, 1));
+    let knower = Fighter {
+        on_map: &on_map,
+        details: &knowing,
+    };
+    let known = |offers| {
+        skills::level_up_choice(
+            &state,
+            &rules,
+            knower,
+            &level_up(PrimarySkill::Attack, offers),
+            &record,
+        )
+    };
+    let reads = skills::reads(&state, &rules, knower, &gains, &record);
+    let value = |skill| computer_skill_value(&knowing, rules.core(), &reads, skill);
+    let expected = if value(AIR) < value(logistics) {
+        Choice::Second
+    } else {
+        Choice::First
+    };
+    assert_eq!(known(Offers::Two(AIR, logistics)), expected);
+    // An advance and a new skill: the new one when the computer takes it, else the advance; in
+    // either order.
+    let takes = h3_heroes::computer_takes_new_skill(
+        &details,
+        rules.core(),
+        &skills::reads(&state, &rules, hero, &gains, &record),
+        logistics,
+    );
+    let (advance_first, new_first) = if takes {
+        (Choice::Second, Choice::First)
+    } else {
+        (Choice::First, Choice::Second)
+    };
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::Two(AIR, logistics)),
+        advance_first
+    );
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::Two(logistics, AIR)),
+        new_first
+    );
+    // A new skill the computer would not take: the advance, in either order.
+    let reads = skills::reads(&state, &rules, hero, &gains, &record);
+    let refused = (0..18)
+        .map(SkillId::from_raw)
+        .filter(|&skill| skill != AIR)
+        .find(|&skill| !h3_heroes::computer_takes_new_skill(&details, rules.core(), &reads, skill))
+        .unwrap();
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::Two(AIR, refused)),
+        Choice::First
+    );
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::Two(refused, AIR)),
+        Choice::Second
+    );
+    // One offer or none: the first.
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::One(wisdom)),
+        Choice::First
+    );
+    assert_eq!(choice(PrimarySkill::Attack, Offers::None), Choice::First);
+}

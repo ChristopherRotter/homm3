@@ -1246,7 +1246,7 @@ dropped); below 0 the value is added to the node's value (+0x10) and the tile ke
 | Meeting (`visit_hero` 0x4A2800, same team; a human `meeting_exchange_screen`) | `ai_meeting` 0x525DC0 | after the Scholar's spells (the game's): the hero of the larger primary sum takes §3.3's exchange from the other (equal sums: no army exchange); then the artifact exchange both ways (§3.3). The other may be an ally's hero, a human's included: the visitor decides for both, as a human visitor does |
 | Dwelling (`visit_dwelling` 0x4A18B0; a human `dwelling_offer_hire`) | `ai_dwelling_visit` 0x527B00 | its own or an unflagged one only, never an ally's; the army plan on the dwelling's creatures (level 1 free, as the human's) bought for real with trades (§3.3's run), the counts written back |
 | Refugee Camp (`visit_refugee_camp`; a human the hire dialog) | `ai_refugee_camp_hire` 0x527E10 | the plan on the camp's creature (`ai_army_plan_init_creature` 0x42CF50), paid, with trades |
-| War Machine Factory (case 106; a human the question and the hire dialog) | `ai_war_machine_factory_visit` 0x524FC0 | the Ballista, the Ammo Cart, then the First Aid Tent, each bought when §2.1's `ai_war_machine_value` 0x525120 is above 0 (never on Easy): the machine's creature's cost, one of each |
+| War Machine Factory (case 106; a human the question and the hire dialog) | `ai_war_machine_factory_visit` 0x524FC0 | the Ballista (4), the First Aid Tent (6), then the Ammo Cart (5) (read again at E31 T4b: the order of the artifacts' ids, the names here crossed before), each bought when §2.1's `ai_war_machine_value` 0x525120 with a candidate's cost of 0 (no price weighed) is above 0 (never on Easy): the machine's creature's cost, one of each |
 | Hill Fort (case 35; a human the upgrade dialog) | `ai_hill_fort_visit` 0x527BB0 | every stack with an upgrade (`creature_upgrade` 0x47B1A0; RoE's elementals excluded in an RoE game) upgraded whole in slot order when the resources cover it, at the human's price (`upgrade_cost` with the Fort's gold factors); the value never weighed |
 | School of Magic (`visit_school_of_magic`; a human picks) | `ai_fight_answer`, then `ai_magic_school_choice` 0x527CD0 | Knowledge when the hero's Knowledge gain (+0x486, §2.4) is above its Spell Power gain (+0x47E), else Spell Power; 1 000 gold |
 | Join for gold (`monster_join_for_gold`; a human asked) | `ai_gold_offer_answer` 0x527F60 | yes when the group's value (split over seven slots, `army_fill_split` 0x44AAA0) less the price × the gold weight is above the fight's estimate (`ai_army_fight_sim`, §2.2) |
@@ -1265,6 +1265,22 @@ the Tree of Knowledge weighs its price the same way (0x4A687E, 0x4A693B), a ches
 (0x4A64E9). The visited tile is the one `ai_hero_step` 0x42FC50 hands `hero_visit_here` 0x4ACCA0
 (0x42FE6D): the visit's switch and the fight answer read the same tile, so a hero on an entrance
 values the object under it.
+
+**The port (E31 T4b).** The engine opens the human's question, dialog or window at each of these
+visits and takes only answers while it is open (GAM-DEC-001; a meeting's and an exchange's
+management commands, GAM-MAN-001): the purchases are answered one command a call, each the
+routine's next computed on the state as it stands (nothing a routine skipped becomes worth buying
+later in the same visit), the exchanges as errands of management commands, then their close.
+Three differences follow, each stubbed: at a map dwelling and a Refugee Camp the run's trades
+(`ai_pay_with_trades` at the computer's own lot, AI-Q47), its merges of one creature's stacks and
+a stack it replaces in a full army cannot be given while the question or the dialog is open
+(AI-STUB-38); an ally's hero met is left, as a human may only give it gifts (GAM-TEM-003,
+AI-STUB-39); a level-up before the computer's first turn takes the default's choice (AI-STUB-6).
+The two heroes' artifact exchange (`ai_heroes_artifact_exchange` 0x433FE0, read again whole):
+both shed, the giver's worn positions 0 to 16 offered with a bar of its loss (the receiver's
+displaced artifact back to the giver's emptied position when the giver gains wearing it), a refused
+one put back at the giver's first position that places it (`hero_equip_artifact` with −1: an earlier
+empty position of its slot moves it), then its backpack from the last place, a bar of 0.
 
 **Prices.** Every purchase pays what a human pays at the same object: the creatures' costs, the
 Hill Fort's `upgrade_cost` with its gold factors, the war machines' creature costs, 1 000 gold at
@@ -1975,6 +1991,17 @@ both ways at 0x5258EC, 0x5258F5); the human's town screen has no such exchange (
 swap the heroes and their armies, the RoE manual's page 54 (https://heroes.shoutwiki.com/wiki/Restoration_of_Erathia_Manual_Page_54);
 `town_garrison_click` modes 7 to 9; the HD Mod added one). The user (AI-Q50): an asymmetry row, the town lane's (its inbox, 2026-12-03); until it
 decides the policy plays as a human and does not exchange (AI-STUB-36).
+
+**A twelfth rule** (E31 T4b): at a meeting with an ally's hero (E10's teams; GAM-TEM-003)
+`ai_meeting` 0x525DC0 exchanges as with its own hero, both ways: the visitor of the larger primary
+sum takes the other's army, then both heroes' artifacts offered both ways, the visitor deciding for
+both; the engine lets a human visitor give an ally's hero gifts alone (a stack into an empty slot,
+an artifact into an empty place: the original's `swap_army_move` 0x5B0DA0 and the exchange
+screen's clicks for the local player). An asymmetry row, the adventure lane's to decide (its inbox,
+2026-12-03); until then the policy leaves an ally's hero at once (AI-STUB-39). And at a map
+dwelling and a Refugee Camp the computer's run trades inside the visit (AI-Q47's own lot, the
+tenth rule) and replaces a stack, which the engine's open dialog does not take from any player:
+the town lane's computer trade, once built, has to be usable there (its inbox; AI-STUB-38).
 
 **The sources beside the reading** (the wiki and VCMI, read at T1b; `docs/04-rules-and-sources.md`
 §2): the wiki's Difficulty level and AI Behavior pages agree where they speak: the computer builds

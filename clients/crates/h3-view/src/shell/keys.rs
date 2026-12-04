@@ -11,7 +11,8 @@
 //!   (`message_box_build` 0x4F6990), Enter its OK and Escape its Cancel, as the battle's box.
 //! - **The Multiplayer dialog** (`multiplayer_dialog_init` 0x50E050; E27 M2 T7): Escape its
 //!   Cancel (124); **the hot seat's names** (`hot_seat_dialog_init` 0x511E20): Enter its OK (519),
-//!   Escape its Cancel (520).
+//!   Escape its Cancel (520); **the high score's entry** (`high_score_entry` 0x4E91D0; E27 M5
+//!   T6b): Enter its OK (503).
 //! - **The scenario screen** (`scenario_dialog_create` 0x579960; E27 M3 T1a): S Show Available
 //!   Scenarios (128), R Random Map (130), A Show Advanced Options (129), Enter Begin (186),
 //!   Escape Back (188); its list's (`scenario_dialog_proc` 0x587D00, its scan codes 0x48, 0x50,
@@ -76,6 +77,8 @@ pub enum Context {
     /// The credits (E27 M4 T2): no command; every key but F4 ends them
     /// (`super::credits::Credits::key`).
     Credits,
+    /// The high score's entry over the won screen (E27 M5 T6b).
+    Entry,
 }
 
 /// The shell's commands.
@@ -145,10 +148,11 @@ pub const GAME_TYPE: [(Choice, &str, &str); 5] = [
 /// (`multiplayer_dialog_init` 0x50E050, `hot_seat_dialog_init` 0x511E20: the buttons' scan
 /// codes 1 and 0x1C; E27 M3 T1a, `scenario_dialog_create` 0x579960: the panel buttons' 0x1F, 0x13
 /// and 0x1E, Begin's 0x1C, Back's 1) and their dialog.
-pub const DIALOGS: [(u16, &str, &str, Context); 8] = [
+pub const DIALOGS: [(u16, &str, &str, Context); 9] = [
     (124, "multiplayer-cancel", "Escape", Context::Multiplayer),
     (519, "hot-seat-ok", "Return", Context::HotSeat),
     (520, "hot-seat-cancel", "Escape", Context::HotSeat),
+    (503, "entry-ok", "Return", Context::Entry),
     (128, "scenario-list", "S", Context::Scenario),
     (130, "scenario-random", "R", Context::Scenario),
     (129, "scenario-advanced", "A", Context::Scenario),
@@ -333,7 +337,7 @@ impl keys::Command for Command {
     /// down asks both ([`command_for`] in `Front::contexts`' order), so a user's file binding a
     /// chord in both is refused (M2's review of E27: `edit-home = ["Tab"]` shadowed the ring).
     fn asked_together(a: Context, b: Context) -> bool {
-        let dialog = |c| matches!(c, Context::Multiplayer | Context::HotSeat);
+        let dialog = |c| matches!(c, Context::Multiplayer | Context::HotSeat | Context::Entry);
         a == b || (a == Context::Edit && dialog(b)) || (b == Context::Edit && dialog(a))
     }
 }

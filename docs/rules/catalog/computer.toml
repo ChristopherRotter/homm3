@@ -518,6 +518,24 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "CPU-SKL-004"
+title    = "The computer's choice at its hero's level-up"
+context  = "computer"
+status   = "implemented"
+summary  = "hero_level_up 0x4DA720 asks ai_level_up_choice 0x52BBD0 with its flag set for a computer player's hero (no dialog): with both offers known (a level above 0, signed) or both new, the offer of the higher ai_secondary_skill_value 0x524690 with the flag set (CPU-SKL-001: the army counted, the hero's values per unit, the owner's gold weight, the schools' values, the worn Ballista and Tent), the first on a tie; with an advance and a new skill, the new one when ai_takes_new_secondary_skill 0x524DD0 takes it, else the advance. The hero is seen with the level's primary skill raised (the original raises it before it chooses; the engine's HeroChange::GainLevel bound), its values per unit the record's of its owner's last turn (the original's record lives on into the other players' turns; survey section 4.6). One offer or none: the first. The engine's level-up decision is answered with that offer (Answer::LevelUp); before the computer's first turn the default's (AI-STUB-6)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b, read whole; E08 T24a1, T25): ai_level_up_choice 0x52BBD0 (the known tests 0x52BBDF to 0x52BBFB, the values' comparison 0x52BC1D, the new offer's test 0x52BC3C); hero_level_up 0x4DA720 (the primary skill raised at 0x4DA8F7 before the choice, a computer's hero at 0x4DABE1)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 points 3 and 6: the human's answer; the skill values one implementation with the setup's path (h3_heroes::choice)"
+  confidence = "high"
+
+[[rule]]
 id       = "CPU-ART-001"
 title    = "The computer's artifact effects table"
 context  = "computer"
@@ -689,6 +707,24 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "ADR-0030 point 3: every change the human's command; the engine's artifact moves (HER-ART-005, h3_heroes::check_move)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ART-014"
+title    = "The two heroes' artifact exchange at a meeting"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_heroes_artifact_exchange 0x433FE0 from a giver to a receiver, both a player's heroes at a meeting (ai_meeting 0x525DC0 runs it from the visitor to the other, then back): both heroes' worn artifacts shed first (ai_hero_shed_artifacts 0x433BB0, the giver's first; CPU-ART-013), each giving its value as equipped (CPU-ART-012); then per position 0 to 16 of the giver in order its artifact taken off, the giver's value w without it, and offered to the receiver (ai_artifact_offer 0x433E20 with the giver, the position and w, and a bar of the giver's loss, its value less w): per receiver position walked that takes it the gain is the receiver's value with it there less its value, plus, when that position holds an artifact the giver can wear in its emptied position, the giver's gain from wearing it there when that value is above w; the largest gain above the bar wins, the first on ties, the walk stopping after the first empty position that takes it. Taken: the receiver's displaced artifact goes to the giver's position when the giver's gain counted (the giver's value then that), else to the receiver's backpack's end; the giver's value becomes w (or the risen value). Refused: put back at the giver's first position that places it (hero_equip_artifact with -1: an earlier empty position of its slot takes it). Then the giver's backpack from its last place down, each offered with no giver part and a bar of 0, out of the backpack when taken. A full receiver backpack (64) refuses every offer. The port plays it on copies of both heroes (the Angelic Alliance's flag reading the other's copy) and gives the human's artifact moves in the meeting (Manage::Artifact, HER-ART-005: a move onto an occupied position of the other hero swaps, the giver's locks taking the returned artifact)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b, read whole): ai_heroes_artifact_exchange 0x433FE0 (both sheds 0x433FF9, 0x434003; the worn walk to 0x11 at 0x434071, the bar v - w at 0x43403B, the put-back hero_equip_artifact -1 at 0x434068; the backpack from hero_backpack_last down, 0x434078 to 0x4340CC); ai_artifact_offer 0x433E20's giver part (0x433EA0 to 0x433EEB: hero_can_replace_artifact on the giver, its value, the flag when above w; 0x433F93 to 0x433FB2: the displaced artifact to the giver's position and *w updated); hero_equip_artifact 0x4E2A00 with -1 (the first of positions 0 to 18 that hero_can_place_artifact takes)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 point 3: every change the human's command; the meeting's artifact moves (GAM-DEC-003, HER-ART-005)"
   confidence = "high"
 
 [[rule]]
@@ -1868,10 +1904,85 @@ id       = "CPU-ANS-005"
 title    = "The dialogs whose computer branch asks nothing"
 context  = "computer"
 status   = "implemented"
-summary  = "Where visit_object's branch for a player that is not human asks no question, the policy answers the human's dialog the engine opens as that branch acts: a Cartographer's reveal declined (the computer's branch returns at once); a map Shipyard's boat declined (the visit sets the owner only; the walk buys its boats from afar, survey section 3.6 row 3); a border guard whose key the player holds passed; a Warrior's Tomb searched unless the player's team knows it or the backpack holds 64 artifacts. A map Tavern, a Trading Post, a Freelancer's Guild and the Altar of Sacrifice are left by the default answer, as the computer's branches do nothing there."
+summary  = "Where visit_object's branch for a player that is not human asks no question, the policy answers the human's dialog the engine opens as that branch acts: a Cartographer's reveal declined (the computer's branch returns at once); a map Shipyard's boat declined (the visit sets the owner only; the walk buys its boats from afar, survey section 3.6 row 3); a border guard whose key the player holds passed; a Warrior's Tomb searched unless the player's team knows it or the backpack holds 64 artifacts. A map Tavern, a Trading Post, a Freelancer's Guild and the Altar of Sacrifice: since E31 T4b the policy's own answers (CPU-ANS-009)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E31 T4a): visit_object 0x4A84F0's cases 13 (the Cartographer, 0x4A8A14: human flag clear returns at 0x4A8A19), 9 (the border guard, 0x4A8734: with the key a computer skips the question at 0x4A8757), 87 (visit_shipyard 0x49E2E0), 108 (visit_warriors_tomb 0x4A7C30), 2 (the Altar, 0x4A8541), 95, 99 and 213 (the map Tavern, the Trading Post, the Freelancer's Guild; E08 T127a1)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-006"
+title    = "The computer's hire at a map dwelling and a Refugee Camp"
+context  = "computer"
+status   = "implemented"
+summary  = "Where a human gets a dwelling's or a Refugee Camp's hire question and dialog, the original calls ai_dwelling_visit 0x527B00 (its own dwelling or one it flagged at the visit, never an ally's: visit_dwelling 0x4A2032) or ai_refugee_camp_hire 0x527E10: the army plan on the hero's army with no spare army, the player's resources, trades on, the Angelic Alliance's flag and the hero's own morale, its offers the dwelling's creatures with their counts (the first level free, whole: ai_army_plan_init_dwelling 0x42CB70) or the camp's creature paid (ai_army_plan_init_creature 0x42CF50); ai_army_plan_run 0x42D690 merges the hero's stacks of one creature, then buys the best offer of ai_army_purchase_step 0x42D420 while it gains (CPU-ARM-005, the costs weighed), the counts written back. The policy accepts the question when the plan's first purchase exists and declines it at an ally's dwelling; in the dialog it buys the plan's next purchase, computed on the army, the treasury and the counts as they stand (the creature and its count, HireAnswer::Buy), the dwelling's free level not sold (the accepted question joined it), and closes the dialog when none is left (a single creature's dialog closes itself). Without the trades and the merges, and ending at a purchase that would replace a stack (AI-STUB-38)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b, read whole): ai_dwelling_visit 0x527B00 (ai_army_plan_init_dwelling at 0x527B27, hero_morale with 0, 0, 1 at 0x527B74, ai_army_plan_run with no spare, the resources +0x9C, trades 1 and the Alliance's flag at 0x527B84), ai_refugee_camp_hire 0x527E10 (ai_army_plan_init_creature paid at 0x527E3D, the same run at 0x527E99); visit_dwelling 0x4A2032 (its own or an unflagged dwelling); survey section 3.4"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 point 3: the human's answers (the hire question's Accept, the dialog's Buy and Close, ADV-HIR-001, ADV-HIR-002)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-007"
+title    = "The computer at a War Machine Factory"
+context  = "computer"
+status   = "implemented"
+summary  = "Where a human gets the War Machine Factory's question and its dialog, the original calls ai_war_machine_factory_visit 0x524FC0: for the Ballista (the original's artifact 4), the First Aid Tent (6), then the Ammo Cart (5), each bought when ai_war_machine_value 0x525120 with a candidate's cost of 0 is above 0 (CPU-OBJ-011: 0 when the hero carries it, on Easy or when a resource of its creature's cost is short; the price never weighed at a cost of 0): the creature's cost taken from the player and the machine given. The policy accepts the question when a machine of value above 0 is sold and buys them in that order in the dialog (HireAnswer::Buy of one), closing it after; a machine valued at 0 is never worth buying later in the visit (the treasury falls, no machine's value reads another machine)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b, read whole): ai_war_machine_factory_visit 0x524FC0 (the three ai_war_machine_value calls with 0 at 0x524FD1, 0x52503E, 0x5250AC for 4, 6 and 5; war_machine_creature 0x550360's cost subtracted from +0x9C; hero_give_artifact); visit_object's case 106 at 0x4AA62C"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-008"
+title    = "The computer at a Hill Fort"
+context  = "computer"
+status   = "implemented"
+summary  = "Where a human gets the Hill Fort's dialog, the original calls ai_hill_fort_visit 0x527BB0: per slot of the hero's army in order, a stack whose creature has an upgrade (creature_upgrade 0x47B1A0; in an RoE game not the elementals 112 to 115) is upgraded whole when the player's resources cover its price in every resource (upgrade_cost 0x54E750 for the count, the gold times the Fort's factor of the creature's level, f32, truncated: the human's price), else skipped; the value never weighed. The policy answers the engine's Hill Fort with HillFortAnswer::Upgrade of the first such stack by slot (the rows' price, ADV-HFT-002) and leaves when none is left; an RoE game's elementals have no upgrade in the engine (the enabled packs, E08 decision 378)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b, read whole): ai_hill_fort_visit 0x527BB0 (the seven slots from +0x91, the RoE test of game +0x1F698 and the elementals 0x70 to 0x73, creature_upgrade at 0x527C09, upgrade_cost at 0x527C25, hill_fort_gold_factors 0x63EB4C, the resources' test 0x527C69 to 0x527C79, the payment and the creature written 0x527C94 to 0x527CAC)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-009"
+title    = "The computer at the map's markets, University, Tavern and Altar"
+context  = "computer"
+status   = "implemented"
+summary  = "visit_object 0x4A84F0's branches for a computer: a Black Market calls ai_black_market_visit 0x5243F0, ai_buy_stock_artifacts 0x524400 with row 5 (while the backpack is not full, the stock's best net above 0 the player can pay, the first on ties; none left: ai_artifact_received 0x433B40 arranges its artifacts, not with the backpack full); a University calls ai_university 0x524ED0 with its four skills (CPU-TWN-021: nothing with eight skills; while 2 000 gold remain the best skill its class may get, it lacks and would take, of value at least 0, the last on ties); the map Tavern returns at once (0x4AA0E7), the Trading Post and the Freelancer's Guild do nothing (0x4AA2CE, 0x4A8E34), nor the Altar of Sacrifice (case 2, 0x4A8541). The policy answers the engine's windows so: at a Black Market each purchase in the window (MarketAnswer::Buy at the human's price at the window's count and the original's choice of resource, CPU-TWN-023's; a part that completes a combination not assembled, AI-STUB-37), then leaves and, unless the backpack is full, arranges the hero's artifacts (CPU-ART-013, an errand); at a University each skill (UniversityAnswer::Buy at its slot while the engine lists it, §5.5 #84), then leaves; the Trading Post's, the Freelancer's Guild's and the Altar's windows left and the map Tavern closed at once."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b; T1a3c, E08 T127a1): ai_black_market_visit 0x5243F0 (push 5, ai_buy_stock_artifacts 0x524400), ai_buy_stock_artifacts (the backpack's test, the loop, ai_artifact_received at its end), visit_object's cases 7, 104 (ai_university at 0x4AA5E7), 95, 99, 213 and 2"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-010"
+title    = "The computer's exchanges at a meeting and a map garrison"
+context  = "computer"
+status   = "implemented"
+summary  = "Where a human gets the meeting's exchange screen (visit_hero 0x4A2800, after the Scholar's spells) or a map garrison's exchange dialog, the original calls ai_meeting 0x525DC0 or ai_garrison_visit 0x524370. At a meeting of a player's two heroes the hero of the larger hero_primary_sum (the other's sum compared with the visitor's, 16 bits) takes the other's army (ai_army_exchange_apply 0x42C3B0 on a cleared plan with the other hero's army and hero: the advantage the difference of the sums, the Angelic Alliance's flag of the player, the taker's morale; CPU-ARM-004, CPU-ARM-009), its formation following (ai_army_arrange 0x42D8E0, CPU-ARM-007); equal sums: no army exchange; then the artifacts offered from the visitor to the other and back (CPU-ART-014). At a map garrison of the hero's own colour whose troops may be taken out (+0x3C), not in RoE's campaigns, the hero takes the garrison's army (no other hero: the advantage its whole sum), then its formation; a team-mate's or a fixed one gets nothing. The policy plays it as an errand of the human's management commands inside the engine's open meeting or exchange (GAM-DEC-003, GAM-DEC-009), then closes it (Answer::Close). An ally's hero is left at once (AI-STUB-39); the engine plays no campaign."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4b, read whole): ai_meeting 0x525DC0 (ai_army_plan_clear, the two hero_primary_sum, cmp ax, bx at 0x525DE5, ai_army_exchange_apply for the visitor at 0x525E1B or the other at 0x525E4F, ai_heroes_artifact_exchange both ways at 0x525E5C and 0x525E65), ai_garrison_visit 0x524370 (the colour 0x52437F, the removable flag +0x3C at 0x524385, campaign_game and game +0x1F45C below 7 at 0x52438C, ai_army_exchange_apply with no hero at 0x5243D8); survey section 3.4"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 point 3: the human's management commands in the meeting and the exchange (GAM-MAN-001), its close"
   confidence = "high"

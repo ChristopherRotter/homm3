@@ -382,7 +382,43 @@ pub(in crate::computer) fn rules() -> GameRuleset {
             Gives::Level,
             vec![vec![], gold(2000), vec![(key("t:gems"), 10)]],
         ),
+        // E31 T4b's windows and a dwelling of two creatures (the gog's level 0 free).
+        entered(
+            "t:trading_post",
+            ObjectKindDef::Market(Market {
+                screens: vec![MarketScreen::Trade],
+                count: 1,
+                stock: vec![],
+            }),
+        ),
+        entered(
+            "t:altar",
+            ObjectKindDef::Altar(h3_adventure::AltarDef {
+                experience: [0; 5],
+                keeps: vec![],
+                places: 1,
+                creature_factor: 1,
+                creature_divisor: 1,
+            }),
+        ),
+        ObjectTypeDef {
+            visit: Visit::Neighbour,
+            ..entered("t:tavern", ObjectKindDef::Tavern)
+        },
+        entered(
+            "t:pair_dwelling",
+            ObjectKindDef::Dwelling {
+                creatures: vec![key("t:gog"), key("t:imp")],
+                blocked: vec![(0, 0)],
+                visitable: vec![(0, 0)],
+            },
+        ),
     ]);
+    adventure.altar_factions = vec![h3_adventure::AltarFactionDef {
+        faction: key("t:town"),
+        artifacts: true,
+        creatures: false,
+    }];
     let params = adventure.params.as_mut().unwrap();
     params.max_map_size = core::num::NonZeroU16::new(12).unwrap();
     params.dwellings = Some(h3_adventure::DwellingParams {

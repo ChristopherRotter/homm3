@@ -493,3 +493,34 @@ fn a_purchase_weighs_its_costs_but_keeps_a_quarter() {
     // A count without a creature the core has: worth 0.
     assert_eq!(creature_costs(&rules, c(999)), [0]);
 }
+
+// covers: CPU-ANS-006
+#[test]
+fn a_map_runs_next_purchase_names_a_stack_it_would_replace() {
+    let rules = rules();
+    let weights = [tenths(3)];
+    let gogs = || {
+        vec![Offer {
+            creature: c(1),
+            count: 5,
+            free: false,
+        }]
+    };
+    // Seven stacks worth nothing, none a gog: the gogs replace the first, lost.
+    let seven: Vec<(u16, u32)> = (13..20).map(|raw| (raw, 1)).collect();
+    let mut plan = Plan::new(&rules, &weights, gogs());
+    let next = plan.next_purchase(&stacks(&seven), vec![10_000], (&[], 0));
+    assert_eq!(next, Some((gogs()[0], 5, true)));
+    // Six: the seventh slot free.
+    let mut plan = Plan::new(&rules, &weights, gogs());
+    let next = plan.next_purchase(&stacks(&seven[..6]), vec![10_000], (&[], 0));
+    assert_eq!(next, Some((gogs()[0], 5, false)));
+    // The army's two gog stacks merged into the first, which the purchase joins.
+    let mut plan = Plan::new(&rules, &weights, gogs());
+    let next = plan.next_purchase(&stacks(&[(1, 2), (13, 1), (1, 3)]), vec![10_000], (&[], 0));
+    assert_eq!(next, Some((gogs()[0], 5, false)));
+    assert_eq!(plan.army.0[0], Some((c(1), 5)));
+    // Nothing paid: none.
+    let mut plan = Plan::new(&rules, &weights, gogs());
+    assert_eq!(plan.next_purchase(&stacks(&seven), vec![0], (&[], 0)), None);
+}

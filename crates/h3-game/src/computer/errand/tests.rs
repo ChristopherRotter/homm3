@@ -211,6 +211,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
             (HeroId::new(1), ArtifactPlace::Backpack(2)),
         ),
         Step::Purchase(4, TIMBER),
+        Step::Move(At(Bar::MapGarrison(7), 2), h),
     ];
     let steps = Errand {
         queue,
@@ -220,7 +221,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let at = start_of(&bytes, &steps);
     refused(&bytes, at + 4, 21);
     refused(&bytes, at + 7, 64);
-    refused(&bytes, at + 9, 3);
+    refused(&bytes, at + 9, 4);
     // An artifact's move: its place's kind.
     let moved = Errand {
         queue: vec![Step::Artifact(
@@ -263,11 +264,16 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let upper = Errand::of(Routine::Run(upper));
     let bytes = round_trip(&gogs, &upper);
     let at = start_of(&bytes, &upper);
-    refused(&bytes, at + 4, 8);
+    refused(&bytes, at + 4, 10);
     refused(&bytes, at + 5, 2);
     refused(&bytes, bytes.len() - TAIL - 2, 2);
     // The army (7 + 6), the offers' count, then the first's creature and count.
     refused(&bytes, at + 5 + 3 + 13 + 4 + 4, 64);
+    // A meeting's and an arrangement's (E31 T4b).
+    let meeting = Meeting::new(HeroId::new(0), crate::computer::meeting::Met::Garrison(3));
+    round_trip(&gogs, &Errand::of(Routine::Meeting(meeting)));
+    let arrange = Arrange::new(HeroId::new(0));
+    round_trip(&gogs, &Errand::of(Routine::Arrange(arrange)));
     // A visit's run; a formation.
     let visit = Run::new(
         &gogs,

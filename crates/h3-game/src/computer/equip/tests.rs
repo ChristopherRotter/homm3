@@ -308,3 +308,206 @@ fn a_full_backpack_sheds_nothing_and_takes_nothing_and_the_machines_stay() {
     assert_eq!(arrange(&mut state, &machine), []);
     assert!(!carried(machine.core(), cart) && carried(machine.core(), item(11).artifact));
 }
+
+/// Red's hero (its gogs, worn (position, artifact) and backpack: `mine`) stepped toward red's
+/// second hero on (1, 0) (`theirs`), Attack and Defense 0: their meeting open. The second's id.
+fn meeting(
+    rules: &GameRuleset,
+    mine: (u32, &[(usize, u16)], &[u16]),
+    theirs: (u32, &[(usize, u16)], &[u16]),
+) -> (GameState, HeroId) {
+    let positions = h3_heroes::positions(rules.core()).len();
+    let hero = |setup: &mut crate::GameHeroSetup,
+                (gogs, worn, backpack): (u32, &[(usize, u16)], &[u16])| {
+        setup.army = HeroArmy::Custom(vec![ArmyStack {
+            slot: 0,
+            creature: GOG,
+            count: gogs,
+        }]);
+        let mut places = vec![None; positions];
+        for &(at, raw) in worn {
+            places[at] = Some(item(raw));
+        }
+        setup.details.artifacts = Some(HeroArtifactsSetup {
+            worn: places,
+            backpack: backpack.iter().map(|&raw| item(raw)).collect(),
+        });
+        setup.details.primary = Some([0, 0, 3, 2]);
+        setup.details.spells = Some(Vec::new());
+    };
+    let mut setup: GameSetup = crate::tests::setup();
+    hero(&mut setup.heroes[0], mine);
+    let mut second = setup.heroes[0].clone();
+    second.pos = h3_adventure::Pos::new(1, 0, 0);
+    second.hero_type = Some(h3_content::HeroTypeId::from_raw(2));
+    hero(&mut second, theirs);
+    setup.heroes.push(second);
+    setup.allowed_heroes = (0..rules.core().hero_types().len())
+        .filter_map(h3_content::HeroTypeId::from_index)
+        .collect();
+    let mut state = GameState::new(rules, &setup, 3).unwrap();
+    let other = state
+        .adventure()
+        .heroes()
+        .iter()
+        .find(|h| h.owner == RED && h.id != HERO)
+        .unwrap()
+        .id;
+    let step = h3_adventure::AdventureCommand::MoveHero {
+        hero: HERO,
+        path: vec![h3_adventure::Pos::new(1, 0, 0)],
+    };
+    run(&mut state, rules, crate::GameCommand::Adventure(step));
+    assert_eq!(state.meeting(RED), Some([HERO, other]));
+    (state, other)
+}
+
+/// The moves of `giver`'s artifacts offered to `receiver` on `state`, each applied in the meeting.
+fn offered(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    (giver, receiver): (HeroId, HeroId),
+) -> Vec<Step> {
+    let mut record = Record::default();
+    let ctx = Ctx {
+        state,
+        rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    let steps = exchanged(&ctx, (giver, receiver));
+    for &step in &steps {
+        run(state, rules, step.command());
+    }
+    steps
+}
+
+/// The worn artifacts (their raw ids by position) and the backpack of `hero`.
+fn held_by(state: &GameState, hero: HeroId) -> (Vec<Option<u16>>, Vec<u16>) {
+    let details = state.hero(hero).unwrap();
+    let worn = details.worn.iter().map(|i| i.map(|i| i.artifact.raw()));
+    let backpack = details.backpack.iter().map(|i| i.artifact.raw());
+    (worn.collect(), backpack.collect())
+}
+
+/// A move of an artifact from `from` of `a` to `to` of `b`.
+const fn across(a: HeroId, from: ArtifactPlace, b: HeroId, to: ArtifactPlace) -> Step {
+    Step::Artifact((a, from), (b, to))
+}
+
+// covers: CPU-ART-014
+#[test]
+fn an_artifact_passes_when_the_receiver_gains_more_than_the_giver_loses() {
+    let rules = rules();
+    // The +1 ring is worth 173 to either army of 250 gogs: a gain equal to the loss, refused and
+    // put back where it was.
+    let (mut state, other) = meeting(&rules, (250, &[(2, 11)], &[]), (250, &[], &[]));
+    assert_eq!(offered(&mut state, &rules, (HERO, other)), []);
+    // Worn at ring 3 with ring 2 empty: put back at the first ring that places it.
+    let (mut state, other) = meeting(&rules, (250, &[(3, 11)], &[]), (250, &[], &[]));
+    assert_eq!(
+        offered(&mut state, &rules, (HERO, other)),
+        [moved(Worn(Position(3)), Worn(Position(2)))]
+    );
+    assert_eq!(held_by(&state, HERO).0, vec![None, None, Some(11), None]);
+    // To an army of 500 gogs it is worth 346: passed into its first empty ring; and the backpack's
+    // +1 after it (a bar of 0) into the second.
+    let (mut state, other) = meeting(&rules, (250, &[(2, 11)], &[12]), (500, &[], &[]));
+    assert_eq!(
+        offered(&mut state, &rules, (HERO, other)),
+        [
+            across(HERO, Worn(Position(2)), other, Worn(Position(2))),
+            across(HERO, Backpack(0), other, Worn(Position(3))),
+        ]
+    );
+    assert_eq!(held_by(&state, HERO), (vec![None; 4], vec![]));
+    assert_eq!(
+        held_by(&state, other).0,
+        vec![None, None, Some(11), Some(12)]
+    );
+    // The receiver's backpack full: nothing offered is taken.
+    let most = usize::from(rules.core().hero_params().unwrap().backpack);
+    let full: Vec<u16> = core::iter::repeat_n(16, most).collect();
+    let (mut state, other) = meeting(&rules, (250, &[(2, 11)], &[12]), (500, &[], &full));
+    assert_eq!(offered(&mut state, &rules, (HERO, other)), []);
+}
+
+// covers: CPU-ART-014
+#[test]
+fn the_receivers_displaced_artifact_goes_back_to_the_giver_when_it_gains() {
+    let rules = rules();
+    // The giver's luck +2 to a receiver of 500 gogs wearing two +1 rings: at ring 2 the receiver
+    // gains the luck less a morale point, and the giver gains wearing the +1 in its emptied ring:
+    // one move, the engine's swap.
+    let (mut state, other) = meeting(
+        &rules,
+        (250, &[(2, 15)], &[]),
+        (500, &[(2, 11), (3, 12)], &[]),
+    );
+    assert_eq!(
+        offered(&mut state, &rules, (HERO, other)),
+        [across(HERO, Worn(Position(2)), other, Worn(Position(2)))]
+    );
+    assert_eq!(held_by(&state, HERO).0, vec![None, None, Some(11), None]);
+    assert_eq!(
+        held_by(&state, other).0,
+        vec![None, None, Some(15), Some(12)]
+    );
+    // Over the Hourglass (no luck to cap on the receiver, none to the giver after): the Hourglass
+    // to the receiver's backpack first.
+    let (mut state, other) = meeting(
+        &rules,
+        (250, &[(2, 15)], &[]),
+        (500, &[(2, 16), (3, 11)], &[]),
+    );
+    assert_eq!(
+        offered(&mut state, &rules, (HERO, other)),
+        [
+            across(other, Worn(Position(2)), other, Backpack(0)),
+            across(HERO, Worn(Position(2)), other, Worn(Position(2))),
+        ]
+    );
+    assert_eq!(
+        held_by(&state, other),
+        (vec![None, None, Some(15), Some(11)], vec![16])
+    );
+}
+
+// covers: CPU-ART-014
+#[test]
+fn a_giver_takes_back_only_what_its_place_takes() {
+    let rules = rules();
+    let (state, other) = meeting(&rules, (250, &[], &[]), (250, &[], &[]));
+    let record = Record::default();
+    let found = |id| {
+        let on_map = state.adventure().hero(id).unwrap();
+        Arranged {
+            id,
+            on_map,
+            details: state.hero(id).unwrap().clone(),
+        }
+    };
+    let arranger = Arranger {
+        state: &state,
+        rules: &rules,
+        record: &record,
+        weights: Vec::new(),
+        others: false,
+        positions: walked(rules.core()),
+        most: 64,
+    };
+    let (mut giver, receiver) = (found(HERO), found(other));
+    // The cart's machine in a ring's place: not taken, its value as it was.
+    let cart = rules.core().artifact_by_key("t:cart_art").unwrap();
+    let own = ArtifactInstance::from(cart);
+    assert_eq!(
+        arranger.worn_back(&mut giver, (own, Position(2), 77), &receiver),
+        (77, false)
+    );
+    // A ring there: its value with it, and whether it rose.
+    let ring = item(11);
+    let (with, risen) = arranger.worn_back(&mut giver, (ring, Position(2), 0), &receiver);
+    assert!(risen && with > 0);
+    assert_eq!(giver.details.worn[2], None);
+}

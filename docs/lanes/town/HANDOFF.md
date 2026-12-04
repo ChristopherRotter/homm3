@@ -22,8 +22,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   E18's counts rows (CT-66 to CT-85, with the current work), AI-Q47's faithful quirk, E10's
   sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`,
   `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T71a and T71b's (`town/e09-t71ab`, `cross-lane`): watch it until it
-  merges.
+- **Open pull requests:** T71a and T71b's **#1384** (`town/e09-t71ab`, `cross-lane`; `master`
+  merged in after #1383, T70's bench follow-up): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and

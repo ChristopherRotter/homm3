@@ -9,7 +9,10 @@
 # (0x1F90A). Arrogance's players: Red (the human), Blue, Purple and Teal (colours 0, 1, 5, 6), the
 # standard victory and loss. The viewer's end facts (E27 M5 T6a): `over:lost:<x>,<y>` after the last
 # box's OK (the harness passes it over): the viewer's play passes over the pokes and the boxes (the
-# map client's) and ends there, lost, the pointer where that OK's press left the original's. A map's first message waits for `map_frame` (the minimap's frame:
+# map client's) and ends there, lost, the pointer where that OK's press left the original's; a
+# victory's `over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>` (T6b) with the score the poked
+# state gave (the original's score screen's values). The fade's map masked as T6a's (the engine's
+# draws, the objects' phases, the starting bonus, the hint bar), the score screen from its open. A map's first message waits for `map_frame` (the minimap's frame:
 # a message wider than the panel hides `adventure`'s probes). The won screen's entry: its OK at
 # (400, 353). Clips at 10 ms steps. A map's load is given real time to end before the clock
 # moves on (`settle` before Begin, `wait` once the restart's load began).
@@ -24,7 +27,12 @@ steps = [
   "poke:game+0x20C75:0000", "poke:game+0x211D9:00", "poke:game+0x21216:00",
   "poke:game+0x21341:00", "poke:game+0x2137E:00",
   "key:e", "shot:blue-9", "press:ok", "shot:purple-6", "press:ok", "shot:teal-6", "press:ok", "shot:victory-660",
-  "press:ok", "clip:score:18500:10", "key:space", "shot:entry",
+  "press:ok", "over:won:400,350:1,224,224,1",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "mask:248,559,358,572",
+  "clip:fade:100:10", "unmask", "clip:score:18400:10", "key:space", "shot:entry",
   "click:400,353", "shot:ok-empty", "key:Return", "shot:enter-empty", "type:T2 name", "shot:name-typed",
   "move:400,353", "shot:ok-hover", "down:400,353", "shot:ok-press", "up",
   "clip-until:to-scores:high_scores:10:10000", "shot:scores", "key:Escape", "check:main_menu", "shot:menu",
@@ -32,7 +40,7 @@ steps = [
 
 [[recipe]]
 id = "end-score-press"
-what = "§5.1, §5.5, §5.6: a hot seat (Ann Red, Bob Blue, two computers): Blue, Purple and Teal eliminated (6), 660; the score screen ended by a left press; the entry with the player's name, Enter; High Scores with the new row"
+what = "§5.1, §5.5, §5.6: a hot seat (Ann Red, Bob Blue, two computers): Blue, Purple and Teal eliminated (6), 660; the score screen ended by a left press; the entry with the player's name, Enter; High Scores with the new row (E27 M5 T6b: the fade masked as end-conquest's, the hero's sprite and the info panel wider: the engine's draws of Red's Random town and hero)"
 maps = ["Arrogance.h3m"]
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
@@ -42,7 +50,12 @@ steps = [
   "poke:game+0x20C39:00", "poke:game+0x20C76:00", "poke:game+0x211D9:00", "poke:game+0x21216:00",
   "poke:game+0x21341:00", "poke:game+0x2137E:00",
   "key:e", "shot:blue-6", "press:ok", "press:ok", "press:ok", "shot:victory-660",
-  "press:ok", "clip:score:2000:10", "click:400,300", "shot:entry", "key:Return", "until:high_scores:10000", "shot:scores",
+  "press:ok", "over:won:400,350:1,224,224,1",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:198,331,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:614,400,789,550", "mask:285,579,345,593",
+  "mask:248,559,358,572",
+  "clip:fade:100:10", "unmask", "clip:score:1900:10", "click:400,300", "shot:entry", "key:Return", "until:high_scores:10000", "shot:scores",
 ]
 
 [[recipe]]
@@ -56,7 +69,12 @@ steps = [
   "poke:game+0x20C39:00", "poke:game+0x20C76:00", "poke:game+0x211D9:00", "poke:game+0x21216:00",
   "poke:game+0x21341:00", "poke:game+0x2137E:00",
   "key:e", "press:ok", "press:ok", "press:ok", "shot:victory-660",
-  "press:ok", "clip:score:2000:10", "key:space", "shot:entry", "type:T2 name", "key:Return", "until:high_scores:10000", "shot:scores",
+  "press:ok", "over:won:400,350:813,88,88,1",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "mask:248,559,358,572",
+  "clip:fade:100:10", "unmask", "clip:score:1900:10", "key:space", "shot:entry", "type:T2 name", "key:Return", "until:high_scores:10000", "shot:scores",
 ]
 
 [[recipe]]
