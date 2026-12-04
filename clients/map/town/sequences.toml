@@ -1,0 +1,211 @@
+# The town screen's sequences (E24 M7 T1b2a; docs/epics/E24-design-m7.md §7.13; the runbook's
+# "The town screen's sequences"): each a situation of situations/ (the stills'), the town anchored
+# at `town` (Red's) clicked open in the town list at the frozen clock (the sequence's 0), then
+# `ms` milliseconds stepped one at a time with the `inputs` at theirs; `outlines` Town Outlines
+# (1 when left out). timelines/<id>.txt holds the timeline as last recorded (`h3map.py
+# town-frames`), timelines/<id>-live.toml the live part at the opening's first frame step.
+
+[[sequence]]
+id = "dungeon-opening"
+situation = "dungeon-all"
+town = [20, 20]
+ms = 2500
+why = "The opening: the map's fade out, the town's fade in, \"Town Screen\" until the mouse moves, the frame steps and the pieces' counters over two seconds; the Mana Vortex with the fifth guild from the opening on (MCL-Q301's first steps)."
+
+# The view (design §7.2, §7.3): the pointer over a building (its status text at once, its outline
+# from the next frame step, under the pieces drawn after it), over a display piece (the Castle's
+# cliff, TBCsext2: no zone), off every piece (the sky) and back to the panel.
+[[sequence]]
+id = "castle-hover"
+situation = "castle-all"
+town = [20, 20]
+ms = 2100
+why = "The hover over buildings: the Castle (9), the Capitol (13), the Stables (21), a display piece, the sky, the panel; each outline from the next frame step."
+inputs = [
+    { at = 400, pointer = [674, 140] },
+    { at = 700, pointer = [130, 242] },
+    { at = 1000, pointer = [464, 221] },
+    { at = 1300, pointer = [60, 150] },
+    { at = 1600, pointer = [300, 20] },
+    { at = 1900, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-hover-plain"
+situation = "castle-all"
+town = [20, 20]
+ms = 900
+outlines = 0
+why = "Town Outlines off: the status texts of castle-hover's first two hovers, no outline."
+inputs = [
+    { at = 400, pointer = [674, 140] },
+    { at = 700, pointer = [130, 242] },
+]
+
+# A right press held on a building (design §7.3): the description box (style 4) while the button
+# is down; the Fountain's with the Mystic Pond's lines.
+[[sequence]]
+id = "rampart-right"
+situation = "rampart-all"
+town = [20, 20]
+ms = 1800
+why = "The Fountain (21) hovered, then held right (the pond's line), then a dwelling's (37) held right."
+inputs = [
+    { at = 400, pointer = [669, 343] },
+    { at = 550, rpress = [669, 343] },
+    { at = 1000, rrelease = [669, 343] },
+    { at = 1200, rpress = [83, 296] },
+    { at = 1600, rrelease = [83, 296] },
+]
+
+# The panel's hover (design §7.8), 80 ms an item: the icons, the income, two cells and a text, an
+# empty cell, the name, the picture, the list's slots and arrows, Split without a selected stack,
+# Exit, the resource bar's amounts, areas and date, the bars' portraits and slots, the status bar.
+[[sequence]]
+id = "castle-panel-hover"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 3400
+why = "Each panel item's status text (design §7.8), the bars' (E09 T62's)."
+inputs = [
+    { at = 400, pointer = [99, 432] },
+    { at = 480, pointer = [141, 432] },
+    { at = 560, pointer = [195, 443] },
+    { at = 640, pointer = [38, 475] },
+    { at = 720, pointer = [93, 475] },
+    { at = 800, pointer = [38, 501] },
+    { at = 880, pointer = [148, 475] },
+    { at = 960, pointer = [158, 397] },
+    { at = 1040, pointer = [44, 419] },
+    { at = 1120, pointer = [768, 446] },
+    { at = 1200, pointer = [768, 478] },
+    { at = 1280, pointer = [768, 422] },
+    { at = 1360, pointer = [768, 534] },
+    { at = 1440, pointer = [768, 397] },
+    { at = 1520, pointer = [768, 559] },
+    { at = 1600, pointer = [65, 587] },
+    { at = 1680, pointer = [149, 587] },
+    { at = 1760, pointer = [233, 587] },
+    { at = 1840, pointer = [317, 587] },
+    { at = 1920, pointer = [401, 587] },
+    { at = 2000, pointer = [485, 587] },
+    { at = 2080, pointer = [569, 587] },
+    { at = 2160, pointer = [700, 587] },
+    { at = 2240, pointer = [25, 587] },
+    { at = 2320, pointer = [109, 587] },
+    { at = 2400, pointer = [193, 587] },
+    { at = 2480, pointer = [277, 587] },
+    { at = 2560, pointer = [361, 587] },
+    { at = 2640, pointer = [445, 587] },
+    { at = 2720, pointer = [529, 587] },
+    { at = 2800, pointer = [270, 419] },
+    { at = 2880, pointer = [334, 419] },
+    { at = 2960, pointer = [396, 419] },
+    { at = 3040, pointer = [270, 515] },
+    { at = 3120, pointer = [334, 515] },
+    { at = 3200, pointer = [370, 564] },
+    { at = 3280, pointer = [233, 470] },
+]
+
+# A right press held on each panel item (design §7.8): the icons' and a cell's boxes (the hall's,
+# the Castle's, the creature's), the list slot's quick view, the arrow's and the resource bar's
+# Help.txt boxes; an empty cell's nothing.
+[[sequence]]
+id = "castle-panel-right"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 4400
+why = "Held right presses: the hall's and the fort's icons, a cell, its text, a list slot, the disabled up arrow, an amount, an area, the date, an empty cell."
+inputs = [
+    { at = 400, rpress = [99, 432] },
+    { at = 700, rrelease = [99, 432] },
+    { at = 800, rpress = [141, 432] },
+    { at = 1100, rrelease = [141, 432] },
+    { at = 1200, rpress = [38, 475] },
+    { at = 1500, rrelease = [38, 475] },
+    { at = 1600, rpress = [38, 501] },
+    { at = 1900, rrelease = [38, 501] },
+    { at = 2000, rpress = [768, 446] },
+    { at = 2300, rrelease = [768, 446] },
+    { at = 2400, rpress = [768, 422] },
+    { at = 2700, rrelease = [768, 422] },
+    { at = 2800, rpress = [65, 587] },
+    { at = 3100, rrelease = [65, 587] },
+    { at = 3200, rpress = [25, 587] },
+    { at = 3500, rrelease = [25, 587] },
+    { at = 3600, rpress = [700, 587] },
+    { at = 3900, rrelease = [700, 587] },
+    { at = 4000, rpress = [148, 475] },
+    { at = 4200, rrelease = [148, 475] },
+]
+
+# The eighth cell is mute (design §7.6): the Portal's creature in a Dungeon with all seven
+# dwellings; the seventh cell's hover and box beside it.
+[[sequence]]
+id = "dungeon-portal-cells"
+situation = "dungeon-portal"
+town = [20, 20]
+ms = 2500
+why = "The seventh cell and text hovered, the eighth's (no status text), a right press on the eighth (nothing), on the seventh and on its text (the boxes)."
+inputs = [
+    { at = 400, pointer = [148, 523] },
+    { at = 500, pointer = [148, 549] },
+    { at = 600, pointer = [203, 523] },
+    { at = 700, pointer = [203, 549] },
+    { at = 800, rpress = [203, 523] },
+    { at = 1100, rrelease = [203, 523] },
+    { at = 1300, rpress = [148, 523] },
+    { at = 1700, rrelease = [148, 523] },
+    { at = 1900, rpress = [148, 549] },
+    { at = 2300, rrelease = [148, 549] },
+]
+
+# A town without a Fort (design §7.8): the fort icon's hover and right press give nothing.
+[[sequence]]
+id = "inferno-fortless"
+situation = "inferno-cityhall"
+town = [20, 20]
+ms = 1000
+why = "The City Hall without a Fort: the fort icon hovered (no text) and held right (no box)."
+inputs = [
+    { at = 400, pointer = [141, 432] },
+    { at = 500, rpress = [141, 432] },
+    { at = 800, rrelease = [141, 432] },
+]
+
+# Left presses (design §7.8): the resource bar's OK box (closed by its Enter), the arrows' scroll
+# (or their box), an enabled arrow held right; five towns, the last shown (the list's top 2).
+[[sequence]]
+id = "list-five-left"
+situation = "list-five"
+town = [18, 18]
+ms = 2400
+why = "A left press on an amount (the OK box, closed by Enter), the up arrow pressed and released (top 1), held right, the down arrow pressed and released (top 2)."
+inputs = [
+    { at = 400, press = [65, 587] },
+    { at = 450, release = [65, 587] },
+    { at = 800, keydown = "Return" },
+    { at = 850, keyup = "Return" },
+    { at = 1100, press = [768, 422] },
+    { at = 1300, release = [768, 422] },
+    { at = 1500, rpress = [768, 422] },
+    { at = 1800, rrelease = [768, 422] },
+    { at = 1900, press = [768, 534] },
+    { at = 2100, release = [768, 534] },
+    { at = 2200, pointer = [233, 470] },
+]
+
+# A stack selected, then Split (design §7.7): the selection's frame, Split's hover with the
+# stack, the split mode's frames on the empty slots and the slots of the same creature.
+[[sequence]]
+id = "castle-split"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 1300
+why = "The garrison hero's first stack clicked (selected), Split hovered and clicked (the split mode)."
+inputs = [
+    { at = 400, click = [334, 419] },
+    { at = 600, pointer = [768, 397] },
+    { at = 800, click = [768, 397] },
+    { at = 1100, pointer = [233, 470] },
+]
