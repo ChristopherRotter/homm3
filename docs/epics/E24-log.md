@@ -4947,3 +4947,33 @@ seeds and the replay in `m5c-out/`, 59 commands to day 5, final hash `0x0296c9d4
   in the battle, the buttons' clicks.
 - **T11d** the map's small ones (1, part 1's): the attack cursor beside a guard, the options'
   "Return to game" delay.
+
+### M5 T11a — a hero's cast and the turn that goes on (2026-12-04)
+
+On `map-client/e24-m5-t11a` (`cross-lane`: the client lane's `h3-view` and `h3-battle-client`,
+the user's consent at the cut). Design §5.49. The third test's files staged; the setup's
+baseline stopped once `master`'s Clients run (2049ae9) was green.
+
+- **Ruled out:** the seat's turns. A scratch probe (not committed) served Blue's battle of
+  `m5c-out/Judgement Day.player-1.jsonl` (two Blesses, n49 in round 2, n65 in round 3) as
+  `serve_turn` does: 17 served turns, the casts counted (0, then 1 after each cast, 0 at each
+  round), every human turn paired, against the finished timeline and the waiting one at each
+  served turn.
+- **Found:** the mouse's track stays busy from a hero's cast's action to the next turn's start
+  (`Logged::Action` sets it, only `Logged::Turn` or Auto Combat's stop clears it), so after the
+  cast the pointer stayed, moves were not taken, and a dialog's close set the panel's frame
+  ("blocked"); the same probe's follow: frame 6 from the cast on. A battle fought here the same
+  (a second probe, `scenarios/battle.toml`'s Orrin). The original goes on with the turn at the
+  cast's end (read, design §5.49); E17's design had it "not modelled".
+- **Built:** `h3_view::mouse::track::Start::resumes` and the track's `resume`; `pointer::hand_over`
+  sets it for a human's own cast (a turn a human plays here, Auto Combat off at the cast). The
+  movement shade drawn again at the cast's end in the client's profile alone (the original's
+  slip, MCL-Q90's rule). Play's "the battle hosted" line names the mouse handed back.
+- **Tests:** `a_human_s_own_cast_s_end_goes_on_with_its_stack_s_turn` (h3-view's track: both
+  profiles, a computer's turn, no mouse seen) and `a_hero_s_own_cast_hands_its_stack_s_turn_back_to_the_mouse`
+  (h3-battle-client: Orrin's Shield in hot seat, the move's cursor again after the cast; not
+  under Auto Combat); each fails without its part of the fix.
+- **Not changed:** the map's System Options in `h3-map-view play` without the shell (no host lends
+  the dialog: unbuilt there, silent; the fourth kit's "not built" list says so); the map's
+  cursor invisible after that battle until End Turn (Windows only, T10b's note; not reproduced):
+  the fourth hand test, with the hand-back's line.

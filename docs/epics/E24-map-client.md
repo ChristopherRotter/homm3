@@ -267,8 +267,10 @@ clock and the battles as the original's.
   log's "M5 T10a", design §5.48: a cover's fade held through a regained focus, MCL-Q90's fix, the
   single game's music fall `MCL-STUB-5`'s); the third kit built 2026-12-04 (the log's "M5 T10's
   kit": `m5c`, two parts; T10c's coverage gap closed); the third hand test 2026-12-04 (the log's
-  "M5's third hand test"), its findings cut by the user into T11a to T11d (the queue's T8 entry);
-  then a fourth hand test and M5 archived.
+  "M5's third hand test"), its findings cut by the user into T11a to T11d (the queue's T8 entry):
+  T11a **done** 2026-12-04 (the log's "M5 T11a", design §5.49: a hero's cast's turn goes on, the
+  movement shade again in the client's profile; `cross-lane` in the client lane's `h3-view` and
+  `h3-battle-client`); then T11b to T11d, a fourth hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

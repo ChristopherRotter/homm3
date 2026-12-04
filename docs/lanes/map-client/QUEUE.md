@@ -68,7 +68,8 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   attack on Red; Blue's hero hidden in Red's view), **T11c** (the battle's start and sound in
   play: the fade-in's freeze, the map's music in the battle, the buttons' clicks) and **T11d**
   (the map's: the attack cursor beside a guard, the options' "Return to game" delay), in that
-  order; a fourth hand test after them, then M5 archived. **Next:** T11a.
+  order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
+  "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b.
 
 ## Inbox
 
