@@ -7116,11 +7116,29 @@ request, `cross-lane`).
   was left (`HotSeat::since`) folds into its start snapshot every hero the record since brings
   into sight that the start does not show, on the tile it first came into sight on; its step
   into sight is then taken unseen onto that tile (`turn::record_walks`, MCL-Q44's rule), its later
-  steps a known hero's. On the replay: Red's day-4 view starts with Blue's hero on 15,25, its walk
-  to 12,20 drawn. It stands there from the view's start, a few seconds before the original would
-  show it (the other turns in sight are played at the view's start); a whole record's viewer
-  (the drawn scripted games, the record's start the game's) still leaves such a hero out
-  (MCL-Q53 (c)): its look is told now, a later change can take it the same way.
+  steps a known hero's. On the replay (before the hand-over's rule below): Red's day-4 view
+  started with Blue's hero on 15,25, its walk to 12,20 drawn. Since that rule a sighting in another
+  human's turn is in the view's start already; the fold-in serves a computer's turn in sight
+  (`MCL-STUB-5` ends them at once yet), the hero standing on its tile from the view's start, a
+  few seconds before the original would show it. A whole record's viewer (the drawn scripted
+  games, the record's start the game's) still leaves such a hero out (MCL-Q53 (c)): its look is
+  told now, a later change can take it the same way.
+- **The hand-over** (found by T8's test with the originals,
+  `a_week_s_first_view_keeps_its_cover_s_box_for_the_player`, once Blue's view knew Red's hero):
+  a view set up again from where it was left plays the other turns' walks in its sight first, and
+  the loop takes another human's walk for a computer's turn in sight, after which a human's turn
+  starts uncovered: Blue's day 8 lost its "Blue's turn." box again (T7b's finding by another
+  route; on `master` already wherever a reveal had shown the other human's hero, as in the third
+  hand test's "Blue saw Red's approach"). The original replays nothing at a hand-over (§5.31:
+  the cover, the box, the wait, then the view): a hot seat's humans share the screen and saw the
+  other's turn live. **Built** (*provisional*, M5's review list): `HotSeat` notes every other
+  human's view as seen through as a human's turn is about to end (its End Turn, or its clock's,
+  `HotSeat::elapse`), and play sets each view up from the later of where it was left and where it
+  was last seen (`HotSeat::start_of`, the facings the view left's; a first view too): only what
+  followed (the computers' turns, the turn's start) is played before the cover. A view whose last
+  hero another's turn beat starts on its selected town (`paint::played_start` centred on it; it
+  needed a hero before).
+
 - **Not changed:** a hero a viewer's own walk reveals (`GameReveal`'s heroes) is folded into the
   seat's view but not added to the view's live part during that turn (`engine::played` reads the
   reveal's objects and boats only): by reading, it shows from the viewer's next turn's start;

@@ -15,7 +15,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   2026-12-04 (the log's "M5's third hand test") cut by the user into T11a to T11d; **T11a** (a
   hero's cast's turn goes on, design §5.49) and **T11b** (a two humans' battle whose defender acts
   first keeps the attacker in turn; the engine's `HeroSighted`, protocol v104, and a view set up
-  again starts with the heroes another's turn brought into sight, design §5.50) **done**
+  again starts with the heroes another's turn brought into sight; another human's turn seen live,
+  not played again before the cover, design §5.50) **done**
   2026-12-04, both `cross-lane`. **Next:** T11c (the battle's start and sound in play: the
   fade-in's freeze, the map's music in the battle, the buttons' clicks), then T11d, a fourth hand
   test, M5 archived and the README's E24 row (a `shared/` PR); then **M8 T0** (the queue).
@@ -66,7 +67,9 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `HotSeat::turn` keeps the fighting human. T11b2: the worker built `HeroSighted` in the engine,
   wire and fold (`SRV-STUB-3` lifted, the fold's gate over 50 457 viewer-commands, bench within
   gates); `master` merged (v103 taken: v104); `HotSeat::since` folds the sightings into a view's
-  start, checked on the replay. Tests, fmt, clippy, the scoped verifies, `check.sh`; PR #1405.
+  start, checked on the replay. `check.sh` with the originals then failed T8's cover test: another
+  human's walks in sight played before the cover lost its box; built the original's hand-over
+  (`HotSeat::start_of`) and a town-centred start. Tests, fmt, clippy, the scoped verifies; #1405.
 
 - **2026-12-04, the sub-lanes for M6 and M7** (the user's plan: this lane M5, then M8; M6 and
   M7 beside it). Its frictions named to the user (the dialogs both screens show, the unrefined

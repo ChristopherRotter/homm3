@@ -75,7 +75,8 @@ is that sub-lane's to take.
   order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
   "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`); T11b **done** 2026-12-04
   (the log's "M5 T11b", design §5.50: the attacker in turn through a two humans' battle; the
-  engine's `HeroSighted`, protocol v104, and a view's start with it; `cross-lane`). **Next:** T11c.
+  engine's `HeroSighted`, protocol v104, and a view's start with it; another human's turn seen
+  live, not played again before the cover; `cross-lane`). **Next:** T11c.
 
 ### E24 M8 T0 — M8 refined with the user
 

@@ -5010,6 +5010,17 @@ green). `master` merged after the engine's part: E16 M7 T2 had taken v103, so v1
   (fails without it). On the replay (a scratch run of its human lines through `script::Run`,
   Red's view left at its day-3 End Turn): Red's day-4 start holds Blue's hero on 15,25, its walk
   15,25 to 12,20 a known hero's.
+- **The hand-over:** `clients/scripts/check.sh` (with the originals) failed
+  `a_week_s_first_view_keeps_its_cover_s_box_for_the_player`: Blue's view now knew Red's hero, so
+  Red's day-8 walk in its sight played first, taken for a computer's turn in sight, and Blue's turn
+  started uncovered without its box (`master` passes it: Red's hero unknown there; the same
+  happens on `master` with a hero a reveal showed). Probes printed the turns (Red's walk of 7
+  steps before the covered turn) and the loop's draws (the week's box at 1 s, no cover). **Built**
+  the original's (§5.31: nothing replayed at a hand-over): `HotSeat::start_of` and the seen views
+  noted as a human's turn ends (`play`, `end_turn`, `elapse`); play's views set up from it; a
+  start without a hero centred on its selected town (`paint::played_start`). The test as it was
+  (`start_of` added to its setup) passes; `a_hero_come_into_sight_..._set_up_again` extended (after
+  Blue's End Turn Red's start is where Blue's turn ended: no walk, facings kept).
 - **Not changed:** a whole record's viewer still leaves such a hero out (MCL-Q53 (c)); a hero a
   viewer's own walk reveals shows from its next turn (MCL-Q94, by reading).
 - **Checks:** the touched engine crates' tests (h3-adventure 667, h3-game 809, h3-protocol 230,
