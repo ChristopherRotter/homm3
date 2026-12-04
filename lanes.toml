@@ -308,12 +308,20 @@ paths = [
 ]
 
 # WoG's content (E35; the user, 2026-11-30, WOG-Q1): the epic, its survey (the catalogue of the WoG
-# builds), experiments and ADR draft. WoG's code and packs are built after the base game and E18,
-# split by the ADR draft (E35 decision 4); its building paths join at increment 2's T2a (cut at T1f).
+# builds), experiments and ADR draft. Its building paths joined at increment 2's T2a1 (the user,
+# 2026-12-04, WOG-Q6; E35 decision 15's split): the `wog` pack, the `wog` module of `h3-harvest`
+# (the crate's common parts stay the battle lane's, so the lane's scoped verify builds no package:
+# `h3-harvest`'s tests run by hand, CI's full verify runs them), the pure crate `h3-wog` (made at
+# increment 4, `arch.toml` then), the WoG ledger and the catalog of context `wog` (`WOG-`).
 [[lane]]
 name = "wog"
 code = "WOG"
 paths = [
+    "packs/wog/",
+    "crates/h3-harvest/src/wog*",
+    "crates/h3-wog/",
+    "docs/rules/catalog/wog.toml",
+    "docs/rules/quirks-wog.md",
     "docs/rules/surveys/E35*",
     "experiments/specs/E35*",
     "experiments/results/E35*",
