@@ -15,8 +15,8 @@ use alloc::vec::Vec;
 
 use h3_adventure::{AdventureRuleset, HeroOnMap, Pos};
 use h3_content::{
-    ArtifactClass, ArtifactDef, ContentPack, CreatureDef, CreatureTypeId, HeroEffectDef, Ruleset,
-    SecondarySkillDef, SpellCategory, SpellDef, SpellSchoolDef,
+    Affects, ArtifactClass, ArtifactDef, ContentPack, CreatureDef, CreatureTypeId, HeroEffectDef,
+    Ruleset, SecondarySkillDef, SpellCategory, SpellDef, SpellSchoolDef,
 };
 use h3_content_battle::{BattleCreatureDef, BattleSpellDef, SpellAi, SpellAiKind, SpellAiKinds};
 use h3_contracts::{ArmyStack, TownId};

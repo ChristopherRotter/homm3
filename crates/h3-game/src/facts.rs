@@ -1,0 +1,352 @@
+//! A hero's facts on the adventure map (E24 M6 T1b1; `docs/epics/E24-design-m6.md` §6.1): what the
+//! original's creature dialog on the map (`creature_dialog_create` 0x5F3B50) shows of each stack of
+//! a hero's army, its numbers with the hero (GAM-HER-004: `h3_battle::stack_stats`, the battle's own
+//! derivation of `hero_bonuses_to_stack` 0x4E6120) and its morale and luck (GAM-HER-005), and the
+//! hero's morale and luck effects with their sources (HER-BAT-003), which [`crate::observe`] gives
+//! each own hero's owner.
+//!
+//! The stack's morale and luck on the map are the original's routines without a town, an enemy or
+//! a special ground (`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0, the army's part of
+//! `stack_base_morale` 0x44AE60, the hero's `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0, the
+//! Angelic Alliance's flag `player_hero_wears_artifact` 0x4BACB0): one derivation, which the
+//! original's computer player values too (`computer::equip`, `computer::armies`: CPU-ART-012,
+//! CPU-ARM-001; moved here from there at E24 M6 T1b1 with the user's consent of 2026-12-04, its
+//! behaviour unchanged). The creatures and artifacts are told by the core's handles where the
+//! original names them by id (the base pack's are the original's: the Angels 12 and 13, the Spirit
+//! of Oppression 84, the Angelic Alliance 129).
+
+use alloc::vec;
+use alloc::vec::Vec;
+
+use h3_content::{
+    Affects, ArtifactTypeId, CreatureFlag, CreatureInfo, CreatureTypeId, FactionId, HeroEffect,
+    Ruleset,
+};
+use h3_content_battle::Ability;
+use h3_contracts::{ArmyStack, BattleEffect, BattleHero, HeroId};
+use h3_heroes::{HeroDetails, derive_battle_hero};
+
+use crate::{GameRuleset, GameState};
+
+/// The Angelic Alliance (the original's artifact 129): its flag joins the alignments.
+pub const ANGELIC_ALLIANCE: ArtifactTypeId = ArtifactTypeId::from_raw(129);
+
+/// The Spirit of Oppression (the original's 84): a positive morale of the wearer's stacks is 0
+/// (0x44B242).
+pub const SPIRIT_OF_OPPRESSION: ArtifactTypeId = ArtifactTypeId::from_raw(84);
+
+/// The Angel and the Archangel (12, 13): either in the army gives its base morale 1 more.
+const ANGELS: [u16; 2] = [12, 13];
+
+/// The most a stack's luck counts, either way (`army_stack_luck` 0x44B3C0's clamp, ±3).
+const LUCK_RANGE: i32 = 3;
+
+/// A hero's facts for its owner (GAM-HER-004): what the creature dialog on the map shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeroFacts {
+    /// Its morale and luck effects with their sources, as its battle hero carries them with its
+    /// battle bonuses on the map (HER-BAT-003, HER-ADV-008: the `Morale`, `Luck`, `MoraleAtMost`
+    /// and `LuckAtMost` effects, in their order): the right-click texts' lists.
+    pub morale_luck: Vec<BattleEffect>,
+    /// Each occupied slot of its army, in its army's order.
+    pub stacks: Vec<StackFacts>,
+}
+
+/// A stack's facts with its hero (GAM-HER-004, GAM-HER-005).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StackFacts {
+    /// Its army slot.
+    pub slot: u8,
+    /// Attack with the hero's.
+    pub attack: u16,
+    /// Defense with the hero's.
+    pub defense: u16,
+    /// Damage, the low and the high end.
+    pub damage: [u16; 2],
+    /// A creature's health.
+    pub health: u32,
+    /// Speed.
+    pub speed: u8,
+    /// Morale, not clamped (the dialog's picture holds it to −3..3), saturated to `i8`.
+    pub morale: i8,
+    /// Luck, held to −3..3.
+    pub luck: i8,
+}
+
+/// The facts of a hero (GAM-HER-004): `details` its details, `hero` its battle hero as
+/// `h3_heroes::derive_battle_hero` derives it with its battle bonuses on the map, `army` its army
+/// by slot and `alliance` whether any hero of its owner wears the Angelic Alliance
+/// ([`alliance_worn`]). Each stack of a creature the battle part knows: its numbers with the hero
+/// as a battle on no native terrain starts them (`h3_battle::stack_stats` with no native bonus:
+/// the original's `hero_bonuses_to_stack` 0x4E6120, which the dialog asks of a copy of the
+/// creature's record), its morale ([`stack_morale`] of the army's base, [`base_morale`], plus the
+/// hero's own, [`hero_morale_and_luck`]; not clamped) and its luck ([`stack_luck`] of the hero's
+/// own): `army_stack_morale` 0x44B100 and `army_stack_luck` 0x44B3C0 as the dialog asks them, with
+/// no town and no special ground (E24 design §6.1).
+// rule: GAM-HER-004, GAM-HER-005
+pub fn hero_facts(
+    rules: &GameRuleset,
+    details: &HeroDetails,
+    hero: &BattleHero,
+    army: &[ArmyStack],
+    alliance: bool,
+) -> HeroFacts {
+    let battle = rules.battle();
+    let (morale, luck) = hero_morale_and_luck(hero);
+    let factions = alliance_factions(rules);
+    let join = joined(&factions, alliance);
+    let base = base_morale(rules, army.iter().map(|s| s.creature), join).wrapping_add(morale);
+    let spirit = wears(rules.core(), details, SPIRIT_OF_OPPRESSION);
+    let stacks = army
+        .iter()
+        .filter_map(|s| {
+            battle.creature(s.creature).map(|creature| {
+                let stats = h3_battle::stack_stats(battle, Some(hero), (s.creature, creature), 0);
+                let morale = stack_morale(rules, s.creature, base, spirit);
+                StackFacts {
+                    slot: s.slot,
+                    attack: stats.attack,
+                    defense: stats.defense,
+                    damage: [stats.damage_min, stats.damage_max],
+                    health: stats.max_hp,
+                    speed: stats.speed,
+                    // Within `i8` after the clamp.
+                    morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
+                    // Within ±3.
+                    luck: i8::try_from(stack_luck(rules, s.creature, luck)).unwrap_or_default(),
+                }
+            })
+        })
+        .collect();
+    let morale_luck = hero
+        .effects
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                BattleEffect::Morale { .. }
+                    | BattleEffect::Luck { .. }
+                    | BattleEffect::MoraleAtMost { .. }
+                    | BattleEffect::LuckAtMost { .. }
+            )
+        })
+        .copied()
+        .collect();
+    HeroFacts {
+        morale_luck,
+        stacks,
+    }
+}
+
+/// The facts of a viewer's own heroes (GAM-HER-004), each by its id and army as the viewer sees
+/// it, by id in their order: each hero's details from the game's store, its battle hero derived
+/// with its battle bonuses on the map (`AdventureState::visit_marks`), the Alliance's flag of all
+/// of them (the viewer's heroes on the map and in its towns' garrisons, [`alliance_worn`]). A
+/// hero whose details break the hero model has none.
+pub(crate) fn own_facts(
+    state: &GameState,
+    rules: &GameRuleset,
+    own: &[(HeroId, &[ArmyStack])],
+) -> Vec<(HeroId, HeroFacts)> {
+    let alliance = alliance_worn(state, own.iter().map(|&(id, _)| id));
+    own.iter()
+        .filter_map(|&(id, army)| {
+            let bonuses = state.adventure().visit_marks(id).bonuses().battle();
+            state.hero(id).and_then(|details| {
+                derive_battle_hero(details, bonuses, rules.core())
+                    .ok()
+                    .map(|hero| (id, hero_facts(rules, details, &hero, army, alliance)))
+            })
+        })
+        .collect()
+}
+
+/// Whether a morale or luck effect on `affects` reaches the hero's own stacks.
+fn own_side(affects: Affects) -> bool {
+    affects != Affects::Enemy
+}
+
+/// The hero's own morale and luck as `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 compute them
+/// without their clamp (GAM-HER-005): the morale and luck `hero`, its battle hero, carries to its
+/// own side (`h3_heroes::derive_battle_hero` with its battle bonuses on the map: its skills,
+/// artifacts, specialty and visits), summed; its luck 0 when it carries a luck cap (the Hourglass
+/// of the Evil Hour: the original's test of artifact 85). Neither cap of the enemy's is read. The
+/// Grail structures' +2 are not in the engine (`AI-STUB-17`, as in its battles).
+// rule: GAM-HER-005
+pub fn hero_morale_and_luck(hero: &BattleHero) -> (i32, i32) {
+    let (mut morale, mut luck, mut capped) = (0_i32, 0_i32, false);
+    for effect in &hero.effects {
+        match *effect {
+            BattleEffect::Morale {
+                amount, affects, ..
+            } if own_side(affects) => morale += i32::from(amount),
+            BattleEffect::Luck {
+                amount, affects, ..
+            } if own_side(affects) => luck += i32::from(amount),
+            BattleEffect::LuckAtMost { affects, .. } if own_side(affects) => capped = true,
+            _ => {}
+        }
+    }
+    (morale, if capped { 0 } else { luck })
+}
+
+/// Whether any of `heroes` wears the Angelic Alliance, a worn one (`player_hero_wears_artifact`
+/// 0x4BACB0 with 129 over a player's heroes on the map and in its towns' garrisons; GAM-HER-005):
+/// the Alliance's flag of the player's stacks' morale.
+pub fn alliance_worn(state: &GameState, heroes: impl IntoIterator<Item = HeroId>) -> bool {
+    heroes.into_iter().any(|hero| {
+        state.hero(hero).is_some_and(|d| {
+            d.worn
+                .iter()
+                .flatten()
+                .any(|i| i.artifact == ANGELIC_ALLIANCE)
+        })
+    })
+}
+
+/// Whether `details` wear `artifact`, alone or as a part of a worn combination
+/// (`hero_wears_artifact` 0x4D91F0).
+pub fn wears(core: &Ruleset, details: &HeroDetails, artifact: ArtifactTypeId) -> bool {
+    details.worn.iter().flatten().any(|item| {
+        item.artifact == artifact
+            || core
+                .artifact(item.artifact)
+                .is_some_and(|a| a.parts.contains(&artifact))
+    })
+}
+
+/// `creature`'s core info.
+pub(crate) fn info(rules: &GameRuleset, creature: CreatureTypeId) -> Option<&CreatureInfo> {
+    rules.core().creature(creature)
+}
+
+/// Whether `creature` has `flag`.
+pub(crate) fn has(rules: &GameRuleset, creature: CreatureTypeId, flag: CreatureFlag) -> bool {
+    info(rules, creature).is_some_and(|c| c.flags.contains(flag))
+}
+
+/// `creature`'s faction, none for a neutral one.
+pub(crate) fn faction(rules: &GameRuleset, creature: CreatureTypeId) -> Option<FactionId> {
+    info(rules, creature).and_then(|c| c.faction)
+}
+
+/// Whether `creature` is one of `ids`.
+pub(crate) fn is_one_of(creature: CreatureTypeId, ids: [u16; 2]) -> bool {
+    ids.contains(&creature.raw())
+}
+
+/// An army's alignments as `army_alignment_count` 0x44ABB0 counts them, `creatures` its stacks'
+/// creatures: each stack but a war machine's by its faction (the neutral first), and how many
+/// hold one.
+pub(crate) fn raw_alignments(
+    rules: &GameRuleset,
+    creatures: impl Iterator<Item = CreatureTypeId>,
+) -> (u16, Vec<u8>) {
+    let mut counts = vec![0_u8; rules.core().factions().len() + 1];
+    for c in creatures {
+        if !has(rules, c, CreatureFlag::WarMachine) {
+            let at = faction(rules, c).map_or(0, |f| f.index() + 1);
+            counts
+                .get_mut(at)
+                .into_iter()
+                .for_each(|n| *n = n.wrapping_add(1));
+        }
+    }
+    let held = counts.iter().filter(|&&n| n > 0).count();
+    (u16::try_from(held).unwrap_or(u16::MAX), counts)
+}
+
+/// An army's base morale without a hero, a town or an enemy (`stack_base_morale` 0x44AE60's army
+/// part; GAM-HER-005), `creatures` its stacks' creatures, `join` the Alliance's factions when its
+/// flag is set ([`joined`]): 2 less its raw alignments ([`raw_alignments`]), with the Alliance one
+/// more for each faction it joins past the first present; 1 less with an undead stack; 1 more with
+/// an Angel or an Archangel.
+// rule: GAM-HER-005
+pub fn base_morale(
+    rules: &GameRuleset,
+    mut creatures: impl Iterator<Item = CreatureTypeId> + Clone,
+    join: &[FactionId],
+) -> i32 {
+    let (held, counts) = raw_alignments(rules, creatures.clone());
+    let joined = (1..counts.len())
+        .filter(|&at| counts[at] > 0)
+        .filter(|&at| FactionId::from_index(at - 1).is_some_and(|f| join.contains(&f)))
+        .count();
+    let joined = i32::try_from(joined).unwrap_or(i32::MAX);
+    let mut held = i32::from(held);
+    if joined > 1 {
+        held = held.wrapping_add(1 - joined);
+    }
+    let undead = creatures
+        .clone()
+        .any(|c| has(rules, c, CreatureFlag::Undead));
+    let angels = creatures.any(|c| is_one_of(c, ANGELS));
+    (2 - held) - i32::from(undead) + i32::from(angels)
+}
+
+/// The factions the Angelic Alliance joins (`alignment_join_towns` 0x44A460: Castle, Rampart,
+/// Tower, Stronghold and Fortress): its own `alignment_group`, as the battle reads it
+/// (BAT-HER-007), none without the artifact.
+pub fn alliance_factions(rules: &GameRuleset) -> Vec<FactionId> {
+    let core = rules.core();
+    core.artifact(ANGELIC_ALLIANCE)
+        .into_iter()
+        .flat_map(|a| &a.effects)
+        .filter_map(|e| match e {
+            HeroEffect::AlignmentGroup { factions } => Some(factions),
+            _ => None,
+        })
+        .flatten()
+        .copied()
+        .collect()
+}
+
+/// The factions an army joins (the Alliance's flag): the Alliance's `factions` when `on`, else
+/// none.
+pub fn joined(factions: &[FactionId], on: bool) -> &[FactionId] {
+    if on { factions } else { &[] }
+}
+
+/// The least morale or luck `creature`'s battle abilities give it (the Minotaurs' morale 1, the
+/// original's 78 and 79 at 0x44B227; the Halfling's luck 1, its 138 at 0x44B44B).
+fn least(rules: &GameRuleset, creature: CreatureTypeId, morale: bool) -> Option<i32> {
+    rules
+        .battle()
+        .abilities(creature)
+        .iter()
+        .find_map(|ability| match (morale, *ability) {
+            (true, Ability::MinimumMorale { value }) | (false, Ability::MinimumLuck { value }) => {
+                Some(i32::from(value))
+            }
+            _ => None,
+        })
+}
+
+/// A stack's morale (`army_stack_morale` 0x44B100 with no special ground and without its clamp;
+/// GAM-HER-005): 0 for a creature without morale (flag 0x20000); else `base` (the hero's own
+/// morale and the army's base, `stack_base_morale` 0x44AE60: [`hero_morale_and_luck`],
+/// [`base_morale`]), at least the creature's least morale, 0 when positive and the hero wears the
+/// Spirit of Oppression (`spirit`). The creature dialog shows it as it is; the computer's
+/// valuation holds it to −3..3 (its clamp, CPU-ART-012).
+// rule: GAM-HER-005
+pub fn stack_morale(rules: &GameRuleset, creature: CreatureTypeId, base: i32, spirit: bool) -> i32 {
+    if has(rules, creature, CreatureFlag::NoMorale) {
+        return 0;
+    }
+    let mut morale = least(rules, creature, true).map_or(base, |at_least| base.max(at_least));
+    if spirit && morale > 0 {
+        morale = 0;
+    }
+    morale
+}
+
+/// A stack's luck (`army_stack_luck` 0x44B3C0 with no special ground and its clamp; GAM-HER-005):
+/// the hero's own luck (`stack_base_luck` 0x44B2D0 with no enemy: 0 with the Hourglass of the Evil
+/// Hour, as [`hero_morale_and_luck`] holds it), at least the creature's least luck, held to
+/// −3..3.
+// rule: GAM-HER-005
+pub fn stack_luck(rules: &GameRuleset, creature: CreatureTypeId, luck: i32) -> i32 {
+    least(rules, creature, false)
+        .map_or(luck, |at_least| luck.max(at_least))
+        .clamp(-LUCK_RANGE, LUCK_RANGE)
+}

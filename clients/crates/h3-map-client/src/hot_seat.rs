@@ -100,7 +100,7 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::wire::game::{
     AdventureEvent, Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation,
-    GameQuery, GameRecordHeader, GameReject, GameResult, MapIdentity,
+    GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -916,6 +916,21 @@ impl<'r> HotSeat<'r> {
         observe(self.session.state(), self.rules, Viewer::Player(player)).decision
     }
 
+    /// `player`'s own hero `hero`'s facts as the engine projects them now (E24 M6 T1b1,
+    /// `docs/epics/E24-design-m6.md` §6.1: what the creature dialog on the map shows of its
+    /// stacks, `h3_map_view::creature`; GAM-HER-004, GAM-HER-005), none for a hero not its own.
+    /// *Provisional*: the in-process host reads the engine's projection (`observe`), as
+    /// [`Self::decision`] does, since the fold of the seat's frames keeps them as they were
+    /// (`MCL-STUB-100`).
+    #[must_use]
+    pub fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts> {
+        observe(self.session.state(), self.rules, Viewer::Player(player))
+            .heroes
+            .into_iter()
+            .find(|h| h.id == hero)
+            .and_then(|h| h.facts)
+    }
+
     /// `player`'s `query` of the running game (`GameSession::query`, E24 M5 T4a: a hero's moves);
     /// none while the game does not answer (not started, paused).
     #[must_use]
@@ -1426,9 +1441,16 @@ pub(crate) mod tests {
             let record = engine::parse(&hot.record(seat.player).unwrap()).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
+            // An own hero's facts are `observe`'s alone (protocol v108, `MCL-STUB-100`): the
+            // fold keeps them as they were.
+            let unfacted = |view: &GameObservation| {
+                let mut view = view.clone();
+                view.heroes.iter_mut().for_each(|hero| hero.facts = None);
+                view
+            };
             assert_eq!(
-                seat.view.as_ref(),
-                Some(&observed),
+                seat.view.as_ref().map(unfacted),
+                Some(unfacted(&observed)),
                 "colour {}",
                 seat.colour
             );
@@ -1491,6 +1513,54 @@ pub(crate) mod tests {
         assert_eq!(hot.seat(PlayerId::new(2)), None);
         // No clock runs: none is told, none to read.
         assert_eq!((hot.deadline(), hot.seat(red).unwrap().clock), (None, None));
+    }
+
+    #[test]
+    fn a_hero_s_facts_are_the_engine_s_not_the_fold_s() {
+        // E24 M6 T1b1 (MCL-STUB-100): the fold keeps an own hero's facts as they were; the host
+        // reads them from the engine's projection, as `observe` gives them.
+        use h3_protocol::wire::game::{ArmyCommand, ArmyRef, ArmySlot, Manage};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("facts", TWO);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, _) = hero(&hot, red);
+        let folded = |hot: &HotSeat<'_>| {
+            let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+            let info = view.heroes.iter().find(|h| h.id == ours).unwrap();
+            info.facts.clone().unwrap()
+        };
+        let observed = |hot: &HotSeat<'_>| {
+            let view = observe(hot.state(), &rules, Viewer::Player(red));
+            let info = view.heroes.into_iter().find(|h| h.id == ours).unwrap();
+            info.facts.unwrap()
+        };
+        let before = folded(&hot);
+        assert_eq!(hot.facts(red, ours), Some(before.clone()));
+        // The first stack moved to the last slot: the fold keeps its old slot.
+        let from = before.stacks[0].slot;
+        let at = |slot| ArmySlot {
+            army: ArmyRef::Hero { hero: ours },
+            slot,
+        };
+        let moved = GameCommand::Manage {
+            manage: Manage::Army {
+                command: ArmyCommand::Move {
+                    from: at(from),
+                    to: at(6),
+                },
+            },
+        };
+        assert_eq!(hot.play(red, moved).unwrap(), None);
+        let now = hot.facts(red, ours).unwrap();
+        assert_eq!(now, observed(&hot));
+        assert_ne!(now, folded(&hot));
+        assert_eq!(folded(&hot), before);
+        assert!(now.stacks.iter().any(|s| s.slot == 6));
+        // Another player's hero, or none: no facts.
+        assert_eq!(hot.facts(blue, ours), None);
+        assert_eq!(hot.facts(red, u16::MAX), None);
     }
 
     #[test]

@@ -11,9 +11,12 @@ use h3_kernel::Handle;
 use h3_protocol::wire::{Manifest, Observation, Side, Stack};
 use h3_towns::TownRuleset;
 use h3_ui::text::{Args, Catalogue};
+use h3_view::account::{
+    self as shared, ANGELS, DEVILS, DRAGONS, HALFLINGS, Kind, MINOTAURS, Member, Ruled,
+};
 use h3_view::message::MessageBox;
 use h3_view::stats::{
-    Account, Building, Described, Effect, Field, HeroList, Hints, Memory, Modal, Pair, Stats,
+    Account, Building, Described, Effect, Field, Form, Hints, Memory, Modal, Pair, Stats,
     StatsLayout, Steps, Texts,
 };
 use h3_view::tables::Tables;
@@ -31,14 +34,6 @@ const SORROW: u32 = 50;
 const FORTUNE: u32 = 51;
 const MISFORTUNE: u32 = 52;
 const FORGETFULNESS: u32 = 61;
-/// The creatures morale's and luck's descriptions name (their original ids; design §12.4): the
-/// Angels and Archangels in the army, the other army's Bone and Ghost Dragons and Devils and Arch
-/// Devils, the Minotaurs' and the Halflings' minimums.
-const ANGELS: [u32; 2] = [13, 12];
-const DRAGONS: [u32; 2] = [69, 68];
-const DEVILS: [u32; 2] = [55, 54];
-const MINOTAURS: [u32; 2] = [78, 79];
-const HALFLINGS: u32 = 138;
 /// An army's slots (the original's seven); war machines and created stacks take others.
 const ARMY_SLOTS: u8 = 7;
 
@@ -348,6 +343,7 @@ pub fn of(sources: &Sources<'_>, observation: &Observation, id: u8, modal: bool)
         ability: Some(ability),
         cast,
         modal,
+        form: Form::Battle,
     })
 }
 
@@ -398,6 +394,8 @@ pub fn army_info(
 /// flags, the armies of the side whose sources they list (its controller's in the client's
 /// profile, its owner's in `Bugs::Original`, as the executable's +0xF4: CLT-Q41 (2)), the
 /// creatures' minimums and the timed spells' changes; none when the rules or the tables lack it.
+/// The lists, the caps and the armies' lines are `h3_view::account`'s, which the map's creature
+/// dialog shares (E24 M6 T1b1).
 fn account(
     sources: &Sources<'_>,
     observation: &Observation,
@@ -407,18 +405,21 @@ fn account(
     let core = &**sources.ruleset;
     let info = core.creature(Handle::from_raw(stack.creature))?;
     let key_of = |s: &Stack| sources.manifest.keys.creatures.get(usize::from(s.creature));
-    let original_of = |s: &Stack| {
-        key_of(s)
+    // A stack's creature as the descriptions read it: its original id, its plural (the creature
+    // table's +0x18: its name for more than one), its faction and whether it is undead.
+    let member = |s: &Stack| Member {
+        original: key_of(s)
             .and_then(|k| sources.tables.creatures.get(k))
-            .map(|e| u32::from(e.original))
-    };
-    // A creature's plural (the creature table's +0x18): its name for more than one.
-    let plural = |s: &Stack| {
-        key_of(s).map(|k| {
+            .map(|e| u32::from(e.original)),
+        plural: key_of(s).map(|k| {
             sources
                 .catalogue
                 .text(&format!("creature.{k}"), &Args::new().count(2))
-        })
+        }),
+        ruled: core.creature(Handle::from_raw(s.creature)).map(|i| Ruled {
+            faction: i.faction.map(|f| f.index()),
+            undead: i.flags.contains(h3_content::CreatureFlag::Undead),
+        }),
     };
     let field = field(sources.manifest, observation);
     let listed = match bugs {
@@ -426,57 +427,28 @@ fn account(
         h3_render::Bugs::Original => stack.side,
     };
     // A side's army (+0x54C4): its slots' stacks as the battle began, dead ones too.
-    let army = |side: Side| {
-        observation.stacks.iter().filter(move |s| {
-            s.side == side
-                && s.slot < ARMY_SLOTS
-                && !(s.created || s.raised || s.clone || s.war_machine)
-        })
+    let army = |side: Side| -> Vec<Member> {
+        observation
+            .stacks
+            .iter()
+            .filter(|s| {
+                s.side == side
+                    && s.slot < ARMY_SLOTS
+                    && !(s.created || s.raised || s.clone || s.war_machine)
+            })
+            .map(member)
+            .collect()
     };
     let other = if listed == Side::Attacker {
         Side::Defender
     } else {
         Side::Attacker
     };
-    // The first of `kinds` the army of `side` holds: its plural.
-    let first_of = |side: Side, kinds: &[u32]| {
-        kinds.iter().find_map(|&kind| {
-            army(side)
-                .find(|s| original_of(s) == Some(kind))
-                .and_then(plural)
-        })
-    };
-    // The Angelic Alliance's join (an `AlignmentGroup` on the listed side's hero): its factions
-    // count as one alignment (E17 M6 T3c2, design §12.10).
-    let joined: Vec<usize> = observation.morale_and_luck[usize::from(listed == Side::Defender)]
-        .iter()
-        .filter_map(|e| match e {
-            h3_protocol::wire::MoraleLuck::AlignmentGroup { factions, .. } => Some(factions),
-            _ => None,
-        })
-        .flatten()
-        .map(|&f| usize::from(f))
-        .collect();
-    // Each creature by the engine's faction. *Provisional* (the reviewer's R2-7): in a map of
-    // kind 0 (`[game]+0x1F698`, RoE) the executable takes the four elementals (112 to 115) as
-    // neutral here, for Clover Field's line and for the creature's town (design §12.4); the
-    // engine carries no map kind, so the client follows its faction.
-    let alignments: std::collections::BTreeSet<Option<usize>> = army(listed)
-        .filter_map(|s| core.creature(Handle::from_raw(s.creature)))
-        .map(|i| {
-            i.faction.map(|f| {
-                if joined.contains(&f.index()) {
-                    joined.iter().copied().min().unwrap_or(f.index())
-                } else {
-                    f.index()
-                }
-            })
-        })
-        .collect();
-    let undead = army(listed)
-        .filter_map(|s| core.creature(Handle::from_raw(s.creature)))
-        .any(|i| i.flags.contains(h3_content::CreatureFlag::Undead));
-    let original = original_of(stack);
+    let effects =
+        |side: Side| &observation.morale_and_luck[usize::from(side == Side::Defender)][..];
+    let own = army(listed);
+    let theirs = army(other);
+    let this = member(stack);
     let by = |spell: u32| -> i32 {
         stack
             .effects
@@ -485,104 +457,42 @@ fn account(
             .map(|e| i32::from(e.value))
             .sum()
     };
+    // Either hero's caps, each reaching its own side's, the other's or both.
+    let caps = [Side::Attacker, Side::Defender].map(|side| (effects(side), side == listed));
+    let keys = &sources.manifest.keys;
+    let building = |faction: u16, index: u8| building_key(sources, faction, index);
+    let list = |kind: Kind| {
+        let effects = effects(listed);
+        shared::with_grail(
+            shared::hero_list(effects, keys, kind),
+            effects,
+            &building,
+            kind,
+        )
+    };
     Some(Account {
         field,
         town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         no_morale: info.flags.contains(h3_content::CreatureFlag::NoMorale),
-        alignments: u32::try_from(alignments.len()).unwrap_or(u32::MAX),
-        undead,
-        angels: first_of(listed, &ANGELS),
-        dragons: first_of(other, &DRAGONS),
-        devils: first_of(other, &DEVILS),
-        morale_minimum: original
-            .filter(|o| MINOTAURS.contains(o))
-            .and_then(|_| plural(stack)),
-        luck_minimum: original
-            .filter(|&o| o == HALFLINGS)
-            .and_then(|_| plural(stack)),
+        // The Angelic Alliance's join (an `AlignmentGroup` on the listed side's hero): its
+        // factions count as one alignment (E17 M6 T3c2, design §12.10).
+        alignments: shared::alignments(&own, &shared::joined(effects(listed))),
+        undead: shared::undead(&own),
+        angels: shared::first_of(&own, &ANGELS),
+        dragons: shared::first_of(&theirs, &DRAGONS),
+        devils: shared::first_of(&theirs, &DEVILS),
+        morale_minimum: shared::minimum(&this, &MINOTAURS),
+        luck_minimum: shared::minimum(&this, &HALFLINGS),
         morale_spells: by(MIRTH) - by(SORROW),
         luck_spells: by(FORTUNE) - by(MISFORTUNE),
-        hourglass: cap_artifact(sources, observation, listed, Kind::Luck),
-        oppression: cap_artifact(sources, observation, listed, Kind::Morale),
-        hero_morale: with_grail(
-            hero_list(sources.manifest, observation, listed, Kind::Morale),
-            sources,
-            (observation, listed, Kind::Morale),
-        ),
-        hero_luck: with_grail(
-            hero_list(sources.manifest, observation, listed, Kind::Luck),
-            sources,
-            (observation, listed, Kind::Luck),
-        ),
+        hourglass: shared::cap_artifact(&caps, keys, sources.catalogue, Kind::Luck),
+        oppression: shared::cap_artifact(&caps, keys, sources.catalogue, Kind::Morale),
+        hero_morale: list(Kind::Morale),
+        hero_luck: list(Kind::Luck),
         siege_morale: siege_buildings(sources, observation, listed, Kind::Morale),
         siege_luck: siege_buildings(sources, observation, listed, Kind::Luck),
     })
 }
-
-/// The name of the artifact whose cap on `kind` reaches the stacks of `side` (either hero's:
-/// the Hourglass of the Evil Hour's `LuckAtMost`, the Spirit of Oppression's `MoraleAtMost`;
-/// E17 M6 T3c2, design §12.10): its name from the catalogue by its original id (ARTRAITS).
-fn cap_artifact(
-    sources: &Sources<'_>,
-    observation: &Observation,
-    side: Side,
-    kind: Kind,
-) -> Option<String> {
-    use h3_protocol::wire::{Affects, MoraleLuck, Source};
-    for (index, mine) in [(0usize, Side::Attacker), (1, Side::Defender)] {
-        for effect in &observation.morale_and_luck[index] {
-            let (affects, source) = match (effect, kind) {
-                (
-                    MoraleLuck::MoraleAtMost {
-                        affects, source, ..
-                    },
-                    Kind::Morale,
-                )
-                | (
-                    MoraleLuck::LuckAtMost {
-                        affects, source, ..
-                    },
-                    Kind::Luck,
-                ) => (affects, source),
-                _ => continue,
-            };
-            let reaches = match affects {
-                Affects::Both => true,
-                Affects::Own => mine == side,
-                Affects::Enemy => mine != side,
-            };
-            if !reaches {
-                continue;
-            }
-            let original = match source {
-                Source::Artifact { artifact } => sources
-                    .manifest
-                    .keys
-                    .artifacts
-                    .get(usize::from(*artifact))
-                    .and_then(|k| k.rsplit(':').next())
-                    .and_then(|name| CAP_ARTIFACTS.iter().find(|(key, _)| *key == name))
-                    .map(|&(_, id)| id),
-                _ => None,
-            };
-            if let Some(id) = original {
-                return Some(
-                    sources
-                        .catalogue
-                        .text(&format!("artifact.{id}"), &Args::new()),
-                );
-            }
-        }
-    }
-    None
-}
-
-/// The artifacts that cap morale or luck, by their keys' names in the packs, with their original
-/// ids: the Spirit of Oppression and the Hourglass of the Evil Hour.
-const CAP_ARTIFACTS: [(&str, u32); 2] = [
-    ("spirit_of_oppression", 84),
-    ("hourglass_of_the_evil_hour", 85),
-];
 
 /// The key of building `index` in faction handle `faction`'s town record (E17 M6 T3c3): the
 /// wire's building indices are the engine's (`h3_towns::BuildingId`), so the packs' town part
@@ -634,120 +544,6 @@ fn siege_buildings(
         .filter(|(key, _)| changing.contains(key))
         .map(|&(_, building)| building)
         .collect()
-}
-
-/// `list` with the owner's Grail building (E17 M6 T3c2, design §12.9) its changes name: a
-/// `Source::Building` of side `listed`'s hero (the first town of its owner with the Grail's
-/// building standing, as the engine names it) that is a Castle's Colossus for morale or a
-/// Rampart's Spirit Guardian for luck, by its key in the town record (T3c3); its +2 is in
-/// `list.total` already.
-fn with_grail(
-    mut list: HeroList,
-    sources: &Sources<'_>,
-    (observation, listed, kind): (&Observation, Side, Kind),
-) -> HeroList {
-    use h3_protocol::wire::{MoraleLuck, Source};
-    let effects = &observation.morale_and_luck[usize::from(listed == Side::Defender)];
-    for effect in effects {
-        let source = match (effect, kind) {
-            (MoraleLuck::Morale { source, .. }, Kind::Morale)
-            | (MoraleLuck::Luck { source, .. }, Kind::Luck) => source,
-            _ => continue,
-        };
-        let Source::Building { faction, index } = *source else {
-            continue;
-        };
-        list.grail = match (building_key(sources, faction, index), kind) {
-            (Some("colossus"), Kind::Morale) => Some(Building::Colossus),
-            (Some("spirit_guardian"), Kind::Luck) => Some(Building::SpiritGuardian),
-            _ => list.grail,
-        };
-    }
-    list
-}
-
-/// Which of a hero's lists.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Morale,
-    Luck,
-}
-
-/// The artifacts the hero's lists name (design §12.9), by their keys' names in the packs, with
-/// their original ids.
-const LISTED_ARTIFACTS: [(&str, u32); 8] = [
-    ("still_eye_of_the_dragon", 45),
-    ("clover_of_fortune", 46),
-    ("cards_of_prophecy", 47),
-    ("ladybird_of_luck", 48),
-    ("badge_of_courage", 49),
-    ("crest_of_valor", 50),
-    ("glyph_of_gallantry", 51),
-    ("pendant_of_courage", 108),
-];
-
-/// Side `side`'s hero's morale or luck list (`kind`; E17 M6 T3c1, design §12.9) from
-/// `observation`'s `morale_and_luck` (CLT-Q40's carry): its changes that reach its own stacks
-/// summed, the listed artifacts and the skill (Leadership, Luck) they name by their handles' keys
-/// in `manifest`; empty without a hero.
-fn hero_list(manifest: &Manifest, observation: &Observation, side: Side, kind: Kind) -> HeroList {
-    use h3_protocol::wire::{Affects, MoraleLuck, Source};
-    let name = |keys: &[String], handle: u16| {
-        keys.get(usize::from(handle))
-            .and_then(|k| k.rsplit(':').next())
-            .map(str::to_owned)
-    };
-    let skill_name = match kind {
-        Kind::Morale => "leadership",
-        Kind::Luck => "luck",
-    };
-    let mut list = HeroList::default();
-    let effects = &observation.morale_and_luck[usize::from(side == Side::Defender)];
-    for effect in effects {
-        let (amount, affects, source) = match (effect, kind) {
-            (
-                &MoraleLuck::Morale {
-                    amount,
-                    affects,
-                    source,
-                },
-                Kind::Morale,
-            )
-            | (
-                &MoraleLuck::Luck {
-                    amount,
-                    affects,
-                    source,
-                },
-                Kind::Luck,
-            ) => (amount, affects, source),
-            _ => continue,
-        };
-        if !matches!(affects, Affects::Own | Affects::Both) {
-            continue;
-        }
-        list.total += i32::from(amount);
-        match source {
-            Source::Skill { skill, level } => {
-                if name(&manifest.keys.skills, skill).as_deref() == Some(skill_name) {
-                    list.skill = level;
-                }
-            }
-            Source::Artifact { artifact } => {
-                let original = name(&manifest.keys.artifacts, artifact).and_then(|n| {
-                    LISTED_ARTIFACTS
-                        .iter()
-                        .find(|(key, _)| *key == n)
-                        .map(|&(_, id)| id)
-                });
-                if let Some(id) = original.filter(|id| !list.artifacts.contains(id)) {
-                    list.artifacts.push(id);
-                }
-            }
-            _ => {}
-        }
-    }
-    list
 }
 
 /// The special field `observation`'s battle is fought on, by its battlefield's key in

@@ -760,7 +760,7 @@ impl Stack {
     /// A new stack of `count` creatures with the creature's stats, the native-terrain bonus
     /// (BAT-TER-001), the attack and defense of its side's hero (BAT-HER-002), for war machines
     /// the damage grown by the hero's attack (BAT-WAR-005), the hero's statistic effects
-    /// (BAT-HER-005), and its traits and retaliations.
+    /// (BAT-HER-005): [`hero::stack_stats`]; and its traits and retaliations.
     fn new(
         ruleset: &BattleRuleset,
         setup: &BattleSetup,
@@ -777,28 +777,13 @@ impl Stack {
             id,
             terrain::native_terrain(ruleset, setup),
         ));
-        // rule: BAT-HER-002
-        let (hero_attack, hero_defense) = setup.heroes[side.index()]
-            .as_ref()
-            .map_or((0, 0), |hero| (hero.attack, hero.defense));
-        // rule: BAT-WAR-005
-        let machine_factor = if creature.flags.contains(CreatureFlag::WarMachine) {
-            setup.heroes[side.index()]
-                .as_ref()
-                .map_or(1, |hero| u16::from(hero.attack) + 1)
-        } else {
-            1
-        };
-        // rule: BAT-HER-005
-        let [attack, defense, speed, hit_points, min_damage, max_damage] =
-            hero::stat_changes(ruleset, setup.heroes[side.index()].as_ref(), (id, creature));
-        let damage_max = changed_u16(
-            creature.damage_max.saturating_mul(machine_factor),
-            max_damage,
+        // rule: BAT-HER-002, BAT-WAR-005, BAT-HER-005
+        let stats = hero::stack_stats(
+            ruleset,
+            setup.heroes[side.index()].as_ref(),
+            (id, creature),
+            native,
         );
-        let max_hp = changed(creature.hit_points.into(), hit_points, 1, u32::MAX.into());
-        // Within `u32` after the clamp.
-        let max_hp = u32::try_from(max_hp).unwrap_or(u32::MAX);
         let retaliations = retaliations_per_round(abilities);
         // rule: BAT-HER-006
         let (traits, regeneration) = hero::trait_effects(
@@ -808,13 +793,6 @@ impl Stack {
             StackTraits::of(creature, abilities),
         );
         let traits = traits.with(StackTraits::NATIVE, native != 0);
-        let speed = u8::try_from(changed(
-            creature.speed.saturating_add(native).into(),
-            speed,
-            0,
-            u8::MAX.into(),
-        ))
-        .unwrap_or(u8::MAX);
         Self {
             creature: id,
             side,
@@ -822,29 +800,13 @@ impl Stack {
             hex,
             count,
             base_count: count,
-            top_hp: max_hp,
-            attack: changed_u16(
-                creature
-                    .attack
-                    .saturating_add(native.into())
-                    .saturating_add(hero_attack.into()),
-                attack,
-            ),
-            defense: changed_u16(
-                creature
-                    .defense
-                    .saturating_add(native.into())
-                    .saturating_add(hero_defense.into()),
-                defense,
-            ),
-            damage_min: changed_u16(
-                creature.damage_min.saturating_mul(machine_factor),
-                min_damage,
-            )
-            .min(damage_max),
-            damage_max,
-            max_hp,
-            speed,
+            top_hp: stats.max_hp,
+            attack: stats.attack,
+            defense: stats.defense,
+            damage_min: stats.damage_min,
+            damage_max: stats.damage_max,
+            max_hp: stats.max_hp,
+            speed: stats.speed,
             shots: creature.shots,
             retaliations,
             retaliations_left: retaliations,
@@ -853,20 +815,9 @@ impl Stack {
             traits,
             regeneration,
             flags: StackFlags::default(),
-            spells: SpellValues::new(speed),
+            spells: SpellValues::new(stats.speed),
         }
     }
-}
-
-/// `value` changed by `delta`, kept within `min..=max` (BAT-HER-005).
-fn changed(value: i64, delta: i64, min: i64, max: i64) -> i64 {
-    value.saturating_add(delta).clamp(min, max)
-}
-
-/// A `u16` statistic changed by `delta`, kept within its type (BAT-HER-005).
-fn changed_u16(value: u16, delta: i64) -> u16 {
-    // Within `u16` after the clamp.
-    u16::try_from(changed(value.into(), delta, 0, u16::MAX.into())).unwrap_or(u16::MAX)
 }
 
 impl Default for Stack {

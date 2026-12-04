@@ -22,7 +22,7 @@ use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use super::WireU64;
+use super::{MoraleLuck, WireU64};
 
 mod clock;
 mod command;
@@ -1414,6 +1414,46 @@ pub struct HeroInfo {
     /// while its meeting with this hero, an ally's, was open (GAM-TEM-003); none otherwise (an own
     /// hero's is [`MapHero::own`]'s).
     pub army: Option<Vec<ArmyStack>>,
+    /// Its facts, for its owner only (v108, GAM-HER-004: `h3_game::HeroFacts`): what the creature
+    /// dialog on the map shows; derived by `observe` alone, a fold keeps them as they were
+    /// (`MCL-STUB-100`).
+    pub facts: Option<HeroFacts>,
+}
+
+/// An own hero's facts (v108, GAM-HER-004, E24 M6 T1b1; `h3_game::HeroFacts`): what the creature
+/// dialog on the map shows of its army.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeroFacts {
+    /// Its morale and luck effects with their sources, as its battle hero carries them with its
+    /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
+    /// texts' lists.
+    pub morale_luck: Vec<MoraleLuck>,
+    /// Each occupied slot of its army, in its army's order.
+    pub stacks: Vec<StackFacts>,
+}
+
+/// A stack of an own hero's army with the hero (v108, GAM-HER-004, GAM-HER-005;
+/// `h3_game::StackFacts`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StackFacts {
+    /// Its army slot.
+    pub slot: u8,
+    /// Attack with the hero's.
+    pub attack: u16,
+    /// Defense with the hero's.
+    pub defense: u16,
+    /// Damage: the low end, the high end.
+    pub damage: [u16; 2],
+    /// A creature's health.
+    pub health: u32,
+    /// Speed.
+    pub speed: u8,
+    /// Morale, not clamped (the dialog's picture holds it to -3..3), saturated to `i8`.
+    pub morale: i8,
+    /// Luck, held to -3..3.
+    pub luck: i8,
 }
 
 /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is open
