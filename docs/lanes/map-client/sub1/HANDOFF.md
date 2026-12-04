@@ -10,14 +10,11 @@ lane HANDOFF's (three sessions).
 ## Current state
 
 - **E24 M6** (the hero's screens: the epic's M6 section and "The parallel plan"): **refined**
-  2026-12-04 at T0 with the user (the log's "M6 T0"): the sketch plus a University, a map Tavern
-  and a garrison's exchange; the battle's spell book and creature dialog moved into `h3-ui` with
-  the client lane; the hero's facts (MCL-Q61, Q65, Q66) added to the engine's view by this
-  sub-lane; the `cross-lane` consents for both. **T1** (the army's parts) cut by the user at its
-  start into T1a to T1c (this queue). **T1a done** 2026-12-04 (the log's "M6 T1a"): one message
-  box in `h3-ui` (`h3_ui::message`; `h3_view::message` its re-export) and the creature dialog
-  moved there (`h3_ui::stats`), no window changed. **Next: T1b**, the creature dialog on the map
-  with Dismiss and Upgrade, and the split dialog; then T1c, T2 (the recruit dialog).
+  2026-12-04 at T0 with the user (the log's "M6 T0"); **T1a done** (#1406 merged: one message box
+  and the creature dialog in `h3-ui`). **T1b** cut by the user at its start (2026-12-04): T1b1 the
+  creature dialog on the map **with its facts** (the engine's view, `cross-lane` under T0's
+  consent), T1b2 the split dialog; both recorded over the original's hero screen, the host masked.
+  **T1b1 in progress** on `map-client/e24-m6-t1b1` (see "Recent sessions"); then T1b2, T1c, T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
   The dialogs the town screen shows too are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s
   inbox each one's entry for a town when it merges.
@@ -26,10 +23,22 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T1a's (`map-client/e24-m6-t1a`, label `cross-lane`): watch it until it
-  merges.
+- **Open pull requests:** none (T1a's #1406 merged 2026-12-04).
 
 ## Recent sessions
+
+- **2026-12-04, M6 T1b1 (in progress)** (the PC's originals, MP3s and videos staged first; the
+  setup's baseline stopped, `master`'s Clients run green; Wine set up). T1b cut with the user (two
+  pieces, the dialog with its facts; recorded over the hero screen, masked). **Done:** the reading
+  (design §6.1: `creature_dialog_create` whole, `hero_bonuses_to_stack`, the Dismiss button, the
+  hero screen's call at (119, 20)); `h3_ui::stats::Form::Map` (no health left, Dismiss, Upgrade,
+  the ability text without either; tests). **Half-done:** the engine's facts (a worker on
+  `map-client/e24-m6-t1b1-facts`, worktree `/home/claude/wt-facts`: `HeroInfo.facts`, protocol
+  v105, MCL-STUB-100 the fold's gap). **Next:** merge the facts branch; `h3_map_view`'s builder
+  (`Stats` and `Account` from the facts, the rules and the catalogue; the map's `[stats]` layout;
+  the Dismiss's question and `ArmyCommand::Dismiss`); the harness (a map sequence opening the
+  original's hero screen with `h3adv`'s helpers, the frames masked but the dialog's rectangle);
+  the recordings.
 
 - **2026-12-04, M6 T1a** (the PC's originals, MP3s and videos staged first; the VM restarted once,
   the baseline replaced by CI's green Clients run on `master`). T1 cut with the user (three
@@ -37,9 +46,3 @@ lane HANDOFF's (three sessions).
   `h3_ui::message` (on `h3_ui::input`), `h3_view::stats` moved to `h3_ui::stats`, both re-exported
   from `h3-view`; check.sh passed (coverage 100 %), both viewers' `drawn` as kept. The client
   lane's, the lane's and sub2's inboxes told.
-
-- **2026-12-04, M6 T0** (the session that opened the sub-lane: `shared/sub-lanes` #1397, the
-  lane's `map-client/e24-sub-lanes` #1398). Surveyed the notices, the engine's decisions and
-  commands, the readings, the client lane's battle dialogs and the facts the hero screen lacks;
-  the user took each recommendation (four questions); the epic's M6 section, this queue's T1 to
-  T8, the eight inbox entries moved here, MCL-Q61, Q65, Q66 answered. Docs only. Next: T1.
