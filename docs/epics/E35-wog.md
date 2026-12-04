@@ -215,6 +215,7 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
     `docs/rules/quirks-wog.md` and `docs/rules/catalog/wog.toml`; `check-rules`, the catalog's
     README and `04-rules-and-sources.md` take the context `wog` (`WOG-`). `arch.toml`'s `h3-wog`
     moves to increment 4, which creates the crate (`arch.toml` declares workspace members only).
+    *Done 2026-12-04 (#1420; log "E18's fold and T2a1").*
   - **T2a2 — The readers.** The `wog` module reads `hmm35wog.pac` and `wog scripts.pac`, the
     tables by WoG's record rule (CRLF only: `TRAPS.md`, "The tables") and the mods' precedence
     (`Mods/list.txt`: WoG Scripts over WoG). Acceptance: with original data, the readers list what
