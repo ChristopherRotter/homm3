@@ -2836,6 +2836,8 @@ TOWN_SEQUENCE_LIMIT = 20_000
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
 # game may have drawn (`--full`: every millisecond's, to check that the two agree).
 TOWN_OPENING_FULL = 400
+# The real time (s) an input is given to arrive before its millisecond's clock reads are counted.
+TOWN_INPUT_WAIT = 0.1
 
 
 def town_sequence_inputs(entry):
@@ -2986,7 +2988,8 @@ def town_sequence(entry, out, full=False):
     objects' phases 0, Town Outlines written (`outlines`), the town selected with the clock
     running; then the clock frozen and the town's row clicked again at its 0 (`town_click`,
     fixed), and 1-ms steps to `ms` (each waits for 500 clock reads), the inputs of a millisecond
-    given after its step (each handled before the next: another 500 reads), then the state read
+    given after its step (each given 0.1 s of real time to arrive, then handled before the next:
+    another 500 reads), then the state read
     (`town_state`) and the screen dumped (every millisecond until TOWN_OPENING_FULL, after it
     where the state changed or an input came in this millisecond or the last; `full`: every
     millisecond). Writes `timeline.txt` (`town_lines`, and `<ms> screen x0 y0 x1 y1 <digest>`
@@ -3031,6 +3034,9 @@ def town_sequence(entry, out, full=False):
                 raise RuntimeError(f"the clock stepped to {t - t0}, not {i}")
             for kind, value in inputs.get(i, []):
                 give_town_input(game, kind, value)
+                # The X event reaches the game in real time: a busy machine delivered a right
+                # press after the 500 reads below (the popup a millisecond late). The clock stands.
+                time.sleep(TOWN_INPUT_WAIT)
                 if kind in ("keydown", "press", "rpress"):
                     held.add(value if kind == "keydown" else kind)
                 elif kind in ("keyup", "release", "rrelease"):

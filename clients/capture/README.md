@@ -1940,8 +1940,9 @@ A sequence (`map/town/sequences.toml`: its id, a still's situation and town, `ms
 then the clock frozen, the map's frame steps 0, its palette tick and redraw made due at the
 frozen time and run there, the mouse poll's grid from it, and the town's row clicked again
 (`town_click`, fixed): that millisecond is the sequence's 0. Then 1-ms steps to `ms`, each
-waiting for 500 clock reads, the inputs of a millisecond given after its step, each handled before
-the next (500 reads more): `pointer`, `click`, `press`, `release` as the map's sequences', the
+waiting for 500 clock reads, the inputs of a millisecond given after its step, each given 0.1 s
+of real time to arrive (a busy machine once delivered a right press after the reads) and handled
+before the next (500 reads more): `pointer`, `click`, `press`, `release` as the map's sequences', the
 right button's `rpress` and `rrelease` (a held box), `keydown`/`keyup` of `Up`, `Down`, `space`,
 `Return`, `Escape`. After each step the state (`town_state`) and, every millisecond up to 400 (the
 opening's fades change the screen with nothing in memory) and later where the state changed or an
