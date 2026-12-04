@@ -6,24 +6,20 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T1b2 — the original's town screen recorded: the sequences
+### E24 M7 T1b2b — the original's town screen recorded: the switches, the closing, the music
 
-- **Scope:** the town screen's sequences under Wine on T1b1's stills' staging (`h3map.py town`,
-  its frozen clock from the opening's click): the opening's fades and its status bar ("Town
-  Screen" until the mouse moves), every frame step's time and the pieces' counters over at least
-  two seconds (MCL-Q301's first steps on the screen), the mouse over a building (the outline at
-  the next step, under the later pieces; the status text), over a display piece and off every
-  piece, Town Outlines off; the hover over each panel item (design §7.8); a right press held on a
-  building (a Rampart's Fountain, a dwelling), the icons, a cell, its text, the eighth cell (mute),
-  a list slot (the quick view), an arrow and the resource bar, a left press on the resource bar
-  and on an arrow; a stack selected then Split; a switch by a slot, by Up and by Down (the fades,
-  the list's top, the status bar emptied); Space with both heroes; the closing by Exit, Enter
-  and Escape (the fade); the music at the opening and across a switch to another faction and to
-  the same one. Design §7.5 and §7.11 list them.
-- **Acceptance:** each sequence recorded twice, its timeline the same, kept as the map's
-  sequences keep theirs (numbers only); the log's "M7 T1b2".
-- **Depends on:** T1b1 (done 2026-12-04: the log's "M7 T1b1"). **Status:** ready; cut with the
-  user at its start.
+- **Scope** (T1b2 cut by the user 2026-12-04: T1b2a the harness's sequences and the view's and the
+  panel's, done; T1b2b the rest): with `h3map.py town-frames` (the runbook's "The town screen's
+  sequences"), a switch by a list slot, by Up and by Down (the fades, the list's top, the status bar
+  emptied; with list-three and list-five); Space with both heroes (castle-heroes); the closing by
+  Exit, Enter and Escape (the fade; the map's screens after it keep their boxes, not digests, as
+  the opening's); the music at the opening and across a switch to another faction and to the same
+  one (a situation with towns of two factions; the harness's sound, the runbook's "Sound": the
+  track asked for and when). Design §7.9 and §7.11 list them; §7.13 has T1b2a's harness and
+  findings.
+- **Acceptance:** each sequence recorded twice, its timeline the same (`timelines/<id>.txt`); the
+  log's "M7 T1b2b"; design §7.13 completed.
+- **Depends on:** T1b2a (done 2026-12-04: the log's "M7 T1b2a"). **Status:** ready.
 
 ### E24 M7 T2 to T8 (outline; each written in full and cut with the user at its start)
 

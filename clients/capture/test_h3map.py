@@ -191,6 +191,77 @@ class TownStills(unittest.TestCase):
             self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
 
 
+class TownSequences(unittest.TestCase):
+    """E24 M7 T1b2a (docs/epics/E24-design-m7.md §7.13): a town sequence's checks, its timeline's
+    lines and the screen's changed box, without the game."""
+
+    BASE = {"id": "s", "situation": "castle-all", "town": [20, 20], "ms": 100}
+
+    def inputs(self, *items, **more):
+        return h3map.town_sequence_inputs({**self.BASE, **more, "inputs": list(items)})
+
+    def test_the_inputs_by_time_and_town_outlines_written_in_every_sequence(self):
+        options, inputs = self.inputs({"at": 5, "pointer": [10, 20]}, {"at": 5, "rpress": [1, 2]},
+                                      {"at": 9, "rrelease": [1, 2]}, {"at": 9, "keydown": "Up"},
+                                      {"at": 10, "keyup": "Up"})
+        self.assertEqual(options, [(h3mem.TOWN_OUTLINES, 1)])
+        self.assertEqual(inputs, {5: [("pointer", [10, 20]), ("rpress", [1, 2])],
+                                  9: [("rrelease", [1, 2]), ("keydown", "Up")],
+                                  10: [("keyup", "Up")]})
+        self.assertEqual(self.inputs(outlines=0)[0], [(h3mem.TOWN_OUTLINES, 0)])
+
+    def test_a_sequence_s_mistakes_are_refused(self):
+        for items, more in [
+                ([], {"ms": 0}), ([], {"ms": 20_001}), ([], {"outlines": 2}),
+                ([], {"outlines": True}), ([], {"seed": 1}),
+                ([{"at": 0, "pointer": [1, 1]}], {}), ([{"at": 101, "pointer": [1, 1]}], {}),
+                ([{"at": 5, "pointer": [1, 1]}, {"at": 4, "pointer": [1, 1]}], {}),
+                ([{"at": 5, "pointer": [800, 1]}], {}), ([{"at": 5, "pointer": [1]}], {}),
+                ([{"at": 5, "keydown": "Left"}], {}), ([{"at": 5, "keyup": "Up"}], {}),
+                ([{"at": 5, "keydown": "Up"}, {"at": 6, "keydown": "Up"}], {}),
+                ([{"at": 5, "release": [1, 1]}], {}), ([{"at": 5, "rrelease": [1, 1]}], {}),
+                ([{"at": 5, "press": [1, 1]}, {"at": 6, "click": [1, 1]}], {}),
+                ([{"at": 5, "rpress": [1, 1]}, {"at": 6, "rpress": [1, 1]}], {}),
+                ([{"at": 5, "pointer": [1, 1], "click": [1, 1]}], {}),
+                ([{"at": 5, "hover": [1, 1]}], {})]:
+            with self.subTest(items=items, more=more), self.assertRaises(ValueError):
+                self.inputs(*items, **more)
+        # Either button held while the other is pressed: each its own.
+        self.inputs({"at": 5, "press": [1, 1]}, {"at": 6, "rpress": [1, 1]},
+                    {"at": 7, "release": [1, 1]}, {"at": 8, "rrelease": [1, 1]})
+
+    def test_the_timeline_s_lines_are_the_changes(self):
+        first = {"top": ["town", "64372c"], "cursor": [0, 0, 232, 470], "due": 150,
+                 "counters": [0, 0], "items": {0x97: [0, -1, "[GENRLTXT:51]"], 0x9E: [4, 1, ""]}}
+        self.assertEqual(h3map.town_lines(0, {}, first), [
+            "0 top town 64372c", "0 cursor 0 0 232 470", "0 due 150", "0 counters 0 0",
+            "0 items 151:0:-1 158:4:1", "0 label 151 [GENRLTXT:51]"])
+        now = {**first, "counters": [1, 0], "items": {0x97: [0, -1, ""], 0x9E: [4, 1, ""]}}
+        self.assertEqual(h3map.town_lines(7, first, now), ["7 counters 1 0", "7 item 151 0 -1"])
+        over = {"top": ["other", "641cc4"], "cursor": first["cursor"],
+                "over": {"box": [1, 2, 3, 4], "items": {1: [4, 2, ""], 2: [0, -1, "[X:1]"]}}}
+        # The town's own keys left out keep their last values: no line for them.
+        self.assertEqual(h3map.town_lines(9, now, over), [
+            "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]"])
+
+    def test_the_changed_box(self):
+        a = h3map.np.zeros((600, 800), h3map.np.uint16)
+        self.assertIsNone(h3map.changed_box(a, a.copy()))
+        b = a.copy()
+        b[10, 20] = b[30, 25] = 1
+        self.assertEqual(h3map.changed_box(a, b), [20, 10, 26, 31])
+
+    def test_every_sequence_passes_its_checks(self):
+        entries = tomllib.loads((h3map.TOWN / "sequences.toml").read_text())["sequence"]
+        stills = {e["situation"]: e["town"]
+                  for e in tomllib.loads((h3map.TOWN / "set.toml").read_text())["still"]}
+        self.assertEqual(len({e["id"] for e in entries}), len(entries))
+        for e in entries:
+            h3map.town_sequence_inputs(e)
+            # A still's situation and town: the same staging, its live part kept beside.
+            self.assertEqual(stills.get(e["situation"]), e["town"], e["id"])
+
+
 class Lists(unittest.TestCase):
     """R6-5: a hero's `secondary` clears every level; its `diplomacy` is written after it."""
 

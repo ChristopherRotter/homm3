@@ -562,6 +562,9 @@ MOVE_REMINDER = 0x698778
 # other kinds' from 2000): its back (2190), its crest (DEF item 2191, its frame the current
 # player), its sand (2192) and its glass (2193), their frames its steps.
 COMPUTER_WALK_SPEED, BLACKOUT_COMPUTER = 0x698758, 0x698790
+# The setting Town Outlines (E24 M7 T1b2a; `option_town_outlines`, 0 or 1 as the registry holds
+# it): the town screen draws the hovered building's outline only while it is set (design §7.2).
+TOWN_OUTLINES = 0x698784
 STATUS_OTHER, STATUS_CREST, STATUS_SAND, STATUS_GLASS = 5, 2191, 2192, 2193
 STATUS_OTHER_ITEMS = range(2190, 2194)
 # E24 M4 T1b2: the adventure dialog's status panel (+0x98, status_panel_set 0x402C10) and kind 5's

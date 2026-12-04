@@ -90,6 +90,19 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       recorded (`ok`, `CHANGED`, `new`), the live part kept as clients/map/town/kept/<id>.toml
       when as recorded or new; exit 1 if any changed, is new or failed. Nothing of ours is drawn
       yet (M7 T2). <dir> defaults to clients/out/town.
+  h3map.py town-frames [--only <id>] [--out <dir>] [--full]
+      the town screen's sequences (E24 M7 T1b2a; clients/map/town/sequences.toml; the runbook's
+      "The town screen's sequences"): each staged as a still, then the town clicked open at the
+      frozen clock (the sequence's 0) and the clock stepped 1 ms at a time to its `ms`, its
+      inputs (the pointer, either button, the screen's keys) given at their milliseconds; the
+      timeline (`timeline.txt`, numbers and labels only: the topmost dialog, the cursor, the
+      frame steps' times and the pieces' counters, the hovered building, the panel's items and
+      the status bar's text, a held box's items, the screen's changed boxes and digests) against
+      clients/map/town/timelines/<id>.txt (`ok`, `CHANGED`, `new`), the live part at the
+      opening's first frame step kept as timelines/<id>-live.toml when as recorded or new; exit
+      1 if any changed, is new or failed. `--full` dumps every millisecond's screen (else every
+      one in the opening and later only where the state or an input says it may have changed).
+      <dir> defaults to clients/out/town-frames.
 
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
@@ -2633,17 +2646,7 @@ def town_open(game, mem, index):
     deadline past the one init set, the town dialog the topmost); the pointer moved off and back
     so that the screen's hover runs over the park (the status bar emptied, no building hovered).
     Returns the opening's time on the clock (the click's) and the clock's time now."""
-    colour = mem.current_player()
-    towns = mem.town_list(colour)
-    lx, ly, step, rows = h3adv.TOWN_LIST
-    row = towns.index(index)
-    if mem.kingdom(colour)["selected"] != [2, row]:
-        raise RuntimeError(f"town {index} is not the selected one")
-    # The selected town's row as select_town leaves the list (scrolled down to it when the list
-    # is longer than its rows).
-    t0 = game.clock("freeze")
-    game.click(lx, ly + step * (min(row, rows - 1) if len(towns) > rows else row), 0.3)
-    game.move(*TOWN_PARK)
+    t0 = town_click(game, mem, index)
     now = t0
     while True:
         town = mem.town_screen()
@@ -2661,6 +2664,36 @@ def town_open(game, mem, index):
                    lambda: f"the town screen's hover over the park ({mem.town_screen()['hovered']}, "
                            f"{town_status(mem)!r})")
     return t0, now
+
+
+def town_click(game, mem, index, fixed=False):
+    """The click that opens the town `index` (Red's, selected) at the frozen clock (E24 M7 T1b1,
+    T1b2a): its row of the town list clicked again (h3adv.open_town_screen's click), the pointer
+    parked (TOWN_PARK). `fixed` (a sequence's, T1b2a): before the click the map's objects' frame
+    steps 0, its palette tick and redraw due at the click's time and run there, the mouse poll's
+    grid from it (as `frames` fixes a map sequence's 0: the map's last screen, faded out by the
+    opening, and the cursor's times the same in every run). Returns the click's time."""
+    colour = mem.current_player()
+    towns = mem.town_list(colour)
+    lx, ly, step, rows = h3adv.TOWN_LIST
+    row = towns.index(index)
+    if mem.kingdom(colour)["selected"] != [2, row]:
+        raise RuntimeError(f"town {index} is not the selected one")
+    # The selected town's row as select_town leaves the list (scrolled down to it when the list
+    # is longer than its rows).
+    t0 = game.clock("freeze")
+    if fixed:
+        h3adv.wait_for(lambda: min(mem.map_due()) > t0,
+                       lambda: f"the deadlines past the frozen clock at {t0} ({mem.map_due()})")
+        mem.write_frame_steps(0)
+        mem.write_u32(h3mem.PALETTE_TICK_TIME, t0)
+        mem.write_u32(h3mem.FRAME_DEADLINE, t0)
+        mem.align_mouse_poll(t0)
+        h3adv.wait_for(lambda: min(mem.map_due()) > t0,
+                       lambda: f"the tick and the redraw at the click's {t0} ({mem.map_due()})")
+    game.click(lx, ly + step * (min(row, rows - 1) if len(towns) > rows else row), 0.3)
+    game.move(*TOWN_PARK)
+    return t0
 
 
 def town_status(mem):
@@ -2706,7 +2739,7 @@ def town_capture(entry, out, keep=False):
     return cap, live
 
 
-def town_live(mem, sit, index, shown, at, digest):
+def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town)"):
     """A town still's live part (E24 M7 T1b1; numbers and labels only, ADR-0009): the still's
     time after the click and digest; the town's record (owner, faction, the buildings standing and
     every built, the garrison and its heroes, the visitor, the boat's spot, the Portal's creature,
@@ -2739,7 +2772,7 @@ def town_live(mem, sit, index, shown, at, digest):
             "hovered": shown["hovered"], "top": shown["top"], "place": shown["place"],
             "cells": shown["cells"], "split": shown["split"],
             "items": json.dumps(items), "pointer": mem.cursor()[2:]}
-    return ("# The original's town screen at the still (h3map.py town).\n"
+    return (f"# The original's town screen at {what}.\n"
             + "".join(f"{key} = {value}\n" for key, value in live.items()))
 
 
@@ -2785,6 +2818,306 @@ def run_town(rest):
     return 1 if changed else 0
 
 
+# The town screen's sequences (E24 M7 T1b2a; docs/epics/E24-design-m7.md §7.13; the runbook's
+# "The town screen's sequences"): their list (`sequences.toml` beside the stills'), the timelines
+# and live parts kept, the captures' folder (local: the screens, never in git).
+TOWN_TIMELINES = TOWN / "timelines"
+OUT_TOWN_FRAMES = CLIENTS / "out/town-frames"
+# A town sequence's inputs, each at a millisecond after the opening's click: the map sequences'
+# (`give_input`: the pointer moved, the left button's click, press and release, a key down or up)
+# and the right button's press and release (`rpress`, `rrelease`: a held box, design §7.3, §7.8).
+TOWN_INPUTS = ("pointer", "click", "press", "release", "rpress", "rrelease", "keydown", "keyup")
+# The keys it may press (design §7.8: the town list's Up and Down, Space, Exit's Enter and
+# Escape), xdotool's names.
+TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
+TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines"}
+TOWN_SEQUENCE_LIMIT = 20_000
+# Every millisecond's screen is dumped until the opening is over (the fades change the screen
+# with nothing in memory: design §7.9); after it only where the state read or an input says the
+# game may have drawn (`--full`: every millisecond's, to check that the two agree).
+TOWN_OPENING_FULL = 400
+
+
+def town_sequence_inputs(entry):
+    """A town sequence's options and inputs, checked (E24 M7 T1b2a): its keys TOWN_SEQUENCE_KEYS;
+    `ms` from 1 to TOWN_SEQUENCE_LIMIT; `outlines` (Town Outlines, 0 or 1; 1, the first run's,
+    when left out: the harness writes it in every sequence); each input one of TOWN_INPUTS at a
+    millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
+    pressed and not pressed again while down, each button likewise (a click is the left's), a
+    point inside the screen. Returns the options [(address, value)] and the inputs by time
+    {t: [(kind, value)]}."""
+    name = entry.get("id", "?")
+    unknown = set(entry) - TOWN_SEQUENCE_KEYS
+    if unknown:
+        raise ValueError(f"{name}: unknown keys {sorted(unknown)}")
+    ms = entry.get("ms")
+    if not (isinstance(ms, int) and not isinstance(ms, bool) and 1 <= ms <= TOWN_SEQUENCE_LIMIT):
+        raise ValueError(f"{name}: `ms` from 1 to {TOWN_SEQUENCE_LIMIT}: {ms!r}")
+    outlines = entry.get("outlines", 1)
+    if outlines not in (0, 1) or isinstance(outlines, bool):
+        raise ValueError(f"{name}: `outlines` is 0 or 1: {outlines!r}")
+    inputs, keys, buttons, last = {}, set(), set(), 1
+    for i in entry.get("inputs", []):
+        kinds = [k for k in TOWN_INPUTS if k in i]
+        if len(kinds) != 1 or set(i) != {"at", kinds[0]}:
+            raise ValueError(f"{name}: an input is `at` and one of {TOWN_INPUTS}: {i}")
+        kind, value, t = kinds[0], i[kinds[0]], i["at"]
+        if not (isinstance(t, int) and not isinstance(t, bool) and last <= t <= ms):
+            raise ValueError(f"{name}: an input at {t!r}: out of order or outside 1 to {ms}")
+        if kind in ("keydown", "keyup"):
+            if value not in TOWN_KEYS:
+                raise ValueError(f"{name}: the key `{value}` at {t}: not one of {TOWN_KEYS}")
+            if (kind == "keydown") == (value in keys):
+                raise ValueError(f"{name}: `{value}` {'pressed' if kind == 'keydown' else 'released'}"
+                                 f" at {t} while it is {'down' if value in keys else 'up'}")
+            (keys.add if kind == "keydown" else keys.discard)(value)
+        else:
+            if not (isinstance(value, list) and len(value) == 2
+                    and all(isinstance(v, int) and not isinstance(v, bool) for v in value)
+                    and 0 <= value[0] < h3drive.WIDTH and 0 <= value[1] < h3drive.HEIGHT):
+                raise ValueError(f"{name}: the {kind} at {value!r}: not a point of the screen")
+            button = "right" if kind in ("rpress", "rrelease") else "left"
+            if kind in ("press", "rpress", "click") and button in buttons:
+                raise ValueError(f"{name}: the {button} button pressed at {t} while it is held")
+            if kind in ("release", "rrelease") and button not in buttons:
+                raise ValueError(f"{name}: the {button} button released at {t}, never pressed")
+            if kind in ("press", "rpress"):
+                buttons.add(button)
+            elif kind in ("release", "rrelease"):
+                buttons.discard(button)
+        inputs.setdefault(t, []).append((kind, value))
+        last = t
+    return [(h3mem.TOWN_OUTLINES, outlines)], inputs
+
+
+def give_town_input(game, kind, value):
+    """One input of a town sequence (E24 M7 T1b2a): the right button's press or release (the
+    move, then the button's own message), else `give_input`'s."""
+    if kind in ("rpress", "rrelease"):
+        game.move(*value)
+        h3drive.run("xdotool", "mousedown" if kind == "rpress" else "mouseup", "3")
+    else:
+        give_input(game, kind, value)
+
+
+def town_items(items, own):
+    """A dialog's items as a town sequence keeps them (numbers and labels only, ADR-0009):
+    {id: [state, frame, label]}, a DEF item's frame (TOWN_DEF_ITEMS), -1 another's; a text's
+    record label (`h3lod.label`, the situation's own names `[the map's text]`), "" for none."""
+    return {i["id"]: [i["state"], i["frame"] if i["id"] in TOWN_DEF_ITEMS else -1,
+                      h3lod.label(i["text"], own=own) if i["text"] else ""] for i in items}
+
+
+def town_state(mem, t0, own):
+    """What a town sequence's timeline follows at a millisecond (E24 M7 T1b2a; numbers and labels
+    only): `top` the topmost dialog's kind (`h3adv.screen_kind`; `none`) and vtable; `cursor`
+    (`Mem.cursor`); while the town screen's manager holds its dialog (`Mem.town_screen`) its next
+    frame step's time after the click (`due`), the pieces' counters and shown flags in the drawing
+    order, the hovered building, the list's top and the shown town's place, the split mode; while
+    the town dialog is the topmost its items from 0x64 by id (`town_items`: the status bar 0x97's
+    text among them); while another dialog is (a held box, the quick view) its box and its items
+    (`over`, `town_items` of every item)."""
+    shown = mem.dialog()
+    kind = h3adv.screen_kind(mem) or "none"
+    s = {"top": [kind, f"{shown['vtable']:x}" if shown else "0"], "cursor": mem.cursor()}
+    town = mem.town_screen()
+    if town:
+        s["due"] = mem.map_due()[1] - t0
+        s["counters"] = [p[3] for p in town["pieces"]]
+        s["shown"] = [p[1] for p in town["pieces"]]
+        s["hovered"] = town["hovered"]
+        s["list"] = [town["top"], town["place"]]
+        s["split"] = town["split"]
+    if kind == "town":
+        s["items"] = town_items([i for i in mem.dialog_items() if i["id"] in TOWN_ITEMS], own)
+    elif shown and kind != "map":
+        s["over"] = {"box": shown["box"], "items": town_items(mem.dialog_items(), own)}
+    return s
+
+
+def town_lines(t, before, now):
+    """A town sequence's timeline lines at the millisecond `t` (E24 M7 T1b2a): one per value of
+    `now` (`town_state`) that differs from `before` (the last value of each key; a key a state
+    leaves out keeps its last), the town dialog's items whole at their first millisecond (`items`,
+    `<id>:<state>:<frame>` each, then each item's label on its own `label` line where it has one)
+    and one `item` line per changed item after it; another dialog's box and items whole at each
+    change (`over`, then `over-item` lines)."""
+    lines = []
+    for key, value in now.items():
+        old = before.get(key)
+        if value == old:
+            continue
+        if key == "items" and old is not None:
+            for ident in sorted(set(value) | set(old)):
+                if value.get(ident) != old.get(ident):
+                    state, frame, label = value.get(ident, [-1, -1, ""])
+                    lines.append(f"{t} item {ident} {state} {frame} {label}".rstrip())
+        elif key == "items":
+            lines.append(f"{t} items " + " ".join(f"{i}:{v[0]}:{v[1]}"
+                                                  for i, v in sorted(value.items())))
+            lines += [f"{t} label {i} {v[2]}" for i, v in sorted(value.items()) if v[2]]
+        elif key == "over":
+            lines.append(f"{t} over " + " ".join(map(str, value["box"])))
+            lines += [f"{t} over-item {i} {v[0]} {v[1]} {v[2]}".rstrip()
+                      for i, v in sorted(value["items"].items())]
+        else:
+            flat = value if isinstance(value, list) else [value]
+            lines.append(f"{t} {key} " + " ".join(map(str, flat)))
+    return lines
+
+
+def changed_box(before, after):
+    """The box (x0, y0, x1, y1, the last two excluded) where two screens differ, None for none."""
+    differ = before != after
+    if not differ.any():
+        return None
+    ys, xs = np.nonzero(differ)
+    return [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+
+
+def town_sequence(entry, out, full=False):
+    """One town sequence (E24 M7 T1b2a; design §7.13): the situation staged (`stage`), the map's
+    objects' phases 0, Town Outlines written (`outlines`), the town selected with the clock
+    running; then the clock frozen and the town's row clicked again at its 0 (`town_click`,
+    fixed), and 1-ms steps to `ms` (each waits for 500 clock reads), the inputs of a millisecond
+    given after its step (each handled before the next: another 500 reads), then the state read
+    (`town_state`) and the screen dumped (every millisecond until TOWN_OPENING_FULL, after it
+    where the state changed or an input came in this millisecond or the last; `full`: every
+    millisecond). Writes `timeline.txt` (`town_lines`, and `<ms> screen x0 y0 x1 y1 <digest>`
+    where the screen changed: its box and the whole screen's `town_digest`, `-` for the map's
+    screens before the town dialog is first the topmost), the changed screens
+    (`frames/t<ms>.npz`, local) and the live part at the first frame step after the opening
+    (`live.toml`, `town_live` with the pieces as that step drew them). Returns the timeline."""
+    options, inputs = town_sequence_inputs(entry)
+    path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
+    frames = out / "frames"
+    if frames.exists():
+        shutil.rmtree(frames)
+    frames.mkdir(parents=True)
+    game, mem, sit, _ = stage(path, out)
+    own = [t["name"] for t in sit.get("towns", []) if "name" in t]
+    try:
+        x, y = entry["town"]
+        town = mem.town_at(x - 2, y, 0)
+        if town is None or town["owner"] != mem.current_player():
+            raise ValueError(f"{entry['id']}: no town of Red's anchored at {entry['town']}")
+        mem.write_phases(0)
+        for address, value in options:
+            mem.write_u32(address, value)
+        h3drive.run("xset", "r", "off")
+        h3adv.select_town(game, mem, town["index"])
+        game.clock("step 100")
+        t0 = town_click(game, mem, town["index"], fixed=True)
+        last = game.settled()
+        before = town_state(mem, t0, own)
+        lines = town_lines(0, {}, before)
+        # The map's screens (until the town dialog is the topmost: the map faded out) keep their
+        # boxes, not their digests: the map's palettes' phase is the load's real time (the map
+        # sequences' `cycles`), the map client's to draw.
+        seen = before["top"][0] == "town"
+        lines.append(f"0 screen 0 0 {h3drive.WIDTH} {h3drive.HEIGHT} "
+                     f"{town_digest(last) if seen else '-'}")
+        np.savez_compressed(frames / "t00000.npz", pix=last)
+        held, live, first_due, prior = set(), None, None, None
+        for i in range(1, entry["ms"] + 1):
+            t = game.clock("step 1", settle_reads=500)
+            if t != t0 + i:
+                raise RuntimeError(f"the clock stepped to {t - t0}, not {i}")
+            for kind, value in inputs.get(i, []):
+                give_town_input(game, kind, value)
+                if kind in ("keydown", "press", "rpress"):
+                    held.add(value if kind == "keydown" else kind)
+                elif kind in ("keyup", "release", "rrelease"):
+                    held.discard(value if kind == "keyup" else kind[:-7] + "press")
+                game.clock("step 0", settle_reads=500)
+            now = town_state(mem, t0, own)
+            seen = seen or now["top"][0] == "town"
+            moved = {k: v for k, v in now.items() if k != "cursor"} != {
+                k: v for k, v in before.items() if k != "cursor" and k in now}
+            pix = None
+            if full or i <= TOWN_OPENING_FULL or moved or now["cursor"] != before.get("cursor") \
+                    or i in inputs or i - 1 in inputs:
+                pix = game.settled()
+                box = changed_box(last, pix)
+                if box:
+                    lines.append(f"{i} screen " + " ".join(map(str, box))
+                                 + f" {town_digest(pix) if seen else '-'}")
+                    np.savez_compressed(frames / f"t{i:05}.npz", pix=pix)
+                    last = pix
+            lines += town_lines(i, before, now)
+            # The live part at the opening's first frame step: its pieces as that step drew them
+            # (the state of the millisecond before), its screen the step's.
+            if "due" in now:
+                if first_due is None:
+                    first_due = now["due"]
+                elif live is None and now["due"] != first_due and now["top"][0] == "town":
+                    pix = game.settled() if pix is None else pix
+                    live = town_live(mem, sit, town["index"], prior, i, town_digest(pix),
+                                     f"the first frame step of the sequence {entry['id']} "
+                                     "(h3map.py town-frames)")
+                    (out / "live.toml").write_text(live)
+            prior = mem.town_screen()
+            before = {**before, **now}
+        for name in held:
+            # A key or a button left down at the end (the next run's staging would find it so).
+            if name in ("press", "rpress"):
+                h3drive.run("xdotool", "mouseup", "1" if name == "press" else "3")
+            else:
+                h3drive.run("xdotool", "keyup", name)
+        if live is None:
+            raise RuntimeError("no frame step of the town screen within the sequence")
+    finally:
+        game.stop()
+    timeline = "\n".join(lines) + "\n"
+    (out / "timeline.txt").write_text(timeline)
+    return timeline
+
+
+def run_town_frames(rest):
+    """`town-frames` (E24 M7 T1b2a): every sequence of clients/map/town/sequences.toml (or one,
+    `--only`), each run once (a failure shown once more); its timeline against the one recorded
+    (`timelines/<id>.txt`: `ok`, `CHANGED`, `new`); the live part kept (`timelines/<id>-live.toml`)
+    when as recorded or new. `--full` dumps every millisecond's screen."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_TOWN_FRAMES
+    entries = tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]
+    for e in entries:
+        town_sequence_inputs(e)
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no town sequence `{only}` in clients/map/town/sequences.toml")
+    changed = 0
+    for e in entries:
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            for attempt in (1, 2):
+                try:
+                    timeline = town_sequence(e, out, "--full" in rest)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+        except Exception as err:  # noqa: BLE001 (any failure fails this sequence alone)
+            changed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        recorded = TOWN_TIMELINES / f"{e['id']}.txt"
+        verdict = ("new" if not recorded.exists()
+                   else "ok" if recorded.read_text() == timeline else "CHANGED")
+        changed += verdict != "ok"
+        print(f"{e['id']}: {len(timeline.splitlines())} lines {verdict}", flush=True)
+        if verdict == "CHANGED":
+            print(f"{e['id']}: not as recorded, the kept live part left as it was", flush=True)
+            continue
+        TOWN_TIMELINES.mkdir(exist_ok=True)
+        shutil.copy(out / "live.toml", TOWN_TIMELINES / f"{e['id']}-live.toml")
+    return 1 if changed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -2801,6 +3134,8 @@ def main(args):
         return run_engine(args[1:])
     if args[:1] == ["town"]:
         return run_town(args[1:])
+    if args[:1] == ["town-frames"]:
+        return run_town_frames(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 
