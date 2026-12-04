@@ -360,7 +360,13 @@ pub mod wire;
 /// dialog's or a University's purchase) counts against the turn's bound of map commands and is
 /// refused `TurnLimit` past it, and a `GameTurn` past it leaves those out; leaving the window
 /// never is.
-pub const PROTOCOL_VERSION: u32 = 102;
+/// v103 (E16 M7 T2, a hosted whole game's end): a whole game that is over is listed `Phase::Over`
+/// (`MapGameInfo::phase`, as a battle's, until its seats and spectators left); a seat's `FetchReplay` is answered
+/// `Replay` once its game is over and verified (the adventure replay as the CLI's file), else
+/// `GameRejected` with the new `GameReject::NotOver` or `GameReject::Unverified`; a seat's
+/// `Pause` after the end is refused `GameOver`; an ended game's timers stop (a player whose clock
+/// ran told it stopped, after the end's events).
+pub const PROTOCOL_VERSION: u32 = 103;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

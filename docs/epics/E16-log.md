@@ -3740,3 +3740,61 @@ server lane's queue"; the inbox's waiting notes as the user chose (below).
   (E24 M5 T2c) into `TRAPS.md`. **Decided** (*provisional*, M7's review list): the read-only
   flag of an ally's dwelling (E10 T3b1) stays off the wire, a client reads the object's owner
   and the players' teams.
+
+### M7 T2 — a hosted whole game's end (2026-12-04, protocol v103)
+
+The user: all of T2 in one go (not split at the restart's edge); after the end the seats and
+spectators stay bound as a battle's (not a goodbye at once: the queue's "told and unbound"
+replaced; they are told by the `GameOver` event among the ending command's events).
+- **The session** (`h3_protocol::session::game`, its module's "The end"). `GameSession::over`
+  is the engine's `is_over` (GAM-END-007); `phase()` is `Over` once over (started first: a
+  waiting game is never over). The timers stop and the system acts no more once over
+  (`timed()`: `live()` and not over, in `drive`, `elapse`, `deadline` and `tell_clocks`; a
+  defeated or winning player stays `acting` in the engine, so its turn's timer ran on and
+  journaled `Elapsed` after the end before). A seat's `Pause` after the end is refused
+  `GameOver` (the engine's code, as its commands; the sweep's `suspend` never pauses it: its
+  phase is not `Running`). `publish_replay` and `withhold_replay` as a battle's (the private
+  `Published` shared with `session.rs`); a seat's `FetchReplay` is answered `Replay` (its
+  last number, no number of its own, as `Record`), `NotOver` before the end or before the host's
+  verdict, `Unverified` once withheld, each a numbered rejection of the seat's; a connection
+  without a seat `NotSeated`, unnumbered. **Protocol v103**: `GameReject::{NotOver, Unverified}`,
+  `Phase::Over` for a whole game, `FetchReplay` answered, the pause's refusal, the stopped
+  clocks. Tests: `tests/game_end.rs` (a duel of connections whose players start without a town,
+  ended at day 8; its clocks, its refusals, the replay's three answers),
+  `game_seats`' out-of-place test (`FetchReplay` before the end, `ProposePause` the ignored
+  one), the rejections' lists in `game_command.rs`.
+- **The server** (`whole/end.rs`, new; `whole.rs`). After each event's entries are durable, an
+  ended game's thread finishes it before the event's frames are sent, as a battle's
+  `game::finish`: the ruleset in memory must still hash to its parts' content hashes (core,
+  battle, adventure, towns); the journal is read back from disk, its commands (the host's with
+  their actors, a seat's as its player's) and checkpoints filled into the start line's replay,
+  the players' choices set (`PlayerChoices::of` the offer's setup: every seat human, so the
+  file verifies against its map's import alone, as `h3 adventure verify` verifies it), the
+  final day and hash the live game's; `Replay::verify` re-runs it against the offer's map and
+  setup. Verified: written as the CLI's file (`replay_to_toml`) to the archive (listed if its
+  creator let spectators watch and every seated account lets it be, as a battle's), the
+  journal removed, `Registry::archived`; the text published to the seats. A replay that does
+  not write keeps the journal (the next start finishes the game again) and is still published.
+  Not verified: the journal to `<data>/void/`, the replay as played beside it (its diagnosis in
+  its first line), the log line naming a hash mismatch's step, never its hashes; withheld. The
+  thread's journal is an `Option`, `None` once finished (an ended game makes no entry; `append`
+  drops any). The lobby hears `Phase::Over`; the game leaves the lobby and its thread ends once
+  no connection is bound (`Registry::close_if_idle`, as a battle's). A drain still does not
+  wait for it, a stop shuts it down. **The restart's edge:** `resume` finishes a journal whose
+  re-run ends over at once (archived or void) and does not list the game again (a stop or a
+  crash between the ending command's journaling and the archive).
+- **End-to-end** (`tests/whole_end.rs`): two clients play `goal-pickup-s1` on its map
+  (`e10-goal-pickup-36`, the replay's seed, every seat human) to its `GameOver`: the journal
+  gone and the replay archived before the end is told, the archived file verifying with
+  `h3_files::adventure::verify_file` against the map alone, listed and fetched
+  (`FetchArchived`) as each seat's `FetchReplay`, the lobby's `Over`, the refusals, the game
+  gone once both left and not restored; a journal holding the ending command and nothing
+  archived (the stop between the two), finished at the start, archived unlisted (closed to
+  spectators), the game not listed, a seat's rejoin `NoSuchGame`; a journal whose seed changed
+  on disk while the game ran: void, withheld (`Unverified`), its journal and the replay as
+  played in `<data>/void/`.
+- **Decided** (*provisional*, M7's review list): the archive's file name for a whole game
+  (`<offer>-game<id>-<random>.toml`, as a battle's; `ReplayInfo` does not say whether a replay
+  is a battle's or a whole game's: its offer id, or its file's header); the replay's map named
+  by its file's name (a downloader brings the map); a seat's `FetchReplay` before the host's
+  verdict answered `NotOver`; the void replay's name.

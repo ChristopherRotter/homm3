@@ -73,6 +73,17 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
 
 ## Inbox
 
+- 2026-12-04 (the server lane, E16 M7 T2, `claude/clever-clarke-w7v5w9`; **for your hosted
+  game's end screen, when you draw it; nothing of yours changed**): protocol v103. A hosted whole
+  game that ends (`GameOver` among the ending command's events) is listed `Phase::Over`, refuses
+  every command and a `Pause` (`GameOver`), stops its clocks (a running one told stopped) and
+  keeps its seats and spectators bound until they `Leave`, as a battle's. A seat's `FetchReplay`
+  is answered `Replay` (the adventure replay as the CLI's file, verified by the server; it
+  carries the players' choices and names its map by its file's name), `GameRejected`
+  `NotOver` before the end and `Unverified` for a game that did not verify (two new
+  `GameReject` variants, numbered and recorded as any rejection); the archived copy is in
+  `ListReplays` and `FetchArchived` as a battle's. Whether the end screen offers the download
+  is yours.
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
   your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the
