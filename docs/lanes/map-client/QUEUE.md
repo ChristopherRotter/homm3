@@ -34,7 +34,11 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`). The second hand test
 (2026-12-03) cut by the user into T10a to T10d, M5 archived after them and a short third hand
 test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed). The third hand
-test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them.
+test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them. **M6 and M7
+run beside this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`,
+their tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue
+keeps M5's rest, then M8. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+is that sub-lane's to take.
 
 ### E24 M5 T8 — M5's closure
 
@@ -70,6 +74,17 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
   (the map's: the attack cursor beside a guard, the options' "Return to game" delay), in that
   order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
   "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b.
+
+### E24 M8 T0 — M8 refined with the user
+
+- **Scope:** M8 (live play against the server; the epic's "Later") refined with the user: scope,
+  decisions, exit, the task cut. Its first build task puts the seam for the server under play's
+  session (`h3_map_client::hot_seat`: the commands sent, the frames and records taken) with no
+  behaviour changed, early, since M6's and M7's screens go through that session (the epic's "The
+  parallel plan"); the server lane's state (E16) and the client lane's shell read
+  first.
+- **Acceptance:** the epic's M8 section refined; its first tasks in this queue; the log's "M8 T0".
+- **Depends on:** M5 closed (T8). **Status:** waiting (M5's closure).
 
 ## Inbox
 
