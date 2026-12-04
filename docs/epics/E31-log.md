@@ -1888,4 +1888,12 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   +0.05 %; both +1 % on the baseline, `master`'s drift); `random-play-end-duel-36` +0.08 % on the
   baseline. Not re-baselined. The 155 golden adventure replays unchanged (the duel's players are
   human); the bot reports (battle sets) untouched.
-SWEEP_AND_VERIFY
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, two shards of 80
+  maps): 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
+  28 350 turns, 1 180 923 commands (T4b's 1 180 003), 61 792 answers (61 380), 261 565 battle
+  commands (261 422), no refusal, stall or turn past its bound; the longest turn 157 commands
+  (T4b's 157). Its first run hung (the empty errand above), found by timing each game.
+- **Verify** (scoped, without the original-data step: `h3-sim`'s example is the sweep above, run
+  by hand in release): every step passed but `check-lane` (`cross-lane` by design); its first run
+  found the memory test's version bytes (v14), then fixed. A stale first verify ran beside the
+  second for a while (both wrote one log): kill a verify that failed before starting another.
