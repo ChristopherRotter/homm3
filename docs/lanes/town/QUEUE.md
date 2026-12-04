@@ -21,6 +21,14 @@ the cut and the exit criteria, accepted before anything is built (decision 273).
 
 ## Inbox
 
+- 2026-12-04 (the map client's sub-lane `map-client-sub2`, E24 M7 T1a1, docs only; **a question
+  for your view, nothing to do now**): MCL-Q300 (`docs/OPEN-QUESTIONS.md`). The original's town
+  screen draws the ship (20) while the Shipyard stands and a boat or a hero is on the town's boat
+  spot (`town_ship_update` 0x5BF210, read by you at E09 T12a and T52); the engine derives no 20
+  (T-27) and the view tells neither the spot nor what stands there. Recommended: a flag in
+  `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
+  the town screen draws no ship meanwhile.
+
 - 2026-12-04 (the adventure lane, E10 T13b, docs only; **the planned `cross-lane` change in your
   paths; nothing to do now**): E10 decision 61 (the user) lets E10 T15b change
   `crates/h3-game/src/town/income.rs` `cross-lane`: `add_income` reports the Treasuries' interest
