@@ -18,7 +18,7 @@ use h3_battle::{
     CastTargets, HeroView, Hex, HexSet, LegalCommands, Opening, OwnHeroView, SpellBonuses,
     SpellSet, SpellValues, StackFlags, StackId, StackTraits, StrikeFlags, TacticsPhase, Viewer,
 };
-use h3_content::{CreatureTypeId, SpellId};
+use h3_content::{CreatureTypeId, Ruleset, SpellId};
 use h3_content_battle::{BattleRuleset, ObstacleTypeId};
 use h3_contracts::{
     BallistaControl, BattleEffect, CatapultControl, DamageBonuses, EffectSource, HeroSex, Rate,
@@ -31,10 +31,10 @@ pub use from_engine::{command, reject, target};
 
 use crate::PROTOCOL_VERSION;
 use crate::wire::{
-    Affects, Algorithm, Ballista, BookSpell, Command, Defences, Effect, Event, Field, Hero,
-    KeyTables, Manifest, MoraleLuck, Observation, Offer, OpeningSpell, Outcome, OwnHero, PackRef,
-    Query, RemovableObstacle, Seat, Sex, Side, SideView, Siege, Source, SpellBonus, SpellObstacle,
-    Stack, Strike, Tactics, Target, TownBonus, WireU64,
+    Affects, Algorithm, Ballista, BookSpell, Command, Defences, Effect, Event, Field, GameOption,
+    Hero, KeyTables, Manifest, MoraleLuck, Observation, Offer, OpeningSpell, OptionValue, Outcome,
+    OwnHero, PackRef, Query, RemovableObstacle, Seat, Sex, Side, SideView, Siege, Source,
+    SpellBonus, SpellObstacle, Stack, Strike, Tactics, Target, TownBonus, WireU64,
 };
 
 /// A battle side on the wire.
@@ -237,6 +237,7 @@ pub fn manifest(ruleset: &BattleRuleset) -> Manifest {
             })
             .collect(),
         profile: String::from(ruleset.profile().as_str()),
+        options: options(ruleset),
         ruleset_hash: wide(ruleset.core_hash()),
         battle_ruleset_hash: wide(ruleset.content_hash()),
         rng: Algorithm {
@@ -259,6 +260,7 @@ pub fn offer(id: &str, scenario: &str, ruleset: &BattleRuleset, bots: Vec<Seat>)
     let Manifest {
         packs,
         profile,
+        options,
         ruleset_hash,
         battle_ruleset_hash,
         ..
@@ -268,10 +270,27 @@ pub fn offer(id: &str, scenario: &str, ruleset: &BattleRuleset, bots: Vec<Seat>)
         scenario: String::from(scenario),
         packs,
         profile,
+        options,
         ruleset_hash,
         battle_ruleset_hash,
         bots,
     }
+}
+
+/// The game options `ruleset` sets off their defaults, in key order (E16 M7 T4; ADR-0031 point
+/// 6): the replay header's `options`, which a manifest, an offer and a server's card name.
+pub fn options(ruleset: &Ruleset) -> Vec<GameOption> {
+    (ruleset.options_differing().into_iter())
+        .map(|(key, value)| GameOption {
+            key,
+            value: match value {
+                h3_content::OptionValue::Bool(on) => OptionValue::Bool(on),
+                h3_content::OptionValue::Choice(name) => OptionValue::Choice(name),
+                // A ruleset's values are dense `i32`s, so an integer is within 32 bits.
+                h3_content::OptionValue::Int(v) => OptionValue::Int(i32::try_from(v).unwrap_or(0)),
+            },
+        })
+        .collect()
 }
 
 /// The battlefield's size.

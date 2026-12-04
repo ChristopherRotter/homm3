@@ -26,6 +26,7 @@ mod clock;
 mod identity;
 mod ladders;
 mod lists;
+mod options;
 mod peers;
 mod proxy;
 mod record;
@@ -83,12 +84,16 @@ fn config(limits: Limits) -> Config {
                 id: String::from("pvp"),
                 scenario: scenarios.join("full.toml"),
                 profile: None,
+                ranking: None,
+                options: None,
                 bots: vec![],
             },
             Offer {
                 id: String::from("bot"),
                 scenario: scenarios.join("duel.toml"),
                 profile: None,
+                ranking: None,
+                options: None,
                 bots: vec![BotSeat::Defender],
             },
         ],
@@ -1777,6 +1782,8 @@ fn configurations_are_checked() {
             id: String::from("x"),
             scenario: scenarios.join(scenario),
             profile: profile.map(String::from),
+            ranking: None,
+            options: None,
             bots: vec![],
         };
         game::Offer::load(&offer, &packs)

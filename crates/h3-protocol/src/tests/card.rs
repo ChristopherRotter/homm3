@@ -43,6 +43,7 @@ pub(super) fn card() -> ServerCard {
                 version: "1".to_string(),
             }],
             profile: "synthetic:faithful".to_string(),
+            options: vec![],
             ruleset_hash: WireU64(0x0123_4567_89ab_cdef),
             battle_ruleset_hash: WireU64(7),
         }],

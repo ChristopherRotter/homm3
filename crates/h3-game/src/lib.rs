@@ -58,6 +58,7 @@ mod manage;
 mod observe;
 mod ruleset;
 mod setup;
+mod start;
 mod state;
 mod system;
 mod team;
@@ -156,8 +157,9 @@ pub use observe::{
 };
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use setup::{
-    DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameSetup, GameSetupError, HeroArmy,
-    HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup, TimedEventSetup,
+    Bonus, BonusChoice, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameSetup,
+    GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
+    TimedEventSetup,
 };
 pub use state::{GameState, MonthKind, OpenBattle};
 pub use system::SystemCommand;

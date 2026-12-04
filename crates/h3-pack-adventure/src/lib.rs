@@ -79,6 +79,13 @@
 //! artifacts = [20, 25, 30]         # from 1 (as binary32), one length (1 to 255), none 0
 //! creatures = [30, 45, 50]
 //!
+//! [params.start]                   # E10 T15a (GAM-BON-001 to -004, GAM-HCP-001; increment 3's
+//! gold = "gold"                    # design note §45): optional, none gives no bonus and cuts
+//! gold_unit = 100                  # nothing; the bonus Gold's resource (which a computer's gold
+//! gold_range = [5, 10]             # factor scales), its unit (from 1) times a draw within the
+//! artifact = "treasure"            # bounds; the bonus Artifact's class (not special); the percent
+//! handicaps = [85, 70]             # a handicap keeps, Mild's then Severe's, each 1 to 100
+//!
 //! [params.spells]                  # E08 T142a (increment 15's design note §3): required when
 //! door_points = [300, 300, 300, 200] # the part binds summon_boat, scuttle_boat or
 //! target_range = [9, 8]            # dimension_door; the door's movement points by mastery
@@ -257,6 +264,17 @@
 //!                                  # them; resources as above, a resource left out starts at 0
 //! human = { wood = 30, gold = 30000 }
 //! computer = { wood = 5, gold = 5000 }
+//! computer_gold = [3, 4]           # E10 T15a (GAM-DIF-002): a computer's day's gold factor as
+//!                                  # numerator and denominator (from 1); left out [1, 1]
+//! computer_quarter = ["wood"]      # GAM-DIF-001: resources a computer's day raises by a quarter
+//! computer_sevenths = 1            # spread over the week (distinct); the sevenths of a day's
+//!                                  # income it gains on each resource but the start's gold (0 to
+//!                                  # 7); left out none
+//!
+//! [[bonus_resource]]               # E10 T15a (GAM-BON-003): the starting bonus Resource of a
+//! faction = "castle"               # core faction (once in the part): one draw within the bounds
+//! resources = ["wood", "ore"]      # (1 <= lower <= upper) added to each resource (distinct,
+//! range = [5, 10]                  # one at least)
 //! ```
 //!
 //! Costs are at least 1. A pack without the file has an empty adventure part; every enabled pack
@@ -271,12 +289,12 @@ use std::num::NonZeroU32;
 use h3_adventure::{
     AdventureCompileError, AdventurePack, AdventureParamsDef, AdventureRuleset, AdventureSpell,
     AdventureSpellDef, AltarDef, AltarFactionDef, BankDef, BankLevelDef, BankQuestion,
-    BattleTerrainsDef, CalendarParams, ChestDef, DWELLING_LEVELS, DwellingParams, FindContentDef,
-    FindDef, GiftDef, Gives, HillFort, Market, MarketParamsDef, MarketScreen, MonolithWay,
-    MonsterParamsDef, MonthParamsDef, ObjectKindDef, ObjectTypeDef, OnceBonus, Passage, PickupDef,
-    PrimarySkill, PyramidDef, RandomDwellingDef, RiverDef, RoadDef, SpellParams,
-    StartingResourcesDef, TerrainMovementDef, TerrainWalkerDef, TurnDef, Visit,
-    WarMachineFactoryDef,
+    BattleTerrainsDef, BonusResourceDef, CalendarParams, ChestDef, DWELLING_LEVELS, DwellingParams,
+    FindContentDef, FindDef, GiftDef, Gives, HillFort, Market, MarketParamsDef, MarketScreen,
+    MonolithWay, MonsterParamsDef, MonthParamsDef, ObjectKindDef, ObjectTypeDef, OnceBonus,
+    Passage, PickupDef, PrimarySkill, PyramidDef, RandomDwellingDef, RiverDef, RoadDef,
+    SpellParams, StartParamsDef, StartingResourcesDef, TerrainMovementDef, TerrainWalkerDef,
+    TurnDef, Visit, WarMachineFactoryDef,
 };
 use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
@@ -374,6 +392,26 @@ struct AdventureFile {
     altar_faction: Vec<AltarFactionDto>,
     #[serde(default)]
     spell: Vec<SpellDto>,
+    #[serde(default)]
+    bonus_resource: Vec<BonusResourceDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BonusResourceDto {
+    faction: String,
+    resources: Vec<String>,
+    range: [u32; 2],
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StartParamsDto {
+    gold: String,
+    gold_unit: u32,
+    gold_range: [u32; 2],
+    artifact: ClassDto,
+    handicaps: [u8; 2],
 }
 
 #[derive(Deserialize)]
@@ -443,6 +481,17 @@ struct TerrainWalkerDto {
 struct DifficultyDto {
     human: BTreeMap<String, u32>,
     computer: BTreeMap<String, u32>,
+    #[serde(default = "one_to_one")]
+    computer_gold: [u16; 2],
+    #[serde(default)]
+    computer_quarter: Vec<String>,
+    #[serde(default)]
+    computer_sevenths: u8,
+}
+
+/// A difficulty row's computer gold factor when the file leaves it out (E10 T15a): none.
+const fn one_to_one() -> [u16; 2] {
+    [1, 1]
 }
 
 #[derive(Deserialize)]
@@ -475,6 +524,8 @@ struct ParamsDto {
     market: Option<MarketParamsDto>,
     #[serde(default)]
     spells: Option<SpellParamsDto>,
+    #[serde(default)]
+    start: Option<StartParamsDto>,
 }
 
 #[derive(Deserialize)]
@@ -1593,6 +1644,13 @@ pub fn parse_adventure(
             Ok(StartingResourcesDef {
                 human: amounts(&d.human)?,
                 computer: amounts(&d.computer)?,
+                computer_gold: d.computer_gold,
+                computer_quarter: d
+                    .computer_quarter
+                    .iter()
+                    .map(|k| reference(pack, k))
+                    .collect::<Result<_, KeyError>>()?,
+                computer_sevenths: d.computer_sevenths,
             })
         })
         .collect::<Result<_, KeyError>>()?;
@@ -1644,10 +1702,26 @@ pub fn parse_adventure(
             })
         })
         .collect::<Result<_, KeyError>>()?;
+    let bonus_resources = file
+        .bonus_resource
+        .iter()
+        .map(|b| {
+            Ok(BonusResourceDef {
+                faction: reference(pack, &b.faction)?,
+                resources: b
+                    .resources
+                    .iter()
+                    .map(|k| reference(pack, k))
+                    .collect::<Result<_, KeyError>>()?,
+                range: b.range,
+            })
+        })
+        .collect::<Result<_, KeyError>>()?;
     Ok(AdventurePack {
         terrains,
         random_dwellings,
         altar_factions,
+        bonus_resources,
         roads,
         rivers,
         object_types,
@@ -1718,6 +1792,18 @@ pub fn parse_adventure(
                         })
                     })
                     .transpose()?;
+                let start = p
+                    .start
+                    .map(|s| {
+                        Ok::<_, KeyError>(StartParamsDef {
+                            gold: reference(pack, &s.gold)?,
+                            gold_unit: s.gold_unit,
+                            gold_range: s.gold_range,
+                            artifact: s.artifact.into(),
+                            handicaps: s.handicaps,
+                        })
+                    })
+                    .transpose()?;
                 Ok::<_, KeyError>(AdventureParamsDef {
                     native_cost: p.native_cost,
                     land_points: p.land_points,
@@ -1751,6 +1837,7 @@ pub fn parse_adventure(
                         target_range: s.target_range,
                         boats_most: s.boats_most,
                     }),
+                    start,
                 })
             })
             .transpose()?,

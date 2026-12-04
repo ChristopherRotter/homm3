@@ -1,0 +1,15 @@
+# E24 M7 T1b1 (design §7.12): a Inferno with a start's buildings (the Village Hall, a Fort,
+# the Tavern and the level 1 dwelling: the companions at the Village Hall); a hero of Red's and
+# of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [5, 5] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 3, owner = 0, buildings = "fort", name = "Duskmoor", bits = [6, 22] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

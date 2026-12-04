@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{Algorithm, Field, KeyTables, PackRef, WireU64};
+use crate::wire::{Algorithm, Field, GameOption, KeyTables, PackRef, WireU64};
 
 /// What a whole game is made of: its rules' identity (the adventure replay header's fields,
 /// `h3_sim::adventure::replay::ReplayHeader`, and the battle part's hash), its map, the
@@ -29,6 +29,9 @@ pub struct GameManifest {
     pub packs: Vec<PackRef>,
     /// The profile's key.
     pub profile: String,
+    /// The game options off their defaults, in key order (E16 M7 T4; the replay header's
+    /// `options`).
+    pub options: Vec<GameOption>,
     /// The core ruleset's content hash.
     pub ruleset_hash: WireU64,
     /// The battle part's content hash (the game's battles; ADR-0015 point 2).

@@ -59,14 +59,19 @@
 //! id = "duel"                        # as `CreateGame` names it
 //! scenario = "../packs/synthetic/scenarios/duel.toml"
 //! profile = "synthetic:faithful"     # optional: overrides the scenario's profile
+//! ranking = ["synthetic"]            # optional: overrides the scenario's ranking of its packs
 //! bots = ["defender"]                # the seats the server's bot plays (none by default)
+//! [offer.options]                    # optional: overrides the scenario's game options (E16 M7
+//! "option.synthetic.growth" = "fast" # T4), by key; every option left out at its default
 //!
 //! [[map]]                            # a map a client may create a whole game from (E16 M5 T9a)
 //! id = "duel-map"                    # as `CreateMapGame` names it; distinct from the offers'
 //! file = "maps/duel.h3m"             # the map file
 //! hash = "0x5918efa3271a85e0"        # its content hash: the server refuses to start on another
-//! packs = ["base", "ab", "sod"]      # the packs, in load order
+//! packs = ["base", "ab", "sod"]      # the packs enabled
 //! profile = "base:faithful"
+//! ranking = []                       # optional (E16 M7 T4): pack ids, the later applied last,
+//!                                    # between packs that do not depend on each other
 //! difficulty = 1                     # optional: 0 easy to 4 impossible; normal (1) by default
 //! name = "Duel"                      # optional: the lobby's name; the map file's by default
 //! computer = "fair"                  # optional: who plays its unowned battle sides (E16 M5 T10):
@@ -78,6 +83,8 @@
 //! battle_ms = 180000                 # optional: each side's time in a battle between two
 //!                                    # players' sides, under a limited turn (not 0)
 //! battle_increment_ms = 10000        # optional: what a side gains after each battle command
+//! [map.options]                      # optional: the game options by key (E16 M7 T4), every
+//! "option.sod.example" = true        # option left out at its default
 //!
 //! [[ladder]]                         # a ranked game configuration (E16 M4); none by default
 //! id = "arena"                       # a-z 0-9 _ -, at most 32: its results log's file name
@@ -108,11 +115,14 @@
 //!
 //! Provisional (E16 M1 and M2 reviews): the format and the defaults.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
+use h3_content::{OptionValue, RulesetSetup};
+use h3_pack_battle::OptionEntry;
 use h3_protocol::card;
 use h3_protocol::codec::DEFAULT_MAX_CLIENT_FRAME;
 use h3_protocol::session::game::{Allowance, Clock, CommandBounds};
@@ -339,9 +349,37 @@ pub struct Offer {
     /// A profile instead of the scenario's.
     #[serde(default)]
     pub profile: Option<String>,
+    /// The packs' ranking instead of the scenario's (E16 M7 T4; ADR-0031 point 2): pack ids, the
+    /// later applied last.
+    #[serde(default)]
+    pub ranking: Option<Vec<String>>,
+    /// Game options instead of the scenario's, by key (E16 M7 T4; ADR-0031 point 5): every
+    /// option it leaves out at its default.
+    #[serde(default)]
+    pub options: Option<BTreeMap<String, OptionEntry>>,
     /// The seats the server's bot plays.
     #[serde(default)]
     pub bots: Vec<BotSeat>,
+}
+
+impl Offer {
+    /// The ruleset setup of its games (E16 M7 T4): the scenario's `setup` with what the offer
+    /// chooses instead.
+    pub fn setup(&self, setup: RulesetSetup) -> RulesetSetup {
+        let profile = (self.profile.as_deref()).unwrap_or_else(|| setup.profile());
+        let ranking = (self.ranking.as_deref()).unwrap_or_else(|| setup.ranking());
+        let options = (self.options.as_ref()).map_or_else(|| setup.options().to_vec(), values);
+        RulesetSetup::new(profile)
+            .with_ranking(ranking.iter().cloned())
+            .with_options(options)
+    }
+}
+
+/// A configuration's options table as (key, value), in key order.
+fn values(entries: &BTreeMap<String, OptionEntry>) -> Vec<(String, OptionValue)> {
+    (entries.iter())
+        .map(|(key, entry)| (key.clone(), entry.into()))
+        .collect()
 }
 
 /// One `[[map]]` (E16 M5 T9a): a map a client may create a whole game from, every player of
@@ -355,10 +393,18 @@ pub struct MapOffer {
     pub file: PathBuf,
     /// The file's content hash as 16 hex digits after `0x` (an adventure replay's `[map] hash`).
     pub hash: String,
-    /// The packs, in load order.
+    /// The packs enabled (their order is no ranking: `ranking` is).
     pub packs: Vec<String>,
     /// The profile.
     pub profile: String,
+    /// The packs' ranking (E16 M7 T4; ADR-0031 point 2): pack ids, the later applied last; none
+    /// by default (the order by dependencies and pack id).
+    #[serde(default)]
+    pub ranking: Vec<String>,
+    /// The game options, by key (E16 M7 T4; ADR-0031 point 5): every option it leaves out at its
+    /// default.
+    #[serde(default)]
+    pub options: BTreeMap<String, OptionEntry>,
     /// The game's difficulty (`h3_game::GameSetup::difficulty`).
     #[serde(default = "normal")]
     pub difficulty: u8,
@@ -401,6 +447,13 @@ pub struct MapOffer {
 pub const TURN_MINUTES: [u8; 10] = [1, 2, 4, 6, 8, 10, 15, 20, 25, 30];
 
 impl MapOffer {
+    /// The ruleset setup of its games (E16 M7 T4): its profile, ranking and options.
+    pub fn setup(&self) -> RulesetSetup {
+        RulesetSetup::new(self.profile.as_str())
+            .with_ranking(self.ranking.iter().cloned())
+            .with_options(values(&self.options))
+    }
+
     /// How the offer's games are timed (E16 M5 T17).
     pub fn clock(&self) -> Clock {
         #[cfg(test)]

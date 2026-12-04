@@ -158,6 +158,7 @@ pub(crate) mod tests {
             engine: "test".to_string(),
             packs: Vec::new(),
             profile: "base:faithful".to_string(),
+            options: Vec::new(),
             ruleset_hash: WireU64(0),
             battle_ruleset_hash: WireU64(0),
             rng: Algorithm {

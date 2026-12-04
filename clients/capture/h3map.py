@@ -79,6 +79,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       it. --reuse keeps the original's
       run of an earlier `frames` (its screens, its live part) and only compares again. <dir>
       defaults to clients/out/map-frames.
+  h3map.py town [--only <id>] [--out <dir>] [--keep]
+      the town screen's stills (E24 M7 T1b1; clients/map/town/set.toml; the runbook's "The town
+      screen's stills"): each entry's situation (clients/map/town/situations/) staged as `still`
+      stages one, the clock frozen, the town clicked open in Red's town list, the clock stepped
+      10 ms at a time through the opening's fades to the screen's first frame step at or past
+      1 000 ms from the click, the pointer parked over the panel; the screen dumped
+      (`town.xwd`) and its live part written (`town.toml`: the town's record, the pieces with
+      their counters, the panel's items, the bars, the list); its digest against the one
+      recorded (`ok`, `CHANGED`, `new`), the live part kept as clients/map/town/kept/<id>.toml
+      when as recorded or new; exit 1 if any changed, is new or failed. Nothing of ours is drawn
+      yet (M7 T2). <dir> defaults to clients/out/town.
 
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
@@ -2587,6 +2598,193 @@ def differing_pixels(a, b, boxes):
     return int(differ.sum())
 
 
+# The town screen's stills (E24 M7 T1b1; docs/epics/E24-design-m7.md §7.12; the runbook's "The
+# town screen's stills"): their list and situations, the live parts kept, the captures' folder.
+TOWN = CLIENTS / "map/town"
+TOWN_SITUATIONS = TOWN / "situations"
+OUT_TOWN = CLIENTS / "out/town"
+# The pointer parked over the panel's picture (item 0x94) between the creature panel and the bars:
+# no item's hover text, no building hovered (design §7.8).
+TOWN_PARK = (233, 470)
+# The frozen clock's step from the opening's click (ms), the still's moment (its first frame step
+# at or past it, ms after the click) and the opening's limit.
+TOWN_STEP, TOWN_STILL_AT, TOWN_OPEN_LIMIT = 10, 1000, 2000
+# The town dialog's items a still keeps (design §7.5: the panel's ids, Exit, the resource bar's);
+# the buildings' areas 0 to 43 are the pieces'.
+TOWN_ITEMS = range(0x64, 0x8000)
+# Its DEF items, whose +0x34 is their frame (design §7.5 to §7.7: the crest, the bars' slots and
+# frames, the town's picture, the list's arrows, slots and frame, the split, the icons, the cells,
+# Exit); another item's +0x34 is no frame (-1 kept).
+TOWN_DEF_ITEMS = {0x64, *range(0x65, 0x6C), *range(0x73, 0x7A), 0x7B, 0x7D, *range(0x7E, 0x85),
+                  *range(0x8C, 0x93), 0x96, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F, 0xA3,
+                  *range(0xA4, 0xAC), 0x7800}
+
+
+def town_digest(cap):
+    """A town still's digest: its 5-6-5 screen's SHA-256, the first 16 hexadecimal digits."""
+    return hashlib.sha256(np.ascontiguousarray(cap, dtype="<u2").tobytes()).hexdigest()[:16]
+
+
+def town_open(game, mem, index):
+    """The town `index` (Red's, selected) opened at the frozen clock (E24 M7 T1b1): its row of
+    the town list clicked again (h3adv.open_town_screen's click), the pointer parked; then the
+    clock stepped TOWN_STEP at a time through the opening's fades (window_manager_state's three
+    50 ms steps out and in, design §7.9) until the town screen's first frame step ran (its
+    deadline past the one init set, the town dialog the topmost); the pointer moved off and back
+    so that the screen's hover runs over the park (the status bar emptied, no building hovered).
+    Returns the opening's time on the clock (the click's) and the clock's time now."""
+    colour = mem.current_player()
+    towns = mem.town_list(colour)
+    lx, ly, step, rows = h3adv.TOWN_LIST
+    row = towns.index(index)
+    if mem.kingdom(colour)["selected"] != [2, row]:
+        raise RuntimeError(f"town {index} is not the selected one")
+    # The selected town's row as select_town leaves the list (scrolled down to it when the list
+    # is longer than its rows).
+    t0 = game.clock("freeze")
+    game.click(lx, ly + step * (min(row, rows - 1) if len(towns) > rows else row), 0.3)
+    game.move(*TOWN_PARK)
+    now = t0
+    while True:
+        town = mem.town_screen()
+        if (town and town["town"] == index and h3adv.screen_kind(mem) == "town"
+                and mem.map_due()[1] > t0 + 150):
+            break
+        if now - t0 > TOWN_OPEN_LIMIT:
+            raise TimeoutError(f"town {index}: its screen not shown {now - t0} ms after the click "
+                               f"({h3adv.screen_kind(mem)}, {town and town['town']})")
+        now = game.clock(f"step {TOWN_STEP}")
+    game.move(TOWN_PARK[0] + 1, TOWN_PARK[1])
+    time.sleep(0.2)
+    game.move(*TOWN_PARK)
+    h3adv.wait_for(lambda: mem.town_screen()["hovered"] == -1 and town_status(mem) == "",
+                   lambda: f"the town screen's hover over the park ({mem.town_screen()['hovered']}, "
+                           f"{town_status(mem)!r})")
+    return t0, now
+
+
+def town_status(mem):
+    """The town screen's status bar's text (item 0x97), "" for none."""
+    item = next((i for i in mem.dialog_items() if i["id"] == 0x97), None)
+    return (item and item["text"]) or ""
+
+
+def town_capture(entry, out, keep=False):
+    """One town still (E24 M7 T1b1): the situation staged (`stage`), its town selected
+    (h3adv.select_town), opened at the frozen clock (`town_open`), the clock stepped TOWN_STEP at a
+    time to the first frame step at or past TOWN_STILL_AT after the click (the pieces' counters
+    read before it: the screen shows those), the screen dumped (`town.xwd`) and checked unchanged,
+    the live part written (`town.toml`). Returns the screen and the live part's text."""
+    path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
+    game, mem, sit, _ = stage(path, out)
+    try:
+        x, y = entry["town"]
+        town = mem.town_at(x - 2, y, 0)
+        if town is None or town["owner"] != mem.current_player():
+            raise ValueError(f"{entry['id']}: no town of Red's anchored at {entry['town']}")
+        h3adv.select_town(game, mem, town["index"])
+        game.clock("step 100")
+        t0, now = town_open(game, mem, town["index"])
+        while True:
+            due = mem.map_due()[1]
+            if due - t0 >= TOWN_STILL_AT and now + TOWN_STEP >= due:
+                shown = mem.town_screen()
+                now = game.clock(f"step {TOWN_STEP}")
+                h3adv.wait_for(lambda: mem.map_due()[1] > now,
+                               lambda: f"the frame step at {now} ({mem.map_due()[1]})")
+                break
+            now = game.clock(f"step {TOWN_STEP}")
+        cap = game.settled()
+        game.dump(out / "town.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "town.xwd").read_bytes()), cap):
+            raise RuntimeError("the town screen changed at the frozen clock")
+        live = town_live(mem, sit, town["index"], shown, now - t0, town_digest(cap))
+        (out / "town.toml").write_text(live)
+    finally:
+        if not keep:
+            game.stop()
+    return cap, live
+
+
+def town_live(mem, sit, index, shown, at, digest):
+    """A town still's live part (E24 M7 T1b1; numbers and labels only, ADR-0009): the still's
+    time after the click and digest; the town's record (owner, faction, the buildings standing and
+    every built, the garrison and its heroes, the visitor, the boat's spot, the Portal's creature,
+    the external dwellings); the screen as the manager held it before the step the screen shows (`shown`: the
+    pieces [building, shown, frames, counter, x, y] with the counters that step drew, the hovered
+    building, the list's top and the shown town's place, the cells' creatures, the split mode) and
+    the pieces' counters after it; the bars' armies by slot; the town dialog's items from 0x64
+    by id ([id, state, frame, label]: a DEF item's frame, -1 another's; h3lod.label of a text
+    with the situation's own names); the pointer."""
+    record = mem.town_record(index)
+    after = mem.town_screen()
+    names = [t["name"] for t in sit.get("towns", []) if "name" in t]
+
+    def hero_army(hero):
+        return mem.army_slots(mem.hero_record(hero) + h3mem.ARMY) if hero >= 0 else []
+
+    garrison_hero, visitor = record["garrison_hero"], record["visiting_hero"]
+    items = sorted([i["id"], i["state"], i["frame"] if i["id"] in TOWN_DEF_ITEMS else -1,
+                    h3lod.label(i["text"], own=names) if i["text"] else ""]
+                   for i in mem.dialog_items() if i["id"] in TOWN_ITEMS)
+    live = {"at": at, "digest": json.dumps(digest), "town": index,
+            "owner": record["owner"], "faction": record["faction"],
+            "standing": record["built"], "every_built": record["every_built"],
+            "garrison": record["army"], "garrison_hero": garrison_hero,
+            "garrison_hero_army": hero_army(garrison_hero), "visitor": visitor,
+            "visitor_army": hero_army(visitor), "spot": record["spot"], "portal": record["portal"],
+            "dwellings": record["dwellings"],
+            "pieces": json.dumps(shown["pieces"]),
+            "stepped": [p[3] for p in after["pieces"]],
+            "hovered": shown["hovered"], "top": shown["top"], "place": shown["place"],
+            "cells": shown["cells"], "split": shown["split"],
+            "items": json.dumps(items), "pointer": mem.cursor()[2:]}
+    return ("# The original's town screen at the still (h3map.py town).\n"
+            + "".join(f"{key} = {value}\n" for key, value in live.items()))
+
+
+def run_town(rest):
+    """`town` (E24 M7 T1b1): every still of clients/map/town/set.toml (or one), as `set` runs the
+    map's: a failure shown once more, each digest against the one recorded, the live part kept
+    when as recorded or new."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_TOWN
+    entries = tomllib.loads((TOWN / "set.toml").read_text())["still"]
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no town still `{only}` in clients/map/town/set.toml")
+    changed = 0
+    for e in entries:
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            for attempt in (1, 2):
+                try:
+                    cap, _ = town_capture(e, out, "--keep" in rest)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+        except Exception as err:  # noqa: BLE001 (any failure fails this still alone)
+            changed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        digest, recorded = town_digest(cap), e.get("digest")
+        verdict = "new" if recorded is None else ("ok" if digest == recorded else "CHANGED")
+        changed += verdict != "ok"
+        print(f"{e['id']}: {digest} (recorded {recorded}) {verdict}", flush=True)
+        if verdict == "CHANGED":
+            print(f"{e['id']}: not as recorded, `kept/` left as it was", flush=True)
+            continue
+        kept = TOWN / "kept" / f"{e['id']}.toml"
+        kept.parent.mkdir(exist_ok=True)
+        shutil.copy(out / "town.toml", kept)
+    return 1 if changed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -2601,6 +2799,8 @@ def main(args):
         return run_frames(args[1:])
     if args[:1] == ["engine"]:
         return run_engine(args[1:])
+    if args[:1] == ["town"]:
+        return run_town(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

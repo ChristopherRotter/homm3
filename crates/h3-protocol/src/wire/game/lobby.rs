@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{MapIdentity, OfferClock};
-use crate::wire::{PackRef, Phase, WireU64};
+use crate::wire::{GameOption, PackRef, Phase, WireU64};
 
 /// A map a whole game may be created from (`CreateMapGame`): the map, its rules and its seats.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +34,8 @@ pub struct MapOffer {
     pub packs: Vec<PackRef>,
     /// The profile's key.
     pub profile: String,
+    /// The game options off their defaults (the manifest's; E16 M7 T4).
+    pub options: Vec<GameOption>,
     /// The core ruleset's content hash (the manifest's).
     pub ruleset_hash: WireU64,
     /// The map's file.

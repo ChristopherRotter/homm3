@@ -16,8 +16,8 @@ use std::sync::Arc;
 
 use h3_content::{HeroTypeId, OptionValue};
 use h3_game::{
-    Actor, FactionChoice, GAME_STATE_HASH_VERSION, GameCommand, GameCommandError, GameRuleset,
-    GameSetup, GameSetupError, GameState, NoopSink, apply,
+    Actor, BonusChoice, FactionChoice, GAME_STATE_HASH_VERSION, GameCommand, GameCommandError,
+    GameRuleset, GameSetup, GameSetupError, GameState, Handicap, NoopSink, apply,
 };
 use h3_kernel::hash::{HASH_ALGORITHM, HASH_VERSION, StateHasher};
 use h3_kernel::rng::{RNG_ALGORITHM, RNG_VERSION};
@@ -74,9 +74,11 @@ use super::rollout::choose;
 /// ([`Replay::endless`]); version 33 (E10 T6a): the host's hand-over of a human player's colour to
 /// the computer (`h3_game::SystemCommand::HandOver` by its player, GAM-END-008); version 34 (E09
 /// T70): a stack of a town's army upgraded into the town's upgrade of its creature
-/// (`h3_towns::TownCommand::Upgrade` by its town, army, slot and target, TWN-UPG-001). A replay of
-/// another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 34;
+/// (`h3_towns::TownCommand::Upgrade` by its town, army, slot and target, TWN-UPG-001); version 35
+/// (E10 T15a, increment 3's design note §50): each player's starting bonus choice and handicap in
+/// its [`PlayerChoices`] (written only when set; an older replay reads none, E10 decision 58). A
+/// replay of another version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 35;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -201,7 +203,8 @@ pub fn map_content_hash(bytes: &[u8]) -> u64 {
 /// A player's choices over its map's import (format v20, E27 M4 T3a; the user's CLT-Q156 (a)):
 /// whether it counts as human, its faction's choice and its starting hero's pick, as whoever seats
 /// the players sets them before the game is built (a client's scenario screen: the client lane's
-/// `begin::setup`, E27 M3 T6; GAM-BAT-010, TWN-SET-001, TWN-SET-006). A recording takes every
+/// `begin::setup`, E27 M3 T6; GAM-BAT-010, TWN-SET-001, TWN-SET-006); since v35 (E10 T15a) its
+/// starting bonus's choice and its handicap (GAM-BON-001, GAM-HCP-001). A recording takes every
 /// player's from its setup ([`Self::of`]); verifying sets them over the import
 /// ([`Replay::setup`]), as it sets the difficulty, and the game checks them when it is built (an
 /// unoffered pick is [`GameSetupError::Pick`]).
@@ -215,6 +218,10 @@ pub struct PlayerChoices {
     pub faction: Option<FactionChoice>,
     /// `PlayerStart::pick`: `None` for the draw's.
     pub hero: Option<HeroTypeId>,
+    /// `PlayerSetup::bonus` (format v35, E10 T15a): `None` for none.
+    pub bonus: Option<BonusChoice>,
+    /// `PlayerSetup::handicap` (format v35, E10 T15a).
+    pub handicap: Handicap,
 }
 
 impl PlayerChoices {
@@ -228,6 +235,8 @@ impl PlayerChoices {
                 human: player.human,
                 faction: player.start.choice,
                 hero: player.start.pick,
+                bonus: player.bonus,
+                handicap: player.handicap,
             })
             .collect()
     }
@@ -560,6 +569,8 @@ impl Replay {
             player.human = choices.human;
             player.start.choice = choices.faction;
             player.start.pick = choices.hero;
+            player.bonus = choices.bonus;
+            player.handicap = choices.handicap;
         }
         Ok(setup)
     }

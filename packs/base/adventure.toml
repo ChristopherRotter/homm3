@@ -188,17 +188,41 @@ door_points = [300, 300, 300, 200]
 target_range = [9, 8]
 boats_most = 64
 
-# GAM-RES-002 (E08 T13a): the starting resources by the game's difficulty, from 0 (easy) to 4
-# (impossible), a human player's and a computer player's; the engine gives every player the human
-# row (E08 decision 16: no human/computer distinction yet). Code reading (survey
+# E10 T15a (increment 3's design note §45; survey docs/rules/surveys/E10-bonus.md §1.2, §1.6):
+# the starting bonus and the handicaps. GAM-BON-002: Gold adds 100 x random_between(5, 10)
+# (new_game_heroes 0x4C033C); GAM-BON-004: Artifact draws random_artifact_of_level(2), class bit 2,
+# a treasure (0x4C035F); GAM-HCP-001: a handicap keeps 85 or 70 percent of each of the seven
+# starting amounts (0x4C03B1: the doubles 0x3FEB333333333333 and 0x3FE6666666666666, the 53-bit
+# roundings of 85/100 and 70/100). The scenario screen's popups (GENRLTXT 88, 93: 500 to 1000
+# gold; 91 the artifact) and VCMI 1.7.5 (CGameState::initStartingBonus: 100 x 5..10 gold, a
+# treasure) agree; the wiki (Handicap) takes 15 or 30 percent off, rounded down. VCMI's handicap
+# is its own (D-93: the original's, decision 56).
+[params.start]
+gold = "gold"
+gold_unit = 100
+gold_range = [5, 10]
+artifact = "treasure"
+handicaps = [85, 70]
+
+# GAM-RES-002 (E08 T13a; E10 T15a, decision 54): the starting resources by the game's difficulty,
+# from 0 (easy) to 4 (impossible), a human player's and a computer player's: a seat whose player
+# counts as human takes the human row, every other seat the computer row. Code reading (survey
 # docs/rules/surveys/E08-objects.md §7.2): new_game_heroes (0x4C01EE) copies, for each playing
 # colour, a human's row of the chosen difficulty (game +0x1F6D8) from 0x678170 and a computer's
 # from 0x6781FC. VCMI 1.7.5 config/difficulty.json (human, ai; pawn to king) and the wiki
 # (Difficulty level) have the same ten rows. The difficulty is the game's, not the map header's
 # byte (that is the map's rating).
+# E10 T15a (GAM-DIF-001, -002; survey E10-bonus.md §1.4, read by the day's income from T15b): a
+# computer's day's gold x 0.75 on Easy, x 1.25 on Expert, x 1.5 on Impossible
+# (player_gold_income 0x4C7930: the doubles 0x63BA08, 0x63E698, 0x63B8D8); above Hard its wood and
+# ore gain a quarter of a day's income spread over the week, then each resource but gold
+# (difficulty - 2) sevenths of its day's income (0x4B8E4F, read whole). The wiki (Difficulty
+# level) and VCMI 1.7.5 (gameConfig.json's weeklyBonusesAI) agree on the gold and the rare four but
+# add wood and ore's two shares where the reading compounds them (D-94: the reading's, decision 55).
 [[difficulty]]
 human = { wood = 30, ore = 30, mercury = 15, sulfur = 15, crystal = 15, gems = 15, gold = 30000 }
 computer = { wood = 5, ore = 5, mercury = 2, sulfur = 2, crystal = 2, gems = 2, gold = 5000 }
+computer_gold = [3, 4]
 
 [[difficulty]]
 human = { wood = 20, ore = 20, mercury = 10, sulfur = 10, crystal = 10, gems = 10, gold = 20000 }
@@ -211,10 +235,62 @@ computer = { wood = 15, ore = 15, mercury = 7, sulfur = 7, crystal = 7, gems = 7
 [[difficulty]]
 human = { wood = 10, ore = 10, mercury = 4, sulfur = 4, crystal = 4, gems = 4, gold = 10000 }
 computer = { wood = 15, ore = 15, mercury = 7, sulfur = 7, crystal = 7, gems = 7, gold = 10000 }
+computer_gold = [5, 4]
+computer_quarter = ["wood", "ore"]
+computer_sevenths = 1
 
 [[difficulty]]
 human = {}
 computer = { wood = 15, ore = 15, mercury = 7, sulfur = 7, crystal = 7, gems = 7, gold = 10000 }
+computer_gold = [3, 2]
+computer_quarter = ["wood", "ore"]
+computer_sevenths = 2
+
+# E10 T15a (GAM-BON-003; survey E10-bonus.md §1.2): the starting bonus Resource by the player's
+# faction (new_game_heroes 0x4C02C6, the switch 0x4C02E8 over the table 0x4C04F4): Castle,
+# Necropolis, Stronghold and Fortress random_between(5, 10) added to wood and to ore, Rampart
+# crystal, Tower gems, Inferno mercury, Dungeon sulfur random_between(3, 6). The popups (GENRLTXT
+# 90, 94, 689 to 696) and VCMI 1.7.5 agree. The engine draws each amount once (the original's
+# discarded first draw has no counterpart, design note §42). Conflux's in the AB pack.
+[[bonus_resource]]
+faction = "castle"
+resources = ["wood", "ore"]
+range = [5, 10]
+
+[[bonus_resource]]
+faction = "rampart"
+resources = ["crystal"]
+range = [3, 6]
+
+[[bonus_resource]]
+faction = "tower"
+resources = ["gems"]
+range = [3, 6]
+
+[[bonus_resource]]
+faction = "inferno"
+resources = ["mercury"]
+range = [3, 6]
+
+[[bonus_resource]]
+faction = "necropolis"
+resources = ["wood", "ore"]
+range = [5, 10]
+
+[[bonus_resource]]
+faction = "dungeon"
+resources = ["sulfur"]
+range = [3, 6]
+
+[[bonus_resource]]
+faction = "stronghold"
+resources = ["wood", "ore"]
+range = [5, 10]
+
+[[bonus_resource]]
+faction = "fortress"
+resources = ["wood", "ore"]
+range = [5, 10]
 
 # ADV-MOV-003, ADV-MOV-007: the straight cost of a step on each terrain (the .h3m terrain codes 0-9
 # in this order). Wiki (Movement) and VCMI 1.7.5 config/terrains.json agree. Water is sailed by

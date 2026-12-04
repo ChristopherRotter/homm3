@@ -568,6 +568,8 @@ impl Ladder {
                     id: format!("{}.{}", config.id, i + 1),
                     scenario: scenario.clone(),
                     profile: config.profile.clone(),
+                    ranking: None,
+                    options: None,
                     bots: Vec::new(),
                 };
                 Offer::load(&offer, packs).map(|offer| {

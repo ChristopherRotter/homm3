@@ -30,7 +30,7 @@ use crate::start;
 const GOAL_REPLAY: &str = "fixtures/replays/adventure/goal-pickup-s1.toml";
 
 /// Its map, offered as `goal-map` with the replay's seed, pinned by its hash.
-fn goal_map(seed: u64) -> config::MapOffer {
+pub(super) fn goal_map(seed: u64) -> config::MapOffer {
     let path = "fixtures/maps/e10-goal-pickup-36.h3m";
     let (_, map) = h3_files::adventure::read_map(&root(), path).unwrap();
     config::MapOffer {
@@ -43,7 +43,7 @@ fn goal_map(seed: u64) -> config::MapOffer {
 }
 
 /// The golden replay's seed and its only command, as the first player's.
-fn golden() -> (u64, h3_game::GameCommand) {
+pub(super) fn golden() -> (u64, h3_game::GameCommand) {
     let text = fs::read_to_string(root().join(GOAL_REPLAY)).unwrap();
     let replay = h3_files::adventure::parse_replay(&text).unwrap();
     let [(Actor::Player(player), command)] = &replay.commands[..] else {
@@ -64,7 +64,7 @@ fn with_goal() -> (Config, h3_game::GameCommand) {
 }
 
 /// Whether `message` holds the game's `GameOver`.
-fn ends(message: &ServerMessage) -> bool {
+pub(super) fn ends(message: &ServerMessage) -> bool {
     matches!(message, ServerMessage::GameEvents { events, .. }
         if events.iter().any(|e| matches!(e, GameEvent::GameOver { .. })))
 }
@@ -83,7 +83,7 @@ async fn fetched(client: &mut Client, seq: u32) -> String {
 }
 
 /// The archived replay's file of game `game` in `dir`, and its archive's id.
-fn archived(dir: &std::path::Path, game: u32) -> (PathBuf, String) {
+pub(super) fn archived(dir: &std::path::Path, game: u32) -> (PathBuf, String) {
     let marker = format!("goal-map-game{game}-");
     let mut found = fs::read_dir(dir)
         .unwrap()
@@ -96,7 +96,7 @@ fn archived(dir: &std::path::Path, game: u32) -> (PathBuf, String) {
 }
 
 /// The replay at `path` verifies as the CLI verifies it, against its map alone: its commands.
-fn verifies(path: &std::path::Path, config: &Config) -> usize {
+pub(super) fn verifies(path: &std::path::Path, config: &Config) -> usize {
     let maps = root().join("fixtures/maps");
     let verified = h3_files::adventure::verify_file(path, &config.content.packs, &maps).unwrap();
     verified.commands

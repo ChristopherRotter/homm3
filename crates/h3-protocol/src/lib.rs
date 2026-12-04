@@ -375,13 +375,17 @@ pub mod wire;
 /// `Goodbye { HandedOver }`); a seat away beyond the server's grace while another is held is
 /// handed over too; a handed-over player's seat is refused `Refusal::HandedOver`, gets no
 /// `GameTurn`, and its turns are ended by the server at once (its battle sides the computer's).
-/// v106 (E24 M6 T1b1, the map-client lane's sub-lane map-client-sub1, `cross-lane`; after E16 M7
-/// T3's v105, #1408): an own hero's facts, `HeroInfo::facts` (`wire::game::HeroFacts`: its morale
+/// v106 (E16 M7 T4, E18's setup on the wire; ADR-0031 point 6): `Manifest`, `GameManifest`, the
+/// lobby's `Offer` and `MapOffer` and a card's `CardContent` name the game options off their
+/// defaults (`options`, in key order, as the replay header records them); their `packs` are the
+/// load order the setup's ranking chose.
+/// v107 (E24 M6 T1b1, the map-client lane's sub-lane map-client-sub1, `cross-lane`; after E16 M7
+/// T4's v106, #1411): an own hero's facts, `HeroInfo::facts` (`wire::game::HeroFacts`: its morale
 /// and luck effects with their sources as `MoraleLuck`, and per stack of its army
 /// `wire::game::StackFacts`, its numbers, morale and luck with the hero; GAM-HER-004,
 /// GAM-HER-005), for its owner only; derived by `observe` alone, a fold keeps them as they were
 /// (`MCL-STUB-100`).
-pub const PROTOCOL_VERSION: u32 = 106;
+pub const PROTOCOL_VERSION: u32 = 107;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

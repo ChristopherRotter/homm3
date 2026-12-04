@@ -313,7 +313,7 @@ fn info_back(h: &HeroInfo) -> h3_game::HeroInfo {
     }
 }
 
-/// An own hero's facts back in the engine's types (v106).
+/// An own hero's facts back in the engine's types (v107).
 fn facts_back(f: &HeroFacts) -> h3_game::HeroFacts {
     h3_game::HeroFacts {
         morale_luck: f.morale_luck.iter().map(morale_luck_back).collect(),
@@ -1828,7 +1828,7 @@ fn every_decision() -> Vec<DecisionView> {
 
 /// A whole observation with every optional part present, over the hand-built adventure map.
 /// An own hero's facts with a morale and a luck change and cap of every source and side and two
-/// stacks (v106).
+/// stacks (v107).
 fn facts() -> h3_game::HeroFacts {
     use h3_content::Affects as A;
     use h3_contracts::{BattleEffect as E, EffectSource as S};
@@ -2029,7 +2029,7 @@ pub(super) fn every_game_part(
                 hero_type: Handle::from_raw(33),
                 details: Some(Arc::new(details)),
                 army: None,
-                // E24 M6 T1b1 (v106): its facts, every kind of morale and luck effect.
+                // E24 M6 T1b1 (v107): its facts, every kind of morale and luck effect.
                 facts: Some(facts()),
             },
             h3_game::HeroInfo {

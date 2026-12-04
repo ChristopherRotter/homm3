@@ -140,6 +140,26 @@ const TUNES: [Tune; 6] = [
     Tune::LoseCastle,
 ];
 
+/// The volume of a DEF button's press sample (`button_press` 0x456860 at 0x4568B8: 0x40, category
+/// 3, `play_sample`; read at E27 M2 T6a), the panel's buttons' (E24 M5 T11c).
+const PRESS_VOLUME: u8 = 0x40;
+
+/// The tracks a battle started with `seed` ([`Setup::seed`]) asks of its host's music (E24 M5
+/// T11c): its combat music and the end's tunes, which [`Prepared::start`] decodes unless the
+/// host's sound has them ([`HostSound::has_track`]); a host may decode them ahead.
+#[must_use]
+pub fn battle_tracks(seed: u64) -> Vec<String> {
+    let combat = h3_view::sound::opening(opening_seed(seed)).music_file();
+    std::iter::once(combat)
+        .chain(TUNES.iter().map(|t| t.file().to_owned()))
+        .collect()
+}
+
+/// The opening's seed of a battle started with `seed` (its low 32 bits).
+fn opening_seed(seed: u64) -> u32 {
+    u32::try_from(seed & u64::from(u32::MAX)).unwrap_or(1)
+}
+
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Options {
@@ -787,8 +807,7 @@ impl<'g> Prepared<'g> {
             cursors,
         } = self;
         // The sound: decoded now, played on the host's; none without it.
-        let seed = u32::try_from(setup.seed & u64::from(u32::MAX)).unwrap_or(1);
-        let opening = h3_view::sound::opening(seed);
+        let opening = h3_view::sound::opening(opening_seed(setup.seed));
         let mut library = if setup.sound.is_none() {
             None
         } else {
@@ -1702,7 +1721,8 @@ impl<'g> Hosted<'g> {
                             self.pass.mouse_changed = true;
                         }
                     }
-                    // A panel button's hotkey holds it down; its release clicks (below).
+                    // A panel button's hotkey holds it down; its release clicks (below). An
+                    // enabled one's press sounds (`button_press` from 0x4565E7; E24 M5 T11c).
                     Do::Button(id) => {
                         if self.battle.takes(at) {
                             self.held = Some(Held {
@@ -1710,6 +1730,9 @@ impl<'g> Hosted<'g> {
                                 key: Some(key),
                                 over: true,
                             });
+                            if self.battle.enabled(at, id) {
+                                self.press_sample();
+                            }
                             self.pass.mouse_changed = true;
                         }
                     }
@@ -1938,8 +1961,14 @@ impl<'g> Hosted<'g> {
                         // The mouse's button follows it on or off the button it holds, whose
                         // own loop takes the move: the battle takes none until the release
                         // (E17 M7 T2, CLT-Q72 (a), *provisional*: its status line and cursor
-                        // as the press left them, as read for the adventure map's).
-                        h.over = self.battle.panel_at(at).button_at([x, y]) == Some(h.id);
+                        // as the press left them, as read for the adventure map's). Back on
+                        // it, it is pressed again with its sample (0x4563A2; E24 M5 T11c).
+                        let over = self.battle.panel_at(at).button_at([x, y]) == Some(h.id);
+                        let again = over && !h.over;
+                        h.over = over;
+                        if again {
+                            self.press_sample();
+                        }
                     } else {
                         // The battle takes the move now (inputs after a seek back are gone).
                         self.inputs.retain(|i| i.at() <= at);
@@ -1970,6 +1999,9 @@ impl<'g> Hosted<'g> {
                             key: None,
                             over: true,
                         });
+                        // Its press's sample (`button_press` 0x456860 from 0x456328; E24 M5
+                        // T11c, the third hand test's 4: the panel played none).
+                        self.press_sample();
                         self.pass.mouse_changed = true;
                     }
                     return Ok(Took::Nothing);
@@ -2251,6 +2283,26 @@ impl<'g> Hosted<'g> {
     /// The lines of the settings' writes that failed, once.
     pub fn take_unsaved(&self) -> Vec<String> {
         self.unsaved.take()
+    }
+
+    /// A panel button's press sample (E24 M5 T11c): `button_press` 0x456860 plays the buttons'
+    /// sample (`button.wav`, 0x694DA4) once at [`PRESS_VOLUME`] as a DEF button goes down: by the
+    /// mouse, by the mouse back over the button it holds, by its hotkey. Nothing without sound.
+    fn press_sample(&mut self) {
+        if let (Some(p), Some(lib)) = (self.player.as_mut(), self.library.as_ref()) {
+            p.click(lib, PRESS_VOLUME);
+        }
+    }
+
+    /// The track the host's music opened last, as heard (E24 M5 T11c: the host's report of the
+    /// battle's music); none without the host's sound.
+    #[must_use]
+    pub fn music(&self) -> Option<&str> {
+        match (&self.player, &self.spare) {
+            (Some(p), _) => p.music(),
+            (None, Some(s)) => s.playing(),
+            (None, None) => None,
+        }
     }
 
     /// The sound's report: the library's and the device's.
@@ -4421,6 +4473,77 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_panel_button_s_press_sounds_by_the_mouse_back_over_it_and_by_its_hotkey() {
+        // E24 M5 T11c (the third hand test's 4: Wait and the other buttons had no click):
+        // `button_press` plays the buttons' sample at 0x40 as a DEF button goes down: the mouse's
+        // press, the mouse back over the button it holds (not off it, nor at the release), the
+        // hotkey's key down; a disabled button's press none.
+        let Some(source) = crate::battle::tests::staged("seq-melee.toml", [false, true]) else {
+            return;
+        };
+        let Some((_lock, mut sound)) = crate::audio::tests::dummy(Bugs::Fixed) else {
+            return;
+        };
+        // The tracks the host has already (not decoded again: the test's time).
+        for name in battle_tracks(source.seed) {
+            sound.add_track(&name, Some(crate::audio::tests::track(1)));
+        }
+        let ground = Ground::load(&source).unwrap();
+        let clock = std::cell::Cell::new(0_u64);
+        let ticks = || clock.get();
+        let setup = Setup {
+            keys: Keys::original(),
+            settings: Settings::read(None).unwrap().0,
+            settings_path: std::env::temp_dir().join("h3-view-press-sample-settings.toml"),
+            from: 0,
+            sound: Some(sound),
+            install: source.install.clone(),
+            seed: source.seed,
+            unattended: false,
+            presses: None,
+        };
+        let mut lines = Vec::new();
+        let mut hosted = Prepared::new(&ground)
+            .unwrap()
+            .start(setup, &ticks, &mut lines)
+            .unwrap();
+        let clicks = |h: &Hosted<'_>| h.player.as_ref().unwrap().clicks.clone();
+        passes(&mut hosted, &clock, 50, |h| {
+            !h.battle().takes(h.ms(clock.get()))
+        });
+        assert!(clicks(&hosted).is_empty());
+        let at = hosted.ms(clock.get());
+        let defend = h3_view::panel::DEFEND;
+        let [x, y] = button_centre(hosted.battle().panel_at(at), defend).unwrap();
+        let down = Event::Click {
+            down: true,
+            at: (x, y),
+        };
+        pass(&mut hosted, &ticks, &[Event::Pointer(Some((x, y))), down]);
+        assert_eq!(clicks(&hosted), [PRESS_VOLUME]);
+        // Off the button, back over it: pressed again with its sample.
+        pass(&mut hosted, &ticks, &[Event::Pointer(Some((x, y - 100)))]);
+        pass(&mut hosted, &ticks, &[Event::Pointer(Some((x, y)))]);
+        pass(&mut hosted, &ticks, &[Event::Pointer(Some((x + 1, y)))]);
+        assert_eq!(clicks(&hosted).len(), 2);
+        // Let go off it: no click, no sample.
+        pass(&mut hosted, &ticks, &[Event::Pointer(Some((x, y - 100)))]);
+        let up = Event::Click {
+            down: false,
+            at: (x, y - 100),
+        };
+        pass(&mut hosted, &ticks, &[up]);
+        assert!(hosted.held.is_none() && clicks(&hosted).len() == 2);
+        // Its hotkey: the key down sounds.
+        let at = hosted.ms(clock.get());
+        assert!(hosted.battle().takes(at));
+        pass(&mut hosted, &ticks, &[Event::Key(Key::D)]);
+        assert_eq!(clicks(&hosted).len(), 3);
+        assert!(hosted.held.is_some_and(|h| h.key == Some(Key::D)));
+        drop(hosted);
+    }
+
+    #[test]
     fn a_record_plays_on_under_a_hold_and_its_result_window_ends_the_hold() {
         // E17 M7 T4 (R2-1, R2-2): a whole game's battle from its record (`seq-end`'s, as
         // `a_host_gets_a_whole_game_s_battle_back_with_its_outcome`'s), the mouse holding Defend
@@ -4508,6 +4631,7 @@ pub(crate) mod tests {
                 engine: m.engine.clone(),
                 packs: m.packs.clone(),
                 profile: m.profile.clone(),
+                options: m.options.clone(),
                 ruleset_hash: m.ruleset_hash,
                 battle_ruleset_hash: m.battle_ruleset_hash,
                 adventure_ruleset_hash: WireU64(0),

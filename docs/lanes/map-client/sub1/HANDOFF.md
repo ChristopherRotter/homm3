@@ -36,7 +36,7 @@ lane HANDOFF's (three sessions).
   (a worker; the user's consent at 17:54 to go `cross-lane` into the ai and battle lanes so that
   each rule has one derivation): `h3_game::hero_facts` (`facts.rs`, GAM-HER-004, GAM-HER-005; the
   computer's port of a stack's morale and luck moved there, `h3_battle::stack_stats` made public),
-  `HeroInfo::facts` (protocol **v106** after #1408's v105), `MCL-STUB-100` the fold's gap; `master`
+  `HeroInfo::facts` (protocol **v107** after #1411's v106), `MCL-STUB-100` the fold's gap; `master`
   merged. **Half-done:** the client part (a worker on `map-client/e24-m6-t1b1-facts`, worktree
   `/home/claude/wt-facts`, originals hard-linked in: `h3_map_view`'s builder of `Stats` and
   `Account` sharing the battle client's, the Dismiss's question and `ArmyCommand::Dismiss`, the hot

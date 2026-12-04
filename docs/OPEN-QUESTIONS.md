@@ -861,6 +861,27 @@ hand tests. Options: (a) the view adds a revealed hero to its live part at the w
 tile under the fog until the reveal lifts it), as `HeroSighted`'s at a view's start; (b) as now.
 **Built (b)**. **Recommended (a)**, to be looked at in the fourth hand test. Blocks nothing.
 
+#### MCL-Q95 — A focus regained replaces the track asked for (E24 M5 T11c, a reading and a model)
+
+`music_resume` 0x59AC00, at a regained focus, asks for the track the music's thread opened last
+again, the pending one replaced. A focus lost and regained between a request and its opening (the
+0.9-second fade-out of the track playing) so brings the old track back for good: the combat
+track asked after a battle's start sound gives way to the map's for the whole battle (the third
+hand test heard the map's track through a battle; this is the one way the model reproduces it,
+design §5.51), as the menu's track stayed under play's first cover after the shell's focus blip
+(§5.48). Options: (a) the client's profile keeps a pending track the one to come (a sound slip,
+fixed as MCL-Q90's answer says), the original's as read; (b) both as the original. **Built (a)**
+(`h3_ui::music::Music::focus`). **Recommended (a)**. Blocks nothing.
+
+#### MCL-Q96 — Every battle of play opens alike (E24 M5 T11c, a reading)
+
+`battle_start` draws its start sound (`battle%02d.wav`, `random(1, 8) - 1`) and its combat track
+(`combat%02d`, `random(1, 4)`) for each battle (E17's reading). Play's battles and a record's take
+`Source::seed` 0 (`battles::Battles::of`), so `h3_view::sound::opening` gives every one the same
+sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the engine, or the
+battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
+(b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
@@ -879,7 +900,8 @@ neither the spot nor what stands on it. Options: (a) the engine's town view tell
 `TownBuildings`, the town lane's, with the server lane's wire: `cross-lane`); (b) the view gives
 the spot and the client looks at the map's objects there (a rule in the client: refused by M5's
 "facts first"); (c) no ship. **Built (c)** meanwhile (T2). **Recommended (a)**; a note in the
-town lane's inbox. Blocks nothing.
+town lane's inbox. Blocks nothing. **Recorded** (T1b1, design §7.12): `castle-ship`, a boat on the
+spot (17, 22), shows the ship; `castle-all`, the same town without the boat, none.
 
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 
@@ -889,7 +911,9 @@ to 9, the guildless vortex's, are drawn over frame 10 (`town_screen_piece_draw` 
 `E24-design-m7.md` §7.2). VCMI 1.7.5 starts the counter at 10. To be seen in T1b's recording.
 Options: (a) the original's; (b) the client's profile starts at 10, the original's for the
 comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
-the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing.
+the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
+the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
+`dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
 
 ### RMG lane (`RMG-Q<n>`)
 

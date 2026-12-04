@@ -30,13 +30,27 @@ pub(crate) struct Treasuries {
 
 impl Treasuries {
     /// `players` treasuries, each holding `start`, by resource in the core's order, each amount
-    /// capped at [`MAX_GAIN`] (the compiled starting rows already are).
-    // rule: GAM-RES-001
+    /// capped at [`MAX_GAIN`] (tests).
+    #[cfg(test)]
     pub(crate) fn new(players: usize, start: &[u32]) -> Self {
-        let start: Vec<u32> = start.iter().map(|&a| a.min(MAX_GAIN)).collect();
+        Self::from_rows(start.len(), &alloc::vec![start.to_vec(); players])
+    }
+
+    /// A treasury per row, by player id (E10 T15a: each player's own start, GAM-RES-002), each of
+    /// `kinds` amounts by resource in the core's order (a missing one 0, one past them dropped),
+    /// each capped at [`MAX_GAIN`] (the compiled starting rows, the bonus and the handicap
+    /// already are).
+    // rule: GAM-RES-001
+    pub(crate) fn from_rows(kinds: usize, rows: &[Vec<u32>]) -> Self {
+        let amounts = rows
+            .iter()
+            .flat_map(|row| {
+                (0..kinds).map(move |index| row.get(index).map_or(0, |&a| a.min(MAX_GAIN)))
+            })
+            .collect();
         Self {
-            kinds: start.len(),
-            amounts: Arc::new(start.repeat(players)),
+            kinds,
+            amounts: Arc::new(amounts),
         }
     }
 

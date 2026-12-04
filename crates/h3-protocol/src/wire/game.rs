@@ -1414,13 +1414,13 @@ pub struct HeroInfo {
     /// while its meeting with this hero, an ally's, was open (GAM-TEM-003); none otherwise (an own
     /// hero's is [`MapHero::own`]'s).
     pub army: Option<Vec<ArmyStack>>,
-    /// Its facts, for its owner only (v106, GAM-HER-004: `h3_game::HeroFacts`): what the creature
+    /// Its facts, for its owner only (v107, GAM-HER-004: `h3_game::HeroFacts`): what the creature
     /// dialog on the map shows; derived by `observe` alone, a fold keeps them as they were
     /// (`MCL-STUB-100`).
     pub facts: Option<HeroFacts>,
 }
 
-/// An own hero's facts (v106, GAM-HER-004, E24 M6 T1b1; `h3_game::HeroFacts`): what the creature
+/// An own hero's facts (v107, GAM-HER-004, E24 M6 T1b1; `h3_game::HeroFacts`): what the creature
 /// dialog on the map shows of its army.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1433,7 +1433,7 @@ pub struct HeroFacts {
     pub stacks: Vec<StackFacts>,
 }
 
-/// A stack of an own hero's army with the hero (v106, GAM-HER-004, GAM-HER-005;
+/// A stack of an own hero's army with the hero (v107, GAM-HER-004, GAM-HER-005;
 /// `h3_game::StackFacts`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

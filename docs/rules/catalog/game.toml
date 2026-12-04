@@ -365,12 +365,17 @@ id       = "GAM-RES-002"
 title    = "Starting resources by the game's difficulty"
 context  = "game"
 status   = "implemented"
-summary  = "A game starts every player with the starting resources of the game's difficulty (0 easy to 4 impossible): a human player 30, 20, 15, 10, 0 wood and ore each, 15, 10, 7, 4, 0 of each rare resource and 30 000, 20 000, 15 000, 10 000, 0 gold; a computer player 5, 10, 15, 15, 15 wood and ore, 2, 4, 7, 7, 7 rare and 5 000, 7 500, 10 000, 10 000, 10 000 gold. The engine has no human/computer distinction, so every player gets the human row (E08 decision 16); the computer rows are data for later. The difficulty is the game's, chosen when it starts (`GameSetup.difficulty`, the import's default normal), not the map header's rating. Not modelled: the computer players' daily bonus and the tutorial's start (survey §7.2, inc. 4). E08 T13a: `h3_game::GameState::new`, the rows in `adventure.toml`."
+summary  = "A game starts every player with the starting resources of the game's difficulty (0 easy to 4 impossible) for its seat: a player who counts as human (`PlayerSetup::human`) the human row, 30, 20, 15, 10, 0 wood and ore each, 15, 10, 7, 4, 0 of each rare resource and 30 000, 20 000, 15 000, 10 000, 0 gold; every other player the computer row, 5, 10, 15, 15, 15 wood and ore, 2, 4, 7, 7, 7 rare and 5 000, 7 500, 10 000, 10 000, 10 000 gold (since E10 T15a, decision 54; before, every player the human row, E08 decision 16). The starting bonus (GAM-BON-001 to -004) and the handicap's cut (GAM-HCP-001) follow, per player in the setup's order. The difficulty is the game's, chosen when it starts (`GameSetup.difficulty`, the import's default normal), not the map header's rating. Not modelled: the original's draw of a computer's kind (E31) and the tutorial's start (survey §7.2, inc. 4). E08 T13a: `h3_game::GameState::new`, the rows in `adventure.toml`; E10 T15a: the step in `start.rs`."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E08 T11a, survey docs/rules/surveys/E08-objects.md §7.2, confirmed by a second reading): new_game_heroes (0x4C01EE) copies for each playing colour a human's (record +0xE2) row of the chosen difficulty (game +0x1F6D8, 0 easy to 4 impossible) from 0x678170, a computer's from 0x6781FC"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 54 (ADV-Q67; increment 3's design note E10-design.md §41 step 1): each seat its own row, the computer's kind draw E31's; built by E10 T15a"
   confidence = "high"
 
   [[rule.source]]
@@ -1517,7 +1522,7 @@ id       = "GAM-HER-004"
 title    = "An own hero's facts: its stacks' numbers with it and its morale and luck effects"
 context  = "game"
 status   = "implemented"
-summary  = "The observation gives each of the viewer's own heroes (on the map and in its towns' garrisons) its facts, for its owner only (E24 M6 T1b1, `HeroInfo::facts`, `h3_game::hero_facts`): the hero's battle hero derived with its battle bonuses on the map (HER-BAT-001, HER-BAT-003, HER-ADV-008: `h3_heroes::derive_battle_hero`), its morale and luck effects with their sources (the Morale, Luck, MoraleAtMost and LuckAtMost effects in their order, the right-click texts' lists), and per occupied slot of its army as the owner sees it, a creature the battle part knows: its attack, defense, damage, health and speed as a battle on no native terrain starts the stack (`h3_battle::stack_stats` with no native bonus: the creature's attack and defense plus the hero's effective ones, 0 to 99, changed by the hero's statistic effects, BAT-HER-002 and BAT-HER-005: the original's `hero_bonuses_to_stack`, which the battle's setup and the map's creature dialog both call; shots unchanged), its morale (not clamped, saturated to i8) and its luck (held to -3..3) as GAM-HER-005 gives them, the Angelic Alliance's flag of all the viewer's heroes. A hero whose details break the hero model has none. Derived by `observe` only, never kept: a fold of events keeps them as they were (`MCL-STUB-100`). Since E24 M6 T1b1, protocol v106."
+summary  = "The observation gives each of the viewer's own heroes (on the map and in its towns' garrisons) its facts, for its owner only (E24 M6 T1b1, `HeroInfo::facts`, `h3_game::hero_facts`): the hero's battle hero derived with its battle bonuses on the map (HER-BAT-001, HER-BAT-003, HER-ADV-008: `h3_heroes::derive_battle_hero`), its morale and luck effects with their sources (the Morale, Luck, MoraleAtMost and LuckAtMost effects in their order, the right-click texts' lists), and per occupied slot of its army as the owner sees it, a creature the battle part knows: its attack, defense, damage, health and speed as a battle on no native terrain starts the stack (`h3_battle::stack_stats` with no native bonus: the creature's attack and defense plus the hero's effective ones, 0 to 99, changed by the hero's statistic effects, BAT-HER-002 and BAT-HER-005: the original's `hero_bonuses_to_stack`, which the battle's setup and the map's creature dialog both call; shots unchanged), its morale (not clamped, saturated to i8) and its luck (held to -3..3) as GAM-HER-005 gives them, the Angelic Alliance's flag of all the viewer's heroes. A hero whose details break the hero model has none. Derived by `observe` only, never kept: a fold of events keeps them as they were (`MCL-STUB-100`). Since E24 M6 T1b1, protocol v107."
 numeric  = "integer"
 
   [[rule.source]]
@@ -2440,3 +2445,126 @@ summary  = "The final score is the base times the game's difficulty's factor, tr
   ref        = "experiments/results/E10-batch-GAM-2l.md and -run2.md, GAM-2-9 (stamp fda386d9, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Hard, 2026-12-03; scored in survey E10-conditions.md section 8.1): the base 220 scored 285, not 286 (A-63, ADV-QUIRK-67); 249 scored 323 and 224 scored 291 (GAM-2-10); -2h.md (stamp 74327069, Easy): 222 scored 177"
   retrieved  = "2026-12-03"
   confidence = "high"
+
+[[rule]]
+id       = "GAM-BON-001"
+title    = "The starting bonus's choice; Random drawn by the first hero"
+context  = "game"
+status   = "implemented"
+summary  = "Each player of a game's setup has a starting bonus choice (`PlayerSetup::bonus`): none (the default; a map holds none, E10 decision 58), Artifact, Gold, Resource or Random, the host's to set; every value is accepted. When the game is built, after every other draw of the setup stream but the Artifact Merchants' stock, each player in the setup's order gets its row (GAM-RES-002), then its bonus: a Random choice draws one of Artifact, Gold and Resource when the player has a first hero (GAM-BON-004), one of Gold and Resource without one (D-91, decision 55); the drawn kind is kept with the player (`GameState::bonus`, public; hashed only when set) and given (GAM-BON-002 to -004). A part without the start's parameters (`[params.start]`) gives no bonus and draws nothing. A game without a bonus draws nothing more, so its streams stay. Not built: a campaign's skip (E20). E10 T15a: `PlayerSetup::bonus`, `h3_game`'s `start.rs`."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E10 T13a, survey docs/rules/surveys/E10-bonus.md §1.2): new_game_heroes 0x4C018E to 0x4C042E, per colour after its starting row: the choice scenario_bonus_choices[c]; 3 (Random) draws random_between(0, 2) when the colour's hero list's first entry is not -1, else random_between(1, 2) (0x4C029E), the result kept at game +0x1F864 + c; before merchant_stock_draw 0x4C0477"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp initStartingBonus: Random nextInt(2) over the three whatever the heroes (D-91: the reading's)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decisions 55 and 58 (ADV-Q67; E10-design.md sections 40 to 42); built by E10 T15a"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-BON-002"
+title    = "The starting bonus Gold"
+context  = "game"
+status   = "implemented"
+summary  = "The bonus Gold adds 100 times a draw of 5 to 10 to the player's gold at the start (500 to 1 000; the part's `[params.start]` gold, unit and bounds), before its handicap's cut (GAM-HCP-001). E10 T15a."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.2): new_game_heroes 0x4C033C, gold (record +0xB4) += 100 x random_between(5, 10); the scenario screen's popup (GENRLTXT 88, 93) states 500 to 1000"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp initStartingBonus: gold 100 x (5 to 10)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-12-04"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-BON-003"
+title    = "The starting bonus Resource by faction"
+context  = "game"
+status   = "implemented"
+summary  = "The bonus Resource adds the player's faction's resource (the part's `[[bonus_resource]]` by faction): Castle, Necropolis, Stronghold and Fortress one draw of 5 to 10 added to wood and to ore; Rampart crystal, Tower gems, Inferno and Conflux mercury, Dungeon sulfur a draw of 3 to 6. The faction is the player's resolved one (TWN-SET-001); a Random choice no start read is drawn then, from the setup stream, uniform over its factions, and kept as the player's (its first tavern fill reads it and draws none; design note §43). A player with no faction gets nothing. The engine draws each amount once (the original draws 3 to 6 first and drops it for the wood and ore factions): the streams are the engine's, the distribution the original's. E10 T15a."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.2): new_game_heroes 0x4C02C6, random_between(3, 6) then by the colour's faction (+0x1F6B0 + 4c; the switch 0x4C02E8 over the table 0x4C04F4, nine cases): 0, 4, 6, 7 random_between(5, 10) to wood and ore, 1 crystal, 2 gems, 3 and 8 mercury, 5 sulfur the first draw; the popups (GENRLTXT 90, 94, 689 to 696)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp initStartingBonus: the faction's primaryResource, wood and ore one draw of 5 to 10 for both, else 3 to 6"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-12-04"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 42 and 43 (the agent's call on a Random faction, accepted by decision 61); built by E10 T15a"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-BON-004"
+title    = "The starting bonus Artifact on the first hero"
+context  = "game"
+status   = "implemented"
+summary  = "The bonus Artifact draws a treasure from the random artifacts' picker (ADV-OBJ-006; the part's `[params.start]` class) on the marks the build's draws left (the bans, the victory's artifact among them, GAM-VIC-016, and every artifact drawn before), marked given before the Artifact Merchants' stock (TWN-STK-001), and gives it to the player's first hero (HER-CHG-002: the first worn position that takes it, else the backpack). The first hero (D-92, decision 55): for a human whose main town generates its hero from a fixed pick, the player's hero of that type; else its first placed or random hero in the setup's order (the map's object order); else its main town's generated hero. Without a hero nothing is drawn or given and the drawn bonus stays Artifact (A-66, ADV-QUIRK-70). A combination the treasure completes is not assembled at the build (the player assembles it by the command). E10 T15a."
+numeric  = "integer"
+quirks   = ["ADV-QUIRK-70"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.2): new_game_heroes 0x4C035F, the hero H = the colour's first hero (game +0x1F844 + 4c; set by the human's pick at 0x4BFF96, load_hero_body 0x502372 in object order, main_town_heroes 0x4CA188), else its list's first, none: nothing; random_artifact_of_level(2) (class bit 2, treasure) given by hero_give_artifact(H, {a, -1}, 1, 1)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp initStartingBonus: rollArtifact(ART_TREASURE) to the player's first hero (its own order), none: an error logged and nothing"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decisions 55 and 57 (ADV-Q67; E10-design.md section 44); built by E10 T15a"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-HCP-001"
+title    = "The handicap's cut of the starting amounts"
+context  = "game"
+status   = "implemented"
+summary  = "Each player of a game's setup has a handicap (`PlayerSetup::handicap`): none (the default), Mild or Severe, any seat's, the host's to set. When the game is built, after the player's row and bonus, each of its starting amounts r becomes trunc(fl(r x f)), f the 53-bit double of the share kept (the part's `[params.start]` handicaps: 85 and 70 percent), computed exactly in integers (`h3_kernel::arith::X87`): Mild keeps floor(85 r / 100) for every amount below 2 000 000, Severe floor(7 r / 10) except one less for some amounts (90, 170, 180, 330 ...; A-65 accepted, ADV-QUIRK-69). The handicap is kept with the player (`GameState::handicap`, public; hashed only when set); the day's income reads it from E10 T15b (GAM-HCP-002). A part without the start's parameters cuts nothing. E10 T15a."
+numeric  = "float"
+quirks   = ["ADV-QUIRK-69"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.2 and §1.6): new_game_heroes 0x4C03B1, the handicap (game +0x1F6A8 + c) not 0: factor 0.85 (the double 0x3FEB333333333333) for 1, 0.7 (0x3FE6666666666666) for any other; each of the seven resources r <- crt_ftol(f64(r) x factor), the x87 at 53 bits"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Handicap: 15 % or 30 % off the starting resources and every resource income, rounded down; a human or a computer may get one"
+  url        = "https://heroes.thelazy.net/index.php/Handicap"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decisions 56 and 57 (ADV-Q67; D-93 the original's; E10-design.md sections 41, 45, 48); built by E10 T15a"
+  confidence = "high"
+

@@ -5026,3 +5026,36 @@ green). `master` merged after the engine's part: E16 M7 T2 had taken v103, so v1
 - **Checks:** the touched engine crates' tests (h3-adventure 667, h3-game 809, h3-protocol 230,
   h3-sim, h3-server, h3-map), fmt, clippy, the server and adventure scoped verifies (only
   `check-lane`, the cross-lane result); `clients/scripts/check.sh`.
+
+### M5 T11c — the battle's start and sound in play (2026-12-04, `cross-lane`)
+
+The third hand test's findings 2 to 4 (the log's "M5's third hand test"). At the start the user
+took all three in one pull request (`cross-lane` in the client lane's `h3-battle-client`) and said
+the map's track had played through the whole battle. Design §5.51.
+
+- **Measured** (scratch tests, never committed: the kit's replay `m5c-out/judgement-day-replay.toml`
+  to Blue's day-2 attack on the Royal Griffins, its human lines through `script::Run`, the battle's
+  seat loaded and started as `host_game` does; release, two CPUs): `Ground::load_game` 121 ms,
+  `Prepared::new` 1 ms, `Prepared::start` 385 ms (its library 349 ms: 141 clips, `COMBAT04` of
+  194 s, six tunes); the hand-over's whole 540 ms. With the tracks asked ahead: 225 ms (the library
+  50 ms, `music kept, 6 kept`).
+- **The music:** the host's music playing `GRASS`, then the battle started on it: `COMBAT04` from
+  7.1 s after the start (the start sound `battle%02d.wav`, 3.7 to 7.2 s long, then the 0.9-second
+  fade: the original's order, §5.19); also through `host_game` on SDL's dummy video and audio
+  drivers (9.5 s of the window's clock, the load and the host's 1.5 s before it included). Model
+  runs of the host's music before the hand-over: a cover's fade and regain, a fade held, a track
+  pending: the combat track came in each but two cases, both fixed: a track still decoding at the
+  lend (`DIRT` asked, not yet added: the thread waited for it through the battle, silence) and a
+  focus lost and regained within the fade-out after the combat request (the terrain's track back
+  for good; a regain outside that window left the combat track). The user's case not reproduced.
+- **Built:** `h3_battle_client::window::battle_tracks`, `Hosted::music`, the panel's press sample
+  (`Hosted::press_sample`, `PRESS_VOLUME` 0x40: the mouse's press, back over the held button, a
+  hotkey's key down); `audio::Player::ahead` (from `first_live`), `Library::settle` in
+  `Player::lend`; `h3_ui::music::Music::focus` keeps a pending track in the client's profile
+  (MCL-Q95); `battles::pass` reports the battle's library and device, the music at the hand-over
+  and each change of the music and the focus. MCL-Q96 (every battle's opening alike) asked.
+- **Tests:** `a_regain_during_a_request_s_fade_out_keeps_it_in_the_client_s_profile` (`h3-ui`;
+  the original's profile kept), `a_panel_button_s_press_sounds_by_the_mouse_back_over_it_and_by_its_hotkey`
+  (`h3-battle-client`, over the staged installation, a dummy device; the release off the button
+  silent). The map's `Player::ahead` and `lend` have no device test (the crate's audio has none;
+  the scratch runs above are their check).

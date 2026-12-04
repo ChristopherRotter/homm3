@@ -856,6 +856,8 @@ fn check(
                 .as_ref()
                 .map_or(index, |teams| teams.of_player[usize::from(colour)]),
             start: Default::default(),
+            bonus: None,
+            handicap: Default::default(),
         })
         .collect();
     // E08 T141a: one prisoner per Prison (ADV-PRI-001), each of another hero type with its

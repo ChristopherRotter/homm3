@@ -45,6 +45,7 @@ mod revisits;
 mod rewards;
 mod score;
 mod shipyards;
+mod start;
 mod state;
 mod system;
 mod visitables;
@@ -829,12 +830,16 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
             dwellings: None,
             market: None,
             spells: None,
+            start: None,
         }),
         // Difficulty 0 starts with 3 000 gold for a human, 1 with 2 000 (E08 T13a).
         starting_resources: [3000, 2000]
             .map(|gold| StartingResourcesDef {
                 human: vec![(key("t:gold"), gold)],
                 computer: vec![(key("t:gold"), 1)],
+                computer_gold: [1, 1],
+                computer_quarter: Vec::new(),
+                computer_sevenths: 0,
             })
             .to_vec(),
         ..AdventurePack::new(manifest())
@@ -1050,12 +1055,16 @@ pub(crate) fn setup() -> GameSetup {
                 human: true,
                 team: 0,
                 start: Default::default(),
+                bonus: None,
+                handicap: Default::default(),
             },
             PlayerSetup {
                 colour: 1,
                 human: true,
                 team: 1,
                 start: Default::default(),
+                bonus: None,
+                handicap: Default::default(),
             },
         ],
         difficulty: 1,
@@ -1203,6 +1212,8 @@ fn the_game_checks_its_part_before_the_adventure() {
         human: true,
         team: 0,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     };
     assert_eq!(
         error(|s| s.players = vec![player; 256]),
@@ -1305,6 +1316,8 @@ fn the_adventure_checks_the_rest() {
             human: true,
             team: 2,
             start: Default::default(),
+            bonus: None,
+            handicap: Default::default(),
         })),
         GameSetupError::Colour(2)
     );
@@ -1315,6 +1328,8 @@ fn the_adventure_checks_the_rest() {
             human: true,
             team: colour,
             start: Default::default(),
+            bonus: None,
+            handicap: Default::default(),
         })
         .collect();
     assert_eq!(three.validate(&rules()), Ok(()));

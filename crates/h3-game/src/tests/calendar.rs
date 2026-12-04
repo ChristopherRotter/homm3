@@ -536,7 +536,8 @@ fn a_timed_event_fires_for_the_kinds_of_player_it_names() {
     assert_eq!(state.events_today(RED), [0]);
     assert_eq!(state.events_today(BLUE), [1, 2]);
     assert_eq!(state.treasury(RED), Some(&[2010][..]));
-    assert_eq!(state.treasury(BLUE), Some(&[2050][..]));
+    // E10 T15a: Blue, a computer, starts with the computer row's 1 gold (GAM-RES-002).
+    assert_eq!(state.treasury(BLUE), Some(&[51][..]));
 }
 
 // covers: GAM-CAL-004

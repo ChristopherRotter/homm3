@@ -1441,7 +1441,7 @@ pub(crate) mod tests {
             let record = engine::parse(&hot.record(seat.player).unwrap()).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
-            // An own hero's facts are `observe`'s alone (protocol v106, `MCL-STUB-100`): the
+            // An own hero's facts are `observe`'s alone (protocol v107, `MCL-STUB-100`): the
             // fold keeps them as they were.
             let unfacted = |view: &GameObservation| {
                 let mut view = view.clone();

@@ -76,7 +76,12 @@ is that sub-lane's to take.
   "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`); T11b **done** 2026-12-04
   (the log's "M5 T11b", design §5.50: the attacker in turn through a two humans' battle; the
   engine's `HeroSighted`, protocol v104, and a view's start with it; another human's turn seen
-  live, not played again before the cover; `cross-lane`). **Next:** T11c.
+  live, not played again before the cover; `cross-lane`); T11c **done** 2026-12-04 (taken whole
+  by the user at its start, one pull request; the log's "M5 T11c", design §5.51: the battle's
+  tracks decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track
+  (MCL-Q95), the panel buttons' press sample, the battle's sound in the report; `cross-lane`).
+  **Next:** T11d, then the fourth hand test (its notes: whether the combat track comes about 7 s
+  into a battle, the report's `battle:` lines).
 
 ### E24 M8 T0 — M8 refined with the user
 
@@ -91,6 +96,17 @@ is that sub-lane's to take.
 - **Depends on:** M5 closed (T8). **Status:** waiting (M5's closure).
 
 ## Inbox
+
+- 2026-12-04 (the server lane, E16 M7 T4, `cross-lane` with the user's consent; **for your
+  planning, nothing breaks today**): protocol **v106** names a game's options off their defaults
+  in `GameManifest` and `Manifest` (`options: Vec<GameOption>`, as the replay header records
+  them), and their `packs` are the load order the offer's ranking chose. Your compile from a
+  manifest (`h3-map-client`'s `render.rs` 483, `load_rules` with the profile alone) would not
+  match a game on a non-default option or another ranking: compile through
+  `h3_files::adventure::load_rules_setup` with `RulesetSetup::new(profile).with_ranking(the
+  packs' ids).with_options(the options)` (`docs/06-security.md`, "One ruleset, the server's").
+  No pack in `packs/` declares options yet. Done in the same pull request: h3-view's
+  `game_record::manifest` copies the game's options into its battle's manifest.
 
 - 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`, `cross-lane`; **for your
   next merge of `master`: an API change in `h3_ui::message`**): the battle's and the map's message
