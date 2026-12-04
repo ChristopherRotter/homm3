@@ -1339,3 +1339,43 @@ original-data 60 s) but `check-lane` (by design; `--cross-lane` ok); `h3-sim`'s 
 After `master` 2049ae9 merged in (#1382, #1384, the AI and town lanes' `cross-lane` work): the
 three new tests, `h3-game`'s and `h3-sim`'s end tests, `cargo check --workspace --all-targets`
 and `check-lane --cross-lane` pass; CI's full verify is the record.
+
+## Increment 3
+
+### Increment 3, round 1: T13a, the starting bonus and handicap survey (2026-12-04, `adventure/e10-t13a`)
+
+**The cut** (decision 53, the user at T13a's start after the reading was measured: the deciding
+code about 140 instructions of `new_game_heroes`, the income's handicap read by E08 T77a2):
+**whole**; not chosen: T13a and T13b's questions in one session; two parts, the bonus first.
+**Baseline:** `master` 485621c (T12's #1385, #1386 merged; the setup's light gates green, CI's
+fingerprint on that code); docs only, no build but the census. The user's computer was connected
+at the start: staged the four LODs, both executables, the five DLLs, both `.snd`,
+`H3ab_ahd.vid`, `battle-videos.vid`, `shell-videos.vid`, `maps.tar`, `extracted.tar` and the 40
+non-campaign MP3s (`Heroes3.exe` SHA-256 equal). Survey `docs/rules/surveys/E10-bonus.md` §0 to
+§9:
+
+- **The reading** (§1): `new_game_heroes`' per-colour loop (0x4C018E to 0x4C042E, whole): the
+  starting row, the bonus (Random 0..2, 1..2 without a hero in the list; gold 100 × 5..10; the
+  faction's resource, wood and ore one draw of 5..10, the rare 3..6; a treasure to the colour's
+  first hero, nothing without one), the drawn bonus kept at game +0x1F864, then the handicap × 0.85
+  or × 0.7 on all seven; `player_daily_income`'s computer bonus (Expert and Impossible: wood and ore
+  a quarter, then every resource but gold (d − 2) sevenths of the raised income, spread over the
+  week) and handicap (r − r × 0.15 or 0.3); `player_gold_income`'s factors (a computer's × 0.75,
+  × 1.25, × 1.5; the handicap's × 0.85, × 0.7); the other readers (the in-play scenario
+  information `sub_567290`, a load's rows, the tutorial's and another start's fills). `map.toml`:
+  seven sites and globals, two inferred functions (`scenario_info_run` 0x513740,
+  `scenario_info_players_create` 0x567290); `structs.toml`: game +0x1F864 `bonuses`, the handicaps'
+  and first heroes' readers.
+- **The arithmetic** (§1.6): × 0.7 at 53 bits truncates one below 70 % for some amounts (20 500 →
+  14 349, 1 350 → 944; A-65); × 0.85 and the subtractions are exact.
+- **The census** (§3, a throwaway example over `h3_map::read`, not committed): 742 playable
+  colours on 159 maps; 28 start without a hero (8 a human may play), the screen's own test agreeing
+  on every colour; 3 without a town; on 46 colours the first hero in object order is not the type
+  order's first (18 of fixed types).
+- **Sources** (§4): VCMI 1.7.5's `initStartingBonus`, its free-form handicap and its weekly AI
+  bonus; the wiki's Handicap and Difficulty level pages; D-91 (Random without a hero), D-92 (the
+  artifact's hero), D-93 (the handicap's shape), D-94 (the computer's wood and ore compounding);
+  A-65, A-66 (an Artifact bonus without a hero lost).
+- **For T13b:** batch GAM-3's seven rows (§6; the harness's rows need the bonus and the hot seat's
+  handicap, and two memory records), the interfaces' sketch (§7), rule groups `GAM-BON`, `GAM-HCP`,
+  `GAM-DIF` (§8), eleven questions (§9).
