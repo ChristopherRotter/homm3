@@ -59,6 +59,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-04, E27 M5 T7 (in progress; `client/e27-m5-t7`).** The PC's 64 files staged first
+  (sums checked); the baseline stopped at coverage (CI's Clients run on `master`'s code stood in).
+  Taken whole by the user, as M4 T6. Done: M5's review list (21 items, the epic);
+  `opt-restart-hot` masked and recorded (4 of 5 exact, `map` waits on `MCL-STUB-8`). Running:
+  every recipe under Wine (`/home/claude/tools/replay-all.sh`, results file per recipe), reviewer 1
+  of 3 (the system options and Restart). Next: reviewers 2 (Save and Load in play) and 3 (the end
+  screens), the user's answers, the fixes, the start group's replay, the closure.
 - **2026-12-03/04, E27 M5 T6b (done; `client/e27-m5-t6b`, `cross-lane`).** The PC's 64 files
   staged first (sums checked); the baseline stopped (CI's run on `master` stood in). Taken whole
   by the user, with a hot seat's first box passed over and play's game over carrying the day and
@@ -72,9 +79,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   (decision 110, TRAPS). Built the lost screen, the end facts, the window's lost path and
   `UltimateLose`; the two recipes split (a masked `fade`), re-recorded, 7 of 7 drawn exact. Found:
   a replay test's 1.3 MB debug frame (TRAPS). Record: `E27-log.md`, "M5 T6a".
-- **2026-12-03, E27 M5 T5b (done; `client/e27-m5-t5b`, #1367, `cross-lane`).** The PC's 64 files
-  staged first (sums checked); the baseline stopped for the captures (CI's run on `master` stood
-  in); the VM restarted once. Found at the first measure: the begun games' maps show the original's
-  first box (`MCL-STUB-8`: decision 107, their lines wait), play's fade drew Move Hero blank
-  (decision 108: fixed in `fade_in`, `cross-lane`). Masked, recorded: `scn-load` 25 of 25 exact,
-  `drawn` 933 exact of 948. Record: `E27-log.md`, "M5 T5b".

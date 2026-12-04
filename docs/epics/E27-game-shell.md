@@ -240,6 +240,14 @@ The agent, M5 T6b:
     end facts `over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>`, the name and the land the
     game played's. Not chosen: the cheat flag and the percent in the client's scores file.
 
+The user, 2026-12-04 (M5 T7's start):
+
+114. **T7 taken whole, as M4 T6** (the agent proposed three parts: the reviews to the user's
+    checkpoint; the fixes, the replay under Wine and the gates; the closure): fresh reviewers by
+    area one after another (the system options and Restart; Save and Load in play; the end
+    screens), the user's answers, a fixer, every recipe played again, M5 and E27 closed in one
+    session. Not chosen: two or three parts; the reviews with the replay first.
+
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
 bugs fixed, reproduced for the comparisons only (`h3_render::Bugs`); every text through the
