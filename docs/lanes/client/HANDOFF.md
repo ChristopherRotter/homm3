@@ -13,9 +13,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the score and the entry. The first graphics option (`[graphics] animated_map_under_dialogs`,
   default `false`; decision 116, ADR-0020 amendment draft in `adr-drafts/`). **Next: E28's
   refinement with the user** (ranked play in the native client, `BACKLOG.md`: a session of its
-  own); E29 (refined 2026-11-30) after E24. Open pull requests: M5 T7's (`client/e27-m5-t7`,
-  `cross-lane`) and the closure's README and BACKLOG rows (`shared/e27-closure`); watch both until
-  they merge. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  own); E29 (refined 2026-11-30) after E24. Open pull request: M5 T7's (`client/e27-m5-t7`,
+  `cross-lane`; the closure's README and BACKLOG rows merged as #1390); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
