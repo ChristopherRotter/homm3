@@ -276,7 +276,13 @@ M0 starts now, while E04b finishes (SRV-Q7).
   `QUEUE.md`. Decided in T1 (*provisional*, for the review list; `E16-log.md`): the answers
   that keep a window open count against the turn's bound (the review's major finding, v102);
   the stop sends a game's queued frames before its goodbye; the read-only flag of an ally's
-  dwelling (E10 T3b1's note) stays off the wire, a client reads the dwelling's owner.
+  dwelling (E10 T3b1's note) stays off the wire, a client reads the dwelling's owner. T2
+  done 2026-12-04 (v103; `E16-log.md`): an ended game verified against its journal, archived
+  as the CLI's file and published to its seats (`FetchReplay`), or void and withheld; listed
+  `Over`, its seats and spectators kept until they leave (the user: as a battle's); a journal
+  that ends over finished at the start. Decided in T2 (*provisional*): the archive's name for a
+  whole game as a battle's (`ReplayInfo` names no kind), the replay's map by its file's name, a
+  `FetchReplay` before the host's verdict `NotOver`.
 - **Later:** native TLS (the TLS client's crates serve it too), mDNS on the LAN (with the
   client lane's server browser), agent seats with the sim encodings for an external policy process (the user, 2026-10-13: once the RL
   agent is in the works, better in training), signed game results (the server's key signs each

@@ -89,6 +89,17 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-04 (the server lane, E16 M7 T2, `claude/clever-clarke-w7v5w9`; **for your hosted
+  game's end screen, when you draw it; nothing of yours changed**): protocol v103. A hosted whole
+  game that ends (`GameOver` among the ending command's events) is listed `Phase::Over`, refuses
+  every command and a `Pause` (`GameOver`), stops its clocks (a running one told stopped) and
+  keeps its seats and spectators bound until they `Leave`, as a battle's. A seat's `FetchReplay`
+  is answered `Replay` (the adventure replay as the CLI's file, verified by the server; it
+  carries the players' choices and names its map by its file's name), `GameRejected`
+  `NotOver` before the end and `Unverified` for a game that did not verify (two new
+  `GameReject` variants, numbered and recorded as any rejection); the archived copy is in
+  `ListReplays` and `FetchArchived` as a battle's. Whether the end screen offers the download
+  is yours.
 - 2026-12-04 (the client lane, E27 M5 T7, `client/e27-m5-t7`, label `cross-lane`, the user's
   consent: E27 decision 116, CLT-Q184; **for your review: built in your crates; three findings
   for your boxes**). (1) **Built:** the original's dialogs over the map (the system options,

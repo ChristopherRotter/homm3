@@ -366,7 +366,7 @@ impl Registry {
     }
 
     /// How many games a draining server waits for (E16 M5 T9b): those in play but the running
-    /// whole games, which never end before E10.
+    /// whole games, which may last days (each plays on until it ends or the server stops).
     pub(crate) fn to_end(&self) -> usize {
         self.lobby.to_end()
     }

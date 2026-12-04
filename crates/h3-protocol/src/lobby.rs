@@ -90,8 +90,8 @@ impl<O: Ord> Lobby<O> {
     }
 
     /// How many listed games a draining server waits for (E16 M5 T9b): the battles in play and
-    /// the whole games that wait. A running whole game never ends before E10: it plays on until
-    /// the server stops, which keeps its journal for the next start.
+    /// the whole games that wait. A running whole game may last days: it plays on until it ends
+    /// (E16 M7 T2) or the server stops, which keeps its journal for the next start.
     pub fn to_end(&self) -> usize {
         let ends = |e: &&Entry<O>| match &e.info {
             Listed::Battle(info) => matches!(info.phase, Phase::Waiting | Phase::Running),

@@ -129,9 +129,17 @@
 //!   are), and its commands in one battle, past which the computer plays its side for the rest of
 //!   the battle as a timed-out one's (the system's journaled steps) and its own are rejected
 //!   `BattleLimit`. `GameTurn` leaves out what a bound refuses.
-//! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked) and
-//!   `FetchReplay` (no whole game ends before E10), ignored here; its `Query` too (a whole
-//!   game's is `GameQuery::Battle`).
+//! - **The end** (E16 M7 T2; GAM-END-007). Once the engine ends the game (`GameOver`, inside the
+//!   events of the command that ended it) every command is refused (`GameOver`, the engine's; a
+//!   seat's `Pause` too), its timers stop and the system acts no more, and the lobby lists it
+//!   `Phase::Over` ([`GameSession::over`]). Its host then verifies the game against its journal
+//!   and publishes its replay ([`GameSession::publish_replay`]) or withholds it
+//!   ([`GameSession::withhold_replay`]) before it sends that command's frames; a seat downloads
+//!   it with `FetchReplay` (answered `Replay`, which takes no number, as `Record`; `NotOver`
+//!   before the end, `Unverified` if withheld). The seats and spectators stay until they leave,
+//!   as a battle's.
+//! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked),
+//!   ignored here; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
 //! Provisional (E16 M5 T5a, T5b, T8a, T8b; the epic's review list): the names, the start as the
 //! constructor, the message order, a `GameTurn` after every accepted command to every player that
@@ -170,8 +178,8 @@ use h3_game::{
 };
 
 use super::{
-    Bot, ConnId, Outbound, Record, game_unseated, goodbye, handed, refusal, refused, reply,
-    unseated,
+    Bot, ConnId, Outbound, Published, Record, game_unseated, goodbye, handed, refusal, refused,
+    reply, unseated,
 };
 
 mod bounds;
@@ -590,6 +598,9 @@ pub struct GameSession<'r> {
     watchers_limit: usize,
     /// The spectators watching, in the order they came.
     watchers: Vec<Watcher>,
+    /// What became of the replay once the game is over (E16 M7 T2, as a battle's): the host's
+    /// verdict.
+    replay: Published,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -904,6 +915,7 @@ impl<'r> GameSession<'r> {
             watchable: options.spectators.open,
             watchers_limit: options.spectators.limit,
             watchers: Vec::new(),
+            replay: Published::Not,
         })
     }
 
@@ -987,6 +999,7 @@ impl<'r> GameSession<'r> {
             ClientMessage::GameQuery { seq, query } => self.ask(conn, seq, query, out),
             ClientMessage::Pause { seq } => self.pause(conn, seq, out),
             ClientMessage::FetchRecord { seq } => self.fetch_record(conn, seq, out),
+            ClientMessage::FetchReplay { seq } => self.fetch_replay(conn, seq, out),
             ClientMessage::GameWatch { game } => self.watch(conn, game, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
             ClientMessage::Leave {} => {
@@ -1018,7 +1031,6 @@ impl<'r> GameSession<'r> {
             | ClientMessage::ListPeers { .. }
             | ClientMessage::Lists { .. }
             | ClientMessage::Query { .. }
-            | ClientMessage::FetchReplay { .. }
             | ClientMessage::ProposePause { .. }
             | ClientMessage::AnswerPause { .. } => {}
         }
@@ -1081,10 +1093,13 @@ impl<'r> GameSession<'r> {
     }
 
     /// Where the game is, as the lobby lists it (E16 M5 T9a): waiting until every seat was held
-    /// at once, then running, or paused by its host; a whole game is never over before E10.
+    /// at once, then running, or paused by its host, and over once the engine ended it (E16 M7
+    /// T2, GAM-END-007).
     pub const fn phase(&self) -> Phase {
         if !self.started {
             Phase::Waiting
+        } else if self.over() {
+            Phase::Over
         } else if self.paused {
             Phase::Paused
         } else {
@@ -1254,6 +1269,9 @@ impl<'r> GameSession<'r> {
         // A paused game's seats are not held: a seat asks only in a game that started and runs.
         if !self.started || self.void() {
             self.reject(player, seq, GameReject::NotStarted {}, &mut frames);
+        } else if self.over() {
+            // An ended game pauses no more (E16 M7 T2): refused as its commands.
+            self.reject(player, seq, GameReject::GameOver {}, &mut frames);
         } else if self.host == Some(player) {
             return self.halt(out);
         } else if core::mem::replace(&mut self.taken_mut()[player.index()].asked, true) {
@@ -1278,6 +1296,27 @@ impl<'r> GameSession<'r> {
         let (n, record) = (self.viewers[player.index()].n, self.record(player));
         let record = record.unwrap_or_default();
         out.push(reply(conn, &ServerMessage::Record { n, seq, record }));
+    }
+
+    /// `FetchReplay` (E16 M7 T2, as a battle's): the game's replay, for a seat once the game is
+    /// over and its host published it ([`GameSession::publish_replay`]), answered `Replay` with
+    /// the number of the seat's last message (the answer takes none, as `Record`); before the end
+    /// `NotOver`, a withheld one `Unverified`, each a rejection of its seat's.
+    fn fetch_replay(&mut self, conn: ConnId, seq: u32, out: &mut Vec<Outbound>) {
+        let Some(player) = self.seat_of(conn) else {
+            return out.push(game_unseated(conn, seq));
+        };
+        let code = match (self.over(), &self.replay) {
+            (true, Published::Replay(replay)) => {
+                let (n, replay) = (self.viewers[player.index()].n, replay.clone());
+                return out.push(reply(conn, &ServerMessage::Replay { n, seq, replay }));
+            }
+            (true, Published::Withheld) => GameReject::Unverified {},
+            _ => GameReject::NotOver {},
+        };
+        let mut frames = Vec::new();
+        self.reject(player, seq, code, &mut frames);
+        self.route(frames, out);
     }
 
     /// `GameWatch` of `game` (E16 M5 T22a; SRV-Q36): in a game of connections that takes
@@ -1625,7 +1664,7 @@ impl<'r> GameSession<'r> {
     fn drive(&mut self, out: &mut Vec<GameOutbound>) -> bool {
         let (mut played, mut moved, mut steps) = (false, true, 0);
         self.more = false;
-        while moved && self.live() {
+        while moved && self.timed() {
             if steps == DRIVE_STEPS {
                 self.more = true;
                 break;
@@ -1706,6 +1745,31 @@ impl<'r> GameSession<'r> {
         self.started && !self.paused && !self.counts.void()
     }
 
+    /// Whether the game's timers count and the system acts (E16 M7 T2): it runs and is not over
+    /// (an ended game's turns would run on: its players stay acting).
+    const fn timed(&self) -> bool {
+        self.live() && !self.over()
+    }
+
+    /// Whether the game is over (E16 M7 T2; GAM-END-007, the engine's `GameOver`): every command
+    /// is refused, its timers stop, and its host verifies and archives it, then publishes or
+    /// withholds its replay.
+    pub const fn over(&self) -> bool {
+        self.state.is_over()
+    }
+
+    /// The replay file's text, for the seats once the game is over (E16 M7 T2, ADR-0018 point 8,
+    /// as a battle's `Session::publish_replay`): the host verified the game against its journal.
+    pub fn publish_replay(&mut self, replay: String) {
+        self.replay = Published::Replay(replay);
+    }
+
+    /// The game did not verify against its journal (E16 M7 T2, as a battle's): its replay is
+    /// withheld, and a `FetchReplay` after the end is rejected `Unverified`.
+    pub fn withhold_replay(&mut self) {
+        self.replay = Published::Withheld;
+    }
+
     /// Whether the game is void (E16 M5 T20, SRV-Q35): the system's commands in one battle reached
     /// the host's bound ([`CommandBounds::system_per_battle`]) with the battle still open, a
     /// battle both of whose sides it plays that its computer did not end. It applies, drives and
@@ -1730,7 +1794,7 @@ impl<'r> GameSession<'r> {
             viewer.clock.1.get_or_insert(at);
         }
         self.drive(out);
-        while at < target && self.live() {
+        while at < target && self.timed() {
             let Some(end) = self.clock.next_end(&self.state) else {
                 break;
             };
@@ -1755,7 +1819,7 @@ impl<'r> GameSession<'r> {
     /// waits for a command, or is not running) and before the clock's first reading. The last
     /// reading while the system's steps are still due (E16 M5 T20: a call took [`DRIVE_STEPS`]).
     pub fn deadline(&self) -> Option<u64> {
-        let at = self.clock.at.filter(|_| self.live())?;
+        let at = self.clock.at.filter(|_| self.timed())?;
         if self.more {
             return Some(at);
         }
@@ -1781,7 +1845,7 @@ impl<'r> GameSession<'r> {
 
     /// Each player told its clock if it changed otherwise than by counting down.
     fn tell_clocks(&mut self, out: &mut Vec<GameOutbound>) {
-        let live = self.live();
+        let live = self.timed();
         for (player, viewer) in players().zip(&mut self.viewers) {
             let clock = self.clock.view(&self.state, player, live);
             viewer.tell_clock(player, (clock, self.clock.at), false, out);
