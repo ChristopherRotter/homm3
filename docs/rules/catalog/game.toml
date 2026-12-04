@@ -1518,6 +1518,73 @@ numeric  = "integer"
 
 
 [[rule]]
+id       = "GAM-HER-004"
+title    = "An own hero's facts: its stacks' numbers with it and its morale and luck effects"
+context  = "game"
+status   = "implemented"
+summary  = "The observation gives each of the viewer's own heroes (on the map and in its towns' garrisons) its facts, for its owner only (E24 M6 T1b1, `HeroInfo::facts`, `h3_game::hero_facts`): the hero's battle hero derived with its battle bonuses on the map (HER-BAT-001, HER-BAT-003, HER-ADV-008: `h3_heroes::derive_battle_hero`), its morale and luck effects with their sources (the Morale, Luck, MoraleAtMost and LuckAtMost effects in their order, the right-click texts' lists), and per occupied slot of its army as the owner sees it, a creature the battle part knows: its attack, defense, damage, health and speed as a battle on no native terrain starts the stack (`h3_battle::stack_stats` with no native bonus: the creature's attack and defense plus the hero's effective ones, 0 to 99, changed by the hero's statistic effects, BAT-HER-002 and BAT-HER-005: the original's `hero_bonuses_to_stack`, which the battle's setup and the map's creature dialog both call; shots unchanged), its morale (not clamped, saturated to i8) and its luck (held to -3..3) as GAM-HER-005 gives them, the Angelic Alliance's flag of all the viewer's heroes. A hero whose details break the hero model has none. Derived by `observe` only, never kept: a fold of events keeps them as they were (`MCL-STUB-100`). Since E24 M6 T1b1, protocol v108."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M6 T1b1; docs/epics/E24-design-m6.md section 6.1, docs/exe/map.toml): creature_dialog_create 0x5F3B50 copies the creature's record through hero_bonuses_to_stack 0x4E6120 when a hero is given (0x5F3E11) and shows the record's and the copy's attack, defense, damage, health and speed; its morale (army_stack_morale 0x44B100) and luck (army_stack_luck 0x44B3C0) with the hero, no town (the hero screen's), no special ground; hero_bonuses_to_stack read whole (the hero's +0x476, +0x477 held to 0..99, the Vial of Dragon Blood, the specialties of types 7, 1, 4 and 5, the speed and health artifacts), the same routine the battle's stack setup 0x43D8B0 calls"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Primary skill - Heroes 3 wiki: the hero's attack and defense are added to each of its stacks' (the creature window shows the base and the stack's value); the hero's statistic effects as HER-BAT-008 and BAT-HER-005 cite them"
+  url        = "https://heroes.thelazy.net/index.php/Primary_skill"
+  retrieved  = "2026-10-03"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/CStack.cpp L63-82: army stacks inherit the hero's bonuses through their CStackInstance, the same bonus tree the creature window reads on the map and in battle"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/CStack.cpp#L63-L82"
+  retrieved  = "2026-10-03"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E24 M6 T0 (the hero's facts into the adventure and server lanes, the user's consent) and T1b1; the user, 2026-12-04: one derivation per rule (the battle's stack_stats exposed, the computer's morale port moved to h3_game::facts)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-HER-005"
+title    = "A stack's morale and luck on the adventure map"
+context  = "game"
+status   = "implemented"
+summary  = "A stack's morale and luck with its hero on the map, no town, no enemy and no special ground (`h3_game::facts`; E24 M6 T1b1 moved here the computer player's port of E31 T2g and T3f, which values them, CPU-ARM-001 and CPU-ART-012, unchanged): the hero's own morale and luck are what its battle hero (with its battle bonuses on the map) carries to its own side, summed, its luck 0 with a luck cap there (the Hourglass of the Evil Hour; `hero_morale_and_luck`); the army's base morale (`base_morale`) is 2 less its alignments (each stack but a war machine's by its faction, the neutral one alignment), with the Angelic Alliance's flag (any of the owner's heroes, on the map or in a town's garrison, wears it: `alliance_worn`) one more for each faction of the Alliance's own alignment group present past the first, 1 less with an undead stack, 1 more with an Angel or Archangel (the original's 12, 13); a stack's morale (`stack_morale`) is 0 for a creature without morale, else the hero's plus the army's base, at least the creature's least morale (the Minotaurs' 1), 0 when positive and the hero wears the Spirit of Oppression (the original's 84, alone or in a combination), not clamped (the creature dialog shows it so; the computer holds it to -3..3); its luck (`stack_luck`) is the hero's, at least the creature's least luck (the Halfling's 1), held to -3..3. The Grail structures' +2 are not in the engine, as in its battles (AI-STUB-17)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T2g and T3f, read whole; docs/exe/map.toml): army_stack_morale 0x44B100, stack_base_morale 0x44AE60 (its army part, the Alliance's flag joining alignment_join_towns 0x44A460), army_stack_luck 0x44B3C0, stack_base_luck 0x44B2D0, hero_morale 0x4E39B0, hero_luck 0x4E36C0, player_hero_wears_artifact 0x4BACB0, hero_wears_artifact 0x4D91F0; their callers ai_hero_equipped_value 0x433C60 (clamped) and creature_dialog_create 0x5F3B50 (E24 M6 T1b1: morale not clamped, luck clamped, no town from the hero screen)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Morale - Heroes 3 wiki, army composition: same town type +1, three types -1, four -2, ...; living creatures -1 if the army contains undead; neutral creatures count separately; Spirit of Oppression negates all positive morale"
+  url        = "https://heroes.thelazy.net/index.php/Morale"
+  retrieved  = "2026-10-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Luck - Heroes 3 wiki: range, Halflings 'always has luck value of at least +1'"
+  url        = "https://heroes.thelazy.net/index.php/Luck"
+  retrieved  = "2026-10-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/army/CArmedInstance.cpp updateMoraleBonusFromArmy: +1 for one faction, else 2 - n; -1 if any unit is UNDEAD"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/army/CArmedInstance.cpp"
+  retrieved  = "2026-10-01"
+  confidence = "high"
+  note       = "Agrees with the reading on the alignments and the undead; the battle's matching rules are BAT-MOR-002, BAT-MOR-001, BAT-LCK-001 and BAT-HER-003."
+
+[[rule]]
 id       = "GAM-SPL-001"
 title    = "A cast on the adventure map: the command and the game's checks"
 context  = "game"

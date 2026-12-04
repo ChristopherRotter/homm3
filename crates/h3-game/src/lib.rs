@@ -24,7 +24,8 @@
 //! inbox work of 2026-11-11), what a viewer newly sees since an explored grid of its own
 //! ([`reveal`]), the heroes' movement changes told last, and each battle as it ended to the sink
 //! ([`Sink::battle_ended`]); the system actor's own commands for a player whose time ran out
-//! ([`SystemCommand`], E16 M5 T14).
+//! ([`SystemCommand`], E16 M5 T14); an own hero's facts on the map, its stacks' numbers, morale
+//! and luck with it ([`facts`], [`hero_facts`], E24 M6 T1b1).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -50,6 +51,7 @@ mod command;
 pub mod computer;
 mod conditions;
 mod end;
+pub mod facts;
 mod garrisons;
 mod legal;
 mod manage;
@@ -78,6 +80,7 @@ pub use conditions::{
     ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
 };
 pub use end::{Defeat, DefeatReason, EndReason, GameResult, Score};
+pub use facts::{HeroFacts, StackFacts, hero_facts};
 pub use garrisons::MapGarrisonView;
 /// A map Tavern's visit (E09 T39a; `h3_adventure`'s type): what [`GameState::tavern`] gives.
 pub use h3_adventure::TavernVisit;

@@ -130,3 +130,37 @@ ours drawn (T2).
   (MCL-Q300) and the Mana Vortex's counter (MCL-Q301).
 - **Checked:** `python3 -m unittest test_h3map`, `cargo test -p h3-map-view`, clippy and fmt,
   `clients/scripts/check.sh` with the originals staged, the scoped verify.
+
+### M7 T1b2a — the original's town screen recorded: the sequences of the view and the panel (2026-12-04)
+
+On `map-client/e24-m7-t1b2a` (from `master` after T1b1's #1413). The harness's town screen
+sequences and ten sequences recorded twice; nothing of ours drawn (T2).
+
+- **Cut at the start** (the user): T1b2 in two, T1b2a the harness's sequences with every view and
+  panel sequence (the opening, the hover, the held presses, Split) and T1b2b the switches, Space,
+  the closing and the music (the sub-lane's queue).
+- **The harness** (the common capture harness, additive; the runbook's "The town screen's
+  sequences"): `h3map.py town-frames` (`town_sequence_inputs`, `give_town_input`, `town_state`,
+  `town_lines`, `changed_box`, `town_sequence`, `run_town_frames`; `town_click` split out of
+  `town_open`, fixed for a sequence: the map's frame steps, tick, redraw and mouse poll from the
+  click), the right button's held presses, the timeline (numbers and labels: the topmost dialog,
+  the cursor, the frame steps, the counters, the hover, the panel's items and a box's items and
+  pictures, the screen's changed boxes with digests from the town's first screen on) against
+  `clients/map/town/timelines/`; `h3mem.TOWN_OUTLINES`; `town_live` names what it was read at.
+  Checks in `test_h3map.py` (`TownSequences`; `KeptTexts` now also holds the town's kept files,
+  the stills' and the sequences', to labels). Each input is given 0.1 s of real time first (a
+  build beside a recording delivered a right press late: the lane's TRAPS). The first sequence
+  agreed with every millisecond's
+  screen and with the sparse dumps; the map's screens before the town's do not repeat (the map's
+  palettes' phase), so they keep their boxes only.
+- **Recorded** (design §7.13): `dungeon-opening`, `castle-hover`, `castle-hover-plain`,
+  `rampart-right`, `castle-panel-hover`, `castle-panel-right`, `dungeon-portal-cells`,
+  `inferno-fortless`, `list-five-left`, `castle-split`. They confirm T1a's readings of the frame
+  step (150 ms, a late step not repeated), the outline at the next step and Town Outlines, the
+  hover's texts, the boxes, the eighth cell, the scroll and the split mode; they add the opening's
+  fades (½, ¼ out, ¼, ½, whole in, 50 ms apart), its first step at 250, the steps' stop under a
+  held box, the cell box's place (centred on the screen's height), a left press on an arrow
+  giving no box, and a dwelling's own popup (`dwelling_popup_town`, for T2 to read).
+- **Checked:** every sequence's second run `ok`; `python3 -m unittest test_h3map`; the scoped
+  verify (`check-exe-map` asked for the two vtables' entries: `framed_dialog_vtable`,
+  `quick_view_dialog_vtable`).
