@@ -1995,3 +1995,8 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
 - **The workload** `computer-turns-towns-36`: 25 536 617 233 Ir, −0.62 % on `master`
   (25 696 971 021, itself +1.32 % on the baseline): the flag read once per hero rather than per
   effect. Not re-baselined.
+- **The original-data sweep** in release (`h3-sim`'s `original_data`, two shards of 80 maps) on
+  the branch before merging `master`: 800 games, 28 350 turns, 1 180 923 commands, 61 792 answers,
+  261 565 battle commands, the longest turn 157: T4d1a's numbers exactly (faithful unchanged).
+  A `strict-fixed` sweep after merging `master` (E10 T15a's start, so not comparable) as a sanity
+  check of the fixed sides: 800 games, 1 185 658 commands, the longest turn 175, no failure.
