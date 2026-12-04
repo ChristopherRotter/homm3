@@ -123,6 +123,18 @@ made one in `h3-ui` (the user's choice over extending the map's copy). **T1a don
 
 ## Inbox
 
+- 2026-12-04 (`map-client-sub2`, E24 M7 T1a2, `map-client/e24-m7-t1a2`, docs only; **for your
+  M6 T1c, the army dialog's two bars**; the user: the shared drawing read by whoever gets there
+  first): the garrison bar's drawing is read (`E24-design-m7.md` §7.7; `docs/exe/map.toml`):
+  `garrison_bar_draw` 0x5A9DB0, `garrison_bar_hero` 0x5AA060, `garrison_bar_slot` 0x5AA230,
+  `garrison_bar_redraw` 0x5A9D80 (H3API's `H3GarrisonInterface` Redraw, DrawHero, DrawCreature,
+  confirmed) and `garrison_interface_create` 0x5A9D20's arguments. They address the dialog's items
+  by fixed ids (the upper bar's crest 0x64, portrait 0x7A, slots 0x65 + i, counts 0x6C + i,
+  frames 0x73 + i, the portrait's frame 0x7B; the lower bar's 0x7C, 0x7E + i, 0x85 + i, 0x8C + i,
+  0x7D), so `garrison_dialog_create` 0x5CE830's items should carry the same ids (not read: yours
+  to confirm); the selection's frames with a creature (Split) are there too. What is the town's:
+  the crest (kind 0xA1) and the bars' arguments.
+
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09

@@ -381,14 +381,16 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   - **The shared dialogs M6's** (the parallel plan, confirmed at M6 T0): a window M7 reaches
     before M6 merges it keeps its notice, narrowed to it; hosting them is T6.
   - **T1 cut in two** (T1a the code reading, T1b the recordings); this session T0 and T1a, T1a
-    cut again at its start into T1a1 (the town's view) and T1a2 (the panel).
+    cut again at its start into T1a1 (the town's view) and T1a2 (the panel), T1a2 taken whole
+    (the user, at its start; the garrison bar M6 T1c shares read there).
 - **Recorded and compared as M5:** the town screen and each window recorded under Wine by the
   harness (situations and sequences that open them: E09's town reads, `h3adv`'s town screen) and
   compared frame by frame; play's frames where a scripted game gives both the same commands.
 - **Tasks** (this sub-lane's queue has each in full; each cut with the user at its start): T0, M7
   refined (**done** 2026-12-04: `E24-log-m7.md`, "M7 T0"); T1 the original's town screen read
   (T1a1 the town's view, **done** 2026-12-04: the log's "M7 T1a1", design §7.1 to §7.4, MCL-Q300,
-  Q301; T1a2 the panel) and recorded (T1b); T2 the town screen drawn and animated as recorded;
+  Q301; T1a2 the panel, **done** 2026-12-04: the log's "M7 T1a2", design §7.6 to §7.11) and
+  recorded (T1b); T2 the town screen drawn and animated as recorded;
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
