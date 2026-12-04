@@ -507,7 +507,7 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   (`start-bink` and `start-bink-sound` 53 and 55 minutes each); a runner that writes each recipe's
   line as it ends resumes after a VM restart. After a VM restart (E27 M5 T7) the harness's own Xvfb
   had no other client, reset whenever `wineserver -k` ended the last game, and five recipes failed
-  at their first `xdotool` ("Can't open display: (null)"): `h3drive.py` starts it with
+  at their first `xdotool` ("Can't open display: (null)"): `h3drive.py` and `h3shell.py` start it with
   `-noreset` since; an Xvfb started before that change keeps resetting (end it, or hold a client
   on it: `DISPLAY=:99 xprop -root -spy &`, `x11-utils`).
 - **Sandbox routines as a skill:** GitHub (pull requests and CI by REST), waiting for long jobs, worktrees for concurrent fixers, VM restarts: the skill `homm3-sandbox-session`.

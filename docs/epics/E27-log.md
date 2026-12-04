@@ -2751,3 +2751,65 @@ prerequisites:
   differing by the hot seat's draws (T7 measures their masks).
 - **Gates:** see the pull request.
 - **Next:** T7 (M5's closure and E27's).
+
+## M5 T7 — M5's closure and E27's: three fresh reviews, their fixes, every recipe played again (2026-12-04)
+
+On `client/e27-m5-t7`, the user present at the start and at the reviews' end; `master` at
+`8d556f5` (its Clients run on `14773c8`, the same clients code, green). **T7 in one session** (the
+user; decision 114: the agent proposed three parts), sub-agents for the bounded jobs: three fresh
+reviewers one after another, two fixers one after another in the clone (never in
+`clients/capture/`, which the replay read).
+
+- **Start:** the PC's 64 files staged at once and checked against the PC's `sha256sum` (the PC's
+  tools went away about 40 minutes in, as the user said they would); the setup's baseline stopped
+  by a watcher at coverage (fmt, clippy, the doc tests, deny passed). M5's review list gathered
+  from the decisions' and the log's *provisional* marks (21 items).
+- **`opt-restart-hot`** (the queue's item): measured against the original's frames, its
+  `question`, `fade` and `closed` masked as `opt-restart`'s with `end-score-press`'s hot-seat
+  widths (the town's box to x 324 once the first box closed), `closed`'s status bar as
+  `opt-restart`'s (CLT-Q183); recorded under Wine (two runs alike): 4 of 5 exact, `map` the
+  original's first box (`MCL-STUB-8`).
+- **The reviews** (the viewer's frames as contact sheets, six a sheet at half scale, the masks
+  outlined, the original's frame beside a shot that differs, `/home/claude/tools/sheets.py`): 34,
+  16 and 13 sheets. Reviewer 1 (the system options, Restart; items 1 to 6, 11 to 13): 8 kept, 1
+  changed (12), findings A1 to A7, four oddities; reviewer 2 (Save, Load, the begun maps; items
+  7 to 10, 14 to 16): 4 kept, 3 changed (8, 9, 15), findings B1 to B7, seven oddities; reviewer 3
+  (the end screens; items 17 to 21): 5 kept, findings C1 to C7, two oddities. Found by all three:
+  the original's map stands still under its dialogs and boxes (its in-dialog shots: 0 changed
+  pixels outside the dialog; the client's 520 to 651, every one under the object masks).
+- **The user's answers** (decisions 115 to 117): the list accepted with the changes, every
+  finding fixed; CLT-Q184 the user's own answer (the stillness a graphics option, `faithful`
+  still; the edge scroll stopped always; `cross-lane`); B1 a stop; CLT-Q185 to CLT-Q187 as
+  recommended.
+- **The fixes** (design §47): fixer 1 `cross-lane` (A1, A3, B2, B4: the timeline's
+  `under_dialog`, `[graphics] animated_map_under_dialogs`, the host's mouse at a dialog's open,
+  `Closed::Saved` and play's own GENRLTXT 351; 4 timeline tests, 2 more); fixer 2 the lane's (A2,
+  A4 to A6, B1, B3, B5 to B7, C1 to C5, C7 and two small ones; 14 tests) and CLT-Q185's reading
+  (§47.1: the map's track plays on across Restart). Mine: `scn-save`'s bar mask dropped and
+  recorded again (17 of 17 exact), design §4.2, §34.1, decision 79 corrected, the ADR-0020
+  amendment draft (graphics options), TRAPS, the map-client lane's inbox. The agent's calls
+  (*provisional*): the option's name and table; `reach::Closing`; `Told::Hosted`'s look again
+  after the box's OK (recorded, not read); `Won::entry_name`, `Scenario::save_file`,
+  `Replay::list_saves`; both volumes 0 at the window's start keep its sound off (C3's edge).
+- **The sandbox:** the VM restarted once (about 09:56, under the replay's `hotseat-names`); the
+  runner resumed from its results file, fixer 1 (outside the VM) carried on. After the restart
+  the harness's Xvfb had no other client and reset whenever `wineserver -k` ended the last game:
+  five recipes failed at their first `xdotool` ("Can't open display"), each as kept played again;
+  `h3drive.py` and `h3shell.py` start Xvfb with `-noreset` since (TRAPS).
+- **Played again** (`h3shell.py run`, every recipe twice against `kept/`, one at a time by a
+  runner, `/home/claude/tools/replay-all.sh`: the disk check's ballast sized before each recipe,
+  a recipe's frames deleted once it played as kept but M5's; HotA's group and `start-smacker`,
+  `start-smacker-sound` left out as at every closure; the four long start recipes last, with
+  nothing else running): START_RESULT
+- **The comparisons:** `drawn` with the fixed viewer, by group (the start group a recipe at a
+  time, the frames deleted between): every recipe as recorded, 979 of 1 056 shots drawn, 963
+  exact (`scn-sort`'s 8 the ties, decision 12; the begun maps' `MCL-STUB-8` lines; the end
+  group's boxes the map client's, passed over).
+- **Gates:** `RUST_TEST_THREADS=1 check.sh --no-coverage` with the data staged: every gate passed;
+  the coverage as CI runs it (`H3_INSTALL` empty): 100 % of lines and regions over the
+  workspace's covered crates (`h3-map-view`'s timeline included); `h3-battle-client gate`:
+  passed; `cargo xtask verify --scope client --summary --with-original-data`: every step but
+  `check-lane`, which passes with `--cross-lane` (the branch's label), and `cargo check
+  --workspace --all-targets`.
+- **Change freely** (the agent's): the contact sheets', ballast's and runner's scripts
+  (`/home/claude/tools/`, outside the repo).
