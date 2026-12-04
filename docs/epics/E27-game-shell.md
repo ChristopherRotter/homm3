@@ -3,8 +3,8 @@
 Status: **refined** (2026-11-12, M0, with the user); **M1 to M4 closed** (2026-11-13, -17, -19,
 -21; `E27-archive.md`); the shell's own crate and Begin calling play done (2026-12-01); **M5
 refined** (2026-12-01, M5 T0, decisions 79 to 100); M5 T1a, T1b, T1c1, T1c2, T2a, T2b1, T2b2,
-T3a, T3b, T4a, T4b, T5a, T5b and T6a done (T3 to T6 cut in two, decisions 96 to 110); next **M5
-T6b** (`docs/lanes/client/QUEUE.md`).
+T3a, T3b, T4a, T4b, T5a, T5b, T6a and T6b done (T3 to T6 cut in two, decisions 96 to 113); next
+**M5 T7**, M5's closure and E27's (`docs/lanes/client/QUEUE.md`).
 Lane: **client** (E17 closed 2026-11-12; E24's hot seat, M5, consumes the scenario setup; the
 map-client lane is consulted). Follows E17 (the battle client: its compositor, SDL adapter, string
 catalogue and capture harness). Working detail (readings, the clips, layouts):
@@ -205,6 +205,41 @@ The user, 2026-12-03 (M5 T6's start):
     the window sleeps its 1.5 s on its own clock. Not chosen: re-recording at 5 ms steps (one
     run of four had no step's lag: not stable).
 
+The user, 2026-12-03 (M5 T6b's start):
+
+111. **T6b taken whole; a hot seat's first box passed over** (the agent proposed two tasks, the
+    won screen with its score, then the entry and High Scores; the user chose one): the replay
+    passes over a hot seat's first box (its day-1 timed events, `MCL-STUB-8`) after its first
+    cover's input as decision 88 a single game's (`h3_client::replay_play`: the first `press:ok`
+    that finds no box while at most the covers' inputs were given, one in a hot seat), so
+    `end-score-press` plays on to its end facts and `opt-restart-hot` past its first box; lifted
+    with `MCL-STUB-8`. Not chosen: waiting for `MCL-STUB-8`; the cut in two.
+112. **Play's game over carries the day and the score** (the user's consent, `cross-lane` in
+    `h3-map-client`): `End::Over(Over)`, the result, the day (`GameObservation::day`) and the
+    screen's player's colour and score (`GameObservation::score`, E10 T10c: the last view's
+    human's when scored, else the first scored human in colour order, *provisional*); the
+    window's won screen shows them with the setup's difficulty. Not chosen: a request in the
+    map-client lane's inbox, the won screen on a placeholder meanwhile.
+
+The agent, M5 T6b:
+
+113. **The won screen as recorded** (*provisional*, M5's review list): clip 35's two parts
+    through the start's picture (`Part::Win`, `Part::WinLoop`, `Picture::win`; the loop past its
+    ring frame by `h3_smacker::Reader::ring_back`), the ten texts the caller's draws over the back
+    buffer (`Op::Texts`); the open at the end fade's black's reading (frame 0, the texts, the
+    whole screen); frame 0 decoded again at the first due tick and `hsAnim`'s last frame never
+    shown (the loop's rectangles, none yet) in the original's profile alone (CLT-Q31's class:
+    fixed in the client's); a key but F4, a press or a release ends it; the entry the layout's
+    dialog (`[won.entry]`, its status line's box filled black, *recorded*), its name a hot
+    seat's typed one, a single scenario's empty in the original's profile and its colour's name
+    in the client's (CLT-Q100 (b): the client has no player name); the fade from the click's
+    reading; the row entered as High Scores opens after it (`Scores::enter`, CLT-Q99) and written
+    then, `high_score_newest` kept across openings (`Scores::keep`); "Win Scenario" looping
+    through the entry and High Scores (no menus' music asked for there); the loop's track
+    replayed at each pass in the window; High Scores loads every creature a score can earn; the
+    end facts `over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>`, the name and the land the
+    game played's. Not chosen: the cheat flag and the percent in the client's scores file.
+
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
 bugs fixed, reproduced for the comparisons only (`h3_render::Bugs`); every text through the
@@ -351,7 +386,7 @@ another colour than Red, the hotkeys' press frames, a hot-seat restart, a 40-cha
 | T5a | A loaded game played (decisions 82, 105, 106; CLT-Q160 (a), CLT-Q170 (a)): Load Game's load into play through T1's entry (the loading screen and fade as a begin's; `save::Loaded::played_as`: the humans as saved, its seed the save's, a hot seat's names), a load's restart; a load whose names change the humans the notice until the engine's step (`CLT-STUB-13` narrowed); Load from play (T3) into it; the replay's load into play and a clip across play's start; `scn-load` 25 of 25 drawn (the `load` clip at the original's five times, the `map`), the begin recipes' in-play clips and maps drawn (`adv-hotseat-begin`'s `load` and `turn` exact) | done 2026-12-03 |
 | T5b | The in-play maps' comparisons (decisions 105, 107, 108): the four recipes masked as measured (the engine's draws, the objects' phases; `adv-begin`'s gold bonus) and recorded under Wine; Move Hero under play's fade (`cross-lane`); `scn-load` 25 of 25 exact; the begins' `load` and `map` wait on `MCL-STUB-8` (the original's first box) | done 2026-12-03 |
 | T6a | The end's path and the lost screen (decisions 80, 109, 110; §5.3, §5.4): play's game over lost by the window's players the lost screen (`h3_view::shell::lost`: `LOSEGAME.SMK` at (0, 0) through the start's picture, `UltimateLose` once, the 1.5 s of sleep, a key but F4 or a press ending it, the end's fade, the wait for the music, the main menu); the recipes' end facts (`over:lost:<x>,<y>`); `end-lost-week` and `end-lost-skip` split into a masked `fade` and the `lost` clip, re-recorded under Wine and exact (7 of 7) | done 2026-12-03 |
-| T6b | The won screen, its score and the entry (§5.5, §5.6; decisions 80, 81, 109; CLT-Q99, Q100, Q105, Q106): the won screen (`hsAnim` and `hsloop`, Win Scenario, the score screen with the engine's score, E10 T10c), the entry (the name, OK and Enter, an empty name), High Scores with the new row and the eleventh row, the fade; the end facts `over:won` with the score's; exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh` (`end-week` has none: its box is play's) | after T6a |
+| T6b | The won screen, its score and the entry (decisions 111 to 113; §5.5, §5.6; CLT-Q99, Q100, Q105): play's game over with the day and the score (`cross-lane`, `play::Over`); `h3_view::shell::won` (clip 35 through `Picture::win`, the loop's ring frame, the ten texts, the entry's dialog, the fade), `Scores::enter`, High Scores with the new row; the end facts `over:won`; a hot seat's first box passed over; `end-conquest`, `end-score-press`, `end-eleventh` masked and recorded, their after-play shots exact | done 2026-12-04 |
 | T7 | M5's closure and E27's: fresh reviewers, M5's review list, every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows (`shared/`); what stays stubbed named (`CLT-STUB-13` narrowed, `CLT-STUB-9`, `-10`, `-12`; the lines waiting on `MCL-STUB-8`: decision 107, `opt-restart`'s `map`) | after T6b |
 
 A task that grows is cut at a seam agreed with the user at its start.

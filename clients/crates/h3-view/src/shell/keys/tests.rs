@@ -75,6 +75,7 @@ fn the_commands_have_names_in_the_shell_s_table() {
             "multiplayer-cancel",
             "hot-seat-ok",
             "hot-seat-cancel",
+            "entry-ok",
             "scenario-list",
             "scenario-random",
             "scenario-advanced",
@@ -272,8 +273,13 @@ fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
             "edit-end = [\"Escape\"]",
             "Escape is bound to both `multiplayer-cancel` and `edit-end`",
         ),
+        // The high score's entry's OK (E27 M5 T6b) is asked with an edit's keys too.
         (
             "edit-left = [\"Return\"]",
+            "Return is bound to both `entry-ok` and `edit-left`",
+        ),
+        (
+            "edit-left = [\"Return\"]\nentry-ok = [\"F1\"]",
             "Return is bound to both `hot-seat-ok` and `edit-left`",
         ),
     ];

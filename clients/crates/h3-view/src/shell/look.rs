@@ -29,6 +29,7 @@ use super::play::LoadingLook;
 use super::scenario::{DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
+use super::won::WonLook;
 use super::{Game, Screen};
 use crate::message::MessageLayout;
 
@@ -67,6 +68,9 @@ pub struct ShellLayout {
     pub credits: CreditsLook,
     /// The system options over play's map (§4.1: `system_options_create` 0x5B1790; E27 M5 T2b1).
     pub system_options: SystemLayout,
+    /// The won screen's texts and the high score's entry (§5.5, §5.6: `scenario_score_screen`
+    /// 0x4F3AB0, `high_score_entry` 0x4E91D0; E27 M5 T6b).
+    pub won: WonLook,
 }
 
 /// The scenario screen: its two backgrounds, its dialog, its list's rows and bar, its teams'
@@ -235,6 +239,9 @@ pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Opti
         // The lost screen (E27 M5 T6a): its clip's picture, not the layout's (the adapter's,
         // [`super::lost::Lost::ops`] carried out by a `super::start::Picture`).
         Front::Lost(_) => return None,
+        // The won screen (E27 M5 T6b): its clip's picture and texts, the entry's dialog over it
+        // (the adapter's: [`super::won::Won::ops`], [`super::won::Won::entry_draws`]).
+        Front::Won(_) => return None,
         Front::Play(play) => {
             return matches!(screen, Screen::Play { .. }).then(|| Look {
                 background: layout.loading.background.clone(),
@@ -346,12 +353,15 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
         credits.closing_font.clone(),
         credits.font_palette.clone(),
     ]);
+    // The won screen's font (E27 M5 T6b).
+    names.extend([layout.won.font.clone(), layout.won.font_palette.clone()]);
     for dialog in [
         &layout.multiplayer,
         &layout.hot_seat,
         &layout.scenario.dialog,
         &scores.dialog,
         &layout.system_options.dialog,
+        &layout.won.entry,
     ] {
         for draw in dialog.draws(&Shown::default(), "") {
             names.extend(h3_ui::paint::names(&draw).into_iter().map(String::from));

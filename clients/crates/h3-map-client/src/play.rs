@@ -79,7 +79,7 @@ use h3_map_view::clock::{ChatLine, Warning};
 
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
-pub use h3_protocol::wire::game::{EndReason, GameResult};
+pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
 pub use crate::dialogs::{Closed, Dialog, Dialogs, Input, Settings};
@@ -145,9 +145,24 @@ pub enum End {
     Restart(Box<GameSetup>),
     Quit,
     /// The game over (E27 M5 T1a, decision 80; GAM-END-007): its result as the engine told every
-    /// player. The boxes at a scenario's end are the map client's (not built yet), the screens
-    /// after it the host's.
-    Over(GameResult),
+    /// player, the day and the screen's score ([`Over`]). The boxes at a scenario's end are the
+    /// map client's (not built yet), the screens after it the host's.
+    Over(Over),
+}
+
+/// The game over as play ends with it (E27 M5 T1a; the day and the score since E27 M5 T6b,
+/// decision 112, `cross-lane`): what the host's screens after play show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Over {
+    /// The result as the engine told every player.
+    pub result: GameResult,
+    /// The day it ended on (`GameObservation::day`, public).
+    pub day: u32,
+    /// The screen's player's colour and score (GAM-SCO-001, -002; E10 T10c): the last view's
+    /// human's when the engine scored it, else the first human's in player order the engine
+    /// scored (*provisional*: the original's `game_screen_player`, a single human's); none when
+    /// no human of the window won.
+    pub score: Option<(u8, Score)>,
 }
 
 /// A player's start as the game drew it (E27 M5 T1a; E27 M4 T6's `h3_client::save::drawn`, moved
@@ -299,7 +314,7 @@ fn played(
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
-            let (line, end) = without_turn(hot);
+            let (line, end) = without_turn(hot, last);
             lines.push(line);
             return Ok((lines, ok, end));
         };
@@ -379,16 +394,27 @@ fn lent<'d>(dialogs: &'d mut Option<&mut (dyn Dialogs + '_)>) -> Option<&'d mut 
 }
 
 /// How play ends where no human's turn runs in `hot` (E27 M5 T1a): the game over, with its result
-/// as the engine told it ([`HotSeat::result`]); else (a level-up of another player's holding the
-/// game) the main menu, as before. A line for it.
-pub(crate) fn without_turn(hot: &HotSeat<'_>) -> (String, End) {
-    match hot.result() {
-        Some(result) => (
-            format!("the game is over ({result:?}): play ends"),
-            End::Over(result),
-        ),
-        None => ("no human's turn runs: play ends".into(), End::MainMenu),
-    }
+/// as the engine told it ([`HotSeat::result`]), the day and the screen's score ([`Over`]: the
+/// human `last` viewed first); else (a level-up of another player's holding the game) the main
+/// menu, as before. A line for it.
+pub(crate) fn without_turn(hot: &HotSeat<'_>, last: Option<PlayerId>) -> (String, End) {
+    let Some(result) = hot.result() else {
+        return ("no human's turn runs: play ends".into(), End::MainMenu);
+    };
+    let views = hot.seats().iter().filter(|s| s.human).filter_map(|s| {
+        let first = last == Some(s.player);
+        s.view.as_ref().map(|v| (!first, s.colour, v))
+    });
+    let mut views: Vec<_> = views.collect();
+    views.sort_by_key(|&(later, colour, _)| (later, colour));
+    let day = views.first().map_or(0, |(_, _, v)| v.day);
+    let score = views
+        .iter()
+        .find_map(|&(_, colour, v)| v.score.map(|s| (colour, s)));
+    (
+        format!("the game is over ({result:?}): play ends"),
+        End::Over(Over { result, day, score }),
+    )
 }
 
 /// A human's view in the window hosted by the session (E24 M5 T3b, the window's
