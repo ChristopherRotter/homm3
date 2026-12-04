@@ -19,7 +19,12 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   `changed_u16` with it): the original's `hero_bonuses_to_stack` 0x4E6120, which the map's
   creature dialog also calls; the adventure's `h3_game::facts` calls it with no native bonus
   (GAM-HER-004). Your tests pass unchanged; the rule markers BAT-HER-002, BAT-WAR-005 and
-  BAT-HER-005 moved with the code.
+  BAT-HER-005 moved with the code. **One thing to check, yours:** the map's stack luck
+  (GAM-HER-005, `army_stack_luck` 0x44B3C0) zeroes luck under the Hourglass of the Evil Hour
+  before the creature's minimum (the Halflings' +1), while the battle applies its `LuckAtMost`
+  cap after its minimum; for the base game's items the two orders differ only for negative luck
+  and Halflings under the Hourglass. Whether the battle's own setup orders it as the map's is for
+  your reading of the battle's (nothing changed in your code).
 - 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
   AI-Q52; **in your paths, for your review; nothing to do**): `quirk.computer.original_ai_slips`
   (AI-QUIRK-1, registry position 80, `h3_content::ORIGINAL_COMPUTER_SLIPS`) is on in

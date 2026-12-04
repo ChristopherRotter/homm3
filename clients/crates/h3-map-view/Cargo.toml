@@ -26,6 +26,10 @@ toml.workspace = true
 # What both viewers share (E24 M3 T1a): the clock, the cursor and its `Sprite`, the key table, the
 # music thread's model.
 h3-ui.workspace = true
+# The creature dialog (E24 M6 T1b1): the descriptions' sources both dialogs share and the
+# creatures' DEFs (`h3-view`), the creatures' flags (`h3-content`).
+h3-view.workspace = true
+h3-content.workspace = true
 
 [dev-dependencies]
 # A player's id in the engine's tests (E24 M4 T3a: a game observed for Red).
