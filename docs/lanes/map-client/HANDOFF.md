@@ -35,7 +35,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   next turn, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q97**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): **#PR** (`map-client/e24-m5-t11c`, T11c, `cross-lane`): watch it
+- **Open pull requests** (2026-12-04): **#1414** (`map-client/e24-m5-t11c`, T11c, `cross-lane`): watch it
   until it merges. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
@@ -70,7 +70,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   timing). Built: the battle's tracks decoded ahead (225 ms left), a decoding settled before the
   lend (a stuck thread found by the model), MCL-Q95 in `h3-ui`, the panel's press sample in the
   battle client, the battle's sound lines in the report. Tests, fmt, clippy, `check.sh` with the
-  originals, the scoped verify; #PR.
+  originals, the scoped verify; #1414.
 
 - **2026-12-04, E24 M5 T11b** (the user's cut at the start: both parts in one PR, a worker
   sub-agent for the engine's). The PC's originals and the third test's files staged first. T11b1:
