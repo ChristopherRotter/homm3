@@ -18,9 +18,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   human's turn seen live, §5.50), **T11c** (the battle's tracks decoded ahead, a regain keeps a
   pending track MCL-Q95, the panel's press sample, §5.51), **T11d** (the reachable tiles a monster
   guards in the engine's `Moves`, protocol v109, the cursor's attack there, MCL-Q37 (a) for them;
-  a hosted dialog's close drawn at once, §5.52). **Next:** a fourth hand test (a kit `m5d` of
-  `master` once T11d merged: the attack beside a guard, the options' Return at once, the combat
-  track about 7 s into a battle, the report's `battle:` lines), M5 archived and the README's E24
+  a hosted dialog's close drawn at once, §5.52). The fourth kit **built** 2026-12-04 (the log's
+  "M5 T11's kit": `m5d.cmd`, `m5d-notes.txt`, `m5d/` in the user's `clients\out\win\`).
+  **Next:** the user's fourth hand test (`m5d-notes.txt`, `m5d.txt`'s `battle:` lines,
+  `m5d-out/`: stage them first), its findings cut with the user; M5 archived and the README's E24
   row (a `shared/` PR); then **M8 T0** (the queue).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
@@ -36,8 +37,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   next turn, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q97**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): **#1419** (`map-client/e24-m5-t11d`, T11d, `cross-lane`): watch it
-  until it merges (#1414, T11c, merged). The review branches
+- **Open pull requests** (2026-12-04): **#1425** (`map-client/e24-m5-kit4`, the kit's docs): watch
+  it until it merges (#1419, T11d, merged). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -63,6 +64,11 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-04, E24 M5 T11's kit** (after #1419 merged): `m5d` built from `master` 3f94b68 for
+  Windows, its sheet for T11a to T11d; zipped, sent in the chat and unpacked into the user's
+  `clients\out\win\` through the PC's bridge (a commit takes the chat's file: `SendUserFile`
+  first). Docs only; #1425.
+
 - **2026-12-04, E24 M5 T11d** (the user at the start: both findings in one `cross-lane` pull
   request; MCL-Q37 (a) for the guarded tiles). The PC's originals and the third kit's files
   staged first. Read: play's cursor took a record start's guard bits (none) and the engine's
@@ -82,8 +88,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   lend (a stuck thread found by the model), MCL-Q95 in `h3-ui`, the panel's press sample in the
   battle client, the battle's sound lines in the report. Tests, fmt, clippy, `check.sh` with the
   originals, the scoped verify; #1414.
-
-- **2026-12-04, E24 M5 T11b** (the user's cut: both parts in one PR, a worker sub-agent for the
-  engine's): the fighting human kept in turn (`HotSeat::turn`); the engine's `HeroSighted` (v104)
-  folded into a view's start (`HotSeat::since`); another human's walks not played again before the
-  cover (`HotSeat::start_of`). The log's "M5 T11b"; #1407.
