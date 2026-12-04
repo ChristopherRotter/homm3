@@ -89,6 +89,16 @@ pub use trace::{TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
 use crate::{GameCommand, GameRuleset, GameState, default_answer};
 
+/// Whether `rules` keep the original computer's slips (AI-QUIRK-1,
+/// `quirk.computer.original_ai_slips`; ADR-0030 point 10): on in `faithful`, each slip as read; off
+/// in `strict-fixed`, each value as its rule (`docs/rules/quirks-ai.md` lists the slips built).
+fn slips(rules: &GameRuleset) -> bool {
+    rules
+        .core()
+        .quirks()
+        .is_enabled(h3_content::ORIGINAL_COMPUTER_SLIPS)
+}
+
 /// The policy's behaviour version (ADR-0030 point 13): bumped with every change of a choice, so
 /// that a record names its computer player (the ai lane's engine identity includes it). Replays
 /// store commands and do not change with it. v1 (E31 T2a): the turn's frame, each hero done at
@@ -108,8 +118,12 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// artifacts arranged after it, the map's University; the map Tavern, the Trading Post, the
 /// Freelancer's Guild and the Altar left at once), the meeting's and the map garrison's exchanges
 /// with the two heroes' artifacts, and the level-up's own choice; v11 (T4c): the attacker's split
-/// before a battle with a human side (the merges, the splits and the formation as an errand).
-pub const POLICY_VERSION: u32 = 11;
+/// before a battle with a human side (the merges, the splits and the formation as an errand);
+/// v12 (T4d1a): AI-QUIRK-1 read, so without it (`strict-fixed`) the object values' slips (the
+/// Fountain and the Idol of Fortune, the luck clamp, the factory's near price, the Stables'
+/// count, the Sirens' mark), the skills' (a new school, the University) and the Ballista's, and
+/// the change value's rise from below 0, are valued as their rules; `faithful` as before.
+pub const POLICY_VERSION: u32 = 12;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

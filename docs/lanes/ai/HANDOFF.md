@@ -10,36 +10,21 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **E06 closed 2026-10-27** (AI-Q8; `docs/epics/E06-battle-ai.md`, record and design note
   `E06-log.md`, closed increments `E06-archive.md`; the pipeline as built:
   `docs/07-simulation-and-ai.md` §1.2): `t7-1` is the battle AI v1 and the baseline.
-- **E25 refined 2026-10-27** (AI-Q10; `docs/epics/E25-battle-ai-v2.md`, record `E25-log.md`):
-  the target is beating the faithful system actor (`t7-1`: 0.372), which **trains no agent**
-  (ADR-0026 point 8 as amended). Since increment 5 (AI-Q14) `system` is the battle lane's fair
-  actor everywhere, `system-all-seeing` the target (C ABI v36), the neutral kinds train with the
-  fair defender, and `h3_batch_choice` (v37) clones it.
-  **Done:** increments 1 to 7 (the search's diagnostics and shaping; the tactics bound and
-  scale; the network's architecture; the policy's sharpness; the fair system actor; better
-  imitation; the structured network), in `E25-archive.md`. Increment 7's read: `hexconv` 96 × 6
-  with the legal mask clones the fair actor 0.809 (the MLP 0.574, T27), and PPO from that clone
-  with the imitation loss carries the lead through RL (T28).
-  **`e25-structure-1` #2 the current best** (T29, AI-Q17: **0.511 ± 0.019, +0.027 against the
-  fair actor, 0.507 ± 0.019, +0.026 against the all-seeing one, the neutral set +0.302**, target
-  +0.285; 0.552 head to head against `e25-imitate-1` #2): exit criterion 1 met on its point
-  estimates, the faithful actor's win rate inside its interval; 217 samples a second, 28 hours a
-  20 M on the GTX 1070. The GPU's memory capped at 90 % of the card (`gpu.cap`, `TRAPS.md`).
-  **Increments 8 to 10 closed** (`E25-archive.md`; `E25-log.md` T30 to T44): no probe, the long
-  run nor v23 passed #2 (AI-Q18, AI-Q20); increment 10, the ceiling (`h3 ai ceiling`): against
-  the fair actor +0.085 legitimately (+0.115 seeing all), #2 +0.026 of it, its regret spread over
-  every kind of decision (casts the costliest a decision, missed moves the largest sum). A
-  `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
-  futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
-  increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1391 `ai/e31-t4c` (T4c, `cross-lane`); watch it until it merges.
-  Merged in increment 4: #1382 (T4b), #1369 (T4a), #1361 (T4); in increment 3: #1358 (T3g), #1352,
-  #1348 (T3f), #1339 (T3e), #1333 (T3d), #1326 (T3c), #1312 (T3b), #1305 (T3a), #1287 (T3), #1283;
-  the earlier ones in `E31-log.md`.
+- **E25 refined 2026-10-27** (AI-Q10; `docs/epics/E25-battle-ai-v2.md`, record `E25-log.md`,
+  closed increments `E25-archive.md`): the target is beating the faithful system actor, which
+  trains no agent (ADR-0026 point 8 as amended); `system` the fair actor, `system-all-seeing` the
+  target (C ABI v36). Increments 1 to 10 done; **`e25-structure-1` #2 the current best** (T29,
+  AI-Q17: 0.511 ± 0.019 against the fair actor, 0.507 against the all-seeing one, the neutral set
+  +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
+  The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
+  increment 11 is expert iteration when E25 resumes.
+- **Open pull requests:** the ai PR `ai/e31-t4d1a` (T4d1a, `cross-lane`); watch it until it
+  merges. Merged in increment 4: #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b),
+  #1369 (T4a), #1361 (T4); increment 3's and earlier in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 11 (E31 T4c: the
-  attacker's split) and memory encoding v14 (`MEMORY_ENCODING_VERSION`, T4c: the walk's armed
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 12 (E31 T4d1a: AI-QUIRK-1
+  read) and memory encoding v14 (`MEMORY_ENCODING_VERSION`, T4c: the walk's armed
   phase) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q54, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-024,
@@ -72,7 +57,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   day 7: T4a to T4e in the epic file and `QUEUE.md`). T4a done (the yes or no and the picks),
   T4b done (the purchases, the exchanges, the level-up; the meeting loop gone), T4c done (a
   computer side's retreat facts and leave question, ADV-STUB-9 lifted; the env answers its agents'
-  handed Ballista turns, AI-Q53; the attacker's split). **Next: T4d1.**
+  handed Ballista turns, AI-Q53; the attacker's split), T4d1a done (AI-QUIRK-1 registered and read, the object and skill
+  values' nine slips both ways; T4d1 cut in three at the user's choice). **Next: T4d1b** (the
+  artifacts' 11), then T4d1c (the army, town and start values' 6).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -81,6 +68,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-04 — E31 T4d1a: AI-QUIRK-1 and the values' first nine slips
+
+- A cloud clone; the PC's engine set staged at the start (nothing after). The user cut T4d1 in
+  three (T4d1a here) and consented to `AdventureState::fortune` `cross-lane` (#3's fixed side).
+  The setup's baseline stopped for CI's run on `master`. `shared/e31-t4d1a` (#1403) merged first;
+  the ai branch rebuilt on it as one commit. The faithful sweep equal to T4c's; the workload's
+  first +2.13 % was an inlining in the search, fixed (+0.37 % on `master`).
 
 ### 2026-12-04 — E31 T4c: the fights (the facts, the leave question, the split)
 
@@ -99,12 +94,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   replaced stacks (AI-STUB-38, the town lane's AI-Q47 port), an ally's meeting (AI-STUB-39, the
   adventure lane's call), ADV-STUB-8 narrowed rather than lifted (the default's other reads). The
   original-data sweep in two release shards; the meeting loop gone.
-
-### 2026-12-03 — E31 T4 and T4a: increment 4's refinement, the yes or no and the picks
-
-- A cloud clone; the PC's Wine set staged at the start (58 files, all equal) for the tasks after
-  it; the setup's apt hung on llvm-20 and was stopped (the toolchain's llvm-tools serve), no
-  baseline (CI green on `master`). T4: about 2.5 KB of code; the user (AI-Q52): five tasks,
-  every slip in this increment, ADV-STUB-8 and -9 `cross-lane`, the trace's guards one-sided
-  (#1361, merged). T4a whole at the user's choice over a split; the visit-here loop traced to a
-  meeting through a gate (T4b's).

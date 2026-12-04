@@ -28,6 +28,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   lane's merge, run it before trusting it (E10 T4's game end broke it unseen until E31 T3). A
   game of `h3_sim::computer::play` is built `.endless()` (E10 decisions 26, 27): an ended game
   leaves `choose` nothing to play and reports `Stalled`.
+- AI-QUIRK-1 (`quirk.computer.original_ai_slips`, E31 T4d1a): the crate's test cores' `t:faithful`
+  has no quirk, so each computer fixture calls `computer::tests::with_slips` before its compile
+  (the flag on in `t:faithful`, a `t:fixed` without it): a new fixture without it tests every
+  slip's fixed side. A slip's fixed side is tested with `t:fixed`, its as-read side with the
+  default. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
+  with every `summary` blanked (`summary = "-"`; `refs` dropped): the map's summaries name the
+  slips.
+- The computer's search inlines its guard test (`entrance_guarded`) into its loop only while the
+  test stays small: inlined, the fight answer it asks pushed the test out of the loop (+1 % on
+  `computer-turns-towns-36`, E31 T4d1a); `objects::fight_answer` is `#[inline(never)]`.
 - A `Memory` is the host's, one per computer player, never the game's: a host that rebuilds a
   game (a load, a replay) starts it empty (its turn restarts; ADR-0030 point 5).
 - The turn's start runs one computer search per enemy hero (the threat fold, `start.rs`; since

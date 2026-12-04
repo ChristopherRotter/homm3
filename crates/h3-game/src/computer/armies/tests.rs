@@ -95,6 +95,7 @@ fn rules_on(profile: &str) -> GameRuleset {
             factions: [0, 1, 2, 6, 7].map(town).to_vec(),
         },
     ];
+    crate::computer::tests::with_slips(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let part = AdventureRuleset::compile(&core, &[adventure_pack(vec![88, 25], 2)]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {

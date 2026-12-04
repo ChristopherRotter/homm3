@@ -53,17 +53,21 @@ const STABLES: (i32, i32) = (50, 10_000);
 /// The days of a week (the Stables' bonus is for the days left, 8 − the day).
 const WEEK: i32 = 8;
 
-/// The War Machine Factory's cost within which a machine's price counts nothing (0x5251D8: 500;
-/// survey §5.5 #5, a slip ported as read).
+/// The War Machine Factory's cost within which a machine's price counts nothing with AI-QUIRK-1
+/// (0x5251D8: 500; survey §5.5 #5, the slip).
 const FACTORY_NEAR: i32 = 500;
 
 /// The artifacts a full backpack holds for the Black Market's test (0x528403: exactly 64).
 const BACKPACK: usize = 64;
 
-/// The kind's once-mark and movement points, of a bonus visitable (none, 0 for every other).
+/// The kind's once-mark and movement points, of a bonus visitable, the Fountain of Fortune's and
+/// the Sirens' mark with no points (none, 0 for every other).
 pub(super) fn bonus(kind: &ObjectKind) -> (Option<u8>, u32) {
     match kind {
         ObjectKind::Bonus { mark, points, .. } => (Some(*mark), *points),
+        ObjectKind::FountainOfFortune { mark, .. } | ObjectKind::Sirens { mark, .. } => {
+            (Some(*mark), 0)
+        }
         _ => (None, 0),
     }
 }
@@ -159,8 +163,13 @@ pub(super) fn value(
         Class::Oasis if !bonus_marked => oasis(asked, points_off(points), cost),
         Class::RallyFlag if reachable && !bonus_marked => rally(asked, points_off(points), cost),
         Class::Temple if !bonus_marked && reachable => morale_gain(asked, 2),
+        // With AI-QUIRK-1 the bare fraction, truncated: 0 (survey §5.5 #3).
+        Class::FountainOfFortune if !bonus_marked && reachable && !slips(asked) => {
+            fortune(asked, index, known)
+        }
+        Class::IdolOfFortune if !bonus_marked && reachable && !slips(asked) => idol(asked),
         Class::Stables => stables(asked, (kind, timed), cost),
-        Class::Sirens => sirens(asked),
+        Class::Sirens if !bonus_marked || slips(asked) => sirens(asked),
         Class::MagicWell if !timed => near(asking, gains.refilled, *cost),
         Class::MagicSpring if adventure.emptied_springs().binary_search(&pos).is_err() => {
             near(asking, gains.doubled, *cost)
@@ -411,6 +420,39 @@ fn oasis(asked: Asked<'_, '_>, off: i32, cost: &mut i32) -> i32 {
     }
 }
 
+/// Whether the asking hero's rules keep the original computer's slips (AI-QUIRK-1).
+fn slips(asked: Asked<'_, '_>) -> bool {
+    super::super::slips(asked.hero.rules)
+}
+
+/// The Fountain of Fortune's value without AI-QUIRK-1 (class 30, `ai_object_value`'s case at
+/// 0x52894F; CPU-OBJ-010): the change of the hero's luck by the fountain's luck this week where its
+/// player knows the fountain (`AdventureState::fortune`; the original's tile bit 5 + the colour),
+/// else by one, times its strength. With the flag the original's bare fraction, truncated: always
+/// 0 (survey §5.5 #3, the slip; [`value`] values it so).
+pub(super) fn fortune(asked: Asked<'_, '_>, index: usize, known: bool) -> i32 {
+    let fortune = asked.state().adventure().fortune(index);
+    let by = fortune.filter(|_| known).map_or(1, i32::from);
+    of_strength(asked, luck_change(asked, luck(asked), by))
+}
+
+/// The Idol of Fortune's value without AI-QUIRK-1 (class 38, the case at 0x528B13; CPU-OBJ-010),
+/// by the day of the week (the original's date +0x1F63E): the seventh one morale and one luck
+/// (their fractions added in double precision), an odd day one luck, an even one one morale,
+/// times the hero's strength; no undead test, as read. With the flag the bare fraction, truncated:
+/// 0 (survey §5.5 #3, the slip).
+fn idol(asked: Asked<'_, '_>) -> i32 {
+    let day = asked.state().weekday(asked.hero.rules).get();
+    let change = if day == 7 {
+        morale_change(asked, 1).plus(luck_change(asked, luck(asked), 1))
+    } else if day % 2 == 1 {
+        luck_change(asked, luck(asked), 1)
+    } else {
+        morale_change(asked, 1)
+    };
+    of_strength(asked, change)
+}
+
 /// The Rally Flag's value (class 64, `ai_rally_flag_value` 0x52A5F0; CPU-OBJ-010), `off` its cost
 /// off: as [`oasis`]'s part, plus the bare morale and luck fractions of one point each, in
 /// double precision, truncated.
@@ -418,7 +460,7 @@ fn oasis(asked: Asked<'_, '_>, off: i32, cost: &mut i32) -> i32 {
 fn rally(asked: Asked<'_, '_>, off: i32, cost: &mut i32) -> i32 {
     let part = oasis(asked, off, cost);
     morale_change(asked, 1)
-        .plus(luck_change(luck(asked), 1))
+        .plus(luck_change(asked, luck(asked), 1))
         .plus(int(part))
         .ftol()
 }
@@ -427,8 +469,9 @@ fn rally(asked: Asked<'_, '_>, off: i32, cost: &mut i32) -> i32 {
 /// hero holds its week's mark: without it, half its points for the week's days left (8 − the
 /// day) off the cost (a word), the base 50, or the cost set to 0 and the base 10 000 when that
 /// covers it; with it, the base 0. Plus, with a stack of the creature it upgrades, its AI gain
-/// times the number of such stacks (`army_count_type` 0x4E2340 counts stacks: survey §5.5 #72, a
-/// slip ported as read), times 1.2 (truncated) when a stack of the upgrade is there too.
+/// times, with AI-QUIRK-1, the number of such stacks (`army_count_type` 0x4E2340 counts stacks:
+/// survey §5.5 #72, the slip), without it the number of such creatures (32 bits), times 1.2
+/// (truncated) when a stack of the upgrade is there too.
 // rule: CPU-OBJ-010
 fn stables(asked: Asked<'_, '_>, (kind, timed): (&ObjectKind, bool), cost: &mut i32) -> i32 {
     let ObjectKind::Stables { points, from, to } = kind else {
@@ -451,15 +494,21 @@ fn stables(asked: Asked<'_, '_>, (kind, timed): (&ObjectKind, bool), cost: &mut 
         }
     }
     let army = &asked.fighter().on_map.army;
-    let stacks = |creature| {
+    let of = |creature| {
         army.iter()
-            .filter(|s| s.creature == creature && s.count > 0)
-            .fold(0_i32, |n, _| n + 1)
+            .filter(move |s| s.creature == creature && s.count > 0)
     };
-    let n = stacks(*from);
-    if n == 0 {
+    let stacks = |creature| of(creature).fold(0_i32, |n, _| n + 1);
+    if stacks(*from) == 0 {
         return base;
     }
+    let n = if slips(asked) {
+        stacks(*from)
+    } else {
+        of(*from).fold(0_i32, |n, s| {
+            n.wrapping_add(i32::from_ne_bytes(s.count.to_ne_bytes()))
+        })
+    };
     let core = asked.hero.rules.core();
     let ai = |c| {
         core.creature(c)
@@ -477,8 +526,9 @@ fn stables(asked: Asked<'_, '_>, (kind, timed): (&ObjectKind, bool), cost: &mut 
 /// are the experience, grown by the hero's Learning; the strength lost is the army's value lost
 /// times 40 plus the primary sum, over 40. With a weight of 0, less that; else the experience
 /// at the value of the army left (`fight::experience_value`) less the strength lost, in
-/// single-precision operands, truncated. No mark is read: a hero that visited them values them
-/// alike (survey §5.5 #73, a slip ported as read).
+/// single-precision operands, truncated. With AI-QUIRK-1 no mark is read, so a hero that visited
+/// them values them alike (survey §5.5 #73, the slip); without it [`value`] gives such a hero 0
+/// (their mark held, they take nothing).
 // rule: CPU-OBJ-010
 fn sirens(asked: Asked<'_, '_>) -> i32 {
     let rules = asked.hero.rules;
@@ -687,8 +737,8 @@ fn market_price(
 /// original's `war_machine_creature` 0x550360 of the artifact): 0 when the hero carries it or on Easy; else
 /// its value to the hero, counted (`artifacts::hero_value`), less its creature's cost weighed
 /// (the running total of each resource's cost at its weight, truncated at each step; 0 when the
-/// player cannot pay a resource of it, and nothing within a cost of 500: survey §5.5 #5, a slip
-/// ported as read), 0 when the price is above the value.
+/// player cannot pay a resource of it; with AI-QUIRK-1 nothing within a cost of 500, survey §5.5
+/// #5, the slip; without it always), 0 when the price is above the value.
 // rule: CPU-OBJ-011
 pub(in crate::computer) fn war_machine(
     asked: Asked<'_, '_>,
@@ -714,7 +764,7 @@ pub(in crate::computer) fn war_machine(
         return 0;
     }
     let mut price = super::super::armies::weighted_cost(asked.hero.weights, &costs);
-    if cost <= FACTORY_NEAR {
+    if cost <= FACTORY_NEAR && slips(asked) {
         price = 0;
     }
     if price > value { 0 } else { value - price }

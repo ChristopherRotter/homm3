@@ -35,7 +35,7 @@ use h3_heroes::{ArtifactInstance, ArtifactPlace, HeroDetails, Position};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
 use super::armies::{self, ANGELIC_ALLIANCE, Army};
-use super::artifacts::{self, SLIP, Valued};
+use super::artifacts::{self, Valued};
 use super::errand::{Ctx, Step};
 use super::fight::Fighter;
 use super::spells;
@@ -131,7 +131,7 @@ pub(super) fn attack_defense_factor(details: &HeroDetails, core: &Ruleset) -> X8
 /// (`player_hero_wears_artifact` with 129): per stack in slot order its AI value times its count
 /// (32 bits) times (1 + the value of its luck from 0, stored as a double) times (1 + the value
 /// of its morale from 0) (`ai_luck_change` 0x435960, `ai_morale_change` 0x435830, the slip as
-/// read: [`SLIP`]), added to the sum and truncated at each stack; the sum stored as a float,
+/// read with AI-QUIRK-1: [`super::slips`]), added to the sum and truncated at each stack; the sum stored as a float,
 /// times the attack and defense factor, truncated; plus the best values of its spells of the
 /// battle's kinds and of the map's (`ai_best_spell_value` 0x5275B0 with the masks `0xF8000` and
 /// `0x100000`, its caster record's); plus each worn artifact's value, worn and counted
@@ -145,6 +145,7 @@ pub(super) fn equipped(v: &Valued<'_>, alliance: bool) -> i32 {
     let join = armies::joined(&factions, alliance);
     let base = armies::base_morale(rules, &army, join).wrapping_add(v.morale());
     let spirit = wears(core, details, SPIRIT_OF_OPPRESSION);
+    let slip = super::slips(rules);
     let sum = army
         .0
         .iter()
@@ -153,9 +154,9 @@ pub(super) fn equipped(v: &Valued<'_>, alliance: bool) -> i32 {
             let luck = stack_luck(rules, creature, v.luck());
             let morale = stack_morale(rules, creature, base, spirit);
             let lucky = SignedX87::ONE
-                .plus(change_value(0, luck, luck_values(), SLIP))
+                .plus(change_value(0, luck, luck_values(), slip))
                 .round(DOUBLE_BITS);
-            let moral = SignedX87::ONE.plus(change_value(0, morale, morale_values(), SLIP));
+            let moral = SignedX87::ONE.plus(change_value(0, morale, morale_values(), slip));
             let value = armies::ai_value(rules, creature).wrapping_mul(count);
             moral
                 .times(lucky)
