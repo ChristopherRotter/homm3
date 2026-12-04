@@ -10,14 +10,12 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T73** (queued; T72 done): increment 8's survey (decision 273): the code reading of
-`Heroes3.exe` for Town Portal, the Castle Gate, the Obelisks, the puzzle map, the Grail's place,
-the dig and the Grail's building, VCMI and the wiki compared, a census of the 160 shipped maps;
-its checkpoint `TWN-Q43`. Starts from the inbox notes decision 275 keeps for increment 8 and
-from T72's first look (`E09-log.md`). Needs the original data staged (`Heroes3.exe`).
-
-**E09 T74** (queued after T73): the ADR amendment drafts, the design note's Part J (from §141),
-the cut and the exit criteria, accepted before anything is built (decision 273).
+**E09 T74** (queued; T73 done): the ADR amendment drafts, the design note's Part J (from §141),
+the cut and the exit criteria, accepted before anything is built (decision 273). Starts from the
+survey `docs/rules/surveys/E09-travel-grail.md` (§12.3's accepted calls, §12.4's open points,
+§13's batch TWN-8) and the checkpoint's decisions 277 to 281 (T-35 `fix-optional`, its flag
+waiting for row TWN-8-4); classifies T-39 and T-40 with their rows; enters the quirks. Docs only:
+the original data are not needed (the survey's addresses are in the map).
 
 ## Inbox
 
