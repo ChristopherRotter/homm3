@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E35** (WoG's content): increment 1 closed 2026-12-01 (WOG-Q5); E18's shape (ADR-0031) folded in 2026-12-04 (WOG-Q6): the ADR draft `adr-drafts/wog-extension.md` keeps WoG's own points and stays Proposed until increment 2's checkpoint (decision 21). **Increment 2 started; T2a done** 2026-12-04: T2a1 the lane's paths (#1420), **T2a2 the readers** (`h3_harvest::wog`: the mods' order, the archives over SoD's, the tables by CRLF; its check `wog::original` passes on ERA's copy; wired cross-lane, WOG-Q7, decision 22). The oracle is ERA 2.304 + WoG 3.9.20 (decision 8); increments 3 to 14 cut.
 - **Next:** nothing ready. T2b to T2e wait for the base game's epics (decision 4), T2b also for the counts audit's `CT-` fixes a `wog` pack meets; T2f (the harness under ERA) needs nothing and can start if the user releases it.
-- **Open pull requests:** `wog/e35-t2a2` (the readers, labelled `cross-lane`; the PR number in the newest session entry). Watch it until it merges.
+- **Open pull requests:** **#1426** `wog/e35-t2a2` (the readers, labelled `cross-lane`). Watch it until it merges.
 - **Owns** (`lanes.toml`): E35's epic, surveys and experiments, this folder (ADR drafts in `adr-drafts/`), `packs/wog/`, `crates/h3-harvest/src/wog*`, `crates/h3-wog/` (made at increment 4, `arch.toml` then), `docs/rules/quirks-wog.md`, `docs/rules/catalog/wog.toml` (context `wog`, `WOG-<AREA>-<NNN>`).
 - **Versions:** none yet.
 - **Ids:** questions `WOG-Q<n>` (next 8), quirks `WOG-QUIRK-<n>` (next 1), stubs `WOG-STUB-<n>` (next 1), decisions next 23.
@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ### 2026-12-04 — E35 T2a2, the readers (`wog/e35-t2a2`)
 
-With the user, in a cloud sandbox, after the fold. WOG-Q7: the wiring in `h3-harvest`'s `lib.rs` and `original_data` example cross-lane. Staged ERA's two tars, T1c's listings, `H3bitmap.lod` and `H3ab_bmp.lod`; wrote `h3_harvest::wog` (twelve tests) and its check on ERA's copy (passes); survey §1.5's "32 SoD tables" corrected to 18. PR open, labelled `cross-lane`.
+With the user, in a cloud sandbox, after the fold. WOG-Q7: the wiring in `h3-harvest`'s `lib.rs` and `original_data` example cross-lane. Staged ERA's two tars, T1c's listings, `H3bitmap.lod` and `H3ab_bmp.lod`; wrote `h3_harvest::wog` (twelve tests) and its check on ERA's copy (passes); survey §1.5's "32 SoD tables" corrected to 18. PR #1426, labelled `cross-lane`.
 
 ### 2026-12-04 — E18's fold and T2a1 (`wog/e35-e18-fold`, `shared/e35-t2a1`)
 
