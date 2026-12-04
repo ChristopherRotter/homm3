@@ -9,6 +9,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (verify, bench-check, check-docs) on the other tree without a word. Run a worktree's `xtask`
   with its own target dir; if it happened, `cargo clean -p xtask` in the clone.
 
+- **Never run `cargo xtask …` while a verify runs in the same clone** (E09 T71c), not even
+  `check-lane` or `check-docs`: it rebuilds the tool, and the running verify then stops with
+  "could not start verify-step …". Run such checks before or after, or from another clone; resume a
+  stopped verify with `--only <the steps left>` (after coverage: determinism, bench-check,
+  doc-drift, original-data, plus any failed step).
+
 - **A worktree's `original-data` link gets committed** (E09 T32): `.gitignore`'s `/original-data/`
   matches a directory, not the symlink a worktree uses to share the main clone's staged files, so
   `git add -A` adds the link. Put `original-data` (no slash) into `.git/info/exclude` (shared by

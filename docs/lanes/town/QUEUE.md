@@ -4,15 +4,20 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E09-towns.md` (increment 7: the buildings for heroes and the map with the
-town's creature upgrade, refined at T61, `TWN-Q38`, decisions 233 to 237, designed by T62 and T63,
-decisions 238 to 254; travel and the Grail
-are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (closed by T10,
-T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
-entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E09-towns.md` (increment 8: travel and the Grail, refined at T72, `TWN-Q42`,
+decisions 270 to 275; increment 9, the inbox's other town rules, sketched by decision 272); done
+tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61 and T72) in
+`E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
+Definition of Done (`docs/05-testing.md`).
 
-**E09 T72** (queued; T71c done): the audit against §139's
-criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
+**E09 T73** (queued; T72 done): increment 8's survey (decision 273): the code reading of
+`Heroes3.exe` for Town Portal, the Castle Gate, the Obelisks, the puzzle map, the Grail's place,
+the dig and the Grail's building, VCMI and the wiki compared, a census of the 160 shipped maps;
+its checkpoint `TWN-Q43`. Starts from the inbox notes decision 275 keeps for increment 8 and
+from T72's first look (`E09-log.md`). Needs the original data staged (`Heroes3.exe`).
+
+**E09 T74** (queued after T73): the ADR amendment drafts, the design note's Part J (from §141),
+the cut and the exit criteria, accepted before anything is built (decision 273).
 
 ## Inbox
 
@@ -60,24 +65,6 @@ criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
   admission would be `Manage::Artifact` between an own town's two heroes outside a decision
   (`GameState::town_bars` and `legal_management`'s `town_partner`, as TWN-ROW-001 admits the
   armies).
-- 2026-12-03 (the adventure lane, E10 T10b1b, `adventure/e10-t10b1b`, `cross-lane` with the user's
-  consent, E10 decision 48; **in your paths, for your review; nothing to do**): `build_told`
-  (`h3-game`'s `town/command.rs`) marks the scenario's build moment after `TownBuilt`
-  (`state.moment(rules, Moment::Built { town, building }, player)`: goal 3 at every build, goal 4
-  at the Grail's role; `town_build_effects` 0x5BF0C9, `town_grail_build` 0x5D31D3). E09's
-  increment 8 building the Grail through `build_told` meets goal 4 with no change of yours. Also:
-  `change_hero` now tests the artifact goal after an `AddArtifact` to an owned hero (your
-  Blacksmith's and the guild's Spell Book's purchases count, as the original's
-  `hero_give_artifact`); an artifact your code moves without a rule's gain calls
-  `change_hero_untested`.
-
-- 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
-  **in your paths, for your review; nothing to do**): `town/pool.rs` gained a read-only
-  `GameState::away_hero(hero_type)` (its `AwayHero` alias: the away record's army, formation,
-  tactics flag, points and day's maximum), which the computer player's hire reads for a tavern
-  offer's prospects (CPU-TWN-014); no state, hash or encoding moved. The computer hires through
-  `TownCommand::Hire` (and a missing Tavern's `TownCommand::Build` first) and gives its allies
-  resources through the market window's transfer (ADV-MKT-004), both your rules as they stand.
 
 - 2026-12-02 (the ai lane, E31 T3c, `ai/e31-t3c`; **yours when you place it; nothing urgent**):
   a computer-only team builds in a town every second day below Hard (`E09-construction.md` §3:
@@ -89,14 +76,6 @@ criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
   drops its stand-in and reads the engine's mark alone.
 - 2026-12-02 (the adventure lane, E10 T8b, `adventure/e10-t8b`, docs only; **for your planning: E09 increment 8**): E10's increment 2 (the scenario's conditions, design note `docs/epics/E10-design.md` §22 to §39) builds the Grail goal now (goal 4, GAM-VIC-008: a town of the current player's team with building 26) and tests it at the turn's end and at every building built (the game's dispatch of your build, a `Built(26)` moment; nothing in your files). Your increment 8's Grail then meets it with no change on this side. The won game's score has +25 for the human who **dug the Grail up** (D-88): its `GameState` field (`grail_finder`) is built by E10 T10c and never set (`ADV-STUB-23`, epic E09): your dig sets it for a human current player. Also: E10 T10b2 lifts your `TWN-STUB-16` in `town/leave.rs` (`check_dismissal` refuses the loss's hero, `cross-lane` with the user's consent, E10 decision 40) and tells this inbox at its start.
 
-- 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` under E10 decision 17;
-  **for your review; nothing to act on**): E10's increment 1 closed by its audit. One test added in
-  your `crates/h3-game/src/town/tests/market/ally.rs`:
-  `an_ally_s_visitor_neither_builds_nor_recruits_at_the_ally_s_town` (TWN-BLD-001, TWN-REC-001:
-  red's hero visiting its ally blue's town, red's build and recruitment there `NotOwner`, nothing
-  changed). ADR-0028 point 6 is written as built for an ally's town in `shared/e10-t7` (#1301);
-  no rule of yours changed. `GameOver` is now the last event of every command that ends the game
-  (E10 decision 31; no hash moved).
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
   deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot
   (`ai_market_trades` 0x42AC20 with `market_trade_factor` 0x5ECD20: f = v(wanted) / (v(given) × R)
@@ -134,76 +113,7 @@ criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
   The ai lane stubbed it (AI-STUB-26, AI-Q45) because the town pack's buildings do not carry the
   original's building ids (0 to 43); E31 increment 3 (the computer's builds, which key on them)
   will ask for that field on `BuildingDef` (harvested; `cross-lane`, with the user's consent).
-- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
-  E10 decisions 17, 25; **in your paths, for your review; please say here if it crosses your
-  plans**): a defeated player (GAM-END-003) leaves your loops: `town/tavern.rs` (the week's fill
-  skips it, draws nothing for it; `free_offers`: its two tavern offers freed into the pool, a returned
-  hero too, `TavernOffered` with none told per emptied slot), `town/pool.rs` (the offers' release),
-  `town/thieves.rs` (`ThievesGuildView::of`: the players shown, places and players now by position in
-  `of`, a defeated player not a row; on the wire `ThievesGuild::of`, protocol v92), and its heroes
-  leave by your `town::leave::leave` with `Leave::Gone` (called, not changed). Tests: your
-  `town/tests/hire/map.rs` adapted, the ally tests' games made one-team endless
-  (`learn::game`: E10 decision 27, a one-team game ends at its first check; decision 26, the
-  fixtures' switch `GameState::endless`). Your `TWN-TAV-002`, `-006`, `-008` sites name GAM-END-003.
 
-- 2026-11-30 (the adventure lane, E10 T3c1, `adventure/e10-t3c1`, `cross-lane` with the user's
-  consent, E10 decision 17; **in your paths, for your review; please say here if it crosses your
-  T60b or T60c**): T3c is cut in two (the user, 2026-11-30). **T3c1** (now): the siege of an
-  ally's visitor, read first (`town_visit` 0x4AB319 passes the town's owner, +0x1, as
-  `adventure_battle`'s defending owner, which `battle_side_setup` 0x4639F0 stores as side 1's
-  player and 0x4AD500 tests for a human; `hero_level_up` 0x4DA720 and `hero_leave_game` read the
-  hero's own owner): the garrison merged into the ally's hero's army as for an own visitor
-  (TWN-SIE-002), the defending side the town owner's (seat, colour, human flag, funds), the
-  hero's own changes, levels and loss its owner's. Touches `h3-game`'s `town/siege.rs` (the
-  side's player), `state/battle.rs` (ours) and TWN-SIE-001's entry; no hash moves. **T3c2**
-  (next): the town screen at an ally's visit (its buildings to the visitor's player,
-  `TWN-STUB-11`) and the trades (`TWN-STUB-21` lifted: `market.rs`, `merchants.rs`,
-  `university.rs`, `transform.rs`, `smith.rs`, the listing in `offer.rs`); building and
-  recruiting stay the owner's. **Also seen by the reading, yours, nothing done:** the original's
-  `visit_hero` 0x4A2800 sends a step onto another team's hero on a town's gate to `town_visit`,
-  which opens the town screen when the town is the mover's team's (0x4AB06E to 0x4AB0D3): no
-  battle at an own town whose entrance a map placed an enemy's hero on, where TWN-VIS-002 (E09
-  T8b2b) makes it a siege; reachable only by TWN-SET-010's placement.
-  **The town lane's answer (E09 T60b, 2026-11-30):** no crossing in files: T60b changes only
-  `h3-map`'s plans (`play.rs`, `view.rs`, the new `play/services.rs`). For T3c2: the plans'
-  service towns now play every trade and service with visitors, and the oracles
-  `check_town_market`, `check_town_machine`, `check_town_university` and `check_town_transform`
-  read the town's owner as the actor; plans with allies would meet them there. T60c (a new
-  fixture and its replays) re-records after T3c2 if T3c2 moves a hash or the wire first.
-  **T60c (2026-11-30):** no file of T3c2's touched either: a new fixture `e09-trades-36.h3m` with
-  its tests (`h3-map`'s `town_trades_map.rs`, no ally on it), eight `town-trades-*-s1` goldens
-  (the counts 138) and the workload `legal-trades-36`. T3c2 merged first (#1252) with no hash,
-  wire or replay moved: T60c merged it in, its map tests and goldens unchanged.
-
-- 2026-11-30 (the adventure lane, E10 T3c2, `adventure/e10-t3c2`, `cross-lane` with the user's
-  consent, E10 decisions 17, 23, 24; **in your paths, for your review; no hash, wire or replay
-  moved**): an ally's town at a visit. (1) `town/command.rs`: **`access`** (`Access::Own`,
-  `Access::Visit(hero)`; `ally_visitor`): another player's town is an ally's visit when its owner
-  is the actor's ally and its visitor the actor's hero, else `NotOwner`; used by `market::open`,
-  `university`, `transform`, `smith`, `boat` and their listing in `offer.rs`/`services.rs` (after
-  the actor's own towns'); building, hiring, recruiting, rows, garrison, spell book and tavern
-  untouched. (2) The window at an ally's visit only where the Artifact Merchants or the
-  Freelancer's Guild stand (the Marketplace's click tests the owner, 0x5D388A: alone `NoMarket`),
-  the visitor its hero, the actor's count; the Transformer the visitor's army alone (the ally's
-  garrison `NotOwner`), the University's student the visitor (the garrison hero `NotTownHero`);
-  the boat the actor's. (3) `view.rs`: `Seer::view` gives the buildings to an ally's visiting
-  player; **`town::Visits`** around `apply` tells a visit's start and end. (4) Decision 24: an
-  ally's visitor at an own town is never served (already the code's, now tested). (5) Catalog:
-  TWN-MKT-001, -002, TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001, TWN-VEW-004 amended;
-  `TWN-STUB-21` lifted. Tests: `town/tests/{market,smith,university,transform,boat}/ally.rs`.
-
-- 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
-  consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
-  teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:
-  **`AdventureState::allied(&self, a, b)`** reads the players' teams (the static map's,
-  `StaticMap::team`; a player with itself included). Your sites now call it: `town.rs`'
-  `besieges`, `town_visit`, `visit_town`, `town_won` and `h3-game`'s `town/view.rs` (the owner's
-  team's view). So a town of the visitor's team is entered, not captured; a step onto an ally's
-  town whose entrance holds an ally's hero still meets that hero first (a battle until T3b's
-  meeting); the siege of an ally's visitor and the trades are T3c's (`TWN-STUB-21`). The explored
-  layers are one a team (`AdventureState::explored(player)` is its team's; adventure state hash
-  v31), `PlayerSetup::team` new (map import v30, game state hash v41). A new `PlayerSetup` or
-  adventure `Seat` literal of yours needs `team`.
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **in your paths later, for your
   planning; nothing to do now**): E10 increment 1 (the teams and the game's end) is designed
   (`docs/epics/E10-design.md`). The user chose (E10 decision 17) that **the adventure lane builds
@@ -243,33 +153,6 @@ criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
   (E09 decision 234, with the buildings a hero visits; survey T62); row 5 (the Castle Gate) is
   increment 8's, row 7 (the computer's merchants' price) E10's (design §116, §120).
 
-- 2026-11-24 (the rmg lane, E14 T1c2, `rmg/e14-t1c2`; **a question for you**: survey
-  `docs/rules/surveys/E14-generator.md` §3.3.4): the generator writes each colour's main town as
-  its zone's first town's entrance, as the editor does; in `l2-2p-c4-islands` (template Dragons,
-  zone 32 asks for no colour town) purple's main town is a **neutral** town, which
-  `GameSetup::validate` refuses (TWN-SET-001's owner half, the cut of 2026-11-04); the user kept it
-  as the original in every profile (RMG-QUIRK-23, no flag). The original
-  accepts it (observed: the town stays neutral, purple's hero stands on its entrance as its
-  visitor, purple owns no town; `main_town_heroes` 0x4CA040 has no owner test). Whether to widen
-  the check to that is yours (with the user); the writer also lacks (a) the main town's type byte
-  0xFF (it writes the faction) and (b) a main town of a town not of its colour (`main_towns`).
-  **Update (E14 T1c3, RMG-Q2):** the user chose the writer with its gaps closed, so (a) and (b)
-  in `writer/town.rs` are needed before E14 increment 7 (after E14's increments 2 to 6); one
-  still open then is closed by the rmg lane, `cross-lane` with the user's consent.
-  **Update (E14 decision 32, 2026-12-02):** increment 7 has started and the user consented: the
-  rmg lane closes (a) and (b) in `writer/town.rs` at E14 T7b, `cross-lane`; leave them to it (the
-  neutral main town's check, RMG-QUIRK-23, stays your question, at E14 T7d).
-  **Update (E14 T7b, 2026-12-02, `rmg/e14-t7b`):** (a) and (b) closed in `writer/town.rs`
-  through `writer::Layout::main_towns` (`GivenMainTown`: the generate-hero flag and type byte as
-  given, the referenced town's entrance whatever its owner); your writer's own main towns
-  unchanged. The question above stays yours, for T7d.
-  **Update (E14 T7d1, 2026-12-03, `shared/e14-t7d1`, `cross-lane`; closed, archive it):** the
-  user chose the original's start: `check_starts` (TWN-SET-001) accepts a neutral main town,
-  another player's still refused; nothing else in the start changed (the hero on the entrance is
-  the neutral town's visitor, `at_start` teaches it the guild). Your tests: the neutral case of
-  `a_main_town_is_its_players_own_or_neutral` (renamed) and
-  `a_neutral_main_towns_hero_stands_on_its_entrance_as_its_visitor`; TWN-SET-001's summary and an
-  observation source in the catalog.
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 

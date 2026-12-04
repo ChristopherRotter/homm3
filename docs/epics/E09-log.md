@@ -8456,3 +8456,124 @@ fork workloads' +1.56 to +1.70 % the sandbox's drift with no engine code changed
 
 **The queue:** T71c out, T71 done; T72 next (the audit against §139's criteria, increment 7
 closed, increment 8 refined). Ids: decisions next 270.
+
+### T72 — the audit; increment 7 closed; increment 8 refined (2026-12-04)
+
+One session, the user present; branch `town/e09-t72` (one test and docs), the README's row in
+`shared/e09-t72`. Starting point: `master` at 030bf47 (T71c's #1388 merged; CI's runs on it all
+successful). 63 files of the original data staged from the user's computer at the start (the four
+LODs one call each; the executables, the DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`,
+both tars and the three saves; the 40 non-campaign MP3s; the three `sod-install` texts); the
+setup's baseline met CI's fingerprint (only the light gates, all passing). **At its start** (the
+user, `TWN-Q42`'s first question): T72 whole, sub-agents used efficiently as needed (decision 270).
+One read-only sub-agent gathered the first look at increment 8's ground (below); the rules' tests
+were listed by a script over the `covers:` markers.
+
+**The audit of increment 7's exit criteria** (design note §139), on `master`'s code:
+
+1. **The part.** `h3-towns`' `the_hero_buildings_compile_as_given` and
+   `the_hero_buildings_are_checked`, `h3-pack-towns`' harvested roles (part v11, TWN-HBL-001
+   `verified` by T66): the base pack's twelve buildings with their roles. **Holds.**
+2. **The buildings visited once.** `h3-game`'s `an_opening_gives_the_visitor_the_stables_and_the_
+   wall_once_listed_until_then`, `a_step_into_the_town_gives_the_academy_s_experience_with_its_
+   levels_once`, `a_build_gives_the_garrison_hero_then_the_visitor_and_a_hire_the_hired_hero_
+   alone`, `an_ally_s_garrison_hero_and_visitor_take_the_visit_each_told_to_its_owner`;
+   `h3-adventure`'s `a_hero_takes_the_town_s_once_mark_once_and_a_town_the_map_lacks_gives_none`;
+   the +1 through `HeroChange::GainPrimary` at the core's `primary_max` (`h3-heroes`'
+   `primary_skills_gained_saturate_at_the_limit`, ADV-QUIRK-13's fix), the Academy through
+   `h3_heroes::learning_experience`; the hero map's `each_trigger_gives_its_town_s_gain_once`
+   (`town-heroes-gains-s1`); TWN-7-1, -2. **The gap:** the mark kept through dismissal and re-hire
+   (design §123, TWN-7-2's observation) held by construction (E08's `Visits` marks have no removal;
+   the tavern record keeps the hero's id) but no test showed it: now
+   `a_dismissed_and_re_hired_hero_keeps_the_town_s_mark` (`h3-game`'s `town/tests/visit.rs`: the
+   Wall taken at a step, the hero dismissed, its type put back in red's tavern and hired again as
+   the same hero, marked, given nothing). **Holds.**
+3. **The Stables.** `h3-adventure`'s three Stables tests (the part's first, the visitor's points
+   once a week, the garrison hero's), `h3-game`'s `without_the_part_s_stables_the_town_s_give_
+   nothing_and_no_opening_is_listed`, the hero map's `the_week_runs_the_stables_the_treasury_and_
+   the_ponds` (`town-heroes-week-s1`); TWN-7-3. **Holds.**
+4. **The Treasury.** `each_treasury_pays_its_owner_a_tenth_of_its_gold_before_the_income_on_a_
+   week_s_first_day`, `twn_quirk_27_two_treasuries_each_pay_a_tenth_of_the_same_gold_and_the_
+   treasury_saturates`, `a_neutral_town_s_treasury_pays_nobody`; TWN-7-4. **Holds.**
+5. **The Pond.** `each_pond_pays_its_owner_its_week_s_draw_on_a_week_s_first_day`,
+   `the_ponds_draw_from_the_towns_stream_in_town_order`, `a_neutral_town_s_pond_draws_its_week_
+   and_pays_nobody`, `a_capture_s_new_owner_sees_the_week_s_draw_paid_from_the_next_week`,
+   `h3-towns`' draws; the town view's line mapped on the wire (`h3-protocol`'s `pond`); TWN-7-5.
+   **Holds.**
+6. **The Lighthouse.** `the_new_game_counts_each_town_s_lighthouse_by_the_profile`,
+   `a_capture_moves_the_lighthouse_to_its_new_owner_only_when_owners_count` (both settings of
+   `TWN-QUIRK-24`'s flag), `a_build_counts_the_new_lighthouse_untold`, `h3-adventure`'s
+   `the_towns_sea_points_join_the_sea_maximum_at_the_next_turn_start`, the hero map's
+   `a_lighthouse_counts_for_every_sailor_from_its_next_boarding_or_turn`; TWN-7-6. **Holds.**
+7. **The Lookout and the Cover.** `a_reveal_building_s_build_reveals_its_radius_for_the_owner_
+   after_the_build`, `a_build_s_reveal_explores_around_the_entrance_for_the_player_alone`;
+   `a_cover_hides_from_every_other_team_and_the_owned_objects_reveal_again` (a neutral town's
+   Cover among them), `a_standing_cover_hides_from_day_2_and_the_owned_objects_reveal_again`,
+   `a_hide_tells_what_the_viewer_saw_and_no_longer_sees`, `the_hide_clears_the_disk_and_nothing_
+   else`, the hero map's `gloom_s_cover_hides_the_scout_s_first_sight_from_day_2`; TWN-7-7.
+   **Holds.**
+8. **The Necromancy.** `the_part_is_the_owner_s_own_towns_buildings_town_by_town`,
+   `a_battle_s_end_raises_with_the_owner_s_towns_only_with_the_skill`, `h3-heroes`'
+   `the_towns_part_adds_with_the_skill_only_before_the_cap`; TWN-7-8. **Holds.**
+9. **`Upgrade`.** `a_stack_is_upgraded_whole_for_the_cost_difference_times_its_count`,
+   `each_refusal_changes_nothing_in_its_order`, `the_upper_bar_is_the_garrison_heros_army_where_
+   one_stands`, the three tests of `upgrade/ally.rs`, `h3-towns`' `the_price_is_the_cost_
+   difference_times_the_count_in_64_bits` (`TWN-QUIRK-26`), the hero map's `the_vault_upgrades_
+   its_centaurs_in_both_armies` (`town-heroes-upgrade-s1`); `TWN-STUB-23` registered; TWN-7-9.
+   **Holds.**
+10. **T-29 and the tie.** `h3-map`'s `a_hero_on_another_team_s_town_s_entrance_is_refused`,
+    `h3-game`'s `twn_quirk_25_a_hero_of_another_team_than_the_town_s_on_its_entrance_is_met_as_
+    a_hero` (`TWN-QUIRK-25`), the adventure's visitor tests (TWN-VIS-002);
+    `the_best_hero_is_the_first_of_the_greatest_power_above_0` (TWN-TAV-009). **Holds.**
+11. **The views, the protocol, the env, the replays.** The Pond's line, the marks (E08's visit
+    view) and `TilesHidden` (`game_event.rs`; folded as nothing, `game_fold.rs`) on the wire; the
+    fold gate `the_fold_against_observe_over_the_golden_replays` over the 160 goldens (the five
+    `town-heroes-*-s1`); `every_command_maps_to_the_wire_and_back_and_round_trips`,
+    `every_rejection_maps_back_and_round_trips` and `every_event_maps_back_for_its_viewers_and_
+    round_trips` with `Upgrade` and its refusals (protocol v101); the env's `TOWN_UPGRADE` (187, by
+    14; action encoding v27; `h3-sim`'s entries against the masks and the game); the word `town
+    upgrade` (replay format v34). **Holds.**
+12. **Rules, quirks, stubs, gates, batch TWN-7.** TWN-HBL-001, TWN-ONC-001, TWN-STB-001,
+    TWN-TRS-001, TWN-PND-001, TWN-LHT-001, TWN-COV-001, TWN-NEC-001 and TWN-UPG-001 `verified`;
+    TWN-SGT-001 and the amendments of TWN-SET-010 and TWN-VIS-002 `implemented` (no row read the
+    Lookout; TWN-7-10 was not run, T-29 classified by decision 240), as decision 237's rule;
+    `TWN-QUIRK-24` to `-27` in `quirks-town.md`, one flag (`quirk.town.lighthouse_every_owner`,
+    position 73); `TWN-STUB-23`, `-24` registered; batch TWN-7 run and scored (T64, survey
+    `E09-hero-buildings.md` §14.1: every row as the reading, in both runs). The gates on `master`'s
+    code: CI's runs on 030bf47 (the full verify: coverage, determinism with the 160 goldens, the
+    properties, the benchmarks with `legal-heroes-36`) successful; the census
+    (`h3-map`'s `original_data`, T71a's 76 pinned counts) run here: every count as pinned, all 160
+    maps import and validate (32 s). **Holds.**
+
+**Increment 7 closed** (2026-12-04): its section (the refinement's note, decisions 233 to 269 and
+the task list with T72's line) moved verbatim to `E09-archive.md` (checked by script: every line
+of the old epic in the new epic or the archive, but the five edited ones); its design note's Part I
+stays in `E09-design.md` (decision 40), its exit criteria in §139. The README's row (7 of 9) in
+`shared/e09-t72`. The trap of T71c's session (no `cargo xtask` beside a running verify) in
+`TRAPS.md`.
+
+**Increment 8 refined** (`TWN-Q42`; decisions 270 to 275), on a first look at its ground (a
+read-only sub-agent's inventory): Town Portal in the pack (spell 9, `adventure_spell` 0x41C490
+case 9, `hero_relocate_spell` 0x41D360) but not cast (`ADV-STUB-20`); the Castle Gate (building
+22, `town_castle_gate` 0x5D8480) data only; the Grail (class 36, 21 on 21 maps, E08 T97c's count)
+and the Obelisks (class 57, 1 051 on 127 maps) untyped footprints in the import, the parser
+reading the Grail's radius; no puzzle map (`puzzle_map_show` 0x41A7F0, `player_obelisks_visited`
+0x4BABA0, `puzzle_origin` 0x4CEA70) and no dig (`hero_dig` 0x40EC90, the finder at 0x40EFF3; the
+Hole, class 124, placeable); the Grail building (26) refused (`TownCommandError::Grail`,
+`town_grail_build` 0x5D30D0 read whole in the survey `E09-construction.md`), its income, growth, siege, reveal and guild effects
+built, the Colossus' and the Spirit Guardian's morale and luck not (CLT-Q40's note, AI-STUB-17),
+the victory's ban elsewhere `TWN-STUB-2`, the finder `ADV-STUB-23`; waiting on it E10's goals 4
+and 10, `TWN-STUB-17` (the obelisks row), AI-STUB-15, -20, -22, -32; no rule yet for the
+Obelisks, the puzzle map, the dig, the spell or the gate. The user: one increment in rounds
+(travel, then the Obelisks, the puzzle and the dig, then the Grail's building; decision 271); an
+increment 9 for the inbox's other town rules, E09 closing with it (decision 272); the first round
+as before, T73 the survey with `TWN-Q43`, T74 the drafts with Part J (decision 273); the town lane
+builds the map side `cross-lane` (decision 274). The inbox's eight notes that only informed or
+were closed archived (`QUEUE-ARCHIVE.md`, decision 275); the rest kept, placed by decision 275.
+*Noted for T73:* the rmg lane's survey `E14-generator.md` lists the Obelisks among the generator's
+blockers "until E12"; they are E09 increment 8's.
+
+**Verify:** (in progress)
+
+**The queue:** T72 out; T73 next (increment 8's survey and its checkpoint), T74 queued. Ids:
+decisions next 276, questions `TWN-Q43`.
