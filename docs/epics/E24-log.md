@@ -5059,3 +5059,28 @@ the map's track had played through the whole battle. Design §5.51.
   (`h3-battle-client`, over the staged installation, a dummy device; the release off the button
   silent). The map's `Player::ahead` and `lend` have no device test (the crate's audio has none;
   the scratch runs above are their check).
+
+### M5 T11d — the attack beside a guard, the options' close (2026-12-04, `cross-lane`)
+
+The third hand test's last two findings (the log's "M5's third hand test": part 2's 1, part 1's
+note). At the start the user took both in one pull request, `cross-lane` in the server lane's
+`h3-protocol`, and answered MCL-Q37 (a) for the guarded tiles. Design §5.52. The PC's originals
+and the third kit's files staged first; `master`'s Clients run (734b691) green, the setup's
+baseline lost to a VM restart.
+
+- **Read:** the cursor over a guarded tile is `Hover::kind`'s attack by the facts' guard bits,
+  which a record's start writes as none (`stub: MCL-Q37` in `engine::hover`); the engine's
+  `Moves` answer told no guard. The options' delay: after `dialogs::host` returned, play drops
+  its next frame and `continue`s; the loop's wait then had nothing due (`WAIT_MS`, 250 ms) and
+  drew the close's whole redraw only after it (the kit's `m5c.txt`: a frame 253.5 ms late in the
+  second game of part 1, seven Returns).
+- **Built:** `Moves::guarded` and `Moves::guarded_tiles` (v107), `map::game::moves(reach, state,
+  rules)` (each reachable tile's node when `AdventureState::guard_of` names a guard);
+  `Reach::guarded`, `Hover::cursor_by`'s `guarded` (the play's reach's; none: the facts');
+  `window::wait_ms` (no wait while a whole redraw is due, after a hosted dialog or battle).
+- **Tests:** `a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_replays`
+  (every tree's guarded tiles the engine's, ascending, some seen),
+  `a_client_reads_the_tree_and_refuses_a_malformed_one` (a node out of the tree, node 0 and a
+  passed one name none), `a_reach_holds_each_tile_s_path_and_cost`,
+  `the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach` (the reach's set
+  decides, not the fixture's bits), `the_wait_for_input_ends_at_the_next_draw_and_not_before_a_whole_one`.

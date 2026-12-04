@@ -7196,3 +7196,32 @@ attack on the Royal Griffins, played through the host; a release build, two CPUs
 - **Not changed:** every battle of play has the same opening (MCL-Q96): the window's battles take
   `Source::seed` 0, so `h3_view::sound::opening` draws the same start sound and `COMBAT04` each
   time.
+
+### 5.52 The attack beside a guard and the options' close (M5 T11d)
+
+The third hand test's last two findings (part 2's first: the hero next to the Royal Griffins
+showed no attack cursor; part 1's: the options' "Return to game" closed with a noticeable delay).
+The user at the start: both in one pull request, `cross-lane` in the server lane's `h3-protocol`,
+MCL-Q37 answered (a) for the guarded tiles.
+
+- **The attack beside a guard.** The original's cursor over a tile its pathfinder reaches is the
+  attack when the tile's vision word has the guard bit (`tile_cursor_kind` 0x40E280, §4.10's
+  reading; `Hover::kind`), a tile within a monster's 3 × 3 block (ADV-MON-005). In play the
+  mouse-over's facts are a record's start, which writes no guarded tile (MCL-Q37: the engine's
+  view holds none), so every tile beside a monster showed the move; the monster's own tile showed
+  the attack (its class). The engine's reach knows them (ADV-MON-006: a guarded tile is a path's
+  end), its `Moves` answer did not say which. **Built:** `wire::game::Moves::guarded` (protocol
+  v107; the reachable tiles' nodes, ascending; `Moves::guarded_tiles`), filled by
+  `map::game::moves` from `AdventureState::guard_of` (the engine's own test, h3-adventure
+  unchanged); `h3_map_view::reach::Reach::guarded` from it; `Hover::cursor_by` takes the reach's
+  guarded tiles in play in place of the facts' (a capture's bits for the recordings, unchanged).
+  Only the tiles reached today: the original's cursor over a guarded tile beyond them counts its
+  days, which the engine's answer does not give (MCL-Q37's rest).
+- **The options' close.** Measured in the kit's log (`m5c.txt`, part 1's second game: seven
+  Returns, a frame 253.5 ms after its time). After a hosted dialog closed play drops its next
+  frame (`maker.recycle`) and asks the whole redraw at the close's millisecond, then the main
+  loop waits for input before drawing: with nothing due, `WAIT_MS` (250 ms) or the next input,
+  so a still mouse kept the dialog's last frame up to a quarter of a second. **Built:** the wait
+  is none while a whole redraw is due (`window::wait_ms`, a hosted dialog's or battle's end), both
+  profiles: the original draws the screen at the dialog's close. A battle's end took the same
+  wait up to the next change's time.

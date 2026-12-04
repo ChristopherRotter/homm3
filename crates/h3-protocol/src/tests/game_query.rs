@@ -11,7 +11,9 @@ use std::vec::Vec;
 
 use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
 use h3_contracts::PlayerId;
-use h3_game::{Actor, GameCommand as EngineCommand, GameState, NoopSink, apply, legal_moves};
+use h3_game::{
+    Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
+};
 
 use super::game_event::guild_wire;
 use super::game_fold::{golden, one};
@@ -42,11 +44,20 @@ struct Seen {
     tiles: usize,
     /// Reaches whose tree has a node no path ends on: a flying or water-walking hero's pass.
     passing: usize,
+    /// Reachable tiles a monster guards (v107).
+    guarded: usize,
 }
 
-/// Checks the wire's `tree` against `reach`: its tile and points, every tile's points and path
-/// (each node's path built once), and a client's reads on a sample of them.
-fn same(reach: &Reach, tree: &Moves, name: &str, seen: &mut Seen) {
+/// Checks the wire's `tree` against `reach` in `state`: its tile and points, every tile's points
+/// and path (each node's path built once), the tiles a monster guards (v107: the engine's
+/// `guard_of`, each tile's node once, ascending), and a client's reads on a sample of them.
+fn same(
+    reach: &Reach,
+    tree: &Moves,
+    (state, rules): (&GameState, &GameRuleset),
+    name: &str,
+    seen: &mut Seen,
+) {
     let origin = pos(reach.origin());
     assert_eq!(tree.origin, origin, "{name}");
     assert_eq!(
@@ -84,6 +95,23 @@ fn same(reach: &Reach, tree: &Moves, name: &str, seen: &mut Seen) {
         assert_eq!(tree.path(*tile).as_ref(), Some(path), "{name}");
     }
     assert_eq!(tree.path(origin), Some(Vec::new()));
+    let mut guarded: Vec<Pos> = reach
+        .tiles()
+        .filter(|&(tile, _)| {
+            state
+                .adventure()
+                .guard_of(rules.adventure(), tile)
+                .is_some()
+        })
+        .map(|(tile, _)| pos(tile))
+        .collect();
+    let mut told = tree.guarded_tiles();
+    assert!(tree.guarded.is_sorted(), "{name}");
+    assert_eq!(told.len(), tree.guarded.len(), "{name}");
+    told.sort_by_key(key);
+    guarded.sort_by_key(key);
+    assert_eq!(told, guarded, "{name}");
+    seen.guarded += guarded.len();
     seen.reaches += 1;
     seen.tiles += engine.len();
     seen.passing += usize::from(nodes.len() > engine.len() + 1);
@@ -97,8 +125,8 @@ fn a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_repla
         for (actor, command) in &replay.commands {
             if let EngineCommand::Adventure(EngineAdventure::MoveHero { hero, .. }) = command {
                 let reach = legal_moves(&state, rules, *actor, *hero).unwrap();
-                let tree = moves(&reach);
-                same(&reach, &tree, name, &mut seen);
+                let tree = moves(&reach, &state, rules);
+                same(&reach, &tree, (&state, rules), name, &mut seen);
                 // The player's question is answered with the tree.
                 let Actor::Player(player) = *actor else {
                     panic!("{name}: the system moves no hero");
@@ -116,6 +144,7 @@ fn a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_repla
     assert!(seen.reaches > 1_000, "{seen:?}");
     assert!(seen.tiles > 100_000, "{seen:?}");
     assert!(seen.passing > 0, "{seen:?}");
+    assert!(seen.guarded > 0, "{seen:?}");
 }
 
 #[test]
@@ -139,6 +168,13 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
     assert_eq!(tree.path(at(6, 4)), Some(vec![at(5, 4), at(6, 4)]));
     assert_eq!(tree.path(at(5, 4)), None);
     assert_eq!(tree.path(at(9, 9)), None);
+    // v107: the guarded node's tile; a node out of the tree, node 0 and a passed node name none.
+    assert_eq!(tree.guarded_tiles(), [at(7, 6)]);
+    let odd = Moves {
+        guarded: vec![0, 2, 3, 9],
+        ..tree.clone()
+    };
+    assert_eq!(odd.guarded_tiles(), [at(7, 6)]);
     // Malformed: the lists' lengths differ, a parent not earlier, a step off the map's range in
     // either direction.
     let short = Moves {
@@ -167,6 +203,7 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
         assert!(malformed.tiles().is_empty(), "{malformed:?}");
         assert_eq!(malformed.path(at(6, 5)), None, "{malformed:?}");
         assert_eq!(malformed.points_left(at(6, 5)), None, "{malformed:?}");
+        assert!(malformed.guarded_tiles().is_empty(), "{malformed:?}");
         // The hero's own tile is its own.
         let origin = malformed.origin;
         assert_eq!(malformed.points_left(origin), Some(1500), "{malformed:?}");
@@ -175,7 +212,7 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
 
 /// The rules, the setup and the seed of the golden replay `builds-events-s1`: red's town events
 /// fire on day 1, inside the build.
-fn builds() -> (h3_game::GameRuleset, h3_game::GameSetup, u64) {
+fn builds() -> (GameRuleset, h3_game::GameSetup, u64) {
     let (rules, setup, replay) = one("builds-events-s1");
     (rules, setup, replay.seed)
 }

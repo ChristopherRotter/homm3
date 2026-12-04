@@ -890,6 +890,22 @@ fn clamp(v: i32, size: u32) -> i32 {
     )
 }
 
+/// The main loop's wait for input, ms: until the next draw is `due` (ns from now; none: nothing
+/// due), at most [`WAIT_MS`]; none at all while the map is to be drawn `whole` (after a hosted
+/// dialog or battle closed, which drops the next frame: E24 M5 T11d, the third hand test's
+/// "Return to game" that closed only at the next input or `WAIT_MS` later). A still mouse would
+/// otherwise keep the dialog's last frame on the screen.
+fn wait_ms(due: Option<u64>, whole: bool) -> u32 {
+    if whole {
+        return 0;
+    }
+    due.map_or(WAIT_MS, |ns| {
+        u32::try_from(ns / 1_000_000)
+            .unwrap_or(WAIT_MS)
+            .min(WAIT_MS)
+    })
+}
+
 /// How a frame shows the cursor: the recording's in the frame until the map is live, then the
 /// hardware cursor (none in the frame) or the drawn one (not while its point lies off the frame).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1477,15 +1493,11 @@ pub(crate) fn window(
             renew = true;
             input.extend(mouse.map(Action::Pointer));
         }
-        let timeout = match hold {
+        let due = match hold {
             Some((due, _)) => Some(due.saturating_sub(now)),
             None => next.as_ref().and_then(|f| clock.until(now, f.change.t)),
-        }
-        .map_or(WAIT_MS, |ns| {
-            u32::try_from(ns / 1_000_000)
-                .unwrap_or(WAIT_MS)
-                .min(WAIT_MS)
-        });
+        };
+        let timeout = wait_ms(due, after_battle);
 
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
@@ -3177,6 +3189,7 @@ mod tests {
             points: 0,
             steps: Vec::new(),
             left: Vec::new(),
+            guarded: Vec::new(),
         };
         let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
         assert_eq!(reach, Reach::default());
@@ -3576,6 +3589,20 @@ mod tests {
             [0, 5, 799, 599]
         );
         assert_eq!(clamp(3, 0), 0);
+    }
+
+    #[test]
+    fn the_wait_for_input_ends_at_the_next_draw_and_not_before_a_whole_one() {
+        // E24 M5 T11d (the third hand test: the options' Return closed late): up to the next
+        // due draw, at most `WAIT_MS`; none due, `WAIT_MS`; a whole redraw due (a hosted
+        // dialog's or battle's end, which drops the next frame) none, so the map shows at once.
+        assert_eq!(wait_ms(Some(40_500_000), false), 40);
+        assert_eq!(wait_ms(Some(0), false), 0);
+        assert_eq!(wait_ms(Some(900_000_000), false), WAIT_MS);
+        assert_eq!(wait_ms(Some(u64::MAX), false), WAIT_MS);
+        assert_eq!(wait_ms(None, false), WAIT_MS);
+        assert_eq!(wait_ms(None, true), 0);
+        assert_eq!(wait_ms(Some(40_500_000), true), 0);
     }
 
     #[test]

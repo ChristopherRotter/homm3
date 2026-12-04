@@ -10,6 +10,16 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
 
 ## Inbox
 
+- 2026-12-04 (the map-client lane, E24 M5 T11d, `map-client/e24-m5-t11d`, `cross-lane` with the
+  user's consent; MCL-Q37 (a) for the guarded tiles; **informational, nothing to build**): protocol
+  **v107** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
+  ascending, of the reachable tiles a monster guards, ADV-MON-005; `Moves::guarded_tiles` reads
+  them), filled by `map::game::moves(reach, state, rules)` from `AdventureState::guard_of` (the
+  engine's own test; h3-adventure unchanged). The answer stays unnumbered and unrecorded; the
+  golden replays' test checks every tree's guarded tiles against the engine's, the bounds test
+  keeps its gate. Your MCL-Q37 note of 2026-11-19 stands for the rest (costs over several days,
+  armies at level 0, banks' guards).
+
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
   game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
   engine generates the original's random maps (ADR-0029), the same map per template table, choices

@@ -379,7 +379,10 @@ pub mod wire;
 /// lobby's `Offer` and `MapOffer` and a card's `CardContent` name the game options off their
 /// defaults (`options`, in key order, as the replay header records them); their `packs` are the
 /// load order the setup's ranking chose.
-pub const PROTOCOL_VERSION: u32 = 106;
+/// v107 (E24 M5 T11d, the map-client lane's, `cross-lane`; MCL-Q37 (a) for the guarded tiles):
+/// `wire::game::Moves::guarded` names the reachable tiles a monster guards (ADV-MON-005) by their
+/// nodes, read with `Moves::guarded_tiles`: the original's cursor shows the attack over them.
+pub const PROTOCOL_VERSION: u32 = 107;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
