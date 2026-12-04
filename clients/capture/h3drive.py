@@ -480,9 +480,13 @@ class Game:
         # The display's own Xvfb, its number matched whole (E17 M5 T8b1, R7-4: `:9` matched
         # `:99`'s).
         xvfb = f"(^|/)Xvfb {re.escape(DISPLAY)}( |$)"
+        # `-noreset` (E27 M5 T7): an X server resets when its last client leaves, so a run's
+        # first `xdotool` right after `wineserver -k` ended the last game could find the display
+        # resetting ("Can't open display", five recipes of a closure's replay after a VM restart).
         if subprocess.run(["pgrep", "-f", xvfb], capture_output=True).returncode:
             subprocess.Popen(
-                ["Xvfb", DISPLAY, "-screen", "0", f"{WIDTH}x{HEIGHT}x16", "-nolisten", "tcp"],
+                ["Xvfb", DISPLAY, "-screen", "0", f"{WIDTH}x{HEIGHT}x16", "-nolisten", "tcp",
+                 "-noreset"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
