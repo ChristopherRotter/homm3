@@ -31,8 +31,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - AI-QUIRK-1 (`quirk.computer.original_ai_slips`, E31 T4d1a): the crate's test cores' `t:faithful`
   has no quirk, so each computer fixture calls `computer::tests::with_slips` before its compile
   (the flag on in `t:faithful`, a `t:fixed` without it): a new fixture without it tests every
-  slip's fixed side. A slip's fixed side is tested with `t:fixed`, its as-read side with the
-  default. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
+  slip's fixed side (the town fixtures' `rules_with_adventure` too: `artifacts::tests::town_rules`
+  calls it, E31 T4d1b). A slip's fixed side is tested with `t:fixed`, its as-read side with the
+  default; the artifact values read the flag once, `Valued::slips`. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
   with every `summary` blanked (`summary = "-"`; `refs` dropped): the map's summaries name the
   slips.
 - The computer's search inlines its guard test (`entrance_guarded`) into its loop only while the
