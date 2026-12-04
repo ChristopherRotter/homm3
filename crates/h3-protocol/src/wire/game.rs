@@ -1053,7 +1053,8 @@ pub struct MarketWindow {
     /// A town's artifact sale: each place of the hero's that sells, its artifact and price per
     /// resource (E09 T58b, v86).
     pub artifact_sales: Vec<ArtifactSale>,
-    /// The transfer's recipients: every other player of the game.
+    /// The transfer's recipients: every other player not defeated (v92); none without the
+    /// transfer screen.
     pub recipients: Vec<u8>,
 }
 
@@ -1418,7 +1419,7 @@ pub struct HeroInfo {
 /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is open
 /// (`h3_game::MeetingPart`; GAM-TEM-003, protocol v89): told after its `MeetingOpened`, in this
 /// order, so that they fold into the hero's [`HeroInfo`] details and army whole; the meeting's
-/// close ends that view.
+/// close ends the view of its details, its army stays (v91, GAM-TEM-004).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MeetingPart {
     /// First, once: what no list holds ([`HeroDetails`]' level, experience, base primary skills,
@@ -1633,7 +1634,8 @@ pub enum GuildRow {
 }
 
 /// A row as the guild shows it (`h3_game::GuildRanking`; protocol v74): its kind and each
-/// player's place by player id, 0 the first, equal values sharing one place.
+/// shown player's place, by its position in [`ThievesGuild::of`] (since v92, E10 T4), 0 the
+/// first, equal values sharing one place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuildRanking {
