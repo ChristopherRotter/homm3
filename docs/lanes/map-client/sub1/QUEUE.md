@@ -41,7 +41,15 @@ design §6.1.
   frame.
 - **Acceptance:** the dialog's recordings exact; the facts from the engine (no client table);
   Dismiss's command the engine's; the Upgrade's seam told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1a (done). **Status:** in progress (2026-12-04: the reading done, design §6.1).
+- **Depends on:** T1a (done). **Status:** in progress. **Part one done** 2026-12-04 (the log's
+  "M6 T1b1, part one": the reading, the engine's facts at protocol v107, `Form::Map`,
+  `h3_map_view::creature` with the Dismiss's question, `h3_view::account` shared, the hot seat's
+  `facts`; PR #PRNUM). **Part two next:** the harness (a map sequence that opens the original's
+  hero screen with `h3adv`'s helpers and clicks a stack, the frames masked but the dialog's
+  rectangle at (119, 20), 298 × 311; ours drawn from the engine's facts), the recordings (an army
+  of one stack: the ability text; of more: Dismiss and its question; a hero with artifacts and a
+  specialty; morale and luck's right-click texts), the provisional points settled (the name by
+  count, the picture's DEF, the B DEFs on the map), the Upgrade's entry told in `sub2/QUEUE.md`.
 
 ##### E24 M6 T1b2 — the split dialog
 

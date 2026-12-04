@@ -115,4 +115,7 @@ in play yet (no host until T1c and T3); the recordings are part two.
 - **Checked:** root: check-arch, check-rules, check-stubs, check-docs, check-exe-map, check-lane
   `--cross-lane`, clippy, the changed crates' tests and coverage (100 %); clients: `check.sh` (all
   gates, coverage 100 %), the battle's `h3drive.py drawn` (270, none changed); after merging
-  `master` the workspaces checked and the changed crates' tests run again.
+  `master` the workspaces checked and the changed crates' tests run again. **Judgement Day's pinned
+  hash moved** with `master`'s #1412 (E10 T15a, the setup's bonus and handicap; the game the same:
+  128 commands, day 8): re-pinned to 0xcf678062f09a28e1, the window game run again with
+  `h3play.py` (its replay the script's, every view's frames read back exact).
