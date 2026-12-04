@@ -25,6 +25,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use h3_content::RulesetSetup;
 use h3_contracts::PlayerId;
 use h3_game::Actor;
 use h3_protocol::map::game::{command, manifest};
@@ -74,8 +75,13 @@ pub fn record_replay(
         .iter()
         .map(|(id, _)| id.clone())
         .collect();
-    let rules = h3_files::adventure::load_rules(packs_dir, &ids, &replay.header.profile)
-        .map_err(|e| failed(&e))?;
+    // The header's load order as the ranking reproduces it, with its options (E16 M7 T4, as
+    // `h3_files::adventure::verify_file` compiles a replay's rules).
+    let chosen = RulesetSetup::new(replay.header.profile.as_str())
+        .with_ranking(ids.iter().cloned())
+        .with_options(replay.header.options.iter().cloned());
+    let rules =
+        h3_files::adventure::load_rules_setup(packs_dir, &ids, &chosen).map_err(|e| failed(&e))?;
     // The header first: a replay of other rules is refused before its map is read.
     replay.header.check(&rules).map_err(|e| failed(&e))?;
     // The map by its hash before its bytes are parsed: an untrusted file is read only when it is

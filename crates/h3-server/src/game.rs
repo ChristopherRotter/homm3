@@ -292,8 +292,11 @@ impl Offer {
         };
         let text = fs::read_to_string(&config.scenario).map_err(|e| at(&e))?;
         let def = h3_pack_battle::parse_scenario(&text).map_err(|e| at(&e))?;
-        let profile = config.profile.as_deref().unwrap_or(&def.profile);
-        let ruleset = h3_files::load_ruleset(packs, &def.packs, profile).map_err(|e| at(&e))?;
+        // The scenario's setup with the offer's choices (E16 M7 T4): its ranking and options are
+        // the ruleset's, so a `CompileError` refuses the offer at the start.
+        let chosen = config.setup(def.ruleset_setup());
+        let ruleset =
+            h3_files::load_ruleset_setup(packs, &def.packs, &chosen).map_err(|e| at(&e))?;
         let setup = def.resolve(&ruleset).map_err(|e| at(&e))?;
         BattleState::new(&ruleset, &setup, 0).map_err(|e| at(&e))?;
         let seats = config.bots.iter().map(|bot| match bot {

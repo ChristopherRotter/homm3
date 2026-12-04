@@ -121,7 +121,8 @@ impl MapOffer {
                 config.file.display()
             ))
         };
-        let rules = h3_files::adventure::load_rules(packs, &config.packs, &config.profile)
+        // Its profile, ranking and options (E16 M7 T4): a `CompileError` refuses the offer.
+        let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &config.setup())
             .map_err(|e| at(&e))?;
         // `read_map` takes a path below a root: the file's name below its directory.
         let root = config.file.parent().unwrap_or_else(|| Path::new("."));

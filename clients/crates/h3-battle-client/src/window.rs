@@ -4631,6 +4631,7 @@ pub(crate) mod tests {
                 engine: m.engine.clone(),
                 packs: m.packs.clone(),
                 profile: m.profile.clone(),
+                options: m.options.clone(),
                 ruleset_hash: m.ruleset_hash,
                 battle_ruleset_hash: m.battle_ruleset_hash,
                 adventure_ruleset_hash: WireU64(0),

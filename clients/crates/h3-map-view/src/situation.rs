@@ -726,13 +726,32 @@ pub struct TownSpec {
     /// window names it so); none the new game's draw among its faction's names.
     #[serde(default)]
     pub name: Option<String>,
+    /// More of the map's built bits (E24 M7 T1b1: the town screen's stills; the bits of
+    /// `docs/formats/h3m.md`, "Town buildings", 0 to 47): with them the town's buildings are
+    /// chosen ones, the set's (a standard set's Fort as bit 3) and these.
+    #[serde(default)]
+    pub bits: Vec<u8>,
 }
 
 impl TownSpec {
     /// The writer's buildings: its set's, with the Resource Silo (the map's building 9) when it
     /// has one (E24 M3 T5b1; the checks refuse a silo with a standard set).
     fn writer_buildings(&self) -> TownBuildings {
-        match self.buildings.writer() {
+        let mut buildings = self.buildings.writer();
+        if !self.bits.is_empty() {
+            let mut built = match buildings {
+                TownBuildings::Custom { built, .. } => built,
+                TownBuildings::Standard { fort } => [u8::from(fort) << 3, 0, 0, 0, 0, 0],
+            };
+            for &bit in &self.bits {
+                built[usize::from(bit / 8)] |= 1 << (bit % 8);
+            }
+            buildings = TownBuildings::Custom {
+                built,
+                forbidden: [0; 6],
+            };
+        }
+        match buildings {
             TownBuildings::Custom {
                 mut built,
                 forbidden,
@@ -831,6 +850,9 @@ impl TownBuilt {
 
 /// The towns' class.
 const TOWN_CLASS: u32 = 98;
+
+/// A town's built bits in the map (`docs/formats/h3m.md`, "Town buildings").
+const TOWN_BITS: u8 = 48;
 
 /// A resource pile's class (E24 M4 T2a1; the writer's `Pile`).
 const PILE_CLASS: u32 = 79;
@@ -1468,11 +1490,18 @@ impl Situation {
                     t.at
                 ));
             }
-            if t.silo && matches!(t.buildings, TownBuilt::Village | TownBuilt::Fort) {
+            if t.silo
+                && t.bits.is_empty()
+                && matches!(t.buildings, TownBuilt::Village | TownBuilt::Fort)
+            {
                 return Err(format!(
                     "town at {:?}: a silo with the standard buildings",
                     t.at
                 ));
+            }
+            // E24 M7 T1b1: the map's 48 built bits.
+            if let Some(bit) = t.bits.iter().find(|&&bit| bit >= TOWN_BITS) {
+                return Err(format!("town at {:?}: the built bit {bit}: past 47", t.at));
             }
         }
         let slots = self

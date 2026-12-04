@@ -64,6 +64,8 @@ commands_per_battle = 4000      # a whole game's seat: its commands in one battl
 [[offer]]
 id = "full"
 scenario = "../../packs/synthetic/scenarios/full.toml"
+# profile = "synthetic:faithful"   # optional: the scenario's profile, ranking and game options
+# ranking = ["synthetic"]          # (`[offer.options]`, by key) overridden (E16 M7 T4)
 
 [[offer]]
 id = "duel-bot"

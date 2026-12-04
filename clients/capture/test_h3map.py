@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import struct
 import tempfile
 import time
 import tomllib
@@ -126,6 +127,68 @@ class FakeMem(h3mem.Mem):
 
     def hero(self, index):
         return {"index": index, "name": "hero"}
+
+
+class TownStills(unittest.TestCase):
+    """E24 M7 T1b1 (docs/epics/E24-design-m7.md §7.12): the town screen's reads, its stills'
+    digest and their list and situations."""
+
+    class Memory(FakeMem):
+        def read(self, address, size):
+            return bytes(self.bytes.get(a, 0) for a in range(address, address + size))
+
+    def test_a_piece_s_fields(self):
+        raw = struct.pack("<4i8xii", 12, 3, 304, 92, 1, 30)
+        self.assertEqual(h3mem.town_piece_fields(raw), [30, 1, 12, 3, 304, 92])
+
+    def test_the_town_screen_as_its_manager_holds_it(self):
+        mem = self.Memory()
+        self.assertIsNone(mem.town_screen())
+        manager, dialog, piece, towns = 0x100000, 0x200000, 0x300000, 0x400000
+        mem.write_bytes(h3mem.TOWN_MANAGER, struct.pack("<I", manager))
+        mem.write_bytes(manager + h3mem.TOWN_DIALOG, struct.pack("<I", dialog))
+        mem.write_bytes(manager + h3mem.TOWN_PIECE_COUNT, struct.pack("<i", 1))
+        mem.write_bytes(manager + h3mem.TOWN_PIECES, struct.pack("<I", piece))
+        mem.write_bytes(manager + h3mem.TOWN_PIECES_FACTION, struct.pack("<i", 5))
+        mem.write_bytes(manager + h3mem.TOWN_SPLIT, struct.pack("<i", 0))
+        mem.write_bytes(piece, struct.pack("<4i8xii", 20, 19, 0, 0, 1, 21))
+        mem.write_bytes(dialog + h3mem.TOWN_LIST_TOP, struct.pack("<i", 2))
+        mem.write_bytes(dialog + h3mem.TOWN_CELLS, struct.pack("<8i", 0, 8, *[-1] * 6))
+        mem.write_bytes(h3mem.TOWN_HOVERED, struct.pack("<i", -1))
+        mem.write_bytes(h3mem.TOWN_LIST_PLACE, struct.pack("<i", 3))
+        # The manager's town the first of the game's towns.
+        mem.write_bytes(manager + h3mem.TOWN_MANAGER_TOWN, struct.pack("<I", towns))
+        mem.write_bytes(h3mem.TOWNS, struct.pack("<II", towns, towns + h3mem.TOWN_SIZE))
+        self.assertEqual(mem.town_screen(), {
+            "town": 0, "faction": 5, "pieces": [[21, 1, 20, 19, 0, 0]], "hovered": -1,
+            "place": 3, "top": 2, "cells": [0, 8, -1, -1, -1, -1, -1, -1], "split": 0})
+        mem.write_bytes(manager + h3mem.TOWN_PIECE_COUNT, struct.pack("<i", 45))
+        with self.assertRaises(RuntimeError):
+            mem.town_screen()
+
+    def test_an_army_by_slot(self):
+        mem = self.Memory()
+        mem.write_bytes(0x500, struct.pack("<7i7i", 1, -1, 3, -1, -1, -1, -1,
+                                           10, 0, 5, 0, 0, 0, 0))
+        self.assertEqual(mem.army_slots(0x500)[:3], [[1, 10], [-1, 0], [3, 5]])
+
+    def test_the_digest_is_the_screen_s(self):
+        cap = h3map.np.zeros((600, 800), h3map.np.uint16)
+        first = h3map.town_digest(cap)
+        self.assertEqual(len(first), 16)
+        self.assertEqual(h3map.town_digest(cap.copy()), first)
+        cap[599, 799] = 1
+        self.assertNotEqual(h3map.town_digest(cap), first)
+
+    def test_every_still_s_situation_passes_its_checks(self):
+        stills = tomllib.loads((h3map.TOWN / "set.toml").read_text())["still"]
+        self.assertEqual(len({e["id"] for e in stills}), len(stills))
+        for e in stills:
+            path = h3map.TOWN_SITUATIONS / f"{e['situation']}.toml"
+            sit = tomllib.loads(path.read_text())
+            h3map.check_situation(path, sit)
+            towns = {tuple(t["at"]): t for t in sit["towns"]}
+            self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
 
 
 class Lists(unittest.TestCase):

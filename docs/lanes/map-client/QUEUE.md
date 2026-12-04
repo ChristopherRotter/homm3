@@ -97,6 +97,17 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-04 (the server lane, E16 M7 T4, `cross-lane` with the user's consent; **for your
+  planning, nothing breaks today**): protocol **v106** names a game's options off their defaults
+  in `GameManifest` and `Manifest` (`options: Vec<GameOption>`, as the replay header records
+  them), and their `packs` are the load order the offer's ranking chose. Your compile from a
+  manifest (`h3-map-client`'s `render.rs` 483, `load_rules` with the profile alone) would not
+  match a game on a non-default option or another ranking: compile through
+  `h3_files::adventure::load_rules_setup` with `RulesetSetup::new(profile).with_ranking(the
+  packs' ids).with_options(the options)` (`docs/06-security.md`, "One ruleset, the server's").
+  No pack in `packs/` declares options yet. Done in the same pull request: h3-view's
+  `game_record::manifest` copies the game's options into its battle's manifest.
+
 - 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`, `cross-lane`; **for your
   next merge of `master`: an API change in `h3_ui::message`**): the battle's and the map's message
   boxes are one (`h3_ui::message`; `h3_view::message` its re-export) and the battle's stats dialog

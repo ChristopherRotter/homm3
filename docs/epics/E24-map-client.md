@@ -393,7 +393,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   refined (**done** 2026-12-04: `E24-log-m7.md`, "M7 T0"); T1 the original's town screen read
   (T1a1 the town's view, **done** 2026-12-04: the log's "M7 T1a1", design §7.1 to §7.4, MCL-Q300,
   Q301; T1a2 the panel, **done** 2026-12-04: the log's "M7 T1a2", design §7.6 to §7.11) and
-  recorded (T1b); T2 the town screen drawn and animated as recorded;
+  recorded (T1b, cut by the user into T1b1 the stills, **done** 2026-12-04: the log's "M7
+  T1b1", design §7.12, and T1b2 the sequences); T2 the town screen drawn and animated as recorded;
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
