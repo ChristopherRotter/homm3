@@ -9,6 +9,7 @@ use h3_battle::Command;
 
 use super::*;
 use crate::town::tests::{towns_rules, towns_setup};
+use crate::{Goal, GoalKind, Loss, Victory};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -914,6 +915,82 @@ proptest::proptest! {
                     }
                 }
             }
+        }
+    }
+}
+
+// covers: GAM-VIC-003, GAM-VIC-006, GAM-VIC-015, GAM-LOS-003
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig {
+        cases: 64,
+        ..proptest::prelude::ProptestConfig::default()
+    })]
+
+    /// E10 increment 2's properties (design note §35; the audit, T12) over random End Turns and
+    /// hand-overs of three players on random teams, with a resources goal (`kind` 0), the time's
+    /// loss (1) or both (2), random amount, days and flags: a latch never outlives its
+    /// command's check (every moment of an End Turn or a turn start is checked at once); a
+    /// goal's end names its goal, a player not defeated whose team held a human at the test or
+    /// a goal for computers too (GAM-VIC-003), its team the winner; the time's end no winner,
+    /// past the days; a conquest only where the victory counts the standard; no loss of a town
+    /// or a hero. A test changes nothing but its latch (`goals.rs`' `tested`), so the game
+    /// otherwise plays as increment 1's properties say (above).
+    #[test]
+    fn random_turns_under_a_goal_or_the_time_end_by_the_verdict(
+        humans in proptest::prelude::any::<[bool; 3]>(),
+        teams in proptest::prelude::any::<[u8; 3]>(),
+        seed in 0u64..64,
+        (kind, amount, days, flags) in (0u8..3, 0u32..40_000, 1u16..10, 0u8..4),
+        moves in proptest::collection::vec((0u8..24, 0u8..4), 0..120),
+    ) {
+        let rules = rules();
+        let mut setup = three(humans, dense(teams.map(|t| t % 3)));
+        let (standard_also, computers_too) = (flags & 1 != 0, flags & 2 != 0);
+        if kind != 1 {
+            setup.victory = Victory::Special {
+                goal: Goal::Resources { resource: h3_content::ResourceId::from_raw(0), amount },
+                standard_also,
+                computers_too,
+            };
+        }
+        if kind != 0 {
+            setup.loss = Loss::Time { days };
+        }
+        let mut state = GameState::new(&rules, &setup, seed).unwrap();
+        let players = [RED, BLUE, GREEN];
+        for (what, raw) in moves {
+            let player = PlayerId::new(raw);
+            let (actor, command) = match what {
+                0..=21 => (Actor::Player(player), GameCommand::EndTurn),
+                _ => (Actor::System, GameCommand::System(SystemCommand::HandOver { player })),
+            };
+            let _ = play(&mut state, &rules, actor, command);
+            let Some(result) = state.result() else {
+                proptest::prop_assert_eq!(state.latches(), (None, None));
+                continue;
+            };
+            match result.why {
+                EndReason::Goal { goal, player } => {
+                    proptest::prop_assert!(kind != 1);
+                    proptest::prop_assert_eq!(goal, GoalKind::Resources);
+                    proptest::prop_assert!(state.defeated(player).is_none());
+                    let team = state.team(player);
+                    let human = players
+                        .into_iter()
+                        .any(|p| state.team(p) == team && state.human(p) == Some(true));
+                    proptest::prop_assert!(human || computers_too);
+                    proptest::prop_assert_eq!(result.winner, team);
+                }
+                EndReason::TimeOut => {
+                    proptest::prop_assert!(kind != 0);
+                    proptest::prop_assert!(state.day() > u32::from(days));
+                    proptest::prop_assert_eq!(result.winner, None);
+                }
+                EndReason::Conquest => proptest::prop_assert!(kind == 1 || standard_also),
+                EndReason::Lost { .. } => proptest::prop_assert!(false, "{result:?}"),
+                EndReason::NoHumanLeft => {}
+            }
+            break;
         }
     }
 }

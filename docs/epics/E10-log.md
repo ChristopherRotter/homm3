@@ -1209,3 +1209,133 @@ own acts (T11a) and the rest (T11b): T11 whole, by sub-agents.
   `check-exe-map` (the harness README cited the scenario information's vtable 0x641710; its
   `docs/exe/map.toml` entry added after, the check then passed alone) and `check-lane` (by design;
   `--cross-lane` passed). The harness's `test_h3adv.py` passes (28).
+
+### Increment 2, round 7: T12, the audit; increment 2 closed (2026-12-04, `adventure/e10-t12`, `shared/e10-t12`)
+
+One session, the user present at the start. Starting point: `master` 3ce078d (T11's #1377 merged
+as abe4228; CI's run on it in progress at the start, its `Clients` workflow red on one region of
+the client lane's `h3-view/src/remote/seen.rs`, not this lane's). The user's computer was
+connected: 17 originals staged (the four LODs, both executables, the five DLLs, both `.snd`,
+`H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`, `extracted.tar`; SHA-256 equal to the PC's; no
+MP3s: no harness run), then the PC went away. The setup's full baseline was stopped at coverage
+in favour of CI's run on `master` (the skill's rule). **At its start** (the user, decision 52):
+T12 whole; an engine fix of a few lines found by the audit inside it, a bigger one its own task.
+The rules' tests were listed by a script over the `covers:` markers.
+
+**The audit of increment 2's exit criteria** (design note §38), on the branch's code:
+
+1. **The import.** `h3-map`'s original-data census (`SURVEY_CONDITIONS`): all 160 maps, victory
+   108 standard and 52 special (goals 0 to 10: 5, 2, 1, 1, 7, 5, 14, 7, 5, 4, 1), loss 141
+   standard and 19 special (a town 2, a hero 2, the time 15), the seven heroes and seven monsters
+   found on their tiles, the Grail in any town once, 23 victories with the standard also and 38
+   for computers too; `h3-map`'s `conditions.rs` (`each_goal_imports_with_its_codes_and_tiles_
+   resolved`, `each_loss_imports_with_its_tile_resolved`, `a_town_condition_naming_no_town_and_a_
+   negative_amount_are_refused`), `h3-game`'s `a_condition_naming_what_the_game_lacks_is_refused`.
+   **Gap closed:** the reader's refusal was tested for code 11 alone; `unknown_condition_kinds_
+   are_rejected` now refuses 11, 12 and 0xFE, each at its offset. **Holds.**
+2. **The settling.** `the_build_rewrites_the_standard_flag_of_goals_0_4_5_and_10` (GAM-VIC-002),
+   `the_build_drops_the_goals_and_losses_the_original_drops` (A-59 fixed, D-89), `an_unowned_town_
+   drops_the_town_loss_and_keeps_the_capture`, `no_draw_of_the_build_gives_the_victorys_artifact`
+   (GAM-VIC-016); the census on the built games (`SETTLED_CONDITIONS`: 52 victories and 19 losses
+   settled, none dropped, 28 with the standard also, the artifact out of every draw on the six
+   maps, each settled hero its record's type); GAM-2-3 (A-59), GAM-2-5 (D-89). **Holds.**
+3. **The moments.** Each goal and loss latches only at its moments, for the current player with
+   its human test: the turn's end (goals 0 to 4: `goals.rs`' artifact, creatures, resources,
+   upgrade and Grail tests), a human's turn start (`a_human_turn_start_tests_only_the_resources_
+   and_a_set_latch_stays`, `the_time_runs_out_at_a_humans_turn_start_past_the_days`), a visit's
+   end and an event (`a_visits_test_waits_for_the_decision_it_opened`, `an_events_rewards_test_
+   the_resources_goal_after_them`), an artifact (`a_rules_artifact_tests_the_artifact_goal_at_once_
+   the_hero_screens_never`), a build (`the_town_goals_are_tested_at_a_build_the_grail_goal_at_the_
+   grails_alone`), the flags (`moments.rs`' dwellings and mines), the events (`the_event_goals_are_
+   met_at_their_events_by_their_players`, `the_monster_goal_is_met_when_the_monster_joins_flees_or_
+   falls`, the transport's, `the_town_and_hero_losses_are_met_at_their_events_for_the_former_owner`,
+   `a_capture_tests_the_released_garrison_heros_loss_then_the_town`), none in a standard game
+   (`a_standard_game_tests_nothing`); every unit test's moment through `goals.rs`' `tested`, which
+   checks that a test changes nothing but its latch; the fifteen goal and loss maps' replays
+   (`goals_map.rs`); GAM-2-1, -6, -7, -8, -11 (decision 36's moments seen in the original).
+   **Gap closed:** §35's "a latch is never set for a defeated player" had no test (it holds by
+   construction: every test first requires the current player not defeated, §27). `h3-game`'s
+   `random_turns_under_a_goal_or_the_time_end_by_the_verdict` (64 cases of random End Turns and
+   hand-overs of three players on random teams under a resources goal, the time's loss or both,
+   random amounts, days and flags): no latch outlives its command's check; a goal's end names a
+   player not defeated whose team holds a human, or a goal for computers too, its team the
+   winner; the time's end has no winner, past the days; a conquest only with the standard; each
+   of the four ends reached (checked once by forbidding each). **Holds.**
+4. **The verdict.** `the_verdict_reads_the_goal_then_the_loss_then_the_conquest_with_the_
+   standard`, `a_goal_met_at_the_turns_end_ends_the_game_its_players_team_the_winner`, `a_hero_
+   goal_counts_only_for_a_team_holding_a_human` (A-62 fixed), `a_game_of_one_team_plays_on_when_
+   the_standard_does_not_count`, `an_endless_game_latches_but_never_ends`, `every_end_has_its_tag_
+   codes_and_hash_and_the_state_keeps_it_packed`, the property above; the first End Turn's census
+   (`FIRST_END_TURN`: no game of teams over at its first End Turn, Island of Fire plays on, no game
+   of one team won by the conquest at once); GAM-2-4, -5, -8. **Holds.**
+5. **The counts.** A-60: `the_creatures_goal_counts_each_army_once_a_garrison_hero_s_in_its_town`;
+   batch row GAM-2-1 showed the original counting each army once too (A-60 refuted,
+   `ADV-QUIRK-64` withdrawn by T11), so the engine's count is the original's, not a fix. D-85:
+   `a_mines_flag_tests_every_mine_and_lighthouse_of_the_team`, GAM-2-2. D-90: `the_transport_goal_
+   is_met_by_a_hero_carrying_it_into_its_own_town`, GAM-2-7. **Holds.**
+6. **The dismissal and the retreat's fact.** `the_losss_hero_cannot_be_dismissed`
+   (`ManageError::Critical`; `TWN-STUB-16` lifted), `a_battle_names_the_goals_hero_wanted_on_its_
+   side` (`RetreatFacts::wanted`; `ADV-STUB-9` amended); `h3-protocol`'s `game_command.rs` maps
+   `Critical`. **Holds.**
+7. **The score.** `score.rs`' six: the base's terms, the total on each difficulty
+   (`the_total_equals_the_f32_product`: every `i16` base on the five difficulties against the
+   x87's product), the human winners' scores, the Grail's finder hashed only when set
+   (`ADV-STUB-23`), the viewer's own; GAM-2-4 (Easy: 222 → 177), GAM-2-9 (Hard: 220 → 285,
+   A-63), GAM-2-10 (the Grail's +25 the digger's: the original's half). **Holds.**
+8. **The views, the wire, the env.** The conditions' view (`the_view_names_every_goal_and_loss_as_
+   settled_a_hero_by_its_type_a_monster_by_nothing`, `every_viewer_sees_the_settled_conditions_the_
+   heroes_by_their_types`; the census's first player's view), built from the settled conditions
+   alone, so no latch reaches it; the score the viewer's own (`the_observation_shows_the_viewers_
+   own_score`); the wire (`h3-protocol`'s `the_conditions_map_back_and_round_trip`, the end
+   reasons' mapping and text, `the_viewers_score_is_told_with_the_games_end`, `Critical`), the
+   fold gate over the golden replays. **Gap closed:** the env passes `GameResult` through whole,
+   but no env test ended by a goal or the time: `h3-sim`'s `the_scenarios_goal_and_time_end_the_
+   episode` (the duel won at Red's first End Turn by a resources goal: `Goal` for Red, Red's score
+   set; with a one-day time loss ended at Red's day-2 turn start: `TimeOut`, no winner, no
+   score). **Holds.**
+9. **Ids, sources, tests; the gates; batch GAM-2.** GAM-VIC-001 to -016, GAM-LOS-001 to -003,
+   GAM-SCO-001, -002 and the amended GAM-END-004 each with sources (the reading; VCMI or the wiki
+   where they speak; the design; batch GAM-2 for the thirteen it reads) and tests (1 to 11
+   `covers:` markers each); `ADV-QUIRK-63`, `-65` to `-68` in the ledger, `-64` withdrawn;
+   `ADV-STUB-23` in `docs/stubs.toml`; `check-rules` passes. Batch GAM-2 run twice and scored
+   (T11): every row as read but GAM-2-1, its rows' thirteen rules `verified`; the eight no row
+   reads `implemented` (GAM-VIC-002, -004, -007, -008, -012, -016, GAM-LOS-001, -003). The gates:
+   the verify below. **Holds.**
+
+**A residual found** (design note §39): the resources goal, the one tested at a human's turn
+start, latched there by a player whom the same check then defeats (its seven days out: a lone
+player left without a town, its victory without the standard, the goal met by the day's mine
+income) still wins: the verdict reads the latch after the eliminations, as the original's check
+orders them (survey §1.4), and the defeated winner has no score. What the original shows then is
+not read. No shipped map reaches it: the one resources goal (75 000 gold) counts the standard, so
+the lone player has won by the conquest before.
+
+**Increment 2 closed:** its scope (the sketch's item 2), decisions 33 to 52 and the task list
+moved to `E10-archive.md`; the design note stays in `E10-design.md` (§22 to §39).
+
+**The `shared/` task** (`shared/e10-t12`): ADR-0017 points 1, 2, 8, 9 and 10 as built (the
+setup's hero by its `HeroId`, the moments as built, no new day's moment, the human test, the
+verdict's reasons, the score's arithmetic, the views and their wire, the env's terminal, the
+versions) and its history line; `docs/06-security.md`'s increment 2 section as built; the
+README's E10 row (2 of 3) and `docs/BACKLOG.md`'s status.
+
+**The queue:** T12 left it; **T13a** (increment 3's survey: the starting bonus and the handicap;
+its cut at its start) and **T13b** (the checkpoint, the design note, the drafts and the cut)
+queued.
+
+**`master`'s CI red** on 3ce078d: its bench job failed on `week-start-taverns-36` (+2.05 %
+against the 2 % gate), the drift the town lane's E09 T70 had foreseen (master +1.96 % in its
+sandbox before its merge). This branch (master's engine code, tests only) measured 1 886 020
+(+1.98 %) and re-baselined it, then took the town lane's own re-baseline on `master` (8d556f5,
+CI's 1 887 159) at the merge of `master` 2049ae9. The `Clients` workflow's one region of `h3-view/src/remote/seen.rs` is
+the client lane's.
+
+**`cross-lane`** (the user's consent at T12): the env's test in the AI lane's `h3-sim`
+(`src/adventure/tests/end.rs`), its inbox told.
+
+**Verify** (`--scope adventure --summary --with-original-data`; the VM restarted once, the run
+repeated): every step passed (coverage 1 751 s, determinism 507 s, bench-check 699 s,
+original-data 60 s) but `check-lane` (by design; `--cross-lane` ok); `h3-sim`'s clippy clean.
+After `master` 2049ae9 merged in (#1382, #1384, the AI and town lanes' `cross-lane` work): the
+three new tests, `h3-game`'s and `h3-sim`'s end tests, `cargo check --workspace --all-targets`
+and `check-lane --cross-lane` pass; CI's full verify is the record.

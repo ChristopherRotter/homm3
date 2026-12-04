@@ -4,16 +4,29 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 51 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole, T10b2 whole, T10c whole, T11 whole), the next 52; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; increment 2 closed 2026-12-04 by T12's audit, its decisions 33 to 52 in `E10-archive.md` too; the next decision 53; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T12 — the audit of increment 2** (round 7; §38)
+**E10 T13a — increment 3's survey: the starting bonus and the handicap** (E10 decision 5; its cut
+at its start)
 
-- Against §38's nine exit criteria with their evidence; ADR-0017 as built (`shared/`, with
-  `docs/06-security.md`); increment 2 closed (its scope, decisions 33 to 42 and on, tasks to
-  `E10-archive.md`; the README's E10 row, `shared/`); increment 3's survey (the starting bonus and
-  the handicap) queued.
-- **Depends on:** T11 scored (done 2026-12-03, survey `E10-conditions.md` §8.1: every row as read
-  but GAM-2-1, A-60 refuted; thirteen rules `verified`). **Status:** next.
+- The original's code reading of the starting bonus (gold, a resource, an artifact or random)
+  and its draw, what Artifact gives a colour with no hero (`docs/epics/E27-design.md` §3.17), no
+  Resource under a random town (§3.9), the amounts the popups state, and the handicap's three
+  levels (game +0x1F6A8; §26.3); the census of the 160 shipped maps, VCMI and the wiki; disputes
+  `D-<n>` (next 91) and reading quirk candidates `A-<n>` (next 65); the batch's plan for the
+  readings at risk; the interfaces' sketch (`GameSetup`, the build, the views, the wire, the
+  shell's `CLT-STUB-9` and `CLT-STUB-10`, `h3-battle-client`'s `begin::Game::bonuses`); T13b's
+  questions. A new survey `docs/rules/surveys/E10-bonus.md`.
+- **Inputs:** the epic's sketch item 3; the client lane's note of 2026-11-19 (E27 M3 T7: the
+  bonus kept across a map change; the inbox below); E27's design §3, §26.3.
+- **Depends on:** T12 (done 2026-12-04: increment 2 closed). **Status:** next.
+
+**E10 T13b — increment 3's checkpoint, design note, drafts and cut** (E10 decision 5)
+
+- The checkpoint's questions to the user (`ADV-Q67` on), the design note's increment 3 part in
+  `E10-design.md`, the ADR amendment drafts in `docs/lanes/adventure/adr-drafts/`, the cut into
+  rounds with the exit criteria; the user's acceptance before the build.
+- **Depends on:** T13a.
 
 ## Inbox
 
