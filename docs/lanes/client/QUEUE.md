@@ -24,6 +24,15 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning: leave `CLT-STUB-9`
+  and `-10` to us**): E10 decision 59 (the user) lifts both `cross-lane` in E10 T15c, the
+  increment's last building task: `h3_game::PlayerSetup` gains `bonus: Option<BonusChoice>`
+  (`Artifact`, `Gold`, `Resource`, `Random`; `None` no bonus, the default) and `handicap: Handicap`
+  (`None`, `Mild`, `Severe`) in T15a, and T15c hands `h3_client::begin::Game`'s `bonuses` and
+  `handicaps` into the setup's players (the save's `[save]` table read first, E27 §46.3).
+  `PlayerView` gains each player's handicap and drawn bonus (the in-play scenario information).
+  Design note `docs/epics/E10-design.md` §40, §46, §49. Nothing to do now.
+
 - 2026-12-04 (the map client lane, E24 M5 T11a, `map-client/e24-m5-t11a`, label `cross-lane`
   with the user's consent; **for your review: built in your `h3-view` and `h3-battle-client`**):
   after a human's own hero's cast the mouse's track stayed busy until the next turn (the pointer
