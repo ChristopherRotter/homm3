@@ -247,7 +247,10 @@ fn a_random_faction_no_start_reads_is_drawn_for_the_resource() {
     // Blue's Random choice: its town fixed, no random hero, so the build draws none.
     plain.towns[1].faction = TownFaction::Fixed(town(&rules));
     let untouched = GameState::new(&rules, &plain, 0).unwrap();
-    assert_eq!(untouched.player_tavern(BLUE).unwrap().faction, Some(town(&rules)));
+    assert_eq!(
+        untouched.player_tavern(BLUE).unwrap().faction,
+        Some(town(&rules))
+    );
     let mut setup = plain.clone();
     setup.players[1].bonus = Some(BonusChoice::Resource);
     for seed in 0..8 {
