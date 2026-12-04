@@ -7037,3 +7037,42 @@ the original (part 4c).
   the terrain's track comes back where its fade began (MCL-Q12's fix) after an instant's dip. In
   the hot seat the cover's fade is play's as the original's. **Built:** nothing; it comes with the
   computers' turns (E31 increment 2, `MCL-STUB-5`'s note).
+
+### 5.49 A hero's cast and the turn that goes on (M5 T11a)
+
+The third hand test's part 2 (cut by the user as "the battle after a cast", 2026-12-04): after a
+cast the battle's cursor stayed the plain pointer, the "blocked" one after the options, the
+acting stack's movement shade gone; the map's options and cursor after that battle.
+
+- **Found.** Not the seat's turns this time: the record (`m5c-out/Judgement Day.player-1.jsonl`,
+  Blue's battle with two Blesses, rounds 2 and 3) replayed as `serve_turn` serves it pairs every
+  human turn, against the finished timeline and the waiting one at each served turn (T10c's fix
+  holds). The track: every action's start makes it busy (the pointer, the movement overlay
+  cleared), and only a turn's start (or Auto Combat's stop at the computer's cast, E17 M6 T5b2b)
+  ends that; a hero's cast starts no turn, so the human's stack stayed busy until the next
+  stack's turn: moves not taken, the pointer kept, a dialog's close set the panel's frame (the
+  "blocked" one). A battle fought here the same (E17's design §9.10 had the cast's return "not
+  modelled").
+- **The original's** (read, `action_dispatcher` 0x478D80): every action's start shows the pointer
+  (0x478E3A), takes the cursor's shade off (0x478E45) and clears the movement overlay, all 187
+  hexes (0x478E51), drawn again empty. After a hero's cast with no winner the turn goes on with
+  no new pick (0x479C6A to 0x479C90); the overlay is drawn again only when the acting stack
+  changed (0x479CD3: not after a cast); then on a human's turn here (+0x132B4, the player human)
+  the mouse's hex is forgotten (+0x132D4 = −1), the log settled (0x479D6B) and the mouse posted
+  again (0x479D76), without the input queue's flush; else the pointer (0x479D87).
+- **Built** (`cross-lane`, the client lane's `h3-view` and `h3-battle-client`, the user's consent
+  at the cut): `h3_view::mouse::track::Start::resumes`, the end of a human's own hero's cast,
+  where the track goes on with the turn as the original does: busy ended, the hex forgotten, the
+  log settled, the mouse posted where it rests. `pointer::hand_over` sets it for each turn's
+  human's hero's cast on a turn a human plays here with Auto Combat off at the cast (Auto
+  Combat's own stop keeps `hands_over`, which drops the moves the cast held).
+- **The movement shade after a cast:** the original's leaves it cleared until the next stack's
+  turn, a drawing slip (MCL-Q90's rule: the original's slips fixed in the client's profile, kept
+  in the original's): drawn again at the cast's end in the client's profile alone.
+- **The map after that battle.** The System Options button does nothing in `h3-map-view play`
+  without the shell (no host lends the dialog: `Hosted::dialogs` false, the command unbuilt) —
+  not the battle's doing; the shell's play opens it (part 1). The map's cursor invisible until
+  End Turn (the user, 2026-12-04): on Windows only (T10b's note: X11 brings it back), not
+  reproduced here; play takes the battle's last pointer (`Shown::pointer`, none outside the
+  window: the map's mouse `OFF`) and the timeline's cursor per frame. Left to the fourth hand
+  test with the battle's fault fixed, the view's hand-back logged (below).

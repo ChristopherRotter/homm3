@@ -54,6 +54,7 @@ const UNMARKS: Start = Start {
     unmarks: true,
     ends_tactics: false,
     hands_over: None,
+    resumes: None,
 };
 
 /// The mouse followed through the battle, checked gone on from the marks of shorter follows too.
@@ -2241,4 +2242,88 @@ fn a_stop_at_the_computer_s_cast_s_end_hands_the_turn_to_the_human() {
     assert!(!shown.log.contains(&(350, Logged::Settle)));
     let unread = follow(&log, &starts, &turns[..1], &inputs, &layout(), &name);
     assert!(!unread.log.contains(&(350, Logged::Settle)));
+}
+
+#[test]
+fn a_human_s_own_cast_s_end_goes_on_with_its_stack_s_turn() {
+    // E24 M5 T11a (the third hand test): a hero's cast starts no turn; at its end the original's
+    // dispatcher goes on with the same stack's turn (0x479D55 to 0x479D76): the mouse's hex
+    // forgotten, the log settled and the mouse posted where it rests, the moves after it taken.
+    // Before, the turn stayed busy: the action's pointer until the next turn. The movement
+    // shade the action cleared (0x478E51) comes back in the client's profile alone (0x479CD3: the
+    // original's draws it again only for another stack).
+    let mut o = battle();
+    o.sides[0].human = true;
+    let legal = legal();
+    let reach = BTreeSet::from([86, 87, 90]);
+    let log = [(50, Logged::Action), (60, Logged::Unmark)];
+    let cast = Start {
+        resumes: Some(300),
+        ..UNMARKS
+    };
+    let moves = [
+        shades(0, shadows(false, true), false),
+        Input::Move {
+            at: 5,
+            to: centre(90),
+        },
+        Input::Move {
+            at: 100,
+            to: centre(87),
+        },
+    ];
+    for bugs in [Bugs::Fixed, Bugs::Original] {
+        let field = Field {
+            observation: &o,
+            legal: &legal,
+            facing: &Facing::Sides,
+            bugs,
+        };
+        let turns = [Turn { field, human: true }];
+        let attack = run(&[], &[], &turns, &moves[..2]).frames[0].1;
+        let mut inputs = moves.to_vec();
+        let shown = run(&log, &[cast], &turns, &inputs);
+        assert_eq!(shown.frames, [(5, attack), (50, 6), (300, 1)], "{bugs:?}");
+        assert!(shown.log.contains(&(300, Logged::Settle)));
+        assert!(shown.log.contains(&(300, status("Move(0)", false))));
+        assert_eq!(shade_at(&shown, 5), reach);
+        assert!(shade_at(&shown, 100).is_empty());
+        let again = if bugs == Bugs::Fixed {
+            reach.clone()
+        } else {
+            BTreeSet::new()
+        };
+        assert_eq!(shade_at(&shown, 300), again, "{bugs:?}");
+        // A move after it is the human's.
+        inputs.push(Input::Move {
+            at: 400,
+            to: centre(90),
+        });
+        let shown = run(&log, &[cast], &turns, &inputs);
+        assert_eq!(
+            shown.frames,
+            [(5, attack), (50, 6), (300, 1), (400, attack)]
+        );
+        // Without its end the turn stays busy, as before.
+        let shown = run(&log, &[UNMARKS], &turns, &inputs);
+        assert_eq!(shown.frames, [(5, attack), (50, 6)]);
+    }
+    // On a turn no human plays here the action's pointer stays (0x479D87); a cast's end with
+    // the mouse never seen settles the log and posts nothing.
+    let field = Field {
+        observation: &o,
+        legal: &legal,
+        facing: &Facing::Sides,
+        bugs: Bugs::Fixed,
+    };
+    let computer = [Turn {
+        field,
+        human: false,
+    }];
+    let shown = run(&log, &[cast], &computer, &moves);
+    assert!(!shown.log.contains(&(300, Logged::Settle)));
+    let turns = [Turn { field, human: true }];
+    let shown = run(&log, &[cast], &turns, &moves[..1]);
+    assert!(shown.log.contains(&(300, Logged::Settle)));
+    assert!(shown.frames.iter().all(|&(t, _)| t < 300));
 }

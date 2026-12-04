@@ -663,7 +663,8 @@ fn followed(
     let casts = casts(record, timeline);
     let auto = Auto::casting(inputs, &starts, itself, &casts);
     let mut actions = actions(timeline);
-    hand_over(&mut actions, &mut Vec::new(), &auto, &casts);
+    let here: Vec<bool> = battles.iter().map(|(o, _, _)| human(o)).collect();
+    hand_over(&mut actions, &mut Vec::new(), (&auto, &casts), &here);
     let turns: Vec<Turn<'_>> = battles
         .iter()
         .enumerate()
@@ -760,6 +761,7 @@ fn actions(timeline: &Timeline) -> Vec<Start> {
             unmarks: a.unmarks,
             ends_tactics: a.ends_tactics,
             hands_over: None,
+            resumes: None,
         })
         .collect()
 }
@@ -778,18 +780,37 @@ pub fn casts(record: &Record, timeline: &Timeline) -> Vec<Option<Cast>> {
 }
 
 /// The actions' starts `starts` with the turns Auto Combat handed over at a cast's end by `auto`
-/// (E17 M6 T5b2b, CLT-Q61; `casts` the turns' casts, [`Auto::handed`]): `handed` the indices
-/// set last, cleared first and set again.
-fn hand_over(starts: &mut [Start], handed: &mut Vec<usize>, auto: &Auto, casts: &[Option<Cast>]) {
+/// (E17 M6 T5b2b, CLT-Q61; `casts` the turns' casts, [`Auto::handed`]), and those whose stack's
+/// turn goes on after a human's own hero's cast (E24 M5 T11a, [`Start::resumes`]: a turn a human
+/// plays here, by `human`, Auto Combat off at the cast): `handed` the indices set last, cleared
+/// first and set again.
+fn hand_over(
+    starts: &mut [Start],
+    handed: &mut Vec<usize>,
+    (auto, casts): (&Auto, &[Option<Cast>]),
+    human: &[bool],
+) {
     for i in handed.drain(..) {
         if let Some(start) = starts.get_mut(i) {
-            start.hands_over = None;
+            (start.hands_over, start.resumes) = (None, None);
         }
     }
     for (i, at) in auto.handed(casts) {
         if let Some(start) = starts.get_mut(i) {
             start.hands_over = Some(at);
             handed.push(i);
+        }
+    }
+    for (k, cast) in casts.iter().enumerate() {
+        let Some(cast) = cast else {
+            continue;
+        };
+        let own = human.get(k).copied().unwrap_or(false)
+            && !auto.from_start(k)
+            && !auto.on(k, cast.start);
+        if let Some(start) = starts.get_mut(cast.action).filter(|_| own) {
+            start.resumes = Some(cast.end);
+            handed.push(cast.action);
         }
     }
 }
@@ -930,7 +951,13 @@ impl<'l> Follower<'l> {
         if (0..before).any(changed) {
             self.mark = None;
         }
-        hand_over(&mut self.actions, &mut self.handed, &auto, &self.casts);
+        let here: Vec<bool> = self.turns.iter().map(|(r, _)| r.human).collect();
+        hand_over(
+            &mut self.actions,
+            &mut self.handed,
+            (&auto, &self.casts),
+            &here,
+        );
         let turns: Vec<Turn<'_>> = (self.turns.iter().enumerate())
             .map(|(k, (r, _))| Turn {
                 field: Field {
@@ -2208,5 +2235,127 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_hero_s_own_cast_hands_its_stack_s_turn_back_to_the_mouse() {
+        // E24 M5 T11a (the third hand test: after a cast the cursor stuck at the pointer, the
+        // movement shade gone, the "blocked" cursor after the options): a hero's cast starts no
+        // turn, and the mouse went on only at the next one. The cast's action now resumes its
+        // stack's turn at its end (`Start::resumes`, the original's 0x479D55): the mouse posted
+        // again, its moves taken. `scenarios/battle.toml` in hot seat, Orrin's Shield on the
+        // acting stack; under Auto Combat the computer's cast does not.
+        use h3_protocol::wire::Target;
+        use h3_view::anim::{Casts, Command as Given, Growing, Look, Speed};
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let tables = crate::assets::load(&dir.join("assets"), crate::assets::ALL).unwrap();
+        let layout = layout();
+        let (scenario, packs) = (dir.join("scenarios/battle.toml"), dir.join("../packs"));
+        let heroes = "[scenario.attacker_hero]\nhero_type = \"base:orrin\"\nmana = 20\n\
+                      max_mana = 20\nspell_book = [\"base:shield\"]\n\
+                      [scenario.defender_hero]\nhero_type = \"base:crag_hack\"\n";
+        let text = std::fs::read_to_string(&scenario).unwrap() + heroes;
+        let def = h3_pack_battle::parse_scenario(&text).unwrap();
+        let ruleset = crate::scenario::compiled(&def, &packs).unwrap();
+        let mut setup = crate::scenario::set_up(&def, &ruleset, 1).unwrap();
+        setup.human = [true, true];
+        let mut live = crate::live::Live::new(
+            &ruleset,
+            setup,
+            1,
+            ([true, true], crate::live::Computer::Greedy),
+        )
+        .unwrap();
+        let opening = h3_view::record::parse(&live.record().unwrap()).unwrap();
+        let snapshot = opening.first_snapshot().unwrap().clone();
+        let look = Look {
+            frames: (0..24).map(|g| (g, 4)).collect(),
+            times: [3000, 500, 500, 100],
+            ..Look::default()
+        };
+        let looks = (snapshot.stacks.iter())
+            .map(|s| (s.creature, look.clone()))
+            .collect();
+        let (magic, casts) = (std::collections::BTreeMap::new(), Casts::default());
+        let stage = crate::motion::stage(&opening, &tables, &layout, (&magic, &casts, None));
+        let mut growing = Growing::new(&snapshot, &looks, stage, Speed::new(2), Some(1)).unwrap();
+        let mut turned: Vec<Turned> = live.turn().into_iter().collect();
+        let turn = live.turn().unwrap();
+        let stack = turn.observation.active.unwrap();
+        let to = (turn.commands.iter())
+            .find_map(|c| match c {
+                Command::Move { to } => Some(*to),
+                _ => None,
+            })
+            .unwrap();
+        let shield = Command::Cast {
+            spell: 27,
+            target: Target::Stack { stack },
+            second: Target::None {},
+        };
+        let played = live.play(shield).unwrap().unwrap();
+        let (events, seen): (Vec<_>, Vec<_>) = played.events.into_iter().unzip();
+        let given = Given {
+            at: Some(3000),
+            events: &events,
+        };
+        growing.push_seen(&given, false, &seen);
+        turned.extend(live.turn());
+        let record = h3_view::record::parse(&live.record().unwrap()).unwrap();
+        let timeline = growing.waiting();
+        let cast = timeline.actions.iter().find(|a| a.cast.is_some()).unwrap();
+        let [x, y] = layout.hex_box(to / 17, to % 17);
+        let point = [x + 22, y + 26];
+        let inputs = [
+            Input::Move {
+                at: cast.start - 1,
+                to: point,
+            },
+            Input::Move {
+                at: cast.end + 500,
+                to: [point[0] + 1, point[1]],
+            },
+        ];
+        let name = |hint: &Hint, _: &Observation| format!("{hint:?}");
+        let follow = |inputs: &[Input]| {
+            let read = (&timeline, &turned[..]);
+            let words = (&layout, &name as _);
+            followed(&record, read, (inputs, &[]), words, (&tables, Bugs::Fixed))
+        };
+        let shown = follow(&inputs);
+        let frame = |t| {
+            (shown.frames.iter())
+                .rfind(|&&(at, _)| at <= t)
+                .map(|&(_, f)| f)
+        };
+        let moves = frame(cast.start - 1).unwrap();
+        assert_ne!(moves, 6);
+        // The action's pointer at its start (the synthetic cast takes no time here).
+        assert!(
+            shown.frames.contains(&(cast.start, 6)),
+            "{:?}",
+            shown.frames
+        );
+        assert_eq!(frame(cast.end + 500), Some(moves), "{:?}", shown.frames);
+        assert!(
+            shown
+                .log
+                .contains(&(cast.end, h3_view::battle_log::Logged::Settle))
+        );
+        // Under Auto Combat (switched on before the cast) the turn stays the computer's.
+        let auto = [
+            Input::Auto {
+                at: cast.start - 1,
+                turn: 0,
+            },
+            inputs[0],
+            inputs[1],
+        ];
+        let shown = follow(&auto);
+        assert!(
+            !shown
+                .log
+                .contains(&(cast.end, h3_view::battle_log::Logged::Settle))
+        );
     }
 }

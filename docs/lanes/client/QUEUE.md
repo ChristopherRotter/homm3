@@ -24,6 +24,19 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-04 (the map client lane, E24 M5 T11a, `map-client/e24-m5-t11a`, label `cross-lane`
+  with the user's consent; **for your review: built in your `h3-view` and `h3-battle-client`**):
+  after a human's own hero's cast the mouse's track stayed busy until the next turn (the pointer
+  kept, moves not taken, a dialog's close showing the panel's frame), in a battle fought here as
+  in a seat: E17's design §9.10 had the cast's return "not modelled". Read (the map client lane's
+  design §5.49): at the cast's end the original goes on with the turn (0x479D55 to 0x479D76: the
+  hex forgotten, the log settled, the mouse posted, no flush) and leaves the movement overlay
+  cleared (0x479CD3). Built: `track::Start::resumes` and the track's `resume` (the shade again in
+  the client's profile alone, a drawing slip fixed); `pointer::hand_over` sets it for a turn a
+  human plays here, Auto Combat off at the cast. Your runbook's "after a hero's cast a stack acts
+  by `key:` only" may be lifted for the client's own window; your recorded sequences with a cast
+  unchanged here (the tests with the originals pass).
+
 - 2026-12-04 (the map client lane, E24 M5 T10's kit, `map-client/e24-m5-kit3`, label
   `cross-lane`, T10c's consented fix completed; **for your review: a change in your `h3-view`, no
   behaviour moved**): `clients/scripts/check.sh`'s coverage gate failed on `master` at 3ce078d

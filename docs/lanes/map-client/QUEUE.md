@@ -33,7 +33,8 @@ by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` 
 cut in three by the user at its start (2026-12-03), the kit after all three; T9c1 to T9c3 done
 2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`). The second hand test
 (2026-12-03) cut by the user into T10a to T10d, M5 archived after them and a short third hand
-test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed).
+test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed). The third hand
+test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them.
 
 ### E24 M5 T8 — M5's closure
 
@@ -61,8 +62,14 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
   **done** 2026-12-03 (the log's "M5 T10c", "M5 T10a", design §5.47, §5.48). The third kit
   **built** 2026-12-04 (the log's "M5 T10's kit": `m5c.cmd`, `m5c-notes.txt`, `m5c/`, attached to
   the session's chat as `m5c-kit.zip`; T10c's coverage gap fixed in the same pull request).
-  **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the user, then M5
-  archived.
+  **The third hand test** 2026-12-04 (the log's "M5's third hand test": `m5c-notes.txt`, staged):
+  its findings cut by the user into **T11a** (the battle after a cast: its cursor, the active
+  stack's shadow, the map's options after it), **T11b** (two humans meeting: play ended at Blue's
+  attack on Red; Blue's hero hidden in Red's view), **T11c** (the battle's start and sound in
+  play: the fade-in's freeze, the map's music in the battle, the buttons' clicks) and **T11d**
+  (the map's: the attack cursor beside a guard, the options' "Return to game" delay), in that
+  order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
+  "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b.
 
 ## Inbox
 
