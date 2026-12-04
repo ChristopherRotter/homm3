@@ -12,7 +12,7 @@
 //!   cursor's, `Hover::cursor`). Only today's: the original's cursor counts the days of a longer
 //!   path and its red arrows show it, which the engine's query does not answer (MCL-Q37): a tile
 //!   beyond today's reach shows the arrow and a click there only moves the pointer. Since E24 M5
-//!   T11d (protocol v108, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
+//!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
 //!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it.
 //! - **The host's facts** ([`Hosted`]): the reaches given so far and the walks the engine refused
 //!   (a direction key's step into an obstacle: nothing happens, as the original's
@@ -89,7 +89,7 @@ pub struct Reach {
     /// The points each path costs, by the tile's column and row on the hero's level.
     pub costs: BTreeMap<(i32, i32), u32>,
     /// The tiles it reaches that a monster guards, by column and row on the hero's level (E24 M5
-    /// T11d, `Moves::guarded` since protocol v108; MCL-Q37 (a) for them): the cursor's attack
+    /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
     /// there (`Hover::cursor_by`).
     pub guarded: BTreeSet<(i32, i32)>,
 }

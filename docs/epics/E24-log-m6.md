@@ -73,3 +73,49 @@ On `map-client/e24-m6-t1a`, `master` at 0a22a18; `cross-lane` into the client la
   the same) and the map's `h3map.py drawn` (56 situations and every sequence and scripted game,
   none not the same: the choice boxes and End Turn's question among them), the engine's `h3` and
   `h3-server` of `master` for the scripted ones. Nothing captured under Wine (no frame changed).
+
+### M6 T1b1, part one — the facts and the map's creature dialog (2026-12-04)
+
+On `map-client/e24-m6-t1b1` (two workers: the engine's facts, the client's builder), `master`
+merged at 734b691; `cross-lane` into the adventure, server, ai, battle and client lanes. No window
+in play yet (no host until T1c and T3); the recordings are part two.
+
+- **T1b's cut** (the user, at its start): T1b1 the creature dialog **with its facts** (one task
+  over the agent's three-way cut), T1b2 the split dialog; both recorded over the original's hero
+  screen, the host masked (over building T1c's army dialog first). Then (17:54) **`cross-lane`
+  into the ai and battle lanes to avoid duplicated derivations**.
+- **The reading** (design §6.1): `creature_dialog_create` 0x5F3B50 whole, `hero_bonuses_to_stack`
+  0x4E6120 whole (the specialty's division whole, `idiv` 0x4E62B4: the engine's whole steps
+  stand), the Dismiss button 0x5F6D50, the hero screen's call (119, 20; Dismiss for an army of
+  more than one stack, not view-only).
+- **The engine's facts** (GAM-HER-004, GAM-HER-005): `h3_game::hero_facts` (`facts.rs`) gives an
+  own hero's morale and luck effects with their sources (`derive_battle_hero` with its battle
+  bonuses on the map) and each stack's numbers with the hero (`h3_battle::stack_stats`, the
+  battle's `Stack::new` statistics made public, unchanged) and its morale and luck on the map (no
+  town, no ground; the computer's private port of `army_stack_morale`, `army_stack_luck` and
+  `stack_base_morale` moved there unchanged, the computer calling it; its tests, the golden
+  replays and the bot reports unchanged). `observe` fills `HeroInfo::facts` for the owner's own
+  heroes; **protocol v108** (after #1408's v105, #1411's v106 and #1415's v107); a fold keeps them as they were
+  (`MCL-STUB-100`; the fold gate's part "hero facts" under it). The battle lane's inbox: the
+  Hourglass's cap before the Halflings' minimum on the map, after it in the battle (theirs to
+  check).
+- **The dialog** (`h3_ui::stats::Form::Map`): no health left line, Upgrade (74, 236) and Dismiss
+  (19, 236) on `Box46x32.pcx`, disabled Upgrade by `shown.states`, the ability text only without
+  either, the status line last; the map's `[stats]` layout. `h3_map_view::creature`: `of` builds
+  `Stats` from the view's facts, the rules, the battle's asset tables and the catalogues
+  (`KEYS`, the `creature-ability` family; `stats.dismiss` = GENRLTXT 13 added to the common
+  catalogue); `open` drives the dialog and its Dismiss question, answering
+  `Manage::Army { ArmyCommand::Dismiss }`; the descriptions' sources shared with the battle client
+  in `h3_view::account` (`hero_list`, `with_grail`, the Alliance's join, the army's alignments,
+  undead and minimums), the battle's captures unchanged. `h3-map-view` now depends on `h3-view`
+  and `h3-content`. The hot seat's `facts` reads them from `observe` (the fold's are stale).
+- **Provisional until part two's recordings:** the name by the stack's count, the picture's DEF
+  (the battle's tables), the B DEFs' frames on the map (CLT-Q36); left to the hosts: the
+  creature's animation, the buttons disabled for a player not human at this computer.
+- **Checked:** root: check-arch, check-rules, check-stubs, check-docs, check-exe-map, check-lane
+  `--cross-lane`, clippy, the changed crates' tests and coverage (100 %); clients: `check.sh` (all
+  gates, coverage 100 %), the battle's `h3drive.py drawn` (270, none changed); after merging
+  `master` the workspaces checked and the changed crates' tests run again. **Judgement Day's pinned
+  hash moved** with `master`'s #1412 (E10 T15a, the setup's bonus and handicap; the game the same:
+  128 commands, day 8): re-pinned to 0xcf678062f09a28e1, the window game run again with
+  `h3play.py` (its replay the script's, every view's frames read back exact).

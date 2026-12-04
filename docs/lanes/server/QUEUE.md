@@ -10,7 +10,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-04 (the map-client lane, E24 M5 T11d, `map-client/e24-m5-t11d`, `cross-lane` with the
   user's consent; MCL-Q37 (a) for the guarded tiles; **informational, nothing to build**): protocol
-  **v108** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
+  **v109** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
   ascending, of the reachable tiles a monster guards, ADV-MON-005; `Moves::guarded_tiles` reads
   them), filled by `map::game::moves(reach, state, rules)` from `AdventureState::guard_of` (the
   engine's own test; h3-adventure unchanged). The answer stays unnumbered and unrecorded; the
@@ -18,6 +18,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   keeps its gate. Your MCL-Q37 note of 2026-11-19 stands for the rest (costs over several days,
   armies at level 0, banks' guards).
 
+- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
+  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
+  of 2026-12-04 (one derivation per rule); **for your review**): protocol v108:
+  `wire::game::HeroInfo::facts: Option<HeroFacts>` (owner only), `HeroFacts { morale_luck:
+  Vec<MoraleLuck>, stacks: Vec<StackFacts> }`, `StackFacts { slot, attack, defense, damage: [u16;
+  2], health, speed, morale, luck }`, mapped in `map/game.rs::hero_info` (`hero_facts`, the
+  battle's `morale_luck`); the fold keeps them as they were (`MCL-STUB-100`, marker in `fold.rs`'s
+  hire branch), and the fold gate's new part "hero facts" stands under it. v108 follows master's
+  v107 (#1415): the version lines of `lib.rs` merge both paragraphs.
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
   game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
   engine generates the original's random maps (ADR-0029), the same map per template table, choices

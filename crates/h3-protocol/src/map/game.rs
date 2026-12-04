@@ -25,7 +25,7 @@ use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
     GuildHero as EngineGuildHero, GuildPart as EngineGuildPart, GuildPlayer as EngineGuildPlayer,
-    GuildRow as EngineGuildRow, HeroInfo as EngineInfo, HillFortView,
+    GuildRow as EngineGuildRow, HeroFacts as EngineFacts, HeroInfo as EngineInfo, HillFortView,
     HireCreature as EngineCreature, HireSeen as EngineSeen, HireView, HiredPart as EngineHiredPart,
     LevelUpView, MapGarrisonView, MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen,
     MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerView, SlotState as EngineSlot,
@@ -45,13 +45,13 @@ use crate::wire::game::{
     ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat, DefeatReason,
     EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
     GarrisonStack, Goal, GoalKind, Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking,
-    GuildRow, HeroDetails, HeroInfo, HillFortRow, HillFortState, HillFortWindow, Hire,
+    GuildRow, HeroDetails, HeroFacts, HeroInfo, HillFortRow, HillFortState, HillFortWindow, Hire,
     HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
     Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
     MeetingPart, Monster, Month, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnMapHero,
     Player, Pos, PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, Score,
-    SkillLevel, SlotState, StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart,
-    ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen,
+    SkillLevel, SlotState, StackFacts, StockEntry, Summoned, TavernHero, TavernHeroHead,
+    TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen,
     UniversityVisit, Victory, VisitBonus, Week,
 };
 
@@ -816,6 +816,7 @@ fn hero_info(h: &EngineInfo) -> HeroInfo {
         hero_type,
         details,
         army,
+        facts,
     } = h;
     HeroInfo {
         id: id.raw(),
@@ -824,6 +825,32 @@ fn hero_info(h: &EngineInfo) -> HeroInfo {
         army: army
             .as_ref()
             .map(|army| army.iter().copied().map(army_stack).collect()),
+        facts: facts.as_ref().map(hero_facts),
+    }
+}
+
+/// An own hero's facts on the wire (protocol v108, E24 M6 T1b1).
+fn hero_facts(f: &EngineFacts) -> HeroFacts {
+    HeroFacts {
+        morale_luck: f
+            .morale_luck
+            .iter()
+            .filter_map(super::morale_luck)
+            .collect(),
+        stacks: f
+            .stacks
+            .iter()
+            .map(|s| StackFacts {
+                slot: s.slot,
+                attack: s.attack,
+                defense: s.defense,
+                damage: s.damage,
+                health: s.health,
+                speed: s.speed,
+                morale: s.morale,
+                luck: s.luck,
+            })
+            .collect(),
     }
 }
 

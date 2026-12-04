@@ -56,7 +56,7 @@ pub fn answer(
 /// A hero's reachable tiles as a path tree ([`Moves`]): each tile's path from `reach`
 /// (`Reach::path`, the tiles in `Reach::tiles`' order) entered step by step, a step that some
 /// earlier path took shared, a new one a new node; the tile's last node carries its points, and
-/// is listed guarded when a monster of `state`'s map guards the tile (v108, E24 M5 T11d:
+/// is listed guarded when a monster of `state`'s map guards the tile (v109, E24 M5 T11d:
 /// `h3_adventure::AdventureState::guard_of`, ADV-MON-005, by `rules`).
 pub fn moves(reach: &Reach, state: &GameState, rules: &GameRuleset) -> Moves {
     let origin = pos(reach.origin());

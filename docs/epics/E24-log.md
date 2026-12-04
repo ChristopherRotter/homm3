@@ -5074,7 +5074,7 @@ baseline lost to a VM restart.
   its next frame and `continue`s; the loop's wait then had nothing due (`WAIT_MS`, 250 ms) and
   drew the close's whole redraw only after it (the kit's `m5c.txt`: a frame 253.5 ms late in the
   second game of part 1, seven Returns).
-- **Built:** `Moves::guarded` and `Moves::guarded_tiles` (v108), `map::game::moves(reach, state,
+- **Built:** `Moves::guarded` and `Moves::guarded_tiles` (v109), `map::game::moves(reach, state,
   rules)` (each reachable tile's node when `AdventureState::guard_of` names a guard);
   `Reach::guarded`, `Hover::cursor_by`'s `guarded` (the play's reach's; none: the facts');
   `window::wait_ms` (no wait while a whole redraw is due, after a hosted dialog or battle).
@@ -5096,5 +5096,5 @@ baseline lost to a VM restart.
   map-client scoped verifies (only `check-lane`, the cross-lane result; the server's bench
   `session-random-play-full` +0.46 %; its coverage asked `guarded_tiles` to drop an unreachable
   `?`, and the wire's JSON form test the new field); `check-lane --cross-lane` ok.
-- **`master` merged** (1e82e33, #1415: the server lane's E16 M7 T5 took v107): this change is
-  protocol **v108**.
+- **`master` merged** twice (#1415, the server lane's E16 M7 T5, took v107; #1416, `map-client-sub1`'s
+  M6 T1b1, v108 and the same re-pin of Judgement Day): this change is protocol **v109**.

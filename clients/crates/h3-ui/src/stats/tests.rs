@@ -23,6 +23,8 @@ fn stats_layout() -> StatsLayout {
         ok: "iOKAY.def".into(),
         cast_back: "Box46x32.pcx".into(),
         cast: "icm005.def".into(),
+        dismiss: "iViewCr2.def".into(),
+        upgrade: "iViewCr.def".into(),
     }
 }
 
@@ -66,6 +68,7 @@ fn marksmen() -> Stats {
         ability: Some("Shoots twice".into()),
         cast: false,
         modal: true,
+        form: Form::Battle,
     }
 }
 
@@ -1252,4 +1255,141 @@ fn a_siege_towns_buildings_and_the_grail_have_their_lines() {
         ..Account::default()
     };
     assert_eq!(describe::morale(&c, &account, 9), "G|-pendant-L1-temp +5");
+}
+
+/// The adventure map's dialog (E24 M6 T1b1, design §6.1): `marksmen` on the map, with `dismiss`
+/// and `upgrade` offered as given.
+fn on_the_map(dismiss: bool, upgrade: Option<bool>) -> Stats {
+    Stats {
+        effects: Vec::new(),
+        form: Form::Map { dismiss, upgrade },
+        ..marksmen()
+    }
+}
+
+#[test]
+fn the_maps_dialog_has_no_health_left_and_its_buttons_in_the_executables_order() {
+    // 0x5F3B50: the lines without 215 and 216; the OK, the Upgrade (0x5F6AE0), the Dismiss
+    // (0x5F6D50), then the status line (0x5F413C); no ability text beside either button.
+    let m = layout(
+        &stats_layout(),
+        &texts(),
+        &on_the_map(true, Some(false)),
+        ([119, 20], 3),
+        Bugs::Original,
+    );
+    let ids: Vec<u16> = m.dialog.items.iter().map(Item::id).collect();
+    assert_eq!(
+        ids,
+        [
+            200,
+            203,
+            202,
+            201,
+            204,
+            205,
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            217,
+            218,
+            219,
+            220,
+            225,
+            0x7802,
+            UPGRADE_BACK,
+            UPGRADE,
+            DISMISS_BACK,
+            DISMISS,
+            224
+        ]
+    );
+    let area = |id| m.dialog.item(id).and_then(Item::area);
+    assert_eq!(area(DISMISS_BACK), Some(([19, 236], [48, 34])));
+    assert_eq!(area(DISMISS), Some(([20, 237], [46, 32])));
+    assert_eq!(area(UPGRADE_BACK), Some(([74, 236], [48, 34])));
+    assert_eq!(area(UPGRADE), Some(([75, 237], [46, 32])));
+    let def = |id| match m.dialog.item(id) {
+        Some(Item::Button(b)) => Some(b.def.as_str()),
+        _ => None,
+    };
+    assert_eq!(def(DISMISS), Some("iViewCr2.def"));
+    assert_eq!(def(UPGRADE), Some("iViewCr.def"));
+    // The Upgrade disabled while the player cannot pay (0x5F41C9), the Dismiss enabled.
+    assert!(m.shown.state(UPGRADE).disabled);
+    assert!(!m.shown.state(DISMISS).disabled);
+    assert_eq!(m.shown.texts.get(&ABILITY), None);
+    // The speed's line keeps its row (161) with the health left's (142) empty.
+    let at = |id| area(id).map(|(at, _)| at);
+    assert_eq!(at(217), Some([154, 161]));
+}
+
+#[test]
+fn the_maps_dialog_shows_the_ability_text_without_its_buttons_and_none_when_held() {
+    // Neither offered (the hero screen's army of one stack): the ability text (0x5F40DF).
+    let m = layout(
+        &stats_layout(),
+        &texts(),
+        &on_the_map(false, None),
+        ([119, 20], 3),
+        Bugs::Original,
+    );
+    let ids: Vec<u16> = m.dialog.items.iter().map(Item::id).collect();
+    assert_eq!(ids[ids.len() - 2..], [ABILITY, 224]);
+    assert_eq!(
+        m.shown.texts.get(&ABILITY).map(String::as_str),
+        Some("Shoots twice")
+    );
+    // The held one (a right click) clears both buttons (0x5F3B50) and has no OK.
+    let held = layout(
+        &stats_layout(),
+        &texts(),
+        &Stats {
+            modal: false,
+            ..on_the_map(true, Some(true))
+        },
+        ([119, 20], 3),
+        Bugs::Original,
+    );
+    let ids: Vec<u16> = held.dialog.items.iter().map(Item::id).collect();
+    assert!(!ids.contains(&DISMISS) && !ids.contains(&UPGRADE) && !ids.contains(&0x7802));
+    assert!(ids.contains(&ABILITY));
+}
+
+#[test]
+fn the_maps_dismiss_and_upgrade_close_the_dialog_with_their_ids() {
+    let open = |upgrade| {
+        let window = layout(
+            &stats_layout(),
+            &texts(),
+            &on_the_map(true, Some(upgrade)),
+            ([119, 20], 3),
+            Bugs::Original,
+        );
+        Modal::new(window, Hints::default(), &mut Memory::new(Bugs::Original))
+    };
+    // The Dismiss at (20, 237) on the dialog at (119, 20): its release over it ends the dialog
+    // with 0x7803; the procedure's question is the caller's.
+    let mut modal = open(true);
+    let dismiss = [119 + 30, 20 + 250];
+    assert_ne!(modal.press(dismiss), Outcome::Nothing);
+    assert_eq!(modal.release(), Outcome::Closed(DISMISS));
+    // The Upgrade enabled: 300.
+    let mut modal = open(true);
+    let upgrade = [119 + 85, 20 + 250];
+    assert_ne!(modal.press(upgrade), Outcome::Nothing);
+    assert_eq!(modal.release(), Outcome::Closed(UPGRADE));
+    // Disabled: no press.
+    let mut modal = open(false);
+    assert_eq!(modal.press(upgrade), Outcome::Nothing);
+    // The backs take the mouse but are nothing to it: no hint, as the cast button's.
+    let mut modal = open(true);
+    let mut memory = Memory::new(Bugs::Original);
+    assert!(!modal.hover(&mut memory, [119 + 19, 20 + 236]));
 }

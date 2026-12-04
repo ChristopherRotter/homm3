@@ -10,26 +10,36 @@ lane HANDOFF's (three sessions).
 ## Current state
 
 - **E24 M6** (the hero's screens: the epic's M6 section and "The parallel plan"): **refined**
-  2026-12-04 at T0 with the user (the log's "M6 T0"): the sketch plus a University, a map Tavern
-  and a garrison's exchange; the battle's spell book and creature dialog moved into `h3-ui` with
-  the client lane; the hero's facts (MCL-Q61, Q65, Q66) added to the engine's view by this
-  sub-lane; the `cross-lane` consents for both. **T1** (the army's parts) cut by the user at its
-  start into T1a to T1c (this queue). **T1a done** 2026-12-04 (the log's "M6 T1a"): one message
-  box in `h3-ui` (`h3_ui::message`; `h3_view::message` its re-export) and the creature dialog
-  moved there (`h3_ui::stats`), no window changed. **Next: T1b**, the creature dialog on the map
-  with Dismiss and Upgrade, and the split dialog; then T1c, T2 (the recruit dialog).
+  2026-12-04 at T0 with the user (the log's "M6 T0"); **T1a done** (#1406 merged: one message box
+  and the creature dialog in `h3-ui`). **T1b** cut by the user at its start (2026-12-04): T1b1 the
+  creature dialog on the map **with its facts** (the engine's view, `cross-lane` under T0's
+  consent), T1b2 the split dialog; both recorded over the original's hero screen, the host masked.
+  **T1b1 part one done** (PR #1416, `cross-lane`: the engine's facts at **protocol v108**,
+  GAM-HER-004, GAM-HER-005, `MCL-STUB-100`; the map's dialog `h3_map_view::creature`); **next: T1b1
+  part two**, the harness and the recordings (the queue's entry), then T1b2, T1c, T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
   The dialogs the town screen shows too are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s
   inbox each one's entry for a town when it merges.
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q200**, **MCL-STUB-100**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q200**, **MCL-STUB-101**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T1a's (`map-client/e24-m6-t1a`, label `cross-lane`): watch it until it
-  merges.
+- **Open pull requests:** #1416 (T1b1 part one, `map-client/e24-m6-t1b1`, label `cross-lane`): watch it
+  until it merges.
 
 ## Recent sessions
+
+- **2026-12-04, M6 T1b1 part one** (the PC's originals staged first; the setup's baseline
+  stopped, `master`'s Clients run green; Wine set up). T1b cut with the user (the dialog with its
+  facts, then the split; recorded over the hero screen, masked; later `cross-lane` into the ai and
+  battle lanes to avoid duplication). Read the map's dialog (design §6.1); `Form::Map`; two
+  workers in `/home/claude/wt-facts`: the engine's facts (the computer's morale and luck port
+  moved to `h3_game::facts`, `h3_battle::stack_stats` public) and the client's builder
+  (`h3_view::account` shared with the battle client). `master` merged three times (v105 to v107 taken:
+  ours v108); #1412's setup moved Judgement Day's pinned hash, re-pinned here (the window game
+  run again with `h3play.py`). Disk ran short: the stale baseline build and the coverage builds
+  removed.
 
 - **2026-12-04, M6 T1a** (the PC's originals, MP3s and videos staged first; the VM restarted once,
   the baseline replaced by CI's green Clients run on `master`). T1 cut with the user (three
@@ -37,9 +47,3 @@ lane HANDOFF's (three sessions).
   `h3_ui::message` (on `h3_ui::input`), `h3_view::stats` moved to `h3_ui::stats`, both re-exported
   from `h3-view`; check.sh passed (coverage 100 %), both viewers' `drawn` as kept. The client
   lane's, the lane's and sub2's inboxes told.
-
-- **2026-12-04, M6 T0** (the session that opened the sub-lane: `shared/sub-lanes` #1397, the
-  lane's `map-client/e24-sub-lanes` #1398). Surveyed the notices, the engine's decisions and
-  commands, the readings, the client lane's battle dialogs and the facts the hero screen lacks;
-  the user took each recommendation (four questions); the epic's M6 section, this queue's T1 to
-  T8, the eight inbox entries moved here, MCL-Q61, Q65, Q66 answered. Docs only. Next: T1.

@@ -44,12 +44,12 @@ struct Seen {
     tiles: usize,
     /// Reaches whose tree has a node no path ends on: a flying or water-walking hero's pass.
     passing: usize,
-    /// Reachable tiles a monster guards (v108).
+    /// Reachable tiles a monster guards (v109).
     guarded: usize,
 }
 
 /// Checks the wire's `tree` against `reach` in `state`: its tile and points, every tile's points
-/// and path (each node's path built once), the tiles a monster guards (v108: the engine's
+/// and path (each node's path built once), the tiles a monster guards (v109: the engine's
 /// `guard_of`, each tile's node once, ascending), and a client's reads on a sample of them.
 fn same(
     reach: &Reach,
@@ -168,7 +168,7 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
     assert_eq!(tree.path(at(6, 4)), Some(vec![at(5, 4), at(6, 4)]));
     assert_eq!(tree.path(at(5, 4)), None);
     assert_eq!(tree.path(at(9, 9)), None);
-    // v108: the guarded node's tile; a node out of the tree, node 0 and a passed node name none.
+    // v109: the guarded node's tile; a node out of the tree, node 0 and a passed node name none.
     assert_eq!(tree.guarded_tiles(), [at(7, 6)]);
     let odd = Moves {
         guarded: vec![0, 2, 3, 9],
