@@ -640,5 +640,52 @@ class LevelUpHero(unittest.TestCase):
         self.assertGreaterEqual(count, 22)
 
 
+class CreatureDialogs(unittest.TestCase):
+    """E24 M6 T1b1 part two: the creature dialog's recordings, their entries checked, ours'
+    digests of the boxes in order and drawn.txt read back as written."""
+
+    def entries(self, text):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "CREATURE",
+                                                                     Path(tmp)):
+            (Path(tmp) / "set.toml").write_text(text)
+            return h3map.creature_entries()
+
+    def test_the_kept_set_reads(self):
+        ids = [e["id"] for e in h3map.creature_entries()]
+        self.assertIn("dismiss", ids)
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_an_entry_s_refusals(self):
+        base = 'id = "a"\nsituation = "s"\n'
+        self.assertEqual(self.entries(f"[[dialog]]\n{base}slot = 2\n")[0]["slot"], 2)
+        for rest, why in [("slot = 7\n", "slot past 6"), ("slot = 0\nother = 1\n", "unknown"),
+                          ('slot = 0\nopen = "middle"\n', "`open`"),
+                          ('slot = 0\npress = "upgrade"\n', "`press`"),
+                          ('slot = 0\nopen = "right"\npress = "luck"\n', "after a left")]:
+            with self.assertRaises(ValueError) as refused:
+                self.entries(f"[[dialog]]\n{base}{rest}")
+            self.assertIn(why, str(refused.exception))
+
+    def test_the_digest_is_of_the_boxes_in_order(self):
+        import numpy as np
+
+        screen = np.arange(600 * 800, dtype=np.uint16).reshape(600, 800)
+        a, b = [0, 0, 2, 2], [10, 10, 3, 1]
+        self.assertNotEqual(h3map.creature_digest(screen, [a, b]),
+                            h3map.creature_digest(screen, [b, a]))
+        other = screen.copy()
+        other[100, 100] = 0
+        self.assertEqual(h3map.creature_digest(screen, [a, b]),
+                         h3map.creature_digest(other, [a, b]))
+
+    def test_the_digests_written_read_back(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "CREATURE",
+                                                                     Path(tmp)):
+            self.assertEqual(h3map.creature_drawn_digests(), {})
+            kept = {"b": ("00ff", [2, 1]), "a": ("abcd", [2, 0])}
+            h3map.write_creature_digests(kept)
+            self.assertEqual(h3map.creature_drawn_digests(), kept)
+
+
 if __name__ == "__main__":
     unittest.main()

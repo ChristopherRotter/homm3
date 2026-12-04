@@ -884,7 +884,36 @@ fn names_and_armies_in_the_map_and_the_engine_s_staging() {
         })
         .unwrap();
     assert_eq!(town.name.as_deref(), Some("Brightmoor"));
+    assert_eq!((hero.artifacts.as_ref(), hero.primary), (None, None));
+    // E24 M6 T1b1: worn artifacts beside the book, and the primary skills, in the map.
+    let (map, _) = build(
+        ", worn = [[2, 94], [6, 97]], spells = [1], map_primary = [3, 4, 1, 2]",
+        "",
+    )
+    .unwrap();
+    let hero = map
+        .objects
+        .iter()
+        .find_map(|o| match o {
+            MapObject::Hero(h) if h.tile == (4, 4) => Some(h),
+            _ => None,
+        })
+        .unwrap();
+    let worn = hero.artifacts.as_ref().unwrap().worn;
+    assert_eq!(
+        (worn[2], worn[6], worn[17], worn[0]),
+        (Some(94), Some(97), Some(0), None)
+    );
+    assert_eq!(hero.primary, Some([3, 4, 1, 2]));
+    let (map, _) = build(", worn = [[0, 7]]", "").unwrap();
+    let only = map.objects.iter().find_map(|o| match o {
+        MapObject::Hero(h) if h.tile == (4, 4) => h.artifacts.as_ref(),
+        _ => None,
+    });
+    assert_eq!(only.unwrap().worn[17], None);
     for (hero, rest, error) in [
+        (", worn = [[19, 7]]", "", "past 18 or given twice"),
+        (", worn = [[2, 7], [2, 8]]", "", "past 18 or given twice"),
         (
             ", map_army = [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]",
             "",
