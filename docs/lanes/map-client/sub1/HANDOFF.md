@@ -14,7 +14,7 @@ lane HANDOFF's (three sessions).
   and the creature dialog in `h3-ui`). **T1b** cut by the user at its start (2026-12-04): T1b1 the
   creature dialog on the map **with its facts** (the engine's view, `cross-lane` under T0's
   consent), T1b2 the split dialog; both recorded over the original's hero screen, the host masked.
-  **T1b1 part one done** (PR #PRNUM, `cross-lane`: the engine's facts at **protocol v108**,
+  **T1b1 part one done** (PR #1416, `cross-lane`: the engine's facts at **protocol v108**,
   GAM-HER-004, GAM-HER-005, `MCL-STUB-100`; the map's dialog `h3_map_view::creature`); **next: T1b1
   part two**, the harness and the recordings (the queue's entry), then T1b2, T1c, T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
@@ -25,7 +25,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #PRNUM (T1b1 part one, `map-client/e24-m6-t1b1`, label `cross-lane`): watch it
+- **Open pull requests:** #1416 (T1b1 part one, `map-client/e24-m6-t1b1`, label `cross-lane`): watch it
   until it merges.
 
 ## Recent sessions
