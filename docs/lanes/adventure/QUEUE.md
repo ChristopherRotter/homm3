@@ -19,6 +19,12 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
+  AI-Q52; **in your paths, for your review; nothing to do**): `quirk.computer.original_ai_slips`
+  (AI-QUIRK-1, registry position 80) is on in `base:faithful`, so its core ruleset hash moved
+  (`0x6b2b44bcc8ee8b09` → `0x00de211bfe1ede6e`): the 156 `base:faithful` replays of
+  `fixtures/replays/adventure/` were re-recorded from their commands and only `ruleset_hash`
+  moved (the seven `strict-fixed` ones are unchanged). Only `h3_game::computer` reads the flag.
 - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane` with the user's consent (AI-Q52,
   AI-Q53); **in your paths, for your review; nothing to build**): **ADV-STUB-9 lifted**.
   `GameState::start_battle` (`state/battle.rs`, GAM-BAT-015) gives each side with a hero whose
