@@ -352,8 +352,7 @@ fn the_name_is_the_plural_whatever_the_count() {
     army(&mut g.view)[0].count = 1;
     let plain = Catalogue {
         packs: vec![
-            Pack::from_json("en", r#"{ "creature": { "0": "pikes", "0_one": "pike" } }"#)
-                .unwrap(),
+            Pack::from_json("en", r#"{ "creature": { "0": "pikes", "0_one": "pike" } }"#).unwrap(),
         ],
     };
     for (catalogue, name) in [(catalogue(), "many 0"), (plain, "pikes")] {
