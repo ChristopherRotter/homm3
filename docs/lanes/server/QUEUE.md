@@ -12,6 +12,15 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
 
 ## Inbox
 
+- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
+  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
+  of 2026-12-04 (one derivation per rule); **for your review**): protocol v106:
+  `wire::game::HeroInfo::facts: Option<HeroFacts>` (owner only), `HeroFacts { morale_luck:
+  Vec<MoraleLuck>, stacks: Vec<StackFacts> }`, `StackFacts { slot, attack, defense, damage: [u16;
+  2], health, speed, morale, luck }`, mapped in `map/game.rs::hero_info` (`hero_facts`, the
+  battle's `morale_luck`); the fold keeps them as they were (`MCL-STUB-100`, marker in `fold.rs`'s
+  hire branch), and the fold gate's new part "hero facts" stands under it. v106 follows master's
+  v105 (#1408): the version lines of `lib.rs` merge both paragraphs.
 - 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
   AI-Q52; **in your paths, for your review; nothing to do**): `base:faithful`'s core ruleset hash
   moved with the new flag `quirk.computer.original_ai_slips` (AI-QUIRK-1): `tests/record.rs`'

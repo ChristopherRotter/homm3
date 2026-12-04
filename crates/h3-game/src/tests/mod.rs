@@ -21,6 +21,7 @@ mod end;
 mod events;
 mod exchanges;
 mod factory;
+mod facts;
 mod garrisons;
 mod goals;
 mod handover;

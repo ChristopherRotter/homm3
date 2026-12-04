@@ -28,8 +28,8 @@ use alloc::vec::Vec;
 
 use h3_adventure::HeroOnMap;
 use h3_battle::estimate::{change_value, luck_values, morale_values};
-use h3_content::{ArtifactTypeId, CreatureFlag, CreatureTypeId, HeroEffect, Ruleset};
-use h3_content_battle::{Ability, SpellAiKind, SpellAiKinds};
+use h3_content::{ArtifactTypeId, CreatureTypeId, HeroEffect, Ruleset};
+use h3_content_battle::{SpellAiKind, SpellAiKinds};
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{ArtifactInstance, ArtifactPlace, HeroDetails, Position};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
@@ -42,10 +42,9 @@ use super::spells;
 use super::start::Record;
 use super::towns;
 use crate::{GameRuleset, GameState};
-
-/// The Spirit of Oppression (the original's 84): a positive morale of the wearer's stacks is 0
-/// (0x44B242).
-const SPIRIT_OF_OPPRESSION: ArtifactTypeId = ArtifactTypeId::from_raw(84);
+// E24 M6 T1b1: the map's derivation of a stack's morale and luck, moved from here (the user,
+// 2026-12-04).
+use crate::facts::{self, SPIRIT_OF_OPPRESSION, stack_luck, wears};
 
 /// The positions of a slot the arrangement walks (the original's 17 positions 0 to 16: four misc
 /// positions, SoD's fifth, 18, never; the spell book's, 17, never).
@@ -61,55 +60,11 @@ const BATTLE_KINDS: [SpellAiKind; 5] = [
     SpellAiKind::Stacks,
 ];
 
-/// Whether `details` wear `artifact`, alone or as a part of a worn combination
-/// (`hero_wears_artifact` 0x4D91F0).
-fn wears(core: &Ruleset, details: &HeroDetails, artifact: ArtifactTypeId) -> bool {
-    details.worn.iter().flatten().any(|item| {
-        item.artifact == artifact
-            || core
-                .artifact(item.artifact)
-                .is_some_and(|a| a.parts.contains(&artifact))
-    })
-}
-
-/// The least morale or luck `creature`'s battle abilities give it (the Minotaurs' morale 1, the
-/// original's 78 and 79 at 0x44B227; the Halfling's luck 1, its 138 at 0x44B44B).
-fn least(rules: &GameRuleset, creature: CreatureTypeId, morale: bool) -> Option<i32> {
-    rules
-        .battle()
-        .abilities(creature)
-        .iter()
-        .find_map(|ability| match (morale, *ability) {
-            (true, Ability::MinimumMorale { value }) | (false, Ability::MinimumLuck { value }) => {
-                Some(i32::from(value))
-            }
-            _ => None,
-        })
-}
-
-/// A stack's morale (`army_stack_morale` 0x44B100 with no special ground and its clamp; read at
-/// T3f; CPU-ART-012): 0 for a creature without morale (flag 0x20000); else `base` (the hero's own
-/// morale and the army's base, `stack_base_morale` 0x44AE60), at least the creature's least
-/// morale, 0 when positive and the hero wears the Spirit of Oppression, held to −3..3.
+/// A stack's morale as the computer values it (CPU-ART-012): the map's
+/// ([`facts::stack_morale`]: `army_stack_morale` 0x44B100 with no special ground, GAM-HER-005)
+/// with its clamp, held to −3..3. Its luck is the map's too ([`stack_luck`], clamped).
 fn stack_morale(rules: &GameRuleset, creature: CreatureTypeId, base: i32, spirit: bool) -> i32 {
-    if armies::has(rules, creature, CreatureFlag::NoMorale) {
-        return 0;
-    }
-    let mut morale = least(rules, creature, true).map_or(base, |at_least| base.max(at_least));
-    if spirit && morale > 0 {
-        morale = 0;
-    }
-    morale.clamp(-3, 3)
-}
-
-/// A stack's luck (`army_stack_luck` 0x44B3C0 with no special ground and its clamp; read at T3f;
-/// CPU-ART-012): the hero's own luck (`stack_base_luck` 0x44B2D0 with no enemy: 0 with the
-/// Hourglass of the Evil Hour, as [`Valued::luck`] holds it), at least the creature's least luck,
-/// held to −3..3.
-fn stack_luck(rules: &GameRuleset, creature: CreatureTypeId, luck: i32) -> i32 {
-    least(rules, creature, false)
-        .map_or(luck, |at_least| luck.max(at_least))
-        .clamp(-3, 3)
+    facts::stack_morale(rules, creature, base, spirit).clamp(-3, 3)
 }
 
 /// `hero_attack_defense_factor` 0x4E5400: √((1 + 0.05 D)(1 + 0.05 A)) of the hero's Attack A

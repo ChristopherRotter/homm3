@@ -212,6 +212,12 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| details(a, b, rest),
     },
+    // E24 M6 T1b1 (v106): an own hero's facts, `observe`'s alone (`MCL-STUB-100`).
+    Part {
+        name: "hero facts",
+        stubs: &["MCL-STUB-100"],
+        agree: |a, b| pairs(&a.heroes, &b.heroes, |h| h.id).all(|(x, y)| x.facts == y.facts),
+    },
     Part {
         name: "spell points",
         stubs: &["SRV-STUB-6"],
@@ -2488,6 +2494,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             hero_type: 30,
             details: None,
             army: None,
+            facts: None,
         },
     );
     assert_eq!(v.heroes, info);
@@ -2870,6 +2877,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
         hero_type,
         details: None,
         army: None,
+        facts: None,
     };
     let town = |id: u16| Town {
         town: id,
@@ -3146,7 +3154,16 @@ fn a_hire_folds_as_observe_shows_it() {
                     for event in &wire {
                         view.fold(event);
                     }
-                    assert_eq!(view, observe(&trial, &rules, viewer), "{name}: {viewer:?}");
+                    // The hired hero's facts are `observe`'s alone (`MCL-STUB-100`, v106): the
+                    // fold has none for it.
+                    let mut observed = observe(&trial, &rules, viewer);
+                    for info in &mut observed.heroes {
+                        let folded = view.heroes.iter().find(|h| h.id == info.id);
+                        if folded.is_some_and(|h| h.facts.is_none()) {
+                            info.facts = None;
+                        }
+                    }
+                    assert_eq!(view, observed, "{name}: {viewer:?}");
                 }
                 hired += 1;
                 break;

@@ -101,17 +101,13 @@ pub(super) fn alliance_worn(state: &GameState, player: PlayerId, except: &[HeroI
         .map(|h| h.id);
     let garrisons =
         towns_of(state, player).filter_map(|town| adventure.town_hero(town).map(|h| h.id));
-    on_map
-        .chain(garrisons)
-        .filter(|hero| !except.contains(hero))
-        .any(|hero| {
-            state.hero(hero).is_some_and(|d| {
-                d.worn
-                    .iter()
-                    .flatten()
-                    .any(|i| i.artifact == armies::ANGELIC_ALLIANCE)
-            })
-        })
+    // E24 M6 T1b1: the map's test (GAM-HER-005), moved from here (the user, 2026-12-04).
+    crate::facts::alliance_worn(
+        state,
+        on_map
+            .chain(garrisons)
+            .filter(|hero| !except.contains(hero)),
+    )
 }
 
 /// What the values read of the hero and its owner: the hero's reads (`artifacts::Valued`: the
