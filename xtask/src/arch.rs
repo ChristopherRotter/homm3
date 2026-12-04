@@ -72,6 +72,12 @@ pub enum Layer {
 pub struct CrateDecl {
     pub layer: Layer,
     pub logic: bool,
+    /// An adapter crate whose tests the coverage gate runs beside the logic crates', because the
+    /// logic crates' 100 % rests on them (the packs' harvested data driving the battle's computer,
+    /// the generator's corpus). Every other non-logic crate's tests run in `test`, uninstrumented
+    /// (docs/05-testing.md, "Gates").
+    #[serde(default)]
+    pub coverage_tests: bool,
     pub deps: Vec<String>,
     pub external: Vec<String>,
     pub dev_deps: Vec<String>,

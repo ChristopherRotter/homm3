@@ -2,9 +2,13 @@
 # `clients/scripts/check.sh` (fmt, clippy, tests, cargo-deny, 100 % coverage of the pure crates,
 # this file's path filter) on Linux. `ci.yml` leaves `clients/**` out, and this job runs only when
 # the client workspace, an engine crate it builds or a setting it inherits changes; documentation
-# alone starts no run. One run per push, no matrix, no code fingerprint (a light job; a merged pull
-# request runs once more on `master`). Since 2026-10-26 the repository is public and Actions run
-# free; during an outage `clients/scripts/check.sh` run locally stands in (docs/05-testing.md, "CI").
+# alone starts no run. One run per push, no matrix, no skip by code fingerprint (a light job; a
+# merged pull request runs once more on `master`). A passing run records the code it checked as the
+# commit status `clients verified (ubuntu-24.04)`, description `code <fingerprint>`
+# (`scripts/verify-once.sh clients --fingerprint`), so that a sandbox's baseline (`verify-once.sh
+# clients`) skips code CI has checked already. Since 2026-10-26 the repository is public and Actions
+# run free; during an outage `clients/scripts/check.sh` run locally stands in (docs/05-testing.md,
+# "CI").
 #
 # The paths below must name every engine crate the client workspace builds (path dependencies,
 # transitive ones included): `check.sh` fails otherwise ("ci paths"). Keep both lists identical.
@@ -79,6 +83,8 @@ on:
 
 permissions:
   contents: read
+  # The record step writes the commit status.
+  statuses: write
 
 # One run per pull request or branch; a newer push cancels the older run.
 concurrency:
@@ -131,6 +137,22 @@ jobs:
 
       - name: clients/scripts/check.sh
         run: clients/scripts/check.sh
+
+      # The verified code, for `scripts/verify-once.sh clients` (docs/05-testing.md, "Each code
+      # state once"): on the commit checked (a pull request's head), not from a fork (its token is
+      # read-only; `master`'s run after the merge records the code instead).
+      - name: Record the verified code
+        if: >-
+          github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          fp=$(scripts/verify-once.sh clients --fingerprint)
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success \
+            -f context="clients verified (ubuntu-24.04)" -f description="code $fp" > /dev/null
+          echo "Recorded \`clients verified (ubuntu-24.04)\` code \`$fp\` on $SHA." >> "$GITHUB_STEP_SUMMARY"
 
   # Weekly: new RustSec advisories for the client's dependencies without a code change.
   advisories:

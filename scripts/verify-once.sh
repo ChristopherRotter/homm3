@@ -4,6 +4,7 @@
 #
 #   scripts/verify-once.sh engine  [--force] [--base <ref>] [-- <verify options>]
 #   scripts/verify-once.sh clients [--force] [--base <ref>]
+#   scripts/verify-once.sh engine|clients --fingerprint   (prints the fingerprint; CI's jobs use it)
 #
 # The code's fingerprint hashes the tracked files the heavy gates read:
 # - engine: every tracked file but docs/, experiments/, clients/ and *.md (ci.yml's "Plan" step
@@ -12,7 +13,8 @@
 # The code counts as verified when it was verified in this sandbox (target/sandbox/verified.txt),
 # or GitHub records it for HEAD or one of its last ten first-parent commits, for one of
 # origin/master's last ten, or for a pull request one of those belongs to: CI's success status
-# `verified (ubuntu-24.04)` with the description `code <fingerprint>` (engine only), or the line
+# `verified (ubuntu-24.04)` (`clients verified (ubuntu-24.04)`, clients.yml's) with the description
+# `code <fingerprint>`, or the line
 # `verify-once: verified (sandbox) code <fingerprint> …` (`clients verified (sandbox)` for the
 # clients) in such a pull request's description. Then only the light gates run: for the engine
 # the fast checks that read the left-out paths (check-rules, check-stubs, check-docs,
@@ -37,6 +39,7 @@ mkdir -p "$logs"
 
 usage() {
     echo "usage: scripts/verify-once.sh engine|clients [--force] [--base <ref>] [-- <verify options>]" >&2
+    echo "       scripts/verify-once.sh engine|clients --fingerprint" >&2
     exit 2
 }
 
@@ -44,11 +47,13 @@ kind="${1:-}"
 [ "$kind" = engine ] || [ "$kind" = clients ] || usage
 shift
 force=false
+print_fp=false
 base=
 extra=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --force) force=true ;;
+        --fingerprint) print_fp=true ;;
         --base) [ $# -ge 2 ] || usage; base="$2"; shift ;;
         --) shift; extra=("$@"); break ;;
         *) usage ;;
@@ -77,12 +82,16 @@ PY
     )
     [ ${#spec[@]} -gt 0 ] || { echo "verify-once: no paths in clients.yml" >&2; exit 2; }
     spec+=(':!*.md')
-    contexts=("clients verified (sandbox)")
+    contexts=("clients verified (ubuntu-24.04)" "clients verified (sandbox)")
     log="$logs/clients-check.log"
 fi
 record_context="${contexts[-1]}"
 
 fp=$(git ls-files -s -- "${spec[@]}" | sha256sum | cut -c1-40)
+if [ "$print_fp" = true ]; then
+    echo "$fp"
+    exit 0
+fi
 dirty=false
 [ -n "$(git status --porcelain -- "${spec[@]}")" ] && dirty=true
 repo="${GH_REPO:-$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}"
@@ -94,7 +103,7 @@ line="verify-once: $record_context code $fp"
 
 # Whether commit $1 carries CI's status for this fingerprint, or one of its pull requests the line.
 recorded_on() {
-    if [ "$kind" = engine ] && [ -n "$(gh api "repos/$repo/commits/$1/statuses?per_page=100" \
+    if [ -n "$(gh api "repos/$repo/commits/$1/statuses?per_page=100" \
         --jq ".[] | select(.state == \"success\" and .context == \"${contexts[0]}\"
             and .description == \"code $fp\") | .id" 2> /dev/null)" ]; then
         return 0
