@@ -575,6 +575,28 @@ class KeptTexts(unittest.TestCase):
             count += len(texts)
         self.assertGreaterEqual(count, 353)
 
+    def test_every_town_text_kept_is_labelled_as_it_stands(self):
+        """E24 M7 T1b2a: the town screen's kept files (the stills' and the sequences' live parts,
+        the timelines' texts: a `label`, `item`, `over-item` and `over-picture` line's last
+        field) hold labels only (ADR-0009)."""
+        count = 0
+        town = CLIENTS / "map/town"
+        for path in sorted([*(town / "kept").glob("*.toml"), *(town / "timelines").glob("*.toml")]):
+            for item in tomllib.loads(path.read_text())["items"]:
+                if item[3]:
+                    self.assertTrue(h3lod.LABELLED.fullmatch(item[3]),
+                                    f"{path.name}: {json.dumps(item[3])}")
+                    count += 1
+        fields = {"label": 1, "item": 3, "over-item": 3, "over-picture": 2}
+        for path in sorted((town / "timelines").glob("*.txt")):
+            for line in path.read_text().splitlines():
+                parts = line.split(" ")
+                if parts[1] in fields and len(parts) > 2 + fields[parts[1]]:
+                    text = " ".join(parts[2 + fields[parts[1]]:])
+                    self.assertTrue(h3lod.LABELLED.fullmatch(text), f"{path.name}: {line}")
+                    count += 1
+        self.assertGreaterEqual(count, 1000)
+
 
 class LevelUpHero(unittest.TestCase):
     """E24 M5 T6c (design §5.34; TRAPS "A level-up in another player's turn names the wrong

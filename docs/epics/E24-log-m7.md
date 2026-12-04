@@ -147,7 +147,10 @@ sequences and ten sequences recorded twice; nothing of ours drawn (T2).
   the cursor, the frame steps, the counters, the hover, the panel's items and a box's items and
   pictures, the screen's changed boxes with digests from the town's first screen on) against
   `clients/map/town/timelines/`; `h3mem.TOWN_OUTLINES`; `town_live` names what it was read at.
-  Checks in `test_h3map.py` (`TownSequences`). The first sequence agreed with every millisecond's
+  Checks in `test_h3map.py` (`TownSequences`; `KeptTexts` now also holds the town's kept files,
+  the stills' and the sequences', to labels). Each input is given 0.1 s of real time first (a
+  build beside a recording delivered a right press late: the lane's TRAPS). The first sequence
+  agreed with every millisecond's
   screen and with the sparse dumps; the map's screens before the town's do not repeat (the map's
   palettes' phase), so they keep their boxes only.
 - **Recorded** (design §7.13): `dungeon-opening`, `castle-hover`, `castle-hover-plain`,
@@ -160,4 +163,6 @@ sequences and ten sequences recorded twice; nothing of ours drawn (T2).
   giving no box, and a dwelling's own popup (`dwelling_popup_town`, for T2 to read).
 - **Seen, not ours:** with the installation staged, `h3-map-client`'s Judgement Day test fails on
   `master` (the engine's hash moved again): told in the lane's inbox.
-- **Checked:** `python3 -m unittest test_h3map`, the scoped verify.
+- **Checked:** every sequence's second run `ok`; `python3 -m unittest test_h3map`; the scoped
+  verify (`check-exe-map` asked for the two vtables' entries: `framed_dialog_vtable`,
+  `quick_view_dialog_vtable`).
