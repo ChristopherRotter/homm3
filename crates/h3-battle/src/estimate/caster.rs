@@ -17,7 +17,7 @@
 
 use alloc::vec::Vec;
 
-use h3_content::{CreatureTypeId, SINGLE_PRECISION_RATES, SpellId};
+use h3_content::{CreatureTypeId, ORIGINAL_COMPUTER_SLIPS, SINGLE_PRECISION_RATES, SpellId};
 use h3_content_battle::{
     BattleRuleset, BattlefieldId, MAX_MASTERY, SpellAiKind, SpellAiKinds, SpellPolarity,
 };
@@ -101,7 +101,8 @@ fn held(byte: u8) -> i32 {
 }
 
 /// One entry of a caster record's army list (+0x18, 12 bytes): a stack's creature and its value,
-/// the creature's AI value times the count's low 16 bits as a signed word (0x526E2F, 32 bits).
+/// the creature's AI value times the count's low 16 bits as a signed word (0x526E2F, 32 bits;
+/// without AI-QUIRK-1 the whole count, survey §5.5 #69).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Entry {
     /// The creature (+0).
@@ -168,7 +169,9 @@ impl CasterRecord {
     /// mana, and per army slot with a creature, in slot order, the entry of its creature and its
     /// value (the AI value times the count's low 16 bits as a signed word, 32 bits), sorted by
     /// value, highest first (the library's insertion sort of seven entries: equal values keep
-    /// their slot order).
+    /// their slot order). Without AI-QUIRK-1 (`quirk.computer.original_ai_slips`, the original
+    /// computer's slips; survey §5.5 #69, E31 T4d1c `cross-lane`) an entry's value is the AI value
+    /// times the whole count, as the army's value (32 bits).
     // rule: CPU-SPL-001
     pub fn new(
         ruleset: &BattleRuleset,
@@ -177,6 +180,7 @@ impl CasterRecord {
         ground: Option<BattlefieldId>,
     ) -> Self {
         let single = ruleset.quirks().is_enabled(SINGLE_PRECISION_RATES);
+        let slips = ruleset.quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);
         let magic = HeroMagic::of(hero.hero, single).unwrap_or_default();
         let mut spells = SpellSet::default();
         for &spell in hero.spells {
@@ -211,7 +215,11 @@ impl CasterRecord {
                 .strength
                 .wrapping_add(ai_value(stack.creature).wrapping_mul(count));
             let [low, high, _, _] = stack.count.to_le_bytes();
-            let word = i32::from(i16::from_le_bytes([low, high]));
+            let word = if slips {
+                i32::from(i16::from_le_bytes([low, high]))
+            } else {
+                count
+            };
             let entry = Entry {
                 creature: stack.creature,
                 value: ai_value(stack.creature).wrapping_mul(word),

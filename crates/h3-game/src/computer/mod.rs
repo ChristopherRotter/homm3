@@ -126,8 +126,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// (T4d1b): without AI-QUIRK-1 the artifacts' slips too (the list's short rows, the mana code's
 /// Wisdom, the bolt without a book, the worn orb, a candidate's own magic, a worn Hourglass's own
 /// luck, the visitor's Legion, the movement's terrain, the 64-bit shares, the least valuable
-/// replaced); `faithful` as before.
-pub const POLICY_VERSION: u32 = 13;
+/// replaced); `faithful` as before; v14 (T4d1c): without AI-QUIRK-1 the army, town and start
+/// values' slips too (a full spare keeps its stacks, the recruit reserve's whole counts and a
+/// town's single stack, the caster record's whole counts, the scenario's bans out of the
+/// artifacts' mean); `faithful` as before.
+pub const POLICY_VERSION: u32 = 14;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

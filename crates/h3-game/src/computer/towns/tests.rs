@@ -112,6 +112,8 @@ pub(in crate::computer) fn rules_edited(
     record
         .buildings
         .push(building("university", 22, university));
+    // AI-QUIRK-1 on in `t:faithful` (an edit may take it off: `without_slips`).
+    crate::computer::tests::with_slips(&mut core);
     edit(&mut core, &mut towns);
     let adventure = part;
     rules_with_adventure(core, &towns, |part| {
