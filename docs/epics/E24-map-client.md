@@ -265,7 +265,9 @@ clock and the battles as the original's.
   "M5 T10c", design §5.47: a seat's turn after its hero's cast paired again, a corpse never stood
   up by the mouse; `cross-lane` in the client lane's `h3-view`), T10a **done** 2026-12-03 (the
   log's "M5 T10a", design §5.48: a cover's fade held through a regained focus, MCL-Q90's fix, the
-  single game's music fall `MCL-STUB-5`'s); then a short third hand test and M5 archived.
+  single game's music fall `MCL-STUB-5`'s); the third kit built 2026-12-04 (the log's "M5 T10's
+  kit": `m5c`, two parts; T10c's coverage gap closed); then the user's third hand test and M5
+  archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

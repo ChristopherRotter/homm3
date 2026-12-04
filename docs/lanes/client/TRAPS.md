@@ -406,6 +406,12 @@ follows its last box's OK (the OK's middle in the original's box shot: the probe
 (33, 16)); play's steps from the first poke to it are passed over, so their shots are not drawn
 (the boxes are the map client's), and the map play fades differs by the engine's draws and the
 hint bar: split the clip at the lost screen's first frame (`clip:fade:110:10`, masked, `unmask`).
+A victory's facts (E27 M5 T6b) are `over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>`: the
+values the original's score screen shows, the point where its cursor shows over the fade; split
+its clip at the score screen's open (`clip:fade:100:10` from the OK's + 100); a hot seat's fade
+differs further by the engine's draws of its Random town and hero (`end-score-press`'s wider
+masks). A hot seat's first box is passed over only after exactly its cover's input (decision 111):
+another input before it stops the replay there.
 **The lost screen's sleep on the harness** (E27 M5 T6a): its 1.5 s of `Sleep` let the harness take
 the game for idle and move the clock a step while Wine has not drawn the end fade's black: at
 10 ms steps the black and the clip's first wait come at 1 010, not 1 000 (every run); at 5 ms

@@ -177,13 +177,26 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   can give experience needs nothing more.
 - **The answers** (E31 T4a, `computer/answer.rs`, CPU-ANS-001 to -005): `choose` asks
   `answer::answer` after the join without room and before the default, for an open offer or
-  choice only, and only while the memory holds the day's turn (the record's weights); a hire offer
-  returns none (T4b). The engine's `Offer` and `Choice` carry no visited tile: `answer::visited`
+  choice only, and only while the memory holds the day's turn (the record's weights); a hire question
+  goes to `shop::question` (T4b). The engine's `Offer` and `Choice` carry no visited tile: `answer::visited`
   finds it from the type and anchor (the hero's own tile, else one of the eight around it). A hero
   standing on the tile is valued with the object under it (`objects::visit_answer`), never
   `fight_answer`, which finds the hero itself there. Tests: `answer/tests.rs` on the object values'
   `Case`, the hero moved beside the shared game's object (`beside`); the plumbing through `choose`
   on `objects::tests::game` with the object at (1, 0).
+- **The purchases and the exchanges** (E31 T4b, `computer/shop.rs`, `computer/meeting.rs`,
+  CPU-ANS-006 to -010, CPU-ART-014, CPU-SKL-004): `choose`'s order for a decision is the join, the
+  meeting's errand (`turn::meet`), the offers and choices (`answer::answer`), the windows
+  (`turn::shop`), the default; a level-up comes before all and reads the memory's last record,
+  whatever its day. The purchases are stateless (each call the routine's next on the state as it
+  stands): a new window answer must keep that true (nothing skipped becomes worth buying later in
+  the visit), or become an errand. While a hire question or dialog is open the engine takes no
+  market window and no army move: the dwelling's plan buys only into a stack of its creature or a
+  free slot (`AI-STUB-38`). A test that loops `choose` to a meeting's end stops at the decision's
+  close: the errand's last resume runs into the frame (an `EndTurn`). Tests: the objects fixture
+  has no town part, so `Asked::gold` (the town params' gold) is 0 there and a University buys
+  nothing: test it on `towns::tests::game` with `build::tests::rules_with`; the fixture's gog is
+  level 1 (a dwelling's free level), a garrison's one stack gives all but one creature.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

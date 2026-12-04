@@ -1703,6 +1703,69 @@ closing_below = 435
 step = 2
 every = 100
 
+# The won screen (E27 M5 T6b; docs/epics/E27-design.md §5.5, §5.6: scenario_score_screen
+# 0x4F3AB0, high_score_entry 0x4E91D0): the ten texts over clip 35, column i's label in
+# (160 i, 450, 160, 100) and its value in (160 i, 540, 160, 50), HiScore.fnt colour 0x119,
+# alignment 5; the entry's dialog at (284, 194), 232 x 212, its flags 0x12 (the shadow's 0x10),
+# its items in the order high_score_entry adds them (the congratulation the executable's -1, the
+# client's id 250).
+[won]
+font = "HiScore.fnt"
+font_palette = "game.pal"
+colour = 0x119
+align = 5
+columns = [160, 160]
+labels = [450, 100]
+values = [540, 50]
+
+[won.entry]
+place = [284, 194]
+shadow = [232, 212]
+
+[[won.entry.items]]
+kind = "picture"
+id = 500
+picture = "HighName.pcx"
+at = [0, 0]
+size = [232, 212]
+
+[[won.entry.items]]
+kind = "label"
+id = 501
+at = [18, 105]
+size = [199, 23]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 4
+
+[[won.entry.items]]
+kind = "label"
+id = 250
+at = [13, 13]
+size = [205, 100]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[won.entry.items]]
+kind = "button"
+id = 503
+def = "mubchck.def"
+at = [84, 143]
+size = [64, 32]
+
+[[won.entry.items]]
+kind = "label"
+id = 504
+at = [8, 186]
+size = [216, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
 # The system options (E27 M5 T2b1; docs/epics/E27-design.md §4.1: system_options_create
 # 0x5B1790): over play's map in the viewing player's colours, a dialog at (159, 56), 481 x 487,
 # its flags 0x12 (the shadow's 0x10); its items in the constructor's order, the texts last (the

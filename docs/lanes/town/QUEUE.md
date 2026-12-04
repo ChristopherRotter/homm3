@@ -11,15 +11,24 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T71** (queued): the hero buildings' map and its scripted replays (one with a Cover's hide,
-so that the fold gate meets `TilesHidden` and `GameReveal::lost`, T69b; one with an upgrade of
-each army, T70), the census (the upgradable stacks), the plans' properties (with the war
-machines' count, T61's note; T70's upgrade, which `play.rs` already probes, checks and plays: its
-count in `play/services.rs`' `Served`), the benchmarks, `--with-original-data` (§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
-(travel and the Grail) refined.
+**E09 T71c** (queued; decision 268: T71a the census and T71b the plans' properties done): the
+hero buildings' map (a new fixture, as T60c's `e09-trades-36.h3m`) and its scripted replays (one
+with a Cover's hide, so that the fold gate meets `TilesHidden` and `GameReveal::lost`, T69b; one
+with an upgrade of each army, T70; the gains, the Stables, the Treasury and the Pond's week, the
+Lighthouse), the goldens' counts (`h3-protocol`, `h3-server`), a workload on the map, the
+benchmarks, `--with-original-data` (§136). **E09 T72** (queued): the audit against §139's
+criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
 
 ## Inbox
 
+- 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`; **for your AI-Q47 item below, when you build
+  it**): the original's computer trades inside a map visit too: at a dwelling and a Refugee Camp
+  its run pays each candidate with trades (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire`
+  0x527E10 through `ai_army_plan_run` with trades on), while the engine holds the hire question or
+  its dialog open, in which no market window opens (GAM-DEC-001). The policy buys there without
+  trades meanwhile (`AI-STUB-38`). If the computer's trade is built as a `Trade` answer in a market
+  window, these trades stay out of reach; a form usable with a decision open (or the user's call)
+  would let the policy port them.
 - 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14
   decision 36; **in your paths, for your review**): RMG-QUIRK-32 (`quirk.rmg.format_content`, on in
   `faithful`): the original's generator writes a colour's Conflux choice into an RoE map as a

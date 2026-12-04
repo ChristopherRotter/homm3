@@ -4885,3 +4885,33 @@ of play's start: silent, the original's one `newday.wav`, the same window). Reco
 run in the original's profile: nothing moves. The client lane's inbox told of the focus's blip at
 play's start in the shell. The third hand test hears the first cover silent (with or without a
 switch of windows) and a selection in the day's first three seconds silent.
+
+### M5 T10's kit — the third hand test's kit; T10c's coverage gap (2026-12-04)
+
+On `map-client/e24-m5-kit3`, `master` at 3ce078d (T10a's #1376 merged). The PC's originals, the
+40 MP3s, the shell's videos and the second kit's files (`m5b-kit.zip`, `m5b.cmd`, `m5b-notes.txt`,
+`m5b.txt`, `m5b-out/`) staged first (the user: the PC would leave soon; it left before the kit
+was done).
+
+- **Built:** `h3-client.exe` and `h3-map-view.exe` of 3ce078d for Windows (9 min 37 s on two
+  CPUs; Windows' own DLLs only), their `clients/` data and the packs beside them as in the second
+  kit: `m5c.cmd`, `m5c-notes.txt`, `m5c/` zipped as `m5c-kit.zip` and attached to the session's
+  chat (the PC's bridge had gone: the user unzips it into `clients\out\win\`). Both programs run
+  the client's profile by default (`Folders::new`, the shell's window), where T10a's fixes apply.
+- **The sheet's two parts:** (1) the hot seat from the shell's Begin: the first cover silent of
+  the menu's music, with and without a switch of windows under it; Blue's cover the same; clicks
+  between a hero and a town in a day's first three seconds no longer restart the fanfare
+  (MCL-Q90); (2) play's battles with two humans: a hero's cast and the cursor after it (T10c),
+  a killed stack lying dead and not stood up by the mouse, the battle's and the map's cursor after
+  a stats popup, Auto Combat and the result (T10b).
+- **T10c's coverage gap:** `master`'s Clients run on 3ce078d failed `check.sh`'s gate (one region
+  of `h3-view/src/remote/seen.rs`; #1374's own Clients run had failed the same way, and the runs
+  of #1374's and #1376's merges were cancelled by later pushes). The region (55:17, the implicit
+  path of `if let Some(c) = casts[at]`) is taken by T10c's test; llvm-cov counts a generic
+  function's regions by its best instantiation, and `seen`'s `cost: impl Fn` made every test's
+  closure one (TRAPS). **Fixed** without a behaviour change: `seen` a thin wrapper over
+  `seen_by(.., &dyn Fn)`; `cargo llvm-cov -p h3-view --all-targets`: `seen.rs` 0 missed regions
+  (was 1); `h3-battle-client` and `h3-map-client` checked against it. `cross-lane` (the client
+  lane's `h3-view`, T10c's consented fix completed); the client lane's inbox told.
+- **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the user; then M5
+  archived and the README's E24 row (a `shared/` PR).

@@ -23,11 +23,9 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 - **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
   increment 4, the record `E31-log.md` T4), in order, about one session each:
-  - **T4b** — the visits' purchases, the exchanges, the level-up; ADV-STUB-8 `cross-lane`; the
-    inbox's visit-here loop below with the meeting (`ai_meeting`). **Next.** (T4a done
-    2026-12-03: the yes or no and the picks, `E31-log.md` T4a.)
   - **T4c** — the fights: ADV-STUB-9 `cross-lane` (the retreat facts, the leave question), the
-    attacker's split.
+    attacker's split. **Next.** (T4a done 2026-12-03: the yes or no and the picks; T4b done
+    2026-12-03: the purchases, the exchanges, the level-up and the meeting loop; `E31-log.md`.)
   - **T4d1** — AI-QUIRK-1 registered (a `shared/` pull request for the registry and the
     profiles first) and the values' 26 slips; **T4d2** the towns' and the answers' 13 and the new;
     **T4d3** the planning's and the search's 10 (`h3_adventure::search` `cross-lane`).
@@ -92,21 +90,6 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
   new reasons. Goals are tested at a turn's end and a human's turn start now (T10b1b adds the
   moments inside play), so a computer's seat meets a goal only with the map's computers-too flag
   or goals 3 and 4 (GAM-VIC-003).
-- 2026-12-03 (E31 T3e's original-data sweep; **yours, before increment 5's whole games**): the
-  walk's visit here loops. On `Buried Treasure.h3m` at difficulty 3, seed 4 (`h3 ai computer
-  --map <it> --games 1 --days 7 --seed 4 --difficulty 3`), blue's hero 6 steps back onto
-  (55, 7) on day 7 and then gives `AdventureCommand::Revisit` about 990 times, one overlay point
-  each, until its points run out (the turn's 1 027 commands, within its bound). T2j's `VISIT_HERE`
-  path (`walk.rs`, `Walk::begin`, `visit_here`): the planning keeps choosing a destination whose
-  path starts with a visit of the object the hero stands on. Not seen before T3e only because the
-  visits change the games' course. Check the object at the tile and whether the original loops
-  as well.
-  **Found at E31 T4a:** (55, 7) is a Subterranean Gate whose exit holds blue's other hero: each
-  `Revisit` opens a meeting of the two, which the default answer closes with no exchange, so the
-  own hero's meeting value stays and the planning picks it again (one point a visit). The
-  original's `ai_meeting` 0x525DC0 exchanges there (T4b): check the loop ends with it, also on
-  `Dead and Buried.h3m` at difficulty 4, seed 5 (day 18, red's heroes 11 and 4 on the two ends of
-  a gate: 3 052 commands in the turn since T4a's answers changed that game's course).
 - 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
   `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your

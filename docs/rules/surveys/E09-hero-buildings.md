@@ -103,7 +103,10 @@ slots 18 to 21, and no event of one builds them).
 ### 1.2 The buildings at the start, forbidden, built by an event
 
 The twelve stand at the start in **26 towns on 18 maps, 22 of them neutral**; `#n` is the town's
-index.
+index. *E09 T71a's census (`h3-map`'s `original_data`): **27** towns: the rows hold 36 standing,
+nine of them a town's second (Pandora's Box #26 and Valleys of War #3 the Pond and the Treasury,
+the four Lookout towns the Wall of Knowledge, the three Cover towns the Amplifier); every row as
+here.*
 
 | Building (pack slot) | Built at the start | Forbidden by the map | Built by a town event |
 |---|---|---|---|
@@ -155,7 +158,11 @@ a boat**.
 | The Gauntlet | #2 Inferno | purple | visitor (placed) | Imp 24, Gog 4 |
 | Wings of War | #0 Castle | orange | garrison; visitor Coronius | Griffin 10 × 4; Griffin 50 × 4 |
 
-The 13 neutral towns' stacks (11 maps) are garrisons, upgradable only after a capture.
+The 13 neutral towns' stacks (11 maps) are garrisons, upgradable only after a capture. *E09 T71a's
+census: the 13 towns are on **12** maps (A Viking We Shall Go and its allied copy, Caught in the
+Middle, Faeries, For Sale, Good Witch Bad Witch, Island King and its allied copy, Loss of
+Innocence and its allied copy, The Mandate of Heaven, Thousand Islands); the other counts as
+here.*
 
 ### 1.5 The maps' own objects of the kind
 
@@ -166,7 +173,9 @@ Forts (35) 146 on 69; Redwood Observatories (58) 284 on 94; Pillars of Fire (60)
 
 75 Necropolis towns on 50 maps; the Cover is forbidden nowhere. Owned at the start with it built:
 **Knee Deep in the Dead #0** (blue, computer only, against red alone). Owned Necropolis towns that
-can build it: 28 on 20 maps, with 2 to 7 other players. Castle towns with a boat spot: 24 (12
+can build it: 28 on 20 maps, with 2 to 7 other players. *E09 T71a's census: 28 is every owned
+Necropolis town (§1.1: 18 fixed, 10 random), on 27 maps; 27 on 26 maps can build it (Knee Deep's
+stands).* Castle towns with a boat spot: 24 (12
 owned); the Shipyard built at the start in 7 Castle towns (one owned: The Mandate of Heaven #2,
 red) and 2 Fortress towns; the Lighthouse built only in The Mandate of Heaven #0 (neutral), beside
 red's #2.

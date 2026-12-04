@@ -243,8 +243,27 @@ adv-begin panel t1000 2ba2a5a0b018d34c
 adv-begin bar clip 2@1100-1150 65a5ff92411b272f
 adv-begin load clip 4@1190-1300 c4cf904f9cb7acaa
 adv-begin map t1300 70a9302d2fef8eea
+end-conquest fade clip 3@1200-1300 2439aeda0183e3e3
+end-conquest score clip 183@1300-19700 ed2d6f894783e639
+end-conquest entry t19800 9ba939ee7c2c2991
+end-conquest ok-empty t19900 fbf8ccee76da5691
+end-conquest enter-empty t20000 fbf8ccee76da5691
+end-conquest name-typed t20100 f5c775cb06bf4027
+end-conquest ok-hover t20200 f5c775cb06bf4027
+end-conquest ok-press t20300 ff9699a69bf3aa3a
+end-conquest to-scores clip 3@20400-20500 2df2bd5f90672414
+end-conquest scores t20500 bbb52a2c98a6dfcd
+end-conquest menu t20600 85767d0a2c132a6c
 end-score-press turn t1000 0509d41fd6ff7e44
 end-score-press message t1100 e829cc7978227546
+end-score-press fade clip 3@1800-1900 31494e6e1ecd059c
+end-score-press score clip 19@1900-3800 79cbf8a5189d99aa
+end-score-press entry t3900 28bb91cc9066471a
+end-score-press scores t4100 6f865ace939feea5
+end-eleventh fade clip 3@1200-1300 56ab58683d62ac2c
+end-eleventh score clip 19@1300-3200 6151428e5a47f86f
+end-eleventh entry t3300 80e015d9e6cbb58e
+end-eleventh scores t3600 35fd6449445d5ecb
 end-lost-week fade clip 3@900-1010 a657557098166584
 end-lost-week lost clip 114@1010-13760 572077fc163c7832
 end-lost-week menu t13760 a31b5d9fca864a1b
@@ -624,6 +643,11 @@ opt-restart question t1000 0bf34d2192e1a8fc
 opt-restart fade clip 2@1100-1150 82737dfc5a3c127e
 opt-restart map t1450 a4435f99c0bb8cb4
 opt-restart closed t1650 2898e935f61e6303
+opt-restart-hot question t1600 effef86b16247ee6
+opt-restart-hot fade clip 2@1700-1750 44e2196d8e7cf5fb
+opt-restart-hot turn t1950 2db6cbfce89348d3
+opt-restart-hot map t2050 54202ebfdcd40137
+opt-restart-hot closed t2250 6bf74198fdf0c9ed
 opt-quit ending t1000 0d8fcc25823dd08f
 opt-blue dialog t1200 1e81f365bcb340c3
 opt-blue load-press t1300 eccf69cd93d0ab46

@@ -688,7 +688,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [12, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [13, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -710,7 +710,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        12, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        13, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     let record: [u8; 88] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
@@ -802,7 +802,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 12);
+    assert_eq!(MEMORY_ENCODING_VERSION, 13);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,
@@ -884,4 +884,105 @@ proptest! {
             prop_assert_eq!(decoded.encode(), prefixed);
         }
     }
+}
+
+// covers: CPU-SKL-004
+#[test]
+fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
+    // Red's second hero, 950 experience, in T0's garrison; blue's hero beaten at T0 by it.
+    let (rules, mut held) = town_game(|setup| {
+        red_hero(setup, ENTRANCE, 5);
+        setup.heroes[2].details.experience = Some(950);
+    });
+    let defender = held
+        .adventure()
+        .heroes()
+        .iter()
+        .find(|h| h.pos == ENTRANCE)
+        .unwrap()
+        .id;
+    run(&mut held, &rules, RED, heroes(TownHeroChange::Enter));
+    assert_eq!(held.adventure().town_hero(T0).map(|h| h.id), Some(defender));
+    let blue = held
+        .adventure()
+        .heroes()
+        .iter()
+        .find(|h| h.owner == BLUE)
+        .unwrap()
+        .id;
+    let mut stacks = [vec![], vec![]];
+    stacks[0] = vec![StackRecord {
+        origin: StackOrigin::Army(0),
+        creature: CreatureTypeId::from_raw(1),
+        start: 2,
+        end: 0,
+    }];
+    let outcome = BattleOutcome {
+        result: BattleResult::Victory(BattleSide::Defender),
+        survivors: [
+            Army { stacks: vec![] },
+            Army {
+                stacks: vec![ArmyStack {
+                    slot: 0,
+                    creature: CreatureTypeId::from_raw(0),
+                    count: 5,
+                }],
+            },
+        ],
+        war_machines: [vec![], vec![]],
+        stacks,
+        surrender_cost: None,
+        heroes: [None, None],
+        rounds: 1,
+    };
+    let sides = (
+        [Some(BLUE), Some(RED)],
+        [Some(blue), Some(defender)],
+        ENTRANCE,
+    );
+    held.end_battle(&rules, sides, Some(T0), &outcome, &mut Vec::new());
+    let (_, level_up) = held.open_level_up(RED).unwrap();
+    // The policy's choice on its memory's last record (here another day's), the hero in the
+    // garrison; the default's with the hero's army counted.
+    let memory = holding(Turn {
+        day: held.day() + 5,
+        pass: Pass::First,
+        flag: false,
+        next: None,
+        visit: None,
+        asleep: Vec::new(),
+        record: sample_record(),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
+        errand: None,
+        fold: None,
+        marks: Marks::default(),
+    });
+    let on_map = held.adventure().garrisoned(defender).unwrap().1;
+    let fighter = fight::Fighter {
+        on_map,
+        details: held.hero(defender).unwrap(),
+    };
+    let record = memory.last_record().unwrap();
+    let choice = skills::level_up_choice(&held, &rules, fighter, &level_up, record);
+    let expected = GameCommand::Answer(Answer::LevelUp(crate::SkillOffer::of(choice)));
+    assert_eq!(
+        answer::level_up(&held, &rules, RED, &memory),
+        Some(expected)
+    );
+    let mut memory = memory;
+    assert!(choose(&held, &rules, RED, &mut memory, &mut stream()).is_some());
+    let (army, shooters) = h3_heroes::counted_worth(rules.core(), &on_map.army);
+    let worth = h3_heroes::ArmyWorth {
+        army: u32::try_from(army).unwrap(),
+        shooters: u32::try_from(shooters).unwrap(),
+    };
+    let shares = held.adventure().map().terrain_shares();
+    let details = held.hero(defender).unwrap();
+    let original = h3_heroes::original_choice(details, rules.core(), &level_up, worth, shares);
+    let default = Answer::LevelUp(crate::SkillOffer::of(original));
+    assert_eq!(default_answer(&held, &rules, RED), Some(default));
+    // Without a turn in the memory: none here (the default's).
+    assert_eq!(answer::level_up(&held, &rules, RED, &Memory::new()), None);
 }

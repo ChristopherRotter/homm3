@@ -87,12 +87,12 @@ pub(super) fn morale(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) 
 /// Whether any of `player`'s heroes, on the map or in a town's garrison, wears the Angelic
 /// Alliance (`player_hero_wears_artifact` 0x4BACB0 with 129): the army plans' Alliance flag (+8).
 pub(super) fn wears_alliance(state: &GameState, player: PlayerId) -> bool {
-    alliance_worn(state, player, None)
+    alliance_worn(state, player, &[])
 }
 
-/// [`wears_alliance`] over the player's heroes but `except` (E31 T3f: the arrangement values a
-/// copy of that hero).
-pub(super) fn alliance_worn(state: &GameState, player: PlayerId, except: Option<HeroId>) -> bool {
+/// [`wears_alliance`] over the player's heroes but those `except` (E31 T3f: the arrangement values
+/// a copy of that hero; T4b: the exchange copies of two).
+pub(super) fn alliance_worn(state: &GameState, player: PlayerId, except: &[HeroId]) -> bool {
     let adventure = state.adventure();
     let on_map = adventure
         .heroes()
@@ -103,7 +103,7 @@ pub(super) fn alliance_worn(state: &GameState, player: PlayerId, except: Option<
         towns_of(state, player).filter_map(|town| adventure.town_hero(town).map(|h| h.id));
     on_map
         .chain(garrisons)
-        .filter(|&hero| Some(hero) != except)
+        .filter(|hero| !except.contains(hero))
         .any(|hero| {
             state.hero(hero).is_some_and(|d| {
                 d.worn

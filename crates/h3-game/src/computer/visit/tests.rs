@@ -609,19 +609,26 @@ fn the_price_is_the_humans_in_the_resource_cheapest_at_its_weight() {
     let ring = ArtifactTypeId::from_raw(12);
     let wood = ResourceId::from_raw(1);
     let alike = [SignedX87::ONE, SignedX87::ONE];
-    assert_eq!(price(&ctx, (ring, 1), (&[100, 1], &alike)), Some((1, wood)));
     assert_eq!(
-        price(&ctx, (ring, 1), (&[100, 0], &alike)),
+        price(ctx.rules, (ring, 1), (&[100, 1], &alike)),
+        Some((1, wood))
+    );
+    assert_eq!(
+        price(ctx.rules, (ring, 1), (&[100, 0], &alike)),
         Some((100, GOLD))
     );
     let dear = [SignedX87::ONE, SignedX87::int(250)];
     assert_eq!(
-        price(&ctx, (ring, 1), (&[100, 1], &dear)),
+        price(ctx.rules, (ring, 1), (&[100, 1], &dear)),
         Some((100, GOLD))
     );
     // No cost: no price.
     assert_eq!(
-        price(&ctx, (ArtifactTypeId::from_raw(7), 1), (&[100, 1], &alike)),
+        price(
+            ctx.rules,
+            (ArtifactTypeId::from_raw(7), 1),
+            (&[100, 1], &alike)
+        ),
         None
     );
 }

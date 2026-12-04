@@ -5,11 +5,15 @@
 //! magic school's value (`ai_school_value` 0x524D20, [`school_value`]) and a University's
 //! (`ai_university_value` 0x525BF0, [`university_value`]). Nothing here changes the hero: the
 //! original writes the school's level into it and back, the port values a changed copy (ADR-0030
-//! point 4).
+//! point 4). Since E31 T4b the level-up's choice (`ai_level_up_choice` 0x52BBD0 with its flag set,
+//! [`level_up_choice`], CPU-SKL-004).
 
 use h3_content::{CreatureFlag, MAX_HERO_SKILLS, MAX_SKILL_LEVEL, SkillId};
 use h3_content_battle::Ability;
-use h3_heroes::{ComputerReads, computer_skill_value, computer_takes_new_skill, counted_worth};
+use h3_heroes::{
+    Choice, ComputerReads, LevelUp, Offers, computer_skill_value, computer_takes_new_skill,
+    counted_worth,
+};
 use h3_kernel::arith::SignedX87;
 
 use super::fight::Fighter;
@@ -181,4 +185,65 @@ pub(super) fn university_tested(
         reads,
         (skills, gold_test.then_some(&treasury[..])),
     )
+}
+
+/// The computer's choice between a level-up's two offers for its hero `hero`
+/// (`ai_level_up_choice` 0x52BBD0 with its flag set, as `hero_level_up` 0x4DA720 calls it for a
+/// computer player's hero; CPU-SKL-004), its owner's turn `record` the reads' (its last: the
+/// original's record lives on into the other players' turns, survey §4.6): the hero seen with the
+/// level's primary skill raised (as `HeroChange::GainLevel` raises it, before the original
+/// chooses), its spell gains the record's ([`reads`] on that hero); with both offers known or both
+/// new the one of the higher `computer_skill_value`, the first on a tie; else the new one when
+/// `computer_takes_new_skill` takes it, else the advance. One offer or none: the first, which
+/// learns the one.
+// rule: CPU-SKL-004
+pub(super) fn level_up_choice(
+    state: &GameState,
+    rules: &GameRuleset,
+    hero: Fighter<'_>,
+    level_up: &LevelUp,
+    record: &Record,
+) -> Choice {
+    let Offers::Two(first, second) = level_up.offers else {
+        return Choice::First;
+    };
+    let core = rules.core();
+    let mut raised = hero.details.clone();
+    let at = level_up.primary.index();
+    let most = core.hero_params().map_or(u8::MAX, |p| p.primary_max);
+    raised.primary[at] = raised.primary[at].saturating_add(1).min(most);
+    let id = hero.on_map.id;
+    let gains = record
+        .heroes
+        .binary_search_by_key(&id, |&(h, _)| h)
+        .map_or(SpellGains::default(), |i| record.heroes[i].1.spells);
+    let raised_hero = Fighter {
+        on_map: hero.on_map,
+        details: &raised,
+    };
+    let reads = reads(state, rules, raised_hero, &gains, record);
+    let known = |skill: SkillId| {
+        raised
+            .skills
+            .iter()
+            .any(|&(s, level)| s == skill && i8::from_ne_bytes([level]) > 0)
+    };
+    if known(first) == known(second) {
+        let value = |skill| computer_skill_value(&raised, core, &reads, skill);
+        return if value(first) < value(second) {
+            Choice::Second
+        } else {
+            Choice::First
+        };
+    }
+    let (new, taken, kept) = if known(first) {
+        (second, Choice::Second, Choice::First)
+    } else {
+        (first, Choice::First, Choice::Second)
+    };
+    if computer_takes_new_skill(&raised, core, &reads, new) {
+        taken
+    } else {
+        kept
+    }
 }

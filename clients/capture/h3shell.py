@@ -186,6 +186,8 @@ STEPS = """The steps (strings `<verb>[:<arguments>]`):
   unmask                 no box left out from here on
   over:lost:<x>,<y>      the end facts (E27 M5 T6a), the viewer's alone: the game the pokes ended
                          is over, lost, the pointer where the last box's OK left it; nothing here
+  over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>
+                         a victory's (E27 M5 T6b), with the score the poked state gave
 After each input the clock moves on by the recipe's `input_step` (default 100 ms: the game
 draws its cursor at the pointer only on a later tick) and the game is idle before the next step."""
 
@@ -791,7 +793,7 @@ class Run:
         elif verb == "unmask":
             self.masks = []
         elif verb == "over":
-            # E27 M5 T6a: the end facts, the viewer's alone (its play ends there).
+            # E27 M5 T6a, T6b: the end facts, the viewer's alone (its play ends there).
             pass
         elif verb == "shot":
             self.shot(arg)

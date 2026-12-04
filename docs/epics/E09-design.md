@@ -4586,6 +4586,20 @@ machines T61's note asked for); the benchmarks at their baselines (the Cover's d
 map-sized grid: measured, `homm3-bench-regression`). Batch TWN-7: the survey's nine rows (§14 but
 TWN-7-10), its specs `experiments/specs/E09-batch-7*.toml`.
 
+**As built (T71a, T71b; decision 268).** The census: `h3-map`'s `original_data` example,
+`built_hero_buildings` and `SURVEY_HERO_BUILDINGS` (76 counts with their maps, and §1.4's levels):
+the twelve by key at the start, forbidden and built by an event; the heroes in such towns, in
+garrisons, in boats and on entrances by the town's owner; the upgraded dwellings by level and the
+stacks the town upgrades; the Necropolis and Castle towns of §1.6; the engine's readings
+(`building_visit`, `has_pond`, `treasury_gold`, `cover_radius`, `has_lighthouse`, each stack's
+`town_upgrades` target) checked against the census's; no map refused as T-29's. Three of the
+survey's counts were its text's slips (its notes). The plans: eight hero towns appended to
+`play/services.rs`' `SERVICE_TOWNS` (after `TRADE_KINDS`), drawn by the properties and by the
+cover test `the_plans_use_the_hero_buildings` (the gains, the Ponds' draws, the hides, the
+upgrades of both armies, the war machines); the listing's oracle and the listed opening's
+(`accepted_builds`, `check_town_open`) taught the visit's Stables and building visited once. The
+map, its replays and a workload: T71c.
+
 ### 137. The order with the other lanes
 
 The adventure lane's open work (E10 T4, the game state hash v43) changes the same crates: every

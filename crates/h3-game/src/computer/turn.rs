@@ -40,16 +40,18 @@ use super::defence::Fold;
 use super::errand::{self, Errand, Routine};
 use super::fight::Fighter;
 use super::hire::{self, Hiring};
+use super::meeting::{Meeting, Met};
 use super::memory::{Marks, Memory, Pass, Plans, Turn};
 use super::plan::{self, Danger, Outcome, Planner};
 use super::shares::Shares;
+use super::shop::{self, Arrange};
 use super::spells;
 use super::start::{self, Record};
 use super::trace::{self, TraceEvent};
 use super::trades;
 use super::visit::Visit;
 use super::walk::{self, Ctx, Resumed, Walk};
-use crate::{GameCommand, GameRuleset, GameState};
+use crate::{Answer, GameCommand, GameRuleset, GameState, MarketAnswer};
 
 /// The player's heroes on the map from which `ai_next_hero` 0x526A90 sends no garrison hero out
 /// (its test of the player record's count +0x1 against 8, as read; the engine's own bound, the
@@ -409,6 +411,59 @@ pub(super) fn join(
         turn,
         Routine::Join(Join::new(hero, group)),
     )
+}
+
+/// The exchange of an open meeting or map garrison's exchange of `player`'s (`ai_meeting`
+/// 0x525DC0, `ai_garrison_visit` 0x524370; CPU-ANS-010): the meeting's errand
+/// (`super::meeting::Meeting`) begun with its first command; none for any other decision or
+/// outside its turn (the default then closes it).
+pub(super) fn meet(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+) -> Option<GameCommand> {
+    let met = state
+        .meeting(player)
+        .map(|[visitor, other]| (visitor, Met::Hero(other)))
+        .or_else(|| {
+            state
+                .exchange(player)
+                .map(|exchange| (exchange.hero, Met::Garrison(exchange.garrison)))
+        });
+    let ((visitor, met), turn) = met.zip(memory.today(state.day()))?;
+    begin(
+        state,
+        rules,
+        player,
+        turn,
+        Routine::Meeting(Meeting::new(visitor, met)),
+    )
+}
+
+/// The answer in an open purchase's window of `player`'s (`super::shop::answer`; CPU-ANS-006 to
+/// -009), with the memory's turn of the day; leaving a Black Market whose purchases end with the
+/// hero's artifacts arranged begins that arrangement's errand (`super::shop::Arrange`), resumed
+/// at the next call. None for any other decision or outside its turn.
+pub(super) fn shop(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+) -> Option<GameCommand> {
+    let answer = memory
+        .record_of(state.day())
+        .and_then(|turn| shop::answer(state, rules, player, turn))?;
+    let left = matches!(answer, Answer::Market(MarketAnswer::Leave));
+    let arranged = state
+        .market(player)
+        .filter(|_| left)
+        .and_then(|visit| shop::arranged_after(state, rules, visit));
+    let turn = memory.today(state.day());
+    turn.zip(arranged).into_iter().for_each(|(turn, hero)| {
+        turn.errand = Some(Errand::of(Routine::Arrange(Arrange::new(hero))));
+    });
+    Some(GameCommand::Answer(answer))
 }
 
 /// The turn's flag F (survey §1.1 step 4): the game's difficulty above Easy (the game's +0x1F6D8
