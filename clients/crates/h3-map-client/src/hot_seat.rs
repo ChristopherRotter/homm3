@@ -507,17 +507,24 @@ impl<'r> HotSeat<'r> {
     /// `GameState::waiting_for`, GAM-DEC-002; a battle's defender that won, outside its turn),
     /// else the one whose turn runs; none while no human may (E10's end). In its battle (E24 M5
     /// T6a) the human too, its legal commands the battle's: the host plays the other side at once.
+    /// In a battle of two humans (E24 M5 T11b, design §5.50) the one whose turn runs while the
+    /// battle is open, even while the other's side is to act (the engine's legal commands then the
+    /// other's alone: the battle's seat plays them, [`HotSeat::serve`]).
     #[must_use]
     pub fn turn(&self) -> Option<PlayerId> {
         let state = self.session.state();
         let may = |s: &&Seat| s.human && s.legal.is_some();
         let held = state.waiting_for().and_then(|p| self.seat(p)).filter(may);
-        held.or_else(|| {
+        let fighting = || {
+            self.fighting()
+                .filter(|&p| state.is_acting(p) && state.battle(p).is_some())
+        };
+        held.map(|s| s.player).or_else(fighting).or_else(|| {
             self.seats
                 .iter()
                 .find(|s| may(s) && state.is_acting(s.player))
+                .map(|s| s.player)
         })
-        .map(|s| s.player)
     }
 
     /// The player whose level-up holds the game (`GameState::waiting_for`, GAM-DEC-002), if one
@@ -2186,6 +2193,56 @@ pub(crate) mod tests {
                 "End Turn 1: no human's turn runs: the turns stop"
             ]
         );
+    }
+
+    /// Red's hero beside Blue's, Blue's an Archangel, faster than Red's army.
+    pub(crate) const DUEL_SWIFT: &str = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [3, 3] }, { at = [4, 3], owner = 1, map_army = [[13, 1]] }]\n\
+         view = [0, 0, 0]\n";
+
+    #[test]
+    fn a_two_humans_battle_whose_defender_acts_first_keeps_the_attacker_in_turn() {
+        // E24 M5 T11b (the third hand test's 8, design §5.50): Red's hero attacking Blue's in
+        // Red's turn, Blue's Archangel to act first: the engine lists the battle's legal commands
+        // for Blue alone, yet Red stays the human in turn while the battle is open (its turn runs,
+        // its battle held: before, no human was, and play ended); after the battle as before.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("duel-swift", DUEL_SWIFT);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
+        assert_eq!(hot.fighters(), [Some(red), Some(blue)]);
+        assert_eq!(hot.seat(red).unwrap().legal, None);
+        assert!(hot.seat(blue).unwrap().legal.is_some());
+        assert_eq!((hot.turn(), hot.fighting()), (Some(red), Some(red)));
+        // Through the battle: Red in turn at every pass while it is open, whichever side acts.
+        let mut seat = hot.battle().unwrap();
+        let mut acted = [false, false];
+        for _ in 1..2_000 {
+            assert!(hot.serve(&mut seat).unwrap().is_empty());
+            seat.poll(0).unwrap();
+            if seat.over() {
+                break;
+            }
+            assert_eq!(hot.turn(), Some(red));
+            for (side, player) in [(0, red), (1, blue)] {
+                acted[side] |= hot.seat(player).unwrap().legal.is_some();
+            }
+            if let Some((legal, _)) = seat.turn() {
+                let command = strike(legal);
+                seat.send(command).unwrap();
+            }
+        }
+        assert!(seat.over());
+        assert_eq!(acted, [true, true]);
+        // Handed back: the battle's end decides as before (here the game over or Red's turn on).
+        let after = hot.returned();
+        assert_eq!(after, hot.turn());
+        assert!(after.is_none() || after == Some(red), "{after:?}");
+        views_are_the_engine_s(&hot, &rules);
     }
 
     /// E24 M5 T6e1's maps (design §5.37): Red's hero on (5, 5) with 150 Marksmen, a second hero of
