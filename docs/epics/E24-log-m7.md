@@ -161,8 +161,6 @@ sequences and ten sequences recorded twice; nothing of ours drawn (T2).
   fades (½, ¼ out, ¼, ½, whole in, 50 ms apart), its first step at 250, the steps' stop under a
   held box, the cell box's place (centred on the screen's height), a left press on an arrow
   giving no box, and a dwelling's own popup (`dwelling_popup_town`, for T2 to read).
-- **Seen, not ours:** with the installation staged, `h3-map-client`'s Judgement Day test fails on
-  `master` (the engine's hash moved again): told in the lane's inbox.
 - **Checked:** every sequence's second run `ok`; `python3 -m unittest test_h3map`; the scoped
   verify (`check-exe-map` asked for the two vtables' entries: `framed_dialog_vtable`,
   `quick_view_dialog_vtable`).

@@ -40,8 +40,7 @@ lane HANDOFF's (three sessions).
 - **2026-12-04, M7 T1b2a** (T1b2 cut by the user: T1b2a the harness's sequences, the view's and
   the panel's; T1b2b the rest). `h3map.py town-frames`, ten sequences recorded twice (design
   §7.13): the opening's fades and first step, the hover and outlines, the held boxes (a dwelling's
-  own popup), the eighth cell, the arrows, Split. #1413 (T1b1) merged. Judgement Day's pinned hash
-  fails on `master` with the originals (the lane's inbox).
+  own popup), the eighth cell, the arrows, Split. #1413 (T1b1) merged.
 
 - **2026-12-04, M7 T1b1** (T1b cut by the user: the stills now, the sequences T1b2). The harness's
   town screen still (the frozen clock through the opening's fades, the still at 1 050 ms), the
