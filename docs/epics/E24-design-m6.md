@@ -33,8 +33,9 @@ differs as follows.
   Dragon Blood (127) or a worn combination holding it; the specialty (the table 0x679C80, 40 bytes
   a hero type): type 7 a dragon's attack, defense and both damages plus its +8, +0xC, +0x10; types
   1 and 4 for the specialty's creature or its upgrade (+4; not 146; the elementals 112 to 115 have
-  no upgrade in RoE): type 1 attack and defense each plus ceil(the creature's own × 0.05 × (hero
-  level ÷ (creature level + 1))) in double precision, then speed +1 unless the creature has flag
+  no upgrade in RoE): type 1 attack and defense each plus ceil(the creature's own × 0.05 × ⌊hero
+  level ÷ (creature level + 1)⌋) (the division whole, `idiv` 0x4E62B4; the rest in double
+  precision), then speed +1 unless the creature has flag
   0x40; type 4 the static +8, +0xC, +0x10 and speed +1 for hero type 155 only; then (flag 0x40
   clear) speed plus the Necklace of Swiftness (97, or a worn combination holding it) 1, the Ring of
   the Wayfarer (69) 1, the Cape of Velocity (99) 2, a specialty of type 5 2; health plus the Ring of
