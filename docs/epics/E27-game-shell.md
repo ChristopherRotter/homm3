@@ -389,6 +389,58 @@ another colour than Red, the hotkeys' press frames, a hot-seat restart, a 40-cha
 | T6b | The won screen, its score and the entry (decisions 111 to 113; §5.5, §5.6; CLT-Q99, Q100, Q105): play's game over with the day and the score (`cross-lane`, `play::Over`); `h3_view::shell::won` (clip 35 through `Picture::win`, the loop's ring frame, the ten texts, the entry's dialog, the fade), `Scores::enter`, High Scores with the new row; the end facts `over:won`; a hot seat's first box passed over; `end-conquest`, `end-score-press`, `end-eleventh` masked and recorded, their after-play shots exact | done 2026-12-04 |
 | T7 | M5's closure and E27's: fresh reviewers, M5's review list, every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows (`shared/`); what stays stubbed named (`CLT-STUB-13` narrowed, `CLT-STUB-9`, `-10`, `-12`; the lines waiting on `MCL-STUB-8`: decision 107, `opt-restart`'s `map`) | after T6b |
 
+**M5's review list** (the agent's calls, *provisional*, for T7; gathered at T7 from the
+decisions and the log's marks):
+
+1. (T1a) The names `Over`, `DrawnStart`, `played`, `restarted`; `h3-content` a dependency of
+   `h3-map-client` (the ids).
+2. (T1a) A timed game's turn starts its whole time again at a load (the journal's elapsed time is
+   not in a save).
+3. (T1a) A drawn starting hero outside the restarted player's offer left to the draw.
+4. (T1b) The stub's id 17 (16 kept for the score, then unused: decision 109).
+5. (T1b) A timed turn's clock runs under a hosted dialog, its expiry seen once it closed; the
+   map's key repeats left on under it; the inputs after a close dropped.
+6. (T1b) The composite under a hosted dialog drawn and uploaded whole (the map's partial uploads
+   start whole again after it); the arrow drawn at the mouse, or the hardware cursor set to it.
+7. (T1b) Save's screen a second element hosted as the system options are (its game `Game` with
+   `played`, the shape a load gives back).
+8. (T1c1) The replay's play: seed 0 (`REPLAY_SEED`), a first run's settings at play's start, a
+   poke of a setting's address the dialogs' setting.
+9. (T1c1) The replay's waits: a wait whose timeout is 0 takes the steps at the next (at most 8 in
+   a row); no pointer in play before the recipe's first move; the keys `h3_sdl::Key` lacks
+   `Key::Other`.
+10. (T1c2, T4a, T5b; decisions 102, 107) The in-play masks as measured: `opt-first`'s twelve
+    boxes (the unicorn's to x 192 before a `load` clip), `adv-begin`'s gold number,
+    `scn-save-none`'s `back` widened to its run's draws, none for a hot seat's begun map (under
+    its box).
+11. (T2a) The shell's music starts with the map's clock, 100 ms after the original's (inaudible
+    in the comparisons).
+12. (T2b2) The help popup's mouse point kept from the inputs, none before the first move.
+13. (T3b) A restart's play: the loading screen and its fade as a begin's, the next seed the last
+    one's plus one.
+14. (T4a; decision 102) The save recipes list the load's three made saves; on the map both park
+    the pointer at (700, 300).
+15. (T4b; decision 104) No free-space check: a write failing for room gives GENRLTXT 709 over the
+    screen, another failure is told on standard error and play goes on; the status bar and hint
+    under GENRLTXT 351 play's (masked; the map-client lane's).
+16. (T5a; decision 106) A clip across play's start: the shell's frames to the black, play's from
+    it, play's first frame checked for the screen; a hot seat's load and its restart under the
+    screen's names.
+17. (T6a; decision 110) The end facts (`over:lost:<x>,<y>`, `over:won:…`): play's steps from the
+    first poke to them passed over, the fade's map masked; the lost screen's 1.5 s sleep on the
+    window's own clock, the replay's a step as the harness's.
+18. (T6b; decision 112) The won screen's player and score: the last view's human's when scored,
+    else the first scored human in colour order.
+19. (T6b; decision 113) The won clip through the start's picture; frame 0 decoded again at the
+    first due tick and `hsAnim`'s last frame never shown in the original's profile alone
+    (CLT-Q31's class).
+20. (T6b; decision 113) The entry: the layout's dialog, its status line's box filled black; a
+    single scenario's name empty in the original's profile, its colour's name in the client's
+    (CLT-Q100 (b)).
+21. (T6b; decision 113) "Win Scenario" looping through the entry and High Scores, its track
+    replayed at each pass in the window; High Scores loads every creature a score can earn;
+    `high_score_newest` kept across openings; no cheat flag or percent in the scores file.
+
 A task that grows is cut at a seam agreed with the user at its start.
 
 ## Dependencies and boundaries
