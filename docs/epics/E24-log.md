@@ -5084,3 +5084,13 @@ baseline lost to a VM restart.
   passed one name none), `a_reach_holds_each_tile_s_path_and_cost`,
   `the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach` (the reach's set
   decides, not the fixture's bits), `the_wait_for_input_ends_at_the_next_draw_and_not_before_a_whole_one`.
+- **Judgement Day's pinned hash moved on `master`** (`check.sh` with the originals; `master`
+  734b691 fails alike, CI never runs it): #1412 (E10 T15a, the setup's bonus and handicap at a
+  game's start) changed the state, not the game (128 commands, day 8, the same report).
+  `0x58461e75a900b286` → `0xcf678062f09a28e1` in the test and both files' headers; the window
+  game run again (`h3play.py run`, this branch's release build): 16 views, every frame read back
+  exact and the headless loop's, its replay the script's byte for byte.
+- **Checks:** `h3shell.py drawn` (104 recipes, 0 not as recorded: the options' in play exact),
+  `h3map.py drawn` (every situation and sequence the same, the 20 scripted games with the
+  engine's binaries); `check.sh` with the originals, the server scoped verify, `check-lane
+  --cross-lane`.

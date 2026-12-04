@@ -4,7 +4,7 @@
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -61,7 +61,8 @@ pub fn answer(
 pub fn moves(reach: &Reach, state: &GameState, rules: &GameRuleset) -> Moves {
     let origin = pos(reach.origin());
     let (adventure, part) = (state.adventure(), rules.adventure());
-    let mut guarded = Vec::new();
+    // The guarded tiles' nodes, ascending (each reachable tile is one node's).
+    let mut guarded = BTreeSet::new();
     let mut tree = Tree {
         children: BTreeMap::new(),
         steps: Vec::new(),
@@ -80,19 +81,17 @@ pub fn moves(reach: &Reach, state: &GameState, rules: &GameRuleset) -> Moves {
         tree.left[usize::try_from(node).unwrap_or_default()] = points.saturating_add(1);
         // rule: ADV-MON-005
         if adventure.guard_of(part, tile).is_some() {
-            guarded.push(node);
+            guarded.insert(node);
         }
     }
     let mut left = tree.left;
     left.remove(0);
-    // Each reachable tile is one node's, so the nodes are distinct.
-    guarded.sort_unstable();
     Moves {
         origin,
         points: reach.points_left(reach.origin()).unwrap_or_default(),
         steps: tree.steps,
         left,
-        guarded,
+        guarded: guarded.into_iter().collect(),
     }
 }
 
