@@ -1050,6 +1050,36 @@
 //! - `town-trades-transformer-s1`: the Necromancer's dragons to Bone Dragons, his Pikemen and Bone
 //!   Dragons to Skeletons, the garrison's Zombies to Skeletons (TWN-TRF-001).
 //!
+//! The hero buildings map (E09 T71c, decisions 268, 269; the town epic's design note §136),
+//! `fixtures/maps/e09-heroes-36.h3m`: red's Tower "Athenaeum" 0 (the Wall of Knowledge) with the
+//! Alchemist 0 beside its entrance, Stronghold "Valhalla" 1 (the Hall of Valhalla) with the
+//! Barbarian 1, Inferno "Pyre" 2 (Mage Guild 1) with the Demoniac 2, Dungeon "Scholarium" 3 (a
+//! Tavern, the Battle Scholar Academy), Castle "Paddock" 4 (the Stables) with the Knight 3 beside
+//! it, Rampart "Vault" 5 (the Treasury, the Mystic Pond, the upgraded Centaur Stables; Centaurs and
+//! Dwarves) with the Ranger 4 (Centaurs, Pikemen), Necropolis "Gloom" 8 and Castle "Harbour" 9 (a
+//! Shipyard) with the Knight 5 on the lake's coast beside a boat; the neutral Rampart "Spring" 6
+//! (a Pond); blue's Fortress "Warren" 7 (the Cage of Warlords) with the Beastmaster 6, the Witch 7
+//! south-east of Gloom and the Beastmaster 8 on the coast beside a boat. Scripted, each with
+//! `h3-map`'s test in `town_heroes_map.rs` that plays its commands and checks what it shows,
+//! recorded with `h3 adventure run --map fixtures/maps/e09-heroes-36.h3m --seed 1
+//! --checkpoint-every 1 --script <script> --record <replay>`:
+//!
+//! - `town-heroes-gains-s1`: the buildings visited once at each trigger: the Wall of Knowledge at
+//!   the visit's end, once (a second visit finds the mark), the Hall of Valhalla at the opening,
+//!   the Order of Fire at its build, the Academy at a hire (its level-up answered), blue's Cage of
+//!   Warlords at its opening (TWN-ONC-001).
+//! - `town-heroes-week-s1`: the Paddock's Stables at the visit's end, once a week, raising each
+//!   turn's start to day 7; day 8 the Vault's Treasury (a tenth of the gold before the income) and
+//!   both Ponds drawn, the Vault's paid to red (TWN-STB-001, TWN-TRS-001, TWN-PND-001).
+//! - `town-heroes-lighthouse-s1`: the Harbour's Lighthouse built with red's Knight already at sea;
+//!   blue's Beastmaster boards with it counted (`faithful`, `TWN-QUIRK-24`); both start day 2's
+//!   turns at sea with it (TWN-LHT-001).
+//! - `town-heroes-cover-s1`: Gloom's Cover of Darkness built on day 1; the Witch walks ten tiles
+//!   east; day 2 hides from blue the disc's tiles of its first sight (`TilesHidden`, the reveal's
+//!   lost parts), day 3 nothing more (TWN-COV-001).
+//! - `town-heroes-upgrade-s1`: the Vault's Centaurs upgraded to Centaur Captains in its garrison and
+//!   in the Ranger's army (TWN-UPG-001).
+//!
 //! **Teams** (E10 T6b; increment 1's design note `E10-design.md` §17), on
 //! `fixtures/maps/e10-teams-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): Red
 //! and Blue allied humans holding a town each, Tan the computer's with a hero and no town.

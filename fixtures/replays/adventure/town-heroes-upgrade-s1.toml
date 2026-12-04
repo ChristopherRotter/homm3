@@ -1,0 +1,60 @@
+commands = [
+    "0 town upgrade 5 garrison 0 15",
+    "0 town upgrade 5 visitor 0 15",
+    "0 end-turn",
+]
+checkpoints = [
+    "0x871c85fa72f81888",
+    "0xec708694c584220f",
+    "0xc3195ded463995dc",
+]
+
+[replay]
+format = 34
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x6b2b44bcc8ee8b09"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0x6aa94436113460aa"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 45
+adventure_state_hash_version = 32
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-heroes-36.h3m"
+hash = "0xd8f1b4fe2f95d1e4"
+import_version = 32
+
+[result]
+day = 1
+final_hash = "0xc3195ded463995dc"
+
+[[players]]
+colour = 0
+human = true
+faction = 2
+
+[[players]]
+colour = 1
+human = true
+faction = 7
