@@ -487,6 +487,20 @@ with its view tests; the fold gate checks that every change is told.
   each viewer's own (protocol v100), never another's. The loss's hero's dismissal is refused
   `ManageError::Critical` (protocol v98).
 
+### The starting bonus and the handicap (E10 increment 3)
+
+ADR-0017 points 1, 8, 9 and 10 (E10 decisions 54 to 61; the design note `epics/E10-design.md`
+§40 to §49; rules GAM-BON, GAM-HCP, GAM-DIF). The build tasks E10 T15a to T15c implement it.
+
+- **The choices are the host's:** each player's bonus and handicap come from the setup (the
+  shell, the server's lobby, the env), never from a command; no command changes them. A seat's
+  choice is validated by its type alone (an artifact for a player with no hero gives nothing).
+- **The handicap and the drawn bonus are public:** every viewer sees each player's handicap and
+  the kind of bonus it drew, as the original's scenario information shows them; the amounts and
+  the artifact are not told (the player's own treasury and hero show them, as any gain).
+- **The computer's factors read the seat's mark:** a player counts as a computer by
+  `PlayerSetup::human` as the setup or a hand-over left it, never by a payload's claim.
+
 ## Denial of service and resource limits
 
 - Bounded command size and count per turn; bounded work per command (path search limits, list lengths).

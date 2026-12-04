@@ -8,15 +8,8 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 Increment 3 (the starting bonus and the handicap) is cut by T13b (decisions 54 to 61, ADV-Q67):
 design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit criteria), the draft
-`docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`. Each task's cut confirmed at its start.
-
-**E10 T14 — `shared/e10-t14`: the draft applied** (design note §53)
-
-- The draft applied to ADR-0017 (points 1, 8, 9, 10; its revision line dated), then deleted;
-  `docs/03-domain.md`'s terms (the starting bonus, the handicap, the computer's difficulty bonus);
-  `docs/06-security.md`'s line (each player's handicap and drawn bonus public; the choices the
-  host's); `BACKLOG.md`'s and the README's E10 rows (increment 3 refined, next the build).
-- **Depends on:** T13b (#1399, merged). **Status:** next.
+`docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`, applied to ADR-0017 by T14 (2026-12-04) and
+deleted. Each task's cut confirmed at its start.
 
 **E10 T15a — the setup's choices and the start** (design note §40 to §46)
 
@@ -29,7 +22,7 @@ design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit crite
   `ADV-QUIRK-69`, `-70`. The 16 computer-seat goldens rehashed (skill `homm3-rerecord-replays`);
   the three `original/` replays when the originals are staged, else named in the HANDOFF; the
   first hero checked on survey §3's 46 colours with the original data.
-- **Depends on:** T14. **Status:** queued.
+- **Depends on:** T14 (`shared/e10-t14`, merged first). **Status:** next.
 
 **E10 T15b — the day's income** (design note §47, §48)
 
