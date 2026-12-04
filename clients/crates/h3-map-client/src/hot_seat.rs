@@ -2153,8 +2153,26 @@ pub(crate) mod tests {
         for seat in hot.seats() {
             assert_eq!(seat.view.as_ref().unwrap().result, Some(result));
         }
-        let (line, end) = crate::play::without_turn(&hot);
-        assert_eq!(end, crate::play::End::Over(result));
+        let (line, end) = crate::play::without_turn(&hot, Some(red));
+        // E27 M5 T6b (decision 112): the day and the winning human's score, the engine's.
+        let winner = if red_won { red } else { blue };
+        let view = |p: PlayerId| hot.seat(p).unwrap().view.as_ref().unwrap();
+        let score = view(winner)
+            .score
+            .map(|s| (hot.seat(winner).unwrap().colour, s));
+        assert!(score.is_some());
+        assert_eq!(view(if red_won { blue } else { red }).score, None);
+        let over = crate::play::Over {
+            result,
+            day: view(red).day,
+            score,
+        };
+        assert_eq!(end, crate::play::End::Over(over));
+        // Whichever human the window viewed last, the winner's score.
+        let (_, end) = crate::play::without_turn(&hot, Some(blue));
+        assert_eq!(end, crate::play::End::Over(over));
+        let (_, end) = crate::play::without_turn(&hot, None);
+        assert_eq!(end, crate::play::End::Over(over));
         assert!(
             line.starts_with("the game is over (") && line.ends_with("): play ends"),
             "{line}"

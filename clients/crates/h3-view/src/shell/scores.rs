@@ -161,16 +161,23 @@ impl ScoresLook {
     /// table); none with no pairs.
     #[must_use]
     pub fn creature(&self, score: i32, tab: Tab) -> Option<i32> {
-        let score = match tab {
-            Tab::Campaigns => score / 5,
-            Tab::Scenarios => score,
-        };
-        self.creatures
-            .iter()
-            .find(|&&[s, _]| score <= s)
-            .or_else(|| self.creatures.last())
-            .map(|&[_, creature]| creature)
+        creature_of(&self.creatures, score, tab)
     }
+}
+
+/// The creature a `score` earns on `tab` by the `pairs` of a score and a creature
+/// ([`ScoresLook::creature`]; the won screen's rank too, E27 M5 T6b).
+#[must_use]
+pub fn creature_of(pairs: &[[i32; 2]], score: i32, tab: Tab) -> Option<i32> {
+    let score = match tab {
+        Tab::Campaigns => score / 5,
+        Tab::Scenarios => score,
+    };
+    pairs
+        .iter()
+        .find(|&&[s, _]| score <= s)
+        .or_else(|| pairs.last())
+        .map(|&[_, creature]| creature)
 }
 
 /// A row of a table (the manager's record of 100 bytes): the player (+0, 41 bytes), the land or
@@ -542,15 +549,40 @@ impl Scores {
     }
 
     /// The tables `left` ended with kept, for the next opening (the manager's, which outlives the
-    /// dialog).
+    /// dialog), and its newest rows (`high_score_newest`, a global: E27 M5 T6b's entry's).
     pub fn keep(&mut self, left: &Self) {
         self.tables.clone_from(&left.tables);
+        self.newest = left.newest;
     }
 
-    /// The scores file's text ([`Tables::write`]) when Reset's OK set the tables since the last
-    /// time it was taken: the caller writes it (the original's `HiScore.dat` at 0x4EA3E3).
+    /// The scores file's text ([`Tables::write`]) when Reset's OK or a new entry
+    /// ([`Scores::enter`]) set the tables since the last time it was taken: the caller writes it
+    /// (the original's `HiScore.dat` at 0x4EA3E3 and 0x4E9615).
     pub fn take_save(&mut self) -> Option<String> {
         core::mem::take(&mut self.unsaved).then(|| self.tables.write())
+    }
+
+    /// The won scenario's new row `record` entered (E27 M5 T6b; `high_score_entry` 0x4E91D0,
+    /// design §5.6) on the scenarios' tab (the manager's +0x8D0, the entry's; a campaign's is
+    /// E20's): its rank the first of rows 0 to 9 whose score is below it or −1 (an empty row's),
+    /// else 10 (past a short table its end); below 10 the
+    /// rows from it to 9 move down one and row 10 is lost, so the eleventh row takes every score
+    /// that misses the ten, whatever it held (CLT-Q99: as the original's). It is the tab's newest
+    /// (colour 8), the creatures set by the scores again, the tables to be written
+    /// ([`Scores::take_save`]). Its rank.
+    pub fn enter(&mut self, record: Record) -> usize {
+        let rows = &mut self.tables.scenarios;
+        let rank = rows
+            .iter()
+            .take(ROWS - 1)
+            .position(|r| r.score < record.score || r.score == -1)
+            .unwrap_or_else(|| rows.len().min(ROWS - 1));
+        rows.insert(rank, record);
+        rows.truncate(ROWS);
+        self.newest[Tab::Scenarios as usize] = Some(rank);
+        self.unsaved = true;
+        self.set_creatures();
+        rank
     }
 
     /// The dialog with the row `row` of `tab` the newest (drawn in colour 8; the new entry's,

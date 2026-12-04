@@ -147,6 +147,11 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   whose random games grow (E09 T38a2: the hires tripled `reach-towns-36`'s queries, 107 s under
   callgrind for 17 s) adds to that job in every pull request's run: time a re-baselined workload against `master`'s and shorten its games in the same task when it
   grew by more than a few seconds.
+- **A workload already near the gate on `master` fails on noise** (E09 T70: `week-start-taverns-36`
+  at +1.96 % on `master` in the sandbox, +0.11 % of inlining noise, failed `master`'s CI after the
+  merge at +2.05 %): when the lane's bench shows a workload above about +1.8 % on `master` built in
+  the same sandbox, re-baseline it in the task's pull request with that reason (CI counts as the
+  sandbox does, within a few hundred Ir).
 - **The adventure benchmarks follow the heap:** a change that only adds a few small allocations
   at the build (the town part's content) moved `day-start-xl-144` by +1.6 % through glibc's
   `_int_malloc` alone (E09 T8c2). Compare per function with `master` built in the same sandbox
@@ -160,7 +165,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   boats, objects, towns and map garrisons may leave the view at a day change. `view.rs`'
   `check_told` and `play.rs`' other-players check let them go only with a `TilesHidden` told to
   the viewer, and require the tiles lost to be exactly its count. A new oracle that assumes the
-  explored tiles only grow reads `TilesHidden` the same way.
+  explored tiles only grow reads `TilesHidden` the same way; the hygiene property's "never seen"
+  is the tiles explored at any point of its game, not at its end (E09 T71b: a tile seen on day 1
+  and hidden later let `vary` change what the viewer had seen).
 
 - **A town's counts and Portal are its owner's view** (E09 T26a1, T26b): `check_towns` lets the
   counts change only with a week's start, a build or a town event of the town, the Portal only
@@ -195,7 +202,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   player. Three oracles met it in the scoped verify: `check_isolation` (another player's hero's
   Stables points, `stabled`, and its level-up opened by the Academy's experience), `check_timed`
   (a town event's build's gains modelled after its learning, the levels left out) and `view.rs`'
-  `check_hired` (the hired hero's gains and levels folded). A new visit gain is taught to all three.
+  `check_hired` (the hired hero's gains and levels folded). A new visit gain is taught to all three,
+  and (E09 T71b, the hero towns' visitors) to the listed opening's two: `accepted_builds` (an
+  opening whose change is the adventure's alone, the Stables' points and mark, is listed) and
+  `check_town_open` (each hero's Stables and building visited once in the visit's order).
   One command can open **two level-ups of one player** (a build's garrison hero's, then its
   visitor's; E09 T67c, found by CI by chance): the engine queues the second (GAM-DEC-002) and shows
   the first, so `check_told` keeps each viewer's waiting ones across commands (`later`) and
@@ -287,8 +297,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   `check_conservation` (a price it pays); `settle` and `hiring` name it too. A new decision kind
   (increment 5's services, E08's markets) teaches all of them, as `check_map_hire` does.
 - **A plan's service town** (E09 T60b, `play/services.rs`): `TownPlan::service` (a kind of
-  `SERVICE_TOWNS`: a faction, a custom set, a Shipyard, a visitor, its artifacts) is drawn apart
-  from `plan()` (`service_plan()` for the properties, the services' cover test its own), so a
+  `SERVICE_TOWNS`: a faction, a custom set, a Shipyard, a visitor, its artifacts; since E09 T71b
+  the hero towns after `TRADE_KINDS`, each with a stack to upgrade) is drawn apart from `plan()`
+  (`service_plan()` for the properties; each cover test draws its own kinds, so a kind appended
+  moves only the properties' draws, never the trades' cover test's), so a
   `TownPlan` literal names it (`None`). Its custom set replaces `TOWN_BUILDINGS`; a Shipyard's
   kind makes water at the town's boat offsets in `towns_laid_out` (marking the coast), which the
   hygiene's `vary` keeps for every town (`harbour`, as a Shipyard's offsets). A visited town's

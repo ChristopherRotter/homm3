@@ -37,8 +37,10 @@ use super::armies::join::Join;
 use super::armies::run::Run;
 use super::build::Builds;
 use super::hire::Hire;
+use super::meeting::Meeting;
 use super::memory::{Reader, write_count};
 use super::shares::Shares;
+use super::shop::Arrange;
 use super::start::Record;
 use super::trades::Payment;
 use super::visit::Visit;
@@ -87,6 +89,12 @@ pub(super) enum Routine {
     Shares(Shares),
     /// A hero's town visit (`ai_town_visit` 0x5253D0; CPU-TWN-016).
     Visit(Visit),
+    /// A meeting's or a map garrison's exchange (`ai_meeting` 0x525DC0, `ai_garrison_visit`
+    /// 0x524370; CPU-ANS-010).
+    Meeting(Meeting),
+    /// A hero's artifacts arranged after a Black Market (`ai_artifact_received` 0x433B40;
+    /// CPU-ANS-009).
+    Arrange(Arrange),
 }
 
 impl Errand {
@@ -123,6 +131,8 @@ impl Errand {
                 Routine::Hire(hire) => hire.next(ctx, &mut self.queue),
                 Routine::Shares(shares) => shares.next(ctx, &mut self.queue),
                 Routine::Visit(visit) => visit.next(ctx, &mut self.queue),
+                Routine::Meeting(meeting) => meeting.next(ctx, &mut self.queue),
+                Routine::Arrange(arrange) => arrange.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -132,9 +142,10 @@ impl Errand {
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
     /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
-    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit) and the routine
-    /// (`Payment::encode`, `Run::encode`, `Formation::encode`, `Join::encode`, `Builds::encode`,
-    /// `Hire::encode`, `Shares::encode`, `Visit::encode`).
+    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit, 8 a meeting, 9 an arrangement)
+    /// and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`, `Join::encode`,
+    /// `Builds::encode`, `Hire::encode`, `Shares::encode`, `Visit::encode`, `Meeting::encode`,
+    /// `Arrange::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -171,6 +182,14 @@ impl Errand {
                 out.push(7);
                 visit.encode(out);
             }
+            Routine::Meeting(meeting) => {
+                out.push(8);
+                meeting.encode(out);
+            }
+            Routine::Arrange(arrange) => {
+                out.push(9);
+                arrange.encode(out);
+            }
         }
     }
 
@@ -190,6 +209,8 @@ impl Errand {
             [5] => Routine::Hire(Hire::decode(reader)?),
             [6] => Routine::Shares(Shares::decode(reader)?),
             [7] => Routine::Visit(Visit::decode(reader)?),
+            [8] => Routine::Meeting(Meeting::decode(reader)?),
+            [9] => Routine::Arrange(Arrange::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })
@@ -197,7 +218,8 @@ impl Errand {
 }
 
 /// An army an errand's command names: of the town screen's two bars a hero's (a visitor's or a
-/// garrison hero's) or a town's garrison; the open army dialog's group.
+/// garrison hero's) or a town's garrison; the open army dialog's group; since E31 T4b a map
+/// garrison's in its exchange.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Bar {
     /// A hero's army.
@@ -206,6 +228,8 @@ pub(super) enum Bar {
     Garrison(TownId),
     /// The open army dialog's group (`ArmyRef::Group`).
     Group,
+    /// A map garrison's army by its object index (`ArmyRef::MapGarrison`).
+    MapGarrison(u32),
 }
 
 /// A slot of a [`Bar`].
@@ -219,17 +243,25 @@ impl At {
             Bar::Hero(hero) => ArmyRef::Hero(hero),
             Bar::Garrison(town) => ArmyRef::Garrison(town),
             Bar::Group => ArmyRef::Group,
+            Bar::MapGarrison(index) => ArmyRef::MapGarrison(index),
         };
         ArmySlot { army, slot: self.1 }
     }
 
     /// The slot as the encoding writes it: the bar's tag (u8: 0 a hero, 1 a garrison, 2 the
-    /// group) and a hero's or a garrison's id (u16), then the slot (u8).
+    /// group, 3 a map garrison) and a hero's or a garrison's id (u16), a map garrison's index
+    /// (u32), then the slot (u8).
     fn encode(self, out: &mut Vec<u8>) {
         let (tag, id) = match self.0 {
             Bar::Hero(hero) => (0, Some(hero.raw())),
             Bar::Garrison(town) => (1, Some(town.raw())),
             Bar::Group => (2, None),
+            Bar::MapGarrison(index) => {
+                out.push(3);
+                out.extend_from_slice(&index.to_le_bytes());
+                out.push(self.1);
+                return;
+            }
         };
         out.push(tag);
         id.iter()
@@ -245,6 +277,7 @@ impl At {
             0 => Bar::Hero(HeroId::new(id()?)),
             1 => Bar::Garrison(TownId::new(id()?)),
             2 => Bar::Group,
+            3 => Bar::MapGarrison(u32::from_le_bytes(reader.take()?)),
             _ => return None,
         };
         let [slot] = reader.take()?;
@@ -390,6 +423,9 @@ impl Step {
                 .map_or(Vec::new(), |(hero, _)| {
                     legal_management(state, rules, actor, hero)
                 }),
+            Bar::MapGarrison(_) => state.exchange(ctx.player).map_or(Vec::new(), |exchange| {
+                legal_management(state, rules, actor, exchange.hero)
+            }),
         };
         listed.contains(&Manage::Army(command))
     }

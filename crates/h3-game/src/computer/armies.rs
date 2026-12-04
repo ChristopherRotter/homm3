@@ -803,6 +803,17 @@ impl<'a> Plan<'a> {
     /// first on ties) is bought ([`Plan::take`]) and its gain returned (else 0).
     // rule: CPU-ARM-005
     fn purchase_step(&mut self) -> i32 {
+        self.best().map_or(0, |(gain, index, count, slot)| {
+            let _ = self.take(index, count, slot);
+            gain
+        })
+    }
+
+    /// The purchase [`Plan::purchase_step`] would make, not made: the alignments recounted, each
+    /// offer's [`Plan::offer_gain`], the best (the first on ties): its gain, its offer, its count
+    /// and its slot.
+    // rule: CPU-ARM-005
+    fn best(&mut self) -> Option<(i32, usize, i32, usize)> {
         self.recount();
         let mut best: Option<(i32, usize, i32, usize)> = None;
         for index in 0..self.offers.len() {
@@ -813,9 +824,33 @@ impl<'a> Plan<'a> {
                 best = Some((gain, index, count, slot));
             }
         }
-        best.map_or(0, |(gain, index, count, slot)| {
-            let _ = self.take(index, count, slot);
-            gain
+        best
+    }
+
+    /// The next purchase of the plan's run at a map dwelling or a Refugee Camp
+    /// (`ai_army_plan_run` 0x42D690 from `ai_dwelling_visit` 0x527B00 and `ai_refugee_camp_hire`
+    /// 0x527E10, without the trades: `AI-STUB-38`; CPU-ANS-006), on copies of the hero's `army`
+    /// with no spare and the player's `resources`, with the Alliance's factions `join` and the
+    /// hero's own `morale`: the army's later stacks of a slot's creature merged into it (no spare:
+    /// nothing shed), then [`Plan::purchase_step`]'s choice: its offer, its count and whether its
+    /// slot holds another creature (the purchase would displace it, lost). None without a gain.
+    // rule: CPU-ANS-006
+    pub(super) fn next_purchase(
+        &mut self,
+        army: &[ArmyStack],
+        resources: Vec<i32>,
+        (join, morale): (&'a [FactionId], i16),
+    ) -> Option<(Offer, i32, bool)> {
+        self.army = Army::of(army);
+        self.morale = morale;
+        self.resources = resources;
+        self.join = join;
+        self.spare = None;
+        let _ = self.army.merge_types();
+        self.best().map(|(_, index, count, slot)| {
+            let offer = self.offers[index];
+            let held = self.army.0[slot];
+            (offer, count, held.is_some_and(|(c, _)| c != offer.creature))
         })
     }
 

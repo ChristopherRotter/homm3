@@ -58,9 +58,11 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
   `m5b-notes.txt`, staged; MCL-Q89 (a) and MCL-Q91 confirmed, MCL-Q90 answered): its findings
   cut by the user into T10a to T10d; T10b (the battle's cursor) and T10d (the mouse-over's
   marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46), T10c and T10a
-  **done** 2026-12-03 (the log's "M5 T10c", "M5 T10a", design §5.47, §5.48). **Next:** a short
-  third hand test (the first cover silent, a selection's day sound, a hero's cast in a hosted
-  battle, the battle's cursor), then M5 archived.
+  **done** 2026-12-03 (the log's "M5 T10c", "M5 T10a", design §5.47, §5.48). The third kit
+  **built** 2026-12-04 (the log's "M5 T10's kit": `m5c.cmd`, `m5c-notes.txt`, `m5c/`, attached to
+  the session's chat as `m5c-kit.zip`; T10c's coverage gap fixed in the same pull request).
+  **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the user, then M5
+  archived.
 
 ## Inbox
 

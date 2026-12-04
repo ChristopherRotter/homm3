@@ -40,7 +40,12 @@
 //! and the visit's dwelling, the guild, the book, the war machines, the University, the opening).
 //! Since T3f a hero's value as equipped and the arrangement of its artifacts after a gain
 //! (`equip`, CPU-ART-012, -013: the human's artifact moves) and the visit's Artifact Merchants
-//! (CPU-TWN-022, -023: their building and their purchases at the human's prices).
+//! (CPU-TWN-022, -023: their building and their purchases at the human's prices). Since T4a the
+//! visits' yes or no and picks (`answer`, CPU-ANS-001 to -005); since T4b the visits' purchases
+//! (`shop`, CPU-ANS-006 to -009: a dwelling's and a camp's hire, the War Machine Factory, the Hill
+//! Fort, the Black Market, the map's University; the other windows left), the exchanges at a
+//! meeting and a map garrison (`meeting`, CPU-ANS-010, with the two heroes' artifact exchange,
+//! `equip`, CPU-ART-014) and the level-up's choice (`skills`, CPU-SKL-004).
 //!
 //! [`GameCommand`]: crate::GameCommand
 
@@ -53,11 +58,13 @@ mod equip;
 mod errand;
 mod fight;
 mod hire;
+mod meeting;
 mod memory;
 mod objects;
 mod order;
 mod plan;
 mod shares;
+mod shop;
 mod skills;
 mod spells;
 mod start;
@@ -94,19 +101,26 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// after them; v8 (T3g): a level-up an errand's command opened answered before the errand goes on;
 /// v9 (T4a): the visits' yes or no and picks (the guarded visits and the pursuit by the fight
 /// answer, the joins, the gold or experience, the Arena and the Schools; the Cartographer and a
-/// Shipyard's boat declined, the border guard passed).
-pub const POLICY_VERSION: u32 = 9;
+/// Shipyard's boat declined, the border guard passed); v10 (T4b): the visits' purchases (a
+/// dwelling's and a camp's hire, the War Machine Factory, the Hill Fort, the Black Market and the
+/// artifacts arranged after it, the map's University; the map Tavern, the Trading Post, the
+/// Freelancer's Guild and the Altar left at once), the meeting's and the map garrison's exchanges
+/// with the two heroes' artifacts, and the level-up's own choice.
+pub const POLICY_VERSION: u32 = 10;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
 /// `rng` (point 8): `None` while another player's level-up holds the game (GAM-DEC-002) and for a
 /// battle, whose side the host's battle seat plays (point 7: `h3_battle_ai::choose`, or
 /// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the answer of a
-/// level-up of its own (first, before an errand goes on: since E31 T3g); the next command of the
+/// level-up of its own (first, before an errand goes on: since E31 T3g; its own choice since T4b,
+/// CPU-SKL-004, [`default_answer`]'s before its first turn, `AI-STUB-6`); the next command of the
 /// errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
-/// dialog's join without room (CPU-ARM-008, since T3b); an open offer's or choice's answer
-/// (CPU-ANS-001 to -005, since T4a); another open decision's, in its turn or not
-/// ([`default_answer`] until increment 4's T4b, `AI-STUB-6`); in its turn the
+/// dialog's join without room (CPU-ARM-008, since T3b); an open meeting's or map garrison's
+/// exchange (CPU-ANS-010, since T4b, an errand); an open offer's or choice's answer (CPU-ANS-001
+/// to -006, since T4a); an open hire dialog's, Hill Fort's, market's, University's, Tavern's or
+/// Altar's (CPU-ANS-006 to -009, since T4b); another open decision's ([`default_answer`],
+/// `AI-STUB-6`: the Seer's and the battle's, increment 4's later tasks); in its turn the
 /// next command of the turn's frame (`ai_player_turn` 0x525E80, CPU-TRN-002), the last `EndTurn`;
 /// `None` outside its turn. One call, one command: the host applies it as the player's and calls
 /// again. Every command is one `apply` accepts (point 3; the property tests assert it); the same
@@ -126,9 +140,12 @@ pub fn choose(
     }
     if state.level_up(player).is_some() {
         // A level-up one of its own commands opened (an experience a build, a hire or the
-        // opening gave at a town's building a hero visits once, TWN-ONC-001): the original's
-        // computer answers it inside the call that gained it, before its routine goes on
-        // (CPU-TRN-006; the engine refuses every other command meanwhile).
+        // opening gave at a town's building a hero visits once, TWN-ONC-001), or a battle's: the
+        // original's computer answers it inside the call that gained it, before its routine goes
+        // on (CPU-TRN-006; the engine refuses every other command meanwhile).
+        if let Some(command) = answer::level_up(state, rules, player, memory) {
+            return Some(command);
+        }
         // stub: AI-STUB-6
         return default_answer(state, rules, player).map(GameCommand::Answer);
     }
@@ -139,7 +156,13 @@ pub fn choose(
         if let Some(command) = turn::join(state, rules, player, memory) {
             return Some(command);
         }
+        if let Some(command) = turn::meet(state, rules, player, memory) {
+            return Some(command);
+        }
         if let Some(command) = answer::answer(state, rules, player, memory) {
+            return Some(command);
+        }
+        if let Some(command) = turn::shop(state, rules, player, memory) {
             return Some(command);
         }
         // stub: AI-STUB-6

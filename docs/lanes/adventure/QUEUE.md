@@ -30,6 +30,21 @@ at its start)
 
 ## Inbox
 
+- 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`, `cross-lane` with the user's consent (AI-Q52);
+  **in your paths, for your review; one decision yours**): (1) `h3_game::default_answer`'s
+  level-up (`legal.rs`) reads the hero's army counted (`h3_heroes::counted_worth`: 1 000 and 500
+  plus each stack's AI value times its count, the original's flag-set path) instead of
+  `ArmyWorth::SETUP`, the hero on the map or in a town's garrison; `ADV-STUB-8` narrowed, not
+  lifted: the flag-set path's other reads (the computer's values per unit of the hero, its owner's
+  gold weight, the schools' values) stay the flag-clear path's, as for a human's hero the original
+  reads `hero_reset`'s defaults and the start-up record's zeros there (unread). A computer
+  player's own level-ups are its policy's now (CPU-SKL-004). No test of yours moved. (2) **Yours
+  to decide**: at a meeting with an ally's hero the original's computer exchanges as with its own
+  (the stronger takes the other's army, then both heroes' artifacts both ways; `ai_meeting`
+  0x525DC0), where GAM-TEM-003 lets a human give gifts alone: a computer-only rule, or the human's
+  for every player (the policy leaves an ally's hero at once meanwhile, `AI-STUB-39`; survey
+  `E31-computer-player.md` §5.3, the twelfth rule).
+
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **in your paths, for your review; no hash changed**): the town's creature upgrade
   (TWN-UPG-001). (1) The replay word `town upgrade <town> visitor|garrison <slot> <creature>`

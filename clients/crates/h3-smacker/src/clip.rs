@@ -349,6 +349,23 @@ impl<'a> Reader<'_, 'a> {
     }
 }
 
+impl Reader<'_, '_> {
+    /// Past a clip's ring frame (its last, when the header says so: E27 M5 T6b, `HSLOOP.SMK`),
+    /// back to the second frame, as `SMACKW32.DLL`'s `SmackNextFrame` goes on after it (the ring
+    /// frame shows the first frame's picture: design §7.2): the palette kept, the next packet the
+    /// second frame's. Whether it went back (not for a clip without a ring frame, nor before its
+    /// ring frame was read).
+    pub fn ring_back(&mut self) -> bool {
+        if !self.clip.ring() || self.frame < self.clip.sizes.len() {
+            return false;
+        }
+        let first = self.clip.sizes.first().map_or(0, |size| size & !3);
+        self.at = self.clip.data as u64 + u64::from(first);
+        self.frame = 1;
+        true
+    }
+}
+
 impl<'a> Iterator for Reader<'_, 'a> {
     type Item = Result<Packet<'a>, Error>;
 
@@ -677,6 +694,43 @@ mod tests {
         short.truncate(cut.len() - 8);
         let clip = Clip::parse(&short).unwrap();
         assert_eq!(clip.reader().next(), Some(Err(Error::Truncated)));
+    }
+
+    #[test]
+    fn a_ring_frame_goes_back_to_the_second_frame() {
+        // E27 M5 T6b: `HSLOOP.SMK`'s loop, frames 0 and 1, then the ring frame, then 1 again
+        // with the palette as the ring frame left it.
+        let mut h = header();
+        h.ring = true;
+        let change = |level: u8| FrameSpec {
+            palette: Some(build::palette(&[
+                Op::Skip(1),
+                Op::New([level; 3]),
+                Op::Skip(127),
+                Op::Skip(127),
+            ])),
+            ..FrameSpec::video(vec![level])
+        };
+        let bytes = file(&h, &[change(1), FrameSpec::video(vec![2]), change(3)]);
+        let clip = Clip::parse(&bytes).unwrap();
+        let mut reader = clip.reader();
+        // Not before the ring frame was read.
+        assert!(!reader.ring_back());
+        let read: Vec<_> = reader.by_ref().map(Result::unwrap).collect();
+        assert_eq!(read.iter().map(|p| p.frame).collect::<Vec<_>>(), [0, 1, 2]);
+        assert_eq!(reader.next(), None);
+        assert!(reader.ring_back());
+        let again = reader.next().unwrap().unwrap();
+        assert_eq!((again.frame, again.video), (1, &[2, 0, 0, 0][..]));
+        // The palette the ring frame set, no change told.
+        assert_eq!((again.flags & 1, again.palette), (0, read[2].palette));
+        assert_eq!(reader.next().unwrap().unwrap().frame, 2);
+        // A clip without a ring frame never goes back.
+        let plain = file(&header(), &[FrameSpec::video(vec![1])]);
+        let clip = Clip::parse(&plain).unwrap();
+        let mut reader = clip.reader();
+        assert_eq!(reader.by_ref().count(), 1);
+        assert!(!reader.ring_back());
     }
 
     #[test]

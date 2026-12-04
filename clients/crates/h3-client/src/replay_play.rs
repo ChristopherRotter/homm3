@@ -40,7 +40,8 @@
 //! - **Passed over** (the user, decision 88): the original's first box of a single game (the
 //!   map's timed events of day 1, which play does not show yet: `MCL-STUB-8`), its OK's press
 //!   finding no box before play's first input: no input given, the clock moved on as by the
-//!   press, a `pass` line listed.
+//!   press, a `pass` line listed. A hot seat's likewise after its first cover's input (the user,
+//!   E27 M5 T6b, decision 111: the cover's OK or Enter, one input, before it).
 //! - **The end facts** (E27 M5 T6a): a recipe that pokes the original's state to end the game
 //!   (which the engine's game cannot take) names the end with an `over` step after the last box
 //!   (`Step::Over`): from the first poke that is not a setting's, every step up to it is passed
@@ -64,7 +65,7 @@ use h3_map_client::play::{self, Dialog, Dialogs, End, Folders, Game, Settings};
 use h3_sdl::{Event, Key, KeyScan, Script, Waited, Window};
 use h3_ui::edit;
 use h3_view::shell::keys;
-use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP};
+use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP, WonFacts};
 use h3_view::shell::{PlayEnd, Request, system};
 
 use crate::in_play::{self, InPlay, Times};
@@ -278,9 +279,9 @@ struct Run {
     /// The last input's next step: its clock (ns) and the pointer there (E27 M5 T3a: where the
     /// shell's replay goes on after play's end).
     after: Option<(u64, [i32; 2])>,
-    /// The recipe's end facts taken (E27 M5 T6a): how play ended for the screen's player, and
-    /// the last passed input's time (ns: play's end).
-    over: Option<(PlayEnd, u64)>,
+    /// The recipe's end facts taken (E27 M5 T6a): how play ended for the screen's player, the
+    /// last passed input's time (ns: play's end) and a victory's score (T6b).
+    over: Option<(PlayEnd, u64, Option<WonFacts>)>,
 }
 
 /// A wait that runs on: `until`'s checks, `until-button`'s, a clip's frames.
@@ -318,8 +319,13 @@ pub struct Steps {
     quit: bool,
     /// The waits in a row with a frame due.
     due_waits: u32,
-    /// An input given in play, or the first box's press passed over (only before both).
-    given: bool,
+    /// The inputs given in play (E27 M5 T6b: a hot seat's first cover's among them).
+    given: u32,
+    /// The first box's press passed over (once a play).
+    passed_box: bool,
+    /// The inputs a game's first box may come after: a hot seat's first cover's (one: its OK or
+    /// Enter; E27 M5 T6b, decision 111), none for a single game's.
+    covers: u32,
     /// The first step a clip going on from the shell's frames (E27 M5 T5a), until it runs.
     going_on: bool,
     /// Passing over the steps to the recipe's end facts (E27 M5 T6a), and the last passed
@@ -513,12 +519,18 @@ impl Steps {
                     press,
                 } => match self.button(&name, nth, frame) {
                     Err(()) => return self.stop(k, format!("unknown button {name}"), now),
-                    // The map's timed events of day 1 (the original's first box, a single
-                    // game's) that play does not show yet: its OK's press passed over before
-                    // play's first input, the clock moved on as by the press (the user, E27 M5
-                    // T1c1, decision 88; lifted with MCL-STUB-8).
-                    Ok(None) if press && name == "ok" && !self.given => {
-                        self.given = true;
+                    // The map's timed events of day 1 (the original's first box) that play does
+                    // not show yet: its OK's press passed over before play's first input (a
+                    // single game's), or before the next after the first cover's (a hot seat's:
+                    // E27 M5 T6b, decision 111), the clock moved on as by the press (the user,
+                    // E27 M5 T1c1, decision 88; lifted with MCL-STUB-8).
+                    Ok(None)
+                        if press
+                            && name == "ok"
+                            && !self.passed_box
+                            && self.given <= self.covers =>
+                    {
+                        self.passed_box = true;
                         self.run.borrow_mut().lines.push(format!(
                             "pass {k} {text} (no box: play shows no timed event's, MCL-STUB-8)"
                         ));
@@ -623,10 +635,10 @@ impl Steps {
         last: u64,
     ) -> Option<Waited> {
         match step {
-            Step::Over { end, pointer } => {
+            Step::Over { end, pointer, won } => {
                 {
                     let mut run = self.run.borrow_mut();
-                    run.over = Some((*end, last));
+                    run.over = Some((*end, last, *won));
                     run.after = Some((now, *pointer));
                 }
                 Some(self.close(now))
@@ -689,7 +701,7 @@ impl Steps {
     /// `input`'s events at `now` as `xdotool` gives them, the pointer where it leaves it; the
     /// next step an input's step later.
     fn give(&mut self, input: &replay::Input, now: u64, typing: bool) -> Waited {
-        self.given = true;
+        self.given = self.given.saturating_add(1);
         let mut w = Waited {
             now,
             ..Waited::default()
@@ -882,6 +894,8 @@ pub(crate) struct Resume {
     pub at: u32,
     pub frame: Vec<u32>,
     pub restart: Option<Box<h3_game::GameSetup>>,
+    /// A victory's end facts (E27 M5 T6b: `over:won`), the won screen's score.
+    pub won: Option<WonFacts>,
 }
 
 /// What the replay's play gave: the listing's lines, and where the shell's replay goes on; the
@@ -894,6 +908,9 @@ pub(crate) struct Played {
     /// The kept save Save's screens left (E27 M5 T4b), none without them: the shell's load
     /// mode's again.
     pub kept: Option<String>,
+    /// The won screen's victory by the recipe's end facts (E27 M5 T6b; the caller's, from the
+    /// game played), none without them.
+    pub victory: Option<h3_view::shell::won::Victory>,
 }
 
 /// The viewer's steps from `first` on (`steps`, each with its text) played in play over `game`
@@ -925,7 +942,9 @@ pub(crate) fn played(
         active: None,
         quit: false,
         due_waits: 0,
-        given: false,
+        given: 0,
+        passed_box: false,
+        covers: u32::from(game.names.iter().flatten().count() > 1),
         going_on: from.going_on,
         passing: None,
         run: Rc::clone(&run),
@@ -947,7 +966,7 @@ pub(crate) fn played(
         // The recipe's end facts (E27 M5 T6a): play's end at the last passed input, the shell's
         // replay on from its step.
         (Ok(_), None) if run.over.is_some() => {
-            let (end, at) = run.over.unwrap_or((PlayEnd::Lost, win.ticks_ns()));
+            let (end, at, won) = run.over.unwrap_or((PlayEnd::Lost, win.ticks_ns(), None));
             let (ns, pointer) = run.after.unwrap_or((win.ticks_ns(), from.pointer));
             resume = Some(Resume {
                 end,
@@ -957,6 +976,7 @@ pub(crate) fn played(
                 at: ms(at),
                 frame: win.shown().to_vec(),
                 restart: None,
+                won,
             });
         }
         (Ok(end), None) => match requested(&end) {
@@ -973,6 +993,7 @@ pub(crate) fn played(
                         End::Restart(setup) => Some(setup),
                         _ => None,
                     },
+                    won: None,
                 });
             }
             None => lines.push(format!(
@@ -987,6 +1008,7 @@ pub(crate) fn played(
         resume,
         seed: REPLAY_SEED,
         kept: None,
+        victory: None,
     }
 }
 

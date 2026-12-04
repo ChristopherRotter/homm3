@@ -1756,3 +1756,75 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   1 027): `Dead and Buried.h3m` at difficulty 4 (seed 5) on day 18, red's hero 11 on a
   Subterranean Gate whose exit holds its hero 4, the same meeting loop (the game reaches it now
   that the answers change its course: 35 167 commands for `master`'s 3 175); T4b's.
+
+## T4b — the purchases, the exchanges, the level-up (2026-12-03, increment 4)
+
+- **Whole** (the user, over a proposed split of the purchases from the exchanges and the
+  level-up). Read first, `Heroes3.exe`, whole: `ai_dwelling_visit` 0x527B00 and
+  `ai_refugee_camp_hire` 0x527E10 (the plan's init, `hero_morale` with 0, 0, 1, the run with no
+  spare, the resources +0x9C, trades on, the Alliance's flag), `ai_war_machine_factory_visit`
+  0x524FC0 (the value with a candidate's cost of 0, so no price weighed; the order of the
+  artifacts 4, 6, 5: the Ballista, the First Aid Tent, the Ammo Cart, which the address map and
+  the survey had named the wrong way round, corrected), `ai_hill_fort_visit` 0x527BB0,
+  `ai_black_market_visit` 0x5243F0 (row 5), `ai_garrison_visit` 0x524370, `ai_meeting` 0x525DC0
+  (`cmp ax, bx`: the other's sum against the visitor's, the larger takes), `ai_level_up_choice`
+  0x52BBD0, and again `ai_heroes_artifact_exchange` 0x433FE0 with the giver's part of
+  `ai_artifact_offer` 0x433E20 and `hero_equip_artifact` 0x4E2A00's position −1 (the first of 0
+  to 18 that places it).
+- **Built** (`computer/shop.rs`, CPU-ANS-006 to -009): the hire question accepted when the routine
+  buys something (the plan's first purchase at its own dwelling or a camp, a machine of value above
+  0), declined at an ally's dwelling; the hire dialog's next purchase computed anew each call
+  (`Plan::next_purchase`, the run without the trades: `AI-STUB-38`; a dwelling's free level not
+  sold in the dialog); the Hill Fort's first affordable upgrade by slot; the Black Market's best
+  net (T3f's stock purchase generalised: `visit::Buyer`, `visit::chosen`), then the window left
+  and the arrangement (`shop::Arrange`, an errand); the map University (`visit::learned_of`, the
+  Conflux's pick on the visit's skills); the Trading Post, the Freelancer's Guild, the Altar and the
+  map Tavern left at once. `computer/meeting.rs` (CPU-ANS-010): the meeting's and the map
+  garrison's exchange as an errand (the exchange of T3e generalised to a side: a town, a hero, a
+  map garrison; `Bar::MapGarrison`), the formation, the artifacts both ways
+  (`equip::exchanged`, CPU-ART-014), the close; an ally's hero left (`AI-STUB-39`). The level-up
+  (`skills::level_up_choice`, CPU-SKL-004) on the hero with its primary raised and the memory's
+  last record (`Memory::last_record`), the hero on the map or garrisoned. `choose`: the level-up,
+  the errand, then for a decision the join, the meeting, the offers and choices, the shop, the
+  default. `POLICY_VERSION` 10, memory encoding v13.
+- **ADV-STUB-8 `cross-lane`, narrowed, not lifted**: `default_answer`'s level-up reads the hero's
+  army counted (`h3_heroes::counted_worth`); the flag-set path's other reads (the values per unit,
+  the gold weight, the schools) stay the flag-clear path's (for a human's hero the original reads
+  `hero_reset`'s defaults and the start-up record's zeros, unread). The adventure lane's inbox.
+- **Agent's calls (change freely):** the purchases stateless, one command a call (nothing a
+  routine skips becomes worth buying later in the visit); the free level read as the core level 1
+  (the plan's) and excluded from the dialog's offers; the Black Market's arrangement only after
+  the window is left, as the original's after its loop; the garrison's campaign test dropped (no
+  campaigns); a garrison hero's level-up chosen with its garrison record as `HeroOnMap`.
+- **The meeting loop** (the inbox's, T3e and T4a): gone. `Buried Treasure.h3m` at difficulty 3,
+  seed 4, to day 7: the longest turn 42 commands (1 027 before); `Dead and Buried.h3m` at
+  difficulty 4, seed 5, to day 28: 42.
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, two shards of 80
+  maps): 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
+  28 350 turns, 1 180 003 commands (T4a's 1 223 905), 61 380 answers (192 342: the meeting loop's
+  closes gone), 261 422 battle commands (166 334: the purchases' armies fight more), no refusal,
+  stall or turn past its bound; the longest turn 157 commands (T4a's 3 052). Its first run found
+  one refusal, `The Gauntlet.h3m` at difficulty 4 on day 25: a dwelling's purchase into a slot
+  the plan's copy freed by merging the hero's stacks of one creature, which the unmerged army does
+  not have (`HireError::NoRoom`); the dialog's purchase is now checked against the engine's hire
+  range (`AI-STUB-38`), tested, and the map and its shard played again.
+- **The workload** `computer-turns-towns-36`: 25 505 994 524 Ir (+0.57 % on the baseline; the
+  level-ups and meetings of its games the policy's now), not re-baselined; the other scoped
+  workloads within their gates.
+- **Verify** (scoped, without the original-data step: `h3-sim`'s example is the sweep above, run
+  by hand in release): every step passed but `check-lane` (`cross-lane` by design: `check-lane
+  --cross-lane` and `cargo check --workspace --all-targets` passed); the coverage gate's first run
+  named the errands' new encodings and a garrison's whole-stack move, then tested (the touched
+  files at 100 % from `h3-game`'s tests); the bench step ended in a VM restart and was run alone.
+- **Tests** (coverage of the touched files from `h3-game`'s own tests): `shop/tests.rs` (eight:
+  a dwelling, a camp and a two-creature dwelling with its free level; the factory with, without a
+  gem and on Easy; the Hill Fort's slot order and a stack beyond the treasury; the Black Market's
+  purchase, its arrangement errand and a full backpack; the other windows; the map University on
+  the town fixture, whose part names the gold; what the purchases leave to the default; the
+  arrangement's encoding), `meeting/tests.rs` (four), `equip/tests.rs` (three: a gain equal to the
+  loss refused and put back at the first ring, the receiver's 500 gogs taking a ring and the
+  backpack's, a full backpack, the swap back to the giver, the Hourglass to the receiver's
+  backpack, `worn_back`'s refusal), `armies/tests.rs` (`next_purchase`'s replacement), a garrison
+  hero's level-up and the default's counted worth (`computer/tests.rs`), the level-up's raised
+  primary (`spells/tests.rs`: Wisdom at SP 4 beats Logistics, at SP 3 not). The object values'
+  fixture gained a Trading Post, an Altar, a map Tavern and a dwelling of gogs and imps.

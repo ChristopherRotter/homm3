@@ -5,38 +5,29 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E27, the game shell** (refined 2026-11-12, M0: `docs/epics/E27-game-shell.md`). **M1 to M4
-  closed** (`E27-archive.md`, with decisions 9 to 78 since 2026-12-01; the build record
-  `E27-log.md`; the readings `E27-design.md` §1 to §44). The shell is its own crate on top of the
-  battle client, `clients/crates/h3-client` (the player's program: `h3-client shell`, `save`), and
-  the window plays a game begun (Begin hands it to `h3_map_client::play::play`; `CLT-STUB-11`
-  lifted, `CLT-STUB-13` narrowed to Load). **M5 (in play) refined 2026-12-01** (M5 T0, decisions
-  79 to 83): play hosts the shell's dialogs through a trait in its API (`cross-lane` in
-  `h3-map-client`, the user's consent); the boxes in play the map client's, the screens after play
-  the shell's; the score the engine's (E10 T10c; decision 109: no `CLT-STUB-16`). **T1 to T5a done**
-  (decisions 84 to 106; the archive and `E27-log.md`: play's hooks, the headless replay into
-  play, play's start and end fade, the system options and their ends, Restart, Save over play
-  and the save written, a loaded game played; `CLT-STUB-11`, `-17`, `-18` lifted, `CLT-STUB-13`
-  narrowed; `opt-restart`'s `map` and `opt-restart-hot` wait on `MCL-STUB-8`). **T5b done** 2026-12-03 (decisions 107,
-  108): the four in-play recipes masked and recorded, `scn-load` exact; Move Hero under play's
-  fade (`cross-lane`); the begun games' `load` and `map` wait on `MCL-STUB-8` (the original's
-  first box). **T6 cut in two** (decision 109); **T6a done** 2026-12-03 (decision 110): the lost
-  screen after play (`h3_view::shell::lost`), the recipes' end facts (`over:lost:<x>,<y>`),
-  `end-lost-week` and `end-lost-skip` exact. **Next: M5 T6b** (the won screen, its score, the
-  entry, High Scores), then T7. Later: E28
-  (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
+  closed** (`E27-archive.md`; the build record `E27-log.md`; the readings `E27-design.md` §1 to
+  §44). The shell is its own crate on top of the battle client, `clients/crates/h3-client` (the
+  player's program: `h3-client shell`, `save`); Begin hands a game to `h3_map_client::play::play`.
+  **M5 (in play)**: T1 to T6b done (decisions 79 to 113; the epic's M5 table, `E27-log.md`): play's
+  hooks and dialogs (`cross-lane` in `h3-map-client`, the user's consent), the headless replay
+  into play, play's start and end fade, the system options, Restart, Save, a loaded game, the
+  lost screen (T6a) and the won screen, its score (the engine's, E10 T10c) and the entry with
+  High Scores' new row (T6b, 2026-12-04). The lines waiting on `MCL-STUB-8` (the original's first
+  box): decision 107's. **Next: M5 T7**, M5's closure and E27's. Later: E28 (`BACKLOG.md`), E29
+  (refined 2026-11-30, after E27).
   Decisions to carry (the epic's pointer names them; all in the archive): the dialogs' input one
   implementation (20; `h3_ui::input`); the shell's code as the battle's (21); every pixel of a
   Smacker clip through its palette (24); every clip's sound at the effects setting (27); the
   client draws whole where the original's partial redraws leave stale pixels (48, CLT-Q138's
-  class); a save loads only under the rules and over the map it was made with (CLT-Q173: the
-  saves to be reworked later to be independent of the engine's version); the shell's recipes
-  pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
-  after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)); the
-  original keeps the adventure screen's last hovered button across a restart (CLT-Q183 (a): the
-  map-client lane's). Open pull request: M5 T6a's (`client/e27-m5-t6a`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
-  threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
-  (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
-  ADR-0024; the harness `clients/capture/README.md`.
+  class); a save loads only under the rules and over the map it was made with (CLT-Q173); the
+  shell's recipes pinned to a time zone (`tz`); a disabled button takes no hotkey; the names
+  decide who is human after a hot-seat load (CLT-Q160 (a)), a single load's current player alone
+  (CLT-Q170 (a)); the adventure screen's last hovered button kept across a restart (CLT-Q183
+  (a)). Open pull request: M5 T6b's (`client/e27-m5-t6b`, `cross-lane`); watch it until it
+  merges. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at the
+  closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
+  `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
+  `clients/capture/README.md`.
 - **Captures** (the user, 2026-10-20): `h3drive.py drawn` first (no Wine); capture what it lists or the task changes, all at a milestone's closure or a harness change (runbook); a capture not as recorded leaves `kept/` (T9b: record, then `--reuse`); later tasks' detail in `NOTES.md`.
 - **The user's requirements** (epic, "Decisions"): a string catalogue (JSON packs, no committed translation, CLT-Q7); graphics options (`faithful` default); exhaustive diffs; drawing bugs fixed, the original's only for comparisons (`Bugs`).
 - The lane owns `clients/` but the map-client lane's paths and the common ones (`lanes.toml`: the foundation, `text/`, the harness; an additive change freely, a change in behaviour into the map-client lane's inbox), plus `docs/epics/E17*`, `E27*` (since E17 closed: #866) and this folder; branches `client/<task>`; ids `CLT-Q<n>`, `CLT-QUIRK-<n>` (asset fixes), `CLT-STUB-<n>`; ADR drafts in `adr-drafts/`, numbered when accepted.
@@ -68,6 +59,12 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-03/04, E27 M5 T6b (done; `client/e27-m5-t6b`, `cross-lane`).** The PC's 64 files
+  staged first (sums checked); the baseline stopped (CI's run on `master` stood in). Taken whole
+  by the user, with a hot seat's first box passed over and play's game over carrying the day and
+  the score (decisions 111, 112). Read `scenario_win_screen`, `scenario_score_screen`,
+  `smacker_tick` (decision 113); built the won screen, the entry, `Scores::enter`; the three
+  recipes masked and recorded, every after-play shot exact. Record: `E27-log.md`, "M5 T6b".
 - **2026-12-03, E27 M5 T6a (done; `client/e27-m5-t6a`).** The PC's 64 files staged first (sums
   checked); the baseline stopped for the captures (CI's Clients run on `master` stood in). T6 cut
   in two by the user (decision 109). Read: `LOSEGAME.SMK`'s first six frames are black (§6.4's
@@ -81,10 +78,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   first box (`MCL-STUB-8`: decision 107, their lines wait), play's fade drew Move Hero blank
   (decision 108: fixed in `fade_in`, `cross-lane`). Masked, recorded: `scn-load` 25 of 25 exact,
   `drawn` 933 exact of 948. Record: `E27-log.md`, "M5 T5b".
-- **2026-12-03, E27 M5 T5a (done; `client/e27-m5-t5a`, #1365).** The PC's 64 files staged first (sums
-  checked); the VM restarted in the baseline (CI's Clients run on `master` stood in). T5 cut in
-  two by the user (decision 105). Built the load played at the black (`Loaded::played_as`), the
-  replay's load and a clip across play's start (decision 106; found: a clip going on in play
-  checks its first frame, `adv-hotseat-begin`'s `turn`). `drawn` 931 exact of 948; nine new
-  in-play lines recorded, all clips at the original's times; the maps' draws are T5b's. Record:
-  `E27-log.md`, "M5 T5a".
