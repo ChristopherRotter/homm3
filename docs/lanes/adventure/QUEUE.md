@@ -37,6 +37,16 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1b; **a failing property case on `master`, yours to fix**): the
+  ai lane's scoped verify drew a case of `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants`
+  that fails on `master` 734b691 too (replayed there in release, 38 s): "garrison 15 taken from
+  Some(PlayerId(0)) untold" (`play.rs`:12248: a garrison's owner changed with no `ObjectFlagged`
+  event; RoE, side 9, two levels, `strict = false`, difficulty 4, three garrisons, the steps
+  ending in `Garrison`, `Bank`, `Join`, `Exchange` and `Meet` runs). To replay it, add to
+  `crates/h3-map/proptest-regressions/tests/play.txt`:
+  `cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`. Not committed by the ai
+  lane (every run would fail until the fix).
+
 - 2026-12-04 (the ai lane, E31 T4d1a, `ai/e31-t4d1a`, `cross-lane` with the user's consent;
   **in your paths, for your review; nothing to build**): `AdventureState::fortune(index)`
   (`state/visitables.rs`), a Fountain of Fortune's luck this week, none for another object;
