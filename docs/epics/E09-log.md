@@ -8295,3 +8295,8 @@ bench-check's `week-start-taverns-36` +2.08 % on its baseline (`master` +1.96 % 
 `cargo clippy --workspace --all-targets` (one `cloned_ref_to_slice_refs` in `h3-sim`'s test,
 fixed), `cargo test -p h3-protocol -p h3-server` and `verify --scope server --only coverage`
 passed. No sub-agents.
+
+**After the merge** (#1379, 3ce078d, merged while the pull request's CI ran): `master`'s CI failed
+bench-check on `week-start-taverns-36` alone, +2.05 % (CI's count 1 887 159; `master` +1.96 % in
+the sandbox before T70, T70 +0.11 % of inlining noise on it, the counted functions the same):
+re-baselined to CI's count in `town/e09-t70-bench`.
