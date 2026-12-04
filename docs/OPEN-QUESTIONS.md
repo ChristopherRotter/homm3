@@ -879,6 +879,15 @@ needs it from the engine (an event field, the adventure lane's); (b) the client'
 tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
 **Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
 
+### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
+
+The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
+from MCL-Q200.
+
+### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
+
+The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
