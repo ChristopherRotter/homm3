@@ -24,13 +24,16 @@ use crate::{GameRuleset, GameState};
 /// The original's ids of the four magic schools, Fire to Earth (0x524690's cases 14 to 17).
 const SCHOOLS: [u16; 4] = [14, 15, 16, 17];
 
+/// A skill's first level, Basic (the level a hero learns a new skill at).
+const BASIC: u8 = 1;
+
 /// The gold a University's value asks the player for when asked to (0x525C17: 2 000).
 const UNIVERSITY_GOLD: i32 = 2000;
 
 /// The value of the magic school `school` to `hero` (`ai_school_value` 0x524D20; CPU-SKL-002):
 /// the best value of every kind of its spells (`CasterRecord::best`) with the school one level
-/// higher, or at Expert when it lacks the school, less the best value now (32 bits). A new school
-/// counts at Expert at once (survey §5.5 #17, a slip ported as read).
+/// higher, or when it lacks the school at Expert with AI-QUIRK-1 (a new school counts at Expert at
+/// once: survey §5.5 #17, the slip), at Basic without it, less the best value now (32 bits).
 // rule: CPU-SKL-002
 pub(super) fn school_value(
     state: &GameState,
@@ -44,7 +47,8 @@ pub(super) fn school_value(
     let mut raised = hero.details.clone();
     match raised.skills.iter_mut().find(|(skill, _)| *skill == school) {
         Some((_, level)) => *level = level.wrapping_add(1),
-        None => raised.skills.push((school, MAX_SKILL_LEVEL)),
+        None if super::slips(rules) => raised.skills.push((school, MAX_SKILL_LEVEL)),
+        None => raised.skills.push((school, BASIC)),
     }
     let raised = Fighter {
         on_map: hero.on_map,
@@ -124,8 +128,10 @@ pub(super) fn reads(
 /// with its owner's `treasury` (by resource; the gold's test) while that holds less than 2 000
 /// gold (the market's cost resource); else the sum (32 bits) of the flag-set skill values
 /// (`h3_heroes::computer_skill_value`) of the offered skills its class may get (a weight above
-/// 0), it lacks and it would take (`h3_heroes::computer_takes_new_skill`). All four count though
-/// the gold may buy one (survey §5.5 #20, a slip ported as read).
+/// 0), it lacks and it would take (`h3_heroes::computer_takes_new_skill`). With AI-QUIRK-1 all of
+/// them count though the gold may buy one (survey §5.5 #20, the slip); without it the most it may
+/// learn, the best first and only those above 0: no more than its free skill slots and, with the
+/// gold's test, than 2 000 gold apiece buys ([`bought`]).
 // rule: CPU-SKL-003
 pub(super) fn university_value(
     rules: &GameRuleset,
@@ -134,9 +140,13 @@ pub(super) fn university_value(
     (skills, treasury): (&[SkillId], Option<&[i32]>),
 ) -> i32 {
     let (core, details) = (rules.core(), hero.details);
-    if details.skills.len() >= MAX_HERO_SKILLS {
+    let Some(room) = MAX_HERO_SKILLS
+        .checked_sub(details.skills.len())
+        .filter(|&n| n > 0)
+    else {
         return 0;
-    }
+    };
+    let mut buys = room;
     if let Some(treasury) = treasury {
         let gold = rules.adventure().params().market().map(|m| m.cost());
         let stock = gold
@@ -145,6 +155,7 @@ pub(super) fn university_value(
         if stock < UNIVERSITY_GOLD {
             return 0;
         }
+        buys = room.min(usize::try_from(stock / UNIVERSITY_GOLD).unwrap_or(room));
     }
     let class = core
         .hero_type(details.hero_type)
@@ -153,15 +164,42 @@ pub(super) fn university_value(
         class.is_some_and(|c| c.skill_weights.iter().any(|&(s, w)| s == skill && w > 0))
     };
     let lacks = |skill: SkillId| details.skills.iter().all(|&(s, _)| s != skill);
-    skills
+    let values = skills
         .iter()
         .copied()
         .filter(|&skill| {
             weighed(skill) && lacks(skill) && computer_takes_new_skill(details, core, reads, skill)
         })
-        .fold(0_i32, |sum, skill| {
-            sum.wrapping_add(computer_skill_value(details, core, reads, skill))
-        })
+        .map(|skill| computer_skill_value(details, core, reads, skill));
+    if super::slips(rules) {
+        return values.fold(0_i32, i32::wrapping_add);
+    }
+    bought(values.collect(), buys)
+}
+
+/// The sum of the `buys` best of `values` above 0 (the University's without AI-QUIRK-1): the best
+/// taken one by one, the first of equals (no sort, ADR-0003 §9).
+fn bought(mut values: alloc::vec::Vec<i32>, buys: usize) -> i32 {
+    let mut sum = 0_i32;
+    for _ in 0..buys {
+        let best =
+            values
+                .iter()
+                .enumerate()
+                .fold(
+                    None,
+                    |best: Option<(usize, i32)>, (at, &value)| match best {
+                        Some((_, top)) if top >= value => best,
+                        _ => Some((at, value)),
+                    },
+                );
+        let Some((at, value)) = best.filter(|&(_, value)| value > 0) else {
+            break;
+        };
+        sum = sum.wrapping_add(value);
+        values.swap_remove(at);
+    }
+    sum
 }
 
 /// [`university_value`] with the gold's test on the game's treasury when `gold_test` (the tests').

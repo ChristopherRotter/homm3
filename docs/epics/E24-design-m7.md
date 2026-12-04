@@ -6,3 +6,353 @@ and layouts, as section 7 of E24's design notes. The conventions of
 VCMI 1.7.5 and confirmed by captures); decisions live in the epic file
 ([`E24-map-client.md`](E24-map-client.md)), done tasks in full in
 [`E24-log-m7.md`](E24-log-m7.md).
+
+## 7. The town screen
+
+### 7.1 The view and its pieces (M7 T1a1, 2026-12-04)
+
+Path read: `town_screen_init` 0x5C63C0 → `town_dialog_create` 0x5C34D0 (its items, §7.5) →
+`town_screen_load` 0x5C6870 (the background and the pieces) → `town_screen_piece_create`
+0x5C2EA0; `town_screen_refresh` 0x5D5410 (the click map); `town_screen_proc` 0x5D3240's frame
+step (`town_screen_frame_step` 0x5D33B1) and its right click; `town_screen_piece_draw` 0x5C2FF0
+read whole; `town_screen_hover` 0x5C77A0 at its buildings; `town_building_description` 0x5D2A40
+read whole. The town lane read the tables and the pieces' construction at E09 T52 (survey
+`E09-trades.md` §5) and the hall's companions at E09 T5b1 (`E09-towns.md` §16). Not read here:
+the panel's drawing (T1a2), the network branches, the build's appearance on the screen
+(`town_screen_show_build` 0x5D6A80: T4).
+
+- **The view** is the screen's top 800 × 374: the faction's background `<prefix>Back.pcx`
+  (`town_background_prefixes` 0x643040: TBCs, TBRm, TBTw, TBIn, TBNc, TBDn, TBSt, TBFr, TBEl) at
+  (0, 0), then the pieces. The panel (§7.5) is the picture `townscrn.pcx` at (0, 374) and its
+  items.
+- **The pieces** (per faction, `clients/map/town/base.toml` and `ab.toml`, written from the
+  tables): one per entry of `town_screen_draw_order` 0x642EB4 (44 bytes a faction, −1 none; 36 to
+  42 entries), each a building id with its DEF (`town_building_defs` 0x643064), its place
+  (`town_building_positions` 0x68A9BC: +2 x, +4 y; +0 is read by nothing) and its outline PCX
+  (`town_building_outlines` 0x68A38C; its hit zone the same name with Z as its second letter,
+  TO… → TZ…). Each piece is a DEF drawn with its group 0 at the place (`def_draw_plain`
+  0x47BCF0, the DEF's full frame at (x, y)). Later pieces draw over earlier ones. Every DEF and
+  every outline and zone the tables name exists in the archives (the AB ones for the Conflux).
+- **Which pieces stand:** a piece shows when its building is in the town's standing set
+  (+0x150): every building ever built less those an ever-built one supersedes, the engine's
+  `Town::standing` (E09 survey §16.5). Beside the record's buildings:
+  - **The display pieces** (`town_screen_pieces` 0x5C33F0, table 0x5C34A8): each opening of the
+    screen builds the Castle's 23, the Stronghold's 27, the Fortress' 23 and the Conflux's 22, in
+    no faction's record: they always stand.
+  - **The halls' companions** (`hall_companions`, `town_build`'s switch 0x5BEC50): in the Rampart,
+    the Necropolis and the Conflux a hall ever built brings its piece (10 → 23, 11 → 27, 12 → 28,
+    13 → 29), never superseded; every town has the Village Hall, so 23 always stands there.
+  - **The ship** (20; `town_ship_update` 0x5BF210, at each load of the screen): stands while the
+    Shipyard stands and a boat or a hero is on the town's boat spot. The engine derives no
+    building 20 (T-27, `h3_towns::service`) and the view tells neither the spot nor what is on it:
+    **MCL-Q300**.
+  - The pieces without an outline are exactly the display pieces and the companions: they have no
+    hit zone, so no hover and no click.
+- **A hidden piece** keeps its place in the order and its frame counter; its area item is
+  disabled (`town_screen_load` 0x5C6B54).
+
+### 7.2 The frames and the clock (M7 T1a1)
+
+- **The step** (`town_screen_frame_step` 0x5D33B1, in `town_screen_proc` at every message):
+  `town_screen_init` sets the deadline to now + 150 ms; once the clock passes it, it moves on by
+  150 ms, or by the lateness when that is more (a late step is never repeated). Then the
+  background is drawn, every piece in the drawing order with its frame stepped (the map's tick
+  `adventure_tick` 0x4ED490 runs before each piece: the palettes' cycle, E24 design §1.6), and
+  (0, 0, 800 × 374) is shown. VCMI 1.7.5 agrees on 150 ms (`BUILDING_FRAME_TIME`, "confirmed H3
+  timing").
+- **A piece's frames** (`town_screen_piece_draw` 0x5C2FF0; its counter starts at 0 when the screen
+  loads its pieces and is kept through every refresh while the screen shows):
+  - a DEF of more than two frames draws frame 0, then the counter's frame over it when the
+    counter is not 0; the step advances the counter, back to 0 at the frame count (so the
+    animation is frame 0 alone, then frame 0 under each of frames 1 to n − 1);
+  - a DEF of one or two frames draws the counter's frame alone and never steps it;
+  - **the Castle's Shipyard (6) and ship (20):** the counter is 1 once the Citadel (8) was ever
+    built (+0x158), else 0: their DEFs' second frame shows the Citadel's moat (VCMI 1.7.5's
+    comment agrees);
+  - **the Dungeon's Mana Vortex (21):** with the Mage Guild 5 standing it draws frame 10, then the
+    counter's frame over it unless it is 10, the counter stepping to 19 and back to 10; without
+    the guild frame 0 and the counter's over it, 0 to 9. The counter starts at 0 in both cases,
+    so with the guild the first nine steps draw frames 0 to 9 (the guildless vortex's) over frame
+    10 before the loop settles on 10 to 19: **MCL-Q301** (VCMI 1.7.5 starts it at 10).
+- **The outline** of the hovered building (§7.3) is drawn right after its piece at each step, so
+  pieces later in the order draw over it, and it appears or goes at the next step (up to 150 ms
+  after the mouse's move): the hover draws nothing itself. Only while the option Town Outlines
+  (`option_town_outlines` 0x698784, the system options' box, E27) is set.
+
+### 7.3 The click map, the hover and the right click (M7 T1a1)
+
+- **The click map** (`town_screen_refresh` 0x5D5410, at the screen's load and after each change:
+  a hire, a build): the town dialog's 800 × 600 words (+0x50) cleared, then every standing piece in
+  the drawing order writes building + 1 where its zone PCX's pixel is not 0; the last piece over a
+  pixel owns it.
+- **The hover** (`town_screen_hover` 0x5C77A0): over a piece's item the building is the click
+  map's word at the point less 1 (`town_hovered_building` 0x6AA9E8; −1 where it is 0); the status
+  bar (item 0x97, 7, 555, 734 × 19) shows at once TCOMMAND.TXT's generic word for it
+  (`town_command_texts` 0x6A5D84): the guilds 0 to 4 record 14, the Tavern 16, the Shipyard and
+  the ship 17, the Fort 28, the Citadel 29, the Castle 18, the halls 10 to 13 records 20, 22, 23,
+  24, the Marketplace 26, the Silo 27, the Blacksmith 19; the special buildings 17, 21 to 23 and
+  the Grail 26 their own name (BLDGSPEC, as `town_building_name` 0x4610E0); a dwelling 30 to 43
+  and a horde 18, 19, 24, 25 record 21 with the plural of its creature (`town_creatures` by
+  faction × 14 + building − 30; a horde's level from `horde1_hire_levels` and
+  `horde2_hire_levels`); none elsewhere.
+- **The right click on a building** (`town_screen_proc` 0x5D3F53): a box held while the button is
+  (`message_box` style 4) with `town_building_description`'s text, titled, and one picture: the
+  faction's hall icons (`town_hall_icon_defs` 0x67F578: HALLCSTL.def to HALLelem.def) at the
+  building's frame, captioned with its name. A left click on a building that opens nothing shows
+  the same in an OK box (style 1; the Silo, the special buildings without a window; the windows:
+  T3 to T6).
+- **The texts** (`bldgneut_load` 0x5B9450, `bldgspec_load` 0x5B94E0, `dwelling_text_load`
+  0x5B9570; `town_building_name` 0x4610E0, `town_building_description` 0x5D2A40): a building below
+  17 BLDGNEUT's row of its id (the Silo 15 BLDGSPEC's faction row 11 f + 10; the Blacksmith 16's
+  description BLDGNEUT's row 19 + f); 17 to 26 BLDGSPEC's row 11 f + id − 17; a dwelling DWELLING's
+  row 14 f + id − 30. The description is titled `{name}` and a blank line, but a dwelling's; the
+  Rampart's Fountain (21) adds the Mystic Pond's text and both add the pond's week (GENRLTXT 678,
+  or 679 with the amount and the resource: the view's `pond`). The records' numbers for the
+  string catalogue are T2's.
+
+### 7.4 VCMI 1.7.5 compared (M7 T1a1)
+
+Its town screen (`client/windows/CCastleInterface.cpp`) and the factions' configs
+(`config/factions/*.json`, `structures`), compared by script with the executable's tables:
+
+- **Agrees:** every DEF and place but those below; the display pieces and the companions
+  (`extraAnimation`, `extraTownHall` to `extraCapitol`); the Castle's Shipyard by the Citadel and
+  the Mana Vortex by the guild; frame 0 under the current one (`CShowableAnim::BASE`); 150 ms.
+- **Places** (VCMI's hand-set ones differ, the executable's are the original's; T1b's stills
+  decide): the Castle's Mage Guild 2 (707 vs 706) and Village Hall (y 218 vs 209); the Rampart's
+  Fort (79, 31 vs 63, 25); the Tower's Village Hall, 23, Grail and level 2 dwelling by 1 pixel; the
+  Inferno's Silo, second horde, level 7 dwelling by 1 and level 4 upgrade (414, 203 vs 412,
+  197); the Necropolis' 27 (y 251 vs 241) and level 4 dwelling by 1; the Stronghold's Mage Guild 2
+  by 1; the Fortress' level 3 (y 88 vs 85) and level 4 dwellings by 1; the Conflux's halls by 1
+  and level 7 upgrade (x 43 vs 34).
+- **Outlines:** VCMI swaps the Rampart's Citadel and Castle outlines; the executable's pairs fit
+  their DEFs better (the share of the outline's pixels on the frame's edge 0.63 and 0.61 against
+  0.55 and 0.54). VCMI gives the Castle's level 6 dwelling `TOCSC101` with the zone `TZCSCAV1`;
+  the executable `TOCsCav1` for both (0.68 against 0.63). The other names VCMI writes differently
+  are byte-identical files (the Castle's and the Necropolis' docks and ships, the Inferno's Fort
+  and Citadel).
+- **The drawing order:** VCMI sorts by its own `z`, which inverts hundreds of the executable's
+  pairs per faction; the original's is the table's.
+- **The hover:** VCMI shows the building's own name (the level's: "Mage Guild Level 2") and for a
+  dwelling GENRLTXT 16 with the plural; the original TCOMMAND's generic words (§7.3). VCMI draws
+  the outline at once and over every piece, and animates it after a build (the build: T4).
+
+### 7.5 What T1b records for the view; the panel's items (T1a2's start)
+
+- **For the view** (T1b, situations and sequences): each faction's town with every building of a
+  standard set standing (the top of each chain) and with few (a start's, to see the companions at
+  each hall); the Castle with and without the Citadel and a Shipyard; the Dungeon with the Mage
+  Guild 5 from the screen's opening on (MCL-Q301); a Shipyard with a boat on its spot and without
+  (MCL-Q300); the animations over at least two seconds from the opening; the mouse over a building
+  (the outline at the next step, under the later pieces; the status text), over a display piece
+  and off every piece; Town Outlines off; a right click held on a building, on a Rampart's
+  Fountain (the pond's line) and on a dwelling.
+- **The panel's items** (`town_dialog_create` 0x5C34D0, read at its creations; their drawing is
+  T1a2's, §7.6 to §7.9): the map entry lists each item's id, place, size and resource
+  (`docs/exe/map.toml`).
+
+### 7.6 The panel's contents (M7 T1a2, 2026-12-04)
+
+Read whole: `town_screen_load` 0x5C6870, `town_panel_update` 0x5C66D0, `town_creature_panel`
+0x5C5B40, the town list's `town_screen_list_update` 0x5C5AA0 and `town_screen_list_slot`
+0x5C5970, `player_town_index` 0x4BAA10; `town_dialog_create`'s list top (0x5C3512 to 0x5C3568).
+
+- **At each load** (the opening's and each switch's, §7.9): the name 0x95 the town's name (used as
+  `c_sprintf`'s format: a `%` in a name would be read as a conversion); the status bar 0x97
+  GENRLTXT 51 ("Town Screen"); the picture 0x96 `itpt.def` at `town_list_frame` 0x5BD700 with 0
+  (2 f with a Fort ever built, 2 f + 18 without, one more when the town built today; M3's §4.5
+  without its +2); the split button 0x9A disabled (state 0x1000); the panel `townscrn.pcx` 0x94
+  in the viewing player's colours (subtype 0xD). For a new faction (the first load too) the last
+  one's parts freed (`town_screen_free`), the resource bar's texts drawn, not shown
+  (`resource_bar_redraw`: §4.7's, the shown player's), the background and the view's pieces
+  (§7.1). Then at every load: the pieces' shown states, the town list, the music (§7.9), the bars
+  (§7.7), the seven levels' creature DEFs (+0x40, the upgrade's when its dwelling was ever built;
+  kept for the hire windows, not drawn here), `town_screen_refresh` (the click map, §7.3, and
+  `town_panel_update`).
+- **The icons and the income** (`town_panel_update`, at each refresh: the load, a hire, a build):
+  `itmtl.def` 0x9E by the hall standing (+0x150, §7.1: a chain's top alone): the Village Hall 0,
+  the Town Hall 1, the City Hall 2, the Capitol 3; `itmcl.def` 0x9F the Fort 0, the Citadel 1, the
+  Castle 2, none 3; the income 0xA0 `%d` of `town_gold_income` 0x5BF600 (its low 16 bits, as the
+  map's status window, MCL-Q16); then the creature panel.
+- **The creature panel** (`town_creature_panel`): the eight cells' creatures (dialog +0x94) set to
+  −1; the levels 0 to 6 in order, each only with its dwelling (30 + i) ever built (+0x158), each
+  in the **next free cell** (a level without a dwelling leaves no gap): the creature
+  (`town_creatures`, the faction's index i, or i + 7 with the upgraded dwelling 37 + i ever
+  built); the cell's `cprsmall.def` at frame creature + 2; its text "+%d" (0x6817C0) with
+  `town_dwelling_growth` (the week's growth with every bonus, `E09-growth.md` §1); both shown
+  (state 4) with the same two texts: the hover GENRLTXT 589 ("%s growth per week") and the
+  right-click text GENRLTXT 590 ("Weekly %s growth is %d", the total), each with the creature's
+  singular. When the total exceeds the creature's base growth (+0x44) the right-click text goes on
+  with GENRLTXT 591 ("\n\nBasic growth %d") and one line per bonus present, each taken off the
+  rest: the castle's ("\n%s %+d" 0x68C1F0, the Castle's, the Citadel's or the Fort's name, the
+  one standing); for an owned town the Statue of Legion's ("\n%s +%d" 0x68C1E8, artifact 133's
+  name) and the level's Legion piece's (118 to 122 for levels 2 to 6); the horde's (its
+  building's name); the external dwellings' (GENRLTXT 592, "\nExternal dwellings %+d", the town's
+  count +0x118 at the creature's index); with the Grail (26) ever built what is left, under the
+  Grail's name ("\n%s %+d"). The Portal of Summoning (a Dungeon with 22 standing) puts its
+  creature (+0x3C; `portal_of_summoning_week` 0x5BD750 draws one when −1) into the next cell:
+  text "+0" (0x6817BC), hover 589, right-click 590 with 0. The cells left are hidden with empty
+  texts. Places: `town_creature_panel_cells` 0x6436E0 (22 + 55 c, 459) and (22 + 55 c, 507).
+- **The eighth cell is mute:** the hover's switch (0x5C7CF9) and the right press's (0x5D4384)
+  end at the seventh cell (ids 164 to 170, texts 172 to 178), so the eighth (171 and 179: only a
+  Dungeon with all seven dwellings and the Portal's creature) shows no status text and no popup.
+- **The town list** (`town_screen_list_update` at each load and scroll, `town_screen_list_slot`
+  per slot): the screen player's towns (+0x40, count +0x3E) from the dialog's top (+0x4C, set once
+  at the dialog's creation: the town's place in that list, `player_town_index`, less one, kept
+  within 0 and count − 3); three slots `itpa.def` 0x9B + n: one at or past the count (the slot n,
+  not top + n, is tested, as the map's §4.5) frame 0 and hidden; else shown at `town_list_frame`
+  with 1 (§4.5's frames). The town's place (`town_screen_list_place` 0x6AAA50, −1 for a town not
+  in the list) in view: the frame 0xA3 (`itpa.def` frame 1) shown and moved to y 430 + 32 n
+  (subtype 0x35); the arrows 0x98 and 0x99 disabled (0x1000) at the top and at count − 3; the
+  slots and the frame redrawn.
+
+### 7.7 The two bars (M7 T1a2; the garrison bar M6's army dialog shares)
+
+Read: `town_screen_bars` 0x5C6E10 again for its arguments, `garrison_bar_redraw` 0x5A9D80,
+`garrison_bar_draw` 0x5A9DB0, `garrison_bar_hero` 0x5AA060, `garrison_bar_slot` 0x5AA230, whole
+(H3API's `H3GarrisonInterface` Redraw, DrawHero, DrawCreature: the names confirmed).
+
+- **Built** at each load and after each hero move (E09 T42b): the upper bar at (241, 387) with a
+  garrison hero (+0xC): kind 0xA2, its picture the hero's portrait (+0x34), the town's owner, the
+  hero's army (+0x91); without one: kind 0xA1, the town's owner as picture and owner, the army
+  `town_garrison_army` 0x5C1460 gives. The lower bar at (241, 483): the visitor (+0x10) as the
+  upper's hero, owned by its own owner (+0x22); without one: no picture (−1), no army, the
+  viewing player as owner. A bar is 494 × 64 (`garrison_bar_redraw` shows that rectangle).
+- **Fixed ids** (the town dialog's items, §7.5; a dialog that uses these functions has them): the
+  upper bar's crest 0x64 (`crest58.def`) and portrait 0x7A, the lower's portrait 0x7C; the slots
+  0x65 + i and 0x7E + i (`twcrport.def`, x 305 + 62 i); their counts 0x6C + i and 0x85 + i
+  (`Verd10B.fnt`, y + 49); their selection frames 0x73 + i and 0x8C + i, the portraits' 0x7B and
+  0x7D (`twcrport.def` frame 1).
+- **The picture** (`garrison_bar_hero`): on the upper bar no picture (−1: a neutral town's
+  garrison) hides the crest and the portrait; kind 0xA1 shows the crest at the owner's frame and
+  hides the portrait; else the portrait takes the hero's large portrait (`hero_info`'s +0x34 PCX,
+  subtype 0xB) and shows, the crest hidden. The lower bar shows its portrait or hides it. Each
+  hides its portrait's frame.
+- **A slot** (`garrison_bar_slot`): an empty one (no army, creature −1 or a count of 0 or less) its
+  picture and count hidden; else the picture at frame creature + 2 and the count `%d`, both
+  shown; its frame hidden either way.
+- **The selection** (`garrison_bar_draw`, its arguments the draw flag and a creature): with −1 the
+  bar's selected place (+0x2C) gets its frame (−1 the portrait's); with a creature (the Split
+  button, 0x5D480E: the split mode +0x1C4 and both bars redrawn with the selected stack's creature)
+  every empty slot and every other slot of that creature gets its frame, the selected none. With
+  the flag every item of the dialog is drawn again.
+- The bars' hover and clicks are E09 T62's (`town_hero_hover`, `town_garrison_hover`,
+  `town_garrison_click`); the exchange is M6's.
+
+### 7.8 The panel's hover, presses and keys (M7 T1a2)
+
+Read: `town_screen_hover` 0x5C77A0 beyond §7.3 (its switches 0x5C7977 and 0x5C7CF9, the ids above
+them), `town_screen_proc` 0x5D3240's press (0x200/12 or 14; the right button by the message's
++0xC bit 0x200), command (0x200/13) and key (2) branches for the panel's ids.
+
+- **The hover** (the status bar 0x97, §7.3's way): 154 the split TCOMMAND 0 ("Split %s army", the
+  selected stack's plural) with a stack selected, else 3 ("Split army"); 155 to 157 TCOMMAND 4
+  ("View %s") with the slot's town's name; 158 the hall's icon TCOMMAND 20, 22, 23 or 24 by the
+  hall standing; 159 the fort's 28, 29 or 18 by the Fort, the Citadel or the Castle, none without;
+  160 GENRLTXT 256 ("Daily Income"); 164 to 170 and 172 to 178 the cell's hover (§7.6); the
+  resource bar's 1001 to 1015 Help.txt's short text (`adventure_hints` 0x6A56E0's pair by
+  `resource_bar_hint_pairs` 0x642E70 at id − 1001, or id − 1009 for the areas: wood, mercury,
+  ore, sulfur, crystal, gems, gold, the date at 1008; the map's panel gives none there, §4.10);
+  Exit TCOMMAND 8 ("Exit town"); the bars E09 T62's; every other item none (the picture, the
+  name, the arrows, the frame, the eighth cell).
+- **A press:** a town list's slot, left: that town (unless it is the shown one) becomes the
+  shown one (its place into 0x6AAA50) and the screen reloads (§7.9); right: the town's quick view
+  (`town_quick_view_create` 0x530120 at level 3, E09 T1b2a's; the current player's town at
+  top + n) held at (520, 370) (`dialog_show_held` 0x530D30). The hall's icon, right: a held box
+  (`message_box` 0x4F6570 style 4) with the hall's `town_building_description` 0x5D2A40 and its
+  picture (type 22 + faction, the hall's id); the fort's, right: the same for the Fort, the
+  Citadel or the Castle standing, nothing without; a cell or its text, right: a held box with the
+  cell's right-click text and the creature (type 21) placed at the cell's right edge and top. The
+  arrows, right: a held box with Help.txt's long text 306 or 307 (pairs 15, 16); the resource
+  bar, right: held, left: an OK box (style 1), with the pair's long text. A left press on the
+  icons, a cell, the picture, the name or the income does nothing; on the arrows the code would
+  give the OK box too, if their button passes the press on (T1b looks).
+- **A command** (a button's release): the up arrow 0x98 moves the list's top up one (above 0), the
+  down 0x99 down one (below count − 3), the list updated and the screen refreshed (the shown town
+  kept); the split 0x9A the split mode (§7.7); Exit 0x7800 (not from the right button) ends the
+  screen (the message 0x4000/1), as do 0x200/10 and the turn's time running out (0x5D32C7: the
+  window manager's result 0x7800).
+- **Keys** (scan codes): Up (0x48) the previous town of the list (from place 1 on: the top one up
+  when above 0), Down (0x50) the next (below count − 1: the top one down when below count − 3),
+  each reloading the screen; Space (0x39) the two heroes swapped (`town_garrison_click` with 9)
+  when both stand; Exit's hotkeys Enter (0x1C) and Escape (1, added to its keys at 0x5C563A).
+
+### 7.9 The opening, a switch, the closing; the music and sounds (M7 T1a2)
+
+Read: `town_screen_init` 0x5C63C0 whole, `town_screen_load`'s fade (0x5C6C74, 0x5C6DDA), the
+switches in `town_screen_proc`, `town_screen_done` 0x5C71B0 and `town_screen_free` 0x5C70B0 (the
+manager's vtable `town_manager_vtable` 0x643720: init, done, proc), `town_screen_open` 0x5BE210
+(E09 T42b's).
+
+- **The opening** (`town_screen_open` from the map's three entries): the input flushed, the busy
+  cursor, the map's tick; the town dialog (§7.5); the frame clock's deadline now + 150 ms (§7.2);
+  no building hovered; the town's place in the screen player's list (0x6AAA50); the pieces
+  (§7.1); the resource bar (`resource_bar_create` 0x558BA0 on the dialog); the load (§7.6), the
+  turn timer paused during it, between `window_manager_state` 0x602C50 (1, 4, 1), the map faded
+  out with the mouse hidden (skipped when the manager's +0x48 says it is out already), and
+  (0, 4, 0), the town screen faded in; the busy cursor off, the input flushed; then the heroes'
+  visits (E09 T62) and a network game's branch (not read).
+- **A switch** (a slot, Up, Down): the busy cursor, the new town's pieces, the load with the same
+  fade (the dialog kept, the list's top as it stands), then the hover at item −1: the status bar
+  empty, where the opening leaves "Town Screen" until the mouse moves.
+- **The music:** at each load `play_music` 0x59ACB0 (name, 0, 1: the effect samples ended first)
+  with the faction's track (`town_music_names` 0x6436BC: CstleTown, Rampart, TowerTown,
+  InfernoTown, necroTown, dungeon, StrongHold, FortressTown, ElemTown); a switch to a town of the
+  same faction asks for the playing track, which `play_music` drops (it goes on). The procedure
+  serves the stream at every message (`music_service`).
+- **Sounds:** none of the screen's own: the load, the procedure and the hover play no sample (the
+  buildings' windows: T3 to T6).
+- **The closing** (`town_screen_done`): the creature DEFs, the bars and the pieces freed
+  (`town_screen_free`), the dialog removed and deleted, the resource bar deleted, the screen faded
+  out (1, 4, 1); a network game's message (not read). Then `town_screen_open` selects the visitor
+  when it is the shown player's (`hero_select`); the map's redraw, fade in and music are the
+  map's (not read here).
+
+### 7.10 VCMI 1.7.5 compared (the panel; M7 T1a2)
+
+Its `CCastleInterface` (the constructor, `recreateIcons`, `keyPressed`), `CCreaInfo`,
+`CTownInfo`, `CHeroGSlot`, `CTownList::CTownItem`, `CResDataBar` and
+`CGTownInstance::getGrowthInfo`:
+
+- **Agrees:** the places (the picture (15, 387), the icons (80, 413) and (122, 413), the bars
+  (241, 387) and (241, 483) with slots 62 apart from 305, the town list's arrows (744, 414) and
+  (744, 526), Split (744, 382), Exit (744, 544), the resource bar (3, 575), the income
+  centred on (195, 443)); the icons' frames; the picture's frame (the Fort, built today); the
+  panel in the viewer's colours; the crest in the owner's colour without a garrison hero; a
+  cell's hover (589) and its popup's head (590) with the singular; Up and Down switch towns; the
+  faction's track.
+- **Differs** (VCMI's own, or for T1b to settle): the name at (83, 386), 140 × 20, editable by
+  the owner, against (85, 387), 147 × 20; the status bar cut from the panel at (9, 555),
+  732 × 18, against `TStatBar.pcx` at (7, 555), 734 × 19; one creature cell per level at fixed
+  places (14 + 55 i, its picture 8 in), a gap for a level without a dwelling, against the
+  original's packed cells and the mute eighth; VCMI's left clicks (a cell the recruit window,
+  Ctrl or Alt a fast buy; the icons the hall and the recruitment; the income a market; the
+  picture its wiki, its right click the faction's text), none in the original; the growth popup
+  always lists the basic growth, a line each with no blank line, the hordes before the Statue,
+  against the original's lines only with a bonus, after a blank line, the Grail's the remainder;
+  the town list's hover the town's object name against "View %s", its popup at the item's centre
+  against (520, 370); a switch opens a new window against the original's reload with its fade;
+  the resource bar's popup the daily income against Help.txt's text (and an OK box on a left
+  press); many more shortcuts (the fort, the market, the guild, the tavern, the exchange, the
+  heroes' screens) beside the original's Enter, Escape, Up, Down and Space; no "Town Screen" at
+  the opening.
+
+### 7.11 What T1b records for the panel and the screen
+
+- **Stills** (with the view's of §7.5): a town with few dwellings, levels skipped (the cells
+  packed); every dwelling upgraded; a Dungeon with all seven dwellings and the Portal's creature
+  (the eighth cell, its mute hover and right press); each hall level and fort level (the icons,
+  the income, the picture with and without a Fort, and on the day of a build); a growth with
+  each bonus (the castle, a Statue of Legion worn, a Legion piece, a horde, a flagged dwelling, the
+  Grail) and with none; a garrison hero and a visitor, a neutral town's garrison (no crest), a
+  garrison without a hero (the crest), an empty visitor bar; the town list with one, three and
+  more than three towns, scrolled to each end; the status bar at the opening ("Town Screen") and
+  after a switch (empty).
+- **Sequences:** the hover over each panel item (the icons, the income, the cells and their texts,
+  the list's slots and arrows, Split with and without a selected stack, Exit, the resource bar's
+  amounts, areas and date); a right press held on each (the icons, a cell, a text, a slot, an
+  arrow, the resource bar) and a left press on the resource bar (its OK box) and on an arrow (the
+  OK box or the scroll); a stack selected then Split (the frames); a switch by a slot, by Up and
+  by Down (the fades, the list's top); Space with both heroes; the opening's and the closing's
+  fades, by Exit, Enter and Escape; the music at the opening and across a switch to another
+  faction and to the same one.

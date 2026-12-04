@@ -2195,12 +2195,22 @@ impl AdventureState {
         hero.movement = points;
         let radius = hero_radius(core, part, details);
         let mut from = start;
-        for &to in walked {
+        for (step, &to) in walked.iter().enumerate() {
             reveal(&mut self.explored[self.map.layer(player)], to, radius);
             let (seen_from, seen_to) = (
                 self.viewers(core, player, from),
                 self.viewers(core, player, to),
             );
+            // E24 M5 T11b: a player that newly sees the hero is told what it sees of it first
+            // (ADV-FOG-004; its type and boat are fixed during the walk, read only then). A
+            // landing's step shows it on land, its boat left on the water (ADV-SEA-003), which a
+            // viewer of the land alone is not told (`Landed`, ADV-FOG-008).
+            let newly = seen_to.difference(seen_from);
+            if !newly.is_empty() {
+                let hero_type = details.map(|details| details.hero_type);
+                let lands = step + 1 == path.len() && matches!(visit, Some(Meets::Land(_)));
+                self.tell_sighted((index, hero_type), (to, !lands), newly, sink);
+            }
             sink.emit(AdventureEvent {
                 kind: AdventureEventKind::HeroStepped {
                     hero: id,

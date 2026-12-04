@@ -207,11 +207,17 @@ fn east(to: u16) -> Vec<Pos> {
     (1..=to).map(|x| p(x, 1)).collect()
 }
 
-/// The events but the walk's steps.
+/// The events but the walk's steps and (E24 M5 T11b) the sightings before them: Blue's hero at
+/// (11, 1) sees the corridor's east.
 fn after_steps(events: &[AdventureEvent]) -> Vec<AdventureEventKind> {
     events
         .iter()
-        .filter(|e| !matches!(e.kind, AdventureEventKind::HeroStepped { .. }))
+        .filter(|e| {
+            !matches!(
+                e.kind,
+                AdventureEventKind::HeroStepped { .. } | AdventureEventKind::HeroSighted { .. }
+            )
+        })
         .map(|e| e.kind)
         .collect()
 }

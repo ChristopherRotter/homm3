@@ -494,7 +494,9 @@ proptest! {
             for (pos, left) in reach.tiles() {
                 let path = reach.path(pos).unwrap();
                 let mut moved = state.clone();
-                let events = walk_of(&mut moved, &rules, &store, 1, path.clone()).unwrap();
+                let mut events = walk_of(&mut moved, &rules, &store, 1, path.clone()).unwrap();
+                // E24 M5 T11b: a sighting comes with a step, before it.
+                events.retain(|e| !matches!(e.kind, AdventureEventKind::HeroSighted { .. }));
                 let steps = events
                     .iter()
                     .filter(|e| matches!(e.kind, AdventureEventKind::HeroStepped { .. }))

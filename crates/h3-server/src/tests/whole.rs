@@ -861,7 +861,7 @@ fn reseeded(
 }
 
 /// Game `game`'s journal rewritten in `data` with its first line `start` and `entries`.
-fn rewrite(data: &std::path::Path, start: &journal::GameStart, entries: &[GameEntry]) {
+pub(super) fn rewrite(data: &std::path::Path, start: &journal::GameStart, entries: &[GameEntry]) {
     let path = journal::dir(data).join(format!("{}.journal", start.game));
     fs::remove_file(&path).unwrap();
     let mut writer = journal::create(data, start).unwrap();

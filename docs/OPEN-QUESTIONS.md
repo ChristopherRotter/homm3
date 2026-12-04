@@ -851,6 +851,16 @@ needs it from the engine (an event field, the adventure lane's); (b) the client'
 tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
 **Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
 
+#### MCL-Q94 — A hero the viewer's own walk reveals, drawn from its next turn (E24 M5 T11b, a reading)
+
+A walk's `GameReveal` lists the heroes it brings into sight; the seat's view folds them, but
+play's view lays out its live part once at its start (`paint::for_live`) and `engine::played`
+reads a reveal's objects and boats only, so such a hero is not drawn until the viewer's next
+turn's start (the view set up again from the folded view; design §5.50). Not met in the three
+hand tests. Options: (a) the view adds a revealed hero to its live part at the walk's end (its
+tile under the fog until the reveal lifts it), as `HeroSighted`'s at a view's start; (b) as now.
+**Built (b)**. **Recommended (a)**, to be looked at in the fourth hand test. Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
@@ -859,6 +869,27 @@ from MCL-Q200.
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
+
+#### MCL-Q300 — The town screen's ship needs the boat spot (E24 M7 T1a1, a reading)
+
+The town screen draws the ship (building 20) over the Shipyard while the Shipyard stands and a
+boat or a hero is on the town's boat spot (`town_ship_update` 0x5BF210 at each load of the
+screen; `E24-design-m7.md` §7.1). The engine derives no building 20 (T-27) and the view tells
+neither the spot nor what stands on it. Options: (a) the engine's town view tells it (a flag of
+`TownBuildings`, the town lane's, with the server lane's wire: `cross-lane`); (b) the view gives
+the spot and the client looks at the map's objects there (a rule in the client: refused by M5's
+"facts first"); (c) no ship. **Built (c)** meanwhile (T2). **Recommended (a)**; a note in the
+town lane's inbox. Blocks nothing.
+
+#### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
+
+With the Mage Guild 5 standing the Dungeon's Mana Vortex loops its frames 10 to 19, but its
+counter starts at 0 like every piece's, so for the screen's first nine steps (1.35 s) frames 0
+to 9, the guildless vortex's, are drawn over frame 10 (`town_screen_piece_draw` 0x5C2FF0;
+`E24-design-m7.md` §7.2). VCMI 1.7.5 starts the counter at 10. To be seen in T1b's recording.
+Options: (a) the original's; (b) the client's profile starts at 10, the original's for the
+comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
+the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

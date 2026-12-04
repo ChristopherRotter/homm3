@@ -25,12 +25,12 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
 use h3_content::{
-    CreatureTypeId, FRINGE_SHOWS_OBJECTS, Formation, ResourceId, Ruleset, SkillId, SpellId,
-    TerrainId,
+    CreatureTypeId, FRINGE_SHOWS_OBJECTS, Formation, HeroTypeId, ResourceId, Ruleset, SkillId,
+    SpellId, TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 
-use crate::command::{AdventureEvent, AdventureEventKind, Viewers};
+use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
 use crate::persistent::BitGrid;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
@@ -513,12 +513,43 @@ impl AdventureState {
             id: hero.id,
             owner: hero.owner,
             pos: hero.pos,
-            boat: hero
-                .boat
-                .and_then(|index| self.boat(usize::try_from(index).unwrap_or(usize::MAX)))
-                .map(|boat| boat.kind),
+            boat: self.boat_kind(hero),
             own: (hero.owner == viewer).then(|| self.own_view(hero)),
         }
+    }
+
+    /// The type of the boat `hero` is in, as every viewer sees it (ADV-FOG-006): none on land.
+    fn boat_kind(&self, hero: &HeroOnMap) -> Option<u8> {
+        hero.boat
+            .and_then(|index| self.boat(usize::try_from(index).unwrap_or(usize::MAX)))
+            .map(|boat| boat.kind)
+    }
+
+    /// Tells `newly`, the players that see the hero at `index` of the heroes on the map standing
+    /// on `pos` and did not see it before, what every viewer sees of it (ADV-FOG-004,
+    /// ADV-FOG-006; E24 M5 T11b, SRV-Q26 (c)): [`AdventureEventKind::HeroSighted`], with
+    /// `hero_type` from the game's store of details and its boat's type when `aboard` (the hero
+    /// stands in its boat on `pos`: not a landing's step). Its caller tells it only when `newly`
+    /// holds a player, just before the event that brings the hero into their sight.
+    // rule: ADV-FOG-004
+    pub(crate) fn tell_sighted<S: Sink>(
+        &self,
+        (index, hero_type): (usize, Option<HeroTypeId>),
+        (pos, aboard): (Pos, bool),
+        newly: Viewers,
+        sink: &mut S,
+    ) {
+        let hero = &self.heroes()[index];
+        sink.emit(AdventureEvent {
+            kind: AdventureEventKind::HeroSighted {
+                hero: hero.id,
+                hero_type,
+                owner: hero.owner,
+                pos,
+                boat: self.boat_kind(hero).filter(|_| aboard),
+            },
+            seen_by: newly,
+        });
     }
 
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,
@@ -843,6 +874,8 @@ impl AdventureEvent {
                 | AdventureEventKind::OnceMarkChanged { .. }
                 | AdventureEventKind::TimedMarkChanged { .. }
                 | AdventureEventKind::HeroRemoved { .. }
+                // E24 M5 T11b: told to the viewers that newly see the hero, what each sees.
+                | AdventureEventKind::HeroSighted { .. }
                 | AdventureEventKind::CreaturesJoined { .. }
                 | AdventureEventKind::EventFired { .. }
                 | AdventureEventKind::MonsterChanged { .. }

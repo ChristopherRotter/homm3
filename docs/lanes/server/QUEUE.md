@@ -4,25 +4,13 @@ Pre-refined tasks of the server lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
+Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"); T1 done (#1389), T2 done (#1395), T3 done (the epic log). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
 
-- **M7 T1 — the inbox's triage.** Scope: the review of the other lanes' changes in the lane's paths (protocol v69 to v101) by one reviewer agent, its findings fixed or recorded; the stop's flush (a connection sends the frames its game queued before the stop's goodbye: the flaky `tests::clock` reports of 2026-11-15, -11-23, -12-01); `CastFailure::Target`'s comment (E08 T145's audit); the record reader's duty into `TRAPS.md`; SRV-Q39, SRV-Q40 recorded; 63 notes archived. Acceptance: the Definition of Done. Depends on: nothing. Status: done in #1389 (open at the session's end; this entry leaves the queue once it merges).
-- **M7 T2 — a hosted whole game's end.** Scope: at `GameOver` (E10 T4, GAM-END-001 to -007; the archived note of 2026-12-01) the game's thread finishes the game as `game::finish` a battle's: the journal verified by its re-run against its hashes, the replay archived as the CLI's file (`archive::write`), the journal removed; the lobby's `Phase::Over`; every seat and spectator told and unbound after the last events; `FetchReplay` answered for a whole game (the session's "not here yet"); a journal whose game ended is never restored (a stop between the end and the archive: restored, then finished at once). Acceptance: the DoD; an end-to-end test of a golden game that ends (`goal-*-s1` or `loss-*-s1`, `teams-conquest-s1`) played by two clients to its archive and download, and one stopped between its last command and its archive. Depends on: T1. Status: ready.
-- **M7 T3 — the leaving seat.** Scope: SRV-Q39 (a): a seat's resign message (a protocol step) hands its colour over at once (`SystemCommand::HandOver`, journaled as the system's; refused `GameReject`s told); a seat whose connection is away longer than a configured grace (`[limits]`, *provisional* default; counted on the server's clock, kept across a restart as the clock's time is) is handed over by the host; re-taking the seat before then keeps it; after the hand-over the seat is released (its connection told and unbound; whether it may watch on as a spectator, given an ally still playing, is the task's call for the review list), and the host ends the colour's turns at once until E31 (`MCL-STUB-5`'s model) and plays its battle sides by its computer; a handed-over colour's battle sides carry BAT-Q65's `leave_question` (the archived note of 2026-11-30), as the server's own computer sides; the last human handed over ends the game (T2's end). Acceptance: the DoD; end-to-end tests of a resign, of a grace that runs out (and one that does not: the seat re-taken), each through a restart. Depends on: T2. Status: ready.
 - **M7 T4 — E18's setup on the wire.** Scope: ADR-0031 point 6, the inbox's E18 T6 note (b): an offer's configuration names its packs' ranking and its game options; the server compiles every game's ruleset through `Ruleset::compile_setup` (`game.rs`, `whole.rs`, `record.rs` through `ReplayDoc::setup()`), a `CompileError` refusing the offer at start; the manifest and the lobby record the ranking (the packs' load order) and only the options off their defaults; a client's content check compares them (`docs/06-security.md`, "Hosted games"). Acceptance: the DoD; an offer with a non-default option played and its replay verified; a refused one. Depends on: T1. Status: ready.
-- **M7 T5 — the closure.** Scope: a fresh reviewer agent over T1 to T4, its findings fixed or answered, the review list (the epic), the user's checkpoint, the archive and the README's row. Depends on: T2 to T4. Status: waiting (T2 to T4).
+- **M7 T5 — the closure.** Scope: a fresh reviewer agent over T1 to T4, its findings fixed or answered, the review list (the epic), the user's checkpoint, the archive and the README's row. Depends on: T2 to T4. Status: waiting (T4).
 
 ## Inbox
 
-- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **in your paths, for your
-  review; nothing to build**): (1) `measure.rs`' busy agent records through
-  `AdventureEnv::step_journaled`: since E31 T4c (AI-Q53) the env answers a computer side's handed
-  automatic Ballista turn itself after a step (GAM-BAT-015 marks every non-human hero's side for
-  the leave question, BAT-Q65 (b)), and the journal must hold those commands too. (2) A hosted
-  game's non-human players' battle sides are marked now: the session's system play
-  (`session/game.rs`' `choices`) falls through to the first legal command at such a turn
-  (`Automatic`), and an `h3_battle_ai` bot answers it (BAT-AI-027); such a side's hero may
-  retreat now (its facts set), returning to its owner's tavern (TWN-TAV-006).
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
   game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
   engine generates the original's random maps (ADR-0029), the same map per template table, choices
@@ -100,7 +88,8 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
   at run time is phased out (facts first; the map's pictures later, by an ADR amending ADR-0020
   point 8, so that a generated map reveals its contents only as discovered: the wire would carry
   them). The wire needs, once the adventure lane tells them: a hero coming into sight with its
-  owner, type and boat (MCL-Q53 (a), `SRV-STUB-3`), a flagged mine's production (MCL-Q55 (a),
+  owner, type and boat (MCL-Q53 (a), `SRV-STUB-3`: **built** 2026-12-04 by E24 M5 T11b,
+  `cross-lane`, protocol v104's `AdventureEvent::HeroSighted` and its fold), a flagged mine's production (MCL-Q55 (a),
   `SRV-STUB-10`). E24 M5 hosts `h3_protocol::session::game::GameSession` in-process for the hot
   seat (a seat per human, `GameOptions::clock` for the turn's duration, `GameSession::record`
   per seat); a computer colour's turn is ended at once by the host until E31 (`MCL-STUB-5`). M5 T2

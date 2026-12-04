@@ -769,6 +769,11 @@ pub enum GameReject {
         /// The player.
         player: u8,
     },
+    /// The session's (E16 M7 T2, v103): `FetchReplay` before the game is over.
+    NotOver {},
+    /// The session's (E16 M7 T2, v103): `FetchReplay` of a game that ended but did not verify
+    /// against its journal: its replay is withheld (as a battle's `RejectCode::Unverified`).
+    Unverified {},
 }
 
 /// Why a cast on the map was refused (`h3_game::MapCastError`, GAM-SPL-001; E08 T142a, v82), in

@@ -3740,3 +3740,125 @@ server lane's queue"; the inbox's waiting notes as the user chose (below).
   (E24 M5 T2c) into `TRAPS.md`. **Decided** (*provisional*, M7's review list): the read-only
   flag of an ally's dwelling (E10 T3b1) stays off the wire, a client reads the object's owner
   and the players' teams.
+
+### M7 T2 — a hosted whole game's end (2026-12-04, protocol v103)
+
+The user: all of T2 in one go (not split at the restart's edge); after the end the seats and
+spectators stay bound as a battle's (not a goodbye at once: the queue's "told and unbound"
+replaced; they are told by the `GameOver` event among the ending command's events).
+- **The session** (`h3_protocol::session::game`, its module's "The end"). `GameSession::over`
+  is the engine's `is_over` (GAM-END-007); `phase()` is `Over` once over (started first: a
+  waiting game is never over). The timers stop and the system acts no more once over
+  (`timed()`: `live()` and not over, in `drive`, `elapse`, `deadline` and `tell_clocks`; a
+  defeated or winning player stays `acting` in the engine, so its turn's timer ran on and
+  journaled `Elapsed` after the end before). A seat's `Pause` after the end is refused
+  `GameOver` (the engine's code, as its commands; the sweep's `suspend` never pauses it: its
+  phase is not `Running`). `publish_replay` and `withhold_replay` as a battle's (the private
+  `Published` shared with `session.rs`); a seat's `FetchReplay` is answered `Replay` (its
+  last number, no number of its own, as `Record`), `NotOver` before the end or before the host's
+  verdict, `Unverified` once withheld, each a numbered rejection of the seat's; a connection
+  without a seat `NotSeated`, unnumbered. **Protocol v103**: `GameReject::{NotOver, Unverified}`,
+  `Phase::Over` for a whole game, `FetchReplay` answered, the pause's refusal, the stopped
+  clocks. Tests: `tests/game_end.rs` (a duel of connections whose players start without a town,
+  ended at day 8; its clocks, its refusals, the replay's three answers),
+  `game_seats`' out-of-place test (`FetchReplay` before the end, `ProposePause` the ignored
+  one), the rejections' lists in `game_command.rs`.
+- **The server** (`whole/end.rs`, new; `whole.rs`). After each event's entries are durable, an
+  ended game's thread finishes it before the event's frames are sent, as a battle's
+  `game::finish`: the ruleset in memory must still hash to its parts' content hashes (core,
+  battle, adventure, towns); the journal is read back from disk, its commands (the host's with
+  their actors, a seat's as its player's) and checkpoints filled into the start line's replay,
+  the players' choices set (`PlayerChoices::of` the offer's setup: every seat human, so the
+  file verifies against its map's import alone, as `h3 adventure verify` verifies it), the
+  final day and hash the live game's; `Replay::verify` re-runs it against the offer's map and
+  setup. Verified: written as the CLI's file (`replay_to_toml`) to the archive (listed if its
+  creator let spectators watch and every seated account lets it be, as a battle's), the
+  journal removed, `Registry::archived`; the text published to the seats. A replay that does
+  not write keeps the journal (the next start finishes the game again) and is still published.
+  Not verified: the journal to `<data>/void/`, the replay as played beside it (its diagnosis in
+  its first line), the log line naming a hash mismatch's step, never its hashes; withheld. The
+  thread's journal is an `Option`, `None` once finished (an ended game makes no entry; `append`
+  drops any). The lobby hears `Phase::Over`; the game leaves the lobby and its thread ends once
+  no connection is bound (`Registry::close_if_idle`, as a battle's). A drain still does not
+  wait for it, a stop shuts it down. **The restart's edge:** `resume` finishes a journal whose
+  re-run ends over at once (archived or void) and does not list the game again (a stop or a
+  crash between the ending command's journaling and the archive).
+- **End-to-end** (`tests/whole_end.rs`): two clients play `goal-pickup-s1` on its map
+  (`e10-goal-pickup-36`, the replay's seed, every seat human) to its `GameOver`: the journal
+  gone and the replay archived before the end is told, the archived file verifying with
+  `h3_files::adventure::verify_file` against the map alone, listed and fetched
+  (`FetchArchived`) as each seat's `FetchReplay`, the lobby's `Over`, the refusals, the game
+  gone once both left and not restored; a journal holding the ending command and nothing
+  archived (the stop between the two), finished at the start, archived unlisted (closed to
+  spectators), the game not listed, a seat's rejoin `NoSuchGame`; a journal whose seed changed
+  on disk while the game ran: void, withheld (`Unverified`), its journal and the replay as
+  played in `<data>/void/`.
+- **Decided** (*provisional*, M7's review list): the archive's file name for a whole game
+  (`<offer>-game<id>-<random>.toml`, as a battle's; `ReplayInfo` does not say whether a replay
+  is a battle's or a whole game's: its offer id, or its file's header); the replay's map named
+  by its file's name (a downloader brings the map); a seat's `FetchReplay` before the host's
+  verdict answered `NotOver`; the void replay's name.
+
+### M7 T3 — the leaving seat (2026-12-04, protocol v105)
+
+The user: all of T3 in one go (a split at the grace was offered); the security doc's lines in
+the same pull request, `cross-lane`.
+- **The resign** (`h3_protocol::session::game`, `resign`). A seat's `ClientMessage::Resign { seq
+  }` (v105) names no player: the session applies `SystemCommand::HandOver` of the seat's own
+  player as the system actor's (through `apply` and `answer`, as a command: journaled as
+  `GameEntry::Command(System, …)`, so a restore re-runs it), answers `GameAccepted` with that
+  command, tells every player its events (`PlayerHandedOver`, and the end when it was the last
+  human, GAM-END-005), drives, then releases the seat (`disconnected`) and closes the connection
+  (`Goodbye { HandedOver }`, v105); `h3-server`'s thread then sees the connection out of the game
+  (`in_game`) and lets it go, as after `Leave`. Refused as a command: `NotSeated` (unnumbered),
+  `NotStarted` in a game that does not run, the engine's `GameOver`, `Defeated`; the seat kept. A
+  battle's session and a connection in no game answer it `NotSeated` (`session.rs`, `net.rs`).
+- **The grace** (`hand_over_after`, the host's setter, as `computer`: `GameOptions` gains no field,
+  so the client lanes' builds are untouched). A seat's stretch away (`SeatState::away`, of it
+  `pending` not journaled yet) counts on the host's clock in `elapse`'s steps (`advance`, beside
+  the timers) while the game runs, a grace is set, another seat is held (`seated()`: somebody
+  waits for it) and its player is a human still in the game (`in_play`: not handed over, not
+  defeated). `next_end` (the elapse loop's and `deadline`'s) is the nearest of the timers' ends
+  and the seats' graces left, so the thread wakes at a grace's end with nothing sent and an
+  unlimited clock steps too (its `Elapsed` entries then advance no timer at a re-run). `flush`
+  journals each seat's pending as `GameEntry::Absent(player, ms)` after the `Elapsed`; a seat
+  taken again ends its stretch (`GameEntry::Back(player)` when it had one; what it counted and
+  had not journaled is dropped with it). The re-run adds the `Absent`s and clears at `Back`, so
+  a restore keeps the stretch (an in-process restore with either diverges, as `Taken`); after a
+  restart no seat is held, so nothing counts until one is taken. `drive`'s steps: after the
+  level-up hold's (which a handed-over owner's default answer ends: `computer_plays`), the
+  hand-over of the first seat whose stretch reached the grace (`overdue`), then the others as
+  before.
+- **The handed-over colour** (`computer_plays`: a game of connections' player whose `human` is
+  false; the in-process host, the map client's hot seat and the golden replays, plays its own):
+  its seat is refused `Refused { HandedOver }` (v105) before its claim is checked; its battle side
+  to act is the computer's (`drive`'s battle step), its decisions answered by default and its
+  turn ended at once while it acts (the turn step), until E31; `legal` gives it no `GameTurn`
+  (nor a spectator's watch). A battle started after the hand-over marks its side for the leave
+  question (the engine's GAM-BAT-015, BAT-Q65 (b)), which the computer answers through `choices`
+  (the ai lane's 2026-12-04 inbox note, reviewed and archived).
+- **The server** (`config.rs`, `whole.rs`, `journal/whole.rs`, `whole/end.rs`): `[limits]
+  whole_grace_ms` (300 000, *provisional*: a ranked battle's `grace_ms`; 0 never;
+  `Limits::whole_grace`), the hosting's for a new and a restored game alike (as its bounds), set
+  before the computer is handed over (so a journal cut between a stretch's end and its hand-over
+  hands over at once). The journal's lines `Absent { player, ms }` and `Back { player }`, additive
+  (format 1 still, as T16's `Elapsed`); `end.rs`' replay skips them.
+- **Tests:** `h3-protocol`'s `tests/game_leave.rs` (a resign refused before the start and without
+  a seat, accepted and told, the seat refused after, the colour's turns ended by the system to
+  the end at day 8 with no `GameTurn` in its record, `GameOver` after the end; the last human's
+  resign ending the game; a grace run out on the clock, one re-taken in time (`Back`), the exact
+  entries; nothing counted with no seat held, the stretch kept through a reopen, the in-process
+  divergence; `towns-visitor-s1`'s attack on a handed-over player's hero: its side asked the leave
+  question and played by the computer to the battle's end), the wire's lists; `h3-server`'s
+  `tests/whole_leave.rs` (a resign through a restart: the seat refused, the colour's turns ended,
+  the journal's system commands; a grace that runs out after a restart, the stop having journaled
+  the stretch; a seat re-taken after a restart before its grace, kept).
+- **Decided** (*provisional*, M7's review list): the grace per stretch only (no total per game,
+  as a ranked battle's has), counting only while another seat is held (a game nobody waits on
+  pauses at the sweep instead; with the grace below `empty_game_ms` every seat away would
+  otherwise be handed over and the game end); `whole_grace_ms`' default; the resign answered
+  `GameAccepted` with the system's command (no message of its own); the connection closed after
+  a resign, a resigned player watching on only as any spectator where the game takes them (no
+  right to its ally's view); a handed-over seat refused before its token is checked (the
+  hand-over is public); the hosting's grace for a restored game (not its journal's); the seats'
+  stretches told to nobody (a client cannot show another player's grace yet).

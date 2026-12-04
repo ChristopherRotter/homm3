@@ -153,6 +153,15 @@ fn entries(data: &std::path::Path, game: u32) -> Vec<GameEntry> {
     journal::read(&path).unwrap().entries
 }
 
+/// Game `game`'s journal entries in `data` but a seat's stretch away (E16 M7 T3), another count
+/// than the turn's: the first player's seat, closed before the stop, counts one while the second's
+/// is held.
+fn turn_clock(data: &std::path::Path, game: u32) -> Vec<GameEntry> {
+    let mut read = entries(data, game);
+    read.retain(|e| !matches!(e, GameEntry::Absent(..)));
+    read
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
     let offer = config::MapOffer {
@@ -189,7 +198,7 @@ async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
     tokio::time::sleep(Duration::from_millis(TURN_MS / 3)).await;
     a.close().await;
     running.shutdown().await;
-    let read = entries(data, game);
+    let read = turn_clock(data, game);
     let end = |player| {
         system(SystemCommand::EndTurn {
             player: PlayerId::new(player),
@@ -222,7 +231,7 @@ async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
     b.close().await;
     running.shutdown().await;
     // Its turn counted the duration exactly, across the restart.
-    let read = entries(data, game);
+    let read = turn_clock(data, game);
     let ended = read.iter().position(|e| *e == end(0)).unwrap();
     let again = ended + 1 + read[ended + 1..].iter().position(|e| *e == end(1)).unwrap();
     let counted: u64 = (read[ended + 1..again].iter())

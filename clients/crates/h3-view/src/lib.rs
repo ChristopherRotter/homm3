@@ -5,8 +5,8 @@
 //! snapshot at a time ([`hero`]: the heroes and their flags), [`batch`] holds a checkpoint's decoded assets,
 //! [`compose`] draws the list into a frame; [`tables`] and [`layout`] are the asset tables and
 //! the screen layouts, made of the dialog items of the common crate (`h3_ui::ui`), [`panel`] the
-//! battle's panel of them ([`auto`]: when Auto Combat plays its turns), [`message`] the message box laid out as them and [`result`] the
-//! battle's result window ([`eagle_eye`]: the message after it), [`stats`] a stack's stats dialog, [`turret`] a siege turret's info, [`clip`] the clip it plays, [`tactics`] the hexes the tactics phase shades, [`shades`] the grid and the shadows; [`keys`] is what the battle window's keys do (through the common
+//! battle's panel of them ([`auto`]: when Auto Combat plays its turns), [`message`] the message box laid out as them (`h3_ui::message` since E24 M6 T1a) and [`result`] the
+//! battle's result window ([`eagle_eye`]: the message after it), [`stats`] a stack's stats dialog (`h3_ui::stats` since E24 M6 T1a), [`turret`] a siege turret's info, [`clip`] the clip it plays, [`tactics`] the hexes the tactics phase shades, [`shades`] the grid and the shadows; [`keys`] is what the battle window's keys do (through the common
 //! table, `h3_ui::keys`); [`mouse`] is what the
 //! mouse shows over the battle (the cursor's kind, the status line's hint, the stack it marks;
 //! [`army_info`] the info windows its move shows);

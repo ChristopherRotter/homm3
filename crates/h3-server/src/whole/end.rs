@@ -1,0 +1,189 @@
+//! A hosted whole game's end (E16 M7 T2; GAM-END-007), as a battle's (`game::finish`): once the
+//! engine ended the game, its thread verifies it before it sends the ending command's frames. The
+//! ruleset in memory must still hash to what it was compiled to, and the journal on disk, re-run
+//! as `h3 adventure verify` re-runs a replay, must match each of its checkpoints and end in the
+//! live game's day and state hash. The replay of a game that verifies is written to the archive as
+//! the CLI's file (`h3_files::adventure`: the players' choices set, so that it verifies against
+//! its map's import), whole or not at all ([`archive::write`]), listed if its creator let
+//! spectators watch and no seat's account opted out; then its journal goes and the seats may
+//! download it (`FetchReplay`). A replay that does not write keeps the journal, which the next
+//! start re-runs and finishes at once. A game that does not verify is void: its journal moves to
+//! `<data>/void/`, the replay as its journal holds it beside, the diagnosis in its first line,
+//! and its replay is withheld.
+//!
+//! Provisional (the M7 review list): the archive's file name (the offer, the game and a random
+//! part, as a battle's), the replay's map named by its file's name, the void replay's name.
+
+use std::fs;
+use std::path::Path;
+
+use h3_game::Actor;
+use h3_kernel::hash::hash_of;
+use h3_protocol::session::game::{GameEntry, GameSession};
+use h3_sim::adventure::replay::{PlayerChoices, ReplayError};
+
+use super::MapOffer;
+use crate::archive;
+use crate::game::{Stores, os_u64};
+use crate::journal::whole as journal;
+use crate::journal::{Writer, create_dir, void};
+use crate::registry::{Shared, lock};
+
+/// Why a game does not verify: the diagnosis (which may name hashes: for the void directory, never
+/// a log line), why without them (for the log), and the replay its journal holds, if it reads.
+#[derive(Debug)]
+struct Unverified {
+    diagnosis: String,
+    why: String,
+    played: Option<String>,
+}
+
+impl Unverified {
+    /// The same text for the diagnosis and the log, no replay.
+    fn alike(why: String) -> Self {
+        Self {
+            diagnosis: why.clone(),
+            why,
+            played: None,
+        }
+    }
+}
+
+/// Game `game` of `offer` is over: verified, archived in the data directory `data` and its
+/// journal removed, or void. The replay's text for the seats; `None` if it is withheld.
+pub(super) fn finish(
+    (offer, game, data): (&MapOffer, u32, &Path),
+    (registry, stores): (&Shared, &Stores),
+    session: &GameSession<'_>,
+    journal: Writer,
+) -> Option<String> {
+    let journal_path = journal.path().to_path_buf();
+    let unverified = match verify(offer, &journal_path, session) {
+        Ok(text) => {
+            // Listed if its creator let spectators watch and no seat's account opted out (as a
+            // battle's, E16 M3 T3; an account the log does not know cannot let it).
+            let accounts = session.accounts();
+            let mut logins = accounts.iter().map(|(_, login)| *login);
+            let listed = session.watchable()
+                && logins.all(|login| stores.accounts.get(login).is_some_and(|a| a.listed));
+            let written = name(&offer.id, game).and_then(|name| {
+                let path = archive::dir(data, listed).join(name);
+                archive::write(&path, &text)
+                    .map(|()| path)
+                    .map_err(|e| crate::Error(e.to_string()))
+            });
+            match written {
+                Ok(path) => {
+                    eprintln!("h3-server: game {game} over, replay {}", path.display());
+                    journal.remove();
+                    lock(registry).archived(path, listed);
+                }
+                Err(e) => eprintln!(
+                    "h3-server: game {game} over, its replay does not write ({}): its journal stays",
+                    e.0
+                ),
+            }
+            return Some(text);
+        }
+        Err(unverified) => unverified,
+    };
+    drop(journal);
+    if let Some(played) = &unverified.played {
+        let dir = data.join("void");
+        let written = name(&offer.id, game).and_then(|name| {
+            let beside = dir.join(name);
+            let text = format!("# void: {}\n{played}", unverified.diagnosis);
+            create_dir(&dir)
+                .and_then(|()| fs::write(&beside, text))
+                .map(|()| beside)
+                .map_err(|e| crate::Error(e.to_string()))
+        });
+        match written {
+            Ok(beside) => eprintln!(
+                "h3-server: game {game}: the replay as played is {}",
+                beside.display()
+            ),
+            Err(e) => eprintln!("h3-server: game {game}: the replay as played: {}", e.0),
+        }
+    }
+    void(data, &journal_path, &game.to_string(), &unverified.why);
+    None
+}
+
+/// A replay file's name for game `game` of the offer `offer`: a random part keeps it apart from
+/// another game's of the same id after a restart.
+fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
+    let random = os_u64()?;
+    Ok(format!("{offer}-game{game}-{random:016x}.toml"))
+}
+
+/// Verifies the ended game `session` against its journal at `journal` (the module's text): the
+/// replay as the CLI's file.
+fn verify(
+    offer: &MapOffer,
+    journal: &Path,
+    session: &GameSession<'_>,
+) -> Result<String, Unverified> {
+    let rules = &offer.rules;
+    let intact = hash_of(rules.core()) == rules.core().content_hash()
+        && hash_of(rules.battle()) == rules.battle().content_hash()
+        && hash_of(rules.adventure()) == rules.adventure().content_hash()
+        && hash_of(rules.towns()) == rules.towns().content_hash();
+    if !intact {
+        return Err(Unverified::alike(String::from(
+            "the ruleset in memory changed since it was compiled",
+        )));
+    }
+    let read = journal::read(journal)
+        .map_err(|e| Unverified::alike(format!("the journal does not read: {e}")))?;
+    // The first line's replay holds the seed: its parser's errors stay out of the log.
+    let mut replay =
+        h3_files::adventure::parse_replay(&read.start.replay).map_err(|e| Unverified {
+            diagnosis: format!("the journal's replay does not read: {e}"),
+            why: String::from("the journal's replay does not read"),
+            played: None,
+        })?;
+    for entry in read.entries {
+        match entry {
+            GameEntry::Command(actor, command) => replay.commands.push((actor, command)),
+            GameEntry::Numbered(player, _, command) => {
+                replay.commands.push((Actor::Player(player), command));
+            }
+            GameEntry::Checkpoint(hash) => replay.checkpoints.push(hash),
+            GameEntry::Taken(_)
+            | GameEntry::TakenBy(..)
+            | GameEntry::Watchable
+            | GameEntry::Started
+            | GameEntry::Paused
+            | GameEntry::Resumed
+            | GameEntry::Elapsed(_)
+            | GameEntry::Absent(..)
+            | GameEntry::Back(_) => {}
+        }
+    }
+    // The hosted game's players (every seat human, E16 M5 2a) over the map's import, so that the
+    // CLI verifies the file against the map alone.
+    replay.players = PlayerChoices::of(&offer.setup);
+    replay.final_day = session.state().day();
+    replay.final_hash = session.state().state_hash();
+    let text = h3_files::adventure::replay_to_toml(&replay)
+        .map_err(|e| Unverified::alike(format!("the replay does not render: {e}")))?;
+    replay
+        .verify(rules, &offer.map, &offer.setup)
+        .map_err(|e| Unverified {
+            diagnosis: e.to_string(),
+            why: why(&e),
+            played: Some(text.clone()),
+        })?;
+    Ok(text)
+}
+
+/// Why a replay does not verify, for the log: a hash mismatch names its step, not its hashes.
+fn why(error: &ReplayError) -> String {
+    match error {
+        ReplayError::HashMismatch { step, .. } => {
+            format!("its re-run's state differs after {step} commands")
+        }
+        other => format!("its re-run: {other}"),
+    }
+}

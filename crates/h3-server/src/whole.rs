@@ -14,9 +14,15 @@
 //! system_commands_per_battle` (E16 M5 T20, SRV-Q35: a battle both of whose sides the computer
 //! plays, which it did not end) is void as a battle past `commands_per_game`: its connections hear
 //! `Goodbye { CommandLimit }`, its journal moves to `<data>/void/`, it leaves the lobby (a
-//! restored one whose journal ends there too). A drain does not wait for a running whole game (it never ends before
-//! E10): it plays on until the server stops, which keeps its journal for the next start. A seat
-//! downloads its record (`FetchRecord`, the session's).
+//! restored one whose journal ends there too). A drain does not wait for a running whole game (it
+//! may last days): it plays on until it ends or the server stops, which keeps its journal for the
+//! next start. A seat downloads its record (`FetchRecord`, the session's).
+//!
+//! Its end (E16 M7 T2, [`end`]): once the engine ended it (`GameOver`), its thread verifies it
+//! against its journal and archives its replay, or voids it, before it sends the ending call's
+//! frames; the seats download the replay (`FetchReplay`). It is listed over until its seats and
+//! spectators left, as a battle's, and then leaves; a start finishes a journal whose game ended
+//! at once and lists it no more.
 //!
 //! The unowned battle sides (E16 M5 T10): the server's computer plays them, the original's battle
 //! AI (`h3_battle_ai`, ADR-0027), fair by default (`choose_fair`: it reads only what its side may
@@ -73,6 +79,8 @@ use crate::journal::whole::{self as journal, GAME_JOURNAL_FORMAT_VERSION, GameRe
 use crate::journal::{Writer, void};
 use crate::registry::{Hosted, Shared, lock};
 use crate::{Error, config};
+
+mod end;
 
 /// The most characters of a map's name the lobby shows.
 const NAME_CHARS: usize = 64;
@@ -221,6 +229,9 @@ pub(crate) struct Prepared {
     stores: Stores,
     /// How long its seats may all stay empty while it runs before it pauses (E16 M5 T9b).
     empty_game: Option<Duration>,
+    /// How long a seat may stay away before its player is the computer's (E16 M7 T3): the
+    /// hosting's `[limits] whole_grace_ms`, whatever it was.
+    grace: Option<u64>,
     /// A new game or a restored one (E16 M5 T9b).
     begin: Begin,
 }
@@ -289,6 +300,7 @@ impl Prepared {
             data: server.data.clone(),
             stores,
             empty_game: deadline(limits.empty_game_ms),
+            grace: limits.whole_grace(),
             begin: Begin::New,
         })
     }
@@ -354,6 +366,7 @@ impl Prepared {
             data: server.data.clone(),
             stores,
             empty_game: deadline(limits.empty_game_ms),
+            grace: limits.whole_grace(),
             begin: Begin::Restored(Restored {
                 path: path.to_path_buf(),
                 entries: read.entries,
@@ -457,6 +470,17 @@ impl Prepared {
                 return None;
             }
         };
+        // A stop between its end and its archive (E16 M7 T2): finished now, as a battle's.
+        if session.over() {
+            end::finish(
+                (offer, game, &self.data),
+                (registry, &self.stores),
+                &session,
+                journal,
+            );
+            gone();
+            return None;
+        }
         if !session.started() {
             journal.remove();
             gone();
@@ -515,9 +539,12 @@ impl Hosting for Prepared {
             Begin::New => self.create(&offer, &setup, registry),
             Begin::Restored(restored) => self.resume((&offer, &setup), restored, registry),
         };
-        let Some((mut session, mut journal)) = begun else {
+        let Some((mut session, journal)) = begun else {
             return turn_away(&mut inbox, GoodbyeReason::Shutdown);
         };
+        // None once the game ended and its thread finished it (E16 M7 T2): it journals nothing
+        // more.
+        let mut journal = Some(journal);
         // The computer plays the unowned sides (E16 M5 T10): at once for a restored game whose
         // journal a crash cut before its answers (no seat is held yet: nothing to send).
         let computer = ComputerBot {
@@ -525,6 +552,9 @@ impl Hosting for Prepared {
             rng: Rng::for_stream(self.computer_seed, StreamId::AGENT),
         };
         let mut out = Vec::new();
+        // A seat away beyond the grace is handed over (E16 M7 T3): at once for a restored game
+        // whose journal a crash cut between a stretch's end and its hand-over.
+        session.hand_over_after(self.grace);
         session.computer(Box::new(computer), &mut out);
         // The game's clock (E16 M5 T17): the milliseconds since this thread hosts it, read before
         // every call; its first reading counts nothing (a restore's downtime never counts). The
@@ -538,15 +568,15 @@ impl Hosting for Prepared {
         };
         // A stop counts the time up to it and journals it, so that the restore does too: the
         // steps it leaves due are journaled and told to nobody (the restore re-runs them).
-        let settle = |session: &mut GameSession<'_>, journal: &mut Writer| {
+        let settle = |session: &mut GameSession<'_>, journal: &mut Option<Writer>| {
             elapse(session, &mut Vec::new());
             session.flush_time();
-            if let Err(e) = journal.append_game(session.drain_entries()) {
+            if let Err(e) = append(journal, session) {
                 eprintln!("h3-server: game {game}: the journal does not write ({e}) at the stop");
             }
         };
         elapse(&mut session, &mut out);
-        if let Err(e) = journal.append_game(session.drain_entries()) {
+        if let Err(e) = append(&mut journal, &mut session) {
             eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
             return stop(&BTreeMap::new(), registry, game);
         }
@@ -555,7 +585,7 @@ impl Hosting for Prepared {
         if session.void() {
             let host = (self.data.as_path(), registry);
             let none = (&BTreeMap::new(), &[][..]);
-            return too_long(game, none, Some(journal), host, (&mut inbox, STALLED));
+            return too_long(game, none, journal, host, (&mut inbox, STALLED));
         }
         let timer = tokio::runtime::Builder::new_current_thread()
             .enable_time()
@@ -626,12 +656,13 @@ impl Hosting for Prepared {
                         eprintln!("h3-server: game {game}: its seats stayed empty");
                     }
                 }
-                // It never ends before E10: it plays on until the server stops (E16 M5 T9b).
+                // A running game plays on until it ends or the server stops (E16 M5 T9b), an ended
+                // one until its seats and spectators left (E16 M7 T2).
                 Some(ToGame::Drain) if session.started() => continue,
                 Some(ToGame::Drain | ToGame::Stop) => {
                     let started = session.started();
                     settle(&mut session, &mut journal);
-                    return shut_down(game, (&conns, started, Some(journal)), registry, &mut inbox);
+                    return shut_down(game, (&conns, started, journal), registry, &mut inbox);
                 }
             }
             empty_since = if session.seated() {
@@ -639,9 +670,24 @@ impl Hosting for Prepared {
             } else {
                 empty_since.or_else(|| Some(Instant::now()))
             };
-            if let Err(e) = journal.append_game(session.drain_entries()) {
+            if let Err(e) = append(&mut journal, &mut session) {
                 eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
                 return stop(&conns, registry, game);
+            }
+            // Over (E16 M7 T2): verified and archived before its end is told.
+            if session.over()
+                && let Some(journal) = journal.take()
+            {
+                let finished = end::finish(
+                    (&offer, game, &self.data),
+                    (registry, &self.stores),
+                    &session,
+                    journal,
+                );
+                match finished {
+                    Some(text) => session.publish_replay(text),
+                    None => session.withhold_replay(),
+                }
             }
             let closed: Vec<ConnId> = out.iter().filter(|o| o.close).map(|o| o.to).collect();
             let last =
@@ -653,7 +699,6 @@ impl Hosting for Prepared {
             if session.void() {
                 // A battle the server played past its bound (E16 M5 T20), its frames delivered.
                 let host = (self.data.as_path(), registry);
-                let journal = Some(journal);
                 return too_long(
                     game,
                     (&conns, &closed),
@@ -676,7 +721,7 @@ impl Hosting for Prepared {
                 close_all(&conns, &closed, GoodbyeReason::Abandoned);
                 lock(registry).leave(game);
                 // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
-                journal.remove();
+                journal.into_iter().for_each(Writer::remove);
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
                 return eprintln!("h3-server: game {game} abandoned before it started");
             }
@@ -684,7 +729,7 @@ impl Hosting for Prepared {
             let accounts = owned(&session);
             // Outside the registry's lock: the accounts' lock waits on the player log's writes.
             let renamed = (accounts != named).then(|| seated(&accounts, &self.stores.accounts));
-            let signal = {
+            let (left_all, signal) = {
                 let mut registry = lock(registry);
                 if now != reported {
                     registry.report_map(game, now.clone());
@@ -694,13 +739,19 @@ impl Hosting for Prepared {
                     registry.seat_map(game, seated);
                     named = accounts;
                 }
-                registry.signal()
+                // An ended game leaves once no connection is bound to it (E16 M7 T2, as a
+                // battle's).
+                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                (idle, registry.signal())
             };
+            if left_all {
+                return eprintln!("h3-server: game {game} ended: its seats and spectators left");
+            }
             // A drain or a stop the full inbox missed (M2 T5e's review).
             let started = session.started();
             if matches!(signal, Some(ToGame::Stop)) || (signal.is_some() && !started) {
                 settle(&mut session, &mut journal);
-                return shut_down(game, (&conns, started, Some(journal)), registry, &mut inbox);
+                return shut_down(game, (&conns, started, journal), registry, &mut inbox);
             }
         }
         lock(registry).leave(game);
@@ -805,5 +856,15 @@ fn deliver(
     if !to.offer(frame) {
         conns.remove(&outbound.to);
         session.disconnected(outbound.to);
+    }
+}
+
+/// Makes the entries `session` made since the last drain durable in `journal`; an ended game's
+/// thread, which finished its journal (E16 M7 T2), drops them (it makes none).
+fn append(journal: &mut Option<Writer>, session: &mut GameSession<'_>) -> std::io::Result<()> {
+    let entries = session.drain_entries();
+    match journal {
+        Some(journal) => journal.append_game(entries),
+        None => Ok(()),
     }
 }

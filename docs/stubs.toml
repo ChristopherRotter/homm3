@@ -84,12 +84,6 @@ epic   = "E09"
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
-id     = "SRV-STUB-3"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
-reason = "A hero coming into the viewer's sight without a reveal (SRV-Q26 (c)): HeroStepped gives its id and tiles, not its owner, type or boat, so the fold cannot add it (179 viewer-commands of the golden replays with steps alone). The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
 id     = "SRV-STUB-4"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
 reason = "What a visit tells the viewer: the objects it knows by its own visits (Adventure::known, ADV-VIS-006; what an ally's visit teaches it comes since v91 as ObjectKnown, E10 T3b2, but the entries' order is the map's and a known find's later emptying is told to nobody) and a once-per-hero visit's mark (OwnMapHero::marks) come with no event, nor does a visit that changes only those and the hero's points (SRV-Q26 (d): rewards-s162-d28 command 35, viewer 1). The adventure lane's inbox (2026-11-09)"
@@ -427,7 +421,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-18"
 where  = "crates/h3-game/src/computer/towns.rs::town_value"
-reason = "The original's computer player (E31 T2g): the army and town values' reads of the teams and of the victory and loss conditions: an ally's dwelling is worth 0 and an ally's town its visit value (h3_adventure::allied is the player alone until E10's teams); the dwellings to flag (ai_dwelling_value 0x529A30: 5 000 000 over the map's dwellings, victory kind 8), the loss of the capture's town (ai_town_capture_value 0x529CB0: 5 000 000, loss kind 0), and in ai_town_value 0x52AB80 the Grail to build there (kind 4), the artifact to bring there (kind 10) and the town to capture with the threat's and the strongest hero's 5 000 000 (kind 6); since T2h the object value's too (h3_game::computer::objects): an ally's hero is worth 0 (class 34), the mine's share of the flag-all-mines condition (ai_mine_value 0x52A010: 5 000 000 over the mines' list, kind 9; survey 5.5 #6) and the monster's 5 000 000 as the defeat-a-monster target (ai_monster_value 0x52A140, kind 7); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
+reason = "The original's computer player (E31 T2g): the army and town values' reads of the teams and of the victory and loss conditions: an ally's dwelling is worth 0 and an ally's town its visit value (h3_adventure::allied is the player alone until E10's teams); the dwellings to flag (ai_dwelling_value 0x529A30: 5 000 000 over the map's dwellings, victory kind 8), the loss of the capture's town (ai_town_capture_value 0x529CB0: 5 000 000, loss kind 0), and in ai_town_value 0x52AB80 the Grail to build there (kind 4), the artifact to bring there (kind 10) and the town to capture with the threat's and the strongest hero's 5 000 000 (kind 6); since T2h the object value's too (h3_game::computer::objects): an ally's hero is worth 0 (class 34), the mine's share of the flag-all-mines condition (ai_mine_value 0x52A010: 5 000 000 over the mines' list, kind 9; survey 5.5 #6, a slip: the list counts the Lighthouses, ported behind AI-QUIRK-1 when this lifts) and the monster's 5 000 000 as the defeat-a-monster target (ai_monster_value 0x52A140, kind 7); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
 epic   = "E10"
 
 [[stub]]

@@ -35,6 +35,12 @@ const AIR: SkillId = SkillId::from_raw(15);
 /// at the start on difficulty 2, the gust
 /// of the AI kind `kind` worth 5 at every mastery; with `machine` the cart a shooter with First Aid.
 fn rules(kind: SpellAiKind, machine: bool) -> GameRuleset {
+    rules_in("t:faithful", kind, machine)
+}
+
+/// [`rules`] in the profile `profile` (`t:fixed`: without the original computer's slips,
+/// AI-QUIRK-1).
+fn rules_in(profile: &str, kind: SpellAiKind, machine: bool) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, ai) in pack.creatures.iter_mut().zip([10, 40, 50]) {
         creature.info.ai_value = ai;
@@ -59,7 +65,8 @@ fn rules(kind: SpellAiKind, machine: bool) -> GameRuleset {
             levels,
         });
     }
-    let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+    crate::computer::tests::with_slips(&mut pack);
+    let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 2);
     adventure.params.as_mut().unwrap().market = Some(MarketParamsDef {
         cost: key("t:gold"),
@@ -226,6 +233,50 @@ fn a_school_is_worth_its_next_level_and_a_new_one_counts_at_expert() {
     assert_eq!(value(&[], AIR), 244);
     // A school none of the spells is of.
     assert_eq!(value(&[(AIR, 1)], SkillId::from_raw(14)), 0);
+}
+
+// covers: CPU-SKL-002, CPU-SKL-003
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1a): a new school counts at Basic (survey §5.5 #17: the flag's
+/// Expert); a University's value is the skills the hero may learn, the best first and only those
+/// above 0, no more than its free slots and, with the gold's test, 2 000 gold apiece buys (#20:
+/// the flag's sum of all).
+#[test]
+fn without_ai_quirk_1_a_new_school_and_a_university_are_their_rules() {
+    let rules = rules_in("t:fixed", SpellAiKind::Damage, false);
+    let state = game(&rules, false);
+    let (on_map, details) = caster(&state, &rules, true, &[]);
+    let hero = Fighter {
+        on_map: &on_map,
+        details: &details,
+    };
+    // None (388) to Basic (487); Basic to Advanced as with the flag.
+    assert_eq!(school_value(&state, &rules, hero, AIR), 99);
+    let (on_map, details) = caster(&state, &rules, true, &[(AIR, 1)]);
+    let hero = Fighter {
+        on_map: &on_map,
+        details: &details,
+    };
+    assert_eq!(school_value(&state, &rules, hero, AIR), 72);
+    // Dark 140 and Lore 80 with 2 000 gold: one bought, the best, in either order; untested, both
+    // (seven slots free); a hero with one slot free, the best alone.
+    let start = start::record(&state, &rules, RED);
+    let gains = gains(&rules, &record(&state, &rules, hero), 8);
+    let reads = skills::reads(&state, &rules, hero, &gains, &start);
+    let offer = [2, 1, 15, 5].map(SkillId::from_raw);
+    let reversed = [1, 2, 15, 5].map(SkillId::from_raw);
+    let university = |hero, offer: &[SkillId], tested| {
+        university_tested(&state, &rules, hero, &reads, (offer, tested))
+    };
+    assert_eq!(university(hero, &offer, true), 140);
+    assert_eq!(university(hero, &reversed, true), 140);
+    assert_eq!(university(hero, &offer, false), 220);
+    let seven: Vec<(SkillId, u8)> = (6..13).map(|i| (SkillId::from_raw(i), 1)).collect();
+    let (on_map, details) = caster(&state, &rules, true, &seven);
+    let crowded = Fighter {
+        on_map: &on_map,
+        details: &details,
+    };
+    assert_eq!(university(crowded, &offer, false), 140);
 }
 
 // covers: CPU-SKL-001, CPU-SKL-003

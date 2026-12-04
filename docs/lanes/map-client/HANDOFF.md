@@ -11,21 +11,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   captures a change needs"; the scripted ones need `h3` and `h3-server` in the root's
   `target/debug`). **M5** (hot seat on the adventure map, refined 2026-11-24 at T0; the user's
   rules there bind every task: **the engine and the server the only authority**, **the shell on
-  top**): T1 to T9 done (the epic's M5 task line; design §5.22 to §5.45). **The second hand test**
-  2026-12-03 (`m5b-notes.txt`; the log's "M5's second hand test") cut by the user into T10a to
-  T10d; **T10b** (a battle's hidden cursor no longer taken for lost) and **T10d** (a visit's marks
-  the mouse-over's, `MCL-STUB-23` narrowed) **done** 2026-12-03 (design §5.46); **T10c** (a seat's
-  turn after its hero's cast paired again: the dead Beholders, the stuck cursor and the hover's 4
-  were one fault; a corpse never stood up by the mouse) **done** 2026-12-03 (design §5.47,
-  `cross-lane` in the client lane's `h3-view`); **T10a** (a cover's fade held through a regained
-  focus: the menu's music under the first cover came back at a focus blip; MCL-Q90's fix; the
-  single game's music fall is the computers' turns', `MCL-STUB-5`) **done** 2026-12-03 (design
-  §5.48). **The third kit** built 2026-12-04 and **the third hand test** run (the log's "M5's third hand
-  test"): its findings cut by the user into T11a to T11d (the queue's T8 entry); **T11a done**
-  2026-12-04 (design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b (two
-  humans meeting: play ended at Blue's attack on Red; Blue's hero hidden in Red's view), then
-  T11c, T11d, a fourth hand test, M5 archived and the README's E24 row (a `shared/` PR); then
-  **M8 T0** (the queue).
+  top**): T1 to T10 done (the epic's M5 task line; design §5.22 to §5.48); **the third hand test**
+  2026-12-04 (the log's "M5's third hand test") cut by the user into T11a to T11d; **T11a** (a
+  hero's cast's turn goes on, design §5.49) and **T11b** (a two humans' battle whose defender acts
+  first keeps the attacker in turn; the engine's `HeroSighted`, protocol v104, and a view set up
+  again starts with the heroes another's turn brought into sight; another human's turn seen live,
+  not played again before the cover, design §5.50) **done**
+  2026-12-04, both `cross-lane`. **Next:** T11c (the battle's start and sound in play: the
+  fade-in's freeze, the map's music in the battle, the buttons' clicks), then T11d, a fourth hand
+  test, M5 archived and the README's E24 row (a `shared/` PR); then **M8 T0** (the queue).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M5 and M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -33,13 +27,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93 (none blocks; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92 to Q94 (none blocks; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
-  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
+  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q94 a hero a walk reveals drawn from the
+  next turn).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): none of this lane's own (#1387, T11a, and #1398, the sub-lanes' docs, merged); `shared/sub-lanes` #1397 (the sub-lanes' definition) and `map-client-sub1`'s #1400 (M6 T0) open. The review branches
+  `-26`. Next ids **MCL-Q95**, **MCL-STUB-27**.
+- **Open pull requests** (2026-12-04): **#1407** (`map-client/e24-m5-t11b`, T11b, `cross-lane`): watch it
+  until it merges. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -65,6 +61,16 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-04, E24 M5 T11b** (the user's cut at the start: both parts in one PR, a worker
+  sub-agent for the engine's). The PC's originals and the third test's files staged first. T11b1:
+  reproduced on the replay (the defender's stack first: no human with legal commands);
+  `HotSeat::turn` keeps the fighting human. T11b2: the worker built `HeroSighted` in the engine,
+  wire and fold (`SRV-STUB-3` lifted, the fold's gate over 50 457 viewer-commands, bench within
+  gates); `master` merged (v103 taken: v104); `HotSeat::since` folds the sightings into a view's
+  start, checked on the replay. `check.sh` with the originals then failed T8's cover test: another
+  human's walks in sight played before the cover lost its box; built the original's hand-over
+  (`HotSeat::start_of`) and a town-centred start. Tests, fmt, clippy, the scoped verifies; #1407.
+
 - **2026-12-04, the sub-lanes for M6 and M7** (the user's plan: this lane M5, then M8; M6 and
   M7 beside it). Its frictions named to the user (the dialogs both screens show, the unrefined
   milestones, the one-agent rule, the files every agent appends to, M8's session underneath, the
@@ -77,11 +83,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   track stayed busy after a hero's own cast (also in a battle fought here); the original's turn
   going on read and built (`Start::resumes`, the shade again in the client's profile).
   The touched crates' tests with the originals, fmt, clippy, the scoped verify; PR #1387.
-
-- **2026-12-04, E24 M5 T10's kit** (the third hand test's; the PC about to leave: its
-  originals, MP3s, shell videos and the second kit's files staged first, the bridge gone before
-  the kit was done). Built both exes of 3ce078d for Windows with their data and packs (`m5c`),
-  zipped and attached to the chat. `master`'s Clients run was red: T10c's `seen.rs` one region
-  short, an artifact of a generic's instantiations (TRAPS); `seen` made a wrapper over a `&dyn`
-  body, `seen.rs` 0 missed under `cargo llvm-cov -p h3-view`; fmt, clippy (`h3-view`), the
-  callers type-checked. PR #1380; then the user's hand test.

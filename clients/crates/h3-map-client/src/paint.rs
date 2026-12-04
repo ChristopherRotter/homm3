@@ -978,16 +978,30 @@ fn played_start<'a>(
     let after = Some((played.label.as_str(), &played.table));
     let mut painter = Painter::new(assets, raw, None, after, corner, &[])?;
     let label = played.label.clone();
-    let hero = sequence::selected_hero(&painter.live).map_err(|e| format!("{label}: {e}"))?;
+    let hero = sequence::selected_hero(&painter.live);
     painter.selected = sequence::selected_in(&painter.live).ok();
-    // The view centred on the selected hero, never clamped (`hero_select`, design §5.2).
-    let view = ViewAt {
-        x: i32::from(hero.at.x) - 9,
-        y: i32::from(hero.at.y) - 8,
-        z: hero.at.z,
+    // The view centred on the selected hero, never clamped (`hero_select`, design §5.2); with
+    // none, on the selected town (E24 M5 T11b, design §5.50: a hot seat's view seen through
+    // another human's turn that beat its last hero; the town's place its view's middle).
+    let middle = match (&hero, painter.live.kingdom.selected) {
+        (Ok(hero), _) => hero.at,
+        (Err(_), Selected::Town(slot)) => painter
+            .live
+            .chosen
+            .towns
+            .get(slot)
+            .and_then(|t| t.as_ref().map(|t| t.at))
+            .ok_or_else(|| format!("{label}: the selected town {slot} is not chosen"))?,
+        (Err(e), _) => return Err(format!("{label}: {e}")),
     };
-    let paths = record_paths(assets, hero.at, played)?;
-    let sound = painter.sound(Some(hero.at))?;
+    let hero = hero.ok();
+    let view = ViewAt {
+        x: i32::from(middle.x) - 9,
+        y: i32::from(middle.y) - 8,
+        z: middle.z,
+    };
+    let paths = record_paths(assets, middle, played)?;
+    let sound = painter.sound(Some(middle))?;
     let (question, turns) = painter
         .boxes(&[], Some(played), None)
         .map_err(|e| format!("{label}: {e}"))?;
@@ -1006,7 +1020,7 @@ fn played_start<'a>(
         scroll_speed: DEFAULT_SCROLL_SPEED,
         hero_speed: DEFAULT_HERO_SPEED,
         pointer: PARK,
-        hero: Some(hero),
+        hero,
         paths,
         path: painter.live.path.clone(),
         live: false,
@@ -1581,7 +1595,16 @@ impl<'a> Painter<'a> {
             .ok_or_else(|| format!("{}: not decoded", layout.font))?;
         let texts = &assets.tables.texts;
         let framed = (self.live.viewer, assets.bugs);
-        let laid = |text: &str, style| Arc::new(message::layout(layout, font, text, style, framed));
+        let laid = |text: &str, style| {
+            Arc::new(message::layout(
+                layout,
+                (font, font),
+                text,
+                style,
+                None,
+                framed,
+            ))
+        };
         let question = laid(&turn::question(texts), Style::OkCancel);
         let art = &assets.tables.map.turn;
         // The week of the Deity's growth, its first creature's, read when a recording's turn needs

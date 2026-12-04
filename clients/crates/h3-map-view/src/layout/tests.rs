@@ -164,6 +164,9 @@ cancel = "iCancel.def"
 font = "medfont.fnt"
 caption_font = "smalfont.fnt"
 font_palette = "game.pal"
+spell_pictures = "spellScr.def"
+resources = "resour82.def"
+cursor = "crdeflt.def"
 
 [level_up.dialog]
 place = [205, 65]

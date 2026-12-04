@@ -818,9 +818,10 @@ computer = [6, 7, 8, 12]
 shield = "aishield.pcx"
 
 # The message box over the map (E24 M4 T1a; docs/epics/E24-design.md §5.1: End Turn's question, the
-# week's and the month's message; message_box 0x4F6570, E17 design §7.19): the battle's [message]
-# without its pictures' DEFs (the tables' [map.finds], E24 M4 T2a2), the executable's literals;
-# h3_ui::message lays the box out from them, a picture's caption in `caption_font`.
+# week's and the month's message; message_box 0x4F6570, E17 design §7.19): the battle's [message],
+# the executable's literals (its pictures' DEFs unread here: a find's pictures are the tables'
+# [map.finds], E24 M4 T2a2); h3_ui::message, the one box of both viewers since E24 M6 T1a, lays the
+# box out from them, a picture's caption in `caption_font`.
 [message]
 background = "diboxbck.pcx"
 frame = "dialgbox.def"
@@ -830,6 +831,9 @@ cancel = "iCancel.def"
 font = "medfont.fnt"
 caption_font = "smalfont.fnt"
 font_palette = "game.pal"
+spell_pictures = "spellScr.def"
+resources = "resour82.def"
+cursor = "crdeflt.def"
 
 # A level-up's dialog (E24 M4 T2c; docs/epics/E24-design.md §5.5: level_up_dialog 0x4F8880, its
 # items in the executable's order, their places the dialog's): at (205, 65), 385 x 470, casting the

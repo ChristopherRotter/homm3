@@ -108,6 +108,8 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         // E16 M5 T22a: a whole game's spectator.
         ClientMessage::GameWatch { game: 5 },
+        // E16 M7 T3 (v105): a whole game's seat resigns.
+        ClientMessage::Resign { seq: 16 },
         ClientMessage::Pause { seq: 14 },
         ClientMessage::SetSpectators {
             seq: 15,
@@ -619,6 +621,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::NoMatch,
             Refusal::NoSuchSeason,
             Refusal::NoSuchSeat,
+            Refusal::HandedOver,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -674,6 +677,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             GoodbyeReason::Rekeyed,
             GoodbyeReason::CommandLimit,
             GoodbyeReason::Abandoned,
+            GoodbyeReason::HandedOver,
         ]
         .map(|reason| ServerMessage::Goodbye { reason }),
     );
@@ -988,6 +992,11 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         text(&ClientMessage::GameWatch { game: 5 }),
         r#"{"GameWatch":{"game":5}}"#
+    );
+    // E16 M7 T3 (v105): a seat's resignation.
+    assert_eq!(
+        text(&ClientMessage::Resign { seq: 4 }),
+        r#"{"Resign":{"seq":4}}"#
     );
     // E16 M5 T11 (v50): a whole game's query and its answer.
     assert_eq!(

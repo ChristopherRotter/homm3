@@ -32,6 +32,8 @@ mod record;
 mod seats;
 mod watch;
 mod whole;
+mod whole_end;
+mod whole_leave;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

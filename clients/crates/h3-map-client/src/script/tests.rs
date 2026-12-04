@@ -431,6 +431,9 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         templates: &templates,
         bugs: h3_render::Bugs::default(),
     };
+    // Since E24 M5 T11b (design §5.50) as play sets the view up: from where Blue's view was last
+    // seen, Red's day 8 seen live (Blue's view knows Red's hero now, seen coming into sight).
+    let left = hot.start_of(blue, left);
     let (record, live) = hot.since(blue, left.as_ref()).unwrap();
     let label = "Blue's day 8".to_owned();
     let (mut setup, _) =

@@ -359,8 +359,10 @@ fn played(
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
+        // Since E24 M5 T11b (design §5.50): from where it was last seen, if later.
+        let from = hot.start_of(player, left.remove(&player.index()));
         let mut viewed = Viewed {
-            from: left.remove(&player.index()),
+            from,
             shown: hot.seat(player).map_or(0, hot_seat::Seat::turns),
             ran_out: None,
             hot: &mut *hot,
@@ -1776,6 +1778,50 @@ pub(crate) mod tests {
         // Without a battle held, there is none to serve or to hand over.
         assert!(viewed.battle(101_000).is_none());
         assert!(viewed.serve(&mut seat).is_err());
+    }
+
+    #[test]
+    fn a_view_runs_on_through_its_two_humans_battle_whose_defender_acts_first() {
+        // E24 M5 T11b (the third hand test's 8, design §5.50): Red's timed view, its hero's attack
+        // on Blue's at 10 s opening a battle whose defender acts first: the view's turn runs on
+        // (before, the next tick took it as passed, "the turn's time ran out", and play ended),
+        // the battle handed over and served to its end, the turn's timer held through it.
+        use crate::hot_seat::tests::{DUEL_SWIFT, fight, hero, strike};
+        use crate::window::Session as _;
+        use h3_battle_client::battle::Remote as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("duel-swift", DUEL_SWIFT);
+        let game = begin(&file.0, None, (4, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut viewed = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(viewed.walk(10_000, ours, vec![east]).unwrap(), None);
+        assert!(viewed.hot.seat(red).unwrap().legal.is_none());
+        assert!(viewed.hot.seat(blue).unwrap().legal.is_some());
+        assert!(viewed.tick(10_200).unwrap());
+        assert!(viewed.opening().is_some());
+        let mut seat = viewed.battle(10_400).unwrap();
+        let mut now = 10_400;
+        fight(
+            &mut seat,
+            |s| {
+                now += 20;
+                assert!(viewed.tick(now).unwrap());
+                viewed.serve(s).unwrap();
+                Vec::new()
+            },
+            strike,
+        );
+        assert!(seat.over());
+        // The battle's end decides what runs on (here the loser left with nothing: the game
+        // over, or Red's turn on); the timer held through the battle either way.
+        let runs = viewed.returned(now).unwrap();
+        assert_eq!(runs, viewed.hot.turn() == Some(red));
+        assert_eq!(viewed.kept.clock(now), 10_400);
     }
 
     /// `hot`'s view of `player` as play sets it up (E24 M5 T3b): no hand-over cover, a timed

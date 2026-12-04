@@ -503,8 +503,9 @@ fn a_step_is_seen_by_its_owner_and_by_the_players_that_explored_its_tiles() {
     let red = Viewers::NONE.with(RED);
     let both = red.with(BLUE);
     // The steps onto (1, 0) to (4, 0) are on tiles blue has not explored; the step onto (5, 0)
-    // enters one it has.
-    assert_eq!(seen, [red, red, red, red, both]);
+    // enters one it has, blue told the hero just before it (E24 M5 T11b).
+    let blue = Viewers::NONE.with(BLUE);
+    assert_eq!(seen, [red, red, red, red, blue, both]);
     // Leaving a tile blue has explored is seen too, onto one it has not: back from (5, 0) to
     // (4, 0). Then from (4, 0) to (3, 0), neither of which blue has explored: red only.
     let back = move_hero(&mut state, &rules, RED, 1, &[p(4, 0), p(3, 0)]).unwrap();
@@ -722,9 +723,11 @@ fn a_step_onto_a_chart_enters_it_and_ends_the_move() {
         assert!(outcome.offer.is_some());
         assert_eq!(hero(&state, 1), (p(2, 0), 1300 - 200));
         assert!(!state.is_removed(0));
-        assert_eq!(events.len(), 2);
+        // The two steps; under the quirk blue, whose fringe holds (2, 0), told the hero before
+        // the second (E24 M5 T11b).
+        assert_eq!(events.len(), 2 + usize::from(faithful));
         assert!(matches!(
-            events[1].kind,
+            events[events.len() - 1].kind,
             AdventureEventKind::HeroStepped { to: Some(to), .. } if to == p(2, 0)
         ));
         // The step onto the chart reveals around it (ADV-FOG-003).
@@ -1090,7 +1093,13 @@ fn visit_by(
             &mut events,
         )
         .unwrap();
-    events.retain(|e| !matches!(e.kind, AdventureEventKind::HeroStepped { .. }));
+    // The steps, and since E24 M5 T11b the sightings before them, are not the visit's.
+    events.retain(|e| {
+        !matches!(
+            e.kind,
+            AdventureEventKind::HeroStepped { .. } | AdventureEventKind::HeroSighted { .. }
+        )
+    });
     (events, outcome)
 }
 

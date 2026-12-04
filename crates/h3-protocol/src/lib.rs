@@ -360,7 +360,22 @@ pub mod wire;
 /// dialog's or a University's purchase) counts against the turn's bound of map commands and is
 /// refused `TurnLimit` past it, and a `GameTurn` past it leaves those out; leaving the window
 /// never is.
-pub const PROTOCOL_VERSION: u32 = 102;
+/// v103 (E16 M7 T2, a hosted whole game's end): a whole game that is over is listed `Phase::Over`
+/// (`MapGameInfo::phase`, as a battle's, until its seats and spectators left); a seat's `FetchReplay` is answered
+/// `Replay` once its game is over and verified (the adventure replay as the CLI's file), else
+/// `GameRejected` with the new `GameReject::NotOver` or `GameReject::Unverified`; a seat's
+/// `Pause` after the end is refused `GameOver`; an ended game's timers stop (a player whose clock
+/// ran told it stopped, after the end's events).
+/// v104 (E24 M5 T11b, the map-client lane's, `cross-lane`; SRV-Q26 (c), MCL-Q53 (a)):
+/// `AdventureEvent::HeroSighted` (a hero come into the viewer's sight: its id, type where the
+/// game's store holds it, owner, tile and boat's type), told just before the step, jump or garrison exit that brings it there, so that the fold
+/// adds the hero and its type (`SRV-STUB-3`'s gap).
+/// v105 (E16 M7 T3, the leaving seat; SRV-Q39 (a)): a seat's `ClientMessage::Resign` hands its
+/// player's colour to the computer (the system's `HandOver`, answered `GameAccepted` with it, then
+/// `Goodbye { HandedOver }`); a seat away beyond the server's grace while another is held is
+/// handed over too; a handed-over player's seat is refused `Refusal::HandedOver`, gets no
+/// `GameTurn`, and its turns are ended by the server at once (its battle sides the computer's).
+pub const PROTOCOL_VERSION: u32 = 105;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
