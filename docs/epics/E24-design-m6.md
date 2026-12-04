@@ -59,3 +59,7 @@ differs as follows.
   (GENRLTXT 13; E08 survey §3.4), its yes the result 0x7803, on which `creature_dialog` clears the
   slot (`army_clear_slot`); the upgrade (300) pays and writes the upgrade (E09 survey §8.3). The
   buttons are disabled for a current player not human at this computer (0x5F47F0).
+- **Ours (T1b1 part one):** the facts from the engine (`HeroInfo::facts`, GAM-HER-004, -005); the
+  dialog `h3_ui::stats::Form::Map`; the builder `h3_map_view::creature` (`of`, `open`, the Dismiss
+  question); the hot seat's `facts` from `observe`. Provisional until the recordings: the name by
+  count, the picture's DEF, the B DEFs' frames on the map.
