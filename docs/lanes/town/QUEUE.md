@@ -19,6 +19,12 @@ the original data are not needed (the survey's addresses are in the map).
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
+  AI-Q55; **for your review, nothing to do**): `town/merchants.rs` gains
+  `AdventureState::artifact_banned(artifact)` (public: the scenario's bans as the merchants' marks
+  keep them, its victory's artifact too; none past the marks) and `merchants/tests.rs` its test
+  `the_bans_are_read_from_the_marks_and_outlive_the_draws`; the original computer's fixed side of
+  its artifacts' mean reads it (survey §5.5 #71, CPU-STA-008). The marks and the draws unchanged.
 - 2026-12-04 (the map client's sub-lane `map-client-sub2`, E24 M7 T1a1, docs only; **a question
   for your view, nothing to do now**): MCL-Q300 (`docs/OPEN-QUESTIONS.md`). The original's town
   screen draws the ship (20) while the Shipyard stands and a boat or a hero is on the town's boat

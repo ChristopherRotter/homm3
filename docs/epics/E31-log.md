@@ -2007,3 +2007,46 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   E24 M6 T1b1's `facts::hero_morale_and_luck` (the map's derivation, the computer's moved there):
   `own_sides` runs it twice, the second time on the battle hero without its luck caps, rather than
   keeping a copy; the computer's tests, clippy, `check-arch` and `check-lane` again on the merge.
+
+## T4d1c — the army, town and start values' slips (2026-12-04, increment 4)
+
+- **The questions** (AI-Q55, the user present): T4d1c whole (six slips). #13's fixed side the
+  user's: a full spare is never written over, the displaced stack lost instead (its loss already
+  in the gain), in a value and in a visit's run alike. Two reads `cross-lane` with the user's
+  consent: #69 in `h3-battle`'s `estimate/caster.rs`, #71's bans in `h3-adventure`.
+- **Blind re-read** (Q30, the T4d1a practice: a fresh reader on a copy of `exe.py` and of the map
+  with every summary blanked and the references dropped, five neutral questions): all six agree
+  with §5.5. 0x42C130's spare scan (0x42C1D3 to 0x42C228) keeps the least AI value × count
+  strictly below the displaced stack's, the lowest slot on ties, the stack written over lost and
+  the running value untouched by the spare; 0x529A30 reads the current player's resources (+0x9C
+  of 0x69CCB0) and team bytes (0x69CCA8 against the dwelling's owner), the Alliance and the morale
+  through the hero's owner, its only caller `ai_object_value` at 0x528715; 0x429AD0's key the 16-bit
+  product, sign-extended, counts tested `jle` as words (0x429B98), the loop's `jb` at 0x429CC6 (n = 1
+  counts none), the costs times the word count (0x429CE3); 0x526D40's entry 40 000 × 100 →
+  −2 553 600, sorted highest first; 0x527960 visits 7 to 143 skipping +0x1C (only 141 to 143 set by
+  0x44CFFB), and does not read the per-game ban array game +0x4E2B4, which starts from +0x1C at a
+  new game (0x4C24E8 to 0x4C24FE; the map's entry for 0x527960 records it).
+- **Built** (`h3_game::computer`, `h3_battle::estimate`, `h3_adventure`): #13 `Plan::put` reads the
+  flag only when the spare is full without the creature (`Displaced::Lost`, the spare kept; the
+  visit's run then dismisses the hero's displaced stack, not the garrison's weakest); #67 and #68
+  `start::reserve` (the whole count and the AI value × count in 64 bits, `Entry`'s value an `i64`
+  and its count an `i32`; `two_dearest` counts a single stack; the engine's towns hold at most
+  32 767, so the counts' 16 bits never wrap); #69 `CasterRecord::new` reads
+  `ORIGINAL_COMPUTER_SLIPS` as it reads `SINGLE_PRECISION_RATES` (the whole count, 32 bits as the
+  record's strength; `cross-lane`); #71 `artifacts::mean` leaves out what
+  `AdventureState::artifact_banned` (new, `town/merchants.rs`, over `ArtifactMarks::banned` in
+  `state/pool.rs`; `cross-lane`) names: the map's bans and its victory's artifact, the original's
+  game +0x4E2B4. #14 is unreachable in the port (every value asked in the acting player's own turn
+  for its own heroes): nothing built, recorded in CPU-TWN-001 and the ledger. `POLICY_VERSION` 14
+  (strict-fixed's choices; faithful's as before).
+- **Tests** (each slip both ways): `armies/tests.rs::without_ai_quirk_1_a_full_spare_keeps_its_
+  stacks` and the run's `a_purchase_into_a_visitor_is_moved_or_split_off_the_upper_bar` (its
+  fixture `rules_fixed`, `computer::tests::without_slips`); `start/tests.rs::without_ai_quirk_1_
+  the_reserve_values_whole_stacks_and_counts_a_single_one`; `h3-battle`'s `caster/tests.rs::
+  without_ai_quirk_1_the_list_values_the_whole_count` and the positive spell's (the estimate
+  tests' `rules_with_slips`, profile `t:computer_slips`); `artifacts/tests.rs::the_mean_of_the_
+  artifacts_values_to_the_player` (a banned blackshard); `h3-adventure`'s `merchants/tests.rs::
+  the_bans_are_read_from_the_marks_and_outlive_the_draws`. Three fixtures that tested the fixed
+  side unseen now call `with_slips` (TRAPS): `start/tests.rs`' `rules_with` (`rules_in`), the town
+  fixtures' `towns/tests.rs::rules_edited` and `computer/tests.rs`' `towns_rules` (the turn test's
+  record differed once the reserve counted a single stack).
