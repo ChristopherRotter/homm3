@@ -879,7 +879,8 @@ neither the spot nor what stands on it. Options: (a) the engine's town view tell
 `TownBuildings`, the town lane's, with the server lane's wire: `cross-lane`); (b) the view gives
 the spot and the client looks at the map's objects there (a rule in the client: refused by M5's
 "facts first"); (c) no ship. **Built (c)** meanwhile (T2). **Recommended (a)**; a note in the
-town lane's inbox. Blocks nothing.
+town lane's inbox. Blocks nothing. **Recorded** (T1b1, design §7.12): `castle-ship`, a boat on the
+spot (17, 22), shows the ship; `castle-all`, the same town without the boat, none.
 
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 
@@ -889,7 +890,9 @@ to 9, the guildless vortex's, are drawn over frame 10 (`town_screen_piece_draw` 
 `E24-design-m7.md` §7.2). VCMI 1.7.5 starts the counter at 10. To be seen in T1b's recording.
 Options: (a) the original's; (b) the client's profile starts at 10, the original's for the
 comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
-the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing.
+the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
+the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
+`dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
 
 ### RMG lane (`RMG-Q<n>`)
 

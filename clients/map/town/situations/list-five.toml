@@ -1,0 +1,20 @@
+# E24 M7 T1b1 (design §7.12): Red's five towns, the last opened (the list's top 2, the frame on
+# its last slot, the down arrow disabled); a hero of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [4, 4, 0]
+heroes = [{ at = [5, 30] }, { at = [8, 30] }, { at = [33, 33], owner = 1 }]
+towns = [
+    { at = [8, 8], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 22] },
+    { at = [18, 8], faction = 1, owner = 0, buildings = "fort", name = "Briarwood", bits = [6, 22] },
+    { at = [28, 8], faction = 2, owner = 0, buildings = "fort", name = "Coldpeak", bits = [6, 22] },
+    { at = [8, 18], faction = 3, owner = 0, buildings = "fort", name = "Duskmoor", bits = [6, 22] },
+    { at = [18, 18], faction = 4, owner = 0, buildings = "fort", name = "Elmgrave", bits = [6, 22] },
+]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [8, 30] }

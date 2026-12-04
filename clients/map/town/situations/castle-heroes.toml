@@ -1,0 +1,20 @@
+# E24 M7 T1b1 (design §7.12): the two bars with heroes: a visitor (Red's hero walked onto the
+# entrance) and a garrison hero (Red's hero standing elsewhere, written into the town's record),
+# each with its army; a hero of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 23], walk = [[18, 20]], army = [[0, 10], [-1, 0], [2, 5]] },
+    { at = [5, 8] },
+    { at = [5, 5], army = [[4, 3], [-1, 0], [-1, 0], [6, 2]] },
+    { at = [33, 5], owner = 1 },
+]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 22, 25], garrison_hero = [5, 5] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }
