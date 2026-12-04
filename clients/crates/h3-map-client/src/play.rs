@@ -232,7 +232,8 @@ pub fn restarted(setup: &GameSetup, drawn: &[DrawnStart], rules: &GameRuleset) -
     }
     for index in 0..again.players.len() {
         let player = &again.players[index];
-        let hero = of(player.colour).and_then(|d| d.hero);
+        let colour = player.colour;
+        let hero = of(colour).and_then(|d| d.hero);
         let Some(hero) = hero.filter(|_| player.start.pick.is_none()) else {
             continue;
         };
@@ -242,6 +243,14 @@ pub fn restarted(setup: &GameSetup, drawn: &[DrawnStart], rules: &GameRuleset) -
             .any(|earlier| earlier.start.pick == Some(hero));
         if !taken && again.offer(rules, id).contains(&hero) {
             again.players[index].start.pick = Some(hero);
+        } else {
+            // The original copies the first hero back without condition (design §4.6); the
+            // engine refuses a pick outside the offer, so the draw stays: told (E27 M5 T7, the
+            // first review's item 3).
+            eprintln!(
+                "h3-map-client play: restart: colour {colour}'s drawn hero {hero:?} is not in its \
+                 offer (or taken): drawn again"
+            );
         }
     }
     again

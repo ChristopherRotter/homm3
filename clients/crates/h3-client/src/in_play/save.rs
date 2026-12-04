@@ -205,6 +205,8 @@ pub(crate) struct SaveScreen<'a, 'd> {
     /// The saved box's text (`shell.scenario.saved`: its name [`NAME`]), handed to play at the
     /// close.
     pub saved_text: &'a str,
+    /// How the save's file is written (`super::InPlay`'s).
+    pub write: Write,
     /// The mouse's last point (play's as the screen opens: E27 M5 T7, B4).
     pub pointer: [i32; 2],
     /// The press sample, and the presses not yet asked for.
@@ -213,6 +215,10 @@ pub(crate) struct SaveScreen<'a, 'd> {
     pub changed: bool,
     pub closed: Option<Closed>,
 }
+
+/// How Save writes a file's text whole at a path (E27 M5 T7, B7: the battle window's
+/// `write_whole`, a test's full drive; *provisional*, the agent's type).
+pub(crate) type Write = fn(&Path, &str) -> std::io::Result<()>;
 
 /// Why Save wrote no file.
 enum Refused {
@@ -260,7 +266,9 @@ impl SaveScreen<'_, '_> {
     }
 
     /// The game written as the save `name` (`<name>.GM<n>` in the saves' folder, made if it is
-    /// missing; the file before it replaced whole or kept: `crate::save::write_save`).
+    /// missing, or the listed save's own file of that name in another case: E27 M5 T7, B3,
+    /// `Scenario::save_file`; the file before it replaced whole or kept:
+    /// `crate::save::write_save`).
     fn write(&self, name: &str) -> Result<(), Refused> {
         let recorded = self
             .recorded
@@ -274,12 +282,12 @@ impl SaveScreen<'_, '_> {
         // Never a file out of the saves' folder (the original opens the name in `games` as it
         // is: a separator or a drive in it reaches another folder; *provisional*, M5's review
         // list: refused as a failed save).
-        let file = format!("{name}{extension}");
+        let file = (self.screen.save_file()).unwrap_or_else(|| format!("{name}{extension}"));
         if !crate::saves::plain(&file) {
             return Err(Refused::Failed(format!("{file}: not a save's file name")));
         }
         let path = games.join(file);
-        crate::save::write_save(&path, &save).map_err(|e| {
+        crate::save::write_save_by(&path, &save, self.write).map_err(|e| {
             if e.no_room {
                 Refused::NoRoom
             } else {

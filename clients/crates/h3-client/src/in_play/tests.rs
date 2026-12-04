@@ -435,6 +435,42 @@ fn the_host_s_mouse_at_the_open_gives_a_right_press_with_no_move_its_help() {
     assert!(dialog.hides_cursor() && dialog.changed());
 }
 
+#[test]
+fn a_move_under_a_box_over_the_dialog_is_the_next_right_press_s_point() {
+    // E27 M5 T7 (A2): the mouse's moves under a box over the dialog (Quit's question) are
+    // recorded; the question cancelled, a right press with no move shows the help of the item the
+    // mouse moved to (Load), not of the one under the question's opening click (Quit: no help in
+    // this pack, so nothing would show).
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let pack = r#"{ "shell": { "system": { "question": "Sure?",
+        "help": { "load": "{Load}\n\nLoad." } } } }"#;
+    let catalogue = h3_ui::text::Catalogue {
+        packs: vec![h3_ui::text::pack::Pack::from_json("en", pack).unwrap()],
+    };
+    let words = Words {
+        system: system::Texts::new(&catalogue),
+        ..words()
+    };
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Original, false),
+        system::Settings::FIRST_RUN,
+        None,
+    );
+    let mut dialog = in_play.system_options(0, 0).unwrap();
+    click(dialog.as_mut(), (455, 495));
+    assert!(dialog.boxed());
+    dialog.input(&event(Event::Pointer(Some((455, 378)))), 0);
+    tap(dialog.as_mut(), Key::Escape);
+    assert!(!dialog.boxed() && dialog.closed().is_none());
+    dialog.input(&key(Key::RightButton), 1);
+    assert!(dialog.hides_cursor());
+}
+
 /// An installation of the test's own (`tag` names it): its `Maps` holding the committed duel map,
 /// and its saves' folder (`games`, not made yet).
 fn saves_install(tag: &str) -> (PathBuf, PathBuf) {
@@ -677,6 +713,173 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
     assert_eq!(dialog.closed(), Some(Closed::Return));
     drop(dialog);
     assert!(!escape.with_extension("GM1").exists() && !escape.with_extension("GM2").exists());
+    let _ = fs::remove_dir_all(&install);
+}
+
+/// The names of the files in `games`, in order.
+fn files_in(games: &Path) -> Vec<String> {
+    let mut files: Vec<String> = fs::read_dir(games)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn a_save_named_as_a_listed_one_in_another_case_writes_over_its_file() {
+    // E27 M5 T7 (B3): `Foo.GM<n>` listed, Save's name `foo`: the save goes over the listed file
+    // (the overwrite question's, case aside, as the original's file system finds it), not into
+    // a second file beside it on a case-sensitive file system.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let scenario = &layout.scenario;
+    let broken = broken();
+    let (install, games) = saves_install("case");
+    let duel = install.join(h3_battle_client::maps::MAPS).join(DUEL);
+    let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
+    let humans = game.setup.players.iter().filter(|p| p.human).count();
+    let prototype = h3_view::shell::scenario::Scenario::new(
+        scenario.dialog.clone(),
+        (scenario.list.clone(), scenario.description.clone()),
+        h3_view::shell::scenario::Texts::default(),
+        Vec::new(),
+        Bugs::Fixed,
+    );
+    let file = format!("Foo.GM{humans}");
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Fixed, true),
+        system::Settings::FIRST_RUN,
+        None,
+    )
+    .with_saves(Saves {
+        layout: &layout,
+        screen: &prototype,
+        folder: Folder {
+            games: &games,
+            install: &install,
+            rules: &rules,
+            broken: &broken,
+        },
+        times: None,
+        backgrounds: None,
+        offset: 0,
+        table: ([Bonus::Random; 8], [0; 8]),
+        kept: file.clone(),
+    });
+    let mut dialog = in_play.save(&game, 1, 0).unwrap();
+    tap(dialog.as_mut(), Key::Return);
+    assert_eq!(
+        dialog.closed(),
+        Some(Closed::Saved(String::from("Foo saved.")))
+    );
+    drop(dialog);
+    assert_eq!(files_in(&games), std::slice::from_ref(&file));
+    // The next opening (the listed save selected, its name in the edit) typed `foo` (no
+    // overwrite question in these texts: saved at once).
+    let mut dialog = in_play.save(&game, 1, 0).unwrap();
+    for _ in 0..3 {
+        tap(dialog.as_mut(), Key::BackSpace);
+    }
+    for c in "foo".chars() {
+        dialog.input(&Input::Typed(c), 0);
+    }
+    tap(dialog.as_mut(), Key::Return);
+    assert_eq!(
+        dialog.closed(),
+        Some(Closed::Saved(String::from("foo saved.")))
+    );
+    drop(dialog);
+    assert_eq!(files_in(&games), std::slice::from_ref(&file));
+    assert_eq!(
+        crate::save::read_file(&games.join(&file)).unwrap().name,
+        "foo"
+    );
+    let _ = fs::remove_dir_all(&install);
+}
+
+#[test]
+fn a_save_that_finds_no_room_stays_under_its_box_with_the_kept_save() {
+    // E27 M5 T7 (B7; E27 M5 T4b, *provisional*: the write's want of room stands for the
+    // original's free-space check): the write fails for room (a full drive stood for by the
+    // injected write), the screen stays under GENRLTXT 709, the kept save as before Save, no file
+    // written; the box's OK back to the screen, Back to the map.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let scenario = &layout.scenario;
+    let broken = broken();
+    let (install, games) = saves_install("no-room");
+    let duel = install.join(h3_battle_client::maps::MAPS).join(DUEL);
+    let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
+    let font = |name: &str| batch.font(name).unwrap();
+    let no_room = message::layout(
+        &layout.message,
+        (
+            font(&layout.message.font),
+            font(&layout.message.caption_font),
+        ),
+        "No room to save",
+        Style::Ok,
+        None,
+        (1, Bugs::Fixed),
+    );
+    let prototype = h3_view::shell::scenario::Scenario::new(
+        scenario.dialog.clone(),
+        (scenario.list.clone(), scenario.description.clone()),
+        h3_view::shell::scenario::Texts {
+            no_room: Some(no_room),
+            ..h3_view::shell::scenario::Texts::default()
+        },
+        Vec::new(),
+        Bugs::Fixed,
+    );
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Fixed, true),
+        system::Settings::FIRST_RUN,
+        None,
+    )
+    .with_saves(Saves {
+        layout: &layout,
+        screen: &prototype,
+        folder: Folder {
+            games: &games,
+            install: &install,
+            rules: &rules,
+            broken: &broken,
+        },
+        times: None,
+        backgrounds: None,
+        offset: 0,
+        table: ([Bonus::Random; 8], [0; 8]),
+        kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
+    });
+    in_play.write = |_, _| Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
+    let mut dialog = in_play.save(&game, 1, 0).unwrap();
+    tap(dialog.as_mut(), Key::Return);
+    assert_eq!(dialog.closed(), None);
+    assert!(dialog.boxed() && dialog.changed());
+    let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
+    dialog.draw(&mut screen).unwrap();
+    // The box's OK: the screen as it was; Back: the map.
+    tap(dialog.as_mut(), Key::Return);
+    assert!(!dialog.boxed() && dialog.closed().is_none());
+    tap(dialog.as_mut(), Key::Escape);
+    assert_eq!(dialog.closed(), Some(Closed::Return));
+    drop(dialog);
+    assert_eq!(in_play.kept(), Some(h3_view::shell::scenario::KEPT_SAVE));
+    assert!(files_in(&games).is_empty());
     let _ = fs::remove_dir_all(&install);
 }
 

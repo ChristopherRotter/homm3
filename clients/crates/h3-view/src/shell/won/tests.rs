@@ -216,15 +216,16 @@ fn the_entry_takes_a_name_and_its_ok_ends_it_in_a_fade() {
     let _ = won.press(ok);
     let _ = won.moved([700, 300]);
     let _ = won.moved(ok);
+    assert!(!won.entered());
     assert!(won.release().changed);
-    assert!(!won.entering() && won.cursor());
+    assert!(!won.entering() && won.cursor() && won.entered());
     assert_eq!(won.ops().last(), Some(&Op::Fade(0)));
     assert_eq!(won.op_times().last(), Some(&20_200));
     assert_eq!(run(&mut won, (20_300, 10, 21_000)), Some(20_400));
     assert_eq!(times(&won, Op::Fade(1)), [20_300]);
     assert_eq!(times(&won, Op::Fade(2)), [20_350]);
     assert_eq!(won.ops().last(), Some(&Op::Black));
-    assert!(won.cursor() && won.entry_draws("").is_empty());
+    assert!(won.cursor() && won.entry_draws("").is_empty() && won.entered());
     // Inputs after it do nothing.
     assert!(!won.key(None, None, "space").changed && !won.press(ok).changed);
     assert!(!won.release().changed && !won.right().changed && !won.key_up("x").changed);
@@ -456,6 +457,30 @@ fn its_picture_plays_both_parts_and_the_loop_past_its_ring_frame() {
 }
 
 #[test]
+fn the_entry_opens_with_the_screen_player_s_name_as_the_profile_says() {
+    // E27 M5 T7 (C7; decisions 112, 113, CLT-Q100 (b)): a typed name with its first letter upper
+    // case; the score's colour's over the first named; with no name the colour's in the client's
+    // profile and none in the original's; the setup's first human the last fallback.
+    let (original, fixed) = (won(Bugs::Original), won(Bugs::Fixed));
+    let mut names: [Option<String>; 8] = Default::default();
+    names[0] = Some(String::from("ann"));
+    names[1] = Some(String::from("bob"));
+    for w in [&original, &fixed] {
+        assert_eq!(w.entry_name(&names, None, Some(1)), "Ann");
+        assert_eq!(w.entry_name(&names, Some(1), None), "Bob");
+    }
+    let unnamed: [Option<String>; 8] = Default::default();
+    assert_eq!(fixed.entry_name(&unnamed, Some(1), Some(0)), "Blue");
+    assert_eq!(original.entry_name(&unnamed, Some(1), Some(0)), "");
+    assert_eq!(fixed.entry_name(&unnamed, None, Some(0)), "Red");
+    assert_eq!(fixed.entry_name(&unnamed, None, None), "");
+    // An empty typed name stays empty; a colour past the names none.
+    names[1] = Some(String::new());
+    assert_eq!(fixed.entry_name(&names, Some(1), None), "");
+    assert_eq!(fixed.entry_name(&names[..1], Some(5), None), "");
+}
+
+#[test]
 fn the_menus_open_it_and_high_scores_after_it_with_its_row() {
     use crate::shell::Screen;
     let mut menus = crate::shell::menu::tests::menus(Bugs::Original);
@@ -473,6 +498,17 @@ fn the_menus_open_it_and_high_scores_after_it_with_its_row() {
     let _ = won.clock(0);
     let _ = won.key(None, None, "space");
     assert_eq!(won.name(), "T2");
+    // Before the entry's OK (a word of the standard input's `done`) no row (E27 M5 T7, C2).
+    let early = Some(Front::Won(won.clone()));
+    let Some(Front::Scores(mut early)) = menus.front(Screen::HighScores, early, [0, 0]) else {
+        panic!("not High Scores");
+    };
+    assert_eq!(early.take_save(), None);
+    // The entry's OK by Enter: the row.
+    let enter = Some(Command::Dialog(OK));
+    let _ = won.key(crate::shell::keys::scan("Return"), enter, "Return");
+    let _ = won.key_up("Return");
+    assert!(won.entered());
     let previous = Some(Front::Won(won));
     let Some(Front::Scores(mut scores)) = menus.front(Screen::HighScores, previous, [0, 0]) else {
         panic!("not High Scores");

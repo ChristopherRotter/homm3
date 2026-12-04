@@ -72,6 +72,9 @@ pub(crate) struct InPlay<'d> {
     pub settings: system::Settings,
     /// What Save's screen is made from (E27 M5 T4a); none: play's Save refused.
     saves: Option<Saves<'d>>,
+    /// How Save's screen writes its file (E27 M5 T7, B7; *provisional*, the agent's: a field so
+    /// a test can stand a full drive for it): the battle window's `write_whole`.
+    write: save::Write,
 }
 
 impl<'d> InPlay<'d> {
@@ -98,6 +101,7 @@ impl<'d> InPlay<'d> {
             file,
             settings,
             saves: None,
+            write: h3_battle_client::window::write_whole,
         }
     }
 
@@ -246,6 +250,7 @@ impl Dialogs for InPlay<'_> {
             keys: self.keys,
             bugs: self.bugs,
             saved_text: &self.words.saved,
+            write: self.write,
             pointer: [0, 0],
             sound: &self.system.sound,
             sounds: Vec::new(),
@@ -458,6 +463,13 @@ impl Dialog for SystemOptions<'_> {
         if self.closed.is_some() {
             return;
         }
+        // The mouse's point is recorded under a box too (E27 M5 T7, A2): a right press after the
+        // box's close shows the help where the mouse moved to, not where it was at the box's open.
+        if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
+            *input
+        {
+            self.pointer = Some([x, y]);
+        }
         if let Some((open, over)) = &mut self.over {
             let over = *over;
             let (outcome, down) = box_input_sounding(open, self.keys, input);
@@ -474,12 +486,6 @@ impl Dialog for SystemOptions<'_> {
         let Input::Event(event, scan) = input else {
             return;
         };
-        match *event {
-            Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } => {
-                self.pointer = Some([x, y]);
-            }
-            _ => {}
-        }
         if self.help.is_some() {
             self.help_input(*event);
             return;
