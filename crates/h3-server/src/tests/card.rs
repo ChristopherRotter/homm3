@@ -67,6 +67,7 @@ async fn a_client_gets_the_servers_signed_card_after_its_hello() {
         .map(|o| CardContent {
             packs: o.packs.clone(),
             profile: o.profile.clone(),
+            options: o.options.clone(),
             ruleset_hash: o.ruleset_hash,
             battle_ruleset_hash: o.battle_ruleset_hash,
         })

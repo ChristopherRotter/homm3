@@ -290,7 +290,13 @@ M0 starts now, while E04b finishes (SRV-Q7).
   the grace per stretch, counting only while another seat is held, its default (5 min); the
   resign's answer the system's command; the connection closed, a resigned player a spectator
   only where the game takes them; the hosting's grace for a restored game; the stretches told
-  to nobody.
+  to nobody. T4 done 2026-12-04 (v106; `E16-log.md`): `[[offer]]` and `[[map]]` take a `ranking`
+  and an options table (an offer's replacing its scenario's), every game's ruleset compiled
+  through its setup (a `CompileError` stops the start), and the manifests, the lobby's offers
+  and the card name the options off their defaults (`GameOption`; the packs were the load order
+  already). Decided in T4 (*provisional*): an offer's ranking and options replace the
+  scenario's whole; a `[[map]]`'s `packs` no ranking; the wire's integer 32-bit; the options in
+  the card; no options chosen by a client.
 - **Later:** native TLS (the TLS client's crates serve it too), mDNS on the LAN (with the
   client lane's server browser), agent seats with the sim encodings for an external policy process (the user, 2026-10-13: once the RL
   agent is in the works, better in training), signed game results (the server's key signs each

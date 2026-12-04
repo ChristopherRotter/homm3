@@ -3862,3 +3862,44 @@ the same pull request, `cross-lane`.
   right to its ally's view); a handed-over seat refused before its token is checked (the
   hand-over is public); the hosting's grace for a restored game (not its journal's); the seats'
   stretches told to nobody (a client cannot show another player's grace yet).
+
+### M7 T4 — E18's setup on the wire (2026-12-04, protocol v106)
+
+The user: all of T4 in one go (a split at the wire was offered); the security doc's line and the
+client workspace's five literals in the same pull request, `cross-lane`.
+- **The configuration** (`config.rs`): `[[offer]]` gains `ranking` and `[offer.options]`, each
+  replacing the scenario's when given (as `profile` does; `Offer::setup` on the scenario's
+  `ruleset_setup()`); `[[map]]` gains `ranking` (none by default) and `[map.options]`
+  (`MapOffer::setup`); its `packs` are the packs enabled, their order no ranking (as a
+  scenario's). The options as a scenario writes them (`h3_pack_battle::OptionEntry`: a TOML bool,
+  integer or string). A ladder's pool takes its scenarios' setups (no override; its one-ruleset
+  check holds).
+- **The compile** (ADR-0031 point 6): `game::Offer::load` through
+  `h3_files::load_ruleset_setup`, `whole::MapOffer::load` through
+  `h3_files::adventure::load_rules_setup`, `record::record_replay` on its header's setup (the
+  load order as the ranking, the options, as `verify_file` does); a `CompileError` (an unknown
+  option, one of a pack not enabled, a value out of range or of the wrong kind, a ranking naming
+  a pack not enabled) refuses the offer and stops the start. A restored game's journal header
+  is still checked against the offer's ruleset (`ReplayHeader::check`: its options and hashes),
+  so an offer whose setup changed voids its running games as any other ruleset change.
+- **The wire** (v106): `wire::GameOption { key, value: OptionValue }` (`Bool`, `Choice`,
+  `Int(i32)`: an option's bounds are 32-bit); `options` (off their defaults, in key order:
+  `Ruleset::options_differing`, the replay header's) in `Manifest`, `GameManifest`, the lobby's
+  `Offer` and `MapOffer` and the card's `CardContent` (`map::options`); their `packs` were the
+  load order already, so the ranking needs no field.
+- **Clients** (`cross-lane`): h3-view's `game_record::manifest` copies the game's options into
+  its battle's manifest; four test literals gain the field.
+- **Tests:** `h3-protocol`'s `tests/session.rs` (options of each kind, one at its default, named
+  in the manifest and the offer as the replay header names them; a ruleset at the defaults names
+  none and hashes otherwise), `tests/wire.rs` (a value of each kind round-trips);
+  `h3-server`'s `tests/options.rs` on a fresh packs directory (`synthetic` with options, `extra`
+  of options alone): a battle against the bot on an option off its default, named in the lobby
+  and the manifest, played to its end, its replay verified on its packs and refused on the
+  packs without the option; the goal map on a ranking (`extra` before `ab`) and an option, the
+  load order and the option in the lobby, the game ended, its archived replay verified and
+  recorded; the refusals at the load and the start; the configuration's forms.
+- **Decided** (*provisional*, M7's review list): the offer's ranking and options replace the
+  scenario's whole (no merge per key); a `[[map]]`'s `packs` stay unordered beside a `ranking`
+  (a scenario's form), not its ranking; the wire's integer 32-bit; the options in the card too
+  (the card's rulesets are the battle offers' only, as since M6); a client chooses no options
+  (an offer is the operator's; a client-chosen setup would be a protocol step with E28's lobby).

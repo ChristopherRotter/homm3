@@ -328,6 +328,7 @@ fn card_content(offers: &[Arc<game::Offer>], ladders: &ladders::Ladders) -> Vec<
     let content = (offers.iter().cloned().chain(pools)).map(|offer| CardContent {
         packs: offer.info.packs.clone(),
         profile: offer.info.profile.clone(),
+        options: offer.info.options.clone(),
         ruleset_hash: offer.info.ruleset_hash,
         battle_ruleset_hash: offer.info.battle_ruleset_hash,
     });

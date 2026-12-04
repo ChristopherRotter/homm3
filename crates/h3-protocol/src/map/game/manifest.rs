@@ -10,7 +10,7 @@ use h3_kernel::hash::{HASH_ALGORITHM, HASH_VERSION};
 use h3_kernel::rng::{RNG_ALGORITHM, RNG_VERSION};
 
 use crate::PROTOCOL_VERSION;
-use crate::map::{field, key_tables as battle_key_tables, wide};
+use crate::map::{field, key_tables as battle_key_tables, options, wide};
 use crate::session::game::Clock;
 use crate::wire::game::{Computer, GameKeyTables, GameManifest, MapIdentity, MapOffer, OfferClock};
 use crate::wire::{Algorithm, PackRef};
@@ -32,6 +32,7 @@ pub fn manifest(rules: &GameRuleset, map: MapIdentity) -> GameManifest {
             })
             .collect(),
         profile: String::from(core.profile().as_str()),
+        options: options(core),
         ruleset_hash: wide(core.content_hash()),
         battle_ruleset_hash: wide(rules.battle().content_hash()),
         adventure_ruleset_hash: wide(rules.adventure().content_hash()),
@@ -68,6 +69,7 @@ pub fn map_offer(
     let GameManifest {
         packs,
         profile,
+        options,
         ruleset_hash,
         ..
     } = manifest(rules, map);
@@ -80,6 +82,7 @@ pub fn map_offer(
         difficulty: setup.difficulty,
         packs,
         profile,
+        options,
         ruleset_hash,
         map,
         computer,

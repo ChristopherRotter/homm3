@@ -1133,6 +1133,29 @@ pub struct PackRef {
     pub version: String,
 }
 
+/// A game option a game's ruleset sets off its default (E16 M7 T4; ADR-0031 points 5 and 6): its
+/// key and value, as the replay header records it. A ruleset lists only those (in key order), so
+/// a game at every default lists none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameOption {
+    /// `option.<pack>.<name>`.
+    pub key: String,
+    /// Its value.
+    pub value: OptionValue,
+}
+
+/// A game option's value, of the option's kind (`h3_content::OptionValue`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OptionValue {
+    /// An on/off option's.
+    Bool(bool),
+    /// A choice option's: the choice's name.
+    Choice(String),
+    /// A bounded integer option's (its bounds are 32-bit).
+    Int(i32),
+}
+
 /// An algorithm and its version.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1192,6 +1215,9 @@ pub struct Manifest {
     pub packs: Vec<PackRef>,
     /// The profile's key.
     pub profile: String,
+    /// The game options off their defaults, in key order (E16 M7 T4; the replay header's
+    /// `options`).
+    pub options: Vec<GameOption>,
     /// The core ruleset's content hash (the replay header's `ruleset_hash`).
     pub ruleset_hash: WireU64,
     /// The battle part's content hash (the replay header's `battle_ruleset_hash`; ADR-0015
@@ -1222,6 +1248,8 @@ pub struct Offer {
     pub packs: Vec<PackRef>,
     /// The profile's key.
     pub profile: String,
+    /// The game options off their defaults (the manifest's; E16 M7 T4).
+    pub options: Vec<GameOption>,
     /// The core ruleset's content hash (the manifest's).
     pub ruleset_hash: WireU64,
     /// The battle part's content hash (the manifest's; protocol v21, R01).
@@ -2295,6 +2323,8 @@ pub struct CardContent {
     pub packs: Vec<PackRef>,
     /// The profile's key.
     pub profile: String,
+    /// The game options off their defaults (E16 M7 T4).
+    pub options: Vec<GameOption>,
     /// The core ruleset's content hash.
     pub ruleset_hash: WireU64,
     /// The battle part's content hash.

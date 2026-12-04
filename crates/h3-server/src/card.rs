@@ -191,6 +191,7 @@ pub(crate) mod tests {
                     version: String::from("1"),
                 }],
                 profile: String::from("synthetic:faithful"),
+                options: Vec::new(),
                 ruleset_hash: WireU64(1),
                 battle_ruleset_hash: WireU64(2),
             }],

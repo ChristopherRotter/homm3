@@ -375,7 +375,11 @@ pub mod wire;
 /// `Goodbye { HandedOver }`); a seat away beyond the server's grace while another is held is
 /// handed over too; a handed-over player's seat is refused `Refusal::HandedOver`, gets no
 /// `GameTurn`, and its turns are ended by the server at once (its battle sides the computer's).
-pub const PROTOCOL_VERSION: u32 = 105;
+/// v106 (E16 M7 T4, E18's setup on the wire; ADR-0031 point 6): `Manifest`, `GameManifest`, the
+/// lobby's `Offer` and `MapOffer` and a card's `CardContent` name the game options off their
+/// defaults (`options`, in key order, as the replay header records them); their `packs` are the
+/// load order the setup's ranking chose.
+pub const PROTOCOL_VERSION: u32 = 106;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

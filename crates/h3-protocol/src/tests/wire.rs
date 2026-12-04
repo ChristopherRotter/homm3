@@ -267,6 +267,21 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             version: "1".to_string(),
         }],
         profile: "synthetic:faithful".to_string(),
+        // E16 M7 T4: a value of each kind.
+        options: vec![
+            GameOption {
+                key: "option.synthetic.fast".to_string(),
+                value: OptionValue::Bool(true),
+            },
+            GameOption {
+                key: "option.synthetic.growth".to_string(),
+                value: OptionValue::Choice("daily".to_string()),
+            },
+            GameOption {
+                key: "option.synthetic.guard".to_string(),
+                value: OptionValue::Int(-7),
+            },
+        ],
         ruleset_hash: WireU64(u64::MAX),
         battle_ruleset_hash: WireU64(u64::MAX - 1),
         rng: Algorithm {
@@ -416,6 +431,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 difficulty: 1,
                 packs: vec![],
                 profile: "base:faithful".to_string(),
+                options: vec![],
                 ruleset_hash: WireU64(u64::MAX),
                 map: MapIdentity {
                     content_hash: WireU64(5),
