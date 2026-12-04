@@ -850,16 +850,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-69 — Severe's 0.7 truncates one below 70 %
 - Class: harmless, accepted (no flag; E10 decision 57; A-65)
-- Context / rules affected: game, GAM-HCP-001 (the handicap's cut of the starting amounts); from E10 T15b GAM-HCP-002 (the day's gold)
-- Original behavior: `new_game_heroes` 0x4C03B1 multiplies each starting amount by the double 0.7 (0x3FE6666666666666, a little below 7/10) in the x87 at 53 bits and `crt_ftol` truncates, so some amounts end one below floor(7 r / 10): 90 → 62, 170 → 118, 180 → 125, 330 → 230 … (37 443 of the first 2 000 000; gold 20 500 to 21 000, 10 500 to 11 000, 700, a computer's 5 500 to 5 800; never wood, ore or a rare resource at a start). Mild's 0.85 gives floor(85 r / 100) for every amount below 2 000 000. The day's gold (`player_gold_income` 0x4C7930) multiplies the same way.
+- Context / rules affected: game, GAM-HCP-001 (the handicap's cut of the starting amounts), GAM-HCP-002 (the day's gold; E10 T15b)
+- Original behavior: `new_game_heroes` 0x4C03B1 multiplies each starting amount by the double 0.7 (0x3FE6666666666666, a little below 7/10) in the x87 at 53 bits and `crt_ftol` truncates, so some amounts end one below floor(7 r / 10): 90 → 62, 170 → 118, 180 → 125, 330 → 230 … (37 443 of the first 2 000 000; gold 20 500 to 21 000, 10 500 to 11 000, 700, a computer's 5 500 to 5 800; never wood, ore or a rare resource at a start). Mild's 0.85 gives floor(85 r / 100) for every amount below 2 000 000. The day's gold (`player_gold_income` 0x4C7930) multiplies the same way: 350 → 244, 650 → 454, 700 → 489, 1 350 → 944 (a town's 500 to 4 000 and a mine's 1 000 multiples exact); the day's six resources subtract 0.3 times the amount and never fall.
 - Intended/expected behavior: the original's number: the engine multiplies by the 53-bit double exactly (`h3_kernel::arith::X87`, no float).
-- Impact: one gold less for some handicapped amounts; never a resource at the start.
+- Impact: one gold less for some handicapped amounts, at the start and on some days; never a resource.
 - Community status: not documented (the wiki gives 30 % off, rounded down).
 - Sources: code reading, survey `E10-bonus.md` §1.6 (A-65; the counts by an exhaustive comparison of the 53-bit product with the exact fraction).
 - Flag: none (the original's arithmetic, harmless)
 - Defaults: the original's in every profile
-- Regression test: `crates/h3-game/src/tests/start.rs`, `severes_share_truncates_one_below_seventy_percent_for_some_amounts` and the property `the_handicaps_cut_equals_the_53_bit_product`
-- Decided by / date: the user 2026-12-04 (E10 decision 57, ADV-Q67); recorded by E10 T15a
+- Regression test: `crates/h3-game/src/tests/start.rs`, `severes_share_truncates_one_below_seventy_percent_for_some_amounts` and the property `the_handicaps_cut_equals_the_53_bit_product`; the day's: `crates/h3-game/src/tests/income.rs`, `severes_day_gold_truncates_one_below_seventy_percent_for_some_sums` and the property `the_factors_equal_the_exact_rational_products`
+- Decided by / date: the user 2026-12-04 (E10 decision 57, ADV-Q67); recorded by E10 T15a, the day's gold by T15b
 
 ### ADV-QUIRK-70 — An Artifact bonus without a hero is lost
 - Class: harmless, accepted (no flag; E10 decision 57; A-66)

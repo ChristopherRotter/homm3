@@ -28,6 +28,7 @@ mod handover;
 mod heroes;
 mod hill_fort;
 mod hiring;
+mod income;
 mod jumps;
 mod legal;
 mod level_ups;
