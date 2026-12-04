@@ -492,7 +492,26 @@ pub(crate) async fn serve<T: Transport>(
                 let _ = timeout(LINGER, transport.send(silent)).await;
                 break;
             }
-            Wake::Stop => goodbye(GoodbyeReason::Shutdown),
+            // What the game queued before the stop goes out before the goodbye: the select may
+            // pick the stop over a frame already waiting, and a seat or a spectator would miss the
+            // game's last messages (E16 M7 T1; a test's clock seen missing under load). A queued
+            // frame that closes the connection ends it in the goodbye's place.
+            Wake::Stop => {
+                let mut last = goodbye(GoodbyeReason::Shutdown);
+                if let Some(bound) = &mut link.bound {
+                    while let Some(queued) = bound.from_game.try_recv() {
+                        if queued.close {
+                            last = queued;
+                            break;
+                        }
+                        let sent = timeout(idle, transport.send(queued.text)).await;
+                        if !matches!(sent, Ok(true)) {
+                            break;
+                        }
+                    }
+                }
+                last
+            }
             Wake::Rekeyed => goodbye(GoodbyeReason::Rekeyed),
             Wake::Queue(Some((text, waits))) => {
                 link.queued = waits;

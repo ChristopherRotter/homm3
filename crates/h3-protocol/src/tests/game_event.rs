@@ -2189,7 +2189,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             boat_type: 0,
         },
         K::BoatScuttled { tile: at, boat: 1 },
-        // E24 M5 T11b (v103): a hero come into sight, with its type and in a boat, and without
+        // E24 M5 T11b (v104): a hero come into sight, with its type and in a boat, and without
         // either.
         K::HeroSighted {
             hero,

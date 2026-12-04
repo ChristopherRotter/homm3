@@ -1339,3 +1339,85 @@ original-data 60 s) but `check-lane` (by design; `--cross-lane` ok); `h3-sim`'s 
 After `master` 2049ae9 merged in (#1382, #1384, the AI and town lanes' `cross-lane` work): the
 three new tests, `h3-game`'s and `h3-sim`'s end tests, `cargo check --workspace --all-targets`
 and `check-lane --cross-lane` pass; CI's full verify is the record.
+
+## Increment 3
+
+### Increment 3, round 1: T13a, the starting bonus and handicap survey (2026-12-04, `adventure/e10-t13a`)
+
+**The cut** (decision 53, the user at T13a's start after the reading was measured: the deciding
+code about 140 instructions of `new_game_heroes`, the income's handicap read by E08 T77a2):
+**whole**; not chosen: T13a and T13b's questions in one session; two parts, the bonus first.
+**Baseline:** `master` 485621c (T12's #1385, #1386 merged; the setup's light gates green, CI's
+fingerprint on that code); docs only, no build but the census. The user's computer was connected
+at the start: staged the four LODs, both executables, the five DLLs, both `.snd`,
+`H3ab_ahd.vid`, `battle-videos.vid`, `shell-videos.vid`, `maps.tar`, `extracted.tar` and the 40
+non-campaign MP3s (`Heroes3.exe` SHA-256 equal). Survey `docs/rules/surveys/E10-bonus.md` §0 to
+§9:
+
+- **The reading** (§1): `new_game_heroes`' per-colour loop (0x4C018E to 0x4C042E, whole): the
+  starting row, the bonus (Random 0..2, 1..2 without a hero in the list; gold 100 × 5..10; the
+  faction's resource, wood and ore one draw of 5..10, the rare 3..6; a treasure to the colour's
+  first hero, nothing without one), the drawn bonus kept at game +0x1F864, then the handicap × 0.85
+  or × 0.7 on all seven; `player_daily_income`'s computer bonus (Expert and Impossible: wood and ore
+  a quarter, then every resource but gold (d − 2) sevenths of the raised income, spread over the
+  week) and handicap (r − r × 0.15 or 0.3); `player_gold_income`'s factors (a computer's × 0.75,
+  × 1.25, × 1.5; the handicap's × 0.85, × 0.7); the other readers (the in-play scenario
+  information `sub_567290`, a load's rows, the tutorial's and another start's fills). `map.toml`:
+  seven sites and globals, two inferred functions (`scenario_info_run` 0x513740,
+  `scenario_info_players_create` 0x567290); `structs.toml`: game +0x1F864 `bonuses`, the handicaps'
+  and first heroes' readers.
+- **The arithmetic** (§1.6): × 0.7 at 53 bits truncates one below 70 % for some amounts (20 500 →
+  14 349, 1 350 → 944; A-65); × 0.85 and the subtractions are exact.
+- **The census** (§3, a throwaway example over `h3_map::read`, not committed): 742 playable
+  colours on 159 maps; 28 start without a hero (8 a human may play), the screen's own test agreeing
+  on every colour; 3 without a town; on 46 colours the first hero in object order is not the type
+  order's first (18 of fixed types).
+- **Sources** (§4): VCMI 1.7.5's `initStartingBonus`, its free-form handicap and its weekly AI
+  bonus; the wiki's Handicap and Difficulty level pages; D-91 (Random without a hero), D-92 (the
+  artifact's hero), D-93 (the handicap's shape), D-94 (the computer's wood and ore compounding);
+  A-65, A-66 (an Artifact bonus without a hero lost).
+- **For T13b:** batch GAM-3's seven rows (§6; the harness's rows need the bonus and the hot seat's
+  handicap, and two memory records), the interfaces' sketch (§7), rule groups `GAM-BON`, `GAM-HCP`,
+  `GAM-DIF` (§8), eleven questions (§9).
+
+**Verify:** docs only (no code changed; T8b's practice): `check-docs`, `check-exe-map`,
+`check-lane`, `check-rules`, `check-stubs`, `check-arch`, fmt, clippy and the doc tests passed in the scoped
+verify, stopped at its coverage step; CI's full verify is the record.
+
+### Increment 3, round 1: T13b, the checkpoint, the design note, the draft and the cut (2026-12-04, `claude/lucid-ramanujan-zelyc7`)
+
+**Baseline:** `master` 269952f (#1393, T13a's, and #1394 merged); docs only, no build. The user's
+computer was not attached (no folder offered); nothing of the original data was needed. **The
+checkpoint** (ADV-Q67, `QUESTIONS-ANSWERED.md`; decisions 54 to 61), two rounds before the note
+and one after: the scope all three (the bonus, the handicap, the computer's factors: 54); D-91,
+D-92, D-94 the reading's (55); D-93 the original's alone (56); A-65, A-66 accepted with no flag
+(57); no bonus by default (58); `CLT-STUB-9`, `-10` here, `cross-lane` (59, not the
+recommendation); batch GAM-3 beside the build (60); the note, the draft and the cut as written,
+with the `cross-lane` changes (61). Survey question 9 the agent's call: the faction drawn at the
+build.
+
+- **Design note** `E10-design.md` §40 to §54 (Parts I to L): the setup's `bonus` and `handicap`;
+  the build's per-player step (the seat's row, the bonus from the setup stream before the
+  merchants, the first hero, a Random choice's faction, the handicap's start); the numbers as the
+  adventure part's data (v28); the state's handicap and drawn bonus hashed when set, public in
+  `PlayerView`; the day's income in the original's order with the Treasuries' interest apart
+  (`town/income.rs`, `TWN-STUB-24`); the X87 arithmetic; the wire, the env, the clients, the
+  experiment's spec; replay format v35; batch GAM-3; the rounds T14 to T17 and six exit criteria.
+  Found while reading the engine: 16 fixture replays seat a computer (all on Normal), so the
+  computer's row moves their hashes; the three `original/` replays too (the originals needed).
+- **Draft** `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md` (points 1, 8, 9, 10).
+- **The queue:** T13b left it; T14 to T17 queued; the inbox trimmed from 88 notes to 55 (33
+  settled or informational notes to `QUEUE-ARCHIVE.md`, "moved 2026-12-04, E10 T13b").
+
+### Increment 3, round 2: T14, the draft applied (2026-12-04, `shared/e10-t14`, `cross-lane`)
+
+**Baseline:** `master` d5bb064 (T13b's #1399 merged); docs only. The user, after T13b: "if T14 is
+small, do it now". The draft `0017-e10-increment-3.md` applied to ADR-0017 as written (point 1's
+"The starting bonus and the handicap" after increment 2's paragraph; point 8's env choices; point
+9's versions; point 10's day's income after "The week's economy"), its revision line, the ADR
+index ("E10 increments 1 to 3, ADV-Q65 to ADV-Q67"); the draft deleted (`cross-lane`, as T9).
+`docs/03-domain.md`: the starting bonus (the first hero, the drawn bonus), the handicap, the
+computer's difficulty bonus. `docs/06-security.md`: increment 3's section (the choices the host's,
+the handicap and the drawn bonus public without amounts, the computer by the seat's mark). The
+README's and `BACKLOG.md`'s E10 rows (increment 3 refined, next the build). The lane's queue,
+epic and HANDOFF in the same pull request (`cross-lane` label for the draft's deletion already).

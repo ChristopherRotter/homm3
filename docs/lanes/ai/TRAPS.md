@@ -197,6 +197,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   has no town part, so `Asked::gold` (the town params' gold) is 0 there and a University buys
   nothing: test it on `towns::tests::game` with `build::tests::rules_with`; the fixture's gog is
   level 1 (a dwelling's free level), a garrison's one stack gives all but one creature.
+- **The fights** (E31 T4c, `computer/battle.rs`, CPU-ANS-011, -012, GAM-BAT-015): `start_battle`
+  computes a computer side's retreat facts through `computer::retreat_facts`, whose artifacts'
+  worth builds the player's record from the state (`start::valued`: the weights' inputs and every
+  hero's values, `players_heroes`): a battle of a non-human hero costs that, and a change to the
+  artifact values moves those battles. The facts and the leave question are hashed battle state:
+  a test that builds a battle's expected setup (`tests/battles.rs`' and `town/tests/siege.rs`'
+  `expected_setup`) adds them for the computer's sides. The adventure env answers a handed
+  Ballista turn after every step (`AdventureEnv::play`): a recorder takes `step_journaled`, never
+  `step_decoded`, or its replay misses the env's own commands. The split is the walk's errand
+  before the stretch's move (`Phase::Armed`, then the move without the split): a test of a walk onto
+  a human's hero sees `Resumed::Errand` first. An errand that gives nothing must let the walk go
+  on at once (`turn::step`'s `continue`): falling through to the next hero replans and replaces the
+  walk, an endless loop inside one `choose` that no turn bound sees (the sweep found it on
+  `Dead and Buried.h3m`; `walk/tests.rs` hangs without it). Its tests on pure armies use the artifact values'
+  rules (the cart a shooter worth 50); a creature past the core's is worth 0 and does not shoot.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

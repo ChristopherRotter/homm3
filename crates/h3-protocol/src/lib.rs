@@ -355,12 +355,22 @@ pub mod wire;
 /// the army by `TownArmy`, its slot and the target creature, checked against the town's) and its
 /// refusal `TownReject::NoUpgrade`; no new event (the price is `ResourcePaid`, the stack
 /// `StackChanged`).
-/// v103 (E24 M5 T11b, the map-client lane's, `cross-lane`; SRV-Q26 (c), MCL-Q53 (a); after E16
-/// M7 T1's v102 on `master`, which the branch merges): `AdventureEvent::HeroSighted` (a hero come
-/// into the viewer's sight: its id, type where the game's store holds it, owner, tile and boat's
-/// type), told just before the step, jump or garrison exit that brings it there, so that the fold
+/// v102 (E16 M7 T1, the review of v69 to v101): an answer that keeps its window open (a market's
+/// trade, transfer, sale or purchase, an Altar's sacrifice, a Hill Fort's upgrade, a hire
+/// dialog's or a University's purchase) counts against the turn's bound of map commands and is
+/// refused `TurnLimit` past it, and a `GameTurn` past it leaves those out; leaving the window
+/// never is.
+/// v103 (E16 M7 T2, a hosted whole game's end): a whole game that is over is listed `Phase::Over`
+/// (`MapGameInfo::phase`, as a battle's, until its seats and spectators left); a seat's `FetchReplay` is answered
+/// `Replay` once its game is over and verified (the adventure replay as the CLI's file), else
+/// `GameRejected` with the new `GameReject::NotOver` or `GameReject::Unverified`; a seat's
+/// `Pause` after the end is refused `GameOver`; an ended game's timers stop (a player whose clock
+/// ran told it stopped, after the end's events).
+/// v104 (E24 M5 T11b, the map-client lane's, `cross-lane`; SRV-Q26 (c), MCL-Q53 (a)):
+/// `AdventureEvent::HeroSighted` (a hero come into the viewer's sight: its id, type where the
+/// game's store holds it, owner, tile and boat's type), told just before the step, jump or garrison exit that brings it there, so that the fold
 /// adds the hero and its type (`SRV-STUB-3`'s gap).
-pub const PROTOCOL_VERSION: u32 = 103;
+pub const PROTOCOL_VERSION: u32 = 104;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

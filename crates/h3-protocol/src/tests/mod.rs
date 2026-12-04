@@ -13,6 +13,7 @@ mod game_bounds;
 mod game_clock;
 mod game_command;
 mod game_computer;
+mod game_end;
 mod game_event;
 mod game_fold;
 mod game_limits;

@@ -34,9 +34,10 @@
 //! - **The entry** (`high_score_entry` 0x4E91D0, design §5.6; the caller's dialog of the layout,
 //!   [`WonLook::entry`]): the dialog at (284, 194), 232 × 212 with its shadow, over the score
 //!   screen's last frame as shown; the mouse shown (the default arrow); the name's edit with the
-//!   focus, at most 40 characters, opening with the screen's player's name (the caller's:
-//!   a hot seat's typed name; a single scenario's empty in the original's profile, the client's
-//!   player name or its colour's in the client's, CLT-Q100 (b)); OK (and its hotkey Enter) ends
+//!   focus, at most 40 characters, opening with the screen's player's name ([`Won::entry_name`]:
+//!   a hot seat's typed name; a single scenario's empty in the original's profile, its colour's
+//!   name always in the client's, which has no player-name setting: CLT-Q100 (b), decision 113);
+//!   OK (and its hotkey Enter) ends
 //!   the dialog when the edit holds a name, an empty name nothing; no Escape, no Cancel; the
 //!   status line empty (no item sets it). The edit takes its keys by scan code in the original's
 //!   profile, the window's text input and the key table's edit keys in the client's
@@ -305,6 +306,14 @@ impl Won {
         matches!(self.state, State::Entry)
     }
 
+    /// Whether the name's entry ended (its OK with a name: the fade and after), so
+    /// [`Won::record`] is the new row (E27 M5 T7, C2: High Scores enters none before;
+    /// *provisional*, the agent's name).
+    #[must_use]
+    pub const fn entered(&self) -> bool {
+        matches!(self.state, State::Fading { .. } | State::Ended)
+    }
+
     /// Whether the cursor shows: from the entry on (the mouse hidden over the score screen).
     #[must_use]
     pub const fn cursor(&self) -> bool {
@@ -344,6 +353,38 @@ impl Won {
     #[must_use]
     pub fn name(&self) -> &str {
         self.name.text()
+    }
+
+    /// The name the entry opens with ([`Victory::name`]; E27 M5 T6b, decisions 112, 113,
+    /// CLT-Q100 (b); moved here from the adapter at E27 M5 T7, C7; *provisional*, the agent's
+    /// name): the screen player's (`colour`, the score's; none: the first colour `names` names,
+    /// else the setup's first human, `first_human`) typed name (`names` by colour: a hot seat's),
+    /// its first letter upper case (`player_display_name` 0x4BADB0); with none, empty in the
+    /// original's profile and the colour's name ([`Won::colour`]) in the client's, which has no
+    /// player-name setting.
+    #[must_use]
+    pub fn entry_name(
+        &self,
+        names: &[Option<String>],
+        colour: Option<u8>,
+        first_human: Option<u8>,
+    ) -> String {
+        let named = |c: u8| names.get(usize::from(c)).cloned().flatten();
+        let colour = colour
+            .or_else(|| (0..8).find(|&c| named(c).is_some()))
+            .or(first_human);
+        match colour.and_then(named) {
+            Some(name) => {
+                let mut chars = name.chars();
+                chars.next().map_or_else(String::new, |first| {
+                    first.to_uppercase().chain(chars).collect()
+                })
+            }
+            None if self.bugs == Bugs::Original => String::new(),
+            None => colour
+                .map(|c| String::from(self.colour(c)))
+                .unwrap_or_default(),
+        }
     }
 
     /// The new row of High Scores' scenarios' tab (`high_score_entry`'s record): the name, the

@@ -590,7 +590,7 @@ pub enum AdventureEvent {
         anchor: Pos,
         part: KnownPart,
     },
-    /// E24 M5 T11b (v103; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
+    /// E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
     /// the step, jump or garrison exit that brings it there: what the viewer sees of it, its
     /// type (none where the game's store holds no details), owner, tile and boat's type.
     HeroSighted {
@@ -649,7 +649,8 @@ pub enum CastFailure {
     Chance,
     /// Summon Boat found no boat to bring and made none.
     NoBoat,
-    /// The target, once revealed, held nothing the spell acts on.
+    /// The target held nothing the spell acts on, or could not take the hero (a Dimension Door's
+    /// explored target of the wrong kind, never revealed; E08 T145's audit).
     Target,
 }
 

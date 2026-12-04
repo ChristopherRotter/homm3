@@ -22,7 +22,7 @@ use crate::codec;
 use crate::map::game::{command, manifest};
 use crate::session::ConnId;
 use crate::session::game::{CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession};
-use crate::wire::game::{GameCommand, GameReject};
+use crate::wire::game::{Answer, GameCommand, GameReject, MarketAnswer};
 use crate::wire::{ClientMessage, ServerMessage};
 
 const P0: PlayerId = PlayerId::new(0);
@@ -139,6 +139,52 @@ fn a_turns_map_commands_past_their_bound_are_rejected_but_ending_it_never() {
     assert!(s.state().is_acting(P0) && s.state().day() == 2);
     let free = formation(&s, rules, P0).unwrap();
     s.play(P0, 5, free, &mut out).unwrap();
+}
+
+/// Whether `command` answers a market with anything but leaving it.
+const fn trades(command: &GameCommand) -> bool {
+    matches!(command, GameCommand::Answer { answer: Answer::Market { answer } }
+        if !matches!(answer, MarketAnswer::Leave {}))
+}
+
+#[test]
+fn a_windows_answers_count_as_the_turns_but_leaving_it_never() {
+    // E16 M7 T1 (the review's major finding): a market's trades repeat as freely as map commands,
+    // so they count against the turn's bound; leaving the market never does.
+    let (rules, setup, replay) = one("trades-market-s1");
+    let manifest = manifest(&rules, MAP);
+    let mut out = Vec::new();
+    let mut s = GameSession::start(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest,
+        bounded(2, 1),
+        &mut out,
+    )
+    .unwrap();
+    let wire = |seq: usize| command(&replay.commands[seq].1);
+    let [walk, trade, again, leave] = [0, 1, 2, 5].map(wire);
+    assert!(trades(&trade) && trades(&again) && !trades(&leave));
+    // The walk onto the market and its first trade spend the bound: the turn then offers the
+    // market's leaving but no trade.
+    out.clear();
+    s.play(P0, 0, walk, &mut out).unwrap();
+    let opened = told(&out, P0);
+    assert!(turns(&opened).iter().any(|l| l.iter().any(trades)));
+    out.clear();
+    s.play(P0, 1, trade, &mut out).unwrap();
+    let messages = told(&out, P0);
+    let legal = turns(&messages);
+    assert_eq!(legal.len(), 1);
+    assert!(legal[0].contains(&leave), "{legal:?}");
+    assert!(!legal[0].iter().any(trades), "{legal:?}");
+    // The second trade is rejected, nothing changed; the market is left.
+    let hash = s.state().state_hash();
+    let refused = s.play(P0, 2, again, &mut out);
+    assert_eq!(refused, Err(GameReject::TurnLimit {}));
+    assert_eq!(s.state().state_hash(), hash);
+    s.play(P0, 3, leave, &mut out).unwrap();
 }
 
 /// Player `player`'s connection.

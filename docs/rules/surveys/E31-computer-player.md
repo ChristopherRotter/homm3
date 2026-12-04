@@ -1397,6 +1397,19 @@ and hero, read before the battle. No draws; f32 factor, x87 products, truncated.
 split is **a choice** (a human splits and merges in the hero screen before attacking); the
 defender's is **an asymmetry**: a human defender's army enters the battle as it stands.
 
+**The port (E31 T4c).** Read again whole for the port: the merges as `army_merge_types`'s loop
+(slots 0 to 5), the enemy loop reading every slot of the other army as it stands (not merged),
+each own loop over the army as it stands (a part made in a later slot is met again: with the
+parts of about T its value is below 2T, so it is cut no further), the free slots' count kept by the
+returns (p − 1 whether or not that many empty slots were met: they always are, F being the
+empty slots), and `adventure_battle`'s test of both sides' human flags (0x4AD500, 0x4AD51C) and of
+the attacker's alone (0x4AE281). The engine starts the battle inside the move, so the policy gives
+the split as the hero's merges and splits and the formation before the move whose stretch ends in
+the battle (CPU-ANS-012, the walk's armed phase), reading the defending side from the state as the
+move would meet it (a siege's visitor without the garrison's merge: AI-STUB-40). The retreat
+test's facts (0x41E570, 0x41E626 to 0x41E81E) go to the battle's setup for a computer side's hero
+(CPU-ANS-011, GAM-BAT-015), computed from the state at the battle (the record is the memory's).
+
 **Quirk candidates** (not flagged; T1b's second look): (a) 0x573B02: the Seer's luck reward is
 valued as a resource of index a (its luck amount, upper bytes unwritten by the loader, 0x5747B8) and
 amount b (never written, `seer_hut_record_init` 0x573580): leftover stack data (what the stack held

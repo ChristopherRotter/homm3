@@ -191,6 +191,22 @@ impl Scenario {
         self.saving.as_ref().map(|s| s.playing.extension.as_str())
     }
 
+    /// The file Save's name is written to (E27 M5 T7, B3; *provisional*, the agent's name): a
+    /// listed save's own file when the name
+    /// with the game's extension is its, case aside (as the overwrite question finds it, and as
+    /// the original's file system matches: a case-sensitive one would otherwise get a second
+    /// file beside it), else the name with the extension; none as [`Scenario::save_name`].
+    #[must_use]
+    pub fn save_file(&self) -> Option<String> {
+        let s = self.saving.as_ref()?;
+        let file = alloc::format!("{}{}", s.name.as_deref()?, s.playing.extension);
+        let listed = self
+            .entries
+            .iter()
+            .find(|e| e.file.eq_ignore_ascii_case(&file));
+        Some(listed.map_or(file, |e| e.file.clone()))
+    }
+
     /// The name's edit's text (E27 M5 T4a), none outside the save mode.
     #[must_use]
     pub fn save_text(&self) -> Option<&str> {

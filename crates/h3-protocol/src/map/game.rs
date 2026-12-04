@@ -1264,7 +1264,6 @@ pub(crate) const fn pos(p: h3_adventure::Pos) -> Pos {
     Pos { x, y, level }
 }
 
-/// An object by type and anchor on the wire.
 /// A market's place on the wire (E09 T58a1, v85).
 pub(crate) const fn market_seen(place: EngineMarketSeen) -> MarketSeen {
     match place {
@@ -1291,6 +1290,7 @@ pub(crate) const fn university_seen(place: EngineUniversityPlace) -> UniversityS
     }
 }
 
+/// An object by type and anchor on the wire.
 pub(crate) const fn object_ref(
     (object_type, anchor): (ObjectTypeId, h3_adventure::Pos),
 ) -> ObjectRef {

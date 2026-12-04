@@ -1,0 +1,70 @@
+# The town screen's view by faction (E24 M7 T1a1; design `docs/epics/E24-design-m7.md` §7.1 to
+# §7.3), the pack `ab`'s factions: written from `Heroes3.exe`'s tables (the backgrounds'
+# prefixes 0x643040 with "%sBack.pcx", `town_screen_draw_order` 0x642EB4, `town_building_defs`
+# 0x643064, `town_building_positions` 0x68A9BC's x and y, `town_building_outlines` 0x68A38C; the
+# display pieces of `town_screen_pieces` 0x5C33F0's table 0x5C34A8; the halls' companions of
+# `hall_companions`, `town_build`'s switch 0x5BEC50), maintained as source afterwards.
+# Identifiers and numbers only (ADR-0009). The format is *provisional* (M7's review list): read
+# by nothing yet; T2 merges it into the map's asset tables or keeps it beside them.
+#
+# Per faction (`index` the game's faction 0 to 8): `background` the view's picture at (0, 0);
+# `display` the pieces the screen builds at every opening, always standing (none of them in the
+# faction's record); `companions` [hall, piece]: a piece standing once its hall was ever built;
+# `pieces` in the original's drawing order (later pieces draw over earlier ones and win the click
+# map): the building id, its DEF, its place on the screen, its outline PCX ("" none: no outline,
+# no hit zone; the hit zone's PCX is the outline's name with Z as its second letter).
+
+[table]
+id = "ab"
+depends = ["base"]
+
+[[faction]]
+# conflux
+index = 8
+background = "TBElBack.pcx"
+display = [22]
+companions = [[10, 23], [11, 27], [12, 28], [13, 29]]
+pieces = [
+    { building = 22, def = "TbElExt5", x = 682, y = 183, outline = "" },
+    { building = 7, def = "TbElCstl", x = 349, y = 101, outline = "TOElCstl" },
+    { building = 8, def = "TbElcas2", x = 349, y = 101, outline = "TOElcas2" },
+    { building = 9, def = "TbElcas3", x = 349, y = 101, outline = "TOElcas3" },
+    { building = 36, def = "TbElDw_6", x = 34, y = 16, outline = "ToElDw_6" },
+    { building = 43, def = "TbElUp_6", x = 43, y = 0, outline = "ToElUp_6" },
+    { building = 31, def = "TbElDw_1", x = 630, y = 50, outline = "ToElDw_1" },
+    { building = 38, def = "TbElUp_1", x = 630, y = 50, outline = "ToElUp_1" },
+    { building = 23, def = "TbElExt1", x = 23, y = 218, outline = "" },
+    { building = 27, def = "TbElExt2", x = 232, y = 205, outline = "" },
+    { building = 28, def = "TbElExt3", x = 516, y = 223, outline = "" },
+    { building = 34, def = "TbElDw_4", x = 264, y = 168, outline = "ToElDw_4" },
+    { building = 41, def = "TbElUp_4", x = 264, y = 168, outline = "ToElUp_4" },
+    { building = 26, def = "TbElHoly", x = 307, y = 2, outline = "ToElHoly" },
+    { building = 6, def = "TbElDock", x = 239, y = 215, outline = "ToElDock" },
+    { building = 20, def = "TbElBoat", x = 239, y = 215, outline = "ToElBoat" },
+    { building = 33, def = "TbElDw_3", x = 108, y = 131, outline = "ToElDw_3" },
+    { building = 40, def = "TbElUp_3", x = 108, y = 131, outline = "ToElUp_3" },
+    { building = 16, def = "TbElBlak", x = 449, y = 151, outline = "ToElBlak" },
+    { building = 5, def = "TbElTvrn", x = 553, y = 203, outline = "TOElTvrn" },
+    { building = 15, def = "TbElsilo", x = 372, y = 171, outline = "ToElsilo" },
+    { building = 21, def = "TbElExt6", x = 104, y = 170, outline = "ToElExt6" },
+    { building = 0, def = "TbElmage", x = 206, y = 58, outline = "TOElmage" },
+    { building = 1, def = "TbElmag2", x = 206, y = 58, outline = "TOElmag2" },
+    { building = 2, def = "TbElmag3", x = 206, y = 58, outline = "TOElmag3" },
+    { building = 3, def = "TbElmag4", x = 206, y = 58, outline = "TOElmag4" },
+    { building = 4, def = "TbElmag5", x = 206, y = 58, outline = "TOElmag5" },
+    { building = 32, def = "TbElDw_2", x = 709, y = 210, outline = "ToElDw_2" },
+    { building = 39, def = "TbElUp_2", x = 709, y = 210, outline = "ToElUp_2" },
+    { building = 14, def = "TbElmark", x = 347, y = 216, outline = "ToElmark" },
+    { building = 17, def = "TbElSpec", x = 284, y = 246, outline = "ToElSpec" },
+    { building = 10, def = "TbElhall", x = 0, y = 164, outline = "TOElhall" },
+    { building = 11, def = "TbElhal2", x = 0, y = 164, outline = "TOElhal2" },
+    { building = 12, def = "TbElhal3", x = 0, y = 164, outline = "TOElhal3" },
+    { building = 13, def = "TbElhal4", x = 0, y = 164, outline = "ToElhal4" },
+    { building = 29, def = "TbElExt4", x = 0, y = 252, outline = "" },
+    { building = 35, def = "TbElDw_5", x = 394, y = 283, outline = "ToElDw_5" },
+    { building = 42, def = "TbElUp_5", x = 394, y = 283, outline = "ToElUp_5" },
+    { building = 30, def = "TbElDw_0", x = 689, y = 250, outline = "ToElDw_0" },
+    { building = 37, def = "TbElUp_0", x = 689, y = 250, outline = "ToElUp_0" },
+    { building = 18, def = "TbElHrd1", x = 689, y = 250, outline = "ToElHrd1" },
+    { building = 19, def = "TbElHrd2", x = 689, y = 250, outline = "ToElHrd2" },
+]

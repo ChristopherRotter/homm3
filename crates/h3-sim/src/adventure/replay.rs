@@ -422,18 +422,18 @@ impl Replay {
                 break;
             }
             let action = choose(&env, seat, &mut rng);
-            // A legal action is always accepted (`tests.rs`): a refusal is a bug, reported.
-            let (_, command) = env
-                .step_decoded(seat, action, &mut NoopSink)
-                .map_err(|error| RecordError::Refused {
-                    step: commands.len(),
-                    error,
-                })?;
-            commands.push((seat.actor(), command));
             let every = options.checkpoint_every as usize;
-            if every != 0 && commands.len() % every == 0 {
-                checkpoints.push(env.state_hash());
-            }
+            let step = commands.len();
+            // Each command the step applied, the env's own answers too (E31 T4c).
+            let mut journal = |state: &GameState, actor, command| {
+                commands.push((actor, command));
+                if every != 0 && commands.len() % every == 0 {
+                    checkpoints.push(state.state_hash());
+                }
+            };
+            // A legal action is always accepted (`tests.rs`): a refusal is a bug, reported.
+            env.step_journaled(seat, action, &mut NoopSink, &mut journal)
+                .map_err(|error| RecordError::Refused { step, error })?;
         }
         Ok(Self {
             header: ReplayHeader::current(rules),

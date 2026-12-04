@@ -86,7 +86,7 @@ pub enum SystemCommand {
         /// The battle's command.
         command: Command,
     },
-    /// Hands a human player's colour to the computer (GAM-END-008; E10 T6a, v93).
+    /// Hands a human player's colour to the computer (GAM-END-008; E10 T6a, v94).
     HandOver {
         /// The player.
         player: u8,
@@ -764,11 +764,16 @@ pub enum GameReject {
     /// every command and system command is refused.
     GameOver {},
     /// A hand-over of a player that is not human (`h3_game::GameCommandError::NotHuman`,
-    /// GAM-END-008; E10 T6a, v93): a computer's colour, or one handed over already.
+    /// GAM-END-008; E10 T6a, v94): a computer's colour, or one handed over already.
     NotHuman {
         /// The player.
         player: u8,
     },
+    /// The session's (E16 M7 T2, v103): `FetchReplay` before the game is over.
+    NotOver {},
+    /// The session's (E16 M7 T2, v103): `FetchReplay` of a game that ended but did not verify
+    /// against its journal: its replay is withheld (as a battle's `RejectCode::Unverified`).
+    Unverified {},
 }
 
 /// Why a cast on the map was refused (`h3_game::MapCastError`, GAM-SPL-001; E08 T142a, v82), in
@@ -1207,7 +1212,8 @@ pub enum MarketReject {
         /// The lots or the amount.
         amount: u32,
     },
-    /// A transfer's recipient is the actor or no player of the game.
+    /// A transfer's recipient is the actor or no player still in the game (v92: a defeated
+    /// player is none).
     Recipient {},
     /// The slot holds no stack of the hero's army.
     Slot {

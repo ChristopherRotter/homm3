@@ -179,9 +179,10 @@ impl GameState {
     /// battle part's resource); since E08 T54 the game's difficulty and whether each side's player
     /// counts as human (GAM-BAT-010; false for a side without a player), each side's player
     /// colour and each hero's sex the map gave (GAM-BAT-012), the battlefield picture's variant
-    /// and the attacking hero's own ground (GAM-BAT-011, GAM-BAT-013), the retreat facts at their
-    /// default (`ADV-STUB-9`) but since E10 T10b2 `wanted` for the side whose hero the settled
-    /// goal 5 names (GAM-VIC-009, design note §34) — and its obstacles; the battle's own seed is the attacking player's
+    /// and the attacking hero's own ground (GAM-BAT-011, GAM-BAT-013), since E10 T10b2 `wanted` in
+    /// the retreat facts for the side whose hero the settled goal 5 names (GAM-VIC-009, design
+    /// note §34), since E31 T4c a computer side's hero's other facts and its leave question
+    /// (GAM-BAT-015) — and its obstacles; the battle's own seed is the attacking player's
     /// stream's next draw, and the obstacles' seed the tile's under `ADV-QUIRK-5` (`faithful`),
     /// else the stream's draw after it (ADR-0017 point 4). Against a wandering monster (E08
     /// T20b2) the defending side has no hero and no owner, its army the monster split into stacks
@@ -269,6 +270,25 @@ impl GameState {
         let human = owners.map(|owner| owner.and_then(|owner| self.human(owner)) == Some(true));
         // rule: GAM-BAT-012
         let colours = owners.map(|owner| owner.and_then(|owner| self.colour(owner)));
+        // rule: GAM-BAT-015, GAM-VIC-009
+        // E31 T4c: a computer side's hero (its player not human) gets the facts of the original's
+        // retreat test and the leave question at its automatic Ballista's turn; every side the
+        // goal's hero wanted, whatever the flags or the side (E10 T10b2, `ai_retreat_test`
+        // 0x41E570).
+        let asked: [bool; 2] = core::array::from_fn(|i| sides[i].is_some() && !human[i]);
+        let retreat: [RetreatFacts; 2] = core::array::from_fn(|i| {
+            let facts = sides[i].zip(owners[i]).filter(|_| asked[i]).map_or_else(
+                RetreatFacts::default,
+                |(side, player)| {
+                    let side = (player, side.owner, side.hero);
+                    crate::computer::retreat_facts(self, rules, side, start.town)
+                },
+            );
+            RetreatFacts {
+                wanted: sides[i].is_some_and(|side| wanted == Some(side.hero)),
+                ..facts
+            }
+        });
         // ADV-QUIRK-5 (`faithful`): the obstacles from the tile; else the stream's draw after the
         // battle's seed (and a monster's split).
         let stream = &mut self.players[player.index()].rng;
@@ -322,15 +342,8 @@ impl GameState {
             // rule: GAM-BAT-010
             difficulty: self.adventure.difficulty(),
             human,
-            // stub: ADV-STUB-9 (the other retreat facts stay at their default, which never
-            // retreats: E31's)
-            // rule: GAM-VIC-009
-            // E10 T10b2: the goal's hero wanted, whatever the flags or the side (`ai_retreat_test`
-            // 0x41E570).
-            retreat: sides.map(|side| RetreatFacts {
-                wanted: side.is_some_and(|side| wanted == Some(side.hero)),
-                ..RetreatFacts::default()
-            }),
+            retreat,
+            leave_question: asked,
             // rule: GAM-BAT-013
             attacker_ground: start.attacker_ground.clone(),
             // rule: GAM-BAT-011

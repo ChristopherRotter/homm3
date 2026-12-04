@@ -3697,3 +3697,104 @@ server lane's queue"; the inbox's waiting notes as the user chose (below).
   closed it (2026-11-15): **2c closed, and with it M5 and E16's milestones**; the epic's "M5 part
   2" moved to `E16-archive.md` ("M5 part 2c", "Review list for the M5 2c checkpoint"), BACKLOG's
   status in a `shared/` pull request.
+
+### M7 T1 — the inbox's triage (2026-12-04, protocol v102)
+
+- **The inbox.** 83 notes since #938 (2026-11-15): other lanes' `cross-lane` changes in the
+  lane's paths (protocol v69 to v101: E08's spells and decisions, E09's increments 4 to 7, E10's
+  teams, ends and conditions, BAT-Q65, CLT G1), hash and golden-count notices, planning notes
+  their tasks built, three reports of one flaky test, and work waiting for a trigger. The user
+  chose the next block (SRV-Q39: a game's end and its leaving seats, refined as M7) and settled
+  the random-map form (SRV-Q40). 63 notes archived verbatim (`QUEUE-ARCHIVE.md`, 2026-12-04);
+  20 stay, each waiting for the user's answer to an MCL question, the adventure lane's engine
+  side, E21, or a milestone of the client lanes' requests.
+- **The review** (one reviewer agent over the non-test diff of both crates since c30403d9f:
+  leaks, the fold, bounds on what a client sends, doc drift). **Leaks: none** (the engine
+  projects every new event; `scored` gives each viewer its own score). **Major, fixed:** (1) an
+  answer was never counted against the turn's bound, but since v75 to v77 a market's, an Altar's
+  and a Hill Fort's answers keep their window open (as a hire dialog's and a University's
+  purchases), so a seat could journal without bound (a transfer of one gold at a time): such
+  answers now count as the turn's map commands and are refused `TurnLimit` past it, leaving the
+  window never (`session::game::bounds::keeps_open`, *provisional*: the set of answers;
+  `tests/game_limits.rs`' `a_windows_answers_count_as_the_turns_but_leaving_it_never` on
+  `trades-market-s1`; **protocol v102**, a refusal's new meaning). **Minor, fixed:** (2) the fold's
+  `GameOver` dropped an open meeting without its ally hero's details (`forget_met`, shared with
+  `close_decision`; the meeting fold test). **Minor, documented:** (3) after a game that ended at
+  the viewer's turn's end the fold's `days_without_town` is one lower than the snapshot's (the
+  engine counts down after the check, not when it ends the game; the fold gate meets none, the
+  value unread once the game is over: the fold's comment). **Docs, fixed:** (4) to (11) three
+  doc comments spliced onto the wrong function (`see_freed`, `market_seen`, `army_to_wire`), and
+  stale versions or meanings (`GuildRanking`, `MeetingPart`, the market's recipients and
+  `Recipient`, `HandOver`'s and `NotHuman`'s v94, the hero list's v81). **Outside the four
+  checks, fixed:** `h3-server record` built the setup from the import and the difficulty alone,
+  never the replay's players' choices (`Replay::setup`), so a replay whose choices differ from
+  the import's was refused as not its re-run.
+- **The flaky clock test** (`tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`,
+  three reports, 2026-11-15 to -12-01): a connection's task selects at random among its wakes, so
+  at a shutdown it could take the stop over a frame its game had already queued and send the
+  goodbye first: the seat's or the spectator's last clock was lost. The stop now sends the queued
+  frames before its goodbye (`FromGame::try_recv`; a queued frame that closes ends it in the
+  goodbye's place). A trap in `TRAPS.md`. The race left: a game thread descheduled between its
+  frames to two connections while the test's client reads the first and stops the server.
+- **Smaller:** `CastFailure::Target`'s comment (E08 T145's audit); the record reader's duty
+  (E24 M5 T2c) into `TRAPS.md`. **Decided** (*provisional*, M7's review list): the read-only
+  flag of an ally's dwelling (E10 T3b1) stays off the wire, a client reads the object's owner
+  and the players' teams.
+
+### M7 T2 — a hosted whole game's end (2026-12-04, protocol v103)
+
+The user: all of T2 in one go (not split at the restart's edge); after the end the seats and
+spectators stay bound as a battle's (not a goodbye at once: the queue's "told and unbound"
+replaced; they are told by the `GameOver` event among the ending command's events).
+- **The session** (`h3_protocol::session::game`, its module's "The end"). `GameSession::over`
+  is the engine's `is_over` (GAM-END-007); `phase()` is `Over` once over (started first: a
+  waiting game is never over). The timers stop and the system acts no more once over
+  (`timed()`: `live()` and not over, in `drive`, `elapse`, `deadline` and `tell_clocks`; a
+  defeated or winning player stays `acting` in the engine, so its turn's timer ran on and
+  journaled `Elapsed` after the end before). A seat's `Pause` after the end is refused
+  `GameOver` (the engine's code, as its commands; the sweep's `suspend` never pauses it: its
+  phase is not `Running`). `publish_replay` and `withhold_replay` as a battle's (the private
+  `Published` shared with `session.rs`); a seat's `FetchReplay` is answered `Replay` (its
+  last number, no number of its own, as `Record`), `NotOver` before the end or before the host's
+  verdict, `Unverified` once withheld, each a numbered rejection of the seat's; a connection
+  without a seat `NotSeated`, unnumbered. **Protocol v103**: `GameReject::{NotOver, Unverified}`,
+  `Phase::Over` for a whole game, `FetchReplay` answered, the pause's refusal, the stopped
+  clocks. Tests: `tests/game_end.rs` (a duel of connections whose players start without a town,
+  ended at day 8; its clocks, its refusals, the replay's three answers),
+  `game_seats`' out-of-place test (`FetchReplay` before the end, `ProposePause` the ignored
+  one), the rejections' lists in `game_command.rs`.
+- **The server** (`whole/end.rs`, new; `whole.rs`). After each event's entries are durable, an
+  ended game's thread finishes it before the event's frames are sent, as a battle's
+  `game::finish`: the ruleset in memory must still hash to its parts' content hashes (core,
+  battle, adventure, towns); the journal is read back from disk, its commands (the host's with
+  their actors, a seat's as its player's) and checkpoints filled into the start line's replay,
+  the players' choices set (`PlayerChoices::of` the offer's setup: every seat human, so the
+  file verifies against its map's import alone, as `h3 adventure verify` verifies it), the
+  final day and hash the live game's; `Replay::verify` re-runs it against the offer's map and
+  setup. Verified: written as the CLI's file (`replay_to_toml`) to the archive (listed if its
+  creator let spectators watch and every seated account lets it be, as a battle's), the
+  journal removed, `Registry::archived`; the text published to the seats. A replay that does
+  not write keeps the journal (the next start finishes the game again) and is still published.
+  Not verified: the journal to `<data>/void/`, the replay as played beside it (its diagnosis in
+  its first line), the log line naming a hash mismatch's step, never its hashes; withheld. The
+  thread's journal is an `Option`, `None` once finished (an ended game makes no entry; `append`
+  drops any). The lobby hears `Phase::Over`; the game leaves the lobby and its thread ends once
+  no connection is bound (`Registry::close_if_idle`, as a battle's). A drain still does not
+  wait for it, a stop shuts it down. **The restart's edge:** `resume` finishes a journal whose
+  re-run ends over at once (archived or void) and does not list the game again (a stop or a
+  crash between the ending command's journaling and the archive).
+- **End-to-end** (`tests/whole_end.rs`): two clients play `goal-pickup-s1` on its map
+  (`e10-goal-pickup-36`, the replay's seed, every seat human) to its `GameOver`: the journal
+  gone and the replay archived before the end is told, the archived file verifying with
+  `h3_files::adventure::verify_file` against the map alone, listed and fetched
+  (`FetchArchived`) as each seat's `FetchReplay`, the lobby's `Over`, the refusals, the game
+  gone once both left and not restored; a journal holding the ending command and nothing
+  archived (the stop between the two), finished at the start, archived unlisted (closed to
+  spectators), the game not listed, a seat's rejoin `NoSuchGame`; a journal whose seed changed
+  on disk while the game ran: void, withheld (`Unverified`), its journal and the replay as
+  played in `<data>/void/`.
+- **Decided** (*provisional*, M7's review list): the archive's file name for a whole game
+  (`<offer>-game<id>-<random>.toml`, as a battle's; `ReplayInfo` does not say whether a replay
+  is a battle's or a whole game's: its offer id, or its file's header); the replay's map named
+  by its file's name (a downloader brings the map); a seat's `FetchReplay` before the host's
+  verdict answered `NotOver`; the void replay's name.

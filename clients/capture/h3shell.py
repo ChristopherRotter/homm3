@@ -456,8 +456,10 @@ def display():
     the game starts."""
     xvfb = f"(^|/)Xvfb {re.escape(h3drive.DISPLAY)}( |$)"
     if subprocess.run(["pgrep", "-f", xvfb], capture_output=True).returncode:
+        # `-noreset` as h3drive's (E27 M5 T7): no reset when `wineserver -k` ends the last client.
         subprocess.Popen(["Xvfb", h3drive.DISPLAY, "-screen", "0",
-                          f"{h3drive.WIDTH}x{h3drive.HEIGHT}x16", "-nolisten", "tcp"],
+                          f"{h3drive.WIDTH}x{h3drive.HEIGHT}x16", "-nolisten", "tcp",
+                          "-noreset"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1)
     # E27 M4 T4a: the display's auto-repeat off (h3drive's and h3map.py's runs turn it off too,

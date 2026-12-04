@@ -108,6 +108,14 @@ fn expected_setup(game: &GameState, rules: &GameRuleset, obstacles: u64) -> Batt
         colours: [Some(0), Some(1)],
         ..BattleSetup::default()
     };
+    // E31 T4c (GAM-BAT-015): a computer side's hero's retreat facts and its leave question.
+    for (i, (player, hero)) in [(RED, RED_HERO), (BLUE, BLUE_HERO)].into_iter().enumerate() {
+        if game.human(player) == Some(false) {
+            let side = (player, player, hero);
+            setup.retreat[i] = computer::retreat_facts(game, rules, side, None);
+            setup.leave_question[i] = true;
+        }
+    }
     setup.obstacles =
         h3_battle::generate_setup_obstacles(rules.battle(), &setup, &mut Rng::from_seed(obstacles));
     setup

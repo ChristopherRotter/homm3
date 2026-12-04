@@ -48,7 +48,7 @@ pub(super) mod run;
 mod tests;
 
 /// The slots of the original's army record.
-const SLOTS: usize = 7;
+pub(super) const SLOTS: usize = 7;
 
 /// The slowest speed the plan starts its search from (0x42CA09: 20).
 const SLOWEST: u8 = 20;
@@ -90,7 +90,7 @@ impl Army {
     }
 
     /// Its stacks (`army_stack_count` 0x44ACC0).
-    fn stacks(&self) -> usize {
+    pub(super) fn stacks(&self) -> usize {
         self.0.iter().flatten().count()
     }
 
@@ -110,7 +110,12 @@ impl Army {
     /// creature or its first empty one; none of them: none, nothing changes. The slot takes the
     /// creature, a negative count there is 0 first, then the count is added (32 bits). Returns the
     /// slot.
-    fn add(&mut self, creature: CreatureTypeId, count: i32, slot: Option<usize>) -> Option<usize> {
+    pub(super) fn add(
+        &mut self,
+        creature: CreatureTypeId,
+        count: i32,
+        slot: Option<usize>,
+    ) -> Option<usize> {
         let at = slot
             .or_else(|| self.slot_of(creature))
             .or_else(|| self.first_empty())?;
@@ -127,7 +132,7 @@ impl Army {
     /// Each later stack of a slot's creature merged into the slot (the loop inlined in
     /// 0x42C4A0, 0x42D780, 0x42D690, `ai_army_merge_types` 0x42D870): slots 0 to 5, each of its
     /// later ones. Returns each merge, the later slot and the slot, in order.
-    fn merge_types(&mut self) -> Vec<(usize, usize)> {
+    pub(super) fn merge_types(&mut self) -> Vec<(usize, usize)> {
         let mut merged = Vec::new();
         for at in 0..SLOTS - 1 {
             let Some((creature, _)) = self.0[at] else {

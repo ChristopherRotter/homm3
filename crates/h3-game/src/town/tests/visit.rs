@@ -7,9 +7,12 @@
 //! once (slot 20) in `t:town`'s record and a Stables `t:stables` (400 points) in the adventure
 //! part.
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureEventKind, AdventurePack, ObjectKindDef, ObjectTypeDef, Pos, Visit};
+use h3_adventure::{
+    AdventureCommand, AdventureEventKind, AdventurePack, ObjectKindDef, ObjectTypeDef, Pos, Visit,
+};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::HeroChange;
 use h3_towns::{
@@ -22,7 +25,7 @@ use super::learn::{
     next_day, rules_with, setup, step, town_command,
 };
 use crate::tests::key;
-use crate::{Actor, GameCommand, GameEvent, GameRuleset, GameState};
+use crate::{Actor, GameCommand, GameEvent, GameRuleset, GameState, Manage};
 
 /// The map slots of the Stables and of the building visited once.
 const STABLES_SLOT: u8 = 19;
@@ -305,6 +308,44 @@ fn an_ally_s_garrison_hero_and_visitor_take_the_visit_each_told_to_its_owner() {
     );
     assert!(game.adventure().holds_town_mark(T1, BLUE_HERO));
     assert!(game.adventure().holds_town_mark(T1, RED_HERO));
+}
+
+// covers: TWN-ONC-001, GAM-MAN-003
+#[test]
+fn a_dismissed_and_re_hired_hero_keeps_the_town_s_mark() {
+    // E09 T72 (increment 7's audit, criterion 2; design §123): red's hero beside T0 steps in and
+    // takes the Wall, steps out; a hired hero takes its own; red's first hero dismissed, its type
+    // put back in red's tavern and hired again: the same hero, marked, given nothing.
+    let rules = wall_rules();
+    let beside = Pos::new(0, 1, 0);
+    let mut setup = setup(&rules, &[TAVERN_SLOT, ONCE_SLOT]);
+    setup.heroes[0].pos = beside;
+    let mut game = game(&rules, &setup);
+    let knowledge = game.hero(RED_HERO).unwrap().primary[3];
+    let events = step(&rules, &mut game, ENTRANCE);
+    assert_eq!(gains(&events), [(RED, RED_HERO, KNOWLEDGE)]);
+    step(&rules, &mut game, beside);
+    let hire = town_command(TownCommand::Hire { town: T0, slot: 0 });
+    let events = run(&rules, &mut game, RED, hire.clone()).unwrap();
+    let hired = game.adventure().town_visitor(T0).unwrap();
+    assert_eq!(gains(&events), [(RED, hired, KNOWLEDGE)]);
+    let dismiss = GameCommand::Manage(Manage::Dismiss { hero: RED_HERO });
+    run(&rules, &mut game, RED, dismiss).unwrap();
+    assert!(game.adventure().hero(RED_HERO).is_none());
+    // The entrance freed for the hire, red's first hero's type in red's first tavern slot.
+    let away = GameCommand::Adventure(AdventureCommand::MoveHero {
+        hero: hired,
+        path: Vec::from([beside]),
+    });
+    run(&rules, &mut game, RED, away).unwrap();
+    let hero_type = game.hero(RED_HERO).unwrap().hero_type;
+    let parts = game.taverns();
+    Arc::make_mut(parts.pool).tavern_mut(RED).unwrap().slots[0] = Some(hero_type);
+    let events = run(&rules, &mut game, RED, hire).unwrap();
+    assert_eq!(game.adventure().town_visitor(T0), Some(RED_HERO));
+    assert_eq!(gains(&events), []);
+    assert!(game.adventure().holds_town_mark(T0, RED_HERO));
+    assert_eq!(game.hero(RED_HERO).unwrap().primary[3], knowledge + 1);
 }
 
 // covers: TWN-STB-001, TWN-GLD-006

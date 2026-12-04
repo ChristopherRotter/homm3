@@ -4,25 +4,24 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-**E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
-M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T6b done 2026-12-04 (the
-cuts and decisions 79 to 113: the epic's status line and M5 table; this header's longer history moved to
-`QUEUE-ARCHIVE.md`, 2026-12-03). The epic's M5 section has each task's full scope and recipes;
-the tasks in order. The original files: stage them from the user's `original-data/` (one large
+**E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
+threads in "Placed at the closure"). **Next: E28's refinement with the user** (ranked play in the
+native client, `docs/BACKLOG.md`: a session of its own, which fills this list); E29 (refined
+2026-11-30) after E24. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
-  every recipe played again under Wine (the lines waiting on `MCL-STUB-8` named: `adv-begin`'s and
-  `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s and `opt-restart`'s `map`; decision
-  107; `end-score-press`'s `message`), `opt-restart-hot`'s in-play shots masked (since decision 111
-  it plays past its first box: its `question`, `fade`, `map` and `closed` differ by the hot seat's
-  draws of Red's Random town and hero, measure them as `end-score-press`'s `fade`), M5 to the
-  archive, the README's and BACKLOG's rows (`shared/`). **Depends on:** T6b (done). **Status:**
-  ready.
-
 ## Inbox
+
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning: leave `CLT-STUB-9`
+  and `-10` to us**): E10 decision 59 (the user) lifts both `cross-lane` in E10 T15c, the
+  increment's last building task: `h3_game::PlayerSetup` gains `bonus: Option<BonusChoice>`
+  (`Artifact`, `Gold`, `Resource`, `Random`; `None` no bonus, the default) and `handicap: Handicap`
+  (`None`, `Mild`, `Severe`) in T15a, and T15c hands `h3_client::begin::Game`'s `bonuses` and
+  `handicaps` into the setup's players (the save's `[save]` table read first, E27 §46.3).
+  `PlayerView` gains each player's handicap and drawn bonus (the in-play scenario information).
+  Design note `docs/epics/E10-design.md` §40, §46, §49. Nothing to do now.
 
 - 2026-12-04 (the map client lane, E24 M5 T11a, `map-client/e24-m5-t11a`, label `cross-lane`
   with the user's consent; **for your review: built in your `h3-view` and `h3-battle-client`**):
@@ -36,16 +35,6 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   human plays here, Auto Combat off at the cast. Your runbook's "after a hero's cast a stack acts
   by `key:` only" may be lifted for the client's own window; your recorded sequences with a cast
   unchanged here (the tests with the originals pass).
-
-- 2026-12-04 (the map client lane, E24 M5 T10's kit, `map-client/e24-m5-kit3`, label
-  `cross-lane`, T10c's consented fix completed; **for your review: a change in your `h3-view`, no
-  behaviour moved**): `clients/scripts/check.sh`'s coverage gate failed on `master` at 3ce078d
-  (and on #1374 before its merge): one region of `remote/seen.rs` missed although T10c's test takes
-  it. llvm-cov counts a generic function's regions by its best-covered instantiation, and
-  `seen`'s `cost: impl Fn` made each test's closure its own. `seen` is now a thin wrapper over
-  `seen_by(.., &dyn Fn)`: one body, every test's coverage together (the map client lane's TRAPS,
-  "A generic function's regions count by its best instantiation"). Other generic functions of
-  your crates with `impl Fn` parameters can show the same gap.
 
 - 2026-12-03 (the map client lane, E24 M5 T10a, `map-client/e24-m5-t10a`; **for the shell's
   window, a finding; nothing changes in your paths**): the user's second kit (`m5b.txt`, parts

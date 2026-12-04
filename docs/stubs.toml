@@ -64,12 +64,6 @@ reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is 
 epic   = "E31"
 
 [[stub]]
-id     = "ADV-STUB-9"
-where  = "crates/h3-game/src/state/battle.rs::start_battle"
-reason = "A battle from the map leaves BattleSetup.retreat's other facts (ADR-0027 point 14: each hero's experience, its artifacts' worth, a Tavern town of its player to hire it again) at their default, which never retreats: the facts are read only for a computer player's hero, E31's (E08 decision 123, T54; E10 decision 6). Since E10 T10b2 `wanted` is set for the side whose hero the scenario's goal 5 names (GAM-VIC-009, E10-design.md section 34). The Tavern fact is ready since E09 T38b1 (a retreated hero returns into its owner's tavern, TWN-TAV-006: `h3_towns::has_tavern` over the owner's towns other than the battle's)"
-epic   = "E31"
-
-[[stub]]
 id     = "ADV-STUB-19"
 where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
 reason = "The four information spells (Visions, Disguise, View Earth, View Air: the original's adventure_spell cases 2 to 5) have no binding in the adventure part, so a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`): they come with E12's information objects (E08 decision 406; increment 15's design note section 3)"
@@ -316,6 +310,12 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
+# --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
+# The sub-lane's stubs below this line, counted from MCL-STUB-100.
+
+# --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
+# The sub-lane's stubs below this line, counted from MCL-STUB-200.
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]
@@ -536,4 +536,10 @@ epic   = "E31"
 id     = "AI-STUB-39"
 where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
 reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), the adventure lane's to decide (its inbox)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-40"
+where  = "crates/h3-game/src/computer/battle.rs::defending"
+reason = "The original's computer player (E31 T4c): the attacker's split (CPU-ANS-012) reads the defending army as adventure_battle stores it, which for a siege a town's visitor defends is the visitor's army after the town's garrison merged into it (TWN-SIE-002, garrison_merge 0x44B820, in town_visit before the battle); the merge is h3_adventure's (crate-private), so the split reads the visitor's army as it stands. A public read of the merged army (the town lane's) would close it"
 epic   = "E31"

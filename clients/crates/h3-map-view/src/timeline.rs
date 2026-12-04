@@ -155,8 +155,8 @@ use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
-    AnswerAsked, AnswerKey, BattleAsked, Fought, Hosted, LevelAsked, Pick, Reach, RevisitAsked,
-    Stand, WalkAsked,
+    AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, Hosted, LevelAsked, Pick, Reach,
+    RevisitAsked, Stand, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2631,6 +2631,11 @@ enum Told {
     Expired,
     /// Any other (a find told again): its close goes to the idle step.
     Plain,
+    /// A hosted dialog's box after its close (E27 M5 T7, decision 116, B2: Save's GENRLTXT 351,
+    /// [`Closing::told`]): its close the mouse looked at again where it is (*provisional*:
+    /// recorded, `scn-save`'s `map-2` shows the tile's hint with no move; the code not read), then
+    /// the idle step.
+    Hosted,
 }
 
 impl Loop {
@@ -2984,8 +2989,10 @@ impl Loop {
     }
 
     /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
-    /// T1b, decision 79): in play, with [`Hosted::dialogs`]; the map runs on under the dialog, the
-    /// host giving it no input until the dialog closed. None since [`Loop::close_dialog`].
+    /// T1b, decision 79): in play, with [`Hosted::dialogs`]; the map under the dialog runs the
+    /// tick alone, its objects too with the host's graphics option (E27 M5 T7, decision 116:
+    /// [`Loop::under_dialog`]), the host giving it no input until the dialog closed. None since
+    /// [`Loop::close_dialog`].
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.dialog_asked
@@ -2994,17 +3001,32 @@ impl Loop {
     /// The dialog asked at `t` closed by the host (E27 M5 T1b): listed as closed
     /// ([`Hosted::closed`], so that a run from before `t` does not ask it again), the question
     /// cleared; `closing`, when it opened (E27 M5 T2b1, CLT-Q182 (b)): the map's millisecond it
-    /// closed at and the mouse's point then, kept ([`Hosted::closes`]) for the loop's run at that
-    /// millisecond ([`Loop::dialog_gone`]).
-    pub fn close_dialog(&mut self, t: u32, closing: Option<(u32, [i32; 2])>) {
+    /// closed at, the mouse's point then and the box shown after it (E27 M5 T7), kept by `t`
+    /// ([`Hosted::closes`]) for the loop's run at that millisecond ([`Loop::dialog_gone`]) and
+    /// the map's stillness from `t` to it ([`Loop::under_dialog`]).
+    pub fn close_dialog(&mut self, t: u32, closing: Option<Closing>) {
         if let Some(host) = &mut self.host {
             let host = Arc::make_mut(host);
             host.closed.push(t);
-            host.closes.extend(closing);
+            host.closes.extend(closing.map(|c| (t, c)));
         }
         if self.dialog_asked == Some(t) {
             self.dialog_asked = None;
         }
+    }
+
+    /// Whether a hosted dialog shows over the map at `t` (E27 M5 T7, decision 116, CLT-Q184): one
+    /// asked and not closed yet, or (a run again) `t` after a closed one's ask and before its
+    /// close ([`Hosted::closes`]). The original's `system_options_proc` (and Save's screen's
+    /// procedure, its boxes' loops) runs `adventure_tick` alone: no idle message
+    /// ([`Loop::idle_message`]).
+    fn under_dialog(&self, t: u32) -> bool {
+        self.dialog_asked.is_some()
+            || self.host.as_ref().is_some_and(|h| {
+                h.closes
+                    .iter()
+                    .any(|(asked, closing)| *asked < t && t < closing.at)
+            })
     }
 
     /// A hosted dialog's close at `t` (E27 M5 T2b1, CLT-Q182 (b), *provisional*: recorded,
@@ -3012,17 +3034,23 @@ impl Loop {
     /// whole after the dialog (every item drawn, so the status bar's hint hidden,
     /// [`Loop::draw_lists`]), the arrow the dialog set (`system_options_open`'s
     /// `mouse_set_cursor(0, 1)` 0x41AC38: the adventure cursor's frame 0) shown at the mouse's
-    /// point, no mouse-over until the mouse moves.
+    /// point, no mouse-over until the mouse moves. Since E27 M5 T7 (decision 116, B2) the close's
+    /// box then opens over it (Save's GENRLTXT 351, `game_save_dialog` 0x41835A after the screen's
+    /// close: [`Told::Hosted`]).
     fn dialog_gone(&mut self, t: u32) {
         let closes = self.host.as_ref().map_or(&[][..], |h| h.closes.as_slice());
-        let Some(&(_, point)) = closes.iter().find(|&&(at, _)| at == t) else {
+        let Some((_, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
             return;
         };
+        let (point, told) = (closing.point, closing.told.clone());
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
         self.draw_lists();
         self.draw(t);
+        if let Some(told) = told {
+            self.open_box(told, Told::Hosted);
+        }
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
@@ -3419,11 +3447,25 @@ impl Loop {
         if self.held.is_some() || self.dragging.is_some() {
             return;
         }
+        // A hosted dialog over the map (E27 M5 T7, decision 116, CLT-Q184): the tick alone, no
+        // expiry and no edge scroll; the objects' step and the idle redraws only with the host's
+        // graphics option (`Hosted::animated_under_dialogs`).
+        if self.under_dialog(t) {
+            if self.host.as_ref().is_some_and(|h| h.animated_under_dialogs) {
+                self.idle_step(t);
+            }
+            return;
+        }
         // The turn's time out (E24 M5 T5 part five): the expiry's box, the message not handled.
         if self.expires(t) {
             return;
         }
         self.edge(t);
+        self.idle_step(t);
+    }
+
+    /// The idle step's redraws (0x408A88 on): each redraw steps the objects once.
+    fn idle_step(&mut self, t: u32) {
         // Each redraw steps the objects once (0x408B26); one later than a step leaves the deadline
         // at the clock, so the loop's next turn, in the same millisecond, redraws again: after a
         // walk the screen shows the last of them (M2 T3b, design §3.8).
@@ -4961,6 +5003,11 @@ impl Loop {
         match (boxed.told, id) {
             (Told::Question, boxes::YES) => self.turn_change(t),
             (Told::Warning, _) => self.turn_proceed(t),
+            (Told::Hosted, _) => {
+                self.look_again();
+                self.idle_message(t);
+                Ok(())
+            }
             _ => {
                 self.idle_message(t);
                 Ok(())

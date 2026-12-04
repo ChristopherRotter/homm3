@@ -23,15 +23,26 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 - **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
   increment 4, the record `E31-log.md` T4), in order, about one session each:
-  - **T4c** — the fights: ADV-STUB-9 `cross-lane` (the retreat facts, the leave question), the
-    attacker's split. **Next.** (T4a done 2026-12-03: the yes or no and the picks; T4b done
-    2026-12-03: the purchases, the exchanges, the level-up and the meeting loop; `E31-log.md`.)
   - **T4d1** — AI-QUIRK-1 registered (a `shared/` pull request for the registry and the
-    profiles first) and the values' 26 slips; **T4d2** the towns' and the answers' 13 and the new;
-    **T4d3** the planning's and the search's 10 (`h3_adventure::search` `cross-lane`).
+    profiles first) and the values' 26 slips. **Next.** (T4a done 2026-12-03: the yes or no and
+    the picks; T4b done 2026-12-03: the purchases, the exchanges, the level-up and the meeting
+    loop; T4c done 2026-12-04: the retreat facts, the leave question, the env's answer, the
+    attacker's split; `E31-log.md`.) **T4d2** the towns' and the answers' 13 and the new (T4c's:
+    #37's attacker half, the split's 16-bit threshold, CPU-ANS-012); **T4d3** the planning's and
+    the search's 10 (`h3_adventure::search` `cross-lane`).
   - **T4e** — trace T-A to day 7 with one-sided guards, the shipped maps' sweep, the checkpoint.
 
 ## Inbox
+
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning (E31 and the env);
+  nothing to do now**): E10 decision 54 (the user) builds the computer's difficulty factors in E10's
+  increment 3, gated by `PlayerSetup::human`: a computer seat's starting row (GAM-RES-002's computer
+  row; E08 decision 16 ends), its gold income × 3/4, 5/4 or 3/2 on Easy, Expert and Impossible and
+  its resource raise on Expert and Impossible, in `day_income` (T15a, T15b), with the handicap; so
+  the public `day_income` your computer's weights read (E31 T2d) becomes the original's
+  `player_daily_income` whole. Not built: the computer's kind draw (P +0x34), yours. A seat's bonus
+  and handicap join `AdventureEnv`'s setup choices (none by default) in T15c, `cross-lane` only
+  where your build breaks. Design note `docs/epics/E10-design.md` §41, §47, §49.
 
 - 2026-12-04 (the adventure lane, E10 T12, `adventure/e10-t12`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do**): the audit of E10's increment 2
