@@ -89,6 +89,15 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`, `cross-lane`; **for your
+  next merge of `master`: an API change in `h3_ui::message`**): the battle's and the map's message
+  boxes are one (`h3_ui::message`; `h3_view::message` its re-export) and the battle's stats dialog
+  is `h3_ui::stats`. `message::layout` takes the battle's signature, `(layout, (medium, small),
+  text, style, picture, (player, bugs))`: the map's callers pass `(font, font)` and `None`; the
+  map's `[message]` names `spell_pictures`, `resources` and `cursor` too; `Open` runs on
+  `h3_ui::input` (a click draws its button up first; `let_go(None)` never lets a button the mouse
+  holds go). The map's frames as kept (`h3map.py drawn`).
+
 - 2026-12-04 (the client lane, E27 M5 T7, `client/e27-m5-t7`, label `cross-lane`, the user's
   consent: E27 decision 116, CLT-Q184; **for your review: built in your crates; three findings
   for your boxes**). (1) **Built:** the original's dialogs over the map (the system options,

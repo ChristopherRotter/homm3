@@ -25,3 +25,10 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 - **Depends on:** the lane's `map-client/e24-sub-lanes` (merged). **Status:** ready.
 
 ## Inbox
+
+- 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`; **for your town screen**):
+  the battle's and the map's message boxes are one (`h3_ui::message`: `layout` now takes
+  `(layout, (medium, small), text, style, picture, (player, bugs))`, and `Style::Popup` for a
+  right-click's popup) and the creature dialog is `h3_ui::stats` (the battle's, unchanged). Its
+  Dismiss and Upgrade come at M6 T1b; its seam for the town's Upgrade (protocol v101) is told
+  here then.

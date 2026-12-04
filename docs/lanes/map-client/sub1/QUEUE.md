@@ -16,19 +16,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 
 The army's parts the hero screen, the meeting and the town screen share: the creature dialog, the
 split dialog, the army dialog's two bars. Cut in three; the message box under the creature dialog
-made one in `h3-ui` (the user's choice over extending the map's copy).
-
-#### E24 M6 T1a — the creature dialog in `h3-ui` (in progress)
-
-- **Scope:** the two message boxes made one in `h3-ui` (`h3_ui::message`: the map's copy grown with
-  the battle's popup, its one picture, its frame colours by the acting side and its `frame`; its
-  buttons on `h3_ui::input`, decision 20; `h3_view::message` its re-export), then the creature
-  dialog moved from `h3_view::stats` into `h3-ui` (`cross-lane` with the client lane, consented
-  at T0); both viewers' behaviour unchanged, no map window yet.
-- **Acceptance:** the client workspace's tests, clippy and coverage (`clients/scripts/check.sh`);
-  the battle's and the map's frames as kept (`h3drive.py drawn`, `h3map.py drawn`); the client
-  lane's inbox told.
-- **Depends on:** T0 (done). **Status:** in progress.
+made one in `h3-ui` (the user's choice over extending the map's copy). **T1a done** 2026-12-04
+(the log's "M6 T1a": one message box and the creature dialog in `h3-ui`, `h3_ui::message` and
+`h3_ui::stats`).
 
 #### E24 M6 T1b — the creature dialog on the map and the split dialog
 
@@ -39,7 +29,7 @@ made one in `h3-ui` (the user's choice over extending the map's copy).
   frame by frame.
 - **Acceptance:** their recordings exact; the creature dialog's Upgrade ready for M7 (its seam
   told in `sub2/QUEUE.md`'s inbox).
-- **Depends on:** T1a. **Status:** ready after T1a.
+- **Depends on:** T1a (done). **Status:** ready.
 
 #### E24 M6 T1c — the army dialog and a mine's Leave Guards
 
