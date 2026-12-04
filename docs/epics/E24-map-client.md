@@ -278,7 +278,10 @@ clock and the battles as the original's.
   battle whose defender acts first keeps the attacker in turn; the engine tells a hero coming into
   sight, `HeroSighted`, protocol v104, and a view set up again starts with it; another human's turn
   seen live, not played again before the cover; `cross-lane` in the adventure and server lanes'
-  crates); then T11c, T11d, a fourth hand test and M5 archived.
+  crates), T11c **done** 2026-12-04 (the log's "M5 T11c", design §5.51: the battle's tracks
+  decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track (MCL-Q95),
+  the panel buttons' press sample, the battle's sound in the report; `cross-lane` in the client
+  lane's `h3-battle-client`, the common `h3-ui`); then T11d, a fourth hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -645,6 +648,13 @@ here.
   the record since brought into sight (`HeroSighted`, v104) on the tile it first came into sight
   on, shown from the start rather than at its step into sight; a whole record's viewer still
   leaves such a hero out (MCL-Q53 (c)).
+- The battle's start and sound in play (M5 T11c, *provisional*; design §5.51): the battle's combat
+  track and end tunes decoded ahead from the walk's or answer's reply that begins it (the host
+  keeping them, 34 MB a combat track); the hand-over waiting for a terrain track still decoding
+  (about 180 ms in that case); in the client's profile a regained focus leaves a pending track the
+  one to come (MCL-Q95, the common `h3-ui`, the battle viewer and the shell too); the panel's press
+  sample at 0x40 at a press, a move back over the held button and a hotkey's key down (the boxes'
+  and the stats dialog's buttons still silent); the battle's sound lines in the window's report.
 
 **M7's** (queued for its closure, T8):
 

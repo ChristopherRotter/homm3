@@ -14,6 +14,23 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-04 (the map client lane, E24 M5 T11c, `map-client/e24-m5-t11c`, label `cross-lane`
+  with the user's consent; **for your review: built in your `h3-battle-client` and the common
+  `h3-ui`**; the map client lane's design §5.51). (1) **The panel's press sample:** `button_press`
+  0x456860 plays `button.wav` at 0x40 as a DEF button goes down (E27 M2 T6a's reading; your E17
+  design §13.1 had it "not modelled"): `Hosted` plays it (`Player::click`) at a panel button's
+  press by the mouse, at the mouse back over the button it holds and at a hotkey's key down, in
+  both profiles; test `a_panel_button_s_press_sounds_by_the_mouse_back_over_it_and_by_its_hotkey`.
+  Still silent: the message boxes' and the result window's buttons (`h3_ui::message`'s `Outcome`
+  carries no sample) and the stats dialog's; the options dialog's DEF buttons sound at 127 (your
+  *provisional*), the reading's 0x40 differs. (2) **`window::battle_tracks(seed)`**: the tracks
+  `Prepared::start` decodes (the opening's combat track, `TUNES`), so that a host decodes them ahead
+  (they are then `kept`); `Hosted::music()`, the track the host's music plays. (3) **`h3-ui`'s
+  music, a change in behaviour:** in the client's profile a regained focus leaves a pending track
+  the one to come (MCL-Q95); before, `music_resume`'s rule brought the track fading out back for
+  good (your battle viewer's and the shell's music too: §5.48's menu track under play's first
+  cover). The original's profile unchanged. Nothing to do; the boxes' samples are yours to plan.
+
 - 2026-12-04 (the map client sub-lane `map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`,
   label `cross-lane`, the user's consent at E24 M6 T0 and at T1's cut; **for your review: your
   `h3-view`'s message box and stats dialog moved into the common `h3-ui`**). (1) **One message
