@@ -59,7 +59,7 @@ use h3_protocol::wire::{
 };
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Notify, mpsc, watch};
-use tokio::time::{Instant, sleep_until, timeout};
+use tokio::time::{Instant, sleep_until, timeout, timeout_at};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{
@@ -495,16 +495,18 @@ pub(crate) async fn serve<T: Transport>(
             // What the game queued before the stop goes out before the goodbye: the select may
             // pick the stop over a frame already waiting, and a seat or a spectator would miss the
             // game's last messages (E16 M7 T1; a test's clock seen missing under load). A queued
-            // frame that closes the connection ends it in the goodbye's place.
+            // frame that closes the connection ends it in the goodbye's place. The frames get one
+            // `LINGER` in all (M7's review), so a slow reader cannot outlast the stop's grace.
             Wake::Stop => {
                 let mut last = goodbye(GoodbyeReason::Shutdown);
+                let until = Instant::now() + LINGER;
                 if let Some(bound) = &mut link.bound {
                     while let Some(queued) = bound.from_game.try_recv() {
                         if queued.close {
                             last = queued;
                             break;
                         }
-                        let sent = timeout(idle, transport.send(queued.text)).await;
+                        let sent = timeout_at(until, transport.send(queued.text)).await;
                         if !matches!(sent, Ok(true)) {
                             break;
                         }
@@ -1327,8 +1329,9 @@ pub(crate) async fn listen(
     }
 }
 
-/// How long a stopping server waits for its connections to close: each one's goodbye and close
-/// take at most two `LINGER`s.
+/// How long a stopping server waits for its connections to close: each one's frames its game
+/// queued before the stop take at most one `LINGER` (M7's review), its goodbye and close about two
+/// more.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
 
 #[cfg(test)]

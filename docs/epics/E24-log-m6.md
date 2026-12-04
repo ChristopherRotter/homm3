@@ -95,7 +95,7 @@ in play yet (no host until T1c and T3); the recordings are part two.
   town, no ground; the computer's private port of `army_stack_morale`, `army_stack_luck` and
   `stack_base_morale` moved there unchanged, the computer calling it; its tests, the golden
   replays and the bot reports unchanged). `observe` fills `HeroInfo::facts` for the owner's own
-  heroes; **protocol v107** (after #1408's v105 and #1411's v106); a fold keeps them as they were
+  heroes; **protocol v108** (after #1408's v105, #1411's v106 and #1415's v107); a fold keeps them as they were
   (`MCL-STUB-100`; the fold gate's part "hero facts" under it). The battle lane's inbox: the
   Hourglass's cap before the Halflings' minimum on the map, after it in the battle (theirs to
   check).

@@ -212,7 +212,7 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| details(a, b, rest),
     },
-    // E24 M6 T1b1 (v107): an own hero's facts, `observe`'s alone (`MCL-STUB-100`).
+    // E24 M6 T1b1 (v108): an own hero's facts, `observe`'s alone (`MCL-STUB-100`).
     Part {
         name: "hero facts",
         stubs: &["MCL-STUB-100"],
@@ -3154,7 +3154,7 @@ fn a_hire_folds_as_observe_shows_it() {
                     for event in &wire {
                         view.fold(event);
                     }
-                    // The hired hero's facts are `observe`'s alone (`MCL-STUB-100`, v107): the
+                    // The hired hero's facts are `observe`'s alone (`MCL-STUB-100`, v108): the
                     // fold has none for it.
                     let mut observed = observe(&trial, &rules, viewer);
                     for info in &mut observed.heroes {

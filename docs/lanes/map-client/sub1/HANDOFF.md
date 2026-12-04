@@ -14,7 +14,7 @@ lane HANDOFF's (three sessions).
   and the creature dialog in `h3-ui`). **T1b** cut by the user at its start (2026-12-04): T1b1 the
   creature dialog on the map **with its facts** (the engine's view, `cross-lane` under T0's
   consent), T1b2 the split dialog; both recorded over the original's hero screen, the host masked.
-  **T1b1 part one done** (PR #PRNUM, `cross-lane`: the engine's facts at **protocol v107**,
+  **T1b1 part one done** (PR #PRNUM, `cross-lane`: the engine's facts at **protocol v108**,
   GAM-HER-004, GAM-HER-005, `MCL-STUB-100`; the map's dialog `h3_map_view::creature`); **next: T1b1
   part two**, the harness and the recordings (the queue's entry), then T1b2, T1c, T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
@@ -36,8 +36,8 @@ lane HANDOFF's (three sessions).
   battle lanes to avoid duplication). Read the map's dialog (design §6.1); `Form::Map`; two
   workers in `/home/claude/wt-facts`: the engine's facts (the computer's morale and luck port
   moved to `h3_game::facts`, `h3_battle::stack_stats` public) and the client's builder
-  (`h3_view::account` shared with the battle client). `master` merged twice (v105, v106 taken:
-  ours v107); #1412's setup moved Judgement Day's pinned hash, re-pinned here (the window game
+  (`h3_view::account` shared with the battle client). `master` merged three times (v105 to v107 taken:
+  ours v108); #1412's setup moved Judgement Day's pinned hash, re-pinned here (the window game
   run again with `h3play.py`). Disk ran short: the stale baseline build and the coverage builds
   removed.
 

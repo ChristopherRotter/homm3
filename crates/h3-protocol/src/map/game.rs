@@ -829,7 +829,7 @@ fn hero_info(h: &EngineInfo) -> HeroInfo {
     }
 }
 
-/// An own hero's facts on the wire (protocol v107, E24 M6 T1b1).
+/// An own hero's facts on the wire (protocol v108, E24 M6 T1b1).
 fn hero_facts(f: &EngineFacts) -> HeroFacts {
     HeroFacts {
         morale_luck: f
