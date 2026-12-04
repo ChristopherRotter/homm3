@@ -21,8 +21,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xb4dede50b8e2ef41",
-    "0x68e9e9e316e8b8b4",
+    "0x3b1119e1b6ea2bae",
+    "0xea13e8768e06b2d8",
 ]
 
 [replay]
@@ -63,7 +63,7 @@ import_version = 32
 
 [result]
 day = 7
-final_hash = "0x68e9e9e316e8b8b4"
+final_hash = "0xea13e8768e06b2d8"
 
 [[players]]
 colour = 0

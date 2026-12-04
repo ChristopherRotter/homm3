@@ -5059,3 +5059,61 @@ the map's track had played through the whole battle. Design §5.51.
   (`h3-battle-client`, over the staged installation, a dummy device; the release off the button
   silent). The map's `Player::ahead` and `lend` have no device test (the crate's audio has none;
   the scratch runs above are their check).
+
+### M5 T11d — the attack beside a guard, the options' close (2026-12-04, `cross-lane`)
+
+The third hand test's last two findings (the log's "M5's third hand test": part 2's 1, part 1's
+note). At the start the user took both in one pull request, `cross-lane` in the server lane's
+`h3-protocol`, and answered MCL-Q37 (a) for the guarded tiles. Design §5.52. The PC's originals
+and the third kit's files staged first; `master`'s Clients run (734b691) green, the setup's
+baseline lost to a VM restart.
+
+- **Read:** the cursor over a guarded tile is `Hover::kind`'s attack by the facts' guard bits,
+  which a record's start writes as none (`stub: MCL-Q37` in `engine::hover`); the engine's
+  `Moves` answer told no guard. The options' delay: after `dialogs::host` returned, play drops
+  its next frame and `continue`s; the loop's wait then had nothing due (`WAIT_MS`, 250 ms) and
+  drew the close's whole redraw only after it (the kit's `m5c.txt`: a frame 253.5 ms late in the
+  second game of part 1, seven Returns).
+- **Built:** `Moves::guarded` and `Moves::guarded_tiles` (v109), `map::game::moves(reach, state,
+  rules)` (each reachable tile's node when `AdventureState::guard_of` names a guard);
+  `Reach::guarded`, `Hover::cursor_by`'s `guarded` (the play's reach's; none: the facts');
+  `window::wait_ms` (no wait while a whole redraw is due, after a hosted dialog or battle).
+- **Tests:** `a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_replays`
+  (every tree's guarded tiles the engine's, ascending, some seen),
+  `a_client_reads_the_tree_and_refuses_a_malformed_one` (a node out of the tree, node 0 and a
+  passed one name none), `a_reach_holds_each_tile_s_path_and_cost`,
+  `the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach` (the reach's set
+  decides, not the fixture's bits), `the_wait_for_input_ends_at_the_next_draw_and_not_before_a_whole_one`.
+- **Judgement Day's pinned hash moved on `master`** (`check.sh` with the originals; `master`
+  734b691 fails alike, CI never runs it): #1412 (E10 T15a, the setup's bonus and handicap at a
+  game's start) changed the state, not the game (128 commands, day 8, the same report).
+  `0x58461e75a900b286` → `0xcf678062f09a28e1` in the test and both files' headers; the window
+  game run again (`h3play.py run`, this branch's release build): 16 views, every frame read back
+  exact and the headless loop's, its replay the script's byte for byte.
+- **Checks:** `h3shell.py drawn` (104 recipes, 0 not as recorded: the options' in play exact),
+  `h3map.py drawn` (every situation and sequence the same, the 20 scripted games with the
+  engine's binaries); `check.sh` with the originals (all gates, coverage 100 %); the server and
+  map-client scoped verifies (only `check-lane`, the cross-lane result; the server's bench
+  `session-random-play-full` +0.46 %; its coverage asked `guarded_tiles` to drop an unreachable
+  `?`, and the wire's JSON form test the new field); `check-lane --cross-lane` ok.
+- **`master` merged** twice (#1415, the server lane's E16 M7 T5, took v107; #1416, `map-client-sub1`'s
+  M6 T1b1, v108 and the same re-pin of Judgement Day): this change is protocol **v109**.
+
+### M5 T11's kit — the fourth hand test's kit (2026-12-04)
+
+On `map-client/e24-m5-kit4`, `master` at 3f94b68 (T11d's #1419 merged; its Clients run green).
+Built `h3-client.exe` and `h3-map-view.exe` for Windows (10 min on two CPUs; Windows' own DLLs
+only), their `clients/` data and the packs beside them as in the third kit: `m5d.cmd`,
+`m5d-notes.txt`, `m5d/`, zipped as `m5d-kit.zip`, attached to the session's chat and unpacked into
+the user's `clients\out\win\` through the PC's bridge (the commit takes the chat's file).
+
+- **The sheet's two parts:** (1) the hot seat from the shell's Begin: the System Options' Return
+  at once with the mouse still (T11d), the attack cursor beside a monster reached today (T11d);
+  (2) play's battles on Judgement Day with two humans: the guard's cursor beside the Royal
+  Griffins, the battle's start without the freeze and the combat track about 7 s in (the user
+  notes when; the report's `battle:` lines in `m5d.txt`), the panel's clicks (T11c), a cast's
+  cursor and shade and the map's options after the battle (T11a), two humans meeting: the other's
+  hero seen as it comes into sight, a battle of two humans played on (T11b). The "not built yet"
+  list adds the cursor beyond today's reach (MCL-Q37) and the alike openings (MCL-Q96).
+- **Next:** the user's fourth hand test (`m5d-notes.txt`), its findings cut with the user; then
+  M5 archived and the README's E24 row (a `shared/` PR).

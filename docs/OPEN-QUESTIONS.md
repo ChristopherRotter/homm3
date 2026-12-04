@@ -297,6 +297,15 @@ as MCL-Q36's (notes in the adventure and server lanes' inboxes, 2026-11-19). Mea
 written (no reach, no guarded tile, no army, no guards: `stub: MCL-Q37` in `h3_map_view::engine`'s
 hover). Blocks nothing until M4 T4 plays a record's walks.
 
+**Partly answered** (the user, 2026-12-04, at E24 M5 T11d: the third hand test's missing attack
+cursor beside the Royal Griffins): **(a) for the guarded tiles in play**, `cross-lane` in the server
+lane's `h3-protocol`: the `Moves` answer names the reachable tiles a monster guards by their nodes
+(`Moves::guarded`, protocol v109, from the engine's `AdventureState::guard_of`; h3-adventure
+unchanged), play's reach carries them (`h3_map_view::reach::Reach::guarded`) and the cursor reads
+them there in place of the start's facts. Still open: the costs over several days, another team's
+army at level 0, a visited bank's guards, and a whole record's guarded tiles (a record holds no
+answer).
+
 #### MCL-Q38 — A shipped map's town list at a new game is not in the map's order (E24 M4 T3b2, a capture)
 
 At a new game the original lists a player's towns in the map's order on every writer's map

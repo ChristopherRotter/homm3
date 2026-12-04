@@ -6,9 +6,12 @@
 //! 0x527760 but its experience weight, [`gains`]). Nothing here changes the hero: the original
 //! raises the record's numbers and lowers them back, the port values a changed copy.
 
+use alloc::vec::Vec;
+
 use h3_battle::estimate::{CasterRecord, EstimateHero};
 use h3_content::SpellId;
 use h3_content_battle::{SpellAiKind, SpellAiKinds};
+use h3_contracts::BattleHero;
 
 use super::fight::{self, Fighter};
 use crate::{GameRuleset, GameState};
@@ -45,6 +48,29 @@ pub(super) fn damage_kinds(kinds: SpellAiKinds) -> bool {
 /// map tile (`hero_tile_spell_field` 0x4E4FA0: the spell masteries' field, its special ground's).
 pub(super) fn record(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> CasterRecord {
     let (battle_hero, spells) = fight::battle_hero(rules, hero);
+    record_of(state, rules, hero, (battle_hero, spells))
+}
+
+/// [`record`] as if `hero` had a spell book (AI-QUIRK-1's fixed side of an artifact that gives
+/// one, survey §5.5 #44: `artifacts`' code 18): its record with power unless a `NoCasting` effect
+/// (the Orb of Inhibition) takes it.
+pub(super) fn record_with_book(
+    state: &GameState,
+    rules: &GameRuleset,
+    hero: Fighter<'_>,
+) -> CasterRecord {
+    let (mut battle_hero, spells) = fight::battle_hero(rules, hero);
+    battle_hero.magic.spell_book.get_or_insert_with(Vec::new);
+    record_of(state, rules, hero, (battle_hero, spells))
+}
+
+/// The caster record of `hero` with its battle hero and available spells built.
+fn record_of(
+    state: &GameState,
+    rules: &GameRuleset,
+    hero: Fighter<'_>,
+    (battle_hero, spells): (BattleHero, Vec<SpellId>),
+) -> CasterRecord {
     let ground = fight::ground(state, rules, hero.on_map.pos).battlefield;
     let reads = EstimateHero {
         hero: &battle_hero,
