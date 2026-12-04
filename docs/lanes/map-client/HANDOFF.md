@@ -31,7 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): T11a (`map-client/e24-m5-t11a`, `cross-lane`; the number in the newest session entry; #1380 merged). The review branches
+- **Open pull requests** (2026-12-04): #1387, T11a (`map-client/e24-m5-t11a`, `cross-lane`; watch it until it merges; #1380 merged). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -61,7 +61,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   into T11a to T11d. T11a: the seat's pairing ruled out by a probe of the record; the mouse's
   track stayed busy after a hero's own cast (also in a battle fought here); the original's turn
   going on read and built (`Start::resumes`, the shade again in the client's profile).
-  **In progress:** the touched crates' tests, the PR.
+  The touched crates' tests with the originals, fmt, clippy, the scoped verify; PR #1387.
 
 - **2026-12-04, E24 M5 T10's kit** (the third hand test's; the PC about to leave: its
   originals, MP3s, shell videos and the second kit's files staged first, the bridge gone before
