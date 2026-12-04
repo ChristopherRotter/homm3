@@ -381,7 +381,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   compared frame by frame; play's frames where a scripted game gives both the same commands.
 - **Tasks** (this sub-lane's queue has each in full; each cut with the user at its start): T0, M7
   refined (**done** 2026-12-04: `E24-log-m7.md`, "M7 T0"); T1 the original's town screen read
-  (T1a1 the town's view, T1a2 the panel) and recorded (T1b); T2 the town screen drawn and animated as recorded;
+  (T1a1 the town's view, **done** 2026-12-04: the log's "M7 T1a1", design §7.1 to §7.4, MCL-Q300,
+  Q301; T1a2 the panel) and recorded (T1b); T2 the town screen drawn and animated as recorded;
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -627,3 +628,10 @@ here.
   stay on; a closed dialog keyed by the millisecond it was asked (none asked again on a run from
   before it); the composite drawn whole at each change; the System Options button not built where
   no host lends dialogs (`h3-map-view play`).
+
+**M7's** (queued for its closure, T8):
+
+- The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
+  `ab.toml`, per faction the background, the display pieces, the halls' companions and the
+  pieces in the drawing order (building, DEF, place, outline), generated once from the
+  executable's tables and kept as source; beside the map's asset tables until T2 places it.

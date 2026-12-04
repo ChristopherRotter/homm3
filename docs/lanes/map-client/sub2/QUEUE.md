@@ -6,37 +6,19 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T1a1 — the original's town screen read: the town's view
-
-- **Scope:** the code reading of the town's view, what T2 draws above the panel (no capture,
-  nothing built): the background by faction; each building's piece (`town_screen_load` 0x5C6870,
-  `town_screen_piece_create` 0x5C2EA0, `town_screen_piece_draw` 0x5C2FF0: the DEF, place, draw
-  order, outline and hit zone per faction, `town_building_defs`, `-outlines`, `-positions`,
-  `town_screen_draw_order`, read by the town lane at E09 T52), which pieces show (the standing
-  set, the display pieces `town_screen_pieces` 0x5C33F0 builds, the ship), the frames and the
-  150 ms step (`town_screen_proc`'s idle), the click map, the hover's outline and status text
-  (`town_screen_hover` 0x5C77A0), the right click's description; each compared with VCMI 1.7.5
-  (its `CCastleInterface` and the factions' configs), a difference or an oddity an `MCL-Q<n>`
-  from MCL-Q300.
-- **Acceptance:** `E24-design-m7.md` §7.1 onward; the readings in `docs/exe/map.toml`; the
-  buildings' table per faction (identifiers and numbers only: the DEFs' names, places, draw order,
-  outlines; ADR-0009) committed under `clients/map/` in a format queued for M7's review list
-  (*provisional*); the situations T1b must record for the view; the log's "M7 T1a1".
-- **Depends on:** T0 (done). **Status:** in progress (the user, T0: this session after T0; cut at
-  its start).
-
 ### E24 M7 T1a2 — the original's town screen read: the panel
 
-- **Scope:** the panel below the view and the screen's frame: `town_dialog_create` 0x5C34D0's
-  items (their places listed at T1a1: the town's picture, name and income, the hall's and the
-  fort's icons, the creature panel's eight cells, the two bars with their portraits, flags and
-  slots, the town list with its arrows, the split and Exit buttons, the status bar) and what draws
-  them (the bars `town_screen_bars` 0x5C6E10, the creature panel `town_creature_panel` 0x5C5B40,
-  the town list, the resource bar and the date, their hover texts in `town_screen_hover`), the
-  screen's opening and closing, its music and sounds; compared with VCMI 1.7.5 as T1a1.
+- **Scope:** the panel below the view and the screen's frame: `town_dialog_create` 0x5C34D0's items
+  (their places listed at T1a1, design §7.5 and the map entry: the town's picture, name and income,
+  the hall's and the fort's icons, the creature panel's eight cells, the two bars with their
+  portraits, flags and slots, the town list with its arrows, the split and Exit buttons, the status
+  bar) and what draws them (the bars `town_screen_bars` 0x5C6E10, the creature panel
+  `town_creature_panel` 0x5C5B40, the town list, the resource bar and the date, their hover texts
+  in `town_screen_hover`), the screen's opening and closing, its music and sounds; compared with
+  VCMI 1.7.5 as T1a1.
 - **Acceptance:** `E24-design-m7.md`'s panel sections; `docs/exe/map.toml`; the situations T1b
   must record for the panel; the log's "M7 T1a2".
-- **Depends on:** T1a1. **Status:** waiting (T1a1).
+- **Depends on:** T1a1 (done 2026-12-04: `E24-log-m7.md`, "M7 T1a1"). **Status:** ready.
 
 ### E24 M7 T1b — the original's town screen recorded
 

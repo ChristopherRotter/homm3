@@ -1,0 +1,387 @@
+# The town screen's view by faction (E24 M7 T1a1; design `docs/epics/E24-design-m7.md` §7.1 to
+# §7.3), the pack `base`'s factions: written from `Heroes3.exe`'s tables (the backgrounds'
+# prefixes 0x643040 with "%sBack.pcx", `town_screen_draw_order` 0x642EB4, `town_building_defs`
+# 0x643064, `town_building_positions` 0x68A9BC's x and y, `town_building_outlines` 0x68A38C; the
+# display pieces of `town_screen_pieces` 0x5C33F0's table 0x5C34A8; the halls' companions of
+# `hall_companions`, `town_build`'s switch 0x5BEC50), maintained as source afterwards.
+# Identifiers and numbers only (ADR-0009). The format is *provisional* (M7's review list): read
+# by nothing yet; T2 merges it into the map's asset tables or keeps it beside them.
+#
+# Per faction (`index` the game's faction 0 to 8): `background` the view's picture at (0, 0);
+# `display` the pieces the screen builds at every opening, always standing (none of them in the
+# faction's record); `companions` [hall, piece]: a piece standing once its hall was ever built;
+# `pieces` in the original's drawing order (later pieces draw over earlier ones and win the click
+# map): the building id, its DEF, its place on the screen, its outline PCX ("" none: no outline,
+# no hit zone; the hit zone's PCX is the outline's name with Z as its second letter).
+
+[table]
+id = "base"
+depends = []
+
+[[faction]]
+# castle
+index = 0
+background = "TBCsBack.pcx"
+display = [23]
+pieces = [
+    { building = 26, def = "TBCsholy", x = 456, y = 109, outline = "TOCsHoly" },
+    { building = 23, def = "TBCsext2", x = 46, y = 119, outline = "" },
+    { building = 7, def = "TBCscstl", x = 595, y = 66, outline = "TOCsCas1" },
+    { building = 8, def = "TBCscas2", x = 478, y = 66, outline = "TOCsCas2" },
+    { building = 9, def = "TBCscas3", x = 478, y = 37, outline = "TOCsCas3" },
+    { building = 0, def = "TBCsmage", x = 707, y = 166, outline = "TOCsMag1" },
+    { building = 1, def = "TBCsmag2", x = 707, y = 135, outline = "TOCsMag2" },
+    { building = 2, def = "TBCsmag3", x = 704, y = 107, outline = "TOCsM301" },
+    { building = 3, def = "TBCsmag4", x = 704, y = 76, outline = "TOCsM401" },
+    { building = 14, def = "TBCsmark", x = 413, y = 264, outline = "TOCsMrk1" },
+    { building = 15, def = "TBCssilo", x = 488, y = 228, outline = "TOCsMrk2" },
+    { building = 36, def = "TBCsdw_6", x = 303, y = 0, outline = "TOCsAng1" },
+    { building = 43, def = "TBCsup_6", x = 303, y = 0, outline = "TOCsAng2" },
+    { building = 30, def = "TBCsdw_0", x = 304, y = 92, outline = "TOCsPik1" },
+    { building = 37, def = "TBCsup_0", x = 304, y = 65, outline = "TOCsPik2" },
+    { building = 31, def = "TBCsdw_1", x = 360, y = 130, outline = "TOCsCrs1" },
+    { building = 38, def = "TBCsup_1", x = 360, y = 115, outline = "TOCsCrs2" },
+    { building = 32, def = "TBCsdw_2", x = 76, y = 57, outline = "TOCsGr1N" },
+    { building = 39, def = "TBCsup_2", x = 76, y = 35, outline = "TOCsGr2N" },
+    { building = 18, def = "TBCshrd1", x = 76, y = 53, outline = "TOCsGr1H" },
+    { building = 19, def = "TBCshrd2", x = 76, y = 35, outline = "TOCsGr2H" },
+    { building = 33, def = "TBCsdw_3", x = 176, y = 101, outline = "TOCsSwd1" },
+    { building = 40, def = "TBCsup_3", x = 176, y = 85, outline = "TOCsSwd2" },
+    { building = 21, def = "TBCsext0", x = 384, y = 193, outline = "TOCsCavM" },
+    { building = 35, def = "TBCsdw_5", x = 174, y = 190, outline = "TOCsCav1" },
+    { building = 42, def = "TBCsup_5", x = 160, y = 190, outline = "TOCsCav2" },
+    { building = 6, def = "TBCsdock", x = 478, y = 134, outline = "TOCsDkNN" },
+    { building = 20, def = "TBCsboat", x = 478, y = 134, outline = "TOCsDkNS" },
+    { building = 34, def = "TBCsdw_4", x = 563, y = 211, outline = "TOCsMon1" },
+    { building = 41, def = "TBCsup_4", x = 563, y = 173, outline = "TOCsMon2" },
+    { building = 17, def = "TBCsspec", x = 533, y = 71, outline = "TOCsLt01" },
+    { building = 10, def = "TBCshall", x = 0, y = 218, outline = "TOCsH101" },
+    { building = 11, def = "TBCshal2", x = 0, y = 176, outline = "TOCsH201" },
+    { building = 12, def = "TBCshal3", x = 0, y = 164, outline = "TOCsH301" },
+    { building = 13, def = "TBCshal4", x = 0, y = 154, outline = "TOCsH401" },
+    { building = 5, def = "TBCstvrn", x = 0, y = 230, outline = "TOCsTav1" },
+    { building = 16, def = "TBCsblak", x = 213, y = 251, outline = "TOCsBlak" },
+    { building = 22, def = "TBCsext1", x = 0, y = 198, outline = "TOCsTav2" },
+]
+
+[[faction]]
+# rampart
+index = 1
+background = "TBRmBack.pcx"
+companions = [[10, 23], [11, 27], [12, 28], [13, 29]]
+pieces = [
+    { building = 7, def = "TBRmcstl", x = 79, y = 31, outline = "TOrcas1" },
+    { building = 8, def = "TBRmcas2", x = 79, y = 18, outline = "TOrcas2" },
+    { building = 9, def = "TBRmcas3", x = 79, y = 18, outline = "TOrcas3" },
+    { building = 36, def = "TBRmdw_6", x = 502, y = 27, outline = "TOrdr1aa" },
+    { building = 43, def = "TBRmup_6", x = 502, y = 5, outline = "TOrdr2aa" },
+    { building = 26, def = "TBRmholy", x = 0, y = 54, outline = "TOrholy" },
+    { building = 16, def = "TBRmblak", x = 558, y = 105, outline = "TOraid" },
+    { building = 32, def = "TBRmdw_2", x = 668, y = 101, outline = "TOrelf1" },
+    { building = 39, def = "TBRmup_2", x = 665, y = 101, outline = "TOrelf2" },
+    { building = 35, def = "TBRmdw_5", x = 362, y = 90, outline = "TOruni1" },
+    { building = 42, def = "TBRmup_5", x = 362, y = 90, outline = "TOruni2" },
+    { building = 33, def = "TBRmdw_3", x = 287, y = 73, outline = "TOrpeg1a" },
+    { building = 40, def = "TBRmup_3", x = 287, y = 28, outline = "TOrpeg2a" },
+    { building = 31, def = "TBRmdw_1", x = 0, y = 154, outline = "TOrdwf1" },
+    { building = 38, def = "TBRmup_1", x = 0, y = 143, outline = "TOrdwf2" },
+    { building = 18, def = "TBRmhrd1", x = 0, y = 154, outline = "TOrdwf1h" },
+    { building = 19, def = "TBRmhrd2", x = 0, y = 143, outline = "TOrdwf2h" },
+    { building = 22, def = "TBRmext1", x = 0, y = 181, outline = "TOrdwft" },
+    { building = 34, def = "TBRmdw_4", x = 68, y = 146, outline = "TOrtre1" },
+    { building = 41, def = "TBRmup_4", x = 63, y = 146, outline = "TOrtre2" },
+    { building = 24, def = "TBRmhrd3", x = 47, y = 142, outline = "TOrtre1h" },
+    { building = 25, def = "TBRmhrd4", x = 47, y = 142, outline = "TOrtre2h" },
+    { building = 0, def = "TBRmmage", x = 454, y = 200, outline = "TOrmag1" },
+    { building = 1, def = "TBRmmag2", x = 438, y = 178, outline = "TOrmag2" },
+    { building = 2, def = "TBRmmag3", x = 418, y = 153, outline = "TOrmag3" },
+    { building = 3, def = "TBRmmag4", x = 406, y = 129, outline = "TOrmag4" },
+    { building = 4, def = "TBRmmag5", x = 384, y = 104, outline = "TOrmag5" },
+    { building = 10, def = "TBRmhall", x = 565, y = 216, outline = "TOrhal1" },
+    { building = 11, def = "TBRmhal2", x = 538, y = 187, outline = "TOrhal2" },
+    { building = 12, def = "TBRmhal3", x = 538, y = 187, outline = "TOrhal3" },
+    { building = 13, def = "TBRmhal4", x = 534, y = 187, outline = "TOrhal4" },
+    { building = 28, def = "TBRmext4", x = 295, y = 191, outline = "" },
+    { building = 5, def = "TBRmtvrn", x = 181, y = 229, outline = "TOrtav" },
+    { building = 30, def = "TBRmdw_0", x = 0, y = 236, outline = "TOrcen1a" },
+    { building = 37, def = "TBRmup_0", x = 0, y = 236, outline = "TOrcen2a" },
+    { building = 23, def = "TBRmext2", x = 327, y = 236, outline = "" },
+    { building = 27, def = "TBRmext3", x = 293, y = 235, outline = "" },
+    { building = 29, def = "TBRmext5", x = 260, y = 171, outline = "" },
+    { building = 14, def = "TBRmmark", x = 129, y = 301, outline = "TOrmrk1" },
+    { building = 15, def = "TBRmsilo", x = 245, y = 324, outline = "TOrmrk2" },
+    { building = 17, def = "TBRmspec", x = 555, y = 297, outline = "TOrgar1a" },
+    { building = 21, def = "TBRmext0", x = 555, y = 297, outline = "TOrgar2a" },
+]
+
+[[faction]]
+# tower
+index = 2
+background = "TBTwBack.pcx"
+pieces = [
+    { building = 7, def = "TBTwcstl", x = 304, y = 0, outline = "TOTCas1" },
+    { building = 8, def = "TBTwcas2", x = 301, y = 0, outline = "TOtcas2" },
+    { building = 9, def = "TBTwcas3", x = 301, y = 0, outline = "TOTCas3" },
+    { building = 26, def = "TBTwholy", x = 236, y = 14, outline = "TOTHolyA" },
+    { building = 30, def = "TBTwdw_0", x = 453, y = 221, outline = "TOTGrm1A" },
+    { building = 37, def = "TBTwup_0", x = 446, y = 221, outline = "TOTGrm2A" },
+    { building = 31, def = "TBTwdw_1", x = 4, y = 47, outline = "TOTGar1" },
+    { building = 38, def = "TBTwup_1", x = 4, y = 28, outline = "TOTGar2" },
+    { building = 18, def = "TBTwhrd1", x = 0, y = 47, outline = "TOTGar1H" },
+    { building = 19, def = "TBTwhrd2", x = 0, y = 28, outline = "TOTGar2H" },
+    { building = 21, def = "TBTwext0", x = 409, y = 82, outline = "TOTCasW" },
+    { building = 36, def = "TBTwdw_6", x = 75, y = 144, outline = "TOTTit1" },
+    { building = 43, def = "TBTwup_6", x = 75, y = 91, outline = "TOTTit2" },
+    { building = 32, def = "TBTwdw_2", x = 209, y = 177, outline = "TOTGol1A" },
+    { building = 39, def = "TBTwup_2", x = 209, y = 177, outline = "TOTGol2A" },
+    { building = 34, def = "TBTwdw_4", x = 511, y = 75, outline = "TOTGen1" },
+    { building = 41, def = "TBTwup_4", x = 511, y = 8, outline = "TOTGen2" },
+    { building = 0, def = "TBTwmage", x = 597, y = 82, outline = "TOTGld1" },
+    { building = 1, def = "TBTwmag2", x = 593, y = 65, outline = "TOTGld2" },
+    { building = 2, def = "TBTwmag3", x = 593, y = 48, outline = "TOTGld3" },
+    { building = 3, def = "TBTwmag4", x = 593, y = 31, outline = "TOTGld4" },
+    { building = 4, def = "TBTwmag5", x = 593, y = 14, outline = "TOTGld5" },
+    { building = 22, def = "TBTwext1", x = 702, y = 115, outline = "TOTGldL" },
+    { building = 33, def = "TBTwdw_3", x = 613, y = 95, outline = "TOTMag1" },
+    { building = 40, def = "TBTwup_3", x = 613, y = 74, outline = "TOTMag2" },
+    { building = 23, def = "TBTwext2", x = 593, y = 189, outline = "TOTGldW" },
+    { building = 35, def = "TBTwdw_5", x = 681, y = 208, outline = "TOTNag1" },
+    { building = 42, def = "TBTwup_5", x = 681, y = 157, outline = "TOTNag2" },
+    { building = 10, def = "TBTwhall", x = 0, y = 260, outline = "TOTHal1" },
+    { building = 11, def = "TBTwhal2", x = 0, y = 220, outline = "TOTHal2" },
+    { building = 12, def = "TBTwhal3", x = 0, y = 82, outline = "TOTHal3" },
+    { building = 13, def = "TBTwhal4", x = 0, y = 82, outline = "TOTHal4" },
+    { building = 16, def = "TBTwblak", x = 478, y = 211, outline = "TOTBlkA" },
+    { building = 5, def = "TBTwtvrn", x = 375, y = 278, outline = "TOTTav" },
+    { building = 14, def = "TBTwmark", x = 614, y = 292, outline = "TOTMrk" },
+    { building = 15, def = "TBTwsilo", x = 763, y = 214, outline = "TOTMrkS" },
+    { building = 17, def = "TBTwspec", x = 674, y = 276, outline = "TOTMrkA" },
+]
+
+[[faction]]
+# inferno
+index = 3
+background = "TBInBack.pcx"
+pieces = [
+    { building = 26, def = "TBInholy", x = 24, y = 10, outline = "TOiholy" },
+    { building = 10, def = "TBInhall", x = 0, y = 174, outline = "TOihal1" },
+    { building = 11, def = "TBInhal2", x = 0, y = 174, outline = "TOihal2" },
+    { building = 12, def = "TBInhal3", x = 0, y = 174, outline = "TOihal3" },
+    { building = 13, def = "TBInhal4", x = 0, y = 131, outline = "TOihal4" },
+    { building = 32, def = "TBIndw_2", x = 9, y = 325, outline = "TOihnd1" },
+    { building = 24, def = "TBInhrd3", x = 9, y = 301, outline = "TOihnd1h" },
+    { building = 39, def = "TBInup_2", x = 9, y = 273, outline = "TOihnd2" },
+    { building = 25, def = "TBInhrd4", x = 9, y = 273, outline = "TOihnd2h" },
+    { building = 36, def = "TBIndw_6", x = 420, y = 152, outline = "TOidvl1" },
+    { building = 43, def = "TBInup_6", x = 420, y = 105, outline = "TOidvl2" },
+    { building = 0, def = "TBInmage", x = 667, y = 127, outline = "TOimag1a" },
+    { building = 1, def = "TBInmag2", x = 667, y = 101, outline = "TOimag2a" },
+    { building = 2, def = "TBInmag3", x = 667, y = 83, outline = "TOimag3a" },
+    { building = 3, def = "TBInmag4", x = 667, y = 56, outline = "TOimag4a" },
+    { building = 4, def = "TBInmag5", x = 667, y = 35, outline = "TOimag5a" },
+    { building = 23, def = "TBInext2", x = 593, y = 104, outline = "TOipain" },
+    { building = 21, def = "TBInext0", x = 297, y = 0, outline = "TOicab1a" },
+    { building = 7, def = "TBIncstl", x = 222, y = 44, outline = "TOicas1a" },
+    { building = 8, def = "TBIncas2", x = 222, y = 44, outline = "TOicas2a" },
+    { building = 9, def = "TBIncas3", x = 222, y = 18, outline = "TOicas3a" },
+    { building = 22, def = "TBInext1", x = 227, y = 174, outline = "TOicasga" },
+    { building = 33, def = "TBIndw_3", x = 414, y = 204, outline = "TOidmn1" },
+    { building = 40, def = "TBInup_3", x = 414, y = 203, outline = "TOidmn2" },
+    { building = 34, def = "TBIndw_4", x = 359, y = 296, outline = "TOipit1" },
+    { building = 41, def = "TBInup_4", x = 359, y = 244, outline = "TOipit2" },
+    { building = 31, def = "TBIndw_1", x = 187, y = 248, outline = "TOigog1a" },
+    { building = 38, def = "TBInup_1", x = 187, y = 212, outline = "TOigog2a" },
+    { building = 35, def = "TBIndw_5", x = 220, y = 350, outline = "TOiefr1" },
+    { building = 42, def = "TBInup_5", x = 220, y = 282, outline = "TOiefr2" },
+    { building = 5, def = "TBIntvrn", x = 105, y = 219, outline = "TOitav" },
+    { building = 14, def = "TBInmark", x = 511, y = 301, outline = "TOimar1" },
+    { building = 15, def = "TBInsilo", x = 496, y = 337, outline = "TOimar2" },
+    { building = 30, def = "TBIndw_0", x = 614, y = 256, outline = "TOimp1a" },
+    { building = 18, def = "TBInhrd1", x = 614, y = 256, outline = "TOimp1ha" },
+    { building = 37, def = "TBInup_0", x = 614, y = 221, outline = "TOimp2a" },
+    { building = 19, def = "TBInhrd2", x = 614, y = 221, outline = "TOimp2ha" },
+    { building = 16, def = "TBInblak", x = 684, y = 253, outline = "TOiblka" },
+]
+
+[[faction]]
+# necropolis
+index = 4
+background = "TBNcBack.pcx"
+companions = [[10, 23], [11, 27], [12, 28], [13, 29]]
+pieces = [
+    { building = 35, def = "TBNcdw_5", x = 0, y = 31, outline = "TONBkn1" },
+    { building = 42, def = "TBNcup_5", x = 0, y = 30, outline = "TOnbkn2" },
+    { building = 21, def = "TBNcext0", x = 307, y = 61, outline = "TOnnecra" },
+    { building = 0, def = "TBNcmage", x = 341, y = 116, outline = "TONMag1" },
+    { building = 1, def = "TBNcmag2", x = 341, y = 97, outline = "TONMag2" },
+    { building = 2, def = "TBNcmag3", x = 341, y = 78, outline = "TONMag3" },
+    { building = 3, def = "TBNcmag4", x = 340, y = 62, outline = "TONMag4" },
+    { building = 4, def = "TBNcmag5", x = 343, y = 35, outline = "TONMag5" },
+    { building = 17, def = "TBNcspec", x = 18, y = 0, outline = "TOnshrda" },
+    { building = 7, def = "TBNccstl", x = 138, y = 66, outline = "TONCas1" },
+    { building = 8, def = "TBNccas2", x = 139, y = 66, outline = "TONCas2" },
+    { building = 9, def = "TBNccas3", x = 34, y = 18, outline = "TONCas3" },
+    { building = 36, def = "TBNcdw_6", x = 663, y = 25, outline = "TONBon1" },
+    { building = 43, def = "TBNcup_6", x = 662, y = 23, outline = "TONBon2" },
+    { building = 10, def = "TBNchall", x = 468, y = 76, outline = "TONHal1" },
+    { building = 11, def = "TBNchal2", x = 482, y = 56, outline = "TONHal2" },
+    { building = 12, def = "TBNchal3", x = 478, y = 26, outline = "TONHal3" },
+    { building = 13, def = "TBNchal4", x = 481, y = 26, outline = "TONHal4" },
+    { building = 26, def = "TBNcholy", x = 410, y = 88, outline = "TONholya" },
+    { building = 15, def = "TBNcsilo", x = 276, y = 185, outline = "TOnmrk2" },
+    { building = 14, def = "TBNcmark", x = 347, y = 215, outline = "TONMrk1" },
+    { building = 5, def = "TBNctvrn", x = 508, y = 189, outline = "TONTav" },
+    { building = 33, def = "TBNcdw_3", x = 607, y = 211, outline = "TONVam1" },
+    { building = 40, def = "TBNcup_3", x = 615, y = 193, outline = "TONVam2" },
+    { building = 34, def = "TBNcdw_4", x = 206, y = 207, outline = "TONLich1" },
+    { building = 41, def = "TBNcup_4", x = 222, y = 171, outline = "TONLich2" },
+    { building = 31, def = "TBNcdw_1", x = 502, y = 223, outline = "TONzomb1" },
+    { building = 38, def = "TBNcup_1", x = 498, y = 224, outline = "TONzomb2" },
+    { building = 30, def = "TBNcdw_0", x = 80, y = 222, outline = "TONSkel1" },
+    { building = 18, def = "TBNchrd1", x = 80, y = 222, outline = "TONSke1H" },
+    { building = 37, def = "TBNcup_0", x = 64, y = 222, outline = "TONSkel2" },
+    { building = 19, def = "TBNchrd2", x = 64, y = 222, outline = "TONSke2H" },
+    { building = 22, def = "TBNcext1", x = 247, y = 275, outline = "TONSkelT" },
+    { building = 6, def = "TBNcdock", x = 617, y = 265, outline = "TONshpNa" },
+    { building = 20, def = "TBNcboat", x = 617, y = 265, outline = "TONshpBa" },
+    { building = 29, def = "TBNcext5", x = 475, y = 257, outline = "" },
+    { building = 28, def = "TBNcext4", x = 321, y = 255, outline = "" },
+    { building = 16, def = "TBNcblak", x = 382, y = 252, outline = "TONsmita" },
+    { building = 27, def = "TBNcext3", x = 0, y = 251, outline = "" },
+    { building = 23, def = "TBNcext2", x = 25, y = 279, outline = "" },
+    { building = 32, def = "TBNcdw_2", x = 0, y = 187, outline = "TONwigh1" },
+    { building = 39, def = "TBNcup_2", x = 0, y = 179, outline = "TONwigh2" },
+]
+
+[[faction]]
+# dungeon
+index = 5
+background = "TBDnBack.pcx"
+pieces = [
+    { building = 35, def = "TBDndw_5", x = 270, y = 253, outline = "TODman1" },
+    { building = 42, def = "TBDnup_5", x = 270, y = 253, outline = "TODman2" },
+    { building = 33, def = "TBDndw_3", x = 300, y = 29, outline = "TODMed1" },
+    { building = 40, def = "TBDnup_3", x = 300, y = 29, outline = "TODMed2" },
+    { building = 41, def = "TBDnup_4", x = 519, y = 172, outline = "TODmin2" },
+    { building = 7, def = "TBDncstl", x = 363, y = 87, outline = "TODcas1" },
+    { building = 8, def = "TBDncas2", x = 363, y = 87, outline = "TODcas2" },
+    { building = 9, def = "TBDncas3", x = 363, y = 87, outline = "TODcas3" },
+    { building = 34, def = "TBDndw_4", x = 551, y = 186, outline = "TODmin1" },
+    { building = 5, def = "TBDntvrn", x = 211, y = 297, outline = "TODtav" },
+    { building = 16, def = "TBDnblak", x = 544, y = 248, outline = "TODsmith" },
+    { building = 14, def = "TBDnmark", x = 590, y = 318, outline = "TODmark" },
+    { building = 15, def = "TBDnsilo", x = 624, y = 335, outline = "TODsilo" },
+    { building = 17, def = "TBDnspec", x = 746, y = 294, outline = "TODart" },
+    { building = 0, def = "TBDnmage", x = 164, y = 119, outline = "TODmag1" },
+    { building = 1, def = "TBDnmag2", x = 164, y = 97, outline = "TODmag2" },
+    { building = 2, def = "TBDnmag3", x = 164, y = 77, outline = "TODmag3" },
+    { building = 3, def = "TBDnmag4", x = 164, y = 61, outline = "TODmag4" },
+    { building = 4, def = "TBDnmag5", x = 164, y = 15, outline = "TODmag5" },
+    { building = 21, def = "TBDnext0", x = 131, y = 26, outline = "TODvor1a" },
+    { building = 10, def = "TBDnhall", x = 0, y = 234, outline = "TODhall1" },
+    { building = 11, def = "TBDnhal2", x = 0, y = 223, outline = "TODhall2" },
+    { building = 12, def = "TBDnhal3", x = 0, y = 223, outline = "TODhall3" },
+    { building = 13, def = "TBDnhal4", x = 0, y = 203, outline = "TODhall4" },
+    { building = 36, def = "TBDndw_6", x = 550, y = 0, outline = "TODdra1a" },
+    { building = 43, def = "TBDnup_6", x = 550, y = 0, outline = "TODdra2a" },
+    { building = 32, def = "TBDndw_2", x = 118, y = 308, outline = "TODbeh1a" },
+    { building = 39, def = "TBDnup_2", x = 118, y = 256, outline = "TODbeh2a" },
+    { building = 30, def = "TBDndw_0", x = 0, y = 326, outline = "TODtrg1a" },
+    { building = 18, def = "TBDnhrd1", x = 0, y = 326, outline = "TODtr1Ha" },
+    { building = 37, def = "TBDnup_0", x = 0, y = 300, outline = "TODtrg2a" },
+    { building = 19, def = "TBDnhrd2", x = 0, y = 300, outline = "TODtr2Ha" },
+    { building = 31, def = "TBDndw_1", x = 0, y = 26, outline = "TODhar1" },
+    { building = 38, def = "TBDnup_1", x = 0, y = 26, outline = "TODhar2" },
+    { building = 22, def = "TBDnext1", x = 687, y = 177, outline = "TODportA" },
+    { building = 23, def = "TBDnext2", x = 313, y = 298, outline = "TODacad" },
+    { building = 26, def = "TBDnholy", x = 562, y = 24, outline = "TODHoly" },
+]
+
+[[faction]]
+# stronghold
+index = 6
+background = "TBStBack.pcx"
+display = [27]
+pieces = [
+    { building = 34, def = "TBStdw_4", x = 137, y = 30, outline = "TOSRoc1" },
+    { building = 41, def = "TBStup_4", x = 129, y = 15, outline = "TOSRoc2" },
+    { building = 36, def = "TBStdw_6", x = 604, y = 0, outline = "TOSBeh1a" },
+    { building = 43, def = "TBStup_6", x = 604, y = 0, outline = "TOSBeh2a" },
+    { building = 35, def = "TBStdw_5", x = 622, y = 160, outline = "TOSCyc1" },
+    { building = 42, def = "TBStup_5", x = 616, y = 93, outline = "TOSCyc2a" },
+    { building = 27, def = "TBStext3", x = 23, y = 20, outline = "" },
+    { building = 23, def = "TBStext2", x = 313, y = 13, outline = "TOSVah" },
+    { building = 0, def = "TBStmage", x = 473, y = 67, outline = "TOSMag1" },
+    { building = 1, def = "TBStmag2", x = 474, y = 37, outline = "TOSMag2" },
+    { building = 2, def = "TBStmag3", x = 473, y = 1, outline = "TOSMag3" },
+    { building = 7, def = "TBStcstl", x = 402, y = 148, outline = "TOSCa1" },
+    { building = 8, def = "TBStcas2", x = 402, y = 114, outline = "TOSCa2" },
+    { building = 9, def = "TBStcas3", x = 402, y = 114, outline = "TOSCa3" },
+    { building = 17, def = "TBStspec", x = 550, y = 229, outline = "TOSCa1Ea" },
+    { building = 10, def = "TBSthall", x = 0, y = 259, outline = "TOSHal1a" },
+    { building = 11, def = "TBSthal2", x = 0, y = 225, outline = "TOSHal2a" },
+    { building = 12, def = "TBSthal3", x = 0, y = 201, outline = "TOSHal3a" },
+    { building = 13, def = "TBSthal4", x = 0, y = 148, outline = "TOSHal4a" },
+    { building = 33, def = "TBStdw_3", x = 197, y = 204, outline = "TOSOgr1" },
+    { building = 40, def = "TBStup_3", x = 197, y = 137, outline = "TOSOgr2" },
+    { building = 30, def = "TBStdw_0", x = 373, y = 239, outline = "TOSGob1" },
+    { building = 37, def = "TBStup_0", x = 373, y = 220, outline = "TOSGob2" },
+    { building = 18, def = "TBSthrd1", x = 373, y = 239, outline = "TOSGob1H" },
+    { building = 19, def = "TBSthrd2", x = 373, y = 220, outline = "TOSGob2H" },
+    { building = 32, def = "TBStdw_2", x = 566, y = 232, outline = "TOSOrc1" },
+    { building = 39, def = "TBStup_2", x = 566, y = 158, outline = "TOSOrc2" },
+    { building = 31, def = "TBStdw_1", x = 266, y = 246, outline = "TOSWol1" },
+    { building = 38, def = "TBStup_1", x = 266, y = 225, outline = "TOSWol2" },
+    { building = 14, def = "TBStmark", x = 397, y = 308, outline = "TOSMrk1" },
+    { building = 15, def = "TBStsilo", x = 458, y = 248, outline = "TOSMrk2" },
+    { building = 21, def = "TBStext0", x = 473, y = 282, outline = "TOSMrk1C" },
+    { building = 5, def = "TBSttvrn", x = 170, y = 280, outline = "TOSTav" },
+    { building = 16, def = "TBStblak", x = 660, y = 286, outline = "TOSBlk1" },
+    { building = 22, def = "TBStext1", x = 617, y = 286, outline = "TOSBlk2" },
+    { building = 26, def = "TBStholy", x = 321, y = 105, outline = "TOSHolya" },
+]
+
+[[faction]]
+# fortress
+index = 7
+background = "TBFrBack.pcx"
+display = [23]
+pieces = [
+    { building = 23, def = "TBFrext2", x = 372, y = 227, outline = "" },
+    { building = 22, def = "TBFrext1", x = 349, y = 79, outline = "TOFCasA" },
+    { building = 7, def = "TBFrcstl", x = 368, y = 118, outline = "TOFCas1" },
+    { building = 8, def = "TBFrcas2", x = 368, y = 98, outline = "TOFCas2" },
+    { building = 9, def = "TBFrcas3", x = 368, y = 55, outline = "TOFCas3" },
+    { building = 21, def = "TBFrext0", x = 341, y = 174, outline = "TOFCasD" },
+    { building = 16, def = "TBFrblak", x = 360, y = 160, outline = "TOFAidA" },
+    { building = 15, def = "TBFrsilo", x = 448, y = 210, outline = "TOFMrk2A" },
+    { building = 14, def = "TBFrmark", x = 382, y = 219, outline = "TOFMrkAA" },
+    { building = 30, def = "TBFrdw_0", x = 641, y = 168, outline = "TOFGnl1" },
+    { building = 18, def = "TBFrhrd1", x = 641, y = 121, outline = "TOFGnl1H" },
+    { building = 37, def = "TBFrup_0", x = 641, y = 107, outline = "TOFGnl2" },
+    { building = 19, def = "TBFrhrd2", x = 641, y = 68, outline = "TOFGnl2H" },
+    { building = 34, def = "TBFrdw_2", x = 15, y = 127, outline = "TOFGor1" },
+    { building = 41, def = "TBFrup_2", x = 15, y = 69, outline = "TOFGor2" },
+    { building = 0, def = "TBFrmage", x = 0, y = 200, outline = "TOFMag1A" },
+    { building = 1, def = "TBFrmag2", x = 0, y = 177, outline = "TOFMag2A" },
+    { building = 2, def = "TBFrmag3", x = 0, y = 135, outline = "TOFMag3A" },
+    { building = 32, def = "TBFrdw_3", x = 192, y = 88, outline = "TOFFly1a" },
+    { building = 39, def = "TBFrup_3", x = 159, y = 19, outline = "TOFFly2a" },
+    { building = 35, def = "TBFrdw_5", x = 0, y = 4, outline = "TOFWyv1" },
+    { building = 42, def = "TBFrup_5", x = 0, y = 4, outline = "TOFWyv2" },
+    { building = 17, def = "TBFrspec", x = 703, y = 36, outline = "TOFCage" },
+    { building = 31, def = "TBFrdw_1", x = 141, y = 178, outline = "TOFLiz1" },
+    { building = 38, def = "TBFrup_1", x = 125, y = 163, outline = "TOFLiz2" },
+    { building = 10, def = "TBFrhall", x = 166, y = 128, outline = "TOFHal1" },
+    { building = 11, def = "TBFrhal2", x = 166, y = 97, outline = "TOFHal2" },
+    { building = 12, def = "TBFrhal3", x = 166, y = 51, outline = "TOFHal3" },
+    { building = 13, def = "TBFrhal4", x = 166, y = 2, outline = "TOFHal4" },
+    { building = 33, def = "TBFrdw_4", x = 0, y = 293, outline = "TOFBas1" },
+    { building = 40, def = "TBFrup_4", x = 0, y = 257, outline = "TOFBas2" },
+    { building = 5, def = "TBFrtvrn", x = 634, y = 219, outline = "TOFTavA" },
+    { building = 26, def = "TBFrholy", x = 468, y = 260, outline = "TOFHlyAA" },
+    { building = 36, def = "TBFrdw_6", x = 612, y = 291, outline = "TOFHyd1A" },
+    { building = 43, def = "TBFrup_6", x = 587, y = 263, outline = "TOFHyd2A" },
+    { building = 6, def = "TBFrdock", x = 197, y = 294, outline = "TOFDck2" },
+    { building = 20, def = "TBFrboat", x = 197, y = 294, outline = "TOFDck1" },
+]
