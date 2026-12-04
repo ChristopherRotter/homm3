@@ -54,11 +54,11 @@ fn raise(income: &mut [u32], row: &StartingResources, gold: usize, weekday: Week
     {
         *entry = product(*entry, factor);
     }
-    for resource in row.computer_quarter() {
-        let at = resource.index();
-        if let Some(entry) = income.get_mut(at) {
-            *entry = spread(*entry, u64::from(*entry) * DAYS / 4, at, weekday);
-        }
+    // The row's quarter resources are distinct core resources (its checks): each raised once.
+    let quarter = row.computer_quarter();
+    let raised = |&(at, _): &(usize, &mut u32)| quarter.iter().any(|r| r.index() == at);
+    for (at, entry) in income.iter_mut().enumerate().filter(raised) {
+        *entry = spread(*entry, u64::from(*entry) * DAYS / 4, at, weekday);
     }
     let sevenths = u64::from(row.computer_sevenths());
     if sevenths > 0 {
