@@ -350,6 +350,20 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                 &mut events,
             )
             .unwrap();
+        // E24 M5 T11b: blue is told the hero once, just before the step that brings it into its
+        // sight (onto the fringe under the quirk, else onto its explored tiles).
+        let (at, sighted) = if faithful { (3, p(4, 0)) } else { (4, p(5, 0)) };
+        let told = events.remove(at);
+        assert!(
+            matches!(told.kind, AdventureEventKind::HeroSighted { pos, .. } if pos == sighted),
+            "{told:?}"
+        );
+        assert_eq!(told.seen_by, Viewers::NONE.with(BLUE));
+        assert!(
+            events
+                .iter()
+                .all(|e| matches!(e.kind, AdventureEventKind::HeroStepped { .. }))
+        );
         // The step onto (4, 0) enters blue's fringe, the one onto (5, 0) its explored tiles; back,
         // the step onto (4, 0) leaves them, the one onto (3, 0) leaves the fringe.
         let seen: Vec<bool> = events.iter().map(|e| e.seen_by.contains(BLUE)).collect();
@@ -370,6 +384,7 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     | AdventureEventKind::TilesHidden { .. }
                     | AdventureEventKind::KeyGained { .. }
                     | AdventureEventKind::HeroRemoved { .. }
+                    | AdventureEventKind::HeroSighted { .. }
                     | AdventureEventKind::GarrisonEntered { .. }
                     | AdventureEventKind::GarrisonLeft { .. }
                     | AdventureEventKind::CreaturesJoined { .. }
@@ -444,6 +459,79 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
             ));
         }
     }
+}
+
+// covers: ADV-FOG-004
+#[test]
+fn a_step_into_another_player_s_sight_tells_it_the_hero_first() {
+    // E24 M5 T11b (SRV-Q26 (c)): blue's hero at (10, 0) explored (5, 0) to (15, 0); red's hero 1,
+    // whose details the store holds, walks from (0, 0) to (5, 0), then on to (6, 0).
+    let rules = movement_rules(false);
+    let mut state = world_state(
+        &rules,
+        &["gggggggggggggggg"],
+        vec![
+            hero_at(1, 0, p(0, 0), &[PEASANT]),
+            hero_at(2, 1, p(10, 0), &[PEASANT]),
+        ],
+    );
+    let mut other = crate::testing::hero_details(&[]);
+    other.hero_type = HeroTypeId::from_raw(0);
+    let store = [
+        std::sync::Arc::new(other),
+        std::sync::Arc::new(crate::testing::hero_details(&[])),
+    ];
+    let mut walk = |path: Vec<Pos>| {
+        let mut events = Vec::new();
+        let command = AdventureCommand::MoveHero {
+            hero: HeroId::new(1),
+            path,
+        };
+        state
+            .apply(
+                &rules.0,
+                &rules.1,
+                &store,
+                (RED, crate::Weekday::FIRST, &mut stream()),
+                &command,
+                &mut events,
+            )
+            .unwrap();
+        events
+    };
+    let events = walk((1..=5).map(|x| p(x, 0)).collect());
+    // Four steps red alone sees, blue told the hero, the step into blue's sight.
+    let (blue, red) = (Viewers::NONE.with(BLUE), Viewers::NONE.with(RED));
+    let sighted = AdventureEvent {
+        kind: AdventureEventKind::HeroSighted {
+            hero: HeroId::new(1),
+            hero_type: Some(HeroTypeId::from_raw(u16::MAX)),
+            owner: RED,
+            pos: p(5, 0),
+            boat: None,
+        },
+        seen_by: blue,
+    };
+    assert_eq!(events.len(), 6, "{events:?}");
+    assert_eq!(events[4], sighted);
+    assert!(matches!(
+        events[5].kind,
+        AdventureEventKind::HeroStepped { to: Some(to), seen_from, seen_to, .. }
+            if to == p(5, 0) && seen_from == red && seen_to == red.union(blue)
+    ));
+    // Told to blue as it is, never to red, the owner.
+    assert_eq!(sighted.project(BLUE), Some(sighted));
+    assert_eq!(sighted.project(RED), None);
+    // A step blue sees at both ends tells it nothing more.
+    let events = walk(vec![p(6, 0)]);
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert!(matches!(
+        events[0].kind,
+        AdventureEventKind::HeroStepped { .. }
+    ));
+    // The sets' algebra.
+    assert_eq!(red.union(blue).difference(red), blue);
+    assert!(red.difference(red).is_empty() && !red.is_empty());
 }
 
 #[test]

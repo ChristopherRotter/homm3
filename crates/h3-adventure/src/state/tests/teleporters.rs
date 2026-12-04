@@ -967,6 +967,26 @@ fn a_viewer_is_told_the_ends_of_a_jump_it_sees_never_a_hidden_one() {
             }
         });
         assert_eq!(told, expected, "{blue:?}");
+        // E24 M5 T11b: seeing the hero on the exit only, blue is told it there just before the
+        // jump (no type: the store holds no details of the hero's id).
+        let sighted: Vec<(usize, AdventureEvent)> = events
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, e)| matches!(e.kind, AdventureEventKind::HeroSighted { .. }))
+            .collect();
+        let expected = (from.is_none() && to.is_some()).then(|| {
+            let kind = AdventureEventKind::HeroSighted {
+                hero: HERO,
+                hero_type: None,
+                owner: RED,
+                pos: exit,
+                boat: None,
+            };
+            let seen_by = Viewers::NONE.with(BLUE);
+            (events.len() - 2, AdventureEvent { kind, seen_by })
+        });
+        assert_eq!(sighted, Vec::from_iter(expected), "{blue:?}");
     }
 }
 

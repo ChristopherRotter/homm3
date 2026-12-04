@@ -590,6 +590,16 @@ pub enum AdventureEvent {
         anchor: Pos,
         part: KnownPart,
     },
+    /// E24 M5 T11b (v103; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
+    /// the step, jump or garrison exit that brings it there: what the viewer sees of it, its
+    /// type (none where the game's store holds no details), owner, tile and boat's type.
+    HeroSighted {
+        hero: u16,
+        hero_type: Option<u16>,
+        owner: u8,
+        pos: Pos,
+        boat: Option<u8>,
+    },
 }
 
 /// A part of what a player learned of an object by its ally's visit (`h3_adventure::KnownPart`;

@@ -330,6 +330,19 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             creature: Handle::from_raw(creature),
             count_word,
         },
+        A::HeroSighted {
+            hero,
+            hero_type,
+            owner,
+            pos,
+            boat,
+        } => K::HeroSighted {
+            hero: id(hero),
+            hero_type: hero_type.map(Handle::from_raw),
+            owner: PlayerId::new(owner),
+            pos: pos_back(pos),
+            boat,
+        },
         A::HeroTeleported { hero, from, to } => K::HeroTeleported {
             hero: id(hero),
             from: from.map(pos_back),
@@ -2176,6 +2189,22 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             boat_type: 0,
         },
         K::BoatScuttled { tile: at, boat: 1 },
+        // E24 M5 T11b (v103): a hero come into sight, with its type and in a boat, and without
+        // either.
+        K::HeroSighted {
+            hero,
+            hero_type: Some(Handle::from_raw(9)),
+            owner: P1,
+            pos: next,
+            boat: Some(2),
+        },
+        K::HeroSighted {
+            hero,
+            hero_type: None,
+            owner: P0,
+            pos: at,
+            boat: None,
+        },
         // E10 T3b2 (v91): each part of what an ally's visit teaches.
         K::ObjectKnown {
             object_type: ty,

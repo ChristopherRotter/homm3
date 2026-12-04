@@ -188,7 +188,8 @@ const PARTS: &[Part] = &[
     },
     Part {
         name: "heroes in sight",
-        stubs: &["SRV-STUB-3"],
+        // E24 M5 T11b (v103): `SRV-STUB-3` lifted, a hero coming into sight told by `HeroSighted`.
+        stubs: &[],
         agree: |a, b| {
             let ids = |o: &GameObservation| {
                 let map: Vec<_> = o.adventure.heroes.iter().map(|h| (h.id, h.owner)).collect();
@@ -2331,7 +2332,8 @@ fn the_fold_replaces_a_map_garrisons_view_by_its_told_one() {
 /// E09 T28a (v64): a hero's move between a town's bars. The owner moves its own view between the
 /// heroes on the map and its garrison heroes, a garrison hero's army changes as a hero's, and its
 /// leaving the game at its town's capture removes it; another viewer sees a hero leave the map,
-/// and one coming into sight is not carried (SRV-STUB-3).
+/// and a garrison exit of a hero it does not hold changes nothing (one coming into its sight is
+/// told by `HeroSighted` first, E24 M5 T11b).
 #[test]
 fn the_fold_moves_a_garrison_hero_between_the_map_and_its_town() {
     let mut v = view();
@@ -2407,6 +2409,84 @@ fn the_fold_moves_a_garrison_hero_between_the_map_and_its_town() {
             (7, 1, at(2, 2), None, true)
         ]
     );
+}
+
+/// E24 M5 T11b (v103; SRV-Q26 (c)): a hero coming into sight is told first, its view and its type
+/// put in their places in id order as `observe` gives them; a second sighting replaces them, never
+/// duplicates; one without a type adds no info. The step that follows moves it as any other.
+#[test]
+fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
+    let mut v = view();
+    let before = v.clone();
+    let map_ids: Vec<u16> = before.adventure.heroes.iter().map(|h| h.id).collect();
+    let info_ids: Vec<u16> = before.heroes.iter().map(|info| info.id).collect();
+    assert_eq!(map_ids, [4, 5, 9]);
+    assert!(!info_ids.contains(&6) && !info_ids.contains(&12));
+    let sighted = |hero, hero_type, pos| {
+        adventure(AdventureEvent::HeroSighted {
+            hero,
+            hero_type,
+            owner: 2,
+            pos,
+            boat: Some(1),
+        })
+    };
+    let step = |hero, from, to| {
+        adventure(AdventureEvent::HeroStepped {
+            hero,
+            from: Some(from),
+            to: Some(to),
+        })
+    };
+    fold(
+        &mut v,
+        &[
+            sighted(6, Some(30), at(3, 3)),
+            adventure(AdventureEvent::HeroStepped {
+                hero: 6,
+                from: None,
+                to: Some(at(3, 3)),
+            }),
+            sighted(12, None, at(4, 4)),
+            // Told again (as no server does): replaced, not duplicated.
+            sighted(6, Some(30), at(3, 3)),
+            step(6, at(3, 3), at(3, 4)),
+        ],
+    );
+    let seen = |id, pos| MapHero {
+        id,
+        owner: 2,
+        pos,
+        boat: Some(1),
+        own: None,
+    };
+    let mut heroes = before.adventure.heroes.clone();
+    heroes.insert(2, seen(6, at(3, 4)));
+    heroes.push(seen(12, at(4, 4)));
+    assert_eq!(v.adventure.heroes, heroes);
+    let mut info = before.heroes.clone();
+    let place = info.partition_point(|info| info.id < 6);
+    info.insert(
+        place,
+        HeroInfo {
+            id: 6,
+            hero_type: 30,
+            details: None,
+            army: None,
+        },
+    );
+    assert_eq!(v.heroes, info);
+    // Out of sight again, it leaves both.
+    fold(
+        &mut v,
+        &[adventure(AdventureEvent::HeroStepped {
+            hero: 6,
+            from: Some(at(3, 4)),
+            to: None,
+        })],
+    );
+    assert!(!v.adventure.heroes.iter().any(|h| h.id == 6));
+    assert_eq!(v.heroes, before.heroes);
 }
 
 #[test]
