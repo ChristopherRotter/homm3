@@ -382,6 +382,10 @@ pub struct HotSeat<'r> {
     /// The map file as the game's replay names it (E24 M5 T7a, [`HotSeat::replay`]): its name, its
     /// bytes' hash, the import's version.
     map: MapRef,
+    /// Where each human's view was last seen through, by player (E24 M5 T11b, design §5.50): as
+    /// another human's turn ended, whose moves the shared screen showed live
+    /// ([`HotSeat::start_of`]).
+    seen: Vec<Option<Left>>,
 }
 
 impl std::fmt::Debug for HotSeat<'_> {
@@ -462,6 +466,7 @@ impl<'r> HotSeat<'r> {
             rules,
             picks: game.seed ^ PICKS,
             told: vec![Vec::new(); seats.len()],
+            seen: vec![None; seats.len()],
             seats,
             seq: 0,
             fight: None,
@@ -575,6 +580,7 @@ impl<'r> HotSeat<'r> {
     /// read or fold; a computer may not end its turn.
     pub fn end_turn(&mut self) -> Result<Option<PlayerId>, String> {
         let player = self.turn().ok_or("no human's turn runs")?;
+        self.passing(player);
         self.command(player, GameCommand::EndTurn {})?;
         self.settle()?;
         Ok(self.turn())
@@ -598,6 +604,9 @@ impl<'r> HotSeat<'r> {
         if self.turn() != Some(player) {
             let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
             return Err(format!("colour {colour}: not the human in turn"));
+        }
+        if matches!(command, GameCommand::EndTurn {}) {
+            self.passing(player);
         }
         self.seq += 1;
         let mut out = Vec::new();
@@ -923,6 +932,12 @@ impl<'r> HotSeat<'r> {
     /// A frame does not read or fold; the unowned side's turns do not end; a computer may not end
     /// its turn.
     pub fn elapse(&mut self, now: u64) -> Result<(), String> {
+        if let Some(player) = self
+            .turn()
+            .filter(|_| self.deadline().is_some_and(|d| d <= now))
+        {
+            self.passing(player);
+        }
         let mut out = Vec::new();
         self.session.elapse(now, &mut out);
         self.deliver(out)?;
@@ -940,6 +955,35 @@ impl<'r> HotSeat<'r> {
     #[must_use]
     pub fn record(&self, player: PlayerId) -> Option<String> {
         self.session.record(player)
+    }
+
+    /// Every other human's view seen through now, as `ending`'s turn is about to end (its End
+    /// Turn, or its clock's): a hot seat's humans share the screen, so each saw that turn live
+    /// (E24 M5 T11b, design §5.50; the original's hand-over replays none of it, §5.31).
+    fn passing(&mut self, ending: PlayerId) {
+        for i in 0..self.seats.len() {
+            let seat = &self.seats[i];
+            if seat.human && seat.player != ending {
+                self.seen[i] = self.leave(seat.player, Vec::new());
+            }
+        }
+    }
+
+    /// Where `player`'s view starts again (E24 M5 T11b, design §5.50, *provisional*): the later of
+    /// where it was `left` and where it was last seen through another human's turn's end (a hot
+    /// seat's: that turn was seen live, its walks are not played again before the cover), its
+    /// heroes' facings `left`'s; none: the whole record.
+    #[must_use]
+    pub fn start_of(&self, player: PlayerId, left: Option<Left>) -> Option<Left> {
+        let seen = self.seen.get(player.index()).cloned().flatten();
+        match (left, seen) {
+            (Some(left), Some(seen)) if seen.n > left.n => Some(Left {
+                facings: left.facings,
+                ..seen
+            }),
+            (None, seen) => seen,
+            (left, _) => left,
+        }
     }
 
     /// `player`'s view left now with its heroes' `facings` (E24 M5 T3b, [`Left`]); none for a
@@ -1676,11 +1720,11 @@ pub(crate) mod tests {
         let left = hot.leave(red, Vec::new()).unwrap();
         assert_eq!(hot.end_turn().unwrap(), Some(blue));
         let (theirs, at) = hero(&hot, blue);
-        let held = |hot: &HotSeat<'_>| {
-            let view = hot.seat(red).unwrap().view.clone().unwrap();
-            let standing = view.adventure.heroes.iter().find(|h| h.id == theirs);
-            standing.map(|h| (h.pos, h.owner))
+        let place = |view: &GameObservation| {
+            let hero = view.adventure.heroes.iter().find(|h| h.id == theirs);
+            hero.map(|h| (h.pos, h.owner))
         };
+        let held = |hot: &HotSeat<'_>| place(hot.seat(red).unwrap().view.as_ref().unwrap());
         assert_eq!(held(&hot), None);
         // In legs of four: a path ends at the tiles its walker explored.
         for leg in [1..=4, 5..=8, 9..=12, 13..=14] {
@@ -1733,12 +1777,32 @@ pub(crate) mod tests {
         assert_eq!(walk.hero, theirs);
         assert_eq!(walk.steps[0].from, None);
         assert!(walk.steps.len() > 1);
-        // Without anything told since, the start is the view left (as before).
+        // The whole record's start: the game's, Blue's hero not in it.
         let (whole, _) = hot.since(red, None).unwrap();
         let ServerMessage::GameSnapshot { observation, .. } = &whole.messages[0] else {
             panic!("no snapshot first");
         };
         assert_eq!(observation.adventure.heroes.len(), 1);
+        // Blue's End Turn: Red saw Blue's turn live (a hot seat's shared screen), so Red's view
+        // starts again where it ended, Blue's hero where it stands, no walk played again before
+        // the cover; the heroes' facings the view left's.
+        assert_eq!(hot.start_of(red, Some(left.clone())), Some(left.clone()));
+        let left = Left {
+            facings: vec![(hero(&hot, red).0, 3)],
+            ..left
+        };
+        assert_eq!(hot.end_turn().unwrap(), Some(red));
+        let from = hot.start_of(red, Some(left.clone())).unwrap();
+        assert!(from.n > left.n);
+        assert_eq!(from.facings, left.facings);
+        assert_eq!(place(&from.view), held(&hot));
+        // Blue's next view (its first too) starts where Red's day-1 turn ended.
+        assert!(hot.start_of(blue, None).is_some_and(|b| b.n < from.n));
+        let (since, live) = hot.since(red, Some(&from)).unwrap();
+        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
+        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        assert!(played.others.iter().all(|o| o.walks.is_empty()));
+        assert!(played.shown.iter().any(|&(id, _)| id == theirs));
     }
 
     #[test]

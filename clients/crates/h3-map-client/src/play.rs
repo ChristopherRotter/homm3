@@ -359,8 +359,10 @@ fn played(
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
+        // Since E24 M5 T11b (design §5.50): from where it was last seen, if later.
+        let from = hot.start_of(player, left.remove(&player.index()));
         let mut viewed = Viewed {
-            from: left.remove(&player.index()),
+            from,
             shown: hot.seat(player).map_or(0, hot_seat::Seat::turns),
             ran_out: None,
             hot: &mut *hot,
