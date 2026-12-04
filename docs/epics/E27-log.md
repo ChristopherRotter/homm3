@@ -2800,7 +2800,11 @@ reviewers one after another, two fixers one after another in the clone (never in
   runner, `/home/claude/tools/replay-all.sh`: the disk check's ballast sized before each recipe,
   a recipe's frames deleted once it played as kept but M5's; HotA's group and `start-smacker`,
   `start-smacker-sound` left out as at every closure; the four long start recipes last, with
-  nothing else running): START_RESULT
+  nothing else running): 102 recipes, every one as kept in both
+  runs; 93 at their first play, six at a second (`opt-load` a run a step off, the same pixels;
+  five failed at the display's reset, above), `opt-restart-hot` and `scn-save` recorded anew
+  for their masks; `start-bink` and `start-bink-sound` 51 and 52 minutes. Nothing else recorded
+  anew.
 - **The comparisons:** `drawn` with the fixed viewer, by group (the start group a recipe at a
   time, the frames deleted between): every recipe as recorded, 979 of 1 056 shots drawn, 963
   exact (`scn-sort`'s 8 the ties, decision 12; the begun maps' `MCL-STUB-8` lines; the end
@@ -2813,3 +2817,7 @@ reviewers one after another, two fixers one after another in the clone (never in
   --workspace --all-targets`.
 - **Change freely** (the agent's): the contact sheets', ballast's and runner's scripts
   (`/home/claude/tools/`, outside the repo).
+- **After merging `master`** (#1384 to #1388: the map client's window, the battle's pointer and the
+  mouse's track): `check.sh --no-coverage` with the data staged, the release viewer and `drawn` of
+  the options, scenario, advanced and end groups passed again (every recipe as recorded). The
+  README's and BACKLOG's rows: `shared/e27-closure` (#1390).
