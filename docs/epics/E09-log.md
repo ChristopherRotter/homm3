@@ -8583,3 +8583,44 @@ bench-check 831 s with every workload inside its gate, doc-drift, original-data 
 
 **The queue:** T72 out; T73 next (increment 8's survey and its checkpoint), T74 queued. Ids:
 decisions next 276, questions `TWN-Q43`.
+
+### T73 — increment 8's survey and its checkpoint TWN-Q43 (2026-12-04)
+
+One session, the user present; branch `town/e09-t73` (docs and the address map only). Starting
+point: `master` at 04ad4f4 (T72's #1396 merged). 62 files of the original data staged from the
+user's computer at the start (the four LODs one call each; the executables, the five DLLs, both
+`.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, both tars; the 45 MP3s but the campaigns'); the
+computer went offline mid-session, nothing more was needed. The setup's baseline found no CI
+fingerprint for `master`'s code and ran the full engine gates (the record: its log's summary).
+**At its start** (the user, `AskUserQuestion`): T73 whole, sub-agents two at a time (decision 276;
+the agent recommended T73a travel and the census, T73b the Grail's half, one at a time).
+
+**The jobs** (each a narrow brief, a notes file outside the repository, a report of at most 25
+lines): (1) Town Portal and the Castle Gate read (`hero_relocate_spell` 0x41D360 and
+`town_castle_gate` 0x5D8480 whole); (2) the Obelisks, the puzzle and the Grail's place (`grail_place`
+0x4C0870 and `tile_diggable` 0x4FCCF0 whole); (3) the dig and the Grail's building (`hero_dig`
+0x40EC90 whole, the morale and luck sites, the victory's ban, the Grail's other paths); (4) VCMI
+1.7.5 against (1) and (2), from VCMI alone for (3)'s topics; (5) the wiki (seven pages of twelve
+fetches; the Colossus' and Spirit Guardian's pages unreachable); (6) and (7) a second look at the
+deciding claims of (1) to (3), every one confirmed but the puzzle's reseed (not at c = 48 or with
+the flag set) and the Grail's landing (the backpack by its data). The census by the session: a
+throwaway program over `h3_map::read` (survey §1).
+
+**Built:** the survey `docs/rules/surveys/E09-travel-grail.md` (§0 to §15): the readings (§2 to §9),
+the computer's pointers (§10), VCMI and the wiki (§11), disputes TD-37 to TD-48, quirk candidates
+T-34 to T-41, ten agent's calls, the open points for T74 (§12), batch TWN-8's eight rows (§13), the
+checkpoint (§15). `docs/exe/map.toml`: 35 entries added, six re-read (`hero_relocate_spell`,
+`town_castle_gate`, its click, `puzzle_map_show`, `hero_dig`, `place_object`) and three summaries
+amended (`grail_finder_set` now inside `hero_dig`, `puzzle_pieces_revealed`'s reseed, the typed
+codes in 0x402450); `structs.toml`: the game's Grail fields and obelisk count, the player's puzzle
+bonus, the hero's day maximum read. Findings that change earlier text: Town Portal's list opens at
+Advanced, not only Expert (the old map summary); the Castle Gate's destinations follow the screen
+player's own list; H3API's `visitedObelisks` (player +0x38) is a bonus count.
+
+**The checkpoint** (`TWN-Q43`; decisions 277 to 281): the disputes the original's; T-34 fixed in
+every profile; T-35 `fix-optional` (the user's choice); T-36 `faithful`; the agent's calls accepted.
+
+**Verify:** see below.
+
+**The queue:** T73 out; T74 next (the drafts, Part J from §141, the cut, the exit criteria). Ids:
+decisions next 282, questions `TWN-Q44`, disputes `TD-49`, quirk candidates `T-42`.
