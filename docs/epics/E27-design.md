@@ -1044,7 +1044,7 @@ T1b3 was cut in two (decision 14): the end of a scenario is T1b3b's.
 ### 4.2 The procedure and the run
 
 - `system_options_proc` 0x5B3140 (vtable +0x24), as the combat options' (E17-design §12.12):
-  `adventure_tick` first (the map's animations go on); a right press (0xC or 0xE with the right
+  `adventure_tick` first (the tick alone: the map stands still, E27 M5 T7, decision 116; read as "the map's animations go on" until then); a right press (0xC or 0xE with the right
   button's flag 0x200) on 102, 105 to 108, 30722 or 201 to 242 shows a popup (style 4) of
   `system_options_help` 0x6A7580's right-click text: Help.txt 320 to 325 for Main Menu, Load, Save,
   Restart, Quit and Return, 326 + (id − 201) for an id 201 to 242 (the bars, the speeds' names,
@@ -3771,8 +3771,10 @@ drawn and pressed, T1b Reset's question and the client's scores file.
   `class_template_last` 0x505EA0 then finds the last template of class 54 (0x36) whose subclass is
   the creature; its +4, the DEF's name (0x63A608, an empty name, when null). At the start
   `objects.txt`'s 141 templates of class 54 give every creature of the table one (one each). After
-  a played map: not read (§6.4's lead; M5's won screen reaches High Scores from play and records
-  it).
+  a played map (recorded at E27 M5 T6b, closed at T7, C6): `end-conquest`, `end-score-press` and
+  `end-eleventh` reach High Scores from Arrogance's play and show every row's creature as at the
+  start (`scores` exact); a map with templates of its own for class 54 is not recorded (none of
+  the shipped maps' was played to its end: the lead stays for such a map).
 - **`high_score_creature`** 0x4E9830, inlined at the dialog's constructor and at Reset: a
   campaign's score divided by 5 (0x66666667, rounded toward 0), then the first pair whose score is
   not below it; a score above the last pair's 32 767 runs the loop past the table (0x4E9859, no
@@ -4566,3 +4568,68 @@ exact `scn-sort`'s ties, decision 12; the options', end's and the loads' play sh
   `games-time` (those its load mode had at play's start, then each `games-time` in play:
   `in_play::Times`); a written save shows the last every-save time (no recipe shows one written
   after it).
+
+## 47. M5's closure: the reviews' fixes and two readings (M5 T7, 2026-12-04)
+
+Three fresh reviewers (the system options and Restart; Save, Load and the begun maps in play; the
+end screens), the user's answers (decisions 115 to 117, CLT-Q184 to CLT-Q187); the record:
+`E27-log.md`, "M5 T7".
+
+### 47.1 Read: the music across play's end and Restart (CLT-Q185)
+
+Play's end (`game_main` 0x4EFE90 to 0x4EFECF, after `executive_loop`): the sound manager's +0x84
+set (0x4EFE9B; `ambient_sounds_at`'s gate, 0x4183E0, not the music), `effects_stop_all`
+(0x4EFEAE), the adventure manager removed (0x4EFEC0: `adventure_manager_exit` 0x4077E0 calls
+`music_track_play(-1)` at 0x40780B outside a town, which plays nothing, 0x59A1E6 to 0x59A1EE
+taking tracks 2 to 10 only), the fade (`window_manager_state` (1, 4, 0), 0x4EFECF): no music call.
+The restart (case 107, 0x4EF1BC to 0x4EF80B: the loading screen, `game_reload_reset` 0x4CECB0,
+`new_game_load` 0x4C0520, …) reaches none of `play_music`, `music_track_play`, `music_fade_out`,
+`music_stop_fade`, `music_resume`, `music_thread` through direct calls to depth 6 (827 functions;
+one vtable call at 0x4EF513 not followed); `game_main`'s only `play_music` is "Win Scenario"
+(0x4EFF26). Play's start asks for the view's terrain track (`adventure_view_enter` 0x419C18,
+*inferred* through the manager's vtable), and `play_music` drops a request for the name playing
+(0x59AD43 to 0x59ADA6). So the map's track plays on from play's end through the fade and the
+loading screen into the restarted play, kept by the same terrain's request or faded out by
+another's. The client asks for no menus' music at a restart's loading screen; play hands the
+host's sound back with the map's track still on (`h3_map_client::audio::Player::release`), and
+the library skips a track already playing: the same (not heard: no sound run).
+
+### 47.2 Measured: the map under a hosted dialog (CLT-Q184)
+
+Each in-dialog shot against the recipe's `dialog` shot, outside the dialog's box (159, 56) to
+(640, 543), the cursor's park left out: the original's 0 changed pixels in every shot of
+`opt-first` (t900 to t2000), `opt-rows`, `opt-questions` and `opt-bars`; the client's 520 to 651
+before the fix (all under the object masks), 0 after it. `system_options_proc` (§4.2) runs
+`adventure_tick` alone (E24-design §3.5's gaps: the palettes, the mouse poll, the turn's warnings),
+so the edge scroll and a turn's expiry wait for the close too; Save's screen and its boxes run the
+same. GENRLTXT 351 follows Save's screen's close and the map's full update (the status bar emptied;
+`game_save_dialog` 0x41835A), and after its OK the hint at the pointer shows with no move
+(recorded, `scn-save`'s `map-2`: the code not read).
+
+### 47.3 Built (the client's profile unless named)
+
+- **Play, `cross-lane`** (decision 116): the timeline runs the tick alone under a hosted dialog
+  (`Loop::under_dialog`, a run again from before the ask included: `Hosted::closes` pairs the ask
+  with its `reach::Closing`); `[graphics] animated_map_under_dialogs` (the first graphics option,
+  default `false`; ADR-0020 amendment draft) steps the objects there, never the edge scroll; the
+  dialog given the host's mouse at its open; Save's screen closes with `Closed::Saved(text)` and
+  play shows GENRLTXT 351 as its own box after the whole redraw (`Told::Hosted`); Restart tells
+  a drawn hero it drops on standard error.
+- **The system options:** the help popup's point from every input, a box's included (A2); the
+  shell's pointer taken from the window after play (A4); no menus' music at a restart's loading
+  screen (A5, 47.1).
+- **The replay into play:** the dialogs' settings carried from one play to the next (A6); a typed
+  character `h3_sdl::Key` cannot name stops it (B1, decision 117); a replayed load's seed the
+  save's (B5); its load mode lists the run's games again after a play, its Delete removing the
+  file (B6); a stale stop line's text (C4).
+- **Save:** a name matching a listed save in another case writes over that save's own file (B3,
+  `Scenario::save_file`); the want of room tested with an injected write (B7).
+- **After play:** the lose clip's sound kept for a second loss (C1); the standard input's `won`
+  and `lost` refused on play's screens, `done` on the won screen before its entry's OK (C2,
+  `Won::entered`); the window's music and effects volumes from the settings file at the start and
+  from play's settings after each play (C3; both 0 at the start keeps the window's sound off until
+  a restart of the program, *provisional*); the entry's name chosen in `h3_view::shell::won`
+  (`Won::entry_name`, tested: C7, decisions 112 and 113).
+- **Recipes:** `opt-restart-hot`'s in-play shots masked as `opt-restart`'s with `end-score-press`'s
+  hot-seat widths (4 of 5 exact, `map` waits on `MCL-STUB-8`); `scn-save`'s status bar compared
+  (17 of 17 exact). The harness's Xvfb started with `-noreset`.

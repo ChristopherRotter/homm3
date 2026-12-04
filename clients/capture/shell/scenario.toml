@@ -346,9 +346,10 @@ steps = [
 id = "scn-save"
 what = "§3.1, §3.4, §3.6, §4.4: the save from play (the system options' Save): the list with the name's strip, rows to the name, keys, Delete (the edit's: no question), the overwrite question both ways, a new name, the message"
 # E27 M5 T4b: the map shots masked as `scn-save-none`'s `back` (the engine's draws, the animated
-# objects), around GENRLTXT 351's box (its frame 240,204 to 559,396 compared whole, its shadow
-# masked), and the status bar (play's: the original's full update empties it under the box, and
-# shows the hint at the pointer after the box without a move; the map-client lane's inbox).
+# objects) and around GENRLTXT 351's box (its frame 240,204 to 559,396 compared whole, its shadow
+# masked). E27 M5 T7 (decision 116): the status bar compared, no longer masked (the box play's own
+# after the screen's close and a whole redraw, which empties the bar; the hint at the pointer
+# after its OK with no move).
 # E27 M5 T4a: the load's three made saves (scn-load's makers) in place of the user's own
 # (`AUTOSAVE.GM1`, `save1.GM1` of a random map, which no client's save can name), so the viewer
 # lists saves of the same maps: by the version Week_one (RoE), AUTOSAVE (AB), small (SoD); row 1
@@ -377,12 +378,12 @@ steps = [
   "mask:129,240,179,264", "mask:115,270,122,280", "mask:208,342,240,392", "mask:343,396,384,424",
   "mask:380,427,427,464", "mask:610,213,672,243", "mask:747,212,795,244", "mask:617,402,777,516",
   "mask:285,579,345,593", "mask:520,579,580,593", "mask:559,212,567,404", "mask:248,396,567,404",
-  "mask:10,555,598,574",
+ 
   "shot:saved", "press:ok", "unmask",
   "mask:225,114,384,296", "mask:422,147,436,159", "mask:115,178,191,232", "mask:129,240,179,264",
   "mask:115,270,122,280", "mask:208,342,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
   "mask:610,213,672,243", "mask:747,212,795,244", "mask:617,402,777,516", "mask:285,579,345,593",
-  "mask:520,579,580,593", "mask:10,555,598,574",
+  "mask:520,579,580,593",
   "shot:map", "unmask",
   "games-time:1000000000", "key:o", "key:s", "step:500", "shot:screen-2",
   "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace", "shot:name-cleared",
@@ -391,12 +392,12 @@ steps = [
   "mask:129,240,179,264", "mask:115,270,122,280", "mask:208,342,240,392", "mask:343,396,384,424",
   "mask:380,427,427,464", "mask:610,213,672,243", "mask:747,212,795,244", "mask:617,402,777,516",
   "mask:285,579,345,593", "mask:520,579,580,593", "mask:559,212,567,404", "mask:248,396,567,404",
-  "mask:10,555,598,574",
+ 
   "shot:saved-new", "press:ok", "unmask",
   "mask:225,114,384,296", "mask:422,147,436,159", "mask:115,178,191,232", "mask:129,240,179,264",
   "mask:115,270,122,280", "mask:208,342,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
   "mask:610,213,672,243", "mask:747,212,795,244", "mask:617,402,777,516", "mask:285,579,345,593",
-  "mask:520,579,580,593", "mask:10,555,598,574",
+  "mask:520,579,580,593",
   "shot:map-2",
 ]
 

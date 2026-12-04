@@ -25,8 +25,10 @@
 //! - **Its ends:** Back closes it back to the map. Save's name confirmed (its overwrite question's
 //!   OK among them) writes the game (`crate::save::Recorded::save`, the begin's bonuses and
 //!   handicaps with it: `<name>.GM<n>` in the saves' folder, made where it is missing, the file
-//!   before it replaced whole); then GENRLTXT 351 with the name over the map (`game_save_dialog`
-//!   0x41835A: style 1, the viewing player's colours), its OK back to play. A drive with no room
+//!   before it replaced whole) and closes it with GENRLTXT 351's text, the name in it
+//!   (`Closed::Saved`; E27 M5 T7, decision 116, B2): play draws the map whole, then shows it in
+//!   its own box (`game_save_dialog` 0x41835A: style 1, the viewing player's colours, the map
+//!   still under it; the status bar emptied by the redraw), its OK back to play. A drive with no room
 //!   gives GENRLTXT 709 over the screen, which stays (`Scenario::refuse_save`; *provisional*, M5's
 //!   review list: the original asks the free space first). Any other failure is told on standard
 //!   error and play goes on, as the original's failed save shows nothing (*provisional*); so is
@@ -46,14 +48,12 @@ use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key};
 use h3_ui::keys::Keys;
 use h3_view::batch::Batch;
-use h3_view::message::{MessageLayout, Open, Outcome};
 use h3_view::shell::Ended;
 use h3_view::shell::keys::{self as shell_keys, Command};
 use h3_view::shell::look::{self, ShellLayout};
 use h3_view::shell::menu::Did;
 use h3_view::shell::scenario::{Bonus, Entry, Playing, Scenario};
 
-use super::{box_input, draw_box, laid};
 use crate::save::Recorded;
 
 /// The placeholder of the saved box's name (`shell.scenario.saved`, GENRLTXT 351's `%s`).
@@ -189,7 +189,8 @@ impl Saves<'_> {
     }
 }
 
-/// The screen over the map, then GENRLTXT 351's box once the game is saved: the module's docs.
+/// The screen over the map until it closes (the game saved: GENRLTXT 351's text, play's box): the
+/// module's docs.
 pub(crate) struct SaveScreen<'a, 'd> {
     pub screen: Scenario,
     /// What the screen was made from: the folder written, the kept save left.
@@ -198,17 +199,15 @@ pub(crate) struct SaveScreen<'a, 'd> {
     pub game: Game,
     /// The game recorded at the opening, or why it could not be.
     pub recorded: Result<Recorded, String>,
-    pub message: &'a MessageLayout,
     pub batch: &'a Batch,
     pub keys: &'a Keys<Command>,
     pub bugs: Bugs,
-    /// The viewing player's colour (the box's frame).
-    pub colour: u8,
-    /// The saved box's text (`shell.scenario.saved`: its name [`NAME`]).
+    /// The saved box's text (`shell.scenario.saved`: its name [`NAME`]), handed to play at the
+    /// close.
     pub saved_text: &'a str,
-    /// GENRLTXT 351's box over the map once the game is saved.
-    pub saved: Option<Open>,
-    /// The mouse's last point.
+    /// How the save's file is written (`super::InPlay`'s).
+    pub write: Write,
+    /// The mouse's last point (play's as the screen opens: E27 M5 T7, B4).
     pub pointer: [i32; 2],
     /// The press sample, and the presses not yet asked for.
     pub sound: &'a str,
@@ -216,6 +215,10 @@ pub(crate) struct SaveScreen<'a, 'd> {
     pub changed: bool,
     pub closed: Option<Closed>,
 }
+
+/// How Save writes a file's text whole at a path (E27 M5 T7, B7: the battle window's
+/// `write_whole`, a test's full drive; *provisional*, the agent's type).
+pub(crate) type Write = fn(&Path, &str) -> std::io::Result<()>;
 
 /// Why Save wrote no file.
 enum Refused {
@@ -227,8 +230,8 @@ enum Refused {
 
 impl SaveScreen<'_, '_> {
     /// The screen's answer `did` to an input: its press sample, its end (Back back to the map;
-    /// Save's name the game written, GENRLTXT 351 over the map; no room, GENRLTXT 709 over the
-    /// screen), the kept save left to the next opening.
+    /// Save's name the game written, closed with GENRLTXT 351's text for play's box; no room,
+    /// GENRLTXT 709 over the screen), the kept save left to the next opening.
     fn did(&mut self, did: Did) {
         self.changed |= did.changed;
         if did.sample {
@@ -240,10 +243,7 @@ impl SaveScreen<'_, '_> {
                 match self.write(&name) {
                     Ok(()) => {
                         let text = self.saved_text.replace(NAME, &name);
-                        match laid(self.message, self.batch, &text, (self.colour, self.bugs)) {
-                            Ok(open) => self.saved = Some(open),
-                            Err(_) => self.closed = Some(Closed::Return),
-                        }
+                        self.closed = Some(Closed::Saved(text));
                     }
                     Err(Refused::NoRoom) => {
                         let refused = self.screen.refuse_save();
@@ -266,7 +266,9 @@ impl SaveScreen<'_, '_> {
     }
 
     /// The game written as the save `name` (`<name>.GM<n>` in the saves' folder, made if it is
-    /// missing; the file before it replaced whole or kept: `crate::save::write_save`).
+    /// missing, or the listed save's own file of that name in another case: E27 M5 T7, B3,
+    /// `Scenario::save_file`; the file before it replaced whole or kept:
+    /// `crate::save::write_save`).
     fn write(&self, name: &str) -> Result<(), Refused> {
         let recorded = self
             .recorded
@@ -280,12 +282,12 @@ impl SaveScreen<'_, '_> {
         // Never a file out of the saves' folder (the original opens the name in `games` as it
         // is: a separator or a drive in it reaches another folder; *provisional*, M5's review
         // list: refused as a failed save).
-        let file = format!("{name}{extension}");
+        let file = (self.screen.save_file()).unwrap_or_else(|| format!("{name}{extension}"));
         if !crate::saves::plain(&file) {
             return Err(Refused::Failed(format!("{file}: not a save's file name")));
         }
         let path = games.join(file);
-        crate::save::write_save(&path, &save).map_err(|e| {
+        crate::save::write_save_by(&path, &save, self.write).map_err(|e| {
             if e.no_room {
                 Refused::NoRoom
             } else {
@@ -312,17 +314,6 @@ impl SaveScreen<'_, '_> {
 impl Dialog for SaveScreen<'_, '_> {
     fn input(&mut self, input: &Input, _now: u64) {
         if self.closed.is_some() {
-            return;
-        }
-        if let Some(open) = &mut self.saved {
-            match box_input(open, self.keys, input) {
-                Outcome::Nothing => {}
-                Outcome::Changed => self.changed = true,
-                Outcome::Closed(_) => {
-                    self.changed = true;
-                    self.closed = Some(Closed::Return);
-                }
-            }
             return;
         }
         let did = match input {
@@ -361,35 +352,26 @@ impl Dialog for SaveScreen<'_, '_> {
     }
 
     fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
-        if let Some(open) = &self.saved {
-            draw_box(
-                open,
-                screen,
-                (self.batch, &self.saves.layout.player_palette, self.bugs),
-            )?;
-        } else {
-            let shown = look::scenario_look(self.saves.layout, &self.screen)
-                .ok_or("the scenario screen: no background")?;
-            crate::shell::paint(screen, &shown, self.batch, self.bugs)?;
-        }
+        let shown = look::scenario_look(self.saves.layout, &self.screen)
+            .ok_or("the scenario screen: no background")?;
+        crate::shell::paint(screen, &shown, self.batch, self.bugs)?;
         self.changed = false;
         Ok(())
     }
 
     /// The name's edit types the window's text (the client's profile).
     fn types(&self) -> bool {
-        self.saved.is_none() && self.screen.typing()
+        self.screen.typing()
     }
 
-    /// The overwrite question, the box with no room, or the saved box: the default cursor's
-    /// arrow.
+    /// The overwrite question or the box with no room: the default cursor's arrow.
     fn boxed(&self) -> bool {
-        self.saved.is_some() || self.screen.question().is_some()
+        self.screen.question().is_some()
     }
 
     /// An item's help popup: the cursor hidden.
     fn hides_cursor(&self) -> bool {
-        self.saved.is_none() && !self.screen.cursor()
+        !self.screen.cursor()
     }
 
     fn sounds(&mut self) -> Vec<String> {
@@ -397,6 +379,6 @@ impl Dialog for SaveScreen<'_, '_> {
     }
 
     fn closed(&self) -> Option<Closed> {
-        self.closed
+        self.closed.clone()
     }
 }

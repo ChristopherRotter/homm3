@@ -2133,6 +2133,19 @@ impl<'a> Painter<'a> {
         self.told_in(told, Style::Ok)
     }
 
+    /// The host's `text` in an OK box (style 1) framed in the viewer's colours, with no picture
+    /// (E27 M5 T7, decision 116, B2: Save's GENRLTXT 351 after its screen's close, as
+    /// `game_save_dialog` 0x41835A shows it), as a find's box is laid out.
+    ///
+    /// # Errors
+    /// The box's fonts are not decoded.
+    pub(crate) fn plain(&mut self, text: &str) -> Result<Arc<MessageBox>, String> {
+        self.told(&Told {
+            text: text.to_owned(),
+            pictures: Vec::new(),
+        })
+    }
+
     /// `told` in a box of `style` (E24 M4 T2b2: a question's OK and Cancel).
     fn told_in(&mut self, told: &Told, style: Style) -> Result<Arc<MessageBox>, String> {
         let pictures = self.pictures(told)?;
