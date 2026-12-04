@@ -14,11 +14,12 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   on the map, a hero's entry into a town); the town lane's commands, offers and views (E09:
   `TownCommand::Build`, `Upgrade`, `TownOffer`; its lane HANDOFF says what is built) and the facts
   the view lacks for the screen; the lane inbox's entries for M7 (the town lane's: E09 T19c2's
-  builds and the hall's offer, T63's and T70's creature Upgrade), taken into this inbox; the
+  builds and the hall's offer, T63's creature Upgrade; T70's is in `sub1/QUEUE.md`'s inbox, the
+  creature dialog being M6's), taken into this inbox; M6 T0's answers (the epic's M6 section:
+  the shared dialogs M6's, confirmed; M6's order, its army's parts and recruit dialog first); the
   original's town screen's readings in `docs/exe/map.toml`; the order of the town's own parts
   (the town's view, the hall and its builds, the fort, the Mage Guild, the windows of the
-  buildings only a town has) and where M6's shared dialogs come in (the parallel plan: M6's,
-  confirmed here, with M6 T0's answer if it came first).
+  buildings only a town has) and where M6's shared dialogs come in.
 - **Acceptance:** the epic's M7 section refined (scope, decisions, exit, tasks); the first tasks
   in this queue; the log's "M7 T0" (`E24-log-m7.md`).
 - **Depends on:** the lane's `map-client/e24-sub-lanes` (merged). **Status:** ready.
