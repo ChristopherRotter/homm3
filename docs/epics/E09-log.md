@@ -8587,7 +8587,7 @@ decisions next 276, questions `TWN-Q43`.
 ### T73 — increment 8's survey and its checkpoint TWN-Q43 (2026-12-04)
 
 One session, the user present; branch `town/e09-t73` (docs and the address map only). Starting
-point: `master` at 04ad4f4 (T72's #1396 merged). 62 files of the original data staged from the
+point: `master` at 04ad4f4 (T72's #1396 merged; the VM restarted twice, nothing lost). 62 files of the original data staged from the
 user's computer at the start (the four LODs one call each; the executables, the five DLLs, both
 `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, both tars; the 45 MP3s but the campaigns'); the
 computer went offline mid-session, nothing more was needed. The setup's baseline found no CI
@@ -8620,7 +8620,15 @@ player's own list; H3API's `visitedObelisks` (player +0x38) is a bonus count.
 **The checkpoint** (`TWN-Q43`; decisions 277 to 281): the disputes the original's; T-34 fixed in
 every profile; T-35 `fix-optional` (the user's choice); T-36 `faithful`; the agent's calls accepted.
 
-**Verify:** see below.
+**Verify** (docs and `docs/exe/` only): the setup's baseline on 04ad4f4 died in its tests when the
+VM restarted (CI's success on 232f645, T72's merge, stands for it); the work moved onto `master`
+45b24b7 before the first push (one conflict in `map.toml`, the map-client lane's 0x5D33B1 kept).
+`cargo xtask verify --scope town --summary --with-original-data` passed fmt, clippy, check-arch,
+check-rules, check-stubs, check-docs, check-exe-map, clients-lock, check-lane and test, then was
+stopped in coverage (no code changed); `scripts/verify-once.sh engine --base origin/master -- --scope
+town --summary --with-original-data` ran the light gates only (no fingerprinted path changed), all
+passing; `check-lane --base origin/master`, `doc-drift` and `scripts/exe.py check` with the
+executable pass. CI on the pull request is the record.
 
 **The queue:** T73 out; T74 next (the drafts, Part J from §141, the cut, the exit criteria). Ids:
 decisions next 282, questions `TWN-Q44`, disputes `TD-49`, quirk candidates `T-42`.
