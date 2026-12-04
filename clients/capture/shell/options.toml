@@ -261,16 +261,28 @@ steps = [
 
 [[recipe]]
 id = "opt-restart-hot"
-what = "§4.6, §6.4: a hot seat's restart (Ann Red, Bob Blue, two computers; E27 M5 T3b): Restart's OK in Ann's first turn, the fade, the loading screen, the game begun again (its cover, its first message)"
+what = "§4.6, §6.4: a hot seat's restart (Ann Red, Bob Blue, two computers; E27 M5 T3b): Restart's OK in Ann's first turn, the fade, the loading screen, the game begun again (its cover, its first message) (E27 M5 T7: masked as `opt-restart`'s, the boxes as wide as `end-score-press`'s fade's for the hot seat's draws of Red's Random town and hero, the town's box to x 324 once the first box closed; `map`'s box is the day's event play does not show yet, MCL-STUB-8; `closed`'s status bar as `opt-restart`'s, CLT-Q183 (a))"
 maps = ["Arrogance.h3m"]
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
   "type:Ann", "click:578,157", "check:hotseat_names", "key:Tab", "type:Bob",
   "click:345,450", "move:790,300", "until:scenario_list", "settle:8", "click:497,555",
   "until:turn_dialog|adventure", "key:Return", "until:adventure", "press:ok", "move:700,300",
-  "key:o", "click:455,437", "point:ok", "shot:question", "press:ok", "clip:fade:90:10", "step:10",
-  "wait:8", "until:turn_dialog|adventure", "shot:turn", "key:Return", "until:adventure", "shot:map",
-  "press:ok", "move:700,300", "shot:closed",
+  "key:o", "click:455,437", "point:ok",
+  "mask:225,130,381,204", "mask:225,204,240,296", "mask:422,147,436,159", "mask:115,178,192,232",
+  "mask:129,240,179,264", "mask:115,270,122,280", "mask:198,331,240,392", "mask:343,396,384,424",
+  "mask:380,427,427,464", "mask:610,212,672,244", "mask:748,213,794,243", "mask:614,400,789,550",
+  "mask:285,579,345,593",
+  "shot:question", "press:ok", "unmask",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:198,331,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:614,400,789,550", "mask:285,579,345,593",
+  "clip:fade:90:10", "step:10", "wait:8", "until:turn_dialog|adventure", "unmask", "shot:turn",
+  "key:Return", "until:adventure",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:198,331,256,392", "mask:324,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:614,400,789,550", "mask:285,579,345,593",
+  "shot:map", "press:ok", "move:700,300", "mask:10,555,598,574", "shot:closed",
 ]
 
 [[recipe]]

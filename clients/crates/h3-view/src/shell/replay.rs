@@ -687,6 +687,24 @@ impl Replay {
         self.menus.load.keep_save(file);
     }
 
+    /// The load mode's saves listed anew (E27 M5 T7, B6; *provisional*, the agent's name: the
+    /// adapter's, the run's folder read again after play, whose Save may have written one, with
+    /// the times the recipe gave; the original reads its folder at each opening), shown from its
+    /// next opening.
+    pub fn list_saves(&mut self, entries: Vec<super::scenario::Entry>) {
+        self.menus.load.set_entries(entries);
+    }
+
+    /// The save the load mode's Delete deleted since the last time it was taken (E27 M5 T7, B6;
+    /// *provisional*, the agent's name: the adapter deletes its file from the run's folder, as the
+    /// window does), none on another screen.
+    pub fn take_deleted(&mut self) -> Option<String> {
+        match &mut self.front {
+            Some(Front::Scenario(s)) => s.take_deleted(),
+            _ => None,
+        }
+    }
+
     /// The original's draws of the scenario screen's background not taken yet, in order (E27 M5
     /// T4a: Save's screen in play takes the next).
     #[must_use]

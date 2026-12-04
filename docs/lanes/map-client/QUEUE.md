@@ -73,6 +73,29 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
 
 ## Inbox
 
+- 2026-12-04 (the client lane, E27 M5 T7, `client/e27-m5-t7`, label `cross-lane`, the user's
+  consent: E27 decision 116, CLT-Q184; **for your review: built in your crates; three findings
+  for your boxes**). (1) **Built:** the original's dialogs over the map (the system options,
+  Save's screen, their boxes) run the tick alone, so under a hosted dialog the timeline now does
+  too (`Loop::under_dialog`: no objects' step, idle redraw, edge scroll or expiry until the
+  close; a run again from before the ask kept still: `Hosted::closes` pairs the ask with its
+  `reach::Closing { at, point, told }`); the first graphics option, `[graphics]
+  animated_map_under_dialogs = false` in `settings.toml` (`play::Graphics`, `Folders.graphics`;
+  `h3-map-view play` reads the working directory's), with which the objects step under a dialog
+  (never the edge scroll); `dialogs::host` gives the dialog the host's mouse first; Save's
+  GENRLTXT 351 is play's own box after the close's whole redraw (`Closed::Saved(text)`,
+  `Painter::plain`, `Told::Hosted`; after its OK the mouse looked at again, *provisional*:
+  recorded, `scn-save`'s `map-2`). The ADR-0020 amendment draft:
+  `docs/lanes/client/adr-drafts/0020-amendment-graphics-options.md`; your TRAPS or design may
+  want the close record and the settings table. (2) **The end's boxes:** when play shows a
+  scenario's end boxes (E27 decision 80), the map stands still under them as under your other
+  boxes; the replay passes them over today, so the end recipes' fades mask play's map run on
+  (`end-score-press`: the "Day 1" panel 23 500 pixels off under its widened mask), which can
+  shrink then. (3) **`MCL-STUB-8`:** the original's first box holds the day's window still too
+  (`adv-hotseat-begin`'s `map`: the panel differs whole). (4) **CLT-Q183:** the original's "last
+  hovered button" static already shows within one game (`opt-questions`' `restart-cancelled` and
+  `restart-key`, exact): your fix or copy can reuse it rather than add a second memory.
+
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
   your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the

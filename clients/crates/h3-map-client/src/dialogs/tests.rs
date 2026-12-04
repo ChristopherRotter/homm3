@@ -32,6 +32,7 @@ impl Dialog for Probe {
 
     fn closed(&self) -> Option<Closed> {
         self.closes
+            .clone()
             .filter(|&(after, _)| self.inputs.len() >= after)
             .map(|(_, closed)| closed)
     }
@@ -209,4 +210,67 @@ fn the_focus_s_changes_under_a_dialog_are_followed_as_the_main_loop_s() {
     follow_focus(&[false], &mut focused, |on| told.push(on));
     follow_focus(&[], &mut focused, |on| told.push(on));
     assert_eq!((told, focused), (vec![false], false));
+}
+
+#[test]
+fn a_hosted_dialog_s_first_input_is_the_host_s_mouse() {
+    // E27 M5 T7 (decision 116, A3, B4): the host's mouse given as a move as the dialog opens, so
+    // that a right press before any move reads it; nothing with the mouse off the window.
+    let mut probe = Probe::default();
+    give_mouse(&mut probe, Some([455, 378]), 7);
+    assert_eq!(
+        probe.inputs,
+        [Input::Event(Event::Pointer(Some((455, 378))), None)]
+    );
+    let mut probe = Probe::default();
+    give_mouse(&mut probe, None, 7);
+    assert!(probe.inputs.is_empty());
+}
+
+#[test]
+fn the_graphics_options_read_from_the_settings_file_s_table() {
+    // E27 M5 T7 (decision 116): `[graphics] animated_map_under_dialogs`, off by default (no file,
+    // no table, no key); a value not a boolean and a name not known left out, told.
+    let off = Graphics::default();
+    assert!(!off.animated_map_under_dialogs);
+    assert_eq!(Graphics::read(None).unwrap(), (off, Vec::new()));
+    let battle = "[battle]\nspeed = 2\n";
+    assert_eq!(Graphics::read(Some(battle)).unwrap(), (off, Vec::new()));
+    assert_eq!(
+        Graphics::read(Some("[graphics]\n")).unwrap(),
+        (off, Vec::new())
+    );
+    let on = "[battle]\nspeed = 2\n\n[graphics]\nanimated_map_under_dialogs = true\n";
+    let (graphics, notes) = Graphics::read(Some(on)).unwrap();
+    assert!(graphics.animated_map_under_dialogs && notes.is_empty());
+    let odd = "[graphics]\nanimated_map_under_dialogs = 1\nshadows = true\n";
+    let (graphics, notes) = Graphics::read(Some(odd)).unwrap();
+    assert_eq!(graphics, off);
+    assert_eq!(
+        notes,
+        [
+            "graphics.animated_map_under_dialogs: not a boolean, the default kept",
+            "graphics: no option `shadows`, left out",
+        ]
+    );
+    // Not TOML, or `graphics` not a table: refused.
+    assert!(Graphics::read(Some("[graphics")).is_err());
+    assert!(Graphics::read(Some("graphics = 1\n")).is_err());
+    // A file: missing the default's, silent; one that does not parse the default's, told.
+    let dir = std::env::temp_dir().join(format!("h3-map-client-graphics-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings.toml");
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(Graphics::read_file(&path), (off, Vec::new()));
+    std::fs::write(&path, on).unwrap();
+    assert!(Graphics::read_file(&path).0.animated_map_under_dialogs);
+    std::fs::write(&path, "graphics = 1\n").unwrap();
+    let (graphics, notes) = Graphics::read_file(&path);
+    assert_eq!((graphics, notes.len()), (off, 1));
+    assert!(notes[0].ends_with("`graphics` is not a table"), "{notes:?}");
+    std::fs::write(&path, odd).unwrap();
+    assert_eq!(Graphics::read_file(&path).1.len(), 2);
+    // A folder where the file should be: does not read, the default's, told.
+    assert_eq!(Graphics::read_file(&dir).1.len(), 1);
+    std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -366,6 +366,37 @@ fn a_new_name_saves_at_once_and_an_empty_one_does_nothing() {
 }
 
 #[test]
+fn a_name_over_a_listed_save_of_another_case_is_written_to_its_file() {
+    // E27 M5 T7 (B3): "SMALL" asks over the listed `small.GM1`; its OK writes over that file, not
+    // a second one beside it on a case-sensitive file system. A new name its own file; none
+    // before Save, or outside the save mode.
+    let mut s = saving(Bugs::Fixed);
+    assert_eq!(s.save_file(), None);
+    for _ in 0..7 {
+        key(
+            &mut s,
+            None,
+            Some(Command::Edit(Caret::BackSpace)),
+            "BackSpace",
+        );
+    }
+    "SMALL".chars().for_each(|c| {
+        s.typed(c);
+    });
+    click(&mut s, [497, 555]);
+    assert_eq!(s.asked, Asked::Overwrite);
+    let did = answer(&mut s, message::Key::Ok, "Return");
+    assert_eq!(did.ended, Some(Ended::Scenario(true)));
+    assert_eq!(s.save_name(), Some("SMALL"));
+    assert_eq!(s.save_file().as_deref(), Some("small.GM1"));
+    let mut s = saving(Bugs::Fixed);
+    s.typed('x');
+    click(&mut s, [497, 555]);
+    assert_eq!(s.save_file().as_deref(), Some("NEWGAMEx.GM1"));
+    assert_eq!(scenario(Bugs::Fixed).save_file(), None);
+}
+
+#[test]
 fn back_ends_with_no_name() {
     let mut s = saving(Bugs::Original);
     let did = click(&mut s, [667, 555]);

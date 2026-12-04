@@ -17,10 +17,11 @@
 //!   first, the question over the map, and Cancel is back to the map (`system_options_open`
 //!   after the run, 0x41AC8D), for the comparisons.
 //! - **Save's scenario screen** (E27 M5 T4a, T4b; [`save`]): the scenario screen's save mode over
-//!   the map, its saves listed as it opens; Save's name confirmed writes the game and shows
-//!   GENRLTXT 351 over the map (a box of style 1 in the viewing player's colours): its OK (a
-//!   click, Enter) closes it and play goes on. Without the screen's making (`InPlay::with_saves`)
-//!   play's Save is refused.
+//!   the map, its saves listed as it opens; Save's name confirmed writes the game and closes the
+//!   screen with GENRLTXT 351's text (`Closed::Saved`, E27 M5 T7, decision 116, B2), which play
+//!   shows in its own box (style 1 in the viewing player's colours) after the map's whole
+//!   redraw, the map still under it: its OK (a click, Enter) closes it. Without the screen's
+//!   making (`InPlay::with_saves`) play's Save is refused.
 //!
 //!   The right press over an item shows its help in a popup of style 4 while the button is held,
 //!   the cursor hidden (E27 M5 T2b2). The press samples (a DEF button's own, a box's
@@ -71,6 +72,9 @@ pub(crate) struct InPlay<'d> {
     pub settings: system::Settings,
     /// What Save's screen is made from (E27 M5 T4a); none: play's Save refused.
     saves: Option<Saves<'d>>,
+    /// How Save's screen writes its file (E27 M5 T7, B7; *provisional*, the agent's: a field so
+    /// a test can stand a full drive for it): the battle window's `write_whole`.
+    write: save::Write,
 }
 
 impl<'d> InPlay<'d> {
@@ -97,6 +101,7 @@ impl<'d> InPlay<'d> {
             file,
             settings,
             saves: None,
+            write: h3_battle_client::window::write_whole,
         }
     }
 
@@ -226,7 +231,7 @@ impl Dialogs for InPlay<'_> {
     }
 
     fn save(&mut self, game: &Game, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        // The box's fonts checked at the opening (the overwrite question's, the saved box's).
+        // The box's fonts checked at the opening (the overwrite question's).
         self.message(&self.words.saved, colour)?;
         let saves = self
             .saves
@@ -241,13 +246,11 @@ impl Dialogs for InPlay<'_> {
             saves,
             game: game.clone(),
             recorded,
-            message: self.layout,
             batch: self.batch,
             keys: self.keys,
             bugs: self.bugs,
-            colour,
             saved_text: &self.words.saved,
-            saved: None,
+            write: self.write,
             pointer: [0, 0],
             sound: &self.system.sound,
             sounds: Vec::new(),
@@ -255,11 +258,6 @@ impl Dialogs for InPlay<'_> {
             closed: None,
         }))
     }
-}
-
-/// A box's input (the notice's, the box over the system options): its outcome.
-fn box_input(open: &mut Open, keys: &Keys<Command>, input: &Input) -> Outcome {
-    box_input_sounding(open, keys, input).0
 }
 
 /// A box's input: its outcome, and whether its button went down (a press or a key down: its
@@ -348,8 +346,9 @@ struct SystemOptions<'a> {
     /// An item's help popup (style 4), while the right button is held (`popup_run_held`
     /// 0x602A40).
     help: Option<Open>,
-    /// The mouse's last point given (none before its first move: a right press then shows no
-    /// help; *provisional*, play gives the dialog no point as it opens).
+    /// The mouse's last point given: play's as the dialog opens (E27 M5 T7, A3: the host's
+    /// first input, so a right press before any move shows the help under the mouse), none off
+    /// the window.
     pointer: Option<[i32; 2]>,
     /// The press sample (the layout's `button.wav`), and the presses not yet asked for.
     sound: &'a str,
@@ -464,6 +463,13 @@ impl Dialog for SystemOptions<'_> {
         if self.closed.is_some() {
             return;
         }
+        // The mouse's point is recorded under a box too (E27 M5 T7, A2): a right press after the
+        // box's close shows the help where the mouse moved to, not where it was at the box's open.
+        if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
+            *input
+        {
+            self.pointer = Some([x, y]);
+        }
         if let Some((open, over)) = &mut self.over {
             let over = *over;
             let (outcome, down) = box_input_sounding(open, self.keys, input);
@@ -480,12 +486,6 @@ impl Dialog for SystemOptions<'_> {
         let Input::Event(event, scan) = input else {
             return;
         };
-        match *event {
-            Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } => {
-                self.pointer = Some([x, y]);
-            }
-            _ => {}
-        }
         if self.help.is_some() {
             self.help_input(*event);
             return;
@@ -569,7 +569,7 @@ impl Dialog for SystemOptions<'_> {
     }
 
     fn closed(&self) -> Option<Closed> {
-        self.closed
+        self.closed.clone()
     }
 }
 

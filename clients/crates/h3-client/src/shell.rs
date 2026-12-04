@@ -37,8 +37,10 @@
 //! before it (CLT-Q130 (a), `Start::keeps_input`).
 //!
 //! **The sound** (E27 M2 T5b1): `--effects <0..9>` is the effects setting (the window's default
-//! 5, the game's; the replay's 0, the harness's silent runs). The window opens its sound device
-//! for the effects or the music (a first run's setting) above 0 (M2's review). With the effects
+//! the settings file's, 5 without one, the game's; the replay's 0, the harness's silent runs).
+//! The window opens its sound device for the effects or the music (the settings file's: E27 M5
+//! T7, C3) above 0 (M2's review); after play its music's and clips' volumes are the settings
+//! play's system options left (`shell_sound`). With the effects
 //! above 0, with a sound device (the window's) or none needed (the replay), the clips play with
 //! their sound: a Smacker clip's frames then follow it (`h3_view::shell::start::SmackSound`), and
 //! the window plays each clip's track from its start (`HostSound::play_clip`, at
@@ -158,7 +160,9 @@ pub struct Options {
     games: Option<PathBuf>,
     /// The settings file (E27 M5 T2b1: `--settings`; else in a window `settings.toml` here, the
     /// battle window's, *provisional*): the system options' settings read from it and written
-    /// at their close after a change; a replay's the harness's (a recipe's registry).
+    /// at their close after a change; a replay's the harness's (a recipe's registry). Its
+    /// `[graphics]` read as each play begins in a window (E27 M5 T7, decision 116), never in a
+    /// replay.
     settings: Option<PathBuf>,
 }
 
@@ -321,7 +325,8 @@ impl Options {
 }
 
 /// The settings file looked for in the working directory (E27 M5 T2b1, *provisional*: the battle
-/// window's, `[battle]` the combat options', `[system]` the system options').
+/// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
+/// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`).
 const SETTINGS_FILE: &str = "settings.toml";
 
 /// The window's scores file looked for in the working directory (E27 M4 T1b, *provisional*:
@@ -1774,6 +1779,8 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
     let mut k = 0;
     // A restart's setup (E27 M5 T3b): the next play's, played at its loading screen's black.
     let mut restart: Option<(Box<h3_game::GameSetup>, u64)> = None;
+    // The settings the last play left (E27 M5 T7, A6), the next play's.
+    let mut settings: Option<h3_view::shell::system::Settings> = None;
     while let Some((step, _)) = parsed.get(k) {
         let mut take = |r: &Replay, t: Take<'_>| -> Result<(), String> {
             catch_up(&mut picture, r.ops(), &mut applied)?;
@@ -1831,6 +1838,13 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             Ok(())
         };
         let stop = r.play(step, &mut take)?;
+        // The load mode's Delete (E27 M5 T7, B6): its OK deletes the file from the run's folder,
+        // as the window's (a failure told on standard error).
+        if let Some(file) = r.take_deleted()
+            && let Err(e) = crate::saves::delete(&drawer.games, &file)
+        {
+            eprintln!("h3-client shell: delete: {e}");
+        }
         // The lost screen's sound (E27 M5 T6a), the won screen's (T6b), listed as the start's
         // below.
         let heard = match r.front() {
@@ -1873,7 +1887,17 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             // Play (E27 M5 T1c1): the game begun played on from here in play's headless loop;
             // its end by a request the shell's again (E27 M5 T3a), the steps after it here.
             Some(Stop::Play) => {
-                let played = replayed_play(options, drawer, &r, (&parsed, k), restart.take())?;
+                let played = replayed_play(
+                    options,
+                    drawer,
+                    &r,
+                    (&parsed, k),
+                    (restart.take(), settings),
+                )?;
+                settings = played.settings.or(settings);
+                if let Some(saves) = played.saves {
+                    r.list_saves(saves);
+                }
                 listing.extend(played.lines);
                 // The kept save Save left (E27 M5 T4b), the load mode's again.
                 if let Some(kept) = &played.kept {
@@ -1955,7 +1979,10 @@ fn replayed_play(
     drawer: &Drawer,
     r: &Replay,
     (steps, first): (&[(replay::Step, String)], usize),
-    restart: Option<(Box<h3_game::GameSetup>, u64)>,
+    (restart, carried): (
+        Option<(Box<h3_game::GameSetup>, u64)>,
+        Option<h3_view::shell::system::Settings>,
+    ),
 ) -> Result<crate::replay_play::Played, String> {
     let Mode::Replay {
         frames,
@@ -1979,6 +2006,8 @@ fn replayed_play(
         seed,
         kept: None,
         victory: None,
+        settings: None,
+        saves: None,
     };
     let at = (options.install.as_path(), &drawer.rules);
     let (shell_game, game) = if let Some(begun) = r.begun() {
@@ -2020,13 +2049,16 @@ fn replayed_play(
     } else {
         return Ok(stop(stopped(first, &Stop::Play)));
     };
+    // The graphics options the default's whatever the settings file says (E27 M5 T7, decision
+    // 116: the original's look, the comparisons').
     let folders = h3_map_client::play::Folders {
         bugs: drawer.bugs,
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
     let keys = Keys::original();
-    // The harness's settings file read once, never written (the replay's dialogs the host's).
-    let (settings, _) = options.settings()?;
+    // The harness's settings file never written (the replay's dialogs the host's); read at the
+    // first play, the last play's settings at the next (E27 M5 T7, A6).
+    let settings = replay_settings(options, carried)?;
     let mut dialogs = crate::in_play::InPlay::new(
         (
             &drawer.layout.message,
@@ -2075,51 +2107,62 @@ fn replayed_play(
     // the land the game played.
     let victory = played.resume.as_ref().and_then(|r| r.won).map(|facts| {
         let score = (facts.days, facts.base, facts.total, facts.difficulty);
-        victory(&game, score, None, &drawer.menus.won, drawer.bugs)
+        victory(&game, score, None, &drawer.menus.won)
     });
+    // The run's saves' folder listed again (E27 M5 T7, B6: Save in play may have written one),
+    // with the times the recipe gave (the load mode's at play's start, then play's `games-time`).
+    let listing = crate::saves::listing(
+        &drawer.games,
+        &options.install,
+        &drawer.rules,
+        &drawer.broken,
+    );
+    tell_unread(&listing.unread);
+    let mut saves = listing.entries;
+    if let Some(times) = dialogs.times() {
+        times.borrow().apply(&mut saves);
+    }
+    // The game's own seed (E27 M5 T7, B5): a load's the save's, so its restart plays the save's
+    // seed + 1.
     Ok(crate::replay_play::Played {
-        seed,
+        seed: game.seed,
         kept: dialogs.kept().map(String::from),
         victory,
+        saves: Some(saves),
         ..played
     })
+}
+
+/// The settings a replay's play opens with (E27 M5 T7, A6; *provisional*, the agent's helper):
+/// the last play's as its dialogs and
+/// pokes left them (`carried`: the original's settings and the window's outlive a play), else the
+/// harness's settings file's.
+///
+/// # Errors
+/// The settings file does not read.
+fn replay_settings(
+    options: &Options,
+    carried: Option<h3_view::shell::system::Settings>,
+) -> Result<h3_view::shell::system::Settings, String> {
+    carried.map_or_else(|| options.settings().map(|(s, _)| s), Ok)
 }
 
 /// The won screen's victory (E27 M5 T6b; design §5.5, §5.6) of `game` played to its end, its
 /// `score`'s days, base, total and difficulty: the land the map's name (empty when its file does
 /// not read), the name the screen player's (`colour`; none: the first named colour, else the
-/// setup's first human) as the entry opens with it: a hot seat's name, its first letter upper
-/// case (`player_display_name` 0x4BADB0); a single scenario's empty in the original's profile,
-/// its colour's name (`won`'s) in the client's (CLT-Q100 (b): the client has no player name).
+/// setup's first human) as the entry opens with it (`Won::entry_name`, E27 M5 T7, C7: a hot
+/// seat's name, its first letter upper case; a single scenario's empty in the original's
+/// profile, its colour's name in the client's).
 fn victory(
     game: &h3_map_client::play::Game,
     (days, base, total, difficulty): (i32, i32, i32, u8),
     colour: Option<u8>,
     won: &Won,
-    bugs: Bugs,
 ) -> Victory {
-    let named = |c: u8| game.names.get(usize::from(c)).cloned().flatten();
-    let colour = colour
-        .or_else(|| (0..8).find(|&c| named(c).is_some()))
-        .or_else(|| {
-            game.setup
-                .players
-                .iter()
-                .find(|p| p.human)
-                .map(|p| p.colour)
-        });
-    let name = match colour.and_then(named) {
-        Some(name) => {
-            let mut chars = name.chars();
-            chars.next().map_or_else(String::new, |first| {
-                first.to_uppercase().chain(chars).collect()
-            })
-        }
-        None if bugs == Bugs::Original => String::new(),
-        None => colour
-            .map(|c| String::from(won.colour(c)))
-            .unwrap_or_default(),
-    };
+    let first_human = (game.setup.players.iter())
+        .find(|p| p.human)
+        .map(|p| p.colour);
+    let name = won.entry_name(&game.names, colour, first_human);
     let land = crate::begin::read(&game.map)
         .map(|map| h3_ui::text::decode_1252(map.header.name.as_bytes()))
         .unwrap_or_default();
@@ -2168,14 +2211,17 @@ fn in_window(
         [None, None, None]
     };
     let clips = parse_clips(&bytes);
+    // The system options' settings handed to play and read back (E27 M5 T1b), the settings
+    // file's (T2b1), written there as the dialog closes after a change.
+    let (mut settings, settings_file) = options.settings()?;
     // The sound (E27 M2 T5b1): the clips and the presses' samples with the effects above 0 and
     // a device, else silent (the game opens no track without a driver, and its Smacker clips
-    // keep their clock); the menus' music (T6a) at the music setting (a first run's: no client
-    // settings yet) with the device, opened for the effects or the music above 0 (M2's review of
-    // E27: the music needed the effects before).
-    let effects = options.effects.unwrap_or(5);
-    let music_setting = h3_view::options::Settings::FIRST_RUN.music;
-    let mut host = if effects > 0 || music_setting > 0 {
+    // keep their clock); the menus' music (T6a) at the music setting with the device, opened for
+    // the effects or the music above 0 (M2's review of E27: the music needed the effects
+    // before). Both the settings file's (E27 M5 T7, C3: `--effects` over its effects), and after
+    // play the settings play left ([`shell_sound`]).
+    let (mut effects, mut music_volume, music_on) = shell_sound(&settings, options.effects);
+    let mut host = if effects > 0 || music_on {
         match HostSound::open(drawer.bugs) {
             Ok(host) => Some(host),
             Err(e) => {
@@ -2226,11 +2272,7 @@ fn in_window(
     menus.lost = lost_screen(
         drawer.lose.as_deref(),
         drawer.bugs,
-        (
-            effects_heard,
-            Some(lost::SLEPT),
-            host.is_some() && music_setting > 0,
-        ),
+        (effects_heard, Some(lost::SLEPT), host.is_some() && music_on),
     );
     let lose = drawer
         .lose
@@ -2252,6 +2294,7 @@ fn in_window(
                 })
                 .ok()
         });
+    let mut lose_sound: Option<h3_view::clip_sound::ClipSound> = None;
     let mut lose_stream: Option<usize> = None;
     let install = options.install.clone();
     let mut lose_music = host.as_ref().and_then(|_| {
@@ -2287,16 +2330,12 @@ fn in_window(
             .spawn(move || h3_battle_client::audio::mp3(&install, WIN_MUSIC, &mut Vec::new()))
             .ok()
     });
-    let music_volume = h3_view::options::sound_volume(h3_view::sound::MUSIC_VOLUME, music_setting);
     let mut presses: Vec<usize> = Vec::new();
     // The user's key file over the defaults, every key one the adapter knows (M2's review of
     // E27: the battle window's `load_keys`, the shell's `[shell]` table).
     let (keys, keys_from) =
         h3_battle_client::window::load_keys::<Command>(options.keys.as_deref())?;
     eprintln!("h3-client shell: keys: {keys_from}");
-    // The system options' settings handed to play and read back (E27 M5 T1b), the settings
-    // file's (T2b1), written there as the dialog closes after a change.
-    let (mut settings, settings_file) = options.settings()?;
     // What takes the inputs on the screen, opened as its screen shows (`on`: the screen it was
     // opened for; `previous`: what took them before, the Multiplayer dialog's menu).
     let mut front: Option<Front> = None;
@@ -2560,7 +2599,8 @@ fn in_window(
         }
         while let Ok(line) = words.try_recv() {
             let before = shell.screen();
-            if let Some(refusal) = refused_word(before, &line) {
+            let entering = matches!(&front, Some(Front::Won(w)) if !w.entered());
+            if let Some(refusal) = refused_word(before, &line, entering) {
                 eprintln!("h3-client shell: {refusal}");
                 println!("{}", text::describe(before));
                 continue;
@@ -2718,14 +2758,16 @@ fn in_window(
             }
             // The lost and won screens ask for their own music as they open (E27 M5 T6a, T6b),
             // below; High Scores has none of its own ("Win Scenario" plays on after the won
-            // screen, the menus' music after the main menu).
+            // screen, the menus' music after the main menu); a restart's loading screen none
+            // (E27 M5 T7, CLT-Q185 (a): [`menus_music_on`]).
             if let (Some(host), true) = (
                 host.as_mut(),
                 front.is_some()
                     && !matches!(
                         front,
                         Some(Front::Lost(_) | Front::Won(_) | Front::Scores(_))
-                    ),
+                    )
+                    && menus_music_on(shell.screen()),
             ) {
                 let _ = host.request(MAIN_MUSIC, false);
             }
@@ -2762,10 +2804,8 @@ fn in_window(
                         match *op {
                             Op::Sound(part) => {
                                 let i = k(part);
-                                if let Some(t) = win_samples[i].take() {
-                                    win_sounds[i] = t.join().ok().flatten();
-                                }
-                                if let Some(sound) = &win_sounds[i] {
+                                let kept = kept_sound(&mut win_samples[i], &mut win_sounds[i]);
+                                if let Some(sound) = kept {
                                     let volume = h3_view::clip_sound::volume(
                                         h3_view::clip_sound::Format::Smacker,
                                         effects,
@@ -2812,15 +2852,15 @@ fn in_window(
                     }
                     for op in l.ops().get(lost_heard..).unwrap_or_default() {
                         match *op {
+                            // Its sound kept for a second lost screen (E27 M5 T7, C1).
                             Op::Sound(_) => {
-                                let decoded = lose_sample.take().and_then(|t| t.join().ok());
-                                if let Some(Some(sound)) = decoded {
+                                if let Some(sound) = kept_sound(&mut lose_sample, &mut lose_sound) {
                                     let volume = h3_view::clip_sound::volume(
                                         h3_view::clip_sound::Format::Smacker,
                                         effects,
                                         drawer.bugs,
                                     );
-                                    lose_stream = host.play_clip(&sound, volume).ok();
+                                    lose_stream = host.play_clip(sound, volume).ok();
                                 }
                             }
                             Op::Quiet(_) | Op::Closed(_)
@@ -2880,6 +2920,19 @@ fn in_window(
                 (&mut settings, settings_file.as_deref(), &mut kept),
             );
             menus.load.keep_save(&kept);
+            // Play took the window's events: the mouse where play left it (E27 M5 T7, A4), so
+            // the fade's drawn arrow and the next screen's hovers start there.
+            pointer = pointer_after_play(&win);
+            // The window's sound as play's system options left the settings (E27 M5 T7, C3): the
+            // screens after play at the player's volumes, the lost screen waiting for its music
+            // only when it plays.
+            let after = shell_sound(&settings, None);
+            (effects, music_volume) = (after.0, after.1);
+            menus.lost = lost_screen(
+                drawer.lose.as_deref(),
+                drawer.bugs,
+                (effects_heard, Some(lost::SLEPT), host.is_some() && after.2),
+            );
             match hosted {
                 Ok(end) => {
                     // A restart begins the game again from the setup play handed back: each
@@ -2899,7 +2952,7 @@ fn in_window(
                             .map_or((None, (0, 0)), |(c, s)| (Some(c), (s.base, s.total)));
                         let days = i32::try_from(over.day).unwrap_or(i32::MAX);
                         let score = (days, score.0, score.1, play.setup.difficulty);
-                        let victory = victory(&play, score, colour, &menus.won, drawer.bugs);
+                        let victory = victory(&play, score, colour, &menus.won);
                         menus.won = menus.won.clone().with_victory(victory);
                     }
                     let ended = play_ended(&end, lost);
@@ -2959,6 +3012,52 @@ fn in_window(
     }
 }
 
+/// The window's own sound as `settings` say (E27 M5 T7, C3: Music Volume and Sound Volume are the
+/// original's globals, so the screens after play sound at what the player set in play): the
+/// effects' setting (the clips' and the presses' volumes; `effects`, the start's `--effects`,
+/// over the settings'), the music stream's volume, and whether the music plays (the lost screen
+/// waits for it). *Provisional* (the agent's): after play `--effects` no longer counts, as play's
+/// own sounds took the settings'.
+fn shell_sound(settings: &h3_view::shell::system::Settings, effects: Option<u8>) -> (u8, u8, bool) {
+    let music = h3_view::options::sound_volume(h3_view::sound::MUSIC_VOLUME, settings.music);
+    (
+        effects.unwrap_or(settings.effects),
+        music,
+        settings.music > 0,
+    )
+}
+
+/// A clip's sound decoded beside the window (`decoding`), joined at its first use and `kept` for
+/// the next (E27 M5 T7, C1; *provisional*, the agent's helper: a second lost or won screen in one
+/// window session plays it too).
+fn kept_sound<'k, T>(
+    decoding: &mut Option<thread::JoinHandle<Option<T>>>,
+    kept: &'k mut Option<T>,
+) -> Option<&'k T> {
+    if let Some(t) = decoding.take() {
+        *kept = t.join().ok().flatten();
+    }
+    kept.as_ref()
+}
+
+/// Whether `screen`, shown anew with a front that takes no music of its own, asks for the menus'
+/// music ("MainMenu", the menus' runs: design §2.3, §2.4): every one but a restart's loading
+/// screen (E27 M5 T7, CLT-Q185 (a); *provisional*, the agent's helper; read: the restart path,
+/// `game_main`'s case 107 0x4EF1BC to play's start, runs no menu and asks for no music, and play's
+/// end leaves the map's track playing, `adventure_manager_exit`'s `music_track_play(-1)` 0x40780B
+/// playing nothing; so the map's track plays on through the end's fade and the loading screen, and
+/// the restarted play's request for its terrain's track keeps it or replaces it).
+const fn menus_music_on(screen: Screen) -> bool {
+    !matches!(screen, Screen::Play { restart: true })
+}
+
+/// The shell's pointer after play returned the window (E27 M5 T7, A4; *provisional*, the agent's
+/// helper): the window's last point
+/// (play's moves among it), none once the mouse left the window.
+fn pointer_after_play(win: &Window) -> Option<[i32; 2]> {
+    win.pointer().map(|(x, y)| [x, y])
+}
+
 /// What a listing of the saves could not read (E27 M4 T6, the review's B5 and B7:
 /// `crate::saves::Listing::unread`), a line each on standard error.
 pub(crate) fn tell_unread(unread: &[String]) {
@@ -3013,7 +3112,9 @@ fn begun_game(
 /// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent
 /// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
 /// shell's `settings` handed in and read back, written to `file` at a change: T2b1; Save's
-/// table the begin's bonuses and handicaps `table`, E27 M5 T4b); how play ended (the shell's
+/// table the begin's bonuses and handicaps `table`, E27 M5 T4b); the graphics options `file`'s
+/// `[graphics]` as play begins (E27 M5 T7, decision 116; none, a missing or unreadable file: the
+/// original's look, each reading's note told on standard error); how play ended (the shell's
 /// ending: [`play_ended`]).
 ///
 /// # Errors
@@ -3029,9 +3130,17 @@ fn hosted(
         &mut String,
     ),
 ) -> Result<h3_map_client::play::End, String> {
+    let graphics = file.map_or_else(Default::default, |path| {
+        let (graphics, notes) = h3_map_client::play::Graphics::read_file(path);
+        for note in notes {
+            eprintln!("h3-client shell: settings: {note}");
+        }
+        graphics
+    });
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
         bugs: drawer.bugs,
+        graphics,
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
     let audio = host.is_some();
@@ -3129,11 +3238,25 @@ fn loaded_game(
 }
 
 /// Why the window refuses the standard input's word `line` on `screen` (E27 M3 T7, the review's
-/// C6), none where the shell's words take it: `begin` makes no game's setup (the scenario
-/// screen's Begin does, its choices with it), so the screen stays.
-fn refused_word(screen: Screen, line: &str) -> Option<&'static str> {
-    matches!(text::ending(screen, line), Some(Ended::Scenario(true)))
-        .then_some("begin refused: a game begins from the scenario screen's Begin")
+/// C6; `entering` *provisional*, the agent's: the won screen's state from the caller), none
+/// where the shell's words take it, so the screen stays: `begin` makes no game's setup
+/// (the scenario screen's Begin does, its choices with it); `won` and `lost` no game over (E27 M5
+/// T7, C2: play's end comes from play, its score and day with it); `done` on the won screen before
+/// its entry ended (`entering`: the won screen not past its entry's OK) no row (C2: its name the
+/// entry's).
+fn refused_word(screen: Screen, line: &str, entering: bool) -> Option<&'static str> {
+    match text::ending(screen, line)? {
+        Ended::Scenario(true) => {
+            Some("begin refused: a game begins from the scenario screen's Begin")
+        }
+        Ended::Play(PlayEnd::Lost | PlayEnd::Won) => {
+            Some("won and lost refused: play's game over ends it")
+        }
+        Ended::Done if screen == Screen::Won && entering => {
+            Some("done refused: the won screen ends at its entry's OK")
+        }
+        _ => None,
+    }
 }
 
 /// The scenario screen's background drawn as the original draws it (`random_between(1, 100) <
@@ -3234,6 +3357,106 @@ mod tests {
         );
     }
 
+    /// E27 M5 T7 (A4): after play the shell's pointer is where play left the mouse (the window's
+    /// last point, play's waits among it), not the shell's point from before play.
+    #[test]
+    fn the_pointer_after_play_is_where_play_left_the_mouse() {
+        struct Moved;
+        impl h3_sdl::Script for Moved {
+            fn wait(&mut self, now: u64, _: u32, _: &[u32], _: bool) -> h3_sdl::Waited {
+                h3_sdl::Waited {
+                    now,
+                    events: vec![Event::Pointer(Some((12, 34)))],
+                    ..h3_sdl::Waited::default()
+                }
+            }
+
+            fn pointer(&self) -> Option<(i32, i32)> {
+                Some((400, 300))
+            }
+        }
+        let mut win = h3_sdl::Window::headless(800, 600, 0, Box::new(Moved));
+        assert_eq!(super::pointer_after_play(&win), Some([400, 300]));
+        // Play's wait moved the mouse.
+        let _ = win.wait(10);
+        assert_eq!(super::pointer_after_play(&win), Some([12, 34]));
+    }
+
+    /// E27 M5 T7 (A6): a replay's first play opens with the harness's settings file's settings
+    /// (none named: a first run's), every later play with the settings the last play left.
+    #[test]
+    fn a_replay_s_next_play_opens_with_the_settings_the_last_left() {
+        use h3_view::shell::system::Settings;
+        let dir = std::env::temp_dir().join("h3-client-shell-replay-settings");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.toml");
+        fs::write(&file, "[system]\nwalk_speed = 1\n").unwrap();
+        let named = file.to_str().unwrap();
+        let replay = parse(&["--steps", "s", "--frames", "f", "--settings", named]).unwrap();
+        let first = super::replay_settings(&replay, None).unwrap();
+        assert_eq!(first.walk_speed, 1);
+        let changed = Settings {
+            walk_speed: 3,
+            ..first
+        };
+        assert_eq!(super::replay_settings(&replay, Some(changed)), Ok(changed));
+        let unnamed = parse(&["--steps", "s", "--frames", "f"]).unwrap();
+        assert_eq!(
+            super::replay_settings(&unnamed, None),
+            Ok(Settings::FIRST_RUN)
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// E27 M5 T7 (C3): the window's sound is the settings' (the file's at the start, `--effects`
+    /// over its effects; play's after play): the effects, the music's volume, whether it plays.
+    #[test]
+    fn the_window_s_sound_is_the_settings() {
+        use h3_view::shell::system::Settings;
+        let first = Settings::FIRST_RUN;
+        let full = h3_view::options::sound_volume(h3_view::sound::MUSIC_VOLUME, first.music);
+        assert_eq!(super::shell_sound(&first, None), (5, full, true));
+        assert_eq!(super::shell_sound(&first, Some(2)), (2, full, true));
+        let silent = Settings {
+            music: 0,
+            effects: 7,
+            ..first
+        };
+        assert_eq!(super::shell_sound(&silent, None), (7, 0, false));
+        let loud = Settings { music: 9, ..first };
+        let (_, volume, on) = super::shell_sound(&loud, None);
+        assert!(on && volume > full);
+    }
+
+    /// E27 M5 T7 (C1): a clip's sound decoded beside the window is joined once and kept, so a
+    /// second lost screen plays it too.
+    #[test]
+    fn a_clip_s_sound_is_kept_after_its_first_use() {
+        let mut decoding = std::thread::Builder::new().spawn(|| Some(5_u8)).ok();
+        let mut kept = None;
+        assert_eq!(super::kept_sound(&mut decoding, &mut kept), Some(&5));
+        assert!(decoding.is_none());
+        assert_eq!(super::kept_sound(&mut decoding, &mut kept), Some(&5));
+        let mut none: Option<std::thread::JoinHandle<Option<u8>>> = None;
+        assert_eq!(super::kept_sound(&mut none, &mut None), None);
+    }
+
+    /// E27 M5 T7 (CLT-Q185 (a), A5): a restart's loading screen asks for no "MainMenu" (the
+    /// map's track plays on); a begin's loading screen and the menus ask for it.
+    #[test]
+    fn a_restart_s_loading_screen_asks_for_no_menus_music() {
+        use h3_view::shell::{Game, Screen};
+        assert!(!super::menus_music_on(Screen::Play { restart: true }));
+        for screen in [
+            Screen::Play { restart: false },
+            Screen::MainMenu,
+            Screen::GameType(Game::Load),
+        ] {
+            assert!(super::menus_music_on(screen), "{screen:?}");
+        }
+    }
+
     /// E27 M3 T7 (the review's C6): the window's typed `begin` makes no setup, so it is refused on
     /// the scenario screen; its other words, and `begin` where no screen takes it, are the
     /// shell's.
@@ -3241,9 +3464,27 @@ mod tests {
     fn a_typed_begin_is_refused_on_the_scenario_screen() {
         use h3_view::shell::{Game, Kind, Screen};
         let scenario = Screen::Scenario(Game::New, Kind::Single);
-        assert!(refused_word(scenario, " begin ").is_some_and(|r| r.contains("Begin")));
-        assert_eq!(refused_word(scenario, "back"), None);
-        assert_eq!(refused_word(Screen::MainMenu, "begin"), None);
+        assert!(refused_word(scenario, " begin ", false).is_some_and(|r| r.contains("Begin")));
+        assert_eq!(refused_word(scenario, "back", false), None);
+        assert_eq!(refused_word(Screen::MainMenu, "begin", false), None);
+    }
+
+    /// E27 M5 T7 (C2): `won` and `lost` on play's screens (its loading screen, its refusal's
+    /// notice) are refused, as `done` on the won screen before its entry ended; the requests and
+    /// `done` past the entry are the shell's.
+    #[test]
+    fn a_typed_game_over_and_an_early_done_are_refused() {
+        use h3_view::shell::Screen;
+        for restart in [false, true] {
+            let play = Screen::Play { restart };
+            for word in ["won", "lost"] {
+                assert!(refused_word(play, word, false).is_some(), "{word}");
+            }
+            assert_eq!(refused_word(play, "main-menu", false), None);
+        }
+        assert!(refused_word(Screen::Won, "done", true).is_some());
+        assert_eq!(refused_word(Screen::Won, "done", false), None);
+        assert_eq!(refused_word(Screen::Lost, "done", true), None);
     }
 
     /// E27, "Begin calls play": play's ends taken as the menu loop's top takes play's requests

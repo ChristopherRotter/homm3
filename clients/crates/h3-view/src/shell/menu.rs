@@ -837,9 +837,10 @@ impl Menus {
             self.scores.keep(left);
         }
         // The won screen's entry (E27 M5 T6b): its row in the tables, the newest, as High Scores
-        // opens after it (its tables then to be written: `Scores::take_save`).
+        // opens after it (its tables then to be written: `Scores::take_save`); none from a won
+        // screen whose entry did not end (E27 M5 T7, C2: no row with the edit's name before it).
         let entered = match (screen, &previous) {
-            (Screen::HighScores, Some(Front::Won(left))) => Some(left.record()),
+            (Screen::HighScores, Some(Front::Won(left))) if left.entered() => Some(left.record()),
             _ => None,
         };
         let hovers = previous.as_ref().map(Front::hovers).unwrap_or_default();

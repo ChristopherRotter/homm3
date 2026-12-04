@@ -30,7 +30,7 @@ use core::iter;
 use crate::clock::ChatLine;
 use crate::live::{Buttons, Stack};
 use crate::reach::{
-    AnswerAsked, BattleAsked, Fought, LevelAsked, Reach, RevisitAsked, Stand, WalkAsked,
+    AnswerAsked, BattleAsked, Closing, Fought, LevelAsked, Reach, RevisitAsked, Stand, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -293,11 +293,12 @@ impl Replay {
 
     /// The dialog asked at `t` closed by the host (E27 M5 T1b, [`Loop::close_dialog`]), known to
     /// the loop from 0 on; with `closing` (its close's millisecond and the mouse's point: E27 M5
-    /// T2b1) the loop runs again from the latest change kept before the close, which draws the
-    /// screen whole at it.
-    pub fn close_dialog(&mut self, t: u32, closing: Option<(u32, [i32; 2])>) {
-        self.each(|l| l.close_dialog(t, closing));
-        if let Some((at, _)) = closing {
+    /// T2b1; the box after it: E27 M5 T7) the loop runs again from the latest change kept before
+    /// the close, which draws the screen whole at it.
+    pub fn close_dialog(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_dialog(t, closing.clone()));
+        if let Some(at) = at {
             self.again_from(at.max(1));
         }
     }

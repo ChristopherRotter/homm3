@@ -1281,6 +1281,32 @@ fn the_load_mode_takes_the_saves_times_a_held_key_and_delete_s_answers_and_loads
 }
 
 #[test]
+fn the_load_mode_s_delete_is_taken_and_its_saves_listed_anew() {
+    // E27 M5 T7 (B6): the save Delete's OK deleted is the adapter's to take once (it deletes the
+    // file from the run's folder), none on another screen; the saves listed anew (after play) are
+    // the load mode's.
+    let steps = [
+        "until:main_menu",
+        "click:645,192",
+        "check:load_game_menu",
+        "click:649,65",
+        "step:500",
+        "key:Delete",
+        "press:ok",
+    ];
+    let (_, stop, mut r) = replay(false, &steps);
+    assert_eq!(stop, None);
+    let deleted = r.take_deleted();
+    assert!(deleted.is_some());
+    assert_eq!(r.take_deleted(), None);
+    let (_, stop, mut r) = replay_from(r, &["click:667,555", "check:load_game_menu"]);
+    assert_eq!((stop, r.take_deleted()), (None, None));
+    let listed: Vec<_> = r.saves().iter().take(1).cloned().collect();
+    r.list_saves(listed.clone());
+    assert_eq!(r.saves(), listed.as_slice());
+}
+
+#[test]
 fn the_list_takes_xdotool_s_page_keys_as_the_adapter_s() {
     // E27 M3 T1b1: `scn-list-keys`' Next and Prior are the adapter's PageDown and PageUp; the
     // screen's double press is timed from its opening on the replay's clock.

@@ -372,11 +372,24 @@ pub struct Unwritten {
 /// The save's writer's, or the file does not write ([`Unwritten::no_room`] when the drive is
 /// full).
 pub fn write_save(path: &Path, save: &Save) -> Result<(), Unwritten> {
+    write_save_by(path, save, h3_battle_client::window::write_whole)
+}
+
+/// [`write_save`] with the file written by `write` (E27 M5 T7, B7: a test's want of room;
+/// *provisional*, the agent's name).
+///
+/// # Errors
+/// As [`write_save`].
+pub fn write_save_by(
+    path: &Path,
+    save: &Save,
+    write: impl FnOnce(&Path, &str) -> std::io::Result<()>,
+) -> Result<(), Unwritten> {
     let text = save.write().map_err(|message| Unwritten {
         no_room: false,
         message,
     })?;
-    h3_battle_client::window::write_whole(path, &text).map_err(|e| Unwritten {
+    write(path, &text).map_err(|e| Unwritten {
         no_room: no_room(e.kind()),
         message: format!("{}: {e}", path.display()),
     })
