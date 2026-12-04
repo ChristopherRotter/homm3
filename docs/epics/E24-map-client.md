@@ -9,8 +9,8 @@ T6: six reviewers, their findings fixed or asked; the review list accepted at M5
 refined** (2026-11-24, M5 T0, with the user: the milestones split, M5 the hot seat on the
 adventure map, M6 to M8 sketched); **M6 and M7 opened in parallel** (2026-12-04, the user: on
 the sub-lanes `map-client-sub1` and `-sub2` beside the lane's M5, then M8; "The parallel plan"
-below); **M6 refined** (2026-12-04, M6 T0, with the user); each lane's and sub-lane's next task
-in its `QUEUE.md`.
+below); **M6 refined** (2026-12-04, M6 T0, with the user); **M7 refined** (2026-12-04, M7 T0, with
+the user); each lane's and sub-lane's next task in its `QUEUE.md`.
 Lane: map-client (`docs/lanes/map-client/HANDOFF.md`: the autonomy contract, the user's asset
 notes; its sub-lanes' `sub1/` and `sub2/`). Opened 2026-10-23 when the user split the client lane at E17 M3's closure (CLT-Q18).
 Decisions so far live here (no ADR of its own yet; ADR-0020 and ADR-0024 bind it as they bind
@@ -335,13 +335,64 @@ today (`MCL-STUB-7`, narrowed per window).
   command the engine's; no client table for a fact these screens show; M6's review list
   accepted; a hand test on the user's machine.
 
-### M7 — the town screen (opened 2026-12-04 on the sub-lane `map-client-sub2`; refined at M7 T0)
+### M7 — the town screen (refined 2026-12-04, M7 T0, with the user; the sub-lane `map-client-sub2`)
 
-- **Sketch** (M5 T0): the town lane's builds (`TownCommand::Build`, `TownOffer`), the
-  recruitment, the tavern, the Mage Guild and its book, as play needs them; the town's own parts
-  first, M6's shared dialogs hosted once merged (the parallel plan).
-- **Tasks:** `docs/lanes/map-client/sub2/QUEUE.md`; done tasks in full in
-  [`E24-log-m7.md`](E24-log-m7.md), the design in [`E24-design-m7.md`](E24-design-m7.md) (§7).
+The town screen and the windows of its buildings, in play's hot seat: each the original's, drawn
+from the engine's view and answered with the engine's commands (E09's `TownCommand`s), where play
+shows the town's notice today (`MCL-STUB-7`, narrowed per window).
+
+- **Scope:** the town screen (the town's view: its background and the buildings standing,
+  animated, each building's outline, name and right-click description; the panel below: the
+  town's picture and name, the hall's and the fort's icons, the income, the garrison's and the
+  visitor's bars with their heroes' moves (`TownCommand::Heroes`), the town list, the resource
+  bar, Exit), opened from the map's three entries (the selected town's picture, the town clicked
+  on the map, a hero's entry into a town) with `TownCommand::Open` (its Mana Vortex and its
+  learning told), its music and sounds; the hall and its builds (`TownCommand::Build` with the
+  hall's offer `GameQuery::TownOffer`, the new building shown); the fort's window; the Mage Guild
+  with the spell book's purchase (`BuySpellBook`); the windows of the buildings only a town has
+  (the Blacksmith and the Ballista Yard, `BuyWarMachine`; the Skeleton Transformer, `Transform`;
+  every other building's description box); the Thieves' Guild's window (`GameQuery::ThievesGuild`,
+  a Den of Thieves' `ThievesGuildSeen`: the town Tavern's and the map's); the town events' boxes at
+  their owner's turn start (`TownEventFired`); M6's shared dialogs hosted from the town once
+  merged (the recruit dialog through `Recruit`, the market through `Market`, the Tavern through
+  `Hire`, the Shipyard through `BuildBoat`, the University through `University`, the creature
+  dialog with Upgrade, the army's exchange and split on the bars, the hero screen); the inbox's
+  notes for them (this sub-lane's queue). **Not in M7:** the Castle Gate and the Grail's building
+  (E09's increment 8: their click keeps a notice until the engine builds them), the Kingdom
+  Overview (unplaced, M6 T0), a siege (the battle client's), live play (M8).
+- **Decisions (the user, M7 T0, 2026-12-04):**
+  - **The scope** as above (the full town, the recommendation): the Thieves' Guild's window placed
+    here (M6 left it unplaced; M6's Tavern dialog calls it once both are merged) and the town
+    events' boxes; the Castle Gate, the Grail's building and the Kingdom Overview left.
+  - **The static facts from the engine's ruleset:** a building's cost and requirements, a
+    dwelling's growth, a war machine's price, the Transformer's table and the book's price are
+    read from the engine's own `GameRuleset` (its town part: the packs the game's manifest checks
+    by their hashes), as M5's facts audit reads a hero's class (its review list's row); no client
+    table and no engine change. The dynamic facts from the view (`TownBuildings`,
+    `TownOwnerFacts`, the garrison, the heroes), the hall's `TownOffer` and the events; a fact
+    neither has is an `MCL-Q<n>` (this sub-lane's range) with a note in the town lane's inbox,
+    built plainly meanwhile.
+  - **Faithful first:** the original's town screen read and recorded first (T1), then drawn
+    exact (T2), then in play (T3); each window after it in the same order inside its task.
+  - **The shared dialogs M6's** (the parallel plan, confirmed at M6 T0): a window M7 reaches
+    before M6 merges it keeps its notice, narrowed to it; hosting them is T6.
+  - **T1 cut in two** (T1a the code reading, T1b the recordings); this session T0 and T1a, T1a
+    cut again at its start into T1a1 (the town's view) and T1a2 (the panel).
+- **Recorded and compared as M5:** the town screen and each window recorded under Wine by the
+  harness (situations and sequences that open them: E09's town reads, `h3adv`'s town screen) and
+  compared frame by frame; play's frames where a scripted game gives both the same commands.
+- **Tasks** (this sub-lane's queue has each in full; each cut with the user at its start): T0, M7
+  refined (**done** 2026-12-04: `E24-log-m7.md`, "M7 T0"); T1 the original's town screen read
+  (T1a1 the town's view, **done** 2026-12-04: the log's "M7 T1a1", design §7.1 to §7.4, MCL-Q300,
+  Q301; T1a2 the panel) and recorded (T1b); T2 the town screen drawn and animated as recorded;
+  T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
+  bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
+  windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
+  T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
+  full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
+- **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
+  and opens each window through play, every command the engine's; no client table for a fact
+  these screens show; M7's review list accepted; a hand test on the user's machine.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -579,3 +630,10 @@ here.
   stay on; a closed dialog keyed by the millisecond it was asked (none asked again on a run from
   before it); the composite drawn whole at each change; the System Options button not built where
   no host lends dialogs (`h3-map-view play`).
+
+**M7's** (queued for its closure, T8):
+
+- The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
+  `ab.toml`, per faction the background, the display pieces, the halls' companions and the
+  pieces in the drawing order (building, DEF, place, outline), generated once from the
+  executable's tables and kept as source; beside the map's asset tables until T2 places it.

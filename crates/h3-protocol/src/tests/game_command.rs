@@ -627,7 +627,7 @@ fn manage_back(error: w::ManageReject) -> ManageError {
     }
 }
 
-/// The engine's error of a rejection; none for the session's own (E16 M5 T8a, T8b, T18).
+/// The engine's error of a rejection; none for the session's own (E16 M5 T8a, T8b, T18, M7 T2).
 fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
     use GameCommandError as E;
     use w::GameReject as R;
@@ -639,7 +639,9 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
         | R::TurnLimit {}
         | R::BattleLimit {}
         | R::NotHost {}
-        | R::AlreadyStarted {} => return None,
+        | R::AlreadyStarted {}
+        | R::NotOver {}
+        | R::Unverified {} => return None,
         R::UnknownPlayer { player } => E::UnknownPlayer(PlayerId::new(player)),
         R::NotYourTurn { player } => E::NotYourTurn(PlayerId::new(player)),
         R::DecisionOpen {} => E::DecisionOpen,
@@ -853,7 +855,7 @@ fn every_rejection_maps_back_and_round_trips() {
         serde_json::to_string(&held(1)).unwrap(),
         r#"{"WaitingForLevelUp":{}}"#
     );
-    // The session's own (E16 M5 T8a, T8b, T18) are no engine error's.
+    // The session's own (E16 M5 T8a, T8b, T18, M7 T2) are no engine error's.
     let own = [
         w::GameReject::NotSeated {},
         w::GameReject::NotStarted {},
@@ -863,6 +865,8 @@ fn every_rejection_maps_back_and_round_trips() {
         w::GameReject::BattleLimit {},
         w::GameReject::NotHost {},
         w::GameReject::AlreadyStarted {},
+        w::GameReject::NotOver {},
+        w::GameReject::Unverified {},
     ];
     for code in own {
         round_trips(&code);

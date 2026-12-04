@@ -98,6 +98,17 @@ is that sub-lane's to take.
   `h3_ui::input` (a click draws its button up first; `let_go(None)` never lets a button the mouse
   holds go). The map's frames as kept (`h3map.py drawn`).
 
+- 2026-12-04 (the server lane, E16 M7 T2, `claude/clever-clarke-w7v5w9`; **for your hosted
+  game's end screen, when you draw it; nothing of yours changed**): protocol v103. A hosted whole
+  game that ends (`GameOver` among the ending command's events) is listed `Phase::Over`, refuses
+  every command and a `Pause` (`GameOver`), stops its clocks (a running one told stopped) and
+  keeps its seats and spectators bound until they `Leave`, as a battle's. A seat's `FetchReplay`
+  is answered `Replay` (the adventure replay as the CLI's file, verified by the server; it
+  carries the players' choices and names its map by its file's name), `GameRejected`
+  `NotOver` before the end and `Unverified` for a game that did not verify (two new
+  `GameReject` variants, numbered and recorded as any rejection); the archived copy is in
+  `ListReplays` and `FetchArchived` as a battle's. Whether the end screen offers the download
+  is yours.
 - 2026-12-04 (the client lane, E27 M5 T7, `client/e27-m5-t7`, label `cross-lane`, the user's
   consent: E27 decision 116, CLT-Q184; **for your review: built in your crates; three findings
   for your boxes**). (1) **Built:** the original's dialogs over the map (the system options,
@@ -301,11 +312,6 @@ is that sub-lane's to take.
   so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
   siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
   (row GAM-1-8); no engine event names it: the battle's start does.
-- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
-  do now**): from E09 T69 a team's explored tiles can be lost (the Cover of Darkness hides a disc
-  of radius 20 on each new day from day 2, decision 247; a new adventure event `TilesHidden`): the
-  map's fog must take tiles back. From T70 a town's creature upgrade (`TownCommand::Upgrade`,
-  the original's creature dialog with its Upgrade button, also from the Kingdom Overview).
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for `MCL-STUB-4`**): the seven
   days' facts are on the wire (protocol v92): `LastTownLost { player }` (to it, at the check that
   finds heroes and no town; GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`),
@@ -553,21 +559,6 @@ is that sub-lane's to take.
   alone is human; with your M5). Each is a line in the client queue's inbox: tell the client
   lane when your task reaches it. HD's content is E29 (refined 2026-11-30, `docs/epics/E29-hd-mod.md`:
   split with the client lane by screen, after E24), the modern graphics options E32 (a sketch).
-
-- 2026-11-11 (the town lane, E09 T19c2, branch `town/e09-t19c2`; **for the town screen's
-  builds**, when your viewer offers them): construction is in the game (E09 increment 2). The
-  owner builds with `GameCommand::Town(TownCommand::Build { town, building })`, one a town a day
-  (TWN-BLD-001 to -007; a refusal is a typed `TownCommandError`, the state unchanged). The hall's
-  offer for a client is `GameState::town_offer(rules, player, town)`: `TownOffer { possible,
-  buildable, payable }` (the hall's never against not now, now, and within the treasury; the
-  owner's town only). Each build, the owner's or a town event's, is told as `GameEvent::TownBuilt
-  { player, town, building, event }` (`event`: the town event's place in the town's list, `None`
-  for the command), then `TownChanged` to each viewer whose view moved (the owner's buildings;
-  everyone's day's mark, fort and Capitol; TWN-VEW-004). The town events fire at their owner's
-  turn start (`TownEventFired`; day 1's of the first group in
-  `GameState::town_events_at_start`). The golden replays `builds-*` on
-  `fixtures/maps/e09-builds-36.h3m` play all of it. Nothing to act on before your town screen
-  builds.
 
 - 2026-11-10 (the adventure lane, E08 T105b2, branch `adventure/e08-t105b2`; **one new command,
   for the space key**): `h3_adventure::AdventureCommand::Revisit { hero }` visits the entered

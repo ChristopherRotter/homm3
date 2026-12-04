@@ -419,13 +419,22 @@ fn a_join_or_a_command_out_of_place_changes_nothing() {
     assert_eq!(to(&send(&mut s, A, defend), A), [rejected]);
     for message in [
         ClientMessage::Ping { nonce: 1 },
-        ClientMessage::FetchReplay { seq: 4 },
+        ClientMessage::ProposePause { seq: 4, ms: 1 },
     ] {
         assert!(send(&mut s, A, message).is_empty());
     }
     assert_eq!(s.state().state_hash(), hash);
     assert_eq!(s.drain_entries().count(), 0);
     assert_eq!(s.record(PlayerId::new(0)).unwrap().lines().count(), 3);
+    // The replay before the end (E16 M7 T2): refused, a rejection of the seat's.
+    let not_over = ServerMessage::GameRejected {
+        n: 3,
+        seq: 5,
+        code: GameReject::NotOver {},
+    };
+    let fetch = ClientMessage::FetchReplay { seq: 5 };
+    assert_eq!(to(&send(&mut s, A, fetch), A), [not_over]);
+    assert_eq!(s.drain_entries().count(), 0);
     // In-process, the host holds every seat: none to take, no connection's command.
     let mut out = Vec::new();
     let manifest = manifest(rules, MAP);

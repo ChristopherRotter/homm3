@@ -9,21 +9,34 @@ lane HANDOFF's (three sessions).
 
 ## Current state
 
-- **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): opened
-  2026-12-04, not refined. **Next: M7 T0**, M7 refined with the user (the queue).
-- **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6).
-  The dialogs the town screen shares with M6's windows (the recruit dialog, the market, the
-  Shipyard, the Tavern, the creature dialog, the army's exchange and split, the spell book, the
-  hero screen) are M6's: build the town's own parts first and host M6's once merged (the
-  parallel plan; confirmed at T0).
+- **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **refined**
+  2026-12-04 at T0 with the user (the full town; the static facts from the engine's ruleset;
+  faithful first; T1 cut in T1a1 and T1a2, the code reading of the view and of the panel, and
+  T1b, the recordings). **T1a1 done** (design §7.1 to §7.4; `clients/map/town/`, read by nothing
+  until T2; MCL-Q300, Q301). **Next: M7 T1a2** (the panel; its items' places are listed in
+  design §7.5 and `town_dialog_create`'s map entry), then T1b.
+- **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
+  refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
+  shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
+  hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q300**, **MCL-STUB-200**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q302**, **MCL-STUB-200**.
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none of this sub-lane's.
+- **Open pull requests:** #1404, `map-client/e24-m7-t1a1` (T1a1; T0's #1402 merged, the branch
+  rebased onto it): watch it until it merges.
+- **Original data:** staged in the session's sandbox at T0 (the LODs, executables, sounds,
+  videos, maps, the MP3s); a new sandbox stages them again (`docs/08-work-process.md`, "Cloud
+  sandbox").
 
 ## Recent sessions
+
+- **2026-12-04, M7 T0 and T1a1** (M7 refined with the user: four answers, each the
+  recommendation; the lane inbox's two M7 entries taken; #1402, merged with `master` after M6
+  T0's #1400, then merged). T1a cut by the user into T1a1 and T1a2; T1a1 read the town's view (the pieces, their
+  frames and clock, the click map, the hover, the right click), the table generated and compared
+  with VCMI 1.7.5 by script (scratch scripts, not kept), MCL-Q300 noted in the town lane's inbox.
 
 - **2026-12-04, the sub-lane opened** (in the lane's session: the `shared/sub-lanes` definition,
   #1397, and the lane's `map-client/e24-sub-lanes`). Next: M7 T0.
