@@ -4600,6 +4600,17 @@ upgrades of both armies, the war machines); the listing's oracle and the listed 
 (`accepted_builds`, `check_town_open`) taught the visit's Stables and building visited once. The
 map, its replays and a workload: T71c.
 
+**As built (T71c; decision 269).** The map `fixtures/maps/e09-heroes-36.h3m` (`h3-map`'s
+`town_heroes_map.rs`): ten towns, red's eight with a building visited once of each kind but the
+Cage (the Wall of Knowledge, the Hall of Valhalla, the Academy with a Tavern; the Order of Fire
+to build), the Stables, a Rampart with the Treasury, the Pond and the upgraded Centaur Stables,
+a Necropolis (the Cover to build) and a Castle with a Shipyard (the Lighthouse to build); the
+neutral Rampart's Pond; blue's Fortress with the Cage; nine heroes, two boats on the lake. Five
+scripted replays, each with its test (`town-heroes-gains-s1`, `-week-s1`, `-lighthouse-s1`,
+`-cover-s1`, `-upgrade-s1`; `h3-cli`'s `adventure_replays.rs` lists them): the goldens 155 →
+160, the fold gate meeting `TilesHidden` and the reveal's lost parts (no change needed). The
+workload `legal-heroes-36` (the listing on the map).
+
 ### 137. The order with the other lanes
 
 The adventure lane's open work (E10 T4, the game state hash v43) changes the same crates: every

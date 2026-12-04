@@ -406,6 +406,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and
   the `GameReveal` lines dropped reads, and `h3-view play <record> --battle 1` replays its battle
   headless; never commit such a record as a fixture (it breaks at every protocol change).
+- **A kit's `h3-map-view play` part has no System Options** (M5 T11a): without the shell no host
+  lends the dialog (`Hosted::dialogs` false), the button's command is unbuilt and silent; the
+  sheet's "not built" list says so (the third kit's did not: the user took it for a fault).
+- **A mouse probe through `pointer::followed` spaces its commands** (M5 T11a): pushed back to back
+  (`at` the timeline's end) a human's next command's action starts in the millisecond the cast's
+  ends, so moves "after the cast" fall into the next action; push each at the end plus a gap
+  (3 s), as a human gives them.
 - **The clients' coverage gate counts regions** (M5 T10c, #1374): every line covered still fails
   when an `if let` or a `match` arm's implicit path is never taken. Before a pull request that
   adds a branch to a covered crate (`h3-view`, `h3-map-view`, the foundation): `cargo llvm-cov -p

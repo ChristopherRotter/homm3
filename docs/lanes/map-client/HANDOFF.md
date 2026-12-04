@@ -20,18 +20,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `cross-lane` in the client lane's `h3-view`); **T10a** (a cover's fade held through a regained
   focus: the menu's music under the first cover came back at a focus blip; MCL-Q90's fix; the
   single game's music fall is the computers' turns', `MCL-STUB-5`) **done** 2026-12-03 (design
-  §5.48). **The third kit** built 2026-12-04 (`m5c-kit.zip`, attached to the session's chat:
-  the user unzips it into `clients\out\win\`; two parts: the covers' and a selection's sounds, a
-  hero's cast and the cursor in play's battles); T10c's coverage gap (`master`'s Clients red)
-  fixed with it. **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the
-  user, then M5 archived and the README's E24 row (a `shared/` PR).
+  §5.48). **The third kit** built 2026-12-04 and **the third hand test** run (the log's "M5's third hand
+  test"): its findings cut by the user into T11a to T11d (the queue's T8 entry); **T11a done**
+  2026-12-04 (design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b (two
+  humans meeting: play ended at Blue's attack on Red; Blue's hero hidden in Red's view), then
+  T11c, T11d, a fourth hand test, M5 archived and the README's E24 row (a `shared/` PR).
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88, Q92, Q93 (none blocks;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): #1380, the third kit and T10c's coverage gap (`map-client/e24-m5-kit3`, `cross-lane`; watch it until it merges). The review branches
+- **Open pull requests** (2026-12-04): #1387, T11a (`map-client/e24-m5-t11a`, `cross-lane`; watch it until it merges; #1380 merged). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -57,6 +57,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-04, E24 M5's third hand test and T11a.** The user's `m5c` notes staged and cut
+  into T11a to T11d. T11a: the seat's pairing ruled out by a probe of the record; the mouse's
+  track stayed busy after a hero's own cast (also in a battle fought here); the original's turn
+  going on read and built (`Start::resumes`, the shade again in the client's profile).
+  The touched crates' tests with the originals, fmt, clippy, the scoped verify; PR #1387.
+
 - **2026-12-04, E24 M5 T10's kit** (the third hand test's; the PC about to leave: its
   originals, MP3s, shell videos and the second kit's files staged first, the bridge gone before
   the kit was done). Built both exes of 3ce078d for Windows with their data and packs (`m5c`),
@@ -74,11 +80,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   menu's music and the music's fall were not what the cut assumed (a focus blip, the computers'
   turns: design §5.48); the cover's fade and MCL-Q90 fixed in the client's profile. Checks: the
   crates' tests with the originals, clippy, fmt, the scoped verify; #1374, #1376.
-
-- **2026-12-03, E24 M5 T10b and T10d** (the user's choice of the second hand test's cut).
-  The PC's originals, MP3s, shell videos, `m5b-notes.txt`, `m5b.txt` and `m5b-out/` staged first;
-  the VM restarted during the setup's baseline (`master`'s CI stood for it). The findings read and
-  cut with the user; the battle's cursor reproduced under Xvfb with `h3play.py` (a trace of
-  `set_cursor`, dropped) and fixed; the mouse-over's marks built from the engine's scopes and a
-  visit's events. MCL-Q89 to Q91 closed. The client lane's inbox told (`h3-view window`'s same
-  check). Checks: `check.sh` all gates, `drawn` all the same, the scoped verify; #1368.

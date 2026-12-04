@@ -948,6 +948,13 @@ write the bytes as before. The shipped maps' three end replays (`original/`) sta
 no condition changes their end (GAM-1-1's timeline, checked with the original data) and no hash
 moved, so none was re-recorded.
 
+*As built (T12, the audit):* the properties' "a latch is never set for a defeated player" holds by
+construction (every test first requires the current player not defeated, §27) and is checked in
+random play: `h3-game`'s `random_turns_under_a_goal_or_the_time_end_by_the_verdict` (random End
+Turns and hand-overs under a resources goal, the time's loss or both: no latch outlives its
+command's check, each end's reason consistent with the condition and the human test); "a test
+changes nothing but its latch" is checked at every unit test's moment (`goals.rs`' `tested`).
+
 ### 36. Versions, rule ids, quirks, stubs
 
 - **Versions:** map import v31 (T10a), game state hash v44 (T10a: the conditions and the
@@ -1021,6 +1028,10 @@ lane's file last in round 4; the writer with the score so the batch follows the 
    and rehashed replays, the benchmarks at their baselines); batch GAM-2 run and scored, its rows'
    rules `verified`.
 
+*Audited (T12, 2026-12-04):* each of the nine holds; three gaps closed by tests (the reader's code
+12, the env's terminal by a goal and by the time, the property above); the evidence in
+`E10-log.md`.
+
 ### 39. Risks and open points
 
 - **The moments' sites:** pinned before T10b1 (§26's "As read"). Residuals: the remote turn's
@@ -1040,6 +1051,11 @@ lane's file last in round 4; the writer with the score so the batch follows the 
   record; the goal follows the record, as the original follows the type.
 - **Not read:** the campaigns' conditions and kept heroes (E20), codes 11 and 12 (E20, E34), the
   computer's reads of the conditions beyond the retreat (E31), the cheats' win and loss.
+- **A defeated player's goal (T12):** the resources goal latched at a human's turn start by a
+  player the same check then defeats (its seven days out, alone, its victory without the standard,
+  the goal met by the day's mine income) wins with no score: the verdict reads the latch after the
+  eliminations, the original's order (survey §1.4); the original's screen then not read. No
+  shipped map reaches it (the one resources goal counts the standard).
 - **T10b2's residuals:** the original runs the check at once after an undefended capture's losses
   (`town_visit` 0x4AB192, 0x4AB1D7) and only then tests the transport; the engine latches all and
   its verdict reads the goal first, so a capture that meets both a loss of the human team and a

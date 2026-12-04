@@ -1,0 +1,88 @@
+commands = [
+    "0 move 3 6,12,0",
+    "0 move 3 5,13,0",
+    "0 move 3 6,12,0",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+]
+checkpoints = [
+    "0x6d1455d523f53865",
+    "0x53f1ae72feece57d",
+    "0x23c6972c59cb4162",
+    "0xe1fb8a4c6eeb3a79",
+    "0x146561eca4d313e8",
+    "0xebc55394816e2827",
+    "0xc7f89220447b8f0b",
+    "0x0f77ee3328ba608c",
+    "0xc85b7522f0e867fd",
+    "0xb681eded48787c66",
+    "0x1c6eb9195adbe244",
+    "0x8717749d4ae26f63",
+    "0x44cfb02a5b881938",
+    "0x04aa7decc0eacfcf",
+    "0x46ff509d55205ba9",
+    "0xe00cbb948606e3b6",
+    "0x07ec02535c9a216d",
+]
+
+[replay]
+format = 34
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x6b2b44bcc8ee8b09"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0x6aa94436113460aa"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 45
+adventure_state_hash_version = 32
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-heroes-36.h3m"
+hash = "0xd8f1b4fe2f95d1e4"
+import_version = 32
+
+[result]
+day = 8
+final_hash = "0x07ec02535c9a216d"
+
+[[players]]
+colour = 0
+human = true
+faction = 2
+
+[[players]]
+colour = 1
+human = true
+faction = 7
