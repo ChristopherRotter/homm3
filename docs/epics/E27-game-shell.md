@@ -425,7 +425,8 @@ decisions and the log's marks):
    `h3-map-client` (the ids).
 2. (T1a) A timed game's turn starts its whole time again at a load (the journal's elapsed time is
    not in a save).
-3. (T1a) A drawn starting hero outside the restarted player's offer left to the draw.
+3. (T1a; T7: told) A drawn starting hero outside the restarted player's offer left to the draw,
+   a line on standard error saying so.
 4. (T1b) The stub's id 17 (16 kept for the score, then unused: decision 109).
 5. (T1b) A timed turn's clock runs under a hosted dialog, its expiry seen once it closed; the
    map's key repeats left on under it; the inputs after a close dropped.
@@ -434,9 +435,10 @@ decisions and the log's marks):
 7. (T1b) Save's screen a second element hosted as the system options are (its game `Game` with
    `played`, the shape a load gives back).
 8. (T1c1; reworded at T7) The replay's play: seed 0 (`REPLAY_SEED`), the run's settings the
-   recipe's registry (`--settings`, since T2b1), a poke of a setting's address the dialogs'
-   setting, reaching play when a dialog closes (later than the original's poke; every recipe's
-   pokes come before a dialog).
+   recipe's registry (`--settings`, since T2b1) at the first play, at each later play the
+   settings the last play left (its dialogs and pokes; T7, A6), a poke of a setting's address the
+   dialogs' setting, reaching play when a dialog closes (later than the original's poke; every
+   recipe's pokes come before a dialog).
 9. (T1c1; reworded at T7) The replay's waits: a wait whose timeout is 0 takes the steps at the
    next (at most 8 in a row); play given the recipe's point from its start (`Steps::pointer`,
    since T2a); the keys `h3_sdl::Key` lacks `Key::Other` for hotkeys, a typed one into a hosted
@@ -449,8 +451,9 @@ decisions and the log's marks):
     in the comparisons).
 12. (T2b2; changed at T7) The help popup's mouse point kept from every input, a box's
     included, the host's mouse given at the dialog's open (decision 115).
-13. (T3b) A restart's play: the loading screen and its fade as a begin's, the next seed the last
-    one's plus one.
+13. (T3b) A restart's play: the loading screen and its fade as a begin's (no menus' music: the
+    map's track plays on, CLT-Q185), the next seed the last one's plus one (a replayed load's the
+    save's plus one, T7).
 14. (T4a; decision 102) The save recipes list the load's three made saves; on the map both park
     the pointer at (700, 300).
 15. (T4b; decision 104; reworded at T7) No free-space check: a write failing for room gives
@@ -458,8 +461,8 @@ decisions and the log's marks):
     (CLT-Q186 (a)); GENRLTXT 351 play's own box after the screen's close and a whole redraw
     (decision 116: the bar emptied, the hint read again at the box's close).
 16. (T5a; decision 106) A clip across play's start: the shell's frames to the black, play's from
-    it, play's first frame checked for the screen; a hot seat's load and its restart under the
-    screen's names.
+    it, play's first frame checked for the screen, the clip's limit counted again from the black
+    (said in the code at T7); a hot seat's load and its restart under the screen's names.
 17. (T6a; decision 110) The end facts (`over:lost:<x>,<y>`, `over:won:…`): play's steps from the
     first poke to them passed over, the fade's map masked; the lost screen's 1.5 s sleep on the
     window's own clock, the replay's a step as the harness's.
