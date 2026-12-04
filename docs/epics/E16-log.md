@@ -3697,3 +3697,46 @@ server lane's queue"; the inbox's waiting notes as the user chose (below).
   closed it (2026-11-15): **2c closed, and with it M5 and E16's milestones**; the epic's "M5 part
   2" moved to `E16-archive.md` ("M5 part 2c", "Review list for the M5 2c checkpoint"), BACKLOG's
   status in a `shared/` pull request.
+
+### M7 T1 — the inbox's triage (2026-12-04, protocol v102)
+
+- **The inbox.** 83 notes since #938 (2026-11-15): other lanes' `cross-lane` changes in the
+  lane's paths (protocol v69 to v101: E08's spells and decisions, E09's increments 4 to 7, E10's
+  teams, ends and conditions, BAT-Q65, CLT G1), hash and golden-count notices, planning notes
+  their tasks built, three reports of one flaky test, and work waiting for a trigger. The user
+  chose the next block (SRV-Q39: a game's end and its leaving seats, refined as M7) and settled
+  the random-map form (SRV-Q40). 63 notes archived verbatim (`QUEUE-ARCHIVE.md`, 2026-12-04);
+  20 stay, each waiting for the user's answer to an MCL question, the adventure lane's engine
+  side, E21, or a milestone of the client lanes' requests.
+- **The review** (one reviewer agent over the non-test diff of both crates since c30403d9f:
+  leaks, the fold, bounds on what a client sends, doc drift). **Leaks: none** (the engine
+  projects every new event; `scored` gives each viewer its own score). **Major, fixed:** (1) an
+  answer was never counted against the turn's bound, but since v75 to v77 a market's, an Altar's
+  and a Hill Fort's answers keep their window open (as a hire dialog's and a University's
+  purchases), so a seat could journal without bound (a transfer of one gold at a time): such
+  answers now count as the turn's map commands and are refused `TurnLimit` past it, leaving the
+  window never (`session::game::bounds::keeps_open`, *provisional*: the set of answers;
+  `tests/game_limits.rs`' `a_windows_answers_count_as_the_turns_but_leaving_it_never` on
+  `trades-market-s1`; **protocol v102**, a refusal's new meaning). **Minor, fixed:** (2) the fold's
+  `GameOver` dropped an open meeting without its ally hero's details (`forget_met`, shared with
+  `close_decision`; the meeting fold test). **Minor, documented:** (3) after a game that ended at
+  the viewer's turn's end the fold's `days_without_town` is one lower than the snapshot's (the
+  engine counts down after the check, not when it ends the game; the fold gate meets none, the
+  value unread once the game is over: the fold's comment). **Docs, fixed:** (4) to (11) three
+  doc comments spliced onto the wrong function (`see_freed`, `market_seen`, `army_to_wire`), and
+  stale versions or meanings (`GuildRanking`, `MeetingPart`, the market's recipients and
+  `Recipient`, `HandOver`'s and `NotHuman`'s v94, the hero list's v81). **Outside the four
+  checks, fixed:** `h3-server record` built the setup from the import and the difficulty alone,
+  never the replay's players' choices (`Replay::setup`), so a replay whose choices differ from
+  the import's was refused as not its re-run.
+- **The flaky clock test** (`tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`,
+  three reports, 2026-11-15 to -12-01): a connection's task selects at random among its wakes, so
+  at a shutdown it could take the stop over a frame its game had already queued and send the
+  goodbye first: the seat's or the spectator's last clock was lost. The stop now sends the queued
+  frames before its goodbye (`FromGame::try_recv`; a queued frame that closes ends it in the
+  goodbye's place). A trap in `TRAPS.md`. The race left: a game thread descheduled between its
+  frames to two connections while the test's client reads the first and stops the server.
+- **Smaller:** `CastFailure::Target`'s comment (E08 T145's audit); the record reader's duty
+  (E24 M5 T2c) into `TRAPS.md`. **Decided** (*provisional*, M7's review list): the read-only
+  flag of an ally's dwelling (E10 T3b1) stays off the wire, a client reads the object's owner
+  and the players' teams.

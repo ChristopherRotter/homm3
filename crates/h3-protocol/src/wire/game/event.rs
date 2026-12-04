@@ -639,7 +639,8 @@ pub enum CastFailure {
     Chance,
     /// Summon Boat found no boat to bring and made none.
     NoBoat,
-    /// The target, once revealed, held nothing the spell acts on.
+    /// The target held nothing the spell acts on, or could not take the hero (a Dimension Door's
+    /// explored target of the wrong kind, never revealed; E08 T145's audit).
     Target,
 }
 

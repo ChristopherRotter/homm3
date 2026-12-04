@@ -1359,6 +1359,21 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         }],
     );
     assert_eq!(v, before);
+    // The game's end drops the met hero's details as the close does (E16 M7 T1, the review).
+    let mut ended = v.clone();
+    let result = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    fold(
+        &mut ended,
+        &[GameEvent::GameOver {
+            result,
+            score: None,
+        }],
+    );
+    assert_eq!((&ended.heroes[at].details, &ended.decision), (&None, &None));
+    assert!(ended.heroes[at].army.is_some());
     // Closed: no details; its army stays, an ally's (v91, GAM-TEM-004); the viewer's own hero
     // keeps its details.
     fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);

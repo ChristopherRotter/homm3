@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use h3_contracts::PlayerId;
-use h3_game::{Actor, GameSetup};
+use h3_game::Actor;
 use h3_protocol::map::game::{command, manifest};
 use h3_protocol::session::game::{GameEntry, GameOptions, GameSession};
 use h3_protocol::wire::WireU64;
@@ -99,11 +99,10 @@ pub fn record_replay(
     }
     let map_failed = |e: &dyn std::fmt::Display| failed(&format_args!("map `{}`: {e}", map.path));
     let raw = h3_map::read(&bytes, &h3_map::Limits::default()).map_err(|e| map_failed(&e))?;
-    let setup = h3_map::import(&raw, &rules).map_err(|e| map_failed(&e))?;
-    let setup = GameSetup {
-        difficulty: replay.difficulty,
-        ..setup
-    };
+    let import = h3_map::import(&raw, &rules).map_err(|e| map_failed(&e))?;
+    // The replay's difficulty and its players' choices on the import (E27 M4 T3a's replay format
+    // v20; E16 M7 T1, the review: the import alone records another game when they differ).
+    let setup = replay.setup(&import).map_err(|e| failed(&e))?;
     let identity = MapIdentity {
         content_hash: WireU64(map.content_hash),
         import_version: map.import_version,

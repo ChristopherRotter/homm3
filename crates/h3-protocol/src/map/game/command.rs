@@ -488,7 +488,6 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
     })
 }
 
-/// A wire tile in the engine.
 /// A town's army on the wire (E09 T59b2, v90; since v101 an upgrade's too).
 const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
     match army {
@@ -505,6 +504,7 @@ const fn army_to_engine(army: TownArmy) -> EngineTownArmy {
     }
 }
 
+/// A wire tile in the engine.
 const fn pos_to_engine(p: Pos) -> h3_adventure::Pos {
     let Pos { x, y, level } = p;
     h3_adventure::Pos::new(x, y, level)
