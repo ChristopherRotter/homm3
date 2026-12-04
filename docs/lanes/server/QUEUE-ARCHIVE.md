@@ -24,6 +24,11 @@ M4's checkpoint passed 2026-10-12 (SRV-Q22); T8 and M4's review items done the s
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-04 (E16 M7 T3, merged with `master`): reviewed and archived, verbatim; `tests/record.rs` names the new hash on `master`:
+  - 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
+    AI-Q52; **in your paths, for your review; nothing to do**): `base:faithful`'s core ruleset hash
+    moved with the new flag `quirk.computer.original_ai_slips` (AI-QUIRK-1): `tests/record.rs`'
+    header-mismatch case names the new hash `0x00de211bfe1ede6e`.
 - 2026-12-04 (E16 M7 T3, the leaving seat): reviewed and archived, verbatim; T3's `tests/game_leave.rs` asserts a handed-over player's battle side asked the leave question and played by the computer to the battle's end:
   - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **in your paths, for your
     review; nothing to build**): (1) `measure.rs`' busy agent records through
