@@ -33,6 +33,20 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
+  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
+  of 2026-12-04 (one derivation per rule); **for your review**): the map's stack morale and luck
+  moved from your paths to `h3_game::facts` (GAM-HER-005), unchanged, so the creature dialog's
+  facts and your valuation share one derivation: `equip.rs`' `wears`, `least`, `stack_luck`,
+  `SPIRIT_OF_OPPRESSION` and `stack_morale`'s body (kept as a wrapper with its −3..3 clamp);
+  `armies.rs`' `ANGELIC_ALLIANCE`, `ANGELS`, `info`, `has`, `faction`, `is_one_of`,
+  `raw_alignments` and `base_morale` (kept as wrappers over the army's creatures, `// rule:
+  CPU-ARM-001`), `alliance_factions`, `joined` (re-exported); `artifacts.rs`' `own_side` and
+  `own_morale_and_luck`'s sum (`facts::hero_morale_and_luck`); `towns.rs`' `alliance_worn`'s test
+  (`facts::alliance_worn`); `artifacts/tests.rs` imports `Affects`. Your tests pass unchanged (824
+  in `h3-game`); CPU-ARM-001 and CPU-ART-012's summaries may cite GAM-HER-005. PR #1409 touches
+  `equip.rs` and `artifacts.rs` near these lines (its imports, `equipped`, `SLIP`): the moves keep
+  apart from its hunks.
 - 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning (E31 and the env);
   nothing to do now**): E10 decision 54 (the user) builds the computer's difficulty factors in E10's
   increment 3, gated by `PlayerSetup::human`: a computer seat's starting row (GAM-RES-002's computer

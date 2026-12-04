@@ -17,18 +17,23 @@ use std::path::{Path, PathBuf};
 /// gives the raw map's model (its parser reads bytes; the crate has no I/O); `h3-render` the
 /// compositor (pure, E17's foundation; since T3b1); `h3-ui` what both viewers share (E24 M3 T1a,
 /// pure: its own `tests/purity.rs`); the engine's pure crates `h3-protocol`, `h3-game`,
-/// `h3-adventure` and `h3-kernel` a record's (E24 M4 T3a, `engine`).
+/// `h3-adventure` and `h3-kernel` a record's (E24 M4 T3a, `engine`); since E24 M6 T1b1 the
+/// creature dialog's (`creature`): the client lane's scene model `h3-view` (pure: the
+/// descriptions' sources both dialogs share, `h3_view::account`, and the battle's asset tables,
+/// the creatures' DEFs) and the engine's pure `h3-content` (the creatures' flags).
 const PURE: [(&str, &[&str]); 1] = [(
     "h3-map-view",
     &[
         "h3-adventure",
         "h3-assets",
+        "h3-content",
         "h3-game",
         "h3-kernel",
         "h3-map",
         "h3-protocol",
         "h3-render",
         "h3-ui",
+        "h3-view",
         "serde",
         "toml",
     ],

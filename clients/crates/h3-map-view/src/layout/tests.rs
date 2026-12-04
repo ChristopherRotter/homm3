@@ -168,6 +168,25 @@ spell_pictures = "spellScr.def"
 resources = "resour82.def"
 cursor = "crdeflt.def"
 
+[stats]
+picture = "CrStkPU.pcx"
+towns = ["CrBkgNeu.pcx", "CrBkgCas.pcx"]
+font = "smalfont.fnt"
+count_font = "Verd10B.fnt"
+font_palette = "game.pal"
+morale = "imrl42.def"
+luck = "ilck42.def"
+morale_described = "imrl82.def"
+luck_described = "ilck82.def"
+effects = "spellint.def"
+status = "VARBack.pcx"
+button_back = "Box64x30.pcx"
+ok = "iOKAY.def"
+cast_back = "Box46x32.pcx"
+cast = "icm005.def"
+dismiss = "iViewCr2.def"
+upgrade = "iViewCr.def"
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]
@@ -201,6 +220,16 @@ align = 5
 fn loads_a_layout_and_places_its_tiles() {
     let layout = AdventureLayout::parse(LAYOUT).unwrap();
     assert_eq!(layout.frame, [800, 600]);
+    // The creature dialog's (E24 M6 T1b1): the map's Dismiss and Upgrade, no B DEFs given.
+    let stats = &layout.stats;
+    assert_eq!(
+        (stats.dismiss.as_str(), stats.upgrade.as_str()),
+        ("iViewCr2.def", "iViewCr.def")
+    );
+    assert_eq!(
+        (stats.morale_frames.as_ref(), stats.luck_frames.as_ref()),
+        (None, None)
+    );
     let view = &layout.view;
     assert_eq!(view.place(0, 0), [0, 8]);
     assert_eq!(view.place(-1, 17), [-32, 552]);

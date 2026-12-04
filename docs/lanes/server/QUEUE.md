@@ -4,12 +4,19 @@ Pre-refined tasks of the server lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"); T1 done (#1389), T2 done (#1395), T3 done (#1408), T4 done (the epic log). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
-
-- **M7 T5 — the closure.** Scope: a fresh reviewer agent over T1 to T4, its findings fixed or answered, the review list (the epic), the user's checkpoint, the archive and the README's row. Depends on: T2 to T4. Status: ready.
+Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoints SRV-Q12 to SRV-Q41; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). Nothing is planned: the inbox's notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, E21, SRV-Q19, a random-map game settled by SRV-Q40), the epic's "Later" for its deferred work; the user chooses the next block. Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`).
 
 ## Inbox
 
+- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
+  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
+  of 2026-12-04 (one derivation per rule); **for your review**): protocol v108:
+  `wire::game::HeroInfo::facts: Option<HeroFacts>` (owner only), `HeroFacts { morale_luck:
+  Vec<MoraleLuck>, stacks: Vec<StackFacts> }`, `StackFacts { slot, attack, defense, damage: [u16;
+  2], health, speed, morale, luck }`, mapped in `map/game.rs::hero_info` (`hero_facts`, the
+  battle's `morale_luck`); the fold keeps them as they were (`MCL-STUB-100`, marker in `fold.rs`'s
+  hire branch), and the fold gate's new part "hero facts" stands under it. v108 follows master's
+  v107 (#1415): the version lines of `lib.rs` merge both paragraphs.
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
   game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
   engine generates the original's random maps (ADR-0029), the same map per template table, choices

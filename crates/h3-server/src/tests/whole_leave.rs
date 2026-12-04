@@ -2,7 +2,8 @@
 //! colour to the computer at once, its connection closed, and after a restart the colour is still
 //! the computer's (its seat refused, its turns ended by the server); a seat away beyond `[limits]
 //! whole_grace_ms` while the other is held is handed over, its stretch kept across a restart (the
-//! stop journals it); one taken again before then keeps its seat and its stretch ends.
+//! stop journals it); one taken again before then keeps its seat and its stretch ends; the last
+//! human's resign ends the game, finished before the end is told (M7's review).
 
 use std::time::Duration;
 
@@ -13,6 +14,7 @@ use h3_protocol::wire::game::{GameCommand, GameEvent};
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
 
 use super::whole::{goodbye_after, next, rejoined, started_with, with_map};
+use super::whole_end::{ends, verifies};
 use super::{fast, greeted};
 use crate::config::{Config, Limits};
 use crate::journal::whole as journal;
@@ -179,5 +181,32 @@ async fn a_seat_taken_again_within_the_grace_through_a_restart_is_kept() {
     for client in [a, b] {
         client.close().await;
     }
+    running.shutdown().await;
+}
+
+/// M7's review: a game the last human's resign ends is finished as one a seat's command ends (its
+/// replay verified and archived, its journal gone) before the end is told.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_last_humans_resign_ends_the_game_archived_before_it_is_told() {
+    let config = with_grace(0);
+    let data = &config.server.data;
+    let running = start(&config).await.unwrap();
+    let (mut a, mut b, game, _) = started_with(&running, "duel-map", None).await;
+    let path = journal::dir(data).join(format!("{game}.journal"));
+    b.send(&ClientMessage::Resign { seq: 0 }).await.unwrap();
+    assert_eq!(goodbye_after(&mut b).await, GoodbyeReason::HandedOver);
+    assert!(path.exists());
+    a.send(&ClientMessage::Resign { seq: 0 }).await.unwrap();
+    next(&mut a, |m| ends(&m).then_some(())).await;
+    assert!(!path.exists(), "the replay is the finished journal");
+    let marker = format!("duel-map-game{game}-");
+    // Closed to spectators: archived unlisted.
+    let file = std::fs::read_dir(data.join("replays").join("closed"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.to_string_lossy().contains(&marker))
+        .expect("no replay archived");
+    assert!(verifies(&file, &config) > 0);
+    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::HandedOver);
     running.shutdown().await;
 }

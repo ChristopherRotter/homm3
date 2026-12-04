@@ -20,7 +20,9 @@
 //!
 //! Moved from the client lane's `h3_view::stats` at E24 M6 T1a (the user's decision at E24 M6 T0,
 //! `cross-lane`): the creature dialog both viewers show, the battle's (`h3_view::stats` re-exports
-//! it, its behaviour unchanged) and the adventure map's (E24 M6 T1b: its Dismiss and Upgrade).
+//! it, its behaviour unchanged) and the adventure map's (E24 M6 T1b1, `docs/epics/E24-design-m6.md`
+//! §6.1: [`Form::Map`], `creature_dialog_create` 0x5F3B50: no health left line, its Dismiss and
+//! Upgrade, the ability text only without either).
 //!
 //! *Not built yet:* the morale and luck descriptions' lines the observation does not carry
 //! (CLT-Q40).
@@ -35,7 +37,7 @@ use crate::message::{self, MessageBox, Outcome};
 
 pub mod describe;
 use crate::text::{Args, Catalogue};
-use crate::ui::{Button, Def, Dialog, Frames, Item, Label, Picture, Shown, Text};
+use crate::ui::{Button, Def, Dialog, Frames, Item, Label, Picture, Shown, State, Text};
 pub use describe::{Account, Building, Field, HeroList};
 use h3_render::Bugs;
 
@@ -141,10 +143,36 @@ pub struct StatsLayout {
     pub button_back: String,
     /// The OK (`iOKAY.def`).
     pub ok: String,
-    /// The cast button's back (`Box46x32.pcx`).
+    /// The cast button's back (`Box46x32.pcx`); the map's Dismiss's and Upgrade's too
+    /// (`creature_dialog_dismiss_button` 0x5F6D50, `creature_dialog_upgrade_button` 0x5F6AE0).
     pub cast_back: String,
     /// The cast button (`icm005.def`).
     pub cast: String,
+    /// The map's Dismiss (`iViewCr2.def`; E24 M6 T1b1); none in the battle's layout.
+    #[serde(default)]
+    pub dismiss: String,
+    /// The map's Upgrade (`iViewCr.def`).
+    #[serde(default)]
+    pub upgrade: String,
+}
+
+/// Which of the two dialogs (E24 M6 T1b1, `docs/epics/E24-design-m6.md` §6.1).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Form {
+    /// The battle's (`stack_stats_dialog_create` 0x5F3360): the health left line, a Faerie
+    /// Dragon's cast button.
+    #[default]
+    Battle,
+    /// The adventure map's (`creature_dialog_create` 0x5F3B50): no health left line; the
+    /// modal one's Dismiss (offered by its caller: the hero screen's for an army of more than one
+    /// stack) and Upgrade (a town's; `Some(enabled)`, disabled while the current player cannot
+    /// pay); the creature's ability text only without either.
+    Map {
+        /// Dismiss offered (0x5F4086).
+        dismiss: bool,
+        /// Upgrade offered, and whether enabled (0x5F4071, 0x5F41C9).
+        upgrade: Option<bool>,
+    },
 }
 
 /// A number the creature has of its own and the stack has now: shown "%d" when they are the
@@ -210,6 +238,8 @@ pub struct Stats {
     /// The modal dialog (a left press): with its OK; the right button's held one without
     /// (E17 M6 T2b1).
     pub modal: bool,
+    /// The battle's or the map's (E24 M6 T1b1).
+    pub form: Form,
 }
 
 /// A spell on the stack (the stack's spell list +0x420): its picture and its hint's words.
@@ -366,7 +396,10 @@ pub fn layout(
         ),
         (Some(&texts.damage), damage),
         (Some(&texts.health), stats.health.text()),
-        (Some(&texts.health_left), format!("{}", stats.health_left)),
+        (
+            matches!(stats.form, Form::Battle).then_some(&texts.health_left),
+            format!("{}", stats.health_left),
+        ),
         (Some(&texts.speed), speed.text()),
     ];
     for (k, ((name, value), top)) in lines.into_iter().zip(LINE_TOPS).enumerate() {
@@ -434,8 +467,9 @@ pub fn layout(
             caption: None,
         }));
     }
-    // The status line (0x5F394D), empty.
-    items.push(Item::Text(Text {
+    // The status line (0x5F394D), empty: the battle's before its cast button, the map's last
+    // (0x5F413C).
+    let mut status = Some(Item::Text(Text {
         id: STATUS,
         picture: layout.status.clone(),
         at: [7, 285],
@@ -446,27 +480,76 @@ pub fn layout(
         align: 1,
         hint: None,
     }));
-    // A Faerie Dragon's cast button (0x5F39EE, 0x5F3A5D), else the ability text (0x5F3AB4).
-    if stats.cast {
+    let map = matches!(stats.form, Form::Map { .. });
+    if !map {
+        items.extend(status.take());
+    }
+    // The map's Upgrade (0x5F6AE0) and Dismiss (0x5F6D50), each on its back; the modal one's
+    // only (the held one clears both, 0x5F3B50).
+    let (dismiss, upgrade) = match stats.form {
+        Form::Map { dismiss, upgrade } if stats.modal => (dismiss, upgrade),
+        _ => (false, None),
+    };
+    let mut states = BTreeMap::new();
+    let mut small_button = |(id, back), def: &str, x: i32| {
         items.push(Item::Picture(Picture {
-            id: CAST_BACK,
+            id: back,
             picture: layout.cast_back.clone(),
-            at: [74, 236],
+            at: [x - 1, 236],
             size: Some([48, 34]),
             hint: None,
         }));
         items.push(Item::Button(Button {
-            id: CAST,
-            def: layout.cast.clone(),
-            at: [75, 237],
-            size: [48, 36],
+            id,
+            def: String::from(def),
+            at: [x, 237],
+            size: [46, 32],
             frames: Frames::default(),
             hint: None,
             caption: None,
         }));
-    } else if let Some(text) = &stats.ability {
-        items.push(label(ABILITY, [20, 232], [192, 41], (font, 4, 0), text));
+    };
+    if let Some(enabled) = upgrade {
+        small_button((UPGRADE, UPGRADE_BACK), &layout.upgrade, 75);
+        if !enabled {
+            states.insert(
+                UPGRADE,
+                State {
+                    disabled: true,
+                    ..State::default()
+                },
+            );
+        }
     }
+    if dismiss {
+        small_button((DISMISS, DISMISS_BACK), &layout.dismiss, 20);
+    }
+    let either = dismiss || upgrade.is_some();
+    // A Faerie Dragon's cast button (0x5F39EE, 0x5F3A5D), else the ability text (0x5F3AB4; the
+    // map's only without its buttons, 0x5F4096).
+    if !either {
+        if stats.cast {
+            items.push(Item::Picture(Picture {
+                id: CAST_BACK,
+                picture: layout.cast_back.clone(),
+                at: [74, 236],
+                size: Some([48, 34]),
+                hint: None,
+            }));
+            items.push(Item::Button(Button {
+                id: CAST,
+                def: layout.cast.clone(),
+                at: [75, 237],
+                size: [48, 36],
+                frames: Frames::default(),
+                hint: None,
+                caption: None,
+            }));
+        } else if let Some(text) = &stats.ability {
+            items.push(label(ABILITY, [20, 232], [192, 41], (font, 4, 0), text));
+        }
+    }
+    items.extend(status);
     let mut players = BTreeMap::new();
     players.insert(BACKGROUND, player);
     MessageBox {
@@ -478,6 +561,7 @@ pub fn layout(
         shown: Shown {
             texts: shown_texts,
             players,
+            states,
             ..Shown::default()
         },
     }
@@ -521,10 +605,17 @@ pub fn hint_index(id: u16, bugs: Bugs) -> Option<usize> {
     Some(index)
 }
 
-/// The dismiss button's id (the adventure map's creature dialog; the battle's has none).
-const DISMISS: u16 = 0x7803;
-/// The upgrade button's id (a town's creature dialog).
-const UPGRADE: u16 = 300;
+/// The dismiss button's id (the adventure map's creature dialog; the battle's has none): its
+/// click's result, on which `creature_dialog` clears the slot once the question's yes came
+/// (`creature_dialog_proc`, GENRLTXT 13).
+pub const DISMISS: u16 = 0x7803;
+/// The upgrade button's id (a town's creature dialog): its click's result, on which
+/// `creature_dialog` pays and upgrades the stack (`creature_dialog_upgrade_payment` 0x4C6EDF).
+pub const UPGRADE: u16 = 300;
+/// The Dismiss's and the Upgrade's backs (the executable's −1 items, as the cast button's).
+pub const DISMISS_BACK: u16 = OWN_IDS + 2;
+/// See [`DISMISS_BACK`].
+pub const UPGRADE_BACK: u16 = OWN_IDS + 3;
 
 /// What the dialog's status line shows over its items (`creature_dialog_proc` 0x5F4E7A to
 /// 0x5F4F77; design §12.2).
@@ -783,7 +874,7 @@ impl Modal {
             .dialog
             .item_taking(point, &message.shown)
             .map(Item::id)
-            .filter(|&id| id != ABILITY && id != CAST_BACK);
+            .filter(|&id| !matches!(id, ABILITY | CAST_BACK | DISMISS_BACK | UPGRADE_BACK));
         if item == memory.hovered {
             return false;
         }
@@ -797,10 +888,12 @@ impl Modal {
     /// The left button pressed at `point`: the OK or the cast button goes down (the DEF button's
     /// press, E17 M6 T2a2b1 for the cast button); its release over it closes the dialog with its
     /// id ([`OK`]: 0x7802; [`CAST`]: 301, `creature_cast_button_proc` 0x5F5030, after which
-    /// `stack_stats_dialog` enters the creature's cast, 0x468954).
+    /// `stack_stats_dialog` enters the creature's cast, 0x468954). The map's Dismiss and Upgrade
+    /// likewise ([`DISMISS`], [`UPGRADE`]; a disabled one takes no press: E24 M6 T1b1); the
+    /// dismissal's question is its caller's (`creature_dialog_proc`, GENRLTXT 13).
     pub fn press(&mut self, point: [i32; 2]) -> Outcome {
         match self.open.message.dialog.button_at(point) {
-            Some(OK | CAST) => self.open.press(point),
+            Some(OK | CAST | DISMISS | UPGRADE) => self.open.press(point),
             _ => Outcome::Nothing,
         }
     }

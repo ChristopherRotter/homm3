@@ -23,8 +23,8 @@ use alloc::vec::Vec;
 
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
-    Affects, ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect,
-    SchoolId, SkillId, SpellGrant, SpellId,
+    ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
+    SkillId, SpellGrant, SpellId,
 };
 use h3_contracts::{BattleEffect, FortLevel, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, BattleBonuses, Position, derive_battle_hero};
@@ -450,7 +450,7 @@ impl<'a> Valued<'a> {
             .heroes
             .binary_search_by_key(&id, |&(h, _)| h)
             .map_or(SpellGains::default(), |at| record.heroes[at].1.spells);
-        let (morale, uncapped_luck, capped) = own_sides(state, rules, hero);
+        let (morale, luck, uncapped_luck) = own_sides(state, rules, hero);
         Self {
             state,
             rules,
@@ -461,7 +461,7 @@ impl<'a> Valued<'a> {
             caster,
             available: h3_heroes::available_spells(hero.details, rules.core()).unwrap_or_default(),
             morale,
-            luck: if capped { 0 } else { uncapped_luck },
+            luck,
             uncapped_luck,
             slips: slips(rules),
             plain_fits,
@@ -546,48 +546,35 @@ const fn word(value: u32) -> i32 {
     i32::from_ne_bytes(value.to_ne_bytes())
 }
 
-/// Whether a morale or luck effect on `affects` reaches the hero's own stacks.
-fn own_side(affects: Affects) -> bool {
-    affects != Affects::Enemy
-}
-
 /// The hero's own morale and luck as `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 compute them
-/// without their clamp (CPU-ART-003): the morale and luck its battle hero carries to its own side
-/// (`h3_heroes::derive_battle_hero` with its battle bonuses on the map: its skills, artifacts,
-/// specialty and visits), summed; its luck 0 when it carries a luck cap (the Hourglass of the
-/// Evil Hour: the original's test of artifact 85). Neither cap of the enemy's is read. The
-/// Grail structures' +2 are not in the engine (`AI-STUB-17`).
+/// without their clamp (CPU-ART-003): the map's ([`crate::facts::hero_morale_and_luck`],
+/// GAM-HER-005) of its battle hero (`h3_heroes::derive_battle_hero` with its battle bonuses on the
+/// map: its skills, artifacts, specialty and visits). The Grail structures' +2 are not in the
+/// engine (`AI-STUB-17`).
 // rule: CPU-ART-003
 pub(super) fn own_morale_and_luck(
     state: &GameState,
     rules: &GameRuleset,
     hero: Fighter<'_>,
 ) -> (i32, i32) {
-    let (morale, luck, capped) = own_sides(state, rules, hero);
-    (morale, if capped { 0 } else { luck })
+    let (morale, luck, _) = own_sides(state, rules, hero);
+    (morale, luck)
 }
 
-/// [`own_morale_and_luck`]'s sums before the luck cap's 0: the morale, the luck and whether a
-/// luck cap reaches the hero's side.
-fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32, i32, bool) {
+/// [`own_morale_and_luck`] and the hero's luck before a luck cap's 0 (AI-QUIRK-1's fixed side of
+/// a worn Hourglass, survey §5.5 #48): the same derivation of its battle hero without its luck
+/// caps.
+fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32, i32, i32) {
     // stub: AI-STUB-17
     let marks = state.adventure().visit_marks(hero.on_map.id);
     let bonuses: BattleBonuses<'_> = marks.bonuses().battle();
-    derive_battle_hero(hero.details, bonuses, rules.core()).map_or((0, 0, false), |battle| {
-        let (mut morale, mut luck, mut capped) = (0_i32, 0_i32, false);
-        for effect in &battle.effects {
-            match *effect {
-                BattleEffect::Morale {
-                    amount, affects, ..
-                } if own_side(affects) => morale += i32::from(amount),
-                BattleEffect::Luck {
-                    amount, affects, ..
-                } if own_side(affects) => luck += i32::from(amount),
-                BattleEffect::LuckAtMost { affects, .. } if own_side(affects) => capped = true,
-                _ => {}
-            }
-        }
-        (morale, luck, capped)
+    derive_battle_hero(hero.details, bonuses, rules.core()).map_or((0, 0, 0), |mut battle| {
+        let (morale, luck) = crate::facts::hero_morale_and_luck(&battle);
+        battle
+            .effects
+            .retain(|e| !matches!(e, BattleEffect::LuckAtMost { .. }));
+        let (_, uncapped) = crate::facts::hero_morale_and_luck(&battle);
+        (morale, luck, uncapped)
     })
 }
 
