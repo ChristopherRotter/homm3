@@ -6,20 +6,6 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T1a2 — the original's town screen read: the panel
-
-- **Scope:** the panel below the view and the screen's frame: `town_dialog_create` 0x5C34D0's items
-  (their places listed at T1a1, design §7.5 and the map entry: the town's picture, name and income,
-  the hall's and the fort's icons, the creature panel's eight cells, the two bars with their
-  portraits, flags and slots, the town list with its arrows, the split and Exit buttons, the status
-  bar) and what draws them (the bars `town_screen_bars` 0x5C6E10, the creature panel
-  `town_creature_panel` 0x5C5B40, the town list, the resource bar and the date, their hover texts
-  in `town_screen_hover`), the screen's opening and closing, its music and sounds; compared with
-  VCMI 1.7.5 as T1a1.
-- **Acceptance:** `E24-design-m7.md`'s panel sections; `docs/exe/map.toml`; the situations T1b
-  must record for the panel; the log's "M7 T1a2".
-- **Depends on:** T1a1 (done 2026-12-04: `E24-log-m7.md`, "M7 T1a1"). **Status:** ready.
-
 ### E24 M7 T1b — the original's town screen recorded
 
 - **Scope:** the harness's town screen situations and sequences (an additive change of the common
@@ -27,9 +13,10 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   town screen opened as E09's reads open it, `h3adv`'s `town_screen`), recorded under Wine: a town
   per faction with every building and with few, the bars with a visitor and a garrison hero, the
   animations over time, the hover over a building, a right-click; nothing drawn by the client yet.
-- **Acceptance:** the recordings T1a listed, kept as the lane keeps its situations and timelines;
-  the log's "M7 T1b".
-- **Depends on:** T1a1, T1a2. **Status:** waiting; cut with the user at its start.
+- **Acceptance:** the recordings T1a listed (`E24-design-m7.md` §7.5 for the view, §7.11 for the
+  panel and the screen), kept as the lane keeps its situations and timelines; the log's "M7 T1b".
+- **Depends on:** T1a1, T1a2 (both done 2026-12-04). **Status:** ready; cut with the user at its
+  start.
 
 ### E24 M7 T2 to T8 (outline; each written in full and cut with the user at its start)
 

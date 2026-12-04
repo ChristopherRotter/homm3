@@ -72,6 +72,17 @@ pub(in crate::computer) fn rules_and_battle(
     edit: impl FnOnce(&mut ContentPack),
     battle: impl FnOnce(&mut h3_content_battle::BattlePack),
 ) -> GameRuleset {
+    rules_in("t:faithful", artifacts, edit, battle)
+}
+
+/// [`rules_and_battle`] in the profile `profile` (`t:fixed`: without the original computer's
+/// slips, AI-QUIRK-1).
+fn rules_in(
+    profile: &str,
+    artifacts: usize,
+    edit: impl FnOnce(&mut ContentPack),
+    battle: impl FnOnce(&mut h3_content_battle::BattlePack),
+) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, ai) in pack.creatures.iter_mut().zip([10, 40, 50]) {
         creature.info.ai_value = ai;
@@ -157,7 +168,8 @@ pub(in crate::computer) fn rules_and_battle(
         });
     }
     edit(&mut pack);
-    let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+    crate::computer::tests::with_slips(&mut pack);
+    let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let part = AdventureRuleset::compile(&core, &[adventure_pack(vec![88, 25], 2)]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {
         let row: BattleCreatureDef = pack.creatures[1].clone();
@@ -440,6 +452,37 @@ fn the_morale_and_luck_codes_value_the_change() {
     assert_eq!(values(&v, EnemyMorale), [-173, -173, 346]);
     v.luck = 1;
     assert_eq!(values(&v, EnemyLuck), [172, 172, 346]);
+}
+
+// covers: CPU-ART-003, CPU-ART-009
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1a): a rise from below 0 is valued as the points it crosses,
+/// not as one across 0 (E23's slip 12 in the computer's calls of 0x435850, survey §5.5 #3); the
+/// Ballista's `q s` in 64 bits (§5.5 #18), where the flag's 32 bits wrap.
+#[test]
+fn without_ai_quirk_1_a_rise_from_below_zero_and_the_ballista_are_their_rules() {
+    let fixed = rules_in("t:fixed", 141, |_| {}, |_| {});
+    let state = game(&fixed);
+    let both = hero(&state, &fixed, &[]);
+    let mut v = valued(&state, &fixed, &both);
+    // From −1 by 1, 0.0833; worn from −2 by 1, the same (the flag's 1 492).
+    v.morale = -1;
+    assert_eq!(values(&v, Morale(1)), [833, 833, 0]);
+    // Luck from −2 by 1 and worn from −3: f32 0.0122 each (the flag's 70 and 19).
+    v.luck = -2;
+    assert_eq!(values(&v, Luck(1)), [121, 121, 0]);
+    // The Ballista with an army of 3 000 000: q = 3 525 000, s = 707; q s past 2³¹.
+    let (q, s) = (3_525_000_i64, 707_i64);
+    v.army = 3_000_000;
+    let whole = i32::try_from(q * s / (q + s)).unwrap();
+    assert_eq!(hero_value(&v, item(BALLISTA), false, false), whole);
+    let rules = rules();
+    let state = game(&rules);
+    let both = hero(&state, &rules, &[]);
+    let mut v = valued(&state, &rules, &both);
+    v.army = 3_000_000;
+    let wrapped = 3_525_000_i32.wrapping_mul(707) / 3_525_707;
+    assert_eq!(hero_value(&v, item(BALLISTA), false, false), wrapped);
+    assert!(wrapped < 0 && whole == 706);
 }
 
 // covers: CPU-ART-003

@@ -1,0 +1,392 @@
+//! A whole game's leaving seats (E16 M7 T3; SRV-Q39 (a), GAM-END-008): a seat's `Resign` hands
+//! its colour to the computer at once (the system's journaled `HandOver`), answered and told to
+//! every player, its connection then closed and its seat no one's; a seat away beyond the host's
+//! grace while another seat is held is handed over by the host, one taken again before keeps it,
+//! nothing counts while no seat is held, and a restore keeps the stretch; the host ends a
+//! handed-over colour's turns at once and its computer plays the colour's battle sides (a battle
+//! started after the hand-over asks the leave question, BAT-Q65), and the last human handed over
+//! ends the game.
+
+use std::boxed::Box;
+use std::vec::Vec;
+
+use h3_battle::{BattleSide, LegalCommands};
+use h3_contracts::PlayerId;
+use h3_game::{Actor, GameRuleset, GameSetup, SystemCommand};
+
+use super::game_clock::{Striker, pick};
+use super::game_fold::one;
+use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
+use super::game_session::duel;
+use crate::codec;
+use crate::map::game::{command, manifest};
+use crate::session::ConnId;
+use crate::session::game::{GameEntry, GameOutbound, GameRestoreError, GameSession};
+use crate::wire::game::{GameEvent, GameReject};
+use crate::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, ServerMessage};
+
+const P0: PlayerId = PlayerId::new(0);
+const P1: PlayerId = PlayerId::new(1);
+
+/// Player `player`'s connection; [`AGAIN`] player 1's next one.
+const fn conn(player: u8) -> ConnId {
+    ConnId(400 + player as u64)
+}
+
+/// Player 1's connection after it left.
+const AGAIN: ConnId = ConnId(411);
+
+/// A connection without a seat.
+const E: ConnId = ConnId(5);
+
+/// `Resign` numbered `seq`.
+const fn resign(seq: u32) -> ClientMessage {
+    ClientMessage::Resign { seq }
+}
+
+/// The system's hand-over of player 1, as the engine's command.
+const HAND_OVER: h3_game::GameCommand =
+    h3_game::GameCommand::System(SystemCommand::HandOver { player: P1 });
+
+/// `setup` with every player human, as the server seats them (its map offers, E16 M5 2a).
+fn humans(mut setup: GameSetup) -> GameSetup {
+    for player in &mut setup.players {
+        player.human = true;
+    }
+    setup
+}
+
+/// The game of `setup` hosted for connections under `grace`, the clock read first at 0, every
+/// seat held (player `p` by `conn(p)`), the computer a [`Striker`]; its entries drained.
+fn hosted<'r>(
+    rules: &'r GameRuleset,
+    setup: &GameSetup,
+    seed: u64,
+    grace: Option<u64>,
+) -> GameSession<'r> {
+    let mut s = GameSession::new(rules, setup, seed, manifest(rules, MAP), OPTIONS, token).unwrap();
+    s.hand_over_after(grace);
+    s.elapse(0, &mut Vec::new());
+    for player in (0..=u8::MAX).take(s.state().players()) {
+        send(&mut s, conn(player), join(player, None));
+    }
+    assert_eq!(s.phase(), Phase::Running);
+    s.computer(Box::new(Striker(7)), &mut Vec::new());
+    s.drain_entries().for_each(drop);
+    s
+}
+
+/// What `player` was sent in `frames`, decoded.
+fn heard(frames: &[GameOutbound], player: PlayerId) -> Vec<ServerMessage> {
+    let frames = frames.iter().filter(|f| f.to == player);
+    frames
+        .map(|f| codec::decode_server(f.frame.as_bytes(), usize::MAX).unwrap())
+        .collect()
+}
+
+/// Whether `message` tells player 1's hand-over.
+fn handed(message: &ServerMessage) -> bool {
+    matches!(message, ServerMessage::GameEvents { events, .. }
+        if events.contains(&GameEvent::PlayerHandedOver { player: 1 }))
+}
+
+/// `told` is `GameRejected` of `seq` with `code` alone, numbered.
+fn rejected(told: &[ServerMessage], seq: u32, code: GameReject) {
+    assert!(
+        matches!(
+            told,
+            [ServerMessage::GameRejected { n, seq: s, code: c }] if *n > 0 && *s == seq && *c == code
+        ),
+        "{told:?}"
+    );
+}
+
+#[test]
+fn a_resigning_seat_hands_its_colour_to_the_computer_which_ends_its_turns() {
+    let (rules, setup) = duel();
+    let setup = humans(setup);
+    // Before the start: rejected `NotStarted`, the seat kept; without a seat `NotSeated`.
+    let mut s = GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token).unwrap();
+    s.elapse(0, &mut Vec::new());
+    send(&mut s, conn(0), join(0, None));
+    rejected(
+        &to(&send(&mut s, conn(0), resign(1)), conn(0)),
+        1,
+        GameReject::NotStarted {},
+    );
+    assert!(s.holds(conn(0)));
+    assert_eq!(
+        to(&send(&mut s, E, resign(2)), E),
+        [ServerMessage::GameRejected {
+            n: 0,
+            seq: 2,
+            code: GameReject::NotSeated {}
+        }]
+    );
+    send(&mut s, conn(1), join(1, None));
+    assert_eq!(s.phase(), Phase::Running);
+    s.drain_entries().for_each(drop);
+    // Player 1 resigns: answered with the system's hand-over, told to both; its connection is
+    // then closed and its seat released.
+    let out = send(&mut s, conn(1), resign(3));
+    let told = to(&out, conn(1));
+    let echo = command(&HAND_OVER);
+    assert!(
+        matches!(&told[0], ServerMessage::GameAccepted { seq: 3, command, .. } if *command == echo),
+        "{told:?}"
+    );
+    assert!(told.iter().any(handed) && to(&out, conn(0)).iter().any(handed));
+    assert_eq!(
+        told.last(),
+        Some(&ServerMessage::Goodbye {
+            reason: GoodbyeReason::HandedOver
+        })
+    );
+    assert!(out.last().is_some_and(|o| o.to == conn(1) && o.close));
+    assert!(!s.holds(conn(1)));
+    assert_eq!(s.state().human(P1), Some(false));
+    let mut entries: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(entries[0], GameEntry::Command(Actor::System, HAND_OVER));
+    // Its seat is no one's: a join with its token is refused.
+    assert_eq!(
+        to(&send(&mut s, AGAIN, join(1, Some("token-1"))), AGAIN),
+        [ServerMessage::Refused {
+            reason: Refusal::HandedOver
+        }]
+    );
+    // Player 0 plays on alone: the host ends player 1's turns at once (the system's journaled
+    // steps), so the game never waits for it, until the days without a town end it (GAM-END-002).
+    let mut seq = 10;
+    while !s.over() {
+        assert!(s.state().is_acting(P0) && !s.state().is_acting(P1));
+        seq += 1;
+        send(&mut s, conn(0), end_turn(seq));
+        entries.extend(s.drain_entries());
+        assert!(s.state().day() <= 8, "the game did not end");
+    }
+    let ended = GameEntry::Command(
+        Actor::System,
+        h3_game::GameCommand::System(SystemCommand::EndTurn { player: P1 }),
+    );
+    assert!(entries.contains(&ended), "{entries:?}");
+    // Player 1's record goes on without a turn after its hand-over.
+    let record = s.record(P1).unwrap();
+    let (_, after) = record.split_once("PlayerHandedOver").unwrap();
+    assert!(after.contains("GameEvents") && !after.contains("GameTurn"));
+    // After the end: the engine's `GameOver`, the seat kept.
+    rejected(
+        &to(&send(&mut s, conn(0), resign(99)), conn(0)),
+        99,
+        GameReject::GameOver {},
+    );
+    assert!(s.holds(conn(0)));
+}
+
+#[test]
+fn the_last_human_resigning_ends_the_game() {
+    let (rules, setup) = duel();
+    let mut s = hosted(rules, &humans(setup), 3, None);
+    send(&mut s, conn(0), resign(1));
+    assert!(!s.over() && s.phase() == Phase::Running);
+    let out = send(&mut s, conn(1), resign(1));
+    assert!(s.over() && s.phase() == Phase::Over);
+    let told = to(&out, conn(1));
+    let ended = told.iter().any(|m| {
+        matches!(m, ServerMessage::GameEvents { events, .. }
+            if events.iter().any(|e| matches!(e, GameEvent::GameOver { .. })))
+    });
+    assert!(ended, "{told:?}");
+    assert_eq!(
+        told.last(),
+        Some(&ServerMessage::Goodbye {
+            reason: GoodbyeReason::HandedOver
+        })
+    );
+    assert!(!s.seated());
+}
+
+#[test]
+fn a_seat_away_beyond_the_grace_is_handed_over_and_one_back_in_time_keeps_it() {
+    let (rules, setup) = duel();
+    let mut s = hosted(rules, &humans(setup), 3, Some(10_000));
+    let mut out = Vec::new();
+    // Every seat held: nothing counts.
+    assert_eq!(s.deadline(), None);
+    s.elapse(1_000, &mut out);
+    // Player 1's connection is gone: its stretch counts on the host's clock.
+    s.disconnected(conn(1));
+    assert_eq!(s.deadline(), Some(11_000));
+    s.elapse(5_000, &mut out);
+    assert_eq!(s.deadline(), Some(11_000));
+    // Taken again within the grace: the seat kept, its stretch over (what it counted dropped).
+    send(&mut s, AGAIN, join(1, Some("token-1")));
+    assert_eq!(s.drain_entries().collect::<Vec<_>>(), [GameEntry::Back(P1)]);
+    assert_eq!(s.deadline(), None);
+    // Away again, beyond the grace: the host hands it over, told to player 0.
+    s.elapse(6_000, &mut out);
+    s.disconnected(AGAIN);
+    assert_eq!(s.deadline(), Some(16_000));
+    out.clear();
+    s.elapse(15_999, &mut out);
+    assert!(out.is_empty() && s.state().human(P1) == Some(true));
+    s.elapse(16_000, &mut out);
+    assert_eq!(s.state().human(P1), Some(false));
+    assert!(heard(&out, P0).iter().any(handed));
+    // The time counted, the seat's stretch, then the system's hand-over.
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(
+        entries[..3],
+        [
+            GameEntry::Elapsed(14_000),
+            GameEntry::Absent(P1, 10_000),
+            GameEntry::Command(Actor::System, HAND_OVER),
+        ]
+    );
+    assert_eq!(s.deadline(), None);
+    assert_eq!(
+        to(&send(&mut s, AGAIN, join(1, Some("token-1"))), AGAIN),
+        [ServerMessage::Refused {
+            reason: Refusal::HandedOver
+        }]
+    );
+}
+
+#[test]
+fn a_stretch_counts_only_while_another_seat_is_held_and_a_restore_keeps_it() {
+    let (rules, setup) = duel();
+    let setup = humans(setup);
+    let mut journal: Vec<GameEntry> = {
+        let mut s =
+            GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token).unwrap();
+        s.elapse(0, &mut Vec::new());
+        send(&mut s, conn(0), join(0, None));
+        send(&mut s, conn(1), join(1, None));
+        s.drain_entries().collect()
+    };
+    let mut s = GameSession::reopen(
+        rules,
+        &setup,
+        3,
+        manifest(rules, MAP),
+        OPTIONS,
+        token,
+        &journal,
+    )
+    .unwrap();
+    s.hand_over_after(Some(10_000));
+    s.elapse(0, &mut Vec::new());
+    send(&mut s, conn(0), join(0, Some("token-0")));
+    send(&mut s, conn(1), join(1, Some("token-1")));
+    journal.extend(s.drain_entries());
+    // Player 1 away 3 s, back, then away 6 s; the host's stop journals what counted.
+    let mut out = Vec::new();
+    s.disconnected(conn(1));
+    s.elapse(3_000, &mut out);
+    s.flush_time();
+    send(&mut s, AGAIN, join(1, Some("token-1")));
+    s.disconnected(AGAIN);
+    s.elapse(9_000, &mut out);
+    // No seat held: nothing counts, however long.
+    s.disconnected(conn(0));
+    assert_eq!(s.deadline(), None);
+    s.elapse(100_000, &mut out);
+    assert_eq!(s.state().human(P1), Some(true));
+    s.flush_time();
+    let stop: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(
+        stop,
+        [
+            GameEntry::Elapsed(3_000),
+            GameEntry::Absent(P1, 3_000),
+            GameEntry::Back(P1),
+            GameEntry::Elapsed(6_000),
+            GameEntry::Absent(P1, 6_000),
+        ]
+    );
+    journal.extend(stop);
+    // Restored: nothing counts until a seat is held; then player 1's stretch goes on from 6 s.
+    let mut r = GameSession::reopen(
+        rules,
+        &setup,
+        3,
+        manifest(rules, MAP),
+        OPTIONS,
+        token,
+        &journal,
+    )
+    .unwrap();
+    r.hand_over_after(Some(10_000));
+    r.elapse(0, &mut Vec::new());
+    assert_eq!(r.drain_entries().count(), 0);
+    assert_eq!(r.deadline(), None);
+    send(&mut r, conn(0), join(0, Some("token-0")));
+    assert_eq!(r.deadline(), Some(4_000));
+    r.elapse(4_000, &mut out);
+    assert_eq!(r.state().human(P1), Some(false));
+    // In-process the host holds every seat: a seat's stretch is a divergence, as its taking.
+    for entry in [GameEntry::Absent(P1, 1), GameEntry::Back(P1)] {
+        let restored = GameSession::restore(
+            rules,
+            &setup,
+            3,
+            manifest(rules, MAP),
+            OPTIONS,
+            &[entry],
+            &mut Vec::new(),
+        );
+        assert_eq!(restored.err(), Some(GameRestoreError::Diverged { at: 0 }));
+    }
+}
+
+#[test]
+fn a_handed_over_colours_battle_side_is_the_computers_asked_the_leave_question() {
+    // Player 0's hero attacks player 1's at the replay's command 0.
+    let (rules, setup, replay) = one("towns-visitor-s1");
+    let mut s = hosted(&rules, &humans(setup), replay.seed, None);
+    send(&mut s, conn(1), resign(1));
+    s.drain_entries().for_each(drop);
+    let (Actor::Player(P0), engine) = &replay.commands[0] else {
+        panic!("player 0's command");
+    };
+    let attack = ClientMessage::GameCommand {
+        seq: 2,
+        command: command(engine),
+    };
+    send(&mut s, conn(0), attack);
+    let battle = s.state().battle(P0).unwrap();
+    assert_eq!(battle.owners(), [Some(P0), Some(P1)]);
+    // Started after the hand-over: the computer's side is asked the leave question (GAM-BAT-015).
+    assert_eq!(battle.state().leave_question(), [false, true]);
+    // Player 0 plays its side; the host's computer plays player 1's whenever it is to act.
+    let (mut stream, mut seq, mut played) = (11, 2, 0);
+    let mut count = |s: &mut GameSession<'_>| {
+        let entries = s.drain_entries();
+        played += entries
+            .filter(|e| {
+                matches!(e, GameEntry::Command(Actor::System, h3_game::GameCommand::System(
+                    SystemCommand::Battle { player, .. })) if *player == P1)
+            })
+            .count();
+    };
+    count(&mut s);
+    while let Some(battle) = s.state().battle(P0) {
+        assert_eq!(battle.state().side_to_act(), Some(BattleSide::Attacker));
+        let mut legal = LegalCommands::new();
+        h3_battle::legal_commands(
+            battle.state(),
+            rules.battle(),
+            BattleSide::Attacker,
+            &mut legal,
+        );
+        let chosen = pick(&mut stream, legal.iter().copied());
+        seq += 1;
+        let message = ClientMessage::GameCommand {
+            seq,
+            command: command(&h3_game::GameCommand::Battle(chosen)),
+        };
+        send(&mut s, conn(0), message);
+        count(&mut s);
+        assert!(seq < 2_000, "the battle did not end");
+    }
+    assert!(played > 0);
+}

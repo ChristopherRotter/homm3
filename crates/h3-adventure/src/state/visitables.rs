@@ -153,6 +153,17 @@ impl AdventureState {
         self.mark_kind(part, player, object.1, sink);
     }
 
+    /// The luck the Fountain of Fortune at object `index` gives this week (ADV-BON-003: its value,
+    /// drawn when the game was built and at each week's start), none for another object or a map
+    /// without one. Never shown to a player (ADR-0016 point 6); the original's computer reads it
+    /// where its player knows the fountain (E31 T4d1a, CPU-OBJ-010; `cross-lane`, the user's).
+    pub fn fortune(&self, index: usize) -> Option<i8> {
+        self.fortunes
+            .as_deref()
+            .zip(self.map.fountain_index(index))
+            .and_then(|(values, place)| values.get(place).copied())
+    }
+
     /// A Fountain of Fortune's visit by `player`'s hero `hero` (ADV-BON-003; increment 12's design
     /// note §8.2; survey §10.2, §10.6): first, on every visit, the fountain's knowledge for the
     /// visitor's team (ADV-VIS-006: the original's tile team bits, which the hint reads; its
@@ -169,12 +180,7 @@ impl AdventureState {
         sink: &mut S,
     ) {
         self.teach(part, player, (object.0, object.1), sink);
-        let luck = self
-            .fortunes
-            .as_deref()
-            .zip(self.map.fountain_index(object.0))
-            .and_then(|(values, place)| values.get(place).copied())
-            .unwrap_or(0);
+        let luck = self.fortune(object.0).unwrap_or(0);
         let bonus = VisitBonus {
             mark,
             morale: 0,

@@ -282,7 +282,15 @@ M0 starts now, while E04b finishes (SRV-Q7).
   `Over`, its seats and spectators kept until they leave (the user: as a battle's); a journal
   that ends over finished at the start. Decided in T2 (*provisional*): the archive's name for a
   whole game as a battle's (`ReplayInfo` names no kind), the replay's map by its file's name, a
-  `FetchReplay` before the host's verdict `NotOver`.
+  `FetchReplay` before the host's verdict `NotOver`. T3 done 2026-12-04 (v105; `E16-log.md`): a seat's `Resign`
+  hands its own player over (the system's `HandOver`, answered `GameAccepted`, then `Goodbye {
+  HandedOver }`); a seat away `[limits] whole_grace_ms` in one stretch while another is held is
+  handed over, its stretch journaled (`Absent`, `Back`); a handed-over seat refused `HandedOver`,
+  its turns ended at once and its battle sides the computer's. Decided in T3 (*provisional*):
+  the grace per stretch, counting only while another seat is held, its default (5 min); the
+  resign's answer the system's command; the connection closed, a resigned player a spectator
+  only where the game takes them; the hosting's grace for a restored game; the stretches told
+  to nobody.
 - **Later:** native TLS (the TLS client's crates serve it too), mDNS on the LAN (with the
   client lane's server browser), agent seats with the sim encodings for an external policy process (the user, 2026-10-13: once the RL
   agent is in the works, better in training), signed game results (the server's key signs each

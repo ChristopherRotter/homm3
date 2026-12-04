@@ -1901,3 +1901,55 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   then fixed. After `master`'s T71c merged in, `h3-game`'s tests and the golden adventure replays
   passed again. A stale first verify ran beside the
   second for a while (both wrote one log): kill a verify that failed before starting another.
+
+## T4d1a — AI-QUIRK-1 and the object and skill values' slips (2026-12-04, increment 4)
+
+- **The cut** (the user, AI-Q52's T4d1 being 26 slips and a `shared/` flag): three parts, T4d1a
+  the flag and the object and skill values' nine (#3 to #6, #17, #18, #20, #72, #73), T4d1b the
+  artifacts' 11, T4d1c the army, town and start values' 6. The fountain's luck `cross-lane` (the
+  user's choice over a stub of the known case).
+- **The flag** (`shared/e31-t4d1a`, #1403, `cross-lane`): `quirk.computer.original_ai_slips` at
+  registry position 80 (`ORIGINAL_COMPUTER_SLIPS`), on in `packs/base`'s `faithful` and
+  `h3-harvest`'s profile text (the harvest check equal), off in `strict-fixed`; `packs/synthetic`
+  untouched (the battle lane's ten replays too). `base:faithful`'s core hash `0x6b2b44bcc8ee8b09`
+  → `0x00de211bfe1ede6e`: the 156 faithful adventure replays re-recorded from their commands, only
+  `ruleset_hash` moved (the seven strict-fixed unchanged); `h3-server`'s record test; the bot
+  reports' `engine.core`. The adventure, battle and server lanes told.
+- **Blind re-read** (Q30): a fresh agent on a copy of `exe.py` and of the map with every summary
+  and reference blanked, the eight sites asked neutrally (what each computes), the main session
+  comparing with §5.5: all eight agree. New detail: the Fountain's case (0x52894F) returns 0 on
+  four of the hero's bonus bits or a cost past the points left, then by the player's tile bit (5 +
+  the colour) the change by the fountain's luck (bits 13 to 16, signed) or by one; the Idol's
+  (0x528B13) by the day of the week (the seventh one morale and one luck, odd luck, even morale),
+  both `ftol` of the bare change; a known school's level is raised without a cap (an Expert one
+  valued at 4: unreached, the switch values schools below Expert); the Ballista's `W` wraps too
+  (`army × (sum + 40)`, the A × p codes' #52, T4d1b) and `W + s′ = 0` faults (the port's 0); the
+  factory visit (0x524FCA) passes a cost of 0, so the price never counts there with the flag.
+- **Built** (`h3_game::computer`; `slips(rules)` in `mod.rs` reads the flag): #3 and E23's slip
+  12 in the computer's calls of 0x435850 (the `SLIP` constant gone: the change value's flag in
+  `objects`, `artifacts`, `equip`); #3's fixed side the Fountain (its mark now in `bonus()`, the
+  week's luck where the player knows it, else one) and the Idol (the day's gift, no undead test as
+  read), times the strength, reachable and unmarked only; #4 the change capped; #5 the price always
+  counted; #17 a new school at Basic; #18 `q s / (q + s)` in 64 bits; #20 the best skills the hero
+  may learn (its free slots, with the gold's test 2 000 apiece, only above 0; `bought`, no sort);
+  #72 the Cavaliers counted; #73 the Sirens 0 to a hero that holds their mark (the Sirens' mark in
+  `bonus()`). #6 stays behind AI-STUB-18 (its note says it joins the flag). `cross-lane`:
+  `AdventureState::fortune(index)` (`state/visitables.rs`, `visit_fortune` reads it; the adventure
+  lane told). `POLICY_VERSION` 12 (strict-fixed's choices; faithful's as before).
+- **Tests:** the computer's fixtures turn the flag on in their `t:faithful` and add `t:fixed`
+  (`computer::tests::with_slips`), so the as-read tests stand; each slip's fixed side in
+  `objects/tests.rs` (`without_ai_quirk_1_the_object_values_are_their_rules`,
+  `ai_quirk_1_the_luck_clamp_and_the_sirens_mark_both_ways`), `artifacts/tests.rs` (slip 12, #18
+  both ways), `spells/tests.rs` (#17, #20). The ledger's AI-QUIRK-1 entry, the catalog's CPU-OBJ-002,
+  -010, -011, CPU-SKL-002, -003, CPU-ART-003, -009, the survey's §5.5 rows.
+- **The workload** `computer-turns-towns-36`: first 25 901 947 353 Ir (+2.13 % on the baseline,
+  past the gate; `master` 25 620 849 800, +1.02 %): per function the same shape but the computer's
+  search's guard test (`entrance_guarded`) out of its loop (14.2 M calls, +261 M), its fight
+  answer inlined into it. `objects::fight_answer` `#[inline(never)]` (a guard's question is rare):
+  25 714 411 087 (+1.39 %, `master` +0.37 %); `fights::hero` outlined alone changed nothing. Not
+  re-baselined. The other ai and adventure workloads within their gates (`siege-towns-36` +1.59 %).
+- **The original-data sweep** in release (`h3-sim`'s `original_data`, two shards of 80 maps):
+  800 games, 28 350 turns, 1 180 923 commands, 61 792 answers, 261 565 battle commands, the
+  longest turn 157: T4c's numbers exactly (faithful unchanged). The harvest check on #1403.
+- **Verify** (scoped, without the original-data step): every step passed but `check-lane`
+  (`cross-lane` by design) and, before the fix above, `bench-check`.

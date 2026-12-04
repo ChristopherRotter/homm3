@@ -104,8 +104,13 @@ fn find(
 /// The resources beside the gold, in order: their keys.
 const MORE: [&str; 5] = ["t:r1", "t:r2", "t:r3", "t:r4", "t:gems"];
 
-/// The fixture's rules.
+/// The fixture's rules (the original computer's slips on, AI-QUIRK-1).
 pub(in crate::computer) fn rules() -> GameRuleset {
+    rules_in("t:faithful")
+}
+
+/// The fixture's rules in the profile `profile` (`t:fixed`: without the slips).
+pub(in crate::computer) fn rules_in(profile: &str) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, (fight, ai)) in pack
         .creatures
@@ -157,7 +162,8 @@ pub(in crate::computer) fn rules() -> GameRuleset {
         ..pack.spells[0].clone()
     };
     pack.spells.push(storm);
-    let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+    crate::computer::tests::with_slips(&mut pack);
+    let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 7);
     for k in MORE {
         adventure.object_types.push(entered(
@@ -1536,6 +1542,115 @@ fn the_black_market_and_the_war_machine_factory() {
     let mut easy_case = Case::new(&easy, &rules);
     easy_case.hero.0.army = army(&BIG);
     assert_eq!(of(&easy_case, "t:factory", 500).0, 0);
+}
+
+// covers: CPU-OBJ-002, CPU-OBJ-010, CPU-OBJ-011
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1a): the object values' slips valued as their rules (survey
+/// §5.5 #3, #4, #5, #72, #73; their as-read sides in the tests above).
+#[test]
+fn without_ai_quirk_1_the_object_values_are_their_rules() {
+    let rules = rules_in("t:fixed");
+    let state = shared(&rules, |_| {});
+    let big = with_army(&state, &rules, &BIG);
+    // #3: the Fountain of Fortune unknown, one luck times the strength (as the Faerie Ring's 152);
+    // known, its week's luck; none beyond the points left. The Idol on day 1 (odd), one luck.
+    let fountain = index("t:fortune");
+    let luck = state.adventure().fortune(fountain).unwrap();
+    let by_luck = [-107, 152, 304, 456];
+    let at = [-1, 1, 2, 3].iter().position(|&l| l == luck).unwrap();
+    assert_eq!(of(&big, "t:fortune", 0), (152, 0));
+    assert_eq!(
+        big.ask(|a| visits::fortune(a.asked, fountain, true)),
+        by_luck[at]
+    );
+    assert_eq!(of(&big, "t:fortune", 1501).0, 0);
+    assert_eq!(of(&big, "t:idol", 0), (152, 0));
+    assert_eq!(of(&big, "t:idol", 1501).0, 0);
+    // The Idol on the days after: an even day one morale, an odd one one luck, the seventh both.
+    let mut later = state.clone();
+    let mut idol = Vec::new();
+    for _ in 2..=7 {
+        for player in [RED, PlayerId::new(1)] {
+            let mut events: Vec<GameEvent> = Vec::new();
+            apply(
+                &mut later,
+                &rules,
+                Actor::Player(player),
+                GameCommand::EndTurn,
+                &mut events,
+            )
+            .unwrap();
+        }
+        idol.push(of(&with_army(&later, &rules, &BIG), "t:idol", 0).0);
+    }
+    assert_eq!(idol, [152, 152, 152, 152, 152, 304]);
+    // #72: the Stables count the imps, not their stacks: 9 × 30 + 50; 400 × 30 × 1.2 + 50.
+    let imps = with_army(&state, &rules, &[(IMP, 4), (IMP, 5)]);
+    assert_eq!(of(&imps, "t:stables", 1500), (320, 100));
+    assert_eq!(of(&big, "t:stables", 1500), (14_450, 100));
+    // #5: the factory's price counted within 500 too.
+    let mut paid = state.clone();
+    paid.set_resource(RED, ResourceId::from_raw(1), 100);
+    paid.set_resource(RED, ResourceId::from_raw(5), 20);
+    let tent = h3_content::ArtifactTypeId::from_raw(6);
+    let machine = with_army(&paid, &rules, &BIG);
+    let value = machine.ask(|a| artifacts::hero_value(a.asked.hero, tent.into(), false, true));
+    assert_eq!(of(&machine, "t:factory", 500).0, value - 11);
+    assert_eq!(of(&machine, "t:factory", 501).0, value - 11);
+}
+
+// covers: CPU-OBJ-002, CPU-OBJ-010
+/// AI-QUIRK-1 both ways where a visit decides it (E31 T4d1a): a hero at luck 3 values two more as
+/// a rise from 0 with the flag (survey §5.5 #4) and as nothing without it; a hero that met the
+/// Sirens values them alike with the flag (#73) and at 0 without it, their mark held.
+#[test]
+fn ai_quirk_1_the_luck_clamp_and_the_sirens_mark_both_ways() {
+    for (profile, swan, sirens_lost) in [("t:faithful", 304, true), ("t:fixed", 0, false)] {
+        let rules = rules_in(profile);
+        let path = [Pos::new(1, 0, 0), Pos::new(2, 0, 0), Pos::new(3, 0, 0)];
+        let objects = vec![
+            object(&rules, "t:faerie", path[0]),
+            object(&rules, "t:mermaid", path[1]),
+            object(&rules, "t:rally", path[2]),
+            object(&rules, "t:swan", Pos::new(5, 0, 0)),
+            object(&rules, "t:sirens", Pos::new(1, 1, 0)),
+        ];
+        let mut state = game(&rules, objects, |s| s.heroes[1].pos = Pos::new(11, 11, 0));
+        for step in path {
+            play(&mut state, &rules, walk(&[step]));
+        }
+        let mut big = Case::new(&state, &rules);
+        big.hero.0.army = army(&BIG);
+        assert_eq!(big.ask(|a| luck(a.asked)), 3);
+        let k = "t:swan";
+        let value = big.ask(|a| {
+            let mut cost = 1400;
+            visits::value(
+                a,
+                (3, ty(&rules, k), &kind(&rules, k), Class::SwanPond),
+                Pos::new(5, 0, 0),
+                &mut cost,
+            )
+        });
+        assert_eq!(value, swan, "{profile}");
+        play(
+            &mut state,
+            &rules,
+            walk(&[Pos::new(2, 1, 0), Pos::new(1, 1, 0)]),
+        );
+        let mut big = Case::new(&state, &rules);
+        big.hero.0.army = army(&BIG);
+        let k = "t:sirens";
+        let value = big.ask(|a| {
+            visits::value(
+                a,
+                (4, ty(&rules, k), &kind(&rules, k), Class::Sirens),
+                Pos::new(1, 1, 0),
+                &mut 0,
+            )
+        });
+        assert_eq!(value != 0, sirens_lost, "{profile}: {value}");
+    }
 }
 
 /// Plays red's battle to its end (each side's last listed command that stays in it), then

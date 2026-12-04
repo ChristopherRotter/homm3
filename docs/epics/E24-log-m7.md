@@ -76,3 +76,30 @@ map and a table only; nothing built or captured. The original data staged at T0.
 - **For T1b:** the view's situations and sequences (design §7.5).
 - **Checked:** `scripts/exe.py check` (sizes fixed for the new loaders), `cargo xtask
   check-exe-map`, `check-docs`, `check-lane`.
+
+### M7 T1a2 — the original's town screen read: the panel (2026-12-04)
+
+On `map-client/e24-m7-t1a2` (from `master` after #1404). Docs and the address map only; nothing
+built or captured. The original data staged at the session's start.
+
+- **Cut at the start** (the user): the whole of T1a2 in one task (the seam offered: the panel's
+  contents, then the bars, the opening and the music); the garrison bar's drawing, which M6 T1c's
+  army dialog shares, read here and told in `sub1/QUEUE.md`'s inbox (the user: whoever gets there
+  first).
+- **Read** (design §7.6 to §7.9; `docs/exe/map.toml`): `town_screen_load` whole, the panel's icons
+  and income (`town_panel_update`), the creature panel whole (the packed cells, the growth texts
+  and their lines, the Portal's cell; the eighth cell mute: no hover, no popup), the town list
+  (`town_screen_list_update`, `town_screen_list_slot`, its top at the dialog's creation), the two
+  bars (`town_screen_bars`' arguments, the garrison bar's `garrison_bar_draw`, `_hero`, `_slot`,
+  `_redraw`: H3API's names confirmed), the panel's hover, presses, commands and keys in
+  `town_screen_hover` and `town_screen_proc` (the quick view, the held boxes, the resource bar's
+  Help texts, Exit on Enter and Escape, Up, Down, Space), the opening (`town_screen_init` whole),
+  a switch and the closing (`town_screen_done`, `town_screen_free`) with their fades, the music
+  (`town_music_names`), no sample of the screen's own.
+- **VCMI 1.7.5 compared** (design §7.10): the places, frames, crest and texts agree; VCMI's left
+  clicks, editable name, fixed cells, growth popup's layout, town list's texts, new window on a
+  switch and shortcuts are its own; the status bar's place, the arrows' left press and the
+  opening's "Town Screen" for T1b.
+- **For T1b:** the panel's and the screen's situations and sequences (design §7.11) beside the
+  view's (§7.5).
+- **Checked:** `scripts/exe.py check`, `cargo xtask check-exe-map`, `check-docs`, `check-lane`.

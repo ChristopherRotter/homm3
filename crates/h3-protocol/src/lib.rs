@@ -370,6 +370,11 @@ pub mod wire;
 /// `AdventureEvent::HeroSighted` (a hero come into the viewer's sight: its id, type where the
 /// game's store holds it, owner, tile and boat's type), told just before the step, jump or garrison exit that brings it there, so that the fold
 /// adds the hero and its type (`SRV-STUB-3`'s gap).
+/// v105 (E16 M7 T3, the leaving seat; SRV-Q39 (a)): a seat's `ClientMessage::Resign` hands its
+/// player's colour to the computer (the system's `HandOver`, answered `GameAccepted` with it, then
+/// `Goodbye { HandedOver }`); a seat away beyond the server's grace while another is held is
+/// handed over too; a handed-over player's seat is refused `Refusal::HandedOver`, gets no
+/// `GameTurn`, and its turns are ended by the server at once (its battle sides the computer's).
 /// v106 (E24 M6 T1b1, the map-client lane's sub-lane map-client-sub1, `cross-lane`; after E16 M7
 /// T3's v105, #1408): an own hero's facts, `HeroInfo::facts` (`wire::game::HeroFacts`: its morale
 /// and luck effects with their sources as `MoraleLuck`, and per stack of its army

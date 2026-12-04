@@ -319,6 +319,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
         effects: vec![HeroEffectDef::WaterWalking { level: 3 }],
         ..ring
     });
+    crate::computer::tests::with_slips(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let mut adventure: AdventurePack = adventure_pack(vec![88, 25], 2);
     adventure.spells = [
