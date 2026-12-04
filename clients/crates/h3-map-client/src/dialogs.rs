@@ -12,15 +12,17 @@
 //! - **The run** ([`host`]): the System Options button and its hotkey ask it
 //!   (`h3_map_view::timeline::Loop::dialog_asked`, in play with a host that takes dialogs:
 //!   `h3_map_view::reach::Hosted::dialogs`); the map's clock runs on under the dialog (the
-//!   original's `system_options_proc` calls `adventure_tick` first, design §4.2), its frames and
+//!   original's `system_options_proc` calls `adventure_tick` first, design §4.2: since E27 M5 T7,
+//!   decision 116, the tick alone, the map still, its objects animated only with the graphics
+//!   option [`Graphics`]; no edge scroll, no expiry), its frames and
 //!   its sound's cues as they come (the focus's changes too, as the main loop's: MCL-Q91 (b),
 //!   *provisional*), the dialog drawn over each, the adventure cursor's arrow at
 //!   the mouse (`system_options_open`: `mouse_set_cursor(0, 1)`, §4.1 corrected at E27 M5 T2b1);
-//!   every input the dialog's
-//!   until it closes; the window closed quits play. The map takes no input meanwhile; the host
-//!   tells the timeline the dialog closed (`Replay::close_dialog`: at the close's millisecond the
-//!   screen drawn whole, the arrow at the mouse's point; E27 M5 T2b1) and gives the mouse's point
-//!   again.
+//!   the host's mouse the dialog's first input (E27 M5 T7: [`give_mouse`]), every input the
+//!   dialog's until it closes; the window closed quits play. The map takes no input meanwhile;
+//!   the host tells the timeline the dialog closed (`Replay::close_dialog`: at the close's
+//!   millisecond the screen drawn whole, the arrow at the mouse's point; E27 M5 T2b1; Save's
+//!   [`Closed::Saved`] box over it, E27 M5 T7) and gives the mouse's point again.
 //! - **The cursor and the press samples** (E27 M5 T2b2, CLT-Q182 (b)'s class, the user's consent):
 //!   the arrow drawn at an even x in the original's profile (its drawing bug, as the map's own
 //!   cursor: `h3_map_view::timeline::Rules::drawn_at`), none while the dialog hides it (a help
@@ -30,7 +32,8 @@
 //!   the user's consent): the default cursor's arrow under a box ([`Dialog::boxed`]: the system
 //!   options' questions and no-sound box), hidden under a help popup.
 //! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
-//!   and its expiry is seen once the dialog closed (the original's not read); the map's key
+//!   and its expiry is seen once the dialog closed (the original's not read; the map's own box
+//!   waits for the close since E27 M5 T7, decision 116); the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
 
@@ -103,6 +106,73 @@ impl Default for Settings {
     }
 }
 
+/// The client's graphics options (E27 M5 T7, decision 116, CLT-Q184; *provisional*: the table's
+/// and the option's names the agent's): the settings file's `[graphics]` table, which no dialog
+/// writes yet (the combat options' and the system options' writers keep it as it is).
+/// [`Graphics::default`] is the original's look, the comparisons'.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Graphics {
+    /// `animated_map_under_dialogs`: under the host's dialogs (the system options, Save's screen,
+    /// the boxes over them) the map's objects step and its idle redraws run; off, the map stands
+    /// still as the original's (`adventure_tick` alone). The edge scroll and the turn's expiry
+    /// wait for the dialog's close either way.
+    pub animated_map_under_dialogs: bool,
+}
+
+/// The settings file's table of the graphics options, and the option's name in it.
+const GRAPHICS: &str = "graphics";
+const ANIMATED: &str = "animated_map_under_dialogs";
+
+impl Graphics {
+    /// The graphics options a settings file's text `text` holds (none: no file): its
+    /// `[graphics]` table's, a missing table or key the default's; a name it does not know or a
+    /// value that is not a boolean left out, each told in a line beside the options.
+    ///
+    /// # Errors
+    /// Not TOML, or `graphics` not a table.
+    pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
+        let mut graphics = Self::default();
+        let mut notes = Vec::new();
+        let Some(text) = text else {
+            return Ok((graphics, notes));
+        };
+        let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
+        let Some(table) = file.get(GRAPHICS) else {
+            return Ok((graphics, notes));
+        };
+        let table = table
+            .as_table()
+            .ok_or_else(|| format!("`{GRAPHICS}` is not a table"))?;
+        for (name, value) in table {
+            match (name.as_str(), value.as_bool()) {
+                (ANIMATED, Some(on)) => graphics.animated_map_under_dialogs = on,
+                (ANIMATED, None) => notes.push(format!(
+                    "{GRAPHICS}.{name}: not a boolean, the default kept"
+                )),
+                _ => notes.push(format!("{GRAPHICS}: no option `{name}`, left out")),
+            }
+        }
+        Ok((graphics, notes))
+    }
+
+    /// The graphics options of the settings file at `path` ([`Graphics::read`]): a missing file
+    /// the default's; a file that does not read or is not the settings' TOML the default's too,
+    /// told in a line beside the options' notes (each line headed by the file's name).
+    #[must_use]
+    pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
+        let named = |line: &str| format!("{}: {line}", path.display());
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => Some(text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return (Self::default(), vec![named(&e.to_string())]),
+        };
+        match Self::read(text.as_deref()) {
+            Ok((graphics, notes)) => (graphics, notes.iter().map(|n| named(n)).collect()),
+            Err(e) => (Self::default(), vec![named(&e)]),
+        }
+    }
+}
+
 /// An input a hosted dialog takes, in the frame's coordinates (a point off the frame its
 /// nearest, as the map's): the window's event with a keyboard key down's [`KeyScan`] (Shift as
 /// held), or a character its text input typed ([`Dialog::types`]). The window's close is play's
@@ -117,8 +187,9 @@ pub enum Input {
 /// (Return, 30722), Save's scenario screen next (Save, 106), or play ended to Load Game's menu
 /// (Load, 102), the main menu (Main Menu, 108), the scenario begun again (Restart, 107: play's
 /// [`crate::play::End::Restart`] with its setup) or the program's end (Quit, 105). A question a
-/// button asks first (GENRLTXT 579, 68) is the dialog's own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// button asks first (GENRLTXT 579, 68) is the dialog's own. Since E27 M5 T7 (decision 116, B2)
+/// Save's screen that wrote the game closes [`Closed::Saved`].
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Closed {
     Return,
     Save,
@@ -126,6 +197,11 @@ pub enum Closed {
     MainMenu,
     Restart,
     Quit,
+    /// The game saved (E27 M5 T7, decision 116, B2; *provisional*, the agent's name): back to the
+    /// map, which draws itself whole and then shows this text, the host's words (GENRLTXT 351
+    /// with the save's name, `game_save_dialog` 0x41835A), in its own box (style 1, the viewing
+    /// player's colours: `h3_map_view::reach::Closing::told`), the map still under it.
+    Saved(String),
 }
 
 /// A dialog play hosts over its map (E27 M5 T1b): a pass of play's run gives it the inputs
@@ -207,7 +283,7 @@ pub trait Dialogs {
 /// How a hosted dialog's run ended: how it closed (none: the unattended run's time spent), the
 /// window closed (play quits), the mouse's last point on the frame (none: off the window) and
 /// the frames presented.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Run {
     pub closed: Option<Closed>,
     pub quit: bool,
@@ -290,6 +366,16 @@ pub(crate) fn take(
         dialog.input(&input, now);
     }
     taken
+}
+
+/// The host's mouse given to `dialog` as it opens, at the host's `now` (ms; E27 M5 T7, decision
+/// 116, A3 and B4): its point as a move, the dialog's first input, so that a right press before
+/// any move shows the help of the item under the mouse (the original reads the mouse wherever it
+/// is); nothing with the mouse off the window.
+pub(crate) fn give_mouse(dialog: &mut dyn Dialog, mouse: Option<[i32; 2]>, now: u64) {
+    if let Some([x, y]) = mouse {
+        dialog.input(&Input::Event(Event::Pointer(Some((x, y))), None), now);
+    }
 }
 
 /// The arrow at `at` over a hosted dialog (E27 M5 T2b1, CLT-Q182 (b)): the adventure cursor's
@@ -407,6 +493,8 @@ pub(crate) fn host(
         pointer: mouse,
         frames: 0,
     };
+    // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
+    give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
     let mut xrgb = Vec::new();
     // The map's change shown and the next one's millisecond; a whole redraw asked.
     let (mut shown, mut next): (Option<u32>, Option<u32>) = (None, None);

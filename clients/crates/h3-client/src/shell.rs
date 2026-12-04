@@ -158,7 +158,9 @@ pub struct Options {
     games: Option<PathBuf>,
     /// The settings file (E27 M5 T2b1: `--settings`; else in a window `settings.toml` here, the
     /// battle window's, *provisional*): the system options' settings read from it and written
-    /// at their close after a change; a replay's the harness's (a recipe's registry).
+    /// at their close after a change; a replay's the harness's (a recipe's registry). Its
+    /// `[graphics]` read as each play begins in a window (E27 M5 T7, decision 116), never in a
+    /// replay.
     settings: Option<PathBuf>,
 }
 
@@ -321,7 +323,8 @@ impl Options {
 }
 
 /// The settings file looked for in the working directory (E27 M5 T2b1, *provisional*: the battle
-/// window's, `[battle]` the combat options', `[system]` the system options').
+/// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
+/// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`).
 const SETTINGS_FILE: &str = "settings.toml";
 
 /// The window's scores file looked for in the working directory (E27 M4 T1b, *provisional*:
@@ -2020,6 +2023,8 @@ fn replayed_play(
     } else {
         return Ok(stop(stopped(first, &Stop::Play)));
     };
+    // The graphics options the default's whatever the settings file says (E27 M5 T7, decision
+    // 116: the original's look, the comparisons').
     let folders = h3_map_client::play::Folders {
         bugs: drawer.bugs,
         ..h3_map_client::play::Folders::new(options.install.clone())
@@ -3013,7 +3018,9 @@ fn begun_game(
 /// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent
 /// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
 /// shell's `settings` handed in and read back, written to `file` at a change: T2b1; Save's
-/// table the begin's bonuses and handicaps `table`, E27 M5 T4b); how play ended (the shell's
+/// table the begin's bonuses and handicaps `table`, E27 M5 T4b); the graphics options `file`'s
+/// `[graphics]` as play begins (E27 M5 T7, decision 116; none, a missing or unreadable file: the
+/// original's look, each reading's note told on standard error); how play ended (the shell's
 /// ending: [`play_ended`]).
 ///
 /// # Errors
@@ -3029,9 +3036,17 @@ fn hosted(
         &mut String,
     ),
 ) -> Result<h3_map_client::play::End, String> {
+    let graphics = file.map_or_else(Default::default, |path| {
+        let (graphics, notes) = h3_map_client::play::Graphics::read_file(path);
+        for note in notes {
+            eprintln!("h3-client shell: settings: {note}");
+        }
+        graphics
+    });
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
         bugs: drawer.bugs,
+        graphics,
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
     let audio = host.is_some();

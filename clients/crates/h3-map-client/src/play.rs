@@ -21,7 +21,8 @@
 //!   starting hero fixed ([`restarted`], CLT-Q97 (a), CLT-Q178 (a)).
 //! - **The host's dialogs** (E27 M5 T1b, decision 79): a host that lends its [`Dialogs`] has the
 //!   System Options button and its hotkey open its system options over the running map
-//!   (`crate::dialogs`: the map runs on under it, the dialog takes the input), then Save's
+//!   (`crate::dialogs`: the map's tick runs on under it, the map still but with the graphics
+//!   option [`Graphics`] since E27 M5 T7, the dialog takes the input), then Save's
 //!   screen when it closed with [`Closed::Save`] (the game so far handed over, [`HotSeat::saved`]);
 //!   its Load, Main Menu, Restart and Quit end play ([`End::Load`], [`End::MainMenu`],
 //!   [`End::Restart`] with [`HotSeat::restarted`]'s setup, [`End::Quit`]). The host's
@@ -82,7 +83,7 @@ use h3_map_view::clock::{ChatLine, Warning};
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
-pub use crate::dialogs::{Closed, Dialog, Dialogs, Input, Settings};
+pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -110,18 +111,22 @@ pub struct Game {
 /// Where play reads its files and how it draws: the installation copy (its archives, sounds and
 /// music), the map client's folder (`clients/map`: its tables and layouts, the string catalogue
 /// beside it), the user's key file (its `[map]` table over the defaults; none: `keys.toml` in the
-/// working directory when there is one) and the original's drawing bugs or the client's.
+/// working directory when there is one), the original's drawing bugs or the client's, and since
+/// E27 M5 T7 (decision 116) the graphics options (the settings file's `[graphics]`, the host's to
+/// read: [`Graphics::read`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Folders {
     pub install: PathBuf,
     pub map: PathBuf,
     pub keys: Option<PathBuf>,
     pub bugs: Bugs,
+    pub graphics: Graphics,
 }
 
 impl Folders {
     /// The installation copy `install`, the map client's folder beside this package (the build's
-    /// path: a Windows build passes its own, the lane's TRAPS), no key file, the client's drawing.
+    /// path: a Windows build passes its own, the lane's TRAPS), no key file, the client's drawing,
+    /// the default graphics options (the original's look: a replay's).
     #[must_use]
     pub fn new(install: PathBuf) -> Self {
         Self {
@@ -129,6 +134,7 @@ impl Folders {
             map: files::default_map(),
             keys: None,
             bugs: Bugs::Fixed,
+            graphics: Graphics::default(),
         }
     }
 }
@@ -749,11 +755,12 @@ impl window::Session for Viewed<'_, '_> {
 }
 
 /// Play's end after a hosted dialog closed as `closed` (E27 M5 T1b; E27 design §4.3): none to go
-/// on (Return; Save, whose screen follows), else Load Game's menu, the main menu, the scenario
-/// begun again from `restarted`'s setup, or the program's end.
+/// on (Return; Save, whose screen follows; the game saved, its box over the map: E27 M5 T7), else
+/// Load Game's menu, the main menu, the scenario begun again from `restarted`'s setup, or the
+/// program's end.
 fn ended(closed: Closed, restarted: impl FnOnce() -> GameSetup) -> Option<End> {
     match closed {
-        Closed::Return | Closed::Save => None,
+        Closed::Return | Closed::Save | Closed::Saved(_) => None,
         Closed::Load => Some(End::Load),
         Closed::MainMenu => Some(End::MainMenu),
         Closed::Restart => Some(End::Restart(Box::new(restarted()))),
@@ -831,6 +838,10 @@ impl Viewed<'_, '_> {
         Ok(refused.map(|why| format!("{why:?}")))
     }
 }
+
+/// The settings file `h3-map-view play`'s window reads its graphics options from (E27 M5 T7: the
+/// working directory's, as its battles read their combat options, `crate::battles`).
+const SETTINGS_FILE: &str = "settings.toml";
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -949,6 +960,8 @@ impl Options {
                 map: folder.unwrap_or_else(files::default_map),
                 keys,
                 bugs,
+                // Read from the settings file as the window opens (`in_window`).
+                graphics: Graphics::default(),
             },
             run,
             by_hand,
@@ -1111,8 +1124,17 @@ fn in_window(
             .map_err(|e| eprintln!("play: no sound ({e})"))
             .ok()
     };
-    let mut window_options =
-        window::Options::for_play(game, &options.folders, options.run, options.mute);
+    // The graphics options of the settings file here (E27 M5 T7, decision 116: the battles'
+    // `settings.toml`, `crate::battles`), each note told.
+    let (graphics, notes) = Graphics::read_file(Path::new(SETTINGS_FILE));
+    for note in notes {
+        eprintln!("play: settings: {note}");
+    }
+    let folders = Folders {
+        graphics,
+        ..options.folders.clone()
+    };
+    let mut window_options = window::Options::for_play(game, &folders, options.run, options.mute);
     window_options.cues.clone_from(&options.cues);
     window_options.by_hand = options.by_hand;
     let host = (&mut win, &mut sound, None);
@@ -1420,6 +1442,7 @@ pub(crate) mod tests {
                 map: PathBuf::from("d"),
                 keys: Some(PathBuf::from("k.toml")),
                 bugs: Bugs::Original,
+                graphics: Graphics::default(),
             }
         );
         assert_eq!((o.turns, o.records), (None, None));
@@ -1568,7 +1591,7 @@ pub(crate) mod tests {
             Ok(())
         }
         fn closed(&self) -> Option<Closed> {
-            Some(self.0)
+            Some(self.0.clone())
         }
     }
 
@@ -1645,6 +1668,8 @@ pub(crate) mod tests {
         assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
         let closed = viewed.save(2_000).unwrap().closed().unwrap();
         assert_eq!(viewed.dialog_closed(closed), None);
+        // The game saved (E27 M5 T7, B2): back to the map, its box play's.
+        assert_eq!(viewed.dialog_closed(Closed::Saved("saved".into())), None);
         for (closed, end) in [
             (Closed::Load, End::Load),
             (Closed::MainMenu, End::MainMenu),

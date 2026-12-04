@@ -404,6 +404,37 @@ fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
     assert!(!in_play.settings.move_reminder && !in_play.settings.bink_video);
 }
 
+#[test]
+fn the_host_s_mouse_at_the_open_gives_a_right_press_with_no_move_its_help() {
+    // E27 M5 T7 (decision 116, A3): play gives the dialog the host's mouse as its first input
+    // (`h3_map_client::dialogs::give_mouse`: a move there); the mouse resting over Load as the
+    // dialog opens, a right press with no move shows Load's help.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let pack = r#"{ "shell": { "system": { "help": { "load": "{Load}\n\nLoad." } } } }"#;
+    let catalogue = h3_ui::text::Catalogue {
+        packs: vec![h3_ui::text::pack::Pack::from_json("en", pack).unwrap()],
+    };
+    let words = Words {
+        system: system::Texts::new(&catalogue),
+        ..words()
+    };
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Original, false),
+        system::Settings::FIRST_RUN,
+        None,
+    );
+    let mut dialog = in_play.system_options(0, 0).unwrap();
+    dialog.input(&event(Event::Pointer(Some((455, 378)))), 0);
+    assert!(!dialog.hides_cursor());
+    dialog.input(&key(Key::RightButton), 1);
+    assert!(dialog.hides_cursor() && dialog.changed());
+}
+
 /// An installation of the test's own (`tag` names it): its `Maps` holding the committed duel map,
 /// and its saves' folder (`games`, not made yet).
 fn saves_install(tag: &str) -> (PathBuf, PathBuf) {
@@ -455,9 +486,9 @@ fn save_without_its_screen_is_refused() {
 fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
     // E27 M5 T4a, T4b: the scenario screen's save mode over the map; Back closes it back to the
     // map; Save's name confirmed writes `<name>.GM<n>` into the saves' folder (made where it is
-    // missing) and shows GENRLTXT 351 over the map, its OK back to the map; the save kept for the
-    // next opening, which lists it (its overwrite question then); the save loads as the game
-    // stood.
+    // missing) and closes the screen with GENRLTXT 351's text, the name in it (since E27 M5 T7,
+    // decision 116, B2: play's own box shows it); the save kept for the next opening, which
+    // lists it (its overwrite question then); the save loads as the game stood.
     let Some((layout, batch)) = staged() else {
         return;
     };
@@ -526,16 +557,16 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
             assert_eq!(in_play.kept(), Some(h3_view::shell::scenario::KEPT_SAVE));
             continue;
         }
-        // Save's name (`NEWGAME`, no such save): the game written, its box over the map.
-        assert!(dialog.boxed() && !dialog.types() && dialog.closed().is_none());
+        // Save's name (`NEWGAME`, no such save): the game written, the screen closed with the
+        // box's text for play.
+        let saved = Some(Closed::Saved(String::from("NEWGAME saved.")));
+        assert_eq!(dialog.closed(), saved);
+        assert!(!dialog.boxed());
         assert_eq!(dialog.sounds(), ["button.wav"]);
-        dialog.draw(&mut screen).unwrap();
-        // The box takes the inputs alone: a typed character nothing; its OK by Enter.
+        // Closed, it takes no more input.
         dialog.input(&Input::Typed('x'), 4);
         tap(dialog.as_mut(), Key::Return);
-        assert_eq!(dialog.closed(), Some(Closed::Return));
-        // Closed, it takes no more input.
-        tap(dialog.as_mut(), Key::Return);
+        assert_eq!(dialog.closed(), saved);
         drop(dialog);
         let file = format!("NEWGAME.GM{humans}");
         assert_eq!(in_play.kept(), Some(file.as_str()));
@@ -547,12 +578,10 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
         assert_eq!(loaded.seed, game.seed);
         assert_eq!(loaded.game.setup, game.setup);
         // The next opening lists it, the kept save in the edit and selected: Save writes it again
-        // (no overwrite question in these texts), its box closed by Enter.
+        // (no overwrite question in these texts).
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
         tap(dialog.as_mut(), Key::Return);
-        assert!(dialog.boxed() && dialog.closed().is_none());
-        tap(dialog.as_mut(), Key::Return);
-        assert_eq!(dialog.closed(), Some(Closed::Return));
+        assert_eq!(dialog.closed(), saved);
         drop(dialog);
         let _ = fs::remove_dir_all(&install);
     }

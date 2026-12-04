@@ -156,12 +156,34 @@ pub struct Hosted {
     /// play's map): the System Options button and its hotkey ask it
     /// ([`crate::timeline::Loop::dialog_asked`]); not taken, the button is not built, as before.
     pub dialogs: bool,
+    /// The host's first graphics option (E27 M5 T7, decision 116, CLT-Q184; *provisional*, the
+    /// agent's name): under its dialogs the objects step and the idle redraws run. Off (the
+    /// default, the comparisons'): the map stands still under them, as the original's
+    /// (`system_options_proc` runs `adventure_tick` alone); the edge scroll and the turn's expiry
+    /// wait for the close either way.
+    pub animated_under_dialogs: bool,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again.
     pub closed: Vec<u32>,
-    /// Each hosted dialog's close (E27 M5 T2b1, CLT-Q182 (b)): the map's millisecond it closed
-    /// at and the mouse's point then ([`crate::timeline::Loop::close_dialog`]).
-    pub closes: Vec<(u32, [i32; 2])>,
+    /// Each hosted dialog's close (E27 M5 T2b1, CLT-Q182 (b)), by the millisecond it was asked at
+    /// (E27 M5 T7: a run again from before the close keeps the map still from the ask to it):
+    /// [`Closing`] ([`crate::timeline::Loop::close_dialog`]).
+    pub closes: Vec<(u32, Closing)>,
+}
+
+/// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,
+/// decision 116, *provisional*: a struct of the agent's, with the box): the map's millisecond it
+/// closed at, the mouse's point then, and the box the map shows over its whole redraw (Save's
+/// GENRLTXT 351, laid out by the host's window; none after any other close).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Closing {
+    /// The map's millisecond the dialog closed at.
+    pub at: u32,
+    /// The mouse's point then.
+    pub point: [i32; 2],
+    /// The box shown after the close's redraw (a plain box's OK, its close the hint at the
+    /// mouse again: `crate::timeline::Loop::dialog_gone`).
+    pub told: Option<Arc<MessageBox>>,
 }
 
 impl Hosted {
