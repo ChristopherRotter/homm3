@@ -970,6 +970,8 @@ fn two_players_pick_two_types() {
                 pick: Some(hero(&rules, "t:c0")),
                 ..PlayerStart::default()
             },
+            bonus: None,
+            handicap: Default::default(),
         });
     });
     assert_eq!(error, GameSetupError::Pick(PlayerId::new(2)));

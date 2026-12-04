@@ -79,6 +79,9 @@ fn rules_in(profile: &str, kind: SpellAiKind, machine: bool) -> GameRuleset {
     adventure.starting_resources.push(StartingResourcesDef {
         human: vec![(key("t:gold"), 1999)],
         computer: vec![],
+        computer_gold: [1, 1],
+        computer_quarter: Vec::new(),
+        computer_sevenths: 0,
     });
     let part = AdventureRuleset::compile(&core, &[adventure]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {

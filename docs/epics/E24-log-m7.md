@@ -103,3 +103,30 @@ built or captured. The original data staged at the session's start.
 - **For T1b:** the panel's and the screen's situations and sequences (design §7.11) beside the
   view's (§7.5).
 - **Checked:** `scripts/exe.py check`, `cargo xtask check-exe-map`, `check-docs`, `check-lane`.
+
+### M7 T1b1 — the original's town screen recorded: the stills (2026-12-04)
+
+On `map-client/e24-m7-t1b1` (from `master` after T1a2's #1410). The harness's
+town screen stills, the situations' towns' built bits, 27 stills recorded twice; nothing of
+ours drawn (T2).
+
+- **Cut at the start** (the user, the recommendation): T1b into T1b1 (the harness's still and
+  every still of design §7.5 and §7.11) and T1b2 (the sequences: the opening's fades and status,
+  the frame steps over time, the hover and outlines, the held presses, the switches, Exit, Enter
+  and Escape, the music).
+- **The harness** (the common capture harness, additive; the runbook's "The town screen's
+  stills"): `h3map.py town` (`town_open`, `town_capture`, `town_live`, `run_town`): a situation
+  staged as the map's, the town opened from Red's town list at the frozen clock and stepped
+  through the opening's fades, the still at the first frame step 1 000 ms or more after the click,
+  its digest against `clients/map/town/set.toml`'s, its live part kept in `kept/`;
+  `h3mem.Mem.town_screen`, `army_slots`, `town_piece_fields`; their checks in `test_h3map.py`
+  (`TownStills`).
+- **The situations' towns** (`h3-map-view`): `bits`, more of the map's built bits beside the
+  set's (the buildings then chosen ones), a bit past 47 refused (`a_towns_more_built_bits`).
+- **Recorded** (design §7.12): 27 stills, each twice with the same screen and live part, after
+  three draws were taken out of them (the starting bonus, a standard set's level 2 dwelling, a
+  Golem Factory's creature); they confirm T1a2's readings of the icons, the picture, the packed
+  cells, the eighth cell, the crest, the bars, the list, the Castle's Shipyard, the ship
+  (MCL-Q300) and the Mana Vortex's counter (MCL-Q301).
+- **Checked:** `python3 -m unittest test_h3map`, `cargo test -p h3-map-view`, clippy and fmt,
+  `clients/scripts/check.sh` with the originals staged, the scoped verify.

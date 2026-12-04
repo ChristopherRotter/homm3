@@ -36,6 +36,8 @@ fn allied(rules: &GameRuleset, red: Vec<ArmyStack>) -> GameSetup {
         human: true,
         team: 1,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     });
     setup.players[1].human = false;
     setup.heroes[1].owner = GREEN;

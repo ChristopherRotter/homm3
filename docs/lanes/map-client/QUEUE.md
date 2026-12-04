@@ -76,7 +76,12 @@ is that sub-lane's to take.
   "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`); T11b **done** 2026-12-04
   (the log's "M5 T11b", design §5.50: the attacker in turn through a two humans' battle; the
   engine's `HeroSighted`, protocol v104, and a view's start with it; another human's turn seen
-  live, not played again before the cover; `cross-lane`). **Next:** T11c.
+  live, not played again before the cover; `cross-lane`); T11c **done** 2026-12-04 (taken whole
+  by the user at its start, one pull request; the log's "M5 T11c", design §5.51: the battle's
+  tracks decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track
+  (MCL-Q95), the panel buttons' press sample, the battle's sound in the report; `cross-lane`).
+  **Next:** T11d, then the fourth hand test (its notes: whether the combat track comes about 7 s
+  into a battle, the report's `battle:` lines).
 
 ### E24 M8 T0 — M8 refined with the user
 

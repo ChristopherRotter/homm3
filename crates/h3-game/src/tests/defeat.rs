@@ -67,6 +67,8 @@ fn three_setup(rules: &GameRuleset) -> GameSetup {
         human: true,
         team: 2,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     });
     let hero = |k: &str, owner: PlayerId, pos: Pos| GameHeroSetup {
         hero_type: rules.core().hero_type_by_key(k),
@@ -402,6 +404,8 @@ fn a_defeated_player_is_no_market_recipient() {
         human: true,
         team: 2,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     });
     let mut green = setup.heroes[1].clone();
     green.owner = GREEN;

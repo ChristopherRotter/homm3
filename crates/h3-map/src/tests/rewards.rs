@@ -135,6 +135,8 @@ fn static_layer_validates(m: &RawMap, rules: &GameRuleset) {
             human: true,
             team: 0,
             start: Default::default(),
+            bonus: None,
+            handicap: Default::default(),
         }],
         difficulty: DEFAULT_DIFFICULTY,
         map: import_map(m, rules).unwrap(),

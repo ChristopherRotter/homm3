@@ -2948,6 +2948,21 @@ The inbox note acted upon (E10's decisions 1 and 6 now name E31):
 - **Depends on:** T11 scored (done 2026-12-03, survey `E10-conditions.md` §8.1: every row as read
   but GAM-2-1, A-60 refuted; thirteen rules `verified`). **Status:** next.
 
+## E10 T15a (moved 2026-12-04, done whole: `adventure/e10-t15a`, the user at its start; T15b next)
+
+**E10 T15a — the setup's choices and the start** (design note §40 to §46)
+
+- `PlayerSetup::bonus`, `handicap` (none by default; the literals elsewhere `cross-lane`); the
+  build's per-player step: the seat's starting row (GAM-RES-002 amended), the bonus from the setup
+  stream before the merchants (GAM-BON-001 to -004: Random by the first hero, gold, the faction's
+  resource with a Random choice's faction drawn then, a treasure to the first hero), the handicap's
+  start (GAM-HCP-001, X87); the numbers in the adventure part (v28); the state's handicap and drawn
+  bonus, hashed when set (game state hash v46 or v45 extended); replay format v35;
+  `ADV-QUIRK-69`, `-70`. The 16 computer-seat goldens rehashed (skill `homm3-rerecord-replays`);
+  the three `original/` replays when the originals are staged, else named in the HANDOFF; the
+  first hero checked on survey §3's 46 colours with the original data.
+- **Depends on:** T14 (`shared/e10-t14`, merged first). **Status:** next.
+
 ## Inbox notes settled or for information (moved 2026-12-04, E10 T13b: the reviews of merged `cross-lane` changes with nothing to do, the informational notes, and the client lane's notes for E10's increment 2, closed)
 
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
