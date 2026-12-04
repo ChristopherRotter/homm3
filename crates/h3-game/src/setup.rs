@@ -215,7 +215,8 @@ pub struct GameSetup {
     /// The players in colour order; a player's [`PlayerId`] is its index here.
     pub players: Vec<PlayerSetup>,
     /// The game's difficulty: a row of the ruleset's starting resources, from 0 (easy; 4 is
-    /// impossible in the original packs). Every player starts with its human row (GAM-RES-002).
+    /// impossible in the original packs). Each player starts with its seat's row: the human row
+    /// when it counts as human, the computer row otherwise (GAM-RES-002; E10 T15a).
     pub difficulty: u8,
     /// The static map.
     pub map: MapSetup,

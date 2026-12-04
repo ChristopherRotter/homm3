@@ -14,8 +14,9 @@ use h3_heroes::{HeroChange, HeroDetails};
 use h3_kernel::Rng;
 use h3_kernel::arith::{DOUBLE_BITS, X87};
 
-use crate::town::{FactionChoice, HeroPool};
-use crate::{Bonus, BonusChoice, GameRuleset, GameSetup, Handicap};
+use crate::town::pool::PlayerTavern;
+use crate::town::{FactionChoice, HeroPool, PlayerStart};
+use crate::{Bonus, BonusChoice, GameRuleset, GameSetup, Handicap, PlayerSetup};
 
 /// What the step gives the game's state: each player's treasury at the start and its drawn
 /// bonus, by player id.
@@ -63,7 +64,7 @@ pub(crate) fn run(
             row.computer().to_vec()
         };
         let bonus = seat.bonus.zip(params).map(|(choice, params)| {
-            let first = first_hero(setup, built, id);
+            let first = first_hero(seat, built, id);
             // rule: GAM-BON-001
             // D-91 (decision 55): without a first hero Random draws gold or resource only.
             let bonus = match choice {
@@ -79,7 +80,7 @@ pub(crate) fn run(
             give(
                 rules,
                 params,
-                (setup, id),
+                (seat, id),
                 (bonus, first),
                 built,
                 &mut amounts,
@@ -104,7 +105,7 @@ pub(crate) fn run(
 fn give(
     rules: &GameRuleset,
     params: &StartParams,
-    (setup, player): (&GameSetup, PlayerId),
+    (seat, player): (&PlayerSetup, PlayerId),
     (bonus, first): (Bonus, Option<HeroId>),
     built: &mut Built<'_>,
     amounts: &mut [u32],
@@ -121,7 +122,8 @@ fn give(
         }
         Bonus::Resource => {
             // rule: GAM-BON-003
-            let entry = faction(setup, built.pool, player, draws)
+            let tavern = built.pool.tavern_mut(player);
+            let entry = faction(&seat.start, tavern, draws)
                 .and_then(|faction| rules.adventure().bonus_resource(faction));
             if let Some(entry) = entry {
                 let [low, high] = entry.range;
@@ -149,32 +151,33 @@ fn give(
     }
 }
 
-/// Adds `amount` to the resource at `index`, saturating at the treasury's bound.
+/// Adds `amount` to the resource at `index` (a core resource's: always there), saturating at the
+/// treasury's bound.
 fn add(amounts: &mut [u32], index: usize, amount: u32) {
-    if let Some(held) = amounts.get_mut(index) {
-        *held = held.saturating_add(amount).min(h3_adventure::MAX_GAIN);
-    }
+    amounts
+        .get_mut(index)
+        .into_iter()
+        .for_each(|held| *held = held.saturating_add(amount).min(h3_adventure::MAX_GAIN));
 }
 
 /// `player`'s faction for its bonus Resource (design note §43): its resolved one (TWN-SET-001:
 /// a fixed choice, or a `Random` one its start read), else, for a `Random` choice no start read,
 /// drawn now from the setup stream, uniform over its factions, and kept as the player's (its
-/// first tavern fill reads it and draws none); none without a choice.
+/// first tavern fill reads it and draws none); none without a choice. `tavern` is the player's
+/// part of the pool (every player has one).
 fn faction(
-    setup: &GameSetup,
-    pool: &mut HeroPool,
-    player: PlayerId,
+    start: &PlayerStart,
+    tavern: Option<&mut PlayerTavern>,
     draws: &mut Rng,
 ) -> Option<h3_content::FactionId> {
-    let tavern = pool.tavern_mut(player)?;
-    if tavern.faction.is_none() {
-        let start = &setup.players.get(player.index())?.start;
-        if start.choice == Some(FactionChoice::Random) && !start.factions.is_empty() {
+    tavern.and_then(|tavern| {
+        // The setup's checks: a `Random` choice has factions (TWN-SET-001).
+        if tavern.faction.is_none() && start.choice == Some(FactionChoice::Random) {
             let drawn = usize::try_from(draws.below(start.factions.len())).unwrap_or(usize::MAX);
             tavern.faction = start.factions.iter().nth(drawn);
         }
-    }
-    tavern.faction
+        tavern.faction
+    })
 }
 
 /// `player`'s first hero (design note §44; D-92, decision 55; the original's game +0x1F844): for
@@ -182,8 +185,7 @@ fn faction(
 /// picked type; else its first hero in hero id order, so its first placed or random hero in the
 /// setup's order (`GameSetup::heroes`, the map's object order) before its main town's generated
 /// hero; none without a hero.
-fn first_hero(setup: &GameSetup, built: &Built<'_>, player: PlayerId) -> Option<HeroId> {
-    let seat = setup.players.get(player.index())?;
+fn first_hero(seat: &PlayerSetup, built: &Built<'_>, player: PlayerId) -> Option<HeroId> {
     let owned = || built.part.heroes.iter().filter(move |h| h.owner == player);
     let generates = seat.start.main_town.is_some_and(|town| town.generates_hero);
     let picked = seat.start.pick.filter(|_| seat.human && generates);

@@ -455,8 +455,10 @@ impl GameState {
     /// into the adventure, the
     /// levels at load of each hero with a custom experience in hero id order (GAM-SET-002: its
     /// levels' draws from the setup stream in `strict-fixed`), then each owned town's Portal of
-    /// Summoning that the setup built, in `TownId` order (TWN-GRO-007, E09 T26b), then the
-    /// Artifact Merchants' stock (TWN-STK-001, E09 T57: the setup stream's last draws), the
+    /// Summoning that the setup built, in `TownId` order (TWN-GRO-007, E09 T26b), then (E10
+    /// T15a) each player's start in the setup's order: its seat's row, its starting bonus drawn
+    /// and given, its handicap's cut (GAM-RES-002, GAM-BON-001 to -004, GAM-HCP-001; `start.rs`),
+    /// then the Artifact Merchants' stock (TWN-STK-001, E09 T57: the setup stream's last draws), the
     /// adventure's start of the game
     /// after them (the towns' sea points first, TWN-LHT-001, E09 T68c; the heroes' day's points
     /// and reveals from their details, E08 T40; each owned town's reveal by its own radius,
@@ -464,7 +466,7 @@ impl GameState {
     /// that generates its hero learning its guild's spells (TWN-GLD-005, TD-10), (E10 T10a2) the
     /// scenario's conditions settled on the built map (GAM-VIC-001, -002: [`Self::victory`],
     /// [`Self::loss`]; the victory's artifact kept out of the draws above, GAM-VIC-016), a stream
-    /// and the difficulty's human row of starting resources per player (GAM-RES-002), sequential
+    /// and the treasuries of those starts (GAM-RES-002), sequential
     /// play (GAM-TRN-001) on day 1 (GAM-CAL-001), day 1's start-of-day step and the first group's
     /// turn started, so the first day starts as every later one (ADR-0017 point 3).
     ///
@@ -1829,10 +1831,13 @@ impl GameState {
         handicap: Handicap,
         bonus: Option<Bonus>,
     ) {
-        if let Some(p) = self.players.get_mut(player.index()) {
-            p.handicap = handicap;
-            p.bonus = bonus;
-        }
+        self.players
+            .get_mut(player.index())
+            .into_iter()
+            .for_each(|p| {
+                p.handicap = handicap;
+                p.bonus = bonus;
+            });
     }
 
     /// A player's starting bonus as the build gave it (GAM-BON-001 to -004, E10 T15a): none for

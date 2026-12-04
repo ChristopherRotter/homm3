@@ -15,6 +15,7 @@ use crate::start::share;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 use crate::town::{FactionChoice, FactionSet, MainTown};
 use crate::{Bonus, BonusChoice, Handicap};
+use h3_towns::TownFaction;
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -236,6 +237,44 @@ fn the_bonus_artifact_is_a_treasure_on_the_first_hero_marked_before_the_merchant
         // (the charm and the ring).
         assert_ne!(state.adventure().merchants_stock()[0], Some(given));
     }
+}
+
+// covers: GAM-BON-003
+#[test]
+fn a_random_faction_no_start_reads_is_drawn_for_the_resource() {
+    let rules = start_rules();
+    let mut plain = start_setup(&rules);
+    // Blue's Random choice: its town fixed, no random hero, so the build draws none.
+    plain.towns[1].faction = TownFaction::Fixed(town(&rules));
+    let untouched = GameState::new(&rules, &plain, 0).unwrap();
+    assert_eq!(untouched.player_tavern(BLUE).unwrap().faction, Some(town(&rules)));
+    let mut setup = plain.clone();
+    setup.players[1].bonus = Some(BonusChoice::Resource);
+    for seed in 0..8 {
+        let state = GameState::new(&rules, &setup, seed).unwrap();
+        assert_eq!(
+            state.player_tavern(BLUE).unwrap().faction,
+            Some(town(&rules))
+        );
+        let before = gold(&GameState::new(&rules, &plain, seed).unwrap(), BLUE);
+        assert!((3..=6).contains(&(gold(&state, BLUE) - before)));
+    }
+}
+
+// covers: GAM-BON-004
+#[test]
+fn a_draw_that_finds_no_artifact_gives_nothing() {
+    let rules = start_rules();
+    let mut setup = start_setup(&rules);
+    // Every artifact banned: the picker's fallback finds none.
+    setup.banned_artifacts = (0..rules.core().artifacts().len())
+        .filter_map(ArtifactTypeId::from_index)
+        .collect();
+    let plain = GameState::new(&rules, &setup, 3).unwrap();
+    setup.players[0].bonus = Some(BonusChoice::Artifact);
+    let state = GameState::new(&rules, &setup, 3).unwrap();
+    assert_eq!(held(&state, 0), held(&plain, 0));
+    assert_eq!(state.bonus(RED), Some(Bonus::Artifact));
 }
 
 // covers: GAM-BON-004

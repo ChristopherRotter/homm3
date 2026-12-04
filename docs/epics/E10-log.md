@@ -1421,3 +1421,69 @@ computer's difficulty bonus. `docs/06-security.md`: increment 3's section (the c
 the handicap and the drawn bonus public without amounts, the computer by the seat's mark). The
 README's and `BACKLOG.md`'s E10 rows (increment 3 refined, next the build). The lane's queue,
 epic and HANDOFF in the same pull request (`cross-lane` label for the draft's deletion already).
+
+### Increment 3, round 3: T15a, the setup's choices and the start (2026-12-04, `adventure/e10-t15a`, `cross-lane`)
+
+**Baseline:** `master` 0a22a18 (T14 merged); the setup's baseline lost to a VM restart, CI's run
+on `master` the baseline. The user's computer attached at the start: the four LODs, the
+executables, the DLLs, the sounds, `H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar` and
+`extracted.tar` staged (`Heroes3.exe` SHA-256 `aac39e8c…3d7d`, as before). **The cut:** the agent
+proposed a split (T15a1 the versions, rows, handicap, goldens and census; T15a2 the bonus's logic);
+the user chose **T15a whole**.
+
+**Built** (design note §40 to §46, §50, §51):
+- `h3-game`: `PlayerSetup::bonus` (`Option<BonusChoice>`: Artifact, Gold, Resource, Random) and
+  `handicap` (`Handicap`: None, Mild, Severe), none by default; every literal elsewhere gains the
+  defaults (`cross-lane`: `h3-sim`'s `tests/end.rs`, `h3-cli`'s `ai/census.rs`, the town lane's
+  `town/tests.rs` and `town/tests/siege/ally.rs`, the client lane's `save/tests.rs`). The build's
+  per-player step in a new `start.rs` (§41), run after the Portals' draws and before the
+  merchants': each seat's row (the human row when `human`, else the computer row: GAM-RES-002
+  amended, E08 decision 16 ends), the bonus (GAM-BON-001: Random by the first hero, D-91;
+  GAM-BON-002: 100 × 5..10; GAM-BON-003: the faction's entry, a `Random` faction no start read
+  drawn from the setup stream and kept in the pool, §43; GAM-BON-004: a treasure from the picker on
+  the build's marks to the first hero by `HeroChange::AddArtifact`, nothing without one, A-66), then
+  the handicap's cut of all seven amounts at 53 bits (GAM-HCP-001: `X87::int(r).times(share)`,
+  `share` the 53-bit rounding of kept / 100; A-65). `Treasuries::from_rows` (each player its own
+  start). `GameState::handicap`, `bonus`; the player's record keeps both.
+- **The first hero** (§44): the player's hero of the pick's type for a human whose main town
+  generates its hero from a fixed pick, else its lowest hero id (the setup's heroes in the map's
+  object order come before the main towns' generated heroes). No first hero is kept.
+- `h3-adventure` (part **v28**, §45): the rows' `computer_gold` (numerator, denominator; default
+  [1, 1]), `computer_quarter` (resources), `computer_sevenths` (0 to 7), read from T15b;
+  `[params.start]` (`StartParams`: the gold resource, unit, bounds, the artifact's class, the two
+  shares; optional: none gives no bonus and cuts nothing); `[[bonus_resource]]` per faction
+  (`BonusResource`; `AdventureCompileError::BonusResource`). The base pack's numbers with their
+  sources; the AB pack's Conflux. `AdventureState::draw_start_artifact` beside `draw_merchants`
+  (the town lane's `town/merchants.rs`, `cross-lane`: the marks are that block's).
+- **The state hash** (§46, the agent's call): v45 extended, an unset player's encoding unchanged
+  (T10c's precedent): the byte after a player's defeat, which held the days without a town's
+  presence, gains bit 1 a handicap and bit 2 a drawn bonus, each value after the days.
+- **Replay format v35** (§50): `PlayerChoices::bonus`, `handicap`, set over the import by
+  `Replay::setup`; the file's `[[players]]` `bonus = "artifact" | "gold" | "resource" | "random"`,
+  `handicap = "mild" | "severe"`, absent for none.
+- **Rules and quirks:** GAM-RES-002 amended; GAM-BON-001 to -004, GAM-HCP-001 written
+  (`implemented`; batch GAM-3 verifies them at T16); `ADV-QUIRK-69` (A-65) and `-70` (A-66).
+
+**Tests:** `h3-game`'s `tests/start.rs` (15: each seat's row, a part without the parameters, the
+gold's range, the resource's range and a Random faction drawn and kept, a player without a faction
+or an entry, the treasure on the first hero and before the merchants' first, the first placed not
+the list's first, a human's pick at a generating main town, Artifact without a hero, Random's kinds
+with and without a hero, the handicap after the bonus, the shares' bits, A-65's amounts, the 53-bit
+property, the hash only when set); `h3-adventure`'s `ruleset/tests/start.rs` (5: the compile, every
+number moving the part's hash, each check); `h3-pack-adventure`'s original packs' numbers;
+`h3-files`' players' choices round trip with the bonus and the handicap (verified on
+`e09-towns-36`).
+
+**Goldens:** all 163 adventure replays re-recorded from their own setups, seeds and commands with
+a throwaway test (format and part hash on every one); the 16 computer-seat goldens (the goal and
+loss maps, `teams-conquest-s1`) and the three `original/` replays moved their hashes too (the
+computer row), every command accepted; `golden_adventure_replays_reproduce_their_hashes` and
+`the_shipped_maps_replays_end_with_reds_seven_days` pass with the originals staged. The bot reports
+moved only their adventure hash (`cross-lane`: `python/`).
+
+**The census** (§44, §54; a throwaway example over the 159 shipped maps, the import and the build):
+the import keeps every colour's heroes in the map's object order (742 of 742 colours); every map
+builds with an Artifact bonus for every player; on all 65 colours with two or more heroes the
+treasure goes to the first placed hero (18 fixed-type colours where it is not the type order's
+first, 31 with a random hero, 16 the same); no placed hero starts with the Bow of the
+Sharpshooter's other parts.
