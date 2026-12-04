@@ -34,7 +34,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   next turn).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q95**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): **#1405** (`map-client/e24-m5-t11b`, T11b, `cross-lane`): watch it
+- **Open pull requests** (2026-12-04): **#1407** (`map-client/e24-m5-t11b`, T11b, `cross-lane`): watch it
   until it merges. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
@@ -69,7 +69,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   gates); `master` merged (v103 taken: v104); `HotSeat::since` folds the sightings into a view's
   start, checked on the replay. `check.sh` with the originals then failed T8's cover test: another
   human's walks in sight played before the cover lost its box; built the original's hand-over
-  (`HotSeat::start_of`) and a town-centred start. Tests, fmt, clippy, the scoped verifies; #1405.
+  (`HotSeat::start_of`) and a town-centred start. Tests, fmt, clippy, the scoped verifies; #1407.
 
 - **2026-12-04, the sub-lanes for M6 and M7** (the user's plan: this lane M5, then M8; M6 and
   M7 beside it). Its frictions named to the user (the dialogs both screens show, the unrefined
