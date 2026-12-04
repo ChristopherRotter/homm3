@@ -8444,3 +8444,15 @@ CI's run on `master` standing for it. No sub-agents.
   `holds_capitol` 22 %, the windows' answers 7 %, the casts 5 %, the services' listing with the
   upgrades 3 %, the opening's offers with the marks and the Stables 2 %.
 - **Versions:** none moved. Ids: decisions next 270; no rule, quirk, stub or question new.
+
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data`: every step passes but
+`check-lane` (by design; `check-lane --cross-lane --base origin/master` ok): coverage 2 161 s; a
+`cargo xtask` run beside it rebuilt the tool, so the verify could not start its determinism step,
+then `--only clippy,determinism,bench-check,doc-drift,original-data` passed (clippy after one fix,
+a `Copy` error cloned; determinism 572 s; bench-check 961 s, every workload inside its gate, the
+fork workloads' +1.56 to +1.70 % the sandbox's drift with no engine code changed; original-data
+70 s). `h3-protocol`'s and `h3-server`'s suites (229 and 175) and `h3-cli`'s replays pass over the
+160 goldens.
+
+**The queue:** T71c out, T71 done; T72 next (the audit against §139's criteria, increment 7
+closed, increment 8 refined). Ids: decisions next 270.

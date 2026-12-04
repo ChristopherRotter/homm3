@@ -57,8 +57,8 @@ for it). 63 files staged from the PC at the start. Decision 269 (T71c whole, the
 Built: `e09-heroes-36.h3m` (`h3-map`'s `town_heroes_map.rs`, ten towns, nine heroes, two boats),
 the replays `town-heroes-{gains,week,lighthouse,cover,upgrade}-s1` with their tests (the goldens
 160; the fold gate met `TilesHidden` unchanged), the workload `legal-heroes-36` (109.6 M Ir). No
-engine change, no version. No sub-agents. *In progress:* the scoped verify with the original data,
-then the pull request.
+engine change, no version. Scoped verify with the original data passed (a resume after
+coverage). No sub-agents.
 
 ### 2026-12-04 — T71a, T71b: the census of the buildings for heroes; the plans meet them
 
