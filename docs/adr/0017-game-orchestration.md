@@ -356,6 +356,32 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    a **score** per winning human (`GameState::score`: the original's base and its difficulty
    factor, exact without a float). The loss's hero may not be **dismissed** (`Dismiss` refused,
    `TWN-STUB-16` lifted).
+   *As built (E10 T10a1 to T12; decisions 43 to 52):* the import names a goal's or loss's hero
+   by its index among the setup's heroes (its `HeroId` at the build: the record a defeat and a
+   re-hire keep), refuses a town tile naming no town and a negative amount (`ImportError::
+   VictoryTown`, `VictoryAmount`, `LossTown`; the reader refuses codes 11 and 12) and the setup's
+   check what the game lacks (`GameSetupError::Condition`); map import v32. The settled
+   conditions and the latches live in the state's calendar block (`Conditions`: none on a map
+   without events and with the standard pair; game state hash v44). The moments: the turn's end
+   after `TurnEnded`, before its check (goals 0 to 4); a human's turn start before its check
+   (goal 2, the time); a visit's end and a map event's after its rewards (goals 1 and 2, held as
+   the outcome's lowest rest, `Rest::Tests`, until its owner has no decision open, the battle it
+   began included); an artifact a rule gives (`change_hero`; the hero screens test nothing); a
+   building built (`build_told`); a dwelling, mine or Lighthouse flagged; the event goals' and
+   losses' own events (a battle's defeated and departed heroes, a capture with its released
+   garrison hero, a monster gone, a hero entering its own town). **No new day's moment** (the
+   original's test there never meets: A-64, `ADV-QUIRK-68`, decision 46); a purchase in the town
+   screen a visit opened counts at the next moment. The human test: goals 0, 1, 2, 6, 8, 9 and
+   10 count for a team holding a human or with "computers too", 3, 4, 5 and 7 never test it
+   (`ADV-QUIRK-65`); every test first requires the current player not defeated. A garrison
+   hero's army counts once, as the original's (batch GAM-2's row 1: A-60 refuted). `EndReason::
+   Goal { goal, player }`, `Lost { loss, player }`, `TimeOut`; the verdict reads the latches after
+   the eliminations, the original's order. The score: the base in integers, the total the base
+   times the difficulty's `f32` factor as an exact integer quotient (Hard's factor below 1.3,
+   `ADV-QUIRK-67`); the Grail's finder in the state, hashed only when set, set by E09's dig
+   (`ADV-STUB-23`). The loss's hero's dismissal is refused `ManageError::Critical`; goal 5's
+   hero's side has `RetreatFacts::wanted` at the battle's start (`ADV-STUB-9` amended). Batch
+   GAM-2 (T11) saw every other reading as read; the audit (T12) found each exit criterion held.
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -487,6 +513,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    team, defeat and whether it is human are public, its days without a town its own, the result
    public; a viewer sees a hero, town or garrison of its team at the popups' top level (ADR-0016
    point 6).
+   **E10's increment 2** *as built (T10a2b, T10c):* every viewer sees the settled conditions
+   (`GameObservation::conditions`, `ConditionsView`: a hero by its record's type, goal 7's monster
+   by nothing, built from the settled victory and loss alone, so no latch reaches it), each player
+   its own score once the game is won (`GameObservation::score`; the session adds the viewer's
+   own to `GameOver` on the wire, protocol v100).
 3. **Turn groups.** A day is a schedule: an ordered list of turn groups, each a set of players
    who act together. A group's turn starts with each context's start-of-turn step for its
    players and ends when each of them has ended its turn or left the game. After the last group
@@ -1255,6 +1286,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **E10's increment 2** (design note `E10-design.md` §34): the terminal step reports the new end
    reasons; the seats' `human` marks decide which goals count (the human test, design note §27).
    The action encoding and the observation's encoding unchanged.
+   *As built (E10 T10b1a to T12):* `StepResult::result` carries the game's `GameResult` whole,
+   so a goal, a loss and the time end the episode with their reasons (`h3-sim`'s
+   `the_scenarios_goal_and_time_end_the_episode`, T12); the env's encodings unchanged by E10.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1391,6 +1425,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    protocol at each wire task (the server lane's); the next at merge: map import v31, game state
    hash v44. The adventure state hash, the ruleset parts, the replay format and the action
    encoding stay.
+   *As built:* map import **v32** (T10a1; v31 the town lane's E09 T67b), game state hash **v44**
+   (T10a2a; v45 since, the town lane's E09 T68b), protocol v95 (T10a2b: the conditions' view),
+   v96 (T10b1a: the end's reasons), v98 (T10b2: `Critical`) and **v100** (T10c: the score), the
+   server lane's numbers; the adventure state hash, the ruleset parts, the replay format and the
+   action encoding unchanged by increment 2.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -1611,6 +1650,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     names the original's moments its command reached (an artifact gained, a visit, a map event, a
     mine or Lighthouse flagged) and the monster an action removed (beaten, fled, joined), so the
     game tests the scenario's conditions at them; no adventure state holds them.
+    *As built (T10b1b, T10b2):* `AdventureOutcome::moments` (`h3_adventure::Moments`: the hero of
+    an object visit, set for every object, a hero met or attacked, a boat boarded and a coast
+    landed on, never a guard's attack; the hero a map event's record was given to; the monster an
+    action removed) and `AdventureOutcome::flagged_mine`.
 11. **Battles through the game** (increment 3; ADR-0013 point 5). The game builds the
     `BattleSetup`: the armies from the adventure (a monster's stacks by its split), each hero's
     `BattleHero` and war machines from `h3-heroes`, the battlefield from the tile in the
@@ -2219,3 +2262,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   increment 2: the conditions in the setup, their settling and latches, the tests at the
   original's moments, the verdict's order, the score, the loss's hero kept from dismissal; the
   env's reasons; the versions; the outcome's moments.
+- 2026-12-04 (E10 T12 `shared/`; E10 decisions 43 to 52): points 1, 2, 8, 9 and 10 as built for
+  E10 increment 2, with batch GAM-2's outcome (T11: every row as read but GAM-2-1, A-60 refuted)
+  and the audit: the hero by its `HeroId`, the moments as built and no new day's, the human test,
+  the verdict's reasons, the score's arithmetic and the Grail's finder, the views and their wire,
+  the env's terminal, the versions, the outcome's moments.

@@ -44,6 +44,7 @@ mod teams_map;
 mod teleporters;
 mod teleporters_map;
 mod teleporters_xl_map;
+mod town_heroes_map;
 mod town_trades_map;
 mod towns;
 mod towns_map;
@@ -469,16 +470,21 @@ fn unknown_condition_kinds_are_rejected() {
     // the players (red 8 bytes, seven unplayable ones 8 each); then loss and team count.
     let at = 25 + 8 + 7 * 8;
     assert_eq!(bytes[at..at + 3], [0xFF, 0xFF, 0]);
-    let mut bad = bytes.clone();
-    bad[at] = 11;
-    assert!(matches!(
-        parse(&bad, &limits()),
-        Err(ReadError::InvalidValue {
-            field: "victory condition",
-            value: 11,
-            ..
-        })
-    ));
+    // Codes 11 and 12 (the campaigns' and HotA's: E20, E34; E10 increment 2's exit criterion
+    // 1) and any code past them.
+    for code in [11, 12, 0xFE] {
+        let mut bad = bytes.clone();
+        bad[at] = code;
+        assert_eq!(
+            parse(&bad, &limits()).err(),
+            Some(ReadError::InvalidValue {
+                field: "victory condition",
+                value: u64::from(code),
+                offset: at,
+            }),
+            "{code}"
+        );
+    }
     let mut bad = bytes;
     bad[at + 1] = 3;
     assert!(matches!(

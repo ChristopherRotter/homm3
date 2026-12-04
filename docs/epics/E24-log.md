@@ -4915,3 +4915,65 @@ was done).
   lane's `h3-view`, T10c's consented fix completed); the client lane's inbox told.
 - **Next:** the user's third hand test (`m5c-notes.txt`), its findings cut with the user; then M5
   archived and the README's E24 row (a `shared/` PR).
+
+### M5's third hand test — the findings and their cut (2026-12-04)
+
+The user ran `m5c.cmd` on the PC (`m5c-notes.txt`, `m5c.txt`, `m5c-out/` staged into the
+session; the PC's own copies kept). **Part 1** (hot seat from Begin): the covers' and a
+selection's sounds as built (T10a, MCL-Q90's fix: no remark); the options' "Return to game" has
+a noticeable delay where it should close at once. **Part 2** (two humans, `h3-map-view play`,
+seeds and the replay in `m5c-out/`, 59 commands to day 5, final hash `0x0296c9d4f816ea5e`):
+1. the hero next to the Griffins on the map: no attack cursor over them;
+2. a noticeable freeze at the battle's start, during the fade-in;
+3. the map's music played on in the battle;
+4. Wait and the battle's other buttons: no click sound;
+5. after a cast the battle's cursor still wrong: first the plain pointer, the "blocked" one after
+   the options opened and closed; the active stack's movement shadow gone ("a wider problem with
+   the active stack's state");
+6. after that battle the map's game options no longer opened; End Turn mended the cursor (the
+   view's report: `drawn cursor`, the hardware cursor lost in that view);
+7. Red's hero approaching Blue's: Blue's hero not drawn in Red's view, and stayed hidden; Blue
+   saw Red's approach;
+8. Blue attacking Red ended play, no crash: `the walk began a battle`, 192 ms later `the turn's
+   time ran out` (play's `command`: the view no longer shows the running turn), then `no human's
+   turn runs: play ends`, exit code 0 (two humans' battles built at T9b).
+
+**The cut** (the user, 2026-12-04), in this order, a fourth hand test after them:
+- **T11a** the battle after a cast (5, 6): the battle's state, cursor and shadow after a hero's
+  cast, the map's options after such a battle; the battle window's part likely `cross-lane`.
+- **T11b** two humans meeting (7, 8): play ended at a human's attack on another's hero; the
+  attacked hero hidden in the attacker's... in the approaching side's view.
+- **T11c** the battle's start and sound in play (2, 3, 4): the fade-in's freeze, the map's music
+  in the battle, the buttons' clicks.
+- **T11d** the map's small ones (1, part 1's): the attack cursor beside a guard, the options'
+  "Return to game" delay.
+
+### M5 T11a — a hero's cast and the turn that goes on (2026-12-04)
+
+On `map-client/e24-m5-t11a` (`cross-lane`: the client lane's `h3-view` and `h3-battle-client`,
+the user's consent at the cut). Design §5.49. The third test's files staged; the setup's
+baseline stopped once `master`'s Clients run (2049ae9) was green.
+
+- **Ruled out:** the seat's turns. A scratch probe (not committed) served Blue's battle of
+  `m5c-out/Judgement Day.player-1.jsonl` (two Blesses, n49 in round 2, n65 in round 3) as
+  `serve_turn` does: 17 served turns, the casts counted (0, then 1 after each cast, 0 at each
+  round), every human turn paired, against the finished timeline and the waiting one at each
+  served turn.
+- **Found:** the mouse's track stays busy from a hero's cast's action to the next turn's start
+  (`Logged::Action` sets it, only `Logged::Turn` or Auto Combat's stop clears it), so after the
+  cast the pointer stayed, moves were not taken, and a dialog's close set the panel's frame
+  ("blocked"); the same probe's follow: frame 6 from the cast on. A battle fought here the same
+  (a second probe, `scenarios/battle.toml`'s Orrin). The original goes on with the turn at the
+  cast's end (read, design §5.49); E17's design had it "not modelled".
+- **Built:** `h3_view::mouse::track::Start::resumes` and the track's `resume`; `pointer::hand_over`
+  sets it for a human's own cast (a turn a human plays here, Auto Combat off at the cast). The
+  movement shade drawn again at the cast's end in the client's profile alone (the original's
+  slip, MCL-Q90's rule). Play's "the battle hosted" line names the mouse handed back.
+- **Tests:** `a_human_s_own_cast_s_end_goes_on_with_its_stack_s_turn` (h3-view's track: both
+  profiles, a computer's turn, no mouse seen) and `a_hero_s_own_cast_hands_its_stack_s_turn_back_to_the_mouse`
+  (h3-battle-client: Orrin's Shield in hot seat, the move's cursor again after the cast; not
+  under Auto Combat); each fails without its part of the fix.
+- **Not changed:** the map's System Options in `h3-map-view play` without the shell (no host lends
+  the dialog: unbuilt there, silent; the fourth kit's "not built" list says so); the map's
+  cursor invisible after that battle until End Turn (Windows only, T10b's note; not reproduced):
+  the fourth hand test, with the hand-back's line.

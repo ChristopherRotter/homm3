@@ -33,6 +33,12 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-04 (the adventure lane, E10 T12, `adventure/e10-t12`, `cross-lane` with the user's
+  consent; **in your paths, for your review; nothing to do**): the audit of E10's increment 2
+  added one test to `h3-sim`'s `src/adventure/tests/end.rs`,
+  `the_scenarios_goal_and_time_end_the_episode` (the duel ended by a resources goal at Red's first
+  End Turn, `Goal` for Red with its score; with a one-day time loss at Red's day-2 turn start,
+  `TimeOut`, no winner). No env code changed: `StepResult::result` already carried the reasons.
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **in your paths, for your review; and for E31's town visit**): (1) **action
   encoding v27**: `TOWN_UPGRADE` (187) and its 13 next, a stack of a town's army upgraded

@@ -11,12 +11,8 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T71** (queued): the hero buildings' map and its scripted replays (one with a Cover's hide,
-so that the fold gate meets `TilesHidden` and `GameReveal::lost`, T69b; one with an upgrade of
-each army, T70), the census (the upgradable stacks), the plans' properties (with the war
-machines' count, T61's note; T70's upgrade, which `play.rs` already probes, checks and plays: its
-count in `play/services.rs`' `Served`), the benchmarks, `--with-original-data` (§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
-(travel and the Grail) refined.
+**E09 T72** (queued; T71c done): the audit against §139's
+criteria; increment 7 closed; increment 8 (travel and the Grail) refined.
 
 ## Inbox
 

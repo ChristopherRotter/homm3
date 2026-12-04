@@ -2439,13 +2439,18 @@ pub(crate) fn window(
                     player.pause(true);
                 }
             }
+            // With the mouse it hands back (E24 M5 T11a: the map's cursor after a battle, none
+            // outside the window).
             lines.push(format!(
-                "{t} ms: the battle hosted, {} frames shown, {}",
+                "{t} ms: the battle hosted, {} frames shown, {}, the mouse at {}",
                 shown.frames,
                 shown
                     .outcome
                     .as_ref()
-                    .map_or_else(|| "not closed".to_owned(), |o| format!("closed: {o}"))
+                    .map_or_else(|| "not closed".to_owned(), |o| format!("closed: {o}")),
+                shown
+                    .pointer
+                    .map_or_else(|| "none".to_owned(), |(x, y)| format!("{x}, {y}"))
             ));
             // The window quit, or an unattended run's end, during it: the engine's battle stays
             // open, play ends.

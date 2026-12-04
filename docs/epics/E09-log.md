@@ -8300,3 +8300,159 @@ passed. No sub-agents.
 bench-check on `week-start-taverns-36` alone, +2.05 % (CI's count 1 887 159; `master` +1.96 % in
 the sandbox before T70, T70 +0.11 % of inlining noise on it, the counted functions the same):
 re-baselined to CI's count in `town/e09-t70-bench`.
+
+### T71a, T71b — the census of the buildings for heroes; the plans meet them and the upgrade (2026-12-04)
+
+One session, the user present at the start; branch `town/e09-t71ab`, `cross-lane` (the adventure
+lane's `h3-map` census `examples/original_data.rs` and plans `src/tests/play.rs`, `view.rs`,
+`play/services.rs`, `proptest-regressions/tests/view.txt`; as T60a's and T60b's). **The cut**
+(decision 268): T71 in three, T71a and T71b now in one pull request, T71c (the map, its
+replays, the goldens' counts, a workload) next. 63 files staged from the PC at the start (the
+four LODs, the executables, the DLLs, both `.snd`, the videos, both tars, the three `sod-install`
+texts, the three saves, the 40 MP3s). Starting point: `master` at 3ce078d (T70's #1379 merged);
+the setup's baseline stopped in its coverage step (its earlier steps passed; CI's run on
+`master` stands for the rest; `master`'s Clients job failed on one line of `h3-view`'s coverage,
+the client lane's). The VM restarted twice; nothing was lost (every commit pushed).
+
+- **The census** (`built_hero_buildings`, `hero_building_differences`, `SURVEY_HERO_BUILDINGS`,
+  `SURVEY_UPGRADED_LEVELS`; beside T60a's in the imported branch): each of the twelve by its base
+  pack key built at the start (and neutral), forbidden (and owned) and built by a town event (and
+  already standing); the towns holding one; the heroes in such towns (the Stables or a building
+  visited once: none; one of the twelve: Undead Unrest's), the garrison heroes (none), the heroes
+  in a boat (none), the heroes on a town's entrance by the town's owner (561 their own player's,
+  no ally's, enemy's or neutral town's); the towns with an upgraded dwelling (93 on 36 maps, 50
+  owned) by level and owner, the owned and the neutral towns holding a stack the town upgrades
+  (13 on 7 maps, 13 on 12), the stacks by army (24 a visitor's, 20 a garrison's); the Necropolis
+  towns (75 on 50 maps, 28 owned on 27), with the Cover owned (Knee Deep in the Dead), able to
+  build it (27 on 26); the Castle towns with a boat spot (24, 12 owned) and a Shipyard (7, 1
+  owned), the Fortress towns with a Shipyard (2). **Checked** (an error fails the map): the
+  engine's `building_visit` (the Stables, the building visited once), `has_pond`,
+  `treasury_gold`, `cover_radius` and `has_lighthouse` against the census's keys, and each stack's
+  `town_upgrades` target against the census's reading of the record (the faction's base creature
+  of a level whose upgraded dwelling stands, with an upgrade); no map refused as T-29's
+  (`Unsupported::HeroAtEnemyTown`'s reason among the import's outcomes). 160 of 160 maps hold; the
+  example 31 s in a debug build.
+- **Three of the survey's counts were its text's slips** (pinned as read, the survey's §1.2,
+  §1.4, §1.6 notes since): the twelve stand in **27** towns, not 26 (36 standing, nine a town's
+  second); the 13 neutral towns with an upgradable stack are on **12** maps, not 11; §1.6's "28 that
+  can build the Cover on 20 maps" are all 28 owned Necropolis towns, on 27 maps, **27 on 26** able.
+- **Mutations (census):** `town_upgrades` reading every level as built fails 9 maps (A Viking We
+  Shall Go's town 26 first: the engine upgrades a Gnoll the census does not); the Treasury read
+  as the Pond fails Good Witch Bad Witch, Island of Fire, Peacemaker and more.
+- **The plans** (`play/services.rs`): eight hero towns appended to `SERVICE_TOWNS` after
+  `TRADE_KINDS` (6), each visited, with the Town Hall, the Fort, the level-1 dwelling and its
+  upgrade and a stack of the level's base creature in the garrison's first slot and the visitor's
+  last (`ServiceTown::upgrade`; the count the drawn codes' first): a Castle (the Blacksmith, a
+  Shipyard, the Lighthouse, the Stables), a Rampart (the Pond, the Treasury), a Tower (the
+  Blacksmith, Mage Guild 1, the Wall of Knowledge, the Lookout), an Inferno (Mage Guild 1, the
+  Order of Fire), a Necropolis (Mage Guild 1, the Cover, the Amplifier), a Dungeon (the
+  Blacksmith, the Academy), a Stronghold (the Hall of Valhalla), a Fortress (the Tavern, the Cage
+  of Warlords). `services()` draws a trades' kind or a hero kind in one draw of two; the trades'
+  cover test keeps its draws (`service_town()` over the trades' kinds). The cover test
+  `the_plans_use_the_hero_buildings` (256 cases, release 6.3 s): two to four hero towns in
+  `plan()`'s plans cleared of the layers around the heroes, runs of `Step::Town` with four ends of
+  turn in seventeen steps (to a week's second start, the Ponds' first draw), the oracles of the
+  services' test plus `check_progression` and `check_week`; counts asserted: 321 towns, 265 gains
+  (marks of the buildings visited once taken), 136 Pond draws, 3 046 tiles hidden as told, 59
+  upgrades of a visitor's stack and 106 of the upper bar's, 75 war machines (T61's note).
+- **Two oracle gaps met** (T67a's visit, never listed in an opening before): `accepted_builds`
+  counted an opening as changing something only through the heroes' details and the towns, so
+  the engine's opening whose change is the adventure's alone (the Stables' points and week mark,
+  TWN-STB-001) was "not expected"; `check_town_open` required the heroes on the map unchanged. Now
+  the first reads the adventure too and the second models each hero's Stables and building visited
+  once in the visit's order (the points and mark; a primary skill at most the maximum, or the
+  experience by the Learning, under the level limit). **Mutations:** the town's Stables giving
+  nothing fails the cover test at once ("a listed opening changed nothing"); a building visited
+  once giving twice its amount fails `check_town_open`'s primary skills.
+- **The hygiene gap met** (the properties at raised cases, the trap's routine: the play block at
+  480, passed; the view block at 240): `a_viewer_learns_nothing_it_cannot_see` took what the viewer
+  never sees from the tiles explored at the game's end, but a Cover hides explored tiles at a new
+  day (T69b), so a tile seen on day 1 and hidden later was varied (a seen tile's objects differing,
+  a plan without service towns: `master`'s gap). Now the tiles explored at any point of the game;
+  the seed kept in `proptest-regressions/tests/view.txt`; the view block at 240 passes.
+- **Versions:** none moved. Ids: decisions next 269; no rule, quirk, stub or question new.
+
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data`: every step passes but
+`check-lane` (by design; `check-lane --cross-lane --base origin/master` ok): test 19 s, coverage
+1 888 s, determinism 579 s; the VM restarted in the bench step, then `--only
+bench-check,doc-drift,original-data` passed (bench-check 675 s, every workload inside its gate, no
+engine code changed: `week-start-taverns-36` +1.98 % and `siege-towns-36` +1.53 % are the sandbox's
+drift; original-data 100 s, the census among it). `cargo check --workspace --all-targets` and
+`cargo clippy -p h3-map --all-targets -- -D warnings` clean; all of `h3-map`'s tests in release
+(268) passed.
+
+**CI on the pull request (#1384):** gates and replays green; bench-check failed on
+`week-start-taverns-36` alone (+2.05 %, `master`'s, re-baselined by #1383); coverage failed once on
+`h3-server`'s timed `a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`
+(an `unwrap` on `None`; untouched here) and passed on its re-run; the Clients workflow on
+`master`'s uncovered `h3-view` line. `master` merged in after #1383 (and #1380 to #1382): the
+HANDOFF's open pull request line and this log's tail conflicted.
+
+**The queue:** T71a and T71b out; T71c next (the map, its replays, the goldens' counts, a
+workload), then T72. Ids: decisions next 269.
+
+### T71c — the hero buildings map, its replays, its workload (2026-12-04)
+
+One session, the user present at the start; branch `town/e09-t71c`, `cross-lane` (the adventure
+lane's `h3-map` tests (`tests/mod.rs`, the new `tests/town_heroes_map.rs`), the fixture and its
+README row, the golden replays, `h3-cli`'s `tests/adventure_replays.rs`, `benches/adventure/`;
+the server lane's `h3-protocol` and `h3-server` golden counts; as T60c's). **The cut** (decision
+269): T71c whole, the user's choice (the agent recommended two parts). 63 files staged from the
+PC at the start (the four LODs, the executables, the DLLs, both `.snd`, the videos, both tars,
+the three `sod-install` texts, the three saves, the 40 MP3s). Starting point: `master` at
+2049ae9 (#1384, T71a and T71b, merged); the VM restarted in the setup's baseline (its test step),
+CI's run on `master` standing for it. No sub-agents.
+
+- **The hero buildings map** (`fixtures/maps/e09-heroes-36.h3m`, `h3-map`'s `town_heroes_map.rs`;
+  SoD, 36 × 36 of grass, a lake along the south): red's Tower "Athenaeum" 0 (Mage Guild 1, the
+  Wall of Knowledge), Stronghold "Valhalla" 1 (the Hall of Valhalla), Inferno "Pyre" 2 (Mage
+  Guild 1), Dungeon "Scholarium" 3 (a Tavern, the Battle Scholar Academy), Castle "Paddock" 4 (the
+  Stables), Rampart "Vault" 5 (the Mystic Pond, the Treasury, the upgraded Centaur Stables, the Dwarf
+  Cottage; ten Centaurs and five Dwarves), Necropolis "Gloom" 8 (a Fort) and Castle "Harbour" 9 (a
+  Shipyard, its spot on the lake); the neutral Rampart "Spring" 6 (a Pond, ten Centaurs); blue's
+  Fortress "Warren" 7 (the Cage of Warlords). Heroes: red's Alchemist beside the Athenaeum's
+  entrance, Barbarian on Valhalla's, Demoniac on the Pyre's, Knight beside the Paddock's, Ranger on
+  the Vault's (six Centaurs, four Pikemen), Knight on the coast below the Harbour; blue's
+  Beastmaster on the Warren's, Witch south-east of Gloom, Beastmaster on the coast in the east; an
+  empty boat beside each sailor. The Order of Fire, the Lighthouse and the Cover are left to build
+  (a standing Cover or Lighthouse would act in every replay of the map). The buildings are named
+  by the base pack's slots (the Fortress's Cage of Warlords 18, not VCMI's table's 20). A new
+  fixture (decision 269's call): the trades map's eight replays kept.
+- **The replays** (seed 1, each with its test; `--checkpoint-every 1`): `town-heroes-gains-s1`
+  (10 commands: the Wall of Knowledge's knowledge at the visit's end, a second visit marked; the
+  Hall of Valhalla's attack at the opening; the Order of Fire's power at its build; the Academy's
+  1 000 experience to the hired Wizard, 88 → 1 088, its level-up answered; blue's Cage of Warlords'
+  defence at its opening), `town-heroes-week-s1` (17: the Stables at the visit's end, 1 630 →
+  1 889 of 2 030 points, once a week, each turn's start to day 7 at 2 030, day 8 1 630 again; day 8
+  the Treasury's 6 800 of the 68 000 gold before the income beside the day's 8 000, the Vault's
+  Pond two crystal paid to red and shown in its view, the Spring's four mercury drawn and paid to
+  nobody, no Pond before), `town-heroes-lighthouse-s1` (6: red's Knight boards at 1 500 sea points;
+  the Harbour's Lighthouse gives every player 500 (`faithful`), the Knight at sea untouched; blue's
+  Beastmaster boards with it counted; each starts day 2's turn at sea with it),
+  `town-heroes-cover-s1` (7: Gloom's Cover built on day 1; the Witch walks ten tiles east in two
+  moves, a path crossing only explored tiles; day 2 hides 110 tiles from blue, told
+  `TilesHidden { count: 110 }` to blue alone, every lost tile in the disc, red's grid kept; day 3
+  nothing more told), `town-heroes-upgrade-s1` (3: the Vault's ten Centaurs to Centaur Captains for
+  200 gold, the Ranger's six for 120; the tests refuse the Dwarves and the Pikemen `NoUpgrade` and
+  an empty slot `EmptySlot`). The Stables and the week's economy share a replay (both run to day
+  8). The goldens to 160 (`h3-protocol`'s fold and session, `h3-server`'s record): the fold gate
+  meets `TilesHidden` and the reveal's lost parts and passes unchanged; `h3-cli`'s replays and
+  both suites pass over them.
+- **The workload** `legal-heroes-36` (new: the listing before each step of 16 random games of 7
+  days on the map; 3 293 listings, 109 602 362 Ir, about 33 300 a listing; `master`'s engine code,
+  39 s under callgrind): the hall's offer 33 % (`h3_towns::build::buildable`, `offered_as` 26 %),
+  `holds_capitol` 22 %, the windows' answers 7 %, the casts 5 %, the services' listing with the
+  upgrades 3 %, the opening's offers with the marks and the Stables 2 %.
+- **Versions:** none moved. Ids: decisions next 270; no rule, quirk, stub or question new.
+
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data`: every step passes but
+`check-lane` (by design; `check-lane --cross-lane --base origin/master` ok): coverage 2 161 s; a
+`cargo xtask` run beside it rebuilt the tool, so the verify could not start its determinism step,
+then `--only clippy,determinism,bench-check,doc-drift,original-data` passed (clippy after one fix,
+a `Copy` error cloned; determinism 572 s; bench-check 961 s, every workload inside its gate, the
+fork workloads' +1.56 to +1.70 % the sandbox's drift with no engine code changed; original-data
+70 s). `h3-protocol`'s and `h3-server`'s suites (229 and 175) and `h3-cli`'s replays pass over the
+160 goldens.
+
+**The queue:** T71c out, T71 done; T72 next (the audit against §139's criteria, increment 7
+closed, increment 8 refined). Ids: decisions next 270.

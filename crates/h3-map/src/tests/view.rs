@@ -3676,21 +3676,39 @@ proptest! {
                 hero.experience = Some(500);
             }
         }
-        // What the viewer never sees, from the tiles it has explored at the end of the game (no
-        // rule hides tiles) by the rules, not by the observation under test: a tile neither
-        // explored nor next to an explored one shows nothing; one next to one (the fringe) its
-        // ground, and what objects cover there only under ADV-QUIRK-1 (ADV-FOG-005).
+        // What the viewer never sees, from the tiles it has explored at any point of the game by
+        // the rules, not by the observation under test: a tile neither explored nor next to an
+        // explored one shows nothing; one next to one (the fringe) its ground, and what objects
+        // cover there only under ADV-QUIRK-1 (ADV-FOG-005). E09 T71b: at any point, not at the
+        // end: a Cover of Darkness hides explored tiles at a new day (TWN-COV-001, E09 T69b), so
+        // a tile seen before stays seen (met at five times the cases).
         let mut end = start_on(&m, rules, seed);
+        let side = usize::from(end.adventure().map().width());
+        let levels = usize::from(end.adventure().map().levels());
+        let mut ever = vec![false; side * side * levels];
+        let mut mark = |game: &GameState| {
+            for (i, seen) in ever.iter_mut().enumerate() {
+                let (x, y, z) = (i % side, i / side % side, i / side / side);
+                let pos = TilePos::new(
+                    u16::try_from(x).unwrap(),
+                    u16::try_from(y).unwrap(),
+                    u8::try_from(z).unwrap(),
+                );
+                *seen |= game.adventure().is_explored(viewer, pos);
+            }
+        };
+        mark(&end);
         for step in &steps {
             let legal = options(&end, rules);
             let (actor, command) = resolve(&end, rules, &legal, step);
             let _ = apply(&mut end, rules, actor, command, &mut Vec::new());
+            mark(&end);
         }
         let explored = |x: i16, y: i16, z: u8| {
-            u16::try_from(x)
-                .ok()
-                .zip(u16::try_from(y).ok())
-                .is_some_and(|(x, y)| end.adventure().is_explored(viewer, TilePos::new(x, y, z)))
+            let (Ok(x), Ok(y)) = (usize::try_from(x), usize::try_from(y)) else {
+                return false;
+            };
+            x < side && y < side && ever[(usize::from(z) * side + y) * side + x]
         };
         let near = |(x, y, z): Spot| {
             let (x, y) = (i16::from(x), i16::from(y));

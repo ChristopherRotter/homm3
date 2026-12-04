@@ -1,0 +1,74 @@
+commands = [
+    "0 move 0 6,5,0",
+    "0 move 0 5,6,0",
+    "0 move 0 6,5,0",
+    "0 town open 1",
+    "0 town build 2 20",
+    "0 town hire 3 0",
+    "0 answer level-up first",
+    "0 end-turn",
+    "1 town open 7",
+    "1 end-turn",
+]
+checkpoints = [
+    "0x71b35e13f58071dc",
+    "0x28c7d17f0fc6b608",
+    "0xee028676407dceb1",
+    "0x87d460a84490526b",
+    "0x22caa61f6ca48a7a",
+    "0xd06575357733a10a",
+    "0xcc89bdb3c7d2db89",
+    "0x385a977c16f2c51e",
+    "0x7ba5f7e48a8ce4b8",
+    "0xd882177e7078a631",
+]
+
+[replay]
+format = 34
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x6b2b44bcc8ee8b09"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0x6aa94436113460aa"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 45
+adventure_state_hash_version = 32
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-heroes-36.h3m"
+hash = "0xd8f1b4fe2f95d1e4"
+import_version = 32
+
+[result]
+day = 2
+final_hash = "0xd882177e7078a631"
+
+[[players]]
+colour = 0
+human = true
+faction = 2
+
+[[players]]
+colour = 1
+human = true
+faction = 7

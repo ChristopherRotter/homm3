@@ -7167,9 +7167,13 @@ fn accepted_builds(state: &GameState, rules: &GameRuleset, player: PlayerId) -> 
             let university = matches!(command, GameCommand::Town(TownCommand::University { .. }));
             // E10 T4: an opening's change is its heroes' (a Vortex's mana, a guild's spells) and
             // its town's (the Vortex's flag), never the check's after it (the days without a
-            // town it may set, GAM-END-002).
+            // town it may set, GAM-END-002). E09 T71b: or the adventure's alone, the town's
+            // Stables' points and week mark (TWN-STB-001; a building visited once's mark comes
+            // with its gain).
             let changed = |probe: &GameState| {
-                probe.heroes() != state.heroes() || probe.towns() != state.towns()
+                probe.heroes() != state.heroes()
+                    || probe.towns() != state.towns()
+                    || probe.adventure() != state.adventure()
             };
             apply(&mut probe, rules, actor, command.clone(), &mut NoopSink).is_ok()
                 && (!opening || changed(&probe))
@@ -7516,8 +7520,11 @@ fn check_map_hire(
 /// state (a listed opening changes something); of its garrison hero, then its visitor, the first
 /// that [`h3_towns::vortex`] raises holds its points, the week flag then cleared, the others'
 /// points unchanged; each hero's spells grown by [`h3_towns::teaches`]' in their order (the
-/// learning reads no spell points); the town's record but the flag, the heroes on the map and the
-/// garrison heroes' records and the treasury unchanged.
+/// learning reads no spell points); (E09 T71b, T67a's visit) each hero without the week mark of
+/// the Stables standing there takes it and its points, each without the town's mark of the
+/// building visited once standing there takes it and its gain (a primary skill at most the
+/// maximum, or the experience by its Learning); the town's record but the flag, the heroes on the
+/// map and the garrison heroes' records but the Stables' points, and the treasury unchanged.
 fn check_town_open(
     (state, after): (&GameState, &GameState),
     rules: &GameRuleset,
@@ -7536,6 +7543,16 @@ fn check_town_open(
     let record = state.towns().get(town).unwrap();
     let statics = state.towns().town_static(town).unwrap();
     let garrison = was.town_hero(town).map(|h| h.id);
+    // E09 T71b (TWN-STB-001, TWN-ONC-001; T67a's visit, met by the hero towns): each hero then
+    // visits the town's buildings, the Stables' points (the adventure part's Stables, the first
+    // of its kind) to a hero without their week mark, the building visited once's gain to a hero
+    // without the town's mark.
+    let stands = h3_towns::building_visit(record, part);
+    let stables = (rules.adventure().object_types().iter()).find_map(|ty| match ty.kind {
+        ObjectKind::Stables { points, .. } => Some(points),
+        _ => None,
+    });
+    let mut moved = Vec::new();
     let mut taken = false;
     for hero in garrison.into_iter().chain(was.town_visitor(town)) {
         let details = state.hero(hero).unwrap();
@@ -7548,12 +7565,67 @@ fn check_town_open(
         let now = after.hero(hero).unwrap();
         prop_assert_eq!(now.mana, points.unwrap_or(details.mana), "{:?}", hero);
         prop_assert_eq!(&now.spells, &spells, "{:?}", hero);
+        let stabled = stands.stables && was.takes_town_stables(rules.adventure(), hero);
+        let gain = stands.once.filter(|_| !was.holds_town_mark(town, hero));
+        if stabled {
+            moved.push((hero, stables.unwrap_or(0)));
+        }
+        prop_assert!(
+            !stabled
+                || !after
+                    .adventure()
+                    .takes_town_stables(rules.adventure(), hero)
+        );
+        prop_assert!(stands.once.is_none() || after.adventure().holds_town_mark(town, hero));
+        match gain {
+            // At most the core's maximum (ADV-QUIRK-13's fix); no level from a skill.
+            Some(h3_towns::VisitGain::Primary(primary)) => {
+                let max = core.hero_params().map_or(0, |params| params.primary_max);
+                let mut expected = details.primary;
+                let at = &mut expected[primary.skill.index()];
+                *at = at.saturating_add(primary.amount).min(max.max(*at));
+                prop_assert_eq!(now.primary, expected, "{:?}", hero);
+                prop_assert_eq!(now.experience, details.experience, "{:?}", hero);
+            }
+            // The experience times the Learning, or less under the scenario's level limit
+            // (HER-EXP-003); its levels are the progression's oracles'.
+            Some(h3_towns::VisitGain::Experience(amount)) => {
+                let gained = h3_heroes::learning_experience(details, core, amount);
+                let most = details.experience.saturating_add(gained);
+                prop_assert!(
+                    (details.experience..=most).contains(&now.experience),
+                    "{:?}: {} after {} and {}",
+                    hero,
+                    now.experience,
+                    details.experience,
+                    gained
+                );
+            }
+            None => {
+                prop_assert_eq!(now.primary, details.primary, "{:?}", hero);
+                prop_assert_eq!(now.experience, details.experience, "{:?}", hero);
+            }
+        }
     }
     let expected = record.with_vortex(record.vortex() && !taken);
     prop_assert_eq!(after.towns().get(town), Some(&expected));
+    // The heroes on the map and in the garrisons as they were but the Stables' points, added to
+    // the points left and the day's maximum, saturating.
+    let raised = |on: &h3_adventure::HeroOnMap| {
+        let mut on = on.clone();
+        if let Some(&(_, points)) = moved.iter().find(|(hero, _)| *hero == on.id) {
+            on.movement = on.movement.saturating_add(points);
+            on.max_movement = on.max_movement.saturating_add(points);
+        }
+        on
+    };
     let now = after.adventure();
-    prop_assert_eq!(now.heroes(), was.heroes());
-    prop_assert_eq!(now.town_heroes(), was.town_heroes());
+    let heroes: Vec<_> = was.heroes().iter().map(raised).collect();
+    prop_assert_eq!(now.heroes(), &heroes[..]);
+    let garrisons: Vec<_> = (was.town_heroes().iter())
+        .map(|(t, on)| (*t, raised(on)))
+        .collect();
+    prop_assert_eq!(now.town_heroes(), &garrisons[..]);
     prop_assert_eq!(after.treasury(actor), state.treasury(actor));
     Ok(())
 }

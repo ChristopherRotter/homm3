@@ -1,9 +1,14 @@
 //! The env's terminal (E10 T6b; design note `E10-design.md` §16): the env's games end by the rules
 //! (GAM-END-001 to -007), a step reports each defeat and the game's result, a defeated or ended
 //! seat is never to move, a reset starts a fresh game; the fixtures' switch keeps a game endless
-//! (E10 decision 26).
+//! (E10 decision 26); since E10 T12 the scenario's goal and time end the episode too (increment
+//! 2's design note §34).
 
-use h3_game::{DefeatReason, EndReason, GameEvent, GameResult, PlayerSetup, legal_commands};
+use h3_content::ResourceId;
+use h3_game::{
+    DefeatReason, EndReason, GameEvent, GameResult, Goal, GoalKind, Loss, PlayerSetup, Victory,
+    legal_commands,
+};
 
 use super::*;
 
@@ -142,6 +147,63 @@ fn the_day_limit_truncates_before_the_end() {
         })
     );
     assert_eq!((e.day(), e.result()), (4, None));
+    check_over(&mut e);
+}
+
+/// The scenario's conditions end the episode as the rules end the game (E10 T12; increment 2's
+/// exit criterion 8, design note §34: the terminal reports the new reasons). The duel with a
+/// resources goal Red's treasury already meets ends at Red's first End Turn (GAM-VIC-006): the
+/// terminal, `Goal` for Red, Red's team the winner and Red's score set (GAM-SCO-001). With the
+/// time's loss of one day instead it ends at Red's day-2 turn start, Red being human
+/// (GAM-LOS-003): `TimeOut`, no winner, no score.
+#[test]
+fn the_scenarios_goal_and_time_end_the_episode() {
+    let mut setup = (**DUEL_SETUP).clone();
+    setup.victory = Victory::Special {
+        goal: Goal::Resources {
+            resource: ResourceId::from_raw(0),
+            amount: 0,
+        },
+        standard_also: true,
+        computers_too: false,
+    };
+    let mut e = plain(&Arc::new(setup.clone()), 1, 0);
+    assert_eq!(e.state().human(RED), Some(true));
+    let step = e.step(RED, Action::end_turn()).unwrap();
+    let won = GameResult {
+        winner: e.state().team(RED),
+        why: EndReason::Goal {
+            goal: GoalKind::Resources,
+            player: RED,
+        },
+    };
+    let over = |result| StepResult {
+        done: true,
+        truncated: false,
+        result: Some(result),
+        defeated: Players::NONE,
+    };
+    assert_eq!(step, over(won));
+    assert_eq!((e.day(), e.result()), (1, Some(won)));
+    assert!(e.state().score(RED).is_some());
+    check_over(&mut e);
+
+    setup.victory = Victory::Standard;
+    setup.loss = Loss::Time { days: 1 };
+    let mut e = plain(&Arc::new(setup), 1, 0);
+    let mut steps = Vec::new();
+    while let Some(seat) = next(&e) {
+        steps.push(e.step(seat, Action::end_turn()).unwrap());
+    }
+    let timed = GameResult {
+        winner: None,
+        why: EndReason::TimeOut,
+    };
+    // Red's and Blue's day-1 End Turns; Blue's starts Red's day 2.
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps.last(), Some(&over(timed)));
+    assert_eq!((e.day(), e.result()), (2, Some(timed)));
+    assert_eq!(e.state().score(RED), None);
     check_over(&mut e);
 }
 
