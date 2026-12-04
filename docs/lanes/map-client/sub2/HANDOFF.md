@@ -24,8 +24,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #1402, `map-client/e24-m7-t0` (T0, docs only), and T1a1's
-  #1404, `map-client/e24-m7-t1a1`, stacked on it: watch both until they merge (#1402 first).
+- **Open pull requests:** #1404, `map-client/e24-m7-t1a1` (T1a1; T0's #1402 merged, the branch
+  rebased onto it): watch it until it merges.
 - **Original data:** staged in the session's sandbox at T0 (the LODs, executables, sounds,
   videos, maps, the MP3s); a new sandbox stages them again (`docs/08-work-process.md`, "Cloud
   sandbox").
@@ -33,8 +33,8 @@ lane HANDOFF's (three sessions).
 ## Recent sessions
 
 - **2026-12-04, M7 T0 and T1a1** (M7 refined with the user: four answers, each the
-  recommendation; the lane inbox's two M7 entries taken; #1402 merged with `master` after M6 T0's
-  #1400). T1a cut by the user into T1a1 and T1a2; T1a1 read the town's view (the pieces, their
+  recommendation; the lane inbox's two M7 entries taken; #1402, merged with `master` after M6
+  T0's #1400, then merged). T1a cut by the user into T1a1 and T1a2; T1a1 read the town's view (the pieces, their
   frames and clock, the click map, the hover, the right click), the table generated and compared
   with VCMI 1.7.5 by script (scratch scripts, not kept), MCL-Q300 noted in the town lane's inbox.
 
