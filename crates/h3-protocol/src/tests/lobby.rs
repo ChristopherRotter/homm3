@@ -32,6 +32,7 @@ fn maps() -> Vec<MapOffer> {
         difficulty: 1,
         packs: vec![],
         profile: "base:faithful".to_string(),
+        options: vec![],
         ruleset_hash: WireU64(7),
         map: MapIdentity {
             content_hash: WireU64(9),

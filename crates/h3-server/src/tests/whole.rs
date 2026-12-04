@@ -13,6 +13,7 @@
 //! battle the server played past its bound on its own commands (T20) voids the game, and a restart
 //! voids its journal again.
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use h3_contracts::PlayerId;
@@ -42,6 +43,8 @@ pub(super) fn duel_map() -> config::MapOffer {
         hash: format!("{:#018x}", map.content_hash),
         packs: ["base", "ab", "sod"].map(String::from).to_vec(),
         profile: String::from("base:faithful"),
+        ranking: vec![],
+        options: BTreeMap::new(),
         difficulty: 1,
         name: None,
         computer: config::Computer::Fair,

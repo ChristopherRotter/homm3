@@ -10,7 +10,7 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_battle::{BattleSide, BattleState, LegalCommands};
-use h3_content::SpellId;
+use h3_content::{OptionValue, RulesetSetup, SpellId};
 use h3_content_battle::BattleRuleset;
 use h3_kernel::{Rng, StreamId};
 use proptest::prelude::*;
@@ -24,8 +24,8 @@ use crate::session::{
     Bot, ConnId, Entry, GameConfig, Grace, Outbound, RestoreError, SeatKind, Session,
 };
 use crate::wire::{
-    ClientMessage, Command, GoodbyeReason, Outcome, Phase, Points, Query, RecordHeader, Refusal,
-    RejectCode, Seat, ServerMessage, Side, Target,
+    ClientMessage, Command, GameOption, GoodbyeReason, OptionValue as WireValue, Outcome, Phase,
+    Points, Query, RecordHeader, Refusal, RejectCode, Seat, ServerMessage, Side, Target,
 };
 
 const A: ConnId = ConnId(1);
@@ -889,6 +889,57 @@ fn the_manifest_names_what_the_replay_header_names() {
         (m.packs, m.profile, m.ruleset_hash, m.battle_ruleset_hash)
     );
     assert_eq!(offer.bots, [Seat::Defender]);
+}
+
+#[test]
+fn the_manifest_names_the_options_off_their_defaults_as_the_replay_header() {
+    // E16 M7 T4: options of each kind, one left at its default, one set to it.
+    let options = "[[option]]\nname = \"fast\"\nkind = \"bool\"\ndefault = false\n\n\
+        [[option]]\nname = \"growth\"\nkind = \"choice\"\n\
+        choices = [\"none\", \"weekly\", \"daily\"]\ndefault = \"weekly\"\n\n\
+        [[option]]\nname = \"guard\"\nkind = \"int\"\nmin = 50\nmax = 200\ndefault = 100\n\n\
+        [[option]]\nname = \"calm\"\nkind = \"bool\"\ndefault = true\n";
+    let (core, battle) = h3_pack_battle::SYNTHETIC_PACK;
+    let chosen = |pairs: Vec<(&str, OptionValue)>| {
+        let setup = RulesetSetup::new("synthetic:faithful").with_options(pairs);
+        h3_pack_battle::compile_setup(&[[core, options, battle]], &setup).unwrap()
+    };
+    let r = chosen(vec![
+        ("option.synthetic.guard", OptionValue::Int(150)),
+        ("option.synthetic.fast", OptionValue::Bool(true)),
+        (
+            "option.synthetic.growth",
+            OptionValue::Choice("daily".to_string()),
+        ),
+        ("option.synthetic.calm", OptionValue::Bool(true)),
+    ]);
+    let m = map::manifest(&r);
+    let wire = |key: &str, value| GameOption {
+        key: key.to_string(),
+        value,
+    };
+    assert_eq!(
+        m.options,
+        [
+            wire("option.synthetic.fast", WireValue::Bool(true)),
+            wire(
+                "option.synthetic.growth",
+                WireValue::Choice("daily".to_string())
+            ),
+            wire("option.synthetic.guard", WireValue::Int(150)),
+        ]
+    );
+    let h = h3_sim::ReplayHeader::current(&r);
+    let keys = |keys: &mut dyn Iterator<Item = &String>| keys.cloned().collect::<Vec<_>>();
+    assert_eq!(
+        keys(&mut h.options.iter().map(|(key, _)| key)),
+        keys(&mut m.options.iter().map(|o| &o.key))
+    );
+    assert_eq!(map::offer("o", "full", &r, vec![]).options, m.options);
+    // A ruleset at every default names none, and hashes otherwise.
+    let defaults = chosen(vec![]);
+    assert!(map::manifest(&defaults).options.is_empty());
+    assert_ne!(map::manifest(&defaults).ruleset_hash, m.ruleset_hash);
 }
 
 #[test]

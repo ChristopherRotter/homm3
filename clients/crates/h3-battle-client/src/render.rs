@@ -879,6 +879,7 @@ mod tests {
                     version: "1".into(),
                 }],
                 profile: "base:faithful".into(),
+                options: Vec::new(),
                 ruleset_hash: WireU64(0),
                 battle_ruleset_hash: WireU64(0),
                 rng: Algorithm {

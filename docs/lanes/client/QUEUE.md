@@ -14,6 +14,17 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-04 (the server lane, E16 M7 T4, `cross-lane` with the user's consent; **for your
+  planning, nothing breaks today**): protocol **v106** names a game's options off their defaults
+  in `Manifest` and `GameManifest` (`options: Vec<GameOption>`, as the replay header records
+  them), and their `packs` are the load order the offer's ranking chose. Your compile from a
+  manifest (`h3-battle-client`'s `scenario.rs` 68 to 81, `town_part`) takes its packs and profile
+  alone, so a game on a non-default option or another ranking would not match its hashes: compile
+  `RulesetSetup::new(profile).with_ranking(the packs' ids).with_options(the options)` through
+  `h3_pack_battle::compile_setup` (and `h3_files::adventure::load_rules_setup`), as
+  `docs/06-security.md` ("One ruleset, the server's") now says. No pack in `packs/` declares
+  options yet. Done in the same pull request: four test literals gained the field.
+
 - 2026-12-04 (the map client sub-lane `map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`,
   label `cross-lane`, the user's consent at E24 M6 T0 and at T1's cut; **for your review: your
   `h3-view`'s message box and stats dialog moved into the common `h3-ui`**). (1) **One message

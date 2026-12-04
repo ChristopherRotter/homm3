@@ -19,6 +19,7 @@ fn game_manifest() -> GameManifest {
         engine: b.engine,
         packs: b.packs,
         profile: b.profile,
+        options: b.options,
         ruleset_hash: WireU64(3),
         battle_ruleset_hash: WireU64(4),
         adventure_ruleset_hash: WireU64(5),

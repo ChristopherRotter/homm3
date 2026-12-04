@@ -4,10 +4,9 @@ Pre-refined tasks of the server lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"); T1 done (#1389), T2 done (#1395), T3 done (the epic log). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
+Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"); T1 done (#1389), T2 done (#1395), T3 done (#1408), T4 done (the epic log). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
 
-- **M7 T4 — E18's setup on the wire.** Scope: ADR-0031 point 6, the inbox's E18 T6 note (b): an offer's configuration names its packs' ranking and its game options; the server compiles every game's ruleset through `Ruleset::compile_setup` (`game.rs`, `whole.rs`, `record.rs` through `ReplayDoc::setup()`), a `CompileError` refusing the offer at start; the manifest and the lobby record the ranking (the packs' load order) and only the options off their defaults; a client's content check compares them (`docs/06-security.md`, "Hosted games"). Acceptance: the DoD; an offer with a non-default option played and its replay verified; a refused one. Depends on: T1. Status: ready.
-- **M7 T5 — the closure.** Scope: a fresh reviewer agent over T1 to T4, its findings fixed or answered, the review list (the epic), the user's checkpoint, the archive and the README's row. Depends on: T2 to T4. Status: waiting (T4).
+- **M7 T5 — the closure.** Scope: a fresh reviewer agent over T1 to T4, its findings fixed or answered, the review list (the epic), the user's checkpoint, the archive and the README's row. Depends on: T2 to T4. Status: ready.
 
 ## Inbox
 
@@ -46,12 +45,7 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "server": hard CT-109; soft CT-110 to CT-118; §3 (the
   wire addresses a dwelling by line and step, O2). Fixed with your current work (Q60 decision 4).
-  (b) **The protocol's part of ADR-0031 point 6:** a game's setup carries the packs' **ranking**
-  and the **game options**; the manifest and the lobby (`h3-protocol`) record the ranking (as the
-  packs' load order) and only the options that differ from their defaults; the server validates
-  a setup through `Ruleset::compile_setup` (its `CompileError`s refuse it). `h3-server` compiles
-  with a profile only: `record.rs:77` (a replay: use `h3-files`' `ReplayDoc::setup()`),
-  `game.rs:288` and `whole.rs:116` (new games).
+  (b) the protocol's part of ADR-0031 point 6: **built** 2026-12-04 by M7 T4 (v106).
 - 2026-11-28 (the map-client lane, E24 M5 T6a, `map-client/e24-m5-t6a`; **a request, for your
   planning; nothing blocks**): MCL-Q75 is answered by the user (2026-11-28): a hot seat's clock as the
   original's, every battle pausing the turn's timer and giving its time back, with no battle clock,

@@ -103,6 +103,7 @@ pub fn manifest(game: &GameManifest) -> Manifest {
         engine: game.engine.clone(),
         packs: game.packs.clone(),
         profile: game.profile.clone(),
+        options: game.options.clone(),
         ruleset_hash: game.ruleset_hash,
         battle_ruleset_hash: game.battle_ruleset_hash,
         rng: game.rng.clone(),

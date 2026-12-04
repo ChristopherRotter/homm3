@@ -61,6 +61,9 @@ fn the_game_manifest_names_what_an_adventure_replay_names() {
     // Every part's hash (ADR-0015 point 2): the battle part's too, as a battle's manifest has it.
     let battle = map::manifest(rules.battle());
     assert_eq!(m.battle_ruleset_hash, battle.battle_ruleset_hash);
+    // The options off their defaults, the battle's (E16 M7 T4): none in the original packs.
+    assert!(h.options.is_empty());
+    assert_eq!((&m.options, &battle.options), (&Vec::new(), &Vec::new()));
     assert_eq!(
         (m.rng.name.as_str(), m.rng.version),
         (h.rng_algorithm.as_str(), h.rng_version)
@@ -124,6 +127,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
             difficulty: 1,
             packs: m.packs,
             profile: m.profile,
+            options: m.options,
             ruleset_hash: m.ruleset_hash,
             map: at,
             computer: Computer::AllSeeing,
