@@ -5,7 +5,7 @@
 //!
 //! A fold applies what an event carries and nothing the rules derive (SRV-Q27 (2)). What no event
 //! carries yet stays as it was, each a gap for the adventure and town lanes (SRV-Q26, SRV-Q27):
-//! a reveal's tiles, objects, heroes and towns; a hero, object or boat coming into sight without a
+//! a reveal's tiles, objects, heroes and towns; an object or boat coming into sight without a
 //! reveal; two changes told to nobody who sees them; the views of an
 //! offer, a choice, a University, a hire dialog, a market, an Altar and a Hill Fort; a town's or a map garrison's view moved by a
 //! Visions holder's reach; and the values the rules derive (where an added artifact or joined creatures land, a
@@ -13,9 +13,10 @@
 //! battle is its snapshots' (SRV-Q27 (1)): its events are the battle client's, and the fold only
 //! ends it.
 //!
-//! Each gap is a stub (`SRV-STUB-3` to `SRV-STUB-11` and the town lane's `TWN-STUB-13`,
+//! Each gap is a stub (`SRV-STUB-4` to `SRV-STUB-11` and the town lane's `TWN-STUB-13`,
 //! `docs/stubs.toml`, marked where its event is folded), lifted when its lane's events carry it
-//! (`SRV-STUB-2`, a hero's movement points, by `MovementChanged`). A reveal's content comes after
+//! (`SRV-STUB-2`, a hero's movement points, by `MovementChanged`; `SRV-STUB-3`, a hero coming
+//! into sight, by `HeroSighted`, E24 M5 T11b). A reveal's content comes after
 //! the events that a command told the viewer, when the command explored tiles for it
 //! ([`GameObservation::reveal`], E16 M5 T5c; `SRV-STUB-1` lifted): the tiles whose sight changed,
 //! the heroes, objects, empty boats, towns and (E08 T114b) map garrisons it newly sees. The gate is `tests/game_fold.rs`:
@@ -541,8 +542,8 @@ impl GameObservation {
     /// Folds an adventure event.
     fn fold_adventure(&mut self, event: AdventureEvent) {
         match event {
-            // A hero coming into sight is not carried (SRV-Q26 (c)): its owner, type and boat
-            // (stub: SRV-STUB-3); the mover's movement points come as `MovementChanged`.
+            // A hero coming into sight was told first, `HeroSighted` (SRV-Q26 (c), E24 M5 T11b);
+            // the mover's movement points come as `MovementChanged`.
             AdventureEvent::HeroStepped { hero, from: _, to }
             | AdventureEvent::HeroTeleported { hero, from: _, to } => match to {
                 Some(to) => {
@@ -553,6 +554,34 @@ impl GameObservation {
                 // It went out of sight.
                 None => self.remove_hero(hero),
             },
+            // E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into sight, told just before the
+            // step, jump or garrison exit that brings it there: its view and its type, each put
+            // in its place in id order as a reveal's heroes are.
+            AdventureEvent::HeroSighted {
+                hero,
+                hero_type,
+                owner,
+                pos,
+                boat,
+            } => {
+                let seen = MapHero {
+                    id: hero,
+                    owner,
+                    pos,
+                    boat,
+                    own: None,
+                };
+                put(&mut self.adventure.heroes, seen, |seen| seen.id);
+                if let Some(hero_type) = hero_type {
+                    let info = HeroInfo {
+                        id: hero,
+                        hero_type,
+                        details: None,
+                        army: None,
+                    };
+                    put(&mut self.heroes, info, |info| info.id);
+                }
+            }
             AdventureEvent::ObjectRemoved {
                 object_type,
                 anchor,
@@ -596,8 +625,8 @@ impl GameObservation {
                     None => self.remove_hero(hero),
                 }
             }
-            // The owner moves its own view back onto the map; a hero coming into sight is not
-            // carried for another viewer (SRV-Q26 (c); stub: SRV-STUB-3).
+            // The owner moves its own view back onto the map; another viewer is told a hero
+            // coming into sight (`HeroSighted` then `HeroStepped`, SRV-Q26 (c), E24 M5 T11b).
             AdventureEvent::GarrisonLeft { hero, town: _, pos } => {
                 let held = &mut self.adventure.garrison_heroes;
                 if let Some(at) = held.iter().position(|g| g.id == hero) {

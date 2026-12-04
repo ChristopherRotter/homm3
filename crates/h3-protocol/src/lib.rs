@@ -366,7 +366,11 @@ pub mod wire;
 /// `GameRejected` with the new `GameReject::NotOver` or `GameReject::Unverified`; a seat's
 /// `Pause` after the end is refused `GameOver`; an ended game's timers stop (a player whose clock
 /// ran told it stopped, after the end's events).
-pub const PROTOCOL_VERSION: u32 = 103;
+/// v104 (E24 M5 T11b, the map-client lane's, `cross-lane`; SRV-Q26 (c), MCL-Q53 (a)):
+/// `AdventureEvent::HeroSighted` (a hero come into the viewer's sight: its id, type where the
+/// game's store holds it, owner, tile and boat's type), told just before the step, jump or garrison exit that brings it there, so that the fold
+/// adds the hero and its type (`SRV-STUB-3`'s gap).
+pub const PROTOCOL_VERSION: u32 = 104;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

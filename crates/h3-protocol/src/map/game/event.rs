@@ -786,6 +786,20 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             creature: creature.raw(),
             count_word,
         },
+        // E24 M5 T11b (v104; SRV-Q26 (c)): what the viewer that newly sees the hero sees of it.
+        K::HeroSighted {
+            hero,
+            hero_type,
+            owner,
+            pos: p,
+            boat,
+        } => AdventureEvent::HeroSighted {
+            hero: hero.raw(),
+            hero_type: hero_type.map(|ty| ty.raw()),
+            owner: owner.raw(),
+            pos: pos(p),
+            boat,
+        },
         K::HeroTeleported {
             hero,
             from,

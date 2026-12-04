@@ -162,6 +162,17 @@ pub(in crate::town) fn at_town(
     started(rules, &setup(rules, Some(0), garrison, (ENTRANCE, army))).unwrap()
 }
 
+/// Red's hero `hero` coming into sight on the entrance, without a store of details (E24 M5 T11b).
+fn sighted(hero: HeroId) -> AdventureEventKind {
+    AdventureEventKind::HeroSighted {
+        hero,
+        hero_type: None,
+        owner: RED,
+        pos: ENTRANCE,
+        boat: None,
+    }
+}
+
 /// Makes `player`'s move `change` at `town`, its events.
 pub(in crate::town) fn row(
     rules: &Rules,
@@ -180,7 +191,7 @@ pub(in crate::town) fn row(
     }
     let made = state
         .move_town_hero(
-            (&rules.0, &rules.1),
+            (&rules.0, &rules.1, &[]),
             player,
             (town, MOST),
             change,
@@ -416,17 +427,25 @@ fn the_garrison_hero_leaves_onto_the_entrance_with_its_points_kept() {
     expected.hero_mut(VISITOR).unwrap().listed = 1;
     expected.hero_mut(second).unwrap().listed = 0;
     assert_eq!(state, expected);
+    // Blue, which sees the entrance and is not named, is told the hero first (E24 M5 T11b; no
+    // type: no store of details here).
     assert_eq!(
         events,
-        [AdventureEvent {
-            kind: AdventureEventKind::GarrisonLeft {
-                hero: VISITOR,
-                town: TOWN,
-                pos: ENTRANCE,
-                named: Viewers::NONE.with(RED),
+        [
+            AdventureEvent {
+                kind: sighted(VISITOR),
+                seen_by: Viewers::NONE.with(BLUE),
             },
-            seen_by: Viewers::NONE.with(RED).with(BLUE),
-        }]
+            AdventureEvent {
+                kind: AdventureEventKind::GarrisonLeft {
+                    hero: VISITOR,
+                    town: TOWN,
+                    pos: ENTRANCE,
+                    named: Viewers::NONE.with(RED),
+                },
+                seen_by: Viewers::NONE.with(RED).with(BLUE),
+            }
+        ]
     );
     let mut told = Vec::new();
     own.tell(&state, &mut told);
@@ -549,7 +568,7 @@ fn leaving_is_refused_without_a_garrison_hero_a_free_entrance_room_or_an_army() 
     );
     assert_eq!(
         copy.move_town_hero(
-            (&rules.0, &rules.1),
+            (&rules.0, &rules.1, &[]),
             RED,
             (TOWN, 1),
             TownHeroMove::Leave,
@@ -613,6 +632,11 @@ fn the_visitor_and_the_garrison_hero_swap_with_their_armies() {
                     named: Viewers::NONE.with(RED),
                 },
                 seen_by,
+            },
+            // E24 M5 T11b: blue, not named, told the hero coming out first.
+            AdventureEvent {
+                kind: sighted(VISITOR),
+                seen_by: Viewers::NONE.with(BLUE),
             },
             AdventureEvent {
                 kind: AdventureEventKind::GarrisonLeft {
@@ -962,13 +986,20 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
     let mut state = at_town(&rules, vec![], vec![stack(0, PEASANT, 4)]);
     let (red, blue) = (Viewers::NONE.with(RED), Viewers::NONE.with(BLUE));
     let mut events = Vec::new();
+    // E24 M5 T11b: the game's store of details, the visitor's type 7.
+    let mut details = crate::testing::hero_details(&[]);
+    details.hero_type = h3_content::HeroTypeId::from_raw(7);
+    let store = [
+        std::sync::Arc::new(crate::testing::hero_details(&[])),
+        std::sync::Arc::new(details),
+    ];
     for (change, named) in [
         (TownHeroMove::Enter, blue),
         (TownHeroMove::Leave, Viewers::NONE),
         (TownHeroMove::Enter, Viewers::NONE),
         (TownHeroMove::Leave, blue),
     ] {
-        let rules = (&rules.0, &rules.1);
+        let rules = (&rules.0, &rules.1, &store[..]);
         state
             .move_town_hero(rules, RED, (TOWN, MOST), change, named, &mut events)
             .unwrap();
@@ -985,6 +1016,15 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
         pos: ENTRANCE,
         named,
     };
+    // E24 M5 T11b: a viewer of the entrance not named is told what it sees of the hero coming
+    // out first (its type from the store).
+    let sighted = AdventureEventKind::HeroSighted {
+        hero: VISITOR,
+        hero_type: Some(h3_content::HeroTypeId::from_raw(7)),
+        owner: RED,
+        pos: ENTRANCE,
+        boat: None,
+    };
     // The owner is always named, a named viewer only among those that see the entrance.
     let both = red.union(blue);
     let kinds: Vec<_> = events.iter().map(|e| (e.kind, e.seen_by)).collect();
@@ -992,6 +1032,7 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
         kinds,
         [
             (entered(both), both),
+            (sighted, blue),
             (left(red), both),
             (entered(red), both),
             (left(both), both),
@@ -1012,6 +1053,7 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
         told(BLUE),
         [
             entered(blue),
+            sighted,
             AdventureEventKind::HeroStepped {
                 hero: VISITOR,
                 from: None,

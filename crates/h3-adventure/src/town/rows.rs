@@ -272,12 +272,16 @@ impl AdventureState {
     ///   ([`TownHeroError::EntranceHeld`]), `most` heroes of the player's on the map already
     ///   ([`TownHeroError::TooManyHeroes`]), an army without a stack ([`TownHeroError::EmptyArmy`]:
     ///   T-5's case only). Told to its owner and the viewers of the tile
-    ///   ([`AdventureEventKind::GarrisonLeft`]; as a hero's entering the map but by name).
+    ///   ([`AdventureEventKind::GarrisonLeft`]; as a hero's entering the map but by name), those
+    ///   not told it by name first told what they see of the hero
+    ///   ([`AdventureEventKind::HeroSighted`], its type from `store`, the game's store of hero
+    ///   details; E24 M5 T11b).
     /// - [`TownHeroMove::Swap`] (TWN-ROW-004; `town_swap_heroes` 0x5BE450): the player's visitor
     ///   and garrison hero change places, each with its army and record. Refused, in this order:
     ///   no garrison hero of the player's ([`TownHeroError::NoGarrisonHero`]), no visitor of the
     ///   player's ([`TownHeroError::NoVisitor`]; an ally's moves no hero, TD-17 by the reading).
-    ///   Told as the visitor's entering, then the garrison hero's leaving.
+    ///   Told as the visitor's entering, then the garrison hero's leaving (its sighting before
+    ///   it, as `Leave`'s).
     ///
     /// Before any of them, a town the map does not have is [`TownHeroError::UnknownTown`]. Returns
     /// the army slots that changed, `Enter`'s: the hero's ([`ArmyRef::Hero`]) then the garrison's
@@ -289,7 +293,7 @@ impl AdventureState {
     // rule: TWN-ROW-002, TWN-ROW-003, TWN-ROW-004
     pub fn move_town_hero<S: Sink>(
         &mut self,
-        (core, part): (&Ruleset, &AdventureRuleset),
+        (core, part, store): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
         player: PlayerId,
         (town, most): (TownId, u8),
         change: TownHeroMove,
@@ -304,12 +308,12 @@ impl AdventureState {
             }
             TownHeroMove::Leave => {
                 let entrance = self.check_leave(player, (town, most))?;
-                self.leave(core, player, (town, entrance, named), sink);
+                self.leave((core, store), player, (town, entrance, named), sink);
                 Ok(Vec::new())
             }
             TownHeroMove::Swap => {
                 let (at, entrance) = self.check_swap(player, town)?;
-                self.swap(core, player, (town, entrance, named), at, sink);
+                self.swap((core, store), player, (town, entrance, named), at, sink);
                 Ok(Vec::new())
             }
         }
@@ -405,7 +409,7 @@ impl AdventureState {
     /// `Leave`, checked ([`Self::check_leave`]), told by name to `named` (its owner among them).
     fn leave<S: Sink>(
         &mut self,
-        core: &Ruleset,
+        (core, store): (&Ruleset, &[Arc<HeroDetails>]),
         player: PlayerId,
         (town, entrance, named): (TownId, Pos, Viewers),
         sink: &mut S,
@@ -415,15 +419,35 @@ impl AdventureState {
         let hero = take(block, town);
         let id = hero.id;
         arrive(heroes, hero, entrance);
+        let named = named.intersection(seen_by);
+        self.sighted_out(store, (id, entrance), seen_by.difference(named), sink);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonLeft {
                 hero: id,
                 town,
                 pos: entrance,
-                named: named.intersection(seen_by),
+                named,
             },
             seen_by,
         });
+    }
+
+    /// Tells `newly`, the viewers of the entrance not told a garrison exit by name, what every
+    /// viewer sees of the hero `hero` come out onto it ([`AdventureEventKind::HeroSighted`]; E24 M5
+    /// T11b, SRV-Q26 (c)), just before its [`AdventureEventKind::GarrisonLeft`], which they are
+    /// told as a hero coming into sight there; nothing when none is.
+    fn sighted_out<S: Sink>(
+        &self,
+        store: &[Arc<HeroDetails>],
+        (hero, entrance): (HeroId, Pos),
+        newly: Viewers,
+        sink: &mut S,
+    ) {
+        if !newly.is_empty() {
+            let index = self.heroes().partition_point(|on| on.id < hero);
+            let hero_type = details_of(store, hero).map(|details| details.hero_type);
+            self.tell_sighted((index, hero_type), (entrance, false), newly, sink);
+        }
     }
 
     /// `Swap`'s checks: the visitor's place and the entrance.
@@ -439,7 +463,7 @@ impl AdventureState {
     /// `Swap`, checked ([`Self::check_swap`]), told by name to `named` (its owner among them).
     fn swap<S: Sink>(
         &mut self,
-        core: &Ruleset,
+        (core, store): (&Ruleset, &[Arc<HeroDetails>]),
         player: PlayerId,
         (town, entrance, named): (TownId, Pos, Viewers),
         at: usize,
@@ -456,22 +480,25 @@ impl AdventureState {
         place(block, town, entering);
         arrive(heroes, leaving, entrance);
         let named = named.intersection(seen_by);
-        for kind in [
-            AdventureEventKind::GarrisonEntered {
+        sink.emit(AdventureEvent {
+            kind: AdventureEventKind::GarrisonEntered {
                 hero: visitor,
                 town,
                 pos: entrance,
                 named,
             },
-            AdventureEventKind::GarrisonLeft {
+            seen_by,
+        });
+        self.sighted_out(store, (held, entrance), seen_by.difference(named), sink);
+        sink.emit(AdventureEvent {
+            kind: AdventureEventKind::GarrisonLeft {
                 hero: held,
                 town,
                 pos: entrance,
                 named,
             },
-        ] {
-            sink.emit(AdventureEvent { kind, seen_by });
-        }
+            seen_by,
+        });
     }
 
     /// Takes `town`'s garrison hero out of the game (E09 T28a, T28b2; survey `E09-towns.md` §8.1

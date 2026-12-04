@@ -29,8 +29,8 @@ use crate::{
 /// Moves blue's visitor `hero` of its town 1 into the town's garrison, the garrison's four imps
 /// joining its army (TWN-ROW-002), as blue's town screen would; its army after.
 fn enter(rules: &GameRuleset, game: &mut GameState, hero: HeroId) -> Vec<ArmyStack> {
-    let (adventure, _) = game.adventure_with_heroes();
-    let parts = (rules.core(), rules.adventure());
+    let (adventure, store) = game.adventure_with_heroes();
+    let parts = (rules.core(), rules.adventure(), store);
     adventure
         .move_town_hero(
             parts,

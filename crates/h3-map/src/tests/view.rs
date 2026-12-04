@@ -2555,6 +2555,17 @@ fn check_told(
                 later.clear();
                 today.clear();
             }
+            // E24 M5 T11b: a hero coming into the viewer's sight is told first, another
+            // player's that the viewer did not see; the step, jump or garrison exit that follows
+            // puts it on the map.
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroSighted { hero, owner, .. },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                prop_assert!(owner != viewer, "{:?}", event);
+                prop_assert!(!heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
+            }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
             GameEvent::Adventure(AdventureEvent {

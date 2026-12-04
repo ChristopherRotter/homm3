@@ -11,7 +11,8 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_content::{
-    ArtifactTypeId, ContentKey, CreatureTypeId, Formation, ResourceId, SkillId, TerrainId,
+    ArtifactTypeId, ContentKey, CreatureTypeId, Formation, HeroTypeId, ResourceId, SkillId,
+    TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroChange, Position, PrimarySkill, VisitBonus};
@@ -1393,6 +1394,17 @@ impl Viewers {
     pub const fn intersection(self, other: Self) -> Self {
         Self(self.0 & other.0)
     }
+
+    /// The players in this set and not in `other`.
+    #[must_use]
+    pub const fn difference(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
+    }
+
+    /// Whether the set holds no player.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
 }
 
 /// The bit of `player` in [`Viewers`], in the players who bought a type (E08 T14b) and in those
@@ -1436,6 +1448,26 @@ pub enum AdventureEventKind {
         seen_from: Viewers,
         /// The players that see the hero on the tile it entered (likewise).
         seen_to: Viewers,
+    },
+    /// A hero came into the sight of players that did not see it (ADV-FOG-004, ADV-FOG-006; E24
+    /// M5 T11b, SRV-Q26 (c)): what every viewer sees of it, as the observation shows it. Told just
+    /// before the step ([`Self::HeroStepped`]), the jump ([`Self::HeroTeleported`]) or the
+    /// garrison exit ([`Self::GarrisonLeft`]) that brings it into their sight, so that a viewer
+    /// knows the hero that event names. Seen by exactly the players that see the hero where it
+    /// now stands and did not see it before; a garrison exit's only by those of them not told the
+    /// exit by name (its `named`).
+    HeroSighted {
+        /// The hero.
+        hero: HeroId,
+        /// Its hero type, from the game's store of details (none when the store does not hold
+        /// the hero's: an adventure played without the game, whose observation tells no type).
+        hero_type: Option<HeroTypeId>,
+        /// Its owner.
+        owner: PlayerId,
+        /// The tile it now stands on.
+        pos: Pos,
+        /// Its boat's type when it is in a boat (appearance only, as the observation's).
+        boat: Option<u8>,
     },
     /// An object left the map (ADV-OBJ-005; a pickup in E08 T13b, an accepted border guard in
     /// T15a). Seen by the players that see

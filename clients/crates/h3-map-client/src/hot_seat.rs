@@ -99,8 +99,8 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation, GameQuery,
-    GameRecordHeader, GameReject, GameResult, MapIdentity,
+    AdventureEvent, Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation,
+    GameQuery, GameRecordHeader, GameReject, GameResult, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -269,6 +269,28 @@ fn unready(colour: u8) -> String {
     format!("colour {colour}: told the game before its snapshot")
 }
 
+/// Each hero `messages` bring into sight (`AdventureEvent::HeroSighted`, protocol v104) that
+/// `view` does not show, folded into it on the tile it first came into sight on (E24 M5 T11b,
+/// design §5.50, *provisional*): a view set up again from where it was left shows it from its
+/// start, its step into sight then taken unseen onto that tile
+/// (`h3_map_view::turn::record_walks`), its later steps a known hero's.
+fn sight<'m>(view: &mut GameObservation, messages: impl Iterator<Item = &'m ServerMessage>) {
+    for message in messages {
+        let ServerMessage::GameEvents { events, .. } = message else {
+            continue;
+        };
+        for event in events {
+            if let GameEvent::Adventure {
+                event: AdventureEvent::HeroSighted { hero, .. },
+            } = event
+                && view.adventure.heroes.iter().all(|h| h.id != *hero)
+            {
+                view.fold(event);
+            }
+        }
+    }
+}
+
 /// A message's number in the player's sequence, if it has one.
 fn number(message: &ServerMessage) -> Option<u32> {
     match message {
@@ -360,6 +382,10 @@ pub struct HotSeat<'r> {
     /// The map file as the game's replay names it (E24 M5 T7a, [`HotSeat::replay`]): its name, its
     /// bytes' hash, the import's version.
     map: MapRef,
+    /// Where each human's view was last seen through, by player (E24 M5 T11b, design §5.50): as
+    /// another human's turn ended, whose moves the shared screen showed live
+    /// ([`HotSeat::start_of`]).
+    seen: Vec<Option<Left>>,
 }
 
 impl std::fmt::Debug for HotSeat<'_> {
@@ -440,6 +466,7 @@ impl<'r> HotSeat<'r> {
             rules,
             picks: game.seed ^ PICKS,
             told: vec![Vec::new(); seats.len()],
+            seen: vec![None; seats.len()],
             seats,
             seq: 0,
             fight: None,
@@ -507,17 +534,24 @@ impl<'r> HotSeat<'r> {
     /// `GameState::waiting_for`, GAM-DEC-002; a battle's defender that won, outside its turn),
     /// else the one whose turn runs; none while no human may (E10's end). In its battle (E24 M5
     /// T6a) the human too, its legal commands the battle's: the host plays the other side at once.
+    /// In a battle of two humans (E24 M5 T11b, design §5.50) the one whose turn runs while the
+    /// battle is open, even while the other's side is to act (the engine's legal commands then the
+    /// other's alone: the battle's seat plays them, [`HotSeat::serve`]).
     #[must_use]
     pub fn turn(&self) -> Option<PlayerId> {
         let state = self.session.state();
         let may = |s: &&Seat| s.human && s.legal.is_some();
         let held = state.waiting_for().and_then(|p| self.seat(p)).filter(may);
-        held.or_else(|| {
+        let fighting = || {
+            self.fighting()
+                .filter(|&p| state.is_acting(p) && state.battle(p).is_some())
+        };
+        held.map(|s| s.player).or_else(fighting).or_else(|| {
             self.seats
                 .iter()
                 .find(|s| may(s) && state.is_acting(s.player))
+                .map(|s| s.player)
         })
-        .map(|s| s.player)
     }
 
     /// The player whose level-up holds the game (`GameState::waiting_for`, GAM-DEC-002), if one
@@ -546,6 +580,7 @@ impl<'r> HotSeat<'r> {
     /// read or fold; a computer may not end its turn.
     pub fn end_turn(&mut self) -> Result<Option<PlayerId>, String> {
         let player = self.turn().ok_or("no human's turn runs")?;
+        self.passing(player);
         self.command(player, GameCommand::EndTurn {})?;
         self.settle()?;
         Ok(self.turn())
@@ -569,6 +604,9 @@ impl<'r> HotSeat<'r> {
         if self.turn() != Some(player) {
             let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
             return Err(format!("colour {colour}: not the human in turn"));
+        }
+        if matches!(command, GameCommand::EndTurn {}) {
+            self.passing(player);
         }
         self.seq += 1;
         let mut out = Vec::new();
@@ -894,6 +932,12 @@ impl<'r> HotSeat<'r> {
     /// A frame does not read or fold; the unowned side's turns do not end; a computer may not end
     /// its turn.
     pub fn elapse(&mut self, now: u64) -> Result<(), String> {
+        if let Some(player) = self
+            .turn()
+            .filter(|_| self.deadline().is_some_and(|d| d <= now))
+        {
+            self.passing(player);
+        }
         let mut out = Vec::new();
         self.session.elapse(now, &mut out);
         self.deliver(out)?;
@@ -911,6 +955,35 @@ impl<'r> HotSeat<'r> {
     #[must_use]
     pub fn record(&self, player: PlayerId) -> Option<String> {
         self.session.record(player)
+    }
+
+    /// Every other human's view seen through now, as `ending`'s turn is about to end (its End
+    /// Turn, or its clock's): a hot seat's humans share the screen, so each saw that turn live
+    /// (E24 M5 T11b, design §5.50; the original's hand-over replays none of it, §5.31).
+    fn passing(&mut self, ending: PlayerId) {
+        for i in 0..self.seats.len() {
+            let seat = &self.seats[i];
+            if seat.human && seat.player != ending {
+                self.seen[i] = self.leave(seat.player, Vec::new());
+            }
+        }
+    }
+
+    /// Where `player`'s view starts again (E24 M5 T11b, design §5.50, *provisional*): the later of
+    /// where it was `left` and where it was last seen through another human's turn's end (a hot
+    /// seat's: that turn was seen live, its walks are not played again before the cover), its
+    /// heroes' facings `left`'s; none: the whole record.
+    #[must_use]
+    pub fn start_of(&self, player: PlayerId, left: Option<Left>) -> Option<Left> {
+        let seen = self.seen.get(player.index()).cloned().flatten();
+        match (left, seen) {
+            (Some(left), Some(seen)) if seen.n > left.n => Some(Left {
+                facings: left.facings,
+                ..seen
+            }),
+            (None, seen) => seen,
+            (left, _) => left,
+        }
     }
 
     /// `player`'s view left now with its heroes' `facings` (E24 M5 T3b, [`Left`]); none for a
@@ -953,13 +1026,18 @@ impl<'r> HotSeat<'r> {
             let facings = Vec::new();
             return Ok((record, Live { facings, picks }));
         };
-        let snapshot = ServerMessage::GameSnapshot {
-            n: left.n,
-            observation: left.view.clone(),
-        };
         let later = told
             .iter()
             .filter(|m| number(m).is_some_and(|n| n > left.n));
+        // A hero another's turn brought into sight since (E24 M5 T11b, design §5.50,
+        // *provisional*): its look as the record's `HeroSighted` tells it (protocol v104), folded
+        // into the start so that the view lays it out, on the tile it first came into sight on.
+        let mut view = left.view.clone();
+        sight(&mut view, later.clone());
+        let snapshot = ServerMessage::GameSnapshot {
+            n: left.n,
+            observation: view,
+        };
         let messages = core::iter::once(snapshot).chain(later.cloned()).collect();
         header.first = left.n;
         let live = Live {
@@ -1622,6 +1700,111 @@ pub(crate) mod tests {
         assert_eq!(seat.told(), told);
     }
 
+    /// Red's hero in the west, Blue's beyond its sight on the same row.
+    const SIGHTED: &str = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [3, 3] }, { at = [22, 3], owner = 1 }]\nview = [0, 0, 0]\n";
+
+    #[test]
+    fn a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again() {
+        // E24 M5 T11b (the third hand test's 7, design §5.50): Blue's hero walks west into Red's
+        // sight in Blue's turn. Red's folded view holds it (`HeroSighted`, protocol v104; before,
+        // the fold could not add it and Red's view never showed it); Red's view set up again from
+        // where it was left starts with it on the tile it came into sight on, its walk there a
+        // known hero's, its step into sight first.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("sighted", SIGHTED);
+        let bytes = std::fs::read(&file.0).unwrap();
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let left = hot.leave(red, Vec::new()).unwrap();
+        assert_eq!(hot.end_turn().unwrap(), Some(blue));
+        let (theirs, at) = hero(&hot, blue);
+        let place = |view: &GameObservation| {
+            let hero = view.adventure.heroes.iter().find(|h| h.id == theirs);
+            hero.map(|h| (h.pos, h.owner))
+        };
+        let held = |hot: &HotSeat<'_>| place(hot.seat(red).unwrap().view.as_ref().unwrap());
+        assert_eq!(held(&hot), None);
+        // In legs of four: a path ends at the tiles its walker explored.
+        for leg in [1..=4, 5..=8, 9..=12, 13..=14] {
+            let path = leg.map(|k| WirePos { x: at.x - k, ..at }).collect();
+            assert_eq!(hot.play(blue, walk(theirs, path)).unwrap(), None);
+        }
+        views_are_the_engine_s(&hot, &rules);
+        // The tile it came into sight on, as Red's record tells it.
+        let (since, live) = hot.since(red, Some(&left)).unwrap();
+        let sighted: Vec<WirePos> = since.messages[1..]
+            .iter()
+            .flat_map(|m| match m {
+                ServerMessage::GameEvents { events, .. } => events.clone(),
+                _ => Vec::new(),
+            })
+            .filter_map(|e| match e {
+                GameEvent::Adventure {
+                    event:
+                        AdventureEvent::HeroSighted {
+                            hero, pos, owner, ..
+                        },
+                } if hero == theirs => Some((pos, owner)),
+                _ => None,
+            })
+            .map(|(pos, owner)| {
+                assert_eq!(owner, 1);
+                pos
+            })
+            .collect();
+        let [first] = sighted[..] else {
+            panic!("sighted {sighted:?}");
+        };
+        assert!(first.x < at.x && held(&hot).is_some_and(|(pos, _)| pos.x < first.x));
+        let ServerMessage::GameSnapshot { observation, .. } = &since.messages[0] else {
+            panic!("no snapshot first");
+        };
+        let standing = observation.adventure.heroes.iter().find(|h| h.id == theirs);
+        assert_eq!(standing.map(|h| (h.pos, h.owner)), Some((first, 1)));
+        assert!(observation.heroes.iter().any(|h| h.id == theirs));
+        assert_eq!(observation.adventure.heroes.len(), 2);
+        // Laid out: Blue's hero shown at the start, its walk on from there a known hero's.
+        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
+        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        assert!(played.shown.iter().any(|&(id, _)| id == theirs));
+        let walked: Vec<_> = played.others.iter().flat_map(|o| &o.walks).collect();
+        let [walk] = walked[..] else {
+            panic!("{} walks", walked.len());
+        };
+        assert_eq!(walk.hero, theirs);
+        assert_eq!(walk.steps[0].from, None);
+        assert!(walk.steps.len() > 1);
+        // The whole record's start: the game's, Blue's hero not in it.
+        let (whole, _) = hot.since(red, None).unwrap();
+        let ServerMessage::GameSnapshot { observation, .. } = &whole.messages[0] else {
+            panic!("no snapshot first");
+        };
+        assert_eq!(observation.adventure.heroes.len(), 1);
+        // Blue's End Turn: Red saw Blue's turn live (a hot seat's shared screen), so Red's view
+        // starts again where it ended, Blue's hero where it stands, no walk played again before
+        // the cover; the heroes' facings the view left's.
+        assert_eq!(hot.start_of(red, Some(left.clone())), Some(left.clone()));
+        let left = Left {
+            facings: vec![(hero(&hot, red).0, 3)],
+            ..left
+        };
+        assert_eq!(hot.end_turn().unwrap(), Some(red));
+        let from = hot.start_of(red, Some(left.clone())).unwrap();
+        assert!(from.n > left.n);
+        assert_eq!(from.facings, left.facings);
+        assert_eq!(place(&from.view), held(&hot));
+        // Blue's next view (its first too) starts where Red's day-1 turn ended.
+        assert!(hot.start_of(blue, None).is_some_and(|b| b.n < from.n));
+        let (since, live) = hot.since(red, Some(&from)).unwrap();
+        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
+        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        assert!(played.others.iter().all(|o| o.walks.is_empty()));
+        assert!(played.shown.iter().any(|&(id, _)| id == theirs));
+    }
+
     #[test]
     fn a_view_left_is_set_up_again_from_where_it_was_left() {
         // E24 M5 T3b: Red's view left after its End Turn (its facings kept); at its next turn its
@@ -2186,6 +2369,56 @@ pub(crate) mod tests {
                 "End Turn 1: no human's turn runs: the turns stop"
             ]
         );
+    }
+
+    /// Red's hero beside Blue's, Blue's an Archangel, faster than Red's army.
+    pub(crate) const DUEL_SWIFT: &str = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [3, 3] }, { at = [4, 3], owner = 1, map_army = [[13, 1]] }]\n\
+         view = [0, 0, 0]\n";
+
+    #[test]
+    fn a_two_humans_battle_whose_defender_acts_first_keeps_the_attacker_in_turn() {
+        // E24 M5 T11b (the third hand test's 8, design §5.50): Red's hero attacking Blue's in
+        // Red's turn, Blue's Archangel to act first: the engine lists the battle's legal commands
+        // for Blue alone, yet Red stays the human in turn while the battle is open (its turn runs,
+        // its battle held: before, no human was, and play ended); after the battle as before.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("duel-swift", DUEL_SWIFT);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
+        assert_eq!(hot.fighters(), [Some(red), Some(blue)]);
+        assert_eq!(hot.seat(red).unwrap().legal, None);
+        assert!(hot.seat(blue).unwrap().legal.is_some());
+        assert_eq!((hot.turn(), hot.fighting()), (Some(red), Some(red)));
+        // Through the battle: Red in turn at every pass while it is open, whichever side acts.
+        let mut seat = hot.battle().unwrap();
+        let mut acted = [false, false];
+        for _ in 1..2_000 {
+            assert!(hot.serve(&mut seat).unwrap().is_empty());
+            seat.poll(0).unwrap();
+            if seat.over() {
+                break;
+            }
+            assert_eq!(hot.turn(), Some(red));
+            for (side, player) in [(0, red), (1, blue)] {
+                acted[side] |= hot.seat(player).unwrap().legal.is_some();
+            }
+            if let Some((legal, _)) = seat.turn() {
+                let command = strike(legal);
+                seat.send(command).unwrap();
+            }
+        }
+        assert!(seat.over());
+        assert_eq!(acted, [true, true]);
+        // Handed back: the battle's end decides as before (here the game over or Red's turn on).
+        let after = hot.returned();
+        assert_eq!(after, hot.turn());
+        assert!(after.is_none() || after == Some(red), "{after:?}");
+        views_are_the_engine_s(&hot, &rules);
     }
 
     /// E24 M5 T6e1's maps (design §5.37): Red's hero on (5, 5) with 150 Marksmen, a second hero of

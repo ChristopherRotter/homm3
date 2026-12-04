@@ -41,8 +41,9 @@
 //!   under way at the record's start or at its end is read too ([`Played::waits`],
 //!   [`OtherTurn::open`]); each command's steps a move of their own ([`OtherEnd`]), with what the
 //!   command then takes, removes or flags; a hero the record's start does not show is left out
-//!   (MCL-Q53: the record tells nothing of its look), its commands' results as a stepless
-//!   command's ([`Played::between`]).
+//!   (MCL-Q53 (c): its look told since protocol v104, `HeroSighted`, which a hot seat's view set
+//!   up again folds into its start, E24 M5 T11b; a whole record's start does not), its commands'
+//!   results as a stepless command's ([`Played::between`]).
 //! - **The viewer's commands** ([`Command`], E24 M4 T4c): each one echoed, in order, for a record
 //!   played without a recording (`crate::director`).
 
@@ -1035,7 +1036,7 @@ fn other_event(
 ) {
     match event {
         AdventureEvent::HeroStepped { hero, from, to } => {
-            // stub: MCL-Q53 (a hero coming into sight: its owner, type and boat not told)
+            // stub: MCL-Q53 (c) (a hero the start does not show; its look told since v104)
             if !seen.known.contains(hero) {
                 return;
             }

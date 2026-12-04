@@ -255,12 +255,23 @@ fn the_door_relocates_the_hero_without_a_battle_or_a_visit() {
     let made = cast(&mut state, &rules, door(3, p(2, 2))).unwrap();
     assert_eq!(made.0, Ok(()));
     assert_eq!(caster(&state), (p(2, 2), 0, 1));
-    // Blue sees the caster land beside its hero on (9, 8), not leave (0, 0).
+    // Blue sees the caster land beside its hero on (9, 8), not leave (0, 0): told the hero there
+    // first (E24 M5 T11b).
     let mut state = door_world(&rules);
     let made = cast(&mut state, &rules, door(3, p(8, 7))).unwrap();
+    assert!(
+        matches!(
+            made.1[0],
+            AdventureEvent {
+                kind: AdventureEventKind::HeroSighted { owner: RED, pos, .. },
+                seen_by,
+            } if pos == p(8, 7) && seen_by == Viewers::NONE.with(BLUE)
+        ),
+        "{made:?}"
+    );
     let AdventureEventKind::HeroTeleported {
         seen_from, seen_to, ..
-    } = made.1[0].kind
+    } = made.1[1].kind
     else {
         panic!("{made:?}");
     };

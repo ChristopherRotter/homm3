@@ -164,18 +164,33 @@ fn a_walker_boards_an_empty_boat_and_its_walk_ends_there() {
         (p(3, 2), true, Some(HERO), Some(RED))
     );
     assert!(!state.is_empty_boat(p(3, 2)) && state.is_empty_boat(p(6, 3)));
+    // Blue's hero at (7, 7) sees the boat's tile, not (2, 2): blue is told the hero there first,
+    // not yet in the boat (E24 M5 T11b).
+    assert_eq!(
+        events[0],
+        AdventureEvent {
+            kind: AdventureEventKind::HeroSighted {
+                hero: HERO,
+                hero_type: None,
+                owner: RED,
+                pos: p(3, 2),
+                boat: None,
+            },
+            seen_by: Viewers::NONE.with(PlayerId::new(1)),
+        }
+    );
     // The step, then the boarding, told to those that see the hero on the boat's tile.
     let AdventureEventKind::HeroStepped {
         to: Some(to),
         seen_to,
         ..
-    } = events[0].kind
+    } = events[1].kind
     else {
         panic!("{events:?}");
     };
-    assert_eq!((to, events[1].seen_by), (p(3, 2), seen_to));
+    assert_eq!((to, events[2].seen_by), (p(3, 2), seen_to));
     assert_eq!(
-        told(&events),
+        told(&events[1..]),
         [AdventureEventKind::Boarded {
             hero: HERO,
             boat: 0,
@@ -642,6 +657,46 @@ fn a_boat_lands_on_a_free_coastal_tile_and_is_left_behind_facing_the_landing_s_w
             (from, facing)
         );
     }
+}
+
+// covers: ADV-FOG-004, ADV-SEA-003
+#[test]
+fn a_landing_into_another_player_s_sight_shows_the_hero_on_land() {
+    // E24 M5 T11b: blue's hero at (0, 7) sees the coast's (5, 6) and not the water's (6, 5) (no
+    // fringe): red's hero lands from (6, 5) onto (5, 6), and blue, told no `Landed`, is told the
+    // hero there without its boat, as it now stands.
+    let (rules, _, _) = sea_rules(false);
+    let mut state = sea_state(&rules, p(2, 2), |setup| setup.heroes[1].pos = p(0, 7));
+    aboard(&mut state, 0, 1500);
+    state.heroes[0].pos = p(6, 5);
+    let blue = Viewers::NONE.with(PlayerId::new(1));
+    assert!(
+        !state
+            .viewers(&rules.0, RED, p(6, 5))
+            .contains(PlayerId::new(1))
+    );
+    let (_, events) = sail(&mut state, &rules, &[], &[p(5, 6)]).unwrap();
+    assert_eq!(hero(&state).0, p(5, 6));
+    assert_eq!(events.len(), 3, "{events:?}");
+    assert_eq!(
+        events[0],
+        AdventureEvent {
+            kind: AdventureEventKind::HeroSighted {
+                hero: HERO,
+                hero_type: None,
+                owner: RED,
+                pos: p(5, 6),
+                boat: None,
+            },
+            seen_by: blue,
+        }
+    );
+    assert!(matches!(
+        events[1].kind,
+        AdventureEventKind::HeroStepped { .. }
+    ));
+    assert!(matches!(events[2].kind, AdventureEventKind::Landed { .. }));
+    assert!(!events[2].seen_by.contains(PlayerId::new(1)));
 }
 
 // covers: ADV-SEA-003

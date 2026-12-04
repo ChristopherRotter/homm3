@@ -102,7 +102,8 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
   at run time is phased out (facts first; the map's pictures later, by an ADR amending ADR-0020
   point 8, so that a generated map reveals its contents only as discovered: the wire would carry
   them). The wire needs, once the adventure lane tells them: a hero coming into sight with its
-  owner, type and boat (MCL-Q53 (a), `SRV-STUB-3`), a flagged mine's production (MCL-Q55 (a),
+  owner, type and boat (MCL-Q53 (a), `SRV-STUB-3`: **built** 2026-12-04 by E24 M5 T11b,
+  `cross-lane`, protocol v104's `AdventureEvent::HeroSighted` and its fold), a flagged mine's production (MCL-Q55 (a),
   `SRV-STUB-10`). E24 M5 hosts `h3_protocol::session::game::GameSession` in-process for the hot
   seat (a seat per human, `GameOptions::clock` for the turn's duration, `GameSession::record`
   per seat); a computer colour's turn is ended at once by the host until E31 (`MCL-STUB-5`). M5 T2

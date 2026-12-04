@@ -274,7 +274,11 @@ clock and the battles as the original's.
   "M5's third hand test"), its findings cut by the user into T11a to T11d (the queue's T8 entry):
   T11a **done** 2026-12-04 (the log's "M5 T11a", design §5.49: a hero's cast's turn goes on, the
   movement shade again in the client's profile; `cross-lane` in the client lane's `h3-view` and
-  `h3-battle-client`); then T11b to T11d, a fourth hand test and M5 archived.
+  `h3-battle-client`), T11b **done** 2026-12-04 (the log's "M5 T11b", design §5.50: a two humans'
+  battle whose defender acts first keeps the attacker in turn; the engine tells a hero coming into
+  sight, `HeroSighted`, protocol v104, and a view set up again starts with it; another human's turn
+  seen live, not played again before the cover; `cross-lane` in the adventure and server lanes'
+  crates); then T11c, T11d, a fourth hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -630,6 +634,15 @@ here.
   stay on; a closed dialog keyed by the millisecond it was asked (none asked again on a run from
   before it); the composite drawn whole at each change; the System Options button not built where
   no host lends dialogs (`h3-map-view play`).
+- Two humans meeting (M5 T11b, *provisional*; design §5.50): in a battle of two humans the
+  fighting human whose turn runs is the human in turn while the battle is open, whichever side
+  acts (`HotSeat::turn`); a human's view starts again where another human's turn ended, that
+  turn seen live on the shared screen and not played again before the cover (`HotSeat::start_of`,
+  the original's hand-over; before, another human's walks in sight were played first and the
+  cover lost); a view without a hero starts on its selected town; a view's start holds every hero
+  the record since brought into sight (`HeroSighted`, v104) on the tile it first came into sight
+  on, shown from the start rather than at its step into sight; a whole record's viewer still
+  leaves such a hero out (MCL-Q53 (c)).
 
 **M7's** (queued for its closure, T8):
 

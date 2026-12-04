@@ -349,7 +349,8 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
   a server's generated map reveals its contents only as discovered). E24 M5 (hot seat, in-process)
   reads no rules table and no map text in play, so it needs, each built plainly in the client
   meanwhile: (1) **MCL-Q53 (a)**: a hero coming into another player's sight told with its owner,
-  type and boat (your inbox since 2026-11-09, with the server lane's `SRV-STUB-3`); (2) **MCL-Q54
+  type and boat (**built** 2026-12-04 by E24 M5 T11b, `cross-lane`: `AdventureEventKind::HeroSighted`,
+  `move_town_hero` given the details store; nothing left to act on); (2) **MCL-Q54
   (a)**: a Pandora's Box's reward record as the original shows it (the parts the hero does not
   get, the creatures' order between those that joined and those without room, an empty Box,
   ADVEVENT 15); (3) **MCL-Q55 (a)**: a flagged mine's production (the new owner's view, then the
@@ -361,8 +362,8 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
 - 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **for your planning,
   nothing to do now**): three facts a player's record lacks that the map viewer would show, each a
   question there with the gap built plainly meanwhile: (1) **MCL-Q53**, a hero coming into sight
-  arrives as `HeroStepped { from: None }` without owner, type or boat (`SRV-STUB-3`, your inbox
-  since 2026-11-09): the viewer leaves its walk out (`economy-guards-s1` Red, `sea-*-d28`); (2)
+  arrives as `HeroStepped { from: None }` without owner, type or boat (**built** 2026-12-04 by E24
+  M5 T11b: `HeroSighted`, `SRV-STUB-3` lifted); (2)
   **MCL-Q55**, a flagged mine's production (`SRV-STUB-10`): the viewer captions the mine's box with
   the original's income; (3) **MCL-STUB-4**, the seven days without a town (E10): when you build
   them, their warnings (GENRLTXT 7's box, the days left, the banishment) as events in the record,
