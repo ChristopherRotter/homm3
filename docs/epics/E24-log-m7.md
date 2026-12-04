@@ -164,3 +164,32 @@ sequences and ten sequences recorded twice; nothing of ours drawn (T2).
 - **Checked:** every sequence's second run `ok`; `python3 -m unittest test_h3map`; the scoped
   verify (`check-exe-map` asked for the two vtables' entries: `framed_dialog_vtable`,
   `quick_view_dialog_vtable`).
+
+### M7 T1b2b — the original's town screen recorded: the switches, Space, the closing, the music (2026-12-04)
+
+On `map-client/e24-m7-t1b2b` (from `master` after T1b2a's #1417). Eight sequences recorded twice
+and one still; nothing of ours drawn (T2).
+
+- **Cut at the start:** offered in two (the music, which needs the harness's new hook, apart);
+  the user took it whole.
+- **The harness** (the common capture harness, additive; the runbook's "The town screen's
+  sequences", README's `xdd.c` row): xdd.c's 13. (`H3MUSIC`: `play_music` 0x59ACB0's entry jumps
+  to `music_thunk`, which logs `<time> <name> <loops> <stop>` to the clock's `music`, then runs
+  the entry's three instructions and goes on; the ack's twentieth field, `ACK_FIELDS` 20;
+  `h3drive.music`); a town sequence's `every` (spans of milliseconds whose every screen is
+  dumped: the switches' and the closing's fades) and `music` (`town_music`: `<ms> music <name>
+  <loops> <stop>`); the screens after the closing keep their boxes and `-` (the town screen's
+  manager gone). Checks in `test_h3map.py` (`every`, `music`, the music lines). The silent
+  captures keep the music's volume 0, where `play_music` asks for nothing: the hook logs what the
+  game asks for, not what plays.
+- **Recorded** (design §7.13, "T1b2b"): `list-three-slot`, `list-three-keys`, `list-five-keys`,
+  `list-pair-music` (the new still `list-pair`: Castle, Castle, Rampart), `castle-space`,
+  `castle-exit`, `castle-return`, `castle-escape`. They confirm T1a2's switch (the busy cursor,
+  the fades as the opening's, the status bar emptied, Up and Down's bounds) and music (the
+  faction's track looping with the effects stopped; the same faction's asked for again); they add
+  that Up, Down, Space, Enter and Escape act at the key's release (Enter and Escape press Exit at
+  the key down), a slot at its press, that Up moves the list's top whenever it is above 0, the
+  frame steps' resumption after a switch, that the closing asks for no music, and a second Space
+  that did nothing (an open point for T3: the situation's hand-written garrison hero suspected).
+- **Checked:** every sequence's second run `ok`, the still's too; `python3 -m unittest
+  test_h3map test_h3drive`; the scoped verify.

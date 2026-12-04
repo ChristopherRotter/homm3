@@ -209,3 +209,132 @@ inputs = [
     { at = 800, click = [768, 397] },
     { at = 1100, pointer = [233, 470] },
 ]
+
+# T1b2b (design §7.9, §7.11): a switch by a list slot (Rampart to Castle), the fades' every
+# screen; the music asked for at the opening and at the switch (xdd.c's 13.).
+[[sequence]]
+id = "list-three-slot"
+situation = "list-three"
+town = [20, 10]
+ms = 1300
+music = true
+every = [[400, 750]]
+why = "The first slot clicked (Ashford): the busy cursor, the fades, the new town's pieces, the list as it stands, the status bar emptied; the pointer moved after it."
+inputs = [
+    { at = 400, click = [768, 446] },
+    { at = 1100, pointer = [233, 470] },
+]
+
+# T1b2b: switches by Up and Down on three towns: Up to the first, Up there (nothing), Down twice
+# to the last, Down there (nothing).
+[[sequence]]
+id = "list-three-keys"
+situation = "list-three"
+town = [20, 10]
+ms = 3400
+every = [[400, 750], [1000, 1350], [1600, 1950], [2200, 2550], [2800, 3150]]
+why = "Up (Ashford), Up at the first town, Down (Briarwood), Down (Coldpeak), Down at the last town."
+inputs = [
+    { at = 400, keydown = "Up" },
+    { at = 450, keyup = "Up" },
+    { at = 1000, keydown = "Up" },
+    { at = 1050, keyup = "Up" },
+    { at = 1600, keydown = "Down" },
+    { at = 1650, keyup = "Down" },
+    { at = 2200, keydown = "Down" },
+    { at = 2250, keyup = "Down" },
+    { at = 2800, keydown = "Down" },
+    { at = 2850, keyup = "Down" },
+]
+
+# T1b2b: switches on five towns, the last shown (the list's top 2): Down there (nothing), Up
+# three times (the list's top moved when the place leaves the view), a slot clicked.
+[[sequence]]
+id = "list-five-keys"
+situation = "list-five"
+town = [18, 18]
+ms = 3400
+every = [[400, 750], [1000, 1350], [1600, 1950], [2200, 2550], [2800, 3150]]
+why = "Down at the last town, Up three times (Duskmoor, Coldpeak, Briarwood: the list's top), the third slot clicked."
+inputs = [
+    { at = 400, keydown = "Down" },
+    { at = 450, keyup = "Down" },
+    { at = 1000, keydown = "Up" },
+    { at = 1050, keyup = "Up" },
+    { at = 1600, keydown = "Up" },
+    { at = 1650, keyup = "Up" },
+    { at = 2200, keydown = "Up" },
+    { at = 2250, keyup = "Up" },
+    { at = 2800, click = [768, 510] },
+]
+
+# T1b2b: the music at a switch to a town of the same faction (asked for again, the playing track:
+# play_music drops it) and of another.
+[[sequence]]
+id = "list-pair-music"
+situation = "list-pair"
+town = [20, 10]
+ms = 1700
+music = true
+every = [[400, 750], [1000, 1350]]
+why = "The first slot clicked (Ashford, Castle as Briarwood), then the third (Coldpeak, Rampart)."
+inputs = [
+    { at = 400, click = [768, 446] },
+    { at = 1000, click = [768, 510] },
+]
+
+# T1b2b (design §7.8): Space swaps the garrison hero and the visitor, twice.
+[[sequence]]
+id = "castle-space"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 1200
+every = [[400, 450], [800, 850]]
+why = "Space pressed twice: the two heroes swapped and back."
+inputs = [
+    { at = 400, keydown = "space" },
+    { at = 450, keyup = "space" },
+    { at = 800, keydown = "space" },
+    { at = 850, keyup = "space" },
+]
+
+# T1b2b (design §7.9): the closing by Exit, Enter and Escape: the fade out, the map's screens
+# after it (their boxes only), the music the map asks for then. Exit's with a visitor (selected
+# at the closing).
+[[sequence]]
+id = "castle-exit"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 1200
+music = true
+every = [[400, 1100]]
+why = "Exit clicked: the town screen ended, the visitor selected, the map back."
+inputs = [
+    { at = 400, click = [768, 559] },
+]
+
+[[sequence]]
+id = "castle-return"
+situation = "castle-all"
+town = [20, 20]
+ms = 1200
+music = true
+every = [[400, 1100]]
+why = "Enter pressed and released: Exit's hotkey."
+inputs = [
+    { at = 400, keydown = "Return" },
+    { at = 450, keyup = "Return" },
+]
+
+[[sequence]]
+id = "castle-escape"
+situation = "castle-all"
+town = [20, 20]
+ms = 1200
+music = true
+every = [[400, 1100]]
+why = "Escape pressed and released: Exit's other hotkey."
+inputs = [
+    { at = 400, keydown = "Escape" },
+    { at = 450, keyup = "Escape" },
+]

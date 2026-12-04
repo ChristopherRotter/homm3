@@ -24,7 +24,7 @@ adventure).
 | File | What it does |
 |---|---|
 | `setup.sh [copy]` | Installs 32-bit Wine, Xvfb, xdotool, xset, ImageMagick and mingw-w64; makes the run directory `original-data/wine/game` from the copy (default `original-data/install`), its `VIDEO.VID` the user's `original-data/battle-videos.vid` (the result window's clips, E17 M5 T4b2b) and `original-data/shell-videos.vid` (the shell's 13 clips, E27 M1 T2) joined into one archive (either alone when only it is staged; an empty archive without both, and it says which); builds `xdd.dll`, `binkprobe.exe`, `smackprobe.exe` and the stand-in Miles (`mss/MSS32.DLL`, E27 M2 T2); writes the game's settings (no intro, no grid, no sound, full screen, a hero's path shown before it walks, auto combat playing the creatures, the spell book's page turns without their videos) into the Wine prefix (`$WINEPREFIX`, default `~/.wine-h3`, in a directory the shell's user owns). |
-| `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 9 of its calls and its noise's draw, which `H3AINOISE` forces (below, "The computer's trace (E31 T2k)"). |
+| `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 9 of its calls and its noise's draw, which `H3AINOISE` forces (below, "The computer's trace (E31 T2k)"); (E24 M7 T1b2b, section 13) with `H3MUSIC` the **music asked for**, each `play_music` call logged (above, "The town screen's sequences"). |
 | `smackprobe.c` | Our `smackprobe.exe` (E27 M2 T1): the game's `SMACKW32.DLL` run on a video archive's Smacker clips as a black box: every frame as the DLL leaves it in the buffer (8 bits, 5-5-5 or 5-6-5) and its palette, the sound it hands Miles (T2), every frame's `SmackToBufferRect` rectangles (T5a2; below, "The clips") and the frames' times with the sound on (T5b1: `wait`, below, "The clips' sound clock"). |
 | `vsound.h` | A stand-in DirectSound on a given clock (E27 M2 T5b1), included by `smackprobe.c` and (T5b2) `xdd.c`: below, "The clips' sound clock". |
 | `mss32.c`, `mss32.def`, `mss32.rc` | Our stand-in for Miles' `MSS32.DLL` (E27 M2 T2), built into the run directory's `mss/` (the game's own stays beside `Heroes3.exe`): the probes load it before a DLL asks for Miles, and it writes the sound the DLL hands Miles to files (below, "The clips' sound"); `MssMinimum`, `MssHold` and `MssLoads` for `binkprobe start` (E27 M2 T5b2). |
@@ -1957,7 +1957,14 @@ box) `over` (its box) and `over-item` lines (every item, its label) at each chan
 x0 y0 x1 y1 <digest>` where the screen changed (the box, the whole screen's digest as a still's;
 `-` until the town dialog is first the topmost: the map's screen and its fade out depend on the
 map's palettes' phase, the load's real time). It is compared with `map/town/timelines/<id>.txt`
-(`ok`, `CHANGED`, `new`); the live part at the opening's first frame step (`live.toml`, a still's
+(`ok`, `CHANGED`, `new`); since T1b2b a sequence's `every` (spans `[from, to]` of milliseconds) dumps
+every screen in them (a switch's and the closing's fades change the screen with nothing in memory),
+the screens after the closing keep their boxes and `-` (the town screen's manager gone: its fade
+out, then the map's, whose palettes' phase is the load's real time), and with `music = true` the
+game runs with `H3MUSIC`: xdd.dll's 13. logs each call of `play_music` 0x59ACB0 to the clock's
+`music` (`h3drive.music`), and the timeline gets `<ms> music <name> <loops> <stop>` for each from
+the click on (what the game asks for: the captures keep the music's volume 0, so nothing plays,
+and a request `play_music` drops is logged too); the live part at the opening's first frame step (`live.toml`, a still's
 with that step's pieces) is kept as `timelines/<id>-live.toml` when as recorded or new; the changed
 screens stay local (`<out>/<id>/frames/t<ms>.npz`). A new sequence is recorded twice, the second
 run `ok` (the first run's `timeline.txt` copied into `map/timelines/` by hand). A millisecond takes

@@ -6,21 +6,6 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T1b2b — the original's town screen recorded: the switches, the closing, the music
-
-- **Scope** (T1b2 cut by the user 2026-12-04: T1b2a the harness's sequences and the view's and the
-  panel's, done; T1b2b the rest): with `h3map.py town-frames` (the runbook's "The town screen's
-  sequences"), a switch by a list slot, by Up and by Down (the fades, the list's top, the status bar
-  emptied; with list-three and list-five); Space with both heroes (castle-heroes); the closing by
-  Exit, Enter and Escape (the fade; the map's screens after it keep their boxes, not digests, as
-  the opening's); the music at the opening and across a switch to another faction and to the same
-  one (a situation with towns of two factions; the harness's sound, the runbook's "Sound": the
-  track asked for and when). Design §7.9 and §7.11 list them; §7.13 has T1b2a's harness and
-  findings.
-- **Acceptance:** each sequence recorded twice, its timeline the same (`timelines/<id>.txt`); the
-  log's "M7 T1b2b"; design §7.13 completed.
-- **Depends on:** T1b2a (done 2026-12-04: the log's "M7 T1b2a"). **Status:** ready.
-
 ### E24 M7 T2 to T8 (outline; each written in full and cut with the user at its start)
 
 - **T2** the town screen drawn and animated as recorded (every still and timeline of T1b exact:
