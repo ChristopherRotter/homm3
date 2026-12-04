@@ -2000,3 +2000,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   261 565 battle commands, the longest turn 157: T4d1a's numbers exactly (faithful unchanged).
   A `strict-fixed` sweep after merging `master` (E10 T15a's start, so not comparable) as a sanity
   check of the fixed sides: 800 games, 1 185 658 commands, the longest turn 175, no failure.
+- **Verify** (scoped, without the original-data step): every step passed (coverage 2 132 s,
+  determinism 603 s, bench-check 1 555 s). The first run's coverage stopped at a case of `h3-map`'s
+  `every_step_keeps_the_commands_invariants` that fails on `master` too (a garrison's owner changed
+  untold): its seed to the adventure lane's inbox, not committed. After the verify `master` brought
+  E24 M6 T1b1's `facts::hero_morale_and_luck` (the map's derivation, the computer's moved there):
+  `own_sides` runs it twice, the second time on the battle hero without its luck caps, rather than
+  keeping a copy; the computer's tests, clippy, `check-arch` and `check-lane` again on the merge.
