@@ -4,7 +4,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E16's milestones M1 to M6 are closed** (checkpoints SRV-Q12 to SRV-Q38; scopes, tasks and review lists in `E16-archive.md`, done in full in `E16-log.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39): T1 the inbox's triage (done, #1389), T2 a hosted game's end (done; **its pull request open at the session's end**, named in the newest session entry: check it first, merge `master` in on a conflict), T3 the leaving seat (resign and a grace), T4 E18's setup on the wire, T5 the closure (`QUEUE.md`). **Next: T3** (or T4: independent). The inbox's other 20 notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, E21, SRV-Q19, a random-map game settled by SRV-Q40).
+- **E16's milestones M1 to M6 are closed** (checkpoints SRV-Q12 to SRV-Q38; scopes, tasks and review lists in `E16-archive.md`, done in full in `E16-log.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39): T1 the inbox's triage (done, #1389), T2 a hosted game's end (done; **open pull request #1395**, `cross-lane`, CI running at the session's end: check it first, merge `master` in on a conflict), T3 the leaving seat (resign and a grace), T4 E18's setup on the wire, T5 the closure (`QUEUE.md`). **Next: T3** (or T4: independent). The inbox's other 20 notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, E21, SRV-Q19, a random-map game settled by SRV-Q40).
 - **The TLS client** (ADR-0021 point 4, `peers::Tls`): rustls over graviola; no default features on a rustls crate (`ring`, `aws-lc` are not GPLv2-compatible; `cargo deny check` after a dependency change).
 - **ADR-0018 point 5 as amended:** the mapping matches the engine's enums and the observation's structs exhaustively; a new battle variant or field fails `h3-protocol`'s build until mapped (global trap).
 - **The 100 % gate** covers `h3-protocol` (logic); `h3-server` is an adapter outside it, tested end to end.
@@ -26,7 +26,7 @@ Moved to `TRAPS.md`: the wire types (`no_std`, serde forms, 64-bit integers), co
 
 ### 2026-12-04 — M7 T2, a hosted whole game's end (v103)
 
-Baseline: `master` d59db23 (#1389 merged; the setup's run verified its code). No original data. The user: E16 next; asked for the seam, all of T2 in one go, and the seats kept bound after the end as a battle's. Built T2 (`E16-log.md`): the session's end (`over`, `Phase::Over`, the stopped timers, `FetchReplay`, v103), `whole/end.rs` (the journal re-run as the CLI verifies a replay, archived or void), the restart's edge, `tests/whole_end.rs` (three end-to-end tests). The security doc's two lines in the same pull request, `cross-lane` (the user). Next: T3 or T4.
+Baseline: `master` d59db23 (#1389 merged; the setup's run verified its code). No original data. The user: E16 next; asked for the seam, all of T2 in one go, and the seats kept bound after the end as a battle's. Built T2 (`E16-log.md`): the session's end (`over`, `Phase::Over`, the stopped timers, `FetchReplay`, v103), `whole/end.rs` (the journal re-run as the CLI verifies a replay, archived or void), the restart's edge, `tests/whole_end.rs` (three end-to-end tests). The security doc's two lines in the same pull request, `cross-lane` (the user). #1395 open at the end. Next: T3 or T4.
 
 ### 2026-12-04 — M7 refined, T1 the inbox's triage (SRV-Q39, SRV-Q40, v102)
 
