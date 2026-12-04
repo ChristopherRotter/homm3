@@ -2050,3 +2050,12 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   side unseen now call `with_slips` (TRAPS): `start/tests.rs`' `rules_with` (`rules_in`), the town
   fixtures' `towns/tests.rs::rules_edited` and `computer/tests.rs`' `towns_rules` (the turn test's
   record differed once the reserve counted a single stack).
+- **The workload** `computer-turns-towns-36`: 25 554 518 031 Ir, −0.11 % on `master`
+  (25 582 656 991, itself +0.87 % on the baseline): every search function's count equal, so the
+  same games (faithful unchanged, as built: each change sits behind the flag). Not re-baselined.
+- **The original-data sweep** in release under `base:strict-fixed` (`h3-sim`'s example
+  `original_data` with its profile changed by hand, two shards of 80 maps, after merging
+  `master`), a sanity check of the fixed sides: 800 games, 28 350 turns, 1 185 078 commands,
+  61 272 answers, 260 720 battle commands, the longest turn 175, no refusal, stall or failure (the
+  shards' only line their share of the month maps). Faithful's sweep not run: its games are
+  unchanged by construction and on the workload.
