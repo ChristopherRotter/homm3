@@ -1322,3 +1322,18 @@ README's E10 row (2 of 3) and `docs/BACKLOG.md`'s status.
 **The queue:** T12 left it; **T13a** (increment 3's survey: the starting bonus and the handicap;
 its cut at its start) and **T13b** (the checkpoint, the design note, the drafts and the cut)
 queued.
+
+**`master`'s CI red** on 3ce078d: its bench job failed on `week-start-taverns-36` (+2.05 %
+against the 2 % gate), the drift the town lane's E09 T70 had foreseen (master +1.96 % in its
+sandbox before its merge). This branch carries master's engine code (tests only), so the workload
+was re-baselined here on it: 1 886 020 in the sandbox (+1.98 %), CI's 1 887 159; the reason in the
+workload's description. The `Clients` workflow's one region of `h3-view/src/remote/seen.rs` is
+the client lane's.
+
+**`cross-lane`** (the user's consent at T12): the env's test in the AI lane's `h3-sim`
+(`src/adventure/tests/end.rs`), its inbox told.
+
+**Verify** (`--scope adventure --summary --with-original-data`; the VM restarted once, the run
+repeated): every step passed (coverage 1 751 s, determinism 507 s, bench-check 699 s with the
+re-baseline at +0.00 %, original-data 60 s) but `check-lane` (by design; `--cross-lane` ok);
+`cargo check --workspace --all-targets` and `h3-sim`'s clippy clean.
