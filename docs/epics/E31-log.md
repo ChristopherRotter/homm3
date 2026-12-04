@@ -1894,6 +1894,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   commands (261 422), no refusal, stall or turn past its bound; the longest turn 157 commands
   (T4b's 157). Its first run hung (the empty errand above), found by timing each game.
 - **Verify** (scoped, without the original-data step: `h3-sim`'s example is the sweep above, run
-  by hand in release): every step passed but `check-lane` (`cross-lane` by design); its first run
-  found the memory test's version bytes (v14), then fixed. A stale first verify ran beside the
+  by hand in release): every step passed but `check-lane` (`cross-lane` by design: `check-lane
+  --cross-lane` and `cargo check --workspace --all-targets` passed), the bench step's every ai and
+  adventure workload within its gate (`siege-towns-36` +1.61 % on its baseline, `master` +1.51 %;
+  `computer-turns-towns-36` +1.07 %); its first run found the memory test's version bytes (v14),
+  then fixed. After `master`'s T71c merged in, `h3-game`'s tests and the golden adventure replays
+  passed again. A stale first verify ran beside the
   second for a while (both wrote one log): kill a verify that failed before starting another.
