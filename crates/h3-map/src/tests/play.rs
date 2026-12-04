@@ -38,7 +38,8 @@ use std::sync::{Arc, LazyLock};
 use h3_adventure::{
     AdventureCommand, AdventureCommandError, AdventureEvent, AdventureEventKind, AdventureState,
     Bank, BankLevel, BankQuestion, Gift, Holds, MarkLifetime, NothingWhy, ObjectKind, ObjectTypeId,
-    Offer, OfferKind, Passage, Pos as TilePos, Reach, Resolved, RewardRecord, Turn, Viewers, Visit,
+    Offer, OfferKind, Passage, Pos as TilePos, Reach, Resolved, RewardRecord, StartingResources,
+    Turn, Viewers, Visit,
 };
 use h3_battle::{
     CastTargets, Command, Event, EventKind, Field, cast_targets, castable_spells, second_targets,
@@ -51,11 +52,11 @@ use h3_contracts::{BattleResult, BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, Answer, ArenaChoice, ArmyCommand, ArmyRef, ArmySlot, ArtifactPlace, BuildingId,
     BuildingSet, ChestChoice, ChoiceKind, Consent, DecisionView, GameCommand, GameCommandError,
-    GameEvent, GameRuleset, GameState, HeroChange, HeroStatus, HireAnswer, HireSeen, HireTarget,
-    HireView, Manage, MarketSeen, MonthKind, NoopSink, OpenBattle, Position, SchoolChoice, Sink,
-    SkillOffer, SlotState, TavernAnswer, TownCommand, TownHeroChange, UniversityAnswer, Viewer,
-    apply, hire_range, legal_cast_targets, legal_commands, legal_management, legal_moves, observe,
-    split_range,
+    GameEvent, GameRuleset, GameState, Handicap, HeroChange, HeroStatus, HireAnswer, HireSeen,
+    HireTarget, HireView, Manage, MarketSeen, MonthKind, NoopSink, OpenBattle, Position,
+    SchoolChoice, Sink, SkillOffer, SlotState, TavernAnswer, TownCommand, TownHeroChange,
+    UniversityAnswer, Viewer, apply, hire_range, legal_cast_targets, legal_commands,
+    legal_management, legal_moves, observe, split_range,
 };
 use h3_pack_adventure::{ORIGINAL_PACKS, compile};
 use proptest::collection::vec;
@@ -8725,7 +8726,9 @@ fn free_creatures(
 /// (a garrison hero's army, else the town's garrison) once, (E09 T68a) each of its towns'
 /// Treasury's share of its gold before the day (TWN-TRS-001) and (E09 T68b) each of its towns'
 /// Mystic Pond's week as the day drew it (TWN-PND-001: read `after` the day; `check_towns` checks
-/// the draw).
+/// the draw). (E10 T15b) A computer's sum raised by its difficulty's row ([`computer_raise`]:
+/// GAM-DIF-001, -002) before the Treasuries' share, which stays outside (TD-33); the plans set no
+/// handicap (GAM-HCP-002: none checked here).
 fn check_income(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -8753,6 +8756,7 @@ fn check_income(
     let mut expected = Vec::new();
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         let mut income = vec![0_u32; core.resources().len()];
+        let mut interest = vec![0_u32; core.resources().len()];
         for i in 0..adventure.map().objects().len() {
             if adventure.owner(i) == Some(player)
                 && let Some((resource, amount)) = adventure.production(part, i)
@@ -8770,7 +8774,7 @@ fn check_income(
                 if let Some(params) = rules.towns().params().filter(|_| week) {
                     let gold = params.gold.index();
                     let held = before.treasury(player).unwrap()[gold];
-                    income[gold] += h3_towns::treasury_gold(town, rules.towns(), held);
+                    interest[gold] += h3_towns::treasury_gold(town, rules.towns(), held);
                 }
                 let drawn = after.towns().get(town_id(place)).unwrap().pond();
                 if let Some(pond) = drawn.filter(|_| week) {
@@ -8810,8 +8814,17 @@ fn check_income(
                 }
             }
         }
+        // E10 T15b: a computer's raise, then the Treasuries' share outside it.
+        prop_assert_eq!(before.handicap(player), Some(Handicap::None));
+        if let (Some(start), Some(false)) = (part.params().start(), before.human(player)) {
+            let row = &part.starting_resources()[usize::from(adventure.difficulty())];
+            let weekday = after.weekday(rules).get();
+            computer_raise(&mut income, row, start.gold.index(), weekday);
+        }
         let owed = income
             .into_iter()
+            .zip(interest)
+            .map(|(amount, share)| amount + share)
             .enumerate()
             .filter(|&(_, amount)| amount > 0);
         expected
@@ -8819,6 +8832,30 @@ fn check_income(
     }
     prop_assert_eq!(gains, expected);
     Ok(())
+}
+
+/// A computer's raise of a day's `income` at its difficulty's `row` (GAM-DIF-001, -002; E10 T15b;
+/// survey `E10-bonus.md` §1.4), computed apart from the engine's: the gold at `gold` times the row's
+/// fraction, rounded down (the base pack's 3/4, 5/4 and 3/2 are exact as the original's doubles);
+/// then each quarter resource gains its part of floor(7w / 4), then every resource but the gold
+/// its part of sevenths × its income after that, a week's total T giving T div 7 and one more on
+/// the days whose place (`weekday` − 1 − i) mod 7 is below T mod 7.
+fn computer_raise(income: &mut [u32], row: &StartingResources, gold: usize, weekday: u8) {
+    let [num, den] = row.computer_gold().map(u64::from);
+    income[gold] = u32::try_from(u64::from(income[gold]) * num / den).unwrap();
+    let part = |total: u64, i: usize| {
+        let place = (i64::from(weekday) - 1 - i64::try_from(i).unwrap()).rem_euclid(7);
+        total / 7 + u64::from(u64::try_from(place).unwrap() < total % 7)
+    };
+    for i in row.computer_quarter().iter().map(|r| r.index()) {
+        let w = u64::from(income[i]);
+        income[i] = u32::try_from(w + part(7 * w / 4, i)).unwrap();
+    }
+    let sevenths = u64::from(row.computer_sevenths());
+    for i in (0..income.len()).filter(|&i| i != gold) {
+        let w = u64::from(income[i]);
+        income[i] = u32::try_from(w + part(sevenths * w, i)).unwrap();
+    }
 }
 
 /// The `TownId` of the town at `place` among the map's towns (E09 T9b1).
