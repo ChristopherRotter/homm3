@@ -18,9 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1403 `shared/e31-t4d1a` (AI-QUIRK-1's flag, `cross-lane`) and the ai
-  PR `ai/e31-t4d1a` stacked on it (T4d1a, `cross-lane`); watch both until they merge (the shared
-  first, then rebase the ai one onto `master`). Merged in increment 4: #1391 (T4c), #1382 (T4b),
+- **Open pull requests:** the ai PR `ai/e31-t4d1a` (T4d1a, `cross-lane`); watch it until it
+  merges. Merged in increment 4: #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b),
   #1369 (T4a), #1361 (T4); increment 3's and earlier in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
@@ -74,9 +73,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 - A cloud clone; the PC's engine set staged at the start (nothing after). The user cut T4d1 in
   three (T4d1a here) and consented to `AdventureState::fortune` `cross-lane` (#3's fixed side).
-  The setup's baseline stopped for CI's run on `master`. `shared/e31-t4d1a` (#1403) first, the ai
-  branch stacked on it. The blind re-read was a fresh agent on a copy of `exe.py` and the map
-  without its summaries (`/home/claude/blind`), the main session comparing.
+  The setup's baseline stopped for CI's run on `master`. `shared/e31-t4d1a` (#1403) merged first;
+  the ai branch rebuilt on it as one commit. The faithful sweep equal to T4c's; the workload's
+  first +2.13 % was an inlining in the search, fixed (+0.37 % on `master`).
 
 ### 2026-12-04 — E31 T4c: the fights (the facts, the leave question, the split)
 

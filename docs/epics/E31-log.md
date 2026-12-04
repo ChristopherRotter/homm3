@@ -1942,3 +1942,14 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `ai_quirk_1_the_luck_clamp_and_the_sirens_mark_both_ways`), `artifacts/tests.rs` (slip 12, #18
   both ways), `spells/tests.rs` (#17, #20). The ledger's AI-QUIRK-1 entry, the catalog's CPU-OBJ-002,
   -010, -011, CPU-SKL-002, -003, CPU-ART-003, -009, the survey's §5.5 rows.
+- **The workload** `computer-turns-towns-36`: first 25 901 947 353 Ir (+2.13 % on the baseline,
+  past the gate; `master` 25 620 849 800, +1.02 %): per function the same shape but the computer's
+  search's guard test (`entrance_guarded`) out of its loop (14.2 M calls, +261 M), its fight
+  answer inlined into it. `objects::fight_answer` `#[inline(never)]` (a guard's question is rare):
+  25 714 411 087 (+1.39 %, `master` +0.37 %); `fights::hero` outlined alone changed nothing. Not
+  re-baselined. The other ai and adventure workloads within their gates (`siege-towns-36` +1.59 %).
+- **The original-data sweep** in release (`h3-sim`'s `original_data`, two shards of 80 maps):
+  800 games, 28 350 turns, 1 180 923 commands, 61 792 answers, 261 565 battle commands, the
+  longest turn 157: T4c's numbers exactly (faithful unchanged). The harvest check on #1403.
+- **Verify** (scoped, without the original-data step): every step passed but `check-lane`
+  (`cross-lane` by design) and, before the fix above, `bench-check`.

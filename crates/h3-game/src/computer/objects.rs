@@ -420,6 +420,10 @@ fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32
 /// the object value of `pos` with a scratch cost of 0, as it is. Asked by the hero's search in
 /// mode 4 (the planning, T2i: a guard's step); its other callers are the answers (increment 4).
 // rule: CPU-OBJ-001
+// Never inlined: the computer's search asks it at a guard, rarely; inlined into the search's guard
+// test (`entrance_guarded`), it kept that test out of the search's loop, +1 % on
+// `computer-turns-towns-36` (E31 T4d1a).
+#[inline(never)]
 pub(super) fn fight_answer(asking: Asking<'_, '_>, pos: Pos) -> i32 {
     let mut cost = 0;
     value(asking, pos, &mut cost)
