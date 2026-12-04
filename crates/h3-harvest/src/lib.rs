@@ -22,6 +22,7 @@ pub mod rmg;
 pub mod sieges;
 pub mod split;
 pub mod towns;
+pub mod wog;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;

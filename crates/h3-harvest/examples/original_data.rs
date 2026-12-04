@@ -236,20 +236,25 @@ fn main() -> ExitCode {
     };
     let install = Path::new(&install);
     let needed = ["Heroes3.exe", SPRITES[0], SPRITES[1]].map(|f| install.join(f));
-    if let Some(missing) = needed.iter().find(|f| !f.is_file()) {
-        println!("h3-harvest: skipped ({} is not there)", missing.display());
-        return ExitCode::SUCCESS;
-    }
-    match check(install) {
-        Ok(summary) => {
-            println!("h3-harvest: {summary}");
-            ExitCode::SUCCESS
-        }
-        Err(mismatches) => {
-            for m in &mismatches {
-                eprintln!("h3-harvest: {m}");
+    let rmg = if let Some(missing) = needed.iter().find(|f| !f.is_file()) {
+        Ok(format!("skipped ({} is not there)", missing.display()))
+    } else {
+        check(install)
+    };
+    // WoG's readers on ERA's copy (E35 T2a2, the wog lane's `h3_harvest::wog::original`).
+    let era = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../original-data/wog/era-2.304");
+    let wog = h3_harvest::wog::original::check(&era, install);
+    let mut code = ExitCode::SUCCESS;
+    for result in [rmg, wog] {
+        match result {
+            Ok(summary) => println!("h3-harvest: {summary}"),
+            Err(mismatches) => {
+                for m in &mismatches {
+                    eprintln!("h3-harvest: {m}");
+                }
+                code = ExitCode::FAILURE;
             }
-            ExitCode::FAILURE
         }
     }
+    code
 }
