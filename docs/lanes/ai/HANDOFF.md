@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the ai PR `ai/e31-t4d1b` (T4d1b); watch it until it merges. Merged in
+- **Open pull requests:** #1418 `ai/e31-t4d1b` (T4d1b); watch it until it merges. Merged in
   increment 4: #1409 (T4d1a), #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b), #1369
   (T4a), #1361 (T4); increment 3's and earlier in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
