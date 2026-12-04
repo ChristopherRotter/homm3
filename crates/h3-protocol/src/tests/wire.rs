@@ -1036,7 +1036,7 @@ fn the_json_is_serdes_default_enum_form() {
         concat!(
             r#"{"GameAnswer":{"n":5,"seq":3,"answer":{"Moves":{"hero":2,"moves":{"#,
             r#""origin":{"x":5,"y":5,"level":0},"points":1500,"steps":[2,11,0,26],"#,
-            r#""left":[1401,1201,0,1301]}}}}}"#
+            r#""left":[1401,1201,0,1301],"guarded":[2]}}}}}"#
         )
     );
     // A creation that does not say takes spectators (E16 M2 T4c).

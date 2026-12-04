@@ -5092,7 +5092,9 @@ baseline lost to a VM restart.
   exact and the headless loop's, its replay the script's byte for byte.
 - **Checks:** `h3shell.py drawn` (104 recipes, 0 not as recorded: the options' in play exact),
   `h3map.py drawn` (every situation and sequence the same, the 20 scripted games with the
-  engine's binaries); `check.sh` with the originals, the server scoped verify, `check-lane
-  --cross-lane`.
+  engine's binaries); `check.sh` with the originals (all gates, coverage 100 %); the server and
+  map-client scoped verifies (only `check-lane`, the cross-lane result; the server's bench
+  `session-random-play-full` +0.46 %; its coverage asked `guarded_tiles` to drop an unreachable
+  `?`, and the wire's JSON form test the new field); `check-lane --cross-lane` ok.
 - **`master` merged** (1e82e33, #1415: the server lane's E16 M7 T5 took v107): this change is
   protocol **v108**.

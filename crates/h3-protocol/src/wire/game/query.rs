@@ -163,7 +163,7 @@ impl Moves {
     pub fn guarded_tiles(&self) -> Vec<Pos> {
         let nodes = self.nodes().unwrap_or_default();
         let reached = |&k: &u32| {
-            let k = usize::try_from(k).ok()?;
+            let k = usize::try_from(k).unwrap_or(usize::MAX);
             let left = *self.left.get(k.checked_sub(1)?)?;
             (left > 0).then(|| nodes.get(k).copied()).flatten()
         };
