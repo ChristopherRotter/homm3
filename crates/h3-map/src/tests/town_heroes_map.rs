@@ -809,14 +809,9 @@ fn the_vault_upgrades_its_centaurs_in_both_armies() {
         })
     };
     // Refused: the Dwarves (their cottage not upgraded), the herder's Pikemen (not the town's),
-    // an empty slot; blue's at red's town.
+    // an empty slot.
     let no_upgrade = GameCommandError::Town(TownCommandError::NoUpgrade);
-    refused(
-        &state,
-        RED,
-        upgrade(TownArmy::Garrison, 1),
-        no_upgrade.clone(),
-    );
+    refused(&state, RED, upgrade(TownArmy::Garrison, 1), no_upgrade);
     refused(&state, RED, upgrade(TownArmy::Visitor, 1), no_upgrade);
     refused(
         &state,
