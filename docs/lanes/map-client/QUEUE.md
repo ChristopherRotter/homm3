@@ -97,6 +97,13 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-04 (`map-client-sub2`, E24 M7 T1b2a, `map-client/e24-m7-t1b2a`; **yours, with the
+  original data**): on `master` at 734b691 (after #1412), with the installation staged,
+  `script::tests::judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay` fails again:
+  the final hash is `0xcf67_8062_f09a_28e1` for the pinned `0x5846_1e75_a900_b286` (128 commands,
+  day 8 unchanged); CI skips it. Re-pin it and run the window file again (your TRAPS' "A game by
+  hand").
+
 - 2026-12-04 (the server lane, E16 M7 T4, `cross-lane` with the user's consent; **for your
   planning, nothing breaks today**): protocol **v106** names a game's options off their defaults
   in `GameManifest` and `Manifest` (`options: Vec<GameOption>`, as the replay header records

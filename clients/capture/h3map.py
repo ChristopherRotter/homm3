@@ -2915,8 +2915,9 @@ def town_state(mem, t0, own):
     frame step's time after the click (`due`), the pieces' counters and shown flags in the drawing
     order, the hovered building, the list's top and the shown town's place, the split mode; while
     the town dialog is the topmost its items from 0x64 by id (`town_items`: the status bar 0x97's
-    text among them); while another dialog is (a held box, the quick view) its box and its items
-    (`over`, `town_items` of every item)."""
+    text among them); while another dialog is (a held box, the quick view) its box, its items
+    (`over`, `town_items` of every item) and its pictures (`Mem.dialog_pictures`: the DEF's name,
+    the frame, the caption's label)."""
     shown = mem.dialog()
     kind = h3adv.screen_kind(mem) or "none"
     s = {"top": [kind, f"{shown['vtable']:x}" if shown else "0"], "cursor": mem.cursor()}
@@ -2931,17 +2932,21 @@ def town_state(mem, t0, own):
     if kind == "town":
         s["items"] = town_items([i for i in mem.dialog_items() if i["id"] in TOWN_ITEMS], own)
     elif shown and kind != "map":
-        s["over"] = {"box": shown["box"], "items": town_items(mem.dialog_items(), own)}
+        s["over"] = {"box": shown["box"], "items": town_items(mem.dialog_items(), own),
+                     "pictures": [[p["def"], p["frame"],
+                                   h3lod.label(p["text"], own=own) if p["text"] else ""]
+                                  for p in mem.dialog_pictures()]}
     return s
 
 
 def town_lines(t, before, now):
     """A town sequence's timeline lines at the millisecond `t` (E24 M7 T1b2a): one per value of
     `now` (`town_state`) that differs from `before` (the last value of each key; a key a state
-    leaves out keeps its last), the town dialog's items whole at their first millisecond (`items`,
+    leaves out keeps its last; `town_sequence` forgets `over` once no other dialog shows, so that
+    each box is told whole), the town dialog's items whole at their first millisecond (`items`,
     `<id>:<state>:<frame>` each, then each item's label on its own `label` line where it has one)
     and one `item` line per changed item after it; another dialog's box and items whole at each
-    change (`over`, then `over-item` lines)."""
+    change (`over`, then `over-item` and `over-picture` lines)."""
     lines = []
     for key, value in now.items():
         old = before.get(key)
@@ -2960,6 +2965,7 @@ def town_lines(t, before, now):
             lines.append(f"{t} over " + " ".join(map(str, value["box"])))
             lines += [f"{t} over-item {i} {v[0]} {v[1]} {v[2]}".rstrip()
                       for i, v in sorted(value["items"].items())]
+            lines += [f"{t} over-picture {d} {f} {c}".rstrip() for d, f, c in value["pictures"]]
         else:
             flat = value if isinstance(value, list) else [value]
             lines.append(f"{t} {key} " + " ".join(map(str, flat)))
@@ -3058,6 +3064,9 @@ def town_sequence(entry, out, full=False):
                     (out / "live.toml").write_text(live)
             prior = mem.town_screen()
             before = {**before, **now}
+            if "over" not in now:
+                # A box closed: the next one shown whole, even when the same.
+                before.pop("over", None)
         for name in held:
             # A key or a button left down at the end (the next run's staging would find it so).
             if name in ("press", "rpress"):

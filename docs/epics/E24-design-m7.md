@@ -398,3 +398,69 @@ buildings any of the map's built bits (`bits`, beside the set's: `h3_map_view::s
   times, the hover and the outlines, the presses and their boxes, the switches, the closing, the
   music. A neutral town's garrison bar (no crest, §7.7) is not staged: no player's list opens a
   neutral town.
+
+### 7.13 The town screen's sequences recorded (M7 T1b2a, 2026-12-04)
+
+Recorded under Wine (`h3map.py town-frames`; the runbook's "The town screen's sequences"): ten
+sequences of `clients/map/town/sequences.toml` on the stills' situations, each twice with the same
+timeline (`clients/map/town/timelines/<id>.txt`, the live part at the opening's first frame step
+beside it). Times are milliseconds after the click that opens the town, on the frozen clock; the
+mouse poll's 33 ms grid runs from it. T1b2b records the switches, Space, the closing and the music.
+
+- **The opening** (`dungeon-opening`; the others agree up to their first input): the click at 0
+  runs `town_screen_init` at once (the pieces, their shown flags and the deadline 150 are in
+  memory at 0), the busy cursor (`cradvntr.def` frame 1) until 250. The screen: the map at ½ (each
+  channel shifted right by one) at 50 and ¼ at 100; the town dialog the topmost at 150, its screen
+  shown at ¼, ½ at 200 and whole at 250. Its items' contents at 151 (the status bar
+  GENRLTXT 51, "Town Screen", until the pointer first moves: a still's run moved it, §7.12), and
+  the animated pieces' counters 1 there with no deadline moved (the screen's first draw steps
+  them). The first frame step at 250 (the fades held the procedure; the deadline 150 passed by
+  100, less than 150, so the next is 300), then every 150 ms: 300, 450, …, 1 050 (the stills'
+  moment, the eighth step: their counters 7 before it), 1 200. The Mana Vortex with the fifth
+  guild: its counter 1 at 151, then 2 to 17 at the steps to 2 400, through 0 to 9 first
+  (MCL-Q301's slip in the original, as §7.12 saw at one step); a piece of eight frames goes back
+  to 0 after 7.
+- **The hover over the view** (`castle-hover`, `castle-hover-plain`): the status text at the
+  pointer's millisecond (the hover runs on the move's message), the building in
+  `town_hovered_building` then; the outline from the next frame step (that step's changed box
+  takes in the outline's), gone at the step after the hover left; with Town Outlines off the steps'
+  boxes are the plain ones and the texts the same. Over the Castle's cliff (the display piece 23,
+  no zone) and over the sky: no building, the status bar emptied. The cursor stays
+  `cradvntr.def` frame 0 everywhere on the screen.
+- **A right press held on a building** (`rampart-right`): the Fountain's description box (the
+  message box, vtable 0x63DB40, centred, with the Mystic Pond's lines) at the press's millisecond,
+  the hovered building −1 from it; while it is held the frame steps stop (the screen's procedure
+  does not run), and the release's millisecond takes one late step (the deadline moved by the
+  lateness: 1 000 → 1 150); the cursor `crdeflt.def` frame 0 while the box shows. **A dwelling's right press is another popup:** vtable 0x640C7C,
+  160 × 320 at (356, 16), the creature and its counts (`dwelling_popup_town` 0x551750, named at
+  E09 T52 and not read: §7.3's "description box" holds for the other buildings; T2 reads it). After
+  the release the hover runs again (the dwelling's text).
+- **The panel's hover** (`castle-panel-hover`, `dungeon-portal-cells`, `inferno-fortless`): every
+  item as §7.8 reads it, at the move's millisecond: the hall's and the fort's icons, the income,
+  a cell and its text (the same text), the list's slot ("View %s"), Split ("Split army"), Exit, the
+  resource bar's seven amounts and seven areas (the resource's name each) and the date, the bars'
+  (E09 T62's); nothing over the name, the picture, an empty cell, a hidden slot, the arrows, the
+  status bar; the fort's icon of a town without a Fort nothing; the eighth cell and its text mute
+  (the seventh's text shown beside them).
+- **The panel's held right presses** (`castle-panel-right`, `dungeon-portal-cells`,
+  `list-five-left`): each box at the press's millisecond, gone at the release's, the frame steps
+  stopped between. The hall's and the fort's icons: the description boxes (centred) with
+  `hallcstl.def` at the building's frame (the Capitol 10, the Fort 7); a cell or its text: the
+  growth box (GENRLTXT 590, with 591 and the bonuses' lines when there are any) and the creature's
+  `twcrport.def`, **its left edge at the cell's right edge and centred on the screen's height**
+  (y 300: (54, 204) for a box 192 high, (164, 140) for one 320 high; §7.8's "the cell's top" read
+  otherwise); the list's slot: the quick view (vtable 0x6406F4, 194 × 186 at (520, 370)); an arrow,
+  enabled or not: Help.txt's box; an amount, an area, the date: their boxes (centred); an empty
+  cell, the eighth cell, the fort's icon without a Fort: nothing.
+- **Left presses** (`list-five-left`): an amount: Help.txt's OK box (style 1, centred) at the
+  **press**, its OK pressed by Enter's key down and the box gone at the key up; after it the
+  amount's text item keeps state 7 (its press's bit; nothing redrawn) and the hover runs again. An
+  arrow: no box (the button does not pass the press on: §7.8's open point); pressed (state 7) at
+  the press, the list scrolled at the release (top 2 → 1 → 2: the slots' frames, the arrows'
+  states, the shown town's frame hidden while its place is out of view).
+- **A stack selected, then Split** (`castle-split`): the click selects the upper bar's first stack
+  (its selection frame shown, Split enabled, the status text E09 T62's), Split's hover then
+  "Split %s army" with the stack's plural; Split's click sets the split mode (1) and frames every
+  empty slot of both bars (the selected one's frame hidden, the other creatures' slots without),
+  as §7.7 reads it.
+- **Not recorded here:** the switches, Space, Exit, Enter and Escape, the music (T1b2b).

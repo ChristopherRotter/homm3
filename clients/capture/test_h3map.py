@@ -239,10 +239,12 @@ class TownSequences(unittest.TestCase):
         now = {**first, "counters": [1, 0], "items": {0x97: [0, -1, ""], 0x9E: [4, 1, ""]}}
         self.assertEqual(h3map.town_lines(7, first, now), ["7 counters 1 0", "7 item 151 0 -1"])
         over = {"top": ["other", "641cc4"], "cursor": first["cursor"],
-                "over": {"box": [1, 2, 3, 4], "items": {1: [4, 2, ""], 2: [0, -1, "[X:1]"]}}}
+                "over": {"box": [1, 2, 3, 4], "items": {1: [4, 2, ""], 2: [0, -1, "[X:1]"]},
+                         "pictures": [["hallcstl.def", 5, "[BLDGNEUT:10]"]]}}
         # The town's own keys left out keep their last values: no line for them.
         self.assertEqual(h3map.town_lines(9, now, over), [
-            "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]"])
+            "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]",
+            "9 over-picture hallcstl.def 5 [BLDGNEUT:10]"])
 
     def test_the_changed_box(self):
         a = h3map.np.zeros((600, 800), h3map.np.uint16)
