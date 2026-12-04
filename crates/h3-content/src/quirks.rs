@@ -984,7 +984,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 80);
+        assert_eq!(REGISTRY.len(), 81);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -998,7 +998,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..80).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..81).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));
