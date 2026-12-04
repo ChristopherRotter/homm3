@@ -356,3 +356,45 @@ Its `CCastleInterface` (the constructor, `recreateIcons`, `keyPressed`), `CCreaI
   by Down (the fades, the list's top); Space with both heroes; the opening's and the closing's
   fades, by Exit, Enter and Escape; the music at the opening and across a switch to another
   faction and to the same one.
+
+### 7.12 The town screen's stills recorded (M7 T1b1, 2026-12-04)
+
+Recorded under Wine (`h3map.py town`; the runbook's "The town screen's stills"): 27 stills of
+`clients/map/town/set.toml`, each twice, the screens' digests and the live parts the same in both
+runs (`kept/`). Their situations (`clients/map/town/situations/`) are the map's, a town's
+buildings any of the map's built bits (`bits`, beside the set's: `h3_map_view::situation`'s
+`TownSpec`).
+
+- **The moment:** the clock frozen before the click that opens the town and stepped 10 ms at a
+  time (the opening's fades wait on it, §7.9); the still is the screen's frame step at 1 050 ms
+  after the click in every still, the pieces' counters 7 before it (seven steps since the load).
+  The pointer parked over the panel's picture and moved there once the screen shows: no building
+  hovered, the status bar empty (§7.8).
+- **The set:** each faction with every building it can have (the map's bits 6 to 40 with the
+  Capitol's and Castle's, by water: the Shipyard needs a boat's spot, E09 survey §5.3) and with a
+  start's (the Village Hall, a Fort, the Tavern, the level 1 dwelling); the Castle's Shipyard
+  without the Citadel; the ship (a boat on the spot); the cells packed with a building built today
+  (`castle-skips`); the Town Hall with a Citadel and the City Hall without a Fort; both bars with
+  heroes and armies (`castle-heroes`); the town list of three and of five; the Portal's creature
+  in the eighth cell (`dungeon-portal`).
+- **What they confirm** (memory and screen; T2 compares the pixels): the icons' frames (§7.6) in
+  six combinations; the picture's 2 f, + 18 without a Fort, + 1 built today, and the list's the
+  same + 2; the cells packed (`castle-skips`: Pikemen, Royal Griffins, Cavaliers in cells 0 to 2;
+  the cell's frame the creature + 2); the eighth cell holding the Portal's creature with "+0";
+  the crest at the owner's frame, hidden with a garrison hero; the bars' slots by position; the
+  list's top at the dialog's creation (three towns, the second shown: top 0; five, the last: top
+  2 = count − 3) with its frame and arrows (the down arrow's state disabled, bit 8, at the end);
+  the two hides of §7.6 (a list slot past the count loses state bit 2, a cell bit 4); the Castle's
+  Shipyard at counter 0 without the Citadel, 1 with it (§7.2); the ship standing with a boat on
+  the spot (17, 22) and not without (MCL-Q300); **the Mana Vortex's counter 7 at the still with the
+  fifth guild** (frames 0 to 9 over frame 10 for the first steps: MCL-Q301's slip, in the
+  original's state).
+- **Draws the stills avoid:** a new game's starting bonus (each situation chooses gold and
+  writes the resources, a second hero of Red's selected for the parser); a standard set's level 2
+  dwelling (30 in 100, E09 survey §5.3: the stills' buildings are chosen ones); a multi-creature
+  dwelling's creature for the Portal (a Golem Factory's changed between runs: a Guardhouse
+  flagged).
+- **Not in the stills** (T1b2's sequences): the opening's "Town Screen" and fades, the steps'
+  times, the hover and the outlines, the presses and their boxes, the switches, the closing, the
+  music. A neutral town's garrison bar (no crest, §7.7) is not staged: no player's list opens a
+  neutral town.

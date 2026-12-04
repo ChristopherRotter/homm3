@@ -256,6 +256,18 @@ STOCK = 0x1F664
 # E09 T54 (TWN-6-5 to TWN-6-7): the town screen's town, the town manager's +0x38 (a record's
 # address; `town_manager_pointer` 0x6994FC).
 TOWN_MANAGER, TOWN_MANAGER_TOWN = 0x6994FC, 0x38
+# E24 M7 T1b1 (docs/epics/E24-design-m7.md §7.6, §7.12; docs/exe/map.toml): the town manager's
+# pieces (u32[44] from +0x5C, their count +0x10C), the faction its pieces are of (+0x110), its
+# split mode (+0x1C4) and its dialog (+0x118); a piece's frame count (+0x0), frame counter (+0x4),
+# place (+0x8, +0xC), shown flag (+0x18) and building (+0x1C); the dialog's town list top (+0x4C)
+# and creature panel's creatures (+0x94, i32[8], -1 an empty cell); the shown town's place in the
+# screen player's town list (`town_screen_list_place`) and the hovered building
+# (`town_hovered_building`).
+TOWN_PIECES, TOWN_PIECE_COUNT, TOWN_PIECES_MAX = 0x5C, 0x10C, 44
+TOWN_PIECES_FACTION, TOWN_SPLIT, TOWN_DIALOG = 0x110, 0x1C4, 0x118
+TOWN_PIECE_SIZE, TOWN_PIECE_SHOWN = 0x20, 0x18
+TOWN_LIST_TOP, TOWN_CELLS = 0x4C, 0x94
+TOWN_LIST_PLACE, TOWN_HOVERED = 0x6AAA50, 0x6AA9E8
 # The Black Markets' records (black_market_draw 0x4C0E31; game +0x1F680's vector, begin +0x1F684
 # and end +0x1F688): seven i32 artifact ids each (-1 a sold entry), a market's object word the
 # index of its record (observed: the two of batch E14 0 and 1 in the walk's order).
@@ -1158,6 +1170,34 @@ class Mem:
         if not begin <= at < end or (at - begin) % TOWN_SIZE:
             return None
         return (at - begin) // TOWN_SIZE
+
+    def town_screen(self):
+        """E24 M7 T1b1 (docs/epics/E24-design-m7.md §7.12): the town screen as its manager holds
+        it, None without its dialog: `town` (screen_town), `faction` (its pieces'), `pieces`
+        (town_piece_fields of each, in the drawing order), `hovered` (the hovered building, -1
+        none), `place` (the shown town's in the town list, -1 none), `top` (the list's top),
+        `cells` (the creature panel's creatures, -1 an empty cell) and `split` (the split mode)."""
+        manager = self.u32(TOWN_MANAGER)
+        dialog = self.u32(manager + TOWN_DIALOG) if manager else 0
+        if not dialog:
+            return None
+        count = self.i32(manager + TOWN_PIECE_COUNT)
+        if not 0 <= count <= TOWN_PIECES_MAX:
+            raise RuntimeError(f"the town screen holds {count} pieces")
+        pointers = struct.unpack(f"<{count}I", self.read(manager + TOWN_PIECES, 4 * count))
+        return {"town": self.screen_town(), "faction": self.i32(manager + TOWN_PIECES_FACTION),
+                "pieces": [town_piece_fields(self.read(p, TOWN_PIECE_SIZE)) for p in pointers],
+                "hovered": self.i32(TOWN_HOVERED), "place": self.i32(TOWN_LIST_PLACE),
+                "top": self.i32(dialog + TOWN_LIST_TOP),
+                "cells": list(struct.unpack("<8i", self.read(dialog + TOWN_CELLS, 32))),
+                "split": self.i32(manager + TOWN_SPLIT)}
+
+    def army_slots(self, at):
+        """An army's seven slots at `at` ([creature, count] each, an empty one [-1, 0] as the
+        record holds it; E24 M7 T1b1: the town screen's bars, by slot)."""
+        raw = self.read(at, 56)
+        return [list(p) for p in zip(struct.unpack_from("<7i", raw, 0),
+                                     struct.unpack_from("<7i", raw, 28))]
 
     def black_market_count(self):
         """How many Black Market records the game holds (E08 T129a)."""
@@ -3110,6 +3150,15 @@ def unpack(packed):
     level). The bits between belong to something else."""
     x, y = packed & 0x3FF, (packed >> 16) & 0x3FF
     return x - 1024 * (x >= 512), y - 1024 * (y >= 512), (packed >> 26) & 1
+
+
+def town_piece_fields(raw):
+    """A town screen piece's fields from its first TOWN_PIECE_SIZE bytes `raw` (E24 M7 T1b1;
+    `town_screen_piece_create`, `town_screen_piece_draw`): [building, shown, frames, counter, x,
+    y], the counter the frame the piece's next draw shows (that draw steps it)."""
+    frames, counter, x, y = struct.unpack_from("<4i", raw, 0)
+    shown, building = struct.unpack_from("<2i", raw, TOWN_PIECE_SHOWN)
+    return [building, shown, frames, counter, x, y]
 
 
 def town_fields(index, at, raw):

@@ -1169,6 +1169,57 @@ fn the_status_windows_writes() {
     );
 }
 
+#[test]
+fn a_towns_more_built_bits() {
+    // E24 M7 T1b1 (the town screen's stills): more of the map's bits make the buildings chosen
+    // ones, the set's with them (a standard set's Fort as bit 3), a silo with them allowed; a
+    // bit past 47 refused.
+    let castle = ObjectTemplate::from_objects_txt(&format!(
+        "avccast0.def {} {} 111111111 111111111 98 0 0 0",
+        "1".repeat(48),
+        "0".repeat(47) + "1"
+    ))
+    .unwrap();
+    let build = |town: &str| {
+        Situation::parse(&format!(
+            "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{{ at = [1, 1] }}, \
+             {{ at = [9, 9], owner = 1 }}]\ntowns = [{{ at = [20, 20], faction = 0, owner = 0, \
+             {town} }}]\n"
+        ))
+        .unwrap()
+        .build(&BTreeMap::new(), core::slice::from_ref(&castle))
+        .map(|(map, _)| {
+            map.objects
+                .iter()
+                .find_map(|o| match o {
+                    MapObject::Town(t) => Some(t.buildings),
+                    _ => None,
+                })
+                .unwrap()
+        })
+    };
+    let chosen = |built| TownBuildings::Custom {
+        built,
+        forbidden: [0; 6],
+    };
+    assert_eq!(
+        build("buildings = \"village\", bits = [6, 22, 47]"),
+        Ok(chosen([0b0100_0000, 0, 0b0100_0000, 0, 0, 0b1000_0000]))
+    );
+    assert_eq!(
+        build("buildings = \"fort\", bits = [11], silo = true"),
+        Ok(chosen([0b1000, 0b1010, 0, 0, 0, 0]))
+    );
+    assert_eq!(
+        build("buildings = \"capitol\", bits = [16]"),
+        Ok(chosen([0b11_1111, 0, 0b1, 0, 0, 0]))
+    );
+    assert_eq!(
+        build("buildings = \"village\", bits = [48]"),
+        Err("town at [20, 20]: the built bit 48: past 47".to_string())
+    );
+}
+
 fn theirs_with_silo() -> Situation {
     Situation::parse(
         "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{ at = [1, 1] }, { at = \
