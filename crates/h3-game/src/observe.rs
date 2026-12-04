@@ -24,6 +24,7 @@ use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
 use crate::end::{Defeat, GameResult, Score};
+use crate::facts::{HeroFacts, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
@@ -431,6 +432,11 @@ pub struct HeroInfo {
     /// otherwise (its owner's own is the adventure map's view, [`h3_adventure::OwnHeroView::army`]),
     /// kept current by [`GameEvent::HeroStackSeen`].
     pub army: Option<Vec<ArmyStack>>,
+    /// Its facts, for its owner only (GAM-HER-004, E24 M6 T1b1): its morale and luck effects
+    /// with their sources and each stack's numbers, morale and luck with it, as the creature
+    /// dialog on the map shows them ([`crate::hero_facts`]); none for a hero whose details break
+    /// the hero model.
+    pub facts: Option<HeroFacts>,
 }
 
 /// A player as every viewer sees it.
@@ -556,7 +562,7 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
                 ))
             }),
         heroes: hero_infos(
-            state,
+            (state, rules),
             (player, state.meeting_ally_of(player)),
             &adventure.heroes,
             &adventure.garrison_heroes,
@@ -588,14 +594,23 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
 /// ([`GameObservation::heroes`], GAM-HER-001), with the viewer's garrison heroes `held` (E09
 /// T28a, its own: their details too), by id; since E10 T3b1 `ally`, the viewer's open meeting's
 /// ally's hero, with its details and army (GAM-TEM-003); since E10 T3b2 each hero of an ally of
-/// the viewer with its army (GAM-TEM-004), which a game without teams never looks for.
+/// the viewer with its army (GAM-TEM-004), which a game without teams never looks for; since E24
+/// M6 T1b1 each of its own with its facts (GAM-HER-004: [`own_facts`] of its own heroes, the
+/// armies as it sees them).
 fn hero_infos(
-    state: &GameState,
+    (state, rules): (&GameState, &GameRuleset),
     (viewer, ally): (PlayerId, Option<HeroId>),
     views: &[HeroView],
     held: &[GarrisonHeroView],
 ) -> Vec<HeroInfo> {
     let adventure = state.adventure();
+    let own: Vec<(HeroId, &[ArmyStack])> = views
+        .iter()
+        .filter_map(|view| view.own.as_ref().map(|own| (view.id, &own.army[..])))
+        .chain(held.iter().map(|g| (g.id, &g.own.army[..])))
+        .collect();
+    // rule: GAM-HER-004
+    let facts = own_facts(state, rules, &own);
     let team = adventure.has_allies();
     let seen = views.iter().map(|view| {
         // rule: GAM-TEM-004
@@ -622,6 +637,10 @@ fn hero_infos(
                 army: (allied || met)
                     .then(|| adventure.hero(id).map(|on| on.army.clone()))
                     .flatten(),
+                facts: facts
+                    .iter()
+                    .find(|&&(hero, _)| own && hero == id)
+                    .map(|(_, facts)| facts.clone()),
             })
         })
         .collect()
@@ -671,7 +690,7 @@ pub fn reveal(
         .adventure()
         .reveal(rules.core(), rules.adventure(), player, since);
     GameReveal {
-        heroes: hero_infos(state, (player, None), &adventure.heroes, &[]),
+        heroes: hero_infos((state, rules), (player, None), &adventure.heroes, &[]),
         towns: views_of(state, rules, player, &adventure.towns),
         garrisons: revealed(state, rules, player, since),
         lost_garrisons: lost_garrisons(state, player, since),

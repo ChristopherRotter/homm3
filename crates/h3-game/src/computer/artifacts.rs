@@ -23,10 +23,10 @@ use alloc::vec::Vec;
 
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
-    Affects, ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect,
-    SchoolId, SkillId, SpellGrant, SpellId,
+    ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
+    SkillId, SpellGrant, SpellId,
 };
-use h3_contracts::{BattleEffect, FortLevel, HeroId, PlayerId, TownId};
+use h3_contracts::{FortLevel, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, BattleBonuses, Position, derive_battle_hero};
 use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord, index_creature};
@@ -500,17 +500,11 @@ const fn word(value: u32) -> i32 {
     i32::from_ne_bytes(value.to_ne_bytes())
 }
 
-/// Whether a morale or luck effect on `affects` reaches the hero's own stacks.
-fn own_side(affects: Affects) -> bool {
-    affects != Affects::Enemy
-}
-
 /// The hero's own morale and luck as `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 compute them
-/// without their clamp (CPU-ART-003): the morale and luck its battle hero carries to its own side
-/// (`h3_heroes::derive_battle_hero` with its battle bonuses on the map: its skills, artifacts,
-/// specialty and visits), summed; its luck 0 when it carries a luck cap (the Hourglass of the
-/// Evil Hour: the original's test of artifact 85). Neither cap of the enemy's is read. The
-/// Grail structures' +2 are not in the engine (`AI-STUB-17`).
+/// without their clamp (CPU-ART-003): the map's ([`crate::facts::hero_morale_and_luck`],
+/// GAM-HER-005) of its battle hero (`h3_heroes::derive_battle_hero` with its battle bonuses on the
+/// map: its skills, artifacts, specialty and visits). The Grail structures' +2 are not in the
+/// engine (`AI-STUB-17`).
 // rule: CPU-ART-003
 pub(super) fn own_morale_and_luck(
     state: &GameState,
@@ -520,22 +514,8 @@ pub(super) fn own_morale_and_luck(
     // stub: AI-STUB-17
     let marks = state.adventure().visit_marks(hero.on_map.id);
     let bonuses: BattleBonuses<'_> = marks.bonuses().battle();
-    derive_battle_hero(hero.details, bonuses, rules.core()).map_or((0, 0), |battle| {
-        let (mut morale, mut luck, mut capped) = (0_i32, 0_i32, false);
-        for effect in &battle.effects {
-            match *effect {
-                BattleEffect::Morale {
-                    amount, affects, ..
-                } if own_side(affects) => morale += i32::from(amount),
-                BattleEffect::Luck {
-                    amount, affects, ..
-                } if own_side(affects) => luck += i32::from(amount),
-                BattleEffect::LuckAtMost { affects, .. } if own_side(affects) => capped = true,
-                _ => {}
-            }
-        }
-        (morale, if capped { 0 } else { luck })
-    })
+    derive_battle_hero(hero.details, bonuses, rules.core())
+        .map_or((0, 0), |battle| crate::facts::hero_morale_and_luck(&battle))
 }
 
 /// The hero's Necromancy share's room (0x432640, 0x4333A0): `h = trunc((1.0 − s) × 100.0)` of its

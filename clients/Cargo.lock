@@ -517,6 +517,7 @@ version = "0.1.0"
 dependencies = [
  "h3-adventure",
  "h3-assets",
+ "h3-content",
  "h3-contracts",
  "h3-files",
  "h3-game",
@@ -525,6 +526,7 @@ dependencies = [
  "h3-protocol",
  "h3-render",
  "h3-ui",
+ "h3-view",
  "serde",
  "toml 1.1.8+spec-1.1.0",
 ]

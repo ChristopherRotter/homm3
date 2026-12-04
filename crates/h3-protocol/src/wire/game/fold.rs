@@ -578,6 +578,7 @@ impl GameObservation {
                         hero_type,
                         details: None,
                         army: None,
+                        facts: None,
                     };
                     put(&mut self.heroes, info, |info| info.id);
                 }
@@ -1104,6 +1105,9 @@ impl GameObservation {
                 hero_type,
                 details,
                 army: None,
+                // A hero's facts are `observe`'s alone (GAM-HER-004): a hired or freed hero's
+                // come with the next observation (stub: MCL-STUB-100).
+                facts: None,
             },
         );
     }

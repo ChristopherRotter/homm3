@@ -63,6 +63,9 @@ pub struct AdventureLayout {
     /// A level-up's dialog (E24 M4 T2c, design §5.5: `level_up_dialog` 0x4F8880): its items
     /// without an offer and those one or two add.
     pub level_up: LevelUpLayout,
+    /// The creature dialog's assets and fonts (E24 M6 T1b1, design §6.1: `creature_dialog_create`
+    /// 0x5F3B50), the battle's `[stats]` with the map's Dismiss and Upgrade.
+    pub stats: h3_ui::stats::StatsLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).
