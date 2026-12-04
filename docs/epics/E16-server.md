@@ -7,8 +7,8 @@ T5), its checkpoint passed the same day (SRV-Q18); M4 refined 2026-10-12 (SRV-Q1
 2026-10-12 (T1 to T7 with T5b and SRV-Q20), its checkpoint passed the same day (SRV-Q22), T8 after
 it; M6 refined 2026-10-13 (SRV-Q23), done the same day (T1 to T6), its checkpoint passed the
 same day (SRV-Q24); M5 part 1 refined 2026-11-09, SRV-Q25, done 2026-11-12, SRV-Q28; part 2
-refined 2026-11-12, SRV-Q29). Decisions: [ADR-0018](../adr/0018-server-and-protocol.md) (protocol
-and hosting); [ADR-0019](../adr/0019-identity-and-ladders.md) (identity and ladders, accepted at the M3
+refined 2026-11-12, SRV-Q29, done 2026-11-15, SRV-Q38; M7 refined 2026-12-04, SRV-Q39).
+Decisions: [ADR-0018](../adr/0018-server-and-protocol.md) (protocol and hosting); [ADR-0019](../adr/0019-identity-and-ladders.md) (identity and ladders, accepted at the M3
 refinement, its ladder points decided at M4's); [ADR-0021](../adr/0021-server-discovery.md)
 (discovery, accepted at the M6 refinement). Working detail (messages, flows, journals, the ladder sketch):
 `docs/epics/E16-design.md`. Done tasks in full: `docs/epics/E16-log.md`. Lane: server (`docs/lanes/server/HANDOFF.md`).
@@ -260,6 +260,23 @@ M0 starts now, while E04b finishes (SRV-Q7).
   client and bounds, `ListPeers` with the vouching chain, signed lists of servers from files; a
   client-side server browser is the client lane's (the record of what it needs goes to CLT);
   mDNS later, with it.
+- **M7 A whole game's end and its leaving seats** (refined 2026-12-04, SRV-Q39; after E10
+  increment 1 and E18): what E10 and E18 left to the server. **T1** the inbox's triage (the
+  review of protocol v69 to v101, the stop's flush of a game's queued frames, a doc comment; the
+  notes archived); **T2** a hosted whole game's end (`GameOver`: the journal verified and
+  archived as a battle's, the record's download, the lobby's phase, the seats and spectators
+  told, no restore of an ended game; the inbox's 2026-12-01 note of E10 T4); **T3** the leaving
+  seat (SRV-Q39 (a): a resign message hands the seat's colour over at once, a seat away longer
+  than a configured grace too, re-taking it before then keeps it; the colour's turns then ended
+  by the host until E31; a handed-over colour's battle sides marked for BAT-Q65's question;
+  E10 T6a's note); **T4** E18's setup on the wire (ADR-0031 point 6: the offers' and the
+  manifest's pack ranking and game options, only those off their defaults recorded, a setup
+  validated by `Ruleset::compile_setup`; E18 T6's note (b)); **T5** the closure (a reviewer
+  agent, the checkpoint). Each wire change a protocol version; tasks and acceptance in
+  `QUEUE.md`. Decided in T1 (*provisional*, for the review list; `E16-log.md`): the answers
+  that keep a window open count against the turn's bound (the review's major finding, v102);
+  the stop sends a game's queued frames before its goodbye; the read-only flag of an ally's
+  dwelling (E10 T3b1's note) stays off the wire, a client reads the dwelling's owner.
 - **Later:** native TLS (the TLS client's crates serve it too), mDNS on the LAN (with the
   client lane's server browser), agent seats with the sim encodings for an external policy process (the user, 2026-10-13: once the RL
   agent is in the works, better in training), signed game results (the server's key signs each

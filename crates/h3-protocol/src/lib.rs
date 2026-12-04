@@ -355,7 +355,12 @@ pub mod wire;
 /// the army by `TownArmy`, its slot and the target creature, checked against the town's) and its
 /// refusal `TownReject::NoUpgrade`; no new event (the price is `ResourcePaid`, the stack
 /// `StackChanged`).
-pub const PROTOCOL_VERSION: u32 = 101;
+/// v102 (E16 M7 T1, the review of v69 to v101): an answer that keeps its window open (a market's
+/// trade, transfer, sale or purchase, an Altar's sacrifice, a Hill Fort's upgrade, a hire
+/// dialog's or a University's purchase) counts against the turn's bound of map commands and is
+/// refused `TurnLimit` past it, and a `GameTurn` past it leaves those out; leaving the window
+/// never is.
+pub const PROTOCOL_VERSION: u32 = 102;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

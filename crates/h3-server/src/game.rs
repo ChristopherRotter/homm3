@@ -178,6 +178,14 @@ impl FromGame {
         self.bytes.fetch_sub(frame.text.len(), Ordering::Relaxed);
         Some(frame)
     }
+
+    /// The next frame already queued, without waiting; `None` when none is (E16 M7 T1: what a
+    /// stop sends before its goodbye).
+    pub(crate) fn try_recv(&mut self) -> Option<Frame> {
+        let frame = self.from.try_recv().ok()?;
+        self.bytes.fetch_sub(frame.text.len(), Ordering::Relaxed);
+        Some(frame)
+    }
 }
 
 /// What a connection task tells a game.

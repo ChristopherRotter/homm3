@@ -4,9 +4,12 @@
 //!
 //! - **A turn's map commands**: a player's accepted commands on the map (an adventure's, a
 //!   management one, a town's, since E08 T142a a cast on the map) in its running turn, counted afresh at each of its turns (by its
-//!   day, as its turn's timer: a player acts once a day). Past [`CommandBounds::per_turn`] they are
-//!   rejected `TurnLimit`. Ending the turn, answering a decision and a battle's commands are not
-//!   counted here and never refused by it: the player can always finish its turn.
+//!   day, as its turn's timer: a player acts once a day), and since E16 M7 T1 (protocol v102) its
+//!   answers that keep their window open for another (a market's trades, an Altar's sacrifices, a
+//!   Hill Fort's upgrades, a hire dialog's and a University's purchases). Past
+//!   [`CommandBounds::per_turn`] they are rejected `TurnLimit`. Ending the turn, leaving a window,
+//!   every other answer and a battle's commands are not counted here and never refused by it: the
+//!   player can always finish its turn.
 //! - **A battle's commands**: a player's accepted battle commands in its open battle (known by
 //!   its identity, [`BattleKey`]), counted afresh in each battle. Past
 //!   [`CommandBounds::per_battle`] its side is the computer's for the rest of the battle, as a
@@ -34,7 +37,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_contracts::PlayerId;
-use h3_game::{Actor, GameCommand, GameState, SystemCommand};
+use h3_game::{
+    Actor, AltarAnswer, Answer, GameCommand, GameState, HillFortAnswer, HireAnswer, MarketAnswer,
+    SystemCommand, UniversityAnswer,
+};
 
 use super::{BattleKey, own_battle, players};
 use crate::wire::game::GameReject;
@@ -143,6 +149,7 @@ impl Counts {
             | GameCommand::Manage(_)
             | GameCommand::Town(_)
             | GameCommand::Cast { .. } => Counted::Map(player),
+            GameCommand::Answer(answer) if keeps_open(answer) => Counted::Map(player),
             GameCommand::Battle(_) => {
                 Counted::Battle(player, own_battle(state, player).map(BattleKey::of)?)
             }
@@ -231,19 +238,49 @@ impl Counts {
         player: PlayerId,
         command: &GameCommand,
     ) -> Option<GameReject> {
+        // A turn's count starts afresh with it (`sync`).
+        let turn_full = || {
+            let full = self.turns.get(player.index())?.spent >= self.bounds.per_turn;
+            (full && state.is_acting(player)).then_some(GameReject::TurnLimit {})
+        };
         match command {
             GameCommand::Adventure(_)
             | GameCommand::Manage(_)
             | GameCommand::Town(_)
-            | GameCommand::Cast { .. } => {
-                // A turn's count starts afresh with it (`sync`).
-                let full = self.turns.get(player.index())?.spent >= self.bounds.per_turn;
-                (full && state.is_acting(player)).then_some(GameReject::TurnLimit {})
-            }
+            | GameCommand::Cast { .. } => turn_full(),
+            GameCommand::Answer(answer) if keeps_open(answer) => turn_full(),
             GameCommand::Battle(_) => self
                 .battle_out(player)
                 .then_some(GameReject::BattleLimit {}),
             GameCommand::EndTurn | GameCommand::Answer(_) | GameCommand::System(_) => None,
         }
+    }
+}
+
+/// Whether an accepted `answer` may keep its window open for another (E16 M7 T1, the review's
+/// major finding): a market's trade, transfer, sale or purchase, an Altar's sacrifice, a Hill
+/// Fort's upgrade, a hire dialog's or a University's purchase. Such answers repeat as freely as
+/// map commands (a transfer of one gold at a time), so they count as the turn's and are refused
+/// past its bound; leaving the window, and every other answer, never are (the player can always
+/// close it and end its turn).
+const fn keeps_open(answer: &Answer) -> bool {
+    match answer {
+        Answer::Market(MarketAnswer::Leave)
+        | Answer::Altar(AltarAnswer::Leave)
+        | Answer::HillFort(HillFortAnswer::Leave)
+        | Answer::Hire(HireAnswer::Close)
+        | Answer::University(UniversityAnswer::Leave)
+        | Answer::Offer(_)
+        | Answer::LevelUp(_)
+        | Answer::Chest(_)
+        | Answer::Arena(_)
+        | Answer::School(_)
+        | Answer::Tavern(_)
+        | Answer::Close => false,
+        Answer::Market(_)
+        | Answer::Altar(_)
+        | Answer::HillFort(_)
+        | Answer::Hire(_)
+        | Answer::University(_) => true,
     }
 }

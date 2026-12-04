@@ -54,7 +54,7 @@ const MASK_ROWS: u16 = 6;
 impl GameObservation {
     /// Folds one of the viewer's events (`crate::map::game::events`, in their order) into this
     /// view: what the event carries, nothing the rules derive; the gaps the module names stay as
-    /// they were. Since protocol v80 the viewer's list of heroes follows its heroes on the map
+    /// they were. Since protocol v81 the viewer's list of heroes follows its heroes on the map
     /// ([`Self::keep_list`]).
     pub fn fold(&mut self, event: &GameEvent) {
         self.fold_event(event);
@@ -87,7 +87,11 @@ impl GameObservation {
             GameEvent::TurnEnded { player } => {
                 self.set_acting(player, false);
                 // E10 T4 (v92, GAM-END-002): the count-down at the viewer's turn's end, its days
-                // lowered by one when above 0; a defeat's end of its turn counts none.
+                // lowered by one when above 0; a defeat's end of its turn counts none. A known gap
+                // (E16 M7 T1, the review; the fold gate meets none): the engine counts down after
+                // the turn's end's check and not when that check ends the game, so after a game
+                // that ended at the viewer's turn's end the fold's days are one lower than its
+                // snapshot's (a value no longer read once the game is over).
                 if player == self.viewer && !self.is_defeated(player) {
                     self.days_without_town = self.days_without_town.map(|d| d.saturating_sub(1));
                 }
@@ -520,7 +524,8 @@ impl GameObservation {
                 self.result = Some(result);
                 self.score = score;
                 self.players.iter_mut().for_each(|view| view.acting = false);
-                self.decision = None;
+                let decision = self.decision.take();
+                self.forget_met(decision.as_ref());
                 self.battle = None;
             }
             // E10 T6a (v94, GAM-END-008): the player a computer from then; its turn, decisions
@@ -1074,7 +1079,6 @@ impl GameObservation {
         );
     }
 
-    /// The details of the viewer's hero `hero`.
     /// Adds a part of a freed prisoner's view after the ones before it (`PrisonerPartSeen`, E08
     /// T141a): a stack to its owner's army, a skill to its details' skills, an artifact at its
     /// place as a hire's view's ([`Self::hire`]).
@@ -1098,6 +1102,7 @@ impl GameObservation {
         }
     }
 
+    /// The details of the viewer's hero `hero`.
     fn details_mut(&mut self, hero: u16) -> Option<&mut HeroDetails> {
         self.heroes
             .iter_mut()
@@ -1146,19 +1151,24 @@ impl GameObservation {
         }
     }
 
-    /// The viewer's decision closed: a Leave Guards dialog's group stays on its mine as its
-    /// guards (GAM-DEC-004 amended, ADV-MIN-002), which the owner's team sees by slot; their hint
-    /// is a `GuardsChanged`'s, before or after.
-    fn close_decision(&mut self) {
-        let decision = self.decision.take();
-        // E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero ends the viewer's view of its
-        // details; its army stays, as every ally's hero's (v91, GAM-TEM-004).
-        if let Some(Decision::Meeting { heroes: [_, met] }) = decision
+    /// E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero (`decision`, the one that ends) ends
+    /// the viewer's view of its details, at its close or the game's end (E16 M7 T1, the review);
+    /// its army stays, as every ally's hero's (v91, GAM-TEM-004).
+    fn forget_met(&mut self, decision: Option<&Decision>) {
+        if let Some(&Decision::Meeting { heroes: [_, met] }) = decision
             && self.own_mut(met).is_none()
             && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
         {
             info.details = None;
         }
+    }
+
+    /// The viewer's decision closed: a Leave Guards dialog's group stays on its mine as its
+    /// guards (GAM-DEC-004 amended, ADV-MIN-002), which the owner's team sees by slot; their hint
+    /// is a `GuardsChanged`'s, before or after.
+    fn close_decision(&mut self) {
+        let decision = self.decision.take();
+        self.forget_met(decision.as_ref());
         let Some(Decision::ArmyDialog {
             hero: _,
             group,
