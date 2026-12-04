@@ -33,13 +33,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88, Q92, Q93 (none blocks;
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93 (none blocks; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): #1387, T11a (`map-client/e24-m5-t11a`, `cross-lane`; watch it until it merges; #1380 merged); `map-client/e24-sub-lanes` (the sub-lanes' docs, after `shared/sub-lanes`, #1397). The review branches
+- **Open pull requests** (2026-12-04): none of this lane's own (#1387, T11a, and #1398, the sub-lanes' docs, merged); `shared/sub-lanes` #1397 (the sub-lanes' definition) and `map-client-sub1`'s #1400 (M6 T0) open. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).

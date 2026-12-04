@@ -6,26 +6,37 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T1a — the original's town screen read
+### E24 M7 T1a1 — the original's town screen read: the town's view
 
-- **Scope:** the code reading of the original's town screen, what T2 draws (no capture, nothing
-  built): the town manager's init `town_screen_init` 0x5C63C0, `town_dialog_create` 0x5C34D0
-  (read so far only at its start), `town_screen_pieces` 0x5C33F0 and `town_screen_load` 0x5C6870;
-  the town's view (the background by faction, each building's DEF, place and draw order, which
-  building of a chain stands for the built set, the animations and their clock, the outlines and
-  hit areas, the hover's name in the status bar, the right-click description), the panel below
-  (the town's picture and name, the hall's and the fort's icons, the income, the two bars with
-  their heroes' portraits and flags, the town list, the resource bar and the date, the buttons),
-  the screen's music and sounds; each reading compared with VCMI 1.7.5 (its town screen and the
-  factions' configs) as the design notes' conventions say, a difference an `MCL-Q<n>` from
-  MCL-Q300. The windows of the hall, the fort, the guild and the buildings are read in their own
-  tasks (T4 to T6).
-- **Acceptance:** `E24-design-m7.md` §7.1 onward (the screen's layout, the buildings' rules of
-  drawing, the panel); the readings in `docs/exe/map.toml`; the buildings' table per faction
-  (identifiers and numbers only: the DEFs' names, places, draw order, outlines; ADR-0009) committed
-  under `clients/map/` in a format queued for M7's review list (*provisional*); the situations T1b
-  must record listed; the log's "M7 T1a".
-- **Depends on:** T0 (done). **Status:** ready (the user, T0: this session after T0).
+- **Scope:** the code reading of the town's view, what T2 draws above the panel (no capture,
+  nothing built): the background by faction; each building's piece (`town_screen_load` 0x5C6870,
+  `town_screen_piece_create` 0x5C2EA0, `town_screen_piece_draw` 0x5C2FF0: the DEF, place, draw
+  order, outline and hit zone per faction, `town_building_defs`, `-outlines`, `-positions`,
+  `town_screen_draw_order`, read by the town lane at E09 T52), which pieces show (the standing
+  set, the display pieces `town_screen_pieces` 0x5C33F0 builds, the ship), the frames and the
+  150 ms step (`town_screen_proc`'s idle), the click map, the hover's outline and status text
+  (`town_screen_hover` 0x5C77A0), the right click's description; each compared with VCMI 1.7.5
+  (its `CCastleInterface` and the factions' configs), a difference or an oddity an `MCL-Q<n>`
+  from MCL-Q300.
+- **Acceptance:** `E24-design-m7.md` §7.1 onward; the readings in `docs/exe/map.toml`; the
+  buildings' table per faction (identifiers and numbers only: the DEFs' names, places, draw order,
+  outlines; ADR-0009) committed under `clients/map/` in a format queued for M7's review list
+  (*provisional*); the situations T1b must record for the view; the log's "M7 T1a1".
+- **Depends on:** T0 (done). **Status:** in progress (the user, T0: this session after T0; cut at
+  its start).
+
+### E24 M7 T1a2 — the original's town screen read: the panel
+
+- **Scope:** the panel below the view and the screen's frame: `town_dialog_create` 0x5C34D0's
+  items (their places listed at T1a1: the town's picture, name and income, the hall's and the
+  fort's icons, the creature panel's eight cells, the two bars with their portraits, flags and
+  slots, the town list with its arrows, the split and Exit buttons, the status bar) and what draws
+  them (the bars `town_screen_bars` 0x5C6E10, the creature panel `town_creature_panel` 0x5C5B40,
+  the town list, the resource bar and the date, their hover texts in `town_screen_hover`), the
+  screen's opening and closing, its music and sounds; compared with VCMI 1.7.5 as T1a1.
+- **Acceptance:** `E24-design-m7.md`'s panel sections; `docs/exe/map.toml`; the situations T1b
+  must record for the panel; the log's "M7 T1a2".
+- **Depends on:** T1a1. **Status:** waiting (T1a1).
 
 ### E24 M7 T1b — the original's town screen recorded
 
@@ -36,7 +47,7 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   animations over time, the hover over a building, a right-click; nothing drawn by the client yet.
 - **Acceptance:** the recordings T1a listed, kept as the lane keeps its situations and timelines;
   the log's "M7 T1b".
-- **Depends on:** T1a. **Status:** waiting (T1a); cut with the user at its start.
+- **Depends on:** T1a1, T1a2. **Status:** waiting; cut with the user at its start.
 
 ### E24 M7 T2 to T8 (outline; each written in full and cut with the user at its start)
 

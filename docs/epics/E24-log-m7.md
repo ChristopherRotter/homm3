@@ -10,10 +10,11 @@ here when a task builds on an earlier one or a decision is questioned.
 ### M7 T0 — M7 refined with the user (2026-12-04)
 
 On `map-client/e24-m7-t0`, `master` at d5bb064 (the lane's `map-client/e24-sub-lanes` merged;
-M6 T0's `map-client/e24-m6-t0` read on its branch, not merged yet). Docs only; nothing built or
-captured. From the user's machine (its bridge up at the start): the original data staged for the
-milestone (the four LODs, the executables and DLLs, both `.snd`, `H3ab_ahd.vid`,
-`battle-videos.vid`, `shell-videos.vid`, `maps.tar`, `extracted.tar`, the 40 non-campaign MP3s).
+M6 T0's `map-client/e24-m6-t0` read on its branch, merged as #1400 before this one, then merged
+in). Docs only; nothing built or captured. From the user's machine (its bridge up at the start):
+the original data staged for the milestone (the four LODs, the executables and DLLs, both
+`.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, `shell-videos.vid`, `maps.tar`, `extracted.tar`, the
+40 non-campaign MP3s).
 
 - **Read for the proposal:** `h3_map_view::notice` (the town's notice from the selected town's
   picture, the town clicked on the map and a hero's entry; `MCL-STUB-7`); `h3-protocol`'s
@@ -37,8 +38,10 @@ milestone (the four LODs, the executables and DLLs, both `.snd`, `H3ab_ahd.vid`,
   Overview and a siege left); the static facts from the engine's ruleset, no client table and no
   engine change; faithful first (read and recorded, drawn, in play; then the hall, the fort and
   the guild, the town-only windows with the hosting, a whole game, the closure); T1 cut in two,
-  T1a the code reading in this session after T0.
+  T1a the code reading in this session after T0. Asked again at T1a's start (its size: the view
+  about ten functions, the panel's `town_dialog_create` 9 KB of code with its updaters): T1a cut
+  into T1a1, the town's view, and T1a2, the panel (the recommendation).
 - **Recorded and compared as M5** and the exit (the epic's M7 section): not asked, M5's way kept.
 - **Handed on:** the lane inbox's entries for M7 (E09 T19c2's builds and the hall's offer, E09
   T63's planning note) moved verbatim into this sub-lane's inbox; E09 T70's creature Upgrade is in
-  `sub1/QUEUE.md`'s (M6 T0's branch), the creature dialog being M6's.
+  `sub1/QUEUE.md`'s (M6 T0, #1400), the creature dialog being M6's.

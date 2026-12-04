@@ -1408,3 +1408,16 @@ build.
 - **Draft** `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md` (points 1, 8, 9, 10).
 - **The queue:** T13b left it; T14 to T17 queued; the inbox trimmed from 88 notes to 55 (33
   settled or informational notes to `QUEUE-ARCHIVE.md`, "moved 2026-12-04, E10 T13b").
+
+### Increment 3, round 2: T14, the draft applied (2026-12-04, `shared/e10-t14`, `cross-lane`)
+
+**Baseline:** `master` d5bb064 (T13b's #1399 merged); docs only. The user, after T13b: "if T14 is
+small, do it now". The draft `0017-e10-increment-3.md` applied to ADR-0017 as written (point 1's
+"The starting bonus and the handicap" after increment 2's paragraph; point 8's env choices; point
+9's versions; point 10's day's income after "The week's economy"), its revision line, the ADR
+index ("E10 increments 1 to 3, ADV-Q65 to ADV-Q67"); the draft deleted (`cross-lane`, as T9).
+`docs/03-domain.md`: the starting bonus (the first hero, the drawn bonus), the handicap, the
+computer's difficulty bonus. `docs/06-security.md`: increment 3's section (the choices the host's,
+the handicap and the drawn bonus public without amounts, the computer by the seat's mark). The
+README's and `BACKLOG.md`'s E10 rows (increment 3 refined, next the build). The lane's queue,
+epic and HANDOFF in the same pull request (`cross-lane` label for the draft's deletion already).

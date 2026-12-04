@@ -45,7 +45,7 @@ If the user is not present, do the safe preparatory work, document the decision 
 
 ## Lanes
 
-Several agents work in parallel, **one agent at a time per lane** (`docs/08-work-process.md`, "Lanes": ownership, ids, versions, checkpoints, the runner/worker model; read it when you run a lane, not only a task). `lanes.toml` says which paths each lane owns; `cargo xtask check-lane` enforces it on every pull request.
+Several agents work in parallel, **one agent at a time per lane** (`docs/08-work-process.md`, "Lanes": ownership, ids, versions, checkpoints, the runner/worker model; read it when you run a lane, not only a task). `lanes.toml` says which paths each lane owns; `cargo xtask check-lane` enforces it on every pull request. With the user's consent a lane runs **temporary sub-lanes** beside itself, one agent at a time each, inside the lane's paths and checks; a sub-lane's agent reads its sub-lane's `HANDOFF.md` and `QUEUE.md` (`docs/lanes/<lane>/<sub>/`) in place of the lane's (`docs/08-work-process.md`, "Sub-lanes").
 
 - A lane's pull request changes only its own paths and the common ones (`docs/OPEN-QUESTIONS.md`, `docs/stubs.toml`, the lockfiles, `docs/exe/map.toml` and `structs.toml`, the client foundation and capture harness, and every lane's `QUEUE.md` for its inbox: something another lane must act on goes straight into that lane's inbox).
 - **Shared paths** (`h3-kernel`, `h3-contracts`, `Cargo.toml`, `arch.toml`, `lanes.toml`, `xtask`, CI, ADRs, process docs, `BACKLOG.md`, the global HANDOFF) change only through a small, separate `shared/<topic>` pull request that merges first. A deliberate cross-lane change needs the user's consent and the PR label `cross-lane`.
