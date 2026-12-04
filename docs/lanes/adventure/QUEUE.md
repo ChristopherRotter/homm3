@@ -4,18 +4,56 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; increment 2 closed 2026-12-04 by T12's audit, its decisions 33 to 52 in `E10-archive.md` too; decision 53 T13a whole, the next 54; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; increment 2 closed 2026-12-04 by T12's audit, its decisions 33 to 52 in `E10-archive.md` too; decisions 53 to 61 increment 3's so far, in the epic file, the next 62; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39, increment 3's §40 to §54). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T13b — increment 3's checkpoint, design note, drafts and cut** (E10 decision 5)
+Increment 3 (the starting bonus and the handicap) is cut by T13b (decisions 54 to 61, ADV-Q67):
+design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit criteria), the draft
+`docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`. Each task's cut confirmed at its start.
 
-- The checkpoint's questions to the user (`ADV-Q67` on), the design note's increment 3 part in
-  `E10-design.md`, the ADR amendment drafts in `docs/lanes/adventure/adr-drafts/`, the cut into
-  rounds with the exit criteria; the user's acceptance before the build.
-- **Inputs:** survey `docs/rules/surveys/E10-bonus.md` (T13a, 2026-12-04): §9's eleven questions
-  (the scope with the computer's factors, D-91 to D-94, A-65, A-66, the default bonus, the
-  faction's draw, the stubs, batch GAM-3), §6 the batch's rows, §7 the interfaces' sketch, §8 the
-  rule ids.
-- **Depends on:** T13a (done 2026-12-04, decision 53). **Status:** next.
+**E10 T14 — `shared/e10-t14`: the draft applied** (design note §53)
+
+- The draft applied to ADR-0017 (points 1, 8, 9, 10; its revision line dated), then deleted;
+  `docs/03-domain.md`'s terms (the starting bonus, the handicap, the computer's difficulty bonus);
+  `docs/06-security.md`'s line (each player's handicap and drawn bonus public; the choices the
+  host's); `BACKLOG.md`'s and the README's E10 rows (increment 3 refined, next the build).
+- **Depends on:** T13b (#1399, merged). **Status:** next.
+
+**E10 T15a — the setup's choices and the start** (design note §40 to §46)
+
+- `PlayerSetup::bonus`, `handicap` (none by default; the literals elsewhere `cross-lane`); the
+  build's per-player step: the seat's starting row (GAM-RES-002 amended), the bonus from the setup
+  stream before the merchants (GAM-BON-001 to -004: Random by the first hero, gold, the faction's
+  resource with a Random choice's faction drawn then, a treasure to the first hero), the handicap's
+  start (GAM-HCP-001, X87); the numbers in the adventure part (v28); the state's handicap and drawn
+  bonus, hashed when set (game state hash v46 or v45 extended); replay format v35;
+  `ADV-QUIRK-69`, `-70`. The 16 computer-seat goldens rehashed (skill `homm3-rerecord-replays`);
+  the three `original/` replays when the originals are staged, else named in the HANDOFF; the
+  first hero checked on survey §3's 46 colours with the original data.
+- **Depends on:** T14. **Status:** queued.
+
+**E10 T15b — the day's income** (design note §47, §48)
+
+- `day_income`: the gold without the Treasuries' interest (`town::add_income` reports it apart,
+  `cross-lane`, `TWN-STUB-24` lifted), a computer's gold factor (GAM-DIF-002) and resource raise
+  (GAM-DIF-001, D-94), the handicap (GAM-HCP-002, A-65), the interest added last; GAM-RES-003
+  amended. Measured against `master` at its first build (skill `homm3-bench-regression`).
+- **Depends on:** T15a. **Status:** queued.
+
+**E10 T15c — the views, the wire and the readers** (design note §46, §49, §50)
+
+- `PlayerView::handicap`, `bonus`; `h3-protocol` (`cross-lane`, the server lane's version); the
+  env's setup choices (`h3-sim` only where its build breaks, else its inbox); the clients'
+  `CLT-STUB-9`, `-10` lifted (`cross-lane`, decision 59; E27 §46.3 and the client lane's
+  `TRAPS.md` first); `h3-experiment`'s per-player bonus and handicap (`cross-lane`); the new
+  goldens (§50); notes to the server, AI and map client lanes.
+- **Depends on:** T15b. **Status:** queued.
+
+**E10 T16 — batch GAM-3** (design note §52; survey §6) — the seven rows, the harness's additions;
+needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:** queued.
+
+**E10 T17 — the audit** — increment 3's exit criteria (design note §53); the ADR as built
+(`shared/`); increment 3 closed and E10 with it (`E10-archive.md`, the README's row,
+`BACKLOG.md`). **Depends on:** T16. **Status:** queued.
 
 ## Inbox
 
@@ -32,6 +70,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `AdventureEnv::step_journaled` (each command applied, the env's own answers too), as
   `Replay::record_random` now does; `step_decoded` alone misses them. GAM-BAT-015 is in your
   catalog `game.toml`.
+
 - 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`, `cross-lane` with the user's consent (AI-Q52);
   **in your paths, for your review; one decision yours**): (1) `h3_game::default_answer`'s
   level-up (`legal.rs`) reads the hero's army counted (`h3_heroes::counted_worth`: 1 000 and 500
@@ -47,49 +86,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   for every player (the policy leaves an ally's hero at once meanwhile, `AI-STUB-39`; survey
   `E31-computer-player.md` §5.3, the twelfth rule).
 
-- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
-  decision 267; **in your paths, for your review; no hash changed**): the town's creature upgrade
-  (TWN-UPG-001). (1) The replay word `town upgrade <town> visitor|garrison <slot> <creature>`
-  (`h3-files`, the army's word shared with `town transform` as `army_word`): **replay format
-  v34**, the goldens' `format` lines (and the town map's random games where the random agent now
-  draws an upgrade, re-recorded). (2) The write is the town lane's `AdventureState::
-  transform_stack` (`h3-adventure`'s `town/transform.rs`), the Transformer's change, now the
-  upgrade's too. (3) The listing (`legal_commands`) lists each upgrade a player can afford, so
-  random play on maps with towns may draw them.
-- 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
-  E09 decision 266; **in your paths, for your review; nothing to do**): the fog may lose tiles
-  (TWN-COV-001, ADR-0016 point 5): `fog::hide` (the reveal's disc cleared), `BitGrid::lost_in`
-  (`persistent.rs`: the tiles a later grid cleared, shared leaves skipped by pointer),
-  `AdventureEventKind::TilesHidden { count }`, `AdventureState::explored_layers` and
-  `reveal_all_owned` (`state.rs`, for the town lane's `town/cover.rs`); `AdventureState::reveal`
-  answers what the viewer saw through `since` and no longer sees (`AdventureReveal::lost`,
-  `LostSight`, computed only when a tile left the sight); ADV-OWN-002's summary amended. `h3-map`'s
-  `view.rs` and `play.rs` oracles: a `TilesHidden` lets a tile, hero, boat, object, town or
-  garrison leave the view, and the tiles a player's team lost are exactly the told count.
-  `day-start-guild-36` re-baselined (+11.29 % on `master`: its map's Cover hides every day).
-- 2026-12-03 (the ai lane, E31 T4, AI-Q52; **informational, nothing to build**): E31 increment
-  4 lifts two of your stubs `cross-lane` with the user's consent, so leave them to it: ADV-STUB-8
-  at T4b (`h3_game::default_answer`'s level-up reads the computer's army worth instead of
-  `ArmyWorth::SETUP`) and ADV-STUB-9 at T4c (`start_battle` sets a computer hero's
-  `RetreatFacts` and marks its side's `leave_question`); T4d3 builds the strict-fixed side of the
-  computer's search slips in `h3_adventure::search` (AI-QUIRK-1). Each pull request carries the
-  label and tells this inbox what changed.
-- 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
-  E09 decision 264; **in your paths, for your review; nothing to do**): (1) `h3_heroes::necromancy`
-  gained a third argument, the towns' part (`impl IntoIterator<Item = u16>`: each Necromancy
-  building's basis points of the hero's owner's towns, TWN-NEC-001), added after the artifacts and
-  before the cap, one by one under Q-0005, only when a secondary skill gives the hero a share
-  (`raises_by_skill`); HER-NEC-001's summary amended; `state/battle.rs`' battle's end passes the
-  winner's owner's (`town::necromancy::points`). (2) `AdventureState::reveal_town` (the town lane's
-  `h3-adventure` `town/reveal.rs`): the capture's reveal and its `TilesRevealed` shared with
-  `capture_town` (`reveal_around`), and called by `build_told` after a build of a building with a
-  `reveal` role (TWN-SGT-001, the Lookout Tower); a test beside the capture's in
-  `state/tests/towns.rs`. (3) The goldens `builds-s262-d14`, `builds-s271-d14` and
-  `builds-s290-d14` re-recorded (their checkpoints and final hashes only; no version moved). (4)
-  `h3-map`'s `check_timed` (`tests/play.rs`) leaves a town event's build's `TilesRevealed` out of
-  its exact list and checks it told to the builder alone (`the_plans_use_the_towns_services` met
-  an event's Lookout).
-
 - 2026-12-03 (the map client lane, E24 M5 T9c1, `map-client/e24-m5-t9c1`; **MCL-Q42 widened, for
   your planning**): the client now shows the Mercenary Camp's, the Marletto Tower's, the Garden of
   Revelation's and the Library of Enlightenment's boxes from their gains; their visited boxes
@@ -98,36 +94,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   hero below its level (`library_admits`) tells nothing either: (a) would give it a reason of its
   own (say `NothingWhy::Refused`, a protocol change). `engine::visits` shows the visited boxes
   once the event comes; the refusal needs its variant first.
-
-- 2026-12-03 (the town lane, E09 T68c, `town/e09-t68c`, `cross-lane` with the user's consent, E09
-  decision 262; **for your review; nothing to act on**): the Castle's Lighthouse building takes
-  **adventure state hash v32** (each player's towns' sea points, last in the hash; kept in the
-  town lane's `Merchants` block, not a new field: a field of its own cost the fork workloads 9 to
-  21 Ir a fork); the goldens re-recorded (hash lines and `adventure_state_hash_version` only). In
-  your files: `state.rs` (the merchants field's doc, the hash's last line), `state/economy.rs` (`lighthouse_points` adds
-  `town_sea_points` after the map's: ADV-OWN-005's summary amended), `lib.rs` (the version's
-  line), `h3-game`'s `state.rs` (`town::lighthouse::set_sea_points` before `start_game`,
-  `adventure_and_towns`). The counts and the reads are the town lane's (`h3-adventure`'s
-  `town/sea.rs`, `h3-game`'s `town/lighthouse.rs`, TWN-LHT-001, `TWN-QUIRK-24`). Also (decision 263)
-  `h3-map`'s `tests/view.rs`: the hygiene test's map has no Mage Guild (`guildless`), so the guild
-  flake no longer meets CI; four seeds added to `proptest-regressions/tests/view.txt`.
-
-- 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
-  decision 261; **for your review; nothing to act on**): the Mystic Pond's week in the town record
-  (town state hash v5) takes **game state hash v45**, merged after your E10 T10a2a's v44; the 143
-  goldens re-recorded on top of yours (hash lines and `game_state_hash_version` only). In your
-  files: `state/day.rs` (one call, `town::income::draw_ponds`, after `Towns::start_week`, from
-  the towns' stream, and the `advance_day` comment), `lib.rs` (`PondDraw` re-exported, the
-  version's line), `h3-map`'s `tests/view.rs` (the oracle's `TownBuildingsView::pond`) and
-  `tests/play.rs` (`check_towns`, `check_income`: the Pond's week and T68a's Treasury), the goldens.
-
-- 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
-  **in your paths, for your review; nothing to do**): the computer's search (`search.rs`, the ai
-  lane's code, AI-Q41) gained `AdventureState::computer_search_as`, the search of a hero the
-  caller gives (on the map or not: a tavern hero put on a town's entrance for a hire's
-  prospects, CPU-TWN-014); `computer_search` looks the hero up and delegates to it, and the
-  private `prepare` takes the hero (`search/tests.rs`' three calls follow). No search changed:
-  `computer-turns-towns-36`'s searches and `reach-xl-144` measured.
 
 - 2026-12-02 (the adventure lane itself, E10 T10a2a; **a test to fix, not E10's**): `h3-map`'s
   `a_viewer_learns_nothing_it_cannot_see` failed on a random case that fails the same on
@@ -173,21 +139,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   sim, the bots) keeping today's whole walk at once. Play meanwhile ignores input during a walk
   (`MCL-STUB-24`).
 
-- 2026-12-02 (the town lane, E09 T67b, `town/e09-t67b`, `cross-lane` under E09 decisions 3, 240
-  and 259; **yours: the map import's version line in your HANDOFF; the rest for your review**):
-  T-29's refusal and fallback (`TWN-QUIRK-25`, exploit-fix). **The map import v31**
-  (`MAP_IMPORT_VERSION`, its doc line): `h3_map::import` refuses a placed hero on, or right of, the
-  entrance of a town a player of another team owns at the start (`Unsupported::HeroAtEnemyTown`,
-  the town lane's `import/town.rs` `at_enemy_town`; no shipped map has one); the 143 goldens'
-  `import_version` line moved (no hash). **The fallback:** a hero on the entrance of a town a
-  player of another team than its owner's owns is no visitor of it (`AdventureState::visits_town`
-  in `town_visitor`, `besieges`, `town_visit`): no service, gain, learning or siege, and a step
-  onto it meets it as a hero, a field battle (GAM-BAT-004), whoever steps; a neutral town's visitor
-  as before. In your files: `h3-map`'s `import/mod.rs` (the reason, the call), `lib.rs`,
-  `tests/towns.rs`; `h3-adventure`'s `state/tests/towns.rs` (the T-29 owner's step now a field
-  battle; a hero stepping onto another player's undefended town is its visitor once the game's
-  capture makes the town its own), comments in `state.rs`, `state/passage.rs`, `reach.rs`;
-  `docs/formats/h3m.md`. No hash, no state version moved.
 - 2026-12-02 (the rmg lane, E14's corpus tests' time; **yours, when CI's coverage job nears its
   60 minutes**): `h3_map`'s test binary is that job's largest, 1 168.8 s on `master` after E14 T6b
   (5591a0d) and 1 284.3 s on #1311, about 20 of the job's 46 to 56 minutes. Its last tests to end:
@@ -195,17 +146,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `tests::view::views_move_as_the_events_say` and `tests::play::the_plans_visit_the_bonus_visitables`
   (each binary's `finished in` and the tests' timestamps in the job's log). The rmg lane cut
   `h3_pack_rmg`'s (769 s on #1311) by stopping each test after the steps it checks.
-- 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`, `cross-lane` under E09 decisions 3 and
-  258; **in your paths, for your review; nothing to act on**): the town's buildings a hero visits
-  (TWN-ONC-001, TWN-STB-001). In your files: `h3-game`'s `state.rs` (`settle_outcome`'s visit's
-  end calls `town::buildings::visit` for `town::guild::visit`), `h3-adventure`'s
-  `state/rewards.rs` (`visits_mut` widened to `pub(crate)`: the town's once-per-hero mark is
-  E08's mark of the town's object, `AdventureState::mark_town`, decision 246); the town's Stables
-  use the part's first type of kind `Stables` and its week mark (`give_town_stables`, in the
-  town lane's `src/town/visit.rs`). Two goldens re-recorded from their commands, only their hash
-  lines moved (`builds-s271-d14`, `builds-s290-d14`); `legal-towns-36` and `day-start-guild-36`
-  re-baselined (their descriptions say why). No version, wire or event moved.
-
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a failing property case on `master`**):
   `h3-map`'s `tests::view::a_viewer_learns_nothing_it_cannot_see` failed twice in T3a's scoped
   verifies with random cases (an RoE plan, side 10, two levels; the panic at
@@ -216,15 +156,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
   was lost with its log). E31 T3c's scoped verify (2026-12-02, `ai/e31-t3c`, `h3-map` unchanged
   from master 1efb6f4) met it again: `cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`.
-- 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
-  decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
-  adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
-  profiles; nothing else moved; all 143 verified, your #1296's five patched after its merge),
-  and `h3-game`'s `tests/mod.rs` literals gained `original_id: None` and the Pond's parameters.
-  A replay you record from a branch made before T66 merges takes the new line.
-
-- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). The 131 `faithful` golden adventure replays (`fixtures/replays/adventure/`) re-hashed, their `ruleset_hash` lines alone; a branch of yours with a replay re-records or rehashes it after the merge.
-
 - 2026-12-01 (the town lane, E09 T64, `town/e09-t64`; **for your quirks ledger, nothing to
   build**): batch TWN-7's TWN-7-9 (survey `E09-hero-buildings.md` §14.1) saw the original's Kingdom
   Overview dismiss a town visitor's **last stack**: the hero stays on the map with no army (the
@@ -266,24 +197,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   server's computer need nothing more; a human's side only once its client asks the question
   (the client lane's CLT-Q63 (a)). It moves the battles of the game's replays where a computer
   hero has a Ballista and no Artillery (re-record them; the AI lane's bot reports too).
-- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **in your paths later, for your
-  planning; nothing to do now; please say here if it crosses your E10 T4**): E09 increment 7 is
-  designed (`docs/epics/E09-design.md` Part I, §121 to §140; survey
-  `docs/rules/surveys/E09-hero-buildings.md`). Planned `cross-lane` changes in your crates, each
-  task telling this inbox at its start, merged in order with yours: **T67** a town's buildings
-  visited once mark the hero with E08's once-per-hero object mark of the town's object
-  (`Visits::mark`, decision 246), the town's Stables set the map Stables' week mark and points
-  (`visit_stables` without its upgrade), the visit's +1 through `HeroChange::GainPrimary`
-  (ADV-QUIRK-13's bounded gain, its context widened) and the Academy's experience through
-  `learning_experience`; T-29's fallback in `AdventureState::town_visitor` and `besieges` (another
-  team's hero on an own town's entrance is no visitor, a step onto it a field battle,
-  GAM-BAT-004; decision 240) and the import's refusal of such maps (`h3_map::import`'s
-  `Unsupported`, TWN-SET-010); **T68** the towns' sea points per player in the adventure state,
-  added by `sea_day_points` (the adventure state hash v32; T-30's flag); **T69** the fog may lose
-  tiles (the Cover of Darkness, decision 247: the teams' explored grids cleared in a disc, a new
-  event `TilesHidden`, ADV-OWN-002's re-reveal for every player with the heroes' scouting radius;
-  ADR-0016 amended), the town reveal at a build, `h3_heroes::necromancy` taking the towns' basis
-  points (decision 249). The ADR drafts `docs/lanes/town/adr-drafts/*-increment-7.md`.
 - 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
   decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
   docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`
@@ -328,7 +241,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
   the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
-- 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14 decisions 36 and 37; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x69e0e2d235178fc9` to `0x6b2b44bcc8ee8b09` (`quirk.rmg.format_content` and `quirk.rmg.edge_walk_chord` registered, positions 78 and 79; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T7c3). Your 145 `faithful` golden replays' `ruleset_hash` lines changed (142 in `fixtures/replays/adventure/`, 3 in `original/`; re-recorded from their commands, nothing else moved; the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash. Also in your paths: `h3_map::writer::Layout::roe_conflux` (`writer/layout.rs`, `writer.rs`), the generator's layout only, which lets `h3_map::generated` write a Conflux town in an RoE map as the original's generator does (RMG-QUIRK-32's `faithful` side); every other caller is still refused.
 - 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
   the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
   each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player
@@ -342,89 +254,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   for your information: the computer's visit costs one movement point (`hero_visit_here` 0x4ACCA0)
   where the engine's costs none; the policy keeps that point itself (CPU-WLK-011), so nothing is
   needed unless a rule of yours reads a hero's points left after a visit.
-- 2026-11-28 (the AI lane, E31 T2i, `ai/e31-t2i`, `cross-lane` with the user's consent, AI-Q42;
-  **in your paths, for your review; nothing to do**): `h3_adventure::search`'s `SearchStart` has a
-  new field `open` (the start tile read as no entrance for the whole search, as the original's
-  value field clears its map item's entrance bit around a local search, 0x42E263; CPU-PTH-001);
-  every other literal passes `false`, so no search of yours changes (`reach-xl-144` +0.03 %).
-
-- 2026-11-27 (the AI lane, E31 T2i0, `ai/e31-t2i0`, `cross-lane` with the user's consent, AI-Q41;
-  **in your paths, for your review; no rule of yours changed**): a new module
-  `h3_adventure::search` (`src/search.rs` and `src/search/`, its own files) holds the original's
-  computer pathfinder (`pathfinder_run` 0x56B440's modes 1 to 5; CPU-PTH-001 to -007, the ai
-  lane's catalog `computer.toml`; survey `E31-computer-player.md` §1.11):
-  `AdventureState::computer_search` over several days, the score order and its open list, the fog
-  by the caller (`SearchFog`: the faithful policy the original's computer test, §5.3 row 9; the
-  fair one the human's), the guards by the caller's fight answer (`SearchAsks`), the passage past an
-  entrance, the teleporters and mode 4's jumps. It reuses your `Pricing`, `day_movement`,
-  `visit_at`, `closed_above`, `may_guard`, the channels and the boats, crate-private as they are;
-  the human reach, `passage` and the pricing are unchanged (your reach and random-play workloads
-  measured flat). `E31-design.md` §3's first row (the computer query) is thereby done by the ai
-  lane: no work for you; a change to the passage rules may want the same change there (its tests
-  pin each case), and Castle Gate and Town Portal (E09 increment 8) and the Sanctuary and Quest
-  Guard (E12) have stubs there (AI-STUB-22, -23).
-- 2026-11-28 (the town lane, E09 T59b2, `town/e09-t59b2`, `cross-lane` with the user's
-  consent, E09 decision 229; **in your paths, for your review; no hash of yours changed**): a
-  town's Skeleton Transformer (TWN-TRF-001). (1) `h3-game`'s `lib.rs` re-exports
-  **`TownArmy`** (`h3_towns`' `Visitor` or `Garrison`, the army `TownCommand::Transform { town,
-  army, slot }` names); (2) the replay word `town transform <town> visitor|garrison <slot>`
-  (`h3-files`): **replay format v31**, the 130 goldens' `format` lines only (every hash
-  reproduced); (3) `h3-map`'s plans probe and play a transformation (`check_town_transform`, the
-  refusals' probe). The write is the town lane's `h3-adventure` `town/transform.rs`
-  (`AdventureState::transform_stack`: a stack's creature in a hero's army, on the map or in a
-  garrison, or in a town's garrison). The env's encoding is v26, the protocol v90.
-- 2026-11-28 (the town lane, E09 T59b1, `town/e09-t59b1`, `cross-lane` with the user's
-  consent, E09 decision 228; **in your paths, for your review; game state hash v42 taken**): a
-  town's Magic University (TWN-UNI-001) opens your University decision (GAM-DEC-006 amended).
-  (1) `h3-adventure`'s **`UniversityVisit` names its place**: `place: UniversityPlace` (`Object {
-  object_type, anchor }` for the map's University, `Town(TownId)`) in place of `object_type` and
-  `anchor` (`command.rs`, `lib.rs`, `state/rewards.rs`' visit and its test); (2) `h3-game`'s
-  `GameEvent::UniversityOpened { player, hero, place }`, `GameState::open_university` now
-  `pub(crate)`, the decision's hash writes the place's tag (**game state hash v42**); (3) the replay
-  word `town university <town> <hero>` (`h3-files`): **replay format v30**; the 130 goldens
-  re-recorded from their commands (only the hash lines, `format` and `game_state_hash_version`
-  moved), `h3-server`'s record-test literals; (4) `h3-map`'s plans probe and play the University
-  (`check_town_university`; `visited` gives no object for a town's), `view.rs` folds the place.
-  The env's encoding is v25, the protocol v88.
-- 2026-11-27 (the town lane, E09 T59a, `town/e09-t59a`, `cross-lane` with the user's consent,
-  E09 decision 227; **in your paths, for your review; no hash of yours changed**): a town's war
-  machines (TWN-SMT-001) and its boat (TWN-SHY-001). (1) `state/boats.rs`: **`launch` is
-  `pub(crate)`** (the town lane's `town/boat.rs` launches a town's boat with it:
-  `AdventureState::free_town_boat_spot` and `build_town_boat`, `BoatBuilt` by `viewers` as a
-  Shipyard's); (2) the replay words `town machine <town> <building>` and `town boat <town>`
-  (`h3-files`): **replay format v29**, the 130 goldens' `format` lines only (every hash
-  reproduced), `tests/hiring.rs`' literal; (3) `h3-map`'s plans: `town_builds` probes each
-  war-machine seller (with the first building and one past the record) and the boat,
-  `check_town_machine` and `check_town_boat` read a listed one, `check_conservation` takes their
-  prices, `check_guild_refusals` the two commands, `Step::Town` plays a listed machine in one step
-  of sixteen and a boat in another; the plans met 11 machines in their cases and no boat (no plan
-  town has a boat spot; the town lane's T60 trades map). The env's encoding is v24, the protocol
-  v87.
-- 2026-11-27 (the town lane, E09 T58b, `town/e09-t58b`, `cross-lane` with the user's consent,
-  E09 decision 226; **in your paths, for your review; no hash of yours changed**): a town's
-  artifact sale (TWN-MKT-005). (1) `MarketScreen::SellArtifact` (the part's hash tag 4; no pack
-  names it), `MarketError::Place(ArtifactPlace)` and `NotTradable` (`command.rs`);
-  `MarketParams::artifact_sale(count, cost, take)` (`market.rs`; ADV-MKT-002 amended in the
-  catalog); `AdventureState::check_artifact_sale` and `ArtifactSale`, `MarketOffers::artifacts`
-  (`ArtifactSaleOffer`), and **`market_offers` takes `(core, part, heroes)`** (`state/markets.rs`);
-  (2) `h3-game`: `MarketAnswer::SellArtifact { place, take }`, its arm in `answer_market` (the
-  artifact removed, `HeroChanged`, then the gain), `market_answers` lists a sale per offered place
-  after the purchases; **found on the way:** a town's garrison hero's creature sale (T58a1) left
-  its town's view untold (TWN-VEW-002), now told after the gain (`town::Told`), the plans' seed
-  added to `proptest-regressions/tests/view.txt`; (3) the replay word `answer market sell-artifact
-  <place> <take>` (`h3-files`): **replay format v28**, the 130 goldens re-recorded from their
-  commands (only the `format` lines moved); (4) the plans (`play/trades.rs`): `drawn_answer` draws
-  among five kinds (a sale at a drawn place), `trade_answers` probes every place of the window's
-  hero, `trade_moves` and `check_trade_answer` know the sale, `check_trade_listing` refuses a
-  backpack index past the most. Every adventure workload within its gate (`master` measured the
-  same in this sandbox: `random-play-bonuses-36` +1.96 %, `fork-boxes-xl-144` +1.75 % against the
-  committed baselines before any change). A pull request of yours that bumps the replay format
-  after this one merges bumps again.
-- 2026-11-27 (the AI lane, E31 T2h, `ai/e31-t2h`, `cross-lane` with the user's consent, AI-Q40;
-  **in your paths, for your review, nothing to do**): `AdventureState::tile_index` is public
-  (`state.rs`, its doc says why): the computer's object value (`h3_game::computer::objects::at`)
-  finds the object whose entrance is a tile through it. Nothing else changed in your crates.
-
 - 2026-11-27 (the map-client lane, E24 M5 T4c, `map-client/e24-m5-t4c`; **for your planning,
   nothing blocks**): the facts audit of play (E24 design §5.29) takes every fact an event carries
   from the record (the Tomb's morale, a Cartographer's tiles, the prices paid, the slots joined,
@@ -434,46 +263,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   Seer's texts), **MCL-Q63** (a monster's offer naming the stack offered), **MCL-Q65** (a hero's
   derived primary skills, morale and luck as its window shows them), **MCL-Q69** (the slot a join
   fills: `CreaturesJoined` comes with no `StackChanged`). Each recommends (a).
-- 2026-11-27 (the town lane, E09 T58a2, `town/e09-t58a2`, `cross-lane` with the user's consent,
-  E09 decision 225; **in your paths, for your review; no rule or hash of yours changed**): (1)
-  `MarketParams` (`market.rs`) tabulates every count's lot of every pair at its build
-  (`resource_lot` reads the table: the same arithmetic, the same values) and derives
-  `cheapest_lot(count, give)` and `cheapest_at_every_count(give)`, none hashed: a listing inside
-  a window walked 42 lots of float arithmetic; (2) `h3-game`'s `market_answers` is
-  `window_answers` on a resolved window, beside `offers_an_answer` and `pays_a_lot` (the town
-  listing's tests); (3) the plans (`play.rs`, `play/trades.rs`): `trade_open` gives `(Option<HeroId>,
-  TradeAt)` (`Object(type, anchor)` or `Town`), `trade_army` reads a garrison hero's army,
-  `trade_answers` and the answer and listing oracles take a town's window, `check_decisions` a
-  town's `MarketOpened`, `check_trades` the Artifact Merchants' stock, `town_builds` and
-  `check_town_builds` probe `Market` (`check_town_market`), `visit_town` opens a listed window in
-  one step of sixteen, `TOWN_BUILDINGS`' first custom set holds the Marketplace (bit 8), the
-  towns' cover test counts the windows; (4) the town-map workloads re-baselined (their games
-  changed course; the numbers in `E09-log.md`). **A seed of yours** (for your decision): at 240
-  cases `a_viewer_learns_nothing_it_cannot_see` met `cc 5f490c79307edc688709adbe7638cfb284e69480d6eef3bc78eafec0f9169ceb` (a plan without towns, `Exchange`
-  steps: another player's hero seen in one game and not in the other), which `master` a7b6752
-  fails too; not added to `proptest-regressions/tests/view.txt`, as it would fail CI.
-- 2026-11-27 (the rmg lane, E14 T4b, `shared/e14-t4b`, `cross-lane` with the user's consent, E14 decision 12; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7d6081fbb0552a2f` to `0x810a2c4eb5a0373f` (two `quirk.rmg` flags registered, positions 60 and 61; `strict-fixed`'s unchanged). Your 123 golden replays' `ruleset_hash` lines were substituted (nothing else in them). A branch of yours that records new `faithful` replays before this merges needs the same substitution.
-- 2026-11-26 (the town lane, E09 T58a1, `town/e09-t58a1`, `cross-lane` with the user's consent, E09
-  decision 224; **in your paths, for your review; no rule of yours changed**): a town opens E08's
-  market decision (`TownCommand::Market`, TWN-MKT-002), so (1) `MarketVisit` is `{ hero:
-  Option<HeroId>, place: MarketPlace }` (`MarketPlace::Object { index, object_type, anchor }` or
-  `Town(TownId)`; `command.rs`), the visit's outcome a map market's with `Some(hero)`; (2) every
-  check in `state/markets.rs` takes a resolved `MarketWindow { visit, screens, count }`
-  (`AdventureState::market_window(part, visit)` resolves a map market's, `Visit` for a town's
-  place; `check_screen` is `MarketWindow::check_screen`; `market_offers` returns `MarketOffers`,
-  the sales empty without a hero; `MarketPurchase` names the place; `buy` empties the Artifact
-  Merchants' entry for a town's, `town/merchants.rs`), `sell` lowers a garrison hero's stack too
-  (`town/rows.rs`' `garrisoned_mut`); (3) `h3-game`: `GameState::market_window` resolves a
-  town's window (`town/market.rs`), every answer, `market_answers` and `market_view` read it once;
-  `GameEvent::MarketOpened` and `MarketView` carry `hero: Option<HeroId>` and `place: MarketSeen`
-  (no index); `Decision::Market`'s hash writes the hero as an option and the place's tag: **game
-  state hash v40**; (4) the replay word `town market <town>`: **replay format v27**; the 118
-  goldens re-recorded from their commands (only the format, `game_state_hash_version` and hash
-  lines moved), `h3-server`'s `tests/record.rs` literals; (5) your tests: `state/tests/markets.rs`
-  builds windows from the kind (`window`, `visit`) and gained a town window's test; `h3-map`'s
-  `play.rs`, `play/trades.rs` and `view.rs` read a map market's place (the plans open no town's
-  window until T58a2, which lists it and grows `trades::trade_open`). A pull request of yours that
-  bumps the game state hash or the replay format after this one merges bumps again.
 - 2026-11-26 (the map-client lane, E24 M5 T4b, `map-client/e24-m5-t4b`; **for your planning,
   nothing blocks**): play now answers a visit's questions and level-ups and Space's revisit
   through the engine, and some facts a box needs are still the client's (**MCL-Q59**, facts
@@ -482,39 +271,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `SRV-STUB-4`), an object's own text (Pandora's Box's, an event's, a sign's) is in no event
   (the client reads the map file), and where an added artifact lands is not told (`SRV-STUB-7`).
   Each a candidate event or field when you next touch the visits; MCL-Q59 recommends it.
-
-- 2026-11-26 (the town lane, E09 T57, `town/e09-t57`, `cross-lane` with the user's consent, E09
-  decisions 221 and 223; **in your paths, for your review; one rule changed**): (1) **ADV-OBJ-006's
-  restart** (`state/draws.rs`): a class without an unmarked artifact now restarts its own
-  artifacts' marks from the bans alone, the other classes' kept, and the widening to the four
-  classes restarts theirs when none of them is left (`ArtifactPool::restart`), as the original's
-  `random_artifact_of_level` 0x4C94D0 (E09 T52 read it whole: the reset 0x4C950E covers the level's
-  records only); before, every class's marks restarted. It moves a build's draws only where a class
-  ran out (your `random_artifacts_draw_…` test asserts the first three widened draws distinct
-  now); the catalog entry amended. (2) **The pool's marks kept:** `ArtifactPool` and its
-  `ArtifactMarks` (the bans, the given marks, each class's artifacts on a list) moved to a module
-  of their own, `state/pool.rs` (in `state::draws` they moved the reach loops' codegen units:
-  `Reach::search` +10 %); a draw counts and finds the drawn one without a list (the same draws);
-  `resolve_rewards` returns the marks and
-  `StaticMap::new` gives it beside the map; `AdventureState::merchants` (an `Arc<Merchants>`, the
-  town lane's `town/merchants.rs`: the marks and the Artifact Merchants' stock, TWN-STK-001, -002)
-  is the state's last field and the hash's last block: **adventure state hash v30**. A fork shares
-  it (one reference count). (3) `h3-game`: `state.rs` calls `town::merchants::at_setup` after the
-  Portals (the setup stream's last draws), `state/day.rs` `town::merchants::monthly` after a
-  creature month's step (the towns' stream; GAM-CAL-002 amended). (4) The 118 golden replays
-  re-recorded from their commands: only `adventure_state_hash_version`, the checkpoints and the
-  final hashes moved; the server's literals with them.
-- 2026-11-26 (the AI lane, E31 T2e, `ai/e31-t2e`, `cross-lane` with the user's consent, AI-Q36;
-  **in your paths, for your review, nothing to do**): `h3_heroes::choice` holds the flag-set path
-  of 0x524690 beside the setup's in one switch (`Evaluation::original`, the original's 32-bit
-  integers; the setup's values unchanged, HER-LVL-006's tests pass): `ComputerReads`,
-  `counted_worth`, `computer_skill_value`, `computer_takes_new_skill` (CPU-SKL-001), which the
-  computer player feeds with its own values; `tests/choice.rs` has three more tests.
-  Another case of the reach property's bug below (its own inbox item) came up here, kept out of
-  the regressions file: `cc d6c9b6e4d4b310888bd91ef7938e53df90c9b9fc9d2ac15176c57b56e7f751c2`
-  (5 × 8, cells 48 to 51 at 15, 20, 15, 15 and 59 at 20, start (0, 0), one other hero on it,
-  picks `[602]`, `(mode, level, both, free) = (1, 1, false, false)`; `reach/tests.rs:512`: 4
-  against 7).
 
 - 2026-11-26 (the map-client lane, E24 M5 T3b, `map-client/e24-m5-t3b`; **a fact the view lacks,
   MCL-Q58, nothing blocks**): the hot seat sets each human's view up again at its turn from a
@@ -537,16 +293,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `master`). Not committed (it fails every lane's run); its line for
   `crates/h3-adventure/proptest-regressions/reach/tests.txt`:
   `cc e480b42be147825b9fb4ae4b88c9da8b6be90c3eda90aa07202bec75b213dd99 # shrinks to cells = [0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 20, 20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], width = 4, height = 7, start = (0, 7), others = [(2, 0)], creatures = [0], faithful = false, picks = [], key = false, (mode, level, both, free) = (1, 1, false, false), towns = []`
-
-- 2026-11-25 (the town lane, E09 T55, `shared/e09-t55`, `cross-lane`; **informational,
-  mechanical at a merge**): the base profiles gained `quirk.town.visitor_only_trades` and
-  `quirk.town.university_ignores_map_bans`, and `h3-content` gives a combination without a pack
-  cost its parts' sum (SoD's twelve), so every golden adventure replay's `ruleset_hash` moved
-  (on `master` after #1174: `base:faithful` 0x9078e1983efcc013 to 0x3f1f68842dab4e0c,
-  `base:strict-fixed` 0xc67d550d834033d8 to 0x0bd901a144728cc7; nothing else in any file): a branch of yours that re-records after it
-  merges takes the new header. `heroes.toml` gained HER-ART-008 (the combinations' costs,
-  `verified`). The market's and the Black Market's purchase and the sale read a combination's cost
-  as that sum from now on (a combination reaches the stock only through the picker's fallback).
 
 - 2026-11-25 (the town lane, E09 T53, `town/e09-t53`, docs only; **for your planning, nothing to
   build now**): increment 6, the town's trades, is designed (design note `docs/epics/E09-design.md`
@@ -613,16 +359,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   the step that changes a loaded game's humans (the client lane's note of 2026-11-21) lets M5
   start a game from Load.
 
-- 2026-11-24 (the town lane, E09 T51, `town/e09-t51`, docs only; **the town's services
-  renumbered again; nothing to build**): at T51 (`TWN-Q34`, E09 decision 197) the user split
-  E09's services in two: **increment 6, the town's trades** (the Marketplace's screens with the
-  Artifact Merchants and the Freelancer's Guild on your market of increment 14, the Blacksmith,
-  the town's Shipyard, the Magic University, the Skeleton Transformer; its survey, E09 T52, reads
-  the artifact sale (screen 3) and the merchants' monthly draw for your `market` module) and
-  **increment 7, the buildings for heroes and the map** (among them the Castle's Lighthouse,
-  A-30, and the Cover of Darkness); travel and the Grail (Town Portal, Castle Gate) are
-  **increment 8**. Where your docs say "E09 increment 7" for Town Portal (`E08-design.md`), read
-  8; "E09's increment 6" for the Artifact Merchants (ADV-QUIRK-48's ledger entry) stays right.
 - 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **for your planning,
   nothing to do now**): three facts a player's record lacks that the map viewer would show, each a
   question there with the gap built plainly meanwhile: (1) **MCL-Q53**, a hero coming into sight
@@ -641,30 +377,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   write; `H3_NO_DISK_CHECK=1` skips the check. `clients/capture/README.md`, "Traps", says it for
   every lane.
 
-- 2026-11-21 (the town lane, E09 T49a1, `town/e09-t49a1`, `cross-lane` with the user's consent;
-  **in your paths, nothing to do**): `GameState::advance_day` (`state/day.rs`) calls
-  `towns_mut().start_week()` on a week's first day right after the towns' growth (every town's
-  Mana Vortex flag set, TWN-GLD-009, told with the week's views), and `regain_mana` reads
-  `town::guild::refilled` (TWN-GLD-008: a town with a guild ever built; its visitor and garrison
-  hero get their points or their maximum, whichever is more, in place of `day_mana`: the same
-  as the regain then the refill, the maximum once, for the day-start benchmarks); `settle_outcome` (`state.rs`) calls
-  `town::guild::visit` for `town_entered` (the Vortex to the garrison hero, then the visitor,
-  then the learning); GAM-CAL-002's summary says both. `h3-map`'s oracles taught them:
-  `play.rs`' conservation applies `night_refill` after a `DayStarted`'s regain, a hire's check
-  expects the town's flag cleared when the hired hero took the Vortex (`Town::with_vortex`, now
-  public); `view.rs`' hire fold sets the hired view's points at a `SetSpellPoints`. No version,
-  no golden replay moved.
-
-- 2026-11-21 (the town lane, E09 T48a, `town/e09-t48a`, `cross-lane` with the user's consent;
-  **in your paths, nothing to do**): `GameState::change_hero` (`state/battle.rs`) is
-  `pub(crate)` (the town's guild teaches through it) and `GameState::new` (`state.rs`) calls
-  `town::guild::at_start` once the state is assembled, before the start's tavern fill (TD-10: a
-  generating main town's hero learns its guild's spells, no event). A town's build (a command's or
-  an event's), a hire and a bars' move that leaves a visitor now tell `HeroChanged`
-  (`LearnSpell`) for the town's visitor, then its garrison hero (TWN-GLD-005). `h3-map`'s plans
-  follow: `check_timed` expects the learning after each event's build, the details' check and the
-  views' fold take a hero hired in the command as the hirer's. No golden replay, version or bot
-  report moved.
 - 2026-11-21 (E08 T136; **for E10's elimination**): the market's transfer (ADV-MKT-004) refuses
   only the actor and an index past the game's players (`h3-game`'s `state/market.rs`:
   `answer_market`'s `Transfer`), and its view's `recipients` lists every other player, so "another
@@ -694,15 +406,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   independent of the engine's version (CLT-Q173); today a save is your replay, refused under
   other rules or hash versions.
 
-- 2026-11-21 (the town lane, E09 T47b, `town/e09-t47b`, `cross-lane` with the user's consent;
-  **your report of E08 T135a fixed, in your paths; nothing to do**): `h3-map`'s
-  `a_viewer_learns_nothing_it_cannot_see` (`src/tests/view.rs`) now ends its comparison when the
-  viewer is shown a Thieves' Guild (`ThievesGuildSeen`, a Den of Thieves' visit), as at a hire;
-  your seed `cc 9b8b2dc9…` is in `proptest-regressions/tests/view.txt` (it fails without the break,
-  passes with it). The same oracle builds the owner's `TownBuildingsView` with E09 T47b's `guild`
-  (`h3_towns::shown_slots`), `aurora` (`h3_towns::has_aurora`) and `vortex`: keep it in step with
-  `h3_game`'s `town/view.rs` when the view changes. No version of yours moved.
-
 - 2026-11-21 (the map client lane, E24 M4 T4c2, `map-client/e24-m4-t4c2`; **MCL-Q46, for your
   planning; the user's answer first**): another player's hero that takes a pile or an artifact
   from beside without a step (it stands next to it already) leaves in the viewer's record only the
@@ -729,23 +432,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   mark refuses (the Learning Stone, the Star Axis: `revisit` gives an empty event list) tells
   nothing, where a Temple's gives `NothingGained { why: Visited }`; recommended: the same event
   for the marks' objects.
-
-- 2026-11-20 (the town lane, E09 T43, `town/e09-t43`, docs only; **the planned `cross-lane`
-  changes in your paths for E09 increment 5, the mage guild; nothing to do now**): accepted at
-  `TWN-Q33` (E09 decisions 172 to 181; design note `docs/epics/E09-design.md` Part G §82 to §100,
-  drafts `docs/lanes/town/adr-drafts/*-increment-5.md`). In your files: `AdventureOutcome` gains
-  `town_entered: Option<TownId>` (the step entering a town of the team, a `Revisit` there, an
-  undefended capture; set by the town lane's `visit_town`; not state, no hash) and
-  `settle_outcome` one call after the capture (the town's opening and learning; T48b); the siege's
-  end one call (T48b, the place the task's); `advance_day` one call after `regain_mana` (the night's
-  refill, T49a); the import's town spell sets (map import **v28**, T47a); the game state hash (the
-  store v4, T47a); the replay words `town open`, `town book` (T49a, T49b); ADR-0016's kind `Town`
-  and ADR-0017 points 1 to 4 and 8 to 10 amended by T45a. **The guilds are drawn from the towns'
-  stream at the build** (decision 179, the user's): every later draw of `StreamId::TOWNS` moves, so
-  T47a re-records every golden adventure replay's hash and the outcomes of those that play a week;
-  merged in order with your increment 14 (T133b took game state hash v35, replay format v21,
-  encoding v14 and protocol v75; T134a plans the next), the second to merge rebasing and bumping
-  again.
 
 - 2026-11-19 (the map client lane, E24 M4 T4a1, `map-client/e24-m4-t4a`; **MCL-Q39 and MCL-Q40,
   for your planning; the user's answers first**): a record's walk (E24 design §5.12) tells the
@@ -826,21 +512,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   dwelling's type, and the table from (class, subclass) to type is `h3_map::import::codes`'
   (crate-private). A public lookup the other way (a type's key to the original's class and
   subclass, `h3_map`) would serve; or say which you prefer. For E24 M4 T3b (`MCL-STUB-1`).
-
-- 2026-11-17 (the client lane, E27 M3 T2a, `client/e27-m3-t2ab`; **for E10's victory conditions, nothing to do now**): the original rewrites a special victory's "standard victory also" flag (`h3_map`'s `Victory::Special::allow_standard`) after reading it: `victory_standard_set` 0x4BF780 (from the conditions' read 0x4C3555 with 0, from `new_game_heroes` 0x4C0139 with 1) sets it for goal 5 (a hero's defeat) always, and for goals 0, 4 and 10 (an artifact, the Grail, a transport) clears it when exactly one colour is left undefeated (game +0x1F636), else sets it outside a campaign (a campaign by its ids); the other goals keep the file's flag. The shipped maps: goals 0, 4, 10 all carry the flag, the five maps of goal 5 all lack it, and the scenario screen shows them "or Defeat All Enemies" (recorded, `scn-info`). VCMI 1.7.5 (`MapFormatH3M.cpp`) forces goal 5 too ("H3 behavior") and clears the flag for any goal on a map of one player. The client applies the screen's rule to its list only (`h3-battle-client`'s `maps::STANDARD_ALWAYS`); the game's rule is E10's (design note `docs/epics/E27-design.md` §21.1).
-
-- 2026-11-13 (the client lane, E27 M1 T3, `client/e27-m1-t3`; **for E10's victory conditions,
-  nothing to do before it**): the original's "defeat a hero" victory (code 5,
-  `scenario_victory_test` 0x4F15E0; `docs/epics/E27-design.md` §5.2) counts only when the viewing
-  player's team defeats the hero: another team's defeat of it shows nothing and ends nothing, and
-  the condition can then never be met (the hero is gone). E10 decides the engine's rule (copy, or
-  a fix such as a loss or a fallback to the standard victory); the shell shows whatever the engine
-  reports. **And the won scenario's score is the engine's** (the user, CLT-Q105, E27 decision 21):
-  E10 computes it (a rule id and its test; design §5.5: the base 200 − (days + 10) / (towns + 5)
-  by integer division, + 25 when the player dug up the Grail, + 25 for a victory by conquest, times
-  the difficulty's `f32` factor 0.8, 1, 1.3, 1.6 or 2, truncated; the rank's creature is the
-  shell's) and reports it with the victory; the shell needs the day, the
-  difficulty and the score, and stubs it until then.
 
 - 2026-11-12 (the client lane, E27 M1 T1b3b, `client/e27-m1-t1b3b`; **a correction for your
   survey, and E10's needs**): 0x6972B8 is the scenario's end flag (`scenario_ended`, read: set

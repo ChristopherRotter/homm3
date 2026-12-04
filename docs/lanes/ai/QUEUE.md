@@ -34,6 +34,16 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning (E31 and the env);
+  nothing to do now**): E10 decision 54 (the user) builds the computer's difficulty factors in E10's
+  increment 3, gated by `PlayerSetup::human`: a computer seat's starting row (GAM-RES-002's computer
+  row; E08 decision 16 ends), its gold income × 3/4, 5/4 or 3/2 on Easy, Expert and Impossible and
+  its resource raise on Expert and Impossible, in `day_income` (T15a, T15b), with the handicap; so
+  the public `day_income` your computer's weights read (E31 T2d) becomes the original's
+  `player_daily_income` whole. Not built: the computer's kind draw (P +0x34), yours. A seat's bonus
+  and handicap join `AdventureEnv`'s setup choices (none by default) in T15c, `cross-lane` only
+  where your build breaks. Design note `docs/epics/E10-design.md` §41, §47, §49.
+
 - 2026-12-04 (the adventure lane, E10 T12, `adventure/e10-t12`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do**): the audit of E10's increment 2
   added one test to `h3-sim`'s `src/adventure/tests/end.rs`,

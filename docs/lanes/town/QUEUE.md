@@ -21,6 +21,14 @@ the cut and the exit criteria, accepted before anything is built (decision 273).
 
 ## Inbox
 
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **the planned `cross-lane` change in your
+  paths; nothing to do now**): E10 decision 61 (the user) lets E10 T15b change
+  `crates/h3-game/src/town/income.rs` `cross-lane`: `add_income` reports the Treasuries' interest
+  (TWN-TRS-001) apart from the rest of the income, so `day_income` scales the gold by a computer's
+  difficulty factor and the handicap and then adds the interest outside both (TD-33, E09 decision
+  244); the Ponds' resource stays inside. `TWN-STUB-24` is lifted there. Design note
+  `docs/epics/E10-design.md` §47.
+
 - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **for your review; one item
   when you choose**): (1) `town/tests/siege.rs`' `expected_setup` adds a computer side's retreat
   facts and leave question (GAM-BAT-015, `h3_game::computer::retreat_facts`; ADV-STUB-9 lifted):
