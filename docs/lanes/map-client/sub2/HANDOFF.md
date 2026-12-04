@@ -25,7 +25,7 @@ lane HANDOFF's (three sessions).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
 - **Open pull requests:** #1402, `map-client/e24-m7-t0` (T0, docs only), and T1a1's
-  `map-client/e24-m7-t1a1` stacked on it: watch both until they merge.
+  #1404, `map-client/e24-m7-t1a1`, stacked on it: watch both until they merge (#1402 first).
 - **Original data:** staged in the session's sandbox at T0 (the LODs, executables, sounds,
   videos, maps, the MP3s); a new sandbox stages them again (`docs/08-work-process.md`, "Cloud
   sandbox").
