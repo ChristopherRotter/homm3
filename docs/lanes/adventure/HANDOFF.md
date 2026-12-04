@@ -22,7 +22,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-04 — E10 increment 2, round 7: T12, the audit; increment 2 closed
 
-Baseline: `master` 3ce078d (#1377, #1379 merged); the setup's full baseline stopped at coverage for CI's run on `master` (its `Clients` workflow red on the client lane's `h3-view/src/remote/seen.rs`, one region). Staged 17 originals from the PC at the start (sums equal). The user (decision 52): T12 whole, small fixes inside. Every criterion holds; three gaps closed by tests (the reader's code 12, the env's goal and time ends, a property under random conditions); no engine change; a residual (a defeated player's goal at a turn start, §39). Records: `E10-log.md`.
+Baseline: `master` 3ce078d (#1377, #1379 merged); the setup's full baseline stopped at coverage for CI's run on `master` (red: `week-start-taverns-36`, re-baselined by the town lane, 8d556f5; `Clients` on the client lane's `h3-view/src/remote/seen.rs`). `master` 2049ae9 merged in after the verify. Staged 17 originals from the PC at the start (sums equal). The user (decision 52): T12 whole, small fixes inside. Every criterion holds; three gaps closed by tests (the reader's code 12, the env's goal and time ends, a property under random conditions); no engine change; a residual (a defeated player's goal at a turn start, §39). Records: `E10-log.md`.
 
 ### 2026-12-03 — E10 increment 2, round 6: T11, batch GAM-2
 

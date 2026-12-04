@@ -1325,15 +1325,17 @@ queued.
 
 **`master`'s CI red** on 3ce078d: its bench job failed on `week-start-taverns-36` (+2.05 %
 against the 2 % gate), the drift the town lane's E09 T70 had foreseen (master +1.96 % in its
-sandbox before its merge). This branch carries master's engine code (tests only), so the workload
-was re-baselined here on it: 1 886 020 in the sandbox (+1.98 %), CI's 1 887 159; the reason in the
-workload's description. The `Clients` workflow's one region of `h3-view/src/remote/seen.rs` is
+sandbox before its merge). This branch (master's engine code, tests only) measured 1 886 020
+(+1.98 %) and re-baselined it, then took the town lane's own re-baseline on `master` (8d556f5,
+CI's 1 887 159) at the merge of `master` 2049ae9. The `Clients` workflow's one region of `h3-view/src/remote/seen.rs` is
 the client lane's.
 
 **`cross-lane`** (the user's consent at T12): the env's test in the AI lane's `h3-sim`
 (`src/adventure/tests/end.rs`), its inbox told.
 
 **Verify** (`--scope adventure --summary --with-original-data`; the VM restarted once, the run
-repeated): every step passed (coverage 1 751 s, determinism 507 s, bench-check 699 s with the
-re-baseline at +0.00 %, original-data 60 s) but `check-lane` (by design; `--cross-lane` ok);
-`cargo check --workspace --all-targets` and `h3-sim`'s clippy clean.
+repeated): every step passed (coverage 1 751 s, determinism 507 s, bench-check 699 s,
+original-data 60 s) but `check-lane` (by design; `--cross-lane` ok); `h3-sim`'s clippy clean.
+After `master` 2049ae9 merged in (#1382, #1384, the AI and town lanes' `cross-lane` work): the
+three new tests, `h3-game`'s and `h3-sim`'s end tests, `cargo check --workspace --all-targets`
+and `check-lane --cross-lane` pass; CI's full verify is the record.
