@@ -73,7 +73,10 @@ is that sub-lane's to take.
   play: the fade-in's freeze, the map's music in the battle, the buttons' clicks) and **T11d**
   (the map's: the attack cursor beside a guard, the options' "Return to game" delay), in that
   order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
-  "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`). **Next:** T11b.
+  "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`); T11b **done** 2026-12-04
+  (the log's "M5 T11b", design §5.50: the attacker in turn through a two humans' battle; the
+  engine's `HeroSighted`, protocol v104, and a view's start with it; another human's turn seen
+  live, not played again before the cover; `cross-lane`). **Next:** T11c.
 
 ### E24 M8 T0 — M8 refined with the user
 
@@ -88,6 +91,15 @@ is that sub-lane's to take.
 - **Depends on:** M5 closed (T8). **Status:** waiting (M5's closure).
 
 ## Inbox
+
+- 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`, `cross-lane`; **for your
+  next merge of `master`: an API change in `h3_ui::message`**): the battle's and the map's message
+  boxes are one (`h3_ui::message`; `h3_view::message` its re-export) and the battle's stats dialog
+  is `h3_ui::stats`. `message::layout` takes the battle's signature, `(layout, (medium, small),
+  text, style, picture, (player, bugs))`: the map's callers pass `(font, font)` and `None`; the
+  map's `[message]` names `spell_pictures`, `resources` and `cursor` too; `Open` runs on
+  `h3_ui::input` (a click draws its button up first; `let_go(None)` never lets a button the mouse
+  holds go). The map's frames as kept (`h3map.py drawn`).
 
 - 2026-12-04 (the server lane, E16 M7 T2, `claude/clever-clarke-w7v5w9`; **for your hosted
   game's end screen, when you draw it; nothing of yours changed**): protocol v103. A hosted whole

@@ -7076,3 +7076,70 @@ acting stack's movement shade gone; the map's options and cursor after that batt
   reproduced here; play takes the battle's last pointer (`Shown::pointer`, none outside the
   window: the map's mouse `OFF`) and the timeline's cursor per frame. Left to the fourth hand
   test with the battle's fault fixed, the view's hand-back logged (below).
+
+### 5.50 Two humans meeting (M5 T11b)
+
+The third hand test's part 2, findings 7 and 8 (cut by the user as "two humans meeting",
+2026-12-04): on day 5 of `Judgement Day` Blue's hero attacked Red's and play ended
+(`the walk began a battle`, 192 ms later `the turn's time ran out`, `no human's turn runs:
+play ends`, exit 0); before, on day 4, Red's hero had walked up to Blue's without Blue's hero
+ever drawn in Red's view. Two causes, two parts (the user's cut at the start: both, one pull
+request, `cross-lane`).
+
+- **T11b1, the battle.** Reproduced on the replay (`m5c-out/judgement-day-replay.toml`, its 58
+  first commands restored, the 59th played through the host): after the attack the engine lists
+  the battle's legal commands for Red alone (its stack acts first), none for Blue, while the
+  adventure turn is still Blue's. `HotSeat::turn` took "the human who may act now" as one with
+  legal commands whose turn runs: none, so Blue's view took its turn as passed at its next
+  tick and the session found no human's turn. A battle of two humans was built at T9b with the
+  attacker acting first (`DUEL`, Red's Pikemen against Blue's); a faster defender was never met.
+  **Built:** while a held battle is open, the human whose turn runs and who fights it
+  (`HotSeat::fighting`, acting, `state.battle(p)` some) is the human in turn, whichever side is
+  to act; the battle's seat plays the other side's commands as before (`HotSeat::serve`). A level
+  -up held first, as before; after the battle's end as before.
+- **T11b2, the hero not drawn.** Red's record told Blue's hero walking into its sight in Blue's
+  day-3 turn only as `HeroStepped { hero: 1, from: None, to: 15,25 }`, no owner, type or boat
+  (MCL-Q53, `SRV-STUB-3`): the fold could not add it, so every later view of Red's lacked it.
+  **Built, the engine's** (`cross-lane`: the adventure lane's `h3-adventure`, `h3-game`'s town
+  rows, the server lane's `h3-protocol`, protocol **v104**): `AdventureEventKind::HeroSighted
+  { hero, hero_type, owner, pos, boat }`, told just before the step, jump or garrison exit (Leave
+  and Swap) that brings the hero into the sight of players that did not see it, `seen_by` those
+  alone (ADV-FOG-004's sentence; its type from the game's store of details, none without, as
+  `h3_game`'s observe gives no hero info then); a landing's sighting carries no boat (a viewer
+  that sees only the land tile is never told `Landed`). The wire's `AdventureEvent::HeroSighted`,
+  folded as the observation shows it (the map hero and its info put in id order; a second
+  sighting not duplicated). The fold's gate's "heroes in sight" part agrees on all 50 457
+  viewer-commands of the golden replays: `SRV-STUB-3` lifted. The walk's step loop pays a set
+  difference and a branch (the adventure workloads: `AdventureState::apply` +2.8 to +3.0 %, each
+  workload +0.002 %, every gate kept).
+  **Built, the client's** (*provisional*, M5's review list): a view set up again from where it
+  was left (`HotSeat::since`) folds into its start snapshot every hero the record since brings
+  into sight that the start does not show, on the tile it first came into sight on; its step
+  into sight is then taken unseen onto that tile (`turn::record_walks`, MCL-Q44's rule), its later
+  steps a known hero's. On the replay (before the hand-over's rule below): Red's day-4 view
+  started with Blue's hero on 15,25, its walk to 12,20 drawn. Since that rule a sighting in another
+  human's turn is in the view's start already; the fold-in serves a computer's turn in sight
+  (`MCL-STUB-5` ends them at once yet), the hero standing on its tile from the view's start, a
+  few seconds before the original would show it. A whole record's viewer (the drawn scripted
+  games, the record's start the game's) still leaves such a hero out (MCL-Q53 (c)): its look is
+  told now, a later change can take it the same way.
+- **The hand-over** (found by T8's test with the originals,
+  `a_week_s_first_view_keeps_its_cover_s_box_for_the_player`, once Blue's view knew Red's hero):
+  a view set up again from where it was left plays the other turns' walks in its sight first, and
+  the loop takes another human's walk for a computer's turn in sight, after which a human's turn
+  starts uncovered: Blue's day 8 lost its "Blue's turn." box again (T7b's finding by another
+  route; on `master` already wherever a reveal had shown the other human's hero, as in the third
+  hand test's "Blue saw Red's approach"). The original replays nothing at a hand-over (§5.31:
+  the cover, the box, the wait, then the view): a hot seat's humans share the screen and saw the
+  other's turn live. **Built** (*provisional*, M5's review list): `HotSeat` notes every other
+  human's view as seen through as a human's turn is about to end (its End Turn, or its clock's,
+  `HotSeat::elapse`), and play sets each view up from the later of where it was left and where it
+  was last seen (`HotSeat::start_of`, the facings the view left's; a first view too): only what
+  followed (the computers' turns, the turn's start) is played before the cover. A view whose last
+  hero another's turn beat starts on its selected town (`paint::played_start` centred on it; it
+  needed a hero before).
+
+- **Not changed:** a hero a viewer's own walk reveals (`GameReveal`'s heroes) is folded into the
+  seat's view but not added to the view's live part during that turn (`engine::played` reads the
+  reveal's objects and boats only): by reading, it shows from the viewer's next turn's start;
+  not met in the hand tests (MCL-Q94).

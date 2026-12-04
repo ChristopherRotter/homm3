@@ -56,10 +56,10 @@ pub(crate) fn heroes<S: Sink>(
     }
     let told = Told::before::<S>(state, rules, &[town], &[]);
     let named = named::<S>(state, rules, town);
-    let (adventure, _) = state.adventure_with_heroes();
+    let (adventure, store) = state.adventure_with_heroes();
     let slots = adventure
         .move_town_hero(
-            (rules.core(), rules.adventure()),
+            (rules.core(), rules.adventure(), store),
             player,
             (town, most_heroes(rules)),
             adventure_move(change),

@@ -408,7 +408,7 @@ fn the_hint_over_an_item() {
 
 #[test]
 fn the_hints_come_from_the_catalogue() {
-    use h3_ui::text::pack::Pack;
+    use crate::text::pack::Pack;
     let pack = Pack::from_json(
         "en",
         r#"{ "stats": { "hint": { "name": "N", "ok": "O", "cast-original": "Mine",
@@ -821,7 +821,7 @@ fn the_steps_around_the_popups_come_in_closed_form() {
 
 /// A catalogue whose morale and luck descriptions' messages show which line each is.
 fn described_catalogue() -> Catalogue {
-    use h3_ui::text::pack::Pack;
+    use crate::text::pack::Pack;
     let pack = Pack::from_json(
         "en",
         r#"{ "stats": {

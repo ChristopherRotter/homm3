@@ -14,6 +14,19 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-04 (the map client sub-lane `map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`,
+  label `cross-lane`, the user's consent at E24 M6 T0 and at T1's cut; **for your review: your
+  `h3-view`'s message box and stats dialog moved into the common `h3-ui`**). (1) **One message
+  box:** `h3_ui::message`, the map's copy grown back with your popup (style 4), one picture
+  (`PICTURE`), `framed` (CLT-Q28 (2)), the public `frame` and the layout's `spell_pictures`,
+  `resources` and `cursor`, its buttons on `h3_ui::input` as yours were; `h3_view::message` is
+  `pub use h3_ui::message::*`, your tests joined `h3_ui`'s (the user chose this over leaving two
+  boxes). (2) **The creature dialog:** `h3_view::stats` with `describe` and its tests moved whole
+  into `h3_ui::stats`, `h3_view::stats` its re-export. Your paths, your behaviour and your frames
+  unchanged (`clients/scripts/check.sh`, `h3drive.py drawn`). From now on both live in `h3-ui`
+  (common: a change in behaviour noted in our inbox); M6 T5 moves the spell book (`h3_view::book`)
+  the same way. Nothing to do.
+
 - 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning: leave `CLT-STUB-9`
   and `-10` to us**): E10 decision 59 (the user) lifts both `cross-lane` in E10 T15c, the
   increment's last building task: `h3_game::PlayerSetup` gains `bonus: Option<BonusChoice>`

@@ -3799,17 +3799,17 @@ replaced; they are told by the `GameOver` event among the ending command's event
   by its file's name (a downloader brings the map); a seat's `FetchReplay` before the host's
   verdict answered `NotOver`; the void replay's name.
 
-### M7 T3 — the leaving seat (2026-12-04, protocol v104)
+### M7 T3 — the leaving seat (2026-12-04, protocol v105)
 
 The user: all of T3 in one go (a split at the grace was offered); the security doc's lines in
 the same pull request, `cross-lane`.
 - **The resign** (`h3_protocol::session::game`, `resign`). A seat's `ClientMessage::Resign { seq
-  }` (v104) names no player: the session applies `SystemCommand::HandOver` of the seat's own
+  }` (v105) names no player: the session applies `SystemCommand::HandOver` of the seat's own
   player as the system actor's (through `apply` and `answer`, as a command: journaled as
   `GameEntry::Command(System, …)`, so a restore re-runs it), answers `GameAccepted` with that
   command, tells every player its events (`PlayerHandedOver`, and the end when it was the last
   human, GAM-END-005), drives, then releases the seat (`disconnected`) and closes the connection
-  (`Goodbye { HandedOver }`, v104); `h3-server`'s thread then sees the connection out of the game
+  (`Goodbye { HandedOver }`, v105); `h3-server`'s thread then sees the connection out of the game
   (`in_game`) and lets it go, as after `Leave`. Refused as a command: `NotSeated` (unnumbered),
   `NotStarted` in a game that does not run, the engine's `GameOver`, `Defeated`; the seat kept. A
   battle's session and a connection in no game answer it `NotSeated` (`session.rs`, `net.rs`).
@@ -3831,7 +3831,7 @@ the same pull request, `cross-lane`.
   before.
 - **The handed-over colour** (`computer_plays`: a game of connections' player whose `human` is
   false; the in-process host, the map client's hot seat and the golden replays, plays its own):
-  its seat is refused `Refused { HandedOver }` (v104) before its claim is checked; its battle side
+  its seat is refused `Refused { HandedOver }` (v105) before its claim is checked; its battle side
   to act is the computer's (`drive`'s battle step), its decisions answered by default and its
   turn ended at once while it acts (the turn step), until E31; `legal` gives it no `GameTurn`
   (nor a spectator's watch). A battle started after the hand-over marks its side for the leave

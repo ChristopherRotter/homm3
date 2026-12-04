@@ -271,8 +271,10 @@ impl AdventureState {
     /// there (a two-way exit is not entered again); the move ends. A hero in a boat (a
     /// Whirlpool's) arrives in it: the boat's record keeps the tile it was boarded on (ADR-0016
     /// point 1), the hero's tile is the boat's. Told as [`AdventureEventKind::HeroTeleported`]
-    /// (ADV-FOG-004). Dimension Door's arrival too (E08 T143b, ADV-SPL-009: the original's same
-    /// `hero_relocate`), from the caster's tile, a hero in a boat taking it along.
+    /// (ADV-FOG-004), since E24 M5 T11b after an [`AdventureEventKind::HeroSighted`] to the
+    /// players that see the hero on the exit only. Dimension Door's arrival too (E08 T143b,
+    /// ADV-SPL-009: the original's same `hero_relocate`), from the caster's tile, a hero in a
+    /// boat taking it along.
     // rule: ADV-TEL-007, ADV-FOG-004
     pub(super) fn arrival<S: Sink>(
         &mut self,
@@ -283,12 +285,19 @@ impl AdventureState {
     ) {
         let index = self.heroes.partition_point(|h| h.id < hero);
         self.heroes[index].pos = exit;
-        let radius = hero_radius(core, part, details_of(heroes, hero));
+        let details = details_of(heroes, hero);
+        let radius = hero_radius(core, part, details);
         reveal(&mut self.explored[self.map.layer(player)], exit, radius);
         let (seen_from, seen_to) = (
             self.viewers(core, player, entrance),
             self.viewers(core, player, exit),
         );
+        // E24 M5 T11b: a player that newly sees the hero is told what it sees of it first.
+        let newly = seen_to.difference(seen_from);
+        if !newly.is_empty() {
+            let hero_type = details.map(|details| details.hero_type);
+            self.tell_sighted((index, hero_type), (exit, true), newly, sink);
+        }
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::HeroTeleported {
                 hero,

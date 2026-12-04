@@ -282,7 +282,7 @@ M0 starts now, while E04b finishes (SRV-Q7).
   `Over`, its seats and spectators kept until they leave (the user: as a battle's); a journal
   that ends over finished at the start. Decided in T2 (*provisional*): the archive's name for a
   whole game as a battle's (`ReplayInfo` names no kind), the replay's map by its file's name, a
-  `FetchReplay` before the host's verdict `NotOver`. T3 done 2026-12-04 (v104; `E16-log.md`): a seat's `Resign`
+  `FetchReplay` before the host's verdict `NotOver`. T3 done 2026-12-04 (v105; `E16-log.md`): a seat's `Resign`
   hands its own player over (the system's `HandOver`, answered `GameAccepted`, then `Goodbye {
   HandedOver }`); a seat away `[limits] whole_grace_ms` in one stretch while another is held is
   handed over, its stretch journaled (`Absent`, `Back`); a handed-over seat refused `HandedOver`,

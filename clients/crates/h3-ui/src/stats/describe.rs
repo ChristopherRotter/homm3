@@ -14,8 +14,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::text::{Args, Catalogue};
 use h3_render::Bugs;
-use h3_ui::text::{Args, Catalogue};
 
 /// The special battlefields the descriptions name (the battle manager's +0x53C0).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

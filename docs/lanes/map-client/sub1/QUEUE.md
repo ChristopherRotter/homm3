@@ -12,23 +12,36 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### E24 M6 T1 — the army's parts
+### E24 M6 T1 — the army's parts (cut by the user at its start, 2026-12-04: T1a to T1c)
 
-- **Scope:** the creature dialog moved from `h3_view::stats` into `h3-ui` (`cross-lane` with the
-  client lane, consented at T0; the battle's use and captures unchanged, the client lane's inbox
-  told) and shown on the map with its Dismiss (`Manage::Army`'s dismissal) and its Upgrade for M7
-  to open from a town (`creature_dialog` 0x4C6C50, `creature_dialog_upgrade_payment`; the inbox's
-  E09 T70 note, protocol v101); the split dialog (`split_dialog` 0x449E90); the army bar's moves
-  (swap, merge, split: `ArmyCommand::Move`, `Split`, `ArmyRef`'s hero, group, garrison and map
-  garrison); the army dialog (GAM-DEC-004: a join's group with no room) and a mine's Leave Guards
-  (ADV-MIN-002), answered with the engine's commands and closed by the viewer. Read, recorded
-  under Wine and compared frame by frame.
+The army's parts the hero screen, the meeting and the town screen share: the creature dialog, the
+split dialog, the army dialog's two bars. Cut in three; the message box under the creature dialog
+made one in `h3-ui` (the user's choice over extending the map's copy). **T1a done** 2026-12-04
+(the log's "M6 T1a": one message box and the creature dialog in `h3-ui`, `h3_ui::message` and
+`h3_ui::stats`).
+
+#### E24 M6 T1b — the creature dialog on the map and the split dialog
+
+- **Scope:** the creature dialog shown on the map with its Dismiss (`Manage::Army`'s dismissal)
+  and its Upgrade for M7 to open from a town (`creature_dialog` 0x4C6C50,
+  `creature_dialog_upgrade_payment`; the inbox's E09 T70 note, protocol v101); the split dialog
+  (`split_dialog` 0x449E90, `split_dialog_create` 0x449790); read, recorded under Wine and compared
+  frame by frame.
+- **Acceptance:** their recordings exact; the creature dialog's Upgrade ready for M7 (its seam
+  told in `sub2/QUEUE.md`'s inbox).
+- **Depends on:** T1a (done). **Status:** ready.
+
+#### E24 M6 T1c — the army dialog and a mine's Leave Guards
+
+- **Scope:** the army dialog (`army_dialog_with` 0x5D12B0 over `garrison_dialog_create`
+  0x5CE830's two bars; GAM-DEC-004: a join's group with no room) and a mine's Leave Guards
+  (ADV-MIN-002), its bars' moves (swap, merge, split: `ArmyCommand::Move`, `Split`, `ArmyRef`'s
+  hero, group, garrison and map garrison; `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0)
+  answered with the engine's commands and closed by the viewer; read, recorded and compared.
 - **Acceptance:** the army dialog and the Leave Guards in play in place of their notices
   (`MCL-STUB-7` narrowed); their recordings exact; the battle's creature dialog captures as
-  before (`clients/scripts/check.sh`); the creature dialog's Upgrade ready for M7 (its seam told
-  in `sub2/QUEUE.md`'s inbox).
-- **Depends on:** T0 (done); the lane's `map-client/e24-sub-lanes` merged. **Status:** ready
-  (cut with the user at its start).
+  before.
+- **Depends on:** T1b. **Status:** waiting.
 
 ### E24 M6 T2 — the recruit dialog
 
@@ -38,7 +51,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   same dialog with a town's dwelling; read, recorded and compared.
 - **Acceptance:** a hire in play in place of its notice; its recordings exact; the dialog's entry
   for a town's dwelling told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1. **Status:** ready after T1.
+- **Depends on:** T1 (T1a to T1c). **Status:** ready after T1.
 
 ### E24 M6 T3 — the hero screen
 

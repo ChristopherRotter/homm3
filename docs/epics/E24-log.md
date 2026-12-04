@@ -4977,3 +4977,52 @@ baseline stopped once `master`'s Clients run (2049ae9) was green.
   the dialog: unbuilt there, silent; the fourth kit's "not built" list says so); the map's
   cursor invisible after that battle until End Turn (Windows only, T10b's note; not reproduced):
   the fourth hand test, with the hand-back's line.
+
+### M5 T11b — two humans meeting (2026-12-04)
+
+On `map-client/e24-m5-t11b` (`cross-lane`: the adventure lane's `h3-adventure`, `h3-game`'s town
+rows, the server lane's `h3-protocol`; the user's consent at the start: "both, one PR, with
+subagents if needed"). Design §5.50. The PC's originals, MP3s, videos and the third test's files
+staged first; the setup's baseline stopped after clippy (`master`'s Clients run on 030bf47
+green). `master` merged after the engine's part: E16 M7 T2 had taken v103, so v104.
+
+- **T11b1 found** on the replay (`m5c-out/judgement-day-replay.toml`, 58 commands restored by a
+  scratch test, the 59th played through the host): after Blue's attack Red's seat held 61 legal
+  commands, Blue's none, Blue acting; `HotSeat::turn` none. **Built:** the fighting human whose
+  turn runs is the human in turn while its battle is open. **Tests:**
+  `a_two_humans_battle_whose_defender_acts_first_keeps_the_attacker_in_turn` (hot seat: Red
+  attacks Blue's Archangel, Red in turn at every pass, both sides acted) and
+  `a_view_runs_on_through_its_two_humans_battle_whose_defender_acts_first` (play: the view's
+  ticks run on, the battle handed over and served, the timer held); each fails without the fix.
+- **T11b2 found:** Red's record (`Judgement Day.player-0.jsonl`, n67) told Blue's hero coming into
+  sight as `HeroStepped { from: None }` alone (MCL-Q53, `SRV-STUB-3`). **Built by a worker
+  sub-agent, the engine's** (`HeroSighted`: the event, its three emission sites, the projection,
+  the wire, the fold, v104, ADV-FOG-004's sentence, `SRV-STUB-3` removed): the fold's gate's
+  "heroes in sight" part agrees on all 50 457 viewer-commands; tests
+  `a_step_into_another_player_s_sight_tells_it_the_hero_first`,
+  `a_landing_into_another_player_s_sight_shows_the_hero_on_land`,
+  `the_fold_adds_a_hero_come_into_sight_in_id_order`, `every_event`'s two cases and five
+  adventure tests extended (jumps, garrison Leave and Swap, the fringe), each failing without its
+  part; bench (callgrind, base 485621c): `random-play-duel-36` and `-sea-36`'s
+  `AdventureState::apply` +2.83 % and +2.96 %, the workloads +0.002 %, all 45 adventure workloads
+  in their gates. **The client's:** `HotSeat::since` folds each later sighting into the start
+  snapshot (`sight`); test `a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again`
+  (fails without it). On the replay (a scratch run of its human lines through `script::Run`,
+  Red's view left at its day-3 End Turn): Red's day-4 start holds Blue's hero on 15,25, its walk
+  15,25 to 12,20 a known hero's.
+- **The hand-over:** `clients/scripts/check.sh` (with the originals) failed
+  `a_week_s_first_view_keeps_its_cover_s_box_for_the_player`: Blue's view now knew Red's hero, so
+  Red's day-8 walk in its sight played first, taken for a computer's turn in sight, and Blue's turn
+  started uncovered without its box (`master` passes it: Red's hero unknown there; the same
+  happens on `master` with a hero a reveal showed). Probes printed the turns (Red's walk of 7
+  steps before the covered turn) and the loop's draws (the week's box at 1 s, no cover). **Built**
+  the original's (§5.31: nothing replayed at a hand-over): `HotSeat::start_of` and the seen views
+  noted as a human's turn ends (`play`, `end_turn`, `elapse`); play's views set up from it; a
+  start without a hero centred on its selected town (`paint::played_start`). The test as it was
+  (`start_of` added to its setup) passes; `a_hero_come_into_sight_..._set_up_again` extended (after
+  Blue's End Turn Red's start is where Blue's turn ended: no walk, facings kept).
+- **Not changed:** a whole record's viewer still leaves such a hero out (MCL-Q53 (c)); a hero a
+  viewer's own walk reveals shows from its next turn (MCL-Q94, by reading).
+- **Checks:** the touched engine crates' tests (h3-adventure 667, h3-game 809, h3-protocol 230,
+  h3-sim, h3-server, h3-map), fmt, clippy, the server and adventure scoped verifies (only
+  `check-lane`, the cross-lane result); `clients/scripts/check.sh`.

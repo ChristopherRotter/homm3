@@ -4866,11 +4866,13 @@ fn landing(
         .iter()
         .filter_map(|e| match e {
             // The movement changes come last (SRV-Q26 (b)), then since E08 T115a the bonuses':
-            // `view.rs`' `check_told` reads them.
+            // `view.rs`' `check_told` reads them; since E24 M5 T11b a sighting comes with its
+            // step or jump, before it.
             GameEvent::Adventure(AdventureEvent { kind, .. })
                 if !matches!(
                     kind,
                     AdventureEventKind::HeroRemoved { .. }
+                        | AdventureEventKind::HeroSighted { .. }
                         | AdventureEventKind::MovementChanged { .. }
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
@@ -15165,6 +15167,7 @@ impl Moved {
                 matches!(e, GameEvent::Adventure(a) if matches!(
                     a.kind,
                     AdventureEventKind::HeroStepped { .. }
+                        | AdventureEventKind::HeroSighted { .. }
                         | AdventureEventKind::MovementChanged { .. }
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }

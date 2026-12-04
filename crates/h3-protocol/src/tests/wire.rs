@@ -108,7 +108,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         // E16 M5 T22a: a whole game's spectator.
         ClientMessage::GameWatch { game: 5 },
-        // E16 M7 T3 (v104): a whole game's seat resigns.
+        // E16 M7 T3 (v105): a whole game's seat resigns.
         ClientMessage::Resign { seq: 16 },
         ClientMessage::Pause { seq: 14 },
         ClientMessage::SetSpectators {
@@ -993,7 +993,7 @@ fn the_json_is_serdes_default_enum_form() {
         text(&ClientMessage::GameWatch { game: 5 }),
         r#"{"GameWatch":{"game":5}}"#
     );
-    // E16 M7 T3 (v104): a seat's resignation.
+    // E16 M7 T3 (v105): a seat's resignation.
     assert_eq!(
         text(&ClientMessage::Resign { seq: 4 }),
         r#"{"Resign":{"seq":4}}"#
