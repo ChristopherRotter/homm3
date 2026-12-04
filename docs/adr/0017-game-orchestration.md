@@ -382,6 +382,20 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    (`ADV-STUB-23`). The loss's hero's dismissal is refused `ManageError::Critical`; goal 5's
    hero's side has `RetreatFacts::wanted` at the battle's start (`ADV-STUB-9` amended). Batch
    GAM-2 (T11) saw every other reading as read; the audit (T12) found each exit criterion held.
+   **The starting bonus and the handicap** (E10 increment 3; E10 decisions 54 to 61; design note
+   `E10-design.md` §40 to §46): `PlayerSetup` carries the player's **bonus** (none, or the
+   original's artifact, gold, resource or Random) and **handicap** (none, mild, severe), none by
+   default: the import, a hand-built setup and an older replay build as before; the host chooses
+   them (the shell, the server, the env), nothing validated beyond the values (an artifact for a
+   player with no hero accepted, giving nothing). The build runs the original's per-colour step in
+   colour order: the difficulty's **starting row by the seat** (`human`: the human row, else the
+   computer row), the bonus from the setup stream before the Artifact Merchants' stock (Random gold
+   or resource without a first hero; gold; the faction's resource, a Random choice's faction drawn
+   then; a treasure from the random artifacts' marks to the player's **first hero**: its fixed pick
+   at a generating main town, else its first hero in object order, else its main town's), then the
+   handicap on all seven amounts. The state keeps each player's handicap and drawn bonus, hashed
+   only when set, both public (the original's scenario information). The original's doubles are
+   computed exactly in the kernel's x87 arithmetic (one below 70 % for some amounts, accepted).
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1289,6 +1303,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    *As built (E10 T10b1a to T12):* `StepResult::result` carries the game's `GameResult` whole,
    so a goal, a loss and the time end the episode with their reasons (`h3-sim`'s
    `the_scenarios_goal_and_time_end_the_episode`, T12); the env's encodings unchanged by E10.
+   **E10's increment 3** (design note `E10-design.md` §49): a seat's bonus and handicap are among
+   the env's setup choices, none by default; the encodings unchanged.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1430,6 +1446,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    v96 (T10b1a: the end's reasons), v98 (T10b2: `Critical`) and **v100** (T10c: the score), the
    server lane's numbers; the adventure state hash, the ruleset parts, the replay format and the
    action encoding unchanged by increment 2.
+   **E10's increment 3** (design note `E10-design.md` §51) bumps the game state hash (v46, or v45's
+   encoding extended when an unset player hashes as before), the adventure ruleset part (v28: the
+   bonus's amounts, the handicaps, the computer's factors as tier 1 data) and the adventure replay
+   format (v35: each player's bonus and handicap, written when set), and `h3-protocol`'s protocol
+   at its wire task (the server lane's). The adventure state hash, the map import and the action
+   encoding stay.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -1601,6 +1623,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     resource; an ally's nothing; the handicap and the computer's bonus wait (TD-33,
     `TWN-STUB-24`). Confirmed by batch TWN-7's TWN-7-4 (10 % of the gold before the income, two
     Treasuries not compounded) and TWN-7-5 (the week's draw paid with no visit, none in week 1).
+    **The day's income** (E10 increment 3; design note `E10-design.md` §47, §48): the game
+    composes a player's income as the original's: the six resources and the gold of its mines,
+    towns, heroes and armies, then a computer's gold factor and, on Expert and Impossible, its
+    resource raise spread over the week, then the handicap on the six and the gold; the
+    Treasuries' interest, which the town context reports apart, added outside both (TD-33,
+    `TWN-STUB-24` lifted). Its readers take that income.
     **The upgrade** (TWN-UPG-001): ADR-0028 point 6's checks, then the price paid, the slot's
     creature replaced in place, its count kept; no visit, no movement point (batch TWN-7's
     TWN-7-9).
@@ -2267,3 +2295,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   and the audit: the hero by its `HeroId`, the moments as built and no new day's, the human test,
   the verdict's reasons, the score's arithmetic and the Grail's finder, the views and their wire,
   the env's terminal, the versions, the outcome's moments.
+- 2026-12-04 (E10 T14 `shared/`; E10 decisions 54 to 61, ADV-Q67): points 1, 8, 9 and 10 for E10
+  increment 3: the setup's bonus and handicap, the build's per-player step (the seat's row, the
+  bonus, its first hero, the handicap), the state's facts and views; the env's choices; the
+  versions; the day's income with the computer's factors and the handicap.
