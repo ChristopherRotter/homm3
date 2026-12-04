@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E34** (HotA's content, HotA 1.8.1 as its own edition): refined 2026-11-30 (HTA-Q1); **M1 closed** 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). E18 is done (2026-12-01): decision 3 settled (WoG's features absent on HotA's content at first). **M2 refined**; its **T2a done** 2026-12-05 ahead of the base game (decision 10, HTA-Q3): `h3_harvest::hota` reads `HotA.dat` and `HotA.lod` (T2a1) and names `HotA.lod`'s entries (T2a2, `names`), each equal to the tools on 1.8.1.
 - **Next:** none ready. T2b to T2e wait for the base game's epics (decision 4; `QUEUE.md`); ask the user before starting one early.
-- **Open pull requests:** `hota/e34-t2a2` (T2a2; lane paths only). Watch it until merged.
+- **Open pull requests:** **#1428** `hota/e34-t2a2` (T2a2; lane paths only). Watch it until merged.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** none yet.
 - **Ids:** questions `HTA-Q<n>` (next 4), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 1), decisions next 11, survey items `HT-<n>` (next 73).
