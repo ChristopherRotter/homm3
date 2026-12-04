@@ -1785,8 +1785,8 @@ pub(crate) mod tests {
         // (before, the next tick took it as passed, "the turn's time ran out", and play ended),
         // the battle handed over and served to its end, the turn's timer held through it.
         use crate::hot_seat::tests::{DUEL_SWIFT, fight, hero, strike};
-        use h3_battle_client::battle::Remote as _;
         use crate::window::Session as _;
+        use h3_battle_client::battle::Remote as _;
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("duel-swift", DUEL_SWIFT);
         let game = begin(&file.0, None, (4, 0), &rules).unwrap();

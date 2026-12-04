@@ -99,8 +99,8 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation, GameQuery,
-    GameRecordHeader, GameReject, GameResult, MapIdentity,
+    AdventureEvent, Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation,
+    GameQuery, GameRecordHeader, GameReject, GameResult, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -267,6 +267,28 @@ pub struct Left {
 /// A frame folded before the seat of `colour` got its first snapshot.
 fn unready(colour: u8) -> String {
     format!("colour {colour}: told the game before its snapshot")
+}
+
+/// Each hero `messages` bring into sight (`AdventureEvent::HeroSighted`, protocol v104) that
+/// `view` does not show, folded into it on the tile it first came into sight on (E24 M5 T11b,
+/// design §5.50, *provisional*): a view set up again from where it was left shows it from its
+/// start, its step into sight then taken unseen onto that tile
+/// (`h3_map_view::turn::record_walks`), its later steps a known hero's.
+fn sight<'m>(view: &mut GameObservation, messages: impl Iterator<Item = &'m ServerMessage>) {
+    for message in messages {
+        let ServerMessage::GameEvents { events, .. } = message else {
+            continue;
+        };
+        for event in events {
+            if let GameEvent::Adventure {
+                event: AdventureEvent::HeroSighted { hero, .. },
+            } = event
+                && view.adventure.heroes.iter().all(|h| h.id != *hero)
+            {
+                view.fold(event);
+            }
+        }
+    }
 }
 
 /// A message's number in the player's sequence, if it has one.
@@ -960,13 +982,18 @@ impl<'r> HotSeat<'r> {
             let facings = Vec::new();
             return Ok((record, Live { facings, picks }));
         };
-        let snapshot = ServerMessage::GameSnapshot {
-            n: left.n,
-            observation: left.view.clone(),
-        };
         let later = told
             .iter()
             .filter(|m| number(m).is_some_and(|n| n > left.n));
+        // A hero another's turn brought into sight since (E24 M5 T11b, design §5.50,
+        // *provisional*): its look as the record's `HeroSighted` tells it (protocol v104), folded
+        // into the start so that the view lays it out, on the tile it first came into sight on.
+        let mut view = left.view.clone();
+        sight(&mut view, later.clone());
+        let snapshot = ServerMessage::GameSnapshot {
+            n: left.n,
+            observation: view,
+        };
         let messages = core::iter::once(snapshot).chain(later.cloned()).collect();
         header.first = left.n;
         let live = Live {
@@ -1627,6 +1654,91 @@ pub(crate) mod tests {
         let told = seat.told();
         assert_eq!(seat.fold(goodbye), Ok(()));
         assert_eq!(seat.told(), told);
+    }
+
+    /// Red's hero in the west, Blue's beyond its sight on the same row.
+    const SIGHTED: &str = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [3, 3] }, { at = [22, 3], owner = 1 }]\nview = [0, 0, 0]\n";
+
+    #[test]
+    fn a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again() {
+        // E24 M5 T11b (the third hand test's 7, design §5.50): Blue's hero walks west into Red's
+        // sight in Blue's turn. Red's folded view holds it (`HeroSighted`, protocol v104; before,
+        // the fold could not add it and Red's view never showed it); Red's view set up again from
+        // where it was left starts with it on the tile it came into sight on, its walk there a
+        // known hero's, its step into sight first.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("sighted", SIGHTED);
+        let bytes = std::fs::read(&file.0).unwrap();
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let left = hot.leave(red, Vec::new()).unwrap();
+        assert_eq!(hot.end_turn().unwrap(), Some(blue));
+        let (theirs, at) = hero(&hot, blue);
+        let held = |hot: &HotSeat<'_>| {
+            let view = hot.seat(red).unwrap().view.clone().unwrap();
+            let standing = view.adventure.heroes.iter().find(|h| h.id == theirs);
+            standing.map(|h| (h.pos, h.owner))
+        };
+        assert_eq!(held(&hot), None);
+        // In legs of four: a path ends at the tiles its walker explored.
+        for leg in [1..=4, 5..=8, 9..=12, 13..=14] {
+            let path = leg.map(|k| WirePos { x: at.x - k, ..at }).collect();
+            assert_eq!(hot.play(blue, walk(theirs, path)).unwrap(), None);
+        }
+        views_are_the_engine_s(&hot, &rules);
+        // The tile it came into sight on, as Red's record tells it.
+        let (since, live) = hot.since(red, Some(&left)).unwrap();
+        let sighted: Vec<WirePos> = since.messages[1..]
+            .iter()
+            .flat_map(|m| match m {
+                ServerMessage::GameEvents { events, .. } => events.clone(),
+                _ => Vec::new(),
+            })
+            .filter_map(|e| match e {
+                GameEvent::Adventure {
+                    event:
+                        AdventureEvent::HeroSighted {
+                            hero, pos, owner, ..
+                        },
+                } if hero == theirs => Some((pos, owner)),
+                _ => None,
+            })
+            .map(|(pos, owner)| {
+                assert_eq!(owner, 1);
+                pos
+            })
+            .collect();
+        let [first] = sighted[..] else {
+            panic!("sighted {sighted:?}");
+        };
+        assert!(first.x < at.x && held(&hot).is_some_and(|(pos, _)| pos.x < first.x));
+        let ServerMessage::GameSnapshot { observation, .. } = &since.messages[0] else {
+            panic!("no snapshot first");
+        };
+        let standing = observation.adventure.heroes.iter().find(|h| h.id == theirs);
+        assert_eq!(standing.map(|h| (h.pos, h.owner)), Some((first, 1)));
+        assert!(observation.heroes.iter().any(|h| h.id == theirs));
+        assert_eq!(observation.adventure.heroes.len(), 2);
+        // Laid out: Blue's hero shown at the start, its walk on from there a known hero's.
+        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
+        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        assert!(played.shown.iter().any(|&(id, _)| id == theirs));
+        let walked: Vec<_> = played.others.iter().flat_map(|o| &o.walks).collect();
+        let [walk] = walked[..] else {
+            panic!("{} walks", walked.len());
+        };
+        assert_eq!(walk.hero, theirs);
+        assert_eq!(walk.steps[0].from, None);
+        assert!(walk.steps.len() > 1);
+        // Without anything told since, the start is the view left (as before).
+        let (whole, _) = hot.since(red, None).unwrap();
+        let ServerMessage::GameSnapshot { observation, .. } = &whole.messages[0] else {
+            panic!("no snapshot first");
+        };
+        assert_eq!(observation.adventure.heroes.len(), 1);
     }
 
     #[test]
