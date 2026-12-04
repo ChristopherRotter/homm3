@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
-use h3_map_view::{asks, clock, finds, hover, levels, notice, panels, status, turn};
+use h3_map_view::{asks, clock, creature, finds, hover, levels, notice, panels, status, turn};
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
 use h3_ui::text::pack::{Pack, Tables};
@@ -35,8 +35,10 @@ use crate::files;
 /// an artifact's); since E24 M4 T1a a normal month's and week's names (`month-name.6`,
 /// `week-name.4`, design §5.1); since E24 M4 T2a2 a secondary skill's level's name, a default
 /// sign's text and an artifact's pickup text (`skill-level.0`, `sign.5`, `artifact-event.7`,
-/// design §5.3); since E24 M4 T2d1 a mine's box when taken (`mine-event.0`, design §5.6).
-pub const FAMILIES: [&str; 28] = [
+/// design §5.3); since E24 M4 T2d1 a mine's box when taken (`mine-event.0`, design §5.6); since
+/// E24 M6 T1b1 a creature's ability text (`creature-ability.13`, the creature dialog's,
+/// `docs/epics/E24-design-m6.md` §6.1).
+pub const FAMILIES: [&str; 29] = [
     "hero",
     "town-name",
     "map-hint",
@@ -65,6 +67,7 @@ pub const FAMILIES: [&str; 28] = [
     "sign",
     "artifact-event",
     "mine-event",
+    "creature-ability",
 ];
 
 /// The committed key catalogue (`clients/text/keys.toml`).
@@ -119,7 +122,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 }
 
 /// The viewer's keys of the catalogue `text`: the panels' and the status window's
-/// ([`panels::KEYS`], [`status::KEYS`]), each one it must hold, and its families' ([`FAMILIES`])
+/// ([`panels::KEYS`], [`status::KEYS`]; since E24 M6 T1b1 the creature dialog's,
+/// [`creature::KEYS`]), each one it must hold, and its families' ([`FAMILIES`])
 /// over as many ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
     let file: KeysFile = toml::from_str(text).map_err(|e| e.to_string())?;
@@ -151,6 +155,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(finds::KEYS)
         .chain(asks::KEYS)
         .chain(levels::KEYS)
+        .chain(creature::KEYS)
     {
         let key = all
             .keys
@@ -350,6 +355,7 @@ mod tests {
                 .chain(finds::KEYS)
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
+                .chain(creature::KEYS)
                 .collect();
             ids.extend(["hero.0", "hero.1", "town-name.0"]);
             ids.sort_unstable();
