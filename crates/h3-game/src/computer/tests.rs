@@ -688,7 +688,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [13, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [14, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -710,7 +710,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        13, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        14, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     let record: [u8; 88] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
@@ -802,7 +802,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 13);
+    assert_eq!(MEMORY_ENCODING_VERSION, 14);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,

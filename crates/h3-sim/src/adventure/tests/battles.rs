@@ -284,6 +284,83 @@ fn a_replay_records_a_battle_with_its_actors() {
     );
 }
 
+/// [`battle_setup`] with `computer` a computer player (the other human) whose heroes wear a
+/// Ballista (the original's artifact 4) and nothing else, without Artillery: its side is asked at
+/// its automatic Ballista's turn (GAM-BAT-015, BAT-WAR-009).
+fn handed_setup(computer: PlayerId) -> (Arc<GameSetup>, Pos) {
+    let (setup, near) = battle_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
+    let mut setup = GameSetup::clone(&setup);
+    for (i, player) in setup.players.iter_mut().enumerate() {
+        player.human = i != computer.index();
+    }
+    let ballista = h3_content::ArtifactTypeId::from_raw(4);
+    let worn = h3_heroes::wearing(FAITHFUL.core(), &[ballista.into()]);
+    for hero in setup.heroes.iter_mut().filter(|h| h.owner == computer) {
+        hero.details.skills = Some(Vec::new());
+        hero.details.artifacts = Some(h3_game::HeroArtifactsSetup {
+            worn: worn.clone(),
+            backpack: Vec::new(),
+        });
+    }
+    (Arc::new(setup), near)
+}
+
+/// E31 T4c (AI-Q53): a computer player's battle side is marked for the leave question, and the env
+/// answers its automatic Ballista's turn itself (`Automatic`, asked no more) as the player's
+/// command, which a journaled step tells after the action's; the recorded game verifies.
+#[test]
+fn the_env_answers_a_computer_sides_handed_ballista_turn_itself() {
+    for computer in [RED, BLUE] {
+        let (setup, near) = handed_setup(computer);
+        let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0)
+            .unwrap()
+            .endless();
+        let tile = tile_index(env.state(), near).unwrap();
+        let mut commands: Vec<(Actor, GameCommand)> = Vec::new();
+        let mut checkpoints = Vec::new();
+        let mut rng = Rng::for_stream(2, StreamId::AGENT);
+        let mut play = |env: &mut AdventureEnv, player, action| {
+            let mut journal = |state: &GameState, actor, command| {
+                commands.push((actor, command));
+                if commands.len().is_multiple_of(3) {
+                    checkpoints.push(state.state_hash());
+                }
+            };
+            env.step_journaled(player, action, &mut h3_game::NoopSink, &mut journal)
+                .unwrap();
+        };
+        play(&mut env, RED, Action::move_to(0, tile));
+        let battle = env.state().battle(RED).unwrap().state();
+        assert!(battle.leave_question()[computer.index()]);
+        while env.phase(RED) == Phase::Battle {
+            let player = acting(&env);
+            assert!(!env.state().battle(player).unwrap().state().automatic_turn());
+            let action = choose(&env, player, &mut rng);
+            play(&mut env, player, action);
+        }
+        let answer = GameCommand::Battle(h3_battle::Command::Automatic { ask_no_more: true });
+        let answered = commands
+            .iter()
+            .filter(|(_, c)| *c == answer)
+            .collect::<Vec<_>>();
+        assert_eq!(answered, [&(Actor::Player(computer), answer.clone())]);
+        let replay = replay::Replay {
+            header: replay::ReplayHeader::current(&FAITHFUL),
+            map: duel_map(),
+            seed: 1,
+            difficulty: h3_game::DEFAULT_DIFFICULTY,
+            players: Vec::new(),
+            endless: true,
+            commands,
+            checkpoint_every: 3,
+            checkpoints,
+            final_day: env.day(),
+            final_hash: env.state_hash(),
+        };
+        assert_eq!(replay.verify(&FAITHFUL, &duel_map(), &setup), Ok(()));
+    }
+}
+
 /// [`battle_setup`] with both heroes 10 short of level 2, played by the random agent from red's
 /// attack until the battle ends: its winner then has a level-up (GAM-BAT-008).
 fn levelled() -> AdventureEnv {

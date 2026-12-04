@@ -1407,6 +1407,24 @@ quirks   = ["ADV-QUIRK-46"]
   confidence = "high"
 
 [[rule]]
+id       = "GAM-BAT-015"
+title    = "A battle on the map: a computer side's retreat facts and its leave question"
+context  = "game"
+status   = "implemented"
+summary  = "A battle from the map gives each side with a hero whose player does not count as human (GAM-BAT-010) the facts of the original's retreat test (BattleSetup.retreat, ADR-0027 point 14: the hero's experience, its artifacts' worth and a Tavern town of its own owner other than the battle's; the computer's numbers, CPU-ANS-011, computed from the state at the battle, ADR-0030 points 5 and 6) and marks it for the leave question (BattleSetup.leave_question, BAT-Q65 (b): at its automatic Ballista's turn it may leave the battle or let the machine act, BAT-WAR-009), as the original's computer runs its retreat test there; a human side keeps the default facts (which never retreat) and stays unmarked until its client asks the question (CLT-Q63 (a)). The side's player is the town owner's in a siege an ally's visitor defends (TWN-SIE-001). The victory condition's hero is wanted on any side (GAM-VIC-009). Hosts that play such a player by other means than the original's computer answer the handed turn (the adventure env answers it itself, Automatic asked no more, AI-Q53). E31 T4c: GameState::start_battle (ADV-STUB-9 lifted)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading: ai_retreat_test 0x41E570 (BAT-AI-001's sources; the facts as CPU-ANS-011 reads them) asked for a computer side at the stack's action 0x477EE0 and the automatic Ballista's turn (installation.md section 7.68, BAT-Q65)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E08 decision 123 (the facts read only for a computer player's hero); BAT-Q65 (b) and ADR-0013 point 7 (the setup marks the sides whose controller answers); E31's epic, increment 4's T4c (AI-Q52: ADV-STUB-9 lifted by the ai lane, cross-lane); AI-Q53 (the env's answer)"
+  confidence = "high"
+
+[[rule]]
 id       = "GAM-SYS-001"
 title    = "The system actor ends a player's turn as the player's own end"
 context  = "game"

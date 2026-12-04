@@ -113,6 +113,12 @@ pub(super) fn step(
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
                 Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
+                // An errand that gives nothing (the attacker's split with nothing to change):
+                // the walk goes on at once.
+                Resumed::Errand(errand) => match resumed(state, rules, player, turn, *errand) {
+                    None => continue,
+                    command => command,
+                },
                 Resumed::Over(hero) => {
                     let on_map = state.adventure().hero(hero);
                     on_map.into_iter().for_each(|hero| {
@@ -362,7 +368,18 @@ fn begin(
     turn: &mut Turn,
     routine: Routine,
 ) -> Option<GameCommand> {
-    let mut errand = Errand::of(routine);
+    resumed(state, rules, player, turn, Errand::of(routine))
+}
+
+/// The errand `errand`, its batch perhaps given already, started in `turn` (CPU-TRN-006): its
+/// first command, the errand kept; none when it gives none.
+fn resumed(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    turn: &mut Turn,
+    mut errand: Errand,
+) -> Option<GameCommand> {
     let mut ctx = errand::Ctx {
         state,
         rules,

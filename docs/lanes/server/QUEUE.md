@@ -14,6 +14,15 @@ Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q3
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **in your paths, for your
+  review; nothing to build**): (1) `measure.rs`' busy agent records through
+  `AdventureEnv::step_journaled`: since E31 T4c (AI-Q53) the env answers a computer side's handed
+  automatic Ballista turn itself after a step (GAM-BAT-015 marks every non-human hero's side for
+  the leave question, BAT-Q65 (b)), and the journal must hold those commands too. (2) A hosted
+  game's non-human players' battle sides are marked now: the session's system play
+  (`session/game.rs`' `choices`) falls through to the first legal command at such a turn
+  (`Automatic`), and an `h3_battle_ai` bot answers it (BAT-AI-027); such a side's hero may
+  retreat now (its facts set), returning to its owner's tavern (TWN-TAV-006).
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
   game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
   engine generates the original's random maps (ADR-0029), the same map per template table, choices

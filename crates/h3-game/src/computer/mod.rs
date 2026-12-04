@@ -52,6 +52,7 @@
 mod answer;
 mod armies;
 mod artifacts;
+mod battle;
 mod build;
 mod defence;
 mod equip;
@@ -82,6 +83,7 @@ mod tests;
 use h3_contracts::PlayerId;
 use h3_kernel::Rng;
 
+pub(crate) use battle::retreat_facts;
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
@@ -105,8 +107,9 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// dwelling's and a camp's hire, the War Machine Factory, the Hill Fort, the Black Market and the
 /// artifacts arranged after it, the map's University; the map Tavern, the Trading Post, the
 /// Freelancer's Guild and the Altar left at once), the meeting's and the map garrison's exchanges
-/// with the two heroes' artifacts, and the level-up's own choice.
-pub const POLICY_VERSION: u32 = 10;
+/// with the two heroes' artifacts, and the level-up's own choice; v11 (T4c): the attacker's split
+/// before a battle with a human side (the merges, the splits and the formation as an errand).
+pub const POLICY_VERSION: u32 = 11;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

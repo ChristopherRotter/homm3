@@ -57,6 +57,20 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane` with the user's consent (AI-Q52,
+  AI-Q53); **in your paths, for your review; nothing to build**): **ADV-STUB-9 lifted**.
+  `GameState::start_battle` (`state/battle.rs`, GAM-BAT-015) gives each side with a hero whose
+  player is not human the retreat test's facts (`h3_game::computer::retreat_facts`, CPU-ANS-011:
+  experience, the artifacts' worth on the record computed from the state, a Tavern town of the
+  hero's owner other than the battle's; `wanted` as before for every side) and marks it for the
+  leave question (`BattleSetup.leave_question`, BAT-Q65 (b)); battle state hashes of such battles
+  move (your golden replays did not: the duel's players are human). `tests/battles.rs`'
+  `expected_setup` adds them. The adventure env (`h3-sim`) answers a marked agent side's handed
+  Ballista turn itself (`Automatic { ask_no_more: true }`, AI-Q53); a recorder of env games takes
+  `AdventureEnv::step_journaled` (each command applied, the env's own answers too), as
+  `Replay::record_random` now does; `step_decoded` alone misses them. GAM-BAT-015 is in your
+  catalog `game.toml`.
+
 - 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`, `cross-lane` with the user's consent (AI-Q52);
   **in your paths, for your review; one decision yours**): (1) `h3_game::default_answer`'s
   level-up (`legal.rs`) reads the hero's army counted (`h3_heroes::counted_worth`: 1 000 and 500
