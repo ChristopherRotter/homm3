@@ -316,7 +316,7 @@ epic   = "E16"
 [[stub]]
 id     = "MCL-STUB-100"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
-reason = "An own hero's facts (`HeroInfo::facts`, protocol v106, GAM-HER-004: its morale and luck effects and its stacks' numbers, morale and luck with it; E24 M6 T1b1) are derived by `observe` alone: no event carries them, so the fold keeps them as they were (a hired or freed hero's none) until the next observation. The map client's hot seat reads them through `observe` in-process, as it does the decisions under SRV-STUB-5. Lifted by an event that carries them (a hero's facts told to its owner after each command that changes them), or a fold that derives them, with the server lane"
+reason = "An own hero's facts (`HeroInfo::facts`, protocol v106, GAM-HER-004: its morale and luck effects and its stacks' numbers, morale and luck with it; E24 M6 T1b1) are derived by `observe` alone: no event carries them, so the fold keeps them as they were (a hired or freed hero's none) until the next observation. The map client's hot seat reads them through `observe` in-process (`HotSeat::facts`), as it does the decisions under SRV-STUB-5. Lifted by an event that carries them (a hero's facts told to its owner after each command that changes them), or a fold that derives them, with the server lane"
 epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
