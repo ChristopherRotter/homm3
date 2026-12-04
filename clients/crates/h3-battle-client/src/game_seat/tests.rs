@@ -437,6 +437,58 @@ fn a_host_s_window_plays_its_game_s_battle_live_and_gets_its_outcome() {
 }
 
 #[test]
+fn a_battle_loaded_once_plays_from_another_seat_of_the_same_battle() {
+    // E24 M5 T12b (the map-client lane's, `cross-lane`): a host's battle loaded for its first
+    // frame (`Ground::load_game`) plays from a fresh seat of the same battle (`Ground::reseat`)
+    // to its end, as one loaded from that seat; a seat not opened, a seat on another battle and
+    // a battle not loaded from a seat are refused, the ground unchanged.
+    let Some(source) = crate::battle::tests::staged("seq-end.toml", [false, false]) else {
+        return;
+    };
+    let mut host = Host::sea_monster();
+    let mut first = GameSeat::new(&host.header());
+    host.serve(&mut first);
+    // A seat of the same battle, as a host makes another from the game's record.
+    let fresh = first.clone();
+    let mut ground = crate::battle::Ground::load_game(&source, first).unwrap();
+    let unopened = GameSeat::new(&host.header());
+    assert!(ground.reseat(unopened).unwrap_err().contains("not opened"));
+    let mut boats = Host::two_boats();
+    let mut other = GameSeat::new(&boats.header());
+    boats.serve(&mut other);
+    assert!(ground.reseat(other).unwrap_err().contains("another battle"));
+    ground.reseat(fresh).unwrap();
+    // Its sound decoded ahead (`Prepared::library`), the host's tracks left to it.
+    let prepared = crate::window::Prepared::new(&ground).unwrap();
+    let mut lines = Vec::new();
+    let all = |_: &str| true;
+    let library = prepared
+        .library((&source.install, source.seed), &all, &mut lines)
+        .unwrap();
+    assert!(
+        library.describe().contains("music kept"),
+        "{}",
+        library.describe()
+    );
+    drop(prepared);
+    let serve = || host.serve(&mut ground.game_seat().unwrap().borrow_mut());
+    let (hosted, shown) = crate::window::tests::hosted_to_close_with(&ground, &source, serve);
+    assert!(shown > 1);
+    let (_, result) = host.ended.unwrap();
+    assert_eq!(hosted.outcome(), Some(result));
+    assert!(host.accepted > 1 && host.refused == 0);
+    // A battle not loaded from a seat (a scenario's).
+    let mut here = crate::battle::Ground::load(&source).unwrap();
+    let mut seat = GameSeat::new(&Host::sea_monster().header());
+    Host::sea_monster().serve(&mut seat);
+    assert!(
+        here.reseat(seat)
+            .unwrap_err()
+            .contains("not a whole game's")
+    );
+}
+
+#[test]
 fn a_seat_over_both_humans_plays_each_side_s_turns() {
     // E24 M5 T6c (CLT-STUB-5): Red's hero attacking Blue's, both the host's humans: one seat over
     // both sides, the record shown Red's with Blue's turns, acceptances and refusals read in their

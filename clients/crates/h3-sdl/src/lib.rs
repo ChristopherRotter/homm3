@@ -1258,6 +1258,15 @@ impl Window {
         self.hardware.is_some()
     }
 
+    /// Whether SDL shows the system's cursor (`SDL_CursorVisible`; E24 M5 T12c, the map-client
+    /// lane's: a host's report of its cursor after a battle); a window with no display shows
+    /// none.
+    #[must_use]
+    pub fn cursor_visible(&self) -> bool {
+        // SAFETY: a plain SDL call.
+        self.headless.is_none() && unsafe { SDL_CursorVisible() }
+    }
+
     /// Whether a hardware cursor is wanted and SDL holds none (E24 M5 T10b): the image last set
     /// could not be made again at a new scale. A cursor hidden (`set_cursor(None)`) is not lost,
     /// nor is one no display can show.

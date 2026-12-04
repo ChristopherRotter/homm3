@@ -860,16 +860,6 @@ needs it from the engine (an event field, the adventure lane's); (b) the client'
 tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
 **Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
 
-#### MCL-Q94 — A hero the viewer's own walk reveals, drawn from its next turn (E24 M5 T11b, a reading)
-
-A walk's `GameReveal` lists the heroes it brings into sight; the seat's view folds them, but
-play's view lays out its live part once at its start (`paint::for_live`) and `engine::played`
-reads a reveal's objects and boats only, so such a hero is not drawn until the viewer's next
-turn's start (the view set up again from the folded view; design §5.50). Not met in the three
-hand tests. Options: (a) the view adds a revealed hero to its live part at the walk's end (its
-tile under the fog until the reveal lifts it), as `HeroSighted`'s at a view's start; (b) as now.
-**Built (b)**. **Recommended (a)**, to be looked at in the fourth hand test. Blocks nothing.
-
 #### MCL-Q95 — A focus regained replaces the track asked for (E24 M5 T11c, a reading and a model)
 
 `music_resume` 0x59AC00, at a regained focus, asks for the track the music's thread opened last

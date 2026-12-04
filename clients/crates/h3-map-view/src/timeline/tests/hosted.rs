@@ -380,6 +380,7 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
             owners: vec![(2, 5)],
             pictures: vec![(4, became.clone())],
             words: vec![(4, 20)],
+            heroes: Vec::new(),
         },
         ..east_walk()
     };
@@ -404,6 +405,55 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
     assert_eq!(chest(&before), Some((101, 0, Some(0))));
     assert_eq!(chest(&h), Some((54, 7, Some(20))));
     assert_eq!(h.facts().words[4], Some(20));
+}
+
+#[test]
+fn a_hero_a_walk_s_reveal_brings_into_sight_is_drawn_and_hovered() {
+    // E24 M5 T12a (MCL-Q94 (a)): a hero the walk's first step's reveal brings into sight stands
+    // after the map's heroes from that step's draw on (its look the draw's `seen`), the
+    // mouse-over's hero on its tile; one told again on a tile a hero stands on already is not
+    // added twice.
+    use crate::live::{Facing, LiveHero};
+    use crate::timeline::SeenHero;
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    let red = SeenHero {
+        hero: LiveHero {
+            at: at(0, 6),
+            class: 3,
+            owner: 0,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 42,
+        own_name: false,
+    };
+    let walk = Move {
+        tiles: vec![at(4, 4)],
+        points: vec![Some(0)],
+        revealed: vec![vec![at(0, 6)]],
+        sighted: Sighted {
+            heroes: vec![red, red],
+            ..Sighted::default()
+        },
+        ..east_walk()
+    };
+    l.moves = Some(Arc::new(vec![walk]));
+    let heroes = l.heroes.len();
+    let before = Arc::clone(l.hover.as_ref().unwrap());
+    assert_eq!(before.hero_at(at(0, 6)), None);
+    l.run(1, &[Action::Step(Direction::South)]).unwrap();
+    for t in 2..=300 {
+        l.run(t, &[]).unwrap();
+    }
+    let drawn = l.drawn();
+    assert_eq!(*drawn.seen, [red.hero]);
+    assert_eq!(drawn.heroes.len(), heroes + 1);
+    assert_eq!(drawn.heroes[heroes].at, at(0, 6));
+    assert_eq!(drawn.boats.sailed.len(), heroes + 1);
+    let h = l.hover.as_ref().unwrap();
+    assert_eq!(h.hero_at(at(0, 6)), Some(42));
+    assert_eq!(h.facts().heroes.last(), Some(&(42, false)));
 }
 
 #[test]

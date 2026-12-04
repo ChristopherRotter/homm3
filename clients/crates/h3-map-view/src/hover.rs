@@ -36,7 +36,7 @@ use serde::Deserialize;
 use crate::art::MapArt;
 use crate::layout::AdventureLayout;
 use crate::lists::SLOTS;
-use crate::live::{Buttons, Explored, Kingdom, Live, Selected, TownName};
+use crate::live::{Buttons, Explored, Kingdom, Live, LiveHero, Selected, TownName};
 use crate::objects::{self, DrawLists, Entry};
 use crate::panels::{self, id};
 use crate::record::{Record, Records};
@@ -913,6 +913,21 @@ impl Hover {
     #[must_use]
     pub fn placed(&self, at: impl IntoIterator<Item = Pos>) -> bool {
         self.heroes.iter().zip(at).all(|(h, at)| h.at == at)
+    }
+
+    /// `hero` added after the map's heroes (E24 M5 T12a, MCL-Q94 (a): one a reveal brings into
+    /// sight), its record's index `id` and whether its name is the map's own (`own_name`): its
+    /// tile's hint and cursor a hero's from now.
+    pub fn see(&mut self, hero: &LiveHero, id: u8, own_name: bool) {
+        self.heroes.push(MapHero {
+            id,
+            at: hero.at,
+            owner: hero.owner,
+            class: hero.class,
+            own_name,
+            boat: hero.boat.is_some(),
+        });
+        self.facts.heroes.push((id, own_name));
     }
 
     /// The map's heroes on the tiles `at` gives them, in the live part's order (E24 M5 T8, R2-2:
