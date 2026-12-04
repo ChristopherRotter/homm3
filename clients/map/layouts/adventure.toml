@@ -1006,3 +1006,45 @@ font = "smalfont.fnt"
 font_palette = "game.pal"
 colour = 1
 align = 5
+
+# The creature dialog on the map (E24 M6 T1b1, docs/epics/E24-design-m6.md §6.1:
+# `creature_dialog_create` 0x5F3B50, h3_ui::stats::Form::Map): the battle's [stats] (E17 M6 T2a1;
+# the literals the constructors share), with the map's Dismiss (`creature_dialog_dismiss_button`
+# 0x5F6D50) and Upgrade (`creature_dialog_upgrade_button` 0x5F6AE0), each on the cast button's back.
+[stats]
+picture = "CrStkPU.pcx"
+towns = [
+    "CrBkgNeu.pcx",
+    "CrBkgCas.pcx",
+    "CrBkgRam.pcx",
+    "CrBkgTow.pcx",
+    "CrBkgInf.pcx",
+    "CrBkgNec.pcx",
+    "CrBkgDun.pcx",
+    "CrBkgStr.pcx",
+    "CrBkgFor.pcx",
+    "CrBkgEle.pcx",
+]
+font = "smalfont.fnt"
+count_font = "Verd10B.fnt"
+font_palette = "game.pal"
+morale = "imrl42.def"
+luck = "ilck42.def"
+# CLT-Q36: the executable keeps a DEF's frames by name; `imrlB.def` and `ilckB.def`, loaded before,
+# hold frames of the same names, so the dialog shows theirs in the 42s' colours (the original's
+# memory, E17 M6 T2a1). On the map *provisional* until T1b1's recordings: whether the B DEFs are
+# loaded before the dialog there (the hero screen's own morale and luck are `imrl42.def`'s).
+morale_frames = "imrlB.def"
+luck_frames = "ilckB.def"
+# Morale's and luck's descriptions' pictures (E17 M6 T2a2b2, design §12.4): the message box's
+# picture types 14 to 16 and 11 to 13, frame 4, 3 or 2 by the value's sign (0x4F595E to 0x4F5B4B).
+morale_described = "imrl82.def"
+luck_described = "ilck82.def"
+effects = "spellint.def"
+status = "VARBack.pcx"
+button_back = "Box64x30.pcx"
+ok = "iOKAY.def"
+cast_back = "Box46x32.pcx"
+cast = "icm005.def"
+dismiss = "iViewCr2.def"
+upgrade = "iViewCr.def"
