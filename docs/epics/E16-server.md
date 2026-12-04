@@ -316,6 +316,40 @@ M0 starts now, while E04b finishes (SRV-Q7).
   removing a player and a game's end (E10), computer players on the map (E13), ranked whole
   games, the attack and shot previews (the client lane's 2026-11-04 request, in the lane's inbox).
 
+## Review list for the M7 checkpoint
+
+**Review list for the M7 checkpoint** (built so far; the reviewer and the user at T5; each
+*provisional* until the checkpoint passes; the done tasks in full: `E16-log.md`):
+
+- T5 (the reviewer's findings): REVIEW-FINDINGS.
+- T4 (v106): an offer's `ranking` and options replace its scenario's whole (no merge per key); a
+  `[[map]]`'s `packs` stay the packs enabled, unordered, beside its `ranking` (a scenario's form);
+  the wire's option integer 32-bit (`OptionValue::Int(i32)`: the engine's bounds are); the options
+  off their defaults in the card too (the card's rulesets are the battle offers', as since M6); a
+  client chooses no options nor ranking (an offer is the operator's; a client's setup would be a
+  protocol step with E28's lobby); a ladder's pool takes its scenarios' setups, no override.
+- T3 (v105, SRV-Q39 (a)): the grace per stretch only (no total per game, as a ranked battle's
+  has), counting only while another seat is held (a game nobody waits on pauses at the sweep);
+  `[limits] whole_grace_ms` 300 000 (5 min, a ranked battle's `grace_ms`; 0 never), the hosting's
+  for a restored game too (not its journal's); the resign answered `GameAccepted` with the
+  system's `HandOver` (no message of its own), then `Goodbye { HandedOver }`, the connection
+  closed (a resigned player watches on only as any spectator where the game takes them, no right
+  to its ally's view); a handed-over seat refused `HandedOver` before its token is checked (the
+  hand-over is public); a handed-over colour's turns ended, decisions answered by default and
+  battle sides played by the host's computer until E31; the stretches told to nobody; the
+  journal's `Absent` and `Back` additive (`GAME_JOURNAL_FORMAT_VERSION` stays 1).
+- T2 (v103): the seats and spectators kept bound after the end, as a battle's (the user); the
+  archive's name for a whole game as a battle's (`<offer>-game<id>-<random>.toml`; `ReplayInfo`
+  names no kind); the replay's map named by its file's name (a downloader brings the map); a
+  seat's `FetchReplay` before the host's verdict `NotOver`, after a void `Unverified`; the void
+  replay beside its journal in `<data>/void/`; a replay that does not write keeps the journal
+  (the next start finishes the game again) and is still published.
+- T1 (v102): the answers that keep a window open (a market's, an Altar's, a Hill Fort's, a hire
+  dialog's, a University's) count as the turn's map commands, refused `TurnLimit` past it, the
+  window's leaving never (`bounds::keeps_open`); the stop sends a game's queued frames before
+  its goodbye; the read-only flag of an ally's dwelling stays off the wire (a client reads the
+  dwelling's owner and the players' teams).
+
 ## Closed milestones' tasks, exit criteria and review lists
 
 Moved to `E16-archive.md` (verbatim; the checkpoints SRV-Q12, -Q16, -Q18, -Q22, -Q24, -Q28, -Q30, -Q34 and -Q38 passed; the done tasks in full: `E16-log.md`): the task lists of M1 to M6 (M5 by its part 1 and its increments 2a to 2c), their exit criteria, and the review lists of their checkpoints. Read a review list when a decision cites it (`git grep -n 'F-4' docs/epics/E16-archive.md`).
