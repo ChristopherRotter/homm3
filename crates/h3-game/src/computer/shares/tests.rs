@@ -34,6 +34,8 @@ fn allied_as(rules: &GameRuleset, (market, teamed): (bool, bool), human: bool) -
             human,
             team: if teamed { 0 } else { 1 },
             start: Default::default(),
+            bonus: None,
+            handicap: Default::default(),
         });
         s.heroes[1].owner = GREEN;
         let mut slots = vec![0, 1, 2, 22, 30, 31];

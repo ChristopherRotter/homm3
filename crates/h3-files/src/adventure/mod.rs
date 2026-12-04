@@ -93,7 +93,7 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 33
+//! format = 35
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -130,6 +130,10 @@
 //! faction = 3                         #   the start's choice: a faction's index, or "random";
 //!                                     #   absent without one
 //! hero = 12                           #   the pick: a hero type's index; absent for the draw's
+//! bonus = "random"                    #   the starting bonus (format 35): "artifact", "gold",
+//!                                     #   "resource" or "random"; absent for none
+//! handicap = "mild"                   #   the handicap (format 35): "mild" or "severe"; absent
+//!                                     #   for none
 //! ```
 
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
@@ -148,10 +152,10 @@ use h3_content_battle::BattleRuleset;
 use h3_contracts::{BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     ALTAR_SLOTS, Actor, AltarAnswer, AltarPlaces, Answer, ArenaChoice, ArmyCommand, ArmyRef,
-    ArmySlot, ArtifactPlace, BuildingId, ChestChoice, Consent, FactionChoice, GameCommand,
-    GameRuleset, GameSetup, HillFortAnswer, HireAnswer, Manage, MarketAnswer, Position,
-    SchoolChoice, SkillOffer, SystemCommand, TavernAnswer, TownArmy, TownCommand, TownHeroChange,
-    UniversityAnswer,
+    ArmySlot, ArtifactPlace, BonusChoice, BuildingId, ChestChoice, Consent, FactionChoice,
+    GameCommand, GameRuleset, GameSetup, Handicap, HillFortAnswer, HireAnswer, Manage,
+    MarketAnswer, Position, SchoolChoice, SkillOffer, SystemCommand, TavernAnswer, TownArmy,
+    TownCommand, TownHeroChange, UniversityAnswer,
 };
 use h3_pack::PackError;
 use h3_pack_adventure::AdventurePackError;
@@ -1165,6 +1169,30 @@ struct PlayerEntry {
     /// The starting hero's pick by its hero type's index; absent for the draw's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     hero: Option<u16>,
+    /// The starting bonus's choice (format v35, E10 T15a); absent for none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bonus: Option<BonusEntry>,
+    /// The handicap (format v35, E10 T15a); absent for none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    handicap: Option<HandicapEntry>,
+}
+
+/// A starting bonus's choice as the file names it (format v35).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum BonusEntry {
+    Artifact,
+    Gold,
+    Resource,
+    Random,
+}
+
+/// A handicap as the file names it (format v35); none is absent.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum HandicapEntry {
+    Mild,
+    Severe,
 }
 
 /// A faction's choice as the file names it: a fixed faction's index, or the word `random`.
@@ -1187,6 +1215,17 @@ fn player_entry(choices: &PlayerChoices) -> PlayerEntry {
             FactionChoice::Fixed(faction) => FactionEntry::Fixed(faction.raw()),
         }),
         hero: choices.hero.map(HeroTypeId::raw),
+        bonus: choices.bonus.map(|bonus| match bonus {
+            BonusChoice::Artifact => BonusEntry::Artifact,
+            BonusChoice::Gold => BonusEntry::Gold,
+            BonusChoice::Resource => BonusEntry::Resource,
+            BonusChoice::Random => BonusEntry::Random,
+        }),
+        handicap: match choices.handicap {
+            Handicap::None => None,
+            Handicap::Mild => Some(HandicapEntry::Mild),
+            Handicap::Severe => Some(HandicapEntry::Severe),
+        },
     }
 }
 
@@ -1207,6 +1246,17 @@ fn parse_player(entry: PlayerEntry) -> Result<PlayerChoices> {
         human: entry.human,
         faction,
         hero: entry.hero.map(HeroTypeId::from_raw),
+        bonus: entry.bonus.map(|bonus| match bonus {
+            BonusEntry::Artifact => BonusChoice::Artifact,
+            BonusEntry::Gold => BonusChoice::Gold,
+            BonusEntry::Resource => BonusChoice::Resource,
+            BonusEntry::Random => BonusChoice::Random,
+        }),
+        handicap: match entry.handicap {
+            None => Handicap::None,
+            Some(HandicapEntry::Mild) => Handicap::Mild,
+            Some(HandicapEntry::Severe) => Handicap::Severe,
+        },
     })
 }
 

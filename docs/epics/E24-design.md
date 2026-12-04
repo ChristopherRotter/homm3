@@ -7143,3 +7143,56 @@ request, `cross-lane`).
   seat's view but not added to the view's live part during that turn (`engine::played` reads the
   reveal's objects and boats only): by reading, it shows from the viewer's next turn's start;
   not met in the hand tests (MCL-Q94).
+
+### 5.51 The battle's start and sound in play (M5 T11c)
+
+The third hand test's part 2, findings 2 to 4 (cut by the user as one task; at its start the user
+took all three in one pull request, `cross-lane`, and said the map's track had played through the
+whole battle): a freeze at the battle's start, the map's music in the battle, no click on Wait
+and the panel's other buttons. Measured on the kit's game (`m5c-out`'s replay to Blue's day-2
+attack on the Royal Griffins, played through the host; a release build, two CPUs).
+
+- **The freeze.** The switch fades in the battle's first frame (drawn at the walk's reply,
+  `first_live`: about 150 ms at the click); at its end `battles::host_game` loads the battle
+  again from the seat (`Ground::load_game`, 120 ms) and `Prepared::start` decodes its sound
+  (`audio::Library::load`: 141 clips, the 194-second combat track and the six end tunes,
+  350 ms): about 540 ms on the battle's first frame, standing. The original's `battle_start`
+  plays its start sound, fades the map out, loads and draws the battle in the black, then fades
+  it in (§5.19). **Built** (*provisional*): the tracks a battle asks of the host's music
+  (`h3_battle_client::window::battle_tracks`: its opening's combat track and `TUNES`) are decoded
+  ahead on the map's track threads from the walk's or the answer's reply that begins the battle
+  (`audio::Player::ahead`), kept by the host's sound, which the battle's library then leaves
+  (`music kept, 6 kept`); measured 540 → 225 ms (the clips 50 ms, the load 120 ms left: the
+  battle's own, the client lane's).
+- **The map's track in the battle.** The original lets the terrain's track play on into the battle
+  (the adventure manager's exit, §5.19) until the start sound ends (`battle%02d.wav`: 3.7 to
+  7.2 s), then asks the combat track, which fades in after the terrain's 0.9-second fade-out.
+  Play does the same: a model test of the hand-over (the host's music playing the terrain's
+  track, `host_game` on a window of SDL's dummy drivers) heard `COMBAT04` about 7 s after the
+  hand-over. Not
+  reproduced as the user heard it; two ways the combat track is lost, found and fixed:
+  - *A regain within the request's fade-out* (`music_resume` 0x59AC00: the track the thread
+    opened last asked for again, the pending one replaced): a focus lost and regained during the
+    terrain's fade-out after the combat request brings the terrain's track back for the whole
+    battle (the model, both profiles before). §5.48's blip at play's start in the shell (the
+    menu's track on under the first cover) is the same rule. **Built:** in the client's profile a
+    pending track stays the one to come (`h3_ui::music::Music::focus`, MCL-Q95); the original's
+    profile as read.
+  - *A track still decoding at the hand-over* (a terrain change at the walk's last steps): the
+    battle adds none of the map's tracks, so the music's thread waited for it through the whole
+    battle and never opened the combat track (silence). **Built:** the host's sound is lent only
+    after every decoding running joined (`audio::Library::settle`, in `Player::lend`; at most
+    the track's decoding, about 180 ms, in that case alone).
+  - **The report** (for the fourth hand test): `host`'s lines tell the battle's library and
+    device, the music at the hand-over and each change of its track and of the focus with its
+    millisecond since the hand-over (`battle: 7150 ms in, the music COMBAT04`).
+- **The buttons' click** (E17 design §13.1's "Not modelled"): `button_press` 0x456860 plays the
+  buttons' sample (`button.wav`) at 0x40 as a DEF button goes down (E27 M2 T6a's reading).
+  **Built** (the battle client, both profiles): the panel's enabled buttons sound at the mouse's
+  press, at the mouse back over the button it holds (0x4563A2) and at a hotkey's key down
+  (0x4565E7); not at the release. The message boxes' and the result window's buttons
+  (`h3_ui::message`, `Outcome` carries no sample) and the stats dialog's still play none (the
+  client lane's inbox); the options dialog's DEF buttons keep their 127 (E17's *provisional*).
+- **Not changed:** every battle of play has the same opening (MCL-Q96): the window's battles take
+  `Source::seed` 0, so `h3_view::sound::opening` draws the same start sound and `COMBAT04` each
+  time.

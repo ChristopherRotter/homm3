@@ -11,26 +11,13 @@ design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit crite
 `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`, applied to ADR-0017 by T14 (2026-12-04) and
 deleted. Each task's cut confirmed at its start.
 
-**E10 T15a — the setup's choices and the start** (design note §40 to §46)
-
-- `PlayerSetup::bonus`, `handicap` (none by default; the literals elsewhere `cross-lane`); the
-  build's per-player step: the seat's starting row (GAM-RES-002 amended), the bonus from the setup
-  stream before the merchants (GAM-BON-001 to -004: Random by the first hero, gold, the faction's
-  resource with a Random choice's faction drawn then, a treasure to the first hero), the handicap's
-  start (GAM-HCP-001, X87); the numbers in the adventure part (v28); the state's handicap and drawn
-  bonus, hashed when set (game state hash v46 or v45 extended); replay format v35;
-  `ADV-QUIRK-69`, `-70`. The 16 computer-seat goldens rehashed (skill `homm3-rerecord-replays`);
-  the three `original/` replays when the originals are staged, else named in the HANDOFF; the
-  first hero checked on survey §3's 46 colours with the original data.
-- **Depends on:** T14 (`shared/e10-t14`, merged first). **Status:** next.
-
 **E10 T15b — the day's income** (design note §47, §48)
 
 - `day_income`: the gold without the Treasuries' interest (`town::add_income` reports it apart,
   `cross-lane`, `TWN-STUB-24` lifted), a computer's gold factor (GAM-DIF-002) and resource raise
   (GAM-DIF-001, D-94), the handicap (GAM-HCP-002, A-65), the interest added last; GAM-RES-003
   amended. Measured against `master` at its first build (skill `homm3-bench-regression`).
-- **Depends on:** T15a. **Status:** queued.
+- **Depends on:** T15a (`adventure/e10-t15a`). **Status:** next.
 
 **E10 T15c — the views, the wire and the readers** (design note §46, §49, §50)
 

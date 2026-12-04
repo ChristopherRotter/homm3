@@ -581,6 +581,31 @@ fn the_focus_regained_during_the_fade_out_brings_the_track_back() {
     assert_eq!(line(&runs), join(want));
 }
 
+/// E24 M5 T11c (MCL-Q95, the third hand test's 3): a regain while A fades out for B, asked
+/// meanwhile (a battle's combat music after its start sound): the original's `music_resume` asks
+/// for A again, B dropped, A back for good; the client's keeps B the one to come.
+#[test]
+fn a_regain_during_a_request_s_fade_out_keeps_it_in_the_client_s_profile() {
+    for (bugs, next) in [(Bugs::Original, "A"), (Bugs::Fixed, "B")] {
+        let mut m = playing_a_with(200, bugs);
+        assert_eq!(m.request("B"), Request::Taken);
+        let _ = m.advance(40, &tracks);
+        m.focus(false);
+        let _ = m.advance(10, &tracks);
+        m.focus(true);
+        assert_eq!(m.pending(), Some(next), "{bugs:?}");
+        let runs = m.advance(40 + 90, &tracks);
+        let mut want: Vec<_> = fade_out("A", 200).into_iter().skip(5).collect();
+        want.extend(fade_in(next, if next == "A" { 200 } else { 0 }));
+        assert_eq!(line(&runs), join(want), "{bugs:?}");
+    }
+    // Nothing pending: the track opened last comes back in both profiles.
+    let mut m = playing_a(200);
+    m.focus(false);
+    m.focus(true);
+    assert_eq!(m.pending(), Some("A"));
+}
+
 /// A track asked for without the focus opens but never starts: silence, its place its own; with
 /// the focus again it fades in there. A stream already fading out for another track is faded by
 /// its own thread: the stub has nothing left.

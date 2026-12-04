@@ -648,6 +648,9 @@ pub struct Player {
     pub effects_on: bool,
     /// The combat options' music and effects volume settings, 0 to 9 (E17 M6 T4a).
     settings: (u8, u8),
+    /// The press samples played and their volumes (the tests').
+    #[cfg(test)]
+    pub(crate) clicks: Vec<u8>,
 }
 
 impl Player {
@@ -701,6 +704,8 @@ impl Player {
             music_on: true,
             effects_on: true,
             settings: (0, 0),
+            #[cfg(test)]
+            clicks: Vec::new(),
         };
         let first = h3_view::options::Settings::FIRST_RUN;
         player.set_volumes(first.music, first.effects);
@@ -758,6 +763,8 @@ impl Player {
         let Some(clip) = library.clips.get(&library.button) else {
             return;
         };
+        #[cfg(test)]
+        self.clicks.push(volume);
         let index = self.free_channel();
         self.play_on(index, clip, volume, None);
     }
@@ -996,6 +1003,13 @@ impl Player {
             0
         };
         self.sound.service(volume);
+    }
+
+    /// The track the host's music opened last, as heard (E24 M5 T11c: the host's report of a
+    /// battle's music).
+    #[must_use]
+    pub fn music(&self) -> Option<&str> {
+        self.sound.playing()
     }
 
     /// The device, for the report.

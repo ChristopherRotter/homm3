@@ -847,3 +847,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the original's in every profile
 - Regression test: `crates/h3-game/src/tests/goals.rs`, `a_goal_met_at_the_turns_end_ends_the_game_its_players_team_the_winner` (the income met at the human's turn start)
 - Decided by / date: the user 2026-12-02 (E10 decision 46); recorded by E10 T10b1a
+
+### ADV-QUIRK-69 — Severe's 0.7 truncates one below 70 %
+- Class: harmless, accepted (no flag; E10 decision 57; A-65)
+- Context / rules affected: game, GAM-HCP-001 (the handicap's cut of the starting amounts); from E10 T15b GAM-HCP-002 (the day's gold)
+- Original behavior: `new_game_heroes` 0x4C03B1 multiplies each starting amount by the double 0.7 (0x3FE6666666666666, a little below 7/10) in the x87 at 53 bits and `crt_ftol` truncates, so some amounts end one below floor(7 r / 10): 90 → 62, 170 → 118, 180 → 125, 330 → 230 … (37 443 of the first 2 000 000; gold 20 500 to 21 000, 10 500 to 11 000, 700, a computer's 5 500 to 5 800; never wood, ore or a rare resource at a start). Mild's 0.85 gives floor(85 r / 100) for every amount below 2 000 000. The day's gold (`player_gold_income` 0x4C7930) multiplies the same way.
+- Intended/expected behavior: the original's number: the engine multiplies by the 53-bit double exactly (`h3_kernel::arith::X87`, no float).
+- Impact: one gold less for some handicapped amounts; never a resource at the start.
+- Community status: not documented (the wiki gives 30 % off, rounded down).
+- Sources: code reading, survey `E10-bonus.md` §1.6 (A-65; the counts by an exhaustive comparison of the 53-bit product with the exact fraction).
+- Flag: none (the original's arithmetic, harmless)
+- Defaults: the original's in every profile
+- Regression test: `crates/h3-game/src/tests/start.rs`, `severes_share_truncates_one_below_seventy_percent_for_some_amounts` and the property `the_handicaps_cut_equals_the_53_bit_product`
+- Decided by / date: the user 2026-12-04 (E10 decision 57, ADV-Q67); recorded by E10 T15a
+
+### ADV-QUIRK-70 — An Artifact bonus without a hero is lost
+- Class: harmless, accepted (no flag; E10 decision 57; A-66)
+- Context / rules affected: game, GAM-BON-004 (the starting bonus Artifact)
+- Original behavior: the scenario screen keeps a colour's bonus across a change of map (CLT-Q153 (a)), so a colour can begin on Artifact without a hero; `new_game_heroes` 0x4C035F finds no first hero and no list entry, gives nothing, and still records the bonus as Artifact (game +0x1F864 + c), which the scenario information shows.
+- Intended/expected behavior: the original's: the engine accepts the choice, draws nothing, gives nothing, and keeps the drawn bonus Artifact; the shell offers what the original offers (Artifact skipped for a colour with no hero, E27 §3.14).
+- Impact: none for a player choosing through the original's screen; a host that sets Artifact for a colour with no hero gives it nothing.
+- Community status: not documented.
+- Sources: code reading, survey `E10-bonus.md` §1.2 and §4 (A-66); the census of the 159 shipped maps (§3: 28 colours start without a hero).
+- Flag: none (nothing to give)
+- Defaults: the original's in every profile
+- Regression test: `crates/h3-game/src/tests/start.rs`, `an_artifact_bonus_without_a_hero_gives_nothing_and_stays_artifact`
+- Decided by / date: the user 2026-12-04 (E10 decision 57, ADV-Q67); recorded by E10 T15a

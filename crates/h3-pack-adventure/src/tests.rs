@@ -1005,6 +1005,70 @@ fn the_expansions_add_the_border_gates() {
     assert_ne!(ab.core_hash(), sod.core_hash());
 }
 
+// covers: GAM-BON-002, GAM-BON-003, GAM-BON-004, GAM-HCP-001
+#[test]
+fn the_original_packs_hold_the_starts_numbers() {
+    let (core, part) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    let resource = |k: &str| {
+        let index = core
+            .resources()
+            .iter()
+            .position(|r| r.key.as_str() == k)
+            .unwrap();
+        ResourceId::from_raw(u16::try_from(index).unwrap())
+    };
+    // Survey E10-bonus.md §1.2: 100 x 5..10 gold, a treasure, 85 and 70 percent kept.
+    let start = part.params().start().unwrap();
+    assert_eq!(start.gold, resource("base:gold"));
+    assert_eq!((start.gold_unit, start.gold_range), (100, [5, 10]));
+    assert_eq!(start.artifact, ArtifactClass::Treasure);
+    assert_eq!(start.handicaps, [85, 70]);
+    // The nine factions' bonus Resource (the table 0x4C04F4).
+    let wood_ore = (vec![resource("base:wood"), resource("base:ore")], [5, 10]);
+    let rare = |k| (vec![resource(k)], [3, 6]);
+    for (faction, expected) in [
+        ("base:castle", wood_ore.clone()),
+        ("base:rampart", rare("base:crystal")),
+        ("base:tower", rare("base:gems")),
+        ("base:inferno", rare("base:mercury")),
+        ("base:necropolis", wood_ore.clone()),
+        ("base:dungeon", rare("base:sulfur")),
+        ("base:stronghold", wood_ore.clone()),
+        ("base:fortress", wood_ore.clone()),
+        ("ab:conflux", rare("base:mercury")),
+    ] {
+        let faction = core.faction_by_key(faction).unwrap();
+        let entry = part.bonus_resource(faction).unwrap();
+        assert_eq!((entry.resources.clone(), entry.range), expected);
+    }
+    // Survey §1.4: the computer's gold factor, its quarter and sevenths, Easy to Impossible.
+    let factors: Vec<([u16; 2], usize, u8)> = part
+        .starting_resources()
+        .iter()
+        .map(|r| {
+            (
+                r.computer_gold(),
+                r.computer_quarter().len(),
+                r.computer_sevenths(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        factors,
+        [
+            ([3, 4], 0, 0),
+            ([1, 1], 0, 0),
+            ([1, 1], 0, 0),
+            ([5, 4], 2, 1),
+            ([3, 2], 2, 2)
+        ]
+    );
+    assert_eq!(
+        part.starting_resources()[4].computer_quarter(),
+        [resource("base:wood"), resource("base:ore")]
+    );
+}
+
 // covers: GAM-RES-002
 #[test]
 fn the_base_pack_holds_the_starting_resources() {
@@ -1768,6 +1832,7 @@ fn parses_every_field() {
             dwellings: None,
             market: None,
             spells: None,
+            start: None,
         })
     );
     assert_eq!(
@@ -1786,6 +1851,9 @@ fn parses_every_field() {
                 (ContentKey::parse("other:gem").unwrap(), 2)
             ],
             computer: vec![],
+            computer_gold: [1, 1],
+            computer_quarter: Vec::new(),
+            computer_sevenths: 0,
         }]
     );
     assert_eq!(parse("").unwrap(), AdventurePack::new(manifest("p")));

@@ -1,0 +1,167 @@
+# The town screen's stills (E24 M7 T1b1; docs/epics/E24-design-m7.md §7.12; the runbook's "The
+# town screen's stills"): each a situation of situations/, the town anchored at `town` (Red's)
+# opened from the town list at the frozen clock, the screen at its first frame step 1 000 ms or
+# more after the click; `digest` the screen's as last recorded (`h3map.py town`), kept/<id>.toml
+# its live part.
+
+[[still]]
+id = "castle-all"
+situation = "castle-all"
+town = [20, 20]
+digest = "1b7fda5906b5d70e"
+
+[[still]]
+id = "rampart-all"
+situation = "rampart-all"
+town = [20, 20]
+digest = "43579989f3a02362"
+
+[[still]]
+id = "tower-all"
+situation = "tower-all"
+town = [20, 20]
+digest = "6bdd2f0e96b5a717"
+
+[[still]]
+id = "inferno-all"
+situation = "inferno-all"
+town = [20, 20]
+digest = "ad2ed69f8b2f6980"
+
+[[still]]
+id = "necropolis-all"
+situation = "necropolis-all"
+town = [20, 20]
+digest = "8e740f7a67de337d"
+
+[[still]]
+id = "dungeon-all"
+situation = "dungeon-all"
+town = [20, 20]
+digest = "ccf0f8ad13d3bf27"
+
+[[still]]
+id = "stronghold-all"
+situation = "stronghold-all"
+town = [20, 20]
+digest = "4fad1e3764992a60"
+
+[[still]]
+id = "fortress-all"
+situation = "fortress-all"
+town = [20, 20]
+digest = "ea741bd874d022a5"
+
+[[still]]
+id = "conflux-all"
+situation = "conflux-all"
+town = [20, 20]
+digest = "a89b1f6315ab150f"
+
+[[still]]
+id = "castle-few"
+situation = "castle-few"
+town = [20, 20]
+digest = "9a14679ddc84a476"
+
+[[still]]
+id = "rampart-few"
+situation = "rampart-few"
+town = [20, 20]
+digest = "61076c7a16f9b3b8"
+
+[[still]]
+id = "tower-few"
+situation = "tower-few"
+town = [20, 20]
+digest = "d85c351de3b0cfd5"
+
+[[still]]
+id = "inferno-few"
+situation = "inferno-few"
+town = [20, 20]
+digest = "fe5710cdc9325a21"
+
+[[still]]
+id = "necropolis-few"
+situation = "necropolis-few"
+town = [20, 20]
+digest = "f3f823844aee9b1d"
+
+[[still]]
+id = "dungeon-few"
+situation = "dungeon-few"
+town = [20, 20]
+digest = "5e6d42e8d1f0bdc4"
+
+[[still]]
+id = "stronghold-few"
+situation = "stronghold-few"
+town = [20, 20]
+digest = "21370ebce5362900"
+
+[[still]]
+id = "fortress-few"
+situation = "fortress-few"
+town = [20, 20]
+digest = "4b4704730baa8df5"
+
+[[still]]
+id = "conflux-few"
+situation = "conflux-few"
+town = [20, 20]
+digest = "529d474853e351c7"
+
+[[still]]
+id = "castle-ship"
+situation = "castle-ship"
+town = [20, 20]
+digest = "452716b9e87be5bb"
+
+[[still]]
+id = "castle-shipyard"
+situation = "castle-shipyard"
+town = [20, 20]
+digest = "0eb698c297b3303b"
+
+[[still]]
+id = "castle-skips"
+situation = "castle-skips"
+town = [20, 20]
+digest = "fcd97886972146ba"
+
+[[still]]
+id = "tower-citadel"
+situation = "tower-citadel"
+town = [20, 20]
+digest = "2ad2f7c0e9b8e59f"
+
+[[still]]
+id = "inferno-cityhall"
+situation = "inferno-cityhall"
+town = [20, 20]
+digest = "7bb6c05f4eeb172d"
+
+[[still]]
+id = "castle-heroes"
+situation = "castle-heroes"
+town = [20, 20]
+digest = "2ad13b34003c4aed"
+
+[[still]]
+id = "list-three"
+situation = "list-three"
+town = [20, 10]
+digest = "7cd1b23979f1a018"
+
+[[still]]
+id = "list-five"
+situation = "list-five"
+town = [18, 18]
+digest = "3dff6b11352d3d4c"
+
+[[still]]
+id = "dungeon-portal"
+situation = "dungeon-portal"
+town = [20, 20]
+digest = "253237c373fcea17"

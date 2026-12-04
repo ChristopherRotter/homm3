@@ -183,6 +183,16 @@ impl Library {
         }
     }
 
+    /// Every decoding still running waited for and added to `host` (E24 M5 T11c: before the
+    /// host's sound is lent to a battle, which adds no track of the map's: a track still being
+    /// decoded then, asked at the walk's last step, held the music's thread for the whole battle,
+    /// its combat music never opened).
+    fn settle(&mut self, host: &mut HostSound, lines: &mut Vec<String>) {
+        for (name, handle) in core::mem::take(&mut self.decoding) {
+            self.join(name, handle, host, lines);
+        }
+    }
+
     /// The tracks the cues ask for, decoded now and added to `player`'s sound (the map's first,
     /// before the window opens).
     pub fn prepare(&mut self, cues: &[(u32, Cue)], player: &mut Player, lines: &mut Vec<String>) {
@@ -492,7 +502,12 @@ impl Player {
     /// exit stops the effects, `adventure_manager_exit` 0x4077E0, and lets the map's track play
     /// on into the battle); none if it is lent already. The ambient slots' loops kept as they
     /// stand (E24 M5 T6a: the manager's slots, +0x228, design §5.24), for a plain cut's return.
-    pub fn lend(&mut self) -> Option<HostSound> {
+    /// Since E24 M5 T11c every track `library` still decodes is waited for and added first
+    /// (`Library::settle`): the battle can add none of the map's.
+    pub fn lend(&mut self, library: &mut Library, lines: &mut Vec<String>) -> Option<HostSound> {
+        if let Some(host) = self.host.as_mut() {
+            library.settle(host, lines);
+        }
         if self.host.is_some() {
             self.kept = self
                 .slots
@@ -502,6 +517,20 @@ impl Player {
         }
         self.stop_effects();
         self.host.take()
+    }
+
+    /// The tracks a battle the map hands over later will ask for (`names`: its combat music and
+    /// its end's tunes, `h3_battle_client::window::battle_tracks`), decoded ahead on threads of
+    /// their own and kept by the host's sound (E24 M5 T11c, *provisional*: the hand-over's freeze
+    /// of the third hand test, the battle decoding them after the switch's fade in; the
+    /// original's `battle_start` loads in the black between its fades). Those the host has
+    /// already are left; nothing while a battle has the sound.
+    pub fn ahead(&mut self, library: &mut Library, names: &[String]) {
+        if let Some(host) = self.host.as_ref() {
+            for name in names {
+                library.request(name, host);
+            }
+        }
     }
 
     /// The host's sound handed back by the battle (its own streams removed, the map's streams

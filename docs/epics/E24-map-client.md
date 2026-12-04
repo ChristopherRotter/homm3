@@ -278,7 +278,10 @@ clock and the battles as the original's.
   battle whose defender acts first keeps the attacker in turn; the engine tells a hero coming into
   sight, `HeroSighted`, protocol v104, and a view set up again starts with it; another human's turn
   seen live, not played again before the cover; `cross-lane` in the adventure and server lanes'
-  crates); then T11c, T11d, a fourth hand test and M5 archived.
+  crates), T11c **done** 2026-12-04 (the log's "M5 T11c", design §5.51: the battle's tracks
+  decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track (MCL-Q95),
+  the panel buttons' press sample, the battle's sound in the report; `cross-lane` in the client
+  lane's `h3-battle-client`, the common `h3-ui`); then T11d, a fourth hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -390,7 +393,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   refined (**done** 2026-12-04: `E24-log-m7.md`, "M7 T0"); T1 the original's town screen read
   (T1a1 the town's view, **done** 2026-12-04: the log's "M7 T1a1", design §7.1 to §7.4, MCL-Q300,
   Q301; T1a2 the panel, **done** 2026-12-04: the log's "M7 T1a2", design §7.6 to §7.11) and
-  recorded (T1b); T2 the town screen drawn and animated as recorded;
+  recorded (T1b, cut by the user into T1b1 the stills, **done** 2026-12-04: the log's "M7
+  T1b1", design §7.12, and T1b2 the sequences); T2 the town screen drawn and animated as recorded;
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -645,6 +649,13 @@ here.
   the record since brought into sight (`HeroSighted`, v104) on the tile it first came into sight
   on, shown from the start rather than at its step into sight; a whole record's viewer still
   leaves such a hero out (MCL-Q53 (c)).
+- The battle's start and sound in play (M5 T11c, *provisional*; design §5.51): the battle's combat
+  track and end tunes decoded ahead from the walk's or answer's reply that begins it (the host
+  keeping them, 34 MB a combat track); the hand-over waiting for a terrain track still decoding
+  (about 180 ms in that case); in the client's profile a regained focus leaves a pending track the
+  one to come (MCL-Q95, the common `h3-ui`, the battle viewer and the shell too); the panel's press
+  sample at 0x40 at a press, a move back over the held button and a hotkey's key down (the boxes'
+  and the stats dialog's buttons still silent); the battle's sound lines in the window's report.
 
 **M7's** (queued for its closure, T8):
 

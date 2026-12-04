@@ -471,6 +471,8 @@ fn a_load_refuses_a_save_that_does_not_fit() {
                 human: true,
                 faction: None,
                 hero: None,
+                bonus: None,
+                handicap: Default::default(),
             }];
             s.names = Default::default();
         },
