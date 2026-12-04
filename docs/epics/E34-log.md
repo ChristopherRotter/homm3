@@ -2,6 +2,35 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2a2 — The names found in Rust (2026-12-05, `hota/e34-t2a2`)
+
+In a cloud clone, with T1a's recipe staged: `HotA.dat`, `HotA.dll`, `hota_me.dll`,
+`HD_HOTA.dll`, `h3hota_maped.exe`, `Data/HotA.lod` and `Data/HotA_lng.lod` into
+`original-data/hota/install/`, `scan_install.py`'s `sod_names.txt` and `map_defs.txt` into
+`original-data/hota/scan/`. The reference: `hota_lod.py list` with the recipe on the user's
+computer, the same bytes under three `PYTHONHASHSEED`s (so no hash had two candidates in a
+round there).
+
+- **`h3_harvest::hota::names`:** the tool's patterns by hand (`names_in` is `NAME_RE.finditer`:
+  the last 24 bytes of a longer run, the scan going on after the extension; `tokens_in` is
+  `TOKEN_RE`'s pieces of 12; `names_listed` is `str.splitlines` and `strip` on Latin-1),
+  `town_variants`, `Candidates` (lists and scanned files), `resolve` in the tool's four rounds
+  (names, tokens, the archive's texts until nothing new, the expansion), `decode` (a plain LOD,
+  sorted by name, ties by index, the streams kept) and `check_decoded` (`LodArchive` opens it;
+  each entry's stored bytes and sizes are the hashed entry's, read whole once). Two candidates of
+  one round for one hash: the smaller in byte order taken and the hash counted as ambiguous (the
+  tool took its set's first); none on 1.8.1. Candidates are hashed as generated, not collected;
+  a stem too long for any extension is skipped.
+- **`hota::check_installation`** names with the recipe when its inputs are staged (the lists in
+  `scan/` beside `install/`) and requires 4 180 named, no ambiguous hash and the decoded LOD to
+  read the same; without them it says what is missing. About 27 s in a debug build (was 11 s).
+- **Acceptance:** `hota_list lod` with the recipe equals `hota_lod.py list` byte for byte (5 232
+  lines, header `4180 named`); `hota_list decode` writes the same 111 378 616 bytes as
+  `hota_lod.py decode`, and the plain reader reads every entry as the hashed one.
+- **Found:** without any outside candidate, the archive's own texts and the expansion name 2 173
+  entries; the recipe's lists and scans bring the other 2 007.
+- **Next:** T2b to T2e wait for the base game's epics (decision 4); the lane has no ready task.
+
 ## M2 T2a1 — The containers read in Rust (2026-12-04, `hota/e34-t2a1`, `shared/e34-t2a`)
 
 The user released T2a ahead of decision 4's wait and took the seam (HTA-Q3, decision 10): T2a1

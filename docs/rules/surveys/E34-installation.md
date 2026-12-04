@@ -118,7 +118,11 @@ There is no secret: the only key is in the file. What is lost is the names.
 The engine's reader is `h3_harvest::hota::lod` (M2 T2a1, the tool's reading half ported);
 `cargo xtask verify --with-original-data` checks it on the staged file (`hota::check_installation`):
 the 5 232 hashes are all distinct, and each entry's flag byte is 3 exactly when it is compressed.
-`HotA.dat`'s reader is `h3_harvest::hota::dat` (§2; its record flags are all 0 or 1).
+`HotA.dat`'s reader is `h3_harvest::hota::dat` (§2; its record flags are all 0 or 1). The
+naming below is `h3_harvest::hota::names` (M2 T2a2, the tool's naming half ported; the same
+listing and the same decoded bytes on 1.8.1): `cargo run -p h3-harvest --example hota_list --
+lod|decode …` with the tool's `--names` and `--scan`, and `check_installation` names with the
+recipe below when `original-data/hota/scan/` is staged.
 **`docs/lanes/hota/tools/hota_lod.py`** (our code; it reads the user's archive and writes only into
 `original-data/hota/`) lists the entries and rewrites the archive as a plain LOD. It recovers
 names by hashing candidates: SoD's and `HotA_lng.lod`'s entry names, the names the maps mention,
@@ -229,3 +233,8 @@ comparison without staging SoD's archives; stage its four outputs. Then:
         --scan original-data/hota/install/{HotA.dat,HotA.dll,hota_me.dll,HD_HOTA.dll,h3hota_maped.exe} \
         original-data/hota/install/Data/HotA_lng.lod                       # about 15 s
     docs/lanes/hota/tools/hota_hooks.sh                                   # about 20 s
+
+The same naming in Rust (M2 T2a2): `cargo run -p h3-harvest --example hota_list -- decode` with
+the same arguments (about 28 s in a debug build). For the readers' check alone
+(`hota::check_installation`) the recipe's files suffice: `HotA.dat`, `HotA.dll`, `hota_me.dll`,
+`HD_HOTA.dll`, `h3hota_maped.exe`, `Data/HotA.lod`, `Data/HotA_lng.lod` and the two lists.
