@@ -1953,3 +1953,45 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   longest turn 157: T4c's numbers exactly (faithful unchanged). The harvest check on #1403.
 - **Verify** (scoped, without the original-data step): every step passed but `check-lane`
   (`cross-lane` by design) and, before the fix above, `bench-check`.
+
+## T4d1b — the artifacts' slips (2026-12-04, increment 4)
+
+- **The questions** (AI-Q54, the user present): T4d1b whole over a proposed cut (the six plain
+  slips, then the five that read more of the game). Three fixed sides the user's: #46 the
+  asymmetry only (a worn orb valued as a candidate, the +100 % Spell Power model kept, not the
+  engine's +50 % damage); #50 the terrain where the hero stands (land points on land, sea points
+  in a boat), Angel Wings kept as movement; #42's mana code without any skill test (not Mysticism).
+- **Blind re-read** (Q30, the T4d1a practice: a fresh agent on a copy of `exe.py` and of the map
+  with every summary blanked and the references dropped, neutral questions on ten sites and two
+  follow-ups): all eleven agree with §4.1 and §5.5. The list's rows 7 to 11 and 13 to 17 `(0, 1)`
+  to `(0, 5)` (the bonuses +2 to +6), 24 `(2, 12), (1, −3)` and 30 `(1, 12), (2, −3)` (+10 and −2),
+  124 `(9, 20)`; 0x432720 returns 0 at +0x47E = 0 or +0xD0 = 0 (skill 7, Wisdom); 0x526D40 sets
+  the record's power 0 without a book (`hero_wears_artifact(0)`, slot 17) or with artifact 126,
+  and neither it nor 0x432F90 sees the artifact valued; 0x432890's powers as read; 0x432A50
+  subtracts only with `counted` clear and `worn` set; `hero_luck` 0x4E36C0 returns 0 with 85 worn
+  (0x4E36F4, when the hero's +0x105 bit 0x400000 is clear), and 0x432BA0 reads no `worn`; 0x432D70
+  counted returns 1 when the town's +0xC is not the hero's +0x1A; 0x4326E0 reads no terrain; every
+  product of a value by a parameter is a 32-bit `imul` (0x4325A0, 0x432560, 0x4326E0, 0x432720,
+  0x432640, 0x433130 at 0x43336C, 0x4330B0 at 0x4330F3 and 0x43310A, the Ballista's `q` at
+  0x4337B1); 0x4339E0's replacement loop runs 0 to 18 without a break, the last match kept.
+- **Built** (`h3_game::computer::artifacts`, the flag read once per hero, `Valued::slips`):
+  `FIXED`, the 13 rows without the flag (#40, #41, and #42's hat as `LevelSpells(5)`, an effect of
+  the fixed side alone: the level's spells as a tome values its school's, `SpellGrant::Level`);
+  `row(artifact, slips)`; the mana code's Wisdom only with the flag (#42); code 18 without power
+  values an artifact's spell on `spells::record_with_book` when the artifact gives a book (#44;
+  still 0 under the Orb); a worn orb from s to 2s (#46); a candidate cloak or orb less the hero's
+  own magic (#47); a worn Hourglass's own luck before the cap (`Valued::uncapped_luck`,
+  `own_sides`) (#48); Legion counted on a town's gate the product for the visitor too (#49,
+  TWN-GRO-001); `moves_here` by the artifact's and its parts' `LandMovementPoints` and
+  `SeaMovementPoints` against `HeroOnMap::boat` (#50); `share` and `held`, the products in 64 bits
+  (#52: codes 0, 6 to 9, 19, 20, the Ballista's `q`); the least valuable replaced (#70).
+  `POLICY_VERSION` 13 (strict-fixed's choices; faithful's as before).
+- **Tests** (`artifacts/tests.rs`, each slip both ways): `without_ai_quirk_1_the_listed_rows_are_
+  the_artifacts_bonuses`, `…_the_army_codes_are_their_rules`, `…_a_worn_hourglass_loses_the_heros_
+  luck`, `…_the_spell_codes_are_their_rules`, `…_the_least_valuable_is_replaced`, `the_town_codes`
+  (its fixture `town_rules_in`: the flag through `with_slips`), `the_heros_own_morale_and_luck_are_
+  its_own_sides` (the luck before the cap). The ledger's AI-QUIRK-1 entry, the catalog's CPU-ART-001
+  and -003 to -010, the survey's §5.5 rows.
+- **The workload** `computer-turns-towns-36`: 25 536 617 233 Ir, −0.62 % on `master`
+  (25 696 971 021, itself +1.32 % on the baseline): the flag read once per hero rather than per
+  effect. Not re-baselined.

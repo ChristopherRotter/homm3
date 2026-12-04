@@ -287,12 +287,6 @@ fn of(v: &Valued<'_>, effect: Effect, owner: u16) -> [i32; 3] {
 /// The table's canonical words: per artifact by id, its id, each effect's code and parameters
 /// as the list holds them (code 18's spell as 57), then −1.
 fn words() -> Vec<i32> {
-    let school = |s: School| match s {
-        School::Air => 1,
-        School::Fire => 2,
-        School::Water => 4,
-        School::Earth => 8,
-    };
     let mut out = Vec::new();
     for (id, effects) in (0..).zip(TABLE) {
         if effects.is_empty() {
@@ -300,37 +294,49 @@ fn words() -> Vec<i32> {
         }
         out.push(id);
         for &effect in effects {
-            let coded: Vec<i32> = match effect {
-                AttackDefense(p) => vec![0, p],
-                SpellPower(p) => vec![1, p],
-                Knowledge(p) => vec![2, p],
-                Morale(p) => vec![3, p],
-                Luck(p) => vec![4, p],
-                Scouting(p) => vec![5, p],
-                Necromancy(p) => vec![6, p],
-                ArmyShare(p) => vec![7, p],
-                Movement(p) => vec![8, p],
-                Mana(p) => vec![9, p],
-                Duration(p) => vec![10, p],
-                SchoolPower(p, s) => vec![11, school(s), p],
-                SchoolSpells(s) => vec![12, school(s)],
-                SpellBlock(p) => vec![13, p],
-                EnemyMorale => vec![14],
-                EnemyLuck => vec![15],
-                Resource(p, q) => vec![16, p, q.into()],
-                Growth(p, q) => vec![17, p.into(), q],
-                Spell(p) => vec![18, p.into()],
-                Shooters(p) => vec![19, p],
-                Alliance(_) => vec![20],
-                UndeadKing(_) => vec![21],
-                Living => vec![22],
-                TownGrowth => vec![23],
-            };
-            out.extend(coded);
+            out.extend(coded(effect));
         }
         out.push(-1);
     }
     out
+}
+
+/// An effect's code and parameters as the list holds them; the fixed side's level spells, not
+/// the original's, as 24 and the level.
+fn coded(effect: Effect) -> Vec<i32> {
+    let school = |s: School| match s {
+        School::Air => 1,
+        School::Fire => 2,
+        School::Water => 4,
+        School::Earth => 8,
+    };
+    match effect {
+        AttackDefense(p) => vec![0, p],
+        SpellPower(p) => vec![1, p],
+        Knowledge(p) => vec![2, p],
+        Morale(p) => vec![3, p],
+        Luck(p) => vec![4, p],
+        Scouting(p) => vec![5, p],
+        Necromancy(p) => vec![6, p],
+        ArmyShare(p) => vec![7, p],
+        Movement(p) => vec![8, p],
+        Mana(p) => vec![9, p],
+        Duration(p) => vec![10, p],
+        SchoolPower(p, s) => vec![11, school(s), p],
+        SchoolSpells(s) => vec![12, school(s)],
+        SpellBlock(p) => vec![13, p],
+        EnemyMorale => vec![14],
+        EnemyLuck => vec![15],
+        Resource(p, q) => vec![16, p, q.into()],
+        Growth(p, q) => vec![17, p.into(), q],
+        Spell(p) => vec![18, p.into()],
+        Shooters(p) => vec![19, p],
+        Alliance(_) => vec![20],
+        UndeadKing(_) => vec![21],
+        Living => vec![22],
+        TownGrowth => vec![23],
+        LevelSpells(level) => vec![24, level.into()],
+    }
 }
 
 // covers: CPU-ART-001
@@ -485,6 +491,237 @@ fn without_ai_quirk_1_a_rise_from_below_zero_and_the_ballista_are_their_rules() 
     assert!(wrapped < 0 && whole == 706);
 }
 
+// covers: CPU-ART-001, CPU-ART-002, CPU-ART-009
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1b): the list's rows that carry a slip are their artifacts'
+/// bonuses (survey §5.5 #40 to #42): the weapons and shields 7 to 11 and 13 to 17 +2 to +6, the
+/// Thunder Helmet and Titan's Cuirass +10 and −2 (not the Gladius's 12 and −3), Spellbinder's
+/// Hat its level-5 spells (not the mana code); with the flag the list's rows.
+#[test]
+fn without_ai_quirk_1_the_listed_rows_are_the_artifacts_bonuses() {
+    let fixed: Vec<(u16, Vec<i32>)> = FIXED
+        .iter()
+        .map(|&(id, row)| (id, row.iter().flat_map(|&e| coded(e)).collect()))
+        .collect();
+    let stat = |id, p| (id, vec![0, p]);
+    let expected = vec![
+        stat(7, 2),
+        stat(8, 3),
+        stat(9, 4),
+        stat(10, 5),
+        stat(11, 6),
+        stat(13, 2),
+        stat(14, 3),
+        stat(15, 4),
+        stat(16, 5),
+        stat(17, 6),
+        (24, vec![2, 10, 1, -2]),
+        (30, vec![1, 10, 2, -2]),
+        (124, vec![24, 5]),
+    ];
+    assert_eq!(fixed, expected);
+    // The flag's rows are the list's; a row without a fixed one is the list's; none past it.
+    let id = ArtifactTypeId::from_raw;
+    for raw in [7, 24, 124] {
+        assert_eq!(row(id(raw), true), TABLE[usize::from(raw)]);
+        assert_ne!(row(id(raw), false), TABLE[usize::from(raw)]);
+    }
+    assert_eq!(row(id(12), false), TABLE[12]);
+    assert!(row(id(200), false).is_empty());
+    // On a hero: the axe 2 points (500, the flag's 1: 250); the helmet with the gains 72 and 15
+    // 10 × 15 − 2 × 72 (the flag's 12 × 15 − 3 × 72).
+    let gains = SpellGains {
+        power: 72,
+        rounds: 7,
+        knowledge: 15,
+        doubled: 0,
+        refilled: 0,
+    };
+    for (profile, axe, helmet) in [("t:fixed", 500, 6), ("t:faithful", 250, -36)] {
+        let rules = rules_in(profile, 141, |_| {}, |_| {});
+        let state = game(&rules);
+        let both = hero(&state, &rules, &[]);
+        let mut v = valued(&state, &rules, &both);
+        v.gains = gains;
+        assert_eq!(hero_value(&v, item(7), false, false), axe);
+        assert_eq!(hero_value(&v, item(24), false, false), helmet);
+    }
+}
+
+// covers: CPU-ART-002, CPU-ART-004, CPU-ART-009
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1b): the army codes as their rules: the products in 64 bits
+/// (survey §5.5 #52; the flag's 32 wrap past 2³¹, the Ballista's `q` too), the mana code without
+/// its Wisdom test (#42, AI-Q54), a candidate cloak or orb losing the hero's own magic as a worn
+/// one does (#47), the movement only where it moves the hero (#50: land points on land, sea
+/// points in a boat, by the artifact's and its parts' effects; Angel Wings' flight anywhere).
+#[test]
+fn without_ai_quirk_1_the_army_codes_are_their_rules() {
+    let edit = |pack: &mut ContentPack| {
+        pack.artifacts[98].effects = vec![HeroEffect::LandMovementPoints { points: 600 }];
+        pack.artifacts[71].effects = vec![HeroEffect::SeaMovementPoints { points: 1000 }];
+        pack.artifacts[123].effects = vec![HeroEffect::SeaMovementPoints { points: 500 }];
+        pack.artifacts[72].effects = vec![HeroEffect::Flying { level: 3 }];
+        pack.artifacts[136].parts = vec![key("t:a71"), key("t:a123")];
+    };
+    let fixed = rules_in("t:fixed", 141, edit, |_| {});
+    let state = game(&fixed);
+    let both = hero(&state, &fixed, &[]);
+    let mut v = valued(&state, &fixed, &both);
+    // The mana: the power's gain alone.
+    assert_eq!(values(&v, Mana(4)), [0; 3]);
+    v.gains.power = 1;
+    assert_eq!(values(&v, Mana(4)), [400; 3]);
+    // The spell block: the candidate less 50 or 25 a Spell Power point (3) too.
+    assert_eq!(values(&v, SpellBlock(0)), [1850, 1850, 2000]);
+    assert_eq!(values(&v, SpellBlock(3)), [1175, 1175, 1250]);
+    // On land: the boots and the wings; neither the necklace, the hat nor the admiral's hat (its
+    // parts' sea points).
+    let moves = |v: &Valued<'_>, owner| of(v, Movement(25), owner)[0];
+    let on_land = [98, 71, 72, 123, 136].map(|owner| moves(&v, owner));
+    assert_eq!(on_land, [3125, 0, 3125, 0, 0]);
+    let (mut on_map, details) = both.clone();
+    on_map.boat = Some(0);
+    let sailing = (on_map, details);
+    let at_sea = valued(&state, &fixed, &sailing);
+    let at_sea = [98, 71, 72, 123, 136].map(|owner| moves(&at_sea, owner));
+    assert_eq!(at_sea, [0, 3125, 3125, 3125, 3125]);
+    // A billion's army: the shares whole, where the flag's 32 bits wrap.
+    let army = 1_000_000_000_i32;
+    v.army = army;
+    assert_eq!(values(&v, AttackDefense(3)), [75_000_000, 75_000_000, 0]);
+    assert_eq!(values(&v, ArmyShare(15))[0], 150_000_000);
+    assert_eq!(values(&v, Mana(4))[0], 40_000_000);
+    assert_eq!(moves(&v, 72), 250_000_625);
+    // The Ballista: q = 10⁹ × 47 / 40 whole, so `q s / (q + s)` just below s (707).
+    assert_eq!(hero_value(&v, item(BALLISTA), false, false), 706);
+    let rules = rules_of(141, edit);
+    let state = game(&rules);
+    // With the flag a wise hero (the mana's Wisdom test).
+    let both = hero(&state, &rules, &[(7, 1)]);
+    let mut w = valued(&state, &rules, &both);
+    w.army = army;
+    w.gains.power = 1;
+    assert_eq!(values(&w, AttackDefense(3))[0], army.wrapping_mul(3) / 40);
+    assert_eq!(values(&w, Mana(4))[0], army.wrapping_mul(4) / 100);
+    assert_eq!(
+        moves(&w, 71),
+        army.wrapping_add(2500).wrapping_mul(25) / 100
+    );
+    let q = army.wrapping_mul(47) / 40;
+    assert_eq!(
+        hero_value(&w, item(BALLISTA), false, false),
+        q.wrapping_mul(707) / q.wrapping_add(707)
+    );
+}
+
+// covers: CPU-ART-003
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1b): a worn Hourglass loses the hero's own luck as a
+/// candidate does, its luck read without the Hourglass's cap (survey §5.5 #48; the flag's `hero_luck`
+/// reads 0 for its wearer).
+#[test]
+fn without_ai_quirk_1_a_worn_hourglass_loses_the_heros_luck() {
+    for (profile, worn) in [("t:fixed", 172), ("t:faithful", 346)] {
+        let rules = rules_in(profile, 141, |_| {}, |_| {});
+        let state = game(&rules);
+        let both = hero(&state, &rules, &[]);
+        let mut v = valued(&state, &rules, &both);
+        // Its luck read 0 (the cap), 1 without it: the candidate's from 0, the worn one's from 1
+        // without the flag.
+        v.luck = 0;
+        v.uncapped_luck = 1;
+        assert_eq!(values(&v, EnemyLuck), [346, worn, 346]);
+    }
+}
+
+// covers: CPU-ART-006
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1b): the spell codes as their rules: a worn orb valued as a
+/// candidate, from s to 2s (survey §5.5 #46; the +100 % model kept, AI-Q54); Spellbinder's Hat its
+/// level-5 spells as a tome values its school's (#42); Titan's Thunder's bolt to a hero without a
+/// book on the record the book it gives would make (#44), 0 under the Orb of Inhibition and for
+/// an artifact that gives no book.
+#[test]
+fn without_ai_quirk_1_the_spell_codes_are_their_rules() {
+    let edit = |pack: &mut ContentPack| {
+        let spark = pack.spells.iter_mut().find(|s| s.key == key("t:spark"));
+        spark.unwrap().level = 5;
+        pack.artifacts[135].effects.push(HeroEffect::GivesSpellBook);
+        pack.artifacts[136].effects = pack.artifacts[135].effects[..1].to_vec();
+        pack.artifacts[126].effects = vec![HeroEffect::NoCasting];
+    };
+    let fixed = rules_in("t:fixed", 141, edit, |_| {});
+    let state = game(&fixed);
+    let both = hero(&state, &fixed, &[]);
+    let v = valued(&state, &fixed, &both);
+    let [blaze, spark, bolt] = ["t:blaze", "t:spark", "t:bolt"].map(|k| spell(&fixed, k));
+    let battle = fixed.battle();
+    // The orb: worn as a candidate, the blaze from power 3 to 6.
+    let candidate = at_power(&v, blaze, 6) - at_power(&v, blaze, 3);
+    assert_eq!(
+        values(&v, SchoolPower(100, School::Fire)),
+        [candidate, candidate, 0]
+    );
+    // The hat: the spark (level 5, not learned), not counted; a candidate passes it available.
+    let spark_value = v.caster.value(battle, spark);
+    assert!(spark_value > 0);
+    assert_eq!(of(&v, LevelSpells(5), 124), [spark_value, spark_value, 0]);
+    assert_eq!(hero_value(&v, item(124), false, false), spark_value);
+    let mut known = valued(&state, &fixed, &both);
+    known.available.push(spark);
+    assert_eq!(values(&known, LevelSpells(5))[..2], [0, spark_value]);
+    assert_eq!(values(&v, LevelSpells(4)), [0; 3]);
+    // Without a book: the thunder's bolt as the hero with one values it; an artifact granting the
+    // bolt without a book, 0.
+    let thunder = Spell(57);
+    let booked = v.caster.value(battle, bolt);
+    assert!(booked > 0);
+    let (on_map, mut details) = hero(&state, &fixed, &[]);
+    details.worn[0] = None;
+    let bookless = (on_map, details);
+    let none = valued(&state, &fixed, &bookless);
+    assert_eq!(none.caster.power, 0);
+    assert_eq!(of(&none, thunder, 135), [booked, booked, 0]);
+    assert_eq!(of(&none, thunder, 136), [0; 3]);
+    // Under the Orb of Inhibition the book gives no power: 0.
+    let (on_map, mut details) = bookless.clone();
+    details.worn[2] = Some(item(126));
+    let inhibited = (on_map, details);
+    assert_eq!(
+        of(&valued(&state, &fixed, &inhibited), thunder, 135),
+        [0; 3]
+    );
+    // With the flag: the worn orb from 1 to 3, the hat the mana code's 0 (no Wisdom), the
+    // bookless bolt 0.
+    let rules = rules_of(141, edit);
+    let state = game(&rules);
+    let both = hero(&state, &rules, &[]);
+    let w = valued(&state, &rules, &both);
+    let worn = at_power(&w, blaze, 3) - at_power(&w, blaze, 1);
+    assert_eq!(values(&w, SchoolPower(100, School::Fire))[1], worn);
+    assert_eq!(hero_value(&w, item(124), false, false), 0);
+    let (on_map, mut details) = hero(&state, &rules, &[]);
+    details.worn[0] = None;
+    let bookless = (on_map, details);
+    assert_eq!(of(&valued(&state, &rules, &bookless), thunder, 135), [0; 3]);
+}
+
+// covers: CPU-ART-010
+/// AI-QUIRK-1 off (`t:fixed`, E31 T4d1b): a hero with no free position replaces the least
+/// valuable artifact it could (survey §5.5 #70; the flag's the one at the last position).
+#[test]
+fn without_ai_quirk_1_the_least_valuable_is_replaced() {
+    // The rings: the flail at 2, the club at 3 (3 and 4 points with the flag, 4 and 5 without);
+    // the sword 5 or 6 points.
+    for (profile, expected) in [("t:fixed", 1500 - 1000), ("t:faithful", 1250 - 1000)] {
+        let rules = rules_in(profile, 141, |_| {}, |_| {});
+        let state = game(&rules);
+        let (on_map, mut details) = hero(&state, &rules, &[]);
+        details.worn[2] = Some(item(9));
+        details.worn[3] = Some(item(10));
+        let full = (on_map, details);
+        let v = valued(&state, &rules, &full);
+        assert_eq!(value_to_hero(&v, item(11), false), expected);
+    }
+}
+
 // covers: CPU-ART-003
 #[test]
 fn the_heros_own_morale_and_luck_are_its_own_sides() {
@@ -522,13 +759,21 @@ fn the_heros_own_morale_and_luck_are_its_own_sides() {
         }
         let both = (on_map, details);
         let v = valued(&state, &rules, &both);
-        (v.morale, v.luck)
+        let hero = Fighter {
+            on_map: &both.0,
+            details: &both.1,
+        };
+        assert_eq!(
+            own_morale_and_luck(&state, &rules, hero),
+            (v.morale, v.luck)
+        );
+        (v.morale, v.luck, v.uncapped_luck)
     };
-    assert_eq!(wearing(&[]), (0, 0));
+    assert_eq!(wearing(&[]), (0, 0, 0));
     // Its own +2 and its side's +1; the enemy's −1 and cap not read.
-    assert_eq!(wearing(&[5, 6]), (2, 1));
-    // A cap on its side (the Hourglass): its luck 0.
-    assert_eq!(wearing(&[5, 7]), (2, 0));
+    assert_eq!(wearing(&[5, 6]), (2, 1, 1));
+    // A cap on its side (the Hourglass): its luck 0, its luck without the cap 1 (E31 T4d1b).
+    assert_eq!(wearing(&[5, 7]), (2, 0, 1));
 }
 
 // covers: CPU-ART-005
@@ -803,7 +1048,15 @@ fn the_mean_of_the_artifacts_values_to_the_player() {
 /// The town fixtures' rules for the town codes: the imp level 1 (its upgrade the gog), the gog
 /// level 2, a Citadel, a Castle and both dwellings in map slots, an upgraded level 1 dwelling.
 fn town_rules() -> GameRuleset {
+    town_rules_in(true)
+}
+
+/// [`town_rules`] with AI-QUIRK-1 on in its `t:faithful` (`slips`) or not (each value its rule).
+fn town_rules_in(slips: bool) -> GameRuleset {
     let mut core = crate::town::tests::towns_core_pack(false);
+    if slips {
+        crate::computer::tests::with_slips(&mut core);
+    }
     core.creatures[0].info.upgrades = vec![key("t:gog")];
     for (creature, ai) in core.creatures.iter_mut().zip([10, 40, 50]) {
         creature.info.ai_value = ai;
@@ -956,4 +1209,20 @@ fn the_town_codes() {
     on_map.pos = Pos::new(0, 0, 0);
     let away = (on_map, details);
     assert_eq!(values(&valued(&state, &rules, &away), Growth(0, 5))[2], 0);
+    // AI-QUIRK-1 off (E31 T4d1b, survey §5.5 #49): counted on T0's gate, the visitor's Legion its
+    // town's product as the garrison hero's is (TWN-GRO-001), not 1; off the gate still 0.
+    let fixed = town_rules_in(false);
+    for garrison in [false, true] {
+        let state = town_game(&fixed, garrison);
+        let both = red_hero(&state);
+        assert_eq!(
+            values(&valued(&state, &fixed, &both), Growth(0, 5)),
+            [200; 3]
+        );
+    }
+    let state = town_game(&fixed, false);
+    let (mut on_map, details) = red_hero(&state);
+    on_map.pos = Pos::new(0, 0, 0);
+    let away = (on_map, details);
+    assert_eq!(values(&valued(&state, &fixed, &away), Growth(0, 5))[2], 0);
 }

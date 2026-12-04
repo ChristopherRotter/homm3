@@ -154,13 +154,51 @@ pub(super) enum Effect {
     Living,
     /// Code 23 (`…_town_growth` 0x433580): every town's growth (the Statue of Legion).
     TownGrowth,
+    /// Not the original's: the spells of a level (Spellbinder's Hat's, 5) valued as a tome values
+    /// its school's, in [`FIXED`] alone (AI-QUIRK-1 off, survey §5.5 #42).
+    LevelSpells(u8),
 }
 
 use Effect::{
     Alliance, ArmyShare, AttackDefense, Duration, EnemyLuck, EnemyMorale, Growth, Knowledge,
-    Living, Luck, Mana, Morale, Movement, Necromancy, Resource, SchoolPower, SchoolSpells,
-    Scouting, Shooters, Spell, SpellBlock, SpellPower, TownGrowth, UndeadKing,
+    LevelSpells, Living, Luck, Mana, Morale, Movement, Necromancy, Resource, SchoolPower,
+    SchoolSpells, Scouting, Shooters, Spell, SpellBlock, SpellPower, TownGrowth, UndeadKing,
 };
+
+/// The rows of [`TABLE`] that AI-QUIRK-1's fixed side values as their artifacts' rules
+/// (`strict-fixed`; CPU-ART-001): the single-stat weapons and shields their whole bonus, not one
+/// point below it (survey §5.5 #40); the Thunder Helmet and Titan's Cuirass their +10 and −2,
+/// not the Gladius's 12 and −3 (#41); Spellbinder's Hat its level-5 spells, not the mana code's
+/// 20 % of the army (#42).
+// rule: CPU-ART-001
+pub(super) const FIXED: [(u16, &[Effect]); 13] = [
+    (7, &[AttackDefense(2)]),
+    (8, &[AttackDefense(3)]),
+    (9, &[AttackDefense(4)]),
+    (10, &[AttackDefense(5)]),
+    (11, &[AttackDefense(6)]),
+    (13, &[AttackDefense(2)]),
+    (14, &[AttackDefense(3)]),
+    (15, &[AttackDefense(4)]),
+    (16, &[AttackDefense(5)]),
+    (17, &[AttackDefense(6)]),
+    (24, &[Knowledge(10), SpellPower(-2)]),
+    (30, &[SpellPower(10), Knowledge(-2)]),
+    (124, &[LevelSpells(5)]),
+];
+
+/// The effects of artifact `artifact`: its row of [`TABLE`] (none past it), with AI-QUIRK-1 off
+/// (`slips` clear) its row of [`FIXED`] where it has one.
+fn row(artifact: ArtifactTypeId, slips: bool) -> &'static [Effect] {
+    let listed = TABLE.get(artifact.index()).copied().unwrap_or_default();
+    if slips {
+        return listed;
+    }
+    FIXED
+        .iter()
+        .find(|&&(id, _)| id == artifact.raw())
+        .map_or(listed, |&(_, fixed)| fixed)
+}
 
 /// The computer's artifact effects by the original's artifact id (CPU-ART-001): what
 /// `ai_artifact_effects_build` 0x434100 builds from `ai_artifact_effect_list` 0x63AC7C (each
@@ -359,6 +397,12 @@ pub(super) struct Valued<'a> {
     morale: i32,
     /// Its own luck (`hero_luck` 0x4E36C0 without the clamp).
     luck: i32,
+    /// Its own luck without a luck cap's 0 (AI-QUIRK-1's fixed side of the Hourglass worn, survey
+    /// §5.5 #48; [`own_sides`]).
+    uncapped_luck: i32,
+    /// Whether the rules keep the original computer's slips (AI-QUIRK-1, `super::slips`), read
+    /// once.
+    pub(super) slips: bool,
     /// By artifact slot, whether a position takes an artifact of the slot that is not a
     /// combination (`h3_heroes::first_position` of the core's first such artifact: for those its
     /// answer reads the slot alone, a combination's its own locks too).
@@ -406,7 +450,7 @@ impl<'a> Valued<'a> {
             .heroes
             .binary_search_by_key(&id, |&(h, _)| h)
             .map_or(SpellGains::default(), |at| record.heroes[at].1.spells);
-        let (morale, luck) = own_morale_and_luck(state, rules, hero);
+        let (morale, uncapped_luck, capped) = own_sides(state, rules, hero);
         Self {
             state,
             rules,
@@ -417,7 +461,9 @@ impl<'a> Valued<'a> {
             caster,
             available: h3_heroes::available_spells(hero.details, rules.core()).unwrap_or_default(),
             morale,
-            luck,
+            luck: if capped { 0 } else { uncapped_luck },
+            uncapped_luck,
+            slips: slips(rules),
             plain_fits,
             treasury: None,
         }
@@ -517,10 +563,17 @@ pub(super) fn own_morale_and_luck(
     rules: &GameRuleset,
     hero: Fighter<'_>,
 ) -> (i32, i32) {
+    let (morale, luck, capped) = own_sides(state, rules, hero);
+    (morale, if capped { 0 } else { luck })
+}
+
+/// [`own_morale_and_luck`]'s sums before the luck cap's 0: the morale, the luck and whether a
+/// luck cap reaches the hero's side.
+fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32, i32, bool) {
     // stub: AI-STUB-17
     let marks = state.adventure().visit_marks(hero.on_map.id);
     let bonuses: BattleBonuses<'_> = marks.bonuses().battle();
-    derive_battle_hero(hero.details, bonuses, rules.core()).map_or((0, 0), |battle| {
+    derive_battle_hero(hero.details, bonuses, rules.core()).map_or((0, 0, false), |battle| {
         let (mut morale, mut luck, mut capped) = (0_i32, 0_i32, false);
         for effect in &battle.effects {
             match *effect {
@@ -534,7 +587,7 @@ pub(super) fn own_morale_and_luck(
                 _ => {}
             }
         }
-        (morale, if capped { 0 } else { luck })
+        (morale, luck, capped)
     })
 }
 
@@ -566,11 +619,11 @@ fn room(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
 }
 
 /// Code 6's value of `p` hundredths (0x432640's tail, 0x4333A0's): `A × n / 250` of the room `n`
-/// ([`room`]), 0 when `n` is not above 0.
+/// ([`room`]; 32 bits with AI-QUIRK-1, 64 without: [`share`]), 0 when `n` is not above 0.
 fn raised(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
     let n = room(v, p, worn);
     if n > 0 {
-        v.army.wrapping_mul(n) / 250
+        share(v.slips, v.army, n, 250)
     } else {
         0
     }
@@ -579,6 +632,46 @@ fn raised(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
 /// A morale or luck code's product (0x432780, 0x432B20): `trunc(x × A)` in double precision.
 fn of_army(x: SignedX87, army: i32) -> i32 {
     x.times(SignedX87::int(army.into())).ftol()
+}
+
+/// `x × p / d` truncated toward 0 (`d` a positive constant): with AI-QUIRK-1 (`slips`) the
+/// original's 32-bit product, which wraps for a huge army (survey §5.5 #52, the slip); without
+/// it in 64 bits, the quotient held to 32.
+fn share(slips: bool, x: i32, p: i32, d: i32) -> i32 {
+    if slips {
+        x.wrapping_mul(p) / d
+    } else {
+        held(i64::from(x) * i64::from(p) / i64::from(d))
+    }
+}
+
+/// A 64-bit value held to 32 bits.
+fn held(value: i64) -> i32 {
+    i32::try_from(value.clamp(i32::MIN.into(), i32::MAX.into())).unwrap_or_default()
+}
+
+/// Whether a movement artifact `artifact` (code 8) moves the hero of `v` where it stands
+/// (AI-QUIRK-1's fixed side, survey §5.5 #50; the flag's code reads neither land nor sea): by its
+/// own and its parts' effects, one with land movement points on land, one with sea movement points
+/// in a boat (`HeroOnMap::boat`), one with neither (Angel Wings, valued as movement) anywhere.
+fn moves_here(v: &Valued<'_>, artifact: ArtifactTypeId) -> bool {
+    let core = v.rules.core();
+    let parts = core.artifact(artifact).map_or(&[][..], |a| &a.parts[..]);
+    let (mut land, mut sea) = (false, false);
+    for id in core::iter::once(artifact).chain(parts.iter().copied()) {
+        for effect in core.artifact(id).map_or(&[][..], |a| &a.effects[..]) {
+            match effect {
+                HeroEffect::LandMovementPoints { .. } => land = true,
+                HeroEffect::SeaMovementPoints { .. } => sea = true,
+                _ => {}
+            }
+        }
+    }
+    if v.hero.on_map.boat.is_some() {
+        sea || !land
+    } else {
+        land || !sea
+    }
 }
 
 impl Effect {
@@ -592,7 +685,7 @@ impl Effect {
         worn: bool,
         counted: bool,
     ) -> i32 {
-        let a = v.army;
+        let (a, slip) = (v.army, v.slips);
         match self {
             // Codes 0, 1, 2 and 10: nothing where the caller counts the hero's own values.
             AttackDefense(_) | SpellPower(_) | Knowledge(_) | Duration(_) | Morale(_) | Luck(_)
@@ -600,7 +693,7 @@ impl Effect {
             {
                 0
             }
-            AttackDefense(p) => a.wrapping_mul(p) / 40,
+            AttackDefense(p) => share(slip, a, p, 40),
             SpellPower(p) => v.gains.power.wrapping_mul(p),
             Knowledge(p) => v.gains.knowledge.wrapping_mul(p),
             Duration(p) => v.gains.rounds.wrapping_mul(p),
@@ -611,11 +704,11 @@ impl Effect {
                 } else {
                     v.morale
                 };
-                of_army(change_value(m, p, morale_values(), slips(v.rules)), a)
+                of_army(change_value(m, p, morale_values(), slip), a)
             }
             Luck(p) => {
                 let l = if worn { v.luck.wrapping_sub(p) } else { v.luck };
-                of_army(change_value(l, p, luck_values(), slips(v.rules)), a)
+                of_army(change_value(l, p, luck_values(), slip), a)
             }
             Scouting(p) => word(v.hero.on_map.max_movement).wrapping_mul(p) / 100,
             Necromancy(p) => {
@@ -625,23 +718,41 @@ impl Effect {
                     raised(v, p, worn)
                 }
             }
-            ArmyShare(p) => a.wrapping_mul(p) / 100,
-            Movement(p) => a.wrapping_add(2500).wrapping_mul(p) / 100,
+            ArmyShare(p) => share(slip, a, p, 100),
+            // Without AI-QUIRK-1 only where it moves the hero (§5.5 #50), in 64 bits (#52).
+            Movement(p) => {
+                if slip {
+                    a.wrapping_add(2500).wrapping_mul(p) / 100
+                } else if moves_here(v, artifact) {
+                    held((i64::from(a) + 2500) * i64::from(p) / 100)
+                } else {
+                    0
+                }
+            }
+            // The Wisdom test (+0xD0) only with AI-QUIRK-1 (§5.5 #42; the user, AI-Q54).
             Mana(p) => {
-                if v.gains.power == 0 || v.skill(WISDOM) == 0 {
+                if v.gains.power == 0 || (slip && v.skill(WISDOM) == 0) {
                     0
                 } else {
-                    a.wrapping_mul(p) / 100
+                    share(slip, a, p, 100)
                 }
             }
             SpellBlock(p) => spell_block(v, p, worn, counted),
             EnemyMorale => enemy(v, (morale_values(), v.morale), counted),
-            EnemyLuck => enemy(v, (luck_values(), v.luck), counted),
+            // A worn Hourglass's own luck: the cap's 0 with AI-QUIRK-1, its luck without (#48).
+            EnemyLuck => {
+                let own = if worn && !slip {
+                    v.uncapped_luck
+                } else {
+                    v.luck
+                };
+                enemy(v, (luck_values(), own), counted)
+            }
             Shooters(p) => {
                 let sum = v
                     .stacks_with(CreatureFlag::Shooter)
                     .fold(0_i32, |s, (ai, n)| s.wrapping_add(ai.wrapping_mul(n)));
-                sum.wrapping_mul(p) / 100
+                share(slip, sum, p, 100)
             }
             Living => {
                 v.stacks_with(CreatureFlag::Alive)
@@ -665,10 +776,18 @@ impl Effect {
     ) -> i32 {
         match self {
             SchoolPower(p, school) => school_power(v, (p, school), worn, counted),
-            SchoolSpells(school) => school_spells(v, school, worn, counted),
-            Spell(_) => {
-                granted(v.rules, artifact).map_or(0, |spell| spell_value(v, spell, worn, counted))
+            SchoolSpells(school) => {
+                let school = school.id();
+                let of = |spell| of_school(v.rules, spell, school);
+                best_unlearned(v, of, worn, counted)
             }
+            LevelSpells(level) => {
+                let core = v.rules.core();
+                let of = |spell| SpellGrant::Level(level).gives(core, spell);
+                best_unlearned(v, of, worn, counted)
+            }
+            Spell(_) => granted(v.rules, artifact)
+                .map_or(0, |spell| spell_value(v, (artifact, spell), worn, counted)),
             Resource(p, q) => {
                 let weight = v
                     .weights
@@ -689,10 +808,11 @@ impl Effect {
 
 /// Code 13 (`ai_artifact_effect_spell_block` 0x432A50; CPU-ART-004): `v = A / 5` for p 0 (the
 /// Orb of Inhibition), else `A / 8`; for a worn one the caller does not count, less 50 (p 0) or
-/// 25 per Spell Power point (held 1 to 99; §4.1 (h): a candidate keeps its whole value).
+/// 25 per Spell Power point (held 1 to 99); a candidate keeps its whole value with AI-QUIRK-1
+/// (§4.1 (h), survey §5.5 #47, the slip), loses the same without it.
 fn spell_block(v: &Valued<'_>, p: i32, worn: bool, counted: bool) -> i32 {
     let value = if p == 0 { v.army / 5 } else { v.army / 8 };
-    if counted || !worn {
+    if counted || (!worn && v.slips) {
         return value;
     }
     let per: i32 = if p == 0 { 50 } else { 25 };
@@ -706,7 +826,7 @@ fn spell_block(v: &Valued<'_>, p: i32, worn: bool, counted: bool) -> i32 {
 /// read 0 with the Hourglass worn, §4.1 (i)).
 fn enemy(v: &Valued<'_>, (values, own): ((X87, X87), i32), counted: bool) -> i32 {
     let a = SignedX87::int(v.army.into());
-    let slip = slips(v.rules);
+    let slip = v.slips;
     let base = change_value(0, 2, values, slip).times(a).ftol();
     let m = own.clamp(-3, 3);
     if counted || m <= 0 {
@@ -766,17 +886,19 @@ fn granted(rules: &GameRuleset, artifact: ArtifactTypeId) -> Option<SpellId> {
 
 /// Code 11 (`ai_artifact_effect_school_power` 0x432890; CPU-ART-006): 0 where counted or without
 /// power (CPU-SPL-001); else with `s` its Spell Power (1 to 99) the powers `(100 s / (100 + p),
-/// s)` for a worn orb, `(s, s (100 + p) / 100)` for a candidate (§4.1 (g)), and the largest, from
-/// 0, of the second power's value less the first's (the caster record's power changed,
-/// CPU-SPL-002) over its available damage spells (the AI's damage kinds, the original's flag
-/// 0x200) of the school. Every orb's p is 100: the least for a negative p (0x4329DB) never runs.
+/// s)` for a worn orb with AI-QUIRK-1 (§4.1 (g), survey §5.5 #46, the slip: the orb adds no Spell
+/// Power), `(s, s (100 + p) / 100)` for a candidate and, without the flag, a worn one (the user,
+/// AI-Q54: the +p % model kept), and the largest, from 0, of the second power's value less the
+/// first's (the caster record's power changed, CPU-SPL-002) over its available damage spells (the
+/// AI's damage kinds, the original's flag 0x200) of the school. Every orb's p is 100: the least
+/// for a negative p (0x4329DB) never runs.
 fn school_power(v: &Valued<'_>, (p, school): (i32, School), worn: bool, counted: bool) -> i32 {
     if counted || v.caster.power <= 0 {
         return 0;
     }
     let s = v.power();
     let bonus = p.wrapping_add(100);
-    let (low, high) = if worn {
+    let (low, high) = if worn && v.slips {
         (s.wrapping_mul(100).checked_div(bonus).unwrap_or(0), s)
     } else {
         (s, s.wrapping_mul(bonus) / 100)
@@ -801,33 +923,62 @@ fn school_power(v: &Valued<'_>, (p, school): (i32, School), worn: bool, counted:
         })
 }
 
-/// Code 12 (`ai_artifact_effect_school_spells` 0x432C20; CPU-ART-006): 0 where counted or without
-/// power; else the largest, from 0, of the values (CPU-SPL-002) of the school's spells the hero
-/// has not learned and, for a candidate, has not available (no ban read). The original's loop
-/// stops before the creatures' abilities (70 on), which the engine's content gives no school.
-fn school_spells(v: &Valued<'_>, school: School, worn: bool, counted: bool) -> i32 {
+/// Code 12 (`ai_artifact_effect_school_spells` 0x432C20; CPU-ART-006), a tome, and the fixed
+/// side's Spellbinder's Hat ([`LevelSpells`], survey §5.5 #42) of the spells `of` takes: 0 where
+/// counted or without power; else the largest, from 0, of the values (CPU-SPL-002) of those spells
+/// the hero has not learned and, for a candidate, has not available (no ban read). The original's
+/// loop stops before the creatures' abilities (70 on), which the engine's content gives no school
+/// (and a level grant does not give).
+fn best_unlearned(v: &Valued<'_>, of: impl Fn(SpellId) -> bool, worn: bool, counted: bool) -> i32 {
     if counted || v.caster.power <= 0 {
         return 0;
     }
     let (rules, battle) = (v.rules, v.rules.battle());
-    let school = school.id();
     (0..=u16::MAX)
         .take(rules.core().spells().len())
         .map(SpellId::from_raw)
-        .filter(|&spell| of_school(rules, spell, school))
+        .filter(|&spell| of(spell))
         .filter(|&spell| !v.learned(spell) && (worn || !v.has(spell)))
         .fold(0, |best, spell| best.max(v.caster.value(battle, spell)))
 }
 
-/// Code 18 (`ai_artifact_effect_spell` 0x432F90; CPU-ART-006) of the spell its artifact grants
-/// ([`granted`]): 0 where counted, for a spell it has
-/// learned, a candidate's spell it has available, or without power (§4.1 (e): Titan's Thunder's
-/// bolt is 0 to a hero without a book though the artifact gives one); else the spell's value.
-fn spell_value(v: &Valued<'_>, spell: SpellId, worn: bool, counted: bool) -> i32 {
-    if counted || v.learned(spell) || (!worn && v.has(spell)) || v.caster.power <= 0 {
+/// Code 18 (`ai_artifact_effect_spell` 0x432F90; CPU-ART-006) of the spell `spell` its artifact
+/// `artifact` grants ([`granted`]): 0 where counted, for a spell it has learned, or a candidate's
+/// spell it has available; else the spell's value on its caster record. Without power (no spell
+/// book, the Orb of Inhibition) 0 with AI-QUIRK-1 (§4.1 (e), survey §5.5 #44, the slip: Titan's
+/// Thunder's bolt 0 to a hero without a book though the artifact gives one); without the flag an
+/// artifact that gives a spell book values it on the record the book would give (still 0 under
+/// the Orb).
+fn spell_value(
+    v: &Valued<'_>,
+    (artifact, spell): (ArtifactTypeId, SpellId),
+    worn: bool,
+    counted: bool,
+) -> i32 {
+    if counted || v.learned(spell) || (!worn && v.has(spell)) {
         return 0;
     }
-    v.caster.value(v.rules.battle(), spell)
+    let battle = v.rules.battle();
+    if v.caster.power > 0 {
+        return v.caster.value(battle, spell);
+    }
+    if v.slips || !gives_book(v.rules, artifact) {
+        return 0;
+    }
+    let booked = spells::record_with_book(v.state, v.rules, v.hero);
+    if booked.power > 0 {
+        booked.value(battle, spell)
+    } else {
+        0
+    }
+}
+
+/// Whether artifact `artifact` gives a spell book (its own `gives_spell_book` effect).
+fn gives_book(rules: &GameRuleset, artifact: ArtifactTypeId) -> bool {
+    rules
+        .core()
+        .artifact(artifact)
+        .is_some_and(|a| a.effects.contains(&HeroEffect::GivesSpellBook))
 }
 
 /// The creature of a town's level `level` (from 0) when its dwelling is ever built, its upgrade's
@@ -871,8 +1022,10 @@ fn ai_value(rules: &GameRuleset, creature: CreatureTypeId) -> i32 {
 
 /// Code 17 (`ai_artifact_effect_growth` 0x432D70; CPU-ART-007): where counted, on the gate of a
 /// town (`town_at_entrance` 0x4BB870) with level p's dwelling, the dwelling's creature's AI value
-/// (the upgrade's when built) times q if the hero is the town's garrison hero, else 1 (§4.1 (j));
-/// 0 elsewhere. Not counted: the largest such product, from 0, over the owner's towns.
+/// (the upgrade's when built) times q if the hero is the town's garrison hero, else 1 with
+/// AI-QUIRK-1 (§4.1 (j), survey §5.5 #49, the slip) and the product without it (the visitor's
+/// Legion grows its town as the garrison hero's does, TWN-GRO-001); 0 elsewhere. Not counted: the
+/// largest such product, from 0, over the owner's towns.
 fn growth(v: &Valued<'_>, (level, q): (u8, i32), counted: bool) -> i32 {
     let (state, rules) = (v.state, v.rules);
     let adventure = state.adventure();
@@ -885,7 +1038,7 @@ fn growth(v: &Valued<'_>, (level, q): (u8, i32), counted: bool) -> i32 {
     if counted {
         return adventure.map().town_at(hero.pos).map_or(0, |town| {
             of(town).map_or(0, |value| {
-                if adventure.town_hero(town).map(|h| h.id) == Some(hero.id) {
+                if !v.slips || adventure.town_hero(town).map(|h| h.id) == Some(hero.id) {
                     value
                 } else {
                     1
@@ -928,7 +1081,8 @@ fn town_growth(v: &Valued<'_>) -> i32 {
 /// every creature of the owner's heroes on the map and its towns' upper bars
 /// (`town_garrison_army` 0x5C1460) whose faction is in the alliance (`alignment_join_towns`
 /// 0x44A460: the factions of the artifact's own `alignment_group`; a neutral creature none, as
-/// the RoE game's elementals), summed; `sum × 5 / 100`, plus `A × p / 40` where not counted.
+/// the RoE game's elementals), summed; `sum × 5 / 100`, plus `A × p / 40` where not counted (each
+/// product 32 bits with AI-QUIRK-1, 64 without: [`share`]).
 fn alliance(v: &Valued<'_>, artifact: ArtifactTypeId, p: i32, counted: bool) -> i32 {
     let (state, rules) = (v.state, v.rules);
     let core = rules.core();
@@ -959,9 +1113,9 @@ fn alliance(v: &Valued<'_>, artifact: ArtifactTypeId, p: i32, counted: bool) -> 
     let own = if counted {
         0
     } else {
-        v.army.wrapping_mul(p) / 40
+        share(v.slips, v.army, p, 40)
     };
-    sum.wrapping_mul(5).wrapping_div(100).wrapping_add(own)
+    share(v.slips, sum, 5, 100).wrapping_add(own)
 }
 
 /// The value of artifact `item` to the hero of `v` (`ai_hero_artifact_value` 0x4336C0;
@@ -999,8 +1153,7 @@ pub(super) fn hero_value(v: &Valued<'_>, item: ArtifactInstance, worn: bool, cou
             core::iter::once(artifact)
                 .chain(parts.iter().copied())
                 .fold(0_i32, |sum, id| {
-                    let effects = TABLE.get(id.index()).copied().unwrap_or_default();
-                    effects.iter().fold(sum, |sum, effect| {
+                    row(id, v.slips).iter().fold(sum, |sum, effect| {
                         sum.wrapping_add(effect.value(v, id, worn, counted))
                     })
                 })
@@ -1009,7 +1162,8 @@ pub(super) fn hero_value(v: &Valued<'_>, item: ArtifactInstance, worn: bool, cou
 }
 
 /// The Ballista's value ([`hero_value`]; 0x43373E to 0x4337D1): `q s / (q + s)` in 32 bits with
-/// AI-QUIRK-1 (`q s` wraps for a large army: survey §5.5 #18, the slip), in 64 bits without it.
+/// AI-QUIRK-1 (`q s` wraps for a large army: survey §5.5 #18, the slip, and `q`'s own product:
+/// #52), in 64 bits without it.
 fn ballista(v: &Valued<'_>) -> i32 {
     let (details, core) = (v.hero.details, v.rules.core());
     let (attack, _) = h3_heroes::attack_defense(details, core);
@@ -1017,14 +1171,15 @@ fn ballista(v: &Valued<'_>) -> i32 {
     let s0 = SignedX87::from(root.times(X87::int(500))).ftol();
     let s = s0.wrapping_add(i32::from(v.skill(ARTILLERY)).wrapping_mul(s0) / 2);
     let sum = i32::from(primary_sum_of(details, core));
-    let q = v.army.wrapping_mul(sum.wrapping_add(40)) / 40;
-    if slips(v.rules) {
+    if v.slips {
+        let q = v.army.wrapping_mul(sum.wrapping_add(40)) / 40;
         return q
             .wrapping_mul(s)
             .checked_div(q.wrapping_add(s))
             .unwrap_or(0);
     }
-    let (q, s) = (i64::from(q), i64::from(s));
+    let q = i64::from(v.army) * (i64::from(sum) + 40) / 40;
+    let s = i64::from(s);
     (q * s)
         .checked_div(q + s)
         .and_then(|value| i32::try_from(value).ok())
@@ -1076,8 +1231,9 @@ fn replaces(
 /// The value of artifact `item` to the hero of `v` as it would wear it (`ai_artifact_value_to_hero`
 /// 0x4339E0; CPU-ART-010), `counted` as [`Effect`] says: its value as a candidate
 /// ([`hero_value`]), at least 0, when a position takes it (`h3_heroes::first_position`); else
-/// that value less the worn value of the artifact at the last position it would replace
-/// ([`replaces`]; 0 for none), at least 0.
+/// that value less the worn value of the artifact it would replace ([`replaces`]; 0 for none), at
+/// least 0: with AI-QUIRK-1 the one at the last such position (survey §5.5 #70, the slip), without
+/// it the least valuable.
 // rule: CPU-ART-010
 pub(super) fn value_to_hero(v: &Valued<'_>, item: ArtifactInstance, counted: bool) -> i32 {
     let value = hero_value(v, item, false, counted).max(0);
@@ -1086,11 +1242,16 @@ pub(super) fn value_to_hero(v: &Valued<'_>, item: ArtifactInstance, counted: boo
         return value;
     }
     let worn = &details.worn;
-    let replaced = (0..worn.len())
+    let mut replaced = (0..worn.len())
         .rev()
-        .find_map(|at| replaces(worn, v.rules, item.artifact, at))
-        .map_or(0, |old| hero_value(v, old, true, counted));
-    value.wrapping_sub(replaced).max(0)
+        .filter_map(|at| replaces(worn, v.rules, item.artifact, at))
+        .map(|old| hero_value(v, old, true, counted));
+    let replaced = if v.slips {
+        replaced.next()
+    } else {
+        replaced.min()
+    };
+    value.wrapping_sub(replaced.unwrap_or(0)).max(0)
 }
 
 /// Each hero of `player` on the map (the original's player list, +0x8) with its reads, its

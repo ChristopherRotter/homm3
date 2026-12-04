@@ -122,8 +122,12 @@ fn slips(rules: &GameRuleset) -> bool {
 /// v12 (T4d1a): AI-QUIRK-1 read, so without it (`strict-fixed`) the object values' slips (the
 /// Fountain and the Idol of Fortune, the luck clamp, the factory's near price, the Stables'
 /// count, the Sirens' mark), the skills' (a new school, the University) and the Ballista's, and
-/// the change value's rise from below 0, are valued as their rules; `faithful` as before.
-pub const POLICY_VERSION: u32 = 12;
+/// the change value's rise from below 0, are valued as their rules; `faithful` as before; v13
+/// (T4d1b): without AI-QUIRK-1 the artifacts' slips too (the list's short rows, the mana code's
+/// Wisdom, the bolt without a book, the worn orb, a candidate's own magic, a worn Hourglass's own
+/// luck, the visitor's Legion, the movement's terrain, the 64-bit shares, the least valuable
+/// replaced); `faithful` as before.
+pub const POLICY_VERSION: u32 = 13;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
