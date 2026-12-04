@@ -1,6 +1,86 @@
-# E16 — archive: the closed milestones M1 to M6 (M5 by its part 1 and increments)
+# E16 — archive: the closed milestones M1 to M7 (M5 by its part 1 and increments)
 
 Moved out of `E16-server.md` on 2026-10-24, verbatim, so that the epic file holds the goals, the decisions, the milestone outline, the autonomy contract and the risks. Order as in the epic: task lists, exit criteria, review lists.
+
+## M7 (refined 2026-12-04, SRV-Q39; closed 2026-12-04, SRV-Q41)
+
+The epic's "Milestones" bullet as it stood at the checkpoint, verbatim:
+
+- **M7 A whole game's end and its leaving seats** (refined 2026-12-04, SRV-Q39; after E10
+  increment 1 and E18): what E10 and E18 left to the server. **T1** the inbox's triage (the
+  review of protocol v69 to v101, the stop's flush of a game's queued frames, a doc comment; the
+  notes archived); **T2** a hosted whole game's end (`GameOver`: the journal verified and
+  archived as a battle's, the record's download, the lobby's phase, the seats and spectators
+  told, no restore of an ended game; the inbox's 2026-12-01 note of E10 T4); **T3** the leaving
+  seat (SRV-Q39 (a): a resign message hands the seat's colour over at once, a seat away longer
+  than a configured grace too, re-taking it before then keeps it; the colour's turns then ended
+  by the host until E31; a handed-over colour's battle sides marked for BAT-Q65's question;
+  E10 T6a's note); **T4** E18's setup on the wire (ADR-0031 point 6: the offers' and the
+  manifest's pack ranking and game options, only those off their defaults recorded, a setup
+  validated by `Ruleset::compile_setup`; E18 T6's note (b)); **T5** the closure (a reviewer
+  agent, the checkpoint). Each wire change a protocol version; tasks and acceptance in
+  `QUEUE.md`. Decided in T1 (*provisional*, for the review list; `E16-log.md`): the answers
+  that keep a window open count against the turn's bound (the review's major finding, v102);
+  the stop sends a game's queued frames before its goodbye; the read-only flag of an ally's
+  dwelling (E10 T3b1's note) stays off the wire, a client reads the dwelling's owner. T2
+  done 2026-12-04 (v103; `E16-log.md`): an ended game verified against its journal, archived
+  as the CLI's file and published to its seats (`FetchReplay`), or void and withheld; listed
+  `Over`, its seats and spectators kept until they leave (the user: as a battle's); a journal
+  that ends over finished at the start. Decided in T2 (*provisional*): the archive's name for a
+  whole game as a battle's (`ReplayInfo` names no kind), the replay's map by its file's name, a
+  `FetchReplay` before the host's verdict `NotOver`. T3 done 2026-12-04 (v105; `E16-log.md`): a seat's `Resign`
+  hands its own player over (the system's `HandOver`, answered `GameAccepted`, then `Goodbye {
+  HandedOver }`); a seat away `[limits] whole_grace_ms` in one stretch while another is held is
+  handed over, its stretch journaled (`Absent`, `Back`); a handed-over seat refused `HandedOver`,
+  its turns ended at once and its battle sides the computer's. Decided in T3 (*provisional*):
+  the grace per stretch, counting only while another seat is held, its default (5 min); the
+  resign's answer the system's command; the connection closed, a resigned player a spectator
+  only where the game takes them; the hosting's grace for a restored game; the stretches told
+  to nobody. T4 done 2026-12-04 (v106; `E16-log.md`): `[[offer]]` and `[[map]]` take a `ranking`
+  and an options table (an offer's replacing its scenario's), every game's ruleset compiled
+  through its setup (a `CompileError` stops the start), and the manifests, the lobby's offers
+  and the card name the options off their defaults (`GameOption`; the packs were the load order
+  already). Decided in T4 (*provisional*): an offer's ranking and options replace the
+  scenario's whole; a `[[map]]`'s `packs` no ranking; the wire's integer 32-bit; the options in
+  the card; no options chosen by a client.
+
+## Review list for the M7 checkpoint (passed 2026-12-04, SRV-Q41)
+
+**Review list for the M7 checkpoint** (built so far; the reviewer and the user at T5; each
+*provisional* until the checkpoint passes; the done tasks in full: `E16-log.md`):
+
+- T5 (the reviewer's findings, v107; `E16-log.md`): a frame larger than the outbound queue's bytes
+  queued alone into an empty queue (the user's choice: a long whole game's replay, rather than a
+  typed refusal or a note); an owner away its grace handed over while its level-up holds the game;
+  `Refused { HandedOver }` only to the seat's own claim (a stranger's as at any seat); the stop's
+  flush within one `LINGER`; the last human's resign ending a hosted game tested end to end.
+- T4 (v106): an offer's `ranking` and options replace its scenario's whole (no merge per key); a
+  `[[map]]`'s `packs` stay the packs enabled, unordered, beside its `ranking` (a scenario's form);
+  the wire's option integer 32-bit (`OptionValue::Int(i32)`: the engine's bounds are); the options
+  off their defaults in the card too (the card's rulesets are the battle offers', as since M6); a
+  client chooses no options nor ranking (an offer is the operator's; a client's setup would be a
+  protocol step with E28's lobby); a ladder's pool takes its scenarios' setups, no override.
+- T3 (v105, SRV-Q39 (a)): the grace per stretch only (no total per game, as a ranked battle's
+  has), counting only while another seat is held (a game nobody waits on pauses at the sweep);
+  `[limits] whole_grace_ms` 300 000 (5 min, a ranked battle's `grace_ms`; 0 never), the hosting's
+  for a restored game too (not its journal's); the resign answered `GameAccepted` with the
+  system's `HandOver` (no message of its own), then `Goodbye { HandedOver }`, the connection
+  closed (a resigned player watches on only as any spectator where the game takes them, no right
+  to its ally's view); a handed-over seat refused `HandedOver` before its token is checked (the
+  hand-over is public); a handed-over colour's turns ended, decisions answered by default and
+  battle sides played by the host's computer until E31; the stretches told to nobody; the
+  journal's `Absent` and `Back` additive (`GAME_JOURNAL_FORMAT_VERSION` stays 1).
+- T2 (v103): the seats and spectators kept bound after the end, as a battle's (the user); the
+  archive's name for a whole game as a battle's (`<offer>-game<id>-<random>.toml`; `ReplayInfo`
+  names no kind); the replay's map named by its file's name (a downloader brings the map); a
+  seat's `FetchReplay` before the host's verdict `NotOver`, after a void `Unverified`; the void
+  replay beside its journal in `<data>/void/`; a replay that does not write keeps the journal
+  (the next start finishes the game again) and is still published.
+- T1 (v102): the answers that keep a window open (a market's, an Altar's, a Hill Fort's, a hire
+  dialog's, a University's) count as the turn's map commands, refused `TurnLimit` past it, the
+  window's leaving never (`bounds::keeps_open`); the stop sends a game's queued frames before
+  its goodbye; the read-only flag of an ally's dwelling stays off the wire (a client reads the
+  dwelling's owner and the players' teams).
 
 ## M5 part 2c (refined 2026-11-14, SRV-Q35; closed 2026-11-15, SRV-Q38)
 

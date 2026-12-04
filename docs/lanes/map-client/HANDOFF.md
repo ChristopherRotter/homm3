@@ -17,7 +17,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T11b** (a two humans' battle keeps the attacker in turn; `HeroSighted`, protocol v104; another
   human's turn seen live, §5.50), **T11c** (the battle's tracks decoded ahead, a regain keeps a
   pending track MCL-Q95, the panel's press sample, §5.51), **T11d** (the reachable tiles a monster
-  guards in the engine's `Moves`, protocol v107, the cursor's attack there, MCL-Q37 (a) for them;
+  guards in the engine's `Moves`, protocol v108, the cursor's attack there, MCL-Q37 (a) for them;
   a hosted dialog's close drawn at once, §5.52). **Next:** a fourth hand test (a kit `m5d` of
   `master` once T11d merged: the attack beside a guard, the options' Return at once, the combat
   track about 7 s into a battle, the report's `battle:` lines), M5 archived and the README's E24
@@ -68,7 +68,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   staged first. Read: play's cursor took a record start's guard bits (none) and the engine's
   `Moves` told no guard; after a hosted dialog's close the loop waited for input (250 ms with
   nothing due) before the whole redraw (the kit's log: a frame 253.5 ms late). Built:
-  `Moves::guarded` (v107, from `guard_of`), `Reach::guarded`, `Hover::cursor_by`'s guarded tiles,
+  `Moves::guarded` (v108, from `guard_of`), `Reach::guarded`, `Hover::cursor_by`'s guarded tiles,
   `window::wait_ms`. Tests; `h3shell.py drawn` (0 not as recorded), `h3map.py drawn` (every
   situation and sequence the same, the 20 scripted ones with the engine's binaries), `check.sh`
   with the originals, the server scoped verify, `check-lane --cross-lane`; #PRNUM.

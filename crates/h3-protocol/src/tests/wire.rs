@@ -864,7 +864,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
 }
 
 /// A hero's moves (E16 M5 T11): east, then from there south-east, and one tile it passes north
-/// of its own on the way to the north-east; since v107 (E24 M5 T11d) the south-east one guarded.
+/// of its own on the way to the north-east; since v108 (E24 M5 T11d) the south-east one guarded.
 pub(super) fn moves() -> game::Moves {
     game::Moves {
         origin: game::Pos {

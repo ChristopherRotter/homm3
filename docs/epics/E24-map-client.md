@@ -283,7 +283,7 @@ clock and the battles as the original's.
   the panel buttons' press sample, the battle's sound in the report; `cross-lane` in the client
   lane's `h3-battle-client`, the common `h3-ui`), T11d **done** 2026-12-04 (the log's "M5 T11d",
   design §5.52: the reachable tiles a monster guards in the engine's `Moves` answer, protocol
-  v107, the cursor's attack there, MCL-Q37 (a) for them; a hosted dialog's close drawn at once;
+  v108, the cursor's attack there, MCL-Q37 (a) for them; a hosted dialog's close drawn at once;
   `cross-lane` in the server lane's `h3-protocol`); then a fourth hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human

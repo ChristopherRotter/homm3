@@ -24,6 +24,13 @@
 //! spectators left, as a battle's, and then leaves; a start finishes a journal whose game ended
 //! at once and lists it no more.
 //!
+//! Its leaving seats (E16 M7 T3, the session's `resign` and `hand_over_after`): a seat's `Resign`
+//! hands its colour to the computer and closes its connection, which the thread then lets go as
+//! after `Leave`; a seat away `[limits] whole_grace_ms` in one stretch while another is held is
+//! handed over by the session at its deadline (the hosting's grace, a restored game's too), the
+//! stretch journaled (`Absent`, `Back`), so a restart keeps it. A game the last human's leaving
+//! ends is finished as any other.
+//!
 //! The unowned battle sides (E16 M5 T10): the server's computer plays them, the original's battle
 //! AI (`h3_battle_ai`, ADR-0027), fair by default (`choose_fair`: it reads only what its side may
 //! know; the battle lane's 2026-11-02 note), all-seeing where the offer says so (`choose`). Its

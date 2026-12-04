@@ -7211,7 +7211,7 @@ MCL-Q37 answered (a) for the guarded tiles.
   view holds none), so every tile beside a monster showed the move; the monster's own tile showed
   the attack (its class). The engine's reach knows them (ADV-MON-006: a guarded tile is a path's
   end), its `Moves` answer did not say which. **Built:** `wire::game::Moves::guarded` (protocol
-  v107; the reachable tiles' nodes, ascending; `Moves::guarded_tiles`), filled by
+  v108; the reachable tiles' nodes, ascending; `Moves::guarded_tiles`), filled by
   `map::game::moves` from `AdventureState::guard_of` (the engine's own test, h3-adventure
   unchanged); `h3_map_view::reach::Reach::guarded` from it; `Hover::cursor_by` takes the reach's
   guarded tiles in play in place of the facts' (a capture's bits for the recordings, unchanged).

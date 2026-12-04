@@ -4,15 +4,13 @@ Pre-refined tasks of the server lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"); T1 done (#1389), T2 done (#1395), T3 done (#1408), T4 done (the epic log). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
-
-- **M7 T5 — the closure.** Scope: a fresh reviewer agent over T1 to T4, its findings fixed or answered, the review list (the epic), the user's checkpoint, the archive and the README's row. Depends on: T2 to T4. Status: ready.
+Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoints SRV-Q12 to SRV-Q41; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). Nothing is planned: the inbox's notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, E21, SRV-Q19, a random-map game settled by SRV-Q40), the epic's "Later" for its deferred work; the user chooses the next block. Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`).
 
 ## Inbox
 
 - 2026-12-04 (the map-client lane, E24 M5 T11d, `map-client/e24-m5-t11d`, `cross-lane` with the
   user's consent; MCL-Q37 (a) for the guarded tiles; **informational, nothing to build**): protocol
-  **v107** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
+  **v108** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
   ascending, of the reachable tiles a monster guards, ADV-MON-005; `Moves::guarded_tiles` reads
   them), filled by `map::game::moves(reach, state, rules)` from `AdventureState::guard_of` (the
   engine's own test; h3-adventure unchanged). The answer stays unnumbered and unrecorded; the
