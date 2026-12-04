@@ -25,7 +25,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T1b2a PR, `map-client/e24-m7-t1b2a`: watch it until it merges.
+- **Open pull requests:** #1417, `map-client/e24-m7-t1b2a` (T1b2a; T1b1's #1413 merged): watch it
+  until it merges.
 - **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
   screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
   ("The town screen's sequences"; about 125 ms a millisecond, the ten about 50 minutes a round:
