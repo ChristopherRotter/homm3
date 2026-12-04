@@ -275,8 +275,7 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
         (stats.count, stats.def.as_str()),
         (stack.count, entry.def.as_str())
     );
-    let many = if stack.count == 1 { "one" } else { "many" };
-    assert_eq!(stats.name, format!("{many} {n}"));
+    assert_eq!(stats.name, format!("many {n}"));
     assert_eq!(stats.ability, Some(format!("ability {n}")));
     assert!(stats.effects.is_empty() && !stats.cast && stats.modal);
     assert_eq!(
@@ -287,7 +286,8 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
         }
     );
     assert_eq!(stats.account.field, Field::Other);
-    // The facts' numbers as they come (the engine's, here changed), the name by the count.
+    // The facts' numbers as they come (the engine's, here changed); the name the plural for a
+    // stack of one too (the record's +0x18, 0x5F3D44: MCL-Q200).
     let changed = facts(&mut g.view);
     changed.stacks[0].attack += 3;
     changed.stacks[0].morale = 5;
@@ -303,7 +303,7 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
     assert_eq!(stats.attack.now, i32::from(now.attack) + 3);
     assert_eq!(
         (stats.morale, stats.name.as_str()),
-        (5, format!("one {n}").as_str())
+        (5, format!("many {n}").as_str())
     );
     assert_eq!(
         stats.form,
@@ -340,6 +340,32 @@ fn a_shooter_shows_its_own_shots() {
     assert!(own > 0);
     assert_eq!(shots(0), None);
     assert_eq!(shots(1), Some(Pair { own, now: own }));
+}
+
+#[test]
+fn the_name_is_the_plural_whatever_the_count() {
+    // MCL-Q200 (`creature_dialog_create` 0x5F3D44, recorded): a pack without the plural's own
+    // form gives its form for a count of many.
+    let mut g = game();
+    let id = hero(&g.view);
+    set_army(&mut g.view, &["base:pikeman"]);
+    army(&mut g.view)[0].count = 1;
+    let plain = Catalogue {
+        packs: vec![
+            Pack::from_json("en", r#"{ "creature": { "0": "pikes", "0_one": "pike" } }"#)
+                .unwrap(),
+        ],
+    };
+    for (catalogue, name) in [(catalogue(), "many 0"), (plain, "pikes")] {
+        let sources = Sources {
+            manifest: &g.manifest,
+            rules: rules(),
+            tables: tables(),
+            catalogue: &catalogue,
+        };
+        let stats = creature::of(&sources, &g.view, (id, 0), true, (false, None)).unwrap();
+        assert_eq!((stats.count, stats.name.as_str()), (1, name));
+    }
 }
 
 #[test]

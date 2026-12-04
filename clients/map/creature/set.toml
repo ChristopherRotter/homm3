@@ -17,7 +17,7 @@ id = "army"
 situation = "creature-army"
 slot = 1
 differing = 0
-why = "A stack among three: the Dismiss on Box46x32.pcx, no ability text."
+why = "A stack of one among three: the name singular, the Dismiss on Box46x32.pcx, no ability text."
 
 [[dialog]]
 id = "dismiss"
