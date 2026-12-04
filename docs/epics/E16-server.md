@@ -321,7 +321,11 @@ M0 starts now, while E04b finishes (SRV-Q7).
 **Review list for the M7 checkpoint** (built so far; the reviewer and the user at T5; each
 *provisional* until the checkpoint passes; the done tasks in full: `E16-log.md`):
 
-- T5 (the reviewer's findings): REVIEW-FINDINGS.
+- T5 (the reviewer's findings, v107; `E16-log.md`): a frame larger than the outbound queue's bytes
+  queued alone into an empty queue (the user's choice: a long whole game's replay, rather than a
+  typed refusal or a note); an owner away its grace handed over while its level-up holds the game;
+  `Refused { HandedOver }` only to the seat's own claim (a stranger's as at any seat); the stop's
+  flush within one `LINGER`; the last human's resign ending a hosted game tested end to end.
 - T4 (v106): an offer's `ranking` and options replace its scenario's whole (no merge per key); a
   `[[map]]`'s `packs` stay the packs enabled, unordered, beside its `ranking` (a scenario's form);
   the wire's option integer 32-bit (`OptionValue::Int(i32)`: the engine's bounds are); the options

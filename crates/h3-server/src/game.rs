@@ -138,10 +138,13 @@ pub(crate) fn outbox(frames: usize, limit: usize) -> (Outbox, FromGame) {
 
 impl Outbox {
     /// Queues `frame` if the queue has room for it in frames and in bytes; `false` if it has not
-    /// (the game then drops the connection). A queue whose task is gone takes it unseen.
+    /// (the game then drops the connection). A frame larger than the bound is queued alone, into
+    /// an empty queue (M7's review: a long whole game's replay, which a seat asks for alone), so a
+    /// slow reader holds at most that one. A queue whose task is gone takes it unseen.
     pub(crate) fn offer(&self, frame: Frame) -> bool {
         let len = frame.text.len();
-        if self.bytes.load(Ordering::Relaxed).saturating_add(len) > self.limit {
+        let queued = self.bytes.load(Ordering::Relaxed);
+        if queued > 0 && queued.saturating_add(len) > self.limit {
             return false;
         }
         self.bytes.fetch_add(len, Ordering::Relaxed);
@@ -1414,5 +1417,12 @@ mod tests {
         drop(from);
         assert!(to.offer(frame("abc")), "a queue whose task is gone");
         assert_eq!(to.queued(), 0);
+        // M7's review: a frame larger than the bound alone, into an empty queue; nothing after it
+        // until it is taken out.
+        let (to, mut from) = outbox(8, 4);
+        assert!(to.offer(frame("abcdefgh")) && to.queued() == 8);
+        assert!(!to.offer(frame("i")), "the oversized frame fills the queue");
+        assert_eq!(from.recv().await.unwrap().text, "abcdefgh");
+        assert!(to.offer(frame("i")) && !to.offer(frame("jklm")), "5 bytes");
     }
 }

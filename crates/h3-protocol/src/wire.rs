@@ -1681,7 +1681,8 @@ pub enum ClientMessage {
     /// closes the connection with `Goodbye { HandedOver }`: the seat is no one's any more
     /// (`Refused { HandedOver }` to a join). The message names no player: only the seat's own is
     /// handed over. `GameRejected` as a command's (`NotSeated`, `NotStarted`, the engine's:
-    /// `GameOver`, `Defeated`), the seat kept.
+    /// `GameOver`, `Defeated`, `WaitingForLevelUp` while another player's level-up holds the
+    /// game), the seat kept.
     Resign {
         /// The client's sequence number.
         seq: u32,
@@ -1738,7 +1739,8 @@ pub enum Refusal {
     /// The whole game has no such player (E16 M5 T8a, v45): its seats are the map's players.
     NoSuchSeat,
     /// The whole game's player was handed to the computer (E16 M7 T3, v105): its seat resigned,
-    /// or stayed away beyond the server's grace; it is no one's any more.
+    /// or stayed away beyond the server's grace; it is no one's any more. Told only to the seat's
+    /// own claim, its token or account (v107, M7's review): another's is refused as at any seat.
     HandedOver,
 }
 
@@ -1779,7 +1781,8 @@ pub enum GoodbyeReason {
     /// and its spectators with it.
     Abandoned,
     /// The seat's player resigned from the whole game (E16 M7 T3, v105): its colour is the
-    /// computer's, its seat no one's. The game may still take the connection as a spectator.
+    /// computer's, its seat no one's. The connection closes; the client may come back on a new one
+    /// to watch, where the game takes spectators.
     HandedOver,
 }
 
