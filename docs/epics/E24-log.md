@@ -5098,3 +5098,22 @@ baseline lost to a VM restart.
   `?`, and the wire's JSON form test the new field); `check-lane --cross-lane` ok.
 - **`master` merged** twice (#1415, the server lane's E16 M7 T5, took v107; #1416, `map-client-sub1`'s
   M6 T1b1, v108 and the same re-pin of Judgement Day): this change is protocol **v109**.
+
+### M5 T11's kit — the fourth hand test's kit (2026-12-04)
+
+On `map-client/e24-m5-kit4`, `master` at 3f94b68 (T11d's #1419 merged; its Clients run green).
+Built `h3-client.exe` and `h3-map-view.exe` for Windows (10 min on two CPUs; Windows' own DLLs
+only), their `clients/` data and the packs beside them as in the third kit: `m5d.cmd`,
+`m5d-notes.txt`, `m5d/`, zipped as `m5d-kit.zip`, attached to the session's chat and unpacked into
+the user's `clients\out\win\` through the PC's bridge (the commit takes the chat's file).
+
+- **The sheet's two parts:** (1) the hot seat from the shell's Begin: the System Options' Return
+  at once with the mouse still (T11d), the attack cursor beside a monster reached today (T11d);
+  (2) play's battles on Judgement Day with two humans: the guard's cursor beside the Royal
+  Griffins, the battle's start without the freeze and the combat track about 7 s in (the user
+  notes when; the report's `battle:` lines in `m5d.txt`), the panel's clicks (T11c), a cast's
+  cursor and shade and the map's options after the battle (T11a), two humans meeting: the other's
+  hero seen as it comes into sight, a battle of two humans played on (T11b). The "not built yet"
+  list adds the cursor beyond today's reach (MCL-Q37) and the alike openings (MCL-Q96).
+- **Next:** the user's fourth hand test (`m5d-notes.txt`), its findings cut with the user; then
+  M5 archived and the README's E24 row (a `shared/` PR).
