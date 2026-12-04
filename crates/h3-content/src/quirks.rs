@@ -168,6 +168,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.witch_hut_mask",
     "quirk.rmg.format_content",
     "quirk.rmg.edge_walk_chord",
+    "quirk.computer.original_ai_slips",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -652,6 +653,14 @@ pub const RMG_FORMAT_CONTENT: QuirkFlag = QuirkFlag(78);
 /// by corner. Read by step 2 (`h3_rmg::partition`).
 pub const RMG_EDGE_WALK_CHORD: QuirkFlag = QuirkFlag(79);
 
+/// AI-QUIRK-1 (ADR-0030 point 10; registered at E31 T4d1a, AI-Q52): the original's computer
+/// player's slips, every value or choice of its own that reads a wrong record, argument or test,
+/// or computes a slip, and changes only the computer's choices (survey `E31-computer-player.md`
+/// §5.5's `slip` rows). On: each as read; off: each valued as its rule. Class `fix-optional`;
+/// read by the policy `h3_game::computer` (`docs/rules/quirks-ai.md`, AI-QUIRK-1's entry lists
+/// the slips built).
+pub const ORIGINAL_COMPUTER_SLIPS: QuirkFlag = QuirkFlag(80);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -694,7 +703,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 80);
+        assert_eq!(REGISTRY.len(), 81);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -732,6 +741,7 @@ mod tests {
                 "quirk.rmg.witch_hut_mask",
                 "quirk.rmg.format_content",
                 "quirk.rmg.edge_walk_chord",
+                "quirk.computer.original_ai_slips",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -770,6 +780,7 @@ mod tests {
                 RMG_WITCH_HUT_MASK,
                 RMG_FORMAT_CONTENT,
                 RMG_EDGE_WALK_CHORD,
+                ORIGINAL_COMPUTER_SLIPS,
             ]
             .map(Some)
         );
