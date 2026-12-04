@@ -1,10 +1,11 @@
 # E34 — HotA's content
 
 Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). **M1 closed** 2026-11-30 at its
-checkpoint (HTA-Q2); **M2 refined**, M3 to M7 sketched in their order (decision 8). The building
-(M2 onward) waits until the base game's epics are done and E18 is refined; each domain part is
-built by the lane that owns it (decision 4), the `hota` pack by the hota lane (decision 9). It
-builds on E18, which makes HotA and WoG playable together (decision 3).
+checkpoint (HTA-Q2); **M2 refined**, M3 to M7 sketched in their order (decision 8). E18 is done
+(2026-12-01). M2's T2a, the readers, runs ahead of the base game (decision 10; T2a1 done); the
+rest of the building waits until the base game's epics are done, each domain part built by the
+lane that owns it (decision 4), the `hota` pack by the hota lane (decision 9). It builds on E18,
+which makes HotA and WoG playable together (decision 3).
 
 ## Goal
 
@@ -42,12 +43,13 @@ The user, 2026-11-30 (M0, HTA-Q1):
    combination later")*. E18 is the extension shape (what an extension may add: content, counts,
    new primitives; and change: rules, through ADR-0006's compiled rule modules) **and** the
    combined game: a game may enable `hota`, `wog` or both, and with both it plays WoG's features
-   on HotA's content. *(The session's reading, to confirm at E18's refinement:)* HotA alone stays
-   its own edition, truthful to plain HotA (decision 2), and WoG alone to ERA 2.304 (E35
-   decision 8). The combination has no original to compare with: where the two change the same
-   rule or claim the same ids, E18 settles it with the user. A rule both change is one switch
-   with a value per variant (SoD, HotA, ERA; E35 decision 10). HotA's requirements are the
-   survey's §6; WoG's come from E35's T1e. E18 is refined after both and before E34's M2.
+   on HotA's content. HotA alone stays its own edition, truthful to plain HotA (decision 2), and
+   WoG alone to ERA 2.304 (E35 decision 8). The combination has no original to compare with.
+   *(Settled at E18's refinement, 2026-12-01, Q60; ADR-0031:)* WoG's features are **absent** on
+   HotA's content at first (E18 decision 1; authored rows may fill the gaps in E35's increment
+   14); the packs are ranked at setup; a rule both change is one switch with a variant per
+   edition or extension (SoD, HotA, ERA), its toggles game options chosen at setup (E18
+   decision 2). HotA's requirements were the survey's §6.
 4. **The survey comes now, the building after the base game.** M1 (reading, survey, harness) runs
    now in a new lane `hota`, beside the others. The building starts once the base game's epics are
    done (E09, E10, E12, E14, E31; the clients' E24 and E27). Each domain part is then built by its
@@ -71,6 +73,13 @@ The user, 2026-11-30 (M1's checkpoint, HTA-Q2), besides decision 3's correction:
    module of `h3-harvest` (the battle lane's crate; the user's consent to that cross-lane path),
    the readers of `HotA.dat` and `HotA.lod` ported there from its tools. `lanes.toml` changes at
    M2's T2a, in a `shared/` pull request. The domain lanes consume the pack.
+
+The user, 2026-12-04 (HTA-Q3):
+
+10. **M2's T2a runs now, ahead of decision 4's wait** (recommended), split at a seam: T2a1 the
+    lane's paths and both containers read in Rust, checked against the tools; T2a2 the names of
+    `HotA.lod`'s entries and T2a's full acceptance. T2b to T2e still wait for the base game's
+    epics; over the whole of T2a in one session, and catch-up edits only.
 
 ## What is known (the refinement, 2026-11-30)
 
@@ -108,9 +117,9 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 
 ## M2 — The `hota` pack (refined)
 
-Refined 2026-11-30 at M1's checkpoint (HTA-Q2). **Waits for** E18's refinement (the counts as
-parameters, the slots an extension's primitives and switches take; decision 3) and the base
-game's epics (decision 4).
+Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
+is in. **T2a runs now** (decision 10); **T2b to T2e wait for** the base game's epics
+(decision 4).
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -123,22 +132,38 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
   `h3-harvest`'s `hota` module (a `shared/` pull request, `cross-lane`). `HotA.dat`'s container
   (`hota_dat.py`) and the hashed LOD (`hota_lod.py`, names by hashing candidates) ported into
   that module, tested on synthetic archives. Acceptance: on the user's installation (with
-  original data) the Rust readers list what the tools list, entry for entry.
+  original data) the Rust readers list what the tools list, entry for entry. Split (decision 10):
+  - **T2a1 — done** 2026-12-04 (`E34-log.md`, `## M2 T2a1`): the paths; `h3_harvest::hota`'s
+    `dat` and `lod` readers; `check_installation` in `verify --with-original-data`;
+    `examples/hota_list.rs` equal to both tools on 1.8.1 (columns 1 to 5 of `hota_lod.py`).
+  - **T2a2 — The names.** `hota_lod.py`'s naming ported: candidates from name files and scanned
+    files (names, bare tokens under each extension), the archive's own texts until nothing new,
+    each name's digits and town codes varied; `hota_list` prints the sixth column and the
+    header's count. Acceptance: `hota_list lod` with the T1a recipe's inputs equals
+    `hota_lod.py list` whole (4 180 named), and the decoded plain LOD it can write opens in
+    `h3_formats::lod`.
 - **T2b — The pack's frame.** `packs/hota/` on `sod`: the edition's identity (HotA 1.8.1, the
   hashes of `HotA.dat`, `HotA_lng.lod` and `HotA.lod` pinned), the counts in E18's shape (towns
   12, creatures 200, heroes 215, classes 24, artifacts to 166 ids, secondary skills 30, spells
-  82, terrains 12, war machines 5, map sizes to G; survey §6). Acceptance: a game with `hota`
-  loads, and every SoD replay's hash is unchanged.
+  82, terrains 12, war machines 5, map sizes to G; survey §6). E18's shape (its closure's note):
+  the counts as ADR-0031 point 7 has them (a town's lines and steps; ports keyed by content key),
+  0x20's number-to-key table by sub-version (point 9), HotA's options in
+  `packs/hota/options.toml`, its rule changes as switch variants `hota` (`[[switch]]` rows of
+  `core.toml`; `h3_pack::parse_options`, `h3-content`'s `switches.rs`). Acceptance: a game with
+  `hota` loads, and every SoD replay's hash is unchanged.
 - **T2c — The new content.** Creatures 150 to 199 (HT-6, `HotA.dat`'s records), classes and heroes
   (HT-10, HT-43), the three towns (HT-1, HT-4, HT-5), artifacts (HT-13), the skill and spell
   counts (HT-19), banks, warehouses and objects (HT-20 to HT-22, HT-25), terrains and battlefields
-  (HT-27, HT-29), map sizes (HT-31); the P items' data parts with them. Each table with its
-  source label and a check against the installation. May split by lane.
+  (HT-27, HT-29), map sizes (HT-31); the P items' data parts with them. The Cannon (L1) a
+  `[[war_machine]]` row of the pack's `battle.toml` (`creature`, `position`; pack format v54;
+  the battle lane's E18 note). Each table with its source label and a check against the
+  installation. May split by lane.
 - **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
   `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
   armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50).
 - **T2e — The edition switched on, the inboxes filled.** The pack sets each R item's switch to
-  HotA's value (E18's shape); the items of M3 to M7 go to their lanes' inboxes (battle, adventure,
+  HotA's value (E18's shape), HotA's column of E35's switch table confirmed or corrected
+  (`docs/rules/surveys/E35-wog.md` §5.2; the survey's HT-42, -47, -52, -54, -60, -61, -62); the items of M3 to M7 go to their lanes' inboxes (battle, adventure,
   town, rmg, ai, client, map-client) with the survey's ids. Acceptance: M2's exit holds.
 
 Exit: a game with `hota` loads HotA's content and overrides and names HotA's rules as switched on
