@@ -32,13 +32,18 @@ lane HANDOFF's (three sessions).
   pieces, the dialog with its facts; recorded over the hero screen, masked). **Done:** the reading
   (design §6.1: `creature_dialog_create` whole, `hero_bonuses_to_stack`, the Dismiss button, the
   hero screen's call at (119, 20)); `h3_ui::stats::Form::Map` (no health left, Dismiss, Upgrade,
-  the ability text without either; tests). **Half-done:** the engine's facts (a worker on
-  `map-client/e24-m6-t1b1-facts`, worktree `/home/claude/wt-facts`: `HeroInfo.facts`, protocol
-  v105, MCL-STUB-100 the fold's gap). **Next:** merge the facts branch; `h3_map_view`'s builder
-  (`Stats` and `Account` from the facts, the rules and the catalogue; the map's `[stats]` layout;
-  the Dismiss's question and `ArmyCommand::Dismiss`); the harness (a map sequence opening the
-  original's hero screen with `h3adv`'s helpers, the frames masked but the dialog's rectangle);
-  the recordings.
+  the ability text without either; tests); the map's `[stats]` layout; **the engine's facts**
+  (a worker; the user's consent at 17:54 to go `cross-lane` into the ai and battle lanes so that
+  each rule has one derivation): `h3_game::hero_facts` (`facts.rs`, GAM-HER-004, GAM-HER-005; the
+  computer's port of a stack's morale and luck moved there, `h3_battle::stack_stats` made public),
+  `HeroInfo::facts` (protocol **v106** after #1408's v105), `MCL-STUB-100` the fold's gap; `master`
+  merged. **Half-done:** the client part (a worker on `map-client/e24-m6-t1b1-facts`, worktree
+  `/home/claude/wt-facts`, originals hard-linked in: `h3_map_view`'s builder of `Stats` and
+  `Account` sharing the battle client's, the Dismiss's question and `ArmyCommand::Dismiss`, the hot
+  seat's reader of the facts from `observe`); merge it into the task branch. **Next:** the PR (part
+  one: facts and dialog, `cross-lane`); then, in a new session, the harness (a map sequence opening
+  the original's hero screen with `h3adv`'s helpers, the frames masked but the dialog's rectangle,
+  ours drawn from the engine's facts) and the recordings.
 
 - **2026-12-04, M6 T1a** (the PC's originals, MP3s and videos staged first; the VM restarted once,
   the baseline replaced by CI's green Clients run on `master`). T1 cut with the user (three
