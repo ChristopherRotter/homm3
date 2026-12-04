@@ -87,14 +87,15 @@ pub use ruleset::{
     AdventureCompileError, AdventurePack, AdventureParams, AdventureParamsDef, AdventureRuleset,
     AdventureSpell, AdventureSpellDef, Altar, AltarDef, AltarFactionDef, AltarScreens,
     BANK_ARTIFACT_CLASSES, BANK_GUARDS, BANK_LEVELS, BONUS_DAYS, Bank, BankDef, BankLevel,
-    BankLevelDef, BankQuestion, BattleTerrains, BattleTerrainsDef, CalendarParams, Chest, ChestDef,
-    DWELLING_LEVELS, DwellingParams, Find, FindContent, FindContentDef, FindDef, Gift, GiftDef,
-    Gives, HillFort, KEY_COLOURS, MAX_BANK_REWARD, MAX_DIFFICULTIES, MAX_GAIN, MAX_LAND_POINTS,
-    MAX_MONSTER_COUNT, MAX_PICKUP_AMOUNT, MAX_PLAYERS, MAX_STOCK, MarkLifetime, Market,
-    MarketParamsDef, MarketScreen, MonolithWay, MonsterParams, MonsterParamsDef, MonthParams,
-    MonthParamsDef, ObjectKind, ObjectKindDef, ObjectType, ObjectTypeDef, ObjectTypeId, OnceBonus,
-    Passage, Pickup, PickupDef, Pyramid, PyramidDef, RandomDwellingDef, RiverDef, RiverId,
-    RiverKind, RoadDef, RoadId, RoadKind, SpellParams, StartingResources, StartingResourcesDef,
+    BankLevelDef, BankQuestion, BattleTerrains, BattleTerrainsDef, BonusResource, BonusResourceDef,
+    CalendarParams, Chest, ChestDef, DWELLING_LEVELS, DwellingParams, Find, FindContent,
+    FindContentDef, FindDef, Gift, GiftDef, Gives, HillFort, KEY_COLOURS, MAX_BANK_REWARD,
+    MAX_DIFFICULTIES, MAX_GAIN, MAX_LAND_POINTS, MAX_MONSTER_COUNT, MAX_PICKUP_AMOUNT, MAX_PLAYERS,
+    MAX_SEVENTHS, MAX_STOCK, MarkLifetime, Market, MarketParamsDef, MarketScreen, MonolithWay,
+    MonsterParams, MonsterParamsDef, MonthParams, MonthParamsDef, ObjectKind, ObjectKindDef,
+    ObjectType, ObjectTypeDef, ObjectTypeId, OnceBonus, Passage, Pickup, PickupDef, Pyramid,
+    PyramidDef, RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef, RoadId, RoadKind,
+    SpellParams, StartParams, StartParamsDef, StartingResources, StartingResourcesDef,
     TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef, Turn, TurnDef, Visit,
     WarMachineFactory, WarMachineFactoryDef, Weekday,
 };
@@ -193,5 +194,7 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 32;
 /// 15's design note §1, §2): the Prison's and the empty kind's tags 51 and 52, no parameter. v26
 /// (E08 T142a, increment 15's design note §3): the adventure spells' bindings and
 /// `[params.spells]`. v27 (E10 T3b2, ADV-VIS-006): a find's `team`, whether what its visit
-/// teaches is its visitor's team's.
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 27;
+/// teaches is its visitor's team's. v28 (E10 T15a, increment 3's design note §45): each
+/// difficulty row's computer factors (gold, quarter, sevenths), `[params.start]` and the bonus
+/// Resource by faction.
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 28;

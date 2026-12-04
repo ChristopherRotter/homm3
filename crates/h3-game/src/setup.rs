@@ -46,6 +46,55 @@ pub struct PlayerSetup {
     /// Its start (E09 T7a1, design note `E09-design.md` §13): its factions, choice, pick, main
     /// town and random-hero flag; the default for a setup without towns.
     pub start: PlayerStart,
+    /// Its starting bonus's choice (GAM-BON-001 to -004; E10 T15a, increment 3's design note §40):
+    /// `None` for none, the default (E10 decision 58: a map holds none, the import leaves it).
+    /// Whoever seats the players chooses it; every value is accepted (an Artifact without a hero
+    /// gives nothing, `ADV-QUIRK-70`).
+    pub bonus: Option<BonusChoice>,
+    /// Its handicap (GAM-HCP-001; E10 T15a): [`Handicap::None`] by default; any seat's.
+    pub handicap: Handicap,
+}
+
+/// A player's starting bonus choice (GAM-BON-001 to -004; E10 T15a, increment 3's design note
+/// §40), in the original's code order (the record's +0x6C, 0 to 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BonusChoice {
+    /// A treasure on the player's first hero (GAM-BON-004).
+    Artifact,
+    /// Gold (GAM-BON-002).
+    Gold,
+    /// The player's faction's resource (GAM-BON-003).
+    Resource,
+    /// Drawn when the game is built (GAM-BON-001): any of the three with a first hero, gold or
+    /// resource without one.
+    Random,
+}
+
+/// A player's handicap (GAM-HCP-001; E10 T15a), in the original's order (+0x78, 0 to 2): the
+/// share of its starting amounts, and from T15b of its day's income, it keeps (the adventure
+/// part's `[params.start]` shares, the original's 85 and 70 percent).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Handicap {
+    /// None.
+    #[default]
+    None,
+    /// Mild.
+    Mild,
+    /// Severe.
+    Severe,
+}
+
+/// A player's starting bonus as the game gave it (E10 T15a, increment 3's design note §46): the
+/// choice, a `Random` one drawn. Public: the original's scenario information shows every
+/// colour's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bonus {
+    /// The Artifact: a treasure on the first hero, or nothing without one (`ADV-QUIRK-70`).
+    Artifact,
+    /// Gold.
+    Gold,
+    /// The faction's resource, or nothing without a faction.
+    Resource,
 }
 
 /// Where a hero's army comes from.
@@ -166,7 +215,8 @@ pub struct GameSetup {
     /// The players in colour order; a player's [`PlayerId`] is its index here.
     pub players: Vec<PlayerSetup>,
     /// The game's difficulty: a row of the ruleset's starting resources, from 0 (easy; 4 is
-    /// impossible in the original packs). Every player starts with its human row (GAM-RES-002).
+    /// impossible in the original packs). Each player starts with its seat's row: the human row
+    /// when it counts as human, the computer row otherwise (GAM-RES-002; E10 T15a).
     pub difficulty: u8,
     /// The static map.
     pub map: MapSetup,

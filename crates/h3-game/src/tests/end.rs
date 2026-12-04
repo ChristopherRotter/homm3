@@ -81,6 +81,8 @@ fn three(humans: [bool; 3], teams: [u8; 3]) -> GameSetup {
         human: true,
         team: 2,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     });
     setup.heroes.push(GameHeroSetup {
         hero_type: Some(ORRIN),

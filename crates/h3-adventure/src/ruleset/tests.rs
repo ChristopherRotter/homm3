@@ -109,6 +109,7 @@ fn params() -> AdventureParamsDef {
         dwellings: None,
         market: None,
         spells: None,
+        start: None,
     }
 }
 
@@ -118,10 +119,16 @@ fn starting() -> Vec<StartingResourcesDef> {
         StartingResourcesDef {
             human: vec![(key("t:gold"), 3000), (key("t:wood"), 5)],
             computer: vec![(key("t:gold"), 500)],
+            computer_gold: [1, 1],
+            computer_quarter: Vec::new(),
+            computer_sevenths: 0,
         },
         StartingResourcesDef {
             human: vec![(key("t:gold"), 2000)],
             computer: vec![],
+            computer_gold: [1, 1],
+            computer_quarter: Vec::new(),
+            computer_sevenths: 0,
         },
     ]
 }
@@ -1177,6 +1184,9 @@ fn one_pack_provides_the_starting_resources() {
             pack(p, "v").starting_resources = vec![StartingResourcesDef {
                 human: vec![(key("u:gem"), 1)],
                 computer: vec![],
+                computer_gold: [1, 1],
+                computer_quarter: Vec::new(),
+                computer_sevenths: 0,
             }];
         })),
         AdventureCompileError::ReferenceOutsideDependencies {
@@ -1190,6 +1200,9 @@ fn one_pack_provides_the_starting_resources() {
             .map(|_| StartingResourcesDef {
                 human: vec![(key("t:gold"), MAX_GAIN)],
                 computer: vec![],
+                computer_gold: [1, 1],
+                computer_quarter: Vec::new(),
+                computer_sevenths: 0,
             })
             .collect();
     });
@@ -1724,6 +1737,7 @@ mod garrisons;
 mod prisons;
 mod rewards;
 mod spells;
+mod start;
 mod taverns;
 mod teleporters;
 mod towns;

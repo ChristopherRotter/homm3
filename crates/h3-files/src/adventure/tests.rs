@@ -801,11 +801,14 @@ fn the_players_choices_round_trip_through_the_file() {
     setup.players[0].start.choice = Some(FactionChoice::Fixed(faction));
     setup.players[0].start.pick = setup.offer(&rules, red).first().copied();
     assert!(setup.players[0].start.pick.is_some());
+    // Format 35 (E10 T15a): the bonus and the handicap.
+    setup.players[0].bonus = Some(BonusChoice::Gold);
+    setup.players[0].handicap = Handicap::Mild;
     let commands = vec![(Actor::Player(red), GameCommand::EndTurn)];
     let replay = Replay::record_commands(&rules, (&setup, map), 3, commands, 0).unwrap();
     let text = replay_to_toml(&replay).unwrap();
     let red_entry = format!(
-        "[[players]]\ncolour = 0\nhuman = true\nfaction = {}\nhero = {}\n",
+        "[[players]]\ncolour = 0\nhuman = true\nfaction = {}\nhero = {}\nbonus = \"gold\"\nhandicap = \"mild\"\n",
         faction.raw(),
         setup.players[0].start.pick.unwrap().raw()
     );
@@ -826,6 +829,18 @@ fn the_players_choices_round_trip_through_the_file() {
     let text = replay_to_toml(&kinds).unwrap();
     assert!(text.contains("faction = \"random\"\n"), "{text}");
     assert_eq!(parse_replay(&text).unwrap(), kinds);
+    for (bonus, handicap) in [
+        (Some(BonusChoice::Artifact), Handicap::Severe),
+        (Some(BonusChoice::Resource), Handicap::None),
+        (Some(BonusChoice::Random), Handicap::Mild),
+        (None, Handicap::None),
+    ] {
+        let mut chosen = kinds.clone();
+        chosen.players[1].bonus = bonus;
+        chosen.players[1].handicap = handicap;
+        let text = replay_to_toml(&chosen).unwrap();
+        assert_eq!(parse_replay(&text).unwrap(), chosen);
+    }
     // A file without them: the import's.
     let bare = &text[..text.find("[[players]]").unwrap()];
     assert!(parse_replay(bare).unwrap().players.is_empty());

@@ -2,7 +2,7 @@ commands = ["0 move 0 7,9,0 7,8,0 7,7,0 7,6,0 7,5,0"]
 checkpoints = []
 
 [replay]
-format = 34
+format = 35
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -22,7 +22,7 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0x00de211bfe1ede6e"
-adventure_ruleset_hash = "0x8fd1f08c87914e35"
+adventure_ruleset_hash = "0xe6ece335094a261c"
 town_ruleset_hash = "0x6aa94436113460aa"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -39,7 +39,7 @@ import_version = 32
 
 [result]
 day = 1
-final_hash = "0x5826e61d568bffdd"
+final_hash = "0xa7b2c795238be446"
 
 [[players]]
 colour = 0

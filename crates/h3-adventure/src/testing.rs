@@ -76,6 +76,9 @@ fn starting_resources() -> Vec<StartingResourcesDef> {
     vec![StartingResourcesDef {
         human: vec![(key("t:gold"), 1000)],
         computer: vec![],
+        computer_gold: [1, 1],
+        computer_quarter: Vec::new(),
+        computer_sevenths: 0,
     }]
 }
 
@@ -295,6 +298,7 @@ pub(crate) fn rules() -> (Ruleset, AdventureRuleset) {
             dwellings: None,
             market: None,
             spells: None,
+            start: None,
         }),
         starting_resources: starting_resources(),
         ..AdventurePack::new(manifest("t", &[]))
@@ -588,6 +592,7 @@ pub(crate) fn movement_rules_with(
             dwellings: None,
             market: None,
             spells: None,
+            start: None,
         }),
         starting_resources: starting_resources(),
         ..AdventurePack::new(manifest("t", &[]))

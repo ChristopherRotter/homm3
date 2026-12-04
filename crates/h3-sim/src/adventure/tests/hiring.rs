@@ -231,12 +231,12 @@ fn a_hire_dialog_is_answered_through_the_env() {
 /// v28 since E09 T58b, a town's artifact sale; v29 since E09 T59a, a town's war machine and boat;
 /// v30 since E09 T59b1, a town's University; v31 since E09 T59b2, a town's transformation; v32
 /// since E10 T4, whether the game is endless; v33 since E10 T6a, the host's hand-over; v34 since E09
-/// T70, a town's upgrade): a recorded
+/// T70, a town's upgrade; v35 since E10 T15a, the players' bonus and handicap): a recorded
 /// game of a hire dialog's answers, a purchase and its `Close`, verifies (endless, as the env's
 /// game is until E10 T6b).
 #[test]
 fn a_replay_records_a_hire_dialogs_answers() {
-    assert_eq!(replay::REPLAY_FORMAT_VERSION, 34);
+    assert_eq!(replay::REPLAY_FORMAT_VERSION, 35);
     let (mut env, mut commands) = hired("t:several");
     for action in [Action::hire(2), Action::decline()] {
         let (_, command) = env.step_decoded(RED, action, &mut Vec::new()).unwrap();

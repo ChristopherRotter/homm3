@@ -383,6 +383,8 @@ impl Accumulator {
                 human: true,
                 team: 0,
                 start: Default::default(),
+                bonus: None,
+                handicap: Default::default(),
             }],
             difficulty: DEFAULT_DIFFICULTY,
             map,
