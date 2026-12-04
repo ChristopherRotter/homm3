@@ -50,6 +50,12 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1a, `ai/e31-t4d1a`, `cross-lane` with the user's consent;
+  **in your paths, for your review; nothing to build**): `AdventureState::fortune(index)`
+  (`state/visitables.rs`), a Fountain of Fortune's luck this week, none for another object;
+  `visit_fortune` reads it, its tests in `state/tests/visitables.rs` assert it. The computer's
+  value without AI-QUIRK-1 reads it where its player knows the fountain (the fixed side of survey
+  §5.5 #3, as the original's code reads it); never shown to a player.
 - 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
   AI-Q52; **in your paths, for your review; nothing to do**): `quirk.computer.original_ai_slips`
   (AI-QUIRK-1, registry position 80) is on in `base:faithful`, so its core ruleset hash moved

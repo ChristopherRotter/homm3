@@ -382,6 +382,8 @@ fn each_fountain_of_fortune_gives_its_own_value_under_the_one_mark_of_every_foun
     let objects = [("t:fountain", ONTO[0], 1), ("t:fountain", ONTO[1], 1)];
     let mut s = state(&rules, &objects);
     s.fortunes = Some(Arc::from([3, -1].as_slice()));
+    // Each fountain's value by its object (E31 T4d1a: the computer's read).
+    assert_eq!([s.fortune(0), s.fortune(1)], [Some(3), Some(-1)]);
     // The second first, around the first (over (1, 2), not from above): its own value, the
     // second's.
     let (outcome, events) = go(&mut s, &rules, &[p(1, 2), ONTO[1]], (1, 0));
@@ -433,6 +435,7 @@ fn a_map_without_a_fountain_has_no_values_to_draw() {
     let rules = visitable_rules(true);
     let none = state(&rules, &[("t:idol", ONTO[0], 1)]);
     assert!(none.fortunes.is_none());
+    assert_eq!(none.fortune(0), None);
     let mut s = none.clone();
     s.start_week(&rules.0, &rules.1, &mut stream(), &mut Vec::new());
     assert!(s.fortunes.is_none());

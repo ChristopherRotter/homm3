@@ -32,6 +32,7 @@ use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord, index_creature};
 
 use super::fight::{self, Fighter};
+use super::slips;
 use super::spells::{self, SpellGains};
 use super::start::Record;
 use super::turn::{counted, primary_sum_of, towns_of};
@@ -537,10 +538,6 @@ pub(super) fn own_morale_and_luck(
     })
 }
 
-/// The slip of `ai_morale_change_value` 0x435850 (survey §5.5 #3: a rise from below 0 valued as
-/// crossing 0), ported as read until AI-QUIRK-1 (increment 4).
-pub(super) const SLIP: bool = true;
-
 /// The hero's Necromancy share's room (0x432640, 0x4333A0): `h = trunc((1.0 − s) × 100.0)` of its
 /// share `s` (`hero_necromancy_power` 0x4E3CD0 in single precision: `h3_heroes::necromancy`,
 /// with its owner's towns' part since E09 T69a, TWN-NEC-001 and E09 decision 265, capped at 1.0
@@ -614,11 +611,11 @@ impl Effect {
                 } else {
                     v.morale
                 };
-                of_army(change_value(m, p, morale_values(), SLIP), a)
+                of_army(change_value(m, p, morale_values(), slips(v.rules)), a)
             }
             Luck(p) => {
                 let l = if worn { v.luck.wrapping_sub(p) } else { v.luck };
-                of_army(change_value(l, p, luck_values(), SLIP), a)
+                of_army(change_value(l, p, luck_values(), slips(v.rules)), a)
             }
             Scouting(p) => word(v.hero.on_map.max_movement).wrapping_mul(p) / 100,
             Necromancy(p) => {
@@ -709,12 +706,13 @@ fn spell_block(v: &Valued<'_>, p: i32, worn: bool, counted: bool) -> i32 {
 /// read 0 with the Hourglass worn, §4.1 (i)).
 fn enemy(v: &Valued<'_>, (values, own): ((X87, X87), i32), counted: bool) -> i32 {
     let a = SignedX87::int(v.army.into());
-    let base = change_value(0, 2, values, SLIP).times(a).ftol();
+    let slip = slips(v.rules);
+    let base = change_value(0, 2, values, slip).times(a).ftol();
     let m = own.clamp(-3, 3);
     if counted || m <= 0 {
         return base;
     }
-    change_value(m, -m, values, SLIP)
+    change_value(m, -m, values, slip)
         .times(a)
         .plus(SignedX87::int(base.into()))
         .ftol()
@@ -1010,7 +1008,8 @@ pub(super) fn hero_value(v: &Valued<'_>, item: ArtifactInstance, worn: bool, cou
     }
 }
 
-/// The Ballista's value ([`hero_value`]; 0x43373E to 0x4337D1).
+/// The Ballista's value ([`hero_value`]; 0x43373E to 0x4337D1): `q s / (q + s)` in 32 bits with
+/// AI-QUIRK-1 (`q s` wraps for a large army: survey §5.5 #18, the slip), in 64 bits without it.
 fn ballista(v: &Valued<'_>) -> i32 {
     let (details, core) = (v.hero.details, v.rules.core());
     let (attack, _) = h3_heroes::attack_defense(details, core);
@@ -1019,8 +1018,16 @@ fn ballista(v: &Valued<'_>) -> i32 {
     let s = s0.wrapping_add(i32::from(v.skill(ARTILLERY)).wrapping_mul(s0) / 2);
     let sum = i32::from(primary_sum_of(details, core));
     let q = v.army.wrapping_mul(sum.wrapping_add(40)) / 40;
-    q.wrapping_mul(s)
-        .checked_div(q.wrapping_add(s))
+    if slips(v.rules) {
+        return q
+            .wrapping_mul(s)
+            .checked_div(q.wrapping_add(s))
+            .unwrap_or(0);
+    }
+    let (q, s) = (i64::from(q), i64::from(s));
+    (q * s)
+        .checked_div(q + s)
+        .and_then(|value| i32::try_from(value).ok())
         .unwrap_or(0)
 }
 

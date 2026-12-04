@@ -39,6 +39,7 @@ fn valued_rules() -> GameRuleset {
         creature.info.fight_value = fight;
         creature.info.ai_value = ai;
     }
+    crate::computer::tests::with_slips(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 2);
     adventure.object_types.push(ObjectTypeDef {

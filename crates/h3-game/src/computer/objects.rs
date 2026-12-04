@@ -37,7 +37,7 @@ use h3_content::{CreatureFlag, CreatureTypeId, ResourceId};
 use h3_heroes::PrimarySkill;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 
-use super::artifacts::{self, SLIP};
+use super::artifacts;
 use super::towns::Asked;
 use super::turn::primary_sum_of;
 use crate::{GameRuleset, GameState};
@@ -582,15 +582,19 @@ fn luck(asked: Asked<'_, '_>) -> i32 {
 }
 
 /// The bare value of a morale change by `c` (`ai_morale_change` 0x435830 from the hero's own
-/// morale, a fraction).
+/// morale, a fraction; a rise from below 0 valued as one across 0 with AI-QUIRK-1, E23's slip 12
+/// in the computer's calls).
 fn morale_change(asked: Asked<'_, '_>, c: i32) -> SignedX87 {
     let m = i32::from(asked.morale());
-    h3_battle::estimate::change_value(m, c, h3_battle::estimate::morale_values(), SLIP)
+    let slip = super::slips(asked.hero.rules);
+    h3_battle::estimate::change_value(m, c, h3_battle::estimate::morale_values(), slip)
 }
 
-/// The bare value of a luck change by `c` from `l` (`ai_luck_change` 0x435960, a fraction).
-fn luck_change(l: i32, c: i32) -> SignedX87 {
-    h3_battle::estimate::change_value(l, c, h3_battle::estimate::luck_values(), SLIP)
+/// The bare value of a luck change by `c` from `l` (`ai_luck_change` 0x435960, a fraction; the
+/// rise from below 0 as [`morale_change`]'s).
+fn luck_change(asked: Asked<'_, '_>, l: i32, c: i32) -> SignedX87 {
+    let slip = super::slips(asked.hero.rules);
+    h3_battle::estimate::change_value(l, c, h3_battle::estimate::luck_values(), slip)
 }
 
 /// `x` times the hero's strength, truncated (double precision).
@@ -609,16 +613,21 @@ fn morale_gain(asked: Asked<'_, '_>, c: i32) -> i32 {
 }
 
 /// The value of `c` points of luck to the hero (`ai_luck_gain_value` 0x527D80; CPU-OBJ-002): when
-/// its luck plus `c` passes 3, its luck is taken as 3 less its luck (survey §5.5 #4, a slip
-/// ported as read: the change is not capped); the change times its strength. The original's 0
-/// for a `c` not above 0 there is left out: with the luck held to 3 it cannot pass 3.
+/// its luck plus `c` passes 3, with AI-QUIRK-1 its luck is taken as 3 less its luck (survey §5.5
+/// #4, the slip: the change is not capped), without it the change is capped at 3 less its luck
+/// (as the morale's change value caps); the change times its strength. The original's 0 for a `c`
+/// not above 0 there is left out: with the luck held to 3 it cannot pass 3.
 // rule: CPU-OBJ-002
 fn luck_gain(asked: Asked<'_, '_>, c: i32) -> i32 {
-    let mut l = luck(asked);
+    let (mut l, mut c) = (luck(asked), c);
     if l + c > 3 {
-        l = 3 - l;
+        if super::slips(asked.hero.rules) {
+            l = 3 - l;
+        } else {
+            c = 3 - l;
+        }
     }
-    of_strength(asked, luck_change(l, c))
+    of_strength(asked, luck_change(asked, l, c))
 }
 
 /// The hero's movement points left (+0x4D) as the original's `i32`.
