@@ -458,7 +458,7 @@ checks that every change is told.
 ### The scenario's conditions and the score (E10 increment 2)
 
 ADR-0017 points 1, 8, 9 and 10 (E10 decisions 34 to 42; the design note `epics/E10-design.md`
-§22 to §35; rules GAM-VIC, GAM-LOS, GAM-SCO). The build tasks E10 T10a to T10c implement it, each
+§22 to §35; rules GAM-VIC, GAM-LOS, GAM-SCO). The build tasks E10 T10a1 to T10c implement it, each
 with its view tests; the fold gate checks that every change is told.
 
 - **The conditions are public, with their ids:** every viewer sees the settled victory and loss
@@ -476,6 +476,16 @@ with its view tests; the fold gate checks that every change is told.
 - **The score is the viewer's own:** a winning human's score is in its own view only.
 - **The loss's hero is validated against the state:** `Manage::Dismiss` naming it is refused
   (typed, changing nothing), whatever the command says.
+- *As built (E10 T10a1 to T10c; audited by T12):* the view is `GameObservation::conditions`
+  (`ConditionsView`), made from the settled victory and loss alone, so no latch can reach it; a
+  hero by its record's type (a drawn random hero's as drawn), goal 7 as `GoalView::Monster` with
+  no field; the same for every viewer, in the snapshot on the wire (protocol v95), no event. The
+  import refuses a town tile naming no town and a negative amount, the reader codes 11 and 12, the
+  setup's check what the game lacks (`GameSetupError::Condition`). The end's reasons
+  (`EndReason::Goal`, `Lost`, `TimeOut`) are public with the result. The score is
+  `GameObservation::score`, the viewer's own; `GameOver` carries it per viewer, the session adding
+  each viewer's own (protocol v100), never another's. The loss's hero's dismissal is refused
+  `ManageError::Critical` (protocol v98).
 
 ## Denial of service and resource limits
 
