@@ -36,6 +36,8 @@ fn with_tan() -> Arc<GameSetup> {
         human,
         team: 2,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     });
     Arc::new(setup)
 }

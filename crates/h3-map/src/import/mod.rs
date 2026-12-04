@@ -1183,6 +1183,9 @@ fn players(map: &RawMap) -> (Vec<PlayerSetup>, [Option<PlayerId>; 8]) {
                     teams.of_player[usize::from(colour)]
                 }),
             start: PlayerStart::default(),
+            // E10 T15a (decision 58): a map holds no bonus and no handicap; the host chooses.
+            bonus: None,
+            handicap: Default::default(),
         });
     }
     (players, colours)

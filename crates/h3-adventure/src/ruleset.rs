@@ -57,8 +57,11 @@ pub use rewards::{
 };
 pub use spells::{AdventureSpell, AdventureSpellDef, SpellParams};
 use spells::{Bindings, check_spells, compile_spells, hash_spells};
-use starting::compile_starting;
-pub use starting::{MAX_DIFFICULTIES, StartingResources, StartingResourcesDef};
+pub use starting::{
+    BonusResource, BonusResourceDef, MAX_DIFFICULTIES, MAX_SEVENTHS, StartParams, StartParamsDef,
+    StartingResources, StartingResourcesDef,
+};
+use starting::{compile_bonus_resource, compile_start_params, compile_starting};
 pub use trades::{
     Altar, AltarDef, AltarFactionDef, AltarScreens, HillFort, MAX_STOCK, Market, MarketScreen,
     WarMachineFactory, WarMachineFactoryDef,
@@ -214,6 +217,9 @@ pub struct AdventureParamsDef {
     /// The adventure spells' parameters (E08 T142a; increment 15's design note §3): required
     /// when the part binds Summon Boat, Scuttle Boat or Dimension Door.
     pub spells: Option<SpellParams>,
+    /// The start's parameters (E10 T15a; increment 3's design note §45): the starting bonus's
+    /// and the handicaps'; none: no bonus is given and no handicap cuts anything.
+    pub start: Option<StartParamsDef>,
 }
 
 /// The market's parameters in a pack (`[params.market]`; E08 T132a2, increment 14's design note
@@ -479,6 +485,8 @@ pub struct AdventurePack {
     /// The core spells that act on the adventure map and how (E08 T142a; increment 15's design
     /// note §3, ADV-SPL-001).
     pub spells: Vec<AdventureSpellDef>,
+    /// The starting bonus Resource of the pack's factions (E10 T15a, GAM-BON-003).
+    pub bonus_resources: Vec<BonusResourceDef>,
 }
 
 /// A terrain walker in a pack (E08 T40, ADV-MOV-003): an army with a stack of `creature` counts
@@ -522,6 +530,7 @@ impl AdventurePack {
             random_dwellings: Vec::new(),
             altar_factions: Vec::new(),
             spells: Vec::new(),
+            bonus_resources: Vec::new(),
         }
     }
 }
@@ -588,6 +597,7 @@ pub struct AdventureParams {
     dwellings: Option<DwellingParams>,
     market: Option<MarketParams>,
     spells: Option<SpellParams>,
+    start: Option<StartParams>,
 }
 
 /// The compiled [`BattleTerrainsDef`].
@@ -730,6 +740,12 @@ impl AdventureParams {
     pub const fn spells(&self) -> Option<&SpellParams> {
         self.spells.as_ref()
     }
+
+    /// The start's parameters, if the packs give them (E10 T15a; increment 3's design note §45):
+    /// the starting bonus's and the handicaps' (GAM-BON-001 to -004, GAM-HCP-001).
+    pub const fn start(&self) -> Option<&StartParams> {
+        self.start.as_ref()
+    }
 }
 
 /// Why the adventure packs could not be compiled into an [`AdventureRuleset`].
@@ -835,6 +851,13 @@ pub enum AdventureCompileError {
         /// Why.
         reason: &'static str,
     },
+    /// A faction's bonus Resource entry is invalid or given twice (E10 T15a, GAM-BON-003).
+    BonusResource {
+        /// The faction.
+        faction: String,
+        /// Why.
+        reason: &'static str,
+    },
     /// A random dwelling table's type of a level does not fit it (E08 T93a, ADV-DWL-005).
     RandomDwelling {
         /// The table's faction.
@@ -913,6 +936,9 @@ impl fmt::Display for AdventureCompileError {
             Self::AltarFaction { faction, reason } => {
                 write!(f, "altar entry of `{faction}`: {reason}")
             }
+            Self::BonusResource { faction, reason } => {
+                write!(f, "bonus resource of `{faction}`: {reason}")
+            }
             Self::RandomDwelling {
                 faction,
                 level,
@@ -944,6 +970,8 @@ pub struct AdventureRuleset {
     altar_factions: Vec<(FactionId, AltarScreens)>,
     /// The adventure spells' bindings in spell order (E08 T142a).
     spells: Vec<(SpellId, AdventureSpell)>,
+    /// The starting bonus Resource by faction, in faction order (E10 T15a, GAM-BON-003).
+    bonus_resources: Vec<(FactionId, BonusResource)>,
     /// What may make the bound spells without a target available to a hero (E08 T144a1, E08
     /// decision 422: the game's listing of the casts on the map), derived from the core and the
     /// bindings at compile; not hashed (it follows from both).
@@ -971,6 +999,7 @@ struct Tables {
     random_dwellings: BTreeMap<FactionId, [ObjectTypeId; DWELLING_LEVELS]>,
     altar_factions: BTreeMap<FactionId, AltarScreens>,
     spells: Bindings,
+    bonus_resources: BTreeMap<FactionId, BonusResource>,
 }
 
 /// The parameters with the battle terrains, the monsters' price resource and (E08 T83a) the
@@ -981,6 +1010,7 @@ struct ResolvedParams {
     price: Option<ResourceId>,
     month_creatures: Vec<CreatureTypeId>,
     market: Option<MarketParams>,
+    start: Option<StartParams>,
 }
 
 impl AdventureRuleset {
@@ -1059,6 +1089,7 @@ impl AdventureRuleset {
             random_dwellings: tables.random_dwellings.into_iter().collect(),
             altar_factions: tables.altar_factions.into_iter().collect(),
             spells: tables.spells.into_iter().collect(),
+            bonus_resources: tables.bonus_resources.into_iter().collect(),
             cast_sources: SpellSources::default(),
             target_sources: SpellSources::default(),
             hash: 0,
@@ -1198,6 +1229,15 @@ impl AdventureRuleset {
             .ok()
             .and_then(|i| self.altar_factions.get(i))
             .map(|&(_, screens)| screens)
+    }
+
+    /// The starting bonus Resource of `faction` (GAM-BON-003, E10 T15a), if a pack names it.
+    pub fn bonus_resource(&self, faction: FactionId) -> Option<&BonusResource> {
+        self.bonus_resources
+            .binary_search_by_key(&faction, |&(f, _)| f)
+            .ok()
+            .and_then(|i| self.bonus_resources.get(i))
+            .map(|(_, entry)| entry)
     }
 
     /// The adventure parameters.
@@ -1429,6 +1469,19 @@ impl CanonicalHash for AdventureRuleset {
         }
         // v26 (E08 T142a): the adventure spells.
         hash_spells(h, &self.spells, self.params.spells.as_ref());
+        // v28 (E10 T15a): the start's parameters, then the bonus Resource by faction.
+        match &self.params.start {
+            None => h.write_u8(0),
+            Some(start) => {
+                h.write_u8(1);
+                start.hash_into(h);
+            }
+        }
+        h.write_len(self.bonus_resources.len());
+        for (faction, entry) in &self.bonus_resources {
+            faction.hash_into(h);
+            entry.hash_into(h);
+        }
     }
 }
 
@@ -1532,6 +1585,9 @@ fn compile_pack(
     for def in &pack.altar_factions {
         compile_altar_faction(&scope, def, &mut tables.altar_factions)?;
     }
+    for def in &pack.bonus_resources {
+        compile_bonus_resource(&scope, def, &mut tables.bonus_resources)?;
+    }
     compile_spells(&scope, &pack.spells, &mut tables.spells)?;
     for key in &pack.not_random_monsters {
         if !closure.contains(key.pack()) {
@@ -1624,12 +1680,18 @@ fn compile_pack(
             .as_ref()
             .map(|def| compile_market_params(&scope, def))
             .transpose()?;
+        let start = params
+            .start
+            .as_ref()
+            .map(|def| compile_start_params(&scope, def))
+            .transpose()?;
         tables.params = Some(ResolvedParams {
             def: params.clone(),
             battle,
             price,
             month_creatures,
             market,
+            start,
         });
     }
     Ok(())
@@ -1803,6 +1865,7 @@ fn validate_params(
         price,
         month_creatures,
         market,
+        start,
     } = resolved;
     let reason = if def.land_points.is_empty() {
         Some("land_points is empty")
@@ -1863,6 +1926,7 @@ fn validate_params(
             dwellings: def.dwellings,
             market,
             spells: def.spells,
+            start,
             months: def
                 .months
                 .zip(month_monster)

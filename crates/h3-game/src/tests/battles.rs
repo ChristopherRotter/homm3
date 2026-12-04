@@ -42,6 +42,8 @@ fn three_players() -> GameSetup {
         human: true,
         team: 2,
         start: Default::default(),
+        bonus: None,
+        handicap: Default::default(),
     });
     setup.map.tiles[10].coast = true;
     setup.heroes.extend([

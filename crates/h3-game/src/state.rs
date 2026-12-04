@@ -36,7 +36,8 @@ use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
 use crate::{
-    GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Loss, TimedEventSetup, Victory,
+    Bonus, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Handicap, Loss,
+    TimedEventSetup, Victory, start,
 };
 pub(crate) use goals::Moment;
 pub(crate) use levels::Progression;
@@ -82,6 +83,12 @@ struct PlayerState {
     /// `None` for its −1): set to 7 by the check that finds heroes and no town, lowered at each
     /// of its turn ends, cleared by a town. Its owner's alone in the observation.
     days_without_town: Option<u8>,
+    /// Its handicap (GAM-HCP-001; E10 T15a, [`crate::PlayerSetup::handicap`]), fixed for the game:
+    /// the day's income reads it (T15b). Public.
+    handicap: Handicap,
+    /// Its starting bonus as given (E10 T15a, increment 3's design note §46): none without a
+    /// choice. Public.
+    bonus: Option<Bonus>,
 }
 
 /// A pending decision (ADR-0017 point 6, GAM-DEC-001; E08 T14b): what its owners must answer
@@ -466,7 +473,7 @@ impl GameState {
     /// The first [`GameSetupError`] found, in the order of [`GameSetup::validate`].
     pub fn new(rules: &GameRuleset, setup: &GameSetup, seed: u64) -> Result<Self, GameSetupError> {
         // rule: GAM-RES-002
-        let start = rules
+        let row = rules
             .adventure()
             .starting_resources()
             .get(usize::from(setup.difficulty))
@@ -474,7 +481,7 @@ impl GameState {
         let mut draws = Rng::for_stream(seed, StreamId::SETUP);
         // E09 T7b2b: the main towns' heroes follow the setup's (TWN-SET-009); E09 T37b: the
         // customised types' records follow them, each store hero's customisations as built.
-        let (part, mut heroes, pool, mut towns, customs) =
+        let (part, mut heroes, mut pool, mut towns, customs) =
             setup.adventure_setup(rules, &mut draws)?;
         let mut adventure = AdventureState::new(rules.core(), rules.adventure(), &part, &mut draws)
             .map_err(GameSetupError::Adventure)?;
@@ -509,6 +516,20 @@ impl GameState {
         // rule: TWN-GRO-007
         // E09 T26b: the Portals of Summoning the setup built, after every other placeholder.
         town::portal::at_setup(&adventure, &mut towns, rules, &mut draws);
+        // E10 T15a (increment 3's design note §41): each player's row, bonus and handicap, the
+        // bonus's draws before the merchants' (GAM-BON-004: their picker sees its artifact given).
+        let started = start::run(
+            rules,
+            setup,
+            row,
+            &mut start::Built {
+                part: &part,
+                heroes: &mut heroes,
+                pool: &mut pool,
+                adventure: &mut adventure,
+            },
+            &mut draws,
+        );
         // rule: TWN-STK-001
         // E09 T57: the Artifact Merchants' stock, the setup stream's last draws.
         town::merchants::at_setup(&mut adventure, rules, &mut draws);
@@ -527,7 +548,8 @@ impl GameState {
             .players
             .iter()
             .zip(0..=u8::MAX)
-            .map(|(player, index)| PlayerState {
+            .zip(&started.bonuses)
+            .map(|((player, index), &bonus)| PlayerState {
                 colour: player.colour,
                 human: player.human,
                 team: player.team,
@@ -535,6 +557,8 @@ impl GameState {
                 acting: false,
                 defeated: None,
                 days_without_town: None,
+                handicap: player.handicap,
+                bonus,
             })
             .collect();
         // rule: GAM-VIC-001, GAM-VIC-002
@@ -548,7 +572,7 @@ impl GameState {
             .collect();
         let mut state = Self {
             seed,
-            treasuries: Treasuries::new(players.len(), start.human()),
+            treasuries: Treasuries::from_rows(rules.core().resources().len(), &started.treasuries),
             decisions: None,
             rests: Vec::new(),
             players,
@@ -1790,6 +1814,34 @@ impl GameState {
         self.players.get(player.index()).map(|p| p.human)
     }
 
+    /// A player's handicap (GAM-HCP-001, E10 T15a), if the player exists. Public (the original's
+    /// scenario information shows every colour's; increment 3's design note §46).
+    pub fn handicap(&self, player: PlayerId) -> Option<Handicap> {
+        self.players.get(player.index()).map(|p| p.handicap)
+    }
+
+    /// Sets `player`'s handicap and drawn bonus (the state hash's tests: the same treasuries and
+    /// heroes with other choices).
+    #[cfg(test)]
+    pub(crate) fn set_start_choices(
+        &mut self,
+        player: PlayerId,
+        handicap: Handicap,
+        bonus: Option<Bonus>,
+    ) {
+        if let Some(p) = self.players.get_mut(player.index()) {
+            p.handicap = handicap;
+            p.bonus = bonus;
+        }
+    }
+
+    /// A player's starting bonus as the build gave it (GAM-BON-001 to -004, E10 T15a): none for
+    /// a player without a choice, or one that does not exist. Public, as [`Self::handicap`]; the
+    /// amounts are not told (the player sees its treasury and its hero).
+    pub fn bonus(&self, player: PlayerId) -> Option<Bonus> {
+        self.players.get(player.index()).and_then(|p| p.bonus)
+    }
+
     /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
     /// 2's design note §24): a goal the build dropped is [`Victory::Standard`], the standard flag
     /// as rewritten. Public (the original's scenario information; `docs/06-security.md`).
@@ -2103,14 +2155,30 @@ impl CanonicalHash for GameState {
             // v41 (E10 T3a): its team.
             h.write_u8(player.team);
             h.write_bool(player.acting);
-            // v43 (E10 T4): its defeat and its days without a town.
+            // v43 (E10 T4): its defeat and its days without a town. E10 T15a (v45's encoding
+            // extended, an unset player's unchanged): the days' byte's bit 1 marks a handicap,
+            // bit 2 a drawn bonus, each after the days in that order.
             hash_option(player.defeated.as_ref(), h);
-            match player.days_without_town {
-                None => h.write_u8(0),
-                Some(days) => {
-                    h.write_u8(1);
-                    h.write_u8(days);
-                }
+            let handicap = match player.handicap {
+                Handicap::None => None,
+                Handicap::Mild => Some(1),
+                Handicap::Severe => Some(2),
+            };
+            let bonus = player.bonus.map(|bonus| match bonus {
+                Bonus::Artifact => 0,
+                Bonus::Gold => 1,
+                Bonus::Resource => 2,
+            });
+            h.write_u8(
+                u8::from(player.days_without_town.is_some())
+                    | u8::from(handicap.is_some()) << 1
+                    | u8::from(bonus.is_some()) << 2,
+            );
+            for byte in [player.days_without_town, handicap, bonus]
+                .into_iter()
+                .flatten()
+            {
+                h.write_u8(byte);
             }
             player.rng.hash_into(h);
         }

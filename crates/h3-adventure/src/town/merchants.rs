@@ -74,6 +74,27 @@ impl AdventureState {
         merchants.marks = pool.into_marks();
     }
 
+    /// Draws one artifact of `class` from the random artifacts' pool on the marks kept, marked
+    /// given (ADV-OBJ-006's picker, as [`Self::draw_merchants`]' entries): the starting bonus
+    /// Artifact's treasure (GAM-BON-004; E10 T15a, the adventure lane's `cross-lane`, increment 3's
+    /// design note §44), which the game draws from the setup stream before the merchants' first
+    /// stock, so their picker sees it given (the original's `new_game_heroes` 0x4C035F before
+    /// `merchant_stock_draw` 0x4C0477). None where even the picker's fallback finds none.
+    // rule: GAM-BON-004
+    pub fn draw_start_artifact(
+        &mut self,
+        core: &Ruleset,
+        class: ArtifactClass,
+        draws: &mut Rng,
+    ) -> Option<ArtifactTypeId> {
+        // A fork's shared block is copied first; the game's own is drawn in place.
+        let merchants = Arc::make_mut(self.merchants_mut());
+        let mut pool = ArtifactPool::resume(core, mem::take(&mut merchants.marks));
+        let drawn = pool.draw(&[class], draws);
+        merchants.marks = pool.into_marks();
+        drawn
+    }
+
     /// Empties the stock's entry `entry` (TWN-MKT-004; E09 T58a1): a purchase at any town's
     /// Artifact Merchants, the entry empty for every town and player until the next month's draw
     /// (survey `E09-trades.md` §3.3). An entry past the stock changes nothing (the purchase's
