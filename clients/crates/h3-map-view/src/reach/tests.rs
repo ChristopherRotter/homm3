@@ -18,13 +18,14 @@ fn table() -> Vec<u8> {
 }
 
 /// A tree from (5, 5) with 1 000 points: east 900 left, east again 800, south-east passed, south
-/// from there 700.
+/// from there 700, guarded (E24 M5 T11d).
 fn moves() -> Moves {
     Moves {
         origin: wire(5, 5),
         points: 1000,
         steps: vec![2, 8 + 2, 3, 8 * 3 + 4],
         left: vec![901, 801, 0, 701],
+        guarded: vec![4],
     }
 }
 
@@ -52,6 +53,8 @@ fn a_reach_holds_each_tile_s_path_and_cost() {
     );
     let costs: Vec<((i32, i32), u32)> = reach.costs.into_iter().collect();
     assert_eq!(costs, [((6, 5), 100), ((6, 7), 300), ((7, 5), 200)]);
+    // E24 M5 T11d: the tile a monster guards by its node.
+    assert_eq!(reach.guarded.into_iter().collect::<Vec<_>>(), [(6, 7)]);
 }
 
 #[test]
@@ -72,6 +75,7 @@ fn a_reach_of_a_tree_that_does_not_read_is_none() {
         points: 100,
         steps: vec![2],
         left: vec![51],
+        guarded: Vec::new(),
     };
     assert_eq!(Reach::of(&edge, &table()), None);
     // No arrow for a pair of steps.
@@ -82,6 +86,7 @@ fn a_reach_of_a_tree_that_does_not_read_is_none() {
         points: 0,
         steps: Vec::new(),
         left: Vec::new(),
+        guarded: Vec::new(),
     };
     assert_eq!(Reach::of(&none, &table()), Some(Reach::default()));
 }

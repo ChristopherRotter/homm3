@@ -1,8 +1,9 @@
 # E35 — In the Wake of Gods (WoG)
 
 Status: **refined** 2026-11-30 (WOG-Q1); increment 1 closed 2026-12-01 at T1f (WOG-Q5: the
-oracle ERA 2.304, the ADR draft reviewed, the building cut); increment 2 refined, 3 to 14 cut,
-all waiting for E18 and the base game's epics · Lane: **wog** (code
+oracle ERA 2.304, the ADR draft reviewed, the building cut); increment 2 refined, 3 to 14 cut;
+E18's shape (ADR-0031) folded in 2026-12-04; increment 2 started 2026-12-04 with T2a (WOG-Q6),
+the rest waiting for the base game's epics · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -96,7 +97,9 @@ survey's §1 has it in full.
     at setup) and the user's model is **the packs' precedence**: when two packs change the same
     game aspect, the last applied wins; the user ranks WoG and HotA; a higher pack's variant
     behind a toggle that is off in the profile yields to the lower pack's (then SoD's). Handed to
-    E18 (survey §5.1 W4, W16) and the hota lane's inbox.
+    E18 (survey §5.1 W4, W16) and the hota lane's inbox. *E18 (ADR-0031 point 4, Q60 decision
+    2): the user's model as stated, its toggles game options chosen at setup, never profile
+    values.*
 15. **The split** (recommended): the wog lane builds `packs/wog/`, WoG's harvest (a `wog` module
     of `h3-harvest`) and a pure crate `h3-wog` (ranks, merging, gains, the Commander's model,
     WoGification; the shared layer like `h3-heroes`, never used by the battle); the owning lanes
@@ -118,6 +121,14 @@ survey's §1 has it in full.
     3.58f's bug, both ERA profiles have ERA's fix, `strict-fixed` fixes it.
 19. **The later layers are in the cut** (all three chosen): the computer player in WoG games (11),
     the generator (13) and WoG with HotA (14), each scoped at its start.
+
+**Decisions at E18's fold** (the user, 2026-12-04, WOG-Q6; E18 done, ADR-0031):
+
+20. **T2a is released** (recommended, over keeping it blocked and over all of T2a in one session),
+    cut in two: **T2a1** the shared pull request (`lanes.toml`'s paths, the rule context `wog`),
+    then **T2a2** the readers. Decision 4 still holds for T2b onwards.
+21. **The ADR draft stays Proposed** (recommended, over accepting it now as an ADR), slimmed to
+    WoG's own points on ADR-0031's shape; accepted at increment 2's checkpoint.
 
 ## Scope
 
@@ -157,8 +168,16 @@ owning lanes their rules), the options it builds (the survey's numbers, §4.2; e
 placed once: 213 rule options, 18 interface options to the clients, 2 out), its rules' homes, its
 ledger entries and its exit. **For every increment:**
 
-- **Waits for** E18's refinement (the shape, survey §5.1) and the base game's epics it names
-  (decision 4); E18 may reshape increments 2 and 3, and the cut is amended then.
+- **E18 is done** (2026-12-01, ADR-0031; folded 2026-12-04): survey §5.1's requirements are
+  ADR-0031's points (W1 counts point 7, W3 options point 5, W4 and W16 switches and the ranking
+  points 2 and 4, W5 profiles set flags only point 5, W6, W7 and W9 the new state point 8, W8,
+  W13 and W18 maps and numbers point 9, W15 off costs nothing points 6, 8 and 10, W19 point 11;
+  W2, W10, W11 and W14 the owning lanes' primitives and switch variants, points 1, 4 and 10; W12
+  the server's, W17 the clients'). The registries are built; the seam's new state and the ERA
+  columns are built by the increment that needs them, through a `shared/` pull request. **Each
+  increment waits for** the base game's epics it names (decision 4) and for the counts audit's
+  fixes its content meets (the owning lanes' `CT-` rows, `docs/rules/surveys/E18-extensions.md`
+  §2; levels 1 to 8 meet CT-1 and the town's and battle's rows).
 - **Tests:** each WoG rule with and without `wog`, with its option on and off and under the
   options it depends on; each switch under each variant; SoD's replays and hashes unchanged (exit
   criterion 4); the bench gate from the first build that touches per-stack data or a step (W15).
@@ -178,29 +197,37 @@ ledger entries and its exit. **For every increment:**
 
 ## Increment 2 — The `wog` pack, the options, the harness (refined)
 
-Refined 2026-12-01 at T1f (WOG-Q5). **Waits for** E18's refinement (the counts as parameters, the
-options' registry, the packs' ranking: W1, W3, W16, W18); T2a's readers and T2f's harness need
-nothing of E18's. Owner: the wog lane (decision 15), the shared parts by `shared/` pull requests.
+Refined 2026-12-01 at T1f (WOG-Q5); E18's shape folded in 2026-12-04: the options' registry, the
+packs' ranking and the switches are built (E18 T3 to T5), the counts are ADR-0031 point 7's
+parameters, their fixes in the owning lanes' inboxes. **T2a is released** (decision 20); T2b to
+T2e wait for the base game's epics (decision 4), T2b also for the counts' fixes a `wog` pack meets;
+T2f needs nothing of either. Owner: the wog lane (decision 15), the shared parts by `shared/` pull
+requests.
 
 Scope: ERA 2.304 + WoG 3.9.20's gameplay data harvested from the user's installation into
-`packs/wog/`, a pack on `sod` (ADR draft point 1); the options registered (point 2); the harness
+`packs/wog/`, a pack on `sod` (ADR draft point 1); the options' table (point 2); the harness
 under ERA. No rule is built (increments 3 onwards) and no map read (increment 8). Nothing of WoG's
 is committed but numbers and names (decision 6, Q13); the readers' tests use synthetic archives.
 
-- **T2a — The lane's paths and the readers.** A `shared/` pull request (`cross-lane`):
-  `lanes.toml` gives the wog lane `packs/wog/`, `h3-harvest`'s `wog` module, `crates/h3-wog/`,
-  `docs/rules/quirks-wog.md` and `docs/rules/catalog/wog.toml`; `arch.toml` places `h3-wog` in the
-  shared layer beside `h3-heroes` with the battle's forbidden edge; `check-rules` and the catalog's
-  README take the context `wog`. The `wog` module reads `hmm35wog.pac` and `wog scripts.pac`, the
-  tables by WoG's record rule (CRLF only: `TRAPS.md`, "The tables") and the mods' precedence
-  (`Mods/list.txt`: WoG Scripts over WoG). Acceptance: with original data, the readers list what
-  T1a's catalogue lists, entry for entry, and parse every table the pack takes.
+- **T2a — The lane's paths and the readers.** Cut in two (decision 20):
+  - **T2a1 — The paths.** A `shared/` pull request: `lanes.toml` gives the wog lane `packs/wog/`,
+    `h3-harvest`'s `wog` module (`crates/h3-harvest/src/wog*`), `crates/h3-wog/`,
+    `docs/rules/quirks-wog.md` and `docs/rules/catalog/wog.toml`; `check-rules`, the catalog's
+    README and `04-rules-and-sources.md` take the context `wog` (`WOG-`). `arch.toml`'s `h3-wog`
+    moves to increment 4, which creates the crate (`arch.toml` declares workspace members only).
+    *Done 2026-12-04 (#1420; log "E18's fold and T2a1").*
+  - **T2a2 — The readers.** The `wog` module reads `hmm35wog.pac` and `wog scripts.pac`, the
+    tables by WoG's record rule (CRLF only: `TRAPS.md`, "The tables") and the mods' precedence
+    (`Mods/list.txt`: WoG Scripts over WoG). Acceptance: with original data, the readers list what
+    T1a's catalogue lists, entry for entry, and parse every table the pack takes. The module sits
+    in the battle lane's crate: the wog lane's scoped verify builds no package of its own, so run
+    `h3-harvest`'s tests and clippy by hand (CI's full verify runs them).
 - **T2b — The pack's frame.** `packs/wog/` on `sod`: the edition's identity (ERA 2.304, WoG
   3.9.20; the hashes of `h3era.exe`, `era.dll`, `hmm35wog.pac` and `wog scripts.pac` pinned from
-  `E35-wog-era-2.304-files.tsv`), the counts in E18's shape (creatures 0 to 196, levels 1 to 8,
-  the artifacts, banks, object classes and specialty kinds of W1), WoG's number-to-key tables for
-  the harvest and the 0x33 import (W18). Acceptance: a game with `wog` loads; every SoD replay's
-  hash unchanged.
+  `E35-wog-era-2.304-files.tsv`), the counts as ADR-0031 point 7's parameters (creatures 0 to 196,
+  levels 1 to 8, the artifacts, banks, object classes and specialty kinds of W1; the owning lanes'
+  `CT-` fixes they meet first), WoG's number-to-key tables for the harvest and the 0x33 import
+  (ADR-0031 point 9). Acceptance: a game with `wog` loads; every SoD replay's hash unchanged.
 - **T2c — WoG's content.** Creatures 150 to 196 (`ZCrTrait.txt`: numbers and names; the abilities
   named for increments 4 to 6), the artifacts (WoG's rows, the ten Commander artifacts), the
   Commanders' tables (`znpc00`, `znpc01`), the experience tables (`crexpbon`, `crexpmod`,
@@ -213,14 +240,18 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
   against `crtraits.txt`), spells (`sptraits.txt`), artifacts, heroes, objects; each override
   traced to its table; ERA's values where the builds differ (survey §3.1: four creatures, two
   Fearless bonuses).
-- **T2e — The options.** The registry's entries in E18's shape: the 213 rule options (208 WoG, 5
-  ERA) with the key `option.wog.<name>`, WoG's number, kind and range, the single-player default,
-  the dependencies (§4.2) and the increment that builds each (below); the toggles of ERA's
-  switches (§5.2) declared, their variants unbuilt; the 18 interface options listed for the
-  clients; the 2 out not registered. An option stays off, and is refused when set, until its rule
-  is built (one stub per increment, `WOG-STUB-<n>`). Acceptance: a game with `wog` sets up; an
-  unbuilt option is refused by name; the options are recorded in the replay header and the
-  manifest (ADR draft point 4).
+- **T2e — The options' table.** The registry is ADR-0031 point 5's (E18 T4): an option declared
+  in `packs/wog/options.toml` is one the setup accepts, so each is declared by the increment that
+  builds its rule (its `requires` declared first or with it), and a toggle with its switch's
+  variant (a `[[switch]]` row). T2e writes the table the increments declare from: the 213 rule
+  options (208 WoG, 5 ERA) with the key `option.wog.<name>`, WoG's number, kind and range, the
+  single-player default, the dependencies (§4.2) and the increment that builds each (below); the
+  toggles of ERA's switches (§5.2) with their increment; the 18 interface options listed for the
+  clients; the 2 out not listed. Acceptance: a game with `wog` sets up; an option not yet declared
+  is refused by name as unknown; a declared one is recorded in the replay header and the manifest
+  (ADR-0031 point 6, built). *Agent's reading at the fold, to confirm at T2e:* declaring every
+  option at once with an "unbuilt" mark needs a shared change to `h3-pack` and the setup; the
+  table's home (harvest-side data beside the pack, or the survey) is T2e's call.
 - **T2f — The harness under ERA.** ERA 2.304 in an instance of its own under Wine, as E34's under
   HotA (`clients/capture/README.md`, "HotA"): the installation's copy with the mod list cut to
   WoG, WoG Scripts and Era Erm Framework (decision 8) and the oracle's configuration (ADR draft
@@ -241,8 +272,8 @@ ledger's columns, flags and switches; wog (the pack's toggles, the oracle's conf
 *Builds:* `base:era-base` and `base:era-fixed` (ADR draft point 5); two more defaults in every
 ledger entry; §5.3's flags (five off, four compared, BAT-QUIRK-25 split); the new flags for the SoD
 bugs ERA fixes that no ledger holds (§5.3; the lanes check them from T1f's notes, decision 17); the
-13 switches' `era` variants (§5.2): luck, Shackles of War, poison and Dispel, a monster's spell
-power, innate resistance (battle); the starting army, the map dwellings' growth with WoG's options 7
+14 switches' `era` variants (§5.2): luck, double damage, Shackles of War, poison and Dispel, a
+monster's spell power, innate resistance (battle); the starting army, the map dwellings' growth with WoG's options 7
 and 8, the Hill Fort, specialists' upgrades, the spells after Town Portal (adventure); the starting
 dwellings (town); the computer's spoils (ai); the Crypts' limit (rmg). *Options:* 7, 8. *Rules:*
 each `era` variant beside SoD's rule (BAT-LCK, BAT-FLE, GAM-SET, TWN-SET, ADV-HFT, …). *Ledgers:*
@@ -258,7 +289,8 @@ computer's stacks by difficulty, the gain switched off (906)); battle (the ranks
 facts in `BattleSetup`, their abilities in the closed primitive set or new primitives, the bench
 gate); adventure (every army operation keeps experience: merge, split, exchange, recruit, upgrade,
 losses; the gain after a battle in `h3-game`; neutral stacks); town (recruiting, upgrading and
-garrisons in `h3-towns`); shared (the seam's per-stack experience, E18's). *Options:* 900, 229,
+garrisons in `h3-towns`); shared (the seam's per-stack experience, ADR-0031 point 8; also
+`arch.toml`'s `h3-wog` beside `h3-heroes` with the battle's forbidden edge, moved from T2a). *Options:* 900, 229,
 231, 245, 742. *Rules:* `WOG-EXP`; `BAT-`, `ADV-`, `TWN-`. *Ledger (WoG):* 3.58f's rank, overflow,
 merging and out-of-battle gains; the computer's losses on upgrades, purchases and exchanges.
 *Exit:* stacks earn, keep and use experience as ERA's do, under 900 and each option it carries;
@@ -315,7 +347,7 @@ context each changes. *Exit:* every option on by default built and tested on and
 
 **10 — The options II: the rest (112).** *Owners:* adventure, battle and town by lane; the map
 rules (page 4: 111 to 130, 239) and the bans (page 5) each as one batch. *Exit:* every rule option
-built; the registry holds no unbuilt option.
+built and declared; the options' table (T2e) holds no undeclared rule option.
 
 **11 — The computer player in WoG games.** *Needs:* E31 (the original's computer player), the
 core. *Owner:* ai. *Builds:* a reading of what WoG and ERA change in the original computer (their
@@ -336,11 +368,12 @@ objects, banks and dwellings in generated maps (the extenders' generation, §4.3
 plugins (`RMG_CustomizeObjectProperties`, `XXL`, `Extended Object Limits`) and the HD templates
 stay out. *Exit:* cut at its start.
 
-**14 — WoG with HotA.** *Needs:* E18's answer to W19, E34's M4, increments 4 to 8. *Owners:* wog
-with hota and the owning lanes. *Builds:* what E18 decides for WoG's per-town and per-creature
-tables on HotA's content (W19: Commander classes and 8th levels for Cove, Factory and Bulwark,
-experience rows for HotA's creatures, WoGification's lists) and the numbers both claim at the
-import (W18). *Exit:* cut at its start.
+**14 — WoG with HotA.** *Needs:* E34's M4, increments 4 to 8. *Owners:* wog with hota and the
+owning lanes. *Builds:* E18's answer to W19 (ADR-0031 point 11: WoG's features absent on HotA's
+content until authored data, labelled with a source kind of its own): WoG's per-town and
+per-creature tables for HotA's content (Commander classes and 8th levels for Cove, Factory and
+Bulwark, experience rows for HotA's creatures, WoGification's lists), and the numbers both claim at
+the import (W18, ADR-0031 point 9). *Exit:* cut at its start.
 
 ## Exit criteria
 

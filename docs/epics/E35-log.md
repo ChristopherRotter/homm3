@@ -327,3 +327,34 @@ E18's shape.
 3 to 14 cut; `lanes.toml`'s comment: the paths join at T2a). **Not done, as scoped:** no code, no
 pack, no inbox item for increments 2 onwards (decision 17); the ADR draft stays Proposed until
 E18's shape.
+
+## E18's fold and T2a1 — the draft and the epic on ADR-0031, the lane's paths (2026-12-04, increment 2)
+
+With the user, in a cloud sandbox, docs and `xtask` only. E18 closed on 2026-12-01 (ADR-0031,
+Q61) and left two items in the inbox: fold its shape into the draft and the epic. WOG-Q6 at the
+start (one `AskUserQuestion` round of two): the fold and T2a's shared part this session, the
+readers next (decision 20); the draft stays Proposed until increment 2's checkpoint (decision 21).
+
+**The fold.** The draft keeps its 13 points' numbers (ADR-0031 and E18's log cite them): points 2
+to 4 now point to ADR-0031's points 5, 4 and 6 and keep only WoG's use (the keys, the dialog's
+defaults, the `requires`, ERA's variants behind `wog`'s toggles, on by default); point 5's
+profiles set flags only; point 7's shape is ADR-0031 point 8; point 8's shared row is the ERA
+columns and the seam's fields, a `shared/` pull request in the increment that needs them; points
+12 and 13 are done (ADR-0009 amendment 4, the vision). The epic: decision 14's note; "How the
+building is cut" maps W1 to W19 to ADR-0031's points and names what each increment still waits for
+(the base game's epics, the counts audit's `CT-` fixes); increment 2's T2a cut in two, T2b's counts
+and tables on ADR-0031 points 7 and 9, T2e rewritten as the options' table (an option declared in
+`options.toml` is one the setup accepts, so each is declared by the increment that builds it, and an
+undeclared one is refused by name as unknown: *agent's reading, to confirm at T2e*); increment 4
+takes `arch.toml`'s `h3-wog` (`arch.toml` declares workspace members only); increment 14 on
+ADR-0031 point 11. The battle lane's note of 2026-12-01 applied: the Ballista's and the Dread
+Knight's double damage is a switch (`switch.battle.double_damage`, survey §5.2, now 14 switches),
+no longer a "New flags" item of §5.3.
+
+**T2a1** (`shared/e35-t2a1`, #1420): `lanes.toml` gives the lane `packs/wog/`,
+`crates/h3-harvest/src/wog*`, `crates/h3-wog/`, `docs/rules/catalog/wog.toml` and
+`docs/rules/quirks-wog.md`; `xtask/src/rules.rs` takes the context `wog` (`WOG-`, a test); the
+catalog's README and `04-rules-and-sources.md` name it; README's, BACKLOG's and the global
+HANDOFF's rows. `check-lane` (shared: 7), `check-rules`, `check-docs`, `cargo test -p xtask` (77),
+fmt and clippy pass. **Finding for T2a2:** the `wog` module sits in the battle lane's crate, so the
+lane's scoped verify builds no package of its own: `h3-harvest`'s tests and clippy run by hand.

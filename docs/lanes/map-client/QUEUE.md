@@ -79,9 +79,12 @@ is that sub-lane's to take.
   live, not played again before the cover; `cross-lane`); T11c **done** 2026-12-04 (taken whole
   by the user at its start, one pull request; the log's "M5 T11c", design §5.51: the battle's
   tracks decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track
-  (MCL-Q95), the panel buttons' press sample, the battle's sound in the report; `cross-lane`).
-  **Next:** T11d, then the fourth hand test (its notes: whether the combat track comes about 7 s
-  into a battle, the report's `battle:` lines).
+  (MCL-Q95), the panel buttons' press sample, the battle's sound in the report; `cross-lane`);
+  T11d **done** 2026-12-04 (taken whole by the user, one pull request; the log's "M5 T11d", design
+  §5.52: the guarded tiles in the engine's `Moves`, protocol v109, MCL-Q37 (a) for them; a hosted
+  dialog's close drawn at once; `cross-lane`). **Next:** the fourth hand test (a kit `m5d`; its
+  notes: the attack cursor beside a guard, the options' Return at once, whether the combat track
+  comes about 7 s into a battle, the report's `battle:` lines).
 
 ### E24 M8 T0 — M8 refined with the user
 

@@ -104,6 +104,13 @@ pub const DIRECTIONS: [(i8, i8); 8] = [
 /// `MoveHero` takes them. `left[k - 1]` is 0 for a node no path ends on (a tile the path passes),
 /// else the points the hero would have left on node `k`'s tile plus 1: that tile is reachable,
 /// and the chain is its path. Each reachable tile is one node's.
+///
+/// Since v109 (E24 M5 T11d, the map-client lane's, `cross-lane`; MCL-Q37 (a) for the guarded
+/// tiles) `guarded` names the reachable tiles a monster guards (ADV-MON-005) by their nodes: a
+/// step there is the walk's last and the guard's visit (ADV-MON-006), which the reach's tree
+/// alone does not tell from a tile where the points run out; the original's cursor shows the
+/// attack over such a tile (`tile_cursor_kind` 0x40E280, the vision word's guard bit). Only the
+/// tiles the hero reaches over its owner's explored tiles, as the original's pathfinder's nodes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Moves {
@@ -115,6 +122,8 @@ pub struct Moves {
     pub steps: Vec<u32>,
     /// Each node's points left plus 1, 0 for a tile a path passes; as many as `steps`.
     pub left: Vec<u32>,
+    /// The nodes (from 1, ascending) of the reachable tiles a monster guards (v109).
+    pub guarded: Vec<u32>,
 }
 
 impl Moves {
@@ -147,6 +156,18 @@ impl Moves {
             .filter(|&(_, &left)| left > 0)
             .map(|(tile, &left)| (tile, left - 1))
             .collect()
+    }
+
+    /// The reachable tiles a monster guards ([`Moves::guarded`], v109), in their nodes' order;
+    /// a node that names no reachable tile left out, none for a malformed tree.
+    pub fn guarded_tiles(&self) -> Vec<Pos> {
+        let nodes = self.nodes().unwrap_or_default();
+        let reached = |&k: &u32| {
+            let k = usize::try_from(k).unwrap_or(usize::MAX);
+            let left = *self.left.get(k.checked_sub(1)?)?;
+            (left > 0).then(|| nodes.get(k).copied()).flatten()
+        };
+        self.guarded.iter().filter_map(reached).collect()
     }
 
     /// The points the hero would have left on `to` (on its own tile: its points now), if it can
