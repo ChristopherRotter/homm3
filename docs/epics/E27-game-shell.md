@@ -248,6 +248,27 @@ The user, 2026-12-04 (M5 T7's start):
     screens), the user's answers, a fixer, every recipe played again, M5 and E27 closed in one
     session. Not chosen: two or three parts; the reviews with the replay first.
 
+The user, 2026-12-04 (M5 T7, at the reviews' end):
+
+115. **M5's review list accepted with the reviewers' changes; every finding fixed in T7** (as
+    recommended): items 8, 9, 12 and 15 reworded (12 a fix: the dialog given the host's mouse at
+    its open), the others kept with their notes; the reviewers' findings A2 to A7, B1, B3 to B7,
+    C1 to C7 fixed or written down here with their tests (design §47).
+116. **The map under a hosted dialog: still as the original, a graphics option; the edge scroll
+    stopped always** (CLT-Q184, the user's own answer): under the system options, Save's screen
+    and their boxes play runs the tick alone in `faithful` (the default and the comparisons'
+    setting); the first graphics option keeps the objects' step and the idle redraws going under
+    them; the edge scroll and a turn's expiry wait for the close in every setting. Built
+    `cross-lane` in `h3-map-view` and `h3-map-client` (A1), with the host giving the dialog its
+    mouse at the open (A3, B4) and Save's GENRLTXT 351 shown as play's own box after a whole
+    redraw (B2, the agent's reading of the answer); the end boxes' stillness the map-client
+    lane's inbox. Design §4.2 and decision 79's "the map's animations go on" corrected. Not
+    chosen: the original's stillness in both profiles with no option; the map-client lane's inbox.
+117. **Typed keys, the music across Restart, a failed save, the lose screen's wait** (as
+    recommended): the replay into play stops at a typed character `h3_sdl::Key` cannot name
+    (B1, no silent drop); CLT-Q185 (a): no "MainMenu" at Restart's loading screen, the restart
+    path's music read from the executable; CLT-Q186 (a) and CLT-Q187 (a): copied, as built.
+
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
 bugs fixed, reproduced for the comparisons only (`h3_render::Bugs`); every text through the
@@ -412,25 +433,30 @@ decisions and the log's marks):
    start whole again after it); the arrow drawn at the mouse, or the hardware cursor set to it.
 7. (T1b) Save's screen a second element hosted as the system options are (its game `Game` with
    `played`, the shape a load gives back).
-8. (T1c1) The replay's play: seed 0 (`REPLAY_SEED`), a first run's settings at play's start, a
-   poke of a setting's address the dialogs' setting.
-9. (T1c1) The replay's waits: a wait whose timeout is 0 takes the steps at the next (at most 8 in
-   a row); no pointer in play before the recipe's first move; the keys `h3_sdl::Key` lacks
-   `Key::Other`.
+8. (T1c1; reworded at T7) The replay's play: seed 0 (`REPLAY_SEED`), the run's settings the
+   recipe's registry (`--settings`, since T2b1), a poke of a setting's address the dialogs'
+   setting, reaching play when a dialog closes (later than the original's poke; every recipe's
+   pokes come before a dialog).
+9. (T1c1; reworded at T7) The replay's waits: a wait whose timeout is 0 takes the steps at the
+   next (at most 8 in a row); play given the recipe's point from its start (`Steps::pointer`,
+   since T2a); the keys `h3_sdl::Key` lacks `Key::Other` for hotkeys, a typed one into a hosted
+   dialog a stop (decision 117).
 10. (T1c2, T4a, T5b; decisions 102, 107) The in-play masks as measured: `opt-first`'s twelve
     boxes (the unicorn's to x 192 before a `load` clip), `adv-begin`'s gold number,
     `scn-save-none`'s `back` widened to its run's draws, none for a hot seat's begun map (under
     its box).
 11. (T2a) The shell's music starts with the map's clock, 100 ms after the original's (inaudible
     in the comparisons).
-12. (T2b2) The help popup's mouse point kept from the inputs, none before the first move.
+12. (T2b2; changed at T7) The help popup's mouse point kept from every input, a box's
+    included, the host's mouse given at the dialog's open (decision 115).
 13. (T3b) A restart's play: the loading screen and its fade as a begin's, the next seed the last
     one's plus one.
 14. (T4a; decision 102) The save recipes list the load's three made saves; on the map both park
     the pointer at (700, 300).
-15. (T4b; decision 104) No free-space check: a write failing for room gives GENRLTXT 709 over the
-    screen, another failure is told on standard error and play goes on; the status bar and hint
-    under GENRLTXT 351 play's (masked; the map-client lane's).
+15. (T4b; decision 104; reworded at T7) No free-space check: a write failing for room gives
+    GENRLTXT 709 over the screen, another failure is told on standard error and play goes on
+    (CLT-Q186 (a)); GENRLTXT 351 play's own box after the screen's close and a whole redraw
+    (decision 116: the bar emptied, the hint read again at the box's close).
 16. (T5a; decision 106) A clip across play's start: the shell's frames to the black, play's from
     it, play's first frame checked for the screen; a hot seat's load and its restart under the
     screen's names.
