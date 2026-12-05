@@ -466,3 +466,82 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         );
     }
 }
+
+#[test]
+fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
+    // E24 M5 T13 (the fifth hand test, design §5.54): on Judgement Day Blue's day-2 walk to
+    // 22,22 enters the zone of the Royal Griffins at 21,21, a random monster in the map file
+    // (`AVWmon3.def`, class 74, subclass 0); its fight, told where the walk stopped, drew the
+    // attack DEF's frame of creature 0 (the Pikemen), not of what the start made of it (5, the
+    // Royal Griffins: frame 10, the hero not left of it). The fifth kit's moves (`m5e-out`), the
+    // battle by Auto Combat; on the shipped map (skipped without the installation).
+    let install = crate::files::default_install();
+    let map = install.join("Maps/Judgement Day.h3m");
+    if !map.exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let game = begin(&map, None, (0, UNLIMITED), &rules).unwrap();
+    let script = "0 end-turn
+1 move 1 31,34,0 30,34,0 29,33,0 29,32,0 29,31,0 29,30,0 29,29,0 29,28,0 29,27,0 28,26,0
+1 answer close
+1 move 1 27,25,0 26,24,0 25,23,0
+1 end-turn
+0 end-turn
+1 move 1 24,23,0 23,23,0 22,22,0
+1 auto
+";
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let mut run = Run::start(&hot);
+    let mut left = None;
+    for line in &parse(script).unwrap() {
+        let before = hot.turn();
+        run.step(&mut hot, line).unwrap();
+        if before == Some(BLUE) && hot.turn() != Some(BLUE) {
+            left = hot.leave(BLUE, Vec::new());
+        }
+    }
+    assert_eq!(hot.turn(), Some(BLUE));
+    let dir = crate::files::default_map();
+    let mut tables = crate::files::load_tables(&dir).unwrap();
+    let layout = crate::files::load_layout(&dir).unwrap();
+    let bytes = crate::files::read_archives(&install).unwrap();
+    let archives = crate::files::parse_archives(&bytes).unwrap();
+    tables.texts = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+    let templates = crate::files::templates(&archives).unwrap();
+    let assets = crate::paint::Assets {
+        tables: &tables,
+        layout: &layout,
+        archives: &archives,
+        templates: &templates,
+        bugs: h3_render::Bugs::default(),
+    };
+    let left = hot.start_of(BLUE, left);
+    let (record, live) = hot.since(BLUE, left.as_ref()).unwrap();
+    let (setup, _) = crate::paint::for_live(
+        &assets,
+        &map,
+        (record, &rules, live),
+        "Blue's day 2".to_owned(),
+    )
+    .unwrap();
+    let fights: Vec<_> = setup
+        .start
+        .finds
+        .iter()
+        .filter_map(|f| {
+            let at = (f.at.x, f.at.y, f.at.z);
+            f.fight.as_ref().map(|fight| (at, f.blocks, fight.attacker))
+        })
+        .collect();
+    let [(at, blocks, attacker)] = fights[..] else {
+        panic!("one fight: {fights:?}");
+    };
+    // Told where the walk stopped, beside the Griffins: the find on the hero's tile, no block.
+    assert_eq!((at, blocks), ((22, 22, 0), None));
+    assert_eq!(
+        attacker,
+        5 * 2,
+        "the Royal Griffins' attack, not the Pikemen's"
+    );
+}

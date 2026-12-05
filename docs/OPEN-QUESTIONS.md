@@ -881,6 +881,18 @@ sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the
 battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
 (b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q97 — Another human's moves at a hot seat's hand-over (E24 M5's fifth hand test)
+
+The user: "in Red's turn there was no replay of Blue hero's movement" (Blue's walk in Red's
+sight). Since T11b (design §5.50, *provisional*, M5's review list) a human's view starts where
+another human's turn ended, that turn seen live on the shared screen: T11b's reading of
+`next_player_turn` (§5.31: the cover, its box, the wait, then the view) replays nothing; a
+computer's turn in sight is shown as it plays (§5.2). Options: (a) as the reading: nothing
+replayed; (b) another human's moves in sight played before the cover lifts, as a computer's (a
+deviation, the client's profile). **The user (2026-12-05): the original recorded first** (a hot
+seat under Wine with the harness: Blue's walk in Red's sight, then the hand-over), then built as
+it shows. **Built (a)** meanwhile. Blocks nothing (the lane queue's task).
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
@@ -924,6 +936,17 @@ comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b
 the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
 the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
 `dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
+
+#### MCL-Q302 — A town's name read as a format (E24 M7 T2b, a reading)
+
+The town screen writes the town's name into its name item through `c_sprintf` with the name as
+the format (`town_screen_load` 0x5C6870; `E24-design-m7.md` §7.6, §7.15): a `%` in a name a
+map gives would be read as a conversion (its text cut, or an argument's bytes shown). A display
+slip with no effect on play, unreachable from the shipped maps' names as far as seen; no still
+reaches it. Options: (a) ours writes the name as it is always (as built); (b) ours writes it as it
+is, the original's conversion behind `--bugs original` for the comparisons (`h3_render::Bugs`, as
+MCL-Q8, Q12). **Recommended (a)** (a conversion's output depends on the stack's bytes: nothing to
+compare it against); for M7's review list. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 
