@@ -340,6 +340,13 @@ fn whole_games_are_created_from_map_offers_and_listed() {
     // A paused whole game is not in play; a removed one leaves the list.
     lobby.update_map(3, (Phase::Paused, vec![], false));
     assert_eq!((lobby.in_play(), lobby.to_end()), (2, 1));
+    // A running battle is waited for as a waiting one is; an ended one is neither in play nor
+    // waited for.
+    let battle = games(&lobby)[0].game;
+    lobby.update(battle, (Phase::Running, vec![], false));
+    assert_eq!((lobby.in_play(), lobby.to_end()), (2, 1));
+    lobby.update(battle, (Phase::Over, vec![], false));
+    assert_eq!((lobby.in_play(), lobby.to_end()), (1, 0));
     lobby.remove(1);
     assert_eq!(map_games(&lobby).len(), 1);
     // A restored whole game is listed again, the ids handed out after it higher (E16 M5 T9b),

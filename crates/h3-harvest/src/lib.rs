@@ -13,11 +13,14 @@
 //! (`towns.toml`) come from [`towns::harvest_towns`] on the core files (E09 T5b2b2).
 //!
 //! Layouts: `docs/formats/installation.md`; pack format: `packs/README.md`.
+//!
+//! HotA's archives (`HotA.dat`, `HotA.lod`) are read by [`hota`], the hota lane's module (E34 M2).
 
 pub mod artifacts;
 pub mod battlefields;
 pub mod gapfill;
 pub mod heroes;
+pub mod hota;
 pub mod rmg;
 pub mod sieges;
 pub mod split;

@@ -5098,3 +5098,76 @@ baseline lost to a VM restart.
   `?`, and the wire's JSON form test the new field); `check-lane --cross-lane` ok.
 - **`master` merged** twice (#1415, the server lane's E16 M7 T5, took v107; #1416, `map-client-sub1`'s
   M6 T1b1, v108 and the same re-pin of Judgement Day): this change is protocol **v109**.
+
+### M5 T11's kit — the fourth hand test's kit (2026-12-04)
+
+On `map-client/e24-m5-kit4`, `master` at 3f94b68 (T11d's #1419 merged; its Clients run green).
+Built `h3-client.exe` and `h3-map-view.exe` for Windows (10 min on two CPUs; Windows' own DLLs
+only), their `clients/` data and the packs beside them as in the third kit: `m5d.cmd`,
+`m5d-notes.txt`, `m5d/`, zipped as `m5d-kit.zip`, attached to the session's chat and unpacked into
+the user's `clients\out\win\` through the PC's bridge (the commit takes the chat's file).
+
+- **The sheet's two parts:** (1) the hot seat from the shell's Begin: the System Options' Return
+  at once with the mouse still (T11d), the attack cursor beside a monster reached today (T11d);
+  (2) play's battles on Judgement Day with two humans: the guard's cursor beside the Royal
+  Griffins, the battle's start without the freeze and the combat track about 7 s in (the user
+  notes when; the report's `battle:` lines in `m5d.txt`), the panel's clicks (T11c), a cast's
+  cursor and shade and the map's options after the battle (T11a), two humans meeting: the other's
+  hero seen as it comes into sight, a battle of two humans played on (T11b). The "not built yet"
+  list adds the cursor beyond today's reach (MCL-Q37) and the alike openings (MCL-Q96).
+- **Next:** the user's fourth hand test (`m5d-notes.txt`), its findings cut with the user; then
+  M5 archived and the README's E24 row (a `shared/` PR).
+
+### M5's fourth hand test — the findings and their cut (2026-12-04)
+
+The user ran `m5d.cmd` on the PC (`m5d-notes.txt`, `m5d.txt`, `m5d-out/` staged into the
+session; the PC's own copies kept). **Part 1** (hot seat from Begin): all fine (the options'
+Return at once, the attack cursor beside a monster: T11d). **Part 2** (two humans,
+`h3-map-view play`, 61 commands to day 4, final hash `0x06ff41955dbd1c19`):
+1. after Blue's day-2 battle with the Royal Griffins (two casts) the map's cursor was invisible
+   again and the System Options did not open (the latter not built without the shell, T11a's
+   note: the kit's "not built" list left it out); the view's report ended `drawn cursor` with no
+   line saying why (the window's F9, which nothing logged);
+2. Blue's day-3 walk into Red's vicinity: Red's hero not drawn (Blue's record: the walk's
+   `GameReveal` shows Red's hero at 9,24: MCL-Q94, built (b) at T11b);
+3. the battle's start: a shorter hiccup, still noticeable (T11c left about 225 ms);
+4. the battle of two humans (Red attacking Blue on day 4) played out.
+The report's `battle:` lines: each battle lost the focus 2 to 4 s in, regained 12 and 35 s later
+(the user switched windows): the music held, the combat track at the regain, as built.
+
+**The cut** (the user, 2026-12-04): all three in one pull request, `cross-lane`: **T12a** the
+revealed hero (MCL-Q94 (a)), **T12b** the hiccup, **T12c** the cursor after a battle.
+
+### M5 T12 — a hero a walk reveals, the battle loaded once, the cursor after a battle (2026-12-04, `cross-lane`)
+
+On `map-client/e24-m5-t12` (`cross-lane`: the client lane's `h3-battle-client`, the common
+`h3-sdl`). Design §5.53.
+
+- **T12a** (MCL-Q94 answered (a)): `engine::played` reads a reveal's heroes the view does not show
+  (`Sighted::heroes`, `SeenHero`: drawn as a start's, the mouse-over's facts); the timeline
+  appends each after the map's heroes at the walk's first step (`Loop::see`: its tile, facing,
+  boat, `Draw::seen` for its look, `Hover::see`); the painter extends its live part from
+  `Draw::seen`. On the kit's record: Blue's day-3 walk to 13,23 brings Red's hero (type 92) at
+  9,24 into sight.
+- **T12b** (measured on the kit's game through the host, release, scratch tests not committed):
+  at the hand-over `Ground::load_game` 120 ms (the second load: the first frame's at the walk's
+  reply), `Prepared::new` 1 ms, the start 15 ms without sound, the clips 33 to 62 ms. **Built:**
+  `Ground::reseat` (a loaded whole-game battle plays from a fresh seat of the same battle, its
+  opening checked), `Prepared::library` and `Setup::library` (the sound decoded ahead, the
+  tracks the map's side decodes left out); play keeps the first frame's battle and sound
+  (`battles::Ahead`) and hands them to `host_game`. The hand-over: reseat 0.1 ms, `Prepared::new`
+  1 ms, the start 14 ms; the clips moved to the walk's reply (beside its load, *provisional*).
+- **T12c** (not reproduced: Windows only): the window's F9 (the cursor's kind) logged; the
+  hand-back's line tells the hardware cursor SDL holds and shows (`Window::cursor_visible`,
+  `h3-sdl`); the map's first frame after a battle sets its hardware cursor again and tells it.
+- **Tests:** `a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight` (engine: known,
+  off the range, without its type's info, a type the rules lack, told twice),
+  `a_hero_a_walk_s_reveal_brings_into_sight_is_drawn_and_hovered` (the timeline),
+  `a_battle_loaded_once_plays_from_another_seat_of_the_same_battle` (`h3-battle-client`: played to
+  its end from the fresh seat; refusals; the library decoded ahead).
+- **Checks:** `h3shell.py drawn` (104 recipes, 0 not as recorded), `h3map.py drawn` (every
+  situation and sequence the same, the scripted games with the engine's binaries; the record
+  player's walks reveal no hero the starts lack); `check.sh` with the originals after merging
+  `master` (#1421's income left Judgement Day's pin as it was): every test, coverage one region
+  short (a sighted hero with no mouse-over: the test's case added, `h3-map-view` 100 % again);
+  the server and map-client scoped verifies (only `check-lane`), `check-lane --cross-lane` ok.

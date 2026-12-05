@@ -8,6 +8,11 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
+  `shared/ci-time`; **for your review, nothing to do**): `h3-protocol`'s lobby test now ends a
+  battle and reads `in_play`/`to_end` (the `matches!`'s other arm, covered only by `h3-server`'s
+  tests so far). Since `shared/ci-time` the coverage gate runs only the logic crates' tests (and
+  two packs'): a logic region that only `h3-server`'s tests reach fails coverage.
 - 2026-12-04 (the map-client lane, E24 M5 T11d, `map-client/e24-m5-t11d`, `cross-lane` with the
   user's consent; MCL-Q37 (a) for the guarded tiles; **informational, nothing to build**): protocol
   **v109** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and

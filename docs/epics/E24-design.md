@@ -7225,3 +7225,30 @@ MCL-Q37 answered (a) for the guarded tiles.
   is none while a whole redraw is due (`window::wait_ms`, a hosted dialog's or battle's end), both
   profiles: the original draws the screen at the dialog's close. A battle's end took the same
   wait up to the next change's time.
+
+### 5.53 A hero a walk reveals, the battle loaded once, the cursor after a battle (M5 T12)
+
+The fourth hand test's part 2 (the log's "M5's fourth hand test"; the user's cut: one pull
+request, `cross-lane`).
+
+- **A hero the viewer's own walk reveals** (MCL-Q94 (a)). The view's heroes were its start's
+  alone (`paint::for_live`, the mouse-over's facts and the timeline's list, by index); a hero a
+  walk's `GameReveal` shows was drawn from the viewer's next turn. **Built** (*provisional*): the
+  reveal's heroes the view does not show join the walk's `Sighted` (drawn as a start draws a hero
+  it never saw turn: its type's class, its owner's colour, its boat under its flag, facing
+  right); the loop appends each after the map's heroes at the walk's first step (a record tells
+  the reveal there, MCL-Q39), the draw carrying its look (`Draw::seen`) for the painter, the
+  mouse-over its hint and cursor. The original draws it as the fog lifts.
+- **The battle loaded once.** The first frame of a battle in play is drawn at the walk's or the
+  answer's reply from a seat of the battle (`first_game_frame`); at the fade in's end
+  `host_game` loaded it again from another (the drawing, the sounds, the ruleset: 120 ms) and
+  decoded its clips. A seat keeps its own state (its numbers, its questions), so the load is
+  kept, not the seat: `Ground::reseat` hands the loaded battle a fresh seat of the same battle
+  (its opening the load's). The clips are decoded with the first frame (`Prepared::library`,
+  `Setup::library`), the tracks left to the map's side (T11c). What stands at the fade in's end:
+  the start, about 15 ms.
+- **The cursor after a battle** (Windows only, not reproduced). The battle and the map share the
+  window's hardware cursor (`h3_sdl::Window::set_cursor`, which shows it at each image); play
+  sets the map's at the hand-back. **Built:** the report tells the cursor SDL holds and shows at
+  the hand-back and at the map's first frame after it, which sets the map's cursor again; the
+  window's F9 is logged. The next hand test's lines say where it is lost.

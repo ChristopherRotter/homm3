@@ -14,21 +14,31 @@ lane HANDOFF's (three sessions).
   and the creature dialog in `h3-ui`). **T1b** cut by the user at its start (2026-12-04): T1b1 the
   creature dialog on the map **with its facts** (the engine's view, `cross-lane` under T0's
   consent), T1b2 the split dialog; both recorded over the original's hero screen, the host masked.
-  **T1b1 part one done** (PR #1416, `cross-lane`: the engine's facts at **protocol v108**,
-  GAM-HER-004, GAM-HER-005, `MCL-STUB-100`; the map's dialog `h3_map_view::creature`); **next: T1b1
-  part two**, the harness and the recordings (the queue's entry), then T1b2, T1c, T2.
+  **T1b1 done** in two parts: part one (#1416 merged, `cross-lane`: the engine's facts at
+  **protocol v108**, GAM-HER-004, GAM-HER-005, `MCL-STUB-100`; the map's dialog
+  `h3_map_view::creature`), part two (eight recordings over the original's hero screen, all exact:
+  `h3map.py creature`, `h3-map-view creature`, `clients/map/creature/`; the name the plural,
+  MCL-Q200). **Next: T1b2** the split dialog (the queue's entry), then T1c, T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
   The dialogs the town screen shows too are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s
   inbox each one's entry for a town when it merges.
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q200**, **MCL-STUB-101**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q201**, **MCL-STUB-101**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #1416 (T1b1 part one, `map-client/e24-m6-t1b1`, label `cross-lane`): watch it
-  until it merges.
+- **Open pull requests:** #1427 (T1b1 part two, `map-client/e24-m6-t1b1b`): watch it until it
+  merges.
 
 ## Recent sessions
+
+- **2026-12-04, M6 T1b1 part two** (the PC's originals staged first; the setup's baseline green;
+  Wine set up; the disk check's ballast twice). The whole of part two at once (the user's choice).
+  The situations' `worn` and `map_primary`; `h3-map-view creature` (the engine in-process, the
+  dialog alone at the creature's frame given); `h3map.py creature` (the frozen clock stepped after
+  each input: the cursor, TRAPS). Eight recordings exact at the second round (the status line's
+  hint after the Dismiss's hover the one fix); the lone Beholder's plural (MCL-Q200) built as the
+  original's. The Upgrade's seam in `sub2/QUEUE.md`'s inbox.
 
 - **2026-12-04, M6 T1b1 part one** (the PC's originals staged first; the setup's baseline
   stopped, `master`'s Clients run green; Wine set up). T1b cut with the user (the dialog with its

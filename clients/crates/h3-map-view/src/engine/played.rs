@@ -57,8 +57,8 @@ use h3_kernel::Handle;
 use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Answer, Boat, GameCommand, GameEvent, GameObservation, Month,
-    Pos as WirePos, PrimarySkill, SystemCommand, Week,
+    AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, GameCommand, GameEvent,
+    GameObservation, MapHero, Month, Pos as WirePos, PrimarySkill, SystemCommand, Week,
 };
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
@@ -67,8 +67,8 @@ use super::visits::winner;
 use super::{Creatures, Loaded, Refused, int, panels, row};
 use crate::art::MapArt;
 use crate::levels::{LevelUp, Offer};
-use crate::live::{Facing, LiveBoat, Stack};
-use crate::timeline::{Move, Sea, Sighted};
+use crate::live::{Boat, Facing, LiveBoat, LiveHero, Stack};
+use crate::timeline::{Move, Sea, SeenHero, Sighted};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
 /// The date's window (`Status`'s kind 1) at its first frame.
@@ -502,6 +502,9 @@ pub fn played(
         .filter_map(|h| tile(h.pos.x, h.pos.y, h.pos.level).map(|at| (h.id, at)))
         .collect();
     let known: Vec<u16> = shown.iter().map(|&(id, _)| id).collect();
+    // The heroes the view shows: the start's, then those a reveal brought into sight (E24 M5
+    // T12a).
+    let mut sighted_ids = known.clone();
     let slots = slots(&observation, viewer);
     // Whether the last command accepted is an answer that has begun no battle yet (E24 M4 T5b1).
     let mut answering = false;
@@ -860,6 +863,10 @@ pub fn played(
                 let numbers = (rules, &loaded.creatures, templates);
                 let seen = (&observation, &reveal.adventure.objects[..]);
                 let mut sighted = super::sighted(objects, art, numbers, seen, &before);
+                // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)).
+                let revealed = &reveal.adventure.heroes;
+                sighted.heroes =
+                    seen_heroes(revealed, &observation, &mut sighted_ids, (art, rules));
                 if let Some((tiles, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                     tiles.extend(explored_since(&observation, art, &before));
                     shown.add(core::mem::take(&mut sighted));
@@ -1145,7 +1152,7 @@ fn landed(at: WirePos, boat: u8, facing: u8) -> Option<Sea> {
 
 /// An empty boat of the record as the timeline draws it ([`LiveBoat`]); none off the map's
 /// positions or with a facing past 7.
-fn live_boat(boat: &Boat) -> Option<LiveBoat> {
+fn live_boat(boat: &WireBoat) -> Option<LiveBoat> {
     let p = boat.tile;
     Some(LiveBoat {
         at: tile(p.x, p.y, p.level)?,
@@ -1596,6 +1603,54 @@ fn explored_since(observation: &GameObservation, art: &MapArt, before: &[WireU64
         }
     }
     tiles
+}
+
+/// The heroes a reveal's `revealed` brings into sight that the view does not show yet (E24 M5
+/// T12a, MCL-Q94 (a)): each not among `known` (the record's start's and those sighted before,
+/// which it joins), drawn as a start draws a hero it never saw turn (its type's class, its owner's
+/// colour, its boat under its owner's flag, facing right), with the mouse-over's facts (its type,
+/// whether the map names it); one whose type `observation` (the view with the reveal folded)
+/// does not hold, or off the map's range, left out.
+fn seen_heroes(
+    revealed: &[MapHero],
+    observation: &GameObservation,
+    known: &mut Vec<u16>,
+    (art, rules): (&MapArt, &GameRuleset),
+) -> Vec<SeenHero> {
+    let mut seen = Vec::new();
+    for hero in revealed {
+        if known.contains(&hero.id) {
+            continue;
+        }
+        let Some(at) = tile(hero.pos.x, hero.pos.y, hero.pos.level) else {
+            continue;
+        };
+        let info = observation.heroes.iter().find(|i| i.id == hero.id);
+        let Some((hero_type, class)) = info.and_then(|i| {
+            let record = rules.core().hero_type(Handle::from_raw(i.hero_type))?;
+            Some((i.hero_type, record.class.index()))
+        }) else {
+            continue;
+        };
+        let owner = colour(observation, hero.owner);
+        let id = u8::try_from(hero_type).unwrap_or(u8::MAX);
+        known.push(hero.id);
+        seen.push(SeenHero {
+            hero: LiveHero {
+                at,
+                class: u8::try_from(class).unwrap_or(u8::MAX),
+                owner,
+                facing: Facing::Right,
+                boat: hero.boat.map(|kind| Boat {
+                    kind,
+                    colour: owner,
+                }),
+            },
+            id,
+            own_name: art.hero_names.contains_key(&id),
+        });
+    }
+    seen
 }
 
 /// A wire tile as the map's position; none past a byte.

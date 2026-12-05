@@ -4,7 +4,7 @@
 
 use std::process::ExitCode;
 
-use h3_map_client::{gate, play, records, render, sequences, situation, window};
+use h3_map_client::{creature, gate, play, records, render, sequences, situation, window};
 
 const USAGE: &str = "\
 usage: h3-map-view <command> [options]
@@ -94,6 +94,15 @@ commands:
           other players' turns in sight as a computer's; every screen it shows drawn. It prints
           the millisecond of its end; --timeline writes its timeline. It exits 1 on what it
           cannot play.
+  creature <situation.toml> --slot <n> --out <png> [--hero <k>] [--held]
+           [--press dismiss|morale|luck] [--shown <group>,<frame>] [--install <dir>] [--map <dir>]
+           [--packs <dir>]
+          draws the map's creature dialog (E24 M6 T1b1) of Red's hero <k>'s (default 0) stack
+          in slot <n> as the hero screen opens it, from the engine's facts of the situation's map
+          begun with the repository's packs: modal (its Dismiss for more than one stack), or
+          --held (a right click's); --press the Dismiss clicked (its question) or a right press
+          on morale's or luck's picture (its description); --shown the creature's group and
+          frame. Alone on a black screen, the original's profile; prints each box drawn.
   situation <situation.toml> --out <map.h3m> [--install <dir>]
           writes a situation's map (clients/map/situations/; E24 M1 T3b2) with the adventure
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
@@ -171,6 +180,13 @@ commands:
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.split_first() {
+        Some((command, rest)) if command == "creature" => match creature::Options::parse(rest) {
+            Ok(options) => creature::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "gate" => match gate::Options::parse(rest) {
             Ok(options) => gate::run(&options),
             Err(message) => {

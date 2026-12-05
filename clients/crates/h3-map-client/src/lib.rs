@@ -25,6 +25,7 @@
 
 mod audio;
 mod battles;
+pub mod creature;
 mod dialogs;
 mod files;
 pub mod gate;
