@@ -29,6 +29,7 @@ Decisions 8 to 32 were increment 1's, 33 to 52 increment 2's: `E10-archive.md` (
 59. **`CLT-STUB-9` and `-10` lifted here, `cross-lane`** (the user; not the recommendation): the clients hand the bonus and the handicap into the setup in increment 3's last building task. Not chosen: the client lane after the engine's round.
 60. **Batch GAM-3 beside the build** (recommended): the build on the reading; the batch once the user's computer is attached; a refuted row fixed before the audit. Not chosen: the batch first.
 61. **The note, the draft and the cut as written** (the user after the note, ADV-Q67's last round): design note `E10-design.md` §40 to §54, the draft `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md` (points 1, 8, 9, 10), the agent's calls, and the `cross-lane` changes: the `PlayerSetup` literals, the town lane's `town/income.rs` (the Treasuries' interest apart, `TWN-STUB-24`), `h3-protocol`, the clients, `h3-experiment`. Not chosen: the Treasuries' split by the town lane; reading first.
+62. **T16 whole, by worker sub-agents** (the user, 2026-12-05, at T16's start; the Wine set staged and checked first): the batch's seven rows, the harness's additions and the scoring in one session and one pull request, two workers one after the other (rows 1 to 5, the start and the human's handicapped income; rows 6 and 7, the computer's factors), as GAM-2's (decision 51). Not chosen (the agent's recommendation): T16a the start (rows 1 to 4) and T16b the income (rows 5 to 7); the harness first, then the rows.
 
 ## Closed increments
 

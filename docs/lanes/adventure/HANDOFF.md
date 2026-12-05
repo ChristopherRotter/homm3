@@ -20,6 +20,10 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ## Recent sessions
 
+### 2026-12-05 — E10 increment 3, round 6: T16, batch GAM-3 (in progress)
+
+Baseline: `master` 58deedf (#1434 merged; CI's run on it in progress, the setup's duplicate stopped). Staged the PC's Wine set at the start (the 58 files of `staged-sums-2026-11-25.txt`, every SHA-256 equal; the saves, the SoD texts); Wine set up. The agent proposed T16a/T16b; the user: T16 whole by workers (decision 62). Branch `adventure/e10-t16`. **In progress:** worker 1 (the harness's additions, rows 1 to 5), then worker 2 (rows 6, 7), then the scoring.
+
 ### 2026-12-05 — E10 increment 3, round 5: T15c, the views, the wire and the readers
 
 Baseline: `master` 1d3d636 (#1421 merged); the setup's full run stopped in coverage, CI's run on `master` the record (its coverage red on the server lane's clock test, re-run). Staged the originals from the PC at the start (`Heroes3.exe` SHA-256 equal); the PC left mid-session. The agent proposed T15c1/T15c2; the user: T15c whole. Built §46's views, §49, §50 (protocol v110, the clients' begin, `[[map.start]]`, `e10-start-36.h3m`, six goldens); notes to five lanes. Records: `E10-log.md`.
@@ -27,7 +31,3 @@ Baseline: `master` 1d3d636 (#1421 merged); the setup's full run stopped in cover
 ### 2026-12-04 — E10 increment 3, round 4: T15b, the day's income
 
 Baseline: `master` 734b691 (#1412 merged; the setup's light gates); PR #1421. Staged the originals from the PC at the start (`Heroes3.exe` SHA-256 equal); the PC left mid-session. T15b whole (the user: confirm a seam only for a big task). Built §47, §48 (`state/income.rs`; `add_income` returns the Treasuries apart, `cross-lane`); measured +0.16 % and +0.06 % on the day workloads against `master`; the three `original/` replays re-recorded (Easy computers). Records: `E10-log.md`.
-
-### 2026-12-04 — E10 increment 3, round 3: T15a, the setup's choices and the start
-
-Baseline: `master` 0a22a18 (T14 merged); the setup's baseline lost to a VM restart (CI's run on `master` the baseline). Staged the originals from the PC at the start (`Heroes3.exe` SHA-256 equal). The agent proposed a split; the user: T15a whole. Built §40 to §46 (`start.rs`, part v28, replay format v35, the hash v45 extended); 163 goldens re-recorded (19 moved their hashes: the computer row), the bot reports' engine line; the first-hero census (every colour as the reading). Records: `E10-log.md`.
