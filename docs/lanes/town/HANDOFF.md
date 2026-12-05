@@ -25,9 +25,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
 - **Open pull requests:** T75's #1466 (`town/e09-t75`, `cross-lane`: `h3-map`'s writer and
   `h3-experiment`, decision 293; the harness, the specs, the results): watch it until it merges.
-  Its CI: every job green but coverage, twice the one region `h3-protocol`'s
-  `wire/game/query.rs:147:58` (F4's route decode, a step off the map's top never tested; outside
-  the lane: the server lane's inbox).
+  Its CI failed twice on one region outside the lane, `h3-protocol`'s `wire/game/query.rs:147:58`
+  (F4's route decode, a step off the map's top never tested): covered in #1466 by one test
+  (`cross-lane`, decision 294; the server lane's inbox told).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -41,7 +41,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   protocol's (**v102**, the server lane's E16 M7 T1; v101 by T70) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73).
-- **Ids** (next): questions `TWN-Q46`; decisions 294; quirks `TWN-QUIRK-28` (`-28` to `-33`
+- **Ids** (next): questions `TWN-Q46`; decisions 295; quirks `TWN-QUIRK-28` (`-28` to `-33`
   planned for T-34 to T-39, entered by their build tasks; `-34` unused: T-40 and T-41 do not
   arise); stubs `TWN-STUB-25` (planned, registered by T80); experiment batch `TWN-9`; disputes
   `TD-49`; quirk candidates `T-42`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but

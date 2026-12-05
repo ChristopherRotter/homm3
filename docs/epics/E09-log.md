@@ -8763,3 +8763,7 @@ regions in files this branch does not touch: `h3-adventure`'s `state/flags.rs` a
 `state/rewards.rs`, `h3-game`'s `state/cast.rs`, `town/capture.rs` and `town/hire.rs`,
 `h3-heroes`' `spells.rs`, reached only by crates outside the town scope); `cargo check --workspace
 --all-targets`. CI on the pull request is the record.
+**CI** on #1466: every job green but coverage, twice at `h3-protocol`'s `wire/game/query.rs:147:58`
+(F4's `Route::tiles`, a step off the map's top never tested; outside the lane): decision 294 (the
+user) added the test to `tests/game_query.rs` `a_client_reads_a_route_and_refuses_a_malformed_one`
+(`cross-lane`); the server lane's inbox told. Decisions next 295.
