@@ -163,6 +163,20 @@ impl Battles {
         h3_battle_client::window::battle_tracks(self.source.seed)
     }
 
+    /// What a battle in play is loaded with, without the record's battles (E24 M5's follow-up,
+    /// design §5.56: handed to the thread that loads the viewer's battle off the window's loop,
+    /// [`Loading`]).
+    #[must_use]
+    pub fn loader(&self) -> Self {
+        Self {
+            list: Vec::new(),
+            source: self.source.clone(),
+            keys: self.keys.clone(),
+            settings: self.settings,
+            settings_path: self.settings_path.clone(),
+        }
+    }
+
     /// How many battles the record holds.
     pub fn len(&self) -> usize {
         self.list.len()
@@ -584,6 +598,69 @@ pub fn first_game_frame(
         _ => None,
     };
     Ok((screen, Some(Ahead { ground, library })))
+}
+
+/// The viewer's battle in play loaded off the window's loop (E24 M5's follow-up, design §5.56:
+/// no freeze for loading content): [`first_game_frame`] from `seat` on a thread of its own, with
+/// `battles`' [`Battles::loader`] and, with sound, all its sound decoded but `tracks` (the map's
+/// side decodes those); taken by [`Loading::take`] once done, or waited for at the hand-over.
+pub struct Loading {
+    /// The battle: the record's number of the `GameEvents` that began it.
+    pub battle: u32,
+    handle: std::thread::JoinHandle<Loaded>,
+}
+
+/// A battle's load's result and its report's lines.
+type Loaded = (Result<(Option<Screen>, Option<Ahead>), String>, Vec<String>);
+
+impl Loading {
+    /// The load of the battle numbered `battle` from `seat` started.
+    #[must_use]
+    pub fn start(
+        battles: &Battles,
+        battle: u32,
+        seat: GameSeat,
+        tracks: Option<Vec<String>>,
+    ) -> Self {
+        let loader = battles.loader();
+        let handle = std::thread::spawn(move || {
+            let mut lines = Vec::new();
+            let kept = |name: &str| tracks.iter().flatten().any(|t| t == name);
+            let sound = tracks.is_some().then_some(&kept as &dyn Fn(&str) -> bool);
+            let loaded = first_game_frame(&loader, seat, sound, &mut lines);
+            (loaded, lines)
+        });
+        Self { battle, handle }
+    }
+
+    /// Whether the load is done.
+    #[must_use]
+    pub fn done(&self) -> bool {
+        self.handle.is_finished()
+    }
+
+    /// The load's first frame and what it loaded, waited for when it is not done; its lines
+    /// added to `lines`.
+    ///
+    /// # Errors
+    /// The frame does not draw, or the thread panicked.
+    pub fn take(self, lines: &mut Vec<String>) -> Result<(Option<Screen>, Option<Ahead>), String> {
+        let (loaded, said) = self
+            .handle
+            .join()
+            .map_err(|_| "the battle's load stopped (a panic)".to_owned())?;
+        lines.extend(said);
+        loaded
+    }
+}
+
+impl std::fmt::Debug for Loading {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Loading")
+            .field("battle", &self.battle)
+            .field("done", &self.done())
+            .finish_non_exhaustive()
+    }
 }
 
 /// The first frame of the battle `ground` holds (its `name` in `lines`), as its element draws it

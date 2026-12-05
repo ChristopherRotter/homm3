@@ -1289,11 +1289,13 @@ pub(crate) fn window(
     // one, and (R5-9) how many came due and how many of them closed.
     let mut handed = (0, 0);
     let mut after_battle = false;
-    // The viewer's battle loaded ahead with its first frame, by its number (E24 M5 T12b).
+    // The viewer's battle loaded ahead with its first frame, by its number (E24 M5 T12b); since
+    // M5's follow-up loaded on a thread of its own until taken (design §5.56).
     let mut ahead: Option<(u32, battles::Ahead)> = None;
     // The frames shown before the viewer's battle's load began (M5's follow-up, design §5.56:
     // the frames since measured at its hand-over).
     let mut load_began: Option<usize> = None;
+    let mut loading: Option<battles::Loading> = None;
     // A hosted battle's map cursor to set again once its first frame after it shows (E24 M5
     // T12c).
     let mut cursor_after = false;
@@ -1494,6 +1496,15 @@ pub(crate) fn window(
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
             clock.seek(now, t);
+        }
+        // The viewer's battle's load done on its thread (E24 M5's follow-up, design §5.56): its
+        // first frame to the painter, the next frame made again with it (a switch's fade in
+        // made ahead while it loaded shows black).
+        if loading.as_ref().is_some_and(battles::Loading::done)
+            && let Some(load) = loading.take()
+        {
+            ahead = loaded(load, clock.ms(now), &mut painter, &mut lines)?;
+            renew = true;
         }
         let mut input: Vec<Action> = Vec::new();
         if !look.live && live_after.is_some_and(|t| clock.ms(now) > t) {
@@ -2124,7 +2135,7 @@ pub(crate) fn window(
             if let (Some(n), Some(list)) = (added.iter().find_map(|m| m.battle), &live_battles) {
                 lines.push(format!("{t} ms: the walk began a battle"));
                 load_began = Some(report.late_us.len());
-                ahead = first_live(s, (list, audio.as_mut()), n, &mut painter, &mut lines)?;
+                loading = first_live(s, (list, audio.as_mut()), n);
             }
             start.moves.get_or_insert_default().extend_from_slice(added);
             start.finds.extend_from_slice(&found);
@@ -2231,13 +2242,7 @@ pub(crate) fn window(
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
                 lines.push(format!("{t} ms: the answer began a battle"));
                 load_began = Some(report.late_us.len());
-                ahead = first_live(
-                    s,
-                    (list, audio.as_mut()),
-                    fight.battle,
-                    &mut painter,
-                    &mut lines,
-                )?;
+                loading = first_live(s, (list, audio.as_mut()), fight.battle);
             }
             hosted(&mut start).answers.push((key, shown.clone()));
             if let Some(found) = start.finds.get_mut(key.find) {
@@ -2465,7 +2470,11 @@ pub(crate) fn window(
                     since.iter().max().copied().unwrap_or(0)
                 ));
             }
-            // What its first frame loaded (E24 M5 T12b), if it is this battle's.
+            // What its first frame loaded (E24 M5 T12b), if it is this battle's; a load not done
+            // yet waited for (M5's follow-up, design §5.56).
+            if let Some(load) = loading.take() {
+                ahead = loaded(load, t, &mut painter, &mut lines)?;
+            }
             let loaded = ahead
                 .take()
                 .filter(|(n, _)| *n == asked.battle)
@@ -2955,34 +2964,51 @@ fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
 }
 
 /// The first frame of the viewer's battle numbered `n` the session `s` holds (E24 M5 T6a, design
-/// §5.33), which its switch fades in, drawn by `list`'s element for `painter` (none drawn where
-/// the session holds none or it does not load: noted in `lines`). Since E24 M5 T11c the tracks
-/// the battle will ask of the host's music decoded ahead on `audio`'s threads (the hand-over's
-/// freeze, design §5.51).
+/// §5.33), which its switch fades in, drawn by `list`'s element (none drawn where the session
+/// holds none or it does not load: noted in the report). Since E24 M5 T11c the tracks the battle
+/// will ask of the host's music decoded ahead on `audio`'s threads (the hand-over's freeze,
+/// design §5.51); since T12b the battle loaded for its first frame kept for its play, its sound
+/// decoded but those tracks; since M5's follow-up (design §5.56: no freeze for loading content)
+/// all of it on a thread of its own ([`battles::Loading`]), its frame given to the painter once
+/// done ([`loaded`]).
 fn first_live(
     s: &mut dyn Session,
     (list, audio): (&Battles, Option<&mut (Library, Player)>),
     n: u32,
-    painter: &mut Painter<'_>,
-    lines: &mut Vec<String>,
-) -> Result<Option<(u32, battles::Ahead)>, String> {
+) -> Option<battles::Loading> {
     let tracks = list.tracks();
     let sound = audio.is_some();
     if let Some((library, player)) = audio {
         player.ahead(library, &tracks);
     }
-    // Since E24 M5 T12b the battle loaded for its first frame kept for its play, its sound
-    // decoded ahead but the tracks the map's side decodes (`Player::ahead`, T11c).
-    let kept = |name: &str| tracks.iter().any(|t| t == name);
-    let Some(seat) = s.opening() else {
-        return Ok(None);
-    };
-    let (screen, ahead) = battles::first_game_frame(
+    let seat = s.opening()?;
+    Some(battles::Loading::start(
         list,
+        n,
         seat,
-        sound.then_some(&kept as &dyn Fn(&str) -> bool),
-        lines,
-    )?;
+        sound.then_some(tracks),
+    ))
+}
+
+/// The battle `loading` loads taken at `t` (E24 M5's follow-up, design §5.56), waited for when it
+/// is not done (the hand-over's): its first frame given to `painter`, what it loaded kept for its
+/// play, how long it was waited for in the report.
+fn loaded(
+    loading: battles::Loading,
+    t: u32,
+    painter: &mut Painter<'_>,
+    lines: &mut Vec<String>,
+) -> Result<Option<(u32, battles::Ahead)>, String> {
+    let n = loading.battle;
+    let waited = (!loading.done()).then(std::time::Instant::now);
+    let (screen, ahead) = loading.take(lines)?;
+    match waited {
+        Some(since) => lines.push(format!(
+            "{t} ms: the battle's load waited for {} ms",
+            since.elapsed().as_millis()
+        )),
+        None => lines.push(format!("{t} ms: the battle loaded off the loop")),
+    }
     if let Some(screen) = screen {
         painter.battle_frame(n, false, screen);
     }
