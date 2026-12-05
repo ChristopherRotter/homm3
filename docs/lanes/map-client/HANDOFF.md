@@ -18,9 +18,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   before another kit. **M8** (live play against the server) refined with the user at T0
   (2026-12-05; the epic's M8 section, design `E24-design-m8.md`, log `E24-log-m8.md`): the
   entry the original's TCP/IP path against a server, the map the host's, its pictures from the
-  server first (T2's ADR), the wire's gaps this lane's in `cross-lane` PRs. **Next** (the queue):
-  MCL-Q97 (b) (the user changed its answer: another human's moves shown after a hand-over's
-  cover; M5's follow-up), then **M8 T1** (the session's seam) and **T2** (the ADR draft).
+  server first (T2's ADR), the wire's gaps this lane's in `cross-lane` PRs. MCL-Q97 (b) built
+  (another human's moves played after a hand-over's cover, design §5.50). **Next** (the queue):
+  **M8 T1** (the session's seam) and **T2** (the ADR draft), each cut with the user at its start.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -34,8 +34,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording, then changed to (b) by the user at M8 T0).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): M8 T0's (`map-client/e24-m8-t0`) and its `shared/`
-  README row (`shared/e24-m8-t0`): watch both until they merge.
+- **Open pull requests** (2026-12-05): MCL-Q97 (b)'s (`map-client/e24-mcl-q97b`): watch it
+  until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -63,8 +63,11 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 - **2026-12-05, E24 M8 T0 and MCL-Q97 (b)** (the user: T0 first, then MCL-Q97's change as its
   own PR). M8 refined (scope, decisions, exit, T1 to T9; the TCP/IP survey, design §8.1); inbox
-  notes to the server, adventure and client lanes; the README's row (`shared/`). **In progress:**
-  MCL-Q97 (b) on `map-client/e24-mcl-q97b` (not started at T0's push).
+  notes to the server, adventure and client lanes; the README's row (#1459, #1460). MCL-Q97 (b)
+  built (the cover first, the missed turns after it, the clock from the viewer's start; kind 5
+  for a human): tests; `check.sh` with the originals; `drawn` the same (the scripted ones too;
+  sub2's eight town frames not drawn yet); the window game's replay as kept (128 commands,
+  0xcf678062f09a28e1).
 
 - **2026-12-05, E24 M5's three follow-ups** (the user away at the start: "finish them all";
   back later, the three cuts confirmed). A visit's end as `visit_and_update` draws it (#1450:
