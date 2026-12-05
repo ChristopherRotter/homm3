@@ -1868,3 +1868,18 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
 - **Depends on:** nothing (the client lane's `h3-battle-client` touched: `cross-lane`, the user's
   consent at the start). **Status:** queued (the user, 2026-12-05); written in full and cut with
   the user at its start.
+
+## E24 MCL-Q97's recording, as queued (done 2026-12-05; design §5.50)
+
+- **Scope:** MCL-Q97 settled as the user chose (2026-12-05): a hot seat recorded in the original
+  under Wine with the harness (`hot_seat`; the runbook, `clients/capture/README.md`): one
+  human's hero walks in another human's sight, then the hand-over to that human, its frames
+  recorded from the cover's box to the view's first input; what the original shows of the walk
+  (nothing, as T11b's reading says, or the moves again) decides: as built, or another human's
+  moves in sight played before the cover lifts (design §5.50's rule changed, M5's review list's
+  T11b item).
+- **Acceptance:** the recording in `clients/map/to-record.toml` or `sequences.toml`, the
+  finding in the design (§5.50) and MCL-Q97 answered; play changed only if the recording shows a
+  replay, with its sequence as recorded.
+- **Depends on:** nothing (M5's closure may come first). **Status:** queued (the user,
+  2026-12-05); written in full and cut with the user at its start.

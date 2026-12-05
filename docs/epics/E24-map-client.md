@@ -151,7 +151,7 @@ user's machine (kits `m5` to `m5e`), the last two findings reproduced in the san
 fix (T13). Its review list was accepted at the closure with the user's conditions (the archive's
 end); its follow-ups in the lane queue: the visit's end as `visit_and_update` draws it (done
 2026-12-05, design §5.55), the battle loaded without a freeze (done 2026-12-05, design §5.56),
-MCL-Q97's recording.
+MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50).
 
 ### M6 — the hero's screens (refined 2026-12-04, M6 T0, with the user; the sub-lane `map-client-sub1`)
 

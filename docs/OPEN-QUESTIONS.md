@@ -881,18 +881,6 @@ sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the
 battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
 (b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
 
-#### MCL-Q97 — Another human's moves at a hot seat's hand-over (E24 M5's fifth hand test)
-
-The user: "in Red's turn there was no replay of Blue hero's movement" (Blue's walk in Red's
-sight). Since T11b (design §5.50, *provisional*, M5's review list) a human's view starts where
-another human's turn ended, that turn seen live on the shared screen: T11b's reading of
-`next_player_turn` (§5.31: the cover, its box, the wait, then the view) replays nothing; a
-computer's turn in sight is shown as it plays (§5.2). Options: (a) as the reading: nothing
-replayed; (b) another human's moves in sight played before the cover lifts, as a computer's (a
-deviation, the client's profile). **The user (2026-12-05): the original recorded first** (a hot
-seat under Wine with the harness: Blue's walk in Red's sight, then the hand-over), then built as
-it shows. **Built (a)** meanwhile. Blocks nothing (the lane queue's task).
-
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
