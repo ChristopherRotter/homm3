@@ -39,12 +39,12 @@
 //!   lost, a mine's guards kept).
 //!
 //! The windows a click opens are its host's to lay out ([`child`], with a [`Kit`]) and give back
-//! ([`Open::give`]); every input is theirs until they close ([`Child`]). *Provisional* (the
-//! agent's): the hover's and the clicks' logic lives here until M7 T2c shares it with the town
-//! screen (`map-client-sub2`'s inbox told; the selection's frames are `garrison::frames`); both
-//! bars are the hero's owner's (the owner tests of the town's logic always pass here and are not
-//! built); the town's case of the hero's last stack (the town screen's) is not built; Split's
-//! hotkey (`D`) and a right press over a window it opens (`MCL-STUB-101`) are not built.
+//! ([`Open::give`]); every input is theirs until they close ([`Child`]). The garrison logic's texts
+//! and modes are shared with the town screen since M7 T2c3 ([`garrison::Hints`], [`Mode`]; the
+//! selection's frames `garrison::frames`); the clicks they lead to stay each dialog's.
+//! *Provisional* (the agent's): both bars are the hero's owner's (the owner tests of the town's
+//! logic always pass here and are not built); Split's hotkey (`D`) and a right press over a window
+//! it opens (`MCL-STUB-101`) are not built.
 
 use alloc::format;
 use alloc::string::String;
@@ -63,7 +63,8 @@ use h3_ui::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown};
 use serde::Deserialize;
 
 use crate::creature::{self, At, Sources, Whose};
-use crate::garrison::{self, Bar, Facts, Place, SLOTS, Selection};
+pub use crate::garrison::Mode;
+use crate::garrison::{self, Bar, Facts, Hints, Named, Place, SLOTS, Selection, slot_of};
 use crate::split::{self, Shared};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its two titles and the
@@ -173,6 +174,16 @@ impl Stack {
             &self.plural
         }
     }
+
+    /// The stack as the garrison logic names it.
+    fn named(&self) -> Named<'_> {
+        Named {
+            creature: i32::from(self.creature),
+            count: i64::from(self.count),
+            singular: &self.singular,
+            plural: &self.plural,
+        }
+    }
 }
 
 /// What the dialog shows: its title, the hero's owner (the crest's frame), the hero's portrait,
@@ -208,91 +219,6 @@ impl Army {
             .get(usize::from(slot))
             .and_then(Option::as_ref)
     }
-}
-
-/// The marks a template holds where a name goes.
-const NAME: &str = "\u{1}";
-const OTHER: &str = "\u{2}";
-
-/// The status line's texts as templates (TCOMMAND's records; design §6.3), the names marked.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Hints {
-    /// A stack of the upper bar with nothing selected (33: the army dialog's discarded
-    /// creatures).
-    select_upper: String,
-    /// One of the lower (34: the hero's army).
-    select_lower: String,
-    /// An empty slot (11).
-    empty: String,
-    /// The selected slot (4).
-    view: String,
-    /// The same creature (2).
-    combine: String,
-    /// The same creature, the hero's last stack (1).
-    last_combine: String,
-    /// The same creature with the split mode or Shift (0), Split's with a stack selected.
-    split: String,
-    /// An empty slot with the split mode or Shift (3), Split's with nothing selected.
-    split_army: String,
-    /// An empty slot, the hero's last stack (5).
-    last_move: String,
-    /// An empty slot (6).
-    move_to: String,
-    /// Another creature (7).
-    exchange: String,
-}
-
-impl Hints {
-    /// The army dialog's texts from `catalogue` (its selects the discarded creatures' and the
-    /// hero's army's: the dialog's flag +0x6C).
-    #[must_use]
-    pub fn of(catalogue: &Catalogue) -> Self {
-        let plain = |key: &str| catalogue.text(key, &Args::new());
-        let named = |key: &str| catalogue.text(key, &Args::new().text("creature", NAME));
-        Self {
-            select_upper: named("map.garrison.hint.select-discarded"),
-            select_lower: named("map.garrison.hint.select-army"),
-            empty: plain("map.garrison.hint.empty"),
-            view: named("map.garrison.hint.view"),
-            combine: named("map.garrison.hint.combine"),
-            last_combine: plain("map.garrison.hint.last-combine"),
-            split: named("map.garrison.hint.split"),
-            split_army: plain("map.garrison.hint.split-army"),
-            last_move: plain("map.garrison.hint.last-move"),
-            move_to: named("map.garrison.hint.move"),
-            exchange: catalogue.text(
-                "map.garrison.hint.exchange",
-                &Args::new().text("creature", NAME).text("other", OTHER),
-            ),
-        }
-    }
-}
-
-/// `template` with its names put in.
-fn filled(template: &str, name: &str, other: &str) -> String {
-    template.replace(NAME, name).replace(OTHER, other)
-}
-
-/// What a left press on a slot or the portrait does: the mode the hover set (the town
-/// manager's +0x19C).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
-    /// Nothing (−2: no slot hovered, an empty one with nothing selected).
-    None,
-    /// Refused (−1: the hero's last stack).
-    Refused,
-    /// The hovered stack selected (0).
-    Select,
-    /// The selected stack's creature dialog (1).
-    View,
-    /// The selected stack merged into the target (2).
-    Merge,
-    /// The selected stack moved to an empty target or swapped with it (3).
-    Move,
-    /// The hero screen (4: the portrait).
-    Hero,
-    /// The split dialog (5).
-    Split,
 }
 
 /// What a left press clicks, with the slots the hover noted (the town manager's click mode and
@@ -529,16 +455,6 @@ fn split_result(open: &split::Open, answer: SplitAnswer) -> Result<Option<GameCo
         SplitAnswer::Ok(after) => Ok(open.command(after)),
         SplitAnswer::Cancel => Ok(None),
     }
-}
-
-/// The slot whose selection frame is item `id`, if one is.
-fn slot_of(id: u16) -> Option<(Bar, u8)> {
-    [Bar::Upper, Bar::Lower].into_iter().find_map(|bar| {
-        let first = bar.ids().frames;
-        (first..first + SLOTS)
-            .contains(&id)
-            .then(|| (bar, u8::try_from(id - first).unwrap_or(0)))
-    })
 }
 
 impl Open {
@@ -1038,10 +954,8 @@ impl Open {
             None => match id {
                 Some(PORTRAIT) => (self.mode, self.click) = (Mode::Hero, Some(Click::Hero)),
                 Some(SPLIT) => {
-                    self.buffer = match self.selected.and_then(|s| self.army.stack(s)) {
-                        Some(s) => filled(&self.hints.split, &s.plural, ""),
-                        None => self.hints.split_army.clone(),
-                    };
+                    let selected = self.selected.and_then(|s| self.army.stack(s));
+                    self.buffer = self.hints.split(selected.map(Stack::named).as_ref());
                 }
                 _ => self.buffer.clear(),
             },
@@ -1056,21 +970,17 @@ impl Open {
     /// `town_garrison_hover_other` 0x5C8080 (nothing selected): a stack's select, an empty
     /// slot's text.
     fn hover_other(&mut self, at: (Bar, u8)) {
-        match self.army.stack(at) {
-            Some(s) => {
-                let template = match at.0 {
-                    Bar::Upper => &self.hints.select_upper,
-                    Bar::Lower => &self.hints.select_lower,
-                };
-                self.buffer = filled(template, s.name(), "");
-                (self.mode, self.click) = (Mode::Select, Some(Click::Select(at)));
-            }
-            None => self.buffer.clone_from(&self.hints.empty),
+        let stack = self.army.stack(at).map(Stack::named);
+        let (text, mode) = self.hints.other(at.0, stack.as_ref());
+        self.buffer = text;
+        if mode == Mode::Select {
+            (self.mode, self.click) = (Mode::Select, Some(Click::Select(at)));
         }
     }
 
-    /// `town_garrison_hover` 0x5C7400 (the stack `source` selected in its slot, no town), the
-    /// mouse over `target`, `split` the split mode or Shift.
+    /// `town_garrison_hover` 0x5C7400 (the stack `source` selected in its slot, no town: the
+    /// last stack the lower bar's only one with the target in the other bar), the mouse over
+    /// `target`, `split` the split mode or Shift.
     fn hover_selected(
         &mut self,
         (selected, source): ((Bar, u8), Stack),
@@ -1079,29 +989,13 @@ impl Open {
     ) {
         let stacks = self.army.bar(selected.0).iter().flatten().count();
         let last = stacks == 1 && selected.0 == Bar::Lower && target.0 != selected.0;
-        let hints = &self.hints;
-        let (text, mode) = if selected == target {
-            (filled(&hints.view, &source.plural, ""), Mode::View)
-        } else {
-            match self.army.stack(target) {
-                Some(t) if t.creature == source.creature => {
-                    if split {
-                        (filled(&hints.split, &source.singular, ""), Mode::Split)
-                    } else if last {
-                        (hints.last_combine.clone(), Mode::Refused)
-                    } else {
-                        (filled(&hints.combine, &source.singular, ""), Mode::Merge)
-                    }
-                }
-                None if split => (hints.split_army.clone(), Mode::Split),
-                None if last => (hints.last_move.clone(), Mode::Refused),
-                None => (filled(&hints.move_to, &source.plural, ""), Mode::Move),
-                Some(t) => (
-                    filled(&hints.exchange, &source.plural, &t.plural),
-                    Mode::Move,
-                ),
-            }
-        };
+        let held = self.army.stack(target).map(Stack::named);
+        let (text, mode) = self.hints.selected(
+            &source.named(),
+            (selected == target, held.as_ref()),
+            split,
+            last,
+        );
         self.buffer = text;
         self.mode = mode;
         self.click = match mode {
@@ -1291,7 +1185,7 @@ pub fn open(
     Some(Open::new(
         window,
         army,
-        Hints::of(sources.catalogue),
+        Hints::army(sources.catalogue),
         memory,
     ))
 }

@@ -1,4 +1,5 @@
 use super::*;
+use alloc::string::ToString;
 use alloc::vec;
 use h3_ui::text::pack::Pack;
 
@@ -158,4 +159,123 @@ fn the_selection_frames_are_the_place_s_or_split_s() {
     // No army: every slot empty.
     frames(Bar::Upper, None, split(None), &mut shown);
     assert!((0..SLOTS).all(|s| !shown.state(Bar::Upper.ids().frames + s).hidden));
+}
+
+/// The garrison logic's texts (TCOMMAND's English forms).
+fn hint_texts() -> Catalogue {
+    let json = concat!(
+        r#"{ "map.garrison.hint.select-discarded": "Select {{creature}} (discarded)", "#,
+        r#""map.garrison.hint.select-army": "Select {{creature}} (army)", "#,
+        r#""map.garrison.hint.select-garrison": "Select {{creature}} (in garrison)", "#,
+        r#""map.garrison.hint.select-visiting": "Select {{creature}} (visiting)", "#,
+        r#""map.garrison.hint.empty": "Empty", "#,
+        r#""map.garrison.hint.view": "View {{creature}}", "#,
+        r#""map.garrison.hint.combine": "Combine {{creature}} armies", "#,
+        r#""map.garrison.hint.last-combine": "Cannot combine hero's last army", "#,
+        r#""map.garrison.hint.split": "Split {{creature}} army", "#,
+        r#""map.garrison.hint.split-army": "Split army", "#,
+        r#""map.garrison.hint.last-move": "Cannot move last army to garrison", "#,
+        r#""map.garrison.hint.move": "Move {{creature}}", "#,
+        r#""map.garrison.hint.exchange": "Exchange {{creature}} with {{other}}" }"#,
+    );
+    Catalogue {
+        packs: vec![Pack::from_json("en", json).unwrap()],
+    }
+}
+
+fn named(creature: i32, count: i64) -> Named<'static> {
+    let (singular, plural) = match creature {
+        4 => ("Griffin", "Griffins"),
+        _ => ("Swordsman", "Swordsmen"),
+    };
+    Named {
+        creature,
+        count,
+        singular,
+        plural,
+    }
+}
+
+#[test]
+fn the_selects_are_each_dialogs_own_and_an_empty_slot_is_nothing() {
+    // town_garrison_hover_other: the flag 1 (the army dialog) or 0 (the town screen); the name by
+    // the count.
+    let (army, town) = (Hints::army(&hint_texts()), Hints::town(&hint_texts()));
+    let one = named(4, 1);
+    let three = named(4, 3);
+    assert_eq!(
+        army.other(Bar::Upper, Some(&one)),
+        ("Select Griffin (discarded)".to_string(), Mode::Select)
+    );
+    assert_eq!(
+        army.other(Bar::Lower, Some(&three)),
+        ("Select Griffins (army)".to_string(), Mode::Select)
+    );
+    assert_eq!(
+        town.other(Bar::Upper, Some(&three)).0,
+        "Select Griffins (in garrison)"
+    );
+    assert_eq!(
+        town.other(Bar::Lower, Some(&one)).0,
+        "Select Griffin (visiting)"
+    );
+    assert_eq!(town.other(Bar::Upper, None), ("Empty".to_string(), Mode::None));
+    // Split's text with and without a stack selected.
+    assert_eq!(town.split(Some(&three)), "Split Griffins army");
+    assert_eq!(town.split(None), "Split army");
+}
+
+#[test]
+fn a_selected_stack_views_merges_splits_moves_swaps_or_is_refused() {
+    // town_garrison_hover with a stack selected (design-m6 §6.3).
+    let hints = Hints::town(&hint_texts());
+    let source = named(4, 3);
+    let same = named(4, 1);
+    let other = named(6, 2);
+    let at = |target, split, last| hints.selected(&source, target, split, last);
+    assert_eq!(
+        at((true, Some(&source)), false, false),
+        ("View Griffins".to_string(), Mode::View)
+    );
+    assert_eq!(
+        at((false, Some(&same)), true, true),
+        ("Split Griffin army".to_string(), Mode::Split)
+    );
+    assert_eq!(
+        at((false, Some(&same)), false, true),
+        ("Cannot combine hero's last army".to_string(), Mode::Refused)
+    );
+    assert_eq!(
+        at((false, Some(&same)), false, false),
+        ("Combine Griffin armies".to_string(), Mode::Merge)
+    );
+    assert_eq!(
+        at((false, None), true, true),
+        ("Split army".to_string(), Mode::Split)
+    );
+    assert_eq!(
+        at((false, None), false, true),
+        ("Cannot move last army to garrison".to_string(), Mode::Refused)
+    );
+    assert_eq!(
+        at((false, None), false, false),
+        ("Move Griffins".to_string(), Mode::Move)
+    );
+    assert_eq!(
+        at((false, Some(&other)), true, true),
+        (
+            "Exchange Griffins with Swordsmen".to_string(),
+            Mode::Move
+        )
+    );
+}
+
+#[test]
+fn a_selection_frame_names_its_slot() {
+    assert_eq!(slot_of(0x73), Some((Bar::Upper, 0)));
+    assert_eq!(slot_of(0x79), Some((Bar::Upper, 6)));
+    assert_eq!(slot_of(0x8C), Some((Bar::Lower, 0)));
+    assert_eq!(slot_of(0x92), Some((Bar::Lower, 6)));
+    assert_eq!(slot_of(0x7A), None);
+    assert_eq!(slot_of(0x93), None);
 }

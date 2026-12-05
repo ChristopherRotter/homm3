@@ -2012,7 +2012,12 @@ the click on (what the game asks for: the captures keep the music's volume 0, so
 and a request `play_music` drops is logged too); the live part at the opening's first frame step
 (`live.toml`, a still's with that step's pieces; since E24 M7 T2c2b the town's available creatures
 and the Mystic Pond's draw, `recruits` and `pond`) is kept as `timelines/<id>-live.toml` when as
-recorded or new; the changed screens stay local (`<out>/<id>/frames/t<ms>.npz`). A new sequence
+recorded or new, and since E24 M7 T2c3 (design §7.19) again at the first frame step after each
+change of the shown town or its heroes (a switch, Space: `town_facts_key`, the town's index, its
+garrison hero and visitor and their armies; a switch at a step's millisecond waits for a step
+whose screen shows the new town) as `timelines/<id>-live-<n>.toml`, n from 2 (the facts ours takes
+there, as play takes the engine's view); the changed screens stay local
+(`<out>/<id>/frames/t<ms>.npz`). A new sequence
 is recorded twice, the second run `ok` (the first run's `timeline.txt` copied into
 `map/timelines/` by hand). A millisecond takes
 about 125 ms (2 500 ms of `dungeon-opening` about 5 minutes); run one `--only <id>` at a time from
@@ -2021,11 +2026,11 @@ a loop that marks each done (a VM restart costs one sequence). `<out>` defaults 
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
-does not draw yet, since T2c2b T2c3's) is played by ours from its kept live part, its
-situation and (since T2c2a, the growth boxes) the repository's packs (`target/release/h3-map-view
-town-frames <id> --out <dir> [--packs <dir>]`, which fails when the numbers its timeline holds are
-not the recorded ones: `due`, `counters`, `shown`, `hovered`, `list`, `cursor`, `top`, Exit's
-item), and every frame it writes (each millisecond from the load where ours changed or the
+does not draw yet; none since T2c3) is played by ours from its kept live parts (since T2c3 the
+ones after each change too), its situation and (since T2c2a, the growth boxes) the repository's
+packs (`target/release/h3-map-view town-frames <id> --out <dir> [--packs <dir>]`, which fails when
+the numbers its timeline holds are not the recorded ones: `due`, `counters`, `shown`, `hovered`,
+`list`, `cursor`, `top`, Exit's item, since T2c3 `split` and `music`), and every frame it writes (each millisecond from the load where ours changed or the
 timeline holds a screen, to the screen's end: `<dir>/ours/t<ms>.png`) is compared with the
 recorded screen in effect then (`town-frames <id>: n screens exact`, else the milliseconds not)
 and with `map/town/timelines/drawn.txt` (`same`, `CHANGED`, `new`; `drawn --record` writes it).

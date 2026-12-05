@@ -18,7 +18,7 @@ use h3_ui::ui::Dialog;
 use super::View;
 use super::dwelling::TownCreatures;
 use super::panel::{CELLS, LIST_SLOTS, id};
-use crate::garrison::{Bar, SLOTS};
+use crate::garrison::{Bar, Hints, Named, SLOTS};
 
 /// The screen's width: the click map's (`town_screen_refresh`'s 800 × 600 words).
 const WIDTH: usize = 800;
@@ -415,10 +415,10 @@ pub fn item_text(item: u16, facts: &Facts<'_>, texts: &Catalogue) -> Option<Stri
             portrait(facts.visitor.hero, "visiting", texts)
         }
         _ if (upper.frames..upper.frames + SLOTS).contains(&item) => {
-            return slot(facts.garrison, item - upper.frames, "garrison", texts);
+            return slot(facts.garrison, (Bar::Upper, item - upper.frames), texts);
         }
         _ if (lower.frames..lower.frames + SLOTS).contains(&item) => {
-            return slot(facts.visitor, item - lower.frames, "visiting", texts);
+            return slot(facts.visitor, (Bar::Lower, item - lower.frames), texts);
         }
         _ => String::new(),
     })
@@ -450,20 +450,31 @@ fn portrait(hero: Option<&str>, side: &str, texts: &Catalogue) -> String {
     )
 }
 
-/// A slot's text (`town_garrison_hover_other` 0x5C8080 with its third argument 0).
-fn slot(side: Side<'_>, n: u16, which: &str, texts: &Catalogue) -> Option<String> {
+/// A slot's text (`town_garrison_hover_other` 0x5C8080 with its third argument 0: the shared
+/// [`Hints::other`] with the town's selects): nothing on a bar without an army.
+fn slot(side: Side<'_>, (bar, n): (Bar, u16), texts: &Catalogue) -> Option<String> {
     let army = side.army?;
     let [creature, count] = army.get(usize::from(n)).copied().unwrap_or([-1, 0]);
-    let Ok(creature) = u32::try_from(creature) else {
-        return Some(texts.text(HINTS[1], &Args::new()));
-    };
-    let name = if creature > 150 {
-        String::new()
-    } else {
-        let count = if count == 1 { 1 } else { 2 };
-        texts.text(&format!("creature.{creature}"), &Args::new().count(count))
-    };
-    Some(texts.text(select_key(which), &Args::new().text("creature", &name)))
+    let names = names(creature, texts);
+    let stack = names.as_ref().map(|(singular, plural)| Named {
+        creature,
+        count: i64::from(count),
+        singular,
+        plural,
+    });
+    Some(Hints::town(texts).other(bar, stack.as_ref()).0)
+}
+
+/// A creature's singular and plural (`creature.<n>`), none below 0; past 150 the empty names (the
+/// original's, read past its table).
+#[must_use]
+pub fn names(creature: i32, texts: &Catalogue) -> Option<(String, String)> {
+    let creature = u32::try_from(creature).ok()?;
+    if creature > 150 {
+        return Some((String::new(), String::new()));
+    }
+    let name = |count| texts.text(&format!("creature.{creature}"), &Args::new().count(count));
+    Some((name(1), name(2)))
 }
 
 #[cfg(test)]

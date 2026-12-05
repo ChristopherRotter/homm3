@@ -15,6 +15,7 @@ fn small(faction: u8, pieces: &[[u8; 2]]) -> Table {
         factions: vec![Faction {
             index: faction,
             background: "Back.pcx".to_string(),
+            music: "CstleTown".to_string(),
             display: Vec::new(),
             companions: Vec::new(),
             pieces: pieces

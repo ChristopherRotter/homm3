@@ -62,6 +62,7 @@ fn view(shown: [bool; 2]) -> View {
         factions: vec![Faction {
             index: 0,
             background: "Back.pcx".to_string(),
+            music: "CstleTown".to_string(),
             display: Vec::new(),
             companions: Vec::new(),
             pieces: pieces.collect(),

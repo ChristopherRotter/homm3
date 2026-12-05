@@ -202,7 +202,6 @@ inputs = [
 # stack, the split mode's frames on the empty slots and the slots of the same creature.
 [[sequence]]
 id = "castle-split"
-drawn = false
 situation = "castle-heroes"
 town = [20, 20]
 ms = 1300
@@ -218,7 +217,6 @@ inputs = [
 # screen; the music asked for at the opening and at the switch (xdd.c's 13.).
 [[sequence]]
 id = "list-three-slot"
-drawn = false
 situation = "list-three"
 town = [20, 10]
 ms = 1300
@@ -234,7 +232,6 @@ inputs = [
 # to the last, Down there (nothing).
 [[sequence]]
 id = "list-three-keys"
-drawn = false
 situation = "list-three"
 town = [20, 10]
 ms = 3400
@@ -257,7 +254,6 @@ inputs = [
 # three times (the list's top moved when the place leaves the view), a slot clicked.
 [[sequence]]
 id = "list-five-keys"
-drawn = false
 situation = "list-five"
 town = [18, 18]
 ms = 3400
@@ -279,7 +275,6 @@ inputs = [
 # play_music drops it) and of another.
 [[sequence]]
 id = "list-pair-music"
-drawn = false
 situation = "list-pair"
 town = [20, 10]
 ms = 1700
@@ -294,7 +289,6 @@ inputs = [
 # T1b2b (design §7.8): Space swaps the garrison hero and the visitor, twice.
 [[sequence]]
 id = "castle-space"
-drawn = false
 situation = "castle-heroes"
 town = [20, 20]
 ms = 1200
