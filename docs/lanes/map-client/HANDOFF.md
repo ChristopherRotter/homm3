@@ -34,7 +34,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
 - **Open pull requests** (2026-12-05): **#1436** (`shared/hand-tests`, the user's hand-test rule)
-  and T13's (`map-client/e24-m5-t13`): watch both until they merge. Not for merging: the draft
+  and **#1442** (`map-client/e24-m5-t13`, T13): watch both until they merge. Not for merging: the draft
   branches `map-client/e24-m5-closure` and `shared/e24-m5-closure` (made before the fifth test),
   the review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`. Merged
   branches are the user's to delete (the proxy refuses it).
@@ -65,7 +65,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   the test: issues reproduced here before any new kit). Kit `m5e` (master 58deedf) on the PC;
   the user's notes staged. The cursor after a zone's fight and the Griffins drawn as Pikemen
   reproduced by tests (both failing first) and fixed; the window under Xvfb checked; MCL-Q97 to
-  a recording. #1436 (the rule), T13's PR. M5's closure drafted on its branches, not opened.
+  a recording. #1436 (the rule), #1442 (T13). M5's closure drafted on its branches, not opened.
 
 - **2026-12-05, E24 M5 T12** (the fourth hand test read and cut with the user: one `cross-lane`
   PR). Its files staged first. T12a on the kit's record (Red's hero now sighted by Blue's walk);
