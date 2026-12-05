@@ -1034,12 +1034,28 @@ fn space_swaps_the_heroes_by_the_facts_after_it() {
         err.to_string(),
         "at 300 ms: Space without the facts after it is not modelled yet"
     );
-    let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
-    let held = [
-        timed(300, Input::RightPress([768, 422])),
-        timed(400, Input::KeyUp(Key::Up)),
+    for key in [Input::KeyUp(Key::Up), Input::KeyDown(Key::Down)] {
+        let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
+        let held = [timed(300, Input::RightPress([768, 422])), timed(400, key)];
+        assert!(screen.play(&held, 400).is_err());
+    }
+    // Space with nothing selected; Exit held by Enter shows pressed over the panel.
+    let other = {
+        let view = view(&[9]);
+        let map = ClickMap::build(&view, &zone).unwrap();
+        town(view, map, &[9])
+    };
+    let mut screen = heroes(bars, vec![other], (&p, &b, &t));
+    let inputs = [
+        timed(300, Input::KeyUp(Key::Space)),
+        timed(400, Input::KeyDown(Key::Return)),
     ];
-    assert!(screen.play(&held, 400).is_err());
+    screen.play(&inputs, 400).unwrap();
+    assert_eq!(screen.taken(), 1);
+    assert!(!at(&screen, 300).iter().any(|l| l.starts_with("split")));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(shown.state(id::EXIT).pressed);
 }
 
 /// The screen of the second of three towns (its place 1) with the towns at `after`'s places
@@ -1078,6 +1094,7 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
     let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
     screen.play(&[], 399).unwrap();
     assert_eq!(at(&screen, 150).last().unwrap(), "music CstleTown 0 1");
+    assert_eq!((screen.fading_out(), screen.switching()), (None, false));
     let inputs = [
         timed(400, Input::Click([768, 446])),
         timed(900, Input::Pointer([233, 470])),
@@ -1155,6 +1172,14 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
         err.to_string(),
         "at 400 ms: a switch to the town 0 without its facts is not modelled yet"
     );
+    for input in [
+        Input::Press([768, 446]),
+        Input::KeyUp(Key::Up),
+        Input::KeyUp(Key::Down),
+    ] {
+        let mut screen = listed_three(&[], (3, 0, Some(1)), (&p, &b, &t), &names);
+        assert!(screen.play(&[timed(400, input)], 400).is_err());
+    }
 }
 
 #[test]
@@ -1209,11 +1234,16 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
         .play(&[timed(400, Input::KeyUp(Key::Up))], 400)
         .unwrap();
     assert_eq!(lists(&screen), ["0 0 0"]);
+    // The mouse over a building: the load's hover hovers it, the end's at −1 not.
     let mut screen = listed_three(&[1], (5, 0, Some(0)), (&p, &b, &t), &names);
-    screen
-        .play(&[timed(400, Input::KeyUp(Key::Down))], 400)
-        .unwrap();
+    let down = [
+        timed(300, Input::Pointer([11, 21])),
+        timed(400, Input::KeyUp(Key::Down)),
+    ];
+    screen.play(&down, 650).unwrap();
     assert!(at(&screen, 400).contains(&"list 1 1".to_string()));
+    assert_eq!(screen.hovered, None);
+    assert!(at(&screen, 650).contains(&"hovered -1".to_string()));
     // Three towns: Down to the last keeps the top.
     let mut screen = listed_three(&[2], (3, 0, Some(1)), (&p, &b, &t), &names);
     screen

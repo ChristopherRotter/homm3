@@ -266,13 +266,11 @@ pub struct Opening<'a> {
     pub texts: &'a Catalogue,
 }
 
-/// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, the new town until its load,
-/// and the town's place and the list's top as the list's frame and its arrows show them until
-/// then.
+/// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
+/// list's top as the list's frame and its arrows show them until the new town's load.
 #[derive(Debug)]
-struct Switch<'a> {
+struct Switch {
     at: u32,
-    next: Option<Town<'a>>,
     shown: (usize, Option<usize>),
 }
 
@@ -313,7 +311,7 @@ pub struct Screen<'a> {
     /// The mode a left press on a bar's slot clicks in, as the last hover set it.
     mode: Mode,
     /// A switch under way.
-    switch: Option<Switch<'a>>,
+    switch: Option<Switch>,
     /// The mouse's point.
     pointer: [i32; 2],
     /// The cursor as drawn.
@@ -564,14 +562,11 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// A switch's load at `t` (its input's 150): the new town the screen's, its view drawn (its
+    /// A switch's load at `t` (its input's 150): the new town's panel shown, its view drawn (its
     /// pieces stepped), its music asked for, the hover's text under the mouse (§7.13: a slot's
     /// "View %s", else empty).
     fn loaded(&mut self, t: u32) {
-        if let Some(next) = self.switch.as_mut().and_then(|s| s.next.take()) {
-            self.opening.town = next;
-            self.taken += 1;
-        }
+        self.taken += 1;
         self.draw_view();
         self.music_line();
         self.hover(t, self.pointer);
@@ -811,11 +806,11 @@ impl<'a> Screen<'a> {
                 at: t,
                 what: format!("a switch to the town {place} without its facts"),
             })?;
-        let pieces = &next.view.pieces;
-        let counters = numbers(pieces.iter().map(|p| p.counter));
-        let shown = numbers(pieces.iter().map(|p| u32::from(p.shown)));
-        self.line("counters", counters);
-        self.line("shown", shown);
+        // The new town the screen's at once (its panel shown from the load: [`Self::taken`]; the
+        // old view's last draw stays on the screen).
+        self.opening.town = next;
+        self.line("counters", self.counters());
+        self.line("shown", self.shown());
         let before = (self.top, self.place);
         (self.top, self.place) = (top, Some(place));
         self.list_line();
@@ -823,7 +818,6 @@ impl<'a> Screen<'a> {
         self.cursor_line(t);
         self.switch = Some(Switch {
             at: t,
-            next: Some(next),
             shown: before,
         });
         Ok(())
@@ -1107,7 +1101,8 @@ impl<'a> Screen<'a> {
     /// [`Self::stack`].
     fn named(&self, slot: (Bar, u8)) -> Option<(i32, i64, String, String)> {
         let [creature, count] = self.stack(slot)?;
-        let (singular, plural) = hover::names(creature, self.opening.texts)?;
+        // A stack's creature is not below 0: it has its names.
+        let (singular, plural) = hover::names(creature, self.opening.texts).unwrap_or_default();
         Some((creature, i64::from(count), singular, plural))
     }
 
