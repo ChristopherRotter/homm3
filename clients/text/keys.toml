@@ -1264,8 +1264,8 @@ original = [
     { form = "marketplace", at = "BLDGNEUT:14:1", raw = true },
 ]
 
-# The Blacksmith's description by faction (BLDGNEUT's records 19 to 27, `town_building_description`'s
-# 0x6A7E70).
+# The Blacksmith's description by faction (BLDGNEUT's records 19 to 27, as
+# `town_building_description` reads it for 16).
 [[key]]
 id = "map.town.blacksmith-text"
 contexts = [
