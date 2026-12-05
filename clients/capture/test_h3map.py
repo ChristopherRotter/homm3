@@ -246,6 +246,28 @@ class TownSequences(unittest.TestCase):
             "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]",
             "9 over-picture hallcstl.def 5 [BLDGNEUT:10]"])
 
+    def test_every_span_and_the_music_option(self):
+        # T1b2b: `every`'s milliseconds; `music` true or false; a span inside 1 to `ms`.
+        self.inputs(every=[[1, 3], [99, 100]], music=True)
+        self.assertEqual(h3map.town_every({"every": [[1, 3], [99, 100]]}), {1, 2, 3, 99, 100})
+        self.assertEqual(h3map.town_every({}), set())
+        for more in [{"music": 1}, {"every": [[0, 3]]}, {"every": [[5, 101]]},
+                     {"every": [[5, 4]]}, {"every": [[5]]}, {"every": [5, 6]},
+                     {"every": [[True, 3]]}]:
+            with self.subTest(more=more), self.assertRaises(ValueError):
+                self.inputs(**more)
+
+    def test_the_music_lines_are_the_requests_after_the_first_asked(self):
+        class Game:
+            clock_dir = None
+        with tempfile.TemporaryDirectory() as d:
+            game = Game()
+            game.clock_dir = Path(d)
+            self.assertEqual(h3map.town_music(game, 100, 0), [])
+            (game.clock_dir / "music").write_text("90 GRASS 0 0\n100 CstleTown 0 1\n")
+            self.assertEqual(h3drive.music(game), [(90, "GRASS", 0, 0), (100, "CstleTown", 0, 1)])
+            self.assertEqual(h3map.town_music(game, 100, 1), ["0 music CstleTown 0 1"])
+
     def test_the_changed_box(self):
         a = h3map.np.zeros((600, 800), h3map.np.uint16)
         self.assertIsNone(h3map.changed_box(a, a.copy()))

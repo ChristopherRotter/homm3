@@ -217,7 +217,17 @@
       random_between (ai_noise_forced: the generator is not drawn from), logged "forced"; once
       the file's values are used up, and without H3AINOISE, random_between's own, "real" (so a
       run unforced counts its draws too). The ack's nineteenth field counts the hooks placed (10
-      with H3AI). */
+      with H3AI).
+  13. The music asked for (E24 M7 T1b2b, *provisional*; the runbook, "The town screen's
+      sequences"): with H3MUSIC set as well (any value), play_music 0x59ACB0's first five bytes
+      (push ebp; mov ebp, esp; sub esp, 8 begun) become a jump to music_thunk, which appends
+      "<time> <name> <loops> <stop>" to <H3CLOCK>\music (the virtual time, the track's name, the
+      loop count and the effects' flag as the caller passed them), then runs those instructions
+      and goes on at 0x59ACB6. Every request is logged, also the ones play_music drops or, in a
+      run without the music's volume or the sound manager's driver (every capture's but a
+      `sound` run's, and those keep the music at 0), answers with nothing: what the game asks
+      for, not what it plays. Placed only where the bytes are play_music's own. The ack's
+      twentieth field is 1 when the jump is placed. */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -359,6 +369,7 @@ static volatile LONG seed_pending, seeds_set;
 static int date_hooks; /* 9.: the ack's seventeenth field, the date imports hooked */
 static int rmg_hooked; /* 10.: the ack's eighteenth field, the generator's hooks placed */
 static int ai_hooked;  /* 12.: the ack's nineteenth field, the computer's hooks placed */
+static int music_hooked; /* 13.: the ack's twentieth field, play_music's jump placed */
 static DWORD seed_value;
 
 static DWORD WINAPI virtual_time(void)
@@ -1296,11 +1307,11 @@ static DWORD WINAPI control(LPVOID unused)
         LeaveCriticalSection(&lock);
         f = fopen(tmp_path, "w");
         if (f) {
-            fprintf(f, "%lu %lu %ld %ld %ld %d %ld %d %d %ld %d %ld %d %d %ld %ld %d %d %d\n",
+            fprintf(f, "%lu %lu %ld %ld %ld %d %ld %d %d %ld %d %ld %d %d %ld %ld %d %d %d %d\n",
                     applied, (unsigned long)t, (long)reads, (long)forced_draws, waiting,
                     redirected, (long)refused, bink_clock, sound_hooks, (long)unfollowed,
                     smack_clock, (long)clip_reads, summary_hooked, smack_sound, (long)bink_sound,
-                    (long)seeds_set, date_hooks, rmg_hooked, ai_hooked);
+                    (long)seeds_set, date_hooks, rmg_hooked, ai_hooked, music_hooked);
             fclose(f);
             MoveFileExA(tmp_path, ack_path, MOVEFILE_REPLACE_EXISTING);
         }
@@ -2251,6 +2262,60 @@ static int ai_hook_all(void)
     return n;
 }
 
+/* 13.: the music asked for. */
+#define PLAY_MUSIC 0x59ACB0
+static const BYTE play_music_bytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x08};
+static char music_path[MAX_PATH];
+DWORD music_back = PLAY_MUSIC + sizeof play_music_bytes;
+
+/* play_music's arguments as the caller pushed them: the name, the loop count, the flag. */
+void music_log(const DWORD *args)
+{
+    FILE *f;
+    DWORD t;
+    const char *name = (const char *)args[0];
+    EnterCriticalSection(&lock);
+    t = now();
+    LeaveCriticalSection(&lock);
+    f = fopen(music_path, "a");
+    if (f) {
+        fprintf(f, "%lu %s %lu %u\n", (unsigned long)t, name && *name ? name : "-",
+                (unsigned long)args[1], (unsigned)(args[2] & 0xFF));
+        fclose(f);
+    }
+}
+
+/* play_music's entry: the registers and flags kept, the arguments' address (the return address
+   at 36(%esp) after pushal and pushfl, the name above it) to music_log, then play_music's first
+   three instructions and the jump back past them. */
+void music_thunk(void);
+__asm__(".text\n"
+        ".globl _music_thunk\n"
+        "_music_thunk:\n"
+        "    pushal\n"
+        "    pushfl\n"
+        "    leal 40(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    call _music_log\n"
+        "    addl $4, %esp\n"
+        "    popfl\n"
+        "    popal\n"
+        "    pushl %ebp\n"
+        "    movl %esp, %ebp\n"
+        "    subl $8, %esp\n"
+        "    jmp *_music_back\n");
+
+/* 13.: play_music's entry jumps to music_thunk; 1 when placed. */
+static int music_hook(void)
+{
+    int n;
+    if (memcmp((const void *)PLAY_MUSIC, play_music_bytes, sizeof play_music_bytes))
+        return 0;
+    n = rmg_patch(PLAY_MUSIC, 0xE9, (DWORD)music_thunk);
+    FlushInstructionCache(GetCurrentProcess(), (void *)PLAY_MUSIC, 5);
+    return n;
+}
+
 /* 11.: VirtualProtect as Windows answers a NULL for the old protection. */
 static BOOL WINAPI vp_fixed(void *addr, SIZE_T size, DWORD prot, DWORD *old)
 {
@@ -2339,6 +2404,15 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
                 snprintf(ai_noise_path, sizeof ai_noise_path, "%s", named);
             ai_hooked = ai_hook_all();
         }
+    }
+    if (GetEnvironmentVariableA("H3MUSIC", NULL, 0)) {
+        /* 13.: the music asked for, beside the clock's files (emptied at the start). */
+        FILE *f;
+        snprintf(music_path, sizeof music_path, "%s\\music", dir);
+        f = fopen(music_path, "w");
+        if (f)
+            fclose(f);
+        music_hooked = music_hook();
     }
     if (GetEnvironmentVariableA("H3RMG", NULL, 0)) {
         /* 10.: the generator's draws and cells, beside the clock's files. */

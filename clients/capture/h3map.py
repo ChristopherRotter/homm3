@@ -2849,7 +2849,8 @@ TOWN_INPUTS = ("pointer", "click", "press", "release", "rpress", "rrelease", "ke
 # The keys it may press (design §7.8: the town list's Up and Down, Space, Exit's Enter and
 # Escape), xdotool's names.
 TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
-TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines"}
+TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
+                      "music"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -2857,16 +2858,23 @@ TOWN_SEQUENCE_LIMIT = 20_000
 TOWN_OPENING_FULL = 400
 # The real time (s) an input is given to arrive before its millisecond's clock reads are counted.
 TOWN_INPUT_WAIT = 0.1
+# The rounds of 500 reads more a millisecond waits while the town screen's frame step is overdue
+# (`town_overdue`; T1b2b: the step after a switch's fades). During the fades nothing runs it, so
+# those milliseconds wait them all (about 0.1 s each, 100 ms a switch).
+TOWN_OVERDUE_SETTLES = 4
 
 
 def town_sequence_inputs(entry):
     """A town sequence's options and inputs, checked (E24 M7 T1b2a): its keys TOWN_SEQUENCE_KEYS;
     `ms` from 1 to TOWN_SEQUENCE_LIMIT; `outlines` (Town Outlines, 0 or 1; 1, the first run's,
-    when left out: the harness writes it in every sequence); each input one of TOWN_INPUTS at a
+    when left out: the harness writes it in every sequence); `every` (T1b2b) spans [from, to] of
+    milliseconds whose every screen is dumped (a switch's or the closing's fades, which change the
+    screen with nothing in memory), each inside 1 to `ms`; `music` (T1b2b) true or false; each
+    input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
     pressed and not pressed again while down, each button likewise (a click is the left's), a
     point inside the screen. Returns the options [(address, value)] and the inputs by time
-    {t: [(kind, value)]}."""
+    {t: [(kind, value)]}; `town_every` reads `every`."""
     name = entry.get("id", "?")
     unknown = set(entry) - TOWN_SEQUENCE_KEYS
     if unknown:
@@ -2877,6 +2885,13 @@ def town_sequence_inputs(entry):
     outlines = entry.get("outlines", 1)
     if outlines not in (0, 1) or isinstance(outlines, bool):
         raise ValueError(f"{name}: `outlines` is 0 or 1: {outlines!r}")
+    if not isinstance(entry.get("music", False), bool):
+        raise ValueError(f"{name}: `music` is true or false: {entry['music']!r}")
+    for span in entry.get("every", []):
+        if not (isinstance(span, list) and len(span) == 2
+                and all(isinstance(v, int) and not isinstance(v, bool) for v in span)
+                and 1 <= span[0] <= span[1] <= ms):
+            raise ValueError(f"{name}: an `every` span is [from, to] inside 1 to {ms}: {span!r}")
     inputs, keys, buttons, last = {}, set(), set(), 1
     for i in entry.get("inputs", []):
         kinds = [k for k in TOWN_INPUTS if k in i]
@@ -2909,6 +2924,11 @@ def town_sequence_inputs(entry):
         inputs.setdefault(t, []).append((kind, value))
         last = t
     return [(h3mem.TOWN_OUTLINES, outlines)], inputs
+
+
+def town_every(entry):
+    """The milliseconds of a town sequence's `every` spans (E24 M7 T1b2b), a set."""
+    return {t for a, b in entry.get("every", []) for t in range(a, b + 1)}
 
 
 def give_town_input(game, kind, value):
@@ -2993,6 +3013,21 @@ def town_lines(t, before, now):
     return lines
 
 
+def town_overdue(mem, t0, i):
+    """Whether the town screen's next frame step is due by the millisecond `i` after the click
+    while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
+    if not mem.town_screen() or h3adv.screen_kind(mem) != "town":
+        return False
+    return mem.map_due()[1] - t0 <= i
+
+
+def town_music(game, t0, asked):
+    """A town sequence's `music` lines (E24 M7 T1b2b): each request xdd.dll logged after the
+    first `asked`, `<ms> music <name> <loops> <stop>` (its time after the click)."""
+    return [f"{t - t0} music {name} {loops} {stop}"
+            for t, name, loops, stop in h3drive.music(game)[asked:]]
+
+
 def changed_box(before, after):
     """The box (x0, y0, x1, y1, the last two excluded) where two screens differ, None for none."""
     differ = before != after
@@ -3013,18 +3048,32 @@ def town_sequence(entry, out, full=False):
     where the state changed or an input came in this millisecond or the last; `full`: every
     millisecond). Writes `timeline.txt` (`town_lines`, and `<ms> screen x0 y0 x1 y1 <digest>`
     where the screen changed: its box and the whole screen's `town_digest`, `-` for the map's
-    screens before the town dialog is first the topmost), the changed screens
+    screens before the town dialog is first the topmost and, T1b2b, once the town screen's
+    manager no longer holds its dialog: the closing's fade out and the map after it), the
+    milliseconds of `every` dumped too (T1b2b: a switch's and the closing's fades), with `music`
+    (T1b2b) the game run with `H3MUSIC` and each request xdd.dll logged from the click on
+    (`town_music`, `<ms> music <name> <loops> <stop>`), the changed screens
     (`frames/t<ms>.npz`, local) and the live part at the first frame step after the opening
     (`live.toml`, `town_live` with the pieces as that step drew them). Returns the timeline."""
     options, inputs = town_sequence_inputs(entry)
+    every = town_every(entry)
     path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
     frames = out / "frames"
     if frames.exists():
         shutil.rmtree(frames)
     frames.mkdir(parents=True)
-    game, mem, sit, _ = stage(path, out)
+    # T1b2b: the music asked for (xdd.c's 13.), through the game's environment (h3drive's `env`).
+    music = entry.get("music", False)
+    if music:
+        os.environ["H3MUSIC"] = "1"
+    try:
+        game, mem, sit, _ = stage(path, out)
+    finally:
+        os.environ.pop("H3MUSIC", None)
     own = [t["name"] for t in sit.get("towns", []) if "name" in t]
     try:
+        if music and game.ack(need=True)[19] != 1:
+            raise RuntimeError("xdd.dll did not hook play_music (a stale xdd.dll? setup.sh)")
         x, y = entry["town"]
         town = mem.town_at(x - 2, y, 0)
         if town is None or town["owner"] != mem.current_player():
@@ -3035,6 +3084,7 @@ def town_sequence(entry, out, full=False):
         h3drive.run("xset", "r", "off")
         h3adv.select_town(game, mem, town["index"])
         game.clock("step 100")
+        asked = len(h3drive.music(game))
         t0 = town_click(game, mem, town["index"], fixed=True)
         last = game.settled()
         before = town_state(mem, t0, own)
@@ -3042,9 +3092,14 @@ def town_sequence(entry, out, full=False):
         # The map's screens (until the town dialog is the topmost: the map faded out) keep their
         # boxes, not their digests: the map's palettes' phase is the load's real time (the map
         # sequences' `cycles`), the map client's to draw.
+        # T1b2b: and so do the map's screens after the closing (the town screen's manager gone:
+        # its fade out over the map's screen, then the map's own).
         seen = before["top"][0] == "town"
         lines.append(f"0 screen 0 0 {h3drive.WIDTH} {h3drive.HEIGHT} "
                      f"{town_digest(last) if seen else '-'}")
+        if music:
+            lines += town_music(game, t0, asked)
+            asked = len(h3drive.music(game))
         np.savez_compressed(frames / "t00000.npz", pix=last)
         held, live, first_due, prior = set(), None, None, None
         for i in range(1, entry["ms"] + 1):
@@ -3061,21 +3116,31 @@ def town_sequence(entry, out, full=False):
                 elif kind in ("keyup", "release", "rrelease"):
                     held.discard(value if kind == "keyup" else kind[:-7] + "press")
                 game.clock("step 0", settle_reads=500)
+            # T1b2b: a frame step due by now with the town dialog the topmost is run before the
+            # state is read: after a switch's fades the load's end ran past the 500 reads, and
+            # the step at T+250 fell at T+250 in one run and T+251 in the other.
+            for _ in range(TOWN_OVERDUE_SETTLES):
+                if not town_overdue(mem, t0, i):
+                    break
+                game.clock("step 0", settle_reads=500)
             now = town_state(mem, t0, own)
             seen = seen or now["top"][0] == "town"
             moved = {k: v for k, v in now.items() if k != "cursor"} != {
                 k: v for k, v in before.items() if k != "cursor" and k in now}
             pix = None
-            if full or i <= TOWN_OPENING_FULL or moved or now["cursor"] != before.get("cursor") \
-                    or i in inputs or i - 1 in inputs:
+            if full or i <= TOWN_OPENING_FULL or i in every or moved \
+                    or now["cursor"] != before.get("cursor") or i in inputs or i - 1 in inputs:
                 pix = game.settled()
                 box = changed_box(last, pix)
                 if box:
-                    lines.append(f"{i} screen " + " ".join(map(str, box))
-                                 + f" {town_digest(pix) if seen else '-'}")
+                    digest = town_digest(pix) if seen and "due" in now else "-"
+                    lines.append(f"{i} screen " + " ".join(map(str, box)) + f" {digest}")
                     np.savez_compressed(frames / f"t{i:05}.npz", pix=pix)
                     last = pix
             lines += town_lines(i, before, now)
+            if music:
+                lines += town_music(game, t0, asked)
+                asked = len(h3drive.music(game))
             # The live part at the opening's first frame step: its pieces as that step drew them
             # (the state of the millisecond before), its screen the step's.
             if "due" in now:
