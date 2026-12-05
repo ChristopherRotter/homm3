@@ -8,6 +8,29 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T75, PR #1466; **yours or the adventure lane's to fix: CI's
+  coverage fails**): every pull request that runs the full coverage fails at
+  `crates/h3-protocol/src/wire/game/query.rs:147:58`, the `?` of `Route::tiles`' row
+  (`at.y.checked_add_signed(dy)?`, F4's v111): `tests/game_query.rs`
+  `a_client_reads_a_route_and_refuses_a_malformed_one` covers the column's (west from (0, 0)) but
+  no step off the top. A malformed route from (5, 0) with one north step (`steps: vec![0]`,
+  `days: vec![0]`) answering `None` covers it. Seen on #1466 twice; E09 T74's log saw it on
+  `master` 1f45b20.
+- 2026-12-05 (the map-client lane, E24 M8 T2a, `map-client/e24-m8-t1a-t2a`, docs only; **for
+  your planning, nothing to act on yet**): the ADR draft T0's note announced is written and
+  **accepted by the user** (`docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`;
+  it amends ADR-0018 points 8, 11 and 12 and ADR-0020 point 8, applied through a `shared/` pull
+  request before the first build merges). What it asks of your crates, built by the map-client
+  lane in `cross-lane` pull requests for your review (its queue's T2b and T2c): a whole game
+  from a host's uploaded map (pieces within the frame bound, the whole within `h3_map::Limits`,
+  refused whole, under a ruleset your configuration allows for hosts' maps; never ranked); the
+  map stored by its content hash and named so by the journal (a format bump); after the end a
+  custom map served on request to whoever may fetch the replay, a shipped one never (a committed
+  table of the shipped maps' hashes; the client resolves it from its install); the pictures kept
+  by the protocol's session beside the game and carried with a viewer's snapshot and reveals as
+  discovered, for every whole game (a protocol bump, the sizes measured on an XL map). Also from
+  M8 T1a (design §8.2): MCL-Q98, Auto Combat over the wire (recommended: your session plays it
+  all-seeing as of a human's side on the seat's request), open, blocks M8 T6.
 - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
   to act on yet**): E24 M8 plays a whole game on `h3-server` from the map client. The user
   decided: (1) **the map comes from the game's host**: its client provides the map (a file of its

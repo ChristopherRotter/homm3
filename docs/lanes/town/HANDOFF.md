@@ -23,8 +23,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   entry lists the verdicts). In the inbox: the
   notes decision 275 keeps for increments 8 and 9. Waiting elsewhere: `TWN-STUB-8` (the battle
   lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T75's (`town/e09-t75`, `cross-lane`: `h3-map`'s writer and
+- **Open pull requests:** T75's #1466 (`town/e09-t75`, `cross-lane`: `h3-map`'s writer and
   `h3-experiment`, decision 293; the harness, the specs, the results): watch it until it merges.
+  Its CI: every job green but coverage, twice the one region `h3-protocol`'s
+  `wire/game/query.rs:147:58` (F4's route decode, a step off the map's top never tested; outside
+  the lane: the server lane's inbox).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
