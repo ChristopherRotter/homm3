@@ -2385,7 +2385,9 @@ def cast_on_map(game, mem, name, plan):
     the key, every message of the cast kept in order (`messages`), and a target spell's dialog
     (Dimension Door's, Scuttle Boat's: kind `target`) played by target_play (`hover`, `target`
     or `targets`, `cancel`); the hero's points, spell points, day marks and tile are the step's
-    `before` and `after`."""
+    `before` and `after`. Since E09 T75 (batch TWN-8a) Town Portal's town list is kept (the
+    observation's `gate`: `gate:list`) and the plan's `town` (a place's name or [x, y(,
+    level)]; "cancel") chooses its entry (gate_choose) instead of the Escape."""
     plan = {"spell": plan} if isinstance(plan, str) else dict(plan)
     spell = plan["spell"]
     index = mem.hero_named(name)["index"]
@@ -2429,7 +2431,8 @@ def cast_on_map(game, mem, name, plan):
             game.click(*h3drive.book_place(place), settle=1.5)
             shown = mem.dialog()
             kind = screen_kind(mem)
-            cast["view"] = (kind if kind not in ("other", None) else
+            # The town list keeps its vtable's name (`0x642e30`, as before E09 T75 named it).
+            cast["view"] = (kind if kind not in ("other", "gate", None) else
                             hex(shown["vtable"]) if shown else "none")
             if shown and shown["vtable"] == TOWN_GATE_VTABLE:
                 # E10 T5a (batch GAM-1c's GAM-1-4): Town Portal's town list
@@ -2441,6 +2444,15 @@ def cast_on_map(game, mem, name, plan):
                 cast["town_gate_items"] = ", ".join(
                     str(item["id"]) for item in mem.dialog_items())
                 game.dump(game.out / "town-gate.xwd")
+                # E09 T75 (batch TWN-8a's TWN-8-3c, -3d): the list's entries kept (`gate:list`)
+                # and, with the plan's `town` (a place's name or [x, y(, level)]), its row
+                # chosen and OK clicked (gate_choose; "cancel" its cancel); without it the list
+                # is closed by Escape as before (cast_quiet).
+                if "town" in plan:
+                    obs["gate"] = {"opened": "the list", **gate_choose(game, mem, plan["town"])}
+                else:
+                    obs["gate"] = {"opened": "the list", "list": mem.town_gate()["towns"],
+                                   "chosen": "closed by Escape"}
     game.move(*PARK)
     for _ in range(6):
         cast_quiet(game, mem, obs, index)
@@ -2521,6 +2533,17 @@ TOWN_SCREEN_VTABLE = 0x64372C
 TOWN_GATE_VTABLE = 0x642E30
 TOWN_SCREEN_KEY = "Return"
 SCREEN_KINDS[TOWN_SCREEN_VTABLE] = "town"
+# E09 T75 (batch TWN-8a; survey E09-travel-grail.md §2, §3): the town list, Town Portal's at
+# Advanced and Expert and the Castle Gate's (the same dialog, h3mem.TOWN_GATE_VTABLE), named
+# `gate`: its rows the items 4 to 12 (`row:<n>`, n from 0 at the top), OK 30722 (0x7802,
+# disabled until a row is selected), cancel 30721 (0x7801); h3mem.Mem.town_gate its entries.
+# The Castle Gate is the town screen's building 22 (the Inferno's, town_castle_gate_click
+# 0x5D3B6D); its click opens the list, or GENRLTXT 127 without a visitor.
+SCREEN_KINDS[TOWN_GATE_VTABLE] = "gate"
+CASTLE_GATE = 22
+GATE_OPENS = 5.0  # seconds a Castle Gate's click is given to open its list or a message
+GATE_ARRIVAL = 15.0  # seconds a gate's choice is given to rebuild the town screen for the town
+GATE_LATE = 1.5  # seconds a message of the arrival (the destination's buildings) may come after
 # E08 T90 (batches E10a, E10b): the hire dialog of a dwelling or Refugee Camp (H3RecruitMgr,
 # manager vtable 0x640C70, recruit_dialog_init 0x551350; `read`, docs/exe/map.toml; the dialog
 # itself 0x640C4C, observed). Its items: Max 532, Recruit 30722, Close 30721
@@ -2600,6 +2623,8 @@ SCREEN_ITEMS = {
     # E09 T34 (batch TWN-4): the tavern dialog and the Thieves' Guild window (below).
     "tavern": {"offer": 5, "guild": 11, "recruit": 12, "close": 30720},
     "guild": {"close": 30720},
+    # E09 T75 (batch TWN-8a): the town list of Town Portal and the Castle Gate.
+    "gate": {"row": h3mem.TOWN_GATE_FIRST_ROW, "ok": 30722, "cancel": 30721},
 }
 SCREEN_ITEMS["hero"]["dismiss"] = 129  # E09 T34: hero_screen_proc's button 129 (GENRLTXT 23)
 # The counts each screen shows under its army slots (text items, first id): the hero screen's
@@ -2634,7 +2659,7 @@ SHOWN = 0x4  # an item's state bit while it is drawn (an empty slot's count, an 
 QUESTION = (30725, 30726)  # a message's yes and no
 EXCHANGE_MANAGER, EXCHANGE_HEROES = 0x6A3D30, 0x40  # swap_manager_create 0x5AE500: this
 SCREEN_ACTIONS = ("click", "right", "slider", "amount", "hall", "slot", "hero_in", "building",
-                  "tavern", "hover", "pixel")
+                  "tavern", "hover", "pixel", "gate")
 # E09 T34 (batch TWN-4; survey docs/rules/surveys/E09-tavern.md §3, §6, §13), read live under
 # Wine. The tavern dialog (tavern_dialog 0x5D7EC0, its procedure 0x5D7B30; vtable 0x643980, the
 # dialog at 0x6AA9EC): the offers' portraits 5 and 6 (a click selects one: the dialog's +0x60
@@ -3323,7 +3348,8 @@ def run_actions(game, mem, step_hero, actions, level_up="left"):
     garrison's) and `building = <building id>` (the town screen's building clicked: a dwelling's
     hire dialog), since E09 T34 `tavern = true` (the town screen's Tavern: the tavern dialog) and
     `hover = "<item>"` (the mouse over the item until the screen's status line changes: its
-    record, `hovered`), or none (only reads); a question that comes is
+    record, `hovered`), since E09 T75 `gate = <town> | "cancel"` (the town screen's Castle
+    Gate: its list played, castle_gate), or none (only reads); a question that comes is
     answered with the action's `answer`, a message's OK clicked (its record kept), since E08
     T129b a level-up dialog passed as the step's `level_up` (or the action's) says
     (pass_level_up; `order` the dialogs in order, `level_up_dialogs`). `record` and
@@ -3420,6 +3446,8 @@ def run_actions(game, mem, step_hero, actions, level_up="left"):
             pass_dialogs(game, mem, obs, action.get("answer"), heroes)
         if action.get("tavern"):
             open_tavern(game, mem)  # E09 T34: the town screen's Tavern
+        if "gate" in action:
+            obs["gate"] = castle_gate(game, mem, action["gate"], obs)  # E09 T75
         if "hover" in action:
             obs["hovered"] = hover_status(game, mem, action["hover"])  # E09 T34
         if "amount" in action and screen_kind(mem) == "market":
@@ -3559,7 +3587,8 @@ def item_text(mem, item):
 
 # E09 T54 (batch TWN-6): what a town screen's click (a building's, a pixel's) may open, by the
 # screen kind it waits for (`nothing`: the town screen still shows OPENS_NOTHING seconds later).
-TOWN_OPENS = ("hire", "market", "message", "boat", "university", "nothing")
+TOWN_OPENS = ("hire", "market", "message", "boat", "university", "nothing",
+              "gate")  # E09 T75: the Castle Gate's list
 OPENS_NOTHING = 1.5
 BOAT_PAYMENT = 8.0  # E09 T54: the longest wait for a town's boat's price (run_actions)
 
@@ -3639,6 +3668,176 @@ def town_click(game, mem, point, opens, what):
         raise RuntimeError(f"{what}: {kind} opened, {opens} expected "
                            f"({unknown_vtable(mem) or 'a known screen'})")
     return kind
+
+
+def gate_tile(choice):
+    """E09 T75: a town a recipe names for a town list: a place's name (the recipe's `[places]`)
+    or [x, y] / [x, y, level], its entrance."""
+    if isinstance(choice, str):
+        if choice not in PLACES or len(PLACES[choice]) not in (2, 3):
+            raise ValueError(f"`{choice}`: no place of one tile of that name in `[places]`")
+        choice = PLACES[choice]
+    return [*choice, 0][:3]
+
+
+def town_entry_text(mem, index):
+    """E09 T75: a game town by its index as the town lists' records write it: its place's name
+    (or its entrance) and the index, `TR (town 1)`."""
+    return f"{place_name(mem.town_record(index)['place'])} (town {index})"
+
+
+def gate_choose(game, mem, choice):
+    """E09 T75 (batch TWN-8a; survey E09-travel-grail.md §2, §3): the town list on top
+    (h3mem.Mem.town_gate: Town Portal's at Advanced and Expert, the Castle Gate's): its entries
+    kept (`list`, the game towns' indices in order; `scroll`), then `choice` played: "cancel" its
+    cancel (0x7801); a town (gate_tile) its row clicked (item 4 + its entry less the scroll; the
+    selection +0x74 read back, the click tried three times), the OK's state kept (`ok`), then OK
+    (0x7802); a town not listed is noted and the list cancelled. Returns the record; `chosen` the
+    town's index, "cancel" or what was not listed."""
+    shown = mem.town_gate()
+    if shown is None:
+        raise RuntimeError(f"no town list shows ({screen_kind(mem)})")
+    record = {"list": shown["towns"], "scroll": shown["scroll"],
+              "selected_before": shown["selected"]}
+    if choice == "cancel":
+        record["chosen"] = "cancel"
+        click_item(game, mem, "cancel", None)
+        return record
+    tile = gate_tile(choice)
+    town = mem.town_at(*tile)
+    if town is None:
+        raise ValueError(f"`{choice}`: no town's entrance on {tile_name(tile)}")
+    if town["index"] not in shown["towns"]:
+        record["chosen"] = f"{town_entry_text(mem, town['index'])} not listed: cancelled"
+        click_item(game, mem, "cancel", None)
+        return record
+    entry = shown["towns"].index(town["index"])
+    row = entry - shown["scroll"]
+    if not 0 <= row < h3mem.TOWN_GATE_ROWS:
+        raise RuntimeError(f"`{choice}`: entry {entry} is off the list's rows (scroll "
+                           f"{shown['scroll']}); the list's scrolling is not played")
+    for clicks in range(1, 4):
+        click_item(game, mem, f"row:{row}", None)
+        if (mem.town_gate() or {}).get("selected") == entry:
+            break
+    else:
+        raise RuntimeError(f"`{choice}`: the row {row}'s click selects nothing "
+                           f"({mem.town_gate()})")
+    state = item_state(mem, SCREEN_ITEMS["gate"]["ok"])
+    record["ok"] = ("no button" if state is None else f"{button_text(state)} (state {state:#x})"
+                    + (f" after {clicks} clicks on the row" if clicks > 1 else ""))
+    record["chosen"] = town["index"]
+    click_item(game, mem, "ok", None)
+    return record
+
+
+def castle_gate(game, mem, choice, obs):
+    """E09 T75 (batch TWN-8a's TWN-8-4; survey E09-travel-grail.md §3): an action `gate =
+    <town> | "cancel"` on the town screen: a click on the Castle Gate (building 22, the
+    Inferno's: town_castle_gate_click 0x5D3B6D) where the status line names it (building_point),
+    and what opened kept (`opened`: `the list`, a message's record, its OK clicked: GENRLTXT 127
+    without a visitor; `nothing`); the list played by gate_choose; after a town chosen, the
+    town screen's rebuild for it awaited (the town manager's town, h3mem.Mem.screen_town; or a
+    message first) and the messages of the arrival passed (the destination's buildings,
+    town_visit_buildings), into `obs` (`messages`, `order`). Returns the record, with the
+    screen's town before and after (`screen_before`, `screen_after`)."""
+    if screen_kind(mem) != "town":
+        raise RuntimeError(f"`gate = {choice!r}`: no town screen shows ({screen_kind(mem)})")
+    record = {"screen_before": mem.screen_town()}
+    shown = [i for i in mem.dialog_items()
+             if i["id"] == CASTLE_GATE and i["state"] & 0x6 == 0x6]
+    if len(shown) != 1:
+        raise RuntimeError(f"`gate = {choice!r}`: the town screen shows building "
+                           f"{CASTLE_GATE} {len(shown)} times")
+    point = building_point(game, mem, CASTLE_GATE, shown[0]["box"])
+    game.click(*point, 0.5)
+    game.move(*PARK)
+    end = time.monotonic() + GATE_OPENS
+    while time.monotonic() < end and screen_kind(mem) == "town":
+        time.sleep(0.1)
+    quiet_screen(game)
+    kind = screen_kind(mem)
+    if kind == "message":
+        record["opened"] = f"a message {message_record(mem)}"
+        pass_dialogs(game, mem, obs, None, None)
+        record["screen_after"] = mem.screen_town()
+        return record
+    if kind != "gate":
+        record["opened"] = ("nothing" if kind == "town"
+                            else f"another screen ({kind}, {unknown_vtable(mem) or 'known'})")
+        record["screen_after"] = mem.screen_town()
+        return record
+    record["opened"] = "the list"
+    record.update(gate_choose(game, mem, choice))
+    end = time.monotonic() + GATE_ARRIVAL
+    if isinstance(record["chosen"], int):
+        while time.monotonic() < end and screen_kind(mem) != "message" and not (
+                screen_kind(mem) == "town" and mem.screen_town() == record["chosen"]):
+            time.sleep(0.1)
+        late = time.monotonic() + GATE_LATE
+        while time.monotonic() < late and screen_kind(mem) != "message":
+            time.sleep(0.1)
+    else:
+        while time.monotonic() < end and screen_kind(mem) != "town":
+            time.sleep(0.1)
+    quiet_screen(game)
+    pass_dialogs(game, mem, obs, None, None)
+    record["screen_after"] = mem.screen_town()
+    return record
+
+
+def gate_text(mem, record, part=None):
+    """E09 T75: a town list's record (gate_choose, castle_gate; a cast's or an action's
+    `gate`): `opened` (`the list`, `a message GENRLTXT:127`, `nothing`), `list` (its entries in
+    order, town_entry_text: `I2 (town 4)`; `empty`), `chosen` (the town, `cancelled`, or the
+    town not listed), `ok` (the OK's state after the row's click), `screen` (the town screen's
+    town before and after: the Castle Gate's); none: the whole in one line; `no list` without
+    a record."""
+    if not record:
+        return "no list"
+    listed = ", ".join(town_entry_text(mem, t) for t in record.get("list", [])) or "empty"
+    chosen = record.get("chosen")
+    chosen = ("none" if chosen is None else "cancelled" if chosen == "cancel"
+              else town_entry_text(mem, chosen) if isinstance(chosen, int) else chosen)
+    screen = record.get("screen_before"), record.get("screen_after")
+    parts = {"opened": record["opened"],
+             "list": listed if "list" in record else "none",
+             "chosen": chosen, "ok": record.get("ok", "none"),
+             "screen": " to ".join("none" if t is None else town_entry_text(mem, t)
+                                   for t in screen) if "screen_before" in record else "none"}
+    if part:
+        if part not in parts:
+            raise ValueError(f"unknown part `gate:{part}` ({', '.join(parts)})")
+        return parts[part]
+    if "list" not in record:
+        return parts["opened"]
+    return (f"{parts['opened']}: {listed}; "
+            + ("cancelled" if chosen == "cancelled"
+               else f"{chosen} chosen (OK {parts['ok']})" if "ok" in record else chosen))
+
+
+def towns_list_text(mem):
+    """E09 T75 (batch TWN-8a): every town in the game's order (h3mem.Mem.towns: its index,
+    which the town lists and a hero's marks go by), `<index> <place> (<entrance>) <owner>,
+    visitor <name>`, `; ` between: `0 TB (46,34) blue, visitor none; 8 U (12,24,1) red, visitor
+    TWN-8-3b`. The visitor is the record's +0x10; while it reads none, a hero on the entrance is
+    added (`none (TWN-8-3 on the entrance)`: the selected hero's town reads none, README "Towns");
+    a record whose own index (+0x0) is not its place in the vector says so."""
+    heroes = mem.heroes()
+    out = []
+    for town in mem.towns():
+        place, tile = place_name(town["place"]), tile_name(town["place"])
+        owner = "neutral" if town["owner"] < 0 else colour_name(town["owner"])
+        visitor = town["visiting_hero"]
+        if visitor >= 0:
+            seen = mem.hero(visitor)["name"]
+        else:
+            on = [h["name"] for h in heroes if list(h["tile"]) == town["place"]]
+            seen = f"none ({on[0]} on the entrance)" if on else "none"
+        number = "" if town["number"] == town["index"] else f" (its index {town['number']})"
+        out.append(f"{town['index']}{number} {place}" + (f" ({tile})" if place != tile else "")
+                   + f" {owner}, visitor {seen}")
+    return "; ".join(out) or "none"
 
 
 def open_tavern(game, mem):
@@ -3916,8 +4115,9 @@ def town_step(game, mem, entrance, actions):
 # screen (a building's dialog by its Cancel, the hall by its close: nothing built; the guild
 # window, then the tavern dialog: nothing hired); since E09 T54 the trade window by its OK, the
 # boat dialog by its Cancel and the University's purchase box by its cancel, then its dialog.
-CLOSE_AFTER = (("creature", "ok"), ("guild", "close"), ("tavern", "close"), ("build", "cancel"),
-               ("hall", "close"),
+# E09 T75: the town list (the Castle Gate's) by its cancel, first (nobody travels).
+CLOSE_AFTER = (("gate", "cancel"), ("creature", "ok"), ("guild", "close"), ("tavern", "close"),
+               ("build", "cancel"), ("hall", "close"),
                ("hire", "close"), ("market", "close"), ("boat", "cancel"),
                ("university_buy", "cancel"), ("university", "close"))
 
@@ -4111,6 +4311,11 @@ def hero_value(mem, hero, field):
         return {True: "yes", False: "no"}[hero["owner"] >= 0]
     if field == "tile":
         return ",".join(map(str, hero["tile"]))
+    if field == "travel":
+        # E09 T75 (batch TWN-8a): where a hero stands and what it can still spend: its tile
+        # with the level, its points (+0x4D), the day's maximum (+0x49), its spell points (+0x18).
+        return (f"tile {','.join(map(str, hero['tile']))}; points {hero['points']}, the day's "
+                f"maximum {hero['day_points']}; spell points {hero['spell_points']}")
     # E08 T32b1 (batch E4).
     if field == "skills":
         return ", ".join(f"{name} {LEVELS[level]}" for name, level in hero["skill_order"]) \
@@ -5973,6 +6178,17 @@ def value(obs, what, mem):
                              m.group(4))
     if what == "teams":
         return teams_text(mem)
+    # E09 T75 (batch TWN-8a): every town in the game's order (towns_list_text), the town screen's
+    # town (the town manager's +0x38; the last screen's while none shows: noted) and a town
+    # list's record of the step or action (gate_text: `gate`, `gate:<part>`).
+    if what == "towns:list":
+        return towns_list_text(mem)
+    if what == "screen:town":
+        town, kind = mem.screen_town(), screen_kind(mem)
+        shown = "none" if town is None else town_entry_text(mem, town)
+        return shown if kind == "town" else f"{shown} (on top: {kind or 'nothing'})"
+    if what == "gate" or what.startswith("gate:"):
+        return gate_text(mem, obs.get("gate"), what.partition(":")[2] or None)
     # E10 T5a (batch GAM-1): a player's record (`player:<colour>[:<part>]`: the heroes on the map
     # +0x1, the towns +0x3E, the days without a town +0x3D, out of the game, the human flag),
     # the current player and whether the scenario ended (with its result).

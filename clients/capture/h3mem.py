@@ -535,6 +535,17 @@ SPELL_BOOK_VTABLE, MODAL_ANSWER = 0x641DCC, 0x38
 # day's Dimension Doors (i8 +0x10D), Fly's level (i32 +0x112, -1 not cast today), Water Walk's
 # (i32 +0x116).
 BOOK_PLACE_SPELLS, BOOK_PLACES = 0x7C, 12
+# E09 T75 (batch TWN-8a; survey docs/rules/surveys/E09-travel-grail.md §2, §3): the town list
+# dialog of Town Portal and the Castle Gate (town_gate_dialog_create 0x5C1AB0, its vtable
+# 0x642E30, the open one at 0x6AA608): the game towns' indices listed, an i32 vector from +0x64
+# to its end +0x68 (town_gate_dialog_add 0x5C2400, in the caller's order), the scroll (i32
+# +0x70, 0 at the start) and the selected entry (i32 +0x74, -1 at the start; a row's click sets
+# it to the scroll + the row, town_gate_dialog_proc 0x5C2840). Its rows are the items 4 to 12,
+# OK 0x7802 (disabled until a row is selected), cancel 0x7801; the choice (the town's index, -1
+# cancelled) goes into the window manager's +0x38 (MODAL_ANSWER).
+TOWN_GATE_VTABLE, TOWN_GATE_TOWNS, TOWN_GATE_SCROLL, TOWN_GATE_SELECTED = (
+    0x642E30, 0x64, 0x70, 0x74)
+TOWN_GATE_ROWS, TOWN_GATE_FIRST_ROW, TOWN_GATE_MAX = 9, 4, 256
 DOOR_TARGET_VTABLE, SCUTTLE_TARGET_VTABLE, VIEW_CELL, CAST_BUTTON = 0x63DB9C, 0x63DBD8, 0xEC, 8
 TARGET_VTABLES = {DOOR_TARGET_VTABLE: "door", SCUTTLE_TARGET_VTABLE: "scuttle"}
 DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
@@ -1921,6 +1932,22 @@ class Mem:
             return None
         return list(struct.unpack(f"<{BOOK_PLACES}i",
                                   self.read(shown["at"] + BOOK_PLACE_SPELLS, 4 * BOOK_PLACES)))
+
+    def town_gate(self):
+        """E09 T75 (batch TWN-8a): the town list dialog of Town Portal and the Castle Gate on top
+        (TOWN_GATE_VTABLE), None while another or none shows: `towns` (the game towns' indices
+        it lists, in order), `scroll` (the list's first row shown) and `selected` (the entry a
+        row's click selected, -1 none)."""
+        shown = self.dialog()
+        if shown is None or shown["vtable"] != TOWN_GATE_VTABLE:
+            return None
+        begin, end = struct.unpack("<2I", self.read(shown["at"] + TOWN_GATE_TOWNS, 8))
+        count = (end - begin) // 4 if begin else 0
+        if not 0 <= count <= TOWN_GATE_MAX or (begin and (end - begin) % 4):
+            raise RuntimeError(f"the town list's vector {begin:#x} to {end:#x} is no list")
+        scroll, selected = struct.unpack("<2i", self.read(shown["at"] + TOWN_GATE_SCROLL, 8))
+        return {"towns": list(struct.unpack(f"<{count}i", self.read(begin, 4 * count)))
+                if count else [], "scroll": scroll, "selected": selected}
 
     def target_dialog(self):
         """The kind of the adventure spell's target dialog on top (E08 T139a): `door`,

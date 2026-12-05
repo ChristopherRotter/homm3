@@ -595,5 +595,94 @@ class OwnTexts(unittest.TestCase):
         finally:
             os.unlink(f.name)
 
+
+class Travel(unittest.TestCase):
+    """E09 T75 (batch TWN-8a): the town list of Town Portal and the Castle Gate read from memory,
+    its records and rows, every town in the game's order, a hero's travel."""
+
+    PLACES = {"TB": [46, 34], "TR": [54, 26], "U": [12, 24, 1], "I2": [62, 62]}
+    PLACE_OF = {0: [46, 34, 0], 1: [54, 26, 0], 3: [50, 50, 0], 4: [62, 62, 0], 7: [66, 6, 0],
+                8: [12, 24, 1]}
+
+    def setUp(self):
+        self.places = dict(h3adv.PLACES)
+        h3adv.PLACES.clear()
+        h3adv.PLACES.update(self.PLACES)
+        self.mem = SimpleNamespace(town_record=lambda i: {"place": self.PLACE_OF[i]})
+
+    def tearDown(self):
+        h3adv.PLACES.clear()
+        h3adv.PLACES.update(self.places)
+
+    def test_the_list_read_from_the_dialog(self):
+        mem, manager, dialog, vector = BytesMem(), 0x3000000, 0x3100000, 0x3200000
+        mem.write_bytes(h3mem.WINDOW_MANAGER_POINTER, struct.pack("<I", manager))
+        mem.write_bytes(manager + h3mem.TOP_DIALOG, struct.pack("<I", dialog))
+        mem.write_bytes(dialog, struct.pack("<I", h3mem.TOWN_GATE_VTABLE))
+        mem.write_bytes(dialog + h3mem.TOWN_GATE_TOWNS, struct.pack("<2I", vector, vector + 12))
+        mem.write_bytes(vector, struct.pack("<3i", 1, 4, 8))
+        mem.write_bytes(dialog + h3mem.TOWN_GATE_SCROLL, struct.pack("<2i", 0, -1))
+        self.assertEqual(mem.town_gate(), {"towns": [1, 4, 8], "scroll": 0, "selected": -1})
+        mem.write_bytes(dialog + h3mem.TOWN_GATE_TOWNS, struct.pack("<2I", 0, 0))
+        self.assertEqual(mem.town_gate()["towns"], [])  # an empty list still opens (§2.2)
+        mem.write_bytes(dialog + h3mem.TOWN_GATE_TOWNS, struct.pack("<2I", vector, vector + 6))
+        with self.assertRaises(RuntimeError):
+            mem.town_gate()
+        mem.write_bytes(dialog, struct.pack("<I", 0x641DCC))  # the spell book on top
+        self.assertIsNone(mem.town_gate())
+
+    def test_the_rows_and_buttons(self):
+        self.assertEqual(h3adv.SCREEN_KINDS[0x642E30], "gate")
+        self.assertEqual(h3adv.item_id(None, "gate", "row:0", {}), 4)
+        self.assertEqual(h3adv.item_id(None, "gate", "row:8", {}), 12)
+        self.assertEqual(h3adv.item_id(None, "gate", "ok", {}), 0x7802)
+        self.assertEqual(h3adv.item_id(None, "gate", "cancel", {}), 0x7801)
+        self.assertEqual(h3adv.CLOSE_AFTER[0], ("gate", "cancel"))
+        self.assertIn("gate", h3adv.SCREEN_ACTIONS)
+
+    def test_a_town_named(self):
+        self.assertEqual(h3adv.gate_tile("U"), [12, 24, 1])
+        self.assertEqual(h3adv.gate_tile([62, 62]), [62, 62, 0])
+        with self.assertRaises(ValueError):
+            h3adv.gate_tile("S")
+
+    def test_the_list_s_record(self):
+        mem = self.mem
+        chosen = {"opened": "the list", "list": [1, 4, 8], "chosen": 4,
+                  "ok": "enabled (state 0x6)", "screen_before": 3, "screen_after": 4}
+        self.assertEqual(h3adv.gate_text(mem, chosen, "list"),
+                         "TR (town 1), I2 (town 4), U (town 8)")
+        self.assertEqual(h3adv.gate_text(mem, chosen, "chosen"), "I2 (town 4)")
+        self.assertEqual(h3adv.gate_text(mem, chosen, "screen"), "50,50 (town 3) to I2 (town 4)")
+        self.assertEqual(h3adv.gate_text(mem, chosen),
+                         "the list: TR (town 1), I2 (town 4), U (town 8); I2 (town 4) chosen "
+                         "(OK enabled (state 0x6))")
+        cancelled = {"opened": "the list", "list": [], "chosen": "cancel"}
+        self.assertEqual(h3adv.gate_text(mem, cancelled), "the list: empty; cancelled")
+        self.assertEqual(h3adv.gate_text(mem, {"opened": "a message GENRLTXT:127"}),
+                         "a message GENRLTXT:127")
+        self.assertEqual(h3adv.gate_text(mem, None, "list"), "no list")
+        with self.assertRaises(ValueError):
+            h3adv.gate_text(mem, chosen, "entries")
+
+    def test_every_town_in_the_game_s_order(self):
+        def town(index, owner, visitor=-1, number=None):
+            return {"index": index, "number": index if number is None else number,
+                    "place": self.PLACE_OF[index], "owner": owner, "visiting_hero": visitor}
+        heroes = {5: {"name": "TWN-8-3b", "tile": [12, 24, 1]},
+                  6: {"name": "TWN-8-3", "tile": [46, 34, 0]}}
+        mem = SimpleNamespace(towns=lambda: [town(0, 1), town(7, 2, number=9), town(8, 0, 5)],
+                              heroes=lambda: list(heroes.values()), hero=lambda i: heroes[i])
+        self.assertEqual(h3adv.towns_list_text(mem),
+                         "0 TB (46,34) blue, visitor none (TWN-8-3 on the entrance); "
+                         "7 (its index 9) 66,6 tan, visitor none; "
+                         "8 U (12,24,1) red, visitor TWN-8-3b")
+
+    def test_a_hero_s_travel(self):
+        hero = {"tile": [62, 62, 0], "points": 1260, "day_points": 1560, "spell_points": 38}
+        self.assertEqual(h3adv.hero_value(None, hero, "travel"),
+                         "tile 62,62,0; points 1260, the day's maximum 1560; spell points 38")
+
+
 if __name__ == "__main__":
     unittest.main()
