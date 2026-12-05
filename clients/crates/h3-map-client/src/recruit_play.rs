@@ -94,6 +94,15 @@ fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<
     batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
+/// The session's view with its decision the engine's projection (`Session::decision`): the
+/// fold of the seat's frames carries no hire dialog's creatures and costs (SRV-STUB-5), so the
+/// in-process host reads them as it reads every decision (`HotSeat::decision`).
+fn hire_view(s: &dyn Session) -> Result<GameObservation, String> {
+    let mut view = s.view().ok_or("the session gives no view")?;
+    view.decision = s.decision();
+    Ok(view)
+}
+
 /// The sources of `fixed` and the session's rules.
 fn sources<'a>(fixed: &'a Fixed<'a>, s: &'a dyn Session) -> Sources<'a> {
     Sources {
@@ -111,7 +120,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// # Errors
     /// No view, no hire in it, or an asset that does not decode.
     pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>, now: u64) -> Result<Self, String> {
-        let view = s.view().ok_or("the session gives no view")?;
+        let view = hire_view(&*s)?;
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -206,11 +215,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
         Ok(())
     }
 
-    /// The engine's view now.
+    /// The engine's view now, its hire the engine's projection ([`hire_view`]).
     fn view(&self) -> Result<GameObservation, String> {
-        self.s
-            .view()
-            .ok_or_else(|| "the session gives no view".into())
+        hire_view(&*self.s)
     }
 
     /// `opening` laid out over the dialog and given, its assets decoded.

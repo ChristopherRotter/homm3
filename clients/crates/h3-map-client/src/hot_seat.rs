@@ -99,8 +99,8 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    AdventureEvent, Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation,
-    GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, MapIdentity,
+    AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
+    GameObservation, GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -905,6 +905,21 @@ impl<'r> HotSeat<'r> {
     #[must_use]
     pub fn decision(&self, player: PlayerId) -> Option<Decision> {
         observe(self.session.state(), self.rules, Viewer::Player(player)).decision
+    }
+
+    /// `player`'s own hero `hero`'s army as the engine projects it now (E24 M6 T2b: after a hire
+    /// dialog's purchases, whose `CreaturesJoined` the fold of the seat's frames does not place,
+    /// SRV-STUB-9), by slot; none for a hero not its own on the map. *Provisional*, as
+    /// [`Self::facts`].
+    #[must_use]
+    pub fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {
+        observe(self.session.state(), self.rules, Viewer::Player(player))
+            .adventure
+            .heroes
+            .into_iter()
+            .find(|h| h.id == hero)
+            .and_then(|h| h.own)
+            .map(|own| own.army)
     }
 
     /// `player`'s own hero `hero`'s facts as the engine projects them now (E24 M6 T1b1,
