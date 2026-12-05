@@ -8879,7 +8879,12 @@ fn town_id(place: usize) -> TownId {
 /// (E09 T69a) is a `reveal` building's `TilesRevealed`, checked as told to the builder alone. Since
 /// E09 T48a each build is followed by the town's heroes learning its guild's spells (TWN-GLD-005):
 /// its visitor's, then its garrison hero's `HeroChanged`s, as `h3_towns::teaches` gives them of
-/// the town as built so far and the hero's spells as learned so far in the command.
+/// the town as built so far and the hero's spells as learned so far in the command; then (E09
+/// T67a) its garrison hero, then its visitor, visit its buildings, each in turn: since F1 the Mana
+/// Vortex's points (TWN-GLD-009) to the first it raises, as `h3_towns::vortex` gives them of the
+/// hero as the turn starts (a night in the command regained its points first) with the town's
+/// week flag (a week's start in the command set it; the gift clears it), then the building visited
+/// once's gain.
 fn check_timed(
     rules: &GameRuleset,
     before: &GameState,
@@ -8925,6 +8930,39 @@ fn check_timed(
             _ => {}
         }
     }
+    // F1 (#1247's CI): the heroes' points and the Vortex flags as the turn starts. A night in the
+    // command gave each hero its day's regain, a town's guild its visitor and garrison hero their
+    // maximum (HER-MAN-002, TWN-GLD-008: `regain_mana`); a week's start set every town's flag
+    // (TWN-GLD-009).
+    let core = rules.core();
+    let since = |kind: fn(&GameEvent) -> bool| events[..turn].iter().any(kind);
+    let night = since(|e| matches!(e, GameEvent::DayStarted { .. }));
+    let week = since(|e| matches!(e, GameEvent::WeekStarted { .. }));
+    let refilled: Vec<HeroId> = (0..before.towns().len())
+        .map(town_id)
+        .filter(|&town| {
+            (before.towns().get(town)).is_some_and(|t| h3_towns::refills(t, rules.towns()))
+        })
+        .flat_map(|town| {
+            let adventure = before.adventure();
+            [
+                adventure.town_visitor(town),
+                adventure.town_hero(town).map(|h| h.id),
+            ]
+        })
+        .flatten()
+        .collect();
+    let at_turn = |hero: HeroId| {
+        let mut details = before.hero(hero).unwrap().clone();
+        if night {
+            details.mana = if refilled.contains(&hero) {
+                details.mana.max(h3_heroes::max_mana(&details, core))
+            } else {
+                h3_heroes::day_mana(&details, core)
+            };
+        }
+        details
+    };
     let mut expected = Vec::new();
     let mut learned = std::collections::BTreeMap::<HeroId, h3_heroes::HeroDetails>::new();
     // E09 T67a: the heroes a town event's build marked for its town (TWN-ONC-001).
@@ -8978,6 +9016,8 @@ fn check_timed(
             }
             let water = map.town_boat_spot(town).is_some();
             let mut standing = record.clone();
+            // F1: the Vortex's week flag as the turn starts, cleared by its gift.
+            let mut vortex = week || record.vortex();
             for (event, at) in statics.events.iter().zip(0u16..) {
                 let kind = if human { event.human } else { event.computer };
                 if !(fires((event.first_day, event.interval))
@@ -9027,10 +9067,7 @@ fn check_timed(
                     let adventure = before.adventure();
                     let visitor = adventure.town_visitor(town).and_then(|h| adventure.hero(h));
                     for on in [visitor, adventure.town_hero(town)].into_iter().flatten() {
-                        let details = learned
-                            .entry(on.id)
-                            .or_insert_with(|| before.hero(on.id).unwrap().clone());
-                        let core = rules.core();
+                        let details = learned.entry(on.id).or_insert_with(|| at_turn(on.id));
                         for spell in h3_towns::teaches(&standing, statics, part, core, details) {
                             details.spells.push(spell);
                             expected.push(GameEvent::HeroChanged {
@@ -9040,13 +9077,27 @@ fn check_timed(
                             });
                         }
                     }
-                    // E09 T67a: then its garrison hero, then its visitor, visit its buildings:
-                    // the building visited once's gain to a hero not marked for the town
-                    // (TWN-ONC-001), told to its owner (the Stables' points are the turn's
-                    // movement, told last; the levels the experience brings are left to the
-                    // progression's oracles, below).
+                    // E09 T67a: then its garrison hero, then its visitor, visit its buildings,
+                    // one hero at a time (`buildings::by`): (F1, #1247's CI) the Mana Vortex to
+                    // the first whose points it raises (TWN-GLD-009: `h3_towns::vortex`'s points
+                    // set, the week flag then cleared), then the building visited once's gain to
+                    // a hero not marked for the town (TWN-ONC-001), each told to its owner (the
+                    // Stables' points are the turn's movement, told last; the levels the
+                    // experience brings are left to the progression's oracles, below, and so is
+                    // what a level adds to the maximum a later build's Vortex reads).
                     let once = h3_towns::building_visit(&standing, part).once;
                     for on in [adventure.town_hero(town), visitor].into_iter().flatten() {
+                        let details = learned.entry(on.id).or_insert_with(|| at_turn(on.id));
+                        let flagged = standing.with_vortex(vortex);
+                        if let Some(points) = h3_towns::vortex(&flagged, part, core, details) {
+                            vortex = false;
+                            details.mana = points;
+                            expected.push(GameEvent::HeroChanged {
+                                player: on.owner,
+                                hero: on.id,
+                                change: HeroChange::SetSpellPoints(points),
+                            });
+                        }
                         let Some(gain) = once else {
                             continue;
                         };
@@ -9055,17 +9106,19 @@ fn check_timed(
                             continue;
                         }
                         marked.push((town, on.id));
-                        let details = learned
-                            .entry(on.id)
-                            .or_insert_with(|| before.hero(on.id).unwrap().clone());
                         let change = match gain {
+                            // At most the core's maximum (ADV-QUIRK-13's fix), kept for the
+                            // maximum a later build's Vortex reads (the Knowledge).
                             h3_towns::VisitGain::Primary(primary) => {
                                 let mut gains = [0; 4];
                                 gains[primary.skill.index()] = primary.amount;
+                                let max = core.hero_params().map_or(0, |p| p.primary_max);
+                                let at = &mut details.primary[primary.skill.index()];
+                                *at = at.saturating_add(primary.amount).min(max.max(*at));
                                 HeroChange::GainPrimary(gains)
                             }
                             h3_towns::VisitGain::Experience(amount) => HeroChange::GainExperience(
-                                h3_heroes::learning_experience(details, rules.core(), amount),
+                                h3_heroes::learning_experience(details, core, amount),
                             ),
                         };
                         expected.push(GameEvent::HeroChanged {
@@ -12237,7 +12290,8 @@ fn check_garrison_battle_end(
 /// rule another's or a neutral garrison is never managed), and a non-removable one's stacks
 /// never leave (each slot it held keeps its stack: no take, merge, swap or dismissal; only its
 /// empty slots take stacks, D-61); its owner changes only by its flag, told with the new owner,
-/// which only an empty garrison takes (ADV-OWN-001); and a battle started on an anti-magic
+/// which only an empty garrison takes (ADV-OWN-001), or (F1) by its owner's defeat, told freed,
+/// its army kept (GAM-END-003, ADV-OWN-004); and a battle started on an anti-magic
 /// garrison's entrance, the garrison's own or a hero's standing on it, is fought without magic,
 /// every other battle with it (ADV-GAR-005, D-60: the battle's observation, BAT-MAG-061).
 fn check_garrisons(
@@ -12273,7 +12327,21 @@ fn check_garrisons(
         let (was, is) = (b.owner(index), a.owner(index));
         let o = b.object(index).unwrap();
         if was != is {
-            let told = events.iter().any(|e| {
+            // F1 (E31 T4d1b's and #1434's seeds): its owner's defeat made it neutral, told as
+            // freed, its army kept (GAM-END-003, ADV-OWN-004: `free_owned`).
+            let defeated = |e: &GameEvent| matches!(*e, GameEvent::PlayerDefeated { player, .. } if Some(player) == was);
+            let freed = is.is_none()
+                && events.iter().any(defeated)
+                && events.iter().any(|e| {
+                    matches!(
+                        *e,
+                        GameEvent::Adventure(AdventureEvent {
+                            kind: AdventureEventKind::ObjectFreed { object_type, anchor },
+                            ..
+                        }) if (Some(object_type), anchor) == (o.object_type, o.anchor)
+                    )
+                });
+            let flagged = events.iter().any(|e| {
                 matches!(
                     *e,
                     GameEvent::Adventure(AdventureEvent {
@@ -12282,9 +12350,15 @@ fn check_garrisons(
                     }) if (Some(object_type), anchor, Some(owner)) == (o.object_type, o.anchor, is)
                 )
             });
-            prop_assert!(told, "garrison {} taken from {:?} untold", index, was);
             prop_assert!(
-                has.is_empty(),
+                freed || flagged,
+                "garrison {} taken from {:?} untold ({:?} after)",
+                index,
+                was,
+                is
+            );
+            prop_assert!(
+                freed || has.is_empty(),
                 "garrison {} flagged holding {:?}",
                 index,
                 has
