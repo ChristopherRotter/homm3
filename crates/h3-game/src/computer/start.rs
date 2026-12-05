@@ -401,7 +401,9 @@ fn two_dearest(rules: &GameRuleset, mut entries: Vec<Entry>, slips: bool) -> Vec
 /// - the means: per resource the treasury plus twice the day's income (32 bits);
 /// - the demand: per resource the largest cost of a building any of its towns could build now
 ///   (`build::buildable_now`, at the cost `build::cost_of` reads: the Grail's building's past its
-///   faction's row, survey §5.5 #80), plus the full costs of the first three entries of a list of every
+///   faction's row, survey §5.5 #80, a slip behind AI-QUIRK-1: without the flag the Grail's
+///   building, which no purchase builds, is left out), plus the full costs of the first three
+///   entries of a list of every
 ///   creature of the core, in its order, with its available count summed over the towns' indexes
 ///   (from the week's fifth day each with the index's growth added, `h3_towns::growth`; 16 bits),
 ///   valued at the count times the AI value (32 bits) and sorted highest first by the library's
@@ -434,10 +436,13 @@ pub(super) fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) 
     let mut markets = 0_u8;
     let towns =
         towns_of(state, player).filter_map(|id| state.towns().get(id).map(|town| (id, town)));
+    let slips = super::slips(rules);
     for (id, town) in towns {
         let record = part.town(town.faction());
         for building in build::buildable_now(state, rules, player, (id, town)).iter() {
-            let building = record.and_then(|r| r.building(building));
+            let building = record
+                .and_then(|r| r.building(building))
+                .filter(|b| slips || b.original_id != Some(build::GRAIL));
             let cost = building.map_or(Vec::new(), |b| {
                 build::cost_of((core, part), town.faction(), b)
             });

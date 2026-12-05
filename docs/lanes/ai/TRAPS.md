@@ -5,6 +5,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 **Ownership**
 - The battle lane still writes rules the encodings show: a new observation feature or action entry comes as a `cross-lane` pull request from the battle lane with this lane's version bumps (`docs/08-work-process.md`, "Lanes"). This lane's own changes to `h3-battle` (an engine query the env needs) are `cross-lane` the other way. A new encoding also changes `python/h3env/train/layout.py` (the entity network's; `h3-sim`'s `the_python_layout_is_the_encodings` tests fail otherwise).
 - `docs/07-simulation-and-ai.md` is shared: only `--scope ai` checks it (T3a's edit slipped in).
+- Since `shared/` #1430 (2026-12-05) coverage runs only the logic crates' tests and the
+  `coverage_tests` adapters', so `--scope ai`'s coverage (three logic crates) reports 20 lines of
+  other lanes' files that `h3-sim`'s tests used to reach (`state/flags.rs:59`, `rewards.rs:652`,
+  `state/cast.rs:161`, `town/capture.rs:61`, `town/hire.rs:464`, `h3-heroes` `spells.rs:325`,
+  `:339`), `master`'s scoped run alike; CI's full verify passes. Compare with `master`'s scoped
+  run before chasing one (E31 T4d2).
 - `--with-original-data`'s harvest check reads `Data/H3sprite.lod` and `Data/H3ab_spr.lod` too
   (since E14 T4b, the generator's footprints): stage them with the bitmap LODs, each in its own
   call, or the step fails at once (E31 T2i0 ran the crates' `original_data` examples by hand).
@@ -38,7 +44,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `rules_fixed`), its as-read side with the default; `h3-battle`'s estimate tests take the flag
   from `rules_with_slips()` (profile `t:computer_slips`: `t:slips` is the battle AI's); the artifact values read the flag once, `Valued::slips`. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
   with every `summary` blanked (`summary = "-"`; `refs` dropped): the map's summaries name the
-  slips.
+  slips. A §5.5 row's address can name a callee rather than the slip's site (#31: the cited
+  `ai_university` 0x524ED0 tests its gold; the slip is the visit's purchase at 0x5256E7, E31
+  T4d2): ask the reader what the row claims, and check where the claim happens before building.
 - The computer's search inlines its guard test (`entrance_guarded`) into its loop only while the
   test stays small: inlined, the fight answer it asks pushed the test out of the loop (+1 % on
   `computer-turns-towns-36`, E31 T4d1a); `objects::fight_answer` is `#[inline(never)]`.

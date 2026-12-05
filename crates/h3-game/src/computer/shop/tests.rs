@@ -325,7 +325,24 @@ fn a_map_university_teaches_while_two_thousand_gold_remain() {
     });
     play(&mut poor, &rules, walk(&[AT]));
     let mut memory = turn_memory(&poor);
-    assert_eq!(answered(&mut poor, &rules, &mut memory), vec![leave]);
+    assert_eq!(
+        answered(&mut poor, &rules, &mut memory),
+        vec![leave.clone()]
+    );
+    // Without AI-QUIRK-1 (survey §5.5 #32) a skill worth 0 is not bought: the first skill alone
+    // (the second, worth 0 to the hero, bought above with the flag).
+    let fixed = crate::computer::build::tests::rules_with(|core, _| {
+        crate::computer::tests::without_slips(core);
+    });
+    let mut state = crate::computer::towns::tests::game(&fixed, 5000, |setup| {
+        setup.map.objects.push(object(&fixed, "t:university", AT));
+    });
+    play(&mut state, &fixed, walk(&[AT]));
+    let mut memory = turn_memory(&state);
+    assert_eq!(
+        answered(&mut state, &fixed, &mut memory),
+        vec![learn(0), leave]
+    );
 }
 
 // covers: CPU-ANS-006, CPU-ANS-007, CPU-ANS-009

@@ -205,7 +205,8 @@ fn defending(
 ///    with the free slots min(F, k), less the stacks made, until none are left.
 ///
 /// The formation follows (CPU-ARM-007, [`before_attack`]). The original reads the threshold and
-/// the free slots as 16-bit words (0x42DDA1: a threshold above 32 767 wraps, [`split_off`]); its
+/// the free slots as 16-bit words (0x42DDA1: a threshold above 32 767 wraps, [`split_off`]; without
+/// AI-QUIRK-1 the threshold whole, survey §5.5 #37's attacker half); its
 /// divisions by 0 (a threshold whose low half is 0, an empty or worthless enemy army; S of 0
 /// with A below it, a 32-bit wrap) and of −2^31 by −1 crash it, which is never reproduced: the
 /// part counts nothing then, and step 5 stops (survey §5.5 #38, an exploit-fix).
@@ -288,7 +289,9 @@ pub(super) fn split(
 
 /// The stack `(creature, count)` of `army`'s `slot` cut into the empty slots
 /// (`ai_army_split_into_free_slots` 0x42DD70), `threshold` and `free` read as 16-bit words
-/// (0x42DDA1, 0x42DDA8): p, its creature's AI value times its count (32 bits) over the threshold
+/// (0x42DDA1, 0x42DDA8; the threshold's survey §5.5 #37's attacker half, a slip behind
+/// AI-QUIRK-1: without the flag read whole, 32 bits): p, its creature's AI value times its count
+/// (32 bits) over the threshold
 /// (toward zero), at most `free` + 1 and the count; p of 1 or less: nothing. Else each empty slot
 /// in order takes the count left over the parts left (toward zero; `army_add_stack` 0x44ACE0),
 /// until one part is left in the slot: p − 1 parts made. A threshold whose division crashes the
@@ -300,8 +303,13 @@ fn split_off(
     (threshold, free): (i32, i32),
 ) -> Vec<(usize, u32)> {
     let value = ai_value(rules, creature).wrapping_mul(count);
+    let threshold = if super::slips(rules) {
+        i32::from(short(threshold))
+    } else {
+        threshold
+    };
     let parts = value
-        .checked_div(i32::from(short(threshold)))
+        .checked_div(threshold)
         .unwrap_or(0)
         .min(i32::from(short(free)) + 1)
         .min(count);
