@@ -6,19 +6,6 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T2b — the town screen's panel drawn at the stills
-
-- **Scope:** the panel below the view as the 28 stills show it (design §7.5 to §7.7, §7.12):
-  `townscrn.pcx` in the viewer's colours, the town's picture and name, the hall's and the fort's
-  icons, the income, the creature panel's cells and growth texts (packed, the eighth cell), the
-  garrison's and the visitor's bars (the crest, the heroes' portraits, the stacks and counts), the
-  town list (its top, slots, frame and arrows), Split and Exit, the resource bar and the date,
-  the status bar empty; the facts from the kept live part's items. The mask goes: every still
-  exact whole (ours' digest the kept `digest`).
-- **Acceptance:** the 28 stills exact; ours' digests recorded; the log's "M7 T2b".
-- **Depends on:** T2a (done 2026-12-05: the log's "M7 T2a", design §7.14; T2 cut by the user
-  2026-12-05 into T2a, T2b and T2c). **Status:** ready.
-
 ### E24 M7 T2c — the town screen's sequences drawn as recorded
 
 - **Scope:** the 18 timelines (design §7.13): the opening's fades and frame steps, the busy
@@ -27,7 +14,8 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   arrows' scroll), Split's frames, the switches, Space and the closing; their frames exact. Cut
   again with the user at its start.
 - **Acceptance:** each timeline drawn as recorded; the log's "M7 T2c".
-- **Depends on:** T2b. **Status:** ready once T2b is done.
+- **Depends on:** T2b (done 2026-12-05: the log's "M7 T2b", design §7.15; the bars'
+  selection frames, `h3_map_view::garrison`'s, are this task's). **Status:** ready.
 
 ### E24 M7 T3 to T8 (outline; each written in full and cut with the user at its start)
 

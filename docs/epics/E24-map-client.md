@@ -409,7 +409,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the switches, Space, the closing and the music, **done** 2026-12-04: the log's "M7 T1b2b",
   design §7.13's "T1b2b"); T2 the town screen drawn and animated as recorded (cut by the user
   into T2a the view at the stills, **done** 2026-12-05: the log's "M7 T2a", design §7.14; T2b the
-  panel at the stills; T2c the sequences);
+  panel at the stills, **done** 2026-12-05: the log's "M7 T2b", design §7.15, MCL-Q302; T2c the
+  sequences);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
