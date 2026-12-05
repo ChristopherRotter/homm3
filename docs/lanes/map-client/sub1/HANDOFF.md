@@ -12,21 +12,31 @@ lane HANDOFF's (three sessions).
 - **E24 M6** (the hero's screens: the epic's M6 section and "The parallel plan"): **refined**
   2026-12-04 at T0 with the user (the log's "M6 T0"); **T1a done** (#1406: one message box and the
   creature dialog in `h3-ui`); **T1b done**: T1b1 the creature dialog on the map with its facts
-  (#1416, #1427: protocol v108, eight recordings exact, MCL-Q200) and **T1b2 the split dialog**
-  (2026-12-05, the whole at once: `h3_ui::split`, `h3_map_view::split`, `h3-map-view split`,
-  `h3map.py split`; fifteen recordings over the original's hero screen exact). **Next: T1c**, the
-  army dialog and a mine's Leave Guards (the queue's entry), then T2.
+  (#1416, #1427: protocol v108, eight recordings exact, MCL-Q200) and T1b2 the split dialog
+  (#1438, fifteen recordings exact). **T1c** cut by the user into T1c1 and T1c2 (2026-12-05):
+  **T1c1 done** (the army dialog drawn as it opens: `h3_map_view::army` on sub2's
+  `h3_map_view::garrison`, `h3-map-view army`, `h3map.py army`; twenty-five recordings exact;
+  MCL-Q201). **Next: T1c2**, its moves and the dialog in play (the queue's entry), then T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
   The dialogs the town screen shows too are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s
   inbox each one's entry for a town when it merges.
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q201**, **MCL-STUB-101**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q202**, **MCL-STUB-101**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #1438 (T1b2, `map-client/e24-m6-t1b2`): watch it until it merges.
+- **Open pull requests:** **#1446** (T1c1, `map-client/e24-m6-t1c1`, `cross-lane`; built on
+  sub2's `h3_map_view::garrison`, #1443 merged): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-05, M6 T1c1** (the PC's originals staged first; the setup's baseline only the
+  light gates, `master`'s Clients run green; Wine set up, the disk check's ballast kept by a
+  watcher). T1c cut with the user after checking its overlap with M7 T2b (the bars: sub2's,
+  being built: worked around, merged in from their branch, then `master` after #1443; the
+  selection's frames added to their module as their note asked). Read `garrison_dialog_create`
+  whole and its hover and procedure; built `h3_map_view::army` and `h3-map-view army`; the
+  harness's `army`; twenty-five recordings exact once ours was given the parked pointer's hover.
 
 - **2026-12-05, M6 T1b2** (the PC's originals staged first; the setup's baseline stopped,
   `master`'s Clients run green; Wine set up, the disk check's ballast). The whole of T1b2 at once
@@ -42,14 +52,3 @@ lane HANDOFF's (three sessions).
   each input: the cursor, TRAPS). Eight recordings exact at the second round (the status line's
   hint after the Dismiss's hover the one fix); the lone Beholder's plural (MCL-Q200) built as the
   original's. The Upgrade's seam in `sub2/QUEUE.md`'s inbox.
-
-- **2026-12-04, M6 T1b1 part one** (the PC's originals staged first; the setup's baseline
-  stopped, `master`'s Clients run green; Wine set up). T1b cut with the user (the dialog with its
-  facts, then the split; recorded over the hero screen, masked; later `cross-lane` into the ai and
-  battle lanes to avoid duplication). Read the map's dialog (design §6.1); `Form::Map`; two
-  workers in `/home/claude/wt-facts`: the engine's facts (the computer's morale and luck port
-  moved to `h3_game::facts`, `h3_battle::stack_stats` public) and the client's builder
-  (`h3_view::account` shared with the battle client). `master` merged three times (v105 to v107 taken:
-  ours v108); #1412's setup moved Judgement Day's pinned hash, re-pinned here (the window game
-  run again with `h3play.py`). Disk ran short: the stale baseline build and the coverage builds
-  removed.

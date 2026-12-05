@@ -37,6 +37,9 @@ impl List {
     }
 }
 
+/// What a Whirlpool's exit lowers its key by (0x56A6AF: 500).
+const WHIRLPOOL: i32 = 500;
+
 impl<A: SearchAsks> Search<'_, A> {
     /// The passage through the teleporter of `node`'s tile (from mode 3: `pathfinder_pass_through`
     /// 0x56AB40's cases 43 at 0x56AE14, 45 at 0x56AE59, 111 at 0x56AE9F and 103 at 0x56ADCB, and
@@ -93,8 +96,9 @@ impl<A: SearchAsks> Search<'_, A> {
     /// entrance's, its tile the exit's, its second cost the entrance's plus 100 for each tile of the
     /// list past the first (16 for the Whirlpools, `teleport_whirlpool_key` 0x56A6A3), relaxed from
     /// the entrance in the entrance's direction at no price, with the key the entrance's plus the
-    /// lowest answer, a Whirlpool's k-th exit 500 × k lower still (0x56A6AF), the guard the exit's
-    /// (from mode 4, but for a two-way monolith: 0x56A65A) or the entrance's, a stop when a hero
+    /// lowest answer, a Whirlpool's k-th exit 500 × k lower still (0x56A6AF: survey §5.5 #56, a
+    /// slip behind AI-QUIRK-1; without it every exit 500 lower, the user's, AI-Q57), the guard the
+    /// exit's (from mode 4, but for a two-way monolith: 0x56A65A) or the entrance's, a stop when a hero
     /// stands on it (0x56A6E3).
     // rule: CPU-PTH-006
     fn exits(
@@ -124,6 +128,7 @@ impl<A: SearchAsks> Search<'_, A> {
         let spread: u16 = if list == List::Whirlpools { 16 } else { 100 };
         let cost2 = (entrance.cost2).wrapping_add(spread.wrapping_mul(count.wrapping_sub(1)));
         let direction = entrance.marks >> DIRECTION_SHIFT & 0xF;
+        let mut whirled = 0_i32;
         let mut copy = *entrance;
         for (tile, excluded) in listed {
             let class = self.read(tile).entrance.map(|exit| exit.class);
@@ -140,12 +145,16 @@ impl<A: SearchAsks> Search<'_, A> {
                 entrance.guard
             };
             if list == List::Whirlpools {
-                lowest = lowest.wrapping_sub(500);
+                whirled = if self.slips {
+                    whirled.wrapping_sub(WHIRLPOOL)
+                } else {
+                    -WHIRLPOOL
+                };
             }
             let hero = matches!(class, Some(Class::Hero(_)));
             copy.pos = tile;
             copy.cost2 = cost2;
-            let key = entrance.key.wrapping_add(lowest);
+            let key = entrance.key.wrapping_add(lowest).wrapping_add(whirled);
             self.relax(
                 frame,
                 entrance,

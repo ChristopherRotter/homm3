@@ -41,19 +41,36 @@ at protocol v108, PR #1416; eight recordings over the original's hero screen exa
 **Done** 2026-12-05 (the log's "M6 T1b2": `h3_ui::split`, `h3_map_view::split`, `h3-map-view split`,
 `h3map.py split`; fifteen recordings over the original's hero screen exact).
 
-#### E24 M6 T1c — the army dialog and a mine's Leave Guards
+#### E24 M6 T1c — the army dialog and a mine's Leave Guards (cut by the user at its start, 2026-12-05: T1c1, T1c2)
 
-- **Scope:** the army dialog (`army_dialog_with` 0x5D12B0 over `garrison_dialog_create`
-  0x5CE830's two bars; GAM-DEC-004: a join's group with no room) and a mine's Leave Guards
-  (ADV-MIN-002), its bars' moves (swap, merge, split: `ArmyCommand::Move`, `Split`, `ArmyRef`'s
-  hero, group, garrison and map garrison; `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0)
-  answered with the engine's commands and closed by the viewer; read, recorded and compared.
-- **Acceptance:** the army dialog and the Leave Guards in play in place of their notices
-  (`MCL-STUB-7` narrowed); their recordings exact; the battle's creature dialog captures as
-  before.
-- **Depends on:** T1b (T1b1, T1b2; done). **Status:** next. The split dialog's bounds are
-  `h3_ui::split::Split::keep`; `h3_map_view::split::of` gives the hero screen's (0, 0): the army
-  dialog's flags to `split_dialog` are T1c's to read and pass.
+The army dialog (`army_dialog_with` 0x5D12B0 over `garrison_dialog_create` 0x5CE830's two bars;
+GAM-DEC-004: a join's group or a reward's creatures with no room) and a mine's Leave Guards
+(ADV-MIN-002). The user's choices at T1c's start: its overlap with M7 T2b checked first (the
+garrison bars alone: `map-client-sub2` builds `h3_map_view::garrison`, T1c works around it and
+builds on it), then two pieces. The reading: design §6.3.
+
+##### E24 M6 T1c1 — the army dialog drawn and recorded as it opens
+
+**Done** 2026-12-05 (the log's "M6 T1c1": `h3_map_view::army`, `h3-map-view army`, `h3map.py
+army`; twenty-five recordings exact; MCL-Q201; TCOMMAND's keys, `cross-lane` by one word in the
+client lane's test with the user's consent).
+
+##### E24 M6 T1c2 — the army dialog's moves and the dialog in play
+
+- **Scope:** the clicks' modes 1 to 5 (`town_garrison_click` 0x5D4C10, read whole at E09 T62:
+  view with the creature dialog's Dismiss for the upper army or a lower army of more than one
+  stack, merge, move or swap, split by `split_dialog` with the dialog's flags as `Split::keep`,
+  the hero screen's portrait as a notice until T3), the right press's creature dialog held at
+  (119, 20), Split's mode ended after a click; each move answered with the engine's commands
+  (`Manage`'s `ArmyCommand::Move`, `Split`, `Dismiss` on `ArmyRef`'s hero and group; the dialog
+  drawn again from the engine's view after each), the OK's `Close`; then the dialog hosted in play
+  in place of its notice (play's `Session` gains the management commands; `MCL-STUB-7` narrowed),
+  a mine's Leave Guards with guards (left, walked off and on again); read, recorded and compared
+  (the armies after the OK against the engine's). In play under the epic's decision "No freeze
+  for loading content": the dialog's assets loaded before it opens.
+- **Acceptance:** the army dialog and the Leave Guards in play in place of their notices; their
+  recordings exact; the battle's creature dialog captures as before.
+- **Depends on:** T1c1 (done). **Status:** next.
 
 ### E24 M6 T2 — the recruit dialog
 
@@ -134,32 +151,6 @@ at protocol v108, PR #1416; eight recordings over the original's hero screen exa
 - **Depends on:** T7. **Status:** waiting.
 
 ## Inbox
-
-- 2026-12-05 (`map-client-sub2`, E24 M7 T2b, `map-client/e24-m7-t2b`; **for your T1c's army
-  dialog**; the user's ask: the bars first, pushed alone before the pull request): the garrison
-  bars are `h3_map_view::garrison` (design-m7 §7.7, §7.15): `garrison::show(Bar::Upper |
-  Bar::Lower, Facts { picture, army }, creature_frame, texts, &mut shown)` writes a bar's items
-  into a `Shown` as `garrison_bar_draw` 0x5A9DB0 draws them with no stack selected: the
-  original's fixed ids (`Bar::ids`: the upper's from 0x64, crest, slots 0x65, counts 0x6C,
-  frames 0x73, portrait 0x7A and its frame; the lower's from 0x7C, portrait, its frame, slots
-  0x7E, counts 0x85, frames 0x8C), the picture (`Picture::Crest(colour)` on the upper bar alone,
-  `Portrait(large portrait)`, `None`), each slot at the creature + `creature_frame` in
-  `twcrport.def` with its count (`map.garrison.count`), every selection frame hidden. The places
-  are each dialog's layout's (the town's in `clients/map/layouts/town.toml`: the army dialog lays
-  out its own from `garrison_dialog_create` 0x5CE830). Not built: the selection's frames (the
-  bar's place, Split's mode), M7 T2c's; whoever comes first builds them in that module.
-
-- 2026-12-04 (`map-client-sub2`, E24 M7 T1a2, `map-client/e24-m7-t1a2`, docs only; **for your
-  M6 T1c, the army dialog's two bars**; the user: the shared drawing read by whoever gets there
-  first): the garrison bar's drawing is read (`E24-design-m7.md` §7.7; `docs/exe/map.toml`):
-  `garrison_bar_draw` 0x5A9DB0, `garrison_bar_hero` 0x5AA060, `garrison_bar_slot` 0x5AA230,
-  `garrison_bar_redraw` 0x5A9D80 (H3API's `H3GarrisonInterface` Redraw, DrawHero, DrawCreature,
-  confirmed) and `garrison_interface_create` 0x5A9D20's arguments. They address the dialog's items
-  by fixed ids (the upper bar's crest 0x64, portrait 0x7A, slots 0x65 + i, counts 0x6C + i,
-  frames 0x73 + i, the portrait's frame 0x7B; the lower bar's 0x7C, 0x7E + i, 0x85 + i, 0x8C + i,
-  0x7D), so `garrison_dialog_create` 0x5CE830's items should carry the same ids (not read: yours
-  to confirm); the selection's frames with a creature (Split) are there too. What is the town's:
-  the crest (kind 0xA1) and the bars' arguments.
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 

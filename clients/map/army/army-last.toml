@@ -1,0 +1,13 @@
+# The map's army dialog (E24 M6 T1c1; docs/epics/E24-design-m6.md §6.3): army-guards' Leave
+# Guards with the hero's one stack, twelve Pikemen: the hero's last stack.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVMsawg0.def", at = [6, 4], owner = 0 }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

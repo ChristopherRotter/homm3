@@ -142,14 +142,14 @@ fn situation_town(kept: &Path) -> Result<(TownSpec, usize), String> {
 }
 
 /// The town screen's layout (`<map>/layouts/town.toml`).
-fn load_town_layout(map: &Path) -> Result<TownLayout, String> {
+pub(crate) fn load_town_layout(map: &Path) -> Result<TownLayout, String> {
     let path = map.join("layouts/town.toml");
     let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     TownLayout::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The town tables of `<map>/town`.
-fn load_table(map: &Path) -> Result<Table, String> {
+pub(crate) fn load_table(map: &Path) -> Result<Table, String> {
     let dir = map.join("town");
     let mut texts = Vec::new();
     for id in TABLES {

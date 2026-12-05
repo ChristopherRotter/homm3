@@ -11,8 +11,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, ObjectKind,
-    ObjectKindDef, ObjectTypeDef, OnceBonus, SpellParams, Visit,
+    AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, MarketScreen,
+    ObjectKind, ObjectKindDef, ObjectTypeDef, OnceBonus, SpellParams, Visit,
 };
 use h3_content::{
     ArtifactDef, ContentPack, CreatureTypeId, HeroEffectDef, Ruleset, SecondarySkillDef,
@@ -81,8 +81,8 @@ fn blue_army(setup: &mut GameSetup, stacks: &[(CreatureTypeId, u32)]) {
 // covers: CPU-PLN-002
 #[test]
 fn the_claims_take_the_classes_0_to_36_and_the_numbers_part_the_merged_classes() {
-    assert!(claimed(0) && claimed(36));
-    assert!(!claimed(37) && !claimed(u8::MAX));
+    assert!(claimed(0, true) && claimed(36, true));
+    assert!(!claimed(37, true) && !claimed(u8::MAX, true));
     let rules = fixture::rules();
     let state = fixture::shared(&rules, |s| {
         s.map.boats.push(BoatSetup {
@@ -178,6 +178,46 @@ fn the_claims_take_the_classes_0_to_36_and_the_numbers_part_the_merged_classes()
         of("t:chart", Class::Other, &ObjectKind::Tavern, false),
         u8::MAX
     );
+    // The kinds that part the listed classes from others (AI-QUIRK-1's fixed side): a bank
+    // giving artifacts the Dragon Utopia, a message that leaves the Ocean Bottle (a sign not), a
+    // market trading resources a Trading Post (the Freelancer's Guild not).
+    let mut level = bank.levels[0].clone();
+    level.artifacts = [0, 0, 1, 0];
+    let utopia = ObjectKind::Bank(h3_adventure::Bank {
+        levels: vec![level],
+        ..bank.clone()
+    });
+    assert_eq!(of("t:bank", Class::Bank, &utopia, false), 25);
+    let bottle = ObjectKind::Message { leaves: true };
+    assert_eq!(of("t:chart", Class::Other, &bottle, false), 59);
+    let sign = ObjectKind::Message { leaves: false };
+    assert_eq!(of("t:chart", Class::Other, &sign, false), u8::MAX);
+    let market = |screens| {
+        ObjectKind::Market(h3_adventure::Market {
+            screens,
+            count: 5,
+            stock: Vec::new(),
+        })
+    };
+    let post = market(vec![MarketScreen::Trade, MarketScreen::Transfer]);
+    assert_eq!(of("t:chart", Class::Other, &post, false), 99);
+    let guild = market(vec![MarketScreen::Sell]);
+    assert_eq!(of("t:chart", Class::Other, &guild, false), u8::MAX);
+}
+
+// covers: CPU-PLN-002
+#[test]
+fn without_ai_quirk_1_the_claims_take_the_listed_classes() {
+    let listed = [
+        5, 6, 9, 10, 12, 13, 16, 22, 24, 29, 37, 39, 42, 48, 53, 54, 55, 57, 58, 59, 60, 62, 63,
+        79, 80, 81, 82, 84, 85, 86, 93, 99, 101, 105, 108, 109, 112,
+    ];
+    for class in 0..=u8::MAX {
+        assert_eq!(claimed(class, false), listed.contains(&class), "{class}");
+    }
+    // The heroes and boats, the classes 0 to 36 as read, are not listed: a campfire (12) is.
+    assert!(claimed(34, true) && !claimed(34, false));
+    assert!(claimed(12, false) && claimed(54, false) && !claimed(54, true));
 }
 
 // covers: CPU-PLN-001
@@ -776,6 +816,46 @@ fn a_colleague_claims_a_claimed_class_it_reaches_more_cheaply_from_its_kept_dest
         planner.claims(&search, &Plans::default())
     });
     assert!(claims.iter().all(|&c| c == u16::MAX));
+}
+
+// covers: CPU-PLN-002
+#[test]
+fn without_ai_quirk_1_a_colleague_s_offset_is_held_at_0_and_its_claims_at_0xffff() {
+    let rules = fixture::rules_in("t:fixed");
+    // As the claims' test: red's second hero 2 on (2, 0), the campfire on (3, 0).
+    let state = world(&rules, &[("t:campfire", p(3, 0))], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(2, 0);
+        s.heroes.push(colleague);
+    });
+    let case = Case::new(&state, &rules);
+    let reads = Reads::of(&case);
+    let colleague = HeroId::new(2);
+    let points = state.adventure().hero(colleague).unwrap().movement;
+    let points16 = u16::try_from(points).unwrap();
+    let run = |beyond: u16, spent: &[(HeroId, u32)]| {
+        let mut plans = Plans::default();
+        let plan = Plan {
+            destination: p(5, 0),
+            beyond,
+            must_go: false,
+        };
+        plans.set(colleague, Some(plan));
+        reads.red((&state, &rules), |planner| {
+            let planner = Planner { spent, ..*planner };
+            let search = planner.search(1000, planner.asking(None)).unwrap();
+            let claims = planner.claims(&search, &plans);
+            let at = |pos| claims[planner.index(pos)];
+            (at(p(3, 0)), at(p(5, 0)))
+        })
+    };
+    // A cost beyond above its points: the offset the difference, 1 (as read 0).
+    assert_eq!(run(points16 + 1, &[]), (201, 1));
+    // Not above them: the offset 0 (as read the difference, wrapped).
+    assert_eq!(run(0, &[]), (200, 0));
+    // Its points spent and the whole cost beyond: the claims held at 0xFFFF, not wrapped.
+    let spent = [(colleague, crate::computer::memory::ZEROED)];
+    assert_eq!(run(u16::MAX, &spent), (u16::MAX, u16::MAX));
 }
 
 /// A record with red's hero's values and the towns' threats `towns`, for the town fixture.

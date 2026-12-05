@@ -256,6 +256,16 @@ class TownSequences(unittest.TestCase):
             "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]",
             "9 over-picture hallcstl.def 5 [BLDGNEUT:10]"])
 
+    def test_the_drawn_option_and_the_screen_in_effect(self):
+        # T2c1: `drawn` true or false; a frame's recorded screen the last at or before it.
+        self.inputs(drawn=False)
+        with self.assertRaises(ValueError):
+            self.inputs(drawn=0)
+        screens = [(0, "-"), (150, "a"), (200, "b")]
+        self.assertIsNone(h3map.town_screen_at([(5, "a")], 4))
+        self.assertEqual([h3map.town_screen_at(screens, t) for t in (0, 149, 150, 199, 900)],
+                         ["-", "-", "a", "a", "b"])
+
     def test_every_span_and_the_music_option(self):
         # T1b2b: `every`'s milliseconds; `music` true or false; a span inside 1 to `ms`.
         self.inputs(every=[[1, 3], [99, 100]], music=True)
@@ -775,6 +785,59 @@ class SplitDialogs(unittest.TestCase):
             kept = {"b": ("00ff", [177, 20], None), "a": ("abcd", [177, 20], [207, 288])}
             h3map.write_split_digests(kept)
             self.assertEqual(h3map.split_drawn_digests(), kept)
+
+
+class ArmyDialogs(unittest.TestCase):
+    """E24 M6 T1c1: the army dialog's recordings, their entries checked, the inputs' points for
+    ours (the parked pointer's hover added) and drawn.txt read back as written."""
+
+    def entries(self, text):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "ARMY", Path(tmp)):
+            (Path(tmp) / "set.toml").write_text(text)
+            return h3map.army_entries()
+
+    def test_the_kept_set_reads(self):
+        entries = h3map.army_entries()
+        ids = [e["id"] for e in entries]
+        self.assertIn("guards", ids)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(e.get("differing") == 0 for e in entries))
+
+    def test_an_entry_s_refusals(self):
+        base = 'id = "a"\nsituation = "s"\n'
+        kept = self.entries(f'[[dialog]]\n{base}step = "up"\ninputs = ["hover:upper:2", '
+                            f'"click:4,5", "down:shift", "up:shift"]\npointer = "keep"\n')[0]
+        self.assertEqual(kept["step"], "up")
+        for rest, why in [('step = "north"\n', "no such step"),
+                          ('step = "up"\nother = 1\n', "unknown"),
+                          ('step = "up"\ninputs = ["jump:1"]\n', "no input"),
+                          ('step = "up"\ninputs = ["down:ctrl"]\n', "no input"),
+                          ('step = "up"\npointer = "away"\n', "`pointer`")]:
+            with self.assertRaises(ValueError) as refused:
+                self.entries(f"[[dialog]]\n{base}{rest}")
+            self.assertIn(why, str(refused.exception))
+
+    def test_ours_take_the_points_on_the_screen(self):
+        corner = [125, 102]
+        self.assertEqual(h3map.army_ours_input("hover:10,20", corner), "hover:135,122")
+        for kept in ("click:upper:3", "hover:ok", "down:shift"):
+            self.assertEqual(h3map.army_ours_input(kept, corner), kept)
+        calls = []
+        with mock.patch.object(h3map, "run", lambda *a: calls.append(a) or "box 1 2 3 4\n"):
+            box = h3map.army_ours({"situation": "s", "step": "up", "inputs": ["hover:ok"]},
+                                  corner, Path("o.png"))
+            h3map.army_ours({"situation": "s", "step": "up", "inputs": ["hover:ok"],
+                             "pointer": "keep"}, corner, Path("o.png"))
+        self.assertEqual(box, [1, 2, 3, 4])
+        self.assertEqual(calls[0][-2:], ("--input", "hover:790,595"))
+        self.assertEqual(calls[1][-2:], ("--input", "hover:ok"))
+
+    def test_the_digests_written_read_back(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "ARMY", Path(tmp)):
+            self.assertEqual(h3map.army_drawn_digests(), {})
+            kept = {"b": ("00ff", [125, 102], None), "a": ("abcd", [125, 102], [246, 260])}
+            h3map.write_army_digests(kept)
+            self.assertEqual(h3map.army_drawn_digests(), kept)
 
 
 if __name__ == "__main__":

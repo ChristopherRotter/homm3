@@ -909,6 +909,19 @@ battle's dialog does, the original's behind `--bugs original` for the comparison
 (b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
 slip). Blocks nothing.
 
+#### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
+
+`garrison_dialog_hover` 0x5D05F0 (design §6.3) writes no status text over the hero's portrait
+(only the hero screen's mode): the line shows the town manager's buffer (+0x144) again, the last
+text any garrison logic wrote, so a stack's text stays (recorded: `hover-portrait`), and a first
+hover over the portrait would show a text left from an earlier town screen or exchange. Over the
+OK it tests the town screen's Exit (0x7800), never this dialog's OK (0x7802): the text is emptied
+as over the background (recorded: `hover-ok`). Built as the original's within the dialog, the
+buffer starting empty at each opening (`h3_map_view::army`). Options: (a) as built; (b) the
+portrait's own text (TCOMMAND 13, "View Hero", the town screen's) and the OK's none, the
+original's behind `--bugs original` for the comparisons. **Recommended (a)**: both are harmless,
+and the buffer kept across screens is no fact the client holds. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

@@ -14,6 +14,12 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`, `cross-lane` with the
+  user's consent; **in your paths, one word; for your review**): the common catalogue
+  (`clients/text/keys.toml`) names a new original table, TCOMMAND (the garrison bars' status
+  texts, `map.garrison.hint.*`), so `h3-battle-client`'s
+  `text::tests::the_committed_catalogue_parses` lists it among its tables. Nothing else changed.
+
 - 2026-12-05 (the map-client lane, the user at E24 M5's closure; **a rule for your sessions**):
   freezes for loading content are not acceptable. The window's loop never stops to load or
   decode content (a battle, its sounds, a screen, a clip) while the screen should move or answer:

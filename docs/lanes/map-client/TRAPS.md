@@ -187,7 +187,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `texts::keys`), and `h3-map-view`'s layout tests parse a hand-written `LAYOUT`
   (`layout/tests.rs`) that needs every table `AdventureLayout` requires. Both run only in
   `check.sh`'s coverage step (the scoped verify has no client crates): run `cargo test -p
-  h3-map-view -p h3-map-client` before it.
+  h3-map-view -p h3-map-client` before it. A key two modules show is listed by one of them alone
+  (E24 M7 T2c1: the town's hover shows the garrison bars' `map.garrison.hint.*`, `army::KEYS`'):
+  `texts::keys` takes each listed key out of the file once, so a second listing fails with "no
+  key".
 - **The original's screens are local** (M4 T2a2): a sequence's frame check compares the viewer
   with the screens under `clients/out/map-frames/<id>/`, never in git, so a fresh sandbox records
   each sequence again first (`frames … --only <id>`, one id per run), then checks with `frames
@@ -384,6 +387,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   differed from 100 in the morale's icon alone).
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press.
+- **A parked pointer is an input too** (M6 T1c1, the army dialog): the harness parks the pointer off the dialog after the inputs, and a dialog whose status line follows the mouse (the army dialog's hover over nothing empties it) shows that move: ours must be given the park's hover (`h3map.py army_ours` adds `hover:790,595`), or its last text stays.
 - **Driving the window under Xvfb** (M2 T4b1): `xdotool click --window <id>` sends a synthetic
   event that SDL ignores; move the pointer with `mousemove --window` and click with a plain
   `xdotool click 1` (keys with `key --window` arrive). The window takes several seconds to open

@@ -1,0 +1,225 @@
+# The map's army dialog as it opens (E24 M6 T1c1; design §6.3; the runbook's "The army dialog"):
+# each a situation of this folder (Red's one hero), the hero stepped by the arrow key `step` onto
+# an own mine (Leave Guards) or an event whose creatures find no room (the make-room title), the
+# clock frozen at the dialog; then `inputs` in their order (`hover` or `click` a spot: an item's
+# name, `upper:<i>`, `lower:<i>`, `portrait`, `crest`, `split`, `ok`, `background`, or `x,y`
+# from the dialog's corner; `down` and `up` a key held and let go: `shift`), the frozen clock
+# stepped after each; `pointer` "keep" leaves it at the last spot (its cursor's square masked),
+# else parked off the screen. `differing` the pixels inside the dialog's box ours draws
+# otherwise. Moves (a second click) are T1c2's. drawn.txt holds ours' digests (`--record`).
+
+[[dialog]]
+id = "guards"
+situation = "army-guards"
+step = "up"
+differing = 0
+why = "Leave Guards as it opens: the title GENRLTXT 710, the crest, the upper bar empty, the hero's portrait and army, Split disabled."
+
+[[dialog]]
+id = "room"
+situation = "army-room"
+step = "right"
+differing = 0
+why = "Make room as it opens: GENRLTXT 36 with the group's plural, six Unicorns above, seven stacks below."
+
+[[dialog]]
+id = "room-one"
+situation = "army-one"
+step = "right"
+differing = 0
+why = "The title's singular (one Unicorn in the first slot), two upper stacks."
+
+[[dialog]]
+id = "hover-upper"
+situation = "army-room"
+step = "right"
+inputs = ["hover:upper:0"]
+pointer = "keep"
+differing = 0
+why = "An upper stack, nothing selected: TCOMMAND 33 with the plural."
+
+[[dialog]]
+id = "hover-upper-one"
+situation = "army-one"
+step = "right"
+inputs = ["hover:upper:0"]
+pointer = "keep"
+differing = 0
+why = "An upper stack of one: TCOMMAND 33 with the singular."
+
+[[dialog]]
+id = "hover-lower"
+situation = "army-guards"
+step = "up"
+inputs = ["hover:lower:1"]
+pointer = "keep"
+differing = 0
+why = "A lower stack, nothing selected: TCOMMAND 34."
+
+[[dialog]]
+id = "hover-empty"
+situation = "army-guards"
+step = "up"
+inputs = ["hover:upper:2"]
+pointer = "keep"
+differing = 0
+why = "An empty slot: TCOMMAND 11."
+
+[[dialog]]
+id = "hover-split"
+situation = "army-guards"
+step = "up"
+inputs = ["hover:split"]
+pointer = "keep"
+differing = 0
+why = "Split with nothing selected: TCOMMAND 3."
+
+[[dialog]]
+id = "hover-ok"
+situation = "army-guards"
+step = "up"
+inputs = ["hover:lower:0", "hover:ok"]
+pointer = "keep"
+differing = 0
+why = "The OK after a stack: the hover tests the town's Exit 0x7800, not the OK 0x7802: the text emptied."
+
+[[dialog]]
+id = "hover-portrait"
+situation = "army-guards"
+step = "up"
+inputs = ["hover:lower:0", "hover:portrait"]
+pointer = "keep"
+differing = 0
+why = "The portrait after a stack: the hero screen's mode, no text written: the stack's stays."
+
+[[dialog]]
+id = "hover-background"
+situation = "army-guards"
+step = "up"
+inputs = ["hover:lower:0", "hover:background"]
+pointer = "keep"
+differing = 0
+why = "The background after a stack: the text emptied."
+
+[[dialog]]
+id = "select"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1"]
+differing = 0
+why = "A lower stack selected: its frame, Split enabled; parked, the text emptied."
+
+[[dialog]]
+id = "select-view"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1"]
+pointer = "keep"
+differing = 0
+why = "The selected stack hovered again after its click: TCOMMAND 4 with the plural."
+
+[[dialog]]
+id = "select-upper"
+situation = "army-room"
+step = "right"
+inputs = ["click:upper:0"]
+differing = 0
+why = "An upper stack selected: its frame."
+
+[[dialog]]
+id = "select-move"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "hover:lower:5"]
+pointer = "keep"
+differing = 0
+why = "Selected, an empty slot hovered: TCOMMAND 6 with the plural."
+
+[[dialog]]
+id = "select-move-up"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "hover:upper:4"]
+pointer = "keep"
+differing = 0
+why = "Selected, an empty upper slot hovered: TCOMMAND 6 (not the hero's last)."
+
+[[dialog]]
+id = "select-swap"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "hover:lower:2"]
+pointer = "keep"
+differing = 0
+why = "Selected, another creature hovered: TCOMMAND 7 with both plurals."
+
+[[dialog]]
+id = "select-swap-up"
+situation = "army-room"
+step = "right"
+inputs = ["click:lower:3", "hover:upper:0"]
+pointer = "keep"
+differing = 0
+why = "A lower stack selected, an upper one of another creature hovered: TCOMMAND 7."
+
+[[dialog]]
+id = "select-split-hover"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "hover:split"]
+pointer = "keep"
+differing = 0
+why = "Split hovered with a stack selected: TCOMMAND 0 with the plural."
+
+[[dialog]]
+id = "last-move"
+situation = "army-last"
+step = "up"
+inputs = ["click:lower:0", "hover:upper:3"]
+pointer = "keep"
+differing = 0
+why = "The hero's last stack selected, an empty upper slot hovered: TCOMMAND 5."
+
+[[dialog]]
+id = "last-move-down"
+situation = "army-last"
+step = "up"
+inputs = ["click:lower:0", "hover:lower:4"]
+pointer = "keep"
+differing = 0
+why = "The hero's last stack, an empty slot of its own bar: TCOMMAND 6."
+
+[[dialog]]
+id = "split-mode"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split"]
+differing = 0
+why = "The Split clicked: every empty slot's frame and every other Archers' in both bars, the selected none."
+
+[[dialog]]
+id = "split-mode-hover"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "hover:upper:3"]
+pointer = "keep"
+differing = 0
+why = "In the split mode, an empty slot hovered: TCOMMAND 3."
+
+[[dialog]]
+id = "split-mode-swap"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "hover:lower:0"]
+pointer = "keep"
+differing = 0
+why = "In the split mode, another creature hovered: TCOMMAND 7."
+
+[[dialog]]
+id = "shift-hover"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "down:shift", "hover:lower:6"]
+pointer = "keep"
+differing = 0
+why = "Shift held over an empty slot with a stack selected: TCOMMAND 3, no frames."

@@ -332,3 +332,39 @@ fn every_still_as_the_original_held_its_pieces() {
         assert_eq!(after, kept.stepped);
     }
 }
+
+#[test]
+fn the_hovered_buildings_outline_follows_its_piece() {
+    // Building 9 (shown, an outline), 13 (shown, none), 7 (hidden, an outline).
+    let mut table = small(0, &[[9, 1], [13, 2], [7, 3]]);
+    for piece in &mut table.factions[0].pieces {
+        if piece.building != 13 {
+            piece.outline = format!("TO{}", piece.building);
+        }
+    }
+    let town = town(&[9, 13], &[]);
+    let mut view = View::load(&table, 0, town, &|_| Some(1)).unwrap();
+    let names = |draws: Vec<Draw>| -> Vec<String> {
+        draws
+            .into_iter()
+            .map(|d| match d {
+                Draw::Picture { picture, .. } => picture,
+                Draw::Button { def, .. } => def,
+                _ => String::new(),
+            })
+            .collect()
+    };
+    assert_eq!(
+        names(view.step_outlined(town, Some(9))),
+        ["Back.pcx", "d9.def", "TO9.pcx", "d13.def"]
+    );
+    assert_eq!(
+        names(view.step_outlined(town, Some(13))),
+        ["Back.pcx", "d9.def", "d13.def"]
+    );
+    assert_eq!(
+        names(view.step_outlined(town, Some(7))),
+        ["Back.pcx", "d9.def", "d13.def"]
+    );
+    assert_eq!(names(view.step(town)), ["Back.pcx", "d9.def", "d13.def"]);
+}
