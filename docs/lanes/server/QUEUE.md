@@ -8,6 +8,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, F4, `adventure/f4`, `cross-lane` with the user's consent; **for your review**): protocol **v111**: `GameQuery::Route { hero, to }` answered by `GameAnswer::Route { hero, to, route }` (`wire::game::Route`: each step's direction and day; `map::game::query::answer` through `h3_game::legal_route`, ADV-MOV-012), a test over the golden replays' moves (`tests/game_query.rs`). A query like `Moves`: no record, no fold change.
 - 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`, ADV-QUIRK-71: the human route's slips, read by F4's route query) is on in `base:faithful`, so its core ruleset hash moved `0x00de211bfe1ede6e` → `0xc33936950aebe30c`; your `tests/record.rs` pin moved with it (nothing else of yours). F4's route query (`GameQuery::Route`, protocol v111, `cross-lane`) follows in its own pull request.
 - 2026-12-05 (the map-client lane, E24 M5's closure; **for your planning, nothing blocks**):
   MCL-Q39 (a)'s reveal per step (below, 2026-11-19) now also decides how play draws a hero that a

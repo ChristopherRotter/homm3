@@ -3,7 +3,8 @@
 //! its expansion (`pathfinder_expand` 0x4B2300) and its passage past a stop
 //! (`pathfinder_pass_through` 0x56AB40), ported whole in its five modes beside the human reach
 //! ([`crate::Reach`]), a loop of its own (a module of its own: the reach loops' codegen, the
-//! adventure lane's traps).
+//! adventure lane's traps). Since F4 (MCL-Q88, ADV-MOV-012) also its mode 0, the human's mouse:
+//! a hero's route to a tile past today's reach ([`AdventureState::route`], [`Route`]).
 //!
 //! The search keeps two nodes per tile, as the original does (flags bit 10, [`marks::PLACE`]): a
 //! place, where the hero may stop, and a pass node, over which it only goes on. Its order is not
@@ -46,13 +47,21 @@ use marks::{
 mod expand;
 mod guards;
 mod jumps;
+mod route;
 mod teleport;
 mod through;
+
+pub use route::{Route, RouteStep};
 
 /// The search's mode, the original's sixth argument of `pathfinder_run` 0x56B440, ordered by its
 /// number: the original tests "mode 3", "from mode 4" and "below 3" alike.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SearchMode {
+    /// 0: the human's mouse (`movement_calculations_mouse` 0x4194A0; F4, ADV-MOV-012): a route
+    /// to a destination ([`AdventureState::route`]), the run stopped once the destination's place
+    /// is reached (0x56BC7E); `pathfinder_pass_through` 0x56AB40 goes on only from a garrison or a
+    /// border gate (0x56AB61). Not a [`SearchStart`] of the computer's: the route sets it.
+    Mouse = 0,
     /// 1: from a candidate tile (`ai_hero_destination` 0x42E0B0: bound 500, 59 999 points).
     Local = 1,
     /// 2: a colleague's claims (`ai_hero_reach_claims` 0x42F570, from its kept destination).
@@ -78,6 +87,13 @@ pub enum SearchFog {
     /// The fair policy (increment 6), the original's human branch (0x4B25E8): an unexplored tile
     /// is only flown over, never a place.
     Human,
+    /// The compromise (`ADV-QUIRK-15` off, the reach's: increment 15's design note §11.1; F4's
+    /// route under `strict-fixed`): an unexplored tile is read as `StaticTile::HIDDEN`, a blocked
+    /// land tile with nothing on it, only flown over, never a place, so that the search reads
+    /// nothing hidden. Read for the tiles read ahead (the box and its margin): a route's box is
+    /// the whole map; a search with a box that reads a tile beyond it (a teleporter's exit, a
+    /// guard past the margin; modes from 3) reads it as it is.
+    Assumed,
 }
 
 /// Mode [`SearchMode::Plan`]'s jumps, which `pathfinder_run` 0x56B440 sets from the hero's spells
@@ -392,6 +408,9 @@ struct Frame {
     plane: usize,
     cells: Vec<Cell>,
     open: Vec<Entry>,
+    /// The open list's length from which an insert first drops its back entry: [`OPEN_LIMIT`],
+    /// none for a route without `ADV-QUIRK-71` (F4).
+    limit: usize,
     reached: Vec<u32>,
     short: bool,
     /// The step prices [`Search::expand`] keeps between nodes: by the prices' flying and
@@ -611,9 +630,14 @@ struct Search<'s, A> {
     occupants: Vec<(Pos, Occupant)>,
     /// The tiles read ahead.
     spots: Spots,
-    /// Whether the rules keep the original computer's slips (AI-QUIRK-1,
-    /// `quirk.computer.original_ai_slips`, read once): on, the search's as read (survey §5.5 #56,
-    /// #74 to #76, #78, #79); off, each as its rule (`docs/rules/quirks-ai.md`).
+    /// A route's destination (mode [`SearchMode::Mouse`], F4): the run stops at it.
+    until: Option<Pos>,
+    /// Whether the search keeps the original's slips, read once: a computer's search by the rules'
+    /// AI-QUIRK-1 (`quirk.computer.original_ai_slips`): on, the search's as read (survey §5.5 #56,
+    /// #74 to #76, #78, #79); off, each as its rule (`docs/rules/quirks-ai.md`); a route's by
+    /// `ADV-QUIRK-71` ([`h3_content::ROUTE_SLIPS`], F4): on, those and the stop at the
+    /// destination's first find; off, the same rules, the cheapest route and no cap on the open
+    /// list ([`Frame`]'s `limit`).
     slips: bool,
 }
 
@@ -698,7 +722,43 @@ impl<A: SearchAsks> Search<'_, A> {
                 spot.closed = false;
             });
         }
+        if self.start.fog == SearchFog::Assumed {
+            let region = spots.region;
+            for level in 0..self.map.levels() {
+                for y in region.top..region.top + region.height {
+                    for x in region.left..region.left + region.width {
+                        let pos = Pos::new(x, y, level);
+                        if !self.explored(pos) {
+                            let at = spots.at(pos);
+                            let cell = spots.spots[at].cell;
+                            spots.spots[at] = Spot {
+                                cell,
+                                ..Self::hidden()
+                            };
+                        }
+                    }
+                }
+            }
+        }
         spots
+    }
+
+    /// The spot of a tile the player has not explored under [`SearchFog::Assumed`] (F4; the
+    /// reach's `Fog::Assumed`, `ADV-QUIRK-15` off): [`StaticTile::HIDDEN`], land an object blocks,
+    /// with no entrance, occupant or closed top: only flown over, its price reading nothing hidden.
+    fn hidden() -> Spot {
+        let live = StaticTile::HIDDEN;
+        Spot {
+            tile: Tile {
+                live,
+                blocked: true,
+                entrance: None,
+            },
+            key: tile_key(&live),
+            cell: u32::MAX,
+            ground: Ground::Land,
+            closed: false,
+        }
     }
 
     /// The spot of `pos` with `occupant` standing on it: the tile as [`Self::read`] reads it, its
@@ -887,17 +947,27 @@ impl<A: SearchAsks> Search<'_, A> {
     // rule: CPU-PTH-001
     fn run(&self, frame: &mut Frame) {
         self.begin(frame);
-        if self.start.mode == SearchMode::Threat {
-            self.pops::<true>(frame);
-        } else {
-            self.pops::<false>(frame);
+        match self.start.mode {
+            SearchMode::Threat => self.pops::<true, false>(frame),
+            SearchMode::Mouse => self.pops::<false, true>(frame),
+            _ => self.pops::<false, false>(frame),
         }
     }
 
     /// [`Self::run`]'s loop, compiled apart for mode [`SearchMode::Threat`] (`THREAT`: the
-    /// mode known, no jumps), the threat fold's at every computer turn start.
-    fn pops<const THREAT: bool>(&self, frame: &mut Frame) {
+    /// mode known, no jumps), the threat fold's at every computer turn start, and for mode
+    /// [`SearchMode::Mouse`] (`MOUSE`, F4's route): after each expansion the run stops once the
+    /// destination's place is reached (0x56BC7E..0x56BCDE: its node keeps the cost it was first
+    /// found at, MCL-Q19); without `ADV-QUIRK-71` when the destination's place is popped, its cost
+    /// the cheapest.
+    // rule: ADV-MOV-012
+    fn pops<const THREAT: bool, const MOUSE: bool>(&self, frame: &mut Frame) {
         let mode = self.mode::<THREAT>();
+        let until = if MOUSE {
+            self.until.and_then(|to| frame.bounds.index(to, true))
+        } else {
+            None
+        };
         while let Some(entry) = frame.open.pop() {
             if frame
                 .open
@@ -907,6 +977,9 @@ impl<A: SearchAsks> Search<'_, A> {
                 continue;
             }
             let cell = entry.cell as usize;
+            if MOUSE && !self.slips && until == Some(cell) {
+                return;
+            }
             let mut node = frame.load(cell);
             node.marks &= !(TOWN_PORTAL | CASTLE_GATE | VISIT_HERE);
             let left = self.points.wrapping_sub(i32::from(node.cost));
@@ -926,6 +999,12 @@ impl<A: SearchAsks> Search<'_, A> {
                 None
             };
             self.expand::<THREAT>(frame, &node, left, guarded);
+            if MOUSE
+                && self.slips
+                && until.is_some_and(|until| frame.cells[until].marks & REACHED != 0)
+            {
+                return;
+            }
         }
     }
 
@@ -1069,7 +1148,7 @@ impl<A: SearchAsks> Search<'_, A> {
                 node.marks |= NO_MAGIC;
             }
         }
-        if frame.open.len() >= OPEN_LIMIT {
+        if frame.open.len() >= frame.limit {
             if self.slips {
                 frame.open.pop();
             } else {
@@ -1288,6 +1367,7 @@ impl AdventureState {
                 steps: [0; 8],
                 spots: Vec::new(),
             },
+            until: None,
         };
         let (width, height) = (map.width(), map.height());
         let window = start.window.unwrap_or(SearchWindow {
@@ -1324,6 +1404,7 @@ impl AdventureState {
             plane: usize::from(bounds.width) * usize::from(bounds.height),
             cells: vec![Cell::EMPTY; size],
             open: Vec::new(),
+            limit: OPEN_LIMIT,
             reached: Vec::new(),
             short: false,
             priced: ((0, u64::MAX, 0), [(u64::MAX, 0); 2]),

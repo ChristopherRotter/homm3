@@ -221,3 +221,33 @@ fn a_gain_saturates_at_the_cap() {
     assert_eq!(treasuries.of(PlayerId::new(2)), None);
     assert_eq!(treasuries.of(RED), Some(&[MAX_GAIN - 5][..]));
 }
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_is_asked_of_the_actor_s_own_hero_in_its_turn() {
+    // F4 (MCL-Q88): red's hero on (0, 0) of the 4 × 4 map, blue's on (2, 2); red's turn.
+    let rules = rules();
+    let state = GameState::new(&rules, &setup(), 7).unwrap();
+    let (red, to) = (Actor::Player(RED), Pos::new(3, 0, 0));
+    let route = legal_route(&state, &rules, red, (HeroId::new(0), to)).unwrap();
+    assert_eq!(route.origin, Pos::new(0, 0, 0));
+    let tiles: Vec<Pos> = route.steps.iter().map(|step| step.pos).collect();
+    assert_eq!(tiles, [Pos::new(1, 0, 0), Pos::new(2, 0, 0), to]);
+    assert!(
+        route
+            .steps
+            .iter()
+            .all(|step| step.day == 0 && step.direction == 2)
+    );
+    // Not another's hero, not outside the actor's turn, not the system's.
+    assert_eq!(legal_route(&state, &rules, red, (HeroId::new(1), to)), None);
+    let blue = Actor::Player(BLUE);
+    assert_eq!(
+        legal_route(&state, &rules, blue, (HeroId::new(1), to)),
+        None
+    );
+    assert_eq!(
+        legal_route(&state, &rules, Actor::System, (HeroId::new(0), to)),
+        None
+    );
+}

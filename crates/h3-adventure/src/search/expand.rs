@@ -70,7 +70,11 @@ impl<A: SearchAsks> Search<'_, A> {
     /// onto the entrance of a class visited from the neighbouring tile or of a town
     /// (`pathfinder_stop_relax` 0x4B2CE5); a flying or leaping step onto an entrance as a place is
     /// relaxed again as a pass node, no stop (`pathfinder_flying_copy` 0x4B2D3D).
-    // rule: CPU-PTH-003, CPU-PTH-007
+    // rule: CPU-PTH-003, CPU-PTH-007, ADV-MOV-012
+    // Inlined into each loop that calls it, the computer's and F4's route's: called from two, the
+    // compiler kept it out of line (+3.1 % on the computer's `bench-check` workload against
+    // master's code); forced, +1.3 % (an instantiation per loop, +1.9 %).
+    #[inline(always)]
     pub(super) fn expand<const THREAT: bool>(
         &self,
         frame: &mut Frame,
@@ -170,7 +174,7 @@ impl<A: SearchAsks> Search<'_, A> {
             if mode != SearchMode::Threat
                 && !self.explored(pos)
                 && match self.start.fog {
-                    SearchFog::Human => true,
+                    SearchFog::Human | SearchFog::Assumed => true,
                     SearchFog::Computer => !self.explored(at) && self.towns,
                 }
             {

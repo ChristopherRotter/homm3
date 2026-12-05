@@ -830,6 +830,8 @@ beyond it shows the arrow and nothing else (`h3_map_view::reach`). Options: (a) 
 a path to any reachable tile with the day each step falls on (the adventure lane's search, its
 inbox); (b) the client searches itself (the costs a rules table: not wanted, M5 T0). **The user
 (2026-12-02): (a), asked of the adventure lane.** Meanwhile today's reach only. Blocks nothing.
+**Built** (the adventure lane's F4, 2026-12-05): `GameQuery::Route`, protocol v111 (ADV-MOV-012;
+the destination the client's, kept through a save, the user); for the map client lane to use and close.
 
 #### MCL-Q92 — The Swan Pond's points during its box (E24 M5 T9c2, a recording)
 

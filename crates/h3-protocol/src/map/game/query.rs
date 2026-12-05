@@ -15,12 +15,12 @@ use h3_game::{Actor, GameRuleset, GameState};
 use super::{pos, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
-use crate::wire::game::{GameAnswer, GameQuery, Moves, Pos, TownOffer};
+use crate::wire::game::{GameAnswer, GameQuery, Moves, Pos, Route, TownOffer};
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
-/// (`h3_game::thieves_guild`, v74).
+/// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -50,6 +50,26 @@ pub fn answer(
         GameQuery::ThievesGuild => GameAnswer::ThievesGuild {
             guild: h3_game::thieves_guild(state, rules, player).map(|view| thieves_guild(&view)),
         },
+        // rule: ADV-MOV-012
+        GameQuery::Route { hero, to } => {
+            let Pos { x, y, level } = to;
+            let asked = (HeroId::new(hero), h3_adventure::Pos::new(x, y, level));
+            GameAnswer::Route {
+                hero,
+                to,
+                route: h3_game::legal_route(state, rules, Actor::Player(player), asked)
+                    .map(|route| route_of(&route)),
+            }
+        }
+    }
+}
+
+/// A hero's route on the wire ([`Route`], v111): each step's direction and day.
+fn route_of(route: &h3_adventure::Route) -> Route {
+    Route {
+        origin: pos(route.origin),
+        steps: route.steps.iter().map(|step| step.direction).collect(),
+        days: route.steps.iter().map(|step| step.day).collect(),
     }
 }
 

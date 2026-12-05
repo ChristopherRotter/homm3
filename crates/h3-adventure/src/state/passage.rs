@@ -153,8 +153,9 @@ impl AdventureState {
     ///   `ADV-QUIRK-15`, E08 T142b): never but for a flight, which passes over it, its rock
     ///   refused with [`Fog::Truth`], whatever lies there with [`Fog::Assumed`]; then a step down
     ///   onto the visitable tile of an object not visited from above (never): rejected; a step up
-    ///   off such a tile is a flight's pass only (ADV-OBJ-004), but off a tile [`Fog::Assumed`]
-    ///   let through, whose object the step does not read;
+    ///   off such a tile is a flight's only (ADV-OBJ-004), its tile then read as below (since F4:
+    ///   a stop where the tile allows, 0x4B2693), but off a tile [`Fog::Assumed`] let through,
+    ///   whose object the step does not read;
     /// - another team's hero on a town's entrance (E09 T8a2, TWN-VIS-002): the town's siege
     ///   against it from a stop node (E09 T8b2b, as a neighbour's object), and a flight passes it;
     ///   since E09 T67b only the town's visitor (`AdventureState::visits_town`), another a hero;
@@ -209,26 +210,28 @@ impl AdventureState {
             stop: None,
             pass: true,
         };
-        // Up off the visitable tile of an object not visited from above: a flight passes, landing
-        // nowhere (§3.1 point 3); nothing else steps there. A water tile an object is visited
-        // from stays closed to the flight as below (D-46; E08 T75b, found by the plans'
-        // property).
+        // Up off the visitable tile of an object not visited from above: a flight's step only;
+        // nothing else steps there. Since F4 the flight goes on to the tile's own rules below, a
+        // stop where a hero may stop: the original only marks the step a flight's and keeps its
+        // place (`pathfinder_up_off_entrance` 0x4B2693, read again at E31 T2i0 and F4; E08's
+        // §3.1 point 3 had it a pass alone). A water tile an object is visited from stays closed
+        // to the flight as below (D-46; E08 T75b, found by the plans' property).
         if dy == -1
             && self.closed_above(part, from)
             && (mode != Mode::Fly(Fog::Assumed) || self.explored_by(side, from))
         {
-            return match part.passage(tile.terrain) {
+            match part.passage(tile.terrain) {
                 Some(Passage::Water(_))
                     if fly && tile.visitable && self.coast_visit(part, player, pos).is_none() =>
                 {
-                    Err(blocked(StandError::Blocked))
+                    return Err(blocked(StandError::Blocked));
                 }
-                Some(Passage::Land(_) | Passage::Water(_)) if fly => Ok(pass),
+                Some(Passage::Land(_) | Passage::Water(_)) if fly => {}
                 Some(Passage::Land(_) | Passage::Water(_)) => {
-                    Err(AdventureCommandError::FromAbove { step })
+                    return Err(AdventureCommandError::FromAbove { step });
                 }
-                _ => Err(blocked(StandError::Terrain)),
-            };
+                _ => return Err(blocked(StandError::Terrain)),
+            }
         }
         // Another team's visitor of a town on its entrance (TWN-VIS-002, E09 T8b2b; since T67b
         // not on a town of another team than its owner's, `TWN-QUIRK-25`): not met as a hero,

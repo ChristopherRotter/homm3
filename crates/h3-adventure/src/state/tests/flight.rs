@@ -311,11 +311,11 @@ fn a_flight_stopped_before_any_stop_stays_and_keeps_its_points() {
 
 // covers: ADV-MOV-009, ADV-MOV-008, ADV-OBJ-004
 #[test]
-fn a_flight_off_a_hidden_closed_top_is_checked_once_revealed() {
-    // A chart not visited from above at (9, 1), hidden: the step up off its tile onto (10, 0) is
-    // the original's pass alone (ADV-OBJ-004), so on the path ending there is refused. Off, the
-    // step reads nothing of the hidden tile: the path is accepted, and its last step, once
-    // revealed, is not made: the move ends on (5, 1), the last stop node.
+fn a_flight_off_a_hidden_closed_top_lands_above_it() {
+    // A chart not visited from above at (9, 1), hidden: the step up off its tile onto (10, 0)
+    // keeps its place (0x4B2693, F4), so the path ending there is walked whole in both profiles:
+    // with `ADV-QUIRK-15` on the step reads the hidden chart, off it reads nothing and is checked
+    // once the walk has revealed the chart (a stop there all the same).
     let rows = ["gggggggggggggggg", "gggggggggCgggggg"];
     let path = [
         p(1, 1),
@@ -329,17 +329,12 @@ fn a_flight_off_a_hidden_closed_top_is_checked_once_revealed() {
         p(9, 1),
         p(10, 0),
     ];
-    let rules = hero_rules(true);
-    let mut state = strip_world(&rules, &rows, p(0, 1));
-    assert_eq!(
-        fly(&mut state, &rules, &slow_flyer(), &path),
-        Err(AdventureCommandError::NoStop { step: 9 })
-    );
-    let rules = hero_rules(false);
-    let mut state = strip_world(&rules, &rows, p(0, 1));
-    let (outcome, events) = fly(&mut state, &rules, &slow_flyer(), &path).unwrap();
-    assert_eq!((outcome.dropped, stepped(&events)), (5, 5));
-    assert_eq!(at(&state), (p(5, 1), 800));
+    for faithful in [true, false] {
+        let rules = hero_rules(faithful);
+        let mut state = strip_world(&rules, &rows, p(0, 1));
+        fly(&mut state, &rules, &slow_flyer(), &path).unwrap();
+        assert_eq!(at(&state).0, p(10, 0), "{faithful}");
+    }
 }
 
 // covers: ADV-MOV-009, ADV-MON-006
@@ -524,14 +519,15 @@ fn state_reach(
 
 // covers: ADV-MOV-009, ADV-MOV-010, ADV-OBJ-004
 #[test]
-fn a_flight_leaves_a_closed_top_in_the_air_only() {
-    // §7 (the original's search, §3.1 point 3): a step up off the visitable tile of an object not
-    // visited from above (a chart) is a flight's pass only, landing nowhere, and never a water
-    // walk's; a step down onto it never, flying or not; rock never.
+fn a_flight_up_off_a_closed_top_lands_where_the_tile_allows() {
+    // §7 (the original's search): a step up off the visitable tile of an object not visited from
+    // above (a chart) is a flight's only, never a water walk's, and keeps its place
+    // (`pathfinder_up_off_entrance` 0x4B2693, F4; E08's §3.1 point 3 had it a pass alone): the
+    // flight lands on a free tile there; a step down onto it never, flying or not; rock never.
     let rules = hero_rules(true);
     let rows = ["g#g", "gCg", "ggg"];
     let mut state = flight_world(&rules, &rows, p(0, 1), vec![]);
-    // Over the chart (passed, not entered), up off it: a pass.
+    // Over the chart (passed, not entered), up off it: onto rock never, onto grass a stop.
     assert_eq!(
         fly(&mut state, &rules, &flyer(), &[p(1, 1), p(1, 0)]),
         Err(AdventureCommandError::Blocked {
@@ -539,10 +535,9 @@ fn a_flight_leaves_a_closed_top_in_the_air_only() {
             error: StandError::Terrain
         })
     );
-    assert_eq!(
-        fly(&mut state, &rules, &flyer(), &[p(1, 1), p(2, 0)]),
-        Err(AdventureCommandError::NoStop { step: 1 })
-    );
+    fly(&mut state, &rules, &flyer(), &[p(1, 1), p(2, 0)]).unwrap();
+    assert_eq!(at(&state).0, p(2, 0));
+    let mut state = flight_world(&rules, &rows, p(0, 1), vec![]);
     fly(&mut state, &rules, &flyer(), &[p(1, 1), p(2, 0), p(2, 1)]).unwrap();
     assert_eq!(at(&state).0, p(2, 1));
     // From above onto it: never.
@@ -551,21 +546,18 @@ fn a_flight_leaves_a_closed_top_in_the_air_only() {
         fly(&mut state, &rules, &flyer(), &[p(1, 1)]),
         Err(AdventureCommandError::FromAbove { step: 0 })
     );
-    // Standing on it after its visit: a water walk may not step up, a flight passes.
+    // Standing on it after its visit: a water walk may not step up, a flight lands above it.
     let mut state = flight_world(&rules, &rows, p(0, 1), vec![]);
     fly(&mut state, &rules, &water_walker(), &[p(1, 1)]).unwrap();
     assert_eq!(
         fly(&mut state, &rules, &water_walker(), &[p(0, 0)]),
         Err(AdventureCommandError::FromAbove { step: 0 })
     );
-    assert_eq!(
-        fly(&mut state, &rules, &flyer(), &[p(0, 0)]),
-        Err(AdventureCommandError::NoStop { step: 0 })
-    );
-    fly(&mut state, &rules, &flyer(), &[p(0, 0), p(0, 1)]).unwrap();
-    assert_eq!(at(&state).0, p(0, 1));
     let reach = state_reach(&state, &rules, &flyer());
+    assert!(reach.points_left(p(0, 0)).is_some());
     assert_eq!(reach.points_left(p(1, 0)), None);
+    fly(&mut state, &rules, &flyer(), &[p(0, 0)]).unwrap();
+    assert_eq!(at(&state).0, p(0, 0));
 }
 
 // covers: ADV-MOV-009, ADV-MOV-010, ADV-MOV-008

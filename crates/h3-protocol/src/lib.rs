@@ -395,7 +395,10 @@ pub mod wire;
 /// §49): each player's handicap and drawn starting bonus, `wire::game::Player::handicap` and
 /// `bonus` (`wire::game::Handicap`, `StartBonus`; GAM-HCP-001, GAM-BON-001 to -004), public, as
 /// the original's in-play scenario information; set when the game is built, a fold keeps them.
-pub const PROTOCOL_VERSION: u32 = 110;
+/// v111 (F4, the adventure lane's, `cross-lane`; MCL-Q88): `wire::game::GameQuery::Route` answered
+/// by `GameAnswer::Route` (`wire::game::Route`: each step's direction and day), a hero's route to a
+/// tile past today's reach, the original's mouse search (`h3_game::legal_route`, ADV-MOV-012).
+pub const PROTOCOL_VERSION: u32 = 111;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

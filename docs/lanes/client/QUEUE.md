@@ -14,6 +14,7 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, F4; **the user's requirement, yours**): play keeps a hero's chosen destination (the original's path past today's reach, `GameQuery::Route`, protocol v111; MCL-Q88 built), and the user wants it **kept through a save and a load** of single-player and hot-seat games: the engine keeps no destination (no state, hash or replay change), so `h3-client`'s save table (`save.rs`, `[save]`, its `VERSION`) is the place (each hero's destination tile, none when unset); the map client lane's play sets and reads it (its inbox).
 - 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`, `cross-lane` with the
   user's consent; **in your paths, one word; for your review**): the common catalogue
   (`clients/text/keys.toml`) names a new original table, TCOMMAND (the garrison bars' status

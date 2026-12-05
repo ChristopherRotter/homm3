@@ -46,7 +46,7 @@ pub use event::{
 };
 pub use lobby::{Computer, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
-pub use query::{DIRECTIONS, GameAnswer, GameQuery, Moves, TownOffer};
+pub use query::{DIRECTIONS, GameAnswer, GameQuery, Moves, Route, TownOffer};
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the
 /// underground).

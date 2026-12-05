@@ -36,18 +36,25 @@ fn p(x: u16, y: u16) -> Pos {
 /// (entered, not from above), a garrison and an anti-magic one (entered, from above) and a coast
 /// bank, the Shipwreck (visited from a neighbour, from above).
 fn rules() -> Rules {
-    rules_by(true)
+    rules_with(true, true)
 }
 
 /// [`rules`] without AI-QUIRK-1: the slips' fixed sides (survey §5.5 #56, #74 to #76, #78, #79).
 fn fixed() -> Rules {
-    rules_by(false)
+    rules_with(true, false)
 }
 
-/// [`rules`], AI-QUIRK-1 on in its profile when `slips`.
-fn rules_by(slips: bool) -> Rules {
+/// [`rules`] under the test pack's `faithful` profile or, `faithful` false, its strict one (every
+/// quirk off: `ADV-QUIRK-15`'s compromise, `ADV-QUIRK-71`'s cheapest route; F4).
+fn rules_of(faithful: bool) -> Rules {
+    rules_with(faithful, true)
+}
+
+/// [`rules`] under the `faithful` profile or the strict one, AI-QUIRK-1 on in the `faithful`
+/// profile when `slips`.
+fn rules_with(faithful: bool, slips: bool) -> Rules {
     movement_rules_with(
-        true,
+        faithful,
         16,
         |core| {
             core.skills = hero_skills();
@@ -2469,4 +2476,162 @@ fn without_ai_quirk_1_a_sea_spell_is_a_castable_one() {
     // Both castable: by the levels.
     assert_eq!(spell(true, true, (Some(2), Some(1))), Some(FLY));
     assert_eq!(spell(true, true, (Some(1), Some(1))), Some(WATER_WALK));
+}
+
+// F4 (MCL-Q88): a hero's route to a tile past today's reach, the original's mouse search in mode 0.
+
+/// [`HERO`]'s route to `to` on `state` with the store `heroes`.
+fn route_on(
+    rules: &Rules,
+    state: &AdventureState,
+    heroes: &[Arc<HeroDetails>],
+    to: Pos,
+) -> Option<Route> {
+    state.route(&rules.0, &rules.1, heroes, (HERO, to))
+}
+
+/// A route's steps as (tile, direction, day).
+fn steps(route: &Route) -> Vec<(Pos, u8, u32)> {
+    route
+        .steps
+        .iter()
+        .map(|step| (step.pos, step.direction, step.day))
+        .collect()
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_counts_each_step_s_day_as_the_original_s_cursor() {
+    // Swamp costs 175 a step; the pikeman's day is 1 500 points, 250 left today: a step is today's
+    // while the cost to it is within 250, then (cost - 251) / 1 500 + 1.
+    let rules = rules();
+    let mut state = alone(&rules, &["wwwwwwwwwwwwwwww"], p(0, 0), vec![]);
+    state.set_movement(HERO, 250);
+    let route = route_on(&rules, &state, &[], p(15, 0)).unwrap();
+    assert_eq!(route.origin, p(0, 0));
+    let days: Vec<u32> = route.steps.iter().map(|step| step.day).collect();
+    assert_eq!(days, [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
+    assert!(
+        route
+            .steps
+            .iter()
+            .zip(1..)
+            .all(|(step, x)| step.pos == p(x, 0) && step.direction == 2)
+    );
+    // Today's steps are today's reach.
+    let reach = state.reach(&rules.0, &rules.1, &[], HERO).unwrap();
+    assert_eq!(reach.path(p(1, 0)), Some(vec![p(1, 0)]));
+    assert!(reach.points_left(p(2, 0)).is_none());
+    // The search's new day: the whole maximum (`ADV-QUIRK-71` on), or the step taken off it.
+    let points = |rules: &Rules| {
+        let mut state = alone(rules, &["wwwwwwwwwwwwwwww"], p(0, 0), vec![]);
+        state.set_movement(HERO, 250);
+        let (found, _) = state
+            .mouse_search(&rules.0, &rules.1, &[], (HERO, p(15, 0)))
+            .unwrap();
+        (
+            found.node(p(1, 0)).unwrap().points,
+            found.node(p(2, 0)).unwrap().points,
+        )
+    };
+    assert_eq!(points(&rules), (75, 1500));
+    assert_eq!(points(&rules_of(false)), (75, 1325));
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn the_mouse_stops_at_the_first_find_or_takes_the_cheapest_without_adv_quirk_71() {
+    // From (1, 1) the swamp (2, 1), the only tile next to (3, 2) at 100, reaches it first, at
+    // 100 + 247; the grass (2, 2) at 141 reaches it at 241, after.
+    let rows = ["ggggg", "ggwgg", "ggggg", "ggggg"];
+    let route = |faithful| {
+        let rules = rules_of(faithful);
+        let state = alone(&rules, &rows, p(1, 1), vec![]);
+        steps(&route_on(&rules, &state, &[], p(3, 2)).unwrap())
+    };
+    assert_eq!(route(true), [(p(2, 1), 2, 0), (p(3, 2), 3, 0)]);
+    assert_eq!(route(false), [(p(2, 2), 3, 0), (p(3, 2), 2, 0)]);
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_goes_on_only_past_a_garrison_or_a_gate_and_ends_on_a_place() {
+    let rules = rules();
+    let to = |state: &AdventureState, to| route_on(&rules, state, &[], to).map(|r| steps(&r));
+    // A Cartographer in the corridor, entered on its tile: the computer's modes go on past it,
+    // the mouse does not (0x56AB61); the Cartographer itself is a destination.
+    let piled = alone(&rules, &rows(&corridor('C')), p(0, 1), vec![]);
+    assert!(
+        search(&rules, &piled, &start(p(0, 1), SearchMode::Local))
+            .node(p(4, 1))
+            .is_some()
+    );
+    assert_eq!(to(&piled, p(4, 1)), None);
+    assert_eq!(
+        to(&piled, p(2, 1)),
+        Some(vec![(p(1, 1), 2, 0), (p(2, 1), 2, 0)])
+    );
+    // Red's garrison: passed.
+    let garrisoned = alone(
+        &rules,
+        &rows(&corridor('g')),
+        p(0, 1),
+        vec![garrison(&rules, "t:garrison", p(2, 1), Some(RED))],
+    );
+    assert_eq!(to(&garrisoned, p(4, 1)).map(|steps| steps.len()), Some(4));
+    // No route to the hero's own tile, to rock, off the map, or for a hero not on it.
+    let plain = alone(&rules, &rows(&corridor('g')), p(0, 1), vec![]);
+    assert_eq!(to(&plain, p(0, 1)), None);
+    assert_eq!(to(&plain, p(2, 0)), None);
+    assert_eq!(to(&plain, p(9, 1)), None);
+    assert!(
+        plain
+            .route(&rules.0, &rules.1, &[], (HeroId::new(7), p(4, 1)))
+            .is_none()
+    );
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_reads_the_hidden_tiles_as_the_reach_does() {
+    // A flyer on (0, 0), the rock (1, 0) unexplored: `ADV-QUIRK-15` on, the original's human
+    // branch refuses the hidden rock; off, the compromise flies over it as an assumed pass.
+    let heroes = store(&[(FLYING, 1)]);
+    let route = |faithful| {
+        let rules = rules_of(faithful);
+        let mut state = alone(&rules, &["g#g"], p(0, 0), vec![]);
+        let (grid, _) = state.explored_mut(RED);
+        grid.set(p(1, 0), false);
+        route_on(&rules, &state, &heroes, p(2, 0)).map(|r| steps(&r))
+    };
+    assert_eq!(route(true), None);
+    assert_eq!(route(false), Some(vec![(p(1, 0), 2, 0), (p(2, 0), 2, 0)]));
+    // A walker never enters a hidden tile, nor ends on one.
+    let rules = rules_of(false);
+    let mut state = alone(&rules, &["ggg"], p(0, 0), vec![]);
+    let (grid, _) = state.explored_mut(RED);
+    grid.set(p(1, 0), false);
+    assert_eq!(route_on(&rules, &state, &[], p(2, 0)), None);
+    assert_eq!(route_on(&rules, &state, &[], p(1, 0)), None);
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_at_sea_starts_its_new_day_at_the_sea_s_maximum() {
+    // A hero in a boat, 150 points left: a sea step costs 100; the second starts a new day at the
+    // sea's whole 1 500 (`ADV-QUIRK-71` on), or 1 400 with the step taken off it.
+    let sailed = |faithful| {
+        let rules = rules_of(faithful);
+        let mut state = alone(&rules, &["b~~~~~", "gggggg"], p(0, 1), vec![]);
+        state.put_aboard(HERO, 0);
+        state.set_movement(HERO, 150);
+        let route = route_on(&rules, &state, &[], p(5, 0)).unwrap();
+        let (found, _) = state
+            .mouse_search(&rules.0, &rules.1, &[], (HERO, p(5, 0)))
+            .unwrap();
+        (steps(&route), found.node(p(2, 0)).unwrap().points)
+    };
+    let days = |x| (p(x, 0), 2, u32::from(x > 1));
+    assert_eq!(sailed(true), ((1..=5).map(days).collect(), 1500));
+    assert_eq!(sailed(false), ((1..=5).map(days).collect(), 1400));
 }
