@@ -7,8 +7,10 @@
 //! `top`, Exit's item, since T2c2a `list`), compared by [`differences`]. Since T2c2a (design
 //! §7.17) the boxes a press shows ([`Popup`]: the resource bar's OK box and its held box, the town
 //! list's arrows' held box, a cell's growth box), the arrows' press and scroll, the frame steps
-//! stopped while a box or a button is held; the other held boxes and presses (T2c2b), a
-//! selection, Split's mode, the switches and Space (T2c3) are refused as [`Unmodelled`].
+//! stopped while a box or a button is held; since T2c2b (§7.18) the description boxes of the
+//! hall's and the fort's icons and of a building of the view ([`super::describe`]), a list slot's
+//! quick view ([`super::quick`]) and a dwelling's popup ([`super::dwelling`]); a selection, Split's
+//! mode, the switches and Space (T2c3) are refused as [`Unmodelled`].
 //! *Provisional* (M7's review list): the inputs' and the lines' shapes.
 
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -21,6 +23,7 @@ use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item};
 
+use super::describe::{self, Press};
 use super::growth::{self, Growth};
 use super::hover::{self, ClickMap, Facts, Under};
 use super::panel::{CELLS, LIST_SLOTS, id};
@@ -133,35 +136,70 @@ pub struct Cursor {
     pub at: [i32; 2],
 }
 
-/// A box over the screen (`message_box` 0x4F6570 from `town_screen_proc`'s press; design §7.8,
-/// §7.17): shown at the press, the town's procedure held (no frame step) until it goes.
+/// A popup over the screen from a press on the town screen (design §7.8, §7.17, §7.18): shown at
+/// the press, the town's procedure held (no frame step) until it goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Popup {
-    /// Held while the right button is down (style 4, `popup_run_held`), else an OK box (style 1)
-    /// its OK closes.
+    /// Held while the right button is down (`popup_run_held`, `dialog_show_held`), else an OK box
+    /// (style 1) its OK closes.
     pub held: bool,
-    /// Its text.
-    pub text: String,
-    /// Its picture: a creature's portrait (type 21: `twcrport.def` at the creature's frame, its
-    /// plural as the caption, `message_box_picture` 0x4F5529 with no count).
-    pub creature: Option<u32>,
-    /// The corner the press asks for (`message_box`'s x and y, −1 centred: [`h3_ui::message`]'s
-    /// `MessageBox::place_at`).
-    pub at: [i32; 2],
+    /// What it shows.
+    pub shows: Shows,
     /// Its OK pressed (an OK box's, by Enter's key down).
     pub ok: bool,
 }
 
+/// What a popup shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Shows {
+    /// A message box (`message_box` 0x4F6570, style 4 held or 1): its text, its picture and the
+    /// corner the press asks for (`message_box`'s x and y, −1 centred: [`h3_ui::message`]'s
+    /// `MessageBox::place_at`).
+    Message {
+        /// Its text.
+        text: String,
+        /// Its picture.
+        picture: Option<Picture>,
+        /// The corner asked for.
+        at: [i32; 2],
+    },
+    /// The quick view of the town at this place of the town list (`town_quick_view_create`
+    /// 0x530120).
+    Quick(usize),
+    /// The popup of the dwelling of the town's creature at this index (`dwelling_popup_town`
+    /// 0x551750).
+    Dwelling(u8),
+}
+
+/// A message box's picture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Picture {
+    /// A creature's portrait (type 21: `twcrport.def` at the creature's frame, its plural as the
+    /// caption, `message_box_picture` 0x4F5529 with no count).
+    Creature(u32),
+    /// A building of the town (type 22 + faction: the faction's hall icons at the building's
+    /// frame, its name as the caption, `message_box_picture` 0x4F4F12).
+    Building(u8),
+}
+
 impl Popup {
-    /// A box without a picture, centred on the screen.
+    /// A message box without a picture, centred on the screen.
     fn centred(held: bool, text: String) -> Self {
         Self {
             held,
-            text,
-            creature: None,
-            at: [-1, -1],
+            shows: Shows::Message {
+                text,
+                picture: None,
+                at: [-1, -1],
+            },
             ok: false,
         }
+    }
+
+    /// Whether it is a message box (the box's cursor, `crdeflt.def`, while it shows).
+    #[must_use]
+    pub fn message(&self) -> bool {
+        matches!(self.shows, Shows::Message { .. })
     }
 }
 
@@ -196,6 +234,9 @@ pub struct Opening<'a> {
     pub facts: Facts<'a>,
     /// Each cell's growth box (the eighth's and a hidden one's none).
     pub growths: &'a [Option<Growth>],
+    /// The Mystic Pond's draw of the week ([amount, resource]: the Rampart's Mystic Pond's and
+    /// Fountain of Fortune's description boxes).
+    pub pond: [i32; 2],
     /// The string catalogue.
     pub texts: &'a Catalogue,
 }
@@ -379,6 +420,7 @@ impl<'a> Screen<'a> {
             Input::Press(point) => {
                 self.pointer = point;
                 self.hover(t, point);
+                self.pressed_on(t);
                 match self.under(point) {
                     Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
                         self.pressed = Some(item);
@@ -408,8 +450,19 @@ impl<'a> Screen<'a> {
             Input::RightPress(point) => {
                 self.pointer = point;
                 self.hover(t, point);
+                let building = self.hovered;
+                self.pressed_on(t);
                 let popup = match self.under(point) {
-                    Under::Item(id::FORT) if !self.has_fort() => None,
+                    Under::View => building.and_then(|b| self.building_popup(b)),
+                    Under::Item(id::HALL) => Some(self.describe(self.hall())),
+                    Under::Item(id::FORT) => self.fort().map(|b| self.describe(b)),
+                    Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
+                        Some(Popup {
+                            held: true,
+                            shows: Shows::Quick(self.top + usize::from(item - id::SLOTS)),
+                            ok: false,
+                        })
+                    }
                     Under::Item(item @ (id::UP | id::DOWN)) => {
                         let context = if item == id::UP { "up" } else { "down" };
                         let text = self
@@ -462,6 +515,62 @@ impl<'a> Screen<'a> {
             Input::KeyDown(_) | Input::KeyUp(_) => return Err(unmodelled("Up, Down or Space")),
         }
         Ok(())
+    }
+
+    /// A press's message at `t` (`town_screen_proc` 0x5D34B0): no building hovered, whichever the
+    /// button and the item.
+    fn pressed_on(&mut self, t: u32) {
+        if self.hovered.take().is_some() {
+            self.line("hovered", String::from("-1"));
+            self.changed(t);
+        }
+    }
+
+    /// The hall's icon's building: the first of the Village Hall, the Town Hall and the City Hall
+    /// standing, else the Capitol (0x5D43EB).
+    fn hall(&self) -> u8 {
+        let standing = self.opening.town.standing;
+        [10, 11, 12]
+            .into_iter()
+            .find(|b| standing.contains(b))
+            .unwrap_or(13)
+    }
+
+    /// The fort's icon's building: the first of the Fort, the Citadel and the Castle standing,
+    /// none without (0x5D44C9: nothing shows).
+    fn fort(&self) -> Option<u8> {
+        let standing = self.opening.town.standing;
+        [7, 8, 9].into_iter().find(|b| standing.contains(b))
+    }
+
+    /// The description box of `building` (`town_building_description` with its title and extras,
+    /// `message_box` style 4 centred, the building's picture).
+    fn describe(&self, building: u8) -> Popup {
+        let o = &self.opening;
+        let faction = o.facts.faction;
+        Popup {
+            held: true,
+            shows: Shows::Message {
+                text: describe::text(faction, building, o.pond, o.texts),
+                picture: Some(Picture::Building(building)),
+                at: [-1, -1],
+            },
+            ok: false,
+        }
+    }
+
+    /// What a right press on `building` of the view shows ([`describe::press`]): its description
+    /// box, a dwelling's popup of a creature the town has, or nothing.
+    fn building_popup(&self, building: u8) -> Option<Popup> {
+        let o = &self.opening;
+        match describe::press(o.facts.faction, building, &o.facts.creatures.hordes)? {
+            Press::Describe(b) => Some(self.describe(b)),
+            Press::Dwelling(index) => o.facts.creatures.at(index).map(|_| Popup {
+                held: true,
+                shows: Shows::Dwelling(index),
+                ok: false,
+            }),
+        }
     }
 
     /// Whether the town list's arrow `item` is enabled (`town_screen_list_update`: the up one
@@ -528,52 +637,62 @@ impl<'a> Screen<'a> {
         let text = growth::text(&growth, self.opening.facts.faction, self.opening.texts);
         Some(Popup {
             held: true,
-            text,
-            creature: Some(growth.creature),
-            at,
+            shows: Shows::Message {
+                text,
+                picture: Some(Picture::Creature(growth.creature)),
+                at,
+            },
             ok: false,
         })
     }
 
-    /// The box `popup` shown at `t`: the topmost dialog, the default cursor at the mouse.
+    /// The popup `popup` shown at `t`: the topmost dialog; a message box's default cursor at the
+    /// mouse (`message_box` sets it; the quick view and a dwelling's popup leave the cursor's type).
     fn show(&mut self, t: u32, popup: Popup) {
+        let message = popup.message();
         self.popup = Some(popup);
-        self.line("top", String::from("message"));
-        self.cursor = Cursor {
-            kind: DEFAULT,
-            frame: 0,
-            at: drawn_at(self.opening.bugs, self.pointer),
-        };
-        self.cursor_line(t);
+        if message {
+            self.line("top", String::from("message"));
+            self.cursor = Cursor {
+                kind: DEFAULT,
+                frame: 0,
+                at: drawn_at(self.opening.bugs, self.pointer),
+            };
+            self.cursor_line(t);
+        } else {
+            self.line("top", String::from("other"));
+            self.changed(t);
+        }
     }
 
-    /// The box gone at `t`: the town the topmost again, its cursor back at the mouse and the hover
-    /// run again there.
+    /// The popup gone at `t`: the town the topmost again; after a message box its cursor back at
+    /// the mouse, and after an OK box the hover run again there (a held popup's release runs none:
+    /// the press's move ran it, design §7.18).
     fn hide(&mut self, t: u32) {
-        self.popup = None;
+        let (message, held) = self
+            .popup
+            .take()
+            .map_or((false, false), |p| (p.message(), p.held));
         self.line("top", String::from("town"));
-        self.cursor = Cursor {
-            kind: ADVENTURE,
-            frame: ARROW,
-            at: drawn_at(self.opening.bugs, self.pointer),
-        };
-        self.cursor_line(t);
-        self.hover(t, self.pointer);
+        if message {
+            self.cursor = Cursor {
+                kind: ADVENTURE,
+                frame: ARROW,
+                at: drawn_at(self.opening.bugs, self.pointer),
+            };
+            self.cursor_line(t);
+        } else {
+            self.changed(t);
+        }
+        if !held {
+            self.hover(t, self.pointer);
+        }
     }
 
     /// The screen ended at `t` (`town_screen_done`: the map's on top).
     fn close(&mut self, t: u32) {
         self.closed = Some(t);
         self.line("top", String::from("map"));
-    }
-
-    /// Whether the town has a Fort, a Citadel or a Castle standing.
-    fn has_fort(&self) -> bool {
-        self.opening
-            .town
-            .standing
-            .iter()
-            .any(|b| (7..=9).contains(b))
     }
 
     /// The item under `point`.

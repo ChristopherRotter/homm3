@@ -9,11 +9,13 @@
 //! review list): the layout's format and the facts' shape.
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Item, Shown, State};
 use serde::Deserialize;
 
+use super::dwelling::DwellingArt;
 use crate::garrison::{self, Bar};
 
 /// The town screen's layout (`clients/map/layouts/town.toml`).
@@ -25,9 +27,17 @@ pub struct TownLayout {
     /// What a creature's number adds to give its frame in `cprsmall.def` and `twcrport.def` (2:
     /// their blank and their unknown first).
     pub creature_frame: u32,
+    /// A building's picture in its description box by faction (E24 M7 T2c2b:
+    /// `message_box_picture`'s types 22 to 30, town_hall_icon_defs 0x67F578), its frame the
+    /// building ([`super::describe`]).
+    pub hall_icons: Vec<String>,
     /// The panel: the town dialog's items below the view, in the order `town_dialog_create`
     /// 0x5C34D0 adds them.
     pub panel: Dialog,
+    /// A town list slot's quick view (E24 M7 T2c2b, [`super::quick`]).
+    pub quick_view: Dialog,
+    /// A dwelling's popup's assets (E24 M7 T2c2b, [`super::dwelling`]).
+    pub dwelling: DwellingArt,
 }
 
 impl TownLayout {
@@ -39,6 +49,7 @@ impl TownLayout {
         let layout: Self = toml::from_str(text).map_err(|e| alloc::format!("{e}"))?;
         Ok(Self {
             panel: layout.panel.expanded(),
+            quick_view: layout.quick_view.expanded(),
             ..layout
         })
     }
