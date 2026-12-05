@@ -274,8 +274,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   **done** 2026-12-05: the log's "M7 T2c1", design §7.16, MCL-STUB-200; T2c2 the held boxes and
   the left presses, cut by the user into T2c2a the boxes of the panel's arrows, amounts and
   cells with the list's scroll, **done** 2026-12-05: the log's "M7 T2c2a", design §7.17, and
-  T2c2b the description boxes, the quick view and the dwelling's popup; T2c3 a selection, Split,
-  the switches and Space);
+  T2c2b the description boxes, the quick view and the dwelling's popup, **done** 2026-12-05: the
+  log's "M7 T2c2b", design §7.18, MCL-STUB-200 lifted; T2c3 a selection, Split, the switches and
+  Space);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -419,3 +420,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   `map.town.resource-help`, `.list-help`, `.growth-*`, `.fort-name` and `map.town.special`'s
   hordes; a list scrolled to towns no still kept drawn by their situation's pictures;
   `town-frames` reads the packs (`--packs`).
+- The town screen's popups (M7 T2c2b, *provisional*; design §7.18): `town::describe` (what a
+  building's right press shows, the description's name and text), `town::quick` (the quick view
+  as the status window's town on `townqvbk.pcx`; a town no still keeps refused until T3),
+  `town::dwelling` (`TownCreatures` from the engine's ruleset and the battle's asset tables, the
+  popup's items from the executable's literals), `Shows` in `town::sequence` (no hover after a
+  held popup's release; the press's −1); the hover names a dwelling's creature; the keys'
+  descriptions `raw` (a key form's new `raw` in `h3-ui`'s catalogue); the kept part's `recruits`
+  and `pond`.

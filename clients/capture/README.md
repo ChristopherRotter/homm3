@@ -2009,17 +2009,19 @@ out, then the map's, whose palettes' phase is the load's real time), and with `m
 game runs with `H3MUSIC`: xdd.dll's 13. logs each call of `play_music` 0x59ACB0 to the clock's
 `music` (`h3drive.music`), and the timeline gets `<ms> music <name> <loops> <stop>` for each from
 the click on (what the game asks for: the captures keep the music's volume 0, so nothing plays,
-and a request `play_music` drops is logged too); the live part at the opening's first frame step (`live.toml`, a still's
-with that step's pieces) is kept as `timelines/<id>-live.toml` when as recorded or new; the changed
-screens stay local (`<out>/<id>/frames/t<ms>.npz`). A new sequence is recorded twice, the second
-run `ok` (the first run's `timeline.txt` copied into `map/timelines/` by hand). A millisecond takes
+and a request `play_music` drops is logged too); the live part at the opening's first frame step
+(`live.toml`, a still's with that step's pieces; since E24 M7 T2c2b the town's available creatures
+and the Mystic Pond's draw, `recruits` and `pond`) is kept as `timelines/<id>-live.toml` when as
+recorded or new; the changed screens stay local (`<out>/<id>/frames/t<ms>.npz`). A new sequence
+is recorded twice, the second run `ok` (the first run's `timeline.txt` copied into
+`map/timelines/` by hand). A millisecond takes
 about 125 ms (2 500 ms of `dungeon-opening` about 5 minutes); run one `--only <id>` at a time from
 a loop that marks each done (a VM restart costs one sequence). `<out>` defaults to
 `out/town-frames`.
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
-does not draw yet, since T2c2a T2c2b's and T2c3's) is played by ours from its kept live part, its
+does not draw yet, since T2c2b T2c3's) is played by ours from its kept live part, its
 situation and (since T2c2a, the growth boxes) the repository's packs (`target/release/h3-map-view
 town-frames <id> --out <dir> [--packs <dir>]`, which fails when the numbers its timeline holds are
 not the recorded ones: `due`, `counters`, `shown`, `hovered`, `list`, `cursor`, `top`, Exit's

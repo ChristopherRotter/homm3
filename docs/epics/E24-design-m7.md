@@ -693,3 +693,63 @@ T2c2 cut by the user at its start in two by whole sequences of §7.13: T2c2a `li
 - **Left:** T2c2b (the hall's and the fort's description boxes with `hallcstl.def`, the list
   slot's quick view 0x6406F4, the Fountain's box, `dwelling_popup_town` 0x551750, MCL-STUB-200);
   T2c3.
+
+### 7.18 The town screen's description boxes, quick view and dwelling's popup drawn (M7 T2c2b, 2026-12-05)
+
+T2c2b taken whole by the user at its start (offered in two by sequence): `castle-panel-right` and
+`rampart-right`.
+
+- **Read, a right press** (`town_screen_proc` 0x5D3240): the press's message sets
+  `town_hovered_building` −1 (0x5D34B0) whatever the button, after the move's hover ran. Over the
+  view the click map's building picks the case (the switches 0x5D34DA and 0x5D3EBD): the guilds,
+  the Tavern, the Shipyard, the forts, the halls, the Marketplace, the Silo, the Blacksmith, 17,
+  21, 22 and the Grail's 26 show the description box (0x5D3F53, the right flag; the left one an
+  OK box, 0x5D3FAB); 23 only in the Tower, the Inferno, the Dungeon and the Stronghold (the switch
+  0x5D3C65; nothing in the others); a dwelling (30 to 43, its index the building − 30) and a horde
+  (18, 19 by `horde1_hire_levels` 0x68A364, 24, 25 by `horde2_hire_levels` 0x68A378, a pair a
+  faction) `dwelling_popup_town`; the ship (20) and 27 to 29 nothing. The hall's icon (0x5D43EB)
+  describes the first of the Village, Town and City Hall standing, else the Capitol; the fort's
+  (0x5D44C9) the first of the Fort, the Citadel and the Castle, nothing without.
+- **The description box:** `town_building_description` 0x5D2A40 with both flags (the title
+  "{%s}\n\n", `building_title_format` 0x68C3B8, with `town_building_name` 0x4610E0; the Rampart's
+  Fountain of Fortune adds `paragraph_break` 0x6603B0 and the Mystic Pond's description, and both
+  add a break and the pond's week: GENRLTXT 678 for an amount of 0, else 679 with the amount and
+  the resource's name), `message_box` style 4 at (−1, −1) with one picture of type 22 + faction
+  (`message_box_picture` 0x4F4F12: `town_hall_icon_defs` 0x67F578, the frame the building, the
+  caption its name; then the common tail as type 21's). The texts are copied, not formatted (the
+  Citadel's holds "50%").
+- **The quick view** (`town_quick_view_create` 0x530120 and `quick_view_army` 0x530990 read at
+  their items): a dialog 194 × 186 with the flags 0x12 (a shadow), `townqvbk.pcx` in the owner's
+  colours (a neutral town's the viewer's), at level 3 the status window's town's parts at its
+  own places: `itpt.def` (12, 13), the name (75, 12), `itmtls.def` (76, 42), the garrison mark
+  (158, 86), the silo's resources (15, 86) and (15, 98) or one at (15, 92), the income in
+  `tiny.fnt` (153, 65), `itmcls.def` (114, 42), the army packed at `quick_view_army_places`
+  0x6823B8 with each count 34 rows lower (32 × 13, id −1 at level 3). Held by `dialog_show_held`
+  0x530D30 at (520, 370).
+- **The dwelling's popup** (`dwelling_popup_town` 0x551750 and `dwelling_popup` 0x551780 read
+  whole): the town's creature at the index (`town_creatures` 0x6747B4) and its available count
+  (the town's +0x16); a dialog 160 × 320 at (356, 16) with a shadow, its vtable 0x640C7C (a base
+  dialog's, inside the range E08 named `recruit_dialog_vtable`); its items the exe map's entry
+  lists; the Conflux's elementals 112 to 115 take the neutral background while the game's
+  +0x1F698 is 0 (not read further: no recorded situation shows it).
+- **Seen in the recordings** (both captured again, timelines as recorded): the quick view and the
+  dwelling's popup leave the cursor's type (the timelines' `cursor` reads type 1) and hide the
+  mouse while held, as a held box does; their `top` is `other`; after a held popup's release no
+  hover runs (`rampart-right`: the building stays −1 from the press to the end, the dwelling's
+  text in the status bar from the press's move).
+- **Ours** (*provisional*, M7's review list): `town::describe` (`press`, `name`, `text`; the keys
+  `map.town.neutral-name`, `.neutral-text`, `.blacksmith-text`, `.silo-name`, `.silo-text`,
+  `.special-text`, `.title`, `.paragraph`, `.pond-none`, `.pond`, the descriptions `raw`: a new
+  `raw` on a key's original form in `h3-ui`'s catalogue); `town::quick` (`QuickView`, `shown` by
+  the status window's `town_window`, `silo` from the engine's ruleset; the layout's
+  `[quick_view]`); `town::dwelling` (`TownCreatures` from the engine's ruleset and the battle's
+  asset tables, checked against `town_creatures` and the hire levels; `popup`'s items from the
+  executable's literals, the layout's `[dwelling]` its assets; the keys `map.town.available`,
+  `.available-word`, `.cost-label`, `.cost`); `town::sequence` (`Popup` with `Shows::Message`,
+  `Quick`, `Dwelling`; the press's −1; no hover after a held popup); the hover's dwelling and horde
+  text names its creature (MCL-STUB-200 lifted); `Still::quick_view`, the kept part's `recruits`
+  and `pond` (`h3map.py`'s live part keeps them since T2c2b); `town-frames` draws the three
+  popups. The quick view of a town no still keeps is refused (T3 takes the engine's view).
+- **Compared:** both sequences' numbers as recorded and every frame exact (28 and 14); the other
+  ten drawn sequences and the 28 stills unchanged; `timelines/drawn.txt` recorded.
+- **Left:** T2c3 (a selection, Split, the switches, Space: six sequences).

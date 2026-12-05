@@ -16,6 +16,7 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::Dialog;
 
 use super::View;
+use super::dwelling::TownCreatures;
 use super::panel::{CELLS, LIST_SLOTS, id};
 use crate::garrison::{Bar, SLOTS};
 
@@ -41,7 +42,7 @@ const RESOURCE_HINTS: [&str; 8] = [
 ];
 
 /// The factions' names in the contexts of `map.town.special` (`<faction>-<building>`).
-const FACTIONS: [&str; 9] = [
+pub(crate) const FACTIONS: [&str; 9] = [
     "castle",
     "rampart",
     "tower",
@@ -185,6 +186,8 @@ pub struct Facts<'a> {
     pub garrison: Side<'a>,
     /// The lower bar.
     pub visitor: Side<'a>,
+    /// The town's creatures (a dwelling's or a horde's hover names its creature; E24 M7 T2c2b).
+    pub creatures: &'a TownCreatures,
 }
 
 /// What the item under the mouse is (`town_screen_hover`'s message's item, as the dialog finds
@@ -262,9 +265,9 @@ pub fn hover(
             let building = map.building(point);
             Hovered {
                 building,
-                status: Some(
-                    building.map_or_else(String::new, |b| building_text(b, facts.faction, texts)),
-                ),
+                status: Some(building.map_or_else(String::new, |b| {
+                    building_text(b, facts.faction, facts.creatures, texts)
+                })),
             }
         }
         Under::Item(id) => Hovered {
@@ -281,11 +284,17 @@ pub fn hover(
 /// A building's status text (`town_screen_hover`'s switch 0x5C7829 and 0x5C7977): TCOMMAND's
 /// generic words by `map.town.building`'s contexts, a special building's (17, 21 to 23, 26) its
 /// own name by `map.town.special` (BLDGSPEC's record 11 f + b − 17); a dwelling (30 to 43) or a
-/// horde (18, 19, 24, 25) `map.town.recruit` with its creature's plural, whose source is T2c2b's
-/// (MCL-STUB-200: none yet, the original's empty name for a creature it has not); none for 27 to
-/// 29 and the rest.
+/// horde (18, 19, 24, 25) `map.town.recruit` with the plural of its creature among `creatures`
+/// (`town_creatures` by faction × 14 + building − 30, a horde's by its hire level: E24 M7 T2c2b,
+/// MCL-STUB-200 lifted; the empty name for a creature they lack, as the original's past 150);
+/// none for 27 to 29 and the rest.
 #[must_use]
-pub fn building_text(building: u8, faction: u8, texts: &Catalogue) -> String {
+pub fn building_text(
+    building: u8,
+    faction: u8,
+    creatures: &TownCreatures,
+    texts: &Catalogue,
+) -> String {
     let word = |context: &str| texts.text(KEYS[0], &Args::new().context(context));
     match building {
         0..=4 => word("mage-guild"),
@@ -302,8 +311,12 @@ pub fn building_text(building: u8, faction: u8, texts: &Catalogue) -> String {
         15 => word("silo"),
         16 => word("blacksmith"),
         17 | 21..=23 | 26 => special_name(faction, building, texts),
-        // stub: MCL-STUB-200
-        18 | 19 | 24 | 25 | 30..=43 => texts.text(KEYS[2], &Args::new().text("creature", "")),
+        18 | 19 | 24 | 25 | 30..=43 => {
+            let plural = creatures
+                .of_building(building)
+                .map_or_else(String::new, |c| crate::creature::plural(texts, c.number));
+            texts.text(KEYS[2], &Args::new().text("creature", &plural))
+        }
         _ => String::new(),
     }
 }

@@ -197,6 +197,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (E24 M7 T2c1: the town's hover shows the garrison bars' `map.garrison.hint.*`, `army::KEYS`'):
   `texts::keys` takes each listed key out of the file once, so a second listing fails with "no
   key".
+- **An original text the executable copies is read as a format** (E24 M7 T2c2b): a key's
+  original form goes through `printf`, so a text with a percent sign (BLDGNEUT's Citadel: "a 50%
+  increase") fails the whole catalogue's load ("Specifier(Some(' '))"), and every key of the
+  viewer is missing. Mark such a form `raw = true` (a key's form since T2c2b, a family's since
+  E17 M5 T3a). And a new key the client's `texts::keys` does not list shows as its id in the
+  frames (`map.town.availa…`): list the module's `KEYS` there first.
 - **The coverage gate counts the library's two builds apart** (E24 M6 T1c2): `h3-map-view`'s
   code runs in its unit tests' build (`cfg(test)`) and in the build its integration tests link;
   `cargo llvm-cov` counts a function's regions in each build that runs it, so a function both

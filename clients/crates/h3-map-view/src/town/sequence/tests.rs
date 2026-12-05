@@ -4,6 +4,7 @@ use alloc::vec;
 use h3_ui::text::pack::Pack;
 
 use crate::layout::AdventureLayout;
+use crate::town::dwelling::{Creature, TownCreatures};
 use crate::town::growth::Growth;
 use crate::town::hover::{Side, Zone};
 use crate::town::panel::TownLayout;
@@ -59,6 +60,12 @@ fn view(standing: &[u8]) -> View {
     .unwrap()
 }
 
+/// A town without creatures.
+static NO_CREATURES: TownCreatures = TownCreatures {
+    creatures: Vec::new(),
+    hordes: Vec::new(),
+};
+
 fn zone(_: &str) -> Option<Zone<'static>> {
     Some(Zone {
         width: 4,
@@ -104,8 +111,10 @@ fn opened<'a>(
                 hero: None,
                 army: None,
             },
+            creatures: &NO_CREATURES,
         },
         growths: &[],
+        pond: [0, -1],
         texts,
     })
 }
@@ -281,10 +290,11 @@ fn what_the_model_does_not_play_yet() {
     assert!(refused(&[13], Input::Release([1, 1])).is_some());
     assert!(refused(&[13], Input::KeyDown(Key::Up)).is_some());
     assert!(refused(&[13], Input::KeyUp(Key::Space)).is_some());
-    assert!(refused(&[13], Input::RightPress([300, 300])).is_some());
-    // The fort's icon without a Fort: no box, nothing to play; with one a box (T2c2b's).
+    // A right press on Exit (T2c3's: the switches' and the bars' are T2c3's too).
+    assert!(refused(&[13], Input::RightPress([760, 555])).is_some());
+    // Over the view where no building stands, on the fort's icon without a Fort: no box.
+    assert!(refused(&[13], Input::RightPress([300, 300])).is_none());
     assert!(refused(&[13], Input::RightPress([141, 432])).is_none());
-    assert!(refused(&[7, 13], Input::RightPress([141, 432])).is_some());
     assert!(refused(&[13], Input::RightRelease([141, 432])).is_none());
     // A left press on the hall's icon (T2c2b's), on the up arrow at the list's top (disabled).
     assert!(refused(&[13], Input::Press([99, 432])).is_some());
@@ -452,9 +462,11 @@ fn an_amounts_ok_box_closed_by_enter() {
         screen.popup,
         Some(Popup {
             held: false,
-            text: "Your wood".to_string(),
-            creature: None,
-            at: [-1, -1],
+            shows: Shows::Message {
+                text: "Your wood".to_string(),
+                picture: None,
+                at: [-1, -1],
+            },
             ok: false,
         })
     );
@@ -511,24 +523,237 @@ fn a_held_box_over_an_arrow_an_amount_the_date_and_a_cell() {
         screen.play(&inputs, 700).unwrap();
         (popup, screen)
     };
+    let text = |popup: Option<Popup>| message(&popup.unwrap()).0;
     let (popup, screen) = held([768, 422], [768, 422]);
     let popup = popup.unwrap();
     assert!(popup.held);
-    assert_eq!(popup.text, "Scroll up");
-    assert_eq!(popup.at, [-1, -1]);
+    assert_eq!(message(&popup), ("Scroll up".to_string(), None, [-1, -1]));
     assert_eq!(screen.popup, None);
     assert_eq!(at(&screen, 400), ["top message", "cursor 0 0 768 422"]);
     assert_eq!(at(&screen, 700)[..2], ["top town", "cursor 1 0 768 422"]);
-    assert_eq!(held([768, 534], [768, 534]).0.unwrap().text, "Scroll down");
+    assert_eq!(text(held([768, 534], [768, 534]).0), "Scroll down");
     // An area's text is its resource's; the date's its own.
-    assert_eq!(held([520, 587], [520, 587]).0.unwrap().text, "Your gold");
-    assert_eq!(held([700, 587], [700, 587]).0.unwrap().text, "The date");
+    assert_eq!(text(held([520, 587], [520, 587]).0), "Your gold");
+    assert_eq!(text(held([700, 587], [700, 587]).0), "The date");
     // A cell and its text: the cell's growth box at its right edge and top, its creature.
     let cell = held([38, 475], [38, 475]).0.unwrap();
-    assert_eq!(cell.text, "Weekly Pikeman growth is 14");
-    assert_eq!((cell.creature, cell.at), (Some(0), [54, 459]));
+    assert_eq!(
+        message(&cell),
+        (
+            "Weekly Pikeman growth is 14".to_string(),
+            Some(Picture::Creature(0)),
+            [54, 459]
+        )
+    );
     assert_eq!(held([38, 501], [38, 501]).0, Some(cell));
     // A hidden cell, the eighth: nothing.
     assert_eq!(held([93, 475], [93, 475]).0, None);
     assert_eq!(held([203, 523], [203, 523]).0, None);
+}
+
+/// A message box's text, picture and asked corner.
+fn message(popup: &Popup) -> (String, Option<Picture>, [i32; 2]) {
+    match &popup.shows {
+        Shows::Message { text, picture, at } => (text.clone(), *picture, *at),
+        other => panic!("not a message box: {other:?}"),
+    }
+}
+
+fn described_texts() -> Catalogue {
+    let json = concat!(
+        r#"{ "map.town.neutral-name_village-hall": "Village Hall", "#,
+        r#""map.town.neutral-name_town-hall": "Town Hall", "#,
+        r#""map.town.neutral-name_city-hall": "City Hall", "#,
+        r#""map.town.neutral-name_capitol": "Capitol", "map.town.neutral-name_fort": "Fort", "#,
+        r#""map.town.neutral-name_citadel": "Citadel", "map.town.neutral-name_castle": "Castle", "#,
+        r#""map.town.neutral-text": "Text.", "map.town.title": "{{name}}: ", "#,
+        r#""map.town.building_castle": "Castle", "map.town.recruit": "Recruit {{creature}}", "#,
+        r#""creature.15_other": "Centaur Captains" }"#,
+    );
+    Catalogue {
+        packs: vec![Pack::from_json("en", json).unwrap()],
+    }
+}
+
+#[test]
+fn the_hall_and_the_forts_icons_describe_their_building() {
+    let (p, b, t) = (panel(), bar(), described_texts());
+    let held = |standing: &[u8], point: [i32; 2]| {
+        let mut screen = opened(standing, true, (&p, &b, &t));
+        screen
+            .play(&[timed(400, Input::RightPress(point))], 400)
+            .unwrap();
+        screen.popup.map(|p| (p.held, message(&p)))
+    };
+    let described = |text: &str, building| {
+        Some((
+            true,
+            (
+                text.to_string(),
+                Some(Picture::Building(building)),
+                [-1, -1],
+            ),
+        ))
+    };
+    // The hall's: the first of the Village, Town and City Hall standing, else the Capitol.
+    assert_eq!(held(&[10], [99, 432]), described("Village Hall: Text.", 10));
+    assert_eq!(held(&[11], [99, 432]), described("Town Hall: Text.", 11));
+    assert_eq!(held(&[12], [99, 432]), described("City Hall: Text.", 12));
+    assert_eq!(held(&[9], [99, 432]), described("Capitol: Text.", 13));
+    // The fort's: the first of the Fort, the Citadel and the Castle standing.
+    assert_eq!(held(&[7, 13], [141, 432]), described("Fort: Text.", 7));
+    assert_eq!(held(&[8, 13], [141, 432]), described("Citadel: Text.", 8));
+    assert_eq!(held(&[9, 13], [141, 432]), described("Castle: Text.", 9));
+}
+
+#[test]
+fn a_building_of_the_view_held_right_no_building_hovered_from_the_press() {
+    let (p, b, t) = (panel(), bar(), described_texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    let inputs = [
+        pointer(400, [11, 21]),
+        timed(550, Input::RightPress([11, 21])),
+        timed(1000, Input::RightRelease([11, 21])),
+    ];
+    screen.play(&inputs, 550).unwrap();
+    // The Castle (9) hovered from 400, none from the press (`rampart-right`'s Fountain).
+    assert_eq!(screen.hovered, None);
+    assert_eq!(
+        at(&screen, 550),
+        ["hovered -1", "top message", "cursor 0 0 10 21"]
+    );
+    assert_eq!(
+        message(screen.popup.as_ref().unwrap()),
+        (
+            "Castle: Text.".to_string(),
+            Some(Picture::Building(9)),
+            [-1, -1]
+        )
+    );
+    // The release: the town again, its cursor; no hover (the building stays unhovered), the late
+    // steps (600 moved on by its lateness, then by 150).
+    screen.play(&inputs, 1000).unwrap();
+    assert_eq!(screen.hovered, None);
+    assert_eq!(
+        at(&screen, 1000),
+        [
+            "top town",
+            "cursor 1 0 10 21",
+            "due 1000",
+            "counters 1 0",
+            "due 1150",
+            "counters 2 0"
+        ]
+    );
+}
+
+#[test]
+fn a_list_slots_quick_view_held() {
+    let (p, b, t) = (panel(), bar(), described_texts());
+    let mut screen = listed(&[], (&p, &b, &t));
+    let inputs = [
+        timed(2000, Input::RightPress([768, 446])),
+        timed(2300, Input::RightRelease([768, 446])),
+    ];
+    screen.play(&inputs, 2000).unwrap();
+    // The town at the list's top (2) + the slot (0); the cursor's type left as it is.
+    assert_eq!(
+        screen.popup,
+        Some(Popup {
+            held: true,
+            shows: Shows::Quick(2),
+            ok: false
+        })
+    );
+    assert!(!screen.popup.as_ref().unwrap().message());
+    assert_eq!(at(&screen, 2000), ["top other"]);
+    assert!(screen.changes().contains(&2000));
+    screen.play(&inputs, 2300).unwrap();
+    assert_eq!(screen.popup, None);
+    assert_eq!(at(&screen, 2300)[0], "top town");
+    assert!(!at(&screen, 2300).iter().any(|l| l.starts_with("cursor")));
+}
+
+/// A view of a dwelling (30) and a horde (18), each a piece whose zone is every pixel of 4 × 2,
+/// at (10, 20) and (30, 20).
+fn dwellings_view() -> View {
+    let pieces = [(30, 10), (18, 30)].map(|(building, x)| PieceArt {
+        building,
+        def: format!("d{building}"),
+        x,
+        y: 20,
+        outline: "TOCsDw".to_string(),
+    });
+    let table = Table {
+        factions: vec![Faction {
+            index: 1,
+            background: "Back.pcx".to_string(),
+            display: Vec::new(),
+            companions: Vec::new(),
+            pieces: pieces.to_vec(),
+        }],
+    };
+    let town = Buildings {
+        standing: &[18, 30],
+        every_built: &[],
+    };
+    View::load(&table, 1, town, &|_| Some(1)).unwrap()
+}
+
+#[test]
+fn a_dwellings_popup_and_its_hover_naming_its_creature() {
+    let (p, b, t) = (panel(), bar(), described_texts());
+    let captain = Creature {
+        number: 15,
+        def: "CECENT.def".to_string(),
+        town: Some(1),
+        cost: [0, 0, 0, 0, 0, 0, 90],
+    };
+    let mut creatures = vec![None; 14];
+    creatures[0] = Some(captain);
+    // The horde's level the rules lack.
+    let creatures = TownCreatures {
+        creatures,
+        hordes: vec![(18, 3)],
+    };
+    let mut opening = opened(&[18, 30], true, (&p, &b, &t)).opening;
+    let view = dwellings_view();
+    opening.map = ClickMap::build(&view, &zone).unwrap();
+    opening.view = view;
+    opening.facts.faction = 1;
+    opening.facts.creatures = &creatures;
+    let mut screen = Screen::open(opening);
+    let inputs = [
+        timed(1200, Input::RightPress([11, 21])),
+        timed(1600, Input::RightRelease([11, 21])),
+        timed(1700, Input::RightPress([31, 21])),
+    ];
+    screen.play(&inputs, 1200).unwrap();
+    // The press's move hovered the dwelling (its creature named), the press unhovered it.
+    assert_eq!(screen.status, "Recruit Centaur Captains");
+    assert_eq!(screen.hovered, None);
+    assert_eq!(
+        screen.popup,
+        Some(Popup {
+            held: true,
+            shows: Shows::Dwelling(0),
+            ok: false
+        })
+    );
+    assert_eq!(at(&screen, 1200), ["hovered 30", "hovered -1", "top other"]);
+    screen.play(&inputs, 1600).unwrap();
+    assert_eq!(screen.popup, None);
+    // A horde of a creature the town lacks: no popup, and its hover's name empty.
+    screen.play(&inputs, 1700).unwrap();
+    assert_eq!(screen.popup, None);
+    assert_eq!(screen.status, "Recruit ");
+    // A horde the town has not (no hire level): nothing either.
+    let none = TownCreatures::default();
+    let mut opening = screen.opening;
+    opening.facts.creatures = &none;
+    let mut screen = Screen::open(opening);
+    screen
+        .play(&[timed(400, Input::RightPress([31, 21]))], 400)
+        .unwrap();
+    assert_eq!(screen.popup, None);
 }

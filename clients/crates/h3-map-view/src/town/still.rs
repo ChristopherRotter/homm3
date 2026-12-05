@@ -20,8 +20,9 @@ use h3_game::GameRuleset;
 use super::Buildings;
 use super::growth::{self, Growth};
 use super::panel::{CELLS, Facts, LIST_SLOTS, Level, List, id};
+use super::quick::QuickView;
 use crate::garrison::{self, Picture};
-use crate::live::{Date, KingdomTown};
+use crate::live::{Date, KingdomTown, Stack, TownName, TownStatus};
 use crate::situation::TownSpec;
 use crate::tables::ViewArt;
 
@@ -37,6 +38,8 @@ const FORT: u8 = 7;
 const DWELLING: u8 = 30;
 /// The creature levels.
 const LEVELS: u8 = 7;
+/// The Resource Silo.
+const SILO: u8 = 15;
 
 /// A kept item: its id, its state (+0x16), a DEF item's frame (−1 another's) and its text's label.
 pub type KeptItem = (u16, u16, i32, String);
@@ -80,6 +83,14 @@ pub struct Still {
     /// T2c2a's growth box), none in a part kept before it.
     #[serde(default)]
     pub dwellings: Vec<i32>,
+    /// The creatures available by index (+0x16: a dwelling's popup's count; E24 M7 T2c2b), none
+    /// in a part kept before it.
+    #[serde(default)]
+    pub recruits: Vec<i32>,
+    /// The Mystic Pond's draw of the week ([amount, resource], +0x34 and +0x38: its description
+    /// box's last line; E24 M7 T2c2b), nothing in a part kept before it.
+    #[serde(default)]
+    pub pond: [i32; 2],
     /// The town dialog's items from 0x64 by id.
     pub items: Vec<KeptItem>,
     /// The mouse's point (the cursor's, the map's arrow at every still: the sequences' timelines
@@ -362,6 +373,47 @@ impl Still {
             garrison,
             visitor,
         })
+    }
+
+    /// The quick view of the still's town (E24 M7 T2c2b, [`super::quick`]) with its panel's
+    /// `facts` (its name, picture and income): its buildings standing, its garrison hero's mark and
+    /// the army the bars' upper one shows (the garrison hero's, else the town's own), the silo's
+    /// resources `silo` when a Resource Silo was ever built (`town_quick_view_create`'s test of
+    /// +0x158), the background in the owner's colours (a neutral town's the screen player's).
+    #[must_use]
+    pub fn quick_view(&self, facts: &PanelFacts, silo: Vec<u8>) -> QuickView {
+        let buildings = self
+            .standing
+            .iter()
+            .filter(|&&b| b < 64)
+            .fold(0u64, |m, &b| m | 1 << b);
+        let slots = if self.garrison_hero >= 0 {
+            &self.garrison_hero_army
+        } else {
+            &self.garrison
+        };
+        let mut army = [None; 7];
+        for (place, &[creature, count]) in army.iter_mut().zip(slots) {
+            *place = u16::try_from(creature)
+                .ok()
+                .map(|creature| Stack { creature, count });
+        }
+        QuickView {
+            status: TownStatus {
+                name: TownName::Own(facts.name.clone()),
+                buildings,
+                garrison: self.garrison_hero >= 0,
+                army,
+                silo: if self.every_built.contains(&SILO) {
+                    silo
+                } else {
+                    Vec::new()
+                },
+                income: facts.income,
+            },
+            picture: facts.picture,
+            owner: u8::try_from(self.owner).unwrap_or(RED),
+        }
     }
 
     /// Where the panel drawn (`dialog` as `shown`) differs from the original's items: each kept
