@@ -5225,3 +5225,9 @@ On `map-client/e24-m5-t13`. Design §5.54.
   monster's tile (`Hover::became`), the file's template only without them. Test
   `a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became` (the kit's moves on
   the shipped map, skipped without it; frame 0 before the fix, 10 after).
+- **Verified here:** the kit's game in the window under Xvfb (`h3play.py`, the kit's moves to
+  the battle by Auto Combat), the X server's cursor image polled through XFixes: before T13a blank
+  from the battle's end to play's end (the report still saying `set again, shown`), after it the
+  arrow at once and the move cursor over the map; `avwattak.def`'s frames 0 and 1 the Pikemen,
+  10 and 11 the Royal Griffins. **Checks:** `check.sh` with the originals (every gate, coverage
+  100 %), `h3map.py drawn` (56 situations and every sequence the same), the scoped verify, `check-lane`.
