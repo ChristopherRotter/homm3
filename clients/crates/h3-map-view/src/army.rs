@@ -686,14 +686,10 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
         return None;
     };
     let army = creature::own_army(view, *hero)?;
-    let owner = view
-        .adventure
-        .heroes
-        .iter()
-        .find(|h| h.id == *hero)
-        .map(|h| h.owner)?;
-    let hero_type = view.heroes.iter().find(|h| h.id == *hero)?.hero_type;
-    let portrait = portraits.get(usize::from(hero_type))?.clone();
+    let owner = view.adventure.heroes.iter().find(|h| h.id == *hero);
+    let info = view.heroes.iter().find(|h| h.id == *hero);
+    let portrait = info.and_then(|h| portraits.get(usize::from(h.hero_type)));
+    let (owner, portrait) = owner.map(|h| h.owner).zip(portrait.cloned())?;
     let by_slot = |stacks: &[ArmyStack]| -> Option<Vec<Option<Stack>>> {
         (0..SLOTS)
             .map(
@@ -704,8 +700,7 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
             )
             .collect()
     };
-    let upper = by_slot(group)?;
-    let lower = by_slot(army)?;
+    let (upper, lower) = by_slot(group).zip(by_slot(army))?;
     let title = if mine.is_some() {
         sources.catalogue.text(TITLE_GUARDS, &Args::new())
     } else {
@@ -726,12 +721,13 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
 /// Stack `s` as the dialog shows it: its creature's original number and names; none when the
 /// tables lack it.
 fn stack(sources: &Sources<'_>, s: &ArmyStack) -> Option<Stack> {
-    let key = sources
+    let number = sources
         .manifest
         .keys
         .creatures
-        .get(usize::from(s.creature))?;
-    let number = sources.tables.creatures.get(key)?.original;
+        .get(usize::from(s.creature))
+        .and_then(|key| sources.tables.creatures.get(key))?
+        .original;
     Some(Stack {
         creature: number,
         count: s.count,

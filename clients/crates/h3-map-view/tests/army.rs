@@ -198,6 +198,9 @@ fn it_refuses_what_it_cannot_show() {
     };
     // No army dialog open.
     assert_eq!(army::of(&sources, &view, &portraits()), None);
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    assert!(army::open(&sources, &view, (&layout.army, &portraits(), 0)).is_none());
     // No portrait for the hero's type.
     decide(&mut view, &[(0, "base:dwarf", 3)], false);
     assert_eq!(army::of(&sources, &view, &[]), None);
