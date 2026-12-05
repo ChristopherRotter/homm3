@@ -16,9 +16,11 @@ use super::*;
 use crate::computer::choose;
 use crate::computer::errand::Ctx;
 use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
-use crate::computer::objects::tests::{army, game, object, play, rules, walk};
+use crate::computer::objects::tests::{
+    WORN_RING, army, game, object, play, rules, rules_edited, strong_ring, walk,
+};
 use crate::computer::start::Record;
-use crate::{Answer, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy};
+use crate::{Answer, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HeroArtifactsSetup};
 
 const RED: PlayerId = PlayerId::new(0);
 const HERO: HeroId = HeroId::new(0);
@@ -72,8 +74,18 @@ fn answered(state: &mut GameState, rules: &GameRuleset) -> Vec<GameCommand> {
 /// `theirs`, `others`), the first stepped toward the second: their meeting open. The second's id.
 fn met(
     rules: &GameRuleset,
+    mine: ([u8; 4], &[(CreatureTypeId, u32)]),
+    theirs: ([u8; 4], &[(CreatureTypeId, u32)]),
+) -> (GameState, HeroId) {
+    met_with(rules, mine, theirs, |_| {})
+}
+
+/// [`met`] with `edit` made to the setup after both heroes are placed.
+fn met_with(
+    rules: &GameRuleset,
     (mine, stacks): ([u8; 4], &[(CreatureTypeId, u32)]),
     (theirs, others): ([u8; 4], &[(CreatureTypeId, u32)]),
+    edit: impl FnOnce(&mut GameSetup),
 ) -> (GameState, HeroId) {
     let mut state = game(rules, vec![], |s: &mut GameSetup| {
         s.heroes[0].details.primary = Some(mine);
@@ -87,6 +99,7 @@ fn met(
         s.allowed_heroes = (0..rules.core().hero_types().len())
             .filter_map(HeroTypeId::from_index)
             .collect();
+        edit(s);
     });
     let other = state
         .adventure()
@@ -143,6 +156,63 @@ fn the_hero_of_the_larger_primary_sum_takes_the_others_army() {
     let (mut state, other) = met(&rules, ([2; 4], &[(IMP, 9)]), ([2; 4], &[(GOG, 6)]));
     assert_eq!(answered(&mut state, &rules), vec![close()]);
     assert_eq!(army_of(&state, other), army(&[(GOG, 6)]));
+}
+
+// covers: CPU-ANS-010
+/// AI-QUIRK-1 both ways for the meeting's sums (survey §5.5 #86, E31 T4e1): the visitor of its
+/// colleague's own skills (2 each) wearing the ring, here +2 Attack and +2 Defense: with the flag
+/// stronger by it (12 against 8), it takes the colleague's gogs; without, the sums the heroes'
+/// own skills, equal: no army moves.
+#[test]
+fn ai_quirk_1_the_meeting_counts_the_worn_artifacts_or_not() {
+    for (profile, taken) in [("t:faithful", true), ("t:fixed", false)] {
+        let rules = rules_edited(profile, strong_ring);
+        let (mut state, other) = met_with(
+            &rules,
+            ([2; 4], &[(IMP, 9)]),
+            ([2; 4], &[(GOG, 6)]),
+            |s: &mut GameSetup| {
+                let mut worn = vec![None; h3_heroes::positions(rules.core()).len()];
+                worn[2] = Some(WORN_RING);
+                s.heroes[0].details.artifacts = Some(HeroArtifactsSetup {
+                    worn,
+                    backpack: Vec::new(),
+                });
+            },
+        );
+        let commands = answered(&mut state, &rules);
+        assert_eq!(commands.last(), Some(&close()), "{profile}");
+        let (visitor, kept) = (army_of(&state, HERO), army_of(&state, other));
+        assert_eq!(total(&visitor, GOG) > 0, taken, "{profile}: {visitor:?}");
+        assert_eq!(total(&visitor, GOG) + total(&kept, GOG), 6);
+        assert_eq!(total(&kept, IMP), 0, "{profile}");
+    }
+}
+
+// covers: CPU-ANS-010, CPU-ARM-009
+/// The visitor's single stack (its last, which may only swap, ADV-ARM-002) taken whole by its
+/// stronger colleague (E31 T4e1): two gogs in its slot 3 swapped with the colleague's imp, which
+/// then moves to the visitor's slot 0, where the plan puts it; before, the move into the
+/// colleague's free slot was refused and the meeting closed with nothing moved (AI-STUB-28).
+#[test]
+fn a_visitors_last_stack_taken_whole_is_swapped() {
+    let rules = rules();
+    let (mut state, other) = met_with(
+        &rules,
+        ([1; 4], &[(GOG, 2)]),
+        ([5; 4], &[(IMP, 1)]),
+        |s: &mut GameSetup| {
+            s.heroes[0].army = HeroArmy::Custom(vec![ArmyStack {
+                slot: 3,
+                creature: GOG,
+                count: 2,
+            }]);
+        },
+    );
+    let commands = answered(&mut state, &rules);
+    assert_eq!(commands.last(), Some(&close()));
+    assert_eq!(army_of(&state, other), army(&[(GOG, 2)]));
+    assert_eq!(army_of(&state, HERO), army(&[(IMP, 1)]));
 }
 
 /// The game with a garrison of `owner`'s holding 5 gogs at [`AT`], `removable` or not, red's

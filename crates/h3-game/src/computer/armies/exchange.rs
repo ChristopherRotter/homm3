@@ -182,9 +182,11 @@ impl Exchange {
         }
         let before = plan.army;
         let several = plan.spare.is_some_and(|spare| spare.stacks() > 1);
+        // The other army a hero's with one stack: its last (ADV-ARM-002).
+        let last = !several && matches!(up, Bar::Hero(_));
         let steps = plan
             .transfer(several)
-            .map(|transfer| transfer_steps(&before, (own, up), transfer));
+            .map(|transfer| transfer_steps(&before, (own, up), transfer, last));
         steps.is_some_and(|steps| {
             queue.extend(steps);
             true
@@ -228,10 +230,13 @@ impl Exchange {
 /// when that is the slot a whole stack leaves, the one move swaps the two; else the transfer lands
 /// in the hero's first free slot, the displaced stack is moved out and the transfer into its slot
 /// (so the hero's last stack never leaves it alone, ADV-ARM-002), or, for a hero with no free
-/// slot, the displaced stack is moved out first. An exchange's displaced stack always finds room in
-/// the other army (a whole stack taken frees its slot, a part is taken only from a single stack),
-/// so never overwrites nor is lost (`Displaced::Over`, `Displaced::Lost`: the run's alone).
-fn transfer_steps(army: &Army, (own, up): (Bar, Bar), transfer: Transfer) -> Vec<Step> {
+/// slot, the displaced stack is moved out first; but the other army's `last` stack (a hero's
+/// single stack, which may only swap, ADV-ARM-002: E31 T4e1) taken whole is swapped, then the
+/// displaced stack moved within that army to where the plan puts it. An exchange's displaced stack
+/// always finds room in the other army (a whole stack taken frees its slot, a part is taken only
+/// from a single stack), so never overwrites nor is lost (`Displaced::Over`, `Displaced::Lost`:
+/// the run's alone).
+fn transfer_steps(army: &Army, (own, up): (Bar, Bar), transfer: Transfer, last: bool) -> Vec<Step> {
     let Transfer {
         from,
         taken,
@@ -257,6 +262,9 @@ fn transfer_steps(army: &Army, (own, up): (Bar, Bar), transfer: Transfer) -> Vec
         Some(Displaced::Into(back)) if !(whole && back == from) => back,
         _ => return vec![take(mine)],
     };
+    if whole && last {
+        return vec![take(mine), Step::Move(theirs(from), theirs(back))];
+    }
     let staged = army.first_empty();
     let to = staged.map_or(mine, |free| At(own, slot(free)));
     let mut steps = vec![Step::Move(mine, theirs(back)), take(to)];
