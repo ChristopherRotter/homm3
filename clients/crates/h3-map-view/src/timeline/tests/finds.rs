@@ -341,6 +341,7 @@ fn a_visits_end_shows_its_redraws_and_the_lists_where_its_handler_does() {
         assert!(text(&l).is_some(), "the box open");
         l.kingdom.towns[0].built = !l.kingdom.towns[0].built;
         l.kingdom.quests = true;
+        l.kingdom.resources[0] += 5;
         l.drawn.hint = Hint::Panel(3);
         let before = l.drawn().kingdom.towns.clone();
         assert!(!l.drawn().kingdom.quests);
@@ -350,6 +351,7 @@ fn a_visits_end_shows_its_redraws_and_the_lists_where_its_handler_does() {
     };
     let (l, before) = run(Lists::Kept, Bugs::Original);
     assert!(l.drawn().kingdom.quests);
+    assert_eq!(l.drawn().kingdom.resources, l.kingdom.resources);
     assert_eq!(l.drawn().kingdom.towns, before);
     assert_ne!(l.drawn().kingdom.towns, l.kingdom.towns);
     assert_eq!(l.drawn().hint, Hint::Panel(3));
