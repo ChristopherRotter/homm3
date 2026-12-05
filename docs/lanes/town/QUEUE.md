@@ -33,8 +33,8 @@ the original data are not needed (the survey's addresses are in the map).
   `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
   the town screen draws no ship meanwhile.
 
-- 2026-12-04 (the adventure lane, E10 T13b, docs only; **the planned `cross-lane` change in your
-  paths; nothing to do now**): E10 decision 61 (the user) lets E10 T15b change
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **built by E10 T15b, `adventure/e10-t15b`,
+  `cross-lane`; for your review, nothing to do**): E10 decision 61 (the user) lets E10 T15b change
   `crates/h3-game/src/town/income.rs` `cross-lane`: `add_income` reports the Treasuries' interest
   (TWN-TRS-001) apart from the rest of the income, so `day_income` scales the gold by a computer's
   difficulty factor and the handicap and then adds the interest outside both (TD-33, E09 decision

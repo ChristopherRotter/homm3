@@ -115,6 +115,10 @@ with area "resources") and checked on the whole file:
   3 869 compressed ones inflate to their stated size.
 
 There is no secret: the only key is in the file. What is lost is the names.
+The engine's reader is `h3_harvest::hota::lod` (M2 T2a1, the tool's reading half ported);
+`cargo xtask verify --with-original-data` checks it on the staged file (`hota::check_installation`):
+the 5 232 hashes are all distinct, and each entry's flag byte is 3 exactly when it is compressed.
+`HotA.dat`'s reader is `h3_harvest::hota::dat` (§2; its record flags are all 0 or 1).
 **`docs/lanes/hota/tools/hota_lod.py`** (our code; it reads the user's archive and writes only into
 `original-data/hota/`) lists the entries and rewrites the archive as a plain LOD. It recovers
 names by hashing candidates: SoD's and `HotA_lng.lod`'s entry names, the names the maps mention,
