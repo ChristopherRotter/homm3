@@ -468,6 +468,44 @@ proptest! {
     }
 }
 
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(48))]
+    // covers: GAM-BON-001, GAM-HCP-001
+    /// Increment 3's design note §50 (decision 58; E10 T17's audit): with no bonus and no handicap
+    /// a game plays as before. On random setups (the seed, the difficulty, each seat human or a
+    /// computer), the start's parameters draw nothing at the build and cut nothing on any day: the
+    /// state is the one a part without them builds, day after day through a week's start. The
+    /// towns' rows have no computer factors (1/1, no quarter, no sevenths), so only the start's
+    /// parameters differ.
+    #[test]
+    fn without_a_choice_the_starts_parameters_change_nothing(
+        seed in any::<u64>(),
+        difficulty in 0_u8..2,
+        humans in proptest::array::uniform2(any::<bool>()),
+        days in 1_usize..10,
+    ) {
+        let with = start_rules();
+        let without = rules_with_adventure(towns_core_pack(false), &town_pack(false), |_| {});
+        let mut setup = start_setup(&with);
+        setup.difficulty = difficulty;
+        for (player, human) in setup.players.iter_mut().zip(humans) {
+            player.human = human;
+        }
+        let mut chosen = GameState::new(&with, &setup, seed).unwrap();
+        let mut plain = GameState::new(&without, &setup, seed).unwrap();
+        prop_assert_eq!(hash_of(&chosen), hash_of(&plain));
+        for _ in 0..days {
+            for player in [RED, BLUE] {
+                chosen.end_turn(&with, player, &mut Vec::new()).unwrap();
+                plain.end_turn(&without, player, &mut Vec::new()).unwrap();
+            }
+            prop_assert_eq!(hash_of(&chosen), hash_of(&plain));
+        }
+        prop_assert_eq!(chosen.bonus(RED), None);
+        prop_assert_eq!(chosen.handicap(BLUE), Some(Handicap::None));
+    }
+}
+
 // covers: GAM-BON-001, GAM-HCP-001
 #[test]
 fn the_handicap_and_the_drawn_bonus_hash_only_when_set() {
