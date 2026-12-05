@@ -17,7 +17,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
   before another kit. **Next** (the queue; the order the user's): M5's follow-ups (a visit's end
   redrawn item by item; the battle loaded without a freeze; MCL-Q97's recording of the original's
-  hot-seat hand-over), **M8 T0**.
+  hot-seat hand-over: done 2026-12-05, nothing replayed, design §5.50), **M8 T0**.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -25,10 +25,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95 to Q97 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95, Q96 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
-  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
+  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording: nothing replayed).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
 - **Open pull requests** (2026-12-05): **#1445** (`map-client/e24-m5-closure`, M5 archived) and

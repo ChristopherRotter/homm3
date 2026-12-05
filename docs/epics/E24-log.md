@@ -5256,3 +5256,19 @@ M5's section and review list moved to `E24-archive.md` (verbatim but the task li
 additions numbered with the user's answers); the epic keeps M5's summary. Queued after it: the
 visit's end redrawn item by item, the battle loaded without a freeze, MCL-Q97's recording; then
 M8 T0. The README's E24 row (`shared/e24-m5-closure`): 5/7 M.
+
+### MCL-Q97 — the original's hot-seat hand-over recorded (2026-12-05)
+
+M5's follow-up (the lane queue; the user's cut confirmed at the start: one sequence, play
+changed only if the original replays). **Recorded** under Wine: `seat-walk-in-sight` on
+`seq-seat-sight` (two humans; Red's hero walks three steps east by its key onto tiles Blue's
+hero explored at the start, Red's End Turn, Blue's cover, box and OK, Blue's view to 10 000 ms).
+Blue's first frame (6160) shows Red's hero at its walk's end, facing as it left; nothing moves
+after it but the objects' step (the flags) and the date's window: **the original replays
+nothing** (design §5.50). **MCL-Q97 answered (a)**, as built; play unchanged. The capture's first
+run (with `explored = "start"`) showed Red's walk revealing tiles, which a sequence's timeline
+does not draw (13 frames differing, the shroud's edge): the situation gives Red every tile
+explored (as `seq-seat`), Blue its start's. A new sequence's first run draws ours without its
+points (no recorded timeline yet: the movement bar unchanged); with the run's timeline and
+sounds copied, the second capture: timeline `ok`, 144 lines and 7 samples as recorded, 39 frames,
+**every one exact**; `drawn --record` (its 39 digests).
