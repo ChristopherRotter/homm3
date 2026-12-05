@@ -66,6 +66,9 @@ pub struct AdventureLayout {
     /// The creature dialog's assets and fonts (E24 M6 T1b1, design §6.1: `creature_dialog_create`
     /// 0x5F3B50), the battle's `[stats]` with the map's Dismiss and Upgrade.
     pub stats: h3_ui::stats::StatsLayout,
+    /// The split dialog's assets, fonts and bar (E24 M6 T1b2, design §6.2: `split_dialog_create`
+    /// 0x449790).
+    pub split: h3_ui::split::SplitLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

@@ -40,6 +40,7 @@ pub mod script;
 pub mod sequences;
 pub mod situation;
 mod sounds;
+pub mod split;
 mod texts;
 pub mod town;
 pub mod window;

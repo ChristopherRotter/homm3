@@ -47,6 +47,17 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1b2, `map-client/e24-m6-t1b2`; **for your town
+  screen's garrison bars**): the split dialog (`split_dialog` 0x449E90, design §6.2) is
+  `h3_ui::split` (its items, bar, edits, OK and Cancel: `layout`, `Open`) with the map's builder
+  `h3_map_view::split::open(sources, view, (hero, from, to), (layout, player))`, at its own place
+  (177, 20) whoever opens it; its OK's counts become the engine's command in `Open::command` (a
+  `Move` when a side is left empty, else `ArmyCommand::Split`). It builds from an own hero's army
+  with the hero screen's bounds (`Split::keep` (0, 0)); a town's bars (a garrison's army, the
+  town's flags to `split_dialog`, read with T1c's army dialog) need `ArmyRef`'s town or garrison
+  and the caller's `keep`. Recorded over the original's hero screen (`h3map.py split`, the
+  runbook's "The split dialog").
+
 - 2026-12-04 (`map-client-sub1`, E24 M6 T1b1 part two, `map-client/e24-m6-t1b1b`; **for your
   town screen's creature dialog**): the map's creature dialog is
   `h3_map_view::creature::open(sources, view, ((hero, slot), modal, (dismiss, upgrade)), (layout,

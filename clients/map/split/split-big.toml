@@ -1,0 +1,11 @@
+# The map's split dialog (E24 M6 T1b2; docs/epics/E24-design-m6.md §6.2): Red's hero with 12 345
+# Peasants (neutral: the first frame; five digits in the counts) and thirty Pixies (Conflux: the
+# last frame).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[139, 12345], [118, 30]] },
+    { at = [30, 30], owner = 1, class = 1 },
+]
+bonus = "gold"
+view = [0, 0, 0]
