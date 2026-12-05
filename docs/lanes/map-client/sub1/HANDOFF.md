@@ -25,8 +25,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T1c2 branch `map-client/e24-m6-t1c2` (its number in the newest
-  session entry): watch it until it merges.
+- **Open pull requests:** **#1456** (T1c2, `map-client/e24-m6-t1c2`): watch it until it
+  merges.
 
 ## Recent sessions
 
@@ -37,7 +37,7 @@ lane HANDOFF's (three sessions).
   their host's; the dialog in play (`army_play`, the timeline's `Question::window`, the session's
   `manage` and `view`, the status window's army after the close); the harness's new inputs and
   `closed` entries; twenty-two recordings exact at the first round; Leave Guards played in the
-  window by `h3play.py` (`x11-utils` installed), its dialog exact against the captures.
+  window by `h3play.py` (`x11-utils` installed), its dialog exact against the captures. #1456.
 
 - **2026-12-05, M6 T1c1** (the PC's originals staged first; the setup's baseline only the
   light gates, `master`'s Clients run green; Wine set up, the disk check's ballast kept by a
