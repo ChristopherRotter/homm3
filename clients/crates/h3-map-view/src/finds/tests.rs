@@ -1172,3 +1172,36 @@ fn the_spring_the_sirens_and_the_stables() {
     assert_eq!(again.clone().army(&army, &health), again);
     assert!([48, 92, 94].iter().all(|c| CLASSES.contains(c)));
 }
+
+#[test]
+fn where_a_handler_shows_both_lists() {
+    // E24 M5's follow-up (design §5.55): a first visit's movement after its box, a spring's and a
+    // well's spell points after theirs, the Stables' movement before theirs; nothing else.
+    let bonus = |class, visited| Find::Bonus { class, visited };
+    for class in [31, 56, 64, 110] {
+        assert_eq!(bonus(class, false).lists(), Lists::After, "{class}");
+        assert_eq!(bonus(class, true).lists(), Lists::Kept, "{class}");
+    }
+    assert_eq!(bonus(11, false).lists(), Lists::Kept);
+    let spring = |emptied| Find::Spring {
+        emptied,
+        full: false,
+        mana: 0,
+    };
+    assert_eq!(spring(false).lists(), Lists::After);
+    assert_eq!(spring(true).lists(), Lists::Kept);
+    let well = |visited| Find::Well {
+        visited,
+        full: false,
+    };
+    assert_eq!(well(false).lists(), Lists::After);
+    assert_eq!(well(true).lists(), Lists::Kept);
+    let stables = |moves| Find::Stables {
+        moves,
+        upgrades: true,
+        army: [None; 7],
+    };
+    assert_eq!(stables(true).lists(), Lists::Before);
+    assert_eq!(stables(false).lists(), Lists::Kept);
+    assert_eq!(Find::Lighthouse.lists(), Lists::Kept);
+}

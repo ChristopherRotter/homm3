@@ -16,8 +16,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   root's `target/debug`). **Hand tests** (the user, 2026-12-05; `docs/08-work-process.md`,
   "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
   before another kit. **Next** (the queue; the order the user's): M5's follow-ups (a visit's end
-  redrawn item by item; the battle loaded without a freeze: done 2026-12-05, design §5.56;
-  MCL-Q97's recording of the original's hot-seat hand-over), **M8 T0**.
+  as `visit_and_update` draws it: done 2026-12-05, design §5.55; the battle loaded without a
+  freeze: done 2026-12-05, design §5.56; MCL-Q97's recording of the original's hot-seat
+  hand-over), **M8 T0**.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -31,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): **#1450** (a visit's end), **#1452** (MCL-Q97 recorded),
+- **Open pull requests** (2026-12-05): **#1452** (`map-client/e24-mcl-q97`, MCL-Q97 recorded),
   **#1453** (`map-client/e24-m5-battle-load`, the battle loaded off the loop): watch them until
   they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for

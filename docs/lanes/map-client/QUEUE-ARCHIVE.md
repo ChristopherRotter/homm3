@@ -1839,6 +1839,19 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
   specialty; morale and luck's right-click texts), the provisional points settled (the name by
   count, the picture's DEF, the B DEFs on the map), the Upgrade's entry told in `sub2/QUEUE.md`.
 
+## E24 M5's follow-up, a visit's end, as queued (done 2026-12-05; design §5.55)
+
+- **Scope:** M5's review list's addition 7 (the user at M5's closure, 2026-12-05): after a visit's
+  box the timeline draws the visiting hero's slot, the buttons and the gain's status window and
+  bar, not the original's redraws (`visit_and_update` 0x4AAAA0: `hero_list_update` (−1, 1, 0),
+  `town_list_update`, the quest log's, cast's and sleep's buttons, `status_window_choose` (1, 1,
+  1), the resource bar), because the whole dialog's redraw (`Loop::draw_lists`) empties the hint
+  the original keeps (design §5.44). Read the three updates' draws, draw those items as they do
+  with the hint kept, and use them at a visit's end.
+- **Acceptance:** the eighteen T9c2 and T9c3 sequences and `h3map.py drawn` as recorded; a test
+  of a visit whose end changes another list item.
+- **Depends on:** nothing. **Status:** queued (the user, 2026-12-05); written in full and cut with
+
 ## E24 M5's follow-up, the battle loaded without a freeze, as queued (done 2026-12-05; design §5.56)
 
 - **Scope:** M5's review list's addition 10 and the epic's decision "No freeze for loading
