@@ -1809,6 +1809,7 @@ impl<'a> Painter<'a> {
                 selection,
                 events,
                 opening: false,
+                replay: false,
             });
         }
         if opening {
@@ -1962,7 +1963,13 @@ impl<'a> Painter<'a> {
     /// MCL-Q89: the user's run of the original on Windows starts at once; the recordings under
     /// Wine wait as `wait_for_sample` 0x59A4C0 reads). The map's timed events' boxes are not
     /// shown in play (`MCL-STUB-8`: the record's events not read; the map's texts not read in
-    /// play).
+    /// play; once read, a replay's cover's events belong to the viewer's start after the
+    /// replay). A view whose record since holds another's turn first (another human's walks in
+    /// its sight: MCL-Q97 (b), the user 2026-12-05; design §5.50, *provisional*) is covered
+    /// before it ([`Cover::replay`]: the cover made of the live part as the game's start is, the
+    /// viewer's box), that turn and the rest played after the wait, the viewer's start uncovered
+    /// after them; a human's turn shown so has kind 5's value 0 (its sand and glass hidden,
+    /// `status_other_turn_step` 0x4536F0's human branch).
     ///
     /// # Errors
     /// A box that does not lay out.
@@ -1987,7 +1994,24 @@ impl<'a> Painter<'a> {
             computers: seated.computers,
             ..Cover::default()
         };
+        for next in &mut start.turns {
+            if let Status::Turn(status) = &mut next.turn.status
+                && seated.names.iter().any(|(c, _)| *c == next.turn.player)
+            {
+                status.value = 0;
+            }
+        }
         match start.turns.first_mut().filter(|n| n.first) {
+            Some(first) if matches!(first.turn.status, Status::Turn(_)) => {
+                first.first = false;
+                let mut replay = self.opening(cover);
+                replay.cover = replay.cover.map(|c| Cover {
+                    opening: false,
+                    replay: true,
+                    ..c
+                });
+                start.turns.insert(0, replay);
+            }
             Some(first) => first.cover = Some(cover),
             None => {
                 let opening = self.opening(cover);

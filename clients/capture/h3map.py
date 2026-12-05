@@ -42,7 +42,8 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       `frames`). Since E24 M6 T1b1 the creature dialog's recordings too (without --only:
       `creature --drawn`'s, clients/map/creature/drawn.txt), since T1b2 the split dialog's
       (`split --drawn`'s, clients/map/split/drawn.txt), since T1c1 the army dialog's (`army
-      --drawn`'s, clients/map/army/drawn.txt). <dir> defaults to clients/out/map-drawn.
+      --drawn`'s, clients/map/army/drawn.txt), since T2a the recruit dialog's (`recruit
+      --drawn`'s, clients/map/recruit/drawn.txt). <dir> defaults to clients/out/map-drawn.
   h3map.py engine [--only <id>] [--out <dir>]
       without the original (E24 M4 T3b1, design §5.10): each situation of set.toml with an
       `engine` entry, its map gzip-compressed, the engine's start of it recorded (the root
@@ -145,6 +146,19 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       `differing`. `ok`, `CHANGED`, `new`; `--record` writes ours' digests (drawn.txt);
       `--drawn` compares ours alone with them, without Wine (`drawn` runs it too); `--original`
       shows the original's alone (its screen kept as cap.png). <dir> defaults to clients/out/army.
+
+  h3map.py recruit [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's recruit dialog (E24 M6 T2a; clients/map/recruit/set.toml; the runbook's "The
+      recruit dialog"): each recording's situation staged, Red's one hero stepped by the arrow
+      key onto a source (a dwelling), its hire question accepted by Enter, the clock frozen at the
+      dialog, then the entry's inputs (`h3-map-view recruit`'s: hover, click, press, move,
+      release, type, key; a point from the dialog's corner, an item's name or `card:<i>`), the
+      frozen clock stepped after each, the pointer parked or kept. The screen dumped and compared
+      inside the dialog's box (the cursor's square masked when kept) with ours (`h3-map-view
+      recruit` with the same inputs, each card's creature at the original's group and frame):
+      the box the same and the differing pixels the entry's `differing`. `ok`, `CHANGED`, `new`;
+      `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
+      without Wine (`drawn` runs it too). <dir> defaults to clients/out/recruit.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -2396,7 +2410,7 @@ def run_drawn(rest):
     failed += seq_failed
     broken += seq_broken
     # The creature dialog's recordings (E24 M6 T1b1 part two), the split dialog's (T1b2) and the
-    # army dialog's (T1c1): ours against drawn.txt.
+    # army dialog's (T1c1), since T2a the recruit dialog's: ours against drawn.txt.
     if only is None:
         cr_failed, cr_broken = drawn_creature(base / "creature", record)
         failed += cr_failed
@@ -2407,6 +2421,9 @@ def run_drawn(rest):
         ar_failed, ar_broken = drawn_army(base / "army", record)
         failed += ar_failed
         broken += ar_broken
+        rc_failed, rc_broken = drawn_recruit(base / "recruit", record)
+        failed += rc_failed
+        broken += rc_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -2825,7 +2842,8 @@ def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town
     time after the click and digest (with `view`, its view's digest too: `town_view_digest`, E24
     M7 T2a); the town's record (owner, faction, the buildings standing and
     every built, the garrison and its heroes, the visitor, the boat's spot, the Portal's creature,
-    the external dwellings); the screen as the manager held it before the step the screen shows (`shown`: the
+    the external dwellings; since E24 M7 T2c2b the available creatures and the Mystic Pond's draw);
+    the screen as the manager held it before the step the screen shows (`shown`: the
     pieces [building, shown, frames, counter, x, y] with the counters that step drew, the hovered
     building, the list's top and the shown town's place, the cells' creatures, the split mode) and
     the pieces' counters after it; the bars' armies by slot; the town dialog's items from 0x64
@@ -2850,6 +2868,9 @@ def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town
             "garrison_hero_army": hero_army(garrison_hero), "visitor": visitor,
             "visitor_army": hero_army(visitor), "spot": record["spot"], "portal": record["portal"],
             "dwellings": record["dwellings"],
+            # E24 M7 T2c2b (design §7.18): a dwelling's popup's available count (i16[14] +0x16 by
+            # the creature's index) and the Mystic Pond's week line ([amount, resource]).
+            "recruits": record["recruits"], "pond": record["pond"],
             "pieces": json.dumps(shown["pieces"]),
             "stepped": [p[3] for p in after["pieces"]],
             "hovered": shown["hovered"], "top": shown["top"], "place": shown["place"],
@@ -4391,6 +4412,311 @@ def run_army(rest):
     return 1 if failed else 0
 
 
+
+# The map's recruit dialog (E24 M6 T2a, `map-client-sub1`; docs/epics/E24-design-m6.md §6.4; the
+# runbook's "The recruit dialog"): its recordings' list and situations, the digests of ours, the
+# captures' folder (local).
+RECRUIT = CLIENTS / "map/recruit"
+OUT_RECRUIT = CLIENTS / "out/recruit"
+# The hire question before it (a message box, framed_dialog_vtable), accepted by Enter.
+RECRUIT_QUESTION = 0x63DB40
+# Its cards' creatures (items 534 + i, the window's +0x5C + 4i): group +0x38, frame +0x34.
+RECRUIT_CREATURES = 534
+# Its items by the inputs' names (h3-map-view recruit's), the bar (559) for its arrows, a card's
+# frame (538 + i) by `card:<i>`.
+RECRUIT_ITEMS = {"max": 532, "recruit": 30722, "cancel": 30721, "amount": 526, "background": 0}
+RECRUIT_BAR, RECRUIT_CARDS = 559, 538
+RECRUIT_KEYS = {"backspace": "BackSpace", "home": "Home", "end": "End", "enter": "Return",
+                "escape": "Escape", "m": "m"}
+RECRUIT_VERBS = ("hover", "click", "press", "move", "release", "type", "key")
+RECRUIT_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "why"}
+
+
+def recruit_entries(only=None):
+    """The recordings of clients/map/recruit/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((RECRUIT / "set.toml").read_text())["dialog"]
+    for e in entries:
+        extra = set(e) - RECRUIT_KEY_NAMES
+        if extra or e["step"] not in ARMY_STEPS:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step")
+        for step in e.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb not in RECRUIT_VERBS or (verb == "release") != (step == "release") or (
+                    verb == "key" and arg not in RECRUIT_KEYS):
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no recruit dialog `{only}` in clients/map/recruit/set.toml")
+    return entries
+
+
+def recruit_point(mem, corner, spot):
+    """The screen's point of an input's `spot` in the original's recruit dialog at `corner`: an
+    item's centre by name (a card's frame by `card:<i>`), the bar's arrows' (its first and last
+    16 pixels), or `x,y` from the dialog's corner."""
+    if spot in RECRUIT_ITEMS:
+        return h3adv.item_centre(mem, RECRUIT_ITEMS[spot])
+    if spot.startswith("card:"):
+        return h3adv.item_centre(mem, RECRUIT_CARDS + int(spot[5:]))
+    if spot in ("left", "right"):
+        x, y, w, h = next(i["box"] for i in mem.dialog_items() if i["id"] == RECRUIT_BAR)
+        return (x + 8 if spot == "left" else x + w - 8), y + h // 2
+    x, y = (int(v) for v in spot.split(","))
+    return corner[0] + x, corner[1] + y
+
+
+def recruit_capture(entry, out):
+    """One recording (E24 M6 T2a): the situation staged, Red's one hero stepped by the arrow key
+    onto the source, its hire question accepted by Enter, the clock frozen once the dialog shows
+    (its window's vtable 0x640C4C), the pointer parked; each input given and the frozen clock
+    stepped after it. Returns the screen (dumped, `recruit.xwd`), the dialog's box (None once
+    closed), the pointer kept over it (None when parked) and each card's creature's [group,
+    frame]."""
+    path = RECRUIT / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    held = []
+    try:
+        player = mem.player(mem.current_player())
+        if len(player["heroes"]) != 1:
+            raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        game.move(*CREATURE_PARK)
+        game.key(ARMY_STEPS[entry["step"]], 0.5)
+        h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") in (RECRUIT_QUESTION,
+                                                                     h3mem.RECRUIT_DIALOG),
+                       lambda: f"{entry['id']}: the hire question ({mem.dialog()})", limit=15.0)
+        if mem.dialog()["vtable"] == RECRUIT_QUESTION:
+            time.sleep(0.5)
+            game.key("Return", 0.5)
+        h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") == h3mem.RECRUIT_DIALOG,
+                       lambda: f"{entry['id']}: the recruit dialog ({mem.dialog()})", limit=15.0)
+        time.sleep(0.5)
+        game.clock("freeze")
+        creature_settle(game)
+        box = mem.dialog()["box"]
+        corner = box[:2]
+        pointer = None
+        for step in entry.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb in ("hover", "click", "press", "move"):
+                pointer = recruit_point(mem, corner, arg)
+                game.move(*pointer)
+                time.sleep(0.2)
+                if verb == "click":
+                    h3drive.run("xdotool", "click", "1")
+                elif verb == "press":
+                    h3drive.run("xdotool", "mousedown", "1")
+                    held.append(1)
+            elif verb == "release":
+                h3drive.run("xdotool", "mouseup", "1")
+                held.remove(1)
+            elif verb == "type":
+                for c in arg:
+                    game.key(c)
+            else:
+                game.key(RECRUIT_KEYS[arg])
+            creature_settle(game)
+        if not held and (entry.get("pointer", "park") == "park" or pointer is None):
+            game.move(*CREATURE_PARK)
+            pointer = None
+            creature_settle(game)
+        shown = (mem.dialog() or {}).get("vtable") == h3mem.RECRUIT_DIALOG
+        creatures = []
+        if shown:
+            items = {i["id"]: i["at"] for i in mem.dialog_items()}
+            for k in range(4):
+                at = items.get(RECRUIT_CREATURES + k)
+                if at:
+                    creatures.append([mem.i32(at + CREATURE_GROUP), mem.i32(at + CREATURE_FRAME)])
+        cap = game.settled()
+        game.dump(out / "recruit.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "recruit.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        for button in held:
+            h3drive.run("xdotool", "mouseup", str(button))
+        game.stop()
+    return cap, (box if shown else None), pointer, creatures
+
+
+def recruit_ours_input(step, corner):
+    """An input as h3-map-view recruit takes it: a point from the dialog's corner on the screen."""
+    verb, _, spot = step.partition(":")
+    if verb in ("hover", "click", "press", "move") and "," in spot:
+        x, y = (int(v) for v in spot.split(","))
+        return f"{verb}:{corner[0] + x},{corner[1] + y}"
+    return step
+
+
+def recruit_ours(entry, corner, png, creatures):
+    """Ours of `entry` (`h3-map-view recruit`, from the engine's view) into `png`, its inputs'
+    points from `corner` (the original's dialog's), each card's creature at `creatures`' [group,
+    frame]: its box (None once answered) and its other lines."""
+    args = [str(RECRUIT / f"{entry['situation']}.toml"), "--step", entry["step"],
+            "--out", str(png)]
+    for group, frame in creatures:
+        args += ["--shown", f"{group},{frame}"]
+    for step in entry.get("inputs", []):
+        args += ["--input", recruit_ours_input(step, corner)]
+    held = sum(1 if s.split(":")[0] == "press" else -1 if s == "release" else 0
+               for s in entry.get("inputs", []))
+    if entry.get("pointer", "park") == "park" and not held:
+        args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
+    done = run(MAP_VIEW, "recruit", *args)
+    box = next(([int(v) for v in line.split()[1:]] for line in done.splitlines()
+                if line.startswith("box ")), None)
+    return box, [line for line in done.splitlines() if not line.startswith("box ")]
+
+
+def recruit_digest(screen, box, lines, pointer):
+    """The digest of ours: the pixels inside `box` (the cursor's square masked), or its answer's
+    lines once answered."""
+    if box is None:
+        return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:16]
+    return creature_digest(split_masked(screen, pointer), [box])
+
+
+def recruit_drawn_digests():
+    path = RECRUIT / "drawn.txt"
+    if not path.exists():
+        return {}
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, corner, pointer, creatures = line.split()
+            digests[ident] = (digest, [int(v) for v in corner.split(",")],
+                              None if pointer == "-" else [int(v) for v in pointer.split(",")],
+                              [] if creatures == "-" else
+                              [[int(v) for v in c.split(",")] for c in creatures.split(";")])
+    return digests
+
+
+def write_recruit_digests(digests):
+    lines = ["# Ours of each recruit dialog recorded (h3map.py recruit --record): the digest of the",
+             "# pixels inside its box (the cursor's square at a kept pointer masked) or, once",
+             "# answered, of its lines; the original's dialog corner the inputs' points are from,",
+             "# the pointer kept (`-`: parked) and each card's creature's group and frame as the",
+             "# original showed it. `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- <g>,<f>;...|-`."]
+    for ident, (digest, corner, pointer, creatures) in sorted(digests.items()):
+        kept = "-" if pointer is None else f"{pointer[0]},{pointer[1]}"
+        cards = ";".join(f"{g},{f}" for g, f in creatures) or "-"
+        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept} {cards}")
+    (RECRUIT / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def recruit_drawn_one(e, kept, out):
+    """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
+    box, lines = recruit_ours(e, kept[1], out / "ours.png", kept[3])
+    ours = h3cap.png565(out / "ours.png")
+    digest = recruit_digest(ours, box, lines, kept[2])
+    return ("same" if digest == kept[0] else "CHANGED"), digest
+
+
+def drawn_recruit(base, record):
+    """`drawn` over the recruit dialog's recordings (E24 M6 T2a): each drawn by ours with the
+    original's corner and creatures drawn.txt keeps, its digest against the one kept (`same`,
+    `CHANGED`, or not recorded); with `record` the digests written again. Returns the count not
+    the same and the count not drawn."""
+    digests = recruit_drawn_digests()
+    failed = broken = 0
+    for e in recruit_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"recruit {e['id']}: not recorded (`recruit --only {e['id']} --record`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            verdict, digest = recruit_drawn_one(e, kept, out)
+        except (RuntimeError, OSError) as err:
+            print(f"recruit {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        failed += verdict != "same"
+        print(f"recruit {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = (digest, kept[1], kept[2], kept[3])
+    if record and not broken:
+        write_recruit_digests(digests)
+    return failed, broken
+
+
+def run_recruit(rest):
+    """`recruit` (E24 M6 T2a): every recording of clients/map/recruit/set.toml (or one) shown in
+    the original and drawn by ours; open, the boxes the same and the differing pixels inside
+    against the entry's `differing`; with `--record` ours' digests written (drawn.txt). With
+    `--drawn` ours alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_RECRUIT
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = recruit_drawn_digests()
+    failed = 0
+    for e in recruit_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`recruit --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict, _ = recruit_drawn_one(e, kept, out)
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, box, pointer, creatures = recruit_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            corner = (box or [143, 16, 0, 0])[:2]
+            ours_box, lines = recruit_ours(e, corner, out / "ours.png", creatures)
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        np.save(out / "cap.npy", cap)
+        recorded = e.get("differing")
+        if box is None:
+            n, same = 1, False
+            print(f"{e['id']}: closed in the original (ours {lines})", flush=True)
+        else:
+            mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
+            x, y, w, h = box
+            differ = theirs[y:y + h, x:x + w] != mine[y:y + h, x:x + w]
+            n = int(differ.sum())
+            same = ours_box == box
+            where = ""
+            if n:
+                ys, xs = np.nonzero(differ)
+                where = f" in ({x + xs.min()}, {y + ys.min()}) to ({x + xs.max()}, {y + ys.max()})"
+            print(f"{e['id']}: {n} differing{where}, box {box}"
+                  f"{'' if same else f' (ours {ours_box})'}, creatures {creatures}, {lines}",
+                  flush=True)
+        verdict = ("new" if recorded is None else
+                   "ok" if n == recorded and same else "CHANGED")
+        failed += verdict != "ok"
+        print(f"{e['id']}: {verdict}", flush=True)
+        if record and same:
+            digests[e["id"]] = (recruit_digest(ours, ours_box, lines, pointer), corner,
+                                pointer and list(pointer), creatures)
+    if record:
+        write_recruit_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -4415,6 +4741,8 @@ def main(args):
         return run_split(args[1:])
     if args[:1] == ["army"]:
         return run_army(args[1:])
+    if args[:1] == ["recruit"]:
+        return run_recruit(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

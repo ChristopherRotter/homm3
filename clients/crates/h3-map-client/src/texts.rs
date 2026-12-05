@@ -19,8 +19,8 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, clock, creature, finds, garrison, hover, levels, notice, panels, split, status,
-    town, turn,
+    army, asks, clock, creature, finds, garrison, hover, levels, notice, panels, recruit, split,
+    status, town, turn,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -129,8 +129,10 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// [`creature::KEYS`], since T1b2 the split dialog's, [`split::KEYS`]; since E24 M7 T2b the
 /// garrison bars' and the town panel's, [`garrison::KEYS`], [`town::panel::KEYS`]; since E24 M6
 /// T1c1 the army dialog's, [`army::KEYS`]; since E24 M7 T2c2a the town screen's boxes',
-/// [`town::growth::KEYS`], [`town::sequence::KEYS`]), each one it must hold, and its families'
-/// ([`FAMILIES`]) over as many ids as `ids` gives each.
+/// [`town::growth::KEYS`], [`town::sequence::KEYS`]; since T2c2b the description box's and the
+/// dwelling's popup's, [`town::describe::KEYS`], [`town::dwelling::KEYS`]; since E24 M6 T2a the
+/// recruit dialog's, [`recruit::KEYS`]), each one it must hold, and its families' ([`FAMILIES`])
+/// over as many ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
     let file: KeysFile = toml::from_str(text).map_err(|e| e.to_string())?;
     // The other families' entries are the battle client's asset tables: none here.
@@ -167,8 +169,11 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::hover::KEYS)
         .chain(town::growth::KEYS)
         .chain(town::sequence::KEYS)
+        .chain(town::describe::KEYS)
+        .chain(town::dwelling::KEYS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
+        .chain(recruit::KEYS)
     {
         let key = all
             .keys
@@ -374,8 +379,11 @@ mod tests {
                 .chain(town::hover::KEYS)
                 .chain(town::growth::KEYS)
                 .chain(town::sequence::KEYS)
+                .chain(town::describe::KEYS)
+                .chain(town::dwelling::KEYS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
+                .chain(recruit::KEYS)
                 .collect();
             ids.extend(["hero.0", "hero.1", "town-name.0"]);
             ids.sort_unstable();

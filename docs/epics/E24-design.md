@@ -7135,7 +7135,8 @@ request, `cross-lane`).
   human's view as seen through as a human's turn is about to end (its End Turn, or its clock's,
   `HotSeat::elapse`), and play sets each view up from the later of where it was left and where it
   was last seen (`HotSeat::start_of`, the facings the view left's; a first view too): only what
-  followed (the computers' turns, the turn's start) is played before the cover. A view whose last
+  followed (the computers' turns, the turn's start) is played before the cover. (**Undone** by
+  MCL-Q97 (b), below: the views set up from where they were left again, the cover put first.) A view whose last
   hero another's turn beat starts on its selected town (`paint::played_start` centred on it; it
   needed a hero before).
 
@@ -7151,6 +7152,29 @@ request, `cross-lane`).
   frames after it change only the objects' step (both heroes' flags) and the date's window: the
   original replays nothing of another human's walk at a hand-over. **MCL-Q97 answered (a):** as
   built (T11b's rule: a view set up from where it was last seen), no change to play.
+- **MCL-Q97 (b)** (the user, 2026-12-05, at M8 T0: the original's slip, no reason not to show
+  it; in play for every profile, the viewer of recordings keeping the original's, so
+  `seat-walk-in-sight` stays as recorded). **Built** (M5's follow-up, *provisional*, M8's review
+  list): play sets a human's view up from where it was left again (`HotSeat::start_of`,
+  `passing` and the seats' `seen` removed); where the record since holds another's turn first
+  (another human's walks in its sight, a computer's later), `Painter::play_seat` puts the
+  viewer's cover before it (`Cover::replay`: a `NextTurn::first` made of the live part as the
+  game's start is, the viewer's box, its four buttons as a computer's turn since tells), and that
+  turn loses `first`. In the loop (`timeline::hand`) the cover, the box and the wait run as any
+  hand-over's, but its start starts no clock: after the box (and the timed events', none in play:
+  `MCL-STUB-8`; once read they belong to the viewer's start after the replay) the cover goes and
+  the turns after it play as after End Turn (`Loop::turn_proceed`: each another's in sight as a
+  computer's turn, at the computer's walk speed, under Blackout Computer none, its music a
+  computer's track), then the viewer's day starts uncovered and its clock with it
+  (`Loop::ai_end`, the seat's `timer` set there); play's session's clock stays held until then
+  (`Session::started`). A human's turn shown so has kind 5's value 0 (`play_seat`): its sand and
+  glass hidden and never stepped (`status::turn_window`, `OtherArt::stepped`; the human branch of
+  `status_other_turn_step` 0x4536F0, §5.2). A hero another's turn brought into sight stands on its
+  sighting tile from the view's start (T11b2's fold-in), its walk from there. Tests: the loop's
+  `a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start` (`ai-walk`'s Blue as
+  a human), play's `a_week_s_first_view_keeps_its_cover_s_box_for_the_player` (Judgement Day:
+  Blue's cover and box, Red's day-8 walk after the OK, then Blue's week's box) and the hot seat's
+  `a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again`.
 
 ### 5.51 The battle's start and sound in play (M5 T11c)
 

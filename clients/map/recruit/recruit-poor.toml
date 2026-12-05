@@ -1,0 +1,17 @@
+# The map's recruit dialog (E24 M6 T2a; docs/epics/E24-design-m6.md §6.4): recruit-archers' with
+# nothing in Red's treasury (Impossible's start, the engine's then): the most 0, Max, Recruit and
+# the bar disabled.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVGcros0.def", at = [6, 4], owner = 0 }]
+bonus = "gold"
+resources = [0, 0, 0, 0, 0, 0, 0]
+select = { town = [16, 12] }
+reselect = [5, 5]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

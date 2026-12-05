@@ -3,6 +3,7 @@ use alloc::string::ToString;
 use h3_ui::text::pack::Pack;
 
 use crate::layout::AdventureLayout;
+use crate::town::dwelling::{Creature, TownCreatures};
 use crate::town::panel::TownLayout;
 use crate::town::{Buildings, Faction, PieceArt, Table};
 
@@ -182,13 +183,36 @@ fn facts<'a>(standing: &'a [u8], towns: &'a [String]) -> Facts<'a> {
             hero: None,
             army: None,
         },
+        creatures: &CREATURES,
+    }
+}
+
+/// The Rampart's creatures: the Pikeman at index 0 (named so by the catalogue), the Archer at
+/// the first horde's index 1 (18), none at 7 (19's).
+static CREATURES: TownCreatures = TownCreatures {
+    creatures: Vec::new(),
+    hordes: Vec::new(),
+};
+
+fn creatures() -> TownCreatures {
+    let creature = |number| {
+        Some(Creature {
+            number,
+            def: String::new(),
+            town: Some(1),
+            cost: [0; 7],
+        })
+    };
+    TownCreatures {
+        creatures: vec![creature(0), creature(2)],
+        hordes: vec![(18, 1), (19, 7)],
     }
 }
 
 #[test]
 fn a_buildings_text() {
     let t = texts();
-    let cases: [(u8, &str); 19] = [
+    let cases: [(u8, &str); 23] = [
         (0, "Guild"),
         (4, "Guild"),
         (5, "Tavern"),
@@ -205,16 +229,27 @@ fn a_buildings_text() {
         (15, "Silo"),
         (16, "Smith"),
         (21, "Pond"),
-        (30, "Recruit "),
+        // A dwelling's and a horde's creature by the town's creatures (MCL-STUB-200 lifted);
+        // a level and a horde they lack: the empty name.
+        (30, "Recruit Pikemen"),
+        (18, "Recruit Archers"),
         (19, "Recruit "),
+        (31, "Recruit Archers"),
+        (32, "Recruit "),
+        (24, "Recruit "),
         (27, ""),
     ];
+    let creatures = creatures();
     for (building, text) in cases {
-        assert_eq!(building_text(building, 1, &t), text, "{building}");
+        assert_eq!(
+            building_text(building, 1, &creatures, &t),
+            text,
+            "{building}"
+        );
     }
     // Another faction's special building, and a faction past the table: the key's own form.
-    assert_eq!(building_text(21, 0, &t), "special");
-    assert_eq!(building_text(26, 9, &t), "special");
+    assert_eq!(building_text(21, 0, &creatures, &t), "special");
+    assert_eq!(building_text(26, 9, &creatures, &t), "special");
 }
 
 #[test]

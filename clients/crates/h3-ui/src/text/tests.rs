@@ -839,3 +839,28 @@ original = [{ at = "EXE:0x10" }]
         KeysError::Form(s("a"), s("`EXE:0xZZ` is not EXE:0x<address>"))
     );
 }
+
+#[test]
+fn a_keys_raw_form_shows_its_percent_sign() {
+    // E24 M7 T2c2b: a town building's description (BLDGNEUT's column 1) is copied, not formatted.
+    let catalogue = concat!(
+        "[[key]]\nid = \"citadel\"\noriginal = [{ at = \"B:0:1\", raw = true }]\n",
+        "[[key]]\nid = \"fort\"\noriginal = [{ at = \"B:1:1\" }]\n",
+    );
+    let keys = Keys::parse(catalogue, &BTreeMap::new()).unwrap();
+    assert!(keys.keys["citadel"].original[0].1.raw);
+    assert!(!keys.keys["fort"].original[0].1.raw);
+    let row = |fields: &[&str]| fields.iter().map(|f| s(f)).collect::<Vec<_>>();
+    let tables = BTreeMap::from([(
+        s("B"),
+        vec![
+            row(&["Citadel", "A 50% increase."]),
+            row(&["Fort", "Walls."]),
+        ],
+    )]);
+    let (pack, problems) = Pack::original(&keys, &tables);
+    assert_eq!(problems, Vec::<Problem>::new());
+    let catalogue = Catalogue { packs: vec![pack] };
+    assert_eq!(catalogue.text("citadel", &Args::new()), "A 50% increase.");
+    assert_eq!(catalogue.text("fort", &Args::new()), "Walls.");
+}

@@ -1666,6 +1666,12 @@ pub struct Cover {
     /// live part): the start's kingdom and selection kept under the cover, as the first human's
     /// uncovered map drew them.
     pub opening: bool,
+    /// The viewer's cover before the turns its view missed (MCL-Q97 (b), the user 2026-12-05;
+    /// design §5.50, *provisional*: the original replays nothing at a hand-over): a
+    /// [`NextTurn::first`] made of the live part as the opening is, its box the viewer's; after
+    /// its box and the wait, the turns after it play (another human's walks in sight, as a
+    /// computer's turn), then the viewer's own turn starts uncovered, its clock only then.
+    pub replay: bool,
 }
 
 /// Boxes by colour (E24 M5 T5: [`HandOver::boxes`]).
@@ -4778,7 +4784,11 @@ impl Loop {
         }
         // Else timed from its start, as after the viewer's own turn (E24 M5 T8, F4, R4-2:
         // `turn_timer_start` 0x4C78F0 at every human's start; play's one human between the
-        // computers' turns had no timer from its second day).
+        // computers' turns had no timer from its second day); a hot seat's viewer after the
+        // turns its replay's cover played (MCL-Q97 (b)) as after its cover.
+        if let Some(seat) = &self.seat {
+            self.timer = seat.timed;
+        }
         self.timer_start(t);
         self.day_start(t, next, choice, ended);
         Ok(())

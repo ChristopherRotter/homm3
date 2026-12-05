@@ -197,6 +197,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (E24 M7 T2c1: the town's hover shows the garrison bars' `map.garrison.hint.*`, `army::KEYS`'):
   `texts::keys` takes each listed key out of the file once, so a second listing fails with "no
   key".
+- **An original text the executable copies is read as a format** (E24 M7 T2c2b): a key's
+  original form goes through `printf`, so a text with a percent sign (BLDGNEUT's Citadel: "a 50%
+  increase") fails the whole catalogue's load ("Specifier(Some(' '))"), and every key of the
+  viewer is missing. Mark such a form `raw = true` (a key's form since T2c2b, a family's since
+  E17 M5 T3a). And a new key the client's `texts::keys` does not list shows as its id in the
+  frames (`map.town.availa…`): list the module's `KEYS` there first.
 - **The coverage gate counts the library's two builds apart** (E24 M6 T1c2): `h3-map-view`'s
   code runs in its unit tests' build (`cfg(test)`) and in the build its integration tests link;
   `cargo llvm-cov` counts a function's regions in each build that runs it, so a function both
@@ -402,6 +408,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press.
 - **A parked pointer is an input too** (M6 T1c1, the army dialog): the harness parks the pointer off the dialog after the inputs, and a dialog whose status line follows the mouse (the army dialog's hover over nothing empties it) shows that move: ours must be given the park's hover (`h3map.py army_ours` adds `hover:790,595`), or its last text stays.
+- **A dialog's hover skips disabled items** (M6 T2a, the recruit dialog): the item the window manager reports under the mouse is the one that takes it, so the disabled Recruit shows no hint (the status line empty over it); use `Dialog::item_taking`, not `item_at`, for a hover's item where a button can be disabled. And a disabled scroll bar is drawn darkened (`dialog_item_darken`), a disabled button only by its frame 2.
+- **A situation's `resources` need a hero chosen back** (M6 T2a): the harness writes them before a selection that redraws the bar and refuses the turn start's own hero (`select = { hero }` of Red's one hero fails): select a town and `reselect` the hero. Since T2a `creature::begin` starts the engine at the difficulty whose human start the `resources` are (Normal's `[20, 10, 20, 10, 10, 10, 20000]`, Impossible's zeros), so a dialog that shows the treasury agrees; other values leave the engine at Normal.
 - **Driving the window under Xvfb** (M2 T4b1): `xdotool click --window <id>` sends a synthetic
   event that SDL ignores; move the pointer with `mousemove --window` and click with a plain
   `xdotool click 1` (keys with `key --window` arrive). The window takes several seconds to open
