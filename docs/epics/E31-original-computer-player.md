@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a to T4c, T4d1a to T4d1c and T4d2 done, T4d3 next; started after E25's increment
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a to T4c, T4d1a to T4d1c, T4d2 and T4d3 done, T4e next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -109,7 +109,7 @@ Each increment is refined (its tasks cut by size) at its start.
    | T4d1c | **The army, town and start values' slips**: §5.5 #13, #14, #67 to #69, #71 | 6 slips | — |
    | T4d2 | **The towns' and the answers' slips**: #16, #19, #22 to #26, #28, #30 to #32, #35, #80, and those T4a to T4c find (T4c: #37's attacker half, the split's 16-bit threshold, CPU-ANS-012) | 13 slips and the new | — |
    | T4d3 | **The planning's and the search's slips**: #1, #2, #34, #56, #58, #74 to #76, #78, #79 (the search's in `h3_adventure::search`, `cross-lane`) | 10 slips | — |
-   | T4e | **Trace T-A to day 7** with its fights (the guards one-sided: the heroes win without losses in both, AI-Q52), the shipped maps' sweep (`default_answer` only behind a stub, AI-STUB-6 lifted), the exit | the harness | — |
+   | T4e | **Trace T-A to day 7** with its fights (the guards one-sided: the heroes win without losses in both, AI-Q52), the shipped maps' sweep (`default_answer` only behind a stub, AI-STUB-6 lifted), the exit; §5.5 #86 (T4d3's sweep, AI-Q57) | the harness | — |
 
    **Done:** T4a (2026-12-03): the offers' yes or no and the choices' picks (`computer/answer.rs`,
    CPU-ANS-001 to -005, `POLICY_VERSION` 9; AI-STUB-6 narrowed to T4b's dialogs); the inbox's
@@ -153,6 +153,16 @@ Each increment is refined (its tasks cut by size) at its start.
    threshold whole; #80 the Grail's building out of the demand); #16 unreachable in the port;
    #28 and #35 nothing to build (the user's); #26 and #31 with AI-STUB-33 and -34 (#31's site the
    visit's University purchase, 0x5256E7); `POLICY_VERSION` 15 (record `E31-log.md` T4d2).
+   T4d3 (2026-12-05, whole, AI-Q57): the planning's and the search's slips built both ways (#1 the
+   listed classes claimed; #2 a colleague's offset held at 0 and its claims at 0xFFFF; #34 a boat
+   priced and bought at a town that makes boats; in `h3_adventure::search`, `cross-lane`: #56
+   every Whirlpool exit 500 lower, #74 the open list's worst dropped, #75 a new day's points less
+   the step, #76 the diagonal window the node's points, #78 the searched hero's owner's keys, #79
+   a castable sea spell; the user's fixed sides of #2, #34, #56, #74); #34, #56 and #58
+   blind-confirmed; #58 nothing to build (AI-STUB-22, -25); every §5.5 slip to #85 built or
+   settled; the `strict-fixed` sweep found #86 (colleagues meeting back and forth, reachable
+   through #1's fixed side: a new slip for T4e or later, the user's); `POLICY_VERSION` 16 (record
+   `E31-log.md` T4d3).
 
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at

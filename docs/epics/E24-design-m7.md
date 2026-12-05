@@ -569,3 +569,72 @@ Castle, Rampart; `castle-space`; `castle-exit`, `castle-return`, `castle-escape`
   recorded (each the original's digest).
 - **Left:** the hover, the presses, the held boxes and a stack's selection (T2c); the facts from
   the engine's view in play (T3: the growths and the Portal's creature are no view's facts yet).
+
+### 7.16 The town screen's sequences drawn, the opening and the hover (M7 T2c1, 2026-12-05)
+
+T2c cut by the user at its start (M7 T2c1 the replay, the opening, the closing and the hover;
+T2c2 the held boxes and the left presses; T2c3 a selection, Split, the switches and Space), each
+by whole sequences of §7.13.
+
+- **Read** (`town_screen_hover` 0x5C77A0 at its dispatch, its two switches and its end): the
+  message's item; a piece's item (0 to 43) gives the click map's building less 1, kept as the
+  hovered one, any other item −1; then the switch by building (§7.3) or by item, the text built
+  in the dialog's +0x144 and sent to the status bar (0x97) at the end (0x5C7ED5), drawn and shown:
+  a path that writes no text (a bar's slot without an army, `town_hero_hover` with no bar) leaves
+  the last one. The hall's icon names the first of the Village, Town and City Halls standing,
+  else the Capitol (0x5C7D1B); the fort's the first of the Fort, the Citadel, the Castle, else an
+  empty text (0x5C7D9A); a cell and its text the item's own hover (`town_creature_panel`'s: an
+  empty one for a hidden cell). The bars with no stack selected (+0x130 not −1): the upper
+  bar's crest, portrait and its frame "Empty" without a garrison hero, else TCOMMAND 12 ("Select
+  %s (in garrison)") with its name; the lower's portrait and frame "Empty" or TCOMMAND 32
+  ("(visiting)"); a slot's frame (the bars' hidden frames take the mouse over their slots)
+  `town_garrison_hover_other` 0x5C8080 with 0: nothing without an army, "Empty" on an empty slot,
+  else TCOMMAND 12 or 32 with the creature's singular for a count of 1, else the plural (a
+  creature past 150 the empty name). The resource bar's areas 1009 to 1015 are
+  `resource_bar_create`'s (0x558D5A: 30 × 18 at each amount's left less 30), its hints
+  `adventure_hints`' short texts (Help.txt 309 to 316). The frame step (0x5D33B1): the deadline
+  moves by the lateness when it is more than 150, else by 150. The outline is the outline PCX
+  through its own palette with index 0 transparent (`pcx8_draw_to_pcx16` 0x44FC70 with its last
+  argument set) at the piece's place.
+- **Seen in the recordings** (the original's frames captured again: `castle-hover`,
+  `castle-panel-hover`, `castle-return`, `inferno-fortless`, all as recorded): the fade in's two
+  screens (150, 200) are the town's at ¼ and ½ **with no cursor** (the mouse hidden through the
+  fade), the status bar empty; the cursor's x is drawn even (the map's drawing, E17 design
+  §9.9); the mouse poll (every 33 ms from the click) reads the mouse as it was **before** that
+  millisecond's inputs (`castle-panel-hover` at 2 640: the move at 2 640 drawn at 2 673); an input
+  at a deadline's millisecond is handled **before** the frame step it lets run: a move's hover
+  then its step (1 200, 2 400), Enter's release closing the screen with the step undone
+  (`castle-return` at 450). The hover over the view takes the click map wherever the view's area
+  or a piece is under the mouse.
+- **Ours** (*provisional*, M7's review list): `h3_map_view::town::hover` (the click map
+  `ClickMap` from the zones `TZ…` of the shown pieces with an outline; `under`, the item that
+  takes the mouse: the resource bar's original items over the panel's, the last in order whose
+  area holds it, every item but the list's frame and its slots past the towns' count, the
+  client's wide amounts 1016 to 1022 none; `hover`, `building_text`, `item_text`); `View::step_outlined`
+  (the hovered building's outline after its piece's frames, with Town Outlines);
+  `h3_map_view::town::sequence` (`Screen`: from the click, each millisecond the poll, the inputs,
+  then the clock: the load's draw at 150, the fade's shifts 2 and 1, the busy cursor off and the
+  first step at 250, the steps by the deadline; Exit's press by Enter or Escape and the screen's
+  end at its release or at Exit's click; the numbers the timelines hold and `differences` from
+  them; every other press, the keys Up, Down and Space and a right press with a box refused as
+  `Unmodelled`); the keys `map.town.building`, `map.town.special` (BLDGSPEC 11 f + b − 17 by
+  `<faction>-<building>`), `map.town.recruit`, `map.town.view`, `map.town.exit`,
+  `map.town.daily-income`, `map.town.growth-hint`, `map.town.resource-hint`, and for Split and the
+  bars the garrison bars' (`map.garrison.hint.split-army`, `.empty`, `.select-garrison`,
+  `.select-visiting`: M6 T1c1's, merged meanwhile); the resource bar's seven areas in the
+  adventure layout. `h3-map-view town-frames <id>` replays a sequence from its kept live part (a still's at
+  250) and its situation (the town's name, Red's towns, the heroes' names: the map's or the
+  type's), fails when the numbers differ from the timeline's (from the load on: `due`,
+  `counters`, `shown`, `hovered`, `cursor`, `top`, Exit's item; at 0 the town's memory) and writes
+  the whole screen (the view's last draw, the panel with the status bar's text and Exit's state,
+  the resource bar, the fade or the cursor) wherever ours changed or the timeline holds a screen.
+  A dwelling's or a horde's hover names no creature yet (**MCL-STUB-200**, T2c2's: the engine's
+  ruleset). `sequences.toml`'s `drawn = false` marks the ten sequences T2c2 and T2c3 draw.
+- **Compared:** the eight sequences of T2c1 (`dungeon-opening`, `castle-hover`,
+  `castle-hover-plain`, `castle-panel-hover`, `inferno-fortless`, `castle-exit`, `castle-return`,
+  `castle-escape`), their numbers as recorded and all 169 frames ours writes exact (`h3map.py
+  drawn`: each frame's digest the recorded screen's in effect then), `timelines/drawn.txt`
+  recorded.
+- **Left:** the held boxes and the left presses (T2c2: the description boxes, the growth box,
+  the quick view, `dwelling_popup_town`, the Help boxes, the OK box, the arrows' scroll, the
+  dwellings' hover's creature); a selection, Split's mode, the switches, Space (T2c3).

@@ -241,3 +241,33 @@ On `map-client/e24-m7-t2b` (from `master` after T2a's #1437). Every still exact 
   facts), fmt, clippy, `clients/scripts/check.sh`, `python3 -m unittest test_h3map`, the scoped
   verify with the originals.
 
+
+### M7 T2c1 — the town screen's sequences drawn: the opening, the closing and the hover (2026-12-05)
+
+On `map-client/e24-m7-t2c1` (from `master` after T2b's #1443). Eight sequences exact.
+
+- **Cut at the start:** T2c (the 18 sequences) cut by the user in three by whole sequences:
+  T2c1 the replay with the opening, the closing and the hover (8), T2c2 the held boxes and the
+  left presses (4), T2c3 a selection, Split, the switches and Space (6); T2c1 taken whole (the
+  recommendation).
+- **Read** (design §7.16): `town_screen_hover`'s dispatch, its building and item switches and its
+  end; `town_hero_hover` 0x5C7250, `town_garrison_hover_other` 0x5C8080 whole; the resource bar's
+  areas (0x558D5A); the frame step's deadline (0x5D33B1); the outline's draw (0x5C32AA).
+- **Built** (design §7.16): `h3_map_view::town::hover`, `town::sequence`, `View::step_outlined`
+  (`Piece::outline`); the eight keys (`map.town.building` … `map.town.resource-hint`) and their
+  place in the viewer's catalogue, Split's and the bars' texts by the garrison bars' keys (M6
+  T1c1's `map.garrison.hint.*`, merged from `master` during the task); the resource bar's areas 1009 to 1015 in the adventure
+  layout; `h3-map-view town-frames <id>`; `h3map.py drawn` over the town sequences
+  (`drawn_town_sequences`, `sequences.toml`'s `drawn`, `timelines/drawn.txt`). MCL-STUB-200 (a
+  dwelling's hover's creature, T2c2's).
+- **Recorded:** `castle-hover`, `castle-panel-hover`, `castle-return`, `inferno-fortless` captured
+  again for their frames (all as recorded). Ours: the numbers of all eight as recorded once the
+  cursor's x was drawn even and the poll read the mouse before the millisecond's inputs, those
+  before the frame step (`castle-return`'s step at 450 undone); the frames exact once the new
+  keys reached the catalogue's list, the resource bar's hit test left the client's wide amounts
+  and gained the areas, and the cursor was hidden through the fade: 169 frames, `drawn --record`.
+- **Checked:** the unit tests (the click map, the item under the mouse, every text, the opening,
+  the steps, the poll, the hover and its outline, Exit, what is refused, the timelines' numbers
+  and their differences; the command's options and inputs), fmt, clippy,
+  `clients/scripts/check.sh`, `python3 -m unittest test_h3map`, the scoped verify with the
+  originals.

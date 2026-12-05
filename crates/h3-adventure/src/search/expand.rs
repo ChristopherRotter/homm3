@@ -35,13 +35,14 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   step ([`crate::movement`]'s `sail`: `step_cost` 0x4B1740 without a road, a native
     ///   terrain, flying or water walking, 0x4B24B7); else the step at the node's flying and
     ///   water walking (0x4B24C9); the diagonal window is `left`'s, none when negative
-    ///   (0x4B2500);
+    ///   (0x4B2500: survey §5.5 #76, a slip behind AI-QUIRK-1, `left` below 0 past the first
+    ///   day; without it the source's points);
     /// - the node's points pay the step (0x4B2512); else, from a place only, the step starts a
     ///   new day (`pathfinder_new_day` 0x4B252A): the node's points the day's whole maximum, at
-    ///   sea from a boat node, the step priced again without flying or water walking (0x4B257F),
-    ///   which the node loses (0x4B2591). The relax takes the bare price, the day's rest not
-    ///   counted. In a route without `ADV-QUIRK-71` (`MOUSE`, F4) the diagonal window is the
-    ///   node's points, and a new day's step is priced at the day's maximum and taken off it.
+    ///   sea from a boat node (survey §5.5 #75, a slip behind AI-QUIRK-1; without it the
+    ///   maximum less the step's price), the step priced again without flying or water walking
+    ///   (0x4B257F; without AI-QUIRK-1 its window the new day's maximum), which the node loses
+    ///   (0x4B2591). The relax takes the bare price, the day's rest not counted.
     ///
     /// Then the tile: blocked, only flown over without a place (0x4B2596); unexplored, outside
     /// mode 3, by [`SearchFog`] (`pathfinder_fog_test` 0x4B25D4); up off the source's entrance
@@ -70,7 +71,7 @@ impl<A: SearchAsks> Search<'_, A> {
     /// (`pathfinder_stop_relax` 0x4B2CE5); a flying or leaping step onto an entrance as a place is
     /// relaxed again as a pass node, no stop (`pathfinder_flying_copy` 0x4B2D3D).
     // rule: CPU-PTH-003, CPU-PTH-007, ADV-MOV-012
-    pub(super) fn expand<const THREAT: bool, const MOUSE: bool>(
+    pub(super) fn expand<const THREAT: bool>(
         &self,
         frame: &mut Frame,
         source: &SearchNode,
@@ -88,10 +89,10 @@ impl<A: SearchAsks> Search<'_, A> {
         let spots = &self.spots;
         let here = spots.at(at);
         let (from, closed) = (&spots.spots[here].tile.live, spots.spots[here].closed);
-        let window = if MOUSE && !self.slips {
-            u32::from(source.points)
-        } else {
+        let window = if self.slips {
             u32::try_from(left).unwrap_or(0)
+        } else {
+            u32::from(source.points)
         };
         // The steps' prices by the node's flying and water walking (its steps keep the source's),
         // and the last straight and diagonal step's price with the tile it entered, kept from
@@ -146,26 +147,21 @@ impl<A: SearchAsks> Search<'_, A> {
                 if source.marks & PLACE == 0 {
                     continue;
                 }
-                let max = if source.marks & BOAT != 0 {
+                let maximum = if source.marks & BOAT != 0 {
                     self.sea
                 } else {
                     self.land
                 };
-                node.points = max as u16;
                 if node.marks & (FLY | WATER_WALK) != 0 {
+                    let window = if self.slips { window } else { maximum };
                     price = self.pricings[0].step(from, &tile.live, diagonal, window);
                 }
                 node.marks &= !(FLY | WATER_WALK);
-                // A route without `ADV-QUIRK-71` (F4): the step priced at the new day's points
-                // and taken off them.
-                if MOUSE && !self.slips {
-                    price = if source.marks & BOAT != 0 {
-                        self.pricings[0].sail(from, diagonal, max)
-                    } else {
-                        self.pricings[0].step(from, &tile.live, diagonal, max)
-                    };
-                    node.points = max.saturating_sub(price) as u16;
-                }
+                node.points = if self.slips {
+                    maximum
+                } else {
+                    maximum.saturating_sub(price)
+                } as u16;
             }
             if tile.blocked {
                 fly_only = true;

@@ -31,21 +31,45 @@ fn p(x: u16, y: u16) -> Pos {
     Pos::new(x, y, 0)
 }
 
-/// [`movement_rules_with`] (faithful) with [`hero_skills`] (the flyer's and the water walker's
-/// levels) and four types appended: a town (entered, not from above), a garrison and an
-/// anti-magic one (entered, from above) and a coast bank, the Shipwreck (visited from a
-/// neighbour, from above).
+/// [`movement_rules_with`] (faithful, AI-QUIRK-1 on: the search's slips as read) with
+/// [`hero_skills`] (the flyer's and the water walker's levels) and four types appended: a town
+/// (entered, not from above), a garrison and an anti-magic one (entered, from above) and a coast
+/// bank, the Shipwreck (visited from a neighbour, from above).
 fn rules() -> Rules {
-    rules_of(true)
+    rules_with(true, true)
+}
+
+/// [`rules`] without AI-QUIRK-1: the slips' fixed sides (survey §5.5 #56, #74 to #76, #78, #79).
+fn fixed() -> Rules {
+    rules_with(true, false)
 }
 
 /// [`rules`] under the test pack's `faithful` profile or, `faithful` false, its strict one (every
-/// quirk off: `ADV-QUIRK-15`'s compromise, `ADV-QUIRK-71`'s cheapest route).
+/// quirk off: `ADV-QUIRK-15`'s compromise, `ADV-QUIRK-71`'s cheapest route; F4).
 fn rules_of(faithful: bool) -> Rules {
+    rules_with(faithful, true)
+}
+
+/// [`rules`] under the `faithful` profile or the strict one, AI-QUIRK-1 on in the `faithful`
+/// profile when `slips`.
+fn rules_with(faithful: bool, slips: bool) -> Rules {
     movement_rules_with(
         faithful,
         16,
-        |core| core.skills = hero_skills(),
+        |core| {
+            core.skills = hero_skills();
+            let faithful = core
+                .profiles
+                .iter_mut()
+                .find(|p| p.key == key("t:faithful"));
+            let slip = (
+                std::string::String::from("quirk.computer.original_ai_slips"),
+                true,
+            );
+            if let Some(profile) = faithful.filter(|_| slips) {
+                profile.quirks.push(slip);
+            }
+        },
         |part| {
             let ty = |k: &str, visit, from_above, kind| ObjectTypeDef {
                 key: key(k),
@@ -2286,6 +2310,172 @@ fn a_start_outside_the_box_reads_its_tile_and_others_there_as_they_stand() {
         ]
     );
     assert_eq!(found.node(p(1, 0)), None);
+}
+
+// covers: CPU-PTH-002
+#[test]
+fn without_ai_quirk_1_the_open_list_drops_its_worst_at_500() {
+    let rules = fixed();
+    let state = alone(&rules, &["ggg", "ggg", "ggg"], p(1, 1), vec![]);
+    let start = start(p(1, 1), SearchMode::Local);
+    let (search, mut frame) = state.prepare(
+        &rules.0,
+        &rules.1,
+        &[],
+        (&start, state.hero(start.hero).unwrap()),
+        &NoAsks,
+    );
+    search.begin(&mut frame);
+    let origin = frame.bounds.index(p(1, 1), true).unwrap();
+    let source = frame.load(origin);
+    let mut step = |pos: Pos, key: i32| {
+        let mut node = SearchNode { pos, ..source };
+        search.relax(&mut frame, &source, &mut node, (0, 100), (key, None, false));
+    };
+    step(p(1, 0), 0);
+    step(p(0, 0), -5);
+    let low = Entry {
+        score: -1000,
+        cost2: 0,
+        cell: 0,
+    };
+    frame.open.splice(0..0, vec![low; 497]);
+    assert_eq!(frame.open.len(), 500);
+    // At 500 the front, the worst, goes before the insert: the start stays the best.
+    let mut node = SearchNode {
+        pos: p(2, 1),
+        ..source
+    };
+    search.relax(&mut frame, &source, &mut node, (0, 100), (0, None, false));
+    let cells: Vec<Pos> = frame
+        .open
+        .iter()
+        .map(|entry| frame.bounds.pos(entry.cell as usize))
+        .collect();
+    assert_eq!(cells.len(), 500);
+    assert_eq!(frame.open[495].score, -1000);
+    assert_eq!(cells[496..], [p(0, 0), p(2, 1), p(1, 0), p(1, 1)]);
+}
+
+// covers: CPU-PTH-003
+#[test]
+fn without_ai_quirk_1_a_new_day_takes_its_step_off_the_maximum_and_a_diagonal_reads_the_node_s_points()
+ {
+    let without = fixed();
+    let heroes = store(&[(FLYING, 1)]);
+    let state = alone(&without, &["wgg"], p(0, 0), vec![]);
+    let start_with = |points| SearchStart {
+        points,
+        ..start(p(0, 0), SearchMode::Local)
+    };
+    let found = search_with(&without, &state, &heroes, &start_with(100), &NoAsks);
+    let next = found.node(p(1, 0)).unwrap();
+    // The flight's 140 not paid: a new day, priced 175 on foot, 1 500 less it.
+    assert_eq!((next.marks & FLY, next.cost, next.points), (0, 175, 1325));
+    // Past the first day the diagonal window is the node's points: 1 400 after a new day's first
+    // step, 100 on (14, 0), where the diagonal costs the straight 100 (as read 141, the window
+    // the start's 0 less the cost, and the whole 1 500 at the new day: 1 541 and 59 left).
+    let strip = ["gggggggggggggggg", "gggggggggggggggg"];
+    let node = |rules: &Rules| {
+        let state = alone(rules, &strip, p(0, 0), vec![]);
+        let found = search(rules, &state, &start_with(0));
+        let node = found.node(p(15, 1)).unwrap();
+        (node.cost, node.points)
+    };
+    assert_eq!(node(&without), (1500, 0));
+    assert_eq!(node(&rules()), (1541, 59));
+}
+
+// covers: CPU-PTH-005
+#[test]
+fn without_ai_quirk_1_a_border_gate_passes_by_the_searched_hero_s_owner_s_key() {
+    let gate = corridor('X');
+    let gated = rows(&gate);
+    let reach = |rules: &Rules, holder| {
+        let mut state = game(
+            rules,
+            &gated,
+            vec![
+                hero_at(1, 0, p(0, 1), &[PIKEMAN]),
+                hero_at(2, 1, p(4, 1), &[PIKEMAN]),
+            ],
+            vec![],
+        );
+        state.give_key(holder, 0);
+        let blue = SearchStart {
+            hero: HeroId::new(2),
+            ..start(p(4, 1), SearchMode::Threat)
+        };
+        search(rules, &state, &blue).node(p(1, 1)).is_some()
+    };
+    // Blue's hero searched in red's turn: blue's key, not red's.
+    assert!(!reach(&fixed(), RED));
+    assert!(reach(&fixed(), BLUE));
+    assert!(!reach(&rules(), BLUE));
+    // A border guard alike, from mode 4.
+    let guarded = corridor('K');
+    let guarded = rows(&guarded);
+    let guard = |holder| {
+        let rules = fixed();
+        let mut state = alone(&rules, &guarded, p(0, 1), vec![]);
+        state.give_key(holder, 0);
+        search(&rules, &state, &start(p(0, 1), SearchMode::Plan))
+            .node(p(3, 1))
+            .is_some()
+    };
+    assert!(guard(RED));
+    assert!(!guard(BLUE));
+}
+
+// covers: CPU-PTH-006
+#[test]
+fn without_ai_quirk_1_every_whirlpool_exit_s_key_is_500_lower() {
+    let rules = fixed();
+    let state = whirlpools(&rules, "b~#~#~#~", vec![monster(p(7, 1))]);
+    let asks = Asks {
+        answers: vec![(p(7, 1), -70)],
+        ..Asks::default()
+    };
+    let start = SearchStart {
+        boat: true,
+        ..start(p(0, 0), SearchMode::Plan)
+    };
+    let found = search_with(&rules, &state, &[], &start, &asks);
+    let key = |x| found.node(p(x, 0)).map(|node| node.key);
+    assert_eq!(
+        (key(3), key(5), key(7)),
+        (Some(-570), Some(-570), Some(-570))
+    );
+}
+
+// covers: CPU-PTH-007
+#[test]
+fn without_ai_quirk_1_a_sea_spell_is_a_castable_one() {
+    let rules = fixed();
+    let state = alone(&rules, &["gg~~"], p(1, 0), vec![]);
+    let spell = |fly, water_walk, levels: (Option<u8>, Option<u8>)| {
+        let start = SearchStart {
+            jumps: SearchJumps {
+                fly,
+                water_walk,
+                fly_level: levels.0,
+                water_walk_level: levels.1,
+                ..SearchJumps::default()
+            },
+            ..start(p(1, 0), SearchMode::Plan)
+        };
+        let found = search_with(&rules, &state, &[], &start, &NoAsks);
+        found
+            .pass_node(p(2, 0))
+            .map(|node| node.marks & (FLY | WATER_WALK))
+    };
+    // Equal levels with only Fly castable: Fly; the higher fly level with only Water Walk: Water
+    // Walk (as read the other way round each).
+    assert_eq!(spell(true, false, (Some(1), Some(1))), Some(FLY));
+    assert_eq!(spell(false, true, (Some(2), Some(1))), Some(WATER_WALK));
+    // Both castable: by the levels.
+    assert_eq!(spell(true, true, (Some(2), Some(1))), Some(FLY));
+    assert_eq!(spell(true, true, (Some(1), Some(1))), Some(WATER_WALK));
 }
 
 // F4 (MCL-Q88): a hero's route to a tile past today's reach, the original's mouse search in mode 0.

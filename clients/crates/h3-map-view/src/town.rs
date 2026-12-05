@@ -7,8 +7,9 @@
 //! `town_screen_load` 0x5C6870 builds it: a piece per entry, shown while its building stands, its
 //! frame counter from 0; [`View::step`] draws the view once with every counter stepped
 //! (`town_screen_frame_step` 0x5D33B1 with `town_screen_piece_draw` 0x5C2FF0) and
-//! [`step_index`] tells which step the opening's clock draws at a moment. The panel below the
-//! view is T2b's, the hover's outlines and the screen over time T2c's. *Provisional* (M7's
+//! [`step_index`] tells which step the opening's clock draws at a moment ([`View::step_outlined`]
+//! with the hovered building's outline). The panel below the view is T2b's ([`panel`]), the
+//! hover ([`hover`]) and the screen over time ([`sequence`]) T2c's. *Provisional* (M7's
 //! review list): the table's format, kept beside the map's asset tables (`crate::tables`).
 
 use alloc::collections::BTreeSet;
@@ -166,6 +167,8 @@ pub struct Piece {
     pub frames: u32,
     /// Its frame counter (+4), 0 at the load.
     pub counter: u32,
+    /// Its outline PCX, without the extension ("" none: no outline, no hit zone).
+    pub outline: String,
 }
 
 /// The town's buildings the view reads: what stands (the town's +0x150, the display pieces and
@@ -234,6 +237,7 @@ impl View {
                     shown: town.standing.contains(&p.building),
                     frames: frames(&p.def).ok_or_else(|| ViewError::Def(p.def.clone()))?,
                     counter: 0,
+                    outline: p.outline.clone(),
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -247,9 +251,18 @@ impl View {
     /// The frame step's draw (`town_screen_frame_step` 0x5D33B1): the background at (0, 0), then
     /// each shown piece's frames in the drawing order (`town_screen_piece_draw` 0x5C2FF0 with
     /// its step), every counter stepped; the dialog's draws, the DEFs named with their
-    /// extension.
+    /// extension. No building's outline: [`View::step_outlined`].
     pub fn step(&mut self, town: Buildings<'_>) -> Vec<Draw> {
-        let mut draws = Vec::with_capacity(self.pieces.len() + 1);
+        self.step_outlined(town, None)
+    }
+
+    /// [`View::step`] with the outline of the building `outlined` (the hovered one while the
+    /// option Town Outlines is set: design §7.2, M7 T2c1): its outline PCX (index 0 transparent,
+    /// in its own colours: `pcx8_draw_to_pcx16` 0x44FC70 with its last argument set) at its
+    /// piece's place right after the piece's frames (0x5C328D), so pieces later in the order draw
+    /// over it; none for a hidden piece or one without an outline.
+    pub fn step_outlined(&mut self, town: Buildings<'_>, outlined: Option<u8>) -> Vec<Draw> {
+        let mut draws = Vec::with_capacity(self.pieces.len() + 2);
         draws.push(Draw::Picture {
             picture: self.background.clone(),
             x: VIEW[0],
@@ -272,6 +285,15 @@ impl View {
                         player: None,
                     }),
             );
+            if piece.shown && outlined == Some(piece.building) && !piece.outline.is_empty() {
+                draws.push(Draw::Picture {
+                    picture: format!("{}.pcx", piece.outline),
+                    x: piece.x,
+                    y: piece.y,
+                    player: None,
+                    size: None,
+                });
+            }
         }
         draws
     }
@@ -345,7 +367,9 @@ pub fn step_index(at: u32) -> Option<u32> {
     }
 }
 
+pub mod hover;
 pub mod panel;
+pub mod sequence;
 pub mod still;
 
 #[cfg(test)]
