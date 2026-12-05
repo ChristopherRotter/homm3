@@ -721,6 +721,62 @@ def starting_bonuses(mem):
             for rows in SCENARIO_ROWS for i in range(8)]
 
 
+# E10 T16 (batch GAM-3; docs/exe/structs.toml `select_scenario_dialog`, `scenario_player`,
+# `scenario_info`, `game`): a scenario player record's colour (i32 +0x70, -1 none) and handicap
+# (i8 +0x78: 0 none, 1 mild, 2 severe); the dialog's selected record (+0x1060), its shown name
+# (char[61] +0x58C), its file's name (+0x33D, the block's +0x39) and its players block (+0x304,
+# the game's +0x1F6A0 block as read: +0x8 the handicaps, 0 for a colour that plays and -1 for
+# another). The game's per-colour starting
+# records once begun: the handicaps (i8 +0x1F6A8), the chosen factions (i32 +0x1F6B0), the first
+# heroes (i32 +0x1F844, -1 none) and the bonuses (i8 +0x1F864: the drawn one at a new game).
+SCENARIO_COLOUR, SCENARIO_HANDICAP, SCENARIO_SELECTED = 0x70, 0x78, 0x1060
+INFO_NAME, INFO_FILE, INFO_HANDICAPS = 0x58C, 0x33D, 0x304 + 0x8
+GAME_HANDICAPS, GAME_FACTIONS, FIRST_HEROES, GAME_BONUSES = 0x1F6A8, 0x1F6B0, 0x1F844, 0x1F864
+BONUS_NAMES = ("artifact", "gold", "resource", "random")  # by code (BONUS_ARTIFACT ...)
+HANDICAP_NAMES = ("none", "mild", "severe")
+
+
+def scenario_records(mem):
+    """E10 T16: each colour's starting choices in the scenario list's dialog, {colour: (bonus,
+    handicap)} for the eight colours: the human record that plays the colour (+0x70), else the
+    colour's computer record (structs.toml: "a colour's record is the one holding it, else its
+    computer record"); an error when the dialog is not open."""
+    dialog = mem.u32(SCENARIO_DIALOG_POINTER)
+    if not dialog:
+        raise RuntimeError("the scenario list's dialog is not open: no choice to read")
+    human, computer = (dialog + rows for rows in SCENARIO_ROWS)
+    held = {}
+    for i in range(8):
+        colour = mem.i32(human + i * SCENARIO_ROW_SIZE + SCENARIO_COLOUR)
+        if 0 <= colour < 8 and colour not in held:
+            held[colour] = human + i * SCENARIO_ROW_SIZE
+    found = {}
+    for colour in range(8):
+        record = held.get(colour, computer + colour * SCENARIO_ROW_SIZE)
+        found[colour] = (mem.i32(record + SCENARIO_BONUS),
+                         struct.unpack("<b", mem.read(record + SCENARIO_HANDICAP, 1))[0])
+    return found
+
+
+def scenario_selected(mem):
+    """E10 T16: the scenario list's selected map: its shown name, its file's name and the colours
+    that play in it (the players block's handicap 0, in colour order: the advanced options'
+    rows); with no selection no names and all eight colours."""
+    dialog = mem.u32(SCENARIO_DIALOG_POINTER)
+    if not dialog:
+        raise RuntimeError("the scenario list's dialog is not open: no selection to read")
+    info = mem.u32(dialog + SCENARIO_SELECTED)
+    if not info:
+        return {"name": None, "file": None, "colours": list(range(8))}
+
+    def text(at, size):
+        return mem.read(info + at, size).split(b"\0")[0].decode("latin-1")
+
+    marks = struct.unpack("<8b", mem.read(info + INFO_HANDICAPS, 8))
+    return {"name": text(INFO_NAME, 61), "file": text(INFO_FILE, 64),
+            "colours": [c for c in range(8) if marks[c] != -1]}
+
+
 class Mem:
     def __init__(self, pid=None):
         self.pid = pid or game_pid()
@@ -1012,6 +1068,17 @@ class Mem:
             # E09 T34 (batch TWN-4): the two tavern offers (hero types, -1 empty).
             "offers": list(struct.unpack_from("<2i", raw, PLAYER_OFFERS)),
         }
+
+    def start_record(self, colour):
+        """A colour's starting records once the game began (E10 T16, batch GAM-3; structs.toml
+        `game`): its bonus (+0x1F864, the drawn one: 0 artifact, 1 gold, 2 resource, 3 Random),
+        its handicap (+0x1F6A8: 0 none, 1 mild, 2 severe, -1 a colour that does not play), its
+        chosen faction (+0x1F6B0) and its first hero (+0x1F844, -1 none)."""
+        game = self.game()
+        return {"bonus": struct.unpack("<b", self.read(game + GAME_BONUSES + colour, 1))[0],
+                "handicap": struct.unpack("<b", self.read(game + GAME_HANDICAPS + colour, 1))[0],
+                "faction": self.i32(game + GAME_FACTIONS + 4 * colour),
+                "first_hero": self.i32(game + FIRST_HEROES + 4 * colour)}
 
     def is_human(self, colour):
         """Whether the player of `colour` is a human's (E08 T90; player record +0xE2, structs.toml

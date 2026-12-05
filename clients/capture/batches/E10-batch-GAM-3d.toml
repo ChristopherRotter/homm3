@@ -1,0 +1,27 @@
+# E10 batch GAM-3, part d, played by the capture harness (E10 T16; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-3d.toml as steps, on Normal. Hot seat, Red and Blue human; the
+# spec's `[[map.start]]` pressed in the advanced options (Red Gold and mild, Blue Gold and severe:
+# the bonus's arrow and the handicap's caption button per row, checked in the scenario screen's
+# records before Begin and the handicaps in game +0x1F6A8 after it). Day 1 (GAM-3-4): the start's
+# records and treasuries, nothing clicked (`read`); then End Turn to day 2 (`to_day`), nobody
+# moving (GAM-3-5): the day's income (player +0x108) and the treasuries.
+#
+# The reads: `start:chosen`, `start:<colour>` (game +0x1F864 the drawn bonus, +0x1F6A8 the
+# handicap, +0x1F6B0 the faction, +0x1F844 the first hero), `resources:<colour>` (live),
+# `income:<colour>` (player +0x108).
+
+spec = "experiments/specs/E10-batch-GAM-3d.toml"
+players = ["Red", "Blue"]
+difficulty = "normal"
+
+[[step]]
+encounter = "GAM-3-4"
+read = true
+record = { "before Begin, each colour's bonus and handicap" = "start:chosen", "day 1, Red's start (bonus, handicap, faction, first hero); Red's treasury" = ["text:start: ", "start:red", "text:treasury: ", "resources:red"], "day 1, Blue's start (bonus, handicap, faction, first hero); Blue's treasury" = ["text:start: ", "start:blue", "text:treasury: ", "resources:blue"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-3-5"
+end_turn = true
+to_day = 2
+record = { "day 2, Red's income; Red's treasury" = ["text:income: ", "income:red", "text:treasury: ", "resources:red"], "day 2, Blue's income; Blue's treasury" = ["text:income: ", "income:blue", "text:treasury: ", "resources:blue"] }

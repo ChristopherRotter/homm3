@@ -1,0 +1,104 @@
+# Experiment batch GAM-3, part b (E10 T16; design note docs/epics/E10-design.md §52, survey
+# docs/rules/surveys/E10-bonus.md §6 row GAM-3-2): the starting bonus Artifact's hero when a colour
+# has two placed heroes. A single scenario (Red human, Blue the computer's) on Normal, Red's
+# starting bonus Artifact. Build: docs/experiments/README.md. Predictions are for the agent who
+# evaluates the results; the template never shows them. "The reading" is the survey's code
+# reading of Heroes3.exe (§1.2 step 3: the bonus's hero is the colour's first hero, game
+# +0x1F844, which the map's read sets to its first placed hero in object order; the list P +0x8
+# runs in hero type order). The rules it bears on: GAM-BON-003 (the artifact's hero), GAM-SET-004
+# (the list's order).
+#
+# | row     | settles      | the reading                                  | otherwise                     |
+# | GAM-3-2 | D-92 (the    | the first hero GAM-3-2 (Ivor, placed first,  | the list's first (type order, |
+# |         | artifact's   | the higher type); a treasure on GAM-3-2 in   | VCMI's and the engine's list):|
+# |         | hero)        | the first worn position that takes it (none  | the treasure on GAM-3-2b      |
+# |         |              | worn before); GAM-3-2b (Orrin, the list's    | (Orrin)                       |
+# |         |              | first) nothing; the drawn bonus artifact (0) |                               |
+#
+# **The map** (36 x 36, grass; no teams). Red's Castle RT (entrance (8, 8); not a main town: no
+# hero generated, the first hero the map's read sets) and Red's two heroes, placed in this order
+# (h3-experiment writes the encounter's hero first, then `also`): GAM-3-2 (Ivor, of the higher
+# type) at (12, 17), GAM-3-2b (Orrin, type 0) at (14, 20); neither wears or carries anything.
+# Blue's Rampart BT (entrance (28, 30)) and Blue's GAM-3-2c (Valeska) at (30, 33): Blue plays.
+
+[map]
+name = "E10 batch GAM-3b"
+description = "Engine-generated experiment map (E10, batch GAM-3, part b): the starting bonus Artifact's hero with two placed heroes. Single scenario (Red human), difficulty Normal, Red's starting bonus Artifact; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "normal"
+instructions = [
+    "Copy `E10-batch-GAM-3b.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue the computer's), difficulty **Normal**, Red's starting bonus **Artifact** (the advanced options). Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's memory (the capture harness, `clients/capture/batches/E10-batch-GAM-3b.toml`, E10 T16): the scenario screen's records before Begin (each colour's bonus and handicap), the game's drawn bonus (+0x1F864), handicap (+0x1F6A8), faction (+0x1F6B0) and first hero (+0x1F844) per colour, the player's hero list (player +0x8), the heroes' worn artifacts and backpacks.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.start]]
+colour = "red"
+bonus = "artifact"
+
+[[map.town]]  # RT: Red's, no main town
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's, far off
+entrance = [28, 30]
+faction = "rampart"
+owner = "blue"
+
+# --- GAM-3-2: the artifact's hero -----------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-3-2"
+title = "The starting bonus Artifact with two placed heroes: the first in object order (D-92)"
+questions = ["GAM-3-2", "D-92", "GAM-BON-003", "GAM-SET-004"]
+procedure = [
+    "In the scenario list, before Begin: note each colour's bonus and handicap (Red's Artifact).",
+    "Begin. Day 1, Red's turn: note Red's drawn bonus, handicap, faction and first hero as the game holds them, and Red's hero list in its order.",
+    "Note GAM-3-2's worn artifacts (each with its slot and class) and its backpack, then GAM-3-2b's.",
+]
+record = [
+    { field = "before Begin, each colour's bonus and handicap" },
+    { field = "day 1, Red's start (bonus, handicap, faction, first hero); Red's hero list" },
+    { field = "day 1, GAM-3-2's worn artifacts (slot, class); its backpack" },
+    { field = "day 1, GAM-3-2b's worn artifacts (slot, class); its backpack" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.2 step 3, 0x4C035F: the hero H = the colour's first hero, game +0x1F844,
+  set by the map's read to the first placed hero in object order; `random_artifact_of_level(2)`
+  given by `hero_give_artifact`: the first worn position that takes it, else the backpack): Red's
+  first hero **GAM-3-2** (Ivor), its list `GAM-3-2b, GAM-3-2` (type order); **one treasure** (class
+  treasure) on GAM-3-2, worn in the first slot of its kind (a ring in the first ring slot, a
+  misc in the first misc slot), its backpack empty; GAM-3-2b nothing; the drawn bonus artifact
+  (0).
+- **Otherwise** (D-92: VCMI's player's first hero, the engine's list in type order): the treasure
+  on **GAM-3-2b** (Orrin).
+- **The engine** (GAM-BON-003): the reading's (decision 55).
+"""
+[encounter.hero]
+type = "Ivor"
+specialty = "creature Wood Elf"
+owner = "red"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]
+[[encounter.also]]
+type = "Orrin"
+specialty = "skill Archery"
+name = "GAM-3-2b"
+owner = "red"
+at = [14, 20]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "GAM-3-2c"
+owner = "blue"
+at = [30, 33]
+primary = [1, 1, 1, 1]
+army = [["Archer", 5]]

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import h3adv
+import h3drive
 import h3mem
 
 GAME, VISION = 0x1000000, 0x2000000
@@ -406,6 +407,181 @@ class Conditions(unittest.TestCase):
         self.assertEqual(h3adv.new_game_recipe(recipe, {"new_game": True}), recipe)
         self.assertEqual(h3adv.new_game_recipe(recipe, {"new_game": True, "players": ["Red"]}),
                          {**recipe, "players": ["Red"]})
+
+
+DIALOG, INFO = 0x3000000, 0x4000000
+
+
+def scenario_dialog(mem, selected=True):
+    """E10 T16: the scenario list's dialog at DIALOG (its pointer at 0x69FBE8), every record's
+    colour -1 and bonus Random, with a selected record at INFO whose colours red, blue and teal
+    play."""
+    mem.write_bytes(h3mem.SCENARIO_DIALOG_POINTER, struct.pack("<I", DIALOG))
+    for rows in h3mem.SCENARIO_ROWS:
+        for i in range(8):
+            at = DIALOG + rows + i * h3mem.SCENARIO_ROW_SIZE
+            mem.write_bytes(at + h3mem.SCENARIO_BONUS, struct.pack("<i", 3))
+            mem.write_bytes(at + h3mem.SCENARIO_COLOUR, struct.pack("<i", -1))
+    if selected:
+        mem.write_bytes(DIALOG + h3mem.SCENARIO_SELECTED, struct.pack("<I", INFO))
+        mem.write_bytes(INFO + h3mem.INFO_NAME, b"Rebellion\0")
+        mem.write_bytes(INFO + h3mem.INFO_FILE, b"Rebellion.h3m\0")
+        mem.write_bytes(INFO + h3mem.INFO_HANDICAPS, bytes([0, 0, 255, 255, 255, 255, 0, 255]))
+
+
+def record_at(colour, human=None):
+    """A colour's computer record, or the human record `human`."""
+    if human is None:
+        return DIALOG + h3mem.SCENARIO_ROWS[1] + colour * h3mem.SCENARIO_ROW_SIZE
+    return DIALOG + h3mem.SCENARIO_ROWS[0] + human * h3mem.SCENARIO_ROW_SIZE
+
+
+class StartingOptions(unittest.TestCase):
+    """E10 T16 (batch GAM-3): the scenario screen's records, the starts pressed, the game's
+    starting records and a shipped part's template."""
+
+    def test_a_colour_s_record_is_the_human_one_holding_it(self):
+        mem = BytesMem()
+        scenario_dialog(mem)
+        mem.write_bytes(record_at(1, human=0) + h3mem.SCENARIO_COLOUR, struct.pack("<i", 1))
+        mem.write_bytes(record_at(1, human=0) + h3mem.SCENARIO_BONUS, struct.pack("<i", 0))
+        mem.write_bytes(record_at(1, human=0) + h3mem.SCENARIO_HANDICAP, bytes([2]))
+        mem.write_bytes(record_at(1) + h3mem.SCENARIO_BONUS, struct.pack("<i", 1))
+        mem.write_bytes(record_at(0) + h3mem.SCENARIO_HANDICAP, bytes([1]))
+        got = h3mem.scenario_records(mem)
+        self.assertEqual(got[1], (0, 2))  # the human's record, not the computer's (Gold)
+        self.assertEqual(got[0], (3, 1))
+        self.assertEqual(h3drive.starts_text(got, [0, 1]),
+                         "red bonus random, handicap mild; blue bonus artifact, handicap severe")
+
+    def test_the_selection_s_names_and_colours(self):
+        mem = BytesMem()
+        scenario_dialog(mem)
+        self.assertEqual(h3mem.scenario_selected(mem), {"name": "Rebellion",
+                                                        "file": "Rebellion.h3m",
+                                                        "colours": [0, 1, 6]})
+        none = BytesMem()
+        scenario_dialog(none, selected=False)
+        self.assertEqual(h3mem.scenario_selected(none)["colours"], list(range(8)))
+        with self.assertRaises(RuntimeError):
+            h3mem.scenario_records(BytesMem())  # the dialog not open
+
+    def test_the_starts_parsed(self):
+        self.assertEqual(h3drive.parse_starts([{"colour": "Blue", "bonus": "gold",
+                                                "handicap": "severe"},
+                                               {"colour": "red", "bonus": "artifact"}]),
+                         {1: {"bonus": 1, "handicap": 2}, 0: {"bonus": 0}})
+        for bad in ([{"colour": "white", "bonus": "gold"}], [{"colour": "red"}],
+                    [{"colour": "red", "bonus": "gems"}], [{"colour": "red", "town": 1}],
+                    [{"colour": "red", "bonus": "gold"}, {"colour": "red", "handicap": "mild"}]):
+            with self.assertRaises(ValueError, msg=bad):
+                h3drive.parse_starts(bad)
+
+    def game_pressing(self, mem, disabled=()):
+        """A game whose clicks on a row's bonus arrow or handicap button step that row's colour's
+        computer record as the original does (the colours red, blue, teal; the artifact skipped
+        for teal, without a hero); `disabled` rows change nothing."""
+        rows, clicks = [0, 1, 6], []
+
+        def click(x, y, settle=0.0):
+            clicks.append((x, y))
+            bx, by, step = h3drive.BONUS_RIGHT
+            hx, hy, _ = h3drive.HANDICAP_BUTTON
+            top = by if x == bx else hy
+            row = (y - top) // step
+            if (y - top) % step or row in disabled or not 0 <= row < len(rows):
+                return
+            at = record_at(rows[row])
+            if x == bx:
+                bonus = (mem.i32(at + h3mem.SCENARIO_BONUS) + 1) % 4
+                if bonus == 0 and rows[row] == 6:
+                    bonus = 1
+                mem.write_bytes(at + h3mem.SCENARIO_BONUS, struct.pack("<i", bonus))
+            elif x == hx:
+                mem.write_bytes(at + h3mem.SCENARIO_HANDICAP,
+                                bytes([(mem.read(at + h3mem.SCENARIO_HANDICAP, 1)[0] + 1) % 3]))
+        return SimpleNamespace(click=click), clicks
+
+    def test_the_starts_pressed_and_checked(self):
+        mem = BytesMem()
+        scenario_dialog(mem)
+        game, clicks = self.game_pressing(mem)
+        with mock.patch.object(h3mem, "Mem", return_value=mem):
+            got = h3drive.choose_starts(game, [{"colour": "blue", "bonus": "gold",
+                                                "handicap": "severe"},
+                                               {"colour": "teal", "bonus": "resource"}])
+        self.assertEqual((got[1], got[6], got[0]), ((1, 2), (2, 0), (3, 0)))
+        bx, by, step = h3drive.BONUS_RIGHT
+        hx, hy, _ = h3drive.HANDICAP_BUTTON
+        self.assertEqual(clicks, [h3drive.ADVANCED_OPTIONS, (bx, by + step), (bx, by + step),
+                                  (hx, hy + step), (hx, hy + step),
+                                  (bx, by + 2 * step), (bx, by + 2 * step)])
+        # Artifact for teal (no hero): the arrows skip it, four clicks never reach it.
+        with mock.patch.object(h3mem, "Mem", return_value=mem), \
+                self.assertRaises(RuntimeError):
+            h3drive.choose_starts(game, [{"colour": "teal", "bonus": "artifact"}], opened=True)
+
+    def test_a_disabled_button_or_a_missing_colour_stops(self):
+        mem = BytesMem()
+        scenario_dialog(mem)
+        game, _ = self.game_pressing(mem, disabled=(0,))
+        with mock.patch.object(h3mem, "Mem", return_value=mem):
+            with self.assertRaisesRegex(RuntimeError, "changed nothing"):
+                h3drive.choose_starts(game, [{"colour": "red", "handicap": "mild"}], opened=True)
+            with self.assertRaisesRegex(RuntimeError, "does not play"):
+                h3drive.choose_starts(game, [{"colour": "tan", "bonus": "gold"}], opened=True)
+
+    def test_the_game_s_starting_records(self):
+        mem = BytesMem()
+        mem.write_bytes(GAME + h3mem.GAME_BONUSES, bytes([2, 0]))
+        mem.write_bytes(GAME + h3mem.GAME_HANDICAPS, bytes([1, 255]))
+        mem.write_bytes(GAME + h3mem.GAME_FACTIONS, struct.pack("<2i", 5, 0))
+        mem.write_bytes(GAME + h3mem.FIRST_HEROES, struct.pack("<2i", -1, 16))
+        mem.hero = lambda index: {"name": {16: "GAM-3-2"}[index]}
+        self.assertEqual(h3adv.start_text(mem, 0), "bonus resource (2); handicap mild (1); "
+                         "faction 5; first hero none (-1)")
+        self.assertEqual(h3adv.start_text(mem, 1, "first_hero"), "GAM-3-2")
+        self.assertEqual(h3adv.start_text(mem, 1, "handicap"), "-1 (-1)")
+        self.assertEqual(h3adv.value({}, "start:blue:bonus", mem), "artifact (0)")
+
+    def test_the_handicaps_checked_after_begin(self):
+        mem = BytesMem()
+        mem.write_bytes(GAME + h3mem.GAME_HANDICAPS, bytes([1, 2]))
+        chosen = {"name": "m", "file": "m.h3m", "colours": [0, 1],
+                  "records": {0: (1, 1), 1: (1, 2)}}
+        with mock.patch.object(h3adv, "CHOSEN", [chosen]):
+            h3adv.check_handicaps(mem)
+            self.assertEqual(h3adv.value({}, "start:chosen", mem),
+                             "m (m.h3m): red bonus gold, handicap mild; blue bonus gold, "
+                             "handicap severe")
+        with mock.patch.object(h3adv, "CHOSEN", [{**chosen, "records": {0: (1, 0), 1: (1, 2)}}]):
+            with self.assertRaises(RuntimeError):
+                h3adv.check_handicaps(mem)
+        self.assertEqual(h3adv.chosen_text(None), "none")
+
+    def test_a_shipped_part_s_template_filled(self):
+        recipe = {"title": "E10 batch GAM-3c", "maps": ["Arrogance.h3m", "Rebellion.h3m"],
+                  "difficulty": "normal", "instructions": ["Put them in."],
+                  "encounter": [{"id": "GAM-3-3", "title": "Artifact without a hero",
+                                 "questions": ["A-66"], "procedure": ["Begin."],
+                                 "record": ["day 1, the start"]}],
+                  "pick": [{"map": "Arrogance.h3m",
+                            "start": [{"colour": "red", "bonus": "artifact"}]},
+                           {"map": "Rebellion.h3m"}]}
+        template = h3adv.shipped_template(recipe, "x")
+        self.assertIn("## GAM-3-3 — Artifact without a hero (A-66)\n\n1. Begin.\n\n**Record**\n\n"
+                      "- day 1, the start: \n- anything odd: \n", template)
+        self.assertIn("**Difficulty: Normal.**", template)
+        filled = h3adv.fill(template, {("GAM-3-3", "day 1, the start"): "bonus artifact (0)"},
+                            {"GAM-3-3": ["SoD"]}, "> header")
+        self.assertEqual(h3adv.records(filled), {("GAM-3-3", "day 1, the start"):
+                                                 "bonus artifact (0)",
+                                                 ("GAM-3-3", "anything odd"): "SoD"})
+        self.assertEqual(h3adv.starts_note(recipe), "Arrogance.h3m selected with red artifact "
+                         "bonus; then Rebellion.h3m selected")
+        self.assertEqual(h3adv.new_game_recipe({"players": ["Red"]},
+                                               {"start": [{"colour": "red", "bonus": "gold"}]}),
+                         {"players": ["Red"], "start": [{"colour": "red", "bonus": "gold"}]})
 
 
 class OwnTexts(unittest.TestCase):

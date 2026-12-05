@@ -1,0 +1,162 @@
+# Experiment batch GAM-3, part d (E10 T16; design note docs/epics/E10-design.md §52, survey
+# docs/rules/surveys/E10-bonus.md §6 rows GAM-3-4 and GAM-3-5): the handicap at the start and on
+# day 2's income. Hot seat (Red and Blue human) on Normal: Red's handicap mild, Blue's severe, both
+# starting bonuses Gold. Build: docs/experiments/README.md. Predictions are for the agent who
+# evaluates the results; the template never shows them. "The reading" is the survey's code
+# reading of Heroes3.exe (§1.2 step 4: the start's seven resources r ← crt_ftol(f64(r) × 0.85 or
+# 0.7); §1.4: the day's six resources r ← crt_ftol(r − r × 0.15 or 0.3), the gold
+# crt_ftol(r × 0.85 or 0.7); §1.6: the x87 at 53 bits). The rules it bears on: GAM-HCP-001 (the
+# start), GAM-HCP-002 (the income), GAM-RES-002 (the starting resources), GAM-BON-002 (Gold).
+#
+# | row     | settles       | the reading                                  | otherwise                     |
+# | GAM-3-4 | D-93, A-65,   | Red (mild): 17 wood, 17 ore, 8 of each rare, | VCMI (D-93): a free-form      |
+# |         | 53 bits       | gold trunc((20 000 + g) × 0.85) (exact: 17   | handicap (not these); exact   |
+# |         |               | 425 … 17 850); Blue (severe): 14 wood, 14    | 70 %: Blue's gold 7 × (20 000 |
+# |         |               | ore, 7 of each rare, gold 7 × (20 000 + g) / | + g) / 10 (A-65 refuted); 64  |
+# |         |               | 10 − 1 (20 700 → 14 489; every g of 500 to 1 | bits: Red's 20 wood → 16      |
+# |         |               | 000 shorted one); the drawn bonuses gold     |                               |
+# | GAM-3-5 | D-93, A-65    | day 2's income: wood 1 (2 − 0.3 → 1, 2 − 0.6 | rounded or exact: wood 2 or   |
+# |         |               | → 1), crystal 0 (1 − 0.15, 1 − 0.3) for      | 1, crystal 1 or 0; Blue's     |
+# |         |               | both; Red's gold 425 (500 × 0.85); Blue's    | gold 1 995 (exact 70 %)       |
+# |         |               | gold 1 994 (2 850 × 0.7 truncated at 53      |                               |
+# |         |               | bits; 70 %: 1 995)                           |                               |
+#
+# (g = the drawn Gold bonus, 100 × 5..10.) **The map** (36 x 36, grass; no teams). Red's Castle RT
+# (entrance (8, 8)) with the editor's standard buildings (its Village Hall's 500 gold a day),
+# Red's sawmill (at (20, 5)) and crystal cavern (at (26, 5)), Red's GAM-3-4 (Orrin, no income
+# specialty) at (12, 14). Blue's Stronghold BT (entrance (28, 30), its Village Hall's 500), Blue's
+# sawmill (at (20, 24)), crystal cavern (at (26, 24)) and two gold mines (at (8, 24), (14, 24)),
+# Blue's GAM-3-5 (Caitlin, specialty gold: 350 a day) at (20, 33): Blue's gold 500 + 2 000 + 350 =
+# 2 850 a day before the handicap. No hero has a skill or an artifact; nobody moves.
+
+[map]
+name = "E10 batch GAM-3d"
+description = "Engine-generated experiment map (E10, batch GAM-3, part d): the handicap at the start and on day 2's income. Hot seat (Red and Blue human), difficulty Normal, Red's handicap mild, Blue's severe, both starting bonuses Gold; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "normal"
+instructions = [
+    "Copy `E10-batch-GAM-3d.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Normal**; in the advanced options Red's handicap **mild** and Blue's **severe** (the handicap's button beside each name), both starting bonuses **Gold**. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's memory (the capture harness, `clients/capture/batches/E10-batch-GAM-3d.toml`, E10 T16): the scenario screen's records before Begin (each colour's bonus and handicap), the game's drawn bonus (+0x1F864), handicap (+0x1F6A8), faction (+0x1F6B0) and first hero (+0x1F844) per colour, the treasuries (player +0x9C) and the day's income (player +0x108, computed at each day's start for every player).",
+    "Nobody moves: day 1 Red's turn, End Turn, Blue's turn, End Turn, day 2 Red's turn.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.start]]
+colour = "red"
+bonus = "gold"
+handicap = "mild"
+
+[[map.start]]
+colour = "blue"
+bonus = "gold"
+handicap = "severe"
+
+[[map.town]]  # RT: Red's
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's
+entrance = [28, 30]
+faction = "stronghold"
+owner = "blue"
+
+[[map.ownable]]  # Red's sawmill
+picture = "AVMsawg0"
+at = [20, 5]
+owner = "red"
+
+[[map.ownable]]  # Red's crystal cavern
+picture = "AVMcrys0"
+at = [26, 5]
+owner = "red"
+
+[[map.ownable]]  # Blue's sawmill
+picture = "AVMsawg0"
+at = [20, 24]
+owner = "blue"
+
+[[map.ownable]]  # Blue's crystal cavern
+picture = "AVMcrys0"
+at = [26, 24]
+owner = "blue"
+
+[[map.ownable]]  # Blue's first gold mine
+picture = "AVMgold0"
+at = [8, 24]
+owner = "blue"
+
+[[map.ownable]]  # Blue's second gold mine
+picture = "AVMgold0"
+at = [14, 24]
+owner = "blue"
+
+# --- GAM-3-4: the start's handicap -----------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-3-4"
+title = "The handicap on the start's resources, mild and severe, with the Gold bonus (D-93, A-65)"
+questions = ["GAM-3-4", "D-93", "A-65", "GAM-HCP-001", "GAM-RES-002", "GAM-BON-002"]
+procedure = [
+    "In the scenario list, before Begin: note each colour's bonus and handicap (Red Gold mild, Blue Gold severe).",
+    "Begin. Day 1, Red's turn: note Red's and Blue's drawn bonus, handicap, faction and first hero as the game holds them, and both treasuries.",
+]
+record = [
+    { field = "before Begin, each colour's bonus and handicap" },
+    { field = "day 1, Red's start (bonus, handicap, faction, first hero); Red's treasury" },
+    { field = "day 1, Blue's start (bonus, handicap, faction, first hero); Blue's treasury" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.2 step 4, §1.6): Red (mild) **17 wood, 17 ore, 8** mercury, sulfur, crystal
+  and gems, gold trunc((20 000 + g) × 0.85) = 17 000 + 85 g / 100 (17 425 to 17 850, exact);
+  Blue (severe) **14 wood, 14 ore, 7** of each rare, gold **7 × (20 000 + g) / 10 − 1** (14 349
+  to 14 699: 20 700 → 14 489); both drawn bonuses gold (1), the handicaps 1 and 2 in the game.
+  g is read back from Red's gold (÷ 0.85) and Blue's ((gold + 1) × 10 / 7, an integer only with
+  the one short).
+- **Otherwise**: exact 70 % (Blue's gold 7 × (20 000 + g) / 10: A-65 refuted); the x87 at 64 bits
+  (Red's 20 wood → 16); VCMI's free-form handicap (D-93: none of these).
+- **The engine** (GAM-HCP-001): the reading's (`h3_kernel::arith::X87`).
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [12, 14]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]
+
+# --- GAM-3-5: day 2's income under the handicap -------------------------------------------------
+
+[[encounter]]
+id = "GAM-3-5"
+title = "The handicap on day 2's income: a sawmill, a crystal cavern, Blue's gold 2 850 (D-93, A-65)"
+questions = ["GAM-3-5", "D-93", "A-65", "GAM-HCP-002"]
+procedure = [
+    "Day 1: End Turn for Red, then for Blue (nobody moves).",
+    "Day 2, Red's turn: note Red's and Blue's day's income (player +0x108) and both treasuries.",
+]
+record = [
+    { field = "day 2, Red's income; Red's treasury" },
+    { field = "day 2, Blue's income; Blue's treasury" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.4: the day's six resources r − r × 0.15 or 0.3 truncated, the gold × 0.85
+  or 0.7 truncated): Red's income **wood 1, crystal 0**, gold **425**, the rest 0; Blue's **wood
+  1, crystal 0**, gold **1 994** (2 850 × 0.7 at 53 bits; exact 70 %: 1 995), the rest 0. Each
+  treasury day 1's plus its income.
+- **Otherwise**: rounding or no handicap on the resources (wood 2, crystal 1), exact 70 % (Blue's
+  gold 1 995: A-65 refuted for the day's gold).
+- **The engine** (GAM-HCP-002): the reading's.
+"""
+[encounter.hero]
+type = "Caitlin"
+specialty = "resource gold"
+owner = "blue"
+at = [20, 33]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]

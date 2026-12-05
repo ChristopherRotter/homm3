@@ -1,0 +1,116 @@
+# E10 batch GAM-3, part a, played by the capture harness on a shipped map (E10 T16; h3adv.py batch:
+# `maps`, no spec, the template the recipe's own): row GAM-3-1 of survey
+# docs/rules/surveys/E10-bonus.md §6 (design docs/epics/E10-design.md §52). Rebellion (Red has a
+# town and no hero), a single scenario on Normal, Red's starting bonus Random (the default, its
+# record checked before Begin); twelve new games (`new_game` steps: the map started anew, its
+# draws made again).
+#
+# | row     | settles         | the reading (§1.2 step 3: 0x4C029E)            | VCMI (D-91)                  |
+# | GAM-3-1 | D-91 (Random    | every game: the drawn bonus gold (1) or        | artifact too, about a third  |
+# |         | for a colour    | resource (2), never artifact (0): Random draws | of the games (the treasury   |
+# |         | without a hero) | random_between(1, 2) without a hero; the       | then Normal's row alone)     |
+# |         |                 | treasury Normal's row (20 wood, 20 ore, 10     |                              |
+# |         |                 | each rare, 20 000 gold) plus 500..1 000 gold,  |                              |
+# |         |                 | or the faction's resource (Rebellion's Red:    |                              |
+# |         |                 | its faction's 3..6, or 5..10 wood and ore)     |                              |
+#
+# The reads: `start:chosen` (the scenario screen's records before Begin), `start:red` (game
+# +0x1F864 the drawn bonus, +0x1F6A8 the handicap, +0x1F6B0 the faction, +0x1F844 the first
+# hero), `resources:red` (live: Red has no hero), `player:red`.
+
+title = "E10 batch GAM-3a"
+maps = ["Rebellion.h3m"]
+players = ["Red"]
+difficulty = "normal"
+start = [{ colour = "red", bonus = "random" }]
+instructions = [
+    "Put the shipped `Rebellion.h3m` into the game's `Maps` (it is there in a full installation).",
+    "Start a single scenario: *New Game → Single Scenario*, Rebellion, difficulty **Normal**, Red's starting bonus **Random** (the default; Red has no hero, so the arrows skip Artifact), Begin. Then start it anew eleven times the same way (twelve new games, no save loaded).",
+    "The records are the game's memory (the capture harness, `clients/capture/batches/E10-batch-GAM-3a.toml`, E10 T16): the scenario screen's records before Begin (each colour's bonus +0x6C and handicap +0x78), the game's drawn bonus (+0x1F864), handicap (+0x1F6A8), faction (+0x1F6B0) and first hero (+0x1F844) per colour, the treasury (player +0x9C).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[encounter]]
+id = "GAM-3-1"
+title = "Random without a hero: gold or resource, never the artifact (D-91)"
+questions = ["GAM-3-1", "D-91", "GAM-BON-001", "GAM-BON-002"]
+procedure = [
+    "Game 1: note the scenario screen's records before Begin; begin. Day 1, Red's turn: note Red's drawn bonus (with its handicap, faction and first hero), Red's treasury and standing.",
+    "Games 2 to 12: start the map anew the same way; note the same each time.",
+]
+record = [
+    "game 1: the choice before Begin; Red's start; Red's treasury",
+    "game 2: the choice before Begin; Red's start; Red's treasury",
+    "game 3: the choice before Begin; Red's start; Red's treasury",
+    "game 4: the choice before Begin; Red's start; Red's treasury",
+    "game 5: the choice before Begin; Red's start; Red's treasury",
+    "game 6: the choice before Begin; Red's start; Red's treasury",
+    "game 7: the choice before Begin; Red's start; Red's treasury",
+    "game 8: the choice before Begin; Red's start; Red's treasury",
+    "game 9: the choice before Begin; Red's start; Red's treasury",
+    "game 10: the choice before Begin; Red's start; Red's treasury",
+    "game 11: the choice before Begin; Red's start; Red's treasury",
+    "game 12: the choice before Begin; Red's start; Red's treasury",
+    "Red's standing (game 1)",
+]
+
+[[step]]
+encounter = "GAM-3-1"
+read = true
+record = { "game 1: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"], "Red's standing (game 1)" = "player:red" }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 2: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 3: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 4: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 5: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 6: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 7: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 8: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 9: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 10: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 11: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }
+
+[[step]]
+encounter = "GAM-3-1"
+new_game = true
+record = { "game 12: the choice before Begin; Red's start; Red's treasury" = ["text:chosen: ", "start:chosen", "text:start: ", "start:red", "text:treasury: ", "resources:red"] }

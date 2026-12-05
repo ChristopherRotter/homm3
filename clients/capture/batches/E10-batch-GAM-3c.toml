@@ -1,0 +1,51 @@
+# E10 batch GAM-3, part c, played by the capture harness on shipped maps (E10 T16; h3adv.py batch:
+# `maps`, no spec, the template the recipe's own): row GAM-3-3 of survey
+# docs/rules/surveys/E10-bonus.md §6 (design docs/epics/E10-design.md §52). A single scenario on
+# Normal, both maps in the run's Maps/: Arrogance selected, Red's starting bonus Artifact pressed
+# (Red has a hero there), then Rebellion selected (Red has no hero there: the screen keeps a bonus
+# across a map change, CLT-Q153 (a)), Begin.
+#
+# | row     | settles        | the reading (§1.1, §1.2 step 3)               | otherwise                  |
+# | GAM-3-3 | A-66 (Artifact | before Begin Red's record Artifact on         | redrawn as gold or         |
+# |         | without a      | Rebellion; once begun Red's treasury the      | resource (the treasury     |
+# |         | hero lost)     | difficulty's row (Normal: 20 wood, 20 ore, 10 | shows it), or the choice   |
+# |         |                | each rare, 20 000 gold), no artifact (Red has | refused (the record not    |
+# |         |                | no hero), the drawn bonus artifact (0)        | Artifact before Begin)     |
+#
+# The reads: `start:chosen` (the scenario screen's records before Begin: the selected map, each
+# colour's bonus and handicap), `start:red` (game +0x1F864 the drawn bonus, +0x1F6A8 the handicap,
+# +0x1F6B0 the faction, +0x1F844 the first hero), `resources:red` (live), `player:red`.
+
+title = "E10 batch GAM-3c"
+maps = ["Arrogance.h3m", "Rebellion.h3m"]
+players = ["Red"]
+difficulty = "normal"
+pick = [
+    { map = "Arrogance.h3m", start = [{ colour = "red", bonus = "artifact" }] },
+    { map = "Rebellion.h3m" },
+]
+instructions = [
+    "Put the shipped `Arrogance.h3m` and `Rebellion.h3m` both into the game's `Maps` (they are there in a full installation).",
+    "Start a single scenario: *New Game → Single Scenario*. In the list select **Arrogance**; in the advanced options set Red's starting bonus to **Artifact**. Then select **Rebellion** in the list (do not touch the bonus again), difficulty **Normal**, Begin.",
+    "The records are the game's memory (the capture harness, `clients/capture/batches/E10-batch-GAM-3c.toml`, E10 T16): the scenario screen's records before Begin (each colour's bonus +0x6C and handicap +0x78), the game's drawn bonus (+0x1F864), handicap (+0x1F6A8), faction (+0x1F6B0) and first hero (+0x1F844) per colour, the treasury (player +0x9C).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[encounter]]
+id = "GAM-3-3"
+title = "Artifact chosen on a map with Red's hero, begun on one without (A-66)"
+questions = ["GAM-3-3", "A-66", "GAM-BON-001", "GAM-BON-003"]
+procedure = [
+    "In the scenario list: Arrogance selected, Red's starting bonus Artifact; Rebellion selected. Note the scenario screen's records before Begin (the selected map, each colour's bonus and handicap).",
+    "Begin. Day 1, Red's turn: note Red's drawn bonus, handicap, faction and first hero as the game holds them, Red's treasury and Red's standing (heroes, towns).",
+]
+record = [
+    "before Begin: the selected map; each colour's bonus and handicap",
+    "day 1: Red's start (bonus, handicap, faction, first hero); Red's treasury; Red's standing",
+]
+
+[[step]]
+encounter = "GAM-3-3"
+read = true
+record = { "before Begin: the selected map; each colour's bonus and handicap" = "start:chosen", "day 1: Red's start (bonus, handicap, faction, first hero); Red's treasury; Red's standing" = ["text:start: ", "start:red", "text:treasury: ", "resources:red", "text:standing: ", "player:red"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
