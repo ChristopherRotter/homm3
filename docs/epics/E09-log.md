@@ -8632,3 +8632,63 @@ executable pass. CI on the pull request is the record.
 
 **The queue:** T73 out; T74 next (the drafts, Part J from §141, the cut, the exit criteria). Ids:
 decisions next 282, questions `TWN-Q44`, disputes `TD-49`, quirk candidates `T-42`.
+
+### T74 — increment 8's drafts, the design note's Part J, the cut, the checkpoints (2026-12-05)
+
+One session, the user present; branch `town/e09-t74` (docs only), worked in a `git worktree`
+while the setup's baseline ran in the clone. Starting point: `master` at 1f45b20 (T73's #1405
+merged). 17 files of the original data staged from the user's computer at the start (the four
+LODs, the executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, both
+tars; no MP3: a docs-only task), none needed by the task. **At its start** (the user,
+`AskUserQuestion`): T74 whole, sub-agents two at a time (decision 282; the agent recommended
+T74a, the ADR-level round and the drafts, and T74b, Part J and the cut, one sub-agent at a time).
+
+**Sub-agents** (two at a time): two read-only reports of the engine's ground (the adventure side:
+the static map and the added objects, the import of classes 36, 57 and 124, the map casts and
+their gates, the day's maximum, the commands, `arrival`, the streams, the versions; the town and
+game side: `TownCommand`, the stubs, `EffectSource::Building` with no producer, the capture's
+slot flags, the Thieves' rows, the env's layout, the protocol, the tavern records keeping
+artifacts, E10's goals); then two writers of the five drafts from Part J, the increment-7 drafts
+(fetched from #1278's merge) as the model. Their findings that shaped the design: run-time objects
+exist (`add_object`, the creature month's), so the Hole needs no new store; the visitor is derived
+from the hero on the entrance, so the arrival makes it; the cast's `target: Option<Pos>` carries
+Town Portal's town; the day's maximum is never rewritten by an artifact move (T-39's ground); a
+departed hero's record keeps its artifacts (T-40's). The writers' inconsistencies, all fixed in
+Part J or the drafts: the gate's source by the trades' and the upgrade's rule (`Open` is the
+owner's); the Conflux the ninth faction with AB; the quirk registry's next position 82 (74 to 81
+taken); the targeted cast's destinations from `legal_cast_targets`; the cast's stride moving the
+later entries; the gate with no decision open; Town Portal's points in `[params.spells]`; a dug
+Hole the map Holes' rules; HER-ART-004's source for the Grail resting on the survey's reading.
+
+**The ADR-level round** (`TWN-Q44`, a round of four; decisions 283 to 286): the Grail's place
+static and the rest dynamic; the puzzle masked by the pieces with **the user's addition that the
+Grail's exact place is never disclosed** (no mark; T-41 does not arise); T-39 fixed by
+construction; T-40 `faithful`.
+
+**Written:**
+- **The design note** Part J, §141 to §160: scope and the twelve agent's calls (§141, decision
+  287), the parts and the core's Grail (§142), the import (§143), Town Portal (§144), the Castle
+  Gate (§145), the Obelisks (§146), the puzzle with its masked, view-local projection (§147), the
+  Grail's place (§148), the dig (§149), the Grail's building with the ban and the +2 (§150), the
+  Grail elsewhere (§151), the Thieves' Guild's row 5 (§152), the views (§153), the env, the
+  protocol and the replays (§154), ids and versions (§155), the gates and batch TWN-8 (§156), the
+  order (§157), the tasks T75 to T85 (§158), the twelve exit criteria (§159), the risks (§160);
+  the note's header names Parts I and J.
+- **The drafts** (`docs/lanes/town/adr-drafts/`): `0028-increment-8.md` (points 2, 5, 6, 9),
+  `0017-increment-8.md` (points 1, 2, 4, 8 to 11), `0016-increment-8.md` (points 1, 3 to 6),
+  `0015-increment-8.md` (point 4), `0013-increment-8.md` (points 2, 14, 17).
+- **The checkpoint** `TWN-Q45` (a round of four; decisions 288 to 291, each as recommended): the
+  cut, the exit criteria, the env's 24 entries (v28), the drafts and the calls with call 8's
+  reading (the view without its origin's coordinates).
+- **New ids** (planned): rules TWN-HBL-002, TWN-TPT-001 to -003, TWN-CGT-001, TWN-OBL-001,
+  TWN-PUZ-001, -002, TWN-GRL-001, TWN-DIG-001, TWN-GRB-001, -002, TWN-VEW-007; quirks
+  `TWN-QUIRK-28` (T-34) to `-34` (T-40), each entered by the task that builds it, one flag
+  (`-29`'s); stub `TWN-STUB-25` (registered by T80 with its marker); no new dispute or candidate.
+
+**The queue:** T74 out; T75 next, T76 to T85 queued. The adventure lane's inbox told the planned
+`cross-lane` changes in its crates (the casts, the objects, the static map's Grail, the added
+Holes, the dig, the capture and the morale input), the AI lane's the env's 24 entries and the
+observation, the server lane's the protocol's additions, the map client lane's the puzzle's
+projection, the Hole and the gate, the battle lane's the harvest's roles and puzzles. No version
+moved. Ids: questions next `TWN-Q46`; decisions next 292; disputes `TD-49`; quirk candidates
+`T-42`; quirks `TWN-QUIRK-28`; stubs `TWN-STUB-25`; experiment batch `TWN-8` (planned, T75).
