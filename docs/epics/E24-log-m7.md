@@ -254,8 +254,9 @@ On `map-client/e24-m7-t2c1` (from `master` after T2b's #1443). Eight sequences e
   end; `town_hero_hover` 0x5C7250, `town_garrison_hover_other` 0x5C8080 whole; the resource bar's
   areas (0x558D5A); the frame step's deadline (0x5D33B1); the outline's draw (0x5C32AA).
 - **Built** (design §7.16): `h3_map_view::town::hover`, `town::sequence`, `View::step_outlined`
-  (`Piece::outline`); the eleven keys (`map.town.building` … `map.garrison.select`) and their
-  place in the viewer's catalogue; the resource bar's areas 1009 to 1015 in the adventure
+  (`Piece::outline`); the eight keys (`map.town.building` … `map.town.resource-hint`) and their
+  place in the viewer's catalogue, Split's and the bars' texts by the garrison bars' keys (M6
+  T1c1's `map.garrison.hint.*`, merged from `master` during the task); the resource bar's areas 1009 to 1015 in the adventure
   layout; `h3-map-view town-frames <id>`; `h3map.py drawn` over the town sequences
   (`drawn_town_sequences`, `sequences.toml`'s `drawn`, `timelines/drawn.txt`). MCL-STUB-200 (a
   dwelling's hover's creature, T2c2's).

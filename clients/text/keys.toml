@@ -1052,13 +1052,10 @@ id = "map.town.recruit"
 args = { creature = "text" }
 original = [{ at = "TCOMMAND:21", printf = ["creature"] }]
 
-# The panel's (design §7.8): Split with no stack selected (TCOMMAND 3), a list slot's town
-# (TCOMMAND 4), Exit (TCOMMAND 8), the income (GENRLTXT 256), a creature cell's (GENRLTXT 589 with
-# the creature's singular: `town_creature_panel` 0x5C5B40 sets it).
-[[key]]
-id = "map.town.split"
-original = [{ at = "TCOMMAND:3" }]
-
+# The panel's (design §7.8): a list slot's town (TCOMMAND 4), Exit (TCOMMAND 8), the income
+# (GENRLTXT 256), a creature cell's (GENRLTXT 589 with the creature's singular:
+# `town_creature_panel` 0x5C5B40 sets it). Split's and the bars' texts are the garrison bars'
+# (`map.garrison.hint.*`, M6's army dialog's keys).
 [[key]]
 id = "map.town.view"
 args = { town = "text" }
@@ -1095,21 +1092,6 @@ original = [
     { form = "date", at = "HELP:316" },
 ]
 
-# A garrison bar's hover with no stack selected (`town_screen_hover`'s 0x5C797E to 0x5C7B95,
-# `town_garrison_hover_other` 0x5C8080): an empty portrait or slot (TCOMMAND 11), a hero or a
-# stack "Select %s (in garrison)" (12) or "(visiting)" (32).
-[[key]]
-id = "map.garrison.empty"
-original = [{ at = "TCOMMAND:11" }]
-
-[[key]]
-id = "map.garrison.select"
-args = { name = "text" }
-contexts = ["garrison", "visiting"]
-original = [
-    { form = "garrison", at = "TCOMMAND:12", printf = ["name"] },
-    { form = "visiting", at = "TCOMMAND:32", printf = ["name"] },
-]
 
 # The date's status window (E24 M3 T5b2; docs/epics/E24-design.md §4.9, 0x450DD0): the day's or the
 # week's word and its number ("Day 3", "Week 2": the words `word.day`, `word.week`); the kingdom's

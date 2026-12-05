@@ -618,10 +618,11 @@ by whole sequences of §7.13.
   end at its release or at Exit's click; the numbers the timelines hold and `differences` from
   them; every other press, the keys Up, Down and Space and a right press with a box refused as
   `Unmodelled`); the keys `map.town.building`, `map.town.special` (BLDGSPEC 11 f + b − 17 by
-  `<faction>-<building>`), `map.town.recruit`, `map.town.split`, `map.town.view`,
-  `map.town.exit`, `map.town.daily-income`, `map.town.growth-hint`, `map.town.resource-hint`,
-  `map.garrison.empty`, `map.garrison.select`; the resource bar's seven areas in the adventure
-  layout. `h3-map-view town-frames <id>` replays a sequence from its kept live part (a still's at
+  `<faction>-<building>`), `map.town.recruit`, `map.town.view`, `map.town.exit`,
+  `map.town.daily-income`, `map.town.growth-hint`, `map.town.resource-hint`, and for Split and the
+  bars the garrison bars' (`map.garrison.hint.split-army`, `.empty`, `.select-garrison`,
+  `.select-visiting`: M6 T1c1's, merged meanwhile); the resource bar's seven areas in the
+  adventure layout. `h3-map-view town-frames <id>` replays a sequence from its kept live part (a still's at
   250) and its situation (the town's name, Red's towns, the heroes' names: the map's or the
   type's), fails when the numbers differ from the timeline's (from the load on: `due`,
   `counters`, `shown`, `hovered`, `cursor`, `top`, Exit's item; at 0 the town's memory) and writes

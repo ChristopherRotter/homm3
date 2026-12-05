@@ -53,19 +53,27 @@ const FACTIONS: [&str; 9] = [
     "conflux",
 ];
 
-/// The string catalogue's keys the hover shows texts by (`clients/text/keys.toml`).
-pub const KEYS: [&str; 11] = [
+/// The string catalogue's keys the hover shows texts by (`clients/text/keys.toml`); Split's and the
+/// bars' are the garrison bars' ([`HINTS`]).
+pub const KEYS: [&str; 8] = [
     "map.town.building",
     "map.town.special",
     "map.town.recruit",
-    "map.town.split",
     "map.town.view",
     "map.town.exit",
     "map.town.daily-income",
     "map.town.growth-hint",
     "map.town.resource-hint",
-    "map.garrison.empty",
-    "map.garrison.select",
+];
+
+/// The garrison bars' keys the town's hover shows too (`crate::army::KEYS`' among them: the army
+/// dialog's, M6's): Split with no stack selected, an empty portrait or slot, a hero or a stack of
+/// the upper bar, of the lower.
+pub const HINTS: [&str; 4] = [
+    "map.garrison.hint.split-army",
+    "map.garrison.hint.empty",
+    "map.garrison.hint.select-garrison",
+    "map.garrison.hint.select-visiting",
 ];
 
 /// A zone PCX's pixels (8-bit: the click map takes its non-zero ones).
@@ -351,7 +359,7 @@ pub fn item_text(item: u16, facts: &Facts<'_>, texts: &Catalogue) -> Option<Stri
             .into_iter()
             .find(|&(b, _)| stands(facts, b))
             .map_or_else(String::new, |(_, w)| word(w)),
-        id::INCOME => texts.text(KEYS[6], &none),
+        id::INCOME => texts.text(KEYS[5], &none),
         _ if (id::CELLS..id::CELLS + CELLS - 1).contains(&item)
             || (id::GROWTHS..id::GROWTHS + CELLS - 1).contains(&item) =>
         {
@@ -367,17 +375,17 @@ pub fn item_text(item: u16, facts: &Facts<'_>, texts: &Catalogue) -> Option<Stri
                 .flatten()
                 .map_or_else(String::new, |c| {
                     let name = texts.text(&format!("creature.{c}"), &Args::new().count(1));
-                    texts.text(KEYS[7], &Args::new().text("creature", &name))
+                    texts.text(KEYS[6], &Args::new().text("creature", &name))
                 })
         }
         _ if item == id::CELLS + CELLS - 1 || item == id::GROWTHS + CELLS - 1 => return None,
         _ if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
             let town = facts.top.saturating_add(usize::from(item - id::SLOTS));
             let name = facts.towns.get(town).map_or("", String::as_str);
-            texts.text(KEYS[4], &Args::new().text("town", name))
+            texts.text(KEYS[3], &Args::new().text("town", name))
         }
-        id::SPLIT => texts.text(KEYS[3], &none),
-        id::EXIT => texts.text(KEYS[5], &none),
+        id::SPLIT => texts.text(HINTS[0], &none),
+        id::EXIT => texts.text(KEYS[4], &none),
         AMOUNTS..=DATE => resource_hint(item - AMOUNTS, texts),
         _ if (AREAS..AREAS + 7).contains(&item) => resource_hint(item - AREAS, texts),
         _ if Some(item) == upper.crest
@@ -405,14 +413,23 @@ fn resource_hint(n: u16, texts: &Catalogue) -> String {
         .get(usize::from(n))
         .copied()
         .unwrap_or_default();
-    texts.text(KEYS[8], &Args::new().context(context))
+    texts.text(KEYS[7], &Args::new().context(context))
+}
+
+/// The key of a bar's "Select %s (…)": the upper bar's "(in garrison)", the lower's "(visiting)".
+fn select_key(side: &str) -> &'static str {
+    if side == "garrison" {
+        HINTS[2]
+    } else {
+        HINTS[3]
+    }
 }
 
 /// A portrait's text: "Empty" without a hero, else "Select %s (<side>)".
 fn portrait(hero: Option<&str>, side: &str, texts: &Catalogue) -> String {
     hero.map_or_else(
-        || texts.text(KEYS[9], &Args::new()),
-        |name| texts.text(KEYS[10], &Args::new().text("name", name).context(side)),
+        || texts.text(HINTS[1], &Args::new()),
+        |name| texts.text(select_key(side), &Args::new().text("creature", name)),
     )
 }
 
@@ -421,7 +438,7 @@ fn slot(side: Side<'_>, n: u16, which: &str, texts: &Catalogue) -> Option<String
     let army = side.army?;
     let [creature, count] = army.get(usize::from(n)).copied().unwrap_or([-1, 0]);
     let Ok(creature) = u32::try_from(creature) else {
-        return Some(texts.text(KEYS[9], &Args::new()));
+        return Some(texts.text(HINTS[1], &Args::new()));
     };
     let name = if creature > 150 {
         String::new()
@@ -429,7 +446,7 @@ fn slot(side: Side<'_>, n: u16, which: &str, texts: &Catalogue) -> Option<String
         let count = if count == 1 { 1 } else { 2 };
         texts.text(&format!("creature.{creature}"), &Args::new().count(count))
     };
-    Some(texts.text(KEYS[10], &Args::new().text("name", &name).context(which)))
+    Some(texts.text(select_key(which), &Args::new().text("creature", &name)))
 }
 
 #[cfg(test)]

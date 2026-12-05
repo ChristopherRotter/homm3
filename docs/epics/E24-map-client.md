@@ -400,6 +400,7 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   the item that takes the mouse by the bit 2 as the kept states show it, the texts' facts) and
   `town::sequence` (`Screen`: the poll, then the inputs, then the clock in each millisecond; the
   numbers compared with the timelines; what it refuses as `Unmodelled` until T2c2 and T2c3); the
-  eleven hover keys (`map.town.special`'s 45 forms by `<faction>-<building>`); the resource bar's
+  eight hover keys (`map.town.special`'s 45 forms by `<faction>-<building>`; Split's and the bars'
+  the garrison bars' `map.garrison.hint.*`); the resource bar's
   areas in the adventure layout; `h3-map-view town-frames` and `drawn`'s comparison of every
   frame ours writes with the recorded screen in effect; the cursor hidden through the fade.
