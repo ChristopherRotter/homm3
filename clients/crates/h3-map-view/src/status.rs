@@ -205,15 +205,16 @@ impl OtherArt {
     /// agree): the glass one frame up while below (value − left) × (glass's frames − 1) / value,
     /// `left` the points its heroes have left (at most the value), never down; the sand one frame
     /// on, round its frames.
+    /// A human's (its value 0) is not stepped: its sand and glass hidden (0x4536F0's human
+    /// branch, design §5.2).
     #[must_use]
     pub fn stepped(&self, status: TurnStatus, left: i32) -> TurnStatus {
+        if status.value <= 0 {
+            return status;
+        }
         let value = i64::from(status.value);
         let left = i64::from(left).min(value);
-        let below = if value > 0 {
-            (value - left) * i64::from(self.glass.saturating_sub(1)) / value
-        } else {
-            0
-        };
+        let below = (value - left) * i64::from(self.glass.saturating_sub(1)) / value;
         let glass = if i64::from(status.glass) < below {
             status.glass.saturating_add(1)
         } else {
@@ -401,14 +402,25 @@ pub fn window<'l>(
 
 /// Another player's turn's window (0x453250): the crest's, the sand's and the glass's frames.
 fn turn_window(status: TurnStatus) -> Shown {
-    Shown {
+    let mut shown = Shown {
         frames: BTreeMap::from([
             (id::CREST, status.crest),
             (id::SAND, status.sand),
             (id::GLASS, status.glass),
         ]),
         ..Shown::default()
+    };
+    // A human's turn (its value 0: `status_other_turn_step` 0x4536F0 hides the sand and the
+    // glass for a human; design §5.2; MCL-Q97 (b)'s replay in a hot seat, §5.50).
+    if status.value <= 0 {
+        let hidden = State {
+            hidden: true,
+            ..State::default()
+        };
+        shown.states.insert(id::SAND, hidden);
+        shown.states.insert(id::GLASS, hidden);
     }
+    shown
 }
 
 /// A resource found's window (`status_resource_create` 0x451220): its text; with a resource (at

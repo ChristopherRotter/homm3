@@ -7,7 +7,7 @@ use super::*;
 use alloc::collections::BTreeMap;
 
 use crate::art::{MapArt, Piece, TileArt};
-use crate::live::{Boat, Explored, Facing, Live, LiveBoat, Moment, TurnStatus, Walking};
+use crate::live::{Boat, Calendar, Explored, Facing, Live, LiveBoat, Moment, TurnStatus, Walking};
 use crate::objects::{DrawLists, Shapes};
 use crate::replay::Replay;
 use crate::status::OtherArt;
@@ -472,9 +472,15 @@ fn kind_5s_step() {
         3000,
     );
     assert_eq!((s.sand, s.glass), (0, 9));
-    // Points left past the value count as the value; a value of 0 (a human's) holds the glass.
+    // Points left past the value count as the value; a value of 0 (a human's, MCL-Q97 (b)) is not
+    // stepped: its sand and glass hidden.
     assert_eq!(art.stepped(built, 9999).glass, 0);
-    assert_eq!(art.stepped(TurnStatus { value: 0, ..built }, 0).glass, 0);
+    let human = TurnStatus {
+        value: 0,
+        sand: 3,
+        ..built
+    };
+    assert_eq!(art.stepped(human, 0), human);
 }
 
 #[test]
@@ -1096,6 +1102,89 @@ fn a_hot_seat_s_human_after_a_computer_s_turn_in_sight_is_covered() {
     assert!(s.drawn.cover.is_none() && !s.drawn.computer && s.drawn.message.is_none());
     assert_eq!(s.hero.map(|h| h.at), Some(Pos { x: 4, y: 4, z: 0 }));
     assert!(ms > 1662);
+}
+
+#[test]
+fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
+    // MCL-Q97 (b) (the user, 2026-12-05; design §5.50): `ai-walk`'s Blue taken for another
+    // human whose turn a hot seat's view of Red's missed, on a one-minute clock: Red's cover and
+    // box first (the cover made of the live part), Blue's walk after its OK, uncovered (kind 5
+    // with Blue's crest, its sand and glass not stepped: a human's), then Red's day uncovered,
+    // the turn's clock started only there.
+    let (mut start, ..) = computing("ai-walk");
+    start.seat = Some(HandOver {
+        boxes: vec![(0, turns::laid("Red's turn.", h3_ui::message::Style::Ok))],
+        sample: None,
+        timed: true,
+        framed: None,
+    });
+    start.clock = Some(TurnClock {
+        limit: 60_000,
+        running: false,
+        tick: 0,
+        left: None,
+        chat: Vec::new(),
+        sample: None,
+        expired: Vec::new(),
+        hosted: true,
+        expiry: None,
+    });
+    if let Status::Turn(status) = &mut start.turns[0].turn.status {
+        status.value = 0;
+    }
+    let replay = NextTurn {
+        turn: Turn {
+            at: 0,
+            player: 0,
+            kingdom: start.kingdom.clone(),
+            status: Status::Date(DateStatus { frame: 0 }),
+            week: Calendar::Named(0),
+            month: Calendar::Named(0),
+            heroes: None,
+            boats: None,
+        },
+        message: None,
+        heroes: Vec::new(),
+        walks: Vec::new(),
+        taken: Vec::new(),
+        flags: Vec::new(),
+        lost: Vec::new(),
+        boats: Vec::new(),
+        list: None,
+        first: true,
+        open: false,
+        cover: Some(Cover {
+            replay: true,
+            ..Cover::default()
+        }),
+    };
+    start.turns.insert(0, replay);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=100 {
+        l.run(t, &[]).unwrap();
+    }
+    let s = l.state(100);
+    assert!(s.drawn.cover.is_some() && s.drawn.message.is_some());
+    assert_eq!((s.player, s.shown, s.timer), (0, Some(0), Some(false)));
+    assert!(l.ai.is_none() && l.timer_at().is_none());
+    l.run(101, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(102, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    let mut t = 102;
+    let s = l.state(t);
+    assert!(l.ai.is_some() && s.drawn.cover.is_none() && s.drawn.message.is_none());
+    assert_eq!(s.player, 1);
+    while l.ai.is_some() {
+        assert_eq!(l.state(t).other, Some([1, 0, 0]), "{t} ms");
+        assert_eq!(l.timer_at(), None, "{t} ms");
+        t += 1;
+        l.run(t, &[]).unwrap();
+        assert!(t < 5_000, "the replay never ends");
+    }
+    let s = l.state(t);
+    assert_eq!((s.player, s.timer), (0, Some(true)));
+    assert_eq!(l.timer_at(), Some(t));
+    assert!(t >= 1_600, "{t} ms");
+    assert!(s.drawn.cover.is_none() && !s.drawn.computer);
 }
 
 #[test]

@@ -5302,3 +5302,28 @@ Xvfb on `judgement-day.window.txt`: the two battles' latest frame 39.7 and 51.9 
 14.0 to 27.7 ms after (the load 156 to 298 ms on its thread); the view's set-up 30 to 44 ms, the
 replies 1 to 2 ms. **Checks:** `check.sh` with the originals, the scoped verify, `h3play`'s
 tests; the window game's replay byte for byte.
+
+### MCL-Q97 (b) — another human's moves after a hot seat's cover (2026-12-05)
+
+The user changed MCL-Q97's answer at M8 T0 (the original's slip: no reason not to show another
+human's moves; in play for every profile) and confirmed the design as proposed: the cover, its
+box and the wait first, then the other humans' walks in the viewer's sight as a computer's turn
+(Enemy speed, the other-turn panel with the mover's crest), then the turn's own start, its clock
+last. **Built** (design §5.50's "MCL-Q97 (b)"): T11b's start from where a view was last seen
+undone (`HotSeat::start_of`, `passing`, `seen` removed; play's views from where they were left
+again); `Painter::play_seat` covers a view whose record since begins with another's turn by a
+cover made of the live part (`Cover::replay`, the viewer's box) and gives a human's turn kind 5's
+value 0; the loop (`timeline::hand`) starts no clock at a replay's cover, plays the turns after it
+at its start (`Loop::turn_proceed`) and times the viewer's day from its start after them
+(`Loop::ai_end`); kind 5 with the value 0 hides its sand and glass and is not stepped
+(`status::turn_window`, `OtherArt::stepped`); window's count of a record's known turns leaves a
+replay's cover out. **Tests:** the loop's
+`a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start`, the status window's
+`another_player_s_turn_s_window` (a human's: the sand and glass hidden), `OtherArt::stepped`'s
+(a human's not stepped), the hot seat's
+`a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again` (Red's view from where
+it was left after Blue's End Turn: Blue's walk in it) and play's
+`a_week_s_first_view_keeps_its_cover_s_box_for_the_player` on Judgement Day (Blue's cover and box
+to 2 000 ms, Red's day-8 walk after the OK, uncovered, kind 5 with Red's crest not stepped, then
+Blue's day with the week's box). The recorded `seat-walk-in-sight` keeps the original's (the
+viewer of recordings replays nothing at a recorded hand-over).

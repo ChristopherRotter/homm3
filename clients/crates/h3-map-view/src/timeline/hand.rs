@@ -11,7 +11,10 @@
 //! boxes over the covered picture (MCL-Q71) and the turn's start ([`Loop::day_start`]), its
 //! date's window built once more than a day's (MCL-Q72: recorded). The game's first turn
 //! (a [`NextTurn::first`] made of the live part, [`super::Cover::opening`]) is covered so too, its
-//! kingdom and selection kept, move hero drawn enabled under it (E24 M5 T9b).
+//! kingdom and selection kept, move hero drawn enabled under it (E24 M5 T9b). A play's view
+//! set up again where the record since holds another's turn first (MCL-Q97 (b), the user
+//! 2026-12-05: [`super::Cover::replay`]) is covered so too, its box the viewer's, and after the
+//! wait plays the turns its view missed before its own start, the clock started only there.
 //!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
 
@@ -162,7 +165,8 @@ impl Loop {
     /// The start after the wait (0x4C7862 to 0x4C78F0): what is left of the cover's sound ended
     /// (`wait_for_sample`'s `AIL_end_sample`, E24 M5 T9b), the minimap drawn over the shield (the
     /// view's corner as it stands), sleep, cast and End Turn enabled (move hero as it stood:
-    /// `panels::STARTED`), the clock started; then the timed events and the turn's start
+    /// `panels::STARTED`), the clock started (not before a replay: at the viewer's own start
+    /// after it, MCL-Q97 (b)); then the timed events and the turn's start
     /// ([`Loop::hand_events`]).
     fn hand_start(&mut self, t: u32) -> Result<(), Unplayable> {
         if let Some(handing) = &mut self.handing {
@@ -177,17 +181,30 @@ impl Loop {
         self.drawn.computer = false;
         self.draw_minimap();
         self.drawn.cover = self.covered;
-        self.timer = self.seat.as_ref().is_some_and(|s| s.timed);
-        // The turn's clock started (E24 M5 T5 part five, design §5.32).
-        self.timer_start(t);
+        if !self.replaying() {
+            self.timer = self.seat.as_ref().is_some_and(|s| s.timed);
+            // The turn's clock started (E24 M5 T5 part five, design §5.32).
+            self.timer_start(t);
+        }
         self.hand_events(t)
+    }
+
+    /// Whether the hand-over under way is a replay's cover ([`super::Cover::replay`]).
+    fn replaying(&self) -> bool {
+        self.handing
+            .as_ref()
+            .and_then(|h| h.next.cover.as_ref())
+            .is_some_and(|c| c.replay)
     }
 
     /// The next timed event's box over the covered picture (MCL-Q71: its resources added and the
     /// resource bar drawn with them as it opens), or after the last the turn's start: the cover
     /// gone, the turn's end its human left, the start's date window built once more (MCL-Q72),
     /// [`Loop::day_start`], then the actions given during the wait (dropped by a box the start or
-    /// an event opens: E24 M5 T8, F4, R4-4).
+    /// an event opens: E24 M5 T8, F4, R4-4). After a replay's cover (MCL-Q97 (b)) the cover gone,
+    /// the turns after it played as after End Turn ([`Loop::turn_proceed`]: another's in sight,
+    /// then the viewer's start uncovered), the actions given during the wait dropped (a
+    /// computer's turn takes none).
     pub(super) fn hand_events(&mut self, t: u32) -> Result<(), Unplayable> {
         let Some(mut handing) = self.handing.take() else {
             self.idle_message(t);
@@ -218,6 +235,9 @@ impl Loop {
         // The adventure's cursor again before the start's boxes (recorded: `seat-new-week`'s
         // week's box gives it back at its close; `adventure_mouse_again` 0x419570 last).
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        if next.cover.as_ref().is_some_and(|c| c.replay) {
+            return self.turn_proceed(t);
+        }
         let ended = self.ends.remove(&next.turn.player).unwrap_or_default();
         // The start's full redraw builds the date's window once more than a day's (MCL-Q72:
         // recorded, three `newday.wav` in the start's millisecond; not read).

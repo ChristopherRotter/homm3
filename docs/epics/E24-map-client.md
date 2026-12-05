@@ -151,7 +151,9 @@ user's machine (kits `m5` to `m5e`), the last two findings reproduced in the san
 fix (T13). Its review list was accepted at the closure with the user's conditions (the archive's
 end); its follow-ups in the lane queue: the visit's end as `visit_and_update` draws it (done
 2026-12-05, design §5.55), the battle loaded without a freeze (done 2026-12-05, design §5.56),
-MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50).
+MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50), MCL-Q97 (b) (the user's
+change: another human's moves played after the viewer's cover; done 2026-12-05, design §5.50,
+the log's "MCL-Q97 (b)").
 
 ### M6 — the hero's screens (refined 2026-12-04, M6 T0, with the user; the sub-lane `map-client-sub1`)
 
@@ -419,3 +421,13 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   `map.town.resource-help`, `.list-help`, `.growth-*`, `.fort-name` and `map.town.special`'s
   hordes; a list scrolled to towns no still kept drawn by their situation's pictures;
   `town-frames` reads the packs (`--packs`).
+
+**M8's** (queued for its closure, T9):
+
+- Another human's moves at a hot seat's hand-over (MCL-Q97 (b), M5's follow-up, *provisional*;
+  design §5.50): the viewer's cover first (`Cover::replay`, made of the live part), the turns its
+  view missed played after the wait as a computer's (its walk speed, Blackout Computer hiding
+  them, a computer's music track, the busy cursor), kind 5 for a human with its sand and glass
+  hidden; the clock from the viewer's start after them; a hero sighted in another's turn standing
+  on its sighting tile from the view's start; the timed events' boxes (none in play yet,
+  `MCL-STUB-8`) to go after the replay once read.

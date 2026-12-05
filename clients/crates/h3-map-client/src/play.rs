@@ -359,8 +359,9 @@ fn played(
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
-        // Since E24 M5 T11b (design §5.50): from where it was last seen, if later.
-        let from = hot.start_of(player, left.remove(&player.index()));
+        // From where it was left: another human's moves since are played after its cover (MCL-Q97
+        // (b), the user 2026-12-05; design §5.50: T11b's start from where it was last seen undone).
+        let from = left.remove(&player.index());
         let mut viewed = Viewed {
             from,
             shown: hot.seat(player).map_or(0, hot_seat::Seat::turns),
