@@ -1,0 +1,266 @@
+# Experiment batch GAM-3, part e (E10 T16; design note docs/epics/E10-design.md §52, survey
+# docs/rules/surveys/E10-bonus.md §6 rows GAM-3-6 and GAM-3-7): the computer's difficulty factors
+# on its day's income. A single scenario (Red human, Blue the computer's), three games: Impossible
+# read from day 2 to day 8, then Easy and Expert read on day 2. Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's code reading of Heroes3.exe (§1.4: the computer's resource bonus at
+# 0x4B8E4F, only above Hard, for a colour neither human nor defeated: wood (offset 6) and ore
+# (offset 4) first gain t div 7, plus 1 when k < t mod 7, t = trunc(7w / 4), k = (the day of the
+# week + offset) mod 7; then each of the six resources but gold i (offset 6 - i) gains s div 7,
+# plus 1 when k < s mod 7, s = (difficulty - 2) x its income after the quarter; the gold
+# `player_gold_income` 0x4C7930 x 0.75 on Easy, x 1.25 on Expert, x 1.5 on Impossible, crt_ftol).
+# The rules it bears on: the computer's resource bonus and gold factor (survey §9: `-001`, `-002`
+# once the computer's factors are in).
+#
+# | row     | settles  | the reading                                    | otherwise                     |
+# | GAM-3-6 | D-94     | Blue's income (w = 6 wood, 6 ore) on days 2 to | the wiki's and VCMI's added   |
+# |         |          | 8 (the week's days 2 to 7, then week 2's day   | raises (D-94): 64 or 65 a     |
+# |         |          | 1): wood 11, 10, 9, 9, 9, 9, 11; ore 9, 11,    | week each, about 9.2 a day    |
+# |         |          | 11, 10, 9, 9, 9 (by the week's days 1 to 7:    | (64.5 / 7), not these lists   |
+# |         |          | wood 11, 11, 10, 9, 9, 9, 9 and ore 9, 9, 11,  |                               |
+# |         |          | 11, 10, 9, 9: 68 each a week); gold 750 (500 x |                               |
+# |         |          | 1.5) while only the Village Hall stands        |                               |
+# | GAM-3-7 | §1.4     | day 2's gold 375 on Easy, 625 on Expert; wood  | no factor (500), or other     |
+# |         | (the     | and ore 6 and 6 on Easy (no raise below        | factors                       |
+# |         | wiki     | Expert), 9 and 8 on Expert (the week's day 2)  |                               |
+# |         | agrees)  |                                                |                               |
+#
+# **The map** (36 x 36, grass; no teams). Blue's Inferno BT (entrance (7, 7); `buildings = []`:
+# the Village Hall alone, its 500 gold a day; no Tavern, so no Town Hall before day 3, and the
+# Inferno's Resource Silo gives mercury, never wood or ore; not a main town: no hero generated)
+# and Blue's eight placed heroes on row 10 (columns 2 to 9: Fiona, Rashka, Marius, Ignatius, Calh,
+# Pyre, Nymus, Ash; creature or spell specialists, no secondary skill, no artifact): eight, the
+# most a player may have, so the computer hires none (a hired Estates or gold specialist would
+# move the gold). A rock wall (column 12 and row 12, from the map's edge) shuts them in with
+# their town. Blue's three sawmills (at (20, 5), (26, 5), (32, 5)) and three ore pits (at (20,
+# 15), (26, 15), (32, 15)), flagged by Blue from the start, lie outside every wall: 6 wood and 6
+# ore a day before the raise, which no hero can change. Red's Castle RT (entrance (7, 28), the
+# Village Hall alone) and Red's GAM-3-7 (Orrin, specialty skill Archery) at (7, 31), shut in by
+# rock (row 22 and column 12). Nobody can reach a mine, a pile or another object; Red never moves.
+
+[map]
+name = "E10 batch GAM-3e"
+description = "Engine-generated experiment map (E10, batch GAM-3, part e): the computer's difficulty factors on its day's income. Single scenario (Red human, Blue the computer's), difficulty Impossible, then Easy and Expert; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "impossible"
+instructions = [
+    "Copy `E10-batch-GAM-3e.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue the computer's), difficulty **Impossible** (game 1), then the map started anew on **Easy** (game 2) and on **Expert** (game 3). Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's memory (the capture harness, `clients/capture/batches/E10-batch-GAM-3e.toml`, E10 T16): Blue's day's income (player +0x108, computed at each day's start for every player not defeated), its treasury (player +0x9C), its town's buildings and its hero list (player +0x8), read on Red's turn of each day, and the date.",
+    "Red never moves: End Turn on each of Red's turns; the computer plays its own.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.patch]]  # Blue's wall: column 12
+terrain = "rock"
+from = [12, 0]
+to = [12, 12]
+
+[[map.patch]]  # Blue's wall: row 12
+terrain = "rock"
+from = [0, 12]
+to = [11, 12]
+
+[[map.patch]]  # Red's wall: row 22
+terrain = "rock"
+from = [0, 22]
+to = [11, 22]
+
+[[map.patch]]  # Red's wall: column 12
+terrain = "rock"
+from = [12, 22]
+to = [12, 35]
+
+[[map.town]]  # BT: Blue's, the Village Hall alone
+entrance = [7, 7]
+faction = "inferno"
+owner = "blue"
+buildings = []
+
+[[map.town]]  # RT: Red's, the Village Hall alone
+entrance = [7, 28]
+faction = "castle"
+owner = "red"
+buildings = []
+
+[[map.ownable]]  # Blue's first sawmill
+picture = "AVMsawg0"
+at = [20, 5]
+owner = "blue"
+
+[[map.ownable]]  # Blue's second sawmill
+picture = "AVMsawg0"
+at = [26, 5]
+owner = "blue"
+
+[[map.ownable]]  # Blue's third sawmill
+picture = "AVMsawg0"
+at = [32, 5]
+owner = "blue"
+
+[[map.ownable]]  # Blue's first ore pit
+picture = "AVMore0"
+at = [20, 15]
+owner = "blue"
+
+[[map.ownable]]  # Blue's second ore pit
+picture = "AVMore0"
+at = [26, 15]
+owner = "blue"
+
+[[map.ownable]]  # Blue's third ore pit
+picture = "AVMore0"
+at = [32, 15]
+owner = "blue"
+
+# --- GAM-3-6: Impossible, days 2 to 8 ---------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-3-6"
+title = "The computer's wood and ore raise on Impossible, days 2 to 8, three sawmills and three ore pits (D-94)"
+questions = ["GAM-3-6", "D-94"]
+procedure = [
+    "Game 1, Impossible. Day 1, Red's turn: note Blue's drawn bonus, its treasury, its income (not yet computed), its town's buildings and its heroes.",
+    "End Turn on each of Red's turns. On Red's turn of each day 2 to 8: note Blue's day's income (player +0x108), its treasury, its town's buildings, its heroes and the date.",
+]
+record = [
+    { field = "day 1, Blue's start (bonus, handicap, faction, first hero); its treasury" },
+    { field = "day 1, Blue's income; BT's buildings; Blue's heroes" },
+    { field = "day 2, Blue's income; the date" },
+    { field = "day 2, Red's income (a human, no factor)" },
+    { field = "day 2, Blue's treasury" },
+    { field = "day 2, BT's buildings; Blue's heroes" },
+    { field = "day 3, Blue's income; the date" },
+    { field = "day 3, Blue's treasury" },
+    { field = "day 3, BT's buildings; Blue's heroes" },
+    { field = "day 4, Blue's income; the date" },
+    { field = "day 4, Blue's treasury" },
+    { field = "day 4, BT's buildings; Blue's heroes" },
+    { field = "day 5, Blue's income; the date" },
+    { field = "day 5, Blue's treasury" },
+    { field = "day 5, BT's buildings; Blue's heroes" },
+    { field = "day 6, Blue's income; the date" },
+    { field = "day 6, Blue's treasury" },
+    { field = "day 6, BT's buildings; Blue's heroes" },
+    { field = "day 7, Blue's income; the date" },
+    { field = "day 7, Blue's treasury" },
+    { field = "day 7, BT's buildings; Blue's heroes" },
+    { field = "day 8, Blue's income; the date" },
+    { field = "day 8, Blue's treasury" },
+    { field = "day 8, BT's buildings; Blue's heroes" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.4, compounding; w = 6 wood and 6 ore a day, difficulty 4): Blue's income
+  on days 2 to 8 (the week's days 2 to 7, then week 2's day 1): **wood 11, 10, 9, 9, 9, 9, 11**,
+  **ore 9, 11, 11, 10, 9, 9, 9**; by the week's days 1 to 7 wood 11, 11, 10, 9, 9, 9, 9 and ore
+  9, 9, 11, 11, 10, 9, 9 (68 each a week: day 8's equals day 1's, which the game never
+  computes); the rare four 0 (no income; a Resource Silo the computer builds gives 1 mercury,
+  then 1 or 2 by the day); gold **750** (500 x 1.5) while BT holds the Village Hall alone (a Town
+  Hall from day 3 at the earliest: 1 000 x 1.5 = 1 500). Day 1's income is not computed. Red's
+  day 2 income: 500 gold, the rest 0 (a human: no factor). Blue's treasury on day n: day n-1's
+  plus day n's income, less what Blue spent on its turn of day n-1.
+- **Otherwise** (D-94: the wiki and VCMI add the quarter and the 2/7: 6 + 1.5 + 1.71 a day, 64
+  or 65 a week): another per-day list, its week's sum 64 or 65, not 68.
+- **The engine**: the reading's, once the computer's factors are built (survey §9).
+"""
+[encounter.hero]
+type = "Fiona"
+specialty = "creature Hell Hound"
+owner = "blue"
+at = [2, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Rashka"
+specialty = "creature Efreeti"
+owner = "blue"
+at = [3, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Marius"
+specialty = "creature Demon"
+owner = "blue"
+at = [4, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Ignatius"
+specialty = "creature Imp"
+owner = "blue"
+at = [5, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Calh"
+specialty = "creature Gog"
+owner = "blue"
+at = [6, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Pyre"
+specialty = "creature Ballista"
+owner = "blue"
+at = [7, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Nymus"
+specialty = "creature Pit Fiend"
+owner = "blue"
+at = [8, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+[[encounter.also]]
+type = "Ash"
+specialty = "spell Bloodlust"
+owner = "blue"
+at = [9, 10]
+primary = [1, 1, 1, 1]
+army = [["Imp", 1]]
+
+# --- GAM-3-7: Easy and Expert, day 2 ----------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-3-7"
+title = "The computer's gold factor on Easy and Expert, day 2, a town with the Village Hall alone (§1.4)"
+questions = ["GAM-3-7"]
+procedure = [
+    "Game 2: the map started anew on Easy. End Turn; on day 2, Red's turn: note Blue's day's income, its treasury, its town's buildings and its heroes.",
+    "Game 3: the map started anew on Expert; the same.",
+]
+record = [
+    { field = "Easy, day 2, Blue's income; the difficulty; the date" },
+    { field = "Easy, day 2, Blue's treasury" },
+    { field = "Easy, day 2, BT's buildings; Blue's heroes" },
+    { field = "Expert, day 2, Blue's income; the difficulty; the date" },
+    { field = "Expert, day 2, Blue's treasury" },
+    { field = "Expert, day 2, BT's buildings; Blue's heroes" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.4; the wiki agrees on the gold): day 2's gold **375** on Easy (500 x
+  0.75), **625** on Expert (500 x 1.25); wood and ore **6 and 6** on Easy (no raise below
+  Expert), **9 and 8** on Expert (difficulty 3, the week's day 2: wood 6 + 2 + 1, ore 6 + 1 + 1);
+  the rare four 0.
+- **Otherwise**: no factor (500), other factors; for the Expert wood and ore D-94's added raise.
+- **The engine**: the reading's, once the computer's factors are built (survey §9).
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [7, 31]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]
