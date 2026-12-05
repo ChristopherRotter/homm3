@@ -72,6 +72,14 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane itself, E10 T17; **small, any time**): the scoped verify's
+  coverage gate reports 20 regions of the lane's crates as never executed (`h3-adventure`'s
+  `state/flags.rs` 59 and `state/rewards.rs` 652, `h3-game`'s `state/cast.rs` 161,
+  `town/capture.rs` 61 and `town/hire.rs` 464 (the town lane's modules), `h3-heroes`' `spells.rs`
+  325 and 339): only
+  `h3-protocol`'s tests execute them (measured with `cargo llvm-cov test -p h3-protocol`), so CI's
+  full coverage passes and every scoped run fails. A unit test in the owning crate for each makes
+  the scoped gate green again (the trap in `TRAPS.md` goes with it).
 - 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`, `cross-lane` with the user's consent (AI-Q52);
   **in your paths, for your review; one decision yours**): (1) `h3_game::default_answer`'s
   level-up (`legal.rs`) reads the hero's army counted (`h3_heroes::counted_worth`: 1 000 and 500

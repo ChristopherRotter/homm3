@@ -1740,3 +1740,13 @@ refinement. The inbox trimmed: the notes settled by E10 (the market's recipients
 needs, increments 1 to 3; the starting bonus's Artifact without a hero, A-66), by E31 T4c (the
 battle sides' leave question), the reviews of merged changes with nothing to do and the
 informational notes moved to `QUEUE-ARCHIVE.md`; the property seeds' notes taken into F1 to F3.
+
+**Verify** (`--scope adventure --summary --with-original-data`, the branch's code): every step
+passed (test 387 s, determinism 553 s, bench-check 784 s, original-data 54 s: the three
+`original/` replays and the shipped maps' checks) but coverage: 20 regions of `h3-adventure`,
+`h3-game` and `h3-heroes`, none touched by T17, never executed by the scope's crates' tests. Since
+2026-12-04 the gate runs only the logic crates' and the `coverage_tests` adapters' tests, and
+`cargo llvm-cov test -p h3-protocol` executes all 20 (`h3-protocol`, a logic crate, is the server
+lane's): CI's full coverage covers them, the scoped gate cannot. A trap in `TRAPS.md`; the lane's
+own tests for them an inbox note.
+

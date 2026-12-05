@@ -22,7 +22,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-05 — E10 increment 3, round 7: T17, the audit; increment 3 and E10 closed
 
-Baseline: `master` 3c28f68 (#1435 merged at the start; its engine code verified by CI on 58deedf, the setup's duplicate stopped). Staged 12 originals at the start (`Heroes3.exe` SHA-256 equal). The user: T17 whole (decision 63); after E10 the inbox's fixes before E12 (decision 64). Every exit criterion held; one gap closed (§50's property: no choice, no change); two catalog pointers; ADR-0017 and `docs/06-security.md` as built; E10 closed; F1 to F5 queued, the inbox trimmed (58 → 46 KB). Records: `E10-log.md`. **In progress:** the two pull requests (verify, open, CI).
+Baseline: `master` 3c28f68 (#1435 merged at the start; its engine code verified by CI on 58deedf, the setup's duplicate stopped). Staged 12 originals at the start (`Heroes3.exe` SHA-256 equal). The user: T17 whole (decision 63); after E10 the inbox's fixes before E12 (decision 64). Every exit criterion held; one gap closed (§50's property: no choice, no change); two catalog pointers; ADR-0017 and `docs/06-security.md` as built; E10 closed; F1 to F5 queued, the inbox trimmed (58 → 46 KB). The scoped verify passed but coverage: 20 regions only `h3-protocol`'s tests execute (a trap, an inbox note). Records: `E10-log.md`.
 
 ### 2026-12-05 — E10 increment 3, round 6: T16, batch GAM-3
 
