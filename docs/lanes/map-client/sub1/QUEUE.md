@@ -62,15 +62,41 @@ and the right press as the engine's commands, the dialog hosted in play in place
 `crate::army_play`; twenty-two recordings more exact, Leave Guards walked off and on again;
 MCL-Q202, MCL-STUB-101).
 
-### E24 M6 T2 — the recruit dialog
+### E24 M6 T2 — the recruit dialog (cut by the user at its start, 2026-12-05: T2a, T2b)
 
-- **Scope:** the recruit dialog for a dwelling's and a Refugee Camp's hire (GAM-DEC-008,
-  `Decision`'s hire, `HireAnswer`; the dwelling's hire question play asks since M5 T6e1 leads to
-  it), its counts, cost and maximum, built so that the town screen's recruitment (M7) opens the
-  same dialog with a town's dwelling; read, recorded and compared.
-- **Acceptance:** a hire in play in place of its notice; its recordings exact; the dialog's entry
-  for a town's dwelling told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1 (T1a to T1c, done). **Status:** next (its cut confirmed with the user at its start).
+The recruit dialog for a dwelling's and a Refugee Camp's hire (GAM-DEC-008, `Decision::Hire`,
+`HireAnswer`; the dwelling's hire question play asks since M5 T6e1 leads to it), its counts, cost
+and maximum, built so that the town screen's recruitment (M7) opens the same dialog with a town's
+dwelling; read, recorded and compared. The user's choices at T2's start: two pieces, the seam as
+T1c's (drawn and recorded with its controls first, then the purchase and play), and **the War
+Machine Factory taken in T2** (its machines through the same dialog and decision). The reading:
+design §6.4.
+
+#### E24 M6 T2a — the dialog read, drawn and recorded
+
+**Done** 2026-12-05 (the log's "M6 T2a": `h3_ui::recruit`, `h3_map_view::recruit`,
+`h3-map-view recruit`, `h3map.py recruit`; eighteen recordings exact).
+
+#### E24 M6 T2b — the purchase, the dialog in play and the War Machine Factory
+
+- **Scope:** read `recruit_dialog_proc`'s purchase (0x550B0E on: a war machine's branch, the
+  backpack's box GENRLTXT 327, `army_can_take` and the no-room box GENRLTXT 426 (18 for the
+  Portal), the payment, the count lowered, one card closing and several staying open; the
+  amount 0 with one card closing) and `creature_type_dialog_create` 0x5F4210 (the cards' creature
+  dialog: a left press on the selected card, held by the right button); Recruit as the engine's
+  `HireAnswer::Buy` and Cancel as `Close` (`h3_ui::recruit::Answer::Recruit`, `Cancel`,
+  `Creature`), the dialog refreshed from the engine's view after a purchase; the dialog hosted in
+  play in place of its notice (as `crate::army_play`: the question's `Question::window`, the
+  cards stepped by the host, `h3_ui::stats::Steps`), the status window's army after; the War
+  Machine Factory's three machines (its question, their cards and shared count, the artifact
+  given); a Refugee Camp's dialog (its creature drawn at the map's start: the harness writes the
+  engine's into the original's game, or reads the original's); an ally's read-only dialog (the
+  engine's teams: the situation's map to carry them); `sub2/QUEUE.md`'s inbox told the dialog's
+  entry for a town's dwelling (`h3_map_view::recruit::open` with `HireSeen::Town`; the town's
+  Recruit closes the dialog even with two creatures, `recruit_dialog_init_town`'s +0x90: read).
+- **Acceptance:** a hire in play in place of its notice; its recordings exact (the purchases'
+  closed by the armies and the treasury after, as T1c2's); the inbox told.
+- **Depends on:** T2a. **Status:** next.
 
 ### E24 M6 T3 — the hero screen
 

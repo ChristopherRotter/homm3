@@ -37,6 +37,7 @@ pub mod hot_seat;
 mod paint;
 pub mod play;
 pub mod records;
+pub mod recruit;
 pub mod render;
 pub mod script;
 pub mod sequences;

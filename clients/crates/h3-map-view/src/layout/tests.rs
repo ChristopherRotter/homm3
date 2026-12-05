@@ -211,6 +211,20 @@ font_palette = "game.pal"
 split = "iDv6432.def"
 ok = "iOK6432.def"
 
+[recruit]
+picture = "TPrcrt.pcx"
+towns = ["CrBkgNeu.pcx", "CrBkgCas.pcx"]
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
+status = "StatBar.pcx"
+button_back = "Box64x32.pcx"
+bar = { id = 559, at = [176, 279], size = [135, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+max = "ircbtns.def"
+recruit = "iBY6432.def"
+cancel = "iCN6432.def"
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]

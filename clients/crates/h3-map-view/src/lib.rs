@@ -81,6 +81,7 @@ pub mod panels;
 pub mod picks;
 pub mod reach;
 pub mod record;
+pub mod recruit;
 pub mod replay;
 pub mod scene;
 pub mod sequence;

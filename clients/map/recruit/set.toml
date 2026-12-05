@@ -1,0 +1,151 @@
+# The map's recruit dialog (E24 M6 T2a; design §6.4; the runbook's "The recruit dialog"): each a
+# situation of this folder (Red's one hero stepped by `step` onto a source, its hire question
+# accepted by Enter), then `inputs` in their order (`h3-map-view recruit`'s: `hover`, `click`,
+# `press`, `move` a spot, an item's name, `card:<i>` or `x,y` from the dialog's corner; `release`;
+# `type` characters; `key` a key's name), the frozen clock stepped after each; `pointer` "keep"
+# leaves it at the last spot (its cursor's square masked), else parked off the screen. `differing`
+# the pixels inside the box ours draws otherwise. drawn.txt holds ours' digests (`--record`).
+
+[[dialog]]
+id = "open"
+situation = "recruit-archers"
+step = "up"
+differing = 0
+why = "As it opens on an own Archers' Tower: one card, gold alone, Recruit disabled."
+
+[[dialog]]
+id = "golems"
+situation = "recruit-golems"
+step = "up"
+differing = 0
+why = "An own Golem Factory: four cards, the first selected."
+
+[[dialog]]
+id = "card"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:card:2"]
+differing = 0
+why = "The third card clicked: selected, its frame the brighter, its title, count and cost."
+
+[[dialog]]
+id = "card-max"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:card:3", "click:max"]
+differing = 0
+why = "The last card selected, then Max: the most of its count and the treasury."
+
+[[dialog]]
+id = "max-card"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:max", "click:card:1"]
+differing = 0
+why = "Max, then the second card: the amount back to 0, the bar reset to its most."
+
+[[dialog]]
+id = "max"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:max"]
+differing = 0
+why = "Max: the amount the most, the available 0, the totals, Recruit enabled."
+
+[[dialog]]
+id = "max-key"
+situation = "recruit-archers"
+step = "up"
+inputs = ["key:m"]
+differing = 0
+why = "M, Max's hotkey, with the edit not pressed."
+
+[[dialog]]
+id = "arrow"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:right", "click:right"]
+differing = 0
+why = "The bar's right arrow twice: one at each release."
+
+[[dialog]]
+id = "drag"
+situation = "recruit-archers"
+step = "up"
+inputs = ["press:220,287", "move:280,287", "release"]
+differing = 0
+why = "The track pressed, the thumb dragged to the mouse, the value its nearest tick."
+
+[[dialog]]
+id = "typed"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:amount", "type:4"]
+differing = 0
+why = "The edit pressed, a digit typed: \"0\" and 4 make 4."
+
+[[dialog]]
+id = "typed-over"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:amount", "type:99"]
+differing = 0
+why = "Past the most: held to it."
+
+[[dialog]]
+id = "typed-back"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:amount", "type:5", "key:backspace"]
+differing = 0
+why = "BackSpace on the last digit: 0, Recruit disabled again."
+
+[[dialog]]
+id = "typed-unpressed"
+situation = "recruit-archers"
+step = "up"
+inputs = ["type:3"]
+differing = 0
+why = "A digit typed with the edit not pressed: whether it has the focus at the opening."
+
+[[dialog]]
+id = "hint-max"
+situation = "recruit-archers"
+step = "up"
+inputs = ["hover:max"]
+pointer = "keep"
+differing = 0
+why = "The status line over Max."
+
+[[dialog]]
+id = "hint-recruit"
+situation = "recruit-archers"
+step = "up"
+inputs = ["hover:recruit"]
+pointer = "keep"
+differing = 0
+why = "The status line over the disabled Recruit."
+
+[[dialog]]
+id = "hint-cancel"
+situation = "recruit-archers"
+step = "up"
+inputs = ["hover:cancel"]
+pointer = "keep"
+differing = 0
+why = "The status line over Cancel."
+
+[[dialog]]
+id = "angels"
+situation = "recruit-angels"
+step = "up"
+inputs = ["click:max"]
+differing = 0
+why = "Angels: their gem beside the gold, the most 1 (the dwelling's count)."
+
+[[dialog]]
+id = "poor"
+situation = "recruit-poor"
+step = "up"
+differing = 0
+why = "Nothing in the treasury: the most 0, Max, Recruit and the bar disabled."

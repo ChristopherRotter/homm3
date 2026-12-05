@@ -603,7 +603,14 @@ impl MessageBox {
 /// bottom, the left, the right; *provisional*: the frame's drawer 0x450130 not read, the
 /// recordings' pixels).
 #[must_use]
-pub fn outline([x, y]: [i32; 2], [w, h]: [i32; 2], palette: &str) -> [Draw; 4] {
+pub fn outline(at: [i32; 2], size: [i32; 2], palette: &str) -> [Draw; 4] {
+    outline_in(at, size, palette, FRAME_ENTRY)
+}
+
+/// A frame's one-pixel outline as [`outline`] in the game palette's entry `entry` (E24 M6 T2a: the
+/// recruit dialog's frames, `game_palette16` +0x5A and +0x64, entries 31 and 36).
+#[must_use]
+pub fn outline_in([x, y]: [i32; 2], [w, h]: [i32; 2], palette: &str, entry: u32) -> [Draw; 4] {
     let (right, bottom) = (x.saturating_add(w - 1), y.saturating_add(h - 1));
     [
         [x, y, w, 1],
@@ -614,7 +621,7 @@ pub fn outline([x, y]: [i32; 2], [w, h]: [i32; 2], palette: &str) -> [Draw; 4] {
     .map(|rect| Draw::Fill {
         rect,
         palette: String::from(palette),
-        entry: FRAME_ENTRY,
+        entry,
     })
 }
 
@@ -1026,6 +1033,22 @@ impl Open {
             Some(&id) => outcome(self.input.key(&mut self.message.shown, id, by)),
             None => Outcome::Nothing,
         }
+    }
+
+    /// A key down that is button `id`'s own hotkey (E24 M6 T2a: the recruit dialog's Max, its
+    /// `def_button_create` hotkey; `by` the key whose release clicks): the button goes down, as
+    /// [`Open::key`]'s, unless it is disabled or not in the box.
+    pub fn key_on(&mut self, id: u16, by: &str) -> Outcome {
+        let there = self
+            .message
+            .dialog
+            .items
+            .iter()
+            .any(|i| matches!(i, Item::Button(b) if b.id == id));
+        if !there || self.message.shown.state(id).disabled {
+            return Outcome::Nothing;
+        }
+        outcome(self.input.key(&mut self.message.shown, id, by))
     }
 
     /// A key up: the button its key held clicks (0x45659F), drawn up first.

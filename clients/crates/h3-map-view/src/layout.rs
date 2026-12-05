@@ -72,6 +72,9 @@ pub struct AdventureLayout {
     /// The army dialog's assets and fonts (E24 M6 T1c1, design §6.3: `garrison_dialog_create`
     /// 0x5CE830, `army_full_dialog_create` 0x5D0B40).
     pub army: crate::army::ArmyLayout,
+    /// The recruit dialog's assets, fonts and bar (E24 M6 T2a, design §6.4: the hire dialog's
+    /// window 0x54E850).
+    pub recruit: h3_ui::recruit::RecruitLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).
