@@ -1256,24 +1256,32 @@ fn summon_boat_is_cast_on_the_walk_s_first_step_only_and_ends_the_walk_either_wa
 
 /// The town tests' 4 × 4 map with the sea on (0, 3) and (1, 3), red's T0 on (1, 1) (its spot
 /// (0, 3)) with its Shipyard built or not, red's map Shipyard on (3, 2) (its boat tile (1, 3)),
-/// red's hero on (0, 2) and `gold` gold.
+/// red's hero on (0, 2) and `gold` gold; the original computer's slips on (AI-QUIRK-1).
 fn harbour(built: bool, gold: u32) -> (GameRuleset, GameState) {
-    harbour_of(crate::town::tests::towns_rules(), built, gold)
+    harbour_of(harbour_rules(0, true), built, gold)
 }
 
 /// [`harbour`] on the town fixture whose Shipyard costs `price` gold.
 fn dear_harbour(price: u32, built: bool, gold: u32) -> (GameRuleset, GameState) {
+    harbour_of(harbour_rules(price, true), built, gold)
+}
+
+/// The town fixture's rules, its Shipyard costing `price` gold, the original computer's slips
+/// on when `slips` (`computer::tests::with_slips`).
+fn harbour_rules(price: u32, slips: bool) -> GameRuleset {
     let mut towns = crate::town::tests::town_pack(false);
     for town in &mut towns.towns {
         for building in &mut town.buildings {
-            if building.roles.shipyard {
+            if building.roles.shipyard && price > 0 {
                 building.cost = vec![(crate::tests::key("t:gold"), price)];
             }
         }
     }
-    let core = crate::town::tests::towns_core_pack(false);
-    let rules = crate::town::tests::rules_with_adventure(core, &towns, |_| ());
-    harbour_of(rules, built, gold)
+    let mut core = crate::town::tests::towns_core_pack(false);
+    if slips {
+        crate::computer::tests::with_slips(&mut core);
+    }
+    crate::town::tests::rules_with_adventure(core, &towns, |_| ())
 }
 
 /// [`harbour`] on `rules`.
@@ -1365,6 +1373,52 @@ fn a_boat_mark_s_price_is_the_boat_s_and_an_unbuilt_shipyard_s_by_the_player_s_w
     assert_eq!(price(true, p(0, 3)), -2020);
     assert_eq!(price(false, p(1, 3)), -2020);
     assert_eq!(price(true, p(2, 2)), -200_000);
+}
+
+// covers: CPU-WLK-007, CPU-WLK-006
+#[test]
+fn without_ai_quirk_1_a_boat_mark_s_price_counts_a_town_only_where_it_makes_boats() {
+    // Every resource weighs 2; the Shipyard costs 500 gold, never built.
+    let price = |gold: u32, pos: Pos| {
+        let (rules, state) = harbour_of(harbour_rules(500, false), false, gold);
+        let record = Record::default();
+        let weights = vec![fixture::tenths(20); rules.core().resources().len()];
+        let on_map = state.adventure().hero(HERO).unwrap();
+        let details = state.hero(HERO).unwrap();
+        let hero = Fighter { on_map, details };
+        let valued =
+            crate::computer::artifacts::Valued::new(&state, &rules, (&record, &weights), hero);
+        let asked = crate::computer::towns::Asked {
+            hero: &valued,
+            record: &record,
+        };
+        purchase(asked, pos)
+    };
+    // Its cost and the boat's within the treasury: both counted, as read.
+    assert_eq!(price(10_000, p(0, 3)), -3020);
+    // Not within it: the town makes no boats and nothing else at its spot (as read −3 020).
+    assert_eq!(price(0, p(0, 3)), -200_000);
+    assert_eq!(price(0, p(1, 3)), -2020);
+    // The walk buys where the price was counted: the town's Shipyard first.
+    let (rules, state) = harbour_of(harbour_rules(500, false), false, 10_000);
+    let mut plans = Plans::default();
+    let mut turn = turn();
+    let boarding = Walk {
+        marks: vec![p(0, 3), p(1, 3)],
+        ..walk(vec![node(
+            p(0, 3),
+            REACHED | BOAT | PLACE | FROM_PLACE,
+            300,
+        )])
+    };
+    let build = call((&state, &rules), (&mut turn, &mut plans), boarding);
+    assert!(matches!(
+        build,
+        Resumed::Command(GameCommand::Town(h3_towns::TownCommand::Build {
+            town: T0,
+            ..
+        }))
+    ));
 }
 
 /// One call after `command` of red's, applied.

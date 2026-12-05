@@ -149,3 +149,102 @@ the hero screen (flags 0, 0), the exchange (1, 1) and the garrisons (E08 survey 
   `Move` (the source emptied), Escape, 12 345 Peasants (the neutral frame, five digits) and Pixies
   (Conflux's frame). Settled: the place (177, 20), the creatures standing (group 2's frame 0 read
   at every capture), the caret always at the text's end.
+
+## 6.3 The army dialog (M6 T1c1, read 2026-12-05)
+
+One dialog for a join's group with no room (`army_full_dialog` 0x5D11D0: a local army of seven
+slots, the group as one stack in its first free slot), a reward's creatures with no room
+(`army_dialog_with` 0x5D12B0 from `grant_rewards`, title flag 0) and an own mine's Leave Guards
+(the same from `visit_mine` 0x4A3A00, flag 1, the mine record's army): `army_full_dialog_create`
+0x5D0B40 over `garrison_dialog_create` 0x5CE830 (the map garrison's exchange is the other caller,
+M6 T4), its vtable 0x643854, run modally with the arrow cursor (`mouse_set_cursor(0, 1)`). Read
+whole at T1c1: the constructors, `garrison_dialog_hover` 0x5D05F0, `garrison_dialog_proc`
+0x5D0910; the town manager's `town_garrison_hover` 0x5C7400 and `town_garrison_hover_other`
+0x5C8080 again for their texts; `town_garrison_click` 0x5D4C10's select (mode 0).
+
+- **The window:** `dialog_construct` at **(125, 102)**, 549 × 392, flags 0x12 (a shadow). The
+  dialog keeps the hero (+0x60) and its flag +0x6C (1 for the army dialog, 0 for an exchange):
+  the hover's texts by it. The two bars are the **town manager's** (+0x11C the upper, +0x120 the
+  lower; its +0x38, the town, 0): the selection, the hover and the split mode are the town
+  screen's fields (+0x124 to +0x138, +0x19C the click's mode, +0x1C4 the split mode, +0x144 the
+  status text's buffer), all reset at the build (+0x12C, +0x134, +0x124 to 0; +0x130, +0x138,
+  +0x128 to −2; +0x1C4 to 0).
+- **The items, in order:** `garrison.pcx` (0x94, at (0, 0), the dialog's size) in the **viewing
+  player's** colours (0x200/0xD with `viewing_player`); `crest58.def` 0x64 at (28, 126), 58 × 64;
+  a picture 0x7C (no file) at (28, 222), 58 × 64, the lower bar's portrait; the upper slots
+  `twcrport.def` 0x65 + i at (92 + 62 i, 126), 58 × 64, frame 0; their counts 0x6C + i at
+  (92 + 62 i, 175), 58 × 20, `Verd10B.fnt`, colour 4, align 2, empty; their frames
+  `twcrport.def` 0x73 + i, frame 1, on the slots; the lower slots 0x7E + i at (92 + 62 i, 222),
+  counts 0x85 + i at (92 + 62 i, 271), frames 0x8C + i the same way; `TStatBar.pcx` 200 at (7,
+  369), 535 × 19; the status text 201 at (0, 369), 549 × 19, `smalfont.fnt`, colour 4, centred,
+  empty; Split 0x9A (`iDv6432.def`, frames 0 and 1, the hotkey scan code 0x20) at (88, 314),
+  64 × 32, **disabled at the build** (0x200/5 with 0x1000); OK 0x7802 (`iOK6432.def`, frames 0
+  and 1, closing, Enter) at (399, 314), 64 × 30. No upper portrait 0x7A and no portrait frames
+  0x7B, 0x7D (the town screen's): the bars' code hides items that are not there.
+- **The title** (`army_full_dialog_create`): a text 0xCB at (0, 20), the dialog's width × 30,
+  `medfont.fnt`, colour 7, centred: GENRLTXT 710 ("Leave Guards") with the flag, else GENRLTXT 36
+  with the creature of the **first** filled slot of the upper army, its singular for a count of 1
+  (+0x14), else the plural (+0x18); an empty army gives the empty name.
+- **The bars** (`garrison_interface_create`, design §7.7's functions): the upper at (153, 228)
+  (the dialog's corner + (28, 126)), kind 0xA1 (the crest), its picture and owner the hero's
+  owner (+0x22), no hero, the given army, first id 0x64; the lower at (153, 324), kind 0xA2, the
+  hero's portrait (+0x34), its owner, the hero, its army (+0x91), first id 0x7C. Their drawing
+  is §7.7's (`garrison_bar_draw` and the rest; M7's to build, `map-client-sub2`): the crest at
+  the owner's frame, the portrait, each slot's picture (creature + 2) and count, the frames.
+- **The hover** (`garrison_dialog_hover`, at every mouse move over another item or with other
+  keys held than the last, and again after every click): the mode −2 first. An upper frame
+  (0x73 + i) or a lower one (0x8C + i), the bar's army there: with a stack selected (+0x130 ≥ 0)
+  of the current player's bar, `town_garrison_hover` (the target noted; its split argument the
+  split mode or Shift or Ctrl held), else `town_garrison_hover_other`. The portrait 0x7C: the
+  mode 4 (the hero screen), **no text written**: the buffer's last text shown again. Split: with
+  nothing selected TCOMMAND 3 ("Split army"), else TCOMMAND 0 with the selected stack's plural.
+  `0x7800` (the town screen's Exit; never this dialog's OK 0x7802): TCOMMAND 8. Anything else,
+  **the OK included**: the text emptied. Then the text into 201, items 200 to 201 drawn, their
+  rectangle (7, 369, 535, 19) shown.
+- **The texts with nothing selected** (`town_garrison_hover_other`, the flag 1): a filled slot
+  TCOMMAND 33 ("Select %s (discarded creatures)") above, 34 ("… (hero's army)") below, with the
+  singular for a count of 1, else the plural; the mode 0 (select). An empty slot: TCOMMAND 11
+  ("Empty"), the mode −2. (The flag 0, an exchange's: 12 above, 32 below.)
+- **The texts with a stack selected** (`town_garrison_hover`, no town): the **last** stack is the
+  lower bar's only one with the target in the other bar. The same slot: TCOMMAND 4 ("View %s",
+  plural), mode 1. The same creature: split, TCOMMAND 0 (singular), mode 5; the last, TCOMMAND 1,
+  mode −1; else TCOMMAND 2 ("Combine %s armies", singular), mode 2. An empty slot: split,
+  TCOMMAND 3, mode 5; the last, TCOMMAND 5 ("Cannot move last army to garrison"), mode −1; else
+  TCOMMAND 6 ("Move %s", plural), mode 3. Another creature (with split too): TCOMMAND 7
+  ("Exchange %s with %s", the selected's plural then the target's), mode 3. Both bars are the
+  hero's owner's, so the owner tests always pass here.
+- **The procedure** (`garrison_dialog_proc`, after `dialog_proc_base`): a mouse move over another
+  item or with other keys: the hover. A left click (0x200/0xC) on a slot's frame or the
+  portrait: `town_garrison_click` in the hover's mode, then the hover again. Split's command
+  (0x200/0xD on 0x9A): the split mode on, both bars drawn again with the selected stack's
+  creature (§7.7: every empty slot's frame and every other slot of that creature's, the selected
+  none). A right click (0x200/0xE) on a slot's frame with a stack: `creature_dialog` held at (119,
+  20) (no Dismiss; T1c2); on the portrait: the click in the hover's mode.
+- **Select** (`town_garrison_click` mode 0): the hovered bar and slot become the selected; both
+  bars' selected places −2, the selected bar's its slot, both drawn again (§7.7: the selected
+  place's frame); Split enabled (0x200/6 with 0x4008) for a stack of the current player's bar,
+  else disabled (0x200/5). The modes 1 to 5 (view with Dismiss, merge, move or swap, the hero
+  screen, split) are T1c2's.
+- **Ours (T1c1):** `h3_map_view::army` (the map's crate: its bars are M7's `h3_map_view::garrison`,
+  `map-client-sub2`'s, which T1c1 builds on): `layout` the items in the executable's order (the
+  title last), the bars by `garrison::show`, their selection's frames by `garrison::frames` (added
+  to sub2's module at T1c1: whoever came first); `Open` the town manager's logic for this dialog
+  (the hover's texts and modes, the select, Split's mode; *provisional* here until M7 T2c shares
+  it with the town screen); `of` from the engine's `Decision::ArmyDialog`
+  (the group above by slot, the hero's army below, the hero's owner, its type's large portrait:
+  a map's own portrait is MCL-Q61's, T3; the title by the decision's mine); the hit test the
+  topmost item whose area holds the point, hidden or disabled ones too. The status line over the
+  portrait and the OK as the original's (MCL-Q201). `h3-map-view army` (the engine's `MoveHero`
+  one tile onto the mine or the event, then the inputs). *Not built (T1c2):* the clicks' modes 1
+  to 5, the right press's creature dialog, the OK's `Close`, the dialog in play.
+- **Recorded (T1c1; the runbook's "The army dialog"):** twenty-five recordings
+  (`clients/map/army/set.toml`), each **exact** at the first round (0 pixels in the dialog's box):
+  as it opens (Leave Guards with no guards; make room for six Unicorns, the title's plural; one
+  Unicorn and twenty Dwarves, its singular), the hover's texts with nothing selected (an upper
+  stack's plural and singular, a lower's, an empty slot, Split, the OK emptied, the portrait
+  keeping the last, the background), a press's select (the frame, Split enabled, the hover again:
+  View), with a stack selected (a move to each bar, an exchange in a bar and across, Split's text,
+  the hero's last stack's two refusals and its move in its own bar), Split's click (the split
+  mode's frames, its hover over an empty slot and over another creature) and Shift. Settled: the
+  place (125, 102), the counts' and the status line's colour 4, an event's empty box before the
+  dialog (closed by Enter), the pointer parked off the dialog emptying the status line.
