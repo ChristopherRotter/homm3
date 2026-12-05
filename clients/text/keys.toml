@@ -2236,6 +2236,18 @@ original = [{ at = "MINENAME:1" }]
 id = "stats.dismiss"
 original = [{ at = "GENRLTXT:13" }]
 
+# The split dialog (E24 M6 T1b2; docs/epics/E24-design-m6.md §6.2): its title, also the OK's status
+# text, with the creature's plural (`split_dialog_create` 0x4498B4, `split_dialog_proc` 0x44A3B9),
+# and the Cancel's status text (0x44A3F1).
+[[key]]
+id = "split.title"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:257", printf = ["creature"] }]
+
+[[key]]
+id = "split.cancel"
+original = [{ at = "GENRLTXT:258" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

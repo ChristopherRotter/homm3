@@ -709,5 +709,63 @@ class CreatureDialogs(unittest.TestCase):
             self.assertEqual(h3map.creature_drawn_digests(), kept)
 
 
+class SplitDialogs(unittest.TestCase):
+    """E24 M6 T1b2: the split dialog's recordings, their entries checked, the inputs' points for
+    ours, the cursor's mask and drawn.txt read back as written."""
+
+    def entries(self, text):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "SPLIT", Path(tmp)):
+            (Path(tmp) / "set.toml").write_text(text)
+            return h3map.split_entries()
+
+    def test_the_kept_set_reads(self):
+        ids = [e["id"] for e in h3map.split_entries()]
+        self.assertIn("ok", ids)
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_an_entry_s_refusals(self):
+        base = 'id = "a"\nsituation = "s"\n'
+        kept = self.entries(f'[[dialog]]\n{base}from = 0\nto = 2\ninputs = ["key:enter", '
+                            f'"release", "type:12", "click:4,5"]\npointer = "keep"\n')[0]
+        self.assertEqual(kept["to"], 2)
+        for rest, why in [("from = 0\nto = 7\n", "past 6"), ("from = 1\nto = 1\n", "twice"),
+                          ("from = 0\nto = 1\nother = 1\n", "unknown"),
+                          ('from = 0\nto = 1\ninputs = ["jump:1"]\n', "no input"),
+                          ('from = 0\nto = 1\ninputs = ["release:1"]\n', "no input"),
+                          ('from = 0\nto = 1\ninputs = ["key:tab"]\n', "no such key"),
+                          ('from = 0\nto = 1\npointer = "away"\n', "`pointer`")]:
+            with self.assertRaises(ValueError) as refused:
+                self.entries(f"[[dialog]]\n{base}{rest}")
+            self.assertIn(why, str(refused.exception))
+
+    def test_ours_take_the_points_on_the_screen(self):
+        corner = [177, 20]
+        self.assertEqual(h3map.split_ours_input("press:120,202", corner), "press:297,222")
+        for kept in ("click:ok", "type:12,3", "release", "key:enter"):
+            self.assertEqual(h3map.split_ours_input(kept, corner), kept)
+
+    def test_the_cursor_s_square_is_masked(self):
+        import numpy as np
+
+        screen = np.ones((600, 800), dtype=np.uint16)
+        self.assertIs(h3map.split_masked(screen, None), screen)
+        masked = h3map.split_masked(screen, [100, 50])
+        self.assertEqual(int((masked == 0).sum()), 48 * 48)
+        self.assertEqual(int(masked[42:90, 92:140].sum()), 0)
+        self.assertEqual(int(screen.sum()), 600 * 800)
+        box = [90, 40, 60, 60]
+        self.assertNotEqual(h3map.split_digest(screen, box, None, None),
+                            h3map.split_digest(screen, box, None, [100, 50]))
+        self.assertEqual(h3map.split_digest(screen, None, "0:0:8", None),
+                         h3map.split_digest(masked, None, "0:0:8", [1, 1]))
+
+    def test_the_digests_written_read_back(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "SPLIT", Path(tmp)):
+            self.assertEqual(h3map.split_drawn_digests(), {})
+            kept = {"b": ("00ff", [177, 20], None), "a": ("abcd", [177, 20], [207, 288])}
+            h3map.write_split_digests(kept)
+            self.assertEqual(h3map.split_drawn_digests(), kept)
+
+
 if __name__ == "__main__":
     unittest.main()

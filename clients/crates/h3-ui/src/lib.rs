@@ -42,6 +42,7 @@ pub mod message;
 pub mod music;
 pub mod paint;
 pub mod scrollbar;
+pub mod split;
 pub mod sprite;
 pub mod stats;
 pub mod text;

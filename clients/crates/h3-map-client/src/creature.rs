@@ -185,18 +185,35 @@ fn centre(message: &MessageBox, id: u16) -> Result<[i32; 2], String> {
         .ok_or_else(|| format!("the dialog has no item {id}"))
 }
 
-fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
-    let path = &options.file;
+/// A situation's game begun by the engine in-process for a dialog drawn from Red's view (the
+/// creature dialog's, since E24 M6 T1b2 the split dialog's): the rules, the state, Red's view,
+/// the game's manifest and Red's hero `hero` (its index in Red's hero list).
+pub(crate) struct Begun {
+    /// The rules (the repository's packs, faithful).
+    pub rules: h3_game::GameRuleset,
+    /// The game begun.
+    pub state: GameState,
+    /// Red's view of it.
+    pub view: h3_protocol::wire::game::GameObservation,
+    /// The game's manifest.
+    pub manifest: h3_protocol::wire::game::GameManifest,
+    /// Red's hero's id.
+    pub hero: u16,
+}
+
+/// The situation `path`'s map written (the shipped maps read from `install`), imported and begun
+/// by the engine with the packs of `packs` (Complete's, faithful), Red's view observed.
+pub(crate) fn begin(
+    path: &Path,
+    (install, packs): (&Path, &Path),
+    hero: usize,
+) -> Result<Begun, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let situation = Situation::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let bytes = h3_map::writer::gzip(&crate::situation::map_bytes(
-        &situation,
-        &options.install,
-        &[],
-    )?);
+    let bytes = h3_map::writer::gzip(&crate::situation::map_bytes(&situation, install, &[])?);
     let ids = PACKS.map(String::from);
-    let rules = h3_files::adventure::load_rules(&options.packs, &ids, PROFILE)
-        .map_err(|e| format!("{}: {e}", options.packs.display()))?;
+    let rules = h3_files::adventure::load_rules(packs, &ids, PROFILE)
+        .map_err(|e| format!("{}: {e}", packs.display()))?;
     let raw = h3_map::read(&bytes, &Limits::default()).map_err(|e| e.to_string())?;
     let setup = h3_map::import(&raw, &rules).map_err(|e| e.to_string())?;
     let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;
@@ -206,11 +223,32 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
         content_hash: WireU64(engine::content_hash(&bytes)),
         import_version: MAP_IMPORT_VERSION,
     };
-    let game_manifest = manifest(&rules, identity);
+    let manifest = manifest(&rules, identity);
     let hero = *view
         .hero_list
-        .get(options.hero)
-        .ok_or_else(|| format!("Red has no hero {}", options.hero))?;
+        .get(hero)
+        .ok_or_else(|| format!("Red has no hero {hero}"))?;
+    Ok(Begun {
+        rules,
+        state,
+        view,
+        manifest,
+        hero,
+    })
+}
+
+fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
+    let Begun {
+        rules,
+        view,
+        manifest: game_manifest,
+        hero,
+        ..
+    } = begin(
+        &options.file,
+        (&options.install, &options.packs),
+        options.hero,
+    )?;
     let stacks = view
         .adventure
         .heroes

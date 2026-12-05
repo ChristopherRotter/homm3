@@ -1048,3 +1048,30 @@ cast_back = "Box46x32.pcx"
 cast = "icm005.def"
 dismiss = "iViewCr2.def"
 upgrade = "iViewCr.def"
+
+# The split dialog (E24 M6 T1b2, docs/epics/E24-design-m6.md §6.2: `split_dialog_create` 0x449790):
+# its background in the viewing player's colours, the creature's frames by town (the creature
+# dialog's list, 0x68290C), the title's and counts' font, the status line, the bar (0x449C2D: a
+# horizontal bar not blue, `iGPCrDiv.def`'s 16-pixel buttons over `slider.pcx`, no page), the OK and
+# the Cancel.
+[split]
+picture = "GPuCrDiv.pcx"
+towns = [
+    "CrBkgNeu.pcx",
+    "CrBkgCas.pcx",
+    "CrBkgRam.pcx",
+    "CrBkgTow.pcx",
+    "CrBkgInf.pcx",
+    "CrBkgNec.pcx",
+    "CrBkgDun.pcx",
+    "CrBkgStr.pcx",
+    "CrBkgFor.pcx",
+    "CrBkgEle.pcx",
+]
+font = "bigfont.fnt"
+status_font = "smalfont.fnt"
+font_palette = "game.pal"
+status = "StatBar.pcx"
+bar = { id = 6, at = [21, 194], size = [257, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+ok = "iOk6432.def"
+cancel = "iCancel.def"
