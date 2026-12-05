@@ -12,6 +12,7 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, F5's `shared/f5-stop-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.stopped_flight_unguarded` (`QuirkFlag(82)`, ADV-QUIRK-72) appended to `packs/base/core.toml`'s two profiles and `h3-harvest`'s profile text (the harvest check equal); `packs/synthetic` and your replays untouched.
 - 2026-12-05 (the town lane, E09 T74, `town/e09-t74`, docs only; **for your planning: `cross-lane` in `h3-harvest` later**): E09 increment 8's town part v12 (T77a; design note `docs/epics/E09-design.md` §142) harvests the roles `castle_gate` (the Inferno's 22), `morale` and `luck` (the Castle's and Rampart's 26, 2 each) and per faction the puzzle (`puzzle_piece_order` 0x681F64, `puzzle_piece_positions` 0x6818A4 with the pieces' pictures' sizes); the core's artifact flag `grail` (artifact 2) is T76's `shared/`. Each `cross-lane` with the user's consent, this inbox told at the task's start.
 - 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`QuirkFlag(81)`, ADV-QUIRK-71) appended to `packs/base/core.toml`'s two profiles and `h3-harvest`'s profile text (the harvest check equal); `packs/synthetic` and your replays untouched.
 - 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,

@@ -170,6 +170,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.edge_walk_chord",
     "quirk.computer.original_ai_slips",
     "quirk.adventure.route_slips",
+    "quirk.adventure.stopped_flight_unguarded",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -674,6 +675,16 @@ pub const ORIGINAL_COMPUTER_SLIPS: QuirkFlag = QuirkFlag(80);
 /// F4.
 pub const ROUTE_SLIPS: QuirkFlag = QuirkFlag(81);
 
+/// ADV-QUIRK-72 (F5, A-67; the user at F5's checkpoint, ADV-Q69): a flyer whose walk its player
+/// stops on a guarded tile is not attacked. The original tests a flyer's guard only at its move's
+/// planned destination (`after_step_guard_check` 0x480090, the hero's +0x35 to +0x3D), so a walk
+/// stopped short leaves the flyer on the guarded tile unattacked; VCMI 1.7.5's
+/// `CGameHandler::moveHero` lets a flyer's transit step pass its guards alike. On: as the
+/// original; off: the stop is the move's end and the guard there attacks, as the compromise's
+/// cut (E08 decision 407). Class `fix-optional`; read by a stopped walk's end from F5
+/// (ADV-MOV-013).
+pub const STOPPED_FLIGHT_UNGUARDED: QuirkFlag = QuirkFlag(82);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -716,7 +727,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 82);
+        assert_eq!(REGISTRY.len(), 83);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -756,6 +767,7 @@ mod tests {
                 "quirk.rmg.edge_walk_chord",
                 "quirk.computer.original_ai_slips",
                 "quirk.adventure.route_slips",
+                "quirk.adventure.stopped_flight_unguarded",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -796,6 +808,7 @@ mod tests {
                 RMG_EDGE_WALK_CHORD,
                 ORIGINAL_COMPUTER_SLIPS,
                 ROUTE_SLIPS,
+                STOPPED_FLIGHT_UNGUARDED,
             ]
             .map(Some)
         );
@@ -999,7 +1012,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 82);
+        assert_eq!(REGISTRY.len(), 83);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1013,7 +1026,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..82).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..83).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));
