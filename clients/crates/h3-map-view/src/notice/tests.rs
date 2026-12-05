@@ -111,8 +111,9 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
             decline,
         ),
         (
+            // Asked since E24 M6 T2b (`crate::engine::visits::opened`): no notice.
             offer(OfferKind::Hire { creatures: vec![0] }),
-            Some(Notice::Recruit),
+            None,
             decline,
         ),
         (

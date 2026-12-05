@@ -494,7 +494,10 @@ pub fn of_type(sources: &Sources<'_>, creature: u16, modal: bool) -> Option<Stat
         count: 0,
         attack: own(i32::from(battle.attack)),
         defense: own(i32::from(battle.defense)),
-        shots: info.flags.contains(CreatureFlag::Shooter).then_some(own(shots)),
+        shots: info
+            .flags
+            .contains(CreatureFlag::Shooter)
+            .then_some(own(shots)),
         damage: [battle.damage_min, battle.damage_max].map(i32::from),
         health: own(health),
         health_left: health,

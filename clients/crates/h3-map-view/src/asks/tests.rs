@@ -19,6 +19,9 @@ fn texts() -> Catalogue {
         r#""tree-poor-gems": "TREE POOR: gems", "pyramid": "PYRAMID", "tomb": "TOMB", "#,
         r#""tomb-found": "TOMB: {{artifact}}", "tomb-empty": "TOMB0", "#,
         r#""hire": "[{{dwelling}}] recruit {{creature}}?", "#,
+        r#""hire-four": "[{{dwelling}}] {{first}}, {{second}}, {{third}} or {{fourth}}?", "#,
+        r#""hire-camp": "[{{camp}}] recruit {{creature}}?", "#,
+        r#""hire-factory": "FACTORY?", "#,
         r#""joined": "{{amount}} {{creature}} come along.", "#,
         r#""none": "No {{creature}} to hire.", "#,
         r#""no-room": "No room for the {{creature}}", "#,
@@ -36,7 +39,8 @@ fn texts() -> Catalogue {
         r#""artifact": { "70": "Equestrian's Gloves" }, "#,
         r#""bank": { "0": "Cyclops Stockpile" }, "#,
         r#""dwelling1": { "35": "Monastery", "56": "Guardhouse" }, "#,
-        r#""dwelling4": { "1": "Golem Factory" } }"#,
+        r#""dwelling4": { "1": "Golem Factory" }, "#,
+        r#""object": { "78": "Refugee Camp" } }"#,
     );
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -1023,4 +1027,37 @@ fn a_notice_s_box_and_its_answers() {
         (Some(Reply::default()), None)
     );
     assert_eq!((notice.or(&texts), notice.attacker()), (None, None));
+}
+
+#[test]
+fn the_other_hire_questions_tell_their_sources() {
+    // E24 M6 T2b (design §6.4): a dwelling of class 20's four creatures' plurals, a Refugee
+    // Camp's name and creature, a War Machine Factory's question alone; its OK no reply of the
+    // client's (the host's accept), its Cancel the visit's end; each a question (style 2) with
+    // the status window built again first.
+    let texts = texts();
+    let cases = [
+        (
+            Ask::Recruit(Recruit::Four {
+                dwelling: 1,
+                creatures: [0, 8, 139, 0],
+            }),
+            "[Golem Factory] Pikemen, Monks, Peasants or Pikemen?",
+        ),
+        (
+            Ask::Recruit(Recruit::Camp { creature: 8 }),
+            "[Refugee Camp] recruit Monks?",
+        ),
+        (Ask::Recruit(Recruit::Factory), "FACTORY?"),
+    ];
+    for (ask, text) in cases {
+        let told = ask.told(&texts);
+        assert_eq!(told.text, text);
+        assert!(told.pictures.is_empty());
+        assert!(ask.asks() && ask.chooses());
+        assert_eq!(ask.style(), Style::OkCancel);
+        assert!(ask.yes(&tables().map.finds, &texts).is_none());
+        assert_eq!(ask.no(), Some(Reply::default()), "its Cancel ends the visit");
+        assert!(ask.second().is_none());
+    }
 }

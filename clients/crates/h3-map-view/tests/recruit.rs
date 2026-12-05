@@ -280,9 +280,23 @@ fn it_opens_on_the_engines_hire() {
         catalogue: &catalogue,
     };
     let layout = layout();
-    assert!(recruit::open(&sources, &view, (&layout.recruit, 0), Memory::new(Bugs::Original)).is_none());
+    assert!(
+        recruit::open(
+            &sources,
+            &view,
+            (&layout.recruit, 0),
+            Memory::new(Bugs::Original)
+        )
+        .is_none()
+    );
     hiring(&mut view, nowhere(), vec![sold("base:pikeman", 14, 60, 0)]);
-    let open = recruit::open(&sources, &view, (&layout.recruit, 0), Memory::new(Bugs::Original)).unwrap();
+    let open = recruit::open(
+        &sources,
+        &view,
+        (&layout.recruit, 0),
+        Memory::new(Bugs::Original),
+    )
+    .unwrap();
     assert_eq!(open.hire, *recruit::hire(&view).unwrap());
     let shown = &open.dialog.window.message.shown;
     assert_eq!(shown.texts[&TITLE], "Hire many 0");
@@ -294,5 +308,13 @@ fn it_opens_on_the_engines_hire() {
     if let Some(Decision::Hire { hire }) = view.decision.as_mut() {
         hire.creatures[0].creature = 9999;
     }
-    assert!(recruit::open(&sources, &view, (&layout.recruit, 0), Memory::new(Bugs::Original)).is_none());
+    assert!(
+        recruit::open(
+            &sources,
+            &view,
+            (&layout.recruit, 0),
+            Memory::new(Bugs::Original)
+        )
+        .is_none()
+    );
 }

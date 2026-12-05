@@ -7,7 +7,7 @@
 //! - **A decision the view does not ask** ([`Notice::of`]): the engine's window a visit or an
 //!   answer opens (a hire dialog, a University, a market, an Altar of Sacrifice, a Hill Fort, a map
 //!   Tavern, a meeting, an army dialog, a garrison's exchange) and the offers the view does not
-//!   build (a Shipyard's boat; a dwelling's or a Refugee Camp's hire question): its notice, whose OK
+//!   build (a Shipyard's boat; since E24 M6 T2b the hire questions are asked): its notice, whose OK
 //!   closes the decision through the host with its closing answer ([`closing`]: the offer
 //!   declined, the window left or closed), so play goes on. Since E24 M5 T6e1 (design §5.37) a
 //!   guarded object's and a dwelling's guards' fight is no notice: the view asks its question
@@ -40,7 +40,8 @@ pub enum Notice {
     Quests,
     /// The adventure options (the view of the world, the puzzle map, the dig among them).
     Adventure,
-    /// A hire dialog, or a dwelling's or a Refugee Camp's hire question (GAM-DEC-008).
+    /// A hire dialog (GAM-DEC-008): since E24 M6 T2b play hosts the recruit dialog in its place
+    /// (`Question::window`), the notice a fallback where it does not lay out.
     Recruit,
     /// A Shipyard's boat (ADV-SHY-002).
     Shipyard,
@@ -126,8 +127,9 @@ impl Notice {
         KEYS[self as usize]
     }
 
-    /// The notice of `decision` where the view does not ask it: a Shipyard's boat or a hire
-    /// question, and every window but a level-up's; none for a question or choice the view asks
+    /// The notice of `decision` where the view does not ask it: a Shipyard's boat (since E24 M6
+    /// T2b no hire question: the view asks it, `crate::engine::visits::opened`), and every window
+    /// but a level-up's (the hire dialog's play hosts in its place, `Question::window`); none for a question or choice the view asks
     /// (`crate::engine::visits::opened`: since E24 M5 T6e1 a guarded object's, a mine's, a bank's
     /// and a dwelling's guards' fight too; since E24 M5 T8 one it does not ask on its object is
     /// [`Notice::Visit`], by the object's class) and a level-up (its dialog's).
@@ -136,7 +138,6 @@ impl Notice {
         Some(match decision {
             Decision::Offer { offer } => match offer.kind {
                 OfferKind::Boat { .. } => Self::Shipyard,
-                OfferKind::Hire { .. } => Self::Recruit,
                 _ => return None,
             },
             Decision::LevelUp { .. } | Decision::Choice { .. } => return None,

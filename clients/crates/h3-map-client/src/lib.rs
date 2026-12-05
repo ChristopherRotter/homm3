@@ -38,6 +38,7 @@ mod paint;
 pub mod play;
 pub mod records;
 pub mod recruit;
+mod recruit_play;
 pub mod render;
 pub mod script;
 pub mod sequences;

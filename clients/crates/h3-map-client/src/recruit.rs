@@ -539,7 +539,10 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         let hero = army::listed(&begun, &tables, begun.hero);
         lines.push(format!("army hero {hero}"));
         let treasury = begun.view.treasury.iter().map(u32::to_string);
-        lines.push(format!("treasury {}", treasury.collect::<Vec<_>>().join(" ")));
+        lines.push(format!(
+            "treasury {}",
+            treasury.collect::<Vec<_>>().join(" ")
+        ));
     } else {
         for [x, y, w, h] in open.boxes() {
             lines.push(format!("box {x} {y} {w} {h}"));

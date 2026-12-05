@@ -2151,6 +2151,22 @@ id = "map.ask.hire"
 args = { dwelling = "text", creature = "text" }
 original = [{ at = "ADVEVENT:35", printf = ["dwelling", "creature"] }]
 
+# The hire's questions play asks of the other sources (E24 M6 T2b; design §6.4): a dwelling of
+# class 20's (its four creatures' plurals), a Refugee Camp's, a War Machine Factory's.
+[[key]]
+id = "map.ask.hire-four"
+args = { dwelling = "text", first = "text", second = "text", third = "text", fourth = "text" }
+original = [{ at = "ADVEVENT:36", printf = ["dwelling", "first", "second", "third", "fourth"] }]
+
+[[key]]
+id = "map.ask.hire-camp"
+args = { camp = "text", creature = "text" }
+original = [{ at = "ADVEVENT:112", printf = ["camp", "creature"] }]
+
+[[key]]
+id = "map.ask.hire-factory"
+original = [{ at = "ADVEVENT:157" }]
+
 [[key]]
 id = "map.ask.joined"
 args = { amount = "number", creature = "text" }
