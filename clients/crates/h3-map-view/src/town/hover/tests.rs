@@ -270,13 +270,13 @@ fn the_panels_texts() {
     assert_eq!(text(id::FORT, &[9]), some("Castle"));
     assert_eq!(text(id::FORT, &[]), some(""));
     assert_eq!(text(id::INCOME, &[]), some("Daily Income"));
-    // A cell and its text the creature's singular; a hidden cell empty; the eighth nothing.
+    // A cell and its text the creature's singular; a hidden cell empty; the eighth empty too.
     assert_eq!(text(id::CELLS, &[]), some("Pikeman growth"));
     assert_eq!(text(id::GROWTHS, &[]), some("Pikeman growth"));
     assert_eq!(text(id::CELLS + 1, &[]), some(""));
     assert_eq!(text(id::GROWTHS + 6, &[]), some(""));
-    assert_eq!(text(id::CELLS + 7, &[]), None);
-    assert_eq!(text(id::GROWTHS + 7, &[]), None);
+    assert_eq!(text(id::CELLS + 7, &[]), some(""));
+    assert_eq!(text(id::GROWTHS + 7, &[]), some(""));
     // The list's slots: the town at top + n, none past the list.
     assert_eq!(text(id::SLOTS, &[]), some("View Ashford"));
     assert_eq!(text(id::SLOTS + 2, &[]), some("View "));

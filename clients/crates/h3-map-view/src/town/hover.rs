@@ -281,7 +281,7 @@ pub fn hover(
 /// A building's status text (`town_screen_hover`'s switch 0x5C7829 and 0x5C7977): TCOMMAND's
 /// generic words by `map.town.building`'s contexts, a special building's (17, 21 to 23, 26) its
 /// own name by `map.town.special` (BLDGSPEC's record 11 f + b − 17); a dwelling (30 to 43) or a
-/// horde (18, 19, 24, 25) `map.town.recruit` with its creature's plural, whose source is T2c2's
+/// horde (18, 19, 24, 25) `map.town.recruit` with its creature's plural, whose source is T2c2b's
 /// (MCL-STUB-200: none yet, the original's empty name for a creature it has not); none for 27 to
 /// 29 and the rest.
 #[must_use]
@@ -301,20 +301,25 @@ pub fn building_text(building: u8, faction: u8, texts: &Catalogue) -> String {
         14 => word("marketplace"),
         15 => word("silo"),
         16 => word("blacksmith"),
-        17 | 21..=23 | 26 => {
-            let faction = FACTIONS
-                .get(usize::from(faction))
-                .copied()
-                .unwrap_or_default();
-            texts.text(
-                KEYS[1],
-                &Args::new().context(&format!("{faction}-{building}")),
-            )
-        }
+        17 | 21..=23 | 26 => special_name(faction, building, texts),
         // stub: MCL-STUB-200
         18 | 19 | 24 | 25 | 30..=43 => texts.text(KEYS[2], &Args::new().text("creature", "")),
         _ => String::new(),
     }
+}
+
+/// A special building's own name (17 to 19, 21 to 26: BLDGSPEC's record 11 f + b − 17, as
+/// `town_building_name` 0x4610E0 gives it) by `map.town.special`'s `<faction>-<building>`.
+#[must_use]
+pub fn special_name(faction: u8, building: u8, texts: &Catalogue) -> String {
+    let faction = FACTIONS
+        .get(usize::from(faction))
+        .copied()
+        .unwrap_or_default();
+    texts.text(
+        KEYS[1],
+        &Args::new().context(&format!("{faction}-{building}")),
+    )
 }
 
 /// The standing set's bit test.
@@ -329,8 +334,8 @@ fn stands(facts: &Facts<'_>, building: u8) -> bool {
 ///   the City Hall standing, else the Capitol's; the fort's 28, 29 or 18 by the first of the Fort,
 ///   the Citadel, the Castle standing, none without (an empty text); the income GENRLTXT 256;
 /// - a cell or its text: the cell's hover (GENRLTXT 589 with its creature's singular; a hidden
-///   cell's empty, `town_creature_panel`'s), the eighth's nothing (the switch ends at the
-///   seventh: the text kept);
+///   cell's empty, `town_creature_panel`'s), the eighth's an empty text (the switch ends at the
+///   seventh: its default's, recorded at T2c2a in `dungeon-portal-cells`);
 /// - a list's slot "View %s" with the town at top + n; Split "Split army"; Exit "Exit town";
 /// - the resource bar's amounts and areas their resource's Help.txt short text, the date's its
 ///   own (`resource_bar_hint_pairs` 0x642E70);
@@ -378,7 +383,6 @@ pub fn item_text(item: u16, facts: &Facts<'_>, texts: &Catalogue) -> Option<Stri
                     texts.text(KEYS[6], &Args::new().text("creature", &name))
                 })
         }
-        _ if item == id::CELLS + CELLS - 1 || item == id::GROWTHS + CELLS - 1 => return None,
         _ if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
             let town = facts.top.saturating_add(usize::from(item - id::SLOTS));
             let name = facts.towns.get(town).map_or("", String::as_str);

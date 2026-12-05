@@ -271,3 +271,40 @@ On `map-client/e24-m7-t2c1` (from `master` after T2b's #1443). Eight sequences e
   and their differences; the command's options and inputs), fmt, clippy,
   `clients/scripts/check.sh`, `python3 -m unittest test_h3map`, the scoped verify with the
   originals.
+
+### M7 T2c2a — the town screen's boxes of the arrows, the amounts and the cells, the list's scroll (2026-12-05)
+
+On `map-client/e24-m7-t2c2a` (from `master` after T2c1's #1449). Two sequences exact.
+
+- **Cut at the start:** T2c2 (four sequences, two code readings) offered in three by whole
+  sequences; the user took two: T2c2a `list-five-left` and `dungeon-portal-cells` (the held box
+  and the OK box, the arrows' press and scroll, the growth box, the mute eighth cell), T2c2b
+  `castle-panel-right` and `rampart-right` (the description boxes, the quick view 0x6406F4,
+  `dwelling_popup_town` 0x551750, MCL-STUB-200).
+- **Read** (design §7.17): `town_screen_proc`'s right press on a cell or its text (0x5D438B,
+  0x5D4652: the cell's item for both, its right edge and top as `message_box`'s corner, type 21
+  with the creature alone), on the resource bar (0x5D4726) and the arrows (0x5D46D1: style 4 held
+  with the right flag, else style 1); `message_box_layout`'s placement of a given corner
+  (0x4F6072 to 0x4F60B8); `message_box_picture`'s type 21 (0x4F5529: the plural alone without a
+  count); `town_creature_panel`'s right-click text whole (0x5C5C45 to 0x5C6041: the order and the
+  conditions of its lines).
+- **Built** (design §7.17): `town::sequence` (`Popup`, the held box and the OK box, the cursor's
+  type, the arrows' press and scroll, the list's line, the steps held while a box or a button is
+  held), `town::growth` (the growth box's parts from the engine's ruleset and its text),
+  `Still::growths`, `Still::panel` with the situation's towns, `TownSpec::has_fort`,
+  `hover::special_name`; `MessageBox::place_at` in `h3-ui`; the keys `map.town.resource-help`,
+  `.list-help`, `.growth-help`, `.growth-basic`, `.growth-line`, `.growth-plus`,
+  `.growth-external`, `.fort-name` and the hordes' forms of `map.town.special`; `town-frames` with
+  the packs, the boxes, the pressed arrow, the list as scrolled and the box's cursor.
+- **Corrected:** the eighth cell's hover writes an empty text (T2c1 kept the last; recorded at
+  600 in `dungeon-portal-cells`).
+- **Recorded:** both sequences captured again for their frames (timelines as recorded). Seen: a
+  held box hides the mouse (no cursor in the screen from the press to the release; the timeline's
+  `cursor` the mouse manager's type 0), an OK box shows the default cursor at the press; the
+  hover runs at a press's move before its box; the growth box's caption "Black Dragons" in two
+  lines (the harness's label read one of them). Ours: the numbers of both as recorded and all 42
+  frames exact at the first comparison; the other eight sequences and the 28 stills unchanged;
+  `drawn --record`.
+- **Checked:** the unit tests (the boxes, the presses, the scroll, the growth text, the placement)
+  and `tests/growth.rs` (the parts with the packs), `cargo llvm-cov -p h3-map-view -p h3-ui`
+  100 %, fmt, clippy, `cargo test -p h3-map-client`, the scoped verify.

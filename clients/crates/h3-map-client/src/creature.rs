@@ -201,6 +201,15 @@ pub(crate) struct Begun {
     pub hero: u16,
 }
 
+/// The engine's rules of the repository's packs at `packs` (Complete's, faithful: the recordings'
+/// original's), as the dialogs' situations are begun by them (since E24 M7 T2c2a the town screen's
+/// replay reads its growth box's parts there too).
+pub(crate) fn rules(packs: &Path) -> Result<h3_game::GameRuleset, String> {
+    let ids = PACKS.map(String::from);
+    h3_files::adventure::load_rules(packs, &ids, PROFILE)
+        .map_err(|e| format!("{}: {e}", packs.display()))
+}
+
 /// The situation `path`'s map written (the shipped maps and, for objects given by their DEF, the
 /// game's templates read from `install`), imported and begun
 /// by the engine with the packs of `packs` (Complete's, faithful), Red's view observed.
@@ -220,9 +229,7 @@ pub(crate) fn begin(
     let bytes = h3_map::writer::gzip(&crate::situation::map_bytes(
         &situation, install, &templates,
     )?);
-    let ids = PACKS.map(String::from);
-    let rules = h3_files::adventure::load_rules(packs, &ids, PROFILE)
-        .map_err(|e| format!("{}: {e}", packs.display()))?;
+    let rules = rules(packs)?;
     let raw = h3_map::read(&bytes, &Limits::default()).map_err(|e| e.to_string())?;
     let setup = h3_map::import(&raw, &rules).map_err(|e| e.to_string())?;
     let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;

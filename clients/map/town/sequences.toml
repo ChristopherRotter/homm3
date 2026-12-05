@@ -5,8 +5,9 @@
 # (1 when left out). timelines/<id>.txt holds the timeline as last recorded (`h3map.py
 # town-frames`), timelines/<id>-live.toml the live part at the opening's first frame step. Since
 # M7 T2c1 `h3map.py drawn` replays each by ours (`h3-map-view town-frames`) against its timeline
-# (timelines/drawn.txt ours' frames): `drawn = false` one ours does not draw yet (the held boxes
-# and the left presses T2c2's; a selection, the switches and Space T2c3's).
+# (timelines/drawn.txt ours' frames): `drawn = false` one ours does not draw yet (since T2c2a the
+# held boxes over the view and the panel's other boxes T2c2b's; a selection, the switches and
+# Space T2c3's).
 
 [[sequence]]
 id = "dungeon-opening"
@@ -148,7 +149,6 @@ inputs = [
 # dwellings; the seventh cell's hover and box beside it.
 [[sequence]]
 id = "dungeon-portal-cells"
-drawn = false
 situation = "dungeon-portal"
 town = [20, 20]
 ms = 2500
@@ -183,7 +183,6 @@ inputs = [
 # (or their box), an enabled arrow held right; five towns, the last shown (the list's top 2).
 [[sequence]]
 id = "list-five-left"
-drawn = false
 situation = "list-five"
 town = [18, 18]
 ms = 2400

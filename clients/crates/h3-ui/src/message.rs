@@ -574,6 +574,27 @@ impl MessageBox {
             })
             .collect()
     }
+
+    /// The box placed at `at` as `message_box_layout` 0x4F5D80 places a box given its corner
+    /// (0x4F6072 to 0x4F60B8; E24 M7 T2c2a, the town screen's growth box at a cell's right edge):
+    /// each coordinate kept unless it is −1 or the box would reach the screen's last column or row
+    /// (x + width ≥ 799, y + height ≥ 599), else centred on the screen on that axis (halves rounded
+    /// toward zero). A box without a size (no shadow) stays where it is.
+    pub fn place_at(&mut self, at: [i32; 2]) {
+        let Some(size) = self.dialog.shadow else {
+            return;
+        };
+        for axis in 0..2 {
+            let screen = i32_of(SCREEN[axis]);
+            let (wanted, extent) = (at[axis], size[axis]);
+            self.dialog.place[axis] = if wanted == -1 || wanted.saturating_add(extent) >= screen - 1
+            {
+                (screen - extent) / 2
+            } else {
+                wanted
+            };
+        }
+    }
 }
 
 /// A frame's one-pixel outline (E24 M4 T2c, design §5.5: the H3DlgFrame of a choice's box and of

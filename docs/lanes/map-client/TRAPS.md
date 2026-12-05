@@ -130,6 +130,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in one run and at T+251 in the other (`CHANGED` by a line). `town-frames` reads the state only
   once the step is run (`town_overdue`, up to `TOWN_OVERDUE_SETTLES` rounds more); a harness of
   another screen with fades waits the same way for its own deadline.
+- **A held box hides the mouse; a timeline's `cursor` does not say so** (E24 M7 T2c2a, design
+  §7.17): from a right press's held box to its release the original's screens have no cursor,
+  while the timeline's `cursor` line reads the mouse manager (`0 0 <x> <y>`, the box's type);
+  an OK box draws its default cursor. Draw none over a held box, or every frame of it differs.
+  And `drawn_town_sequences(..., True)` piped into `head` dies of the closed pipe before it
+  writes `timelines/drawn.txt`: send its output to a file.
 - **A button held stops the map** (M3 T6b1, design §4.13): from the press to the release only the
   tick runs (the palettes step in memory, no redraw, no edge scroll, no hint); the release's
   millisecond redraws. A list's redraw (a choice, an arrow, Next Hero, a lift that centres, a walk
