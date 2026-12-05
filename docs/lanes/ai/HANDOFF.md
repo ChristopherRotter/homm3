@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** see the newest session entry. Merged in increment 4: #1448 (T4d3), #1441 (T4d2), #1432 (T4d1c), #1418 (T4d1b), #1409 (T4d1a),
+- **Open pull requests:** #1457 `ai/e31-t4e1` (T4e1); watch it until it merges. Merged in increment 4: #1448 (T4d3), #1441 (T4d2), #1432 (T4d1c), #1418 (T4d1b), #1409 (T4d1a),
   #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b), #1369 (T4a), #1361 (T4); increment
   3's and earlier in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -83,7 +83,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 - A cloud clone; the PC's engine set staged at the start. The user cut T4e in two and chose #86's
   fixed side (AI-Q58). The VM restarted while a question waited (the census ran again). Checking
   the fix found a second loop, a dropped exchange errand (a hero's single stack moved into a free
-  slot, refused): fixed in both profiles. **PR: see below** (`ai/e31-t4e1`).
+  slot, refused): fixed in both profiles. PR #1457 (`ai/e31-t4e1`).
 
 ### 2026-12-05 — E31 T4d3: the planning's and the search's slips
 
