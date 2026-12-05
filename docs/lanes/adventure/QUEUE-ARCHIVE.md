@@ -3670,6 +3670,45 @@ note, a sibling of the settled one. On `master` 2f5cb65 both seeds pass, and fai
 acceptance switched off by hand (so they still draw their case); 20 000 random cases pass in
 release. The reach loop is untouched: nothing to measure. Nothing changed.
 
+## F4 (moved 2026-12-05, done whole: `adventure/f4` with `shared/f4-route-flag`, `cross-lane`; the user at its start and its checkpoint; F5 next)
+
+**F4 — MCL-Q88: a path to any reachable tile, with each step's day.** **Scope:** the user's choice
+at E24 M5 T8 (MCL-Q88): the engine answers, not a client's search. A query (or `GameQuery::Moves`
+widened) gives a path to any tile the hero can reach over the coming days, each step with the day
+it falls on (each day's points as the hero would have them: `day_maximum_of`, E31 T2d), from which
+play draws the original's green and red arrows (the destination kept for the next days). Design
+at its start with the user (a query's shape: ADR-0017; `h3-protocol` `cross-lane`, the server and
+map client lanes told); measured (the reach is a hot path). **Inputs:** the note of 2026-12-02
+(MCL-Q88), in `QUEUE-ARCHIVE.md`; `h3_adventure::Reach`, `reach_with`. **Acceptance:** the query
+with its rule and tests, its wire, the map client lane's inbox told. **Depends on:** nothing (F1 to F3 done). **Status:** ready; its design confirmed at its start.
+
+**Done** (2026-12-05). The user at its start: a query per destination, a day for each step, the
+destination the client's but kept through a save/load of single-player and hot-seat games, F4
+whole; at the checkpoint: as drafted, with one quirk flag for the mouse search's slips. The
+design (the lane's draft, folded into ADR-0017 as point 12 by `shared/f4-route-flag`):
+`h3-adventure` already held the original's pathfinder (`search.rs`, E31 T2i0's port, modes 1 to
+5); the human's mouse path is its mode 0 (`movement_calculations_mouse` 0x4194A0, read at F4: the
+hero, its tile, the destination, bound 0xEA5F, the boat flag, mode 0, the points `+0x4D`, the
+resume flag `+0x50`; the stop after each expansion at 0x56BC7E; `pathfinder_pass_through`'s mode-0
+test 0x56AB61: only a garrison and a border gate go on). Built: `SearchMode::Mouse` (its loop
+compiled apart), `SearchFog::Assumed` (the compromise's hidden tiles, read ahead),
+`ADV-QUIRK-71` (`quirk.adventure.route_slips`, `QuirkFlag(81)`, registered by the shared pull
+request: on, the first find, the 500 cap, the new day's step uncharged, the start's window; off,
+the cheapest, no cap, charged, the node's window), `AdventureState::route` / `Route` /
+`RouteStep` (the day: the cursor's count 0x40E98F), `h3_game::legal_route`, the wire's
+`GameQuery::Route` (protocol v111). ADV-MOV-012. Found by the wire's golden test: three duel moves
+whose route `MoveHero` refused: a flight up off the visitable tile of an object not visited from
+above; 0x4B2693 sets only the flight flag where the blocked, fog and Sanctuary branches also clear
+bit 10, so the original keeps the place (E31 T2i0's re-read; E08's §3.1 point 3 had it a pass).
+The user: fix the engine inside F4: `passage` lets the flight go on to the tile's own rules
+(ADV-OBJ-004, ADV-MOV-009 amended; two flight tests rewritten; the ai lane told: its walk's
+workaround, `AI-STUB-24`'s part). Measured: `computer-turns-towns-36` +0.14 % against master's
+code; `random-play-duel-36` re-baselined (+8.14 %: its random games went otherwise, 4 075 steps for
+4 152, the code alone flat on the workloads whose games held). Every replay verifies; the bot
+reports unchanged. Tests: six in `search/tests.rs` (the days, the first find both ways, the
+pass-through, the fog both ways, the boat's new day), `h3-game`'s `a_route_is_asked_…`,
+`h3-protocol`'s golden routes (each today's walk accepted) and `Route::tiles`.
+
 ## Inbox notes subsumed (moved 2026-12-05, F1: the SRV-Q26 note's open points are `SRV-STUB-4` and the SRV-Q27 note's list; the map client's note of 2026-10-31 restated in full by its note of 2026-11-19)
 
 - 2026-11-09 (the server lane, E16 M5 T1, SRV-Q26; **the user's decision**, for the whole game on

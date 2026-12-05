@@ -90,7 +90,9 @@ pub enum SearchFog {
     /// The compromise (`ADV-QUIRK-15` off, the reach's: increment 15's design note §11.1; F4's
     /// route under `strict-fixed`): an unexplored tile is read as `StaticTile::HIDDEN`, a blocked
     /// land tile with nothing on it, only flown over, never a place, so that the search reads
-    /// nothing hidden.
+    /// nothing hidden. Read for the tiles read ahead (the box and its margin): a route's box is
+    /// the whole map; a search with a box that reads a tile beyond it (a teleporter's exit, a
+    /// guard past the margin; modes from 3) reads it as it is.
     Assumed,
 }
 
@@ -761,9 +763,6 @@ impl<A: SearchAsks> Search<'_, A> {
     /// terrain (the static map's), and the closed top, asked only where the static map or the
     /// tile as it stands now is visitable (an object is visited from no other tile).
     fn spot_of(&self, pos: Pos, occupant: Option<Occupant>) -> Spot {
-        if self.start.fog == SearchFog::Assumed && !self.explored(pos) {
-            return Self::hidden();
-        }
         let spot = self.spot_with(pos, self.map.at(pos), occupant);
         Spot {
             key: tile_key(&spot.tile.live),

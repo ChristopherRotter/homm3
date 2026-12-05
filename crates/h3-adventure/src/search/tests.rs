@@ -2336,7 +2336,7 @@ fn a_route_counts_each_step_s_day_as_the_original_s_cursor() {
     let points = |rules: &Rules| {
         let mut state = alone(rules, &["wwwwwwwwwwwwwwww"], p(0, 0), vec![]);
         state.set_movement(HERO, 250);
-        let found = state
+        let (found, _) = state
             .mouse_search(&rules.0, &rules.1, &[], (HERO, p(15, 0)))
             .unwrap();
         (
@@ -2423,4 +2423,25 @@ fn a_route_reads_the_hidden_tiles_as_the_reach_does() {
     grid.set(p(1, 0), false);
     assert_eq!(route_on(&rules, &state, &[], p(2, 0)), None);
     assert_eq!(route_on(&rules, &state, &[], p(1, 0)), None);
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_at_sea_starts_its_new_day_at_the_sea_s_maximum() {
+    // A hero in a boat, 150 points left: a sea step costs 100; the second starts a new day at the
+    // sea's whole 1 500 (`ADV-QUIRK-71` on), or 1 400 with the step taken off it.
+    let sailed = |faithful| {
+        let rules = rules_of(faithful);
+        let mut state = alone(&rules, &["b~~~~~", "gggggg"], p(0, 1), vec![]);
+        state.put_aboard(HERO, 0);
+        state.set_movement(HERO, 150);
+        let route = route_on(&rules, &state, &[], p(5, 0)).unwrap();
+        let (found, _) = state
+            .mouse_search(&rules.0, &rules.1, &[], (HERO, p(5, 0)))
+            .unwrap();
+        (steps(&route), found.node(p(2, 0)).unwrap().points)
+    };
+    let days = |x| (p(x, 0), 2, u32::from(x > 1));
+    assert_eq!(sailed(true), ((1..=5).map(days).collect(), 1500));
+    assert_eq!(sailed(false), ((1..=5).map(days).collect(), 1400));
 }

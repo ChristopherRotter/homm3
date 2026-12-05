@@ -31,6 +31,7 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, F4, `cross-lane` in your port; **for your review, one thing to act on when you like**): (1) `h3-adventure`'s `search.rs` gained mode 0 (`SearchMode::Mouse`, the human's route, ADV-MOV-012), the compromise's fog (`SearchFog::Assumed`) and `ADV-QUIRK-71`'s two sides, the computer's modes compiled apart as before: `computer-turns-towns-36` measured +0.14 % against master's code (25 573 352 805 → 25 608 083 833 Ir). (2) **The engine now stands a flyer up off the visitable tile of an object not visited from above** (the user, F4; 0x4B2693 keeps the place, your T2i0 re-read confirmed; ADV-OBJ-004, ADV-MOV-009 amended): `Walk::stretch`'s `up_off` workaround and that part of `AI-STUB-24` can go, which will move the computer's games (its bench, the reports).
 - 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`, ADV-QUIRK-71, read only by F4's human route query, never by the computer's modes) is on in `base:faithful`: its core ruleset hash moved `0x00de211bfe1ede6e` → `0xc33936950aebe30c`; both bot reports regenerated, only their `engine.core` moved.
 - 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
   consent (E10 decisions 59, 61); **informational, nothing breaks**): each player's handicap and

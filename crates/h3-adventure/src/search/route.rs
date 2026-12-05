@@ -5,6 +5,7 @@
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::iter::successors;
 
 use h3_content::{FLIGHT_READS_HIDDEN, ROUTE_SLIPS, Ruleset};
 use h3_contracts::HeroId;
@@ -12,7 +13,8 @@ use h3_heroes::HeroDetails;
 
 use super::marks::{DIRECTION_SHIFT, FROM_PLACE};
 use super::{
-    ComputerSearch, DIRECTION_MASK, NoAsks, SearchFog, SearchJumps, SearchMode, SearchStart,
+    ComputerSearch, DIRECTION_MASK, NoAsks, SearchFog, SearchJumps, SearchMode, SearchNode,
+    SearchStart,
 };
 use crate::ruleset::AdventureRuleset;
 use crate::setup::Pos;
@@ -65,44 +67,40 @@ impl AdventureState {
         heroes: &[Arc<HeroDetails>],
         (hero, to): (HeroId, Pos),
     ) -> Option<Route> {
-        let on = self.hero(hero)?;
-        let found = self.mouse_search(core, part, heroes, (hero, to))?;
-        let mut node = found.node(to)?;
-        let mut nodes = Vec::new();
-        // The start, the one node whose source is its own tile; a chain no longer than the
-        // cells.
-        while node.from != node.pos {
-            if nodes.len() > found.cells.len() {
-                return None;
-            }
-            nodes.push(node);
-            node = found.slot(node.from, node.marks & FROM_PLACE != 0)?;
-        }
-        let (points, max) = (on.movement, on.max_movement.max(1));
-        let steps = nodes
-            .iter()
-            .rev()
-            .map(|node| {
-                let cost = u32::from(node.cost);
-                RouteStep {
-                    pos: node.pos,
-                    direction: ((node.marks & DIRECTION_MASK) >> DIRECTION_SHIFT) as u8,
-                    day: if cost <= points {
-                        0
-                    } else {
-                        (cost - points - 1) / max + 1
-                    },
-                }
-            })
-            .collect();
-        Some(Route {
-            origin: on.pos,
-            steps,
+        let (found, (origin, points, max)) = self.mouse_search(core, part, heroes, (hero, to))?;
+        // The chain from the destination's place back to the start, the one node whose source is
+        // its own tile, each node's source of the kind its `FROM_PLACE` says: every step costs
+        // more than nothing in mode 0, so the chain never returns to a node.
+        let mut nodes: Vec<SearchNode> = successors(found.node(to), |node| {
+            found.slot(node.from, node.marks & FROM_PLACE != 0)
+        })
+        .take_while(|node| node.from != node.pos)
+        .collect();
+        nodes.reverse();
+        // An unreached destination has no chain.
+        (!nodes.is_empty()).then(|| Route {
+            origin,
+            steps: nodes
+                .iter()
+                .map(|node| {
+                    let cost = u32::from(node.cost);
+                    RouteStep {
+                        pos: node.pos,
+                        direction: ((node.marks & DIRECTION_MASK) >> DIRECTION_SHIFT) as u8,
+                        day: if cost <= points {
+                            0
+                        } else {
+                            (cost - points - 1) / max + 1
+                        },
+                    }
+                })
+                .collect(),
         })
     }
 
     /// The mouse's search of [`Self::route`] (mode [`SearchMode::Mouse`]) as it ends: every node it
-    /// reached; none when the hero is not on the map, or `to` is its tile or off the map.
+    /// reached, with the hero's tile, its points left and its day's maximum (at least 1); none
+    /// when the hero is not on the map, or `to` is its tile or off the map.
     // rule: ADV-MOV-012
     pub(super) fn mouse_search(
         &self,
@@ -110,7 +108,7 @@ impl AdventureState {
         part: &AdventureRuleset,
         heroes: &[Arc<HeroDetails>],
         (hero, to): (HeroId, Pos),
-    ) -> Option<ComputerSearch> {
+    ) -> Option<(ComputerSearch, (Pos, u32, u32))> {
         let on = self.hero(hero)?;
         let map = self.map();
         if to == on.pos || to.x >= map.width() || to.y >= map.height() || to.level >= map.levels() {
@@ -141,11 +139,12 @@ impl AdventureState {
             frame.limit = usize::MAX;
         }
         search.run(&mut frame);
-        Some(ComputerSearch {
+        let found = ComputerSearch {
             bounds: frame.bounds,
             cells: frame.cells,
             reached: frame.reached,
             short: frame.short,
-        })
+        };
+        Some((found, (on.pos, on.movement, on.max_movement.max(1))))
     }
 }
