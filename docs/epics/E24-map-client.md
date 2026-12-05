@@ -284,7 +284,12 @@ clock and the battles as the original's.
   lane's `h3-battle-client`, the common `h3-ui`), T11d **done** 2026-12-04 (the log's "M5 T11d",
   design §5.52: the reachable tiles a monster guards in the engine's `Moves` answer, protocol
   v109, the cursor's attack there, MCL-Q37 (a) for them; a hosted dialog's close drawn at once;
-  `cross-lane` in the server lane's `h3-protocol`); then a fourth hand test and M5 archived.
+  `cross-lane` in the server lane's `h3-protocol`); the fourth hand test 2026-12-04 (the log's
+  "M5's fourth hand test"), its findings cut by the user into T12, **done** 2026-12-05 (the log's
+  "M5 T12", design §5.53: a hero a walk reveals drawn at once, MCL-Q94 (a); the battle loaded
+  once and its clips decoded ahead; the cursor after a battle reported; `cross-lane` in the
+  client lane's `h3-battle-client`, the common `h3-sdl`); then the user's call: a short fifth
+  hand test or M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

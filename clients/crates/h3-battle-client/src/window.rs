@@ -94,7 +94,7 @@ use h3_view::shades::{Options as Shades, Toggle};
 use h3_view::sound::{MUSIC_VOLUME, Tune};
 
 use crate::assets;
-use crate::audio::{HostSound, Library, Player};
+use crate::audio::{HostSound, Kept, Library, Player};
 use crate::battle::{
     Battle, BookDid, CursorLook, Ground, MessageDid, Opened, Press, Source, StatsDid,
 };
@@ -708,6 +708,9 @@ pub struct Setup {
     pub install: PathBuf,
     /// The seed that chooses the opening's sounds (the scenario's).
     pub seed: u64,
+    /// The battle's sound decoded ahead ([`Prepared::library`], E24 M5 T12b): played in place of
+    /// one decoded at the start; none, decoded then. Unused without `sound`.
+    pub library: Option<Library>,
     /// Unattended: the keys do nothing but quit.
     pub unattended: bool,
     /// Unattended, a human's commands pressed by the battle itself (E17 M5 T2b): how; none, no
@@ -740,6 +743,26 @@ fn load_cursors(battle: &mut Battle<'_>) -> Result<(), String> {
     battle.load_batch(std::iter::empty(), &[&combat, &book_cursor, &spell_cursor])
 }
 
+/// The sound of `battle` (its stacks' sounds and the battle's own its cues name: the heal's,
+/// E17 M3 T3b; the casts', T7b-1) decoded from `install`'s archives with the opening `seed`
+/// gives, the tracks `kept` names left out ([`Library::load`]).
+fn sound_of(
+    battle: &Battle<'_>,
+    (install, seed): (&Path, u64),
+    kept: Kept<'_>,
+    lines: &mut Vec<String>,
+) -> Result<Library, String> {
+    let opening = h3_view::sound::opening(opening_seed(seed));
+    let sounds = (battle.stack_sounds(), battle.battle_sounds());
+    Library::load(
+        install,
+        (opening, &battle.layout().options.sound),
+        sounds,
+        (&TUNES, kept),
+        lines,
+    )
+}
+
 /// A battle loaded for a host before the host's window opens (E17 M7 T3a2): the frame's size and
 /// the cursor the window opens with; [`Prepared::start`] starts it once the window is open (its
 /// clock from the window's, its sound on the host's, E17 M7 T3c).
@@ -768,6 +791,22 @@ impl<'g> Prepared<'g> {
             // shown.
             cursors: Cursors::default(),
         })
+    }
+
+    /// The battle's sound as [`Prepared::start`] decodes it, ahead (E24 M5 T12b: its host's
+    /// battle's clips decoded before the battle's fade in ends, [`Setup::library`]), from
+    /// `install`'s archives with the opening `seed` gives, the tracks `kept` names left to the
+    /// host's sound; a missing sound noted in `lines`.
+    ///
+    /// # Errors
+    /// An archive that cannot be read.
+    pub fn library(
+        &self,
+        (install, seed): (&Path, u64),
+        kept: Kept<'_>,
+        lines: &mut Vec<String>,
+    ) -> Result<Library, String> {
+        sound_of(&self.battle, (install, seed), kept, lines)
     }
 
     /// The battle's frame, width and height: what the host draws it into.
@@ -806,26 +845,18 @@ impl<'g> Prepared<'g> {
             battle,
             cursors,
         } = self;
-        // The sound: decoded now, played on the host's; none without it.
-        let opening = h3_view::sound::opening(opening_seed(setup.seed));
-        let mut library = if setup.sound.is_none() {
-            None
-        } else {
-            // The stacks' sounds and the battle's own its cues name (the heal's, E17 M3 T3b; the
-            // casts', T7b-1).
-            let sounds = (battle.stack_sounds(), battle.battle_sounds());
-            // The tracks the host's sound has already (an earlier battle's) are its (E17 M7 T4,
-            // R4-4, *provisional*): not decoded again.
-            let kept = |name: &str| setup.sound.as_ref().is_some_and(|s| s.has_track(name));
-            Library::load(
-                &setup.install,
-                (opening, &battle.layout().options.sound),
-                sounds,
-                (&TUNES, &kept),
-                lines,
-            )
-            .map_err(|e| lines.push(format!("sound: {e}; no sound")))
-            .ok()
+        // The sound: decoded now (or ahead, E24 M5 T12b), played on the host's; none without it.
+        let mut library = match (&setup.sound, setup.library) {
+            (None, _) => None,
+            (Some(_), Some(ahead)) => Some(ahead),
+            (Some(sound), None) => {
+                // The tracks the host's sound has already (an earlier battle's) are its (E17 M7
+                // T4, R4-4, *provisional*): not decoded again.
+                let kept = |name: &str| sound.has_track(name);
+                sound_of(&battle, (&setup.install, setup.seed), &kept, lines)
+                    .map_err(|e| lines.push(format!("sound: {e}; no sound")))
+                    .ok()
+            }
         };
         // The host's sound kept to hand back when the battle plays none on it.
         let mut spare = None;
@@ -2454,6 +2485,7 @@ fn window(options: &Options) -> Result<(Vec<String>, bool), String> {
             .ok()
     };
     let setup = Setup {
+        library: None,
         keys,
         settings,
         settings_path,
@@ -4177,6 +4209,7 @@ pub(crate) mod tests {
         let install = crate::audio::tests::bare_install("not-started");
         let ground = Ground::load(&source).unwrap();
         let setup = Setup {
+            library: None,
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-not-started-settings.toml"),
@@ -4227,6 +4260,7 @@ pub(crate) mod tests {
         fs::write(install.join("Data/Heroes3.snd"), b"no archive").unwrap();
         let ground = Ground::load(&source).unwrap();
         let setup = Setup {
+            library: None,
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-spare-sound-settings.toml"),
@@ -4284,6 +4318,7 @@ pub(crate) mod tests {
         let clock = std::cell::Cell::new(0_u64);
         let ticks = || clock.get();
         let setup = Setup {
+            library: None,
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-hosted-test-settings.toml"),
@@ -4342,6 +4377,7 @@ pub(crate) mod tests {
     /// `ticks`.
     fn attended<'g>(ground: &'g Ground, source: &Source, ticks: &dyn Fn() -> u64) -> Hosted<'g> {
         let setup = Setup {
+            library: None,
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-attended-test-settings.toml"),
@@ -4492,6 +4528,7 @@ pub(crate) mod tests {
         let clock = std::cell::Cell::new(0_u64);
         let ticks = || clock.get();
         let setup = Setup {
+            library: None,
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-press-sample-settings.toml"),

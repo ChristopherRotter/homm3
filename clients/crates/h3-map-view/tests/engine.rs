@@ -4573,6 +4573,132 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
 }
 
 #[test]
+fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
+    // E24 M5 T12a (the fourth hand test: Red's hero unseen in Blue's own walk; MCL-Q94 (a)): the
+    // heroes a walk's reveal shows that the view's start does not are the walk's sighted heroes,
+    // drawn as a start draws one (its type's class, its owner's colour, its boat under that flag,
+    // facing right) with the mouse-over's facts; a hero the start shows, one off the map's range,
+    // one without its type's info or with a type the rules lack, and one told twice are not.
+    use h3_map_view::live::{Boat, Facing, LiveHero};
+    use h3_map_view::timeline::SeenHero;
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureReveal, GameCommand, GameReveal, MapHero, Pos,
+    };
+    let g = game();
+    let red = g
+        .observation
+        .adventure
+        .heroes
+        .iter()
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .clone();
+    let info = g
+        .observation
+        .heroes
+        .iter()
+        .find(|i| i.id == red.id)
+        .unwrap()
+        .clone();
+    let hero = |id: u16, x: u16, boat: Option<u8>| MapHero {
+        id,
+        owner: 1,
+        pos: Pos { x, y: 9, level: 0 },
+        boat,
+        own: None,
+    };
+    let typed = |id: u16, hero_type: u16| h3_protocol::wire::game::HeroInfo {
+        id,
+        hero_type,
+        ..info.clone()
+    };
+    let reveal = |heroes: Vec<MapHero>, infos| ServerMessage::GameReveal {
+        n: 52,
+        reveal: GameReveal {
+            adventure: AdventureReveal {
+                viewer: 0,
+                palette: Vec::new(),
+                areas: Vec::new(),
+                heroes,
+                objects: Vec::new(),
+                boats: Vec::new(),
+                towns: Vec::new(),
+            },
+            heroes: infos,
+            towns: Vec::new(),
+            garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
+        },
+    };
+    let first = reveal(
+        vec![
+            red.clone(),
+            hero(99, 12, None),
+            hero(98, 300, None),
+            hero(97, 13, None),
+            hero(96, 14, None),
+            hero(95, 15, Some(1)),
+        ],
+        vec![
+            typed(99, info.hero_type),
+            typed(98, info.hero_type),
+            typed(96, 9_999),
+            typed(95, info.hero_type),
+        ],
+    );
+    // The same hero told again by a later reveal.
+    let again = reveal(vec![hero(99, 12, None)], Vec::new());
+    let walk = accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red.id,
+            path: vec![Pos {
+                x: 11,
+                y: 10,
+                level: 0,
+            }],
+        },
+    });
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            walk,
+            events(Vec::new()),
+            first,
+            again,
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, &g.art, rules(), &templates()).unwrap();
+    let record_type = rules()
+        .core()
+        .hero_type(h3_kernel::Handle::from_raw(info.hero_type))
+        .unwrap();
+    let class = u8::try_from(record_type.class.index()).unwrap();
+    let id = u8::try_from(info.hero_type).unwrap();
+    let blue = g.observation.players[1].colour;
+    let seen = |x: u8, boat: Option<Boat>| SeenHero {
+        hero: LiveHero {
+            at: h3_map::model::Pos { x, y: 9, z: 0 },
+            class,
+            owner: blue,
+            facing: Facing::Right,
+            boat,
+        },
+        id,
+        own_name: g.art.hero_names.contains_key(&id),
+    };
+    let boat = Boat {
+        kind: 1,
+        colour: blue,
+    };
+    assert_eq!(
+        played.moves[0].sighted.heroes,
+        [seen(12, None), seen(15, Some(boat))]
+    );
+}
+
+#[test]
 fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     // E24 M5 T9a (`MCL-STUB-18` lifted): the random resource's and the random monster's tiles
     // unexplored at the view's start (both drawn as the file has them, under the fog); the walk's
