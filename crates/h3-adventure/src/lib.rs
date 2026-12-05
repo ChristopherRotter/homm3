@@ -100,8 +100,8 @@ pub use ruleset::{
     WarMachineFactory, WarMachineFactoryDef, Weekday,
 };
 pub use search::{
-    ComputerSearch, NoAsks, SearchAsks, SearchFog, SearchJumps, SearchMode, SearchNode,
-    SearchStart, SearchWindow,
+    ComputerSearch, NoAsks, Route, RouteStep, SearchAsks, SearchFog, SearchJumps, SearchMode,
+    SearchNode, SearchStart, SearchWindow,
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, EventSetup, Guards, HeroSetup, Holds, MapSetup,

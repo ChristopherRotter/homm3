@@ -4,7 +4,10 @@
 //! its owner's alone; a battle's targets are the battle's own query's for the side the player
 //! owns. Over the connections: the answer takes no number and leaves the record untouched, a
 //! query outside a running game is rejected as a command; the game's start tells each player the
-//! town events that fired at its turn start inside the build, once.
+//! town events that fired at its turn start inside the build, once. Since v111 (F4) a hero's route
+//! on the wire is the engine's (before every move of the golden replays), its tiles end at the
+//! destination, its days never fall and its today's steps are a walk `apply` accepts (each of
+//! the replays' moves made today: the days past it are `h3-adventure`'s tests').
 
 use std::vec;
 use std::vec::Vec;
@@ -13,6 +16,7 @@ use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
 use h3_contracts::PlayerId;
 use h3_game::{
     Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
+    legal_route,
 };
 
 use super::game_event::guild_wire;
@@ -24,7 +28,9 @@ use crate::map;
 use crate::map::game::{answer, events, manifest, moves, pos};
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
-use crate::wire::game::{GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, TownOffer};
+use crate::wire::game::{
+    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Route, TownOffer,
+};
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
 /// A tile of the test tree's level.
@@ -145,6 +151,88 @@ fn a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_repla
     assert!(seen.tiles > 100_000, "{seen:?}");
     assert!(seen.passing > 0, "{seen:?}");
     assert!(seen.guarded > 0, "{seen:?}");
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_heros_route_on_the_wire_is_the_mouse_search_before_every_move_of_the_golden_replays() {
+    let mut routes = 0;
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in &replay.commands {
+            if let EngineCommand::Adventure(EngineAdventure::MoveHero { hero, path }) = command {
+                let Actor::Player(player) = *actor else {
+                    panic!("{name}: the system moves no hero");
+                };
+                let to = *path.last().unwrap();
+                let route = legal_route(&state, rules, *actor, (*hero, to));
+                let wire = route.as_ref().map(|route| Route {
+                    origin: pos(route.origin),
+                    steps: route.steps.iter().map(|step| step.direction).collect(),
+                    days: route.steps.iter().map(|step| step.day).collect(),
+                });
+                let query = GameQuery::Route {
+                    hero: hero.raw(),
+                    to: pos(to),
+                };
+                let expected = GameAnswer::Route {
+                    hero: hero.raw(),
+                    to: pos(to),
+                    route: wire.clone(),
+                };
+                assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+                if let (Some(route), Some(wire)) = (route, wire) {
+                    routes += 1;
+                    let tiles = wire.tiles().unwrap();
+                    assert_eq!(tiles.last(), Some(&pos(to)), "{name}");
+                    assert!(wire.days.windows(2).all(|d| d[0] <= d[1]), "{name}");
+                    let today: Vec<_> = (route.steps.iter())
+                        .take_while(|step| step.day == 0)
+                        .map(|step| step.pos)
+                        .collect();
+                    if !today.is_empty() {
+                        let walk = EngineAdventure::MoveHero {
+                            hero: *hero,
+                            path: today,
+                        };
+                        let mut probe = state.clone();
+                        let walked = EngineCommand::Adventure(walk);
+                        apply(&mut probe, rules, *actor, walked, &mut NoopSink)
+                            .unwrap_or_else(|e| panic!("{name}: {e:?}"));
+                    }
+                }
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(routes > 1_000, "{routes}");
+}
+
+#[test]
+fn a_client_reads_a_route_and_refuses_a_malformed_one() {
+    let route = Route {
+        origin: at(5, 5),
+        steps: vec![2, 3, 0],
+        days: vec![0, 0, 1],
+    };
+    assert_eq!(route.tiles(), Some(vec![at(6, 5), at(7, 6), at(7, 5)]));
+    let short = Route {
+        days: vec![0],
+        ..route.clone()
+    };
+    assert_eq!(short.tiles(), None);
+    let odd = Route {
+        steps: vec![8],
+        days: vec![0],
+        ..route.clone()
+    };
+    assert_eq!(odd.tiles(), None);
+    let off = Route {
+        origin: at(0, 0),
+        steps: vec![6],
+        days: vec![0],
+    };
+    assert_eq!(off.tiles(), None);
 }
 
 #[test]

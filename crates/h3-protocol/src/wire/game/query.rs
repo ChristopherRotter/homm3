@@ -2,8 +2,9 @@
 //! the server's rules ([`GameQuery`]) and what they answer ([`GameAnswer`]), for the seat's
 //! player alone: a hero's moves (`h3_game::legal_moves`, which `GameTurn` leaves out as
 //! `h3_game::legal_commands` does), a town's hall (`h3_game::GameState::town_offer`), a
-//! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle)
-//! and since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`).
+//! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle),
+//! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`) and since v111 (F4,
+//! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -45,6 +46,14 @@ pub enum GameQuery {
     },
     /// The Thieves' Guild the player may open now (`h3_game::thieves_guild`; TWN-TAV-007, v74).
     ThievesGuild,
+    /// The player's hero `hero`'s route to `to`, past today's reach (`h3_game::legal_route`;
+    /// ADV-MOV-012, v111): the original's mouse search, each step with its day.
+    Route {
+        /// The hero.
+        hero: u16,
+        /// The destination.
+        to: Pos,
+    },
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -78,6 +87,17 @@ pub enum GameAnswer {
         /// standing Tavern or a map Tavern's decision open (`h3_game::thieves_guild`).
         guild: Option<ThievesGuild>,
     },
+    /// A hero's route (v111).
+    Route {
+        /// The hero asked about.
+        hero: u16,
+        /// The destination asked about.
+        to: Pos,
+        /// Its route; none when the player's turn is not running, it has an open decision, the
+        /// hero is not its own on the map, or the search does not reach `to` as a place to stop
+        /// (`h3_game::legal_route`).
+        route: Option<Route>,
+    },
 }
 
 /// The steps of a path tree, by direction (E16 M5 T11): `DIRECTIONS[d]` is the column's and the
@@ -93,6 +113,45 @@ pub const DIRECTIONS: [(i8, i8); 8] = [
     (-1, 0),
     (-1, -1),
 ];
+
+/// A hero's route to a tile, past today's reach (F4, MCL-Q88, v111; `h3_game::legal_route`,
+/// `h3_adventure::Route`): its steps from the hero's tile, each a direction ([`DIRECTIONS`]) and
+/// the day it falls on (0 today: the original's green arrows, the rest red; the original's cursor
+/// shows the last step's day plus 1, at most 4). The path the original's mouse search shows, which
+/// for a tile of today's reach can differ from [`Moves`]' path (MCL-Q19, `ADV-QUIRK-71`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Route {
+    /// The hero's tile, on its level: the route stays on it.
+    pub origin: Pos,
+    /// Each step's direction, the first from the hero's tile.
+    pub steps: Vec<u8>,
+    /// Each step's day, as many as `steps`, never falling.
+    pub days: Vec<u32>,
+}
+
+impl Route {
+    /// The tiles the steps enter, in order, as `MoveHero` takes them (a day's prefix at a time);
+    /// none for a malformed route: `days` and `steps` of different lengths, a direction past
+    /// [`DIRECTIONS`], a step off the map's range.
+    pub fn tiles(&self) -> Option<Vec<Pos>> {
+        if self.days.len() != self.steps.len() {
+            return None;
+        }
+        let mut at = self.origin;
+        let mut tiles = Vec::with_capacity(self.steps.len());
+        for &direction in &self.steps {
+            let (dx, dy) = *DIRECTIONS.get(usize::from(direction))?;
+            at = Pos {
+                x: at.x.checked_add_signed(i16::from(dx))?,
+                y: at.y.checked_add_signed(i16::from(dy))?,
+                level: at.level,
+            };
+            tiles.push(at);
+        }
+        Some(tiles)
+    }
+}
 
 /// Where a hero may move today (E16 M5 T11; `h3_game::legal_moves`, `h3_adventure::Reach`): the
 /// tiles it can reach over the tiles its owner has explored, each with the points it would have

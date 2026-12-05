@@ -6,8 +6,9 @@ use super::{Class, Frame, Search, SearchAsks, SearchMode, SearchNode};
 
 impl<A: SearchAsks> Search<'_, A> {
     /// Whether the search goes on from `node`, a stop popped from `cell` (`pathfinder_pass_through`
-    /// 0x56AB40, from `pathfinder_run` 0x56BB7C), by its tile's class (the modes are 1 to 5: mode
-    /// 0's test before the switch, 0x56AB61, is the human's):
+    /// 0x56AB40, from `pathfinder_run` 0x56BB7C), by its tile's class; in mode 0, the human's mouse
+    /// (F4's route), no stop goes on but a garrison and a border gate (the test before the switch,
+    /// 0x56AB61), which then take their cases:
     ///
     /// - 8, an empty boat (`pathfinder_boat_case` 0x56AD01): from mode 4 and not already in a
     ///   boat, the boarding: the node's points, the day's rest, added to its cost, its points the
@@ -38,6 +39,12 @@ impl<A: SearchAsks> Search<'_, A> {
     ) -> bool {
         let mode = self.start.mode;
         let entrance = self.read(node.pos).entrance;
+        // Mode 0, the mouse (0x56AB61, F4): no stop but a garrison's and a border gate's goes on.
+        if mode == SearchMode::Mouse
+            && !entrance.is_some_and(|e| matches!(e.class, Class::Garrison(_) | Class::Gate(_)))
+        {
+            return false;
+        }
         // The Quest Guard's case 215 (`pathfinder_quest_guard_case` 0x56ABD3): E12.
         // stub: AI-STUB-23
         match entrance.map_or(Class::Other, |entrance| entrance.class) {

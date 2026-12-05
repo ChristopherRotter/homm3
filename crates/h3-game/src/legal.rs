@@ -14,7 +14,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use h3_adventure::{AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, Pos, Reach};
+use h3_adventure::{AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, Pos, Reach, Route};
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -352,6 +352,29 @@ pub fn legal_moves(
         .hero(hero)
         .filter(|h| h.owner == player)
         .and_then(|h| adventure.reach(rules.core(), rules.adventure(), state.heroes(), h.id))
+}
+
+/// `actor`'s hero `hero`'s route to `to`, past today's reach (F4, MCL-Q88; ADV-MOV-012): the
+/// original's mouse search ([`h3_adventure::AdventureState::route`]), each step with the day it
+/// falls on, from which play draws the arrows (day 0 green, the rest red) and the cursor's days.
+/// Under [`legal_moves`]' conditions: `None` when the actor's turn is not running or it has an
+/// open decision, by `apply`'s own checks (GAM-DEC-001), or the hero is not the actor's; and when
+/// the search does not reach `to` as a place. A suggestion: `MoveHero` takes a day's steps and
+/// checks each against the state and the actor.
+// rule: ADV-MOV-012
+pub fn legal_route(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    (hero, to): (HeroId, Pos),
+) -> Option<Route> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    state.check_ready(player).ok()?;
+    let adventure = state.adventure();
+    adventure.hero(hero).filter(|h| h.owner == player)?;
+    adventure.route(rules.core(), rules.adventure(), state.heroes(), (hero, to))
 }
 
 /// Where `actor` may cast `spell`, Scuttle Boat or Dimension Door, by its hero `hero` now
