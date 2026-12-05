@@ -49,6 +49,16 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-05 — T75: batch TWN-8 (in progress)
+
+Baseline c6ef5d7 (#1461 merged; the setup's light gates on CI's fingerprint). 57 files staged from
+the PC at the start (the four LODs, both executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`,
+`battle-videos.vid`, `maps.tar`, `extracted.tar`, the 40 non-campaign MP3s). Decision 292 (T75
+whole, the user). `cross-lane` (the user): the Grail and the Obelisks in `h3-map`'s writer and
+`h3-experiment`, a map town's `level`. **Done:** that change, the specs `E09-batch-8a` to `-8c`
+and their templates (branch `town/e09-t75`). **Next:** the harness's reads and recipes, two runs,
+the scoring (survey §13), the docs.
+
 ### 2026-12-05 — T74: increment 8's design, its checkpoints TWN-Q44 and TWN-Q45
 
 Baseline 1f45b20 (#1405 merged; the setup's full engine gates, no CI fingerprint yet). 17 files
@@ -65,13 +75,3 @@ staged from the PC at the start; the PC went offline mid-session. Decision 276 (
 sub-agents two at a time): seven narrow jobs (three readings, VCMI, the wiki, two second looks),
 the census by the session. Built: the survey (§0 to §15), 35 address-map entries and six re-read,
 the Grail's and the obelisks' struct fields. Checkpoint `TWN-Q43` (decisions 277 to 281).
-
-### 2026-12-04 — T72: the audit; increment 7 closed; increment 8 refined
-
-Baseline 030bf47 (#1388 merged; the setup's light gates on CI's fingerprint). 63 files staged from
-the PC at the start. Decision 270 (T72 whole, sub-agents as needed). The twelve criteria of §139
-hold; criterion 2's gap (the mark through dismissal and re-hire, untested) closed by a test in
-`h3-game`'s `town/tests/visit.rs`. Increment 7 moved to the archive, the README's row in
-`shared/e09-t72`. Increment 8 refined (`TWN-Q42`, decisions 271 to 275), increment 9 sketched; eight
-inbox notes archived. One read-only sub-agent (increment 8's first look). Scoped verify with the
-original data on `master` d59db23: every step passes.
