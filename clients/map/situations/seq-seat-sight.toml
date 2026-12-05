@@ -1,0 +1,16 @@
+# Another human's walk in sight at a hot seat's hand-over (E24 MCL-Q97, design §5.50;
+# clients/map/sequences.toml `seat-walk-in-sight`): Red and Blue humans, no computer. Red's hero
+# on (6, 12) walks three steps east by its keys to (9, 12), within the tiles Blue's hero on
+# (13, 12) explored at the game's start; Red's End Turn, Blue's cover, its box, the OK, Blue's
+# view centred on its hero with Red's on the left of it. What the original shows of Red's walk
+# there (nothing, the hero standing at its walk's end, or the walk again) decides MCL-Q97. The
+# towns far off in the bottom corners, out of both views; the view at 0 on Red's hero, selected.
+size = 36
+terrain = "grass"
+heroes = [{ at = [6, 12], class = 2 }, { at = [13, 12], owner = 1 }]
+towns = [
+    { at = [8, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+view = [0, 4, 0]
+explored = "start"
