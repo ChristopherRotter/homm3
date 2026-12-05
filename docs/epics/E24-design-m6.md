@@ -392,7 +392,7 @@ keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' cr
   (1, 1, 1: the hero's army after), the window redrawn. Neither the treasury nor the count is
   tested again (the selection's most bounds the amount). Max (532) the most; Close (30721) closes.
 - **A card's creature dialog** (`creature_type_dialog_create` 0x5F4210, read whole at T2b; the
-  Altar's, the Skeleton Transformer's and 0x4E8690's too): at (119, 32), 298 × 311, flags 0x12,
+  Altar's, the Skeleton Transformer's and one more caller's too): at (119, 32), 298 × 311, flags 0x12,
   the creature dialog's vtable and procedure; `CrStkPU.pcx` in the viewing player's colours; the
   plural at (20, 21); `creature_dialog_picture` with the town (the four elementals 112 to 115
   neutral in a map of RoE, game +0x1F698 0) and a count of 0 (none drawn); the attack, defense,
