@@ -873,3 +873,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the original's in every profile
 - Regression test: `crates/h3-game/src/tests/start.rs`, `an_artifact_bonus_without_a_hero_gives_nothing_and_stays_artifact`
 - Decided by / date: the user 2026-12-04 (E10 decision 57, ADV-Q67); recorded by E10 T15a
+
+### ADV-QUIRK-71 — The mouse search's slips
+- Class: **fix-optional** (the user, 2026-12-05, F4's checkpoint: one flag for the route's slips)
+- Context / rules affected: adventure, ADV-MOV-012 (a hero's route to a tile, past today's reach; F4, MCL-Q88)
+- Original behavior: the path the original shows to a clicked tile is `pathfinder_run` 0x56B440's mode 0 (`movement_calculations_mouse` 0x4194A0), whose loop has four slips: it stops once the destination's node is first reached, so its path is not always the cheapest (0x56BC7E; E24 design §4.10, MCL-Q19); its open list, at 500 entries, drops its best entry before an insert, so a large search loses nodes it would expand next (0x4B1DE7; survey `E31-computer-player.md` §1.11, #74); a step a node's points do not pay starts a new day with the whole maximum and is not taken off it (0x4B252A, #75); the diagonal exception reads the run's start points less the cost, negative past the first day, so it never applies there (#76).
+- Intended/expected behavior: the cheapest route (the destination taken when its node is expanded), no cap on the open list, the new day's first step charged, the exception read from the node's points.
+- Impact: the path shown (and its days) only: a route is a query, `MoveHero` checks each step it is given; no command, hash or replay reads it.
+- Community status: not documented.
+- Sources: code reading (E31 T2i0's port of the search, #74 blind-confirmed; #75, #76 read there; the stop read at E24 M3 T6a1, the harness reading each tile's cost after a run to it).
+- Flag: `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`; registered by F4's `shared/f4-route-flag`, read by the route from F4)
+- Defaults: on in `faithful` (the original's path), off in `strict-fixed` (the cheapest)
+- Regression test: F4's route tests (`crates/h3-adventure`), both ways
+- Decided by / date: the user 2026-12-05 (F4's checkpoint)

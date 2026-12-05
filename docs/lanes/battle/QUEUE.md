@@ -12,6 +12,7 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`QuirkFlag(81)`, ADV-QUIRK-71) appended to `packs/base/core.toml`'s two profiles and `h3-harvest`'s profile text (the harvest check equal); `packs/synthetic` and your replays untouched.
 - 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
   AI-Q55; **for your review, nothing to do**): `estimate/caster.rs`' `CasterRecord::new` reads
   `quirk.computer.original_ai_slips` (AI-QUIRK-1, `h3_content::ORIGINAL_COMPUTER_SLIPS`) as it
