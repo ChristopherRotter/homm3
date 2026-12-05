@@ -10,8 +10,8 @@ use std::sync::OnceLock;
 
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
-use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map::writer::ObjectTemplate;
+use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::creature::Sources;
 use h3_map_view::engine;
 use h3_map_view::layout::AdventureLayout;

@@ -118,8 +118,10 @@ pub const SIZE: [i32; 2] = [485, 395];
 pub const MOST_CARDS: usize = 4;
 /// Max's hotkey, the original's scan code of M (0x54F212).
 pub const MAX_KEY: u8 = 0x32;
-/// The edit's room with the terminator (0x54EE7F: 10) and its text at the opening.
+/// The edit's room with the terminator (0x54EE7F: 10), its corner and size.
 const ROOM: usize = 10;
+const EDIT_AT: [i32; 2] = [248, 245];
+const EDIT_SIZE: [i32; 2] = [63, 17];
 /// The game palette's entries of the frames (`game_palette16` +0x5A and +0x64, its colours from
 /// +0x1C): every frame's, the selected card's.
 pub const FRAME_ENTRY: u32 = 31;
@@ -318,7 +320,12 @@ pub fn layout(
     items.push(area(BOXES[1], [322, 222], [99, 76]));
     items.push(area(BOXES[2], [172, 222], [67, 42]));
     items.push(area(BOXES[3], [246, 222], [67, 42]));
-    items.push(label(TITLE, [15, 20], [456, 26], (&layout.title_font, 7, 1)));
+    items.push(label(
+        TITLE,
+        [15, 20],
+        [456, 26],
+        (&layout.title_font, 7, 1),
+    ));
     items.push(label(COST_LABEL, [66, 224], [95, 17], small));
     items.push(icon(COST_GOLD_ICON, [74 + alone, 243]));
     items.push(icon(COST_OTHER_ICON, [122, 243]));
@@ -327,7 +334,7 @@ pub fn layout(
     items.push(label(AVAILABLE_LABEL, [173, 223], [65, 21], small));
     items.push(label(AVAILABLE, [174, 245], [63, 17], small));
     items.push(label(AMOUNT_LABEL, [247, 223], [65, 21], small));
-    items.push(label(AMOUNT, [248, 245], [63, 17], (&layout.font, 4, 5)));
+    items.push(label(AMOUNT, EDIT_AT, EDIT_SIZE, (&layout.font, 4, 5)));
     items.push(area(BAR, layout.bar.at, layout.bar.size));
     items.push(label(TOTAL_LABEL, [324, 224], [95, 17], small));
     items.push(icon(TOTAL_GOLD_ICON, [332 + alone, 243]));
@@ -544,12 +551,9 @@ impl Open {
     }
 
     /// Whether `point` (from the dialog's corner) is on the edit.
-    fn on_edit(&self, point: [i32; 2]) -> bool {
-        let Some(Item::Label(l)) = self.window.message.dialog.item(AMOUNT) else {
-            return false;
-        };
-        (l.at[0]..l.at[0] + l.size[0]).contains(&point[0])
-            && (l.at[1]..l.at[1] + l.size[1]).contains(&point[1])
+    fn on_edit(point: [i32; 2]) -> bool {
+        (EDIT_AT[0]..EDIT_AT[0] + EDIT_SIZE[0]).contains(&point[0])
+            && (EDIT_AT[1]..EDIT_AT[1] + EDIT_SIZE[1]).contains(&point[1])
     }
 
     /// Whether item `id` is enabled.
@@ -574,7 +578,7 @@ impl Open {
             self.scrolled(value);
             return Answer::Changed;
         }
-        if self.on_edit(inside) {
+        if Self::on_edit(inside) {
             self.edit.set_focus(true);
             self.read();
             return Answer::Changed;

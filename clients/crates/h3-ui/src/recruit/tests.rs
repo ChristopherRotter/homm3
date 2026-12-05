@@ -7,7 +7,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::*;
-use crate::edit::{BACKSPACE, scan_of};
+use crate::edit::{BACKSPACE, TAB, scan_of};
 
 fn look() -> RecruitLayout {
     RecruitLayout {
@@ -192,7 +192,16 @@ fn the_cards_stand_where_their_count_puts_them() {
 fn gold_alone_moves_its_icon_and_hides_the_other_resource() {
     let r = recruit(vec![card("Pikemen", 7, gold(60))], 2_000);
     let open = opened(&r);
-    let item = |id| open.window.message.dialog.item(id).unwrap().area().unwrap().0;
+    let item = |id| {
+        open.window
+            .message
+            .dialog
+            .item(id)
+            .unwrap()
+            .area()
+            .unwrap()
+            .0
+    };
     assert_eq!(item(COST_GOLD_ICON), [98, 243]);
     assert_eq!(item(TOTAL_GOLD), [348, 279]);
     for id in [COST_OTHER_ICON, TOTAL_OTHER_ICON, COST_OTHER, TOTAL_OTHER] {
@@ -201,7 +210,16 @@ fn gold_alone_moves_its_icon_and_hides_the_other_resource() {
     // A creature that costs gems shows them, the icons' frame the resource.
     let r = recruit(vec![card("Angels", 1, [0, 0, 0, 0, 0, 1, 3_000])], 5_000);
     let open = opened(&r);
-    let item = |id| open.window.message.dialog.item(id).unwrap().area().unwrap().0;
+    let item = |id| {
+        open.window
+            .message
+            .dialog
+            .item(id)
+            .unwrap()
+            .area()
+            .unwrap()
+            .0
+    };
     assert_eq!(item(COST_GOLD_ICON), [74, 243]);
     assert!(!hidden(&open, COST_OTHER_ICON));
     assert_eq!(open.window.message.shown.frames[&TOTAL_OTHER_ICON], 5);
@@ -340,6 +358,8 @@ fn the_edit_takes_digits_held_to_the_most() {
     // M goes to the edit while it has the focus (a letter, dropped).
     assert_eq!(open.key(Scan::plain(MAX_KEY), "m"), Answer::Changed);
     assert_eq!(open.amount(), 2);
+    // Tab is not the edit's.
+    assert_eq!(open.key(Scan::plain(TAB), "t"), Answer::Nothing);
     // A character it cannot show is dropped.
     assert_eq!(open.typed('\u{e9}'), Answer::Changed);
     assert_eq!(open.amount(), 2);
@@ -413,7 +433,9 @@ fn a_card_shows_the_frame_its_host_gives() {
         .draws("PLAYERS.PAL")
         .into_iter()
         .filter_map(|d| match d {
-            Draw::Creature { def, group, frame, .. } if def == "Iron.def" => Some((group, frame)),
+            Draw::Creature {
+                def, group, frame, ..
+            } if def == "Iron.def" => Some((group, frame)),
             _ => None,
         })
         .next();

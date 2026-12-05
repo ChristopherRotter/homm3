@@ -181,7 +181,9 @@ impl Options {
                 .next()
                 .ok_or_else(|| format!("recruit: `{arg}` needs a value"))?;
             match arg.as_str() {
-                "--step" => step = Some(army::step(value).map_err(|e| e.replace("army", "recruit"))?),
+                "--step" => {
+                    step = Some(army::step(value).map_err(|e| e.replace("army", "recruit"))?)
+                }
                 "--hero" => {
                     hero = value
                         .parse()
@@ -191,7 +193,9 @@ impl Options {
                     let pair = value
                         .split_once(',')
                         .and_then(|(g, f)| Some([g.parse().ok()?, f.parse().ok()?]))
-                        .ok_or_else(|| format!("recruit: `--shown {value}` is no <group>,<frame>"))?;
+                        .ok_or_else(|| {
+                            format!("recruit: `--shown {value}` is no <group>,<frame>")
+                        })?;
                     shown.push(pair);
                 }
                 "--input" => inputs.push(input(value)?),
@@ -458,7 +462,15 @@ mod tests {
         ] {
             assert!(Options::parse(&args(bad)).is_err(), "{bad}");
         }
-        for name in ["recruit", "cancel", "amount", "background", "home", "end", "backspace"] {
+        for name in [
+            "recruit",
+            "cancel",
+            "amount",
+            "background",
+            "home",
+            "end",
+            "backspace",
+        ] {
             assert!(spot(name).is_ok() || key(name).is_ok(), "{name}");
         }
         assert!(key("enter").is_ok() && key("escape").is_ok());
