@@ -616,6 +616,10 @@ type Loaded = (Result<(Option<Screen>, Option<Ahead>), String>, Vec<String>);
 impl Loading {
     /// The load of the battle numbered `battle` from `seat` started.
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "an adapter's thread: a battle loads while the window runs (clippy.toml forbids threads in logic)"
+    )]
     pub fn start(
         battles: &Battles,
         battle: u32,

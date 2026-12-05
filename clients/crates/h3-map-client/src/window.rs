@@ -1201,6 +1201,10 @@ pub(crate) fn window(
             let label = format!("play: colour {}'s view", s.colour());
             // How long the view takes to set up (M5's follow-up, design §5.56: the loads left
             // in play's loop, measured).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
             let setting = std::time::Instant::now();
             let (record, live) = s.record()?;
             picks = live.picks;
@@ -2110,6 +2114,10 @@ pub(crate) fn window(
             }
             // How long the reply's record takes to read and lay out in the loop (M5's
             // follow-up, design §5.56: the loads left in play's loop, measured).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
             let laying = std::time::Instant::now();
             let (record, live) = s.record()?;
             let (moves, finds) = paint::live_walks(
@@ -2176,6 +2184,10 @@ pub(crate) fn window(
             };
             let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick, noticed(d)));
             // How long the answer's reply takes in the loop (M5's follow-up, design §5.56).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
             let answering = std::time::Instant::now();
             let refused = match answer {
                 Some(answer) => s.answer(host_ms(win), answer)?,
@@ -2360,6 +2372,10 @@ pub(crate) fn window(
                 .find(|&&(_, i)| i == asked.stand.hero)
                 .map(|&(id, _)| id);
             // How long the revisit's reply takes in the loop (M5's follow-up, design §5.56).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
             let revisiting = std::time::Instant::now();
             let refused = match id {
                 Some(id) => s.revisit(host_ms(win), id)?,
@@ -3014,6 +3030,10 @@ fn loaded(
     lines: &mut Vec<String>,
 ) -> Result<Option<(u32, battles::Ahead)>, String> {
     let n = loading.battle;
+    #[expect(
+        clippy::disallowed_types,
+        reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+    )]
     let waited = (!loading.done()).then(std::time::Instant::now);
     let (screen, ahead) = loading.take(lines)?;
     match waited {
