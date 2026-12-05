@@ -308,3 +308,38 @@ On `map-client/e24-m7-t2c2a` (from `master` after T2c1's #1449). Two sequences e
 - **Checked:** the unit tests (the boxes, the presses, the scroll, the growth text, the placement)
   and `tests/growth.rs` (the parts with the packs), `cargo llvm-cov -p h3-map-view -p h3-ui`
   100 %, fmt, clippy, `cargo test -p h3-map-client`, the scoped verify.
+
+### M7 T2c2b — the town screen's description boxes, quick view and dwelling's popup (2026-12-05)
+
+On `map-client/e24-m7-t2c2b` (from `master` after T2c2a's #1454). Two sequences exact.
+
+- **Cut at the start:** offered in two by whole sequence (T2c2b1 `castle-panel-right`, T2c2b2
+  `rampart-right`); the user took T2c2b whole.
+- **Found:** `master`'s Clients run red since #1456 (its new test builds a `timeline::Found`
+  without #1450's `lists`): fixed in its own PR, #1458, carried on this branch until it merges.
+- **Read** (design §7.18): `town_screen_proc`'s right press on a building (its cases by the click
+  map's building, the hover's −1 at a press, 23 by faction), on the hall's and the fort's icons;
+  `town_building_description`'s flags and the Fountain's lines (the paragraph break 0x6603B0, the
+  title 0x68C3B8); `message_box_picture`'s types 22 to 30; `town_quick_view_create` and
+  `quick_view_army` at their items' places; `dwelling_popup_town` and `dwelling_popup` 0x551780
+  whole; `town_creatures` and the hordes' hire levels as tables.
+- **Built** (design §7.18): `town::describe`, `town::quick`, `town::dwelling` (`TownCreatures`,
+  `popup`), `town::sequence`'s `Shows` and the presses on the icons, the list's slots and the
+  view's buildings; the hover's dwelling and horde text with its creature (MCL-STUB-200 lifted);
+  `Still::quick_view`, the kept part's `recruits` and `pond`; the layout's `hall_icons`,
+  `[quick_view]`, `[dwelling]`; 18 keys (the building's names and descriptions, the title, the
+  pond's lines, the popup's texts) and a key form's `raw` in `h3-ui`'s catalogue (the Citadel's
+  description holds a percent sign); `town-frames` with the battle's asset tables and the three
+  popups; `h3map.py`'s live part keeps the town's available creatures and the Mystic Pond's draw.
+- **Recorded:** both sequences captured again for their frames (timelines as recorded; their live
+  parts now with `recruits` and `pond`). Seen: the quick view and the dwelling's popup hide the
+  mouse while held and leave the cursor's type; no hover after a held popup's release. Ours: the
+  numbers of both as recorded at the first run; at the first pixel comparison every popup but the
+  description boxes and the popup's texts (the new keys missing from the client's list, then the
+  descriptions read as formats), then all 42 frames exact; the other ten sequences and the 28
+  stills unchanged; `drawn --record`.
+- **Checked:** the unit tests (the presses, the texts, the popup's items, the quick view, the
+  kept town's quick view) and `tests/town_popups.rs` (the creatures, the hordes and the silos
+  with the packs against the executable's tables), `cargo llvm-cov -p h3-map-view -p h3-ui`
+  100 %, fmt, clippy, `cargo test` of the client crates, `check.sh --no-coverage`, the scoped
+  verify.

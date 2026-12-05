@@ -82,6 +82,11 @@ pub struct Original {
     /// The arguments its `%s` and `%d` stand for, in order.
     #[serde(default)]
     pub printf: Vec<String>,
+    /// Its text is shown as it is, not through `printf` (E24 M7 T2c2b: a town building's
+    /// description, whose `%` is a percent sign: `town_building_description` 0x5D2A40 copies it),
+    /// as a [`Family::raw`]'s.
+    #[serde(default)]
+    pub raw: bool,
 }
 
 /// A family: a key per entry of an asset-table list.
@@ -367,7 +372,10 @@ fn resolve(key: &Key) -> Result<Resolved, KeysError> {
                 return form_error(&key.id, &format!("`{name}` is not an argument"));
             }
         }
-        let source = source(&key.id, &o.at)?;
+        let source = Source {
+            raw: o.raw,
+            ..source(&key.id, &o.at)?
+        };
         original.push((form, source, o.printf.clone()));
     }
     Ok(Resolved {

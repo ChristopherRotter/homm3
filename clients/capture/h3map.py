@@ -2842,7 +2842,8 @@ def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town
     time after the click and digest (with `view`, its view's digest too: `town_view_digest`, E24
     M7 T2a); the town's record (owner, faction, the buildings standing and
     every built, the garrison and its heroes, the visitor, the boat's spot, the Portal's creature,
-    the external dwellings); the screen as the manager held it before the step the screen shows (`shown`: the
+    the external dwellings; since E24 M7 T2c2b the available creatures and the Mystic Pond's draw);
+    the screen as the manager held it before the step the screen shows (`shown`: the
     pieces [building, shown, frames, counter, x, y] with the counters that step drew, the hovered
     building, the list's top and the shown town's place, the cells' creatures, the split mode) and
     the pieces' counters after it; the bars' armies by slot; the town dialog's items from 0x64
@@ -2867,6 +2868,9 @@ def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town
             "garrison_hero_army": hero_army(garrison_hero), "visitor": visitor,
             "visitor_army": hero_army(visitor), "spot": record["spot"], "portal": record["portal"],
             "dwellings": record["dwellings"],
+            # E24 M7 T2c2b (design §7.18): a dwelling's popup's available count (i16[14] +0x16 by
+            # the creature's index) and the Mystic Pond's week line ([amount, resource]).
+            "recruits": record["recruits"], "pond": record["pond"],
             "pieces": json.dumps(shown["pieces"]),
             "stepped": [p[3] for p in after["pieces"]],
             "hovered": shown["hovered"], "top": shown["top"], "place": shown["place"],

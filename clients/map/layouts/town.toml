@@ -13,6 +13,20 @@ player_palette = "PLAYERS.PAL"
 # their unknown first).
 creature_frame = 2
 
+# A building's picture in its description box by faction (E24 M7 T2c2b, design §7.18:
+# `message_box_picture`'s types 22 to 30, town_hall_icon_defs 0x67F578), its frame the building.
+hall_icons = [
+    "HALLCSTL.def",
+    "HALLRAMP.def",
+    "HALLtowr.def",
+    "HALLINFR.def",
+    "HALLNECR.def",
+    "HALLDUNG.def",
+    "HALLSTRN.def",
+    "HALLFORT.def",
+    "HALLelem.def",
+]
+
 [panel]
 place = [0, 0]
 
@@ -255,3 +269,151 @@ font = "medfont.fnt"
 font_palette = "game.pal"
 colour = 1
 align = 0
+
+# A town list slot's quick view held by its right press (E24 M7 T2c2b, design §7.18:
+# `town_quick_view_create` 0x530120 at the level 3 of an own town, `quick_view_army` 0x530990,
+# shown at (520, 370) by `dialog_show_held` 0x530D30): townqvbk.pcx in the owner's colours, the
+# status window's town's parts (h3_map_view::status's ids, the original's 2000 to 2008; the army's
+# ours) at the executable's places, the army packed from the first place
+# (`quick_view_army_places` 0x6823B8), each count under its creature.
+[quick_view]
+place = [520, 370]
+# dialog_base_create's flags 0x12: a shadow.
+shadow = [194, 186]
+
+[[quick_view.items]]
+kind = "picture"
+id = 2000
+picture = "townqvbk.pcx"
+at = [0, 0]
+size = [194, 186]
+
+[[quick_view.items]]
+kind = "def"
+id = 2001
+def = "itpt.def"
+at = [12, 13]
+size = [58, 64]
+
+[[quick_view.items]]
+kind = "label"
+id = 2002
+at = [75, 12]
+size = [107, 16]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0
+
+[[quick_view.items]]
+kind = "def"
+id = 2003
+def = "itmtls.def"
+at = [76, 42]
+size = [34, 34]
+
+[[quick_view.items]]
+kind = "picture"
+id = 2008
+picture = "townqkgh.pcx"
+at = [158, 86]
+size = [22, 30]
+
+[[quick_view.items]]
+kind = "def"
+id = 2007
+def = "smalres.def"
+at = [15, 86]
+size = [20, 18]
+
+[[quick_view.items]]
+kind = "def"
+id = 2018
+def = "smalres.def"
+at = [15, 98]
+size = [20, 18]
+
+[[quick_view.items]]
+kind = "def"
+id = 2019
+def = "smalres.def"
+at = [15, 92]
+size = [22, 18]
+
+[[quick_view.items]]
+kind = "label"
+id = 2006
+at = [153, 65]
+size = [27, 11]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[quick_view.items]]
+kind = "def"
+id = 2004
+def = "itmcls.def"
+at = [114, 42]
+size = [34, 34]
+
+[[quick_view.items]]
+kind = "def"
+id = 2011
+def = "cprsmall.def"
+at = [45, 84]
+size = [32, 32]
+repeat = { count = [3, 1], step = [36, 0] }
+
+[[quick_view.items]]
+kind = "def"
+id = 2014
+def = "cprsmall.def"
+at = [27, 132]
+size = [32, 32]
+repeat = { count = [4, 1], step = [36, 0] }
+
+[[quick_view.items]]
+kind = "label"
+id = 2021
+at = [45, 118]
+size = [32, 13]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+repeat = { count = [3, 1], step = [36, 0] }
+
+[[quick_view.items]]
+kind = "label"
+id = 2024
+at = [27, 166]
+size = [32, 13]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+repeat = { count = [4, 1], step = [36, 0] }
+
+# A dwelling's popup held by its right press (E24 M7 T2c2b, design §7.18: `dwelling_popup_town`
+# 0x551750, its popup 0x551780, 160 x 320 at (356, 16)): its background in the viewing player's
+# colours, the creatures' backgrounds by town (creature_backgrounds 0x68290C: none's, then the
+# factions'), the texts' font, the costs' resources. Its items' places are the executable's
+# literals (h3_map_view::town::dwelling).
+[dwelling]
+picture = "crtoinfo.pcx"
+towns = [
+    "CrBkgNeu.pcx",
+    "CrBkgCas.pcx",
+    "CrBkgRam.pcx",
+    "CrBkgTow.pcx",
+    "CrBkgInf.pcx",
+    "CrBkgNec.pcx",
+    "CrBkgDun.pcx",
+    "CrBkgStr.pcx",
+    "CrBkgFor.pcx",
+    "CrBkgEle.pcx",
+]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
