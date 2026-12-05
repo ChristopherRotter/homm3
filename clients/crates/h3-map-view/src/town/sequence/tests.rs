@@ -806,25 +806,9 @@ fn bar_texts() -> Catalogue {
 }
 
 /// The garrison hero's army (`castle-heroes`): Griffins, then Swordsmen in the fourth slot.
-static GARRISON: [[i32; 2]; 7] = [
-    [4, 3],
-    [-1, 0],
-    [-1, 0],
-    [6, 2],
-    [-1, 0],
-    [-1, 0],
-    [-1, 0],
-];
+static GARRISON: [[i32; 2]; 7] = [[4, 3], [-1, 0], [-1, 0], [6, 2], [-1, 0], [-1, 0], [-1, 0]];
 /// The visitor's: Pikemen, then Griffins in the third slot.
-static VISITOR: [[i32; 2]; 7] = [
-    [0, 10],
-    [-1, 0],
-    [4, 5],
-    [-1, 0],
-    [-1, 0],
-    [-1, 0],
-    [-1, 0],
-];
+static VISITOR: [[i32; 2]; 7] = [[0, 10], [-1, 0], [4, 5], [-1, 0], [-1, 0], [-1, 0], [-1, 0]];
 
 /// The screen of a town with a garrison hero and a visitor of armies `upper` and `lower`.
 fn heroes<'a>(
@@ -897,10 +881,14 @@ fn a_stack_selected_its_moves_named_then_splits_mode() {
     assert!(!shown.state(id::SPLIT).disabled);
     // Split's click: its mode, every empty slot's frame and the other Griffins', not the selected
     // one's nor another creature's (castle-split at 800); a second click nothing more.
-    screen.play(&[timed(800, Input::Click([768, 397]))], 800).unwrap();
+    screen
+        .play(&[timed(800, Input::Click([768, 397]))], 800)
+        .unwrap();
     assert!(screen.split);
     assert!(at(&screen, 800).contains(&"split 1".to_string()));
-    screen.play(&[timed(810, Input::Click([768, 397]))], 810).unwrap();
+    screen
+        .play(&[timed(810, Input::Click([768, 397]))], 810)
+        .unwrap();
     assert!(!at(&screen, 810).contains(&"split 1".to_string()));
     let mut shown = Shown::default();
     screen.over(&mut shown);
@@ -916,7 +904,10 @@ fn a_stack_selected_its_moves_named_then_splits_mode() {
     let err = screen
         .play(&[timed(1000, Input::Click([396, 515]))], 1000)
         .unwrap_err();
-    assert_eq!(err.to_string(), "at 1000 ms: a bar's move is not modelled yet");
+    assert_eq!(
+        err.to_string(),
+        "at 1000 ms: a bar's move is not modelled yet"
+    );
 }
 
 #[test]
@@ -935,7 +926,9 @@ fn a_heros_last_stack_stays_and_a_bar_without_an_army_names_nothing() {
         status(&mut screen, 400, Input::Pointer([396, 515])),
         "Cannot move last army to garrison"
     );
-    screen.play(&[timed(500, Input::Click([396, 515]))], 500).unwrap();
+    screen
+        .play(&[timed(500, Input::Click([396, 515]))], 500)
+        .unwrap();
     assert_eq!(screen.selected, Some((Bar::Upper, 0)));
     // The town's own garrison (no hero): its last stack moves.
     let bars = (
@@ -974,11 +967,21 @@ fn a_heros_last_stack_stays_and_a_bar_without_an_army_names_nothing() {
         status(&mut screen, 300, Input::Pointer([396, 419])),
         "Empty"
     );
-    assert_eq!(status(&mut screen, 400, Input::Pointer([334, 515])), "Empty");
-    screen.play(&[timed(500, Input::Click([334, 515]))], 500).unwrap();
-    screen.play(&[timed(600, Input::Click([768, 397]))], 600).unwrap();
+    assert_eq!(
+        status(&mut screen, 400, Input::Pointer([334, 515])),
+        "Empty"
+    );
+    screen
+        .play(&[timed(500, Input::Click([334, 515]))], 500)
+        .unwrap();
+    screen
+        .play(&[timed(600, Input::Click([768, 397]))], 600)
+        .unwrap();
     assert_eq!((screen.selected, screen.split), (None, false));
-    assert_eq!(status(&mut screen, 700, Input::Pointer([768, 397])), "Split army");
+    assert_eq!(
+        status(&mut screen, 700, Input::Pointer([768, 397])),
+        "Split army"
+    );
 }
 
 #[test]
@@ -1012,10 +1015,14 @@ fn space_swaps_the_heroes_by_the_facts_after_it() {
     // new facts the hover's.
     assert_eq!(counters, "3 0");
     assert_eq!(screen.counters(), "0 0");
-    screen.play(&[timed(500, Input::Pointer([334, 419]))], 500).unwrap();
+    screen
+        .play(&[timed(500, Input::Pointer([334, 419]))], 500)
+        .unwrap();
     assert_eq!(screen.status, "Select Pikemen (in garrison)");
     // A second Space: no visitor now, nothing (§7.13).
-    screen.play(&[timed(600, Input::KeyUp(Key::Space))], 600).unwrap();
+    screen
+        .play(&[timed(600, Input::KeyUp(Key::Space))], 600)
+        .unwrap();
     assert_eq!(screen.taken(), 1);
     // Without the facts after it, Space is refused; over a box Up, Down and Space are.
     let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
@@ -1080,7 +1087,12 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
     screen.play(&inputs, 400).unwrap();
     assert_eq!(
         at(&screen, 400),
-        ["counters 0 0", "shown 1 1", "list 0 0", "cursor 1 1 232 470"]
+        [
+            "counters 0 0",
+            "shown 1 1",
+            "list 0 0",
+            "cursor 1 1 232 470"
+        ]
     );
     assert_eq!(screen.status, "View Ashford");
     assert!(screen.switching());
@@ -1151,7 +1163,12 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
     let names = ["A", "B", "C", "D", "E"].map(String::from);
     // Five towns, the last shown at the top 2 (list-five-keys): Down nothing, Up three times.
     let mut screen = listed_three(&[3, 2, 1], (5, 2, Some(4)), (&p, &b, &t), &names);
-    let key = |at, key| [timed(at, Input::KeyDown(key)), timed(at + 50, Input::KeyUp(key))];
+    let key = |at, key| {
+        [
+            timed(at, Input::KeyDown(key)),
+            timed(at + 50, Input::KeyUp(key)),
+        ]
+    };
     let inputs: Vec<Timed> = [
         key(400, Key::Down),
         key(1000, Key::Up),
@@ -1161,7 +1178,9 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
     .concat();
     let lists = |screen: &Screen<'_>| -> Vec<String> {
         let lines = screen.lines().iter().filter(|(_, kind, _)| kind == "list");
-        lines.map(|(at, _, value)| format!("{at} {value}")).collect()
+        lines
+            .map(|(at, _, value)| format!("{at} {value}"))
+            .collect()
     };
     screen.play(&inputs, 999).unwrap();
     assert_eq!(screen.taken(), 0);
@@ -1179,11 +1198,16 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
     screen.over(&mut shown);
     assert!(!shown.states.contains_key(&id::DOWN));
     screen.play(&inputs, 2600).unwrap();
-    assert_eq!(lists(&screen), ["0 2 4", "1050 1 3", "1650 0 2", "2250 0 1"]);
+    assert_eq!(
+        lists(&screen),
+        ["0 2 4", "1050 1 3", "1650 0 2", "2250 0 1"]
+    );
     assert_eq!(screen.taken(), 3);
     // Up at the first town: nothing; Down from it moves the top while three are below.
     let mut screen = listed_three(&[], (5, 0, Some(0)), (&p, &b, &t), &names);
-    screen.play(&[timed(400, Input::KeyUp(Key::Up))], 400).unwrap();
+    screen
+        .play(&[timed(400, Input::KeyUp(Key::Up))], 400)
+        .unwrap();
     assert_eq!(lists(&screen), ["0 0 0"]);
     let mut screen = listed_three(&[1], (5, 0, Some(0)), (&p, &b, &t), &names);
     screen

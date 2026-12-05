@@ -452,7 +452,11 @@ impl<'a> Screen<'a> {
     /// top (only the slots were drawn again, §7.19).
     pub fn over(&self, shown: &mut Shown) {
         shown.texts.insert(id::STATUS, self.status.clone());
-        for item in self.pressed.into_iter().chain(self.exit_pressed.then_some(id::EXIT)) {
+        for item in self
+            .pressed
+            .into_iter()
+            .chain(self.exit_pressed.then_some(id::EXIT))
+        {
             shown.states.entry(item).or_default().pressed = true;
         }
         let facts = &self.opening.town.facts;
@@ -1170,10 +1174,7 @@ impl<'a> Screen<'a> {
 
     /// The list's line: its top and the shown town's place (−1 none).
     fn list_line(&mut self) {
-        let place = self
-            .place
-            .and_then(|p| i64::try_from(p).ok())
-            .unwrap_or(-1);
+        let place = self.place.and_then(|p| i64::try_from(p).ok()).unwrap_or(-1);
         self.line("list", format!("{} {place}", self.top));
     }
 
@@ -1184,7 +1185,14 @@ impl<'a> Screen<'a> {
 
     /// The pieces' shown flags as the timelines list them.
     fn shown(&self) -> String {
-        numbers(self.opening.town.view.pieces.iter().map(|p| u32::from(p.shown)))
+        numbers(
+            self.opening
+                .town
+                .view
+                .pieces
+                .iter()
+                .map(|p| u32::from(p.shown)),
+        )
     }
 
     /// A line at now; a line from the load on changes the screen but `due`'s, `top`'s and

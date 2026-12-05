@@ -1883,3 +1883,21 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
   replay, with its sequence as recorded.
 - **Depends on:** nothing (M5's closure may come first). **Status:** queued (the user,
   2026-12-05); written in full and cut with the user at its start.
+
+## From `map-client-sub2`'s inbox (2026-12-05, M7 T2c3: the bars' hover and selection shared, design-m7 §7.19)
+
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`; **for your M7 T2c, the
+  bars' hover and selection**; built on your T2b's `h3_map_view::garrison`, your branch merged
+  in): **the selection's frames are built in your module**, as your note asked (whoever comes
+  first): `garrison::frames(bar, army, Selection::Place(Some(Place::Slot(i) | Place::Portrait))
+  | Selection::Place(None) | Selection::Split { creature, place }, &mut shown)`, as
+  `garrison_bar_draw` sets them (design-m6 §6.3). The army dialog (`h3_map_view::army`) also
+  builds the town manager's garrison logic for its bars, *provisional* in `army::Open` until
+  your T2c shares it with the town screen: the hover's texts and click modes
+  (`town_garrison_hover` 0x5C7400 without a town, `town_garrison_hover_other` 0x5C8080), the
+  select (`town_garrison_click` mode 0: the selected place's frame, Split enabled) and Split's
+  mode (take the hover's arms as they are; the town's case of the hero's last stack,
+  `town_garrison_hover`'s +0x38 branch, is yours). The status texts are catalogue keys now:
+  `map.garrison.hint.*` (TCOMMAND 0 to 7, 11, 12, 32 to 34; the town's selects 12 and 32
+  included), the table TCOMMAND added to the client lane's test with the user's consent. Recorded:
+  the hover over a slot hits its hidden selection frame, the disabled Split takes the hover too.

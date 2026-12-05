@@ -6,25 +6,13 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T2c3 — a selection, Split, the switches and Space drawn as recorded
-
-- **Scope:** the six sequences left (design §7.13): `castle-split` (a stack's selection frame,
-  Split's hover "Split %s army", the split mode's frames: `h3_map_view::garrison`'s selection),
-  `list-three-slot`, `list-three-keys`, `list-five-keys`, `list-pair-music` (a switch: the busy
-  cursor, the fades, the new town's pieces and panel, "Town Screen" at T+150, the late step and
-  the deadline's move by the lateness, the list's top; the music asked for), `castle-space` (the
-  bars swapped). The other towns' live parts: the switches' new towns need their facts (the
-  timelines' items at T+150 or the stills of the same situations).
-- **Acceptance:** each drawn as recorded; every sequence of `sequences.toml` drawn (no `drawn =
-  false` left); the log's "M7 T2c3".
-- **Depends on:** T2c2b (done 2026-12-05: the log's "M7 T2c2b", design §7.18). **Status:** ready.
-
 ### E24 M7 T3 to T8 (outline; each written in full and cut with the user at its start)
 
 - **T3** the town screen in play: the map's three entries with `TownCommand::Open` (its Vortex's
   and learning's boxes), the town list's switch, Exit back to the map, the music and sounds, the
-  bars' heroes (`TownCommand::Heroes`); the town's notice gone, `MCL-STUB-7` narrowed to the
-  windows not built yet.
+  bars' heroes (`TownCommand::Heroes`) and moves (`town_garrison_click`'s modes 1 to 5, refused by
+  the replay since T2c3: the inbox's M6 T1c2 note; Space's second press, design §7.13); the
+  town's notice gone, `MCL-STUB-7` narrowed to the windows not built yet.
 - **T4** the hall and its builds (`TownCommand::Build` with `GameQuery::TownOffer`, the static
   facts from the engine's ruleset; the new building shown).
 - **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a
@@ -54,22 +42,6 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   garrison without a hero is the same case (a `Whose` of its own). In play the dialog is hosted
   over the map (`h3_map_client::army_play`, a `dialogs::Dialog`), its moves through the session's
   new `Session::manage` and `Session::view`.
-
-- 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`; **for your M7 T2c, the
-  bars' hover and selection**; built on your T2b's `h3_map_view::garrison`, your branch merged
-  in): **the selection's frames are built in your module**, as your note asked (whoever comes
-  first): `garrison::frames(bar, army, Selection::Place(Some(Place::Slot(i) | Place::Portrait))
-  | Selection::Place(None) | Selection::Split { creature, place }, &mut shown)`, as
-  `garrison_bar_draw` sets them (design-m6 §6.3). The army dialog (`h3_map_view::army`) also
-  builds the town manager's garrison logic for its bars, *provisional* in `army::Open` until
-  your T2c shares it with the town screen: the hover's texts and click modes
-  (`town_garrison_hover` 0x5C7400 without a town, `town_garrison_hover_other` 0x5C8080), the
-  select (`town_garrison_click` mode 0: the selected place's frame, Split enabled) and Split's
-  mode (take the hover's arms as they are; the town's case of the hero's last stack,
-  `town_garrison_hover`'s +0x38 branch, is yours). The status texts are catalogue keys now:
-  `map.garrison.hint.*` (TCOMMAND 0 to 7, 11, 12, 32 to 34; the town's selects 12 and 32
-  included), the table TCOMMAND added to the client lane's test with the user's consent. Recorded:
-  the hover over a slot hits its hidden selection frame, the disabled Split takes the hover too.
 
 - 2026-12-05 (`map-client-sub1`, E24 M6 T1b2, `map-client/e24-m6-t1b2`; **for your town
   screen's garrison bars**): the split dialog (`split_dialog` 0x449E90, design §6.2) is

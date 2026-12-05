@@ -219,7 +219,10 @@ fn the_selects_are_each_dialogs_own_and_an_empty_slot_is_nothing() {
         town.other(Bar::Lower, Some(&one)).0,
         "Select Griffin (visiting)"
     );
-    assert_eq!(town.other(Bar::Upper, None), ("Empty".to_string(), Mode::None));
+    assert_eq!(
+        town.other(Bar::Upper, None),
+        ("Empty".to_string(), Mode::None)
+    );
     // Split's text with and without a stack selected.
     assert_eq!(town.split(Some(&three)), "Split Griffins army");
     assert_eq!(town.split(None), "Split army");
@@ -255,7 +258,10 @@ fn a_selected_stack_views_merges_splits_moves_swaps_or_is_refused() {
     );
     assert_eq!(
         at((false, None), false, true),
-        ("Cannot move last army to garrison".to_string(), Mode::Refused)
+        (
+            "Cannot move last army to garrison".to_string(),
+            Mode::Refused
+        )
     );
     assert_eq!(
         at((false, None), false, false),
@@ -263,10 +269,7 @@ fn a_selected_stack_views_merges_splits_moves_swaps_or_is_refused() {
     );
     assert_eq!(
         at((false, Some(&other)), true, true),
-        (
-            "Exchange Griffins with Swordsmen".to_string(),
-            Mode::Move
-        )
+        ("Exchange Griffins with Swordsmen".to_string(), Mode::Move)
     );
 }
 

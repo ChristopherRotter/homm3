@@ -343,3 +343,33 @@ On `map-client/e24-m7-t2c2b` (from `master` after T2c2a's #1454). Two sequences 
   with the packs against the executable's tables), `cargo llvm-cov -p h3-map-view -p h3-ui`
   100 %, fmt, clippy, `cargo test` of the client crates, `check.sh --no-coverage`, the scoped
   verify.
+
+### M7 T2c3 — the town screen's selection, Split, Space and switches (2026-12-05)
+
+On `map-client/e24-m7-t2c3` (from `master` after T2c2b's #1462; `master` merged in after M6
+T2a's #1463 and #1464). Six sequences exact; T2 done.
+
+- **Cut at the start:** offered in two (the bars' `castle-split` and `castle-space`; the four
+  switches); the user took T2c3 whole.
+- **Read** (design §7.19): `town_screen_proc`'s head (the frame step at every message, before its
+  dispatch); `town_garrison_hover`'s last stack with a town and `town_garrison_hover_other`'s
+  town texts from the address map (E09 T21's, M6 T1c1's readings).
+- **The harness:** a town sequence keeps a live part after each change of the shown town or its
+  heroes (`town_facts_key`, `<id>-live-<n>.toml`); its first run kept the key switches' parts at
+  the key's millisecond (a step fell there, the old screen mixed in): kept since at a step whose
+  screen shows the new town, the two sequences recorded again. A check in `test_h3map.py`.
+- **Built** (design §7.19): the garrison logic shared (`garrison::Hints`, `Mode`, `Named`,
+  `slot_of`, moved from `army.rs`; `town::hover`'s slot text through it); `town::sequence`'s
+  `Town`, `Opening::after` and `music`, the bars' select and Split's mode, Space, the switches,
+  `Screen::over`, `fading_out`, `switching`, `taken`, `list`, every input stepping first; the
+  town tables' `music`; `town-frames` with a town per kept part.
+- **Recorded:** the six captured again for their frames (every timeline as recorded). Ours: the
+  bars' two exact at the first comparison; the switches' input and fade-out frames off at first
+  ("Town Screen" drawn, the busy cursor shown: the original draws neither), then the key
+  switches' numbers (the step before Up's switch at a due millisecond), then their slots, frame
+  and arrows (the top moved first, the place and arrows at the load): all exact. The other twelve
+  sequences and the 28 stills unchanged; `drawn --record` of the town's sequences.
+- **Checked:** the unit tests (the shared logic, the selection and its last stack, Space by the
+  facts after it, the switches by a slot and by Up and Down with their bounds, the arrows during a
+  switch, the music, the refusals), `cargo test` of the client crates, `cargo llvm-cov -p
+  h3-map-view -p h3-ui`, `check.sh --no-coverage`, the scoped verify.

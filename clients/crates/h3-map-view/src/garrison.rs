@@ -339,10 +339,7 @@ impl Hints {
             None if split => (self.split_army.clone(), Mode::Split),
             None if last => (self.last_move.clone(), Mode::Refused),
             None => (filled(&self.move_to, source.plural, ""), Mode::Move),
-            Some(t) => (
-                filled(&self.exchange, source.plural, t.plural),
-                Mode::Move,
-            ),
+            Some(t) => (filled(&self.exchange, source.plural, t.plural), Mode::Move),
         }
     }
 }

@@ -35,10 +35,10 @@ use h3_map_view::status::hero_key;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::describe;
 use h3_map_view::town::dwelling::{self, TownCreatures};
+use h3_map_view::town::growth::Growth;
 use h3_map_view::town::hover::{self, ClickMap, Side, Zone};
 use h3_map_view::town::panel::{self, TownLayout};
 use h3_map_view::town::quick::{self, QuickView};
-use h3_map_view::town::growth::Growth;
 use h3_map_view::town::sequence::{
     self, Input, Key, Opening, Picture as Shown, Popup, Screen, Shows, Timed, Town,
 };
@@ -271,8 +271,7 @@ fn stills(timelines: &Path, id: &str) -> Result<Vec<Still>, String> {
         if n > 1 && !path.exists() {
             break;
         }
-        let still =
-            Still::parse(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
+        let still = Still::parse(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
         stills.push(still);
     }
     Ok(stills)
@@ -552,17 +551,16 @@ fn replay(options: &Options) -> Result<String, String> {
                     }
                     None => None,
                 };
-                let draws = screen
-                    .drawn
-                    .iter()
-                    .cloned()
-                    .chain(dialog.draws(&shown, &town_layout.player_palette))
-                    .chain(bar_draws.iter().cloned())
-                    .chain(
-                        boxed
-                            .iter()
-                            .flat_map(|(dialog, shown)| dialog.draws(shown, &layout.player_palette)),
-                    );
+                let draws =
+                    screen
+                        .drawn
+                        .iter()
+                        .cloned()
+                        .chain(dialog.draws(&shown, &town_layout.player_palette))
+                        .chain(bar_draws.iter().cloned())
+                        .chain(boxed.iter().flat_map(|(dialog, shown)| {
+                            dialog.draws(shown, &layout.player_palette)
+                        }));
                 let scene = Scene {
                     draws: draws.map(Draw::Dialog).collect(),
                     view: None,

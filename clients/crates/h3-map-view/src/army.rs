@@ -63,8 +63,8 @@ use h3_ui::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown};
 use serde::Deserialize;
 
 use crate::creature::{self, At, Sources, Whose};
-pub use crate::garrison::Mode;
-use crate::garrison::{self, Bar, Facts, Hints, Named, Place, SLOTS, Selection, slot_of};
+use crate::garrison::{self, Bar, Facts, Named, Place, SLOTS, Selection, slot_of};
+pub use crate::garrison::{Hints, Mode};
 use crate::split::{self, Shared};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its two titles and the
