@@ -473,6 +473,12 @@ fn its_windows_take_every_input_until_they_close() {
         player: 0,
     };
     let card = |open: &recruit::Open, k: u16| centre(&open.dialog.window.message, CARDS + k);
+    // Nothing over it: its own box and draws alone.
+    assert_eq!(open.boxes(), [[143, 16, 485, 395]]);
+    assert_eq!(
+        open.draws("player.pal").len(),
+        open.dialog.draws("player.pal").len()
+    );
     // The selected card's left press: its creature type's dialog, modal.
     let first = card(&open, 0);
     let opening = Opening::Creature {

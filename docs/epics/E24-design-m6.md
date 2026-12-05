@@ -419,7 +419,11 @@ keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' cr
   OK the engine's accept), then the engine's `Decision::Hire` hosted over the map
   (`Question::window`), its answers the session's, the cards stepped by the host's clock
   (`h3_ui::stats::Steps`, 100 ms, none while a window shows over it); closed, the hero's army and
-  the treasury's change the engine's after it (the purchases are no visit's events).
+  the treasury's change the engine's after it (the purchases are no visit's events). The hire and
+  the army are read from the engine's projection (`Session::decision`, `Session::army`: the fold
+  of the seat's frames carries no hire, SRV-STUB-5, and places no creatures joined, SRV-STUB-9).
+  *Provisional:* the map under the dialog stands as it was (its resource bar and status window
+  drawn again at the close).
 - *The engine's other sources:* a War Machine Factory's three machines (their counts 1 while the
   hero lacks each, the engine's stock), a Refugee Camp's creature (the engine's draw at the map's
   start, written into the original's game by the harness: `camp = true`), an ally's dwelling

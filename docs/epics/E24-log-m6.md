@@ -309,5 +309,10 @@ Camp's sources were there.
   read-only dialog. The eighteen of T2a unchanged.
 - **Told:** `sub2/QUEUE.md`'s inbox (the dialog for a town's dwelling, the town's close after any
   purchase), the adventure lane's (MCL-Q203).
+- **Play:** `h3play.py run` on the Golem Factory's, the War Machine Factory's and the Refugee
+  Camp's maps (the harness's, gzipped): the cover closed, the hero up onto the source, its question
+  (ADVEVENT 36, 157, 112) accepted, the dialog hosted, a purchase taken, Escape's close; the
+  status window's army and the resource bar after it (the hire and the army read from the
+  engine's projection: the seat's fold carries neither, TRAPS); the headless check exact.
 - **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
 

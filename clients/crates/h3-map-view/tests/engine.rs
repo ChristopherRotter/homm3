@@ -6569,8 +6569,17 @@ fn a_live_visit_s_guards_question() {
             creatures: vec![139, 139]
         })
     );
-    // Every other decision numbered as the engine's.
+    // Every other decision numbered as the engine's, an offer's or another's.
     assert_eq!(engine::Creatures::new(rules()).decision(&fight), fight);
+    let level = Decision::LevelUp {
+        level_up: h3_protocol::wire::game::LevelUp {
+            hero: 0,
+            level: 2,
+            primary: h3_protocol::wire::game::PrimarySkill::Attack,
+            offers: [0, 1],
+        },
+    };
+    assert_eq!(engine::Creatures::new(rules()).decision(&level), level);
     // A mine's question live: open, every answer the host's; accepted, its OK kept and the
     // battle the answer began its OK's (no result until hosted).
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
