@@ -3147,6 +3147,9 @@ impl<'a> Painter<'a> {
             None => None,
         };
         Ok(Question {
+            // The army dialog play hosts in place of its notice (E24 M6 T1c2, `crate::army_play`;
+            // `MCL-STUB-7` narrowed).
+            window: matches!(ask, Ask::Notice(Notice::Army)),
             hosted: None,
             asked,
             chooses: ask.chooses(),

@@ -7,8 +7,9 @@
 //! viewing player's, `viewing_player` 0x4CEA20 at 0x5F3D04; the hero screen's place
 //! [`HERO_SCREEN`]): [`open`]; and the dialog's input with its Dismiss's question ([`Open`]: "dismiss
 //! this army?", GENRLTXT 13, a yes/no box over it whose yes answers with the engine's dismissal).
-//! No host opens it in play yet (`MCL-STUB-7`): T1c's army dialog, T3's hero screen and M7's town
-//! screen will, each with its own offer of the Dismiss and the Upgrade.
+//! Since E24 M6 T1c2 the army dialog opens it in play (`crate::army`: a stack of the hero's, or of
+//! the dialog's group, [`Whose::Group`], with no hero); T3's hero screen and M7's town screen
+//! will, each with its own offer of the Dismiss and the Upgrade.
 //!
 //! - **Each line** (0x5F3E11 to 0x5F3F7F): its own value the creature's record's (the battle
 //!   part's attack, defense, shots and health; the core's speed), its stack's the hero's facts'
@@ -46,11 +47,12 @@ use alloc::vec::Vec;
 use h3_assets::fnt::Font;
 use h3_content::{CreatureFlag, CreatureInfo};
 use h3_game::GameRuleset;
-use h3_game::facts::{ANGELIC_ALLIANCE, alliance_factions};
+use h3_game::facts::{ANGELIC_ALLIANCE, alliance_factions, base_morale, stack_luck, stack_morale};
 use h3_kernel::Handle;
+use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyRef, ArmySlot, ArmyStack, GameCommand, GameManifest, GameObservation,
-    HeroFacts, Manage,
+    ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
+    GameObservation, Manage, StackFacts,
 };
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Style};
@@ -186,6 +188,69 @@ pub(crate) fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]
     on_map.or_else(held).map(|own| &own.army[..])
 }
 
+/// Whose stack the dialog shows (E24 M6 T1c2): an own hero's army's, or the group of the
+/// viewer's open army dialog (`Decision::ArmyDialog`'s: the army dialog's upper bar, which has no
+/// hero, design §6.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Whose {
+    /// Own hero `0`'s army.
+    Hero(u16),
+    /// The open army dialog's group.
+    Group,
+}
+
+/// A stack's place: whose army and its slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct At {
+    /// Whose army.
+    pub whose: Whose,
+    /// The slot, from 0.
+    pub slot: u8,
+}
+
+impl From<(u16, u8)> for At {
+    /// Own hero `hero`'s slot `slot`.
+    fn from((hero, slot): (u16, u8)) -> Self {
+        Self {
+            whose: Whose::Hero(hero),
+            slot,
+        }
+    }
+}
+
+impl At {
+    /// The slot as the engine's commands name it.
+    #[must_use]
+    pub const fn slot(self) -> ArmySlot {
+        let army = match self.whose {
+            Whose::Hero(hero) => ArmyRef::Hero { hero },
+            Whose::Group => ArmyRef::Group {},
+        };
+        ArmySlot {
+            army,
+            slot: self.slot,
+        }
+    }
+}
+
+/// The group of the viewer's open army dialog in `view` (`Decision::ArmyDialog`), none without
+/// one.
+pub(crate) fn group(view: &GameObservation) -> Option<&[ArmyStack]> {
+    match &view.decision {
+        Some(Decision::ArmyDialog { group, .. }) => Some(group),
+        _ => None,
+    }
+}
+
+/// The army `whose` names in `view`: an own hero's ([`own_army`]) or the open army dialog's group
+/// ([`group`]).
+pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStack]> {
+    match whose {
+        Whose::Hero(hero) => own_army(view, hero),
+        Whose::Group => group(view),
+    }
+}
+
 /// Creature handle `creature` as the descriptions read it (`h3_view::account::Member`): its
 /// original number by its key in the battle's asset tables, its plural by that number (the map
 /// catalogue's `creature.<n>`), its faction and whether it is undead.
@@ -225,13 +290,30 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
         })
 }
 
+/// Whether a hero of the viewer's in `view` (those with facts) wears the Angelic Alliance: the
+/// flag `creature_dialog` 0x4C6C50 passes with a hero (the owner's, `player_hero_wears_artifact`
+/// 0x4BACB0, as the engine's facts take it); with neither a hero nor a town it passes none (the
+/// army dialog's group, 0x4C6E1D).
+fn alliance_worn(view: &GameObservation) -> bool {
+    view.heroes
+        .iter()
+        .filter(|h| h.facts.is_some())
+        .filter_map(|h| h.details.as_ref())
+        .any(|d| {
+            d.worn
+                .iter()
+                .flatten()
+                .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
+        })
+}
+
 /// What morale's and luck's descriptions tell of a stack's sources on the map (the module's
 /// documentation): `info` its creature's core record, `this` its creature as the descriptions read
-/// it, `army` its hero's army, `facts` its hero's facts.
+/// it, `army` its army, `effects` its hero's morale and luck effects (none without a hero),
+/// `worn` the Alliance's flag ([`alliance_worn`]).
 fn account(
     sources: &Sources<'_>,
-    view: &GameObservation,
-    (facts, army): (&HeroFacts, &[ArmyStack]),
+    (effects, army, worn): (&[MoraleLuck], &[ArmyStack], bool),
     (info, this): (&CreatureInfo, &Member),
 ) -> Account {
     let rules = sources.rules;
@@ -247,24 +329,11 @@ fn account(
         .filter(|(s, _)| !machine(s))
         .map(|(_, m)| m.clone())
         .collect();
-    // The Alliance's flag: any hero of the viewer's (those with facts) wears it.
-    let worn = view
-        .heroes
-        .iter()
-        .filter(|h| h.facts.is_some())
-        .filter_map(|h| h.details.as_ref())
-        .any(|d| {
-            d.worn
-                .iter()
-                .flatten()
-                .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
-        });
     let joined: Vec<usize> = if worn {
         alliance_factions(rules).iter().map(|f| f.index()).collect()
     } else {
         Vec::new()
     };
-    let effects = &facts.morale_luck[..];
     let keys = &sources.manifest.keys;
     let buildings = &sources.manifest.game_keys.buildings;
     let building = |faction: u16, index: u8| {
@@ -298,30 +367,36 @@ fn account(
     }
 }
 
-/// What the map's creature dialog shows of slot `slot` of own hero `hero` in `view`
-/// (`creature_dialog_create` 0x5F3B50; the module's documentation), `modal` for a left click's
+/// What the map's creature dialog shows of stack `at` in `view` (`creature_dialog_create`
+/// 0x5F3B50; the module's documentation): an own hero's (its slot `(hero, slot)`) with the hero's
+/// facts, or since E24 M6 T1c2 the open army dialog's group's ([`Whose::Group`]: no hero, so its
+/// numbers the creature's own, its morale the group's base with no hero and no Alliance, its luck
+/// none, `creature_dialog` 0x4C6C50 with neither a hero nor a town); `modal` for a left click's
 /// (the right button's held one has no buttons), its Dismiss offered (`dismiss`) and its Upgrade
 /// offered and enabled (`upgrade`) as its caller says; none when the view holds no facts or army
-/// stack of the hero at the slot, or the rules or the tables lack its creature.
+/// stack there, or the rules or the tables lack its creature.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
     view: &GameObservation,
-    (hero, slot): (u16, u8),
+    At { whose, slot }: At,
     modal: bool,
     (dismiss, upgrade): (bool, Option<bool>),
 ) -> Option<Stats> {
-    let (facts, army) = view
-        .heroes
-        .iter()
-        .find(|h| h.id == hero)
-        .and_then(|h| h.facts.as_ref())
-        .zip(own_army(view, hero))?;
-    let (now, stack) = facts
-        .stacks
-        .iter()
-        .find(|s| s.slot == slot)
-        .zip(army.iter().find(|s| s.slot == slot))?;
+    let army = army_of(view, whose)?;
+    let stack = army.iter().find(|s| s.slot == slot)?;
+    let (now, effects, worn) = match whose {
+        Whose::Hero(hero) => {
+            let facts = view
+                .heroes
+                .iter()
+                .find(|h| h.id == hero)
+                .and_then(|h| h.facts.as_ref())?;
+            let now = facts.stacks.iter().find(|s| s.slot == slot)?;
+            (*now, &facts.morale_luck[..], alliance_worn(view))
+        }
+        Whose::Group => (group_facts(sources, army, stack)?, &[][..], false),
+    };
     let handle = Handle::from_raw(stack.creature);
     let rules = sources.rules;
     let key = sources
@@ -373,11 +448,44 @@ pub fn of(
         morale: i32::from(now.morale),
         luck: i32::from(now.luck),
         effects: Vec::new(),
-        account: account(sources, view, (facts, army), (info, &this)),
+        account: account(sources, (effects, army, worn), (info, &this)),
         ability: Some(catalogue.text(&format!("creature-ability.{number}"), &Args::new())),
         cast: false,
         modal,
         form: Form::Map { dismiss, upgrade },
+    })
+}
+
+/// The facts of stack `stack` of the open army dialog's group `group` (E24 M6 T1c2; design
+/// §6.3): `creature_dialog` 0x4C6C50 passes no hero, no town and no Alliance (0x4C6E1D), so its
+/// numbers are the creature's own (no `hero_bonuses_to_stack`), its morale the engine's
+/// `stack_morale` of the group's base (`base_morale`, no faction joined), its luck `stack_luck` of
+/// none: the engine's derivations (`h3_game::facts`, GAM-HER-005), not a copy. None when the rules
+/// lack its creature.
+fn group_facts(
+    sources: &Sources<'_>,
+    group: &[ArmyStack],
+    stack: &ArmyStack,
+) -> Option<StackFacts> {
+    let rules = sources.rules;
+    let handle = Handle::from_raw(stack.creature);
+    let creature = rules.battle().creature(handle)?;
+    let base = base_morale(
+        rules,
+        group.iter().map(|s| Handle::from_raw(s.creature)),
+        &[],
+    );
+    let morale = stack_morale(rules, handle, base, false);
+    Some(StackFacts {
+        slot: stack.slot,
+        attack: creature.attack,
+        defense: creature.defense,
+        damage: [creature.damage_min, creature.damage_max],
+        health: creature.hit_points,
+        speed: creature.speed,
+        // Within `i8` after the clamp; the luck within ±3.
+        morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
+        luck: i8::try_from(stack_luck(rules, handle, 0)).unwrap_or_default(),
     })
 }
 
@@ -402,8 +510,8 @@ pub fn question(
     )
 }
 
-/// The dialog [`of`] shows of `at` (its hero and slot; `modal`, `offered` the Dismiss and the
-/// Upgrade as [`of`] takes them), laid out with `layout` at `place` in the colours of `player`
+/// The dialog [`of`] shows of `at` (its hero and slot, or the group's slot; `modal`, `offered`
+/// the Dismiss and the Upgrade as [`of`] takes them), laid out with `layout` at `place` in the colours of `player`
 /// (the viewing player's; the hero screen's place [`HERO_SCREEN`]), its hints and morale's and
 /// luck's descriptions with the pictures' sizes `sizes` (the layout's `morale_described` and
 /// `luck_described`), drawn and hinted in `memory`'s profile, which its opening may make forget
@@ -412,7 +520,7 @@ pub fn question(
 pub fn open(
     sources: &Sources<'_>,
     view: &GameObservation,
-    (at, modal, offered): ((u16, u8), bool, (bool, Option<bool>)),
+    (at, modal, offered): (At, bool, (bool, Option<bool>)),
     (layout, place, player, sizes): (&StatsLayout, [i32; 2], u8, [[i32; 2]; 2]),
     question: MessageBox,
     memory: &mut Memory,
@@ -442,7 +550,7 @@ pub enum Answer {
     Closed(u16),
     /// The dismissal's yes: the dialog closed (`creature_dialog` clears the slot on the result
     /// 0x7803), the engine's command the host sends (`Manage::Army`, `ArmyCommand::Dismiss` of
-    /// the hero's slot).
+    /// the stack's slot: the hero's, or the army dialog's group's).
     Dismissed(GameCommand),
 }
 
@@ -462,15 +570,14 @@ pub struct Open {
     pub asked: Option<message::Open>,
     /// The question as its host laid it out.
     question: MessageBox,
-    /// The stack: its hero and slot.
-    at: (u16, u8),
+    /// The stack: whose and its slot.
+    at: At,
 }
 
 impl Open {
-    /// The dialog `modal` open on own hero `at.0`'s slot `at.1`, `question` its dismissal's box
-    /// ([`question`]).
+    /// The dialog `modal` open on stack `at`, `question` its dismissal's box ([`question`]).
     #[must_use]
-    pub const fn new(modal: Modal, question: MessageBox, at: (u16, u8)) -> Self {
+    pub const fn new(modal: Modal, question: MessageBox, at: At) -> Self {
         Self {
             modal,
             asked: None,
@@ -554,15 +661,9 @@ impl Open {
 
     /// The engine's dismissal of the dialog's stack (`Manage::Army`, `ArmyCommand::Dismiss`).
     const fn command(&self) -> GameCommand {
-        let (hero, slot) = self.at;
         GameCommand::Manage {
             manage: Manage::Army {
-                command: ArmyCommand::Dismiss {
-                    at: ArmySlot {
-                        army: ArmyRef::Hero { hero },
-                        slot,
-                    },
-                },
+                command: ArmyCommand::Dismiss { at: self.at.slot() },
             },
         }
     }

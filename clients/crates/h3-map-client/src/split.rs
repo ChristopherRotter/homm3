@@ -317,7 +317,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         tables: &tables,
         catalogue: &catalogue,
     };
-    let at = (hero, options.from, options.to);
+    let at = (hero, options.from, options.to).into();
     let mut open = split::open(&sources, &view, at, (&layout.split, 0)).ok_or_else(|| {
         format!(
             "no split of slot {} onto slot {} of Red's hero {hero}",

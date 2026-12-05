@@ -89,6 +89,7 @@ fn joined(stack: Stack, gold: i32) -> Answer {
 /// out.
 fn flight(attacker: u32) -> Question {
     Question {
+        window: false,
         hosted: None,
         asked: laid("Flee?", Style::OkCancel),
         chooses: false,
@@ -183,6 +184,7 @@ fn question(id: &str) -> Found {
         blocks: (id != "ask-cartographer").then_some(OBJECT),
         flag: None,
         ask: Some(Question {
+            window: false,
             hosted: None,
             asked: laid("Will you?", Style::OkCancel),
             chooses: false,

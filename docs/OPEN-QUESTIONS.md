@@ -912,6 +912,20 @@ portrait's own text (TCOMMAND 13, "View Hero", the town screen's) and the OK's n
 original's behind `--bugs original` for the comparisons. **Recommended (a)**: both are harmless,
 and the buffer kept across screens is no fact the client holds. Blocks nothing.
 
+#### MCL-Q202 — The split dialog's bound on the source by the target's last stack (E24 M6 T1c2, a reading)
+
+`split_dialog` 0x449E90 (design §6.3, the army dialog's mode 5) sets m₁, the least the source
+keeps, to 1 when the keep-source flag is set and the source's army holds one stack, **or when the
+keep-target flag is set and the target's army holds one stack** (0x449F99 to 0x449FB8); m₂, the
+least the target takes, to 1 by the second test alone. The army dialog passes the hero's bar's
+flag 1 and the group's 0, so a split from the group into a hero who holds a single stack must
+leave at least one creature in the group: the group's whole stack cannot be split into an empty
+slot of such a hero (a move does it: the group has no protected stack). Built as the original's
+(`h3_map_view::split::bounds`; the engine's `Split` keeps a creature on each side anyway, so the
+bound only narrows the bar). Options: (a) as built; (b) m₁ by the source's test alone, the
+original's behind `--bugs original` for the comparisons. **Recommended (a)**: harmless (a move
+does what the bound forbids) and the meeting (M6 T4) passes the same flags. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

@@ -636,9 +636,13 @@ pub struct Gain {
     /// each its dialog after the visit's boxes).
     pub experience: i32,
     /// [`Gain::army`] is by slot, each stack the one its slot holds now (E24 M5 T4c, design §5.29,
-    /// *provisional*: play's, the record's `StackChanged`; an emptied slot not told); else each a
-    /// stack joining by the client's rule.
+    /// *provisional*: play's, the record's `StackChanged`); else each a stack joining by the
+    /// client's rule.
     pub slotted: bool,
+    /// With [`Gain::slotted`], the slots told emptied, a bit each from slot 0 (E24 M6 T1c2: the
+    /// record's `StackChanged` with no stack; play's army dialog's moves, the hero's army as the
+    /// engine projects it after its close).
+    pub emptied: u8,
 }
 
 /// A box's text and pictures (type and subtype each).

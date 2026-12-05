@@ -150,6 +150,7 @@ fn chest(experience: i32) -> Found {
         blocks: Some(CHEST),
         flag: None,
         ask: Some(Question {
+            window: false,
             hosted: None,
             asked: chosen(Style::Choose, Some("or")),
             chooses: true,

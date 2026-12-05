@@ -1518,6 +1518,11 @@ pub struct Question {
     /// its place among its visit's questions (0 the first). A button whose answer is not built
     /// asks the host ([`Loop::answer_asked`]); none: a record's or a recording's.
     pub hosted: Option<u8>,
+    /// The host's window in place of its box (E24 M6 T1c2, *provisional*: the army dialog, which
+    /// play hosts over the map, `crate::army`): live and hosted it opens no box, its OK's answer
+    /// asked of the host at once ([`Loop::answer_asked`]), the map standing still under the
+    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close).
+    pub window: bool,
 }
 
 /// What a question's answer shows (E24 M4 T2b2 part A1): its boxes one after another, each with
@@ -2248,6 +2253,9 @@ pub struct Loop {
     walk_asked: Option<WalkAsked>,
     /// The question's answer asked of the host (E24 M5 T4b, [`Loop::answer_asked`]).
     answer_asked: Option<AnswerAsked>,
+    /// The host's window asked in place of a question's box shows over the map (E24 M6 T1c2,
+    /// [`Question::window`]) until its answer.
+    window_open: bool,
     /// The level-up's offer asked of the host (E24 M5 T4b, [`Loop::level_asked`]).
     level_asked: Option<LevelAsked>,
     /// Space's revisit asked of the host (E24 M5 T4b, [`Loop::revisit_asked`]).
@@ -2854,6 +2862,7 @@ impl Loop {
             host: start.host.clone().map(Arc::new),
             walk_asked: None,
             answer_asked: None,
+            window_open: false,
             level_asked: None,
             revisit_asked: None,
             battle_asked: None,
@@ -3046,6 +3055,7 @@ impl Loop {
     /// ([`Loop::idle_message`]).
     fn under_dialog(&self, t: u32) -> bool {
         self.dialog_asked.is_some()
+            || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
                     .iter()
@@ -3139,6 +3149,7 @@ impl Loop {
             found.levels = levels.to_vec();
         }
         self.answer_asked = None;
+        self.window_open = false;
     }
 
     /// The level-up's offer asked of the host (E24 M5 T4b, design §5.27): a hosted level-up's
@@ -5387,6 +5398,14 @@ impl Loop {
         if question.chooses {
             self.choose(t, true);
         }
+        // The host's window (E24 M6 T1c2): no box, its OK's answer asked at once; the map still
+        // until the host answers (`Loop::under_dialog`).
+        if question.window && question.hosted.is_some() && self.host.is_some() {
+            let failed = self.answer(t, i, question, boxes::OK).err();
+            self.off_record = self.off_record.take().or(failed);
+            self.window_open = self.answer_asked.is_some();
+            return;
+        }
         let asked = Arc::clone(&question.asked);
         self.open_box(asked, Told::Asked(i, Box::new(question)));
     }
@@ -6580,7 +6599,7 @@ impl Loop {
             }
         }
         let morale = gain.morale[usize::from(self.kingdom.date.day == 7)];
-        let army = gain.army.iter().flatten().count() > 0;
+        let army = gain.army.iter().flatten().count() > 0 || gain.emptied != 0;
         if gain.skills == [0; 4] && morale == 0 && gain.luck == 0 && !army {
             return;
         }
@@ -6591,9 +6610,10 @@ impl Loop {
             hero.morale = hero.morale.saturating_add(morale).clamp(-3, 3);
             hero.luck = hero.luck.saturating_add(gain.luck).clamp(-3, 3);
             if gain.slotted {
-                // Play's: each slot's stack as the record tells it (E24 M5 T4c).
-                for (held, now) in hero.army.iter_mut().zip(gain.army) {
-                    if now.is_some() {
+                // Play's: each slot's stack as the record tells it (E24 M5 T4c), an emptied one
+                // emptied (E24 M6 T1c2).
+                for (slot, (held, now)) in hero.army.iter_mut().zip(gain.army).enumerate() {
+                    if now.is_some() || gain.emptied & (1 << slot) != 0 {
                         *held = now;
                     }
                 }

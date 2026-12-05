@@ -332,7 +332,7 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
     let mut open = creature::open(
         &sources,
         &view,
-        ((hero, options.slot), modal, offered),
+        ((hero, options.slot).into(), modal, offered),
         (&layout.stats, HERO_SCREEN, 0, sizes),
         question,
         &mut memory,

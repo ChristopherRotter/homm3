@@ -66,8 +66,8 @@ use h3_game::{
 };
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameQuery, Moves,
-    Pos as WirePos,
+    AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameObservation,
+    GameQuery, Moves, Pos as WirePos,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -692,6 +692,14 @@ impl window::Session for Viewed<'_, '_> {
         let view = self.hot.seat(self.player)?.view.as_ref()?;
         let hero = view.adventure.heroes.iter().find(|h| h.id == hero)?;
         hero.own.as_ref().map(|own| own.army.clone())
+    }
+
+    fn view(&self) -> Option<GameObservation> {
+        self.hot.seat(self.player)?.view.clone()
+    }
+
+    fn manage(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
+        self.command(now, command)
     }
 
     fn opening(&mut self) -> Option<GameSeat> {
