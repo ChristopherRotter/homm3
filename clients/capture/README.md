@@ -2093,6 +2093,23 @@ kept pointer to `drawn.txt`; `--drawn` (and `drawn` without `--only`) compares o
 them, no Wine; `--original` shows the original's alone (each screen kept as `cap.png`, ours not
 drawn). A recording takes about 60 seconds; a new one is recorded twice.
 
+Since E24 M6 T1c2 (the moves) an input may also `press`, `move` and `release` a spot apart (the
+split dialog's bar), `rpress` a spot (the right button held to the capture: the creature dialog
+held; the pointer then not parked) and `rrelease`, `type` text (the split dialog's edit), press a
+`key` (`enter`, `escape`, `backspace`) and `step` the hero by an arrow key (after the OK: the
+clock run until the army dialog opens again, or 3 s, then frozen again: walked off the mine and
+on again). A spot names the topmost box's items too (`ok` any box's OK, `dismiss`, `yes`, `no`,
+`cancel`, `source`, `target`, the split bar's `left` and `right`). A window over the dialog (the
+creature dialog at (119, 20), its question, the split dialog, the held creature dialog) is
+compared inside its box too: ours lists its boxes (the dialog's first, which must be the
+original's (125, 102, 549, 392), the last the original's topmost), the creature dialog's picture
+drawn at the group and frame the original shows at the capture (`--shown`, kept in
+`drawn.txt`'s fifth field). An entry with `closed = true` ends with the OK: no pixels, the
+armies after compared instead (the hero's from its record, an own mine's guards from the mines'
+records against ours' at the OK), its digest the army lines'. Ours plays each move as the
+engine's command in-process and the OK as the decision's `Close`, each listed (`command`,
+`opened`, `army`).
+
 ## The shell's screens
 
 E27 M1 T2 (*provisional*; the catalogue: `docs/epics/E27-design.md` §2 to §5, each section's "For

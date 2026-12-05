@@ -57,20 +57,10 @@ client lane's test with the user's consent).
 
 ##### E24 M6 T1c2 — the army dialog's moves and the dialog in play
 
-- **Scope:** the clicks' modes 1 to 5 (`town_garrison_click` 0x5D4C10, read whole at E09 T62:
-  view with the creature dialog's Dismiss for the upper army or a lower army of more than one
-  stack, merge, move or swap, split by `split_dialog` with the dialog's flags as `Split::keep`,
-  the hero screen's portrait as a notice until T3), the right press's creature dialog held at
-  (119, 20), Split's mode ended after a click; each move answered with the engine's commands
-  (`Manage`'s `ArmyCommand::Move`, `Split`, `Dismiss` on `ArmyRef`'s hero and group; the dialog
-  drawn again from the engine's view after each), the OK's `Close`; then the dialog hosted in play
-  in place of its notice (play's `Session` gains the management commands; `MCL-STUB-7` narrowed),
-  a mine's Leave Guards with guards (left, walked off and on again); read, recorded and compared
-  (the armies after the OK against the engine's). In play under the epic's decision "No freeze
-  for loading content": the dialog's assets loaded before it opens.
-- **Acceptance:** the army dialog and the Leave Guards in play in place of their notices; their
-  recordings exact; the battle's creature dialog captures as before.
-- **Depends on:** T1c1 (done). **Status:** next.
+**Done** 2026-12-05, whole (the user's choice; the log's "M6 T1c2": the clicks' modes 1 to 5
+and the right press as the engine's commands, the dialog hosted in play in place of its notice,
+`crate::army_play`; twenty-two recordings more exact, Leave Guards walked off and on again;
+MCL-Q202, MCL-STUB-101).
 
 ### E24 M6 T2 — the recruit dialog
 
@@ -80,7 +70,7 @@ client lane's test with the user's consent).
   same dialog with a town's dwelling; read, recorded and compared.
 - **Acceptance:** a hire in play in place of its notice; its recordings exact; the dialog's entry
   for a town's dwelling told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1 (T1a to T1c). **Status:** ready after T1.
+- **Depends on:** T1 (T1a to T1c, done). **Status:** next (its cut confirmed with the user at its start).
 
 ### E24 M6 T3 — the hero screen
 

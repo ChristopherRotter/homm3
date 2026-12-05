@@ -56,6 +56,7 @@ fn flagged(id: &str) -> Found {
             count: 14,
         };
         let question = Question {
+            window: false,
             hosted: None,
             asked: laid("Recruit?", Style::OkCancel),
             chooses: true,

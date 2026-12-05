@@ -1711,7 +1711,8 @@ pub(super) fn winner(result: &Outcome) -> i32 {
 /// primary skills raised, a once-mark's morale (on any day: the record's) and luck, the
 /// experience. Since E24 M5 T4c (design §5.29, the facts audit) the resources paid and lost
 /// taken off (a Tree of Knowledge's price, a Cartographer's, a monster's join for gold) and the
-/// hero's army's slots as the record tells them ([`Gain::slotted`]: `StackChanged`).
+/// hero's army's slots as the record tells them ([`Gain::slotted`]: `StackChanged`; since E24 M6
+/// T1c2 an emptied slot too, [`Gain::emptied`]).
 #[must_use]
 pub fn gain(events: &[GameEvent]) -> Gain {
     let mut gain = Gain::default();
@@ -1752,6 +1753,23 @@ pub fn gain(events: &[GameEvent]) -> Gain {
                         count: i32::try_from(stack.count).unwrap_or(i32::MAX),
                     });
                     gain.slotted = true;
+                    gain.emptied &= !(1 << slot);
+                }
+            }
+            // An emptied slot (E24 M6 T1c2).
+            GameEvent::StackChanged {
+                at:
+                    ArmySlot {
+                        army: ArmyRef::Hero { .. },
+                        slot,
+                    },
+                stack: None,
+                ..
+            } => {
+                if let Some(held) = gain.army.get_mut(usize::from(*slot)) {
+                    *held = None;
+                    gain.slotted = true;
+                    gain.emptied |= 1 << slot;
                 }
             }
             GameEvent::HeroChanged { change, .. } => match change {

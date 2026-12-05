@@ -197,7 +197,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-7"
 # where  = "clients/crates/h3-map-view/src/notice.rs::Notice"
-# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath built since M5 T6e2; a dwelling's hire after its guards a notice; since M5 T8, F3, R3-1, an offer or a choice the view does not ask on its object a visit's notice, `Notice::Visit`, closed by the engine's default). A recording refuses them as before. Lifted screen by screen by M6 (the hero's screens) and M7 (the town screen)"
+# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath built since M5 T6e2; a dwelling's hire after its guards a notice; since M5 T8, F3, R3-1, an offer or a choice the view does not ask on its object a visit's notice, `Notice::Visit`, closed by the engine's default). A recording refuses them as before. Narrowed by E24 M6 T1c2: the army dialog (a join's group or a reward's creatures with no room, an own mine's Leave Guards) is hosted in play in place of its notice (`crate::army_play`, design section 6.3), its portrait's hero screen the hero screen's notice. Lifted screen by screen by M6 (the hero's screens) and M7 (the town screen)"
 # epic   = "E24"
 
 # MCL-STUB-8, a comment for the same reason; its marker `// stub: MCL-STUB-8` is in the code.
@@ -306,6 +306,13 @@ id     = "MCL-STUB-100"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
 reason = "An own hero's facts (`HeroInfo::facts`, protocol v108, GAM-HER-004: its morale and luck effects and its stacks' numbers, morale and luck with it; E24 M6 T1b1) are derived by `observe` alone: no event carries them, so the fold keeps them as they were (a hired or freed hero's none) until the next observation. The map client's hot seat reads them through `observe` in-process (`HotSeat::facts`), as it does the decisions under SRV-STUB-5. Lifted by an event that carries them (a hero's facts told to its owner after each command that changes them), or a fold that derives them, with the server lane"
 epic   = "E24"
+
+# MCL-STUB-101, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-101` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-101"
+# where  = "clients/crates/h3-map-view/src/army.rs::Open::right_press"
+# reason = "A right press over a window the army dialog opens takes nothing (E24 M6 T1c2, design section 6.3): the creature dialog it runs modally shows morale's and luck's descriptions held by the right button over the hero screen (E24 M6 T1b1, `h3-map-view creature --press morale`), but the army dialog routes no right press to it, so neither its host (`h3-map-view army`) nor play shows them there. Lifted when the army dialog lays out the description over its creature dialog (`h3_ui::stats::Modal::describe`, a popup message box held over both), as the hero screen will (M6 T3)"
+# epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.

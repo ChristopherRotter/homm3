@@ -60,15 +60,17 @@ use h3_map_view::sound;
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, LevelBox, Rules, Start, Unplayable,
 };
+use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    Moves, Pos as WirePos, SchoolChoice, SkillOffer,
+    GameCommand, GameObservation, MapIdentity, Moves, Pos as WirePos, SchoolChoice, SkillOffer,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
 
+use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
@@ -350,6 +352,20 @@ pub(crate) trait Session {
     /// viewer's on the map.
     fn army(&self, _hero: u16) -> Option<Vec<ArmyStack>> {
         None
+    }
+    /// The viewer's game as the engine projects it now (E24 M6 T1c2: the army dialog drawn
+    /// from it, again after each of its moves); none without one (each source but play's).
+    fn view(&self) -> Option<GameObservation> {
+        None
+    }
+    /// The viewer's management `command` (`GameCommand::Manage`, E24 M6 T1c2: the army dialog's
+    /// moves) at the host's clock `now` (as [`Session::walk`]'s): why the game or the host
+    /// refused it, none when it took it.
+    ///
+    /// # Errors
+    /// The session's; none taken (each source but play's).
+    fn manage(&mut self, _now: u64, _command: GameCommand) -> Result<Option<String>, String> {
+        Err("no management is played here".into())
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
     /// M5 T6a: its first frame, which a switch fades in before the battle is handed over); none
@@ -1284,6 +1300,27 @@ pub(crate) fn window(
         }
         None => None,
     };
+    // The army dialog's sources in play (E24 M6 T1c2, `crate::army_play`): the battle's asset
+    // tables (the creatures' DEFs and original numbers) and the game's manifest (its keys),
+    // read at the start: no freeze at its opening.
+    let army_sources = match &session {
+        Some(s) => {
+            let battle_tables = h3_battle_client::assets::load(
+                &options.map.join("../assets"),
+                h3_battle_client::assets::ALL,
+            )?;
+            let bytes = fs::read(s.map()).map_err(|e| format!("{}: {e}", s.map().display()))?;
+            let identity = MapIdentity {
+                content_hash: WireU64(h3_map_view::engine::content_hash(&bytes)),
+                import_version: h3_map::MAP_IMPORT_VERSION,
+            };
+            Some((
+                battle_tables,
+                h3_protocol::map::game::manifest(s.rules(), identity),
+            ))
+        }
+        None => None,
+    };
     // The battles handed over so far (their places among the replay's, the walks', and among the
     // answers'), and a whole redraw after one; since E24 M4 T6 (R5-5) the mouse given again after
     // one, and (R5-9) how many came due and how many of them closed.
@@ -2142,6 +2179,110 @@ pub(crate) fn window(
             let walk = start.finds.get(key.find).and_then(|f| f.walk);
             let nth = usize::from(key.nth);
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
+            // The army dialog (E24 M6 T1c2, `crate::army_play`; `MCL-STUB-7` narrowed): asked at
+            // its opening in place of its notice (`Question::window`), hosted over the map, still
+            // under it, until its OK, each move the session's; then told closed as a hosted
+            // dialog (the map drawn whole there) and its `Close` answered as the notice's OK was.
+            let army_hero = match decision {
+                Some((_, Decision::ArmyDialog { hero, .. }))
+                    if matches!(s.decision(), Some(Decision::ArmyDialog { .. })) =>
+                {
+                    Some(*hero)
+                }
+                _ => None,
+            };
+            if army_hero.is_some()
+                && let Some((battle_tables, manifest)) = &army_sources
+            {
+                let hero_notice = start.host.as_ref().and_then(|h| {
+                    (h.notices.iter())
+                        .find(|(n, _)| *n == Notice::Hero)
+                        .map(|(_, b)| Arc::clone(b))
+                });
+                let fixed = army_play::Fixed {
+                    layout: &layout,
+                    archives: &archives,
+                    tables: battle_tables,
+                    catalogue: &tables.texts,
+                    portraits: &tables.map.status.portraits,
+                    manifest,
+                    hero: hero_notice.as_deref(),
+                    player: s.colour(),
+                    bugs: options.bugs,
+                };
+                match army_play::Hosted::open(&mut *s, fixed) {
+                    Ok(mut dialog) => {
+                        let map = dialogs::Map {
+                            painter: &mut painter,
+                            replay: &mut replay,
+                            clock: &clock,
+                            frame: look.frame,
+                            hardware: look.hardware().then_some(&mut hw),
+                            bugs: options.bugs,
+                        };
+                        // The map's cues and the focus as under the host's dialogs.
+                        let mut serve = |replay: &mut Replay,
+                                         ms: u32,
+                                         first: Vec<sound::Cue>,
+                                         focus: &[bool]|
+                         -> Result<(), String> {
+                            dialogs::follow_focus(focus, &mut focused, |on| {
+                                if let Some((library, player)) = &mut *audio {
+                                    player.focus(library, on, &mut lines);
+                                }
+                            });
+                            let Some((library, player)) = &mut *audio else {
+                                return Ok(());
+                            };
+                            for cue in first {
+                                player.cue(library, ms, &cue, &mut lines);
+                            }
+                            for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                player.cue(library, t, &cue, &mut lines);
+                                if options.cues.is_some() {
+                                    cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                                }
+                            }
+                            player.service(library, &mut lines);
+                            Ok(())
+                        };
+                        let stop = stop_ns.map(|s| started.saturating_add(s));
+                        let run =
+                            dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                        lines.extend(dialog.lines.drain(..).map(|l| format!("{t} ms: {l}")));
+                        drop(dialog);
+                        lines.push(format!(
+                            "{t} ms: the army dialog hosted, {} frames shown, {}",
+                            run.frames,
+                            if run.closed.is_some() {
+                                "closed"
+                            } else {
+                                "not closed"
+                            }
+                        ));
+                        mouse = run.pointer.or(mouse);
+                        if run.quit {
+                            end = End::Quit;
+                            break 'run;
+                        }
+                        let closing = Closing {
+                            at: clock.ms(win.ticks_ns()),
+                            point: mouse.unwrap_or(OFF),
+                            told: None,
+                        };
+                        let host = hosted(&mut start);
+                        host.closed.push(t);
+                        host.closes.push((t, closing.clone()));
+                        replay.close_dialog(t, Some(closing));
+                        mouse_again = true;
+                        maker.recycle(next.take());
+                        texture.held = None;
+                        hw = None;
+                        after_battle = true;
+                    }
+                    Err(why) => lines.push(format!("{t} ms: the army dialog did not open: {why}")),
+                }
+            }
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
             let at = start.finds.get(key.find).map(|f| f.at);
             let noticed = |d: &Decision| {
@@ -2156,7 +2297,7 @@ pub(crate) fn window(
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
             };
-            let (shown, levels) = match refused {
+            let (mut shown, levels) = match refused {
                 Some(why) => {
                     lines.push(format!("{t} ms: the answer {:?} refused: {why}", key.pick));
                     let levels = start.finds.get(key.find).map(|f| f.levels.clone());
@@ -2222,6 +2363,17 @@ pub(crate) fn window(
                     (shown, levels)
                 }
             };
+            // The army dialog's moves (E24 M6 T1c2): its hero's army as the engine projects it
+            // after the close, every slot (the record's moves are no visit's events).
+            if let Some(stacks) = army_hero.and_then(|hero| s.army(hero)) {
+                let creatures = Creatures::new(s.rules());
+                let army = by_slot(&stacks, &creatures);
+                shown.gain.army = army;
+                shown.gain.slotted = true;
+                shown.gain.emptied = (0..7_u8)
+                    .filter(|&k| army[usize::from(k)].is_none())
+                    .fold(0, |mask, k| mask | (1 << k));
+            }
             // A battle the answer began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch at the box's close fades in.
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {

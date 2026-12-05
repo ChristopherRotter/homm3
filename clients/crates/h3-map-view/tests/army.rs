@@ -13,15 +13,18 @@ use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::army::{self, Stack, TITLE};
-use h3_map_view::creature::Sources;
+use h3_map_view::creature::{self, At, Sources, Whose};
 use h3_map_view::engine;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::situation::Situation;
+use h3_map_view::split::{self, Shared};
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyStack, Decision, GameManifest, GameObservation, MapIdentity, ObjectRef, Pos,
 };
+use h3_render::Bugs;
+use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::{self, Tables};
@@ -182,7 +185,13 @@ fn it_shows_the_group_above_and_the_hero_s_army_below() {
     decide(&mut view, &[], true);
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
-    let open = army::open(&sources, &view, (&layout.army, &portraits(), 0)).unwrap();
+    let open = army::open(
+        &sources,
+        &view,
+        (&layout.army, &portraits(), 0),
+        Memory::new(Bugs::Fixed),
+    )
+    .unwrap();
     assert_eq!(open.window.message.shown.texts[&TITLE], "guards");
 }
 
@@ -200,7 +209,15 @@ fn it_refuses_what_it_cannot_show() {
     assert_eq!(army::of(&sources, &view, &portraits()), None);
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
-    assert!(army::open(&sources, &view, (&layout.army, &portraits(), 0)).is_none());
+    assert!(
+        army::open(
+            &sources,
+            &view,
+            (&layout.army, &portraits(), 0),
+            Memory::new(Bugs::Fixed)
+        )
+        .is_none()
+    );
     // No portrait for the hero's type.
     decide(&mut view, &[(0, "base:dwarf", 3)], false);
     assert_eq!(army::of(&sources, &view, &[]), None);
@@ -223,4 +240,63 @@ fn it_refuses_what_it_cannot_show() {
         mine: None,
     });
     assert_eq!(army::of(&sources, &view, &portraits()), None);
+}
+
+#[test]
+fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
+    let (mut view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    decide(&mut view, &[(1, "base:unicorn", 6)], true);
+    let group = |slot| At {
+        whose: Whose::Group,
+        slot,
+    };
+    let hero = view.hero_list[0];
+    // No hero (E24 design §6.3): the creature's own numbers, the group's morale (one faction:
+    // +1), no luck; its Dismiss as asked.
+    let stats = creature::of(&sources, &view, group(1), true, (true, None)).unwrap();
+    assert_eq!(stats.count, 6);
+    assert_eq!(stats.attack.own, stats.attack.now);
+    assert_eq!(stats.defense.own, stats.defense.now);
+    assert_eq!(stats.speed.own, stats.speed.now);
+    assert_eq!((stats.morale, stats.luck), (1, 0));
+    assert_eq!(stats.account.hero_morale, Default::default());
+    assert!(creature::of(&sources, &view, group(0), true, (true, None)).is_none());
+    // The hero's own stack keeps its facts.
+    assert!(creature::of(&sources, &view, (hero, 0), true, (true, None)).is_some());
+    // A split between the bars, the hero's flag set: no bound while the hero holds two stacks.
+    let shared = |from: At, to: At, keep| Shared { from, to, keep };
+    let mine = |slot| At {
+        whose: Whose::Hero(hero),
+        slot,
+    };
+    let s = split::of(&sources, &view, shared(group(1), mine(4), [false, true])).unwrap();
+    assert_eq!((s.counts, s.keep), ([6, 0], [0, 0]));
+    // One stack left to the hero: into it m1 and m2 both (MCL-Q202), out of it m1.
+    let own = view
+        .adventure
+        .heroes
+        .iter_mut()
+        .find(|h| h.id == hero)
+        .and_then(|h| h.own.as_mut())
+        .unwrap();
+    own.army.truncate(1);
+    let s = split::of(&sources, &view, shared(group(1), mine(4), [false, true])).unwrap();
+    assert_eq!(s.keep, [1, 1]);
+    let s = split::of(&sources, &view, shared(mine(0), group(3), [true, false])).unwrap();
+    assert_eq!((s.counts, s.keep), ([12, 0], [1, 0]));
+    // The hero screen's form: no flags.
+    assert_eq!(
+        split::of(&sources, &view, (hero, 0, 3)).unwrap().keep,
+        [0, 0]
+    );
+    // Another creature or the same slot: none.
+    assert!(split::of(&sources, &view, shared(group(1), mine(0), [false, true])).is_none());
+    assert!(split::of(&sources, &view, shared(group(1), group(1), [false, false])).is_none());
 }

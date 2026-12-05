@@ -35,6 +35,24 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1c2, `map-client/e24-m6-t1c2`; **for your M7 T2c, the
+  bars' clicks**): `town_garrison_click` 0x5D4C10's modes 1 to 5 are read whole (design-m6 §6.3,
+  "The clicks") and built for the army dialog in `h3_map_view::army` (*provisional* there until
+  your T2c shares them): view (its creature dialog at (119, 20), the Dismiss for a bar that is
+  not the lower or a lower army of more than one stack; with a town and the flag 0 the town is
+  passed, so the Upgrade shows: yours), merge and move or swap (the engine's `Move`), the hero
+  screen, split (`split_dialog`'s flags: 1 for a bar that is not the upper, or the upper of a
+  town whose garrison hero +0xC is set; `h3_map_view::split::Shared`, its bounds `split::bounds`,
+  MCL-Q202), and their common end (nothing selected, the split mode off, both bars drawn again,
+  Split disabled, then the hover again). The windows a click opens are the host's
+  (`army::Opening`, `army::child`, `Open::give`), each move the host's command then the engine's
+  view again (`Open::refresh`). `h3_map_view::creature::open` takes a stack's place now
+  (`creature::At { whose, slot }`, `Whose::Hero(hero)` or `Whose::Group`, the army dialog's group
+  with no hero: the creature's own numbers, the engine's `base_morale` with no hero); a town's
+  garrison without a hero is the same case (a `Whose` of its own). In play the dialog is hosted
+  over the map (`h3_map_client::army_play`, a `dialogs::Dialog`), its moves through the session's
+  new `Session::manage` and `Session::view`.
+
 - 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`; **for your M7 T2c, the
   bars' hover and selection**; built on your T2b's `h3_map_view::garrison`, your branch merged
   in): **the selection's frames are built in your module**, as your note asked (whoever comes

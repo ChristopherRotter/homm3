@@ -26,6 +26,7 @@
 //! harness exercise it, beside its own tests.
 
 pub mod army;
+mod army_play;
 mod audio;
 mod battles;
 pub mod creature;

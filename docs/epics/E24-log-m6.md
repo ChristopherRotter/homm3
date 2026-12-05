@@ -196,3 +196,47 @@ word, TCOMMAND, in the client lane's `the_committed_catalogue_parses`. No engine
   round once ours was given the parked pointer's hover; recorded again with `--record`. Design
   §6.3, "Recorded".
 - **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
+
+### M6 T1c2 — the army dialog's moves and the dialog in play (2026-12-05)
+
+On `map-client/e24-m6-t1c2`. The user's choice at its start: the whole of T1c2 at once (asked
+between two and three pieces). No engine change: the engine's `Manage` (`Move`, `Split`,
+`Dismiss` on `ArmyRef::Hero` and `Group`) and `Decision::ArmyDialog`'s `Close` were there.
+
+- **Read** (design §6.3; `docs/exe/map.toml`): `town_garrison_click` 0x5D4C10's modes 1 to 5
+  whole (view with its Dismiss's rule, merge, `army_swap_slots`, the hero screen, split with the
+  bars' flags; every mode's common end), `garrison_dialog_proc`'s right press, `split_dialog`'s
+  bounds (MCL-Q202: the target's last stack bounds the source too), `creature_dialog` with no hero
+  and no town (no Alliance flag).
+- **Ours:** `h3_map_view::army`'s clicks (`Answer::Command` the engine's `Move`, `Answer::Open`
+  with `Opening::Creature`, `Split`, `Hero`; `Child` over the dialog, `army::child` with a `Kit`,
+  `Open::give`, `Open::refresh` and `army::again`; the right press; the keys and typed text routed
+  to the window over it); `h3_map_view::creature` takes the group's stacks (`At`, `Whose::Group`:
+  the creature's own numbers, the engine's `base_morale` and `stack_morale`, `stack_luck` of none)
+  and `h3_map_view::split` two slots of either army with the flags (`Shared`, `bounds`).
+  `h3-map-view army` plays each command in-process, the OK the decision's `Close` (the armies
+  listed), `step` walks the hero after it.
+- **In play** (`crate::army_play`; `MCL-STUB-7` narrowed): the visit's question for the decision
+  is the host's window (`timeline::Question::window`: no box, its OK's answer asked at once, the
+  map still until the answer); the window hosts the dialog over the map (`dialogs::host`), its
+  assets decoded before its first frame, each move the session's new `manage` (the engine's view
+  after it, `Session::view`), then the notice's `Close`; the hero's army in the status window as
+  the engine projects it after the close (`Gain::emptied`, and the record's `StackChanged` with no
+  stack now an emptied slot). The hero screen's notice for the portrait. Not built:
+  a right press over the creature dialog it opens (`MCL-STUB-101`), Split's hotkey.
+- **The harness** (`h3map.py army`; the runbook's "The army dialog"): `press`, `move`, `release`,
+  `rpress`, `rrelease`, `type`, `key`, `step`; the topmost box's items; a window over the dialog
+  compared inside its box, the creature's picture at the original's frame (`drawn.txt`'s fifth
+  field); `closed` entries compared by the armies after (the hero's, an own mine's guards).
+- **Recorded:** twenty-two recordings more (`clients/map/army/set.toml`: moves in and across the
+  bars, the split dialog opened, typed, OK'd, cancelled, a merge, the last stack's split, the
+  creature dialog of each bar with and without its Dismiss, its question and its yes, held by
+  the right button, two closes compared by their armies, the guards left and the mine walked off
+  and on again), each **exact at the first round**; their digests written from the kept captures
+  (ours drawn again, checked pixel for pixel inside its boxes, the creature's frame found among
+  group 2's). Forty-seven recordings `same` under `--drawn`.
+- **Play:** `h3play.py run` on `army-guards`' map (Red's turn's cover closed, the hero up onto
+  its mine, the Archers left, OK, walked off and on again): two army dialogs hosted, the move
+  taken by the engine, the headless check 85 of 85; the dialog's pixels inside its box exact
+  against the original's `move-up` and `guards-again` captures; the status window without the
+  Archers after the close.

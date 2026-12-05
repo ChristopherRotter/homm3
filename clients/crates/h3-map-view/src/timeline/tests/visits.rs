@@ -154,6 +154,7 @@ fn a_box_declined_from_beside_then_opened() {
     start.moves = Some(vec![east_walk(), onto]);
     let asked = laid("Open it?", Style::OkCancel);
     let question = |yes: Option<Answer>, no: Option<Answer>| Question {
+        window: false,
         hosted: None,
         asked: Arc::clone(&asked),
         chooses: false,
@@ -275,6 +276,7 @@ fn choice(style: Style) -> Found {
     Found {
         first: Vec::new(),
         ask: Some(Question {
+            window: false,
             hosted: None,
             asked: chosen(style, None),
             chooses: false,
@@ -423,6 +425,7 @@ fn the_record_player_keeps_an_answer_for_its_question() {
     // record's decline is its question's Cancel.
     let mut start = record_start();
     let question = Question {
+        window: false,
         hosted: None,
         asked: laid("Open it?", Style::OkCancel),
         chooses: false,
