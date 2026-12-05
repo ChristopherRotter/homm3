@@ -198,6 +198,19 @@ bar = { id = 6, at = [21, 194], size = [257, 16], def = "iGPCrDiv.def", track = 
 ok = "iOk6432.def"
 cancel = "iCancel.def"
 
+[army]
+picture = "garrison.pcx"
+crest = "crest58.def"
+slots = "twcrport.def"
+creature_frame = 2
+count_font = "Verd10B.fnt"
+title_font = "medfont.fnt"
+status = "TStatBar.pcx"
+status_font = "smalfont.fnt"
+font_palette = "game.pal"
+split = "iDv6432.def"
+ok = "iOK6432.def"
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]

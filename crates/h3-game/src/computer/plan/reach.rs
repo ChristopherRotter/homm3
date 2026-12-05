@@ -8,8 +8,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureSpell, ComputerSearch, ObjectKind, Passage, Pos, SearchAsks, SearchFog, SearchJumps,
-    SearchMode, SearchStart,
+    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks, SearchFog,
+    SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
 use h3_heroes::SchoolRaise;
@@ -51,13 +51,25 @@ const UNEXPLORED: (i32, i32) = (100, 100_000);
 
 /// The classes `ai_claimed_classes` 0x693718 marks: `ai_class_tables_init` 0x428070 writes 1 at
 /// the indices 0, 1, 2 … one per entry of `ai_claimed_class_list` 0x660540 (37 entries, its zero
-/// at 0x6605D4), so the classes 0 to 36, not the 37 listed (survey §5.5 #1, a slip ported as
-/// read).
+/// at 0x6605D4), so the classes 0 to 36, not the 37 listed (survey §5.5 #1, a slip behind
+/// AI-QUIRK-1).
 const CLAIMED: u8 = 37;
 
-/// Whether the claims apply to class `class` ([`CLAIMED`]; CPU-PLN-002).
-pub(super) const fn claimed(class: u8) -> bool {
-    class < CLAIMED
+/// The classes `ai_claimed_class_list` 0x660540 lists, ascending, which the claims apply to
+/// without AI-QUIRK-1.
+const LISTED: [u8; 37] = [
+    5, 6, 9, 10, 12, 13, 16, 22, 24, 29, 37, 39, 42, 48, 53, 54, 55, 57, 58, 59, 60, 62, 63, 79,
+    80, 81, 82, 84, 85, 86, 93, 99, 101, 105, 108, 109, 112,
+];
+
+/// Whether the claims apply to class `class` (CPU-PLN-002): with the original computer's `slips`
+/// (AI-QUIRK-1) the classes below [`CLAIMED`], else the [`LISTED`] ones.
+pub(super) fn claimed(class: u8, slips: bool) -> bool {
+    if slips {
+        class < CLAIMED
+    } else {
+        LISTED.binary_search(&class).is_ok()
+    }
 }
 
 /// The points from which one morale and points are the Oasis's (56; 800), else the Fountain of
@@ -66,19 +78,28 @@ const OASIS_POINTS: u32 = 800;
 const YOUTH: u8 = 31;
 
 /// A class past the claimed ones: the original's class of an object the values count as
-/// [`Class::Other`] and of no class below 37.
+/// [`Class::Other`] and of no class below 37 nor listed.
 const UNCLAIMED: u8 = u8::MAX;
+
+/// The classes of the Dragon Utopia (25), the Ocean Bottle (59) and a Trading Post (99), which
+/// one class of the values stands for beside others.
+const UTOPIA: u8 = 25;
+const BOTTLE: u8 = 59;
+const TRADING_POST: u8 = 99;
 
 /// The original's class (map item +0x1E) of what stands at a tile, as far as the claims tell it
 /// apart (the agent's mapping, CPU-PLN-002; change freely): none 0 (no object: 0, a coast's 3, an
-/// event's 26, all below 37); a hero 34, a boat 8; an object [`Class::number`] of its
-/// class, but where one class of the values stands for classes both sides of 37: a bank by its
-/// battle and search (the Shipwreck 85 on a deck at the coast, the Derelict Ship 24 on a deck, the
-/// Crypt 84 searched, else a creature bank 16 or the Dragon Utopia 25), one level's experience by
+/// event's 26, all below 37 and none listed); a hero 34, a boat 8; an object [`Class::number`]
+/// of its class, but where one class of the values stands for classes both sides of 37 or of
+/// the list ([`LISTED`]): a bank by its battle and search (the Shipwreck 85 on a deck at the
+/// coast, the Derelict Ship 24 on a deck, the Crypt 84 searched, the Dragon Utopia 25 by its
+/// artifacts, which no creature bank of class 16 gives, else 16), one level's experience by
 /// its skill (the Mercenary Camp's Attack 51, else the Marletto Tower's Defense 23), one luck by
 /// its ground (the Mermaids on water 52, else the Faerie Ring 28), one morale and points by them
 /// (the Oasis's 800 points 56, else the Fountain of Youth 31, the Watering Hole's 110 read as it),
-/// a border guard 9; any other of [`Class::Other`] past 36.
+/// a border guard 9, a message that leaves the Ocean Bottle 59 (a sign 91 past 36), a market
+/// that trades resources a Trading Post 99 (AB's 221 read as it; the Freelancer's Guild 213 past
+/// 36); any other of [`Class::Other`] past 36.
 // rule: CPU-PLN-002
 pub(in super::super) fn class_number(state: &GameState, rules: &GameRuleset, pos: Pos) -> u8 {
     objects::at(state, rules, pos).map_or(0, |at| number_of(&at, || water(state, rules, pos)))
@@ -94,6 +115,7 @@ pub(super) fn number_of(at: &At<'_>, water: impl FnOnce() -> bool) -> u8 {
                 (true, true) => 85,
                 (true, false) => 24,
                 _ if bank.looted.is_some() => 84,
+                _ if bank.levels.iter().any(|level| level.artifacts != [0; 4]) => UTOPIA,
                 _ => Class::Bank.number(),
             },
             (Class::OneLevel, ObjectKind::Gift(gift)) => match gift.gives {
@@ -109,6 +131,10 @@ pub(super) fn number_of(at: &At<'_>, water: impl FnOnce() -> bool) -> u8 {
                 }
             }
             (Class::Other, ObjectKind::KeyGuard { .. }) => 9,
+            (Class::Other, ObjectKind::Message { leaves: true }) => BOTTLE,
+            (Class::Other, ObjectKind::Market(market)) if market.shows(MarketScreen::Trade) => {
+                TRADING_POST
+            }
             (Class::Other, _) => UNCLAIMED,
             (class, _) => class.number(),
         },
@@ -361,13 +387,15 @@ impl Planner<'_> {
     /// reached (inside its patrol, `AI-STUB-5`: every tile) lowers its tile's word to its cost
     /// plus the offset (16 bits, kept when unsigned less). The offset: the kept cost beyond less
     /// its points left (16 bits) when that cost is not above them (a signed 32-bit compare),
-    /// else 0 (survey §5.5 #2, a slip ported as read: a node nearer than that difference wraps
-    /// and claims nothing).
+    /// else 0 (survey §5.5 #2, a slip behind AI-QUIRK-1: a node nearer than that difference
+    /// wraps and claims nothing). Without it, the user's (AI-Q57): the cost beyond less the points
+    /// left when that is above 0, else 0, and the cost plus the offset held at 0xFFFF.
     // rule: CPU-PLN-002
     pub(super) fn claims(&self, search: &ComputerSearch, plans: &Plans) -> Vec<u16> {
         let (state, rules) = (self.state, self.rules);
         let adventure = state.adventure();
         let hero = self.on_map();
+        let slips = super::super::slips(rules);
         let mut claims = vec![u16::MAX; self.tiles()];
         let colleagues = adventure
             .heroes()
@@ -378,7 +406,10 @@ impl Planner<'_> {
             let points = i32::from_ne_bytes(points(self.spent, other).to_ne_bytes());
             let (from, offset) = plans.get(other.id).map_or((other.pos, 0), |plan| {
                 let [low, high, ..] = points.to_le_bytes();
-                let offset = if i32::from(plan.beyond) <= points {
+                let beyond = i32::from(plan.beyond);
+                let offset = if !slips {
+                    u16::try_from(beyond.saturating_sub(points)).unwrap_or(0)
+                } else if beyond <= points {
                     plan.beyond.wrapping_sub(u16::from_le_bytes([low, high]))
                 } else {
                     0
@@ -407,7 +438,11 @@ impl Planner<'_> {
             );
             // stub: AI-STUB-5
             for node in reach.iter().flat_map(ComputerSearch::reached) {
-                let claim = node.cost.wrapping_add(offset);
+                let claim = if slips {
+                    node.cost.wrapping_add(offset)
+                } else {
+                    node.cost.saturating_add(offset)
+                };
                 let slot = &mut claims[self.index(node.pos)];
                 *slot = (*slot).min(claim);
             }
@@ -456,6 +491,7 @@ impl Planner<'_> {
         }
         let owns_town = self.owns_town();
         let points = self.points();
+        let slips = super::super::slips(rules);
         let mut list = Vec::new();
         let replan = self.mode == SearchMode::Replan;
         for node in search.reached().rev() {
@@ -478,7 +514,8 @@ impl Planner<'_> {
                 must_go = true;
             }
             if pos == hero.pos
-                || (claimed(class_number(state, rules, pos)) && node.cost > claims[self.index(pos)])
+                || (claimed(class_number(state, rules, pos), slips)
+                    && node.cost > claims[self.index(pos)])
             {
                 continue;
             }

@@ -93,9 +93,43 @@ fn shipyard(
     })
 }
 
-/// The first of `player`'s towns whose boat spot is `pos` (its +8, +9, +7; `TownId` order).
-fn town_at(state: &GameState, player: PlayerId, pos: Pos) -> Option<TownId> {
-    towns_of(state, player).find(|&town| state.adventure().map().town_boat_spot(town) == Some(pos))
+/// The first of `player`'s towns whose boat spot is `pos` (its +8, +9, +7; `TownId` order) and
+/// that `takes` holds of.
+fn town_at(
+    state: &GameState,
+    player: PlayerId,
+    pos: Pos,
+    mut takes: impl FnMut(TownId) -> bool,
+) -> Option<TownId> {
+    towns_of(state, player)
+        .find(|&town| state.adventure().map().town_boat_spot(town) == Some(pos) && takes(town))
+}
+
+/// Whether `town` of `player`'s, with `held` in its treasury, makes its boats (CPU-WLK-007): its
+/// Shipyard ever built (`town_has_building` 0x4305A0 with the flag) or one it can buy now
+/// (`town_can_buy` 0x5C0D20: the hall's offer, `GameState::town_offer`) with its cost plus 10
+/// wood and 1 000 gold in each resource.
+fn makes_boats(
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, town): (PlayerId, TownId),
+    held: &[i32],
+) -> bool {
+    let yard = shipyard(state, rules, town);
+    yard.is_some_and(|(id, cost, built)| {
+        let offered = || {
+            let offer = state.town_offer(rules, player, town);
+            offer.is_some_and(|offer| offer.buildable.contains(id))
+        };
+        let afford = || {
+            let mut need = alloc::vec![0_i32; held.len()];
+            for &(r, n) in cost.iter().chain(&boat_cost(rules)) {
+                need.get_mut(r.index()).into_iter().for_each(|m| *m += n);
+            }
+            held.iter().zip(&need).all(|(held, need)| held >= need)
+        };
+        built || (offered() && afford())
+    })
 }
 
 /// `player`'s map Shipyards (player +0x8C), in object order: each one's type, anchor and boat
@@ -124,9 +158,7 @@ fn shipyards<'a>(
 
 /// The turn's boat marks of `player`'s hero's turn (`ai_hero_turn` 0x5261F0 at
 /// 0x5263B6..0x52655A; CPU-WLK-007), with at least 10 wood and 1 000 gold: each of its towns'
-/// boat spots (`TownId` order) whose Shipyard it has ever built (`town_has_building` 0x4305A0
-/// with the flag) or can buy now (`town_can_buy` 0x5C0D20: the hall's offer, `GameState::
-/// town_offer`) with its cost plus 10 wood and 1 000 gold in each resource; then each of its map
+/// boat spots (`TownId` order) whose town makes boats ([`makes_boats`]); then each of its map
 /// Shipyards' boat tiles, without a test (0x526545). The search reads them
 /// (`SearchAsks::boat_mark`); they are dropped once the walk is over (0x526583..0x52667D).
 // rule: CPU-WLK-007
@@ -141,22 +173,7 @@ pub(in super::super) fn marks(
     }
     let towns = towns_of(state, player).filter_map(|town| {
         let spot = state.adventure().map().town_boat_spot(town)?;
-        let yard = shipyard(state, rules, town);
-        let marked = yard.is_some_and(|(id, cost, built)| {
-            let offered = || {
-                let offer = state.town_offer(rules, player, town);
-                offer.is_some_and(|offer| offer.buildable.contains(id))
-            };
-            let afford = || {
-                let mut need = alloc::vec![0_i32; held.len()];
-                for &(r, n) in cost.iter().chain(&boat_cost(rules)) {
-                    need.get_mut(r.index()).into_iter().for_each(|m| *m += n);
-                }
-                held.iter().zip(&need).all(|(held, need)| held >= need)
-            };
-            built || (offered() && afford())
-        });
-        marked.then_some(spot)
+        makes_boats(state, rules, (player, town), &held).then_some(spot)
     });
     let mut marks: Vec<Pos> = towns.collect();
     marks.extend(shipyards(state, rules, player).map(|(_, _, tile)| tile));
@@ -168,14 +185,22 @@ pub(in super::super) fn marks(
 /// CPU-WLK-007): the first of its towns whose boat spot is `pos` (no fall-back to the map list):
 /// 10 wood and 1 000 gold, plus the Shipyard's cost when the town has never built it, with no
 /// test of whether it can be built (no build rule, no day's mark, no town type, no treasury:
-/// 0x4312F7..0x431315, a slip ported as read); else one of its map Shipyards whose boat tile is
-/// `pos`: 10 wood and 1 000 gold; minus the cost's value to the player (`ai_resources_value`
-/// 0x526C70, `objects::resources_value`); neither −200 000.
+/// 0x4312F7..0x431315, survey §5.5 #34, a slip behind AI-QUIRK-1; without it the first such town
+/// that makes boats, [`makes_boats`], the marks' test, the user's, AI-Q57); else one of its map
+/// Shipyards whose boat tile is `pos`: 10 wood and 1 000 gold; minus the cost's value to the
+/// player (`ai_resources_value` 0x526C70, `objects::resources_value`); neither −200 000.
 // rule: CPU-WLK-007
 pub(in super::super) fn purchase(asked: Asked<'_, '_>, pos: Pos) -> i32 {
     let (state, rules) = (asked.hero.state, asked.hero.rules);
     let player = asked.hero.hero.on_map.owner;
-    let cost = match town_at(state, player, pos) {
+    let slips = super::super::slips(rules);
+    let held = if slips {
+        Vec::new()
+    } else {
+        treasury(state, rules, player)
+    };
+    let takes = |town| slips || makes_boats(state, rules, (player, town), &held);
+    let cost = match town_at(state, player, pos, takes) {
         Some(town) => {
             let mut cost = boat_cost(rules);
             let unbuilt = shipyard(state, rules, town).filter(|&(_, _, built)| !built);
@@ -245,8 +270,10 @@ pub(super) fn step(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap, pos: Po
 }
 
 /// A boat bought at the marked tile `pos` (`ai_boat_create` 0x430F80, read whole; CPU-WLK-006):
-/// the player's first town whose boat spot it is: its Shipyard bought first when it has never
-/// built it (`town_buy` 0x5BF3C0: the engine's `Build`; its failure the end); else the player's
+/// the player's first town whose boat spot it is (without AI-QUIRK-1 the first that makes boats,
+/// [`makes_boats`], where [`purchase`] priced it: survey §5.5 #34's fixed side): its Shipyard
+/// bought first when it has never built it (`town_buy` 0x5BF3C0: the engine's `Build`; its
+/// failure the end); else the player's
 /// map Shipyard whose boat tile it is; then, with 10 wood and 1 000 gold, the boat
 /// (`create_boat` 0x4BB250 for the player, the wood and gold taken: the engine's `BuildBoat` of
 /// the town or of the Shipyard). The next command, none when the purchase fails (one the engine
@@ -254,7 +281,9 @@ pub(super) fn step(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap, pos: Po
 fn create(ctx: &Ctx<'_>, pos: Pos) -> Option<GameCommand> {
     let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
     let held = treasury(state, rules, player);
-    let command = match town_at(state, player, pos) {
+    let slips = super::super::slips(rules);
+    let takes = |town| slips || makes_boats(state, rules, (player, town), &held);
+    let command = match town_at(state, player, pos, takes) {
         Some(town) => match shipyard(state, rules, town) {
             Some((building, _, false)) => GameCommand::Town(TownCommand::Build { town, building }),
             _ => GameCommand::Town(TownCommand::BuildBoat { town }),

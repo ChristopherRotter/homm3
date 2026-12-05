@@ -3,8 +3,10 @@
 //! by `garrison_bar_draw` 0x5A9DB0 (`garrison_bar_hero` 0x5AA060, `garrison_bar_slot` 0x5AA230).
 //! The town screen has two (the garrison's and the visitor's); M6's army dialog
 //! (`garrison_dialog_create` 0x5CE830) builds its own on the same functions and ids, so the bars'
-//! rules live here, the places in each dialog's layout. A bar's selection (its frames) is T2c's
-//! (the town screen's sequences): none is drawn here yet. *Provisional* (M7's review list).
+//! rules live here, the places in each dialog's layout. A bar's selection ([`frames`]: the
+//! selected place's frame, or Split's mode's frames) was built first by M6 T1c1's army dialog
+//! (`map-client-sub1`), for the town screen's sequences too (M7 T2c). *Provisional* (M7's review
+//! list).
 
 use alloc::string::String;
 
@@ -153,3 +155,56 @@ pub fn show(bar: Bar, facts: Facts<'_>, creature_frame: u32, texts: &Catalogue, 
 
 #[cfg(test)]
 mod tests;
+
+/// What a bar's selection frames show (`garrison_bar_draw`'s creature argument and the bar's
+/// selected place +0x2C; E24 M6 T1c1, `docs/epics/E24-design-m6.md` §6.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Selection {
+    /// The selected place's frame alone (the argument −1): a slot of this bar, its portrait, or
+    /// none (the place −2: another bar's or nothing selected).
+    Place(Option<Place>),
+    /// Split's mode (the selected stack's creature, by its original number): the frame of every
+    /// empty slot and of every slot of that creature but the bar's selected place.
+    Split {
+        /// The selected stack's creature.
+        creature: i32,
+        /// The bar's selected place, none for another bar's.
+        place: Option<Place>,
+    },
+}
+
+/// A bar's selected place (+0x2C).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    /// The portrait (−1).
+    Portrait,
+    /// A slot, 0 to 6.
+    Slot(u16),
+}
+
+/// The selection frames of `bar` with `army` (its slots, [creature, count] each; none: no army)
+/// as `garrison_bar_draw` sets them for `selection`, written into `shown`: each slot's frame and
+/// the portrait's shown or hidden (an empty slot: no army, a creature below 0 or a count of 0 or
+/// less, as [`show`]'s).
+pub fn frames(bar: Bar, army: Option<&[[i32; 2]]>, selection: Selection, shown: &mut Shown) {
+    let ids = bar.ids();
+    let stack = |slot: u16| {
+        army.and_then(|a| a.get(usize::from(slot)))
+            .filter(|&&[creature, count]| creature >= 0 && count > 0)
+            .map(|&[creature, _]| creature)
+    };
+    let mut set = |id: u16, on: bool| shown.states.entry(id).or_default().hidden = !on;
+    for slot in 0..SLOTS {
+        let on = match selection {
+            Selection::Place(place) => place == Some(Place::Slot(slot)),
+            Selection::Split { creature, place } => {
+                place != Some(Place::Slot(slot)) && stack(slot).is_none_or(|c| c == creature)
+            }
+        };
+        set(ids.frames + slot, on);
+    }
+    set(
+        ids.portrait_frame,
+        selection == Selection::Place(Some(Place::Portrait)),
+    );
+}
