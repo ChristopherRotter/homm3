@@ -1199,6 +1199,9 @@ pub(crate) fn window(
         // record's file is.
         Source::Session(s) => {
             let label = format!("play: colour {}'s view", s.colour());
+            // How long the view takes to set up (M5's follow-up, design §5.56: the loads left
+            // in play's loop, measured).
+            let setting = std::time::Instant::now();
             let (record, live) = s.record()?;
             picks = live.picks;
             first_day = s.first_day().then(|| tables.map.status.date.sound.clone());
@@ -1237,9 +1240,10 @@ pub(crate) fn window(
                 setup.start.clock = Some(clock);
             }
             let what = format!(
-                "play on {}, colour {}'s view",
+                "play on {}, colour {}'s view, set up in {} ms",
                 s.map().display(),
-                s.colour()
+                s.colour(),
+                setting.elapsed().as_millis()
             );
             session = Some(s);
             (setup, what)
@@ -2104,6 +2108,9 @@ pub(crate) fn window(
             if let Some(decision) = s.decision().filter(asks) {
                 opened.push((known, decision));
             }
+            // How long the reply's record takes to read and lay out in the loop (M5's
+            // follow-up, design §5.56: the loads left in play's loop, measured).
+            let laying = std::time::Instant::now();
             let (record, live) = s.record()?;
             let (moves, finds) = paint::live_walks(
                 &mut painter,
@@ -2123,12 +2130,13 @@ pub(crate) fn window(
                 .filter(|f| f.walk.is_some_and(|w| w >= known))
                 .collect();
             lines.push(format!(
-                "{t} ms: a walk of {} tiles, {} steps taken",
+                "{t} ms: a walk of {} tiles, {} steps taken, its reply laid out in {} ms",
                 asked.tiles.len(),
                 added
                     .iter()
                     .map(|m| m.stops.unwrap_or(m.tiles.len()))
-                    .sum::<usize>()
+                    .sum::<usize>(),
+                laying.elapsed().as_millis()
             ));
             // A battle the walk began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
