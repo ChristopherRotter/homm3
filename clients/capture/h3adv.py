@@ -213,7 +213,7 @@ def dismiss(game, quiet=1.5, limit=60.0, mem=None, events=None):
 
 # -- the game's start and turns ----------------------------------------------------------------
 def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duration=None,
-                begin=True):
+                begin=True, starts=None, pick=None, shipped=False):
     """From the start to the first human's adventure map of the only map in Maps/, every name a
     human player (hot seat, at least two; colours from red on, as the map allows them), the
     players' difficulty chosen in the scenario list (E17 H1; its default Normal); with `gold`
@@ -223,7 +223,11 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     Begin (as `h3drive.to_scenario`'s), `duration` is the turn's duration (turndur.txt's record
     0 to 10, the advanced options' bar: its left arrow pressed from 10, Unlimited, the new game's
     default; the game's +0x1F843 holds it once begun, `Mem.turn_duration`), and with `begin`
-    false it stops on the scenario list before Begin (the caller begins)."""
+    false it stops on the scenario list before Begin (the caller begins). Since E10 T16 (batch
+    GAM-3): `pick` selects maps in the scenario list in turn, each with its own `start` pressed
+    (`scenario_picks`), `starts` presses each named colour's bonus and handicap
+    (`h3drive.choose_starts`; `[[map.start]]`'s shape) after the difficulty, the choices read
+    before Begin kept (CHOSEN), and `shipped` (a shipped map) clicks its first boxes away."""
     if duration is not None and duration not in range(DURATION_UNLIMITED + 1):
         raise ValueError(f"a turn duration from 0 to {DURATION_UNLIMITED}, not {duration!r}")
     if len(names) == 1:
@@ -232,7 +236,7 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
         # (red), the others the computer's; no turn box at its start.
         if duration is not None or seed is not None or not begin:
             raise ValueError("a single scenario takes no `duration`, `seed` or `begin`")
-        single_scenario(game, difficulty, gold)
+        single_scenario(game, difficulty, gold, starts, pick, shipped)
         return
     game.wait("main_menu", 90)
     game.click(640, 75, 1.0)  # New Game
@@ -248,12 +252,9 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
         h3drive.run("xdotool", "type", "--delay", "50", name)
     game.click(*NAMES_OK, 1.0)
     game.wait("scenario_list")
-    x, y, step = DIFFICULTY_BUTTONS
-    game.click(x + step * h3mem.DIFFICULTIES.index(difficulty), y, 0.6)
-    if gold:
-        h3drive.gold_bonus(game, len(names) if gold is True else gold)
+    opened = scenario_choices(game, difficulty, gold, len(names), starts, pick)
     if duration is not None and duration != DURATION_UNLIMITED:
-        if not gold:  # gold_bonus opened the advanced options already
+        if not opened:  # gold_bonus or the starts opened the advanced options already
             game.click(*h3drive.ADVANCED_OPTIONS, 1.0)
         for _ in range(DURATION_UNLIMITED - duration):
             game.click(*DURATION_LEFT, 0.4)
@@ -267,22 +268,63 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     dismiss(game)
 
 
-def single_scenario(game, difficulty, gold):
+# E10 T16 (batch GAM-3): the scenario screen's choices as read right before Begin, the last
+# game's (`start:chosen`): the selected map's names and colours, every colour's records.
+CHOSEN = [None]
+
+
+def scenario_choices(game, difficulty, gold, players, starts=None, pick=None):
+    """E10 T16: the scenario list's choices before Begin: each `pick` entry's map selected
+    (`h3drive.select_map`) and its own `start` pressed (batch GAM-3-3: Arrogance on Artifact,
+    then Rebellion), the difficulty, `gold` (`h3drive.gold_bonus`, its rows; not with `pick` or
+    `starts`) or the `starts` (`h3drive.choose_starts`); the records read then kept (CHOSEN).
+    Returns whether the advanced options are shown."""
+    if gold and (starts or pick):
+        raise ValueError("`gold` with `start` or `pick`: name the gold in `start` instead")
+    opened = False
+    for entry in pick or []:
+        if set(entry) - {"map", "start"} or "map" not in entry:
+            raise ValueError(f"a `pick` entry {entry!r}: `map` and, optional, `start`")
+        h3drive.select_map(game, entry["map"])  # ends with the advanced options shown
+        opened = True
+        if entry.get("start"):
+            h3drive.choose_starts(game, entry["start"], opened=True)
+    x, y, step = DIFFICULTY_BUTTONS
+    game.click(x + step * h3mem.DIFFICULTIES.index(difficulty), y, 0.6)
+    if gold:
+        h3drive.gold_bonus(game, players if gold is True else gold)
+        opened = True
+    if starts:
+        h3drive.choose_starts(game, starts, opened=opened)
+        opened = True
+    CHOSEN[0] = None
+    if starts or pick:
+        mem = h3mem.Mem()
+        CHOSEN[0] = {**h3mem.scenario_selected(mem), "records": h3mem.scenario_records(mem)}
+        mem.file.close()
+    return opened
+
+
+def single_scenario(game, difficulty, gold, starts=None, pick=None, shipped=False):
     """E10 T11: New Game, Single Scenario, the scenario list's difficulty, with `gold` the human's
     starting bonus Gold (its row, the first), Begin, the adventure map (h3drive.to_scenario's
-    clicks with the difficulty chosen)."""
+    clicks with the difficulty chosen). Since E10 T16 (batch GAM-3) the maps `pick` selects and
+    the `starts` pressed as to_hot_seat's (scenario_choices), and a shipped map's first boxes
+    clicked away (`shipped`: its opening message, a day-1 event)."""
     game.wait("main_menu", 90)
     game.click(640, 75, 1.0)  # New Game
     game.wait("new_game_menu")
     game.click(640, 75, 1.0)  # Single Scenario
     game.wait("scenario_list")
-    x, y, step = DIFFICULTY_BUTTONS
-    game.click(x + step * h3mem.DIFFICULTIES.index(difficulty), y, 0.6)
-    if gold:
-        h3drive.gold_bonus(game, 1)
+    scenario_choices(game, difficulty, gold, 1, starts, pick)
     game.click(*BEGIN, 1.0)
     game.move(*PARK)
-    game.wait("adventure_map", 60)
+    if shipped:
+        wait_for(lambda: game.matches("adventure_map", game.settled())
+                 or find_button(game, "ok"), "the adventure map or a box", 60.0)
+        dismiss(game)
+    else:
+        game.wait("adventure_map", 60)
     time.sleep(1.0)
 
 
@@ -5936,6 +5978,20 @@ def value(obs, what, mem):
     # the current player and whether the scenario ended (with its result).
     if m := re.match(r"player:([a-z]+)(?::(heroes|towns|days|out|human))?$", what):
         return player_text(mem, COLOURS.index(m.group(1)), m.group(2))
+    # E10 T16 (batch GAM-3): the scenario screen's choices before Begin, a colour's starting
+    # records once begun (the drawn bonus, the handicap, the faction, the first hero) and its
+    # treasury read live (a colour without a hero too).
+    if what == "start:chosen":
+        return chosen_text(CHOSEN[0])
+    if m := re.match(r"start:([a-z]+)(?::(bonus|handicap|faction|first_hero))?$", what):
+        return start_text(mem, COLOURS.index(m.group(1)), m.group(2))
+    if m := re.match(r"resources:([a-z]+)$", what):
+        found = mem.player(COLOURS.index(m.group(1)))["resources"]
+        return ", ".join(f"{n} {k}" for k, n in found.items())
+    # E10 T16 (batch GAM-3-2): a player's hero list in its order (player +0x8), by name.
+    if m := re.match(r"hero_list:([a-z]+)$", what):
+        return ", ".join(mem.hero(i)["name"]
+                         for i in mem.player(COLOURS.index(m.group(1)))["heroes"]) or "none"
     if what == "current":
         current = mem.current_player()
         return COLOURS[current] if 0 <= current < len(COLOURS) else str(current)
@@ -6444,8 +6500,9 @@ STARTS_TEXT = [""]  # E08 T120: the starts the last start_game took, with each o
 
 def new_game_recipe(recipe, step):
     """E10 T11: the recipe a `new_game` step starts its game by: the recipe's, with the step's
-    own `players`, `difficulty` and `gold` over it."""
-    return {**recipe, **{k: step[k] for k in ("players", "difficulty", "gold") if k in step}}
+    own `players`, `difficulty` and `gold` over it (since E10 T16 also `start` and `pick`)."""
+    return {**recipe, **{k: step[k] for k in ("players", "difficulty", "gold", "start", "pick")
+                         if k in step}}
 
 
 def start_game(game, map_path, recipe, restarts):
@@ -6459,10 +6516,15 @@ def start_game(game, map_path, recipe, restarts):
     while True:
         game.start(map_path)
         # E08 T79b: `gold = true` gives each player the starting bonus Gold (E17 M5 T8a).
-        to_hot_seat(game, recipe["players"], difficulty, gold=recipe.get("gold", False))
+        # E10 T16 (batch GAM-3): `start` each colour's bonus and handicap, `pick` the maps
+        # selected in turn, `maps` the shipped maps (their first boxes clicked away).
+        to_hot_seat(game, recipe["players"], difficulty, gold=recipe.get("gold", False),
+                    starts=recipe.get("start"), pick=recipe.get("pick"),
+                    shipped=bool(recipe.get("maps")))
         mem = h3mem.Mem()
         if mem.difficulty() != difficulty:
             raise RuntimeError(f"the game's difficulty is {mem.difficulty()}, not {difficulty}")
+        check_handicaps(mem)
         # E08 T57: a new game whose draws miss what the recipe requires is started again.
         missing = unmet(recipe, mem)
         tries = [m for m in restarts]
@@ -6479,6 +6541,68 @@ def start_game(game, map_path, recipe, restarts):
         if len(restarts) >= RESTARTS:
             raise RuntimeError(f"{RESTARTS} new games, none met the recipe's `require`")
         game.stop()
+
+
+def check_handicaps(mem):
+    """E10 T16 (batch GAM-3): the handicaps pressed before Begin (CHOSEN) are the game's once
+    begun (game +0x1F6A8, a byte a colour), every colour that plays; nothing without CHOSEN."""
+    if not CHOSEN[0]:
+        return
+    for colour in CHOSEN[0]["colours"]:
+        chosen, held = CHOSEN[0]["records"][colour][1], mem.start_record(colour)["handicap"]
+        if held != chosen:
+            raise RuntimeError(f"{COLOURS[colour]}'s handicap reads {held} in the game, "
+                               f"{chosen} in the scenario screen before Begin")
+
+
+def start_text(mem, colour, part=None):
+    """E10 T16 (batch GAM-3): a colour's starting records once begun (h3mem.Mem.start_record):
+    `bonus gold (1); handicap mild (1); faction 0; first hero Orrin`, or one part (`bonus`,
+    `handicap`, `faction`, `first_hero`); the first hero by name, `none (-1)`."""
+    got = mem.start_record(colour)
+    hero = got["first_hero"]
+    texts = {"bonus": f"{h3drive.code_name('bonus', got['bonus'])} ({got['bonus']})",
+             "handicap": f"{h3drive.code_name('handicap', got['handicap'])} ({got['handicap']})",
+             "faction": str(got["faction"]),
+             "first_hero": mem.hero(hero)["name"] if 0 <= hero < h3mem.HERO_COUNT
+             else f"none ({hero})"}
+    if part:
+        return texts[part]
+    return "; ".join(f"{k.replace('_', ' ')} {v}" for k, v in texts.items())
+
+
+def chosen_text(chosen):
+    """E10 T16: the scenario screen's choices read before Begin (CHOSEN): `Rebellion
+    (Rebellion.h3m): red bonus artifact, handicap none; …`, the colours that play; `none` when
+    the recipe chose nothing."""
+    if not chosen:
+        return "none"
+    return (f"{chosen['name']} ({chosen['file'] or 'no file name'}): "
+            + h3drive.starts_text(chosen["records"], chosen["colours"]))
+
+
+def shipped_template(recipe, name):
+    """E10 T16 (batch GAM-3-1, -3-3): the blank results template of a recipe played on shipped
+    maps (`maps`, no spec: h3-experiment builds writer maps only), in the specs' templates'
+    shape: the title, the maps, the difficulty, the starting choices, then per `[[encounter]]`
+    (`id`, `title`, `questions`, `procedure`, `record`: the fields) its section with the
+    procedure's steps and the record's fields, `anything odd` last."""
+    lines = [f"# {recipe.get('title', name)} — results", "",
+             "Maps: the shipped " + ", ".join(f"`{m}`" for m in recipe["maps"])
+             + " (the installation's `Maps`; no stamp: not a writer's map). Fill in the blanks "
+             "below and keep this file; an agent records the results (`docs/experiments/README.md`).",
+             "", f"**Difficulty: {recipe.get('difficulty', 'normal').capitalize()}.** Choose it in "
+             "the scenario list before you start.", ""]
+    for k, step in enumerate(recipe.get("instructions", []), 1):
+        lines.append(f"{k}. {step}")
+    for enc in recipe.get("encounter", []):
+        questions = ", ".join(enc.get("questions", []))
+        lines += ["", f"## {enc['id']} — {enc['title']}" + (f" ({questions})" if questions else ""),
+                  ""]
+        lines += [f"{k}. {step}" for k, step in enumerate(enc.get("procedure", []), 1)]
+        lines += ["", "**Record**", ""]
+        lines += [f"- {field}: " for field in [*enc.get("record", []), "anything odd"]]
+    return "\n".join(lines) + "\n"
 
 
 # E08 T139a (batch E15c's save 2): a save from play and its load, in one batch. The main menu's
@@ -6660,10 +6784,25 @@ def draws_text(obs, what):
 def batch(recipe_path, map_path=None, out=None):
     recipe_path = Path(recipe_path).resolve()
     recipe = tomllib.loads(recipe_path.read_text())
+    if recipe.get("maps"):
+        # E10 T16 (batch GAM-3-1, -3-3): shipped maps (`maps`, from the installation's Maps/,
+        # all copied into the run's Maps/), no spec: the template is the recipe's own.
+        if "spec" in recipe or map_path:
+            raise SystemExit("a recipe with `maps` (shipped maps) has no `spec` and no --map")
+        name = recipe_path.stem
+        out = Path(out).resolve() if out else ROOT / "clients" / "out" / "batches" / name
+        out.mkdir(parents=True, exist_ok=True)
+        return play(recipe, recipe_path, name, out, None,
+                    [shipped_map(m) for m in recipe["maps"]], None)
     spec = ROOT / recipe["spec"]
     name = spec.stem
     out = Path(out).resolve() if out else ROOT / "clients" / "out" / "batches" / name
     out.mkdir(parents=True, exist_ok=True)
+    # E10 T16 (batch GAM-3): the spec's `[[map.start]]` (each colour's bonus and handicap) are
+    # pressed unless the recipe names its own `start`.
+    starts = tomllib.loads(spec.read_text()).get("map", {}).get("start")
+    if starts and "start" not in recipe:
+        recipe["start"] = starts
     if map_path:
         map_path, template = Path(map_path).resolve(), None
     else:
@@ -6679,8 +6818,27 @@ def batch(recipe_path, map_path=None, out=None):
     if template is None:
         template = out / f"{name}-template.md"
         compile_spec(spec, out, name)  # the template; the given map stays the one played
+    return play(recipe, recipe_path, name, out, spec, map_path, template)
+
+
+def shipped_map(file_name):
+    """E10 T16: a shipped map's path by its file name (the installation's Maps/)."""
+    path = ROOT / "original-data" / "install" / "Maps" / file_name
+    if not path.is_file():
+        raise SystemExit(f"no shipped map {file_name} in {path.parent}")
+    return path
+
+
+def play(recipe, recipe_path, name, out, spec, map_path, template):
+    """The batch played (`batch`'s second half, E10 T16): the map (or, a shipped part, the
+    maps), its steps, the template filled; a shipped part's template the recipe's own
+    (shipped_template)."""
+    if template is None:
+        template = out / f"{name}-template.md"
+        template.write_text(shipped_template(recipe, name))
     values, notes, steps = {}, {}, []
-    OWN_TEXTS[:] = own_texts(spec)  # E08 T79b: the map's own messages by their text
+    # E08 T79b: the map's own messages by their text (none known of a shipped map)
+    OWN_TEXTS[:] = own_texts(spec) if spec else []
     PLACES.clear()
     PLACES.update(recipe.get("places", {}))  # E08 T100b: the recipe's named places
     log = open(out / "steps.jsonl", "w")
@@ -6808,6 +6966,15 @@ def batch(recipe_path, map_path=None, out=None):
                 if "hero" in step:
                     raise ValueError("a `town` step has no `hero`: it opens the town from the list")
                 obs = town_step(game, mem, step["town"], step.get("actions", []))
+                obs["after"] = {"resources": {COLOURS[c]: mem.player(c)["resources"]
+                                              for c in range(8) if mem.player(c)["heroes"]}}
+            elif step.get("read"):
+                # E10 T16 (batch GAM-3-1: Rebellion's Red has no hero): nothing clicked, the
+                # step's live reads only; `record` and `note` as an end-turn step's.
+                if "hero" in step:
+                    raise ValueError("a `read` step has no `hero`: it clicks nothing")
+                obs = {"read": True, "messages": [], "message_pictures": [],
+                       "player": mem.current_player()}
                 obs["after"] = {"resources": {COLOURS[c]: mem.player(c)["resources"]
                                               for c in range(8) if mem.player(c)["heroes"]}}
             elif step.get("look"):
@@ -7029,9 +7196,14 @@ def batch(recipe_path, map_path=None, out=None):
               # E10 T11: one player's name plays a single scenario (to_hot_seat).
               + ("a single scenario (Red human, the others the computer's), "
                  if len(recipe["players"]) == 1 else "hot seat, ")
-              + f"difficulty {recipe.get('difficulty', 'normal').capitalize()}, the starting bonus "
-              f"{'gold' if recipe.get('gold') else 'random'}, Show Route on; read from the game's "
-              "memory."
+              + f"difficulty {recipe.get('difficulty', 'normal').capitalize()}, "
+              # E10 T16: the colours' starting options pressed (`start`, `pick`), shipped maps.
+              + (f"the starting options {starts_note(recipe)}" if recipe.get("start")
+                 or recipe.get("pick") else
+                 f"the starting bonus {'gold' if recipe.get('gold') else 'random'}")
+              + ", Show Route on; read from the game's memory."
+              + (f" The shipped map(s) {', '.join(recipe['maps'])} (the run's Maps/ holding "
+                 "them all)." if recipe.get("maps") else "")
               + (f" Started again {len(again)} time(s) for the recipe's `require` "
                  f"({'; '.join(', '.join(m) for m in again)} missing)." if again else "")
               # E08 T120: the last start the recipe's `starts` played though it missed.
@@ -7056,6 +7228,17 @@ def batch(recipe_path, map_path=None, out=None):
     result.write_text(filled)
     print(f"batch: {len(steps)} steps; {result}")
     return result
+
+
+def starts_note(recipe):
+    """E10 T16: the header's words for a recipe's `pick` and `start` (each colour's choices)."""
+    def one(starts):
+        return ", ".join(f"{s['colour']} " + " and ".join(
+            f"{s[p]} {'bonus' if p == 'bonus' else 'handicap'}" for p in ("bonus", "handicap")
+            if p in s) for s in starts)
+    picks = [f"{p['map']} selected" + (f" with {one(p['start'])}" if p.get("start") else "")
+             for p in recipe.get("pick", [])]
+    return "; then ".join([*picks, *([one(recipe["start"])] if recipe.get("start") else [])])
 
 
 def records(text):
