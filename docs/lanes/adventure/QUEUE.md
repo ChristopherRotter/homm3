@@ -4,24 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start; **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**F1 — `h3-map`'s play property: three failing seeds.** **Scope:**
-`tests::play::every_step_keeps_the_commands_invariants` fails on `master` for three random cases.
-Two say "garrison N taken from Some(PlayerId(k)) untold" (a garrison's owner changed with no
-`ObjectFlagged` event; RoE, sides 9 and 12, two levels, the steps ending in `Garrison`, `Bank`,
-`Join`, `Exchange` and `Meet` runs):
-`cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`,
-`cc 0748b66a114e7ee6a9ade9623377fd74e90c1b8a72f5b8db927665d45c121aaa`; in the third two event lists
-part after the turn start's `TownBuilt`:
-`cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf`. For each, find whether the
-engine (an event or an owner's change) or the property's model is wrong and fix that. Replay: the
-line in `crates/h3-map/proptest-regressions/tests/play.txt`, then `PROPTEST_CASES=1 cargo test -p
-h3-map --release --lib -- tests::play::every_step_keeps_the_commands_invariants`. **Inputs:** the
-inbox notes of 2026-12-04 (E31 T4d1b, with T15c's second case) and 2026-11-30 (PR #1247's CI),
-in `QUEUE-ARCHIVE.md`. **Acceptance:** the three lines committed and passing; an engine change
-with its rule's text and tests, the golden replays checked (skill `homm3-rerecord-replays` if a
-hash moves). **Depends on:** nothing. **Status:** ready.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 done 2026-12-05: the play property's model; `QUEUE-ARCHIVE.md`); **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **F2 — `h3-map`'s view property: the guild seeds.** **Scope:**
 `tests::view::a_viewer_learns_nothing_it_cannot_see` fails on five random cases (RoE plans) in
@@ -369,7 +352,7 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
   answers MCL-Q36.
 
 - 2026-11-19 (the map client lane, E24 M4 T3a, `map-client/e24-m4-t3a`; **your inbox's entry of
-  2026-10-31 from this lane, answered in part**): (1) **the object identity is withdrawn** (the
+  2026-10-31 from this lane (moved to `QUEUE-ARCHIVE.md` 2026-12-05, F1), answered in part**): (1) **the object identity is withdrawn** (the
   user, 2026-11-19): the map viewer finds each object of a view in the map's file by its type and
   anchor (the server lane's note of 2026-11-12: a view's objects come in tile order without an
   index), a random one by its anchor among the file's random objects (a random dwelling's moved
@@ -404,7 +387,7 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
   (`docs/stubs.toml`; `-12` and `-13` are the town lane's). The server lane's fold
   (`h3-protocol`'s `wire/game/fold.rs`) keeps a viewer's view current by its projected events; its
   gate (`tests/game_fold.rs`, the 55 golden replays) asserts it equals `observe` after every
-  command for every viewer but for the parts a stub names. The SRV-Q26 note below: its (1) is
+  command for every viewer but for the parts a stub names. The SRV-Q26 note (moved to `QUEUE-ARCHIVE.md` 2026-12-05, F1): its (1) is
   `SRV-STUB-1` (the query; landed 2026-11-11, `h3_game::reveal`, the server lane's T5c lifts the
   stub), ~~(2) `-2`~~ (lifted 2026-11-11: `MovementChanged`, protocol v42), (3) `-3` (its heroes; in the golden replays objects and boats
   appear with a reveal only), (4) `-4`. Beyond it (SRV-Q27 (2): what the rules derive):
@@ -422,28 +405,6 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
   until mapped (the global trap: map it in the same `cross-lane` pull request, or ask the server
   lane first); once the fold folds it the gate fails until the stub is lifted from its part, and
   from the registry when no part and no marker names it.
-
-- 2026-11-09 (the server lane, E16 M5 T1, SRV-Q26; **the user's decision**, for the whole game on
-  the wire): **make the events foldable.** A server game keeps a viewer's view current by events
-  only (the server lane's measurement, `docs/epics/E16-design.md` §14: diffing every viewer's
-  observation costs 730 to 860 times a command's `apply` on an XL map with eight players), so a
-  client must fold its snapshot with its projected events into what `h3_game::observe` gives after
-  every command. What it cannot fold today (the golden replays and two eight-player XL games):
-  ~~(1) **a query for what a viewer sees on the tiles it explored since a given explored grid** (a
-  `BitGrid` the server keeps per viewer): their `TileView`s, explored and fringe, and the objects,
-  heroes and towns it now sees there as `observe` shows them; the server asks when the viewer's
-  `explored(..).count()` grew (a step's reveal has no event, `TilesRevealed` only a count)~~ (done
-  2026-11-11, `adventure/srv-q26-reveal`: `h3_game::reveal`, the server lane's inbox told);
-  ~~(2) **a hero's movement points left** after a step or a visit (no event or `HeroChange` carries
-  them; `OwnHeroView::movement` changes with every move)~~ (done 2026-11-11: `MovementChanged`,
-  told last to the owner for every hero a command changed, mapped at protocol v42); (3) **what comes into view without a
-  reveal, with its public view**: another player's hero stepping into sight (`HeroStepped` gives
-  its id and tiles, not its owner, type or boat), an object or a boat that appears (63 objects and
-  9 boats in the golden replays); (4) **a visit that changes only the hero's points and the
-  viewer's knowledge emits nothing**: `rewards-s162-d28` command 35, player 1's hero 3 visits the
-  object of type 65 at (29, 23, 0), learns it is emptied and spends 141 points. Each lands as an
-  event field or variant the server lane maps (the global trap from M5 T2 on); the server's fold
-  test over the golden replays (M5 T3) checks them, each gap a stub there until it lands.
 
 - 2026-11-09 (E08 T104, decision 285; **a performance task**): the gates' pairing
   (`state/channels.rs`' `pair_gates`) is 91.6 % of `build-gates-xl-144`'s build (898.7 M of
@@ -464,24 +425,6 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
   inferred in `docs/exe/map.toml`): when you place Visions or the Rogue's effect on those views,
   read the same parameters, or move them to the spell's record and the core with us (a town part
   version to bump).
-
-- 2026-10-31 (the map client lane, E24 M4 T0; **for the views, before E24 M4 T3**; your archive's
-  note (3) of 2026-10-23, "refined with you at M4"): the map viewer takes the static art from the
-  raw `.h3m` and the live part from the game's observation, through `h3-protocol` (the user, M4
-  T0: ADR-0020 point 8 kept; the server lane maps it, its inbox the same day). It needs from
-  you: (1) **an object identity:** each `ObjectView`, and each event that names an object
-  (`ObjectRemoved` and the rest), naming its object in the map's list (`RawMap`'s objects, the
-  order the viewer draws them in; the map is public, so its index reveals nothing the file does
-  not), and an object added in play (T83b2a) an identity of its own (what it may reveal is your
-  call, `docs/06-security.md`); (2) a random object's type as drawn, for every random kind the
-  import supports (a random resource's is `object_type` today); (3) **MCL-Q21 (b)** (the user,
-  2026-10-31): the import refuses a map whose data names nothing a hint can show, as A-31
-  refuses an empty resource set: a Border Guard's, a Keymaster's Tent's or a Border Gate's
-  colour past the eight, a resource's subclass past the seven, a dwelling's kind past its table,
-  a seer's name past its table, a defeat-hero quest whose hero is −1 (the editor never writes
-  them, a crafted map can; E24 design §4.12); tell this lane which you refuse already. Nothing
-  is needed before the server lane's whole-game record exists; increment 9's views (your T83b2b,
-  T85) are read by the same task.
 
 - 2026-11-03 (E08 T87, decision 230; **a performance task**): the month's walk's tile test
   from the static map's flags, without a lookup of the events per tile (increment 9's design

@@ -3584,3 +3584,82 @@ deleted. Each task's cut confirmed at its start.
   adventure record (`h3-files`' replay format); what it lacks of a setup's choices is settled
   with you at E27 M4's T0.
 
+## F1 (moved 2026-12-05, done whole: `adventure/f1`, the user at its start; the property's model, no engine change; F2 next)
+
+**F1 — `h3-map`'s play property: three failing seeds.** **Scope:**
+`tests::play::every_step_keeps_the_commands_invariants` fails on `master` for three random cases.
+Two say "garrison N taken from Some(PlayerId(k)) untold" (a garrison's owner changed with no
+`ObjectFlagged` event; RoE, sides 9 and 12, two levels, the steps ending in `Garrison`, `Bank`,
+`Join`, `Exchange` and `Meet` runs):
+`cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`,
+`cc 0748b66a114e7ee6a9ade9623377fd74e90c1b8a72f5b8db927665d45c121aaa`; in the third two event lists
+part after the turn start's `TownBuilt`:
+`cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf`. For each, find whether the
+engine (an event or an owner's change) or the property's model is wrong and fix that. Replay: the
+line in `crates/h3-map/proptest-regressions/tests/play.txt`, then `PROPTEST_CASES=1 cargo test -p
+h3-map --release --lib -- tests::play::every_step_keeps_the_commands_invariants`. **Inputs:** the
+inbox notes of 2026-12-04 (E31 T4d1b, with T15c's second case) and 2026-11-30 (PR #1247's CI),
+in `QUEUE-ARCHIVE.md`. **Acceptance:** the three lines committed and passing; an engine change
+with its rule's text and tests, the golden replays checked (skill `homm3-rerecord-replays` if a
+hash moves). **Depends on:** nothing. **Status:** ready.
+
+**Done** (2026-12-05, `adventure/f1`): every seed still failed on `master` 495c352, and each was
+the property's model, the engine as its rules say. (1, 2) The two "garrison N taken … untold"
+cases end in a defeat: player 0's days without a town out at a turn start (`DaysOut`), player 1's
+last town captured with no hero left (`NoHeroNoTown`); the defeat frees the loser's garrison
+(GAM-END-003, ADV-OWN-004, `free_owned`: `ObjectFreed`, the army kept), which `check_garrisons`
+did not allow (it knew only a flag onto an empty garrison): it now allows the owner's change to
+none when the old owner's `PlayerDefeated` and the garrison's `ObjectFreed` are told, the army's
+own checks unchanged. (3) The lists parted at a `HeroChanged … SetSpellPoints(20)` after a town
+event's second build: since E09 T67a every build, a town event's too, has the town's garrison
+hero, then its visitor, visit its buildings (`buildings::by`: the Mana Vortex, TWN-GLD-009,
+then the Stables and the building visited once), and `check_timed` modelled only the once gain.
+It now gives the Vortex's points to the first hero `h3_towns::vortex` raises, from the hero as
+the turn starts (a night in the command regained its points first: `h3_heroes::day_mana`, a
+guild's town its maximum, TWN-GLD-008) with the town's week flag (set by a week's start in the
+command, cleared by the gift), and keeps a once gain's primary skill for a later build's
+maximum (a level's is left to the progression's oracles). The three lines committed to
+`play.txt`; the property passed them and 512 random cases in release. No engine change: no hash,
+replay or bot report moved.
+
+## Inbox notes subsumed (moved 2026-12-05, F1: the SRV-Q26 note's open points are `SRV-STUB-4` and the SRV-Q27 note's list; the map client's note of 2026-10-31 restated in full by its note of 2026-11-19)
+
+- 2026-11-09 (the server lane, E16 M5 T1, SRV-Q26; **the user's decision**, for the whole game on
+  the wire): **make the events foldable.** A server game keeps a viewer's view current by events
+  only (the server lane's measurement, `docs/epics/E16-design.md` §14: diffing every viewer's
+  observation costs 730 to 860 times a command's `apply` on an XL map with eight players), so a
+  client must fold its snapshot with its projected events into what `h3_game::observe` gives after
+  every command. What it cannot fold today (the golden replays and two eight-player XL games):
+  ~~(1) **a query for what a viewer sees on the tiles it explored since a given explored grid** (a
+  `BitGrid` the server keeps per viewer): their `TileView`s, explored and fringe, and the objects,
+  heroes and towns it now sees there as `observe` shows them; the server asks when the viewer's
+  `explored(..).count()` grew (a step's reveal has no event, `TilesRevealed` only a count)~~ (done
+  2026-11-11, `adventure/srv-q26-reveal`: `h3_game::reveal`, the server lane's inbox told);
+  ~~(2) **a hero's movement points left** after a step or a visit (no event or `HeroChange` carries
+  them; `OwnHeroView::movement` changes with every move)~~ (done 2026-11-11: `MovementChanged`,
+  told last to the owner for every hero a command changed, mapped at protocol v42); (3) **what comes into view without a
+  reveal, with its public view**: another player's hero stepping into sight (`HeroStepped` gives
+  its id and tiles, not its owner, type or boat), an object or a boat that appears (63 objects and
+  9 boats in the golden replays); (4) **a visit that changes only the hero's points and the
+  viewer's knowledge emits nothing**: `rewards-s162-d28` command 35, player 1's hero 3 visits the
+  object of type 65 at (29, 23, 0), learns it is emptied and spends 141 points. Each lands as an
+  event field or variant the server lane maps (the global trap from M5 T2 on); the server's fold
+  test over the golden replays (M5 T3) checks them, each gap a stub there until it lands.
+
+- 2026-10-31 (the map client lane, E24 M4 T0; **for the views, before E24 M4 T3**; your archive's
+  note (3) of 2026-10-23, "refined with you at M4"): the map viewer takes the static art from the
+  raw `.h3m` and the live part from the game's observation, through `h3-protocol` (the user, M4
+  T0: ADR-0020 point 8 kept; the server lane maps it, its inbox the same day). It needs from
+  you: (1) **an object identity:** each `ObjectView`, and each event that names an object
+  (`ObjectRemoved` and the rest), naming its object in the map's list (`RawMap`'s objects, the
+  order the viewer draws them in; the map is public, so its index reveals nothing the file does
+  not), and an object added in play (T83b2a) an identity of its own (what it may reveal is your
+  call, `docs/06-security.md`); (2) a random object's type as drawn, for every random kind the
+  import supports (a random resource's is `object_type` today); (3) **MCL-Q21 (b)** (the user,
+  2026-10-31): the import refuses a map whose data names nothing a hint can show, as A-31
+  refuses an empty resource set: a Border Guard's, a Keymaster's Tent's or a Border Gate's
+  colour past the eight, a resource's subclass past the seven, a dwelling's kind past its table,
+  a seer's name past its table, a defeat-hero quest whose hero is −1 (the editor never writes
+  them, a crafted map can; E24 design §4.12); tell this lane which you refuse already. Nothing
+  is needed before the server lane's whole-game record exists; increment 9's views (your T83b2b,
+  T85) are read by the same task.
