@@ -5,6 +5,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 **Ownership**
 - The battle lane still writes rules the encodings show: a new observation feature or action entry comes as a `cross-lane` pull request from the battle lane with this lane's version bumps (`docs/08-work-process.md`, "Lanes"). This lane's own changes to `h3-battle` (an engine query the env needs) are `cross-lane` the other way. A new encoding also changes `python/h3env/train/layout.py` (the entity network's; `h3-sim`'s `the_python_layout_is_the_encodings` tests fail otherwise).
 - `docs/07-simulation-and-ai.md` is shared: only `--scope ai` checks it (T3a's edit slipped in).
+- Since `shared/` #1430 (2026-12-05) coverage runs only the logic crates' tests and the
+  `coverage_tests` adapters', so `--scope ai`'s coverage (three logic crates) reports 20 lines of
+  other lanes' files that `h3-sim`'s tests used to reach (`state/flags.rs:59`, `rewards.rs:652`,
+  `state/cast.rs:161`, `town/capture.rs:61`, `town/hire.rs:464`, `h3-heroes` `spells.rs:325`,
+  `:339`), `master`'s scoped run alike; CI's full verify passes. Compare with `master`'s scoped
+  run before chasing one (E31 T4d2).
 - `--with-original-data`'s harvest check reads `Data/H3sprite.lod` and `Data/H3ab_spr.lod` too
   (since E14 T4b, the generator's footprints): stage them with the bitmap LODs, each in its own
   call, or the step fails at once (E31 T2i0 ran the crates' `original_data` examples by hand).
