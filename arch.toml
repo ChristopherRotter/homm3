@@ -8,7 +8,9 @@
 #
 # `logic = true` marks pure game-logic crates: no I/O, clock, threads, globals, HashMap/HashSet,
 # ad-hoc floats or unsafe; they must carry the logic lint header in src/lib.rs and pass the
-# forbidden-token scan below. They are the crates with the 100% coverage gate.
+# forbidden-token scan below. They are the crates with the 100% coverage gate. `coverage_tests = true`
+# marks an adapter crate whose tests the coverage gate runs beside theirs (they cover logic crates);
+# every other crate's tests run uninstrumented in the `test` gate (docs/05-testing.md, "Gates").
 
 [policy]
 # Inner attributes every logic crate root (src/lib.rs) must carry. `no_std` makes I/O, clocks,
@@ -267,6 +269,8 @@ dev_external = []
 [crate.h3-pack-rmg]
 layer = "adapter"
 logic = false
+# Its tests (the corpus against the oracle) cover h3-rmg: the coverage gate runs them.
+coverage_tests = true
 deps = ["h3-kernel", "h3-content", "h3-rmg", "h3-pack"]
 external = ["serde", "toml"]
 dev_deps = ["h3-map", "h3-game", "h3-pack-adventure", "h3-pack-battle", "h3-pack-towns"]
@@ -286,6 +290,8 @@ dev_external = []
 [crate.h3-pack-battle]
 layer = "adapter"
 logic = false
+# Its tests (the harvested computer's commands) cover h3-battle-ai: the coverage gate runs them.
+coverage_tests = true
 deps = ["h3-kernel", "h3-content", "h3-content-battle", "h3-contracts", "h3-pack"]
 external = ["serde", "toml"]
 dev_deps = ["h3-heroes", "h3-battle", "h3-battle-ai"]  # hero details and their battle effects, and the computer's commands, checked against the harvested packs

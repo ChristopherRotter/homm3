@@ -1043,6 +1043,16 @@ fn the_mean_of_the_artifacts_values_to_the_player() {
     let few = rules_of(5, |_| {});
     let few_state = game(&few);
     assert_eq!(start::record(&few_state, &few, RED).artifacts, INDEFINITE);
+    // The scenario bans the blackshard (8): with AI-QUIRK-1 still counted; without it (survey
+    // §5.5 #71, AI-Q55) the axe alone.
+    for (profile, expected) in [("t:faithful", mean), ("t:fixed", to_player(1) as f32)] {
+        let rules = rules_in(profile, 9, |_| {}, |_| {});
+        let mut banned = setup();
+        banned.banned_artifacts = vec![ArtifactTypeId::from_raw(8)];
+        let state = GameState::new(&rules, &banned, 3).unwrap();
+        let record = start::record(&state, &rules, RED);
+        assert_eq!(record.artifacts, expected.to_bits(), "{profile}");
+    }
 }
 
 /// The town fixtures' rules for the town codes: the imp level 1 (its upgrade the gog), the gog

@@ -54,6 +54,14 @@ impl AdventureState {
         &self.merchants().stock
     }
 
+    /// Whether the scenario bans `artifact` (GAM-SET-003; its victory's artifact too, GAM-VIC-016):
+    /// the random artifacts' ban marks kept here since the build (ADV-OBJ-006; never drawn). Read
+    /// by the original computer's fixed side of its artifacts' mean (E31 T4d1c, survey §5.5 #71,
+    /// CPU-STA-008; `cross-lane`, the user's). An artifact past the marks is not banned.
+    pub fn artifact_banned(&self, artifact: ArtifactTypeId) -> bool {
+        self.merchants().marks.banned(artifact.index())
+    }
+
     /// Draws the Artifact Merchants' whole stock anew from `draws` (TWN-STK-001 at the new game,
     /// TWN-STK-002 on a month's first day; E09 T57, the town epic's design note §108): for each of
     /// `classes` in order (the town part's `merchants_stock`) one artifact of that class from the

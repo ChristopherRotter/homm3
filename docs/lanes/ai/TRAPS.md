@@ -32,8 +32,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   has no quirk, so each computer fixture calls `computer::tests::with_slips` before its compile
   (the flag on in `t:faithful`, a `t:fixed` without it): a new fixture without it tests every
   slip's fixed side (the town fixtures' `rules_with_adventure` too: `artifacts::tests::town_rules`
-  calls it, E31 T4d1b). A slip's fixed side is tested with `t:fixed`, its as-read side with the
-  default; the artifact values read the flag once, `Valued::slips`. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
+  calls it, E31 T4d1b; start's `rules_with`, `towns/tests.rs::rules_edited` and
+  `computer/tests.rs`' `towns_rules` since T4d1c). A slip's fixed side is tested with `t:fixed`
+  (or a fixture compiled with `computer::tests::without_slips` in its edit, `armies/run/tests.rs`'
+  `rules_fixed`), its as-read side with the default; `h3-battle`'s estimate tests take the flag
+  from `rules_with_slips()` (profile `t:computer_slips`: `t:slips` is the battle AI's); the artifact values read the flag once, `Valued::slips`. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
   with every `summary` blanked (`summary = "-"`; `refs` dropped): the map's summaries name the
   slips.
 - The computer's search inlines its guard test (`entrance_guarded`) into its loop only while the

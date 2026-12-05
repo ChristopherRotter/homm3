@@ -18,8 +18,9 @@
 #
 # A run that needs no full verify runs `light` instead: check-lane on pull requests and the gates
 # that read the left-out paths. `record` writes the fingerprint's status once every job the plan
-# chose has passed. The jobs keep the one verify's plan (`--only` does): `coverage` runs every
-# test, `test` only what it leaves out (doc tests, xtask's) and `determinism` its release legs.
+# chose has passed. The jobs keep the one verify's plan (`--only` does): `coverage` runs the tests
+# of the logic crates and the `coverage_tests` adapters (`arch.toml`), `test` the rest,
+# uninstrumented, and the doc tests, and `determinism` its release legs.
 #
 # Every job stops at 60 minutes, never raised again (user, 2026-11-25; the one verify job took
 # about 48 of its 55): a job that nears it is split or scoped instead. Planned: pull requests run

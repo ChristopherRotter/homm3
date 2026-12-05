@@ -367,6 +367,32 @@ fn a_put_moves_the_displaced_stack_to_the_spare() {
 
 // covers: CPU-ARM-003
 #[test]
+fn without_ai_quirk_1_a_full_spare_keeps_its_stacks() {
+    // AI-QUIRK-1's fixed side (survey §5.5 #13, AI-Q55): a full spare without the creature is
+    // left whole and the displaced stack is lost, the gain as with the flag; a spare with room
+    // or with the creature takes it as before.
+    let spare = army(&[(4, 1), (10, 1), (11, 1), (3, 1), (9, 1), (12, 1), (6, 1)]);
+    for (profile, kept) in [("t:faithful", false), ("t:fixed", true)] {
+        let rules = rules_on(profile);
+        let mut plan = plan_of(&rules, &[], army(&[(0, 7)]));
+        plan.spare = Some(spare);
+        let went = plan.put(c(1), 1, 0);
+        assert_eq!(plan.gain, 40 - 70, "{profile}");
+        assert_eq!(plan.army.0[0], Some((c(1), 1)), "{profile}");
+        if kept {
+            assert_eq!((went, plan.spare), (Some(Displaced::Lost), Some(spare)));
+        } else {
+            assert_eq!(went, Some(Displaced::Over(1)));
+            assert_eq!(plan.spare.unwrap().0[1], Some((c(0), 7)));
+        }
+        plan.spare = Some(army(&[(1, 3)]));
+        assert_eq!(plan.put(c(0), 2, 0), Some(Displaced::Into(0)), "{profile}");
+        assert_eq!(plan.spare.unwrap().0[0], Some((c(1), 4)), "{profile}");
+    }
+}
+
+// covers: CPU-ARM-003
+#[test]
 fn the_shed_moves_worthless_stacks_to_the_spare() {
     let rules = rules();
     // The slow shooter is worth 25 − 326 to the 3 000 of the second town's: shed; the rest kept.

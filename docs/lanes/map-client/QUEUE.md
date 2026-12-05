@@ -104,6 +104,16 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-04 (`shared/ci-time`, the user's request; **for your sessions, nothing to build**):
+  (1) CI's Clients job (about 6 minutes) now records the status `clients verified
+  (ubuntu-24.04)` with `code <fingerprint>` on the commit it checked, and `scripts/verify-once.sh
+  clients` accepts it: the sandbox's baseline no longer runs the 35-minute `check.sh` on code CI
+  checked, so it need not be killed by hand before Wine runs. (2) Before a pull request,
+  `clients/scripts/check.sh --no-coverage` with the originals staged (the tests CI cannot run) is
+  enough locally: CI's job runs the coverage gate in about 4 minutes; run `cargo llvm-cov -p
+  <crate> --all-targets --summary-only` only for a pure crate whose coverage is in question. Your
+  `TRAPS.md` and the project pointer's notes may say otherwise: update them at your next session.
+
 - 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
   consent (E10 decisions 59, 61); **for your planning**): `h3_game::PlayerView` and the wire's
   `Player` (protocol v110) carry each player's `handicap` and drawn `bonus` (Artifact, Gold or

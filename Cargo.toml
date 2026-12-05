@@ -167,3 +167,12 @@ panic = "unwind"
 [profile.bench]
 inherits = "release"
 debug = true
+
+# The `test` gate's uninstrumented run of the packages the coverage gate leaves out (xtask's
+# `test-rest`, docs/05-testing.md "Gates"): the dev profile's checks (debug assertions, overflow
+# checks) at opt-level 1, about 8 times faster on the play tests (h3-map's: 125 s against more
+# than 15 minutes at opt-level 0, 2026-12-04). Not for the golden replays: their debug run, the
+# determinism matrix's debug leg (ADR-0003 §5), stays in the dev profile.
+[profile.fast-test]
+inherits = "dev"
+opt-level = 1

@@ -37,6 +37,11 @@ pub(crate) struct ArtifactMarks {
 }
 
 impl ArtifactMarks {
+    /// Whether the artifact of `index` is banned (none past the marks).
+    pub(crate) fn banned(&self, index: usize) -> bool {
+        self.banned.get(index).copied().unwrap_or(false)
+    }
+
     /// Hashes the bans, then the given marks, each as its length and its bits packed 64 a word
     /// from the lowest index (E09 T57: the adventure state hash v30).
     pub(crate) fn hash_into(&self, h: &mut StateHasher) {

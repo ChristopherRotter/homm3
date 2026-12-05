@@ -12,6 +12,15 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
+  AI-Q55; **for your review, nothing to do**): `estimate/caster.rs`' `CasterRecord::new` reads
+  `quirk.computer.original_ai_slips` (AI-QUIRK-1, `h3_content::ORIGINAL_COMPUTER_SLIPS`) as it
+  reads `SINGLE_PRECISION_RATES`: without it a list entry's value is the AI value times the whole
+  count, not its low 16 bits (survey §5.5 #69, CPU-SPL-001). Only the computer builds the record.
+  The estimate tests' `build_rules(profile)` adds a profile `t:computer_slips` (the flag on,
+  `rules_with_slips()`); the record test and the positive spell's case use it, a new test the
+  fixed side.
+
 - 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
   consent (E10 decisions 59, 61); **for your review: built in your `h3-experiment` and
   `docs/experiments/README.md`**): the spec's `[[map.start]]` (`colour`, `bonus`: artifact, gold,
@@ -19,7 +28,6 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   template's line "Starting options" names them, to be chosen in the advanced options (a
   handicap in a hot seat only); the map is unchanged (they are not the map's). Checked: a known
   colour that plays, named once, known words. Test `the_colours_starting_options_reach_the_template_only`.
-
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
   of 2026-12-04 (one derivation per rule); **for your review**): `Stack::new`'s statistics moved,
