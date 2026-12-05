@@ -103,6 +103,7 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, F4, `adventure/f4`, `cross-lane` with the user's consent; **MCL-Q88 built, yours to use**): `GameQuery::Route { hero, to }` (protocol v111) answers `GameAnswer::Route { hero, to, route }`, `wire::game::Route { origin, steps, days }` read by `Route::tiles`: the original's mouse search to `to` (`h3_game::legal_route`, ADV-MOV-012), each step's day the original's cursor count (0 = green arrow, the rest red; the cursor's frame shows the last step's day plus 1, capped at 4). None outside the player's turn, for another's hero, or when `to` is not reached as a place to stop. For a tile of today's reach the route can differ from `Moves`' path (MCL-Q19, `ADV-QUIRK-71` on in `faithful`): draw the route's. **The user (F4): the destination is play's to keep** (ask the route again each day) **and it must survive a save/load** in single-player and hot-seat games (the client lane's `[save]` table, its inbox). Also (the user, F4): a flight up off the visitable tile of an object not visited from above now lands where the tile allows (ADV-OBJ-004), so `Moves` lists such tiles for flyers.
 - 2026-12-04 (`shared/ci-time`, the user's request; **for your sessions, nothing to build**):
   (1) CI's Clients job (about 6 minutes) now records the status `clients verified
   (ubuntu-24.04)` with `code <fingerprint>` on the commit it checked, and `scripts/verify-once.sh

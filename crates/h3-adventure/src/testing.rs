@@ -480,6 +480,8 @@ pub(crate) fn movement_rules_with(
         // E08 T143b (ADV-QUIRK-51, ADV-QUIRK-55).
         "quirk.adventure.door_reads_hidden",
         "quirk.adventure.door_failure_charged",
+        // F4 (ADV-QUIRK-71).
+        "quirk.adventure.route_slips",
     ];
     let core = ContentPack {
         terrains: ["t:grass", "t:sand", "t:swamp", "t:sea", "t:rock"]

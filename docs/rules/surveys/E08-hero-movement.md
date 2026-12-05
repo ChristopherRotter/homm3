@@ -329,7 +329,9 @@ human player's modes 0–2):
 3. **Blocked** (map item +0xD bit 0x01), **unexplored** for a human player (`pathfinder_fog_test`
    0x4B25D4), **a step up off an entrance** whose class is not visitable from above (E08-objects §2.3),
    and an entrance with an enemy hero standing in a Sanctuary (80): passable **only flying**,
-   without bit 10.
+   without bit 10. *Corrected (E31 T2i0, confirmed at F4, 2026-12-05):* the step up off such an
+   entrance keeps bit 10 (0x4B2693 sets only the flight flag): a flight may stop there; the
+   engine's passage follows since F4.
 4. **Water** (not in a boat): an entrance of a hero (34), a boat (8) or class 85 is a normal step
    (an attack, boarding: the sea's); another entrance on water as 3; plain water is passable
    **flying or water-walking**, without bit 10.
