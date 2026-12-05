@@ -225,6 +225,30 @@ pub struct PlayerChoices {
 }
 
 impl PlayerChoices {
+    /// Sets each of `choices` over the player of its colour in `setup` (E10 T15c: also a scripted
+    /// recording's, `h3 adventure run --script` of a replay file), the players it names none of
+    /// keeping theirs.
+    ///
+    /// # Errors
+    ///
+    /// [`ReplayError::Incompatible`] (`players`) for a colour `setup` has no player of, or one
+    /// named twice; `setup` may then be partly set.
+    pub fn set_over(choices: &[Self], setup: &mut GameSetup) -> Result<(), ReplayError> {
+        for (i, choice) in choices.iter().enumerate() {
+            let twice = choices[..i].iter().any(|c| c.colour == choice.colour);
+            let player = setup.players.iter_mut().find(|p| p.colour == choice.colour);
+            let Some(player) = player.filter(|_| !twice) else {
+                return Err(ReplayError::Incompatible("players"));
+            };
+            player.human = choice.human;
+            player.start.choice = choice.faction;
+            player.start.pick = choice.hero;
+            player.bonus = choice.bonus;
+            player.handicap = choice.handicap;
+        }
+        Ok(())
+    }
+
     /// Every player's choices in `setup`, in its order.
     pub fn of(setup: &GameSetup) -> Vec<Self> {
         setup
@@ -557,21 +581,7 @@ impl Replay {
             difficulty: self.difficulty,
             ..import.clone()
         };
-        for (i, choices) in self.players.iter().enumerate() {
-            let twice = self.players[..i].iter().any(|c| c.colour == choices.colour);
-            let player = setup
-                .players
-                .iter_mut()
-                .find(|p| p.colour == choices.colour);
-            let Some(player) = player.filter(|_| !twice) else {
-                return Err(ReplayError::Incompatible("players"));
-            };
-            player.human = choices.human;
-            player.start.choice = choices.faction;
-            player.start.pick = choices.hero;
-            player.bonus = choices.bonus;
-            player.handicap = choices.handicap;
-        }
+        PlayerChoices::set_over(&self.players, &mut setup)?;
         Ok(setup)
     }
 

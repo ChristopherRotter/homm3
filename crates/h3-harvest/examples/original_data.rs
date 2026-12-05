@@ -236,7 +236,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let install = Path::new(&install);
-    if sod(install) & hota(install) {
+    if sod(install) & hota(install) & wog(install) {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
@@ -258,6 +258,28 @@ fn sod(install: &Path) -> bool {
         Err(mismatches) => {
             for m in &mismatches {
                 eprintln!("h3-harvest: {m}");
+            }
+            false
+        }
+    }
+}
+
+/// WoG's readers on ERA's copy (`original-data/wog/era-2.304/`, beside the game's copy; the wog
+/// lane's `h3_harvest::wog::original`, E35 T2a2); `false` on a mismatch.
+fn wog(install: &Path) -> bool {
+    let era = install
+        .parent()
+        .unwrap_or(install)
+        .join("wog")
+        .join("era-2.304");
+    match h3_harvest::wog::original::check(&era, install) {
+        Ok(summary) => {
+            println!("h3-harvest wog: {summary}");
+            true
+        }
+        Err(mismatches) => {
+            for m in &mismatches {
+                eprintln!("h3-harvest wog: {m}");
             }
             false
         }

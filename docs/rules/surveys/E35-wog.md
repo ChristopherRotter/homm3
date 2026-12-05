@@ -156,7 +156,7 @@ templates in `_HD3_Data/Templates/` (E14's or E30's to look at).
 ### 1.5 The text tables
 
 `hmm35wog.pac`'s 78 tables: **39 equal SoD's byte for byte, 14 change SoD's, 25 are new**; the
-32 SoD tables it lacks are read from `H3bitmap.lod` unchanged. `wog scripts.pac` adds two: its
+18 SoD tables it lacks are read from `H3bitmap.lod` unchanged (*corrected at T2a2*: SoD's 71 less the 53 WoG carries; 32 was 71 − 39; AB's `H3ab_bmp.lod` holds no table name SoD's lacks). `wog scripts.pac` adds two: its
 `zsetup01.txt` hides WoG's (§1.3) and `znpc00a.txt` is new. Compared field by field with
 `h3_formats::text`'s rules, whitespace-only differences left out.
 

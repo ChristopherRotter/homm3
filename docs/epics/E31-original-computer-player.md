@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a to T4c, T4d1a and T4d1b done, T4d1c next; started after E25's increment
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a to T4c and T4d1a to T4d1c done, T4d2 next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -140,6 +140,12 @@ Each increment is refined (its tasks cut by size) at its start.
    visitor's Legion, #50 the movement's terrain, #52 the 64-bit products, #70 the least valuable
    replaced; the user's fixed sides for #42, #46 and #50); `POLICY_VERSION` 13 (record
    `E31-log.md` T4d1b).
+   T4d1c (2026-12-04, whole, AI-Q55): the army, town and start values' slips blind-confirmed and
+   built both ways (#13 a full spare kept whole, the displaced stack lost, the user's; #67 a town's
+   single stack in the reserve; #68 its whole values; #69 the caster record's whole counts,
+   `h3_battle::estimate` `cross-lane`; #71 the scenario's bans out of the artifacts' mean,
+   `AdventureState::artifact_banned` `cross-lane`); #14 unreachable in the port (every value asked
+   in the player's own turn); `POLICY_VERSION` 14 (record `E31-log.md` T4d1c).
 
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at

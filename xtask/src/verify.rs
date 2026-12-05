@@ -218,15 +218,40 @@ fn test(scope: Option<&LaneScope>) -> Result<(), String> {
 }
 
 /// The `test` gate when `coverage` runs in the same verify: its instrumented run is a run of every
-/// test of the same packages (`--all-targets`; a failing test fails it), so `test` runs only what
-/// coverage leaves out: the doc tests and, in a full verify, `xtask`'s own tests.
+/// test of its packages (`crate::coverage::covered_packages`: the logic crates and the adapters
+/// marked `coverage_tests`; a failing test fails it), so `test` runs only what coverage leaves
+/// out: every other package's tests (in a full verify `xtask`'s too), uninstrumented, and the doc
+/// tests.
 const TEST_REST: &str = "test-rest";
 
+/// The profile of `test-rest`'s packages but the replay crate (`Cargo.toml`).
+const FAST_TEST: &str = "fast-test";
+
 fn test_rest(scope: Option<&LaneScope>) -> Result<(), String> {
-    if scope.is_none() {
-        let mut xtask = cargo();
-        xtask.args(["test", "-p", "xtask", "--all-targets", "--quiet"]);
-        run_cmd(xtask)?;
+    let covered = crate::coverage::covered_packages(scope.map(|s| s.packages.as_slice()))?;
+    let tested: Vec<String> = match scope {
+        Some(s) => s.packages.clone(),
+        None => crate::arch::load_packages()?
+            .into_iter()
+            .map(|p| p.name)
+            .collect(),
+    };
+    let rest: Vec<&String> = tested.iter().filter(|p| !covered.contains(p)).collect();
+    // The replay crate in the dev profile: its debug run of the golden replays is determinism's
+    // debug leg (ADR-0003 §5). The rest at opt-level 1 (`Cargo.toml`'s `fast-test`).
+    let (replay, fast): (Vec<&String>, Vec<&String>) =
+        rest.into_iter().partition(|p| *p == REPLAY_CRATE);
+    for (packages, profile) in [(replay, "dev"), (fast, FAST_TEST)] {
+        if packages.is_empty() {
+            continue;
+        }
+        let mut cmd = cargo();
+        cmd.args(["test", "--profile", profile]);
+        for p in packages {
+            cmd.args(["-p", p]);
+        }
+        cmd.args(["--all-targets", "--quiet"]);
+        run_cmd(cmd)?;
     }
     let mut doc = cargo();
     doc.arg("test")
@@ -236,7 +261,7 @@ fn test_rest(scope: Option<&LaneScope>) -> Result<(), String> {
 }
 
 /// The `determinism` gate when the verify has run the golden replays in a debug build already
-/// (in `test` or `coverage`): only its release and `target-cpu=native` runs.
+/// (in `test`): only its release and `target-cpu=native` runs.
 const DETERMINISM_OPTIMIZED: &str = "determinism-optimized";
 
 #[derive(Debug, PartialEq, Eq, Default)]
@@ -665,11 +690,12 @@ struct Plan {
 impl Plan {
     /// `test_runs`: the `test` gate is not skipped; `coverage_tests`: the `coverage` gate runs and
     /// runs the tests (it has logic crates to measure); `replay_crate`: the tested packages
-    /// include the replay crate, whose debug test run is determinism's debug leg.
+    /// include the replay crate, whose debug test run is determinism's debug leg. That run is
+    /// always `test`'s: coverage never runs the replay crate (an adapter, not `coverage_tests`).
     fn new(test_runs: bool, coverage_tests: bool, replay_crate: bool) -> Self {
         Plan {
             test_rest: coverage_tests,
-            determinism_optimized: replay_crate && (test_runs || coverage_tests),
+            determinism_optimized: replay_crate && test_runs,
         }
     }
 
@@ -684,9 +710,9 @@ impl Plan {
 
     fn note(variant: &str) -> &'static str {
         if variant == TEST_REST {
-            "doc tests (and xtask's); coverage runs every other test"
+            "the packages coverage does not run and the doc tests; coverage runs the rest"
         } else {
-            "release and target-cpu=native; the debug run was test's or coverage's"
+            "release and target-cpu=native; the debug run was test's"
         }
     }
 }
@@ -867,7 +893,8 @@ mod tests {
 
     #[test]
     fn each_test_runs_once_in_a_verify() {
-        // A full verify: coverage runs every test, its debug run includes the replays.
+        // A full verify: coverage runs its packages' tests, test the rest, the replay crate in the
+        // dev profile, whose debug run of the replays is determinism's.
         let full = Plan::new(true, true, true);
         assert_eq!(full.variant("test"), TEST_REST);
         assert_eq!(full.variant("determinism"), DETERMINISM_OPTIMIZED);
@@ -879,6 +906,9 @@ mod tests {
         // A lane whose tested packages leave out the replay crate keeps the debug leg.
         let without_replays = Plan::new(true, true, false);
         assert_eq!(without_replays.variant("determinism"), "determinism");
+        // Test skipped: coverage leaves the replay crate out, so determinism runs whole.
+        let coverage_alone = Plan::new(false, true, true);
+        assert_eq!(coverage_alone.variant("determinism"), "determinism");
         // Neither test nor coverage runs: determinism runs whole.
         let untested = Plan::new(false, false, true);
         assert_eq!(untested.variant("test"), "test");

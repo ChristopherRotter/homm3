@@ -13,7 +13,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use h3_game::{Actor, GameCommand};
-use h3_sim::adventure::replay::{RecordOptions, Replay};
+use h3_sim::adventure::replay::{PlayerChoices, RecordOptions, Replay};
 
 /// The adventure's files (`h3-files`): its loaders, the replay file and the commands' text form.
 pub use h3_files::adventure::{AdventureFileError as AdventureCliError, *};
@@ -78,6 +78,10 @@ pub struct ScriptOptions {
     /// The fixtures' switch (E10 T4, decision 26; `--endless`): the game made endless, defeating
     /// nobody and never ending, as the replay records (the E08 fixture maps' golden replays).
     pub endless: bool,
+    /// The players' choices set over the map's import (E10 T15c: a replay file's, so that a
+    /// script re-records it with its own human, faction, hero, bonus and handicap,
+    /// [`read_script_choices`]); none: the import's.
+    pub players: Vec<PlayerChoices>,
 }
 
 /// Reads a script (E08 T52): a replay file's commands (a path ending in `.toml`), or a text file
@@ -99,6 +103,20 @@ pub fn read_script(path: &Path) -> Result<Vec<(Actor, GameCommand)>> {
         .collect()
 }
 
+/// The players' choices of a script (E10 T15c): a replay file's (a path ending in `.toml`), set
+/// over the map's import when it is re-recorded ([`ScriptOptions::players`]); none for a text
+/// file of commands.
+///
+/// # Errors
+///
+/// The file's, or [`AdventureCliError::Format`] naming a malformed replay.
+pub fn read_script_choices(path: &Path) -> Result<Vec<PlayerChoices>> {
+    if path.extension().is_some_and(|e| e == "toml") {
+        return Ok(parse_replay(&read_text(path)?)?.players);
+    }
+    Ok(Vec::new())
+}
+
 /// Plays `commands` on a map at the options' difficulty and returns the replay and its TOML (E08
 /// T52: the scripted golden replays, of what the random agent does not play; a replay's own
 /// commands re-record it when a hash moves).
@@ -116,6 +134,7 @@ pub fn run_script(
     let rules = load_rules(packs_dir, &ids, &options.profile)?;
     let (map, mut setup) = load_map(root, &options.map, &rules)?;
     setup.difficulty = options.difficulty;
+    PlayerChoices::set_over(&options.players, &mut setup).map_err(AdventureCliError::Replay)?;
     let record = if options.endless {
         Replay::record_endless_commands
     } else {

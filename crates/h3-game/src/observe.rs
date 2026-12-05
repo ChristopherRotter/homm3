@@ -28,7 +28,7 @@ use crate::facts::{HeroFacts, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
-use crate::{GameRuleset, GameState, MonthKind, WeekKind};
+use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, WeekKind};
 
 /// Who an observation or an event's projection is for (ADR-0017 point 2). The spectator, who
 /// sees public facts only, comes with the server lane as an additive variant.
@@ -457,6 +457,13 @@ pub struct PlayerView {
     /// Its defeat, if a check found it (GAM-END-003; E10 T4): public, as the original's kingdom
     /// panel and its messages tell every player.
     pub defeated: Option<Defeat>,
+    /// Its handicap (GAM-HCP-001; E10 T15c, increment 3's design note §46): public, as the
+    /// original's in-play scenario information shows every colour's ([`GameState::handicap`]).
+    pub handicap: Handicap,
+    /// Its starting bonus as the build gave it, a `Random` choice drawn (GAM-BON-001 to -004; E10
+    /// T15c): public as the handicap; none without a choice ([`GameState::bonus`]). The amounts
+    /// are not told: the player sees its own treasury and heroes.
+    pub bonus: Option<Bonus>,
 }
 
 /// What `viewer` may know of the game: the public facts and the adventure map as it sees it
@@ -485,6 +492,10 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
                 // rule: GAM-END-003
                 human: state.human(p).unwrap_or(false),
                 defeated: state.defeated(p),
+                // rule: GAM-HCP-001
+                handicap: state.handicap(p).unwrap_or_default(),
+                // rule: GAM-BON-001
+                bonus: state.bonus(p),
             })
             .collect(),
         turn_group: state.turn_group().to_vec(),

@@ -1348,6 +1348,16 @@ fn inverse_game(
                         DefeatReason::DaysOut => h3_game::DefeatReason::DaysOut,
                     },
                 }),
+                handicap: match p.handicap {
+                    Handicap::None => h3_game::Handicap::None,
+                    Handicap::Mild => h3_game::Handicap::Mild,
+                    Handicap::Severe => h3_game::Handicap::Severe,
+                },
+                bonus: p.bonus.map(|b| match b {
+                    StartBonus::Artifact => h3_game::Bonus::Artifact,
+                    StartBonus::Gold => h3_game::Bonus::Gold,
+                    StartBonus::Resource => h3_game::Bonus::Resource,
+                }),
             })
             .collect(),
         turn_group: g.turn_group.iter().copied().map(PlayerId::new).collect(),
@@ -2010,6 +2020,10 @@ pub(super) fn every_game_part(
                     day: 12,
                     why: h3_game::DefeatReason::DaysOut,
                 }),
+                // E10 T15c (v110): a handicap and a drawn bonus each (every value:
+                // `each_handicap_and_drawn_bonus_maps_back_and_round_trips`).
+                handicap: h3_game::Handicap::Mild,
+                bonus: Some(h3_game::Bonus::Gold),
             },
             PlayerView {
                 colour: 3,
@@ -2017,6 +2031,8 @@ pub(super) fn every_game_part(
                 acting: true,
                 human: true,
                 defeated: None,
+                handicap: h3_game::Handicap::Severe,
+                bonus: Some(h3_game::Bonus::Resource),
             },
         ],
         turn_group: vec![PlayerId::new(1)],
@@ -2168,6 +2184,28 @@ fn every_part_of_the_game_maps_back_and_round_trips() {
     in_place_order(&mut o.garrisons);
     assert_eq!(inverse_game(&wire, o.battle.clone()), o);
     round_trips(&wire);
+}
+
+/// E10 T15c (v110, GAM-HCP-001, GAM-BON-001): each handicap and each drawn bonus, and none,
+/// map back and round-trip.
+#[test]
+fn each_handicap_and_drawn_bonus_maps_back_and_round_trips() {
+    use h3_game::{Bonus, Handicap};
+    for (handicap, bonus) in [
+        (Handicap::None, None),
+        (Handicap::Mild, Some(Bonus::Artifact)),
+        (Handicap::Severe, Some(Bonus::Gold)),
+        (Handicap::None, Some(Bonus::Resource)),
+    ] {
+        let mut o = every_game_part(None, MonthKind::Normal);
+        o.players[1].handicap = handicap;
+        o.players[1].bonus = bonus;
+        let wire = observation(&o);
+        in_tile_order(&mut o.adventure.objects);
+        in_place_order(&mut o.garrisons);
+        assert_eq!(inverse_game(&wire, o.battle.clone()), o);
+        round_trips(&wire);
+    }
 }
 
 /// The game's end on the wire (E10 T4, v92): each defeat's reason, each result's, with and
@@ -2377,6 +2415,19 @@ fn the_games_json_is_serdes_default_form() {
         r#"{"Lost":{"loss":"Hero","player":2}}"#
     );
     assert_eq!(text(&EndReason::TimeOut), r#""TimeOut""#);
+    // E10 T15c (v110): a player's handicap and drawn bonus.
+    assert_eq!(
+        text(&Player {
+            colour: 2,
+            team: 1,
+            acting: false,
+            human: true,
+            defeated: None,
+            handicap: Handicap::Severe,
+            bonus: Some(StartBonus::Resource),
+        }),
+        r#"{"colour":2,"team":1,"acting":false,"human":true,"defeated":null,"handicap":"Severe","bonus":"Resource"}"#
+    );
     assert_eq!(
         text(&HireTarget::Hero { hero: 4 }),
         r#"{"Hero":{"hero":4}}"#

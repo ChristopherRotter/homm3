@@ -23,15 +23,25 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 - **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
   increment 4, the record `E31-log.md` T4), in order, about one session each:
-  - **T4d1c** — the army, town and start values' 6 slips (§5.5 #13, #14, #67 to #69, #71), each
-    blind re-read first, both sides tested. **Next.** (T4a, T4b done 2026-12-03; T4c, T4d1a and
-    T4d1b done 2026-12-04: AI-QUIRK-1 registered, `shared/` #1403, and read, the object and skill
-    values' nine, the artifacts' 11 with AI-Q54's fixed sides; `E31-log.md`.) **T4d2** the towns' and the answers' 13 and the new (T4c's:
+  - **T4d2** — the towns' and the answers' 13 slips and the new, each blind re-read first, both
+    sides tested. **Next.** (T4a, T4b done 2026-12-03; T4c, T4d1a to T4d1c done 2026-12-04:
+    AI-QUIRK-1 registered, `shared/` #1403, and read; the object, skill, artifact, army, town and
+    start values' slips, AI-Q54's and AI-Q55's fixed sides; `E31-log.md`.) T4d2's new (T4c's:
     #37's attacker half, the split's 16-bit threshold, CPU-ANS-012); **T4d3** the planning's and
     the search's 10 (`h3_adventure::search` `cross-lane`).
   - **T4e** — trace T-A to day 7 with one-sided guards, the shipped maps' sweep, the checkpoint.
 
 ## Inbox
+
+- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
+  consent (E10 decisions 59, 61); **informational, nothing breaks**): each player's handicap and
+  drawn bonus are in `h3_game::PlayerView` (`handicap`, `bonus`; GAM-HCP-001, GAM-BON-001),
+  public. `AdventureEnv` takes them with its setup as it stands (`PlayerSetup::bonus`, `handicap`,
+  none by default; design note §49): no env change was needed, a reset knob like the difficulty's
+  is yours if training wants one. In the adventure lane's `replay.rs` of `h3-sim`:
+  `PlayerChoices::set_over` (what `Replay::setup` did, now shared with `h3 adventure run --script`
+  of a replay file, which keeps the replay's own choices). The bots reports are untouched (no part
+  or hash version moved).
 
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,

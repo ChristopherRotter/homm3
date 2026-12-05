@@ -41,6 +41,17 @@ pub(in crate::computer) fn rules_with(gog: u32) -> GameRuleset {
     )
 }
 
+/// [`rules_with`] without AI-QUIRK-1 (each slip's fixed side).
+fn rules_fixed(gog: u32) -> GameRuleset {
+    rules_edited(
+        (gog, 4),
+        |core, _| crate::computer::tests::without_slips(core),
+        |part| {
+            part.params.as_mut().unwrap().army_slots = core::num::NonZeroU8::new(7).unwrap();
+        },
+    )
+}
+
 /// T0's dwelling of the imps (0) or the gogs (1).
 fn dwelling(index: usize) -> BuildingId {
     BuildingId::from_index(7 + index).unwrap()
@@ -269,6 +280,19 @@ fn a_purchase_into_a_visitor_is_moved_or_split_off_the_upper_bar() {
     // No room for the purchase in the upper bar: none.
     let mut state = armies(&rules, Some(&[(0, IMP, 3)]), &row(IMP, 1, 7));
     assert_eq!(put(&mut state, &rules, true, (GOG, 2, 1)), None);
+    // Without AI-QUIRK-1 (survey §5.5 #13, AI-Q55) the full upper bar keeps its weakest stack:
+    // the displaced imps are dismissed instead.
+    let fixed = rules_fixed(40);
+    let mut state = armies(&fixed, Some(&[(0, IMP, 50)]), &gogs);
+    let kept = [
+        Step::Split(g(0), h(1), 2),
+        Step::Dismiss(h(0)),
+        Step::Move(h(1), h(0)),
+    ];
+    assert_eq!(
+        put(&mut state, &fixed, true, (GOG, 2, 0)),
+        Some(with(buy(GOG, 2), &kept))
+    );
 }
 
 /// The run of `offers` at `site` on `state` with the trades or not, driven to its end with

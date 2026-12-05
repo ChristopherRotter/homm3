@@ -407,6 +407,13 @@ only Red's); the battle log's entries read as empty strings this way. Batches 4a
   nothing is refused when the map loads in the engine, dropped by the original's start for a hero
   or a monster). None: the standard ones. The template's first lines name them, to be checked in
   the scenario information.
+  **The colours' starting options** (E10 T15c, batch GAM-3; survey `docs/rules/surveys/E10-bonus.md`
+  §6): `[[map.start]]` with a `colour` that plays (named once), its `bonus` ("artifact", "gold",
+  "resource" or "random") and its `handicap` ("none", "mild" or "severe"), at least one of them.
+  The map does not hold them: the template's line names them, to be chosen in the scenario
+  screen's advanced options (a handicap only in a hot seat), and the engine's half sets them in
+  its setup (`PlayerSetup::bonus`, `handicap`). None: the template is silent (the original's
+  Random bonus, no handicap).
 - `[[encounter]]`: `id` (also the hero's name in the game), `title`, `questions`, `level` (E08
   T22a1: 1 puts the encounter's heroes and opponent on the underground; the template says so),
   `procedure`

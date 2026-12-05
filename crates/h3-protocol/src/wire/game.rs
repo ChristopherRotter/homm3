@@ -620,6 +620,36 @@ pub struct Player {
     pub human: bool,
     /// Its defeat, if a check found it (GAM-END-003; v92, E10 T4): public.
     pub defeated: Option<Defeat>,
+    /// Its handicap (GAM-HCP-001; v110, E10 T15c): public, as the original's in-play scenario
+    /// information shows every colour's.
+    pub handicap: Handicap,
+    /// Its starting bonus as the build gave it, a Random choice drawn (GAM-BON-001 to -004; v110,
+    /// E10 T15c): public as the handicap; none without a choice. The amounts are not told.
+    pub bonus: Option<StartBonus>,
+}
+
+/// A player's handicap (`h3_game::Handicap`, GAM-HCP-001; v110, E10 T15c): the share of its
+/// starting amounts and its day's income it keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Handicap {
+    /// None: all of it.
+    None,
+    /// Mild: 85 percent.
+    Mild,
+    /// Severe: 70 percent.
+    Severe,
+}
+
+/// A player's starting bonus as the build gave it (`h3_game::Bonus`, GAM-BON-001 to -004; v110,
+/// E10 T15c).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum StartBonus {
+    /// A treasure on its first hero, or nothing without one.
+    Artifact,
+    /// Gold.
+    Gold,
+    /// Its faction's resource, or nothing without a faction.
+    Resource,
 }
 
 /// A player's defeat (`h3_game::Defeat`, GAM-END-003; v92, E10 T4): the day of the check that

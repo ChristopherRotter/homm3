@@ -33,15 +33,31 @@ pub(super) fn kinds(kinds: &[SpellAiKind]) -> SpellAiKinds {
 /// 11, `dwarf` 20, `wyrm` 10; the others 0) and `quake` free.
 pub(super) fn rules() -> BattleRuleset {
     static RULES: std::sync::OnceLock<BattleRuleset> = std::sync::OnceLock::new();
-    RULES.get_or_init(build_rules).clone()
+    RULES.get_or_init(|| build_rules("t:faithful")).clone()
 }
 
-/// [`rules`] compiled.
-fn build_rules() -> BattleRuleset {
+/// [`rules`] under the profile `t:computer_slips`, the original computer's slips on (AI-QUIRK-1,
+/// `quirk.computer.original_ai_slips`; E31 T4d1c): the caster record's as-read side.
+pub(super) fn rules_with_slips() -> BattleRuleset {
+    static RULES: std::sync::OnceLock<BattleRuleset> = std::sync::OnceLock::new();
+    RULES
+        .get_or_init(|| build_rules("t:computer_slips"))
+        .clone()
+}
+
+/// [`rules`] compiled under `profile`.
+fn build_rules(profile: &str) -> BattleRuleset {
     ruleset_from(
-        "t:faithful",
+        profile,
         |_| {},
         |core, battle| {
+            core.profiles.push(h3_content::ProfileDef {
+                key: h3_content::ContentKey::new("t", "computer_slips").unwrap(),
+                quirks: vec![(
+                    std::string::String::from("quirk.computer.original_ai_slips"),
+                    true,
+                )],
+            });
             let fights = [
                 ("fixed", 100),
                 ("slow", 50),
