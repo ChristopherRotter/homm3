@@ -14,7 +14,7 @@ lane HANDOFF's (three sessions).
   T1b1 #1416/#1427, T1b2 #1438, T1c1 #1446, T1c2 #1456). **T2** (the recruit dialog) cut by the user
   2026-12-05 into T2a and T2b, the War Machine Factory taken in T2: **T2a done** (2026-12-05: the
   dialog read but for its purchase, `h3_ui::recruit`, `h3_map_view::recruit`, `h3-map-view
-  recruit`, `h3map.py recruit`; eighteen recordings exact; PR **#PRNUM**). **Next: T2b** (the
+  recruit`, `h3map.py recruit`; eighteen recordings exact; PR **#1463**). **Next: T2b** (the
   queue's entry: the purchase, the dialog in play, the War Machine Factory, a Refugee Camp's and
   an ally's dialog, the cards' creature dialog, sub2's inbox told).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
@@ -25,7 +25,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#PRNUM** (T2a, `map-client/e24-m6-t2a`): watch it until it merges.
+- **Open pull requests:** **#1463** (T2a, `map-client/e24-m6-t2a`): watch it until it merges.
 
 ## Recent sessions
 
@@ -35,7 +35,7 @@ lane HANDOFF's (three sessions).
   selection, bar and procedure but the purchase (the window's 29 items tabled by a reader
   sub-agent); built `h3_ui::recruit` and the map's builder over the engine's `Hire`; the harness's
   `recruit`; eighteen recordings exact after two fixes (the hover's item takes the mouse, a
-  disabled bar darkened). PR #PRNUM.
+  disabled bar darkened). PR #1463.
 
 - **2026-12-05, M6 T1c2** (the PC's originals staged first; the setup's baseline only the
   light gates; Wine set up, the disk check's ballast kept by a watcher). The whole of T1c2 at
