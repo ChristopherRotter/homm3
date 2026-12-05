@@ -4,9 +4,12 @@
 //! it (0). [`Screen`] holds what is on screen (the view's last draw, the status bar's text, Exit's
 //! state, the cursor, the fade) and steps through the [`Timed`] inputs; [`Screen::lines`] are the
 //! numbers the recorded timelines hold too (`due`, `counters`, `shown`, `hovered`, `cursor`,
-//! `top`, Exit's item), compared by [`differences`]. The held boxes and the left presses but Exit
-//! (T2c2), a selection, Split's mode, the switches and Space (T2c3) are refused as
-//! [`Unmodelled`]. *Provisional* (M7's review list): the inputs' and the lines' shapes.
+//! `top`, Exit's item, since T2c2a `list`), compared by [`differences`]. Since T2c2a (design
+//! §7.17) the boxes a press shows ([`Popup`]: the resource bar's OK box and its held box, the town
+//! list's arrows' held box, a cell's growth box), the arrows' press and scroll, the frame steps
+//! stopped while a box or a button is held; the other held boxes and presses (T2c2b), a
+//! selection, Split's mode, the switches and Space (T2c3) are refused as [`Unmodelled`].
+//! *Provisional* (M7's review list): the inputs' and the lines' shapes.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -15,11 +18,12 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_render::Bugs;
-use h3_ui::text::Catalogue;
-use h3_ui::ui::{Dialog, Draw};
+use h3_ui::text::{Args, Catalogue};
+use h3_ui::ui::{Dialog, Draw, Item};
 
+use super::growth::{self, Growth};
 use super::hover::{self, ClickMap, Facts, Under};
-use super::panel::id;
+use super::panel::{CELLS, LIST_SLOTS, id};
 use super::{Buildings, STEP_MS, View};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
@@ -29,8 +33,28 @@ const HALF: u32 = 200;
 /// The fade in's end and the procedure's first run: the busy cursor off, the first frame step.
 pub const SHOWN: u32 = 250;
 
-/// The cursor's DEF type in the timelines (the mouse manager's type 1, `cradvntr.def`).
-const ADVENTURE: u32 = 1;
+/// The cursor's DEF type in the timelines while a box is open (the mouse manager's type 0,
+/// `crdeflt.def`: `message_box` sets its frame 0, design §7.13).
+pub const DEFAULT: u32 = 0;
+/// The cursor's DEF type in the timelines on the town screen (the mouse manager's type 1,
+/// `cradvntr.def`).
+pub const ADVENTURE: u32 = 1;
+
+/// The string catalogue's keys the boxes show texts by (`clients/text/keys.toml`; the growth box's
+/// are [`growth::KEYS`]).
+pub const KEYS: [&str; 2] = ["map.town.resource-help", "map.town.list-help"];
+
+/// The resource bar's first amount (1001); 1008 the date, 1009 to 1015 the areas.
+const AMOUNTS: u16 = 1001;
+/// The resource bar's first area.
+const AREAS: u16 = 1009;
+/// The resource bar's last area.
+const LAST_AREA: u16 = 1015;
+/// The resources' contexts of `map.town.resource-help` by the bar's order, then the date's
+/// (`resource_bar_hint_pairs` 0x642E70).
+const RESOURCES: [&str; 8] = [
+    "wood", "mercury", "ore", "sulfur", "crystal", "gems", "gold", "date",
+];
 /// Its busy frame (the opening's, `town_screen_open`).
 pub const BUSY: u32 = 1;
 /// Its arrow (the map's pointer).
@@ -100,11 +124,45 @@ impl fmt::Display for Unmodelled {
 /// The cursor as drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cursor {
-    /// Its frame in `cradvntr.def` ([`BUSY`] or [`ARROW`]).
+    /// Its DEF type: [`ADVENTURE`], or [`DEFAULT`] while a box is open.
+    pub kind: u32,
+    /// Its frame in `cradvntr.def` ([`BUSY`] or [`ARROW`]), or `crdeflt.def`'s 0.
     pub frame: u32,
     /// Where it is drawn: the mouse's point where the poll last read it (its x rounded down to
     /// even with the original's bugs).
     pub at: [i32; 2],
+}
+
+/// A box over the screen (`message_box` 0x4F6570 from `town_screen_proc`'s press; design §7.8,
+/// §7.17): shown at the press, the town's procedure held (no frame step) until it goes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Popup {
+    /// Held while the right button is down (style 4, `popup_run_held`), else an OK box (style 1)
+    /// its OK closes.
+    pub held: bool,
+    /// Its text.
+    pub text: String,
+    /// Its picture: a creature's portrait (type 21: `twcrport.def` at the creature's frame, its
+    /// plural as the caption, `message_box_picture` 0x4F5529 with no count).
+    pub creature: Option<u32>,
+    /// The corner the press asks for (`message_box`'s x and y, −1 centred: [`h3_ui::message`]'s
+    /// `MessageBox::place_at`).
+    pub at: [i32; 2],
+    /// Its OK pressed (an OK box's, by Enter's key down).
+    pub ok: bool,
+}
+
+impl Popup {
+    /// A box without a picture, centred on the screen.
+    fn centred(held: bool, text: String) -> Self {
+        Self {
+            held,
+            text,
+            creature: None,
+            at: [-1, -1],
+            ok: false,
+        }
+    }
 }
 
 /// What the screen's opening gives the model.
@@ -131,8 +189,13 @@ pub struct Opening<'a> {
     pub bar: &'a Dialog,
     /// The screen player's towns' count.
     pub towns: usize,
-    /// The hover's facts.
+    /// The shown town's place in the town list (`town_screen_list_place` 0x6AAA50), none for a
+    /// town not in it.
+    pub place: Option<usize>,
+    /// The hover's facts (its `top` the list's at the opening).
     pub facts: Facts<'a>,
+    /// Each cell's growth box (the eighth's and a hidden one's none).
+    pub growths: &'a [Option<Growth>],
     /// The string catalogue.
     pub texts: &'a Catalogue,
 }
@@ -153,6 +216,12 @@ pub struct Screen<'a> {
     pub status: String,
     /// Exit pressed (state 7: its pressed frame).
     pub exit_pressed: bool,
+    /// The panel's button held down by the left button (a town list's arrow: state 7), none.
+    pub pressed: Option<u16>,
+    /// The box over the screen, none.
+    pub popup: Option<Popup>,
+    /// The town list's top (the dialog's +0x4C).
+    pub top: usize,
     /// The mouse's point.
     pointer: [i32; 2],
     /// The cursor as drawn.
@@ -172,6 +241,7 @@ impl<'a> Screen<'a> {
     #[must_use]
     pub fn open(opening: Opening<'a>) -> Self {
         let pointer = opening.pointer;
+        let top = opening.facts.top;
         let at = drawn_at(opening.bugs, pointer);
         let mut screen = Self {
             opening,
@@ -181,8 +251,15 @@ impl<'a> Screen<'a> {
             hovered: None,
             status: String::new(),
             exit_pressed: false,
+            pressed: None,
+            popup: None,
+            top,
             pointer,
-            cursor: Cursor { frame: BUSY, at },
+            cursor: Cursor {
+                kind: ADVENTURE,
+                frame: BUSY,
+                at,
+            },
             closed: None,
             lines: Vec::new(),
             changes: Vec::new(),
@@ -191,6 +268,7 @@ impl<'a> Screen<'a> {
         screen.line("counters", screen.counters());
         screen.line("shown", screen.shown());
         screen.line("hovered", String::from("-1"));
+        screen.list_line();
         screen.cursor_line(0);
         screen
     }
@@ -242,7 +320,10 @@ impl<'a> Screen<'a> {
                     return Ok(());
                 }
             }
-            self.clock(t);
+            // A box or a button held runs its own loop: the town's procedure waits (design §7.17).
+            if self.popup.is_none() && self.pressed.is_none() {
+                self.clock(t);
+            }
         }
         Ok(())
     }
@@ -295,30 +376,189 @@ impl<'a> Screen<'a> {
                 }
                 self.close(t);
             }
-            Input::Press(_) | Input::Release(_) => return Err(unmodelled("a left press")),
-            Input::RightPress(point) => {
-                let silent = match self.under(point) {
-                    Under::Item(id::FORT) => !self.has_fort(),
-                    _ => false,
-                };
-                if !silent {
-                    return Err(unmodelled("a right press there"));
+            Input::Press(point) => {
+                self.pointer = point;
+                self.hover(t, point);
+                match self.under(point) {
+                    Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
+                        self.pressed = Some(item);
+                        self.changed(t);
+                    }
+                    Under::Item(item) if (AMOUNTS..=LAST_AREA).contains(&item) => {
+                        let text = self.resource_help(item);
+                        self.show(t, Popup::centred(false, text));
+                    }
+                    _ => return Err(unmodelled("a left press there")),
                 }
             }
-            Input::RightRelease(_) => {}
-            Input::KeyDown(Key::Return | Key::Escape) => {
+            Input::Release(point) => {
+                self.pointer = point;
+                match self.pressed.take() {
+                    Some(item) => {
+                        self.changed(t);
+                        if self.under(point) == Under::Item(item) {
+                            self.scroll(item);
+                        }
+                    }
+                    // An OK box takes the release of the press that showed it.
+                    None if self.popup.is_some() => {}
+                    None => return Err(unmodelled("a left release")),
+                }
+            }
+            Input::RightPress(point) => {
+                self.pointer = point;
+                self.hover(t, point);
+                let popup = match self.under(point) {
+                    Under::Item(id::FORT) if !self.has_fort() => None,
+                    Under::Item(item @ (id::UP | id::DOWN)) => {
+                        let context = if item == id::UP { "up" } else { "down" };
+                        let text = self
+                            .opening
+                            .texts
+                            .text(KEYS[1], &Args::new().context(context));
+                        Some(Popup::centred(true, text))
+                    }
+                    Under::Item(item) if (AMOUNTS..=LAST_AREA).contains(&item) => {
+                        Some(Popup::centred(true, self.resource_help(item)))
+                    }
+                    Under::Item(item)
+                        if (id::CELLS..id::CELLS + CELLS).contains(&item)
+                            || (id::GROWTHS..id::GROWTHS + CELLS).contains(&item) =>
+                    {
+                        self.growth_box(item)
+                    }
+                    _ => return Err(unmodelled("a right press there")),
+                };
+                if let Some(popup) = popup {
+                    self.show(t, popup);
+                }
+            }
+            Input::RightRelease(point) => {
+                self.pointer = point;
+                if self.popup.as_ref().is_some_and(|p| p.held) {
+                    self.hide(t);
+                }
+            }
+            Input::KeyDown(Key::Return) if self.popup.as_ref().is_some_and(|p| !p.held) => {
+                self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
+                self.changed(t);
+            }
+            Input::KeyUp(Key::Return) if self.popup.as_ref().is_some_and(|p| p.ok) => {
+                self.hide(t);
+            }
+            Input::KeyDown(Key::Return | Key::Escape) if self.popup.is_none() => {
                 self.exit_pressed = true;
                 self.line(&format!("item {}", id::EXIT), String::from("7 4"));
                 self.changed(t);
             }
-            Input::KeyUp(Key::Return | Key::Escape) => {
+            Input::KeyUp(Key::Return | Key::Escape) if self.popup.is_none() => {
                 if self.exit_pressed {
                     self.close(t);
                 }
             }
+            Input::KeyDown(Key::Return | Key::Escape) | Input::KeyUp(Key::Return | Key::Escape) => {
+                return Err(unmodelled("Enter or Escape over a box"));
+            }
             Input::KeyDown(_) | Input::KeyUp(_) => return Err(unmodelled("Up, Down or Space")),
         }
         Ok(())
+    }
+
+    /// Whether the town list's arrow `item` is enabled (`town_screen_list_update`: the up one
+    /// above the top, the down one below the last three).
+    fn arrow_enabled(&self, item: u16) -> bool {
+        if item == id::UP {
+            self.top > 0
+        } else {
+            self.top + usize::from(LIST_SLOTS) < self.opening.towns
+        }
+    }
+
+    /// The command of the arrow `item` released over it (`town_screen_proc`'s 0x98 and 0x99): the
+    /// list's top up or down one, the list and the screen refreshed (only an enabled arrow is
+    /// pressed, and nothing moves the top while it is held).
+    fn scroll(&mut self, item: u16) {
+        if item == id::UP {
+            self.top -= 1;
+        } else {
+            self.top += 1;
+        }
+        self.list_line();
+    }
+
+    /// The long text of the resource bar's item `item` (an amount, the date or an area).
+    fn resource_help(&self, item: u16) -> String {
+        let n = if item >= AREAS {
+            item - AREAS
+        } else {
+            item - AMOUNTS
+        };
+        let context = RESOURCES.get(usize::from(n)).copied().unwrap_or_default();
+        self.opening
+            .texts
+            .text(KEYS[0], &Args::new().context(context))
+    }
+
+    /// The growth box of the cell of `item` (a cell or its text: `town_screen_proc` 0x5D438B and
+    /// 0x5D4652, the same cell's): its right-click text and its creature, asked at the cell's right
+    /// edge and top; none for the eighth (the switch ends at the seventh) or a hidden cell.
+    fn growth_box(&self, item: u16) -> Option<Popup> {
+        let cell = if item >= id::GROWTHS {
+            item - id::GROWTHS
+        } else {
+            item - id::CELLS
+        };
+        if cell == CELLS - 1 {
+            return None;
+        }
+        let growth = self
+            .opening
+            .growths
+            .get(usize::from(cell))
+            .copied()
+            .flatten()?;
+        let panel = self.opening.panel;
+        // A layout without the cell's item: centred.
+        let at = panel
+            .item(id::CELLS + cell)
+            .and_then(Item::area)
+            .map_or([-1, -1], |([x, y], [w, _])| {
+                [panel.place[0] + x + w, panel.place[1] + y]
+            });
+        let text = growth::text(&growth, self.opening.facts.faction, self.opening.texts);
+        Some(Popup {
+            held: true,
+            text,
+            creature: Some(growth.creature),
+            at,
+            ok: false,
+        })
+    }
+
+    /// The box `popup` shown at `t`: the topmost dialog, the default cursor at the mouse.
+    fn show(&mut self, t: u32, popup: Popup) {
+        self.popup = Some(popup);
+        self.line("top", String::from("message"));
+        self.cursor = Cursor {
+            kind: DEFAULT,
+            frame: 0,
+            at: drawn_at(self.opening.bugs, self.pointer),
+        };
+        self.cursor_line(t);
+    }
+
+    /// The box gone at `t`: the town the topmost again, its cursor back at the mouse and the hover
+    /// run again there.
+    fn hide(&mut self, t: u32) {
+        self.popup = None;
+        self.line("top", String::from("town"));
+        self.cursor = Cursor {
+            kind: ADVENTURE,
+            frame: ARROW,
+            at: drawn_at(self.opening.bugs, self.pointer),
+        };
+        self.cursor_line(t);
+        self.hover(t, self.pointer);
     }
 
     /// The screen ended at `t` (`town_screen_done`: the map's on top).
@@ -346,11 +586,15 @@ impl<'a> Screen<'a> {
         )
     }
 
-    /// The hover at `point` (the move's message).
+    /// The hover at `point` (the move's message), the list's slots by its top now.
     fn hover(&mut self, t: u32, point: [i32; 2]) {
         let under = self.under(point);
         let o = &self.opening;
-        let hovered = hover::hover(under, &o.map, &o.facts, point, o.texts);
+        let facts = Facts {
+            top: self.top,
+            ..o.facts
+        };
+        let hovered = hover::hover(under, &o.map, &facts, point, o.texts);
         if hovered.building != self.hovered {
             self.hovered = hovered.building;
             let value = hovered.building.map_or(-1, i32::from);
@@ -367,9 +611,19 @@ impl<'a> Screen<'a> {
     /// A cursor line at `t` (the screen changed).
     fn cursor_line(&mut self, t: u32) {
         let [x, y] = self.cursor.at;
-        let value = format!("{ADVENTURE} {} {x} {y}", self.cursor.frame);
+        let value = format!("{} {} {x} {y}", self.cursor.kind, self.cursor.frame);
         self.line("cursor", value);
         self.changed(t);
+    }
+
+    /// The list's line: its top and the shown town's place (−1 none).
+    fn list_line(&mut self) {
+        let place = self
+            .opening
+            .place
+            .and_then(|p| i64::try_from(p).ok())
+            .unwrap_or(-1);
+        self.line("list", format!("{} {place}", self.top));
     }
 
     /// The pieces' counters as the timelines list them.
@@ -414,11 +668,12 @@ fn numbers(values: impl Iterator<Item = u32>) -> String {
 }
 
 /// The kinds of a timeline's lines the model gives (the rest are the harness's alone).
-pub const KINDS: [&str; 7] = [
+pub const KINDS: [&str; 8] = [
     "due",
     "counters",
     "shown",
     "hovered",
+    "list",
     "cursor",
     "top",
     "item 30720",

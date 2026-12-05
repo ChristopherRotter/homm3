@@ -14,6 +14,8 @@ fn the_options() {
         "i",
         "--map",
         "m",
+        "--packs",
+        "p",
     ]))
     .unwrap();
     assert_eq!(
@@ -22,6 +24,7 @@ fn the_options() {
             id: "castle-hover".into(),
             install: "i".into(),
             map: "m".into(),
+            packs: "p".into(),
             out: "o".into(),
         }
     );

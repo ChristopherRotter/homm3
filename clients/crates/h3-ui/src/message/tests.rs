@@ -888,3 +888,24 @@ fn a_popup_has_no_buttons_and_a_narrower_least_box() {
         m.dialog.items[..m.dialog.items.len() - 1]
     );
 }
+
+#[test]
+fn a_box_given_its_corner_keeps_it_while_it_fits() {
+    // 0x4F6072: each axis kept below the screen's last column or row, else centred; −1 centred.
+    let mut m = boxed("A short text", Style::Popup, Bugs::Original);
+    let [w, h] = m.dialog.shadow.unwrap();
+    m.place_at([164, 10]);
+    assert_eq!(m.dialog.place, [164, 10]);
+    m.place_at([798 - w, 598 - h]);
+    assert_eq!(m.dialog.place, [798 - w, 598 - h]);
+    m.place_at([799 - w, 599 - h]);
+    assert_eq!(m.dialog.place, [(800 - w) / 2, (600 - h) / 2]);
+    m.place_at([54, -1]);
+    assert_eq!(m.dialog.place, [54, (600 - h) / 2]);
+    m.place_at([-1, 459]);
+    assert_eq!(m.dialog.place, [(800 - w) / 2, 459]);
+    // A box without a size stays.
+    m.dialog.shadow = None;
+    m.place_at([1, 1]);
+    assert_eq!(m.dialog.place, [(800 - w) / 2, 459]);
+}

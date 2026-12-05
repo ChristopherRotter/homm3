@@ -4,14 +4,16 @@
 //! `<map>/town/sequences.toml`: its live part at the opening's first frame step
 //! (`timelines/<id>-live.toml`, a still's kept part) gives the town, its panel and the mouse's
 //! point; its situation (`situations/`) the town's name, the screen player's towns and the
-//! heroes' names; its inputs are played by `h3_map_view::town::sequence` millisecond by
+//! heroes' names and pictures; since E24 M7 T2c2a the engine's rules (the repository's packs)
+//! the growth boxes' parts. Its inputs are played by `h3_map_view::town::sequence` millisecond by
 //! millisecond, and the numbers its timeline holds (the frame steps, the counters, the hovered
-//! building, the cursor, the topmost dialog, Exit's state) are compared with the recorded
-//! `timelines/<id>.txt`: a difference fails. Then the whole screen (the view's last draw, the
-//! panel with the status bar's text and Exit's state, the resource bar, the fade, the cursor) is
-//! written as `<out>/ours/t<ms>.png` at every millisecond from the load on where ours changed
-//! or the timeline holds a screen, until the screen's end. *Provisional* (the agent's): the
-//! command's form.
+//! building, the list, the cursor, the topmost dialog, Exit's state) are compared with the
+//! recorded `timelines/<id>.txt`: a difference fails. Then the whole screen (the view's last draw,
+//! the panel with the status bar's text, the list as scrolled, a pressed button, the resource bar,
+//! a box over them, the fade, the cursor: none while a box is held) is written as
+//! `<out>/ours/t<ms>.png` at every millisecond from the load on where ours changed or the
+//! timeline holds a screen, until the screen's end. *Provisional* (the agent's): the command's
+//! form.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -21,18 +23,23 @@ use std::process::ExitCode;
 use h3_assets::pcx::Pcx;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{FORMAT, compose};
+use h3_map_view::finds;
+use h3_map_view::layout::AdventureLayout;
 use h3_map_view::panels;
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::situation::TownSpec;
 use h3_map_view::situation::{Situation, hero_type};
 use h3_map_view::status::hero_key;
+use h3_map_view::tables::ViewArt;
 use h3_map_view::town::hover::{self, ClickMap, Side, Zone};
 use h3_map_view::town::panel::{self, id};
-use h3_map_view::town::sequence::{self, Input, Key, Opening, Screen, Timed};
+use h3_map_view::town::sequence::{self, Input, Key, Opening, Popup, Screen, Timed};
 use h3_map_view::town::still::Still;
 use h3_map_view::town::{Table, View};
 use h3_render::Bugs;
 use h3_ui::cursor::Cursor;
-use h3_ui::text::Args;
+use h3_ui::message::{self, MessageBox, Picture, Style};
+use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::State;
 use serde::Deserialize;
 
@@ -48,16 +55,17 @@ pub struct Options {
     id: String,
     install: PathBuf,
     map: PathBuf,
+    packs: PathBuf,
     out: PathBuf,
 }
 
 impl Options {
-    /// Parses `<id> --out <dir> [--install <dir>] [--map <dir>]`.
+    /// Parses `<id> --out <dir> [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let (mut ident, mut install, mut map, mut out) = (None, None, None, None);
+        let (mut ident, mut install, mut map, mut packs, mut out) = (None, None, None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && ident.is_none() {
@@ -70,6 +78,7 @@ impl Options {
             match arg.as_str() {
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
+                "--packs" => packs = Some(PathBuf::from(value)),
                 "--out" => out = Some(PathBuf::from(value)),
                 other => return Err(format!("town-frames: unexpected `{other}`")),
             }
@@ -78,6 +87,7 @@ impl Options {
             id: ident.ok_or("town-frames: which sequence?")?,
             install: install.unwrap_or_else(files::default_install),
             map: map.unwrap_or_else(files::default_map),
+            packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("town-frames: --out is required")?,
         })
     }
@@ -177,7 +187,7 @@ fn input(entry: &InputEntry) -> Result<Timed, String> {
 
 /// The names of a situation's heroes by hero type: the map's own, else the type's (the `hero`
 /// family's), the type the class's first not taken by an earlier hero.
-fn hero_names(situation: &Situation, texts: &h3_ui::text::Catalogue) -> BTreeMap<u8, String> {
+fn hero_names(situation: &Situation, texts: &Catalogue) -> BTreeMap<u8, String> {
     let mut taken: BTreeMap<u8, usize> = BTreeMap::new();
     let mut names = BTreeMap::new();
     for hero in &situation.heroes {
@@ -226,7 +236,7 @@ fn replay(options: &Options) -> Result<String, String> {
         .join(format!("{}.toml", entry.situation));
     let situation = Situation::parse(&read(&situation_path)?)
         .map_err(|e| format!("{}: {e}", situation_path.display()))?;
-    let red: Vec<_> = situation
+    let red: Vec<&TownSpec> = situation
         .towns
         .iter()
         .filter(|t| t.owner == Some(0))
@@ -286,8 +296,10 @@ fn replay(options: &Options) -> Result<String, String> {
     let layout = files::load_layout(&options.map)?;
     let town_layout = load_town_layout(&options.map)?;
     let texts = crate::texts::catalogue(&options.install, &options.map, &archives)?;
-    let facts = kept.panel(town_spec, red.len(), &tables.map)?;
-    let (dialog, base) = panel::panel(&town_layout, &facts.facts(), &texts);
+    let facts = kept.panel(town_spec, &red, &tables.map)?;
+    let (dialog, _) = panel::panel(&town_layout, &facts.facts(), &texts);
+    let rules = crate::creature::rules(&options.packs)?;
+    let growths = kept.growths(&rules);
     let date = kept.date().ok_or("no date kept")?;
     let resources = panels::resource_bar_of(
         &layout,
@@ -339,7 +351,9 @@ fn replay(options: &Options) -> Result<String, String> {
         panel: &dialog,
         bar: &layout.resource_bar,
         towns: towns.len(),
+        place: usize::try_from(kept.place).ok(),
         facts: hover_facts,
+        growths: &growths,
         texts: &texts,
     });
 
@@ -359,6 +373,22 @@ fn replay(options: &Options) -> Result<String, String> {
             .ok_or_else(|| format!("{}: no frame {frame}", cursor_art.def))
     };
     let cursors = [cursor(sequence::ARROW)?, cursor(sequence::BUSY)?];
+    // A box's cursor (`crdeflt.def`'s frame 0) and the boxes' fonts.
+    load(&mut batch, &cursor_art.default_def)?;
+    let hot = cursor_art
+        .default_hot
+        .map(|h| u32::try_from(h).unwrap_or(0));
+    let boxed_cursor = batch
+        .sprite(&cursor_art.default_def.to_ascii_uppercase())
+        .and_then(|s| Cursor::read(s, 0, (hot[0], hot[1]), FORMAT))
+        .ok_or_else(|| format!("{}: no frame 0", cursor_art.default_def))?;
+    for name in [
+        &layout.message.font,
+        &layout.message.caption_font,
+        &tables.map.finds.creatures,
+    ] {
+        load(&mut batch, name)?;
+    }
 
     let recorded_screens: BTreeSet<u32> = sequence::screens(&timeline)
         .into_iter()
@@ -376,8 +406,21 @@ fn replay(options: &Options) -> Result<String, String> {
         if !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t)) {
             continue;
         }
-        let mut shown = base.clone();
+        // The panel as the list's top now leaves it (`town_screen_list_update`).
+        let mut now = facts.facts();
+        now.list.top = screen.top;
+        let (dialog, mut shown) = panel::panel(&town_layout, &now, &texts);
         shown.texts.insert(id::STATUS, screen.status.clone());
+        if let Some(item) = screen.pressed {
+            let state = shown.state(item);
+            shown.states.insert(
+                item,
+                State {
+                    pressed: true,
+                    ..state
+                },
+            );
+        }
         if screen.exit_pressed {
             let state = shown.state(id::EXIT);
             shown.states.insert(
@@ -388,12 +431,21 @@ fn replay(options: &Options) -> Result<String, String> {
                 },
             );
         }
+        let boxed = match &screen.popup {
+            Some(popup) => Some(popup_box(popup, &batch, (&layout, &tables.map, &texts))?),
+            None => None,
+        };
         let draws = screen
             .drawn
             .iter()
             .cloned()
             .chain(dialog.draws(&shown, &town_layout.player_palette))
-            .chain(bar_draws.iter().cloned());
+            .chain(bar_draws.iter().cloned())
+            .chain(
+                boxed
+                    .iter()
+                    .flat_map(|b| b.dialog.draws(&b.shown, &layout.player_palette)),
+            );
         let scene = Scene {
             draws: draws.map(Draw::Dialog).collect(),
             view: None,
@@ -406,15 +458,19 @@ fn replay(options: &Options) -> Result<String, String> {
         }
         let mut pixels = compose(&scene, &batch, SCREEN).map_err(|e| e.to_string())?;
         // The fade in's steps with the mouse hidden (`window_manager_state`'s fade), the cursor
-        // over the screen once it is whole.
+        // over the screen once it is whole; none while a box is held (`popup_run_held` hides
+        // the mouse), a box's own over an OK box.
+        let [cx, cy] = screen.cursor.at;
         match screen.fade() {
             Some(shift) if shift > 0 => {
                 let from = pixels.clone();
                 h3_view::shell::start::faded(&from, &mut pixels, shift);
             }
+            _ if screen.popup.as_ref().is_some_and(|p| p.held) => {}
+            _ if screen.cursor.kind == sequence::DEFAULT => boxed_cursor.draw(&mut pixels, cx, cy),
             _ => {
                 let frame = usize::from(screen.cursor.frame == sequence::BUSY);
-                cursors[frame].draw(&mut pixels, screen.cursor.at[0], screen.cursor.at[1]);
+                cursors[frame].draw(&mut pixels, cx, cy);
             }
         }
         let path = ours_dir.join(format!("t{t:05}.png"));
@@ -438,6 +494,65 @@ fn replay(options: &Options) -> Result<String, String> {
         ));
     }
     Ok(format!("as recorded to {until} ms; {written} frames"))
+}
+
+/// The box `popup` laid out (`message_box` 0x4F6570 of style 4 while held, else 1; design
+/// §7.17): its text, its creature's portrait (`message_box_picture`'s type 21, `finds::picture`)
+/// with the DEF's size from `batch`, framed in Red's colours, placed as its press asks, its OK
+/// pressed while Enter is down.
+fn popup_box(
+    popup: &Popup,
+    batch: &Batch,
+    (layout, tables, texts): (&AdventureLayout, &ViewArt, &Catalogue),
+) -> Result<MessageBox, String> {
+    let picture = match popup.creature {
+        Some(creature) => {
+            let subtype = i32::try_from(creature).unwrap_or(i32::MAX);
+            let shown = finds::picture(&tables.finds, texts, finds::CREATURE, subtype)
+                .ok_or("no creature's picture")?;
+            let sprite = batch
+                .sprite(&shown.def.to_ascii_uppercase())
+                .ok_or_else(|| format!("{}: not decoded", shown.def))?;
+            let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+            Some(Picture {
+                size: [side(sprite.def.width), side(sprite.def.height)],
+                def: shown.def,
+                frame: shown.frame,
+                caption: shown.caption,
+            })
+        }
+        None => None,
+    };
+    let font = |name: &str| {
+        batch
+            .font(&name.to_ascii_uppercase())
+            .ok_or_else(|| format!("{name}: not decoded"))
+    };
+    let fonts = (
+        font(&layout.message.font)?,
+        font(&layout.message.caption_font)?,
+    );
+    let style = if popup.held { Style::Popup } else { Style::Ok };
+    let mut boxed = message::layout(
+        &layout.message,
+        fonts,
+        &popup.text,
+        style,
+        picture.as_ref(),
+        (0, Bugs::Original),
+    );
+    boxed.place_at(popup.at);
+    if popup.ok {
+        let state = boxed.shown.state(message::OK);
+        boxed.shown.states.insert(
+            message::OK,
+            State {
+                pressed: true,
+                ..state
+            },
+        );
+    }
+    Ok(boxed)
 }
 
 #[cfg(test)]

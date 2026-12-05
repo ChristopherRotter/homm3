@@ -15,8 +15,11 @@ use alloc::vec::Vec;
 use h3_ui::ui::{Dialog, Item, Shown};
 use serde::Deserialize;
 
+use h3_game::GameRuleset;
+
 use super::Buildings;
-use super::panel::{Facts, LIST_SLOTS, Level, List, id};
+use super::growth::{self, Growth};
+use super::panel::{CELLS, Facts, LIST_SLOTS, Level, List, id};
 use crate::garrison::{self, Picture};
 use crate::live::{Date, KingdomTown};
 use crate::situation::TownSpec;
@@ -73,6 +76,10 @@ pub struct Still {
     pub place: i32,
     /// The cells' creatures (−1 none).
     pub cells: Vec<i32>,
+    /// The owner's dwellings by creature index (+0x118: what each index grows more; E24 M7
+    /// T2c2a's growth box), none in a part kept before it.
+    #[serde(default)]
+    pub dwellings: Vec<i32>,
     /// The town dialog's items from 0x64 by id.
     pub items: Vec<KeptItem>,
     /// The mouse's point (the cursor's, the map's arrow at every still: the sequences' timelines
@@ -135,6 +142,57 @@ impl PanelFacts {
 }
 
 impl Still {
+    /// Each cell's growth box (E24 M7 T2c2a, [`growth`]), in the panel's cells' order (a level
+    /// with its dwelling ever built in the next free cell, then the Portal of Summoning's creature
+    /// with "+0"), none for a hidden cell: the creature and the week's total the kept cell's and
+    /// growth text's, the parts from the engine's `rules` with the town's buildings, an owned town's
+    /// dwellings the kept `dwellings` at the creature's index. Its order and the levels' as
+    /// [`Still::panel`]'s.
+    #[must_use]
+    pub fn growths(&self, rules: &GameRuleset) -> Vec<Option<Growth>> {
+        let town = self.buildings();
+        let mut cells = Vec::new();
+        let mut kept_cells = self.cells.iter();
+        for level in 0..LEVELS {
+            if !self.every_built.contains(&(DWELLING + level)) {
+                continue;
+            }
+            let cell = u16::try_from(cells.len()).unwrap_or(u16::MAX);
+            let creature = kept_cells.next().and_then(|&c| u32::try_from(c).ok());
+            let total = self.number(id::GROWTHS + cell);
+            let upgraded = self.every_built.contains(&(DWELLING + LEVELS + level));
+            let index = usize::from(level + if upgraded { LEVELS } else { 0 });
+            let external = self.dwellings.get(index).copied().unwrap_or(0);
+            cells.push(creature.zip(total).and_then(|(creature, total)| {
+                growth::of(
+                    rules,
+                    (self.faction, level, upgraded),
+                    town,
+                    (creature, total, if self.owner >= 0 { external } else { 0 }),
+                )
+            }));
+        }
+        let portal = (self.faction == DUNGEON && self.standing.contains(&PORTAL))
+            .then(|| u32::try_from(self.portal[0]).ok())
+            .flatten();
+        if let Some(creature) = portal {
+            cells.push(Some(Growth {
+                creature,
+                level: LEVELS,
+                total: 0,
+                base: 0,
+                castle: None,
+                statue: 0,
+                legion: 0,
+                horde: None,
+                external: 0,
+                grail: false,
+            }));
+        }
+        cells.resize(usize::from(CELLS), None);
+        cells
+    }
+
     /// The kept part in `text`.
     ///
     /// # Errors
@@ -189,9 +247,11 @@ impl Still {
     }
 
     /// The panel's facts: the name and the build of the day from `town` (the still's town in its
-    /// situation), `towns` the screen player's towns, the pictures, frames and portraits from
-    /// `art`; the growths, the income and the status bar's text the kept items', the other towns'
-    /// pictures the kept list's slots'.
+    /// situation), `towns` the screen player's towns in its situation, the pictures, frames and
+    /// portraits from `art`; the growths, the income and the status bar's text the kept items',
+    /// the other towns' pictures the kept list's slots' where the list shows them, else their
+    /// situation's (E24 M7 T2c2a: a list scrolled; `town_list_frame` with 1 by their faction, a
+    /// fort among their buildings and their build of the day).
     ///
     /// # Errors
     /// The situation's town is unnamed, a level's growth or the income is not a kept number, a
@@ -199,7 +259,7 @@ impl Still {
     pub fn panel(
         &self,
         town: &TownSpec,
-        towns: usize,
+        towns: &[&TownSpec],
         art: &ViewArt,
     ) -> Result<PanelFacts, String> {
         let name = town
@@ -253,12 +313,20 @@ impl Still {
                     .unwrap_or(0)
             })
             .collect();
-        let frames = (0..towns)
-            .map(|n| {
+        let frames = towns
+            .iter()
+            .enumerate()
+            .map(|(n, spec)| {
                 n.checked_sub(self.top)
                     .and_then(|slot| shown.get(slot))
                     .copied()
-                    .unwrap_or(0)
+                    .unwrap_or_else(|| {
+                        art.lists.towns.frame(KingdomTown {
+                            faction: u8::try_from(spec.faction).unwrap_or(u8::MAX),
+                            fort: spec.has_fort(),
+                            built: spec.built,
+                        })
+                    })
             })
             .collect();
         let portrait = |hero: usize| -> Result<Picture, String> {

@@ -106,7 +106,7 @@ struct Set {
 /// The still's town in its situation and the screen player's (Red's) towns: the set's entry of
 /// the kept part's name (`<set>/kept/<id>.toml`, the set `<set>/set.toml`), its situation
 /// (`<set>/situations/<situation>.toml`).
-fn situation_town(kept: &Path) -> Result<(TownSpec, usize), String> {
+fn situation_town(kept: &Path) -> Result<(TownSpec, Vec<TownSpec>), String> {
     let set_dir = kept
         .parent()
         .and_then(Path::parent)
@@ -132,7 +132,8 @@ fn situation_town(kept: &Path) -> Result<(TownSpec, usize), String> {
         .towns
         .iter()
         .filter(|t| t.owner == Some(0))
-        .count();
+        .cloned()
+        .collect();
     let town = situation
         .towns
         .into_iter()
@@ -234,7 +235,8 @@ fn draw(options: &Options) -> Result<(), String> {
     let layout = files::load_layout(&options.map)?;
     let town_layout = load_town_layout(&options.map)?;
     let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
-    let facts = kept.panel(&town_spec, towns, &tables.map)?;
+    let towns: Vec<&TownSpec> = towns.iter().collect();
+    let facts = kept.panel(&town_spec, &towns, &tables.map)?;
     let (dialog, shown) = panel::panel(&town_layout, &facts.facts(), &catalogue);
     let differences = kept.differences(&dialog, &shown);
     if !differences.is_empty() {

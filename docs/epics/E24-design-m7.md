@@ -638,3 +638,58 @@ by whole sequences of §7.13.
 - **Left:** the held boxes and the left presses (T2c2: the description boxes, the growth box,
   the quick view, `dwelling_popup_town`, the Help boxes, the OK box, the arrows' scroll, the
   dwellings' hover's creature); a selection, Split's mode, the switches, Space (T2c3).
+
+### 7.17 The town screen's boxes of the arrows, the amounts and the cells drawn (M7 T2c2a, 2026-12-05)
+
+T2c2 cut by the user at its start in two by whole sequences of §7.13: T2c2a `list-five-left` and
+`dungeon-portal-cells`, T2c2b `castle-panel-right` and `rampart-right`.
+
+- **Read:** a press on the panel (`town_screen_proc`, §7.8) shows `message_box` 0x4F6570, style 4
+  (held, `popup_run_held`) with the right button's flag, else style 1 (an OK box): the resource
+  bar's amounts, date and areas (0x5D4726) and the arrows (0x5D46D1) with the long text of their
+  Help.txt pair (column 1: `resource_bar_hint_pairs` 0x642E70; the arrows' pairs 15 and 16),
+  centred (x and y −1); a cell or its text (0x5D438B, 0x5D4652, the right button only) with the
+  cell's right-click text and its creature (type 21 with the creature alone: `twcrport.def` at
+  creature + 2, the plural as its caption, 0x4F5529), the corner asked the **cell's** item's right
+  edge and top for both (the text's item is not read), none for the eighth cell (its ids are past
+  the switch) or a hidden one. `message_box_layout` keeps a corner given on each axis unless it is
+  −1 or the box reaches the screen's last column or row (x + width ≥ 799, y + height ≥ 599), else
+  centres it on that axis (0x4F6072 to 0x4F60B8): the growth boxes keep x and centre y (§7.13's
+  (54, 204), (164, 140)). The right-click text (`town_creature_panel` 0x5C5C45 to 0x5C6041):
+  GENRLTXT 590 with the singular and the week's total (`town_dwelling_growth`); when it exceeds the
+  creature's own (+0x44) by r: GENRLTXT 591 with the own, then, each taken off r: the castle's
+  (`town_castle_growth` 0x5BF570, "\n%s %+d" 0x68C1F0, BLDGNEUT's Castle, Citadel or Fort by the
+  first standing of the Castle, the Citadel); for an owned town (+0x1 not below 0) the Statue's
+  (`town_statue_growth` 0x5BF810, "\n%s +%d" 0x68C1E8, artifact 133's name) and the Legion
+  piece's (`town_legion_growth` 0x5BF900, artifacts 118 to 122 by the level from the second); the
+  horde's (`town_horde_growth` 0x5BF770 named by `town_horde_building` 0x5BF6D0); the owner's
+  dwellings' (+0x118 at the creature's index, GENRLTXT 592); and with the Grail ever built
+  (+0x158 bit 26) what is left of r, under its name ("\n%s %+d").
+- **Seen in the recordings** (both sequences captured again, timelines as recorded): from a held
+  box's press to its release the screen has **no cursor** (the mouse manager's type 0 in memory,
+  `cursor 0 0 …`), the cursor back at the release; an OK box shows `crdeflt.def`'s frame 0 at the
+  press's point; a press's move runs the hover before the box (the status bar's text under the
+  box at 1 300 in `dungeon-portal-cells`); a box or a button held stops the frame steps, the
+  release's millisecond takes the late steps (§7.13); the eighth cell's hover **empties** the
+  status bar (600: the switch's default, not "the text kept" as T2c1 had it); an arrow's left press
+  shows no box (state 7), its release over it scrolls the list (the slots' frames, the shown
+  town's frame hidden out of view, the arrows' states); the growth box's caption "Black Dragons"
+  wraps in two lines.
+- **Ours** (*provisional*, M7's review list): `town::sequence` (`Popup`: held or OK, its text, its
+  creature, its asked corner, its OK pressed; `Screen`'s `pressed`, `popup`, `top`; the cursor's
+  type in its line; `list` among the compared numbers); `town::growth` (`Growth` and `of`: the
+  creature's growth and horde growth from the engine's core, the faction's horde of the level
+  ever built and its `grail` building from its town record, the castle's share by the fort
+  standing (the whole for the Castle, half for the Citadel, TWN-GRO-001's step 3), the week's
+  total the kept cell's, the owner's dwellings the kept part's `dwellings`; the Statue's and the
+  Legion's none until T3 takes the engine's `GrowthInputs`; `text` as read); `Still::growths`;
+  `Still::panel` draws a town the list scrolls to and no still kept by its situation (its faction,
+  a fort among its buildings, its build of the day); `MessageBox::place_at` (`h3-ui`);
+  `town-frames` lays each box out with `h3_ui::message` (Red's colours, the original's profile)
+  over the screen, the box's cursor over an OK box, none while held.
+- **Compared:** `list-five-left` and `dungeon-portal-cells`, their numbers as recorded and all 42
+  frames exact; the other eight sequences and the 28 stills unchanged; `timelines/drawn.txt`
+  recorded.
+- **Left:** T2c2b (the hall's and the fort's description boxes with `hallcstl.def`, the list
+  slot's quick view 0x6406F4, the Fountain's box, `dwelling_popup_town` 0x551750, MCL-STUB-200);
+  T2c3.

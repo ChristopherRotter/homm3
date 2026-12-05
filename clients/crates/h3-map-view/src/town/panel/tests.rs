@@ -356,14 +356,14 @@ fn every_still_as_the_original_held_its_panel() {
     for (id, text) in STILLS {
         let entry = set.still.iter().find(|e| e.id == id).unwrap();
         let situation = situation(&entry.situation);
-        let red = situation
+        let red: Vec<_> = situation
             .towns
             .iter()
             .filter(|t| t.owner == Some(0))
-            .count();
+            .collect();
         let town = situation.towns.iter().find(|t| t.at == entry.town).unwrap();
         let still = Still::parse(text).unwrap();
-        let facts = still.panel(town, red, &art).unwrap();
+        let facts = still.panel(town, &red, &art).unwrap();
         let (dialog, shown) = panel(&layout, &facts.facts(), &texts);
         assert_eq!(
             still.differences(&dialog, &shown),
@@ -384,7 +384,7 @@ fn a_difference_is_named() {
     let situation = situation(&entry.situation);
     let town = situation.towns.iter().find(|t| t.at == entry.town).unwrap();
     let still = Still::parse(STILLS[2].1).unwrap();
-    let facts = still.panel(town, 1, &art()).unwrap();
+    let facts = still.panel(town, &[town], &art()).unwrap();
     let (dialog, mut shown) = panel(&layout(), &facts.facts(), &texts());
     shown.states.remove(&100);
     shown.states.insert(id::SPLIT, State::default());

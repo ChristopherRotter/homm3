@@ -986,63 +986,108 @@ original = [
     { form = "blacksmith", at = "TCOMMAND:19" },
 ]
 
-# A special building's own name (17, 21 to 23 and the Grail's 26; BLDGSPEC's record
-# 11 × faction + building − 17, as `town_building_name` 0x4610E0), by `<faction>-<building>`.
+# A special building's own name (17 to 19, 21 to 26: BLDGSPEC's record 11 × faction + building −
+# 17, as `town_building_name` 0x4610E0), by `<faction>-<building>`: the hover's (17, 21 to 23 and
+# the Grail's 26), the growth box's hordes (18, 19, 24, 25; E24 M7 T2c2a) and Grail.
 [[key]]
 id = "map.town.special"
 contexts = [
-    "castle-17", "castle-21", "castle-22", "castle-23", "castle-26", "rampart-17", "rampart-21", "rampart-22",
-    "rampart-23", "rampart-26", "tower-17", "tower-21", "tower-22", "tower-23", "tower-26", "inferno-17",
-    "inferno-21", "inferno-22", "inferno-23", "inferno-26", "necropolis-17", "necropolis-21", "necropolis-22", "necropolis-23",
-    "necropolis-26", "dungeon-17", "dungeon-21", "dungeon-22", "dungeon-23", "dungeon-26", "stronghold-17", "stronghold-21",
-    "stronghold-22", "stronghold-23", "stronghold-26", "fortress-17", "fortress-21", "fortress-22", "fortress-23", "fortress-26",
-    "conflux-17", "conflux-21", "conflux-22", "conflux-23", "conflux-26",
+    "castle-17", "castle-18", "castle-19", "castle-21", "castle-22", "castle-23", "castle-24",
+    "castle-25", "castle-26", "rampart-17", "rampart-18", "rampart-19", "rampart-21", "rampart-22",
+    "rampart-23", "rampart-24", "rampart-25", "rampart-26", "tower-17", "tower-18", "tower-19",
+    "tower-21", "tower-22", "tower-23", "tower-24", "tower-25", "tower-26", "inferno-17",
+    "inferno-18", "inferno-19", "inferno-21", "inferno-22", "inferno-23", "inferno-24",
+    "inferno-25", "inferno-26", "necropolis-17", "necropolis-18", "necropolis-19", "necropolis-21",
+    "necropolis-22", "necropolis-23", "necropolis-24", "necropolis-25", "necropolis-26",
+    "dungeon-17", "dungeon-18", "dungeon-19", "dungeon-21", "dungeon-22", "dungeon-23",
+    "dungeon-24", "dungeon-25", "dungeon-26", "stronghold-17", "stronghold-18", "stronghold-19",
+    "stronghold-21", "stronghold-22", "stronghold-23", "stronghold-24", "stronghold-25",
+    "stronghold-26", "fortress-17", "fortress-18", "fortress-19", "fortress-21", "fortress-22",
+    "fortress-23", "fortress-24", "fortress-25", "fortress-26", "conflux-17", "conflux-18",
+    "conflux-19", "conflux-21", "conflux-22", "conflux-23", "conflux-24", "conflux-25",
+    "conflux-26",
 ]
 original = [
     { form = "castle-17", at = "BLDGSPEC:0" },
+    { form = "castle-18", at = "BLDGSPEC:1" },
+    { form = "castle-19", at = "BLDGSPEC:2" },
     { form = "castle-21", at = "BLDGSPEC:4" },
     { form = "castle-22", at = "BLDGSPEC:5" },
     { form = "castle-23", at = "BLDGSPEC:6" },
+    { form = "castle-24", at = "BLDGSPEC:7" },
+    { form = "castle-25", at = "BLDGSPEC:8" },
     { form = "castle-26", at = "BLDGSPEC:9" },
     { form = "rampart-17", at = "BLDGSPEC:11" },
+    { form = "rampart-18", at = "BLDGSPEC:12" },
+    { form = "rampart-19", at = "BLDGSPEC:13" },
     { form = "rampart-21", at = "BLDGSPEC:15" },
     { form = "rampart-22", at = "BLDGSPEC:16" },
     { form = "rampart-23", at = "BLDGSPEC:17" },
+    { form = "rampart-24", at = "BLDGSPEC:18" },
+    { form = "rampart-25", at = "BLDGSPEC:19" },
     { form = "rampart-26", at = "BLDGSPEC:20" },
     { form = "tower-17", at = "BLDGSPEC:22" },
+    { form = "tower-18", at = "BLDGSPEC:23" },
+    { form = "tower-19", at = "BLDGSPEC:24" },
     { form = "tower-21", at = "BLDGSPEC:26" },
     { form = "tower-22", at = "BLDGSPEC:27" },
     { form = "tower-23", at = "BLDGSPEC:28" },
+    { form = "tower-24", at = "BLDGSPEC:29" },
+    { form = "tower-25", at = "BLDGSPEC:30" },
     { form = "tower-26", at = "BLDGSPEC:31" },
     { form = "inferno-17", at = "BLDGSPEC:33" },
+    { form = "inferno-18", at = "BLDGSPEC:34" },
+    { form = "inferno-19", at = "BLDGSPEC:35" },
     { form = "inferno-21", at = "BLDGSPEC:37" },
     { form = "inferno-22", at = "BLDGSPEC:38" },
     { form = "inferno-23", at = "BLDGSPEC:39" },
+    { form = "inferno-24", at = "BLDGSPEC:40" },
+    { form = "inferno-25", at = "BLDGSPEC:41" },
     { form = "inferno-26", at = "BLDGSPEC:42" },
     { form = "necropolis-17", at = "BLDGSPEC:44" },
+    { form = "necropolis-18", at = "BLDGSPEC:45" },
+    { form = "necropolis-19", at = "BLDGSPEC:46" },
     { form = "necropolis-21", at = "BLDGSPEC:48" },
     { form = "necropolis-22", at = "BLDGSPEC:49" },
     { form = "necropolis-23", at = "BLDGSPEC:50" },
+    { form = "necropolis-24", at = "BLDGSPEC:51" },
+    { form = "necropolis-25", at = "BLDGSPEC:52" },
     { form = "necropolis-26", at = "BLDGSPEC:53" },
     { form = "dungeon-17", at = "BLDGSPEC:55" },
+    { form = "dungeon-18", at = "BLDGSPEC:56" },
+    { form = "dungeon-19", at = "BLDGSPEC:57" },
     { form = "dungeon-21", at = "BLDGSPEC:59" },
     { form = "dungeon-22", at = "BLDGSPEC:60" },
     { form = "dungeon-23", at = "BLDGSPEC:61" },
+    { form = "dungeon-24", at = "BLDGSPEC:62" },
+    { form = "dungeon-25", at = "BLDGSPEC:63" },
     { form = "dungeon-26", at = "BLDGSPEC:64" },
     { form = "stronghold-17", at = "BLDGSPEC:66" },
+    { form = "stronghold-18", at = "BLDGSPEC:67" },
+    { form = "stronghold-19", at = "BLDGSPEC:68" },
     { form = "stronghold-21", at = "BLDGSPEC:70" },
     { form = "stronghold-22", at = "BLDGSPEC:71" },
     { form = "stronghold-23", at = "BLDGSPEC:72" },
+    { form = "stronghold-24", at = "BLDGSPEC:73" },
+    { form = "stronghold-25", at = "BLDGSPEC:74" },
     { form = "stronghold-26", at = "BLDGSPEC:75" },
     { form = "fortress-17", at = "BLDGSPEC:77" },
+    { form = "fortress-18", at = "BLDGSPEC:78" },
+    { form = "fortress-19", at = "BLDGSPEC:79" },
     { form = "fortress-21", at = "BLDGSPEC:81" },
     { form = "fortress-22", at = "BLDGSPEC:82" },
     { form = "fortress-23", at = "BLDGSPEC:83" },
+    { form = "fortress-24", at = "BLDGSPEC:84" },
+    { form = "fortress-25", at = "BLDGSPEC:85" },
     { form = "fortress-26", at = "BLDGSPEC:86" },
     { form = "conflux-17", at = "BLDGSPEC:88" },
+    { form = "conflux-18", at = "BLDGSPEC:89" },
+    { form = "conflux-19", at = "BLDGSPEC:90" },
     { form = "conflux-21", at = "BLDGSPEC:92" },
     { form = "conflux-22", at = "BLDGSPEC:93" },
     { form = "conflux-23", at = "BLDGSPEC:94" },
+    { form = "conflux-24", at = "BLDGSPEC:95" },
+    { form = "conflux-25", at = "BLDGSPEC:96" },
     { form = "conflux-26", at = "BLDGSPEC:97" },
 ]
 
@@ -1090,6 +1135,73 @@ original = [
     { form = "gems", at = "HELP:315" },
     { form = "gold", at = "HELP:309" },
     { form = "date", at = "HELP:316" },
+]
+
+# The resource bar's boxes (E24 M7 T2c2a; docs/epics/E24-design-m7.md §7.8, §7.17): a press on an
+# amount, an area or the date (`town_screen_proc` 0x5D4726) shows the long text of the same pair
+# (Help.txt's column 1), in an OK box for the left button and held for the right.
+[[key]]
+id = "map.town.resource-help"
+contexts = ["wood", "mercury", "ore", "sulfur", "crystal", "gems", "gold", "date"]
+original = [
+    { form = "wood", at = "HELP:310:1" },
+    { form = "mercury", at = "HELP:311:1" },
+    { form = "ore", at = "HELP:312:1" },
+    { form = "sulfur", at = "HELP:313:1" },
+    { form = "crystal", at = "HELP:314:1" },
+    { form = "gems", at = "HELP:315:1" },
+    { form = "gold", at = "HELP:309:1" },
+    { form = "date", at = "HELP:316:1" },
+]
+
+# The town list's arrows held right (E24 M7 T2c2a, design §7.17: `town_screen_proc` 0x5D46D1, the
+# pairs 15 and 16 of `adventure_hints` 0x6A56E0): Help.txt's long texts.
+[[key]]
+id = "map.town.list-help"
+contexts = ["up", "down"]
+original = [
+    { form = "up", at = "HELP:306:1" },
+    { form = "down", at = "HELP:307:1" },
+]
+
+# A creature cell's growth box (E24 M7 T2c2a; design §7.6, §7.17: `town_creature_panel` 0x5C5B40's
+# right-click text): the week's growth with the creature's singular (GENRLTXT 590), then, when it
+# exceeds the creature's own, its own (GENRLTXT 591) and a line per bonus: the castle's and the
+# Grail's ("\n%s %+d", 0x68C1F0, the sign written by the caller), the Statue's, a Legion piece's and
+# the horde's ("\n%s +%d", 0x68C1E8), the owner's dwellings' (GENRLTXT 592); the castle's line
+# names the fort standing (BLDGNEUT's records 7 to 9, `town_building_name` 0x4610E0).
+[[key]]
+id = "map.town.growth-help"
+args = { creature = "text", count = "number" }
+original = [{ at = "GENRLTXT:590", printf = ["creature", "count"] }]
+
+[[key]]
+id = "map.town.growth-basic"
+args = { count = "number" }
+original = [{ at = "GENRLTXT:591", printf = ["count"] }]
+
+[[key]]
+id = "map.town.growth-line"
+args = { name = "text", count = "text" }
+original = [{ at = "EXE:0x68C1F0", printf = ["name", "count"] }]
+
+[[key]]
+id = "map.town.growth-plus"
+args = { name = "text", count = "number" }
+original = [{ at = "EXE:0x68C1E8", printf = ["name", "count"] }]
+
+[[key]]
+id = "map.town.growth-external"
+args = { count = "text" }
+original = [{ at = "GENRLTXT:592", printf = ["count"] }]
+
+[[key]]
+id = "map.town.fort-name"
+contexts = ["fort", "citadel", "castle"]
+original = [
+    { form = "fort", at = "BLDGNEUT:7" },
+    { form = "citadel", at = "BLDGNEUT:8" },
+    { form = "castle", at = "BLDGNEUT:9" },
 ]
 
 

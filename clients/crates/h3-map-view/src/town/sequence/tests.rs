@@ -4,6 +4,7 @@ use alloc::vec;
 use h3_ui::text::pack::Pack;
 
 use crate::layout::AdventureLayout;
+use crate::town::growth::Growth;
 use crate::town::hover::{Side, Zone};
 use crate::town::panel::TownLayout;
 use crate::town::{Faction, PieceArt, Table};
@@ -88,6 +89,7 @@ fn opened<'a>(
         panel,
         bar,
         towns: 1,
+        place: None,
         facts: Facts {
             faction: 0,
             standing,
@@ -103,6 +105,7 @@ fn opened<'a>(
                 army: None,
             },
         },
+        growths: &[],
         texts,
     })
 }
@@ -147,6 +150,7 @@ fn the_opening_its_fades_and_frame_steps() {
             "counters 0 0",
             "shown 1 1",
             "hovered -1",
+            "list 0 -1",
             "cursor 1 1 232 470"
         ]
     );
@@ -278,10 +282,13 @@ fn what_the_model_does_not_play_yet() {
     assert!(refused(&[13], Input::KeyDown(Key::Up)).is_some());
     assert!(refused(&[13], Input::KeyUp(Key::Space)).is_some());
     assert!(refused(&[13], Input::RightPress([300, 300])).is_some());
-    // The fort's icon without a Fort: no box, nothing to play; with one a box (T2c2's).
+    // The fort's icon without a Fort: no box, nothing to play; with one a box (T2c2b's).
     assert!(refused(&[13], Input::RightPress([141, 432])).is_none());
     assert!(refused(&[7, 13], Input::RightPress([141, 432])).is_some());
     assert!(refused(&[13], Input::RightRelease([141, 432])).is_none());
+    // A left press on the hall's icon (T2c2b's), on the up arrow at the list's top (disabled).
+    assert!(refused(&[13], Input::Press([99, 432])).is_some());
+    assert!(refused(&[13], Input::Press([768, 422])).is_some());
 }
 
 #[test]
@@ -339,4 +346,189 @@ fn the_differences_from_a_recorded_timeline() {
             "150 cursor: ours none, recorded 1 1 232 470",
         ]
     );
+}
+
+/// The panel's texts the boxes show.
+fn box_texts() -> Catalogue {
+    let json = concat!(
+        r#"{ "map.town.resource-help_wood": "Your wood", "map.town.resource-help_date": "The date", "#,
+        r#""map.town.resource-help_gold": "Your gold", "#,
+        r#""map.town.resource-hint_wood": "Wood", "#,
+        r#""map.town.list-help_up": "Scroll up", "map.town.list-help_down": "Scroll down", "#,
+        r#""map.town.growth-help": "Weekly {{creature}} growth is {{count}}", "#,
+        r#""creature.0": "Pikeman", "creature.1": "Halberdier" }"#,
+    );
+    Catalogue {
+        packs: vec![Pack::from_json("en", json).unwrap()],
+    }
+}
+
+/// A growth of `creature` with `total` and nothing more.
+fn grown(creature: u32, total: i32) -> Option<Growth> {
+    Some(Growth {
+        creature,
+        level: 0,
+        total,
+        base: total,
+        castle: None,
+        statue: 0,
+        legion: 0,
+        horde: None,
+        external: 0,
+        grail: false,
+    })
+}
+
+/// The screen of five towns, the list's top 2 and the shown town's place 4 (`list-five`), its
+/// cells' growths `growths`.
+fn listed<'a>(
+    growths: &'a [Option<Growth>],
+    (panel, bar, texts): (&'a Dialog, &'a Dialog, &'a Catalogue),
+) -> Screen<'a> {
+    let mut opening = opened(&[9], true, (panel, bar, texts)).opening;
+    opening.towns = 5;
+    opening.place = Some(4);
+    opening.facts.top = 2;
+    opening.growths = growths;
+    Screen::open(opening)
+}
+
+fn timed(at: u32, input: Input) -> Timed {
+    Timed { at, input }
+}
+
+#[test]
+fn the_arrows_scroll_at_their_release_and_hold_the_steps_meanwhile() {
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let mut screen = listed(&[], (&p, &b, &t));
+    assert_eq!(at(&screen, 0)[4], "list 2 4");
+    let inputs = [
+        // Up pressed at 1 100 and released over it at 1 300 (`list-five-left`'s): the step due
+        // at 1 200 waits for the release.
+        timed(1100, Input::Press([768, 422])),
+        timed(1300, Input::Release([768, 422])),
+        // Down pressed, let go off it: no scroll.
+        timed(1400, Input::Press([768, 534])),
+        timed(1450, Input::Release([700, 534])),
+        // Down pressed and released over it: top 2 again.
+        timed(1900, Input::Press([768, 534])),
+        timed(2100, Input::Release([768, 534])),
+    ];
+    screen.play(&inputs, 1100).unwrap();
+    assert_eq!(screen.pressed, Some(id::UP));
+    assert!(screen.changes().contains(&1100));
+    screen.play(&inputs, 1299).unwrap();
+    assert!(!at(&screen, 1200).iter().any(|l| l.starts_with("due")));
+    screen.play(&inputs, 1300).unwrap();
+    assert_eq!(screen.pressed, None);
+    assert_eq!(screen.top, 1);
+    assert_eq!(at(&screen, 1300)[0], "list 1 4");
+    // The late step at the release: 1 200 moved on by 150 (its lateness less).
+    assert!(at(&screen, 1300).contains(&"due 1350".to_string()));
+    screen.play(&inputs, 1450).unwrap();
+    assert_eq!(screen.top, 1);
+    screen.play(&inputs, 2100).unwrap();
+    assert_eq!(screen.top, 2);
+    assert_eq!(at(&screen, 2100)[0], "list 2 4");
+    // Down at the list's end is disabled: its press is not modelled.
+    let err = screen
+        .play(&[timed(2200, Input::Press([768, 534]))], 2200)
+        .unwrap_err();
+    assert_eq!(err.what, "a left press there");
+}
+
+#[test]
+fn an_amounts_ok_box_closed_by_enter() {
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let mut screen = listed(&[], (&p, &b, &t));
+    let inputs = [
+        timed(400, Input::Press([65, 587])),
+        timed(450, Input::Release([65, 587])),
+        timed(800, Input::KeyDown(Key::Return)),
+        timed(850, Input::KeyUp(Key::Return)),
+    ];
+    screen.play(&inputs, 400).unwrap();
+    assert_eq!(
+        screen.popup,
+        Some(Popup {
+            held: false,
+            text: "Your wood".to_string(),
+            creature: None,
+            at: [-1, -1],
+            ok: false,
+        })
+    );
+    // The box's default cursor at the press, the town's steps held.
+    assert_eq!(at(&screen, 400), ["top message", "cursor 0 0 64 587"]);
+    screen.play(&inputs, 849).unwrap();
+    assert!(screen.popup.as_ref().unwrap().ok);
+    assert!(!at(&screen, 450).iter().any(|l| l.starts_with("due")));
+    // Enter's release closes it: the town's cursor back, the hover run again, the late step.
+    screen.play(&inputs, 850).unwrap();
+    assert_eq!(screen.popup, None);
+    assert_eq!(screen.status, "Wood");
+    assert_eq!(
+        at(&screen, 850),
+        [
+            "top town",
+            "cursor 1 0 64 587",
+            "due 850",
+            "counters 0 0",
+            "due 1000",
+            "counters 1 0"
+        ]
+    );
+    // Escape over an OK box is not modelled.
+    let mut screen = listed(&[], (&p, &b, &t));
+    let escape = [
+        timed(400, Input::Press([65, 587])),
+        timed(500, Input::KeyDown(Key::Escape)),
+    ];
+    assert!(screen.play(&escape, 500).is_err());
+}
+
+#[test]
+fn a_held_box_over_an_arrow_an_amount_the_date_and_a_cell() {
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let growths = [
+        grown(0, 14),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        grown(1, 0),
+    ];
+    let held = |point, release| {
+        let mut screen = listed(&growths, (&p, &b, &t));
+        let inputs = [
+            timed(400, Input::RightPress(point)),
+            timed(700, Input::RightRelease(release)),
+        ];
+        screen.play(&inputs, 400).unwrap();
+        let popup = screen.popup.clone();
+        screen.play(&inputs, 700).unwrap();
+        (popup, screen)
+    };
+    let (popup, screen) = held([768, 422], [768, 422]);
+    let popup = popup.unwrap();
+    assert!(popup.held);
+    assert_eq!(popup.text, "Scroll up");
+    assert_eq!(popup.at, [-1, -1]);
+    assert_eq!(screen.popup, None);
+    assert_eq!(at(&screen, 400), ["top message", "cursor 0 0 768 422"]);
+    assert_eq!(at(&screen, 700)[..2], ["top town", "cursor 1 0 768 422"]);
+    assert_eq!(held([768, 534], [768, 534]).0.unwrap().text, "Scroll down");
+    // An area's text is its resource's; the date's its own.
+    assert_eq!(held([520, 587], [520, 587]).0.unwrap().text, "Your gold");
+    assert_eq!(held([700, 587], [700, 587]).0.unwrap().text, "The date");
+    // A cell and its text: the cell's growth box at its right edge and top, its creature.
+    let cell = held([38, 475], [38, 475]).0.unwrap();
+    assert_eq!(cell.text, "Weekly Pikeman growth is 14");
+    assert_eq!((cell.creature, cell.at), (Some(0), [54, 459]));
+    assert_eq!(held([38, 501], [38, 501]).0, Some(cell));
+    // A hidden cell, the eighth: nothing.
+    assert_eq!(held([93, 475], [93, 475]).0, None);
+    assert_eq!(held([203, 523], [203, 523]).0, None);
 }

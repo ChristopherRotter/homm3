@@ -367,6 +367,7 @@ pub fn step_index(at: u32) -> Option<u32> {
     }
 }
 
+pub mod growth;
 pub mod hover;
 pub mod panel;
 pub mod sequence;

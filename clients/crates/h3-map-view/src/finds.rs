@@ -244,7 +244,8 @@ const LUCK: core::ops::RangeInclusive<u32> = 11..=13;
 const MORALE: core::ops::RangeInclusive<u32> = 14..=16;
 const EXPERIENCE: u32 = 17;
 const SECONDARY: u32 = 20;
-const CREATURE: u32 = 21;
+/// A creature's portrait (type 21: `twcrport.def`; the town screen's growth box, E24 M7 T2c2a).
+pub const CREATURE: u32 = 21;
 const PRIMARY: core::ops::RangeInclusive<u32> = 31..=34;
 const SPELL_POINTS: u32 = 35;
 const GOLD: u32 = 36;

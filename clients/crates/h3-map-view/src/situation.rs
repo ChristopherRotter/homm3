@@ -734,6 +734,17 @@ pub struct TownSpec {
 }
 
 impl TownSpec {
+    /// Whether it has a fort (a Fort, a Citadel or a Castle: the map's bits 3 to 5 among its
+    /// buildings), as its picture in a town list shows it (E24 M7 T2c2a: the town screen's list
+    /// scrolled to a town no still kept).
+    #[must_use]
+    pub fn has_fort(&self) -> bool {
+        match self.writer_buildings() {
+            TownBuildings::Standard { fort } => fort,
+            TownBuildings::Custom { built, .. } => built[0] & 0b11_1000 != 0,
+        }
+    }
+
     /// The writer's buildings: its set's, with the Resource Silo (the map's building 9) when it
     /// has one (E24 M3 T5b1; the checks refuse a silo with a standard set).
     fn writer_buildings(&self) -> TownBuildings {

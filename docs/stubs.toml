@@ -314,7 +314,7 @@ epic   = "E24"
 # [[stub]]
 # id     = "MCL-STUB-200"
 # where  = "clients/crates/h3-map-view/src/town/hover.rs::building_text"
-# reason = "A dwelling's or a horde's hover over the town screen's view (E24 M7 T2c1, design section 7.16) names no creature: the original's `Recruit %s` with the plural of `town_creatures` (faction x 14 + building - 30; a horde's level by `horde1_hire_levels` 0x68A364 and `horde2_hire_levels` 0x68A378), whose source is the engine's ruleset (M7's decision: its town part's creatures by level and its hordes) and which T2c1 does not read yet, so the text is the original's for a creature it has not (the empty name). No recorded sequence T2c1 draws hovers a dwelling. Lifted by T2c2 (rampart-right's dwelling, with `dwelling_popup_town`'s creature from the same source)"
+# reason = "A dwelling's or a horde's hover over the town screen's view (E24 M7 T2c1, design section 7.16) names no creature: the original's `Recruit %s` with the plural of `town_creatures` (faction x 14 + building - 30; a horde's level by `horde1_hire_levels` 0x68A364 and `horde2_hire_levels` 0x68A378), whose source is the engine's ruleset (M7's decision: its town part's creatures by level and its hordes) and which T2c1 does not read yet, so the text is the original's for a creature it has not (the empty name). No recorded sequence T2c1 draws hovers a dwelling. Lifted by T2c2b (rampart-right's dwelling, with `dwelling_popup_town`'s creature from the same source; T2c2 cut in two at its start, 2026-12-05)"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---
