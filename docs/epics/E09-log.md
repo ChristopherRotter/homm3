@@ -8692,3 +8692,11 @@ observation, the server lane's the protocol's additions, the map client lane's t
 projection, the Hole and the gate, the battle lane's the harvest's roles and puzzles. No version
 moved. Ids: questions next `TWN-Q46`; decisions next 292; disputes `TD-49`; quirk candidates
 `T-42`; quirks `TWN-QUIRK-28`; stubs `TWN-STUB-25`; experiment batch `TWN-8` (planned, T75).
+
+**Verify** (docs only): the setup's baseline on 1f45b20 died in its tests when the VM restarted;
+CI's last run on `master` (1f45b20) failed outside the lane (an h3-server clock test's timing, a
+coverage region in `h3-protocol`'s `wire/game/query.rs` from F4, the clients' clippy fixed by
+021b805). After merging `master` (021b805), `scripts/verify-once.sh engine --base origin/master --
+--scope town --summary --with-original-data` ran the light gates only (no fingerprinted path
+changed): check-rules, check-stubs, check-docs and check-exe-map ok; `check-lane --base
+origin/master` and `doc-drift` ok. CI on the pull request is the record.
