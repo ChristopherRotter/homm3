@@ -3622,6 +3622,34 @@ maximum (a level's is left to the progression's oracles). The three lines commit
 `play.txt`; the property passed them and 512 random cases in release. No engine change: no hash,
 replay or bot report moved.
 
+## F2 (moved 2026-12-05, done whole: docs only, in `adventure/f1`'s pull request, the user at its start; F3 next)
+
+**F2 — `h3-map`'s view property: the guild seeds.** **Scope:**
+`tests::view::a_viewer_learns_nothing_it_cannot_see` fails on five random cases (RoE plans) in
+which the viewer's own town's guild slots differ between its two games (`TownBuildingsView.guild`:
+the towns' stream's guild draws, TWN-GLD-002, differ with the other game's seed):
+`cc 26817efb2ac2e5aeb592a37bc6222fd549defadd17c97d7ffb659f3a19db1dd5`,
+`cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9`,
+`cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`,
+`cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`,
+`cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`. The note of 2026-12-02's
+fix: end the comparison where the viewer sees a drawn guild (as `unguilded` does after a build),
+or keep such towns out of `hygienic`'s plans; if the drawn slots are not what the viewer's
+town shows, the town lane's `h3_towns::shown_slots` against `town/view.rs` (its inbox). **Inputs:**
+the notes of 2026-12-02 (E10 T10a2a), 2026-12-01 (E31 T3a; E18 T1's CI with E14 T5d's), in
+`QUEUE-ARCHIVE.md`. **Acceptance:** the five lines committed to
+`crates/h3-map/proptest-regressions/tests/view.txt` and passing; the property still finds a leak
+(checked once by hand). **Depends on:** nothing. **Status:** ready.
+
+**Done** (2026-12-05, docs only): already fixed on `master` by the town lane's E09 T68c (decision
+263, 2026-12-03; `E09-log.md`, "The hygiene flake"): the hygiene test's map has no Mage Guild
+(`view.rs`' `guildless`), and T68c committed `ce1cd3b1…` with three other seeds. All five seeds
+pass on `master` 2f5cb65, but they no longer draw their old cases: with `guildless` switched off
+by hand they pass too (the plans' strategy has grown since they were recorded, the lane's trap on
+`plan()`), so the four not committed stay out (runtime, no protection). The property still finds
+the leak: with `guildless` off, 1 024 random cases failed within 11 s on a seen town's
+`TownBuildingsView.guild` slots (`check_same`, `cc d83fc314…`, not committed). Nothing changed.
+
 ## Inbox notes subsumed (moved 2026-12-05, F1: the SRV-Q26 note's open points are `SRV-STUB-4` and the SRV-Q27 note's list; the map client's note of 2026-10-31 restated in full by its note of 2026-11-19)
 
 - 2026-11-09 (the server lane, E16 M5 T1, SRV-Q26; **the user's decision**, for the whole game on

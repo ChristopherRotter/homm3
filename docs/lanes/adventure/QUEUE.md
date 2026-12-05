@@ -4,24 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 done 2026-12-05: the play property's model; `QUEUE-ARCHIVE.md`); **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**F2 — `h3-map`'s view property: the guild seeds.** **Scope:**
-`tests::view::a_viewer_learns_nothing_it_cannot_see` fails on five random cases (RoE plans) in
-which the viewer's own town's guild slots differ between its two games (`TownBuildingsView.guild`:
-the towns' stream's guild draws, TWN-GLD-002, differ with the other game's seed):
-`cc 26817efb2ac2e5aeb592a37bc6222fd549defadd17c97d7ffb659f3a19db1dd5`,
-`cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9`,
-`cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`,
-`cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`,
-`cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`. The note of 2026-12-02's
-fix: end the comparison where the viewer sees a drawn guild (as `unguilded` does after a build),
-or keep such towns out of `hygienic`'s plans; if the drawn slots are not what the viewer's
-town shows, the town lane's `h3_towns::shown_slots` against `town/view.rs` (its inbox). **Inputs:**
-the notes of 2026-12-02 (E10 T10a2a), 2026-12-01 (E31 T3a; E18 T1's CI with E14 T5d's), in
-`QUEUE-ARCHIVE.md`. **Acceptance:** the five lines committed to
-`crates/h3-map/proptest-regressions/tests/view.txt` and passing; the property still finds a leak
-(checked once by hand). **Depends on:** nothing. **Status:** ready.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 and F2 done 2026-12-05: the play property's model; the view property's seeds fixed by E09 T68c; `QUEUE-ARCHIVE.md`); **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **F3 — `h3-adventure`'s reach property: one seed.** **Scope:** `reach::tests::the_query_and_move_hero_agree`
 failed on `master` abf981f: the query and `MoveHero` disagree on the points left (4 against 6);
