@@ -2839,6 +2839,10 @@ TOWN_SEQUENCE_LIMIT = 20_000
 TOWN_OPENING_FULL = 400
 # The real time (s) an input is given to arrive before its millisecond's clock reads are counted.
 TOWN_INPUT_WAIT = 0.1
+# The rounds of 500 reads more a millisecond waits while the town screen's frame step is overdue
+# (`town_overdue`; T1b2b: the step after a switch's fades). During the fades nothing runs it, so
+# those milliseconds wait them all (about 0.1 s each, 100 ms a switch).
+TOWN_OVERDUE_SETTLES = 4
 
 
 def town_sequence_inputs(entry):
@@ -2990,6 +2994,14 @@ def town_lines(t, before, now):
     return lines
 
 
+def town_overdue(mem, t0, i):
+    """Whether the town screen's next frame step is due by the millisecond `i` after the click
+    while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
+    if not mem.town_screen() or h3adv.screen_kind(mem) != "town":
+        return False
+    return mem.map_due()[1] - t0 <= i
+
+
 def town_music(game, t0, asked):
     """A town sequence's `music` lines (E24 M7 T1b2b): each request xdd.dll logged after the
     first `asked`, `<ms> music <name> <loops> <stop>` (its time after the click)."""
@@ -3084,6 +3096,13 @@ def town_sequence(entry, out, full=False):
                     held.add(value if kind == "keydown" else kind)
                 elif kind in ("keyup", "release", "rrelease"):
                     held.discard(value if kind == "keyup" else kind[:-7] + "press")
+                game.clock("step 0", settle_reads=500)
+            # T1b2b: a frame step due by now with the town dialog the topmost is run before the
+            # state is read: after a switch's fades the load's end ran past the 500 reads, and
+            # the step at T+250 fell at T+250 in one run and T+251 in the other.
+            for _ in range(TOWN_OVERDUE_SETTLES):
+                if not town_overdue(mem, t0, i):
+                    break
                 game.clock("step 0", settle_reads=500)
             now = town_state(mem, t0, own)
             seen = seen or now["top"][0] == "town"

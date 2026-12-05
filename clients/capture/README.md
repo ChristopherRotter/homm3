@@ -1942,7 +1942,9 @@ frozen time and run there, the mouse poll's grid from it, and the town's row cli
 (`town_click`, fixed): that millisecond is the sequence's 0. Then 1-ms steps to `ms`, each
 waiting for 500 clock reads, the inputs of a millisecond given after its step, each given 0.1 s
 of real time to arrive (a busy machine once delivered a right press after the reads) and handled
-before the next (500 reads more): `pointer`, `click`, `press`, `release` as the map's sequences', the
+before the next (500 reads more; since T1b2b, while the town dialog is the topmost and its frame
+step is due, up to four rounds more until the game has run it: a switch's step at T+250 fell a
+millisecond late in one run of two): `pointer`, `click`, `press`, `release` as the map's sequences', the
 right button's `rpress` and `rrelease` (a held box), `keydown`/`keyup` of `Up`, `Down`, `space`,
 `Return`, `Escape`. After each step the state (`town_state`) and, every millisecond up to 400 (the
 opening's fades change the screen with nothing in memory) and later where the state changed or an

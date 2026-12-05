@@ -179,7 +179,11 @@ and one still; nothing of ours drawn (T2).
   `h3drive.music`); a town sequence's `every` (spans of milliseconds whose every screen is
   dumped: the switches' and the closing's fades) and `music` (`town_music`: `<ms> music <name>
   <loops> <stop>`); the screens after the closing keep their boxes and `-` (the town screen's
-  manager gone). Checks in `test_h3map.py` (`every`, `music`, the music lines). The silent
+  manager gone); a frame step due while the town dialog is the topmost is waited for
+  (`town_overdue`, up to four rounds of 500 reads more: the first second runs of
+  `list-pair-music` and `list-three-keys` had the step after a switch's fades at T+251 where the
+  first had it at T+250; the lane's TRAPS). Checks in `test_h3map.py` (`every`, `music`, the
+  music lines). The silent
   captures keep the music's volume 0, where `play_music` asks for nothing: the hook logs what the
   game asks for, not what plays.
 - **Recorded** (design §7.13, "T1b2b"): `list-three-slot`, `list-three-keys`, `list-five-keys`,
@@ -191,5 +195,5 @@ and one still; nothing of ours drawn (T2).
   the key down), a slot at its press, that Up moves the list's top whenever it is above 0, the
   frame steps' resumption after a switch, that the closing asks for no music, and a second Space
   that did nothing (an open point for T3: the situation's hand-written garrison hero suspected).
-- **Checked:** every sequence's second run `ok`, the still's too; `python3 -m unittest
-  test_h3map test_h3drive`; the scoped verify.
+- **Checked:** every sequence's second run `ok`, the still's too, and T1b2a's ten run again with
+  the overdue wait, all `ok`; `python3 -m unittest test_h3map test_h3drive`; the scoped verify.

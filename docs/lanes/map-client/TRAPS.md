@@ -125,6 +125,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in real time, and with a build beside the recording a right press arrived after the 500 clock
   reads that follow it (the dwelling's popup at 1 201 for 1 200). `town-frames` gives each input
   0.1 s first (`TOWN_INPUT_WAIT`); the map's `frames` does not: record with nothing heavy beside it.
+- **A step due after a fade can fall a millisecond late** (E24 M7 T1b2b): after a town switch's
+  fades the load's end ran past the 500 clock reads, so the frame step due at T+250 ran at T+250
+  in one run and at T+251 in the other (`CHANGED` by a line). `town-frames` reads the state only
+  once the step is run (`town_overdue`, up to `TOWN_OVERDUE_SETTLES` rounds more); a harness of
+  another screen with fades waits the same way for its own deadline.
 - **A button held stops the map** (M3 T6b1, design §4.13): from the press to the release only the
   tick runs (the palettes step in memory, no redraw, no edge scroll, no hint); the release's
   millisecond redraws. A list's redraw (a choice, an arrow, Next Hero, a lift that centres, a walk

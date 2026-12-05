@@ -411,13 +411,14 @@ mouse poll's 33 ms grid runs from it. T1b2b records the switches, Space, the clo
   runs `town_screen_init` at once (the pieces, their shown flags and the deadline 150 are in
   memory at 0), the busy cursor (`cradvntr.def` frame 1) until 250. The screen: the map at ½ (each
   channel shifted right by one) at 50 and ¼ at 100; the town dialog the topmost at 150, its screen
-  shown at ¼, ½ at 200 and whole at 250. Its items' contents at 151 (the status bar
+  shown at ¼, ½ at 200 and whole at 250. Its items' contents at 150 (T1b2b's harness; T1b2a
+  read them at 151, a millisecond late: the lane's TRAPS) (the status bar
   GENRLTXT 51, "Town Screen", until the pointer first moves: a still's run moved it, §7.12), and
   the animated pieces' counters 1 there with no deadline moved (the screen's first draw steps
   them). The first frame step at 250 (the fades held the procedure; the deadline 150 passed by
   100, less than 150, so the next is 300), then every 150 ms: 300, 450, …, 1 050 (the stills'
   moment, the eighth step: their counters 7 before it), 1 200. The Mana Vortex with the fifth
-  guild: its counter 1 at 151, then 2 to 17 at the steps to 2 400, through 0 to 9 first
+  guild: its counter 1 at 150, then 2 to 17 at the steps to 2 400, through 0 to 9 first
   (MCL-Q301's slip in the original, as §7.12 saw at one step); a piece of eight frames goes back
   to 0 after 7.
 - **The hover over the view** (`castle-hover`, `castle-hover-plain`): the status text at the
@@ -475,11 +476,12 @@ Castle, Rampart; `castle-space`; `castle-exit`, `castle-return`, `castle-escape`
   (`cradvntr.def` frame 1) at once, the status bar "Town Screen" (GENRLTXT 51) again and the new
   place in `list` (a slot: the place at once, the list's top kept); the old town's screen at ½ at
   T+50, ¼ at T+100; at T+150 the new town's pieces, its music asked for, its screen at ¼, ½ at
-  T+200, whole at T+250; its items at T+150 by a slot (the status bar the slot's hover, "View
-  %s") and at T+151 by a key (emptied); at T+250 the cursor back and the status bar emptied (the
-  hover at −1, §7.9). The frame steps stop during the fades (the procedure held) and go on from
-  the deadline as it stood: one late step after the fades, then 150 ms apart (`list-three-slot`:
-  steps at 650, 800, …; `list-three-keys`: 700, 750, 900, …).
+  T+200, whole at T+250; its items at T+150 too (the status bar the hover's text under the
+  pointer: a slot's "View %s", else empty); at T+250 the cursor back and the status bar emptied
+  (the hover at −1, §7.9). The frame steps stop during the fades (the procedure held); at T+250
+  the late step runs and the deadline moves on by max(150, the lateness) as §7.2 reads it
+  (`list-three-slot`: deadline 450, the press at 400, the step at 650, the next 800;
+  `list-three-keys`: deadline 600, the key up at 450, the step at 700, the next 750).
 - **What takes it:** a slot's left **press** (the place at the press); Up and Down at the key's
   **release** (T is the key up; nothing at the key down). Up at the first town and Down at the
   last: nothing (no fade, no music). **Up moves the list's top up one whenever it is above 0**,
