@@ -369,10 +369,8 @@ impl Open {
         if self.bar.contains(inside) {
             // Held now: an arrow drawn pressed, or the thumb dragged.
             let value = self.bar.press(inside);
-            return match self.scrolled(value) {
-                Answer::Nothing => Answer::Changed,
-                answer => answer,
-            };
+            self.scrolled(value);
+            return Answer::Changed;
         }
         if let Some(edit) = Self::edit_at(inside) {
             self.edits[edit].set_focus(true);
@@ -388,10 +386,8 @@ impl Open {
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
         if self.bar.held() {
             let value = self.bar.moved(self.inside(point));
-            return match self.scrolled(value) {
-                Answer::Nothing => Answer::Changed,
-                answer => answer,
-            };
+            self.scrolled(value);
+            return Answer::Changed;
         }
         let outcome = self.window.moved(point);
         self.answer(outcome)
@@ -402,10 +398,8 @@ impl Open {
     pub fn release(&mut self) -> Answer {
         if self.bar.held() {
             let value = self.bar.release();
-            return match self.scrolled(value) {
-                Answer::Nothing => Answer::Changed,
-                answer => answer,
-            };
+            self.scrolled(value);
+            return Answer::Changed;
         }
         let outcome = self.window.release();
         self.answer(outcome)
@@ -508,18 +502,17 @@ impl Open {
         self.edits.iter().position(Edit::focused)
     }
 
-    /// The bar's reported `value` (`split_dialog_scrolled` 0x4496C0): the target's count m₂ plus
-    /// it, the source's the rest, both texts set again.
-    fn scrolled(&mut self, value: Option<i32>) -> Answer {
+    /// The bar's reported `value` (`split_dialog_scrolled` 0x4496C0), if any: the target's count
+    /// m₂ plus it, the source's the rest, both texts set again.
+    fn scrolled(&mut self, value: Option<i32>) {
         let Some(value) = value else {
-            return Answer::Nothing;
+            return;
         };
         let total = self.total();
         let value = u32::try_from(value).unwrap_or(0);
         let target = self.keep[1].saturating_add(value).min(total);
         self.counts = [total - target, target];
         self.write();
-        Answer::Changed
     }
 
     /// Edit `edit`'s text read (the procedure's 0x200/0xC, 0x44A213): its count `atoi` of it held

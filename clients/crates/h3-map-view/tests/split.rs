@@ -163,9 +163,29 @@ fn it_shows_the_stack_and_the_slot_it_shares() {
         assert_eq!(split::of(&sources, &view, (id, from, to)), None);
     }
     assert_eq!(split::of(&sources, &view, (id + 100, 0, 1)), None);
-    // A creature the manifest's keys lack.
-    let map_hero = view.adventure.heroes.iter_mut().find(|h| h.id == id);
-    map_hero.unwrap().own.as_mut().unwrap().army[0].creature = 9999;
+    // A creature the manifest's keys lack, the tables lack, the rules lack.
+    let creature = |view: &mut GameObservation, raw: u16| {
+        let map_hero = view.adventure.heroes.iter_mut().find(|h| h.id == id);
+        map_hero.unwrap().own.as_mut().unwrap().army[0].creature = raw;
+    };
+    creature(&mut view, 9999);
+    assert_eq!(split::of(&sources, &view, (id, 0, 1)), None);
+    let mut odd = manifest.clone();
+    let pikeman = rules()
+        .core()
+        .creature_by_key("base:pikeman")
+        .unwrap()
+        .raw();
+    odd.keys.creatures[usize::from(pikeman)] = String::from("none:such");
+    let beyond = u16::try_from(odd.keys.creatures.len()).unwrap();
+    odd.keys.creatures.push(String::from("base:pikeman"));
+    let sources = Sources {
+        manifest: &odd,
+        ..sources
+    };
+    creature(&mut view, pikeman);
+    assert_eq!(split::of(&sources, &view, (id, 0, 1)), None);
+    creature(&mut view, beyond);
     assert_eq!(split::of(&sources, &view, (id, 0, 1)), None);
 }
 

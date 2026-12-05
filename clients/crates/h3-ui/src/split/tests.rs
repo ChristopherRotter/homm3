@@ -293,3 +293,19 @@ fn atoi_reads_the_leading_number() {
         assert_eq!(atoi(text), n, "{text}");
     }
 }
+
+#[test]
+fn a_held_button_takes_the_keys_and_the_background_nothing() {
+    let mut open = opened([10, 0], [0, 0]);
+    // The background: no item takes the press.
+    assert_eq!(open.press(at([150, 30])), Answer::Nothing);
+    // The OK held by the mouse: its own loop takes no key.
+    assert_eq!(open.press(at([40, 270])), Answer::Changed);
+    assert_eq!(open.caret_key(Caret::BackSpace), Answer::Nothing);
+    assert_eq!(open.typed('3'), Answer::Nothing);
+    assert_eq!(open.key(scan_of(b'3').unwrap(), "3"), Answer::Nothing);
+    assert_eq!(open.press(at([150, 200])), Answer::Nothing);
+    assert_eq!(open.moved(at([150, 30])), Answer::Changed);
+    assert_eq!(open.release(), Answer::Changed);
+    assert_eq!(open.counts(), [10, 0]);
+}
