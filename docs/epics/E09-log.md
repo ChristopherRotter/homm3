@@ -8754,3 +8754,12 @@ specs and the scoring.
 - No version moved; no rule's status changed (increment 8's rules are written from T77 on). Ids:
   decisions next 294; experiment batch next TWN-9; quirks `TWN-QUIRK-28` (`-28` to `-33` planned,
   `-34` unused).
+
+**Verify:** the harness's unit tests (142, `test_h3adv` and the other `test_h3*`), `scripts/exe.py
+check`, the harness check batch (23 steps) on the merged harness; `cargo test -p h3-experiment`;
+`cargo xtask verify --scope town --summary --with-original-data`: every step passes but
+`check-lane` (the `cross-lane` change by design: `check-lane --cross-lane` ok) and coverage (20
+regions in files this branch does not touch: `h3-adventure`'s `state/flags.rs` and
+`state/rewards.rs`, `h3-game`'s `state/cast.rs`, `town/capture.rs` and `town/hire.rs`,
+`h3-heroes`' `spells.rs`, reached only by crates outside the town scope); `cargo check --workspace
+--all-targets`. CI on the pull request is the record.
