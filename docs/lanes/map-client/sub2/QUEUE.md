@@ -6,16 +6,35 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T2c — the town screen's sequences drawn as recorded
+### E24 M7 T2c2 — the town screen's held boxes and left presses drawn as recorded
 
-- **Scope:** the 18 timelines (design §7.13): the opening's fades and frame steps, the busy
-  cursor, the hover with its outlines and status texts, the held boxes (the description box, the
-  growth box, the quick view, `dwelling_popup_town` read), the left presses (the OK box, the
-  arrows' scroll), Split's frames, the switches, Space and the closing; their frames exact. Cut
-  again with the user at its start.
-- **Acceptance:** each timeline drawn as recorded; the log's "M7 T2c".
-- **Depends on:** T2b (done 2026-12-05: the log's "M7 T2b", design §7.15; the bars'
-  selection frames, `h3_map_view::garrison`'s, are this task's). **Status:** ready.
+- **Scope:** the four sequences of design §7.13 with held boxes and left presses (`sequences.toml`'s
+  `drawn = false` taken away from each): `rampart-right` (the Fountain's description box, a
+  dwelling's popup: `dwelling_popup_town` 0x551750 read; the hover's dwelling text with its
+  creature, MCL-STUB-200 lifted: the engine's ruleset's town creatures and hordes),
+  `castle-panel-right` (the hall's and the fort's description boxes with `hallcstl.def`, a cell's
+  growth box, the list slot's quick view vtable 0x6406F4, the arrows' and the resource bar's Help
+  boxes), `dungeon-portal-cells` (the growth boxes, the eighth cell mute), `list-five-left` (the
+  resource bar's OK box closed by Enter, the arrows' scroll). The frame steps stopped while a box
+  is held, the late step at the release (design §7.13), the default cursor over a box. Each in
+  `h3_map_view::town::sequence` (its `Unmodelled` cases replaced) and drawn by `h3-map-view
+  town-frames`; cut again with the user at its start (the boxes are M6's message box, `h3_ui::message`).
+- **Acceptance:** each of the four drawn as recorded (`h3map.py drawn`: every frame exact,
+  `timelines/drawn.txt` recorded); the log's "M7 T2c2".
+- **Depends on:** T2c1 (done 2026-12-05: the log's "M7 T2c1", design §7.16). **Status:** ready.
+
+### E24 M7 T2c3 — a selection, Split, the switches and Space drawn as recorded
+
+- **Scope:** the six sequences left (design §7.13): `castle-split` (a stack's selection frame,
+  Split's hover "Split %s army", the split mode's frames: `h3_map_view::garrison`'s selection),
+  `list-three-slot`, `list-three-keys`, `list-five-keys`, `list-pair-music` (a switch: the busy
+  cursor, the fades, the new town's pieces and panel, "Town Screen" at T+150, the late step and
+  the deadline's move by the lateness, the list's top; the music asked for), `castle-space` (the
+  bars swapped). The other towns' live parts: the switches' new towns need their facts (the
+  timelines' items at T+150 or the stills of the same situations).
+- **Acceptance:** each drawn as recorded; every sequence of `sequences.toml` drawn (no `drawn =
+  false` left); the log's "M7 T2c3".
+- **Depends on:** T2c2. **Status:** ready after it.
 
 ### E24 M7 T3 to T8 (outline; each written in full and cut with the user at its start)
 

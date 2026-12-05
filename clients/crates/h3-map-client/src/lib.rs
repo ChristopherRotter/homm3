@@ -44,4 +44,5 @@ mod sounds;
 pub mod split;
 mod texts;
 pub mod town;
+pub mod town_frames;
 pub mod window;
