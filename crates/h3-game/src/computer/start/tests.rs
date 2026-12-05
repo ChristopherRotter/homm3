@@ -10,7 +10,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{MarketParamsDef, ObjectKindDef, ObjectTypeDef, Pos, Visit};
-use h3_content::{CreatureDef, ResourceDef, TerrainId};
+use h3_content::{ContentPack, CreatureDef, ResourceDef, TerrainId};
 use h3_towns::{
     BuildingDef, BuildingId, BuildingRoles, BuildingsSetup, GarrisonCreature, GarrisonStack,
     SlotSet, TownCommand, TownPack,
@@ -51,6 +51,15 @@ pub(in crate::computer) fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameR
 
 /// [`rules_with`] with AI-QUIRK-1 on in its `t:faithful` (`slips`) or not (each value its rule).
 fn rules_in(slips: bool, edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
+    rules_full(slips, |_| {}, edit)
+}
+
+/// [`rules_in`] with `more` made to the core pack after its own edits.
+fn rules_full(
+    slips: bool,
+    more: impl FnOnce(&mut ContentPack),
+    edit: impl FnOnce(&mut TownPack),
+) -> GameRuleset {
     let mut core = towns_core_pack(false);
     if slips {
         crate::computer::tests::with_slips(&mut core);
@@ -73,6 +82,14 @@ fn rules_in(slips: bool, edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
     core.creatures[GOG].info.cost.push((key("t:wood"), 1));
     core.creatures[CART].info.cost = vec![(key("t:gold"), 10)];
     core.creatures[ELF].info.cost = vec![(key("t:gold"), 200), (key("t:wood"), 2)];
+    more(&mut core);
+    // A resource `more` added is worth the wood's.
+    let extra: Vec<_> = core
+        .resources
+        .iter()
+        .skip(2)
+        .map(|r| r.key.clone())
+        .collect();
     let mut towns = town_pack(false);
     towns.towns[0].buildings.push(BuildingDef {
         key: "trading_post".into(),
@@ -104,10 +121,30 @@ fn rules_in(slips: bool, edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
                 battle_terrain: None,
             },
         });
+        for (n, resource) in extra.iter().enumerate() {
+            adventure.object_types.push(ObjectTypeDef {
+                key: key(&alloc::format!("t:mine{n}")),
+                name: "Mine".into(),
+                visit: Visit::Enter,
+                from_above: true,
+                kind_mark: false,
+                kind: ObjectKindDef::Mine {
+                    resource: resource.clone(),
+                    daily: 1,
+                    battle_terrain: None,
+                },
+            });
+        }
         adventure.params.as_mut().unwrap().market = Some(MarketParamsDef {
             cost: key("t:gold"),
-            values: vec![(key("t:gold"), 1), (key("t:wood"), 250)],
-            artifact_values: vec![(key("t:gold"), 1), (key("t:wood"), 125)],
+            values: [(key("t:gold"), 1), (key("t:wood"), 250)]
+                .into_iter()
+                .chain(extra.iter().map(|k| (k.clone(), 250)))
+                .collect(),
+            artifact_values: [(key("t:gold"), 1), (key("t:wood"), 125)]
+                .into_iter()
+                .chain(extra.iter().map(|k| (k.clone(), 125)))
+                .collect(),
             resources: vec![10, 15, 20, 25, 30, 35, 40, 45, 50, 50],
             artifacts: vec![10; 10],
             creatures: vec![10; 10],
@@ -365,6 +402,30 @@ fn the_demand_reads_what_a_town_could_build_now_its_days_mark_aside_and_no_held_
             .is_empty()
     );
     assert_eq!(record(&state, &rules, RED).demand, [10_750, 5]);
+}
+
+// covers: CPU-STA-003
+#[test]
+fn without_ai_quirk_1_the_demand_leaves_out_the_grails_building() {
+    // Survey §5.5 #80: the Grail's building (9, the original's 26), buildable now, costs the row
+    // past the last record's (`superseded_buildings`' first: 1 ore, the third resource here): the
+    // demand's with the flag, left out without it.
+    let ore = |core: &mut ContentPack| {
+        core.resources.push(ResourceDef {
+            key: key("t:ore"),
+            name: "Ore".into(),
+        });
+    };
+    let demand = |slips: bool, grail: bool| {
+        let rules = rules_full(slips, ore, |towns| {
+            towns.towns[0].buildings[9].original_id = grail.then_some(26);
+        });
+        record(&game(&rules, |_| {}), &rules, RED).demand
+    };
+    let plain = demand(true, false);
+    assert_eq!(plain[2], 0);
+    assert_eq!(demand(true, true), [plain[0], plain[1], 1]);
+    assert_eq!(demand(false, true), plain);
 }
 
 // covers: CPU-STA-003

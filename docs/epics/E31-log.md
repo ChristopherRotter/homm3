@@ -2059,3 +2059,69 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   61 272 answers, 260 720 battle commands, the longest turn 175, no refusal, stall or failure (the
   shards' only line their share of the month maps). Faithful's sweep not run: its games are
   unchanged by construction and on the workload.
+
+## T4d2 — the towns' and the answers' slips (2026-12-05, increment 4)
+
+- **The questions** (AI-Q56, the user present, two rounds): T4d2 whole over a proposed cut (the
+  towns' seven, then the visits' and answers' seven). #23's fixed side the user's: the growth the
+  Citadel or the Castle adds (the town lane's growth with the building ever built less without,
+  its requirements standing in both) times the AI value; #24's: the Amplifier per hero with the
+  Necromancy skill. #28 (the defence recruit's displaced stack) and #35 (the join's): nothing to
+  build, the user's, each loss already in the plan's gain and no other place legal.
+- **Blind re-read** (Q30, the T4d1a practice: a fresh reader on a copy of `exe.py` and of the map
+  with every summary blanked and the references dropped, 13 neutral questions on the 14 rows):
+  all agree with §5.5 but #31's site. 0x52AB80 calls 0x427330 at 0x52ACDA against the town's
+  +0x10 visitor and overwrites its result at 0x52ACE2, returning 0x529CB0's (#16); 0x529DEF `jl`
+  against 7, the arrival day's sum of the cost's signed word less the points over the day's
+  maximum and the weekday (#19); 0x42A288 to 0x42A291 value × 1 000 in 32-bit registers, `cdq`
+  and `idiv` (#22); 0x42B670 one creature per index whose growth is above 0, no building read,
+  8 and 9 alike (#23); 0x42B146 the hero's +0x30 against 9, 1 000 each, over the town owner's
+  heroes (#24); 0x431745 the slot last written with the player record's address at 0x43138A
+  (#25); 0x5253C4 `army_reset` of the town's own garrison after `garrison_merge` (#26); 0x428580
+  and 0x52BC60 pass no spare to 0x42D690, the replaced stack cleared (#28, #35); 0x433C4B and
+  0x434071 positions 0 to 16 (#30); 0x524ED0 tests the gold at its entry (0x524EF0) and after each
+  purchase (0x524FA6) and keeps a value from 0 with `jl` at 0x524F5E (#32); 0x42DDA1 `movsx`
+  of the threshold's word (#37); 26 without requirements, its cost row 0x6A83D8 + 252f (#80).
+  #31: 0x524ED0 does test the gold; the slip is the visit's purchase of the Conflux's University
+  (21) by `ai_university_value` without its gold test, 0x5253D0's switch at 0x5256E7 (read in the
+  map, not blind), AI-STUB-34's code.
+- **Built** (`h3_game::computer`, each behind `slips(rules)`): #19 `towns::captured_income` past
+  the seventh day; #22 `build::score` in 64 bits, the quotient held; #23 `build::castle_value`
+  over `added_growth` (`h3_towns::built_with` on the town with the building's requirements
+  ever built, `Town::new`, no `cross-lane` change); #24 `special_value` by the skill (the
+  original's 12, as `artifacts`' constant); #25 `hire::choice` takes a lone first offer; #30
+  `equip::walked(core, slips)`, the shed and the exchange; #32 `visit::learned_of` above 0 (the
+  map's University too); #37 `battle::split_off` the threshold whole (AI-QUIRK-4's division by 0
+  then only at a threshold of 0); #80 `start::weights` leaves the Grail's building
+  (`build::GRAIL`) out of the demand. Nothing to build: #16 (a hero on a town's entrance is valued
+  as the hero, `objects::at`, so the town with a visitor only beneath the asking hero), #28, #35.
+  With their stubs: #26 (AI-STUB-33's hold), #31 (AI-STUB-34's visiting building); the stubs'
+  reasons say so. `POLICY_VERSION` 15 (strict-fixed's choices; faithful's as before).
+- **Tests** (each slip both ways): `towns/tests.rs::without_ai_quirk_1_a_capture_counts_a_weeks_
+  growth_only_past_its_seventh_day` (a `fixed()` fixture); `build/tests.rs`' score test (64 bits,
+  held both ways), `without_ai_quirk_1_the_citadel_and_the_castle_count_the_growth_each_adds`
+  (the imp's 15 and the gog's 8: 7 and 4, then 8 and 4, a Castle over a bare Fort the rest),
+  `without_ai_quirk_1_the_amplifier_counts_the_heroes_with_necromancy`; `hire/tests.rs`
+  (`rules_by`); `equip/tests.rs`' walk (the ring's fifth); `shop/tests.rs`' map University (the
+  second skill, worth 0, bought only with the flag); `battle/tests.rs::without_ai_quirk_1_the_
+  threshold_is_read_whole` and AI-QUIRK-4's case under both (`artifacts::tests::rules_in` made
+  visible to the module); `start/tests.rs::without_ai_quirk_1_the_demand_leaves_out_the_grails_
+  building` (`rules_full`: a third resource, its mine and market values, so the row past the
+  table shows its 1 ore).
+- **The workload** `computer-turns-towns-36`: 25 557 721 022 Ir, −0.07 % on its base
+  (25 575 708 787, itself +0.85 % on the baseline after `master`'s merges): every search
+  function's count equal, so the same games (faithful unchanged, as built). Not re-baselined.
+- **The original-data sweep** in release under `base:strict-fixed` (`h3-sim`'s example
+  `original_data` with its profile changed by hand, two shards of 80 maps, on the branch before
+  merging `master`), a sanity check of the fixed sides: 800 games, 28 350 turns, 1 197 714
+  commands, 62 457 answers, 262 078 battle commands, the longest turn 175, no refusal, stall or
+  failure (T4d1c's 1 185 078 commands on its own `master`). Faithful's sweep not run: its games
+  are unchanged by construction and on the workload.
+- **Verify** (scoped, without the original-data step: `h3-sim`'s example is the sweep above), after
+  merging `master` (E10 T15c, `shared/` #1430): every step passed but coverage, whose 20 lines are
+  all other lanes' files (`h3-adventure`'s flags and rewards, `h3-game`'s cast, capture and town
+  hire, `h3-heroes`' spells) and the same in `master`'s own scoped run: since #1430 the coverage
+  runs the logic crates' tests alone, and the scope's three no longer reach what `h3-sim`'s did
+  (TRAPS, Ownership); every `computer/` line covered; the bench step's every ai and adventure
+  workload within its gate (`computer-turns-towns-36` +0.77 %). CI's full verify on the pull
+  request.

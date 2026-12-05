@@ -40,7 +40,8 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       digests against clients/map/timelines/drawn.txt; the walks too since E24 M2 T3b; a
       sequence with a `script` played from its engine record since E24 M4 T4a2 (`scripted`, as
       `frames`). Since E24 M6 T1b1 the creature dialog's recordings too (without --only:
-      `creature --drawn`'s, clients/map/creature/drawn.txt). <dir> defaults to
+      `creature --drawn`'s, clients/map/creature/drawn.txt), since T1b2 the split dialog's
+      (`split --drawn`'s, clients/map/split/drawn.txt). <dir> defaults to
       clients/out/map-drawn.
   h3map.py engine [--only <id>] [--out <dir>]
       without the original (E24 M4 T3b1, design §5.10): each situation of set.toml with an
@@ -118,6 +119,19 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       alone with them, without Wine (`drawn` runs it too). <dir> defaults to
       clients/out/creature.
 
+  h3map.py split [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's split dialog over the original's hero screen (E24 M6 T1b2;
+      clients/map/split/set.toml; the runbook's "The split dialog"): each recording's situation
+      staged, Red's one hero's hero screen opened, the clock frozen, the source slot selected, the
+      split button pressed and the target slot clicked (the dialog), the pointer parked off it,
+      then the entry's inputs (`h3-map-view split`'s: hover, click, press, move, release, type,
+      key; a point from the dialog's corner), the frozen clock stepped after each. Open at the
+      end: the screen dumped and compared, inside the dialog's box (the cursor's square masked
+      when the entry keeps the pointer), with ours (`h3-map-view split` with the same inputs):
+      the box the same and the differing pixels the entry's `differing`; closed: the hero's army
+      read and compared with ours after the engine's command (`army`). `ok`, `CHANGED`, `new`;
+      `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
+      without Wine (`drawn` runs it too). <dir> defaults to clients/out/split.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -2370,6 +2384,9 @@ def run_drawn(rest):
         cr_failed, cr_broken = drawn_creature(base / "creature", record)
         failed += cr_failed
         broken += cr_broken
+        sp_failed, sp_broken = drawn_split(base / "split", record)
+        failed += sp_failed
+        broken += sp_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -3558,6 +3575,316 @@ def run_creature(rest):
     return 1 if failed else 0
 
 
+# The map's split dialog over the original's hero screen (E24 M6 T1b2, `map-client-sub1`;
+# docs/epics/E24-design-m6.md §6.2; the runbook's "The split dialog"): its recordings' list and
+# situations, the digests of ours, the captures' folder (local).
+SPLIT = CLIENTS / "map/split"
+OUT_SPLIT = CLIENTS / "out/split"
+# The split dialog's vtable (split_dialog_create 0x449790) and box.
+SPLIT_VTABLE = 0x63B8F8
+SPLIT_PLACE = [177, 20]
+# Its creatures (items 2 and 3): group +0x38, frame +0x34 (no idle tick: group 2's frame 0).
+SPLIT_CREATURES = (2, 3)
+# Its items by the inputs' names (h3-map-view split's), the bar (6) for its arrows.
+SPLIT_ITEMS = {"source": 4, "target": 5, "ok": 30722, "cancel": 30721, "background": 0}
+SPLIT_BAR = 6
+# The xdotool names of the inputs' keys.
+SPLIT_KEYS = {"backspace": "BackSpace", "home": "Home", "end": "End", "left": "Left",
+              "right": "Right", "delete": "Delete", "enter": "Return", "escape": "Escape"}
+SPLIT_VERBS = ("hover", "click", "press", "move", "release", "type", "key")
+# The cursor's square around the pointer kept over the dialog (`pointer = "keep"`: from 8 above and
+# left of it, 48 wide): masked from the comparison and the digest (the original draws its cursor
+# into the screen; ours none).
+SPLIT_CURSOR, SPLIT_CURSOR_FROM = 48, 8
+SPLIT_KEY_NAMES = {"id", "situation", "from", "to", "inputs", "pointer", "differing", "why"}
+
+
+def split_entries(only=None):
+    """The recordings of clients/map/split/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((SPLIT / "set.toml").read_text())["dialog"]
+    for e in entries:
+        extra = set(e) - SPLIT_KEY_NAMES
+        if extra or not (0 <= e["from"] <= 6 and 0 <= e["to"] <= 6) or e["from"] == e["to"]:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or a slot past 6 or twice")
+        for step in e.get("inputs", []):
+            verb = step.split(":", 1)[0]
+            if verb not in SPLIT_VERBS or (verb == "release") != (step == "release"):
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+            if verb == "key" and step.split(":", 1)[1] not in SPLIT_KEYS:
+                raise ValueError(f"{e['id']}: `{step}`: no such key")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no split dialog `{only}` in clients/map/split/set.toml")
+    return entries
+
+
+def split_point(mem, corner, spot):
+    """The screen's point of an input's `spot` in the original's split dialog at `corner`: an
+    item's centre by name, the bar's arrows' (its first and last 16 pixels), or `x,y` from the
+    dialog's corner."""
+    if spot in SPLIT_ITEMS:
+        return h3adv.item_centre(mem, SPLIT_ITEMS[spot])
+    if spot in ("left", "right"):
+        x, y, w, h = next(i["box"] for i in mem.dialog_items() if i["id"] == SPLIT_BAR)
+        return (x + 8 if spot == "left" else x + w - 8), y + h // 2
+    x, y = (int(v) for v in spot.split(","))
+    return corner[0] + x, corner[1] + y
+
+
+def split_ours_input(step, corner):
+    """An input as h3-map-view split takes it: a point from the dialog's corner on the screen."""
+    verb, _, spot = step.partition(":")
+    if verb in ("hover", "click", "press", "move") and "," in spot:
+        x, y = (int(v) for v in spot.split(","))
+        return f"{verb}:{corner[0] + x},{corner[1] + y}"
+    return step
+
+
+def split_capture(entry, out):
+    """One recording (E24 M6 T1b2): the situation staged, Red's one hero's hero screen opened (a
+    click on it on the map), the clock frozen, the `from` slot selected, the split button pressed
+    and the `to` slot clicked, the pointer parked off the hero screen; each input given and the
+    frozen clock stepped after it. Returns the screen (dumped, `split.xwd`), the dialog's box (None
+    once closed), the pointer kept over it (None when parked), the creatures' [group, frame] and
+    the hero's army after (`slot:creature:count`, its non-empty slots)."""
+    path = SPLIT / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    held = []
+    try:
+        player = mem.player(mem.current_player())
+        if len(player["heroes"]) != 1:
+            raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        index = player["heroes"][0]
+        h3adv.open_hero_screen(game, mem, mem.hero(index)["name"])
+        game.clock("freeze")
+        army = h3adv.SCREEN_ITEMS["hero"]["army"]
+        game.click(*h3adv.item_centre(mem, army + entry["from"]), 0.5)
+        game.click(*h3adv.item_centre(mem, h3adv.SCREEN_ITEMS["hero"]["split"]), 0.5)
+        game.click(*h3adv.item_centre(mem, army + entry["to"]), 0.5)
+        game.move(*CREATURE_PARK)
+        h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") == SPLIT_VTABLE,
+                       lambda: f"{entry['id']}: the split dialog ({mem.dialog()})")
+        creature_settle(game)
+        box = mem.dialog()["box"]
+        corner = box[:2]
+        pointer = None
+        for step in entry.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb in ("hover", "click", "press", "move"):
+                pointer = split_point(mem, corner, arg)
+                game.move(*pointer)
+                time.sleep(0.2)
+                if verb == "click":
+                    h3drive.run("xdotool", "click", "1")
+                elif verb == "press":
+                    h3drive.run("xdotool", "mousedown", "1")
+                    held.append(1)
+            elif verb == "release":
+                h3drive.run("xdotool", "mouseup", "1")
+                held.remove(1)
+            elif verb == "type":
+                for c in arg:
+                    game.key(c)
+            else:
+                game.key(SPLIT_KEYS[arg])
+            creature_settle(game)
+        if entry.get("pointer", "park") == "park" or pointer is None:
+            game.move(*CREATURE_PARK)
+            pointer = None
+            creature_settle(game)
+        shown = (mem.dialog() or {}).get("vtable") == SPLIT_VTABLE
+        creatures = []
+        if shown:
+            items = {i["id"]: i["at"] for i in mem.dialog_items()}
+            creatures = [[mem.i32(items[i] + CREATURE_GROUP), mem.i32(items[i] + CREATURE_FRAME)]
+                         for i in SPLIT_CREATURES]
+        after = " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(mem.hero(index)["slots"])
+                         if t >= 0)
+        cap = game.settled()
+        game.dump(out / "split.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "split.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        for button in held:
+            h3drive.run("xdotool", "mouseup", str(button))
+        game.stop()
+    return cap, (box if shown else None), pointer, creatures, after
+
+
+def split_ours(entry, corner, png):
+    """Ours of `entry` (`h3-map-view split`, from the engine's view) into `png`, its inputs'
+    points from `corner` (the original's dialog's): its box (None once closed) and army line."""
+    args = [str(SPLIT / f"{entry['situation']}.toml"), "--from", str(entry["from"]),
+            "--to", str(entry["to"]), "--out", str(png)]
+    for step in entry.get("inputs", []):
+        args += ["--input", split_ours_input(step, corner)]
+    done = run(MAP_VIEW, "split", *args)
+    box, army = None, None
+    for line in done.splitlines():
+        if line.startswith("box "):
+            box = [int(v) for v in line.split()[1:]]
+        elif line.startswith("army"):
+            army = line[len("army"):].strip()
+    return box, army
+
+
+def split_masked(screen, pointer):
+    """`screen` with the cursor's square at `pointer` (none: as it is) made 0."""
+    if pointer is None:
+        return screen
+    screen = screen.copy()
+    x, y = (v - SPLIT_CURSOR_FROM for v in pointer)
+    screen[max(y, 0):y + SPLIT_CURSOR, max(x, 0):x + SPLIT_CURSOR] = 0
+    return screen
+
+
+def split_digest(screen, box, army, pointer):
+    """The digest of ours: the pixels inside `box` (the cursor's square masked), or the army
+    line once closed."""
+    if box is None:
+        return hashlib.sha256(army.encode()).hexdigest()[:16]
+    return creature_digest(split_masked(screen, pointer), [box])
+
+
+def split_drawn_digests():
+    path = SPLIT / "drawn.txt"
+    if not path.exists():
+        return {}
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, corner, pointer = line.split()
+            digests[ident] = (digest, [int(v) for v in corner.split(",")],
+                              None if pointer == "-" else [int(v) for v in pointer.split(",")])
+    return digests
+
+
+def write_split_digests(digests):
+    lines = ["# Ours of each split dialog recorded (h3map.py split --record): the digest of the",
+             "# pixels inside its box (the cursor's square at a kept pointer masked) or, once closed,",
+             "# of the hero's army line; the original's dialog corner the inputs' points are from and",
+             "# the pointer kept (`-`: parked). `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`."]
+    for ident, (digest, corner, pointer) in sorted(digests.items()):
+        kept = "-" if pointer is None else f"{pointer[0]},{pointer[1]}"
+        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept}")
+    (SPLIT / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def split_drawn_one(e, kept, out):
+    """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
+    box, army = split_ours(e, kept[1], out / "ours.png")
+    ours = h3cap.png565(out / "ours.png")
+    digest = split_digest(ours, box, army, kept[2])
+    return ("same" if digest == kept[0] else "CHANGED"), digest
+
+
+def drawn_split(base, record):
+    """`drawn` over the split dialog's recordings (E24 M6 T1b2): each drawn by ours with the
+    original's corner drawn.txt keeps, its digest against the one kept (`same`, `CHANGED`, or not
+    recorded); with `record` the digests written again. Returns the count not the same and the
+    count not drawn."""
+    digests = split_drawn_digests()
+    failed = broken = 0
+    for e in split_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"split {e['id']}: not recorded (`split --only {e['id']} --record`)", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            verdict, digest = split_drawn_one(e, kept, out)
+        except (RuntimeError, OSError) as err:
+            print(f"split {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        failed += verdict != "same"
+        print(f"split {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = (digest, kept[1], kept[2])
+    if record and not broken:
+        write_split_digests(digests)
+    return failed, broken
+
+
+def run_split(rest):
+    """`split` (E24 M6 T1b2): every recording of clients/map/split/set.toml (or one) shown in the
+    original and drawn by ours; open, the boxes the same and the differing pixels inside against
+    the entry's `differing`; closed, the armies the same; with `--record` ours' digests written
+    (drawn.txt). With `--drawn` ours alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_SPLIT
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = split_drawn_digests()
+    failed = 0
+    for e in split_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`split --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict, _ = split_drawn_one(e, kept, out)
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, box, pointer, creatures, after = split_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            corner = (box or [*SPLIT_PLACE, 0, 0])[:2]
+            ours_box, ours_army = split_ours(e, corner, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        np.save(out / "cap.npy", cap)
+        recorded = e.get("differing")
+        if box is None:
+            same = ours_box is None and ours_army == after
+            n = 0 if same else 1
+            print(f"{e['id']}: closed, army {after!r}"
+                  f"{'' if same else f' (ours {ours_army!r}, box {ours_box})'}", flush=True)
+        else:
+            mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
+            x, y, w, h = box
+            differ = theirs[y:y + h, x:x + w] != mine[y:y + h, x:x + w]
+            n = int(differ.sum())
+            same = ours_box == box
+            where = ""
+            if n:
+                ys, xs = np.nonzero(differ)
+                where = f" in ({x + xs.min()}, {y + ys.min()}) to ({x + xs.max()}, {y + ys.max()})"
+            print(f"{e['id']}: {n} differing{where}, box {box}"
+                  f"{'' if same else f' (ours {ours_box})'}, creatures {creatures}, army "
+                  f"{after!r}", flush=True)
+        verdict = ("new" if recorded is None else
+                   "ok" if n == recorded and same else "CHANGED")
+        failed += verdict != "ok"
+        print(f"{e['id']}: {verdict}", flush=True)
+        if record and same:
+            digests[e["id"]] = (split_digest(ours, ours_box, ours_army, pointer), corner,
+                                pointer and list(pointer))
+    if record:
+        write_split_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -3578,6 +3905,8 @@ def main(args):
         return run_town_frames(args[1:])
     if args[:1] == ["creature"]:
         return run_creature(args[1:])
+    if args[:1] == ["split"]:
+        return run_split(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

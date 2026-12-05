@@ -14,8 +14,11 @@
 //! to bring, the town to capture and the strongest hero's share: `AI-STUB-18`, E10); the buildings a hero visits once and its marks
 //! (the Wall of Knowledge, the Order of Fire, the Academy of Battle Scholars, the Hall of
 //! Valhalla, the Cage of Warlords: `AI-STUB-19`, E09 increment 7). The fight against a hero
-//! visiting another's town, whose result the original drops, is not run (it changes nothing and
-//! draws nothing).
+//! visiting another's town, whose result the original drops (0x52ACDA), is not run (it changes
+//! nothing and draws nothing). As a slip (survey §5.5 #16) it is unreachable in the port, nothing
+//! behind AI-QUIRK-1: a hero on a town's entrance is valued as that hero (`objects::at`, the
+//! visitor's fight then the capture, `objects::fights::hero`), so a town is valued with a visitor
+//! only beneath the asking hero itself (E31 T4d2).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -55,7 +58,8 @@ const FAR: i32 = 400;
 /// What a hero's own town's value is at most (0x52B063: 5 000 000).
 const MOST: i32 = 5_000_000;
 
-/// The day of the week from which a capture counts a week's growth (0x529DEF: 7).
+/// The day of the week from which a capture counts a week's growth (0x529DEF: 7; the arrival on it
+/// counted too, survey §5.5 #19, a slip behind AI-QUIRK-1).
 const WEEK_ROLL: i32 = 7;
 
 /// A capture's income days (0x63AC28: the f64 3.0, and the Silo's 3 at 0x529DC7).
@@ -324,8 +328,8 @@ fn standing(
 /// r counts −2 500 000. V = trunc(gold a day × the gold weight × 3.0) (doubles), plus with a
 /// Resource Silo standing 3 × its resources weighted (each step truncated); plus over the town's
 /// fourteen indexes its available count, with a week's growth when (cost − points left) /
-/// the day's maximum + the day of the week reaches 7, times the creature's AI value less its
-/// weighted cost where that is positive; V = trunc((1 + the owner's difficulty weight) × f32(V)),
+/// the day's maximum + the day of the week reaches 7 (without AI-QUIRK-1 passes it, survey §5.5
+/// #19), times the creature's AI value less its weighted cost where that is positive; V = trunc((1 + the owner's difficulty weight) × f32(V)),
 /// the weight `fight::blend`'s; plus 5 000 000 without a town of the player's, else 5 000 000 over
 /// the map's towns. Returns r + V. The loss condition's town waits for the conditions
 /// (`AI-STUB-18`).
@@ -406,7 +410,14 @@ fn captured_income(asked: Asked<'_, '_>, (town, record_town): (TownId, &Town), c
         .checked_div(i32::from_ne_bytes(on_map.max_movement.to_ne_bytes()))
         .unwrap_or(0);
     let weekday = i32::from(state.weekday(rules).get());
-    let grows = days.wrapping_add(weekday) >= WEEK_ROLL;
+    let arrives = days.wrapping_add(weekday);
+    // Without AI-QUIRK-1 (survey §5.5 #19) the week's growth only once the arrival is past its
+    // seventh day: the week rolls at the next day's start.
+    let grows = if super::slips(rules) {
+        arrives >= WEEK_ROLL
+    } else {
+        arrives > WEEK_ROLL
+    };
     let inputs = if grows {
         state.growth_inputs(rules)
     } else {

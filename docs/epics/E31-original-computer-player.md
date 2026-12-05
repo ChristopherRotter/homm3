@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a to T4c and T4d1a to T4d1c done, T4d2 next; started after E25's increment
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a to T4c, T4d1a to T4d1c and T4d2 done, T4d3 next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -146,6 +146,13 @@ Each increment is refined (its tasks cut by size) at its start.
    `h3_battle::estimate` `cross-lane`; #71 the scenario's bans out of the artifacts' mean,
    `AdventureState::artifact_banned` `cross-lane`); #14 unreachable in the port (every value asked
    in the player's own turn); `POLICY_VERSION` 14 (record `E31-log.md` T4d1c).
+   T4d2 (2026-12-05, whole, AI-Q56): the towns' and the answers' slips blind-confirmed and built
+   both ways (#19 the growth past the seventh day; #22 the 64-bit score; #23 the Citadel and the
+   Castle by the growth each adds and #24 the Amplifier by the heroes with Necromancy, the user's;
+   #25 a lone offer hired; #30 the fifth misc; #32 a skill worth 0 left; #37's attacker half the
+   threshold whole; #80 the Grail's building out of the demand); #16 unreachable in the port;
+   #28 and #35 nothing to build (the user's); #26 and #31 with AI-STUB-33 and -34 (#31's site the
+   visit's University purchase, 0x5256E7); `POLICY_VERSION` 15 (record `E31-log.md` T4d2).
 
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at

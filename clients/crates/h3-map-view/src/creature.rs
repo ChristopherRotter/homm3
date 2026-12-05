@@ -169,7 +169,7 @@ pub struct Sources<'a> {
 }
 
 /// Own hero `hero`'s army in `view`: on the map, or in a town's garrison.
-fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]> {
+pub(crate) fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]> {
     let adventure = &view.adventure;
     let on_map = adventure
         .heroes
@@ -213,6 +213,16 @@ fn member(sources: &Sources<'_>, creature: u16) -> Member {
                 undead: i.flags.contains(CreatureFlag::Undead),
             }),
     }
+}
+
+/// The plural of the creature of original number `number` (the record's +0x18): the pack's own
+/// form for a count of many when it has no `_other`.
+pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
+    catalogue
+        .known(&format!("creature.{number}_other"), &Args::new())
+        .unwrap_or_else(|| {
+            catalogue.text(&format!("creature.{number}"), &Args::new().count(PLURAL))
+        })
 }
 
 /// What morale's and luck's descriptions tell of a stack's sources on the map (the module's
@@ -333,11 +343,7 @@ pub fn of(
         // The plural whatever the count (the record's +0x18, `creature_dialog_create` 0x5F3D44;
         // the battle's by the count: MCL-Q200), the pack's own form for a count of many when it
         // has no `_other`.
-        name: catalogue
-            .known(&format!("creature.{number}_other"), &Args::new())
-            .unwrap_or_else(|| {
-                catalogue.text(&format!("creature.{number}"), &Args::new().count(PLURAL))
-            }),
+        name: plural(catalogue, number),
         def: entry.def.clone(),
         town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         count: stack.count,

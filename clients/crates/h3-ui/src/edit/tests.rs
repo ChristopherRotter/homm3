@@ -216,3 +216,19 @@ fn the_client_s_caret_keys_count_characters() {
     assert!(!edit.typed('a'));
     assert_eq!(edit.text(), "Jö");
 }
+
+#[test]
+fn a_text_set_puts_the_caret_at_its_end_and_keeps_the_focus() {
+    let mut edit = focused("12", 10);
+    assert!(edit.key(Scan::plain(HOME)));
+    assert_eq!(edit.caret(), 0);
+    edit.set_text("345");
+    assert_eq!(
+        (edit.text(), edit.caret(), edit.focused()),
+        ("345", 3, true)
+    );
+    // Past the limit: kept whole, a later character refused.
+    edit.set_text("123456789012");
+    typed(&mut edit, "3");
+    assert_eq!(edit.text(), "123456789012");
+}

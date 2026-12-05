@@ -19,7 +19,8 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    asks, clock, creature, finds, garrison, hover, levels, notice, panels, status, town, turn,
+    asks, clock, creature, finds, garrison, hover, levels, notice, panels, split, status, town,
+    turn,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -125,8 +126,9 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 
 /// The viewer's keys of the catalogue `text`: the panels' and the status window's
 /// ([`panels::KEYS`], [`status::KEYS`]; since E24 M6 T1b1 the creature dialog's,
-/// [`creature::KEYS`]; since E24 M7 T2b the garrison bars' and the town panel's,
-/// [`garrison::KEYS`], [`town::panel::KEYS`]), each one it must hold, and its families' ([`FAMILIES`]) over as many ids as `ids` gives each.
+/// [`creature::KEYS`], since T1b2 the split dialog's, [`split::KEYS`]; since E24 M7 T2b the
+/// garrison bars' and the town panel's, [`garrison::KEYS`], [`town::panel::KEYS`]), each one it
+/// must hold, and its families' ([`FAMILIES`]) over as many ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
     let file: KeysFile = toml::from_str(text).map_err(|e| e.to_string())?;
     // The other families' entries are the battle client's asset tables: none here.
@@ -158,6 +160,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(asks::KEYS)
         .chain(levels::KEYS)
         .chain(creature::KEYS)
+        .chain(split::KEYS)
         .chain(town::panel::KEYS)
         .chain(garrison::KEYS)
     {
@@ -360,6 +363,7 @@ mod tests {
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
                 .chain(creature::KEYS)
+                .chain(split::KEYS)
                 .chain(town::panel::KEYS)
                 .chain(garrison::KEYS)
                 .collect();

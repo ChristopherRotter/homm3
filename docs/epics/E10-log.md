@@ -1642,3 +1642,111 @@ the start (T16a, rows 1 to 4) and the income (T16b, rows 5 to 7): T16 whole, by 
   README: `compare` keys a record by its label up to the first colon (so the labels hold none);
   the fresh sandbox needed the disk check's ballast (the README's "Traps").
 - **Index row:** `docs/experiments/README.md`'s batch table (the battle lane's file, `cross-lane`).
+
+### Increment 3, round 7: T17, the audit; increment 3 and E10 closed (2026-12-05, `adventure/e10-t17`, `shared/e10-t17`)
+
+One session, the user present at the start. Starting point: `master` 3c28f68 (T16's #1435 merged
+as the session began; its engine code `c21a2e18…` verified by CI on 58deedf, so the setup's
+duplicate baseline was stopped). The user's computer was connected: 12 originals staged (the four
+LODs, `Heroes3.exe`, the five DLLs, `maps.tar`, `extracted.tar`; `Heroes3.exe` SHA-256
+`aac39e8c…3d7d`, as before). **At its start** (the user): T17 whole, a fix of a few lines inside
+it, a bigger one its own task (decision 63); after E10 the inbox's fixes before E12's refinement
+(decision 64). The rules' tests were listed by a script over the `covers:` markers.
+
+**The audit of increment 3's exit criteria** (design note §53), on the branch's code:
+
+1. **The setup's choices, none by default.** `PlayerSetup::bonus` and `handicap` (`None`,
+   `Handicap::None`); the import leaves both (`h3_map::import`, decision 58), as every
+   `PlayerSetup` literal does; the replay file writes them only when set and reads none from an
+   older file (`h3-files`' `the_players_choices_round_trip_through_the_file`: each kind and
+   level, none, a file without `[[players]]`); every golden replay recorded before format v35
+   verifies (the determinism gate; the three `original/` with the originals staged).
+   **Gap closed:** §50's first property was not built. `h3-game`'s
+   `without_a_choice_the_starts_parameters_change_nothing` (48 random setups: the seed, the
+   difficulty, each seat human or a computer): with no choice, the start's parameters against a
+   part without them give the same state hash at the build and after each of 1 to 9 days, a
+   week's start included; with a handicap set it fails (checked once by hand). **Holds.**
+2. **The build.** `tests/start.rs`: `each_seat_starts_with_its_row` (GAM-RES-002 amended),
+   `random_draws_every_kind_with_a_hero_and_gold_or_resource_without` (GAM-BON-001, D-91),
+   `the_bonus_gold_adds_a_hundred_times_five_to_ten` (GAM-BON-002),
+   `the_bonus_resource_adds_the_factions_draw` and the two Random factions' (GAM-BON-003, §43),
+   `the_bonus_artifact_is_a_treasure_on_the_first_hero_marked_before_the_merchants`,
+   `the_first_hero_is_the_first_placed_not_the_lists_first`,
+   `a_human_picks_hero_at_a_generating_main_town_is_its_first` (D-92),
+   `an_artifact_bonus_without_a_hero_gives_nothing_and_stays_artifact` (A-66, `ADV-QUIRK-70`),
+   `a_draw_that_finds_no_artifact_gives_nothing` (GAM-BON-004),
+   `a_handicap_keeps_85_or_70_percent_of_each_amount_after_the_bonus` (GAM-HCP-001); `h3-map`'s
+   `the_start_map_is_committed_as_written` and the goldens `start-bonuses-s6`, `start-random-s3`,
+   `start-handicaps-s1`; T15a's census (the import keeps 742 of 742 colours' heroes in object
+   order, the treasure on the first placed hero of all 65 colours with two or more, no shipped
+   hero starting with the Bow of the Sharpshooter's other parts); batch rows GAM-3-1 to -4.
+   **Holds.**
+3. **The day's income.** `tests/income.rs`:
+   `an_impossible_computer_s_wood_and_ore_follow_the_week_as_row_gam_3_6` (GAM-DIF-001, -002,
+   D-94; the Treasury's tenth outside), `a_computer_s_gold_is_its_difficulty_s_share_and_a_human_s_whole`,
+   `a_hand_over_makes_the_colour_s_income_a_computer_s_from_the_next_day`,
+   `the_handicap_cuts_each_day_s_resources_and_gold_but_not_the_treasury` (GAM-HCP-002, TD-33),
+   the properties `a_week_s_raise_sums_to_its_quarter_and_sevenths` and
+   `a_handicapped_income_never_exceeds_the_same_without`; `h3-map`'s
+   `the_computers_week_on_each_difficulty` and the goldens `start-computer-easy-s1`, `-expert-s1`,
+   `-impossible-s1`; the town lane's `town::add_income` returns the Treasuries apart
+   (`TWN-STUB-24` lifted); rows GAM-3-5 to -7. As built, a part without `[params.start]` scales
+   nothing (`the_factors_saturate_and_a_part_without_the_start_s_parameters_scales_nothing`).
+   **Holds.**
+4. **The arithmetic.** `the_shares_are_the_originals_doubles`,
+   `the_left_out_shares_are_the_originals_doubles`, `the_computer_s_gold_factors_are_the_originals_doubles`
+   (each against the executable's bits), `severes_share_truncates_one_below_seventy_percent_for_some_amounts`,
+   `severes_day_gold_truncates_one_below_seventy_percent_for_some_sums` (A-65, `ADV-QUIRK-69`),
+   the properties `the_handicaps_cut_equals_the_53_bit_product` and
+   `the_factors_equal_the_exact_rational_products`; rows GAM-3-4 and -5 (20 900 → 14 629, one
+   below 70 %). **Holds.**
+5. **Public, on the wire, chosen by the readers.** `every_viewer_sees_each_players_handicap_and_drawn_bonus`
+   (`PlayerView::handicap`, `bonus`); `h3-protocol`'s
+   `each_handicap_and_drawn_bonus_maps_back_and_round_trips` (protocol v110); the clients' begin
+   (`h3-client`'s `the_records_bonuses_and_handicaps_reach_the_setup`; `CLT-STUB-9`, `-10` gone
+   from `docs/stubs.toml`); `h3-experiment`'s `the_colours_starting_options_reach_the_template_only`
+   (`[[map.start]]`); the env by construction (`AdventureEnv::new` and every reset build from its
+   `GameSetup`, so a seat's choices are the setup's; the encodings unchanged, the AI lane told at
+   T15c). **Holds.**
+6. **Ids, sources, tests; the gates; batch GAM-3.** GAM-BON-001 to -004, GAM-HCP-001, -002,
+   GAM-DIF-001, -002 and the amended GAM-RES-002, -003 each with sources (the reading, the wiki
+   and VCMI where they speak, batch GAM-3) and tests (2 to 12 `covers:` markers each), all ten
+   `verified` (T16); `ADV-QUIRK-69`, `-70` in the ledger; `TWN-STUB-24`, `CLT-STUB-9`, `-10`
+   lifted; `check-rules` passes. Two stale catalog pointers fixed: GAM-RES-003's "none is
+   defeated before E10" (a defeated player has none since T4) and GAM-RES-004's "a computer
+   player's bonus and the handicap (E10)" (now GAM-DIF-001, -002, GAM-HCP-002). The bench: T15b's
+   measurement inside the gate, CI's bench job green on `master` since. The gates: the verify
+   below. **Holds.**
+
+§54's risks all settled: the three `original/` replays re-recorded (T15a, T15b), the import's hero
+order checked (the census), no combination completed at a shipped start. No residual.
+
+**Increment 3 closed and E10 with it:** increment 3's scope (the sketch's item 3), decisions 53 to
+64 and the task list moved to `E10-archive.md`; the design note stays in `E10-design.md` (§40 to
+§54); the epic file says done (as E08's at T145).
+
+**The `shared/` task** (`shared/e10-t17`): ADR-0017 points 1, 8, 9 and 10 as built (the first hero
+by the lowest hero id, a refused give, the Random faction kept; the env's setup; the versions:
+game state hash v45 extended, part v28, replay format v35, protocol v110; the day's income gated
+by the start's parameters, the town paragraph's stale "wait") and its history line;
+`docs/06-security.md`'s increment 3 section as built; the README's E10 row (3 of 3, done) and E13's
+note; `docs/BACKLOG.md`'s E10 and E13 rows and the ordering note.
+
+**The queue:** T17 left it. Decision 64: the inbox's fixes **F1** (`h3-map`'s play property, three
+seeds), **F2** (its view property, four seeds), **F3** (`h3-adventure`'s reach property, one seed),
+**F4** (MCL-Q88: the path to any reachable tile, with each step's day) and **F5** (MCL-Q87: the walk
+as one command, streamed and cancellable), each cut with the user at its start; then E12's
+refinement. The inbox trimmed: the notes settled by E10 (the market's recipients, T4; the shell's
+needs, increments 1 to 3; the starting bonus's Artifact without a hero, A-66), by E31 T4c (the
+battle sides' leave question), the reviews of merged changes with nothing to do and the
+informational notes moved to `QUEUE-ARCHIVE.md`; the property seeds' notes taken into F1 to F3.
+
+**Verify** (`--scope adventure --summary --with-original-data`, the branch's code): every step
+passed (test 387 s, determinism 553 s, bench-check 784 s, original-data 54 s: the three
+`original/` replays and the shipped maps' checks) but coverage: 20 regions of `h3-adventure`,
+`h3-game` and `h3-heroes`, none touched by T17, never executed by the scope's crates' tests. Since
+2026-12-04 the gate runs only the logic crates' and the `coverage_tests` adapters' tests, and
+`cargo llvm-cov test -p h3-protocol` executes all 20 (`h3-protocol`, a logic crate, is the server
+lane's): CI's full coverage covers them, the scoped gate cannot. A trap in `TRAPS.md`; the lane's
+own tests for them an inbox note.
+

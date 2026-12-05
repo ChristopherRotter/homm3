@@ -5891,6 +5891,16 @@ impl Loop {
                 self.resume(t, queued)?;
             }
             Then::Taken | Then::Visited(_) => {
+                // A monster a battle took off where the walk stopped (E24 M5 T13, design §5.54:
+                // the fifth hand test's cursor unseen after the Griffins' fight): the dissolve's
+                // end shows the mouse again, as the original's dissolves do (the mouse hidden,
+                // `screen_dissolve` 0x602DC0, the mouse shown: design §5.3's pile, §5.23's
+                // `killfade.82M`). The walk ended at the battle, so nothing later shows it; a
+                // walk's pickup stays hidden until the walk's end shows it (the original's hide
+                // count), as before.
+                if matches!(then, Then::Visited(_)) {
+                    self.cursor.shown = true;
+                }
                 self.gain(gain);
                 // The levels its experience reaches (E24 M4 T2c: a chest's after its removal,
                 // `level-up-twice` at 1980), the step's end after them; since E24 M5 T6a a

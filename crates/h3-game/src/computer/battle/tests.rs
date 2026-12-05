@@ -249,6 +249,34 @@ fn the_split_merges_then_cuts_the_shooters_into_parts_of_five_times_the_stronges
 
 // covers: CPU-ANS-012
 #[test]
+fn without_ai_quirk_1_the_threshold_is_read_whole() {
+    // Survey §5.5 #37's attacker half: 65 550 whole cuts 300 carts (15 000) into no part; 5 × 6 600
+    // (660 imps), 33 000 read as −32 536 with the flag, cuts 3 000 carts (150 000) into none with
+    // it and into four parts without.
+    let fixed = artifacts::tests::rules_in("t:fixed", 5, |_| {}, |_| {});
+    let carts = army(&[(0, CART, 300)]);
+    assert_eq!(
+        split_of(&fixed, carts, &army(&[(0, IMP, 1311)]), EVEN).0,
+        carts
+    );
+    let many = army(&[(0, CART, 3000)]);
+    let imps = army(&[(0, IMP, 660)]);
+    assert_eq!(split_of(&split_rules(), many, &imps, EVEN).0, many);
+    let (after, steps) = split_of(&fixed, many, &imps, EVEN);
+    assert_eq!(
+        after,
+        army(&[
+            (0, CART, 750),
+            (1, CART, 750),
+            (2, CART, 750),
+            (3, CART, 750)
+        ])
+    );
+    assert_eq!(steps.len(), 3);
+}
+
+// covers: CPU-ANS-012
+#[test]
 fn the_others_are_cut_against_enemy_shooters_the_own_shooters_fall_short_of() {
     let rules = split_rules();
     // M 2 000, S 6 000 of three shooters; no own shooter (A 0) and one other stack:
@@ -281,10 +309,20 @@ fn the_split_stops_with_no_free_slot_and_never_divides_by_zero() {
     // An empty enemy army: M 0, no threshold, no part (the original divides by 0).
     let own = army(&[(0, CART, 300)]);
     assert_eq!(split_of(&rules, own, &army(&[]), EVEN).0, own);
-    // AI-QUIRK-4: M 65 536 (1 024 gogs worth 64), so 5 M's low half 0; the split reads no
-    // profile, so the same under each.
+    // AI-QUIRK-4: M 65 536 (1 024 gogs worth 64), so 5 M's low half 0, a division by 0 with
+    // AI-QUIRK-1; without it the threshold 327 680 whole, which cuts 15 000 into no part either.
     let rich = artifacts::tests::rules_of(5, |pack| pack.creatures[1].info.ai_value = 64);
     assert_eq!(split_of(&rich, own, &army(&[(0, GOG, 1024)]), EVEN).0, own);
+    let rich_fixed = artifacts::tests::rules_in(
+        "t:fixed",
+        5,
+        |pack| pack.creatures[1].info.ai_value = 64,
+        |_| {},
+    );
+    assert_eq!(
+        split_of(&rich_fixed, own, &army(&[(0, GOG, 1024)]), EVEN).0,
+        own
+    );
     // A shooter of no count: S 0, and the own shooters' 32-bit sum below it (50 000 000 carts
     // wrap): no division by S.
     let own = army(&[(0, CART, 50_000_000)]);

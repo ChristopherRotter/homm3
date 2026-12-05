@@ -10,15 +10,12 @@ lane HANDOFF's (three sessions).
 ## Current state
 
 - **E24 M6** (the hero's screens: the epic's M6 section and "The parallel plan"): **refined**
-  2026-12-04 at T0 with the user (the log's "M6 T0"); **T1a done** (#1406 merged: one message box
-  and the creature dialog in `h3-ui`). **T1b** cut by the user at its start (2026-12-04): T1b1 the
-  creature dialog on the map **with its facts** (the engine's view, `cross-lane` under T0's
-  consent), T1b2 the split dialog; both recorded over the original's hero screen, the host masked.
-  **T1b1 done** in two parts: part one (#1416 merged, `cross-lane`: the engine's facts at
-  **protocol v108**, GAM-HER-004, GAM-HER-005, `MCL-STUB-100`; the map's dialog
-  `h3_map_view::creature`), part two (eight recordings over the original's hero screen, all exact:
-  `h3map.py creature`, `h3-map-view creature`, `clients/map/creature/`; the name the plural,
-  MCL-Q200). **Next: T1b2** the split dialog (the queue's entry), then T1c, T2.
+  2026-12-04 at T0 with the user (the log's "M6 T0"); **T1a done** (#1406: one message box and the
+  creature dialog in `h3-ui`); **T1b done**: T1b1 the creature dialog on the map with its facts
+  (#1416, #1427: protocol v108, eight recordings exact, MCL-Q200) and **T1b2 the split dialog**
+  (2026-12-05, the whole at once: `h3_ui::split`, `h3_map_view::split`, `h3-map-view split`,
+  `h3map.py split`; fifteen recordings over the original's hero screen exact). **Next: T1c**, the
+  army dialog and a mine's Leave Guards (the queue's entry), then T2.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub2` (M7).
   The dialogs the town screen shows too are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s
   inbox each one's entry for a town when it merges.
@@ -27,10 +24,16 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #1427 (T1b1 part two, `map-client/e24-m6-t1b1b`): watch it until it
-  merges.
+- **Open pull requests:** #1438 (T1b2, `map-client/e24-m6-t1b2`): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-05, M6 T1b2** (the PC's originals staged first; the setup's baseline stopped,
+  `master`'s Clients run green; Wine set up, the disk check's ballast). The whole of T1b2 at once
+  (the user's choice). Read the dialog whole (design §6.2: its place its own, the edits' 0x200/0xC
+  after every key, the procedure's [0, t]); built it in `h3-ui` (common, additive) and on the map
+  (the OK's counts as the engine's `Move` or `Split`); the harness's `split`; fifteen recordings
+  exact at the first round, recorded again.
 
 - **2026-12-04, M6 T1b1 part two** (the PC's originals staged first; the setup's baseline green;
   Wine set up; the disk check's ballast twice). The whole of part two at once (the user's choice).
@@ -50,10 +53,3 @@ lane HANDOFF's (three sessions).
   ours v108); #1412's setup moved Judgement Day's pinned hash, re-pinned here (the window game
   run again with `h3play.py`). Disk ran short: the stale baseline build and the coverage builds
   removed.
-
-- **2026-12-04, M6 T1a** (the PC's originals, MP3s and videos staged first; the VM restarted once,
-  the baseline replaced by CI's green Clients run on `master`). T1 cut with the user (three
-  pieces; the message boxes made one rather than the map's grown). The boxes merged into
-  `h3_ui::message` (on `h3_ui::input`), `h3_view::stats` moved to `h3_ui::stats`, both re-exported
-  from `h3-view`; check.sh passed (coverage 100 %), both viewers' `drawn` as kept. The client
-  lane's, the lane's and sub2's inboxes told.

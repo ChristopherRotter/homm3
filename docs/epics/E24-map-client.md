@@ -288,8 +288,11 @@ clock and the battles as the original's.
   "M5's fourth hand test"), its findings cut by the user into T12, **done** 2026-12-05 (the log's
   "M5 T12", design §5.53: a hero a walk reveals drawn at once, MCL-Q94 (a); the battle loaded
   once and its clips decoded ahead; the cursor after a battle reported; `cross-lane` in the
-  client lane's `h3-battle-client`, the common `h3-sdl`); then the user's call: a short fifth
-  hand test or M5 archived.
+  client lane's `h3-battle-client`, the common `h3-sdl`); the fifth hand test 2026-12-05 (the log's "M5 T12's kit", "M5's fifth
+  hand test": kit `m5e`; two findings reproduced here first, the user's rule since), cut by the
+  user into T13, **done** 2026-12-05 (the log's "M5 T13", design §5.54: the mouse shown after a
+  zone's fight's dissolve, a random monster's attack picture as what it became), MCL-Q97 to a
+  recording of the original (the queue); then M5's closure, without a sixth kit (the user).
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -343,7 +346,8 @@ today (`MCL-STUB-7`, narrowed per window).
   with the user: T1a the creature dialog and one message box in `h3-ui`, **done** 2026-12-04; T1b
   the creature dialog on the map and the split dialog, cut into T1b1 the creature dialog with its
   facts, **done** 2026-12-04 (two parts: the facts at protocol v108, then eight recordings exact,
-  MCL-Q200), and T1b2 the split dialog; T1c the army dialog and Leave Guards); T2 the
+  MCL-Q200), and T1b2 the split dialog, **done** 2026-12-05 (fifteen recordings exact); T1c the
+  army dialog and Leave Guards); T2 the
   recruit dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:

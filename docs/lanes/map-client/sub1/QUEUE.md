@@ -38,13 +38,8 @@ at protocol v108, PR #1416; eight recordings over the original's hero screen exa
 
 ##### E24 M6 T1b2 — the split dialog
 
-- **Scope:** the split dialog (`split_dialog` 0x449E90, `split_dialog_create` 0x449790: its
-  pictures, counts, slider and keys), answered by `ArmyCommand::Split`; read, recorded over the
-  original's hero screen (its split button), the host masked, and compared.
-- **Acceptance:** its recordings exact; its command the engine's.
-- **Depends on:** T1b1 (done). **Status:** next. The recordings: `h3map.py creature` (the runbook's
-  "The creature dialog") opens the hero screen and its dialogs; the split button (127) and the
-  split dialog's items (`h3adv.SCREEN_ITEMS["split"]`) are known to the harness.
+**Done** 2026-12-05 (the log's "M6 T1b2": `h3_ui::split`, `h3_map_view::split`, `h3-map-view split`,
+`h3map.py split`; fifteen recordings over the original's hero screen exact).
 
 #### E24 M6 T1c — the army dialog and a mine's Leave Guards
 
@@ -56,7 +51,9 @@ at protocol v108, PR #1416; eight recordings over the original's hero screen exa
 - **Acceptance:** the army dialog and the Leave Guards in play in place of their notices
   (`MCL-STUB-7` narrowed); their recordings exact; the battle's creature dialog captures as
   before.
-- **Depends on:** T1b (T1b1, T1b2). **Status:** waiting.
+- **Depends on:** T1b (T1b1, T1b2; done). **Status:** next. The split dialog's bounds are
+  `h3_ui::split::Split::keep`; `h3_map_view::split::of` gives the hero screen's (0, 0): the army
+  dialog's flags to `split_dialog` are T1c's to read and pass.
 
 ### E24 M6 T2 — the recruit dialog
 

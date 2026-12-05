@@ -355,8 +355,33 @@ fn the_citadel_and_the_castle_count_one_creature_per_growing_index_from_the_fift
         // Both alike: the imp (10, 10 gold) and the gog (40, 10 gold and 3 wood), one each.
         assert_eq!(value_of(&at, CASTLE, b(6), &mut sum), value, "{day}");
         assert_eq!(sum, cost);
-        assert_eq!(castle_value(&at, &mut [0, 0]), value);
+        assert_eq!(castle_value(&at, b(6), &mut [0, 0]), value);
     }
+}
+
+// covers: CPU-TWN-008
+#[test]
+fn without_ai_quirk_1_the_citadel_and_the_castle_count_the_growth_each_adds() {
+    // Survey §5.5 #23, the user's fixed side (AI-Q56): the imp grows 15 and the gog 8, the
+    // Citadel adds half of each (7, 4), the Castle the rest (8, 4); each from its requirements
+    // standing, so a Castle over a bare Fort adds what the Citadel leaves.
+    let rules = rules_with(|core, _| crate::computer::tests::without_slips(core));
+    let weights = weights(&rules);
+    let early = on_day(&rules, 4, (0, 0), |_| {});
+    let late = on_day(&rules, 5, (0, 0), |_| {});
+    let fort = town_with(&[4, 7, 8]);
+    let at = site((&early, &rules), &fort, (&weights, &[]), false);
+    assert_eq!(castle_value(&at, b(5), &mut [0, 0]), 0);
+    let at = site((&late, &rules), &fort, (&weights, &[]), false);
+    let mut cost = vec![0, 0];
+    assert_eq!(value_of(&at, CITADEL, b(5), &mut cost), 7 * 10 + 4 * 40);
+    assert_eq!(cost, [7 * 10 + 4 * 10, 4 * 3]);
+    let mut cost = vec![0, 0];
+    assert_eq!(value_of(&at, CASTLE, b(6), &mut cost), 8 * 10 + 4 * 40);
+    assert_eq!(cost, [8 * 10 + 4 * 10, 4 * 3]);
+    let citadel = town_with(&[4, 5, 7, 8]);
+    let at = site((&late, &rules), &citadel, (&weights, &[]), false);
+    assert_eq!(castle_value(&at, b(6), &mut [0, 0]), 8 * 10 + 4 * 40);
 }
 
 /// [`value`] of `original` (the record's `building`) at `site`, its cost into `cost`.
@@ -556,6 +581,41 @@ fn the_faction_specials_by_their_town() {
     assert_eq!(value_of(&at, 21, b(21), &mut [0, 0]), 100);
 }
 
+// covers: CPU-TWN-008
+#[test]
+fn without_ai_quirk_1_the_amplifier_counts_the_heroes_with_necromancy() {
+    // Survey §5.5 #24, the user's fixed side (AI-Q56): red's Necromancer without the skill and two
+    // sages with Necromancy (the original's skill 12): one Necromancer by the class, two by the
+    // skill.
+    let skills = |core: &mut ContentPack| {
+        for n in core.skills.len()..13 {
+            let mut skill = core.skills[0].clone();
+            skill.key = key(&alloc::format!("t:s{n}"));
+            core.skills.push(skill);
+        }
+    };
+    let slips = rules_with(|core, _| skills(core));
+    let fixed = rules_with(|core, _| {
+        skills(core);
+        crate::computer::tests::without_slips(core);
+    });
+    for (rules, value) in [(&slips, 1_000), (&fixed, 2_000)] {
+        let necromancy = SkillId::from_raw(12);
+        let state = on_day(rules, 1, (0, 0), |s| {
+            s.heroes[0].hero_type = rules.core().hero_type_by_key("t:necro");
+            s.heroes[0].details.skills = Some(vec![]);
+            for (x, y) in [(2, 0), (0, 3)] {
+                let mut sage = s.heroes[0].clone();
+                sage.hero_type = rules.core().hero_type_by_key("t:sage");
+                sage.pos = Pos::new(x, y, 0);
+                sage.details.skills = Some(vec![(necromancy, 1)]);
+                s.heroes.push(sage);
+            }
+        });
+        assert_eq!(special(&state, rules, 4, 21, false), value);
+    }
+}
+
 /// A purse of red's on `state` with the weights [1, 250] and no kept marks.
 fn purse<'p>(state: &'p GameState, rules: &'p GameRuleset) -> Purse<'p> {
     Purse {
@@ -577,6 +637,15 @@ fn a_score_is_the_value_per_thousand_of_the_costs_worth_when_the_market_can_pay_
     // A free chain divides by 0: 0; 5 000 000 × 1 000 wraps in 32 bits.
     assert_eq!(score(&held, &even(), 7, &[0, 0]), 0);
     assert_eq!(score(&held, &even(), 5_000_000, &[1, 0]), 705_032_704);
+    assert_eq!(score(&held, &even(), 5_000_000, &[500, 2]), 705_032);
+    // Without AI-QUIRK-1 (survey §5.5 #22) in 64 bits, the quotient held to 32.
+    let fixed = rules_with(|core, _| crate::computer::tests::without_slips(core));
+    let state_fixed = on_day(&fixed, 1, (1_000, 5), |_| {});
+    let unwrapped = purse(&state_fixed, &fixed);
+    assert_eq!(score(&unwrapped, &even(), 5_000_000, &[500, 2]), 5_000_000);
+    assert_eq!(score(&unwrapped, &even(), 5_000_000, &[1, 0]), i32::MAX);
+    assert_eq!(score(&unwrapped, &even(), -5_000_000, &[1, 0]), i32::MIN);
+    assert_eq!(score(&unwrapped, &even(), 7, &[0, 0]), 0);
     // 6 wood lacking with no wood income: the market's balance has no surplus (the means less the
     // demand 0), −1; with a surplus of gold and a Marketplace standing, the trades pay it.
     assert_eq!(trades::income(&state, &rules, RED)[1], 0);

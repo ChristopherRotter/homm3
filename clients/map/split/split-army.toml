@@ -1,0 +1,11 @@
+# The map's split dialog (E24 M6 T1b2; docs/epics/E24-design-m6.md §6.2): Red's hero with twelve
+# Pikemen, five more and three Halberdiers in slots 0 to 2, so a split into an empty slot, onto
+# the same creature, and the refusal of another creature's slot.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 12], [0, 5], [1, 3]] },
+    { at = [30, 30], owner = 1, class = 1 },
+]
+bonus = "gold"
+view = [0, 0, 0]

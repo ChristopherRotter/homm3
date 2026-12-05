@@ -181,6 +181,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `clients/text/keys.toml`'s keys name (a family's do not count), so a key from a new file
   (ADVEVENT at T2a2) fails `check.sh`'s tests: one word in the client lane's crate, a
   `cross-lane` change with the user's consent, the client lane's inbox told.
+- **A new key or layout table of the map's fails two pinned tests** (E24 M6 T1b2): the map
+  client's catalogue keys are listed whole by `h3-map-client`'s
+  `texts::tests::the_viewers_keys_and_its_families_alone` (chain the module's `KEYS` there as in
+  `texts::keys`), and `h3-map-view`'s layout tests parse a hand-written `LAYOUT`
+  (`layout/tests.rs`) that needs every table `AdventureLayout` requires. Both run only in
+  `check.sh`'s coverage step (the scoped verify has no client crates): run `cargo test -p
+  h3-map-view -p h3-map-client` before it.
 - **The original's screens are local** (M4 T2a2): a sequence's frame check compares the viewer
   with the screens under `clients/out/map-frames/<id>/`, never in git, so a fresh sandbox records
   each sequence again first (`frames … --only <id>`, one id per run), then checks with `frames
@@ -385,6 +392,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   view's window is a new one (search again after End Turn passes the turn); `--check`'s seconds
   are the whole play's, so a script longer than them is cut silently; a root screenshot
   (`import -window root`) shows the window centred on the screen and no hardware cursor.
+  Whether the hardware cursor shows (M5 T13: the fifth hand test's cursor after a battle) is
+  asked of the X server: XFixes' cursor image (`python-xlib`, `xfixes_get_cursor_image` polled
+  beside `h3play.py run`), SDL's hidden cursor a 1 × 1 image with no visible pixel; F9 sent by
+  `h3play.py`'s `key` did not reach play there (no `the cursor's kind` line). Play's report lines
+  on the cursor come at the hand-back: the timeline can hide it later (a dissolve), so a line that
+  says it shown proves nothing about the frames after it.
   `play` reads a map as the game keeps it (M5 T4b): a situation's map written by
   `h3-map-view situation` is not compressed, so `gzip -c` it first ("not a gzip-compressed map
   file"); a record of it is played by `record --record-map` on the gzipped file (its hash).
