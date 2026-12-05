@@ -1,0 +1,115 @@
+# E09 batch TWN-8, part b, played by the capture harness (E09 T75; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-8b.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold; Red's day 1, then Blue's day 1. TWN-8-1: Red's puzzle before any visit
+# (the Adventure Options' Puzzle Map), the five obelisks O1 (8, 10) to O5 (20, 10) visited in
+# order (each first visit's ADVEVENT 96 and the puzzle window after it, read and closed; a visit
+# ends with the hero on the obelisk's tile), O5 again by Space, then (not in the procedure) a step
+# off O5, where Blue's visit would attack it. TWN-8-2: Blue's puzzle before any visit, then O5
+# and O4.
+#
+# The reads (README, the reads table's E09 T75 row; "The Obelisks and the puzzle map"):
+# `obelisks` (the count, game +0x4E3E8, and each map Obelisk by its index, the entrance tile's
+# word, with its mark's colours, game +0x4E3E9 + index), `obelisks:marks`,
+# `obelisks:visited:<colour>` (how many marks hold the colour's bit: v), `game:factions` (game
+# +0x1F6B0, each colour's faction at the setup), `game:grail`, `puzzle` (the step's last puzzle
+# window read while it shows: the viewer, the dialog's faction +0x128, the uncovered ranks of
+# puzzle_shown_mask 0x6976E8 and their pieces through puzzle_piece_order 0x681F64), `puzzle:bonus`
+# (the viewer's record +0x38), `puzzles` (every window of the step, `none`), `order` (the
+# dialogs in order: the messages by their records, ADVEVENT 96 or 97, and the windows),
+# `messages`.
+
+spec = "experiments/specs/E09-batch-8b.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- TWN-8-1: Red's day 1 --------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+puzzle = true
+[step.record]
+"day 1 at the start: the obelisks' count and indices; each player's faction at the setup; the Grail's place; Red's puzzle (pieces, which)" = ["text:obelisks: ", "obelisks", "text:factions: ", "game:factions", "text:the Grail: ", "game:grail", "text:Red's puzzle: ", "puzzle", "text:Red's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus"]
+[step.note]
+"the game's version; the difficulty" = ["map_kind", "difficulty"]
+
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+walk = [8, 10]
+expect = { question = "none", battle = false }
+record = { "after O1 (v = 1): the message; the puzzle's pieces (how many, which); the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Red's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+walk = [11, 10]
+expect = { question = "none", battle = false }
+record = { "after O2 (v = 2): the message; the puzzle's pieces; the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Red's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+walk = [14, 10]
+expect = { question = "none", battle = false }
+record = { "after O3 (v = 3): the message; the puzzle's pieces; the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Red's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+walk = [17, 10]
+expect = { question = "none", battle = false }
+record = { "after O4 (v = 4): the message; the puzzle's pieces; the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Red's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+walk = [20, 10]
+expect = { question = "none", battle = false }
+record = { "after O5 (v = 5): the message; the puzzle's pieces; the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Red's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+# The repeat: a visit ends with the hero on the obelisk's entrance (the object's own tile; observed,
+# E09 T75's first run), where a click opens the hero screen: Space visits the object under the
+# selected hero again (as batch E11a's E11-19 at a monolith).
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+key = "space"
+record = { "O5 again: the message; a puzzle or none; the marks" = ["text:dialogs: ", "order", "text:puzzle windows: ", "puzzles", "text:the shown mask after: ", "puzzle_mask", "text:marks: ", "obelisks:marks"] }
+
+# Not in the spec's procedure: TWN-8-1 stands on O5's tile, where TWN-8-2's visit would attack it
+# (observed, E09 T75's second run: a battle), so it steps off onto its first open neighbour before
+# the turn ends (noted under "anything odd").
+[[step]]
+encounter = "TWN-8-1"
+hero = "TWN-8-1"
+walk = "off"
+expect = { question = "none", battle = false }
+note = { "not in the procedure: TWN-8-1 steps off O5 (its tile after; the dialogs; the marks)" = ["hero:tile", "order", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-2"
+end_turn = true
+
+# --- TWN-8-2: Blue's day 1 -------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-2"
+hero = "TWN-8-2"
+puzzle = true
+record = { "Blue's day 1 at the start: Blue's puzzle (pieces, which); the marks" = ["text:Blue's puzzle: ", "puzzle", "text:Blue's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-2"
+hero = "TWN-8-2"
+walk = [20, 10]
+expect = { question = "none", battle = false }
+record = { "after O5 (Blue's v = 1): the message; the puzzle's pieces (how many, which); the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Blue's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }
+
+[[step]]
+encounter = "TWN-8-2"
+hero = "TWN-8-2"
+walk = [17, 10]
+expect = { question = "none", battle = false }
+record = { "after O4 (Blue's v = 2): the message; the puzzle's pieces; the marks" = ["text:dialogs: ", "order", "text:puzzle: ", "puzzle", "text:Blue's marks: ", "puzzle:visited", "text:bonus: ", "puzzle:bonus", "text:marks: ", "obelisks:marks"] }

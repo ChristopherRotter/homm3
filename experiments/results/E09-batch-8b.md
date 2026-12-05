@@ -1,5 +1,7 @@
 # E09 batch TWN-8b — results
 
+> Played by the capture harness on 2026-12-05 (`clients/capture/h3adv.py batch clients/capture/batches/E09-batch-8b.toml`): the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; hot seat, difficulty Easy, the starting bonus gold, Show Route on; read from the game's memory.
+
 Map file: `E09-batch-8b.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
 **Stamp `ccf09a8d`.** The map's description in the scenario list starts with "Stamp ccf09a8d.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
@@ -24,14 +26,14 @@ Map file: `E09-batch-8b.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1 at the start: the obelisks' count and indices; each player's faction at the setup; the Grail's place; Red's puzzle (pieces, which): 
-- after O1 (v = 1): the message; the puzzle's pieces (how many, which); the marks: 
-- after O2 (v = 2): the message; the puzzle's pieces; the marks: 
-- after O3 (v = 3): the message; the puzzle's pieces; the marks: 
-- after O4 (v = 4): the message; the puzzle's pieces; the marks: 
-- after O5 (v = 5): the message; the puzzle's pieces; the marks: 
-- O5 again: the message; a puzzle or none; the marks: 
-- anything odd: 
+- day 1 at the start: the obelisks' count and indices; each player's faction at the setup; the Grail's place; Red's puzzle (pieces, which): obelisks: count 5; 0 (8,10): none; 1 (11,10): none; 2 (14,10): none; 3 (17,10): none; 4 (20,10): none; factions: red castle (0), blue castle (0); the others -1; the Grail: at 18,22,0 (present 1); finder none; conquest 0; Red's puzzle: red, castle (0): 0 pieces; ranks none; pieces none; Red's marks: 0 of 5; bonus: 0
+- after O1 (v = 1): the message; the puzzle's pieces (how many, which); the marks: dialogs: message ADVEVENT:96; puzzle (6 pieces); puzzle: red, castle (0): 6 pieces; ranks 0, 1, 2, 4, 5, 6; pieces 2, 7, 47, 4, 19, 45; Red's marks: 1 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): none; 2 (14,10): none; 3 (17,10): none; 4 (20,10): none
+- after O2 (v = 2): the message; the puzzle's pieces; the marks: dialogs: message ADVEVENT:96; puzzle (14 pieces); puzzle: red, castle (0): 14 pieces; ranks 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15; pieces 2, 7, 47, 4, 19, 45, 11, 10, 38, 46, 13, 5, 36, 9; Red's marks: 2 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): none; 3 (17,10): none; 4 (20,10): none
+- after O3 (v = 3): the message; the puzzle's pieces; the marks: dialogs: message ADVEVENT:96; puzzle (23 pieces); puzzle: red, castle (0): 23 pieces; ranks 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24; pieces 2, 7, 47, 39, 4, 19, 45, 11, 10, 38, 46, 13, 5, 14, 36, 9, 31, 44, 25, 8, 37, 15, 3; Red's marks: 3 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): none; 4 (20,10): none
+- after O4 (v = 4): the message; the puzzle's pieces; the marks: dialogs: message ADVEVENT:96; puzzle (34 pieces); puzzle: red, castle (0): 34 pieces; ranks 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 35; pieces 2, 7, 47, 39, 4, 19, 45, 11, 10, 38, 46, 13, 5, 14, 36, 9, 31, 44, 25, 8, 37, 28, 15, 40, 3, 16, 32, 12, 18, 33, 20, 17, 43, 34; Red's marks: 4 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red; 4 (20,10): none
+- after O5 (v = 5): the message; the puzzle's pieces; the marks: dialogs: message ADVEVENT:96; puzzle (48 pieces); puzzle: red, castle (0): 48 pieces; ranks 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47; pieces 2, 7, 47, 39, 4, 19, 45, 11, 10, 38, 46, 13, 5, 14, 36, 9, 31, 44, 25, 8, 37, 28, 15, 40, 3, 16, 32, 12, 18, 33, 20, 17, 43, 24, 21, 34, 35, 6, 41, 30, 1, 26, 42, 0, 27, 29, 23, 22; Red's marks: 5 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red; 4 (20,10): red
+- O5 again: the message; a puzzle or none; the marks: dialogs: message ADVEVENT:97; puzzle windows: none; the shown mask after: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red; 4 (20,10): red
+- anything odd: the game's version; the difficulty: SoD; easy; 1 dialog(s) after the walk to [8, 10]; 1 dialog(s) after the walk to [11, 10]; 1 dialog(s) after the walk to [14, 10]; 1 dialog(s) after the walk to [17, 10]; 1 dialog(s) after the walk to [20, 10]; 1 dialog(s) after the key; not in the procedure: TWN-8-1 steps off O5 (its tile after; the dialogs; the marks): 20,9,0; none; 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red; 4 (20,10): red
 
 ## TWN-8-2 — The order of the puzzle's first pieces for two colours on the same faction (TD-44): Blue's pieces after two visits against Red's (TD-44, TWN-PUZ-002, TWN-OBL-001)
 
@@ -43,7 +45,7 @@ Map file: `E09-batch-8b.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- Blue's day 1 at the start: Blue's puzzle (pieces, which); the marks: 
-- after O5 (Blue's v = 1): the message; the puzzle's pieces (how many, which); the marks: 
-- after O4 (Blue's v = 2): the message; the puzzle's pieces; the marks: 
-- anything odd: 
+- Blue's day 1 at the start: Blue's puzzle (pieces, which); the marks: Blue's puzzle: blue, castle (0): 0 pieces; ranks none; pieces none; Blue's marks: 0 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red; 4 (20,10): red
+- after O5 (Blue's v = 1): the message; the puzzle's pieces (how many, which); the marks: dialogs: message ADVEVENT:96; puzzle (6 pieces); puzzle: blue, castle (0): 6 pieces; ranks 0, 1, 3, 4, 5, 10; pieces 2, 7, 39, 4, 19, 46; Blue's marks: 1 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red; 4 (20,10): red, blue
+- after O4 (Blue's v = 2): the message; the puzzle's pieces; the marks: dialogs: message ADVEVENT:96; puzzle (14 pieces); puzzle: blue, castle (0): 14 pieces; ranks 0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16; pieces 2, 7, 39, 4, 19, 45, 11, 10, 38, 46, 13, 5, 36, 31; Blue's marks: 2 of 5; bonus: 0; marks: 0 (8,10): red; 1 (11,10): red; 2 (14,10): red; 3 (17,10): red, blue; 4 (20,10): red, blue
+- anything odd: 1 dialog(s) after the walk to [20, 10]; 1 dialog(s) after the walk to [17, 10]
