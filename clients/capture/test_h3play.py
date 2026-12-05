@@ -55,6 +55,12 @@ class Runs(unittest.TestCase):
         self.assertEqual(args[args.index("--install") + 1], str(here / "install"))
         self.assertEqual(args[args.index("--records") + 1], str(here / "out"))
         self.assertEqual(args[args.index("--replay") + 1], str(here / "out/game.toml"))
+        self.assertEqual(args[args.index("--check") + 1], "60")
+        # E24 M5's follow-up: --measure times the frames without reading them back.
+        opts.measure = True
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertNotIn("--check", args)
+        self.assertEqual(args[args.index("--measure") + 1], "60")
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).

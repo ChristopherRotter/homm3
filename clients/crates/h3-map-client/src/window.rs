@@ -2175,6 +2175,8 @@ pub(crate) fn window(
                 matches!(asked, Some((_, Ask::Notice(_))))
             };
             let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick, noticed(d)));
+            // How long the answer's reply takes in the loop (M5's follow-up, design §5.56).
+            let answering = std::time::Instant::now();
             let refused = match answer {
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
@@ -2237,10 +2239,11 @@ pub(crate) fn window(
                         shown.then = Some(Box::new(then));
                     }
                     lines.push(format!(
-                        "{t} ms: the answer {:?} taken: {} boxes, {} level-ups",
+                        "{t} ms: the answer {:?} taken: {} boxes, {} level-ups, in {} ms",
                         key.pick,
                         shown.boxes.len(),
-                        levels.len()
+                        levels.len(),
+                        answering.elapsed().as_millis()
                     ));
                     (shown, levels)
                 }
@@ -2356,6 +2359,8 @@ pub(crate) fn window(
                 .iter()
                 .find(|&&(_, i)| i == asked.stand.hero)
                 .map(|&(id, _)| id);
+            // How long the revisit's reply takes in the loop (M5's follow-up, design §5.56).
+            let revisiting = std::time::Instant::now();
             let refused = match id {
                 Some(id) => s.revisit(host_ms(win), id)?,
                 None => Some("no hero of the view's there".to_owned()),
@@ -2383,12 +2388,13 @@ pub(crate) fn window(
                     // Its visit's find, by its own key.
                     let found = finds.into_iter().find(|f| f.walk == Some(key));
                     lines.push(format!(
-                        "{t} ms: Space's visit taken, {}",
+                        "{t} ms: Space's visit taken, {}, in {} ms",
                         if found.is_some() {
                             "its find told"
                         } else {
                             "nothing told"
-                        }
+                        },
+                        revisiting.elapsed().as_millis()
                     ));
                     found
                 }
