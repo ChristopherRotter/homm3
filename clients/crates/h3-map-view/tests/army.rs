@@ -139,11 +139,20 @@ fn it_shows_the_group_above_and_the_hero_s_army_below() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    decide(&mut view, &[(1, "base:unicorn", 6), (3, "base:dwarf", 1)], false);
+    decide(
+        &mut view,
+        &[(1, "base:unicorn", 6), (3, "base:dwarf", 1)],
+        false,
+    );
     let shown = army::of(&sources, &view, &portraits()).unwrap();
     assert_eq!(shown.title, "room many 24");
     assert_eq!(shown.owner, 0);
-    let hero_type = view.heroes.iter().find(|h| h.id == view.hero_list[0]).unwrap().hero_type;
+    let hero_type = view
+        .heroes
+        .iter()
+        .find(|h| h.id == view.hero_list[0])
+        .unwrap()
+        .hero_type;
     assert_eq!(shown.portrait, format!("portrait {hero_type}"));
     let stack = |creature: u16, count: u32| {
         Some(Stack {
@@ -161,11 +170,18 @@ fn it_shows_the_group_above_and_the_hero_s_army_below() {
     assert!(shown.lower[2..].iter().all(Option::is_none));
     // The title's singular for one, the empty name for no group; a mine's Leave Guards.
     decide(&mut view, &[(0, "base:dwarf", 1)], false);
-    assert_eq!(army::of(&sources, &view, &portraits()).unwrap().title, "room one 16");
+    assert_eq!(
+        army::of(&sources, &view, &portraits()).unwrap().title,
+        "room one 16"
+    );
     decide(&mut view, &[], false);
-    assert_eq!(army::of(&sources, &view, &portraits()).unwrap().title, "room ");
+    assert_eq!(
+        army::of(&sources, &view, &portraits()).unwrap().title,
+        "room "
+    );
     decide(&mut view, &[], true);
-    let layout = AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
     let open = army::open(&sources, &view, (&layout.army, &portraits(), 0)).unwrap();
     assert_eq!(open.window.message.shown.texts[&TITLE], "guards");
 }
