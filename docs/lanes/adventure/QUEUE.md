@@ -4,15 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 and F2 done 2026-12-05: the play property's model; the view property's seeds fixed by E09 T68c; `QUEUE-ARCHIVE.md`); **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**F3 — `h3-adventure`'s reach property: one seed.** **Scope:** `reach::tests::the_query_and_move_hero_agree`
-failed on `master` abf981f: the query and `MoveHero` disagree on the points left (4 against 6);
-its line (with its shrink) is in the archived note of 2026-11-26 (E31 T2d, part (2)):
-`cc e480b42be147825b9fb4ae4b88c9da8b6be90c3eda90aa07202bec75b213dd99`. Find which side is right
-(ADV-MOV-*), fix it. **Acceptance:** the line committed to
-`crates/h3-adventure/proptest-regressions/reach/tests.txt` and passing; a change to the reach
-loop measured (skill `homm3-bench-regression`). **Depends on:** nothing. **Status:** ready.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 to F3 done 2026-12-05: the play property's model; the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26; `QUEUE-ARCHIVE.md`); **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **F4 — MCL-Q88: a path to any reachable tile, with each step's day.** **Scope:** the user's choice
 at E24 M5 T8 (MCL-Q88): the engine answers, not a client's search. A query (or `GameQuery::Moves`
@@ -22,8 +14,7 @@ play draws the original's green and red arrows (the destination kept for the nex
 at its start with the user (a query's shape: ADR-0017; `h3-protocol` `cross-lane`, the server and
 map client lanes told); measured (the reach is a hot path). **Inputs:** the note of 2026-12-02
 (MCL-Q88), in `QUEUE-ARCHIVE.md`; `h3_adventure::Reach`, `reach_with`. **Acceptance:** the query
-with its rule and tests, its wire, the map client lane's inbox told. **Depends on:** F1 to F3
-(the reach property green first). **Status:** ready; its design confirmed at its start.
+with its rule and tests, its wire, the map client lane's inbox told. **Depends on:** nothing (F1 to F3 done). **Status:** ready; its design confirmed at its start.
 
 **F5 — MCL-Q87: the walk as one command, streamed and cancellable.** **Scope:** the user's
 direction (MCL-Q87 (b)): a walk stays one command carrying a tick rate (the hero's walking

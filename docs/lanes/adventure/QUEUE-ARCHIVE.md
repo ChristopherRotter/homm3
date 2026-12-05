@@ -3650,6 +3650,26 @@ by hand they pass too (the plans' strategy has grown since they were recorded, t
 the leak: with `guildless` off, 1 024 random cases failed within 11 s on a seen town's
 `TownBuildingsView.guild` slots (`check_same`, `cc d83fc314…`, not committed). Nothing changed.
 
+## F3 (moved 2026-12-05, done whole: docs only, in `adventure/f1`'s pull request, the user at its start; F4 next)
+
+**F3 — `h3-adventure`'s reach property: one seed.** **Scope:** `reach::tests::the_query_and_move_hero_agree`
+failed on `master` abf981f: the query and `MoveHero` disagree on the points left (4 against 6);
+its line (with its shrink) is in the archived note of 2026-11-26 (E31 T2d, part (2)):
+`cc e480b42be147825b9fb4ae4b88c9da8b6be90c3eda90aa07202bec75b213dd99`. Find which side is right
+(ADV-MOV-*), fix it. **Acceptance:** the line committed to
+`crates/h3-adventure/proptest-regressions/reach/tests.txt` and passing; a change to the reach
+loop measured (skill `homm3-bench-regression`). **Depends on:** nothing. **Status:** ready.
+
+**Done** (2026-12-05, docs only): already fixed by the lane on 2026-11-26
+(`adventure/reach-property-seed`, the archive's "Inbox notes settled before E08 T144b"): not the
+engine's; under `strict-fixed` (`ADV-QUIRK-15` off, increment 15's design note §11.1) a flight
+planned over tiles red has not explored stops on its last stop node before a step the revealed
+tile forbids, and the property accepts that short walk since. `e480b42b…` (with T2e's
+`d6c9b6e4…`, the same cut) has been in `reach/tests.txt` since; T17 queued F3 from the E31 T2d
+note, a sibling of the settled one. On `master` 2f5cb65 both seeds pass, and fail with that
+acceptance switched off by hand (so they still draw their case); 20 000 random cases pass in
+release. The reach loop is untouched: nothing to measure. Nothing changed.
+
 ## Inbox notes subsumed (moved 2026-12-05, F1: the SRV-Q26 note's open points are `SRV-STUB-4` and the SRV-Q27 note's list; the map client's note of 2026-10-31 restated in full by its note of 2026-11-19)
 
 - 2026-11-09 (the server lane, E16 M5 T1, SRV-Q26; **the user's decision**, for the whole game on
