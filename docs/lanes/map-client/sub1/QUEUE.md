@@ -66,7 +66,8 @@ client lane's test with the user's consent).
   drawn again from the engine's view after each), the OK's `Close`; then the dialog hosted in play
   in place of its notice (play's `Session` gains the management commands; `MCL-STUB-7` narrowed),
   a mine's Leave Guards with guards (left, walked off and on again); read, recorded and compared
-  (the armies after the OK against the engine's).
+  (the armies after the OK against the engine's). In play under the epic's decision "No freeze
+  for loading content": the dialog's assets loaded before it opens.
 - **Acceptance:** the army dialog and the Leave Guards in play in place of their notices; their
   recordings exact; the battle's creature dialog captures as before.
 - **Depends on:** T1c1 (done). **Status:** next.
