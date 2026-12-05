@@ -204,7 +204,9 @@ today (`MCL-STUB-7`, narrowed per window).
   army dialog and Leave Guards, cut into T1c1 the dialog drawn as it opens, **done** 2026-12-05
   (twenty-five recordings exact, MCL-Q201), and T1c2 its moves and the dialog in play, **done**
   2026-12-05 (twenty-two recordings more exact, Leave Guards in play, MCL-Q202)); T2 the
-  recruit dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
+  recruit dialog (cut at its start with the user: T2a the dialog read, drawn and recorded with
+  its controls, **done** 2026-12-05 (eighteen recordings exact); T2b its purchase, the dialog in
+  play and the War Machine Factory); T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

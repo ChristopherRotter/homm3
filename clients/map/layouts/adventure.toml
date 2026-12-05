@@ -1137,3 +1137,33 @@ status_font = "smalfont.fnt"
 font_palette = "game.pal"
 split = "iDv6432.def"
 ok = "iOK6432.def"
+
+# The recruit dialog (E24 M6 T2a, docs/epics/E24-design-m6.md §6.4: the hire dialog's window
+# 0x54E850): its background in the viewing player's colours, the creatures' frames by town (the
+# creature dialog's list, 0x68290C), the title's and the other texts' fonts, the resources' icons,
+# the status line, the buttons' backs, the bar (0x54EEDA: a horizontal bar not blue, `iGPCrDiv.def`'s
+# 16-pixel buttons over `slider.pcx`, no page), Max, Recruit and Cancel.
+[recruit]
+picture = "TPrcrt.pcx"
+towns = [
+    "CrBkgNeu.pcx",
+    "CrBkgCas.pcx",
+    "CrBkgRam.pcx",
+    "CrBkgTow.pcx",
+    "CrBkgInf.pcx",
+    "CrBkgNec.pcx",
+    "CrBkgDun.pcx",
+    "CrBkgStr.pcx",
+    "CrBkgFor.pcx",
+    "CrBkgEle.pcx",
+]
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
+status = "StatBar.pcx"
+button_back = "Box64x32.pcx"
+bar = { id = 559, at = [176, 279], size = [135, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+max = "ircbtns.def"
+recruit = "iBY6432.def"
+cancel = "iCN6432.def"

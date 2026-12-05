@@ -2598,6 +2598,45 @@ id = "map.garrison.hint.select-army"
 args = { creature = "text" }
 original = [{ at = "TCOMMAND:34", printf = ["creature"] }]
 
+# The recruit dialog (E24 M6 T2a; docs/epics/E24-design-m6.md §6.4): its title, the executable's
+# "%s %s" (0x660344) with "Recruit" (GENRLTXT 17, also the amount's label) and the selected
+# creature's plural (`recruit_dialog_select` 0x550478); its labels "Cost Per Troop", "Available"
+# and "Total Cost" (GENRLTXT 347, 466, 467; the window 0x54E850); Max's, Recruit's and Cancel's
+# status texts (`Help.txt`'s records 553 to 555, their hints, as `help_text_load` 0x5B98B0 copies
+# them to 0x6A7558; `recruit_dialog_proc` 0x551204).
+[[key]]
+id = "map.recruit.title"
+args = { recruit = "text", creature = "text" }
+original = [{ at = "EXE:0x660344", printf = ["recruit", "creature"] }]
+
+[[key]]
+id = "map.recruit.recruit"
+original = [{ at = "GENRLTXT:17" }]
+
+[[key]]
+id = "map.recruit.cost"
+original = [{ at = "GENRLTXT:347" }]
+
+[[key]]
+id = "map.recruit.available"
+original = [{ at = "GENRLTXT:466" }]
+
+[[key]]
+id = "map.recruit.total"
+original = [{ at = "GENRLTXT:467" }]
+
+[[key]]
+id = "map.recruit.hint.max"
+original = [{ at = "HELP:553" }]
+
+[[key]]
+id = "map.recruit.hint.recruit"
+original = [{ at = "HELP:554" }]
+
+[[key]]
+id = "map.recruit.hint.cancel"
+original = [{ at = "HELP:555" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

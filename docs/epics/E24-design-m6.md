@@ -289,3 +289,93 @@ whole at T1c1: the constructors, `garrison_dialog_hover` 0x5D05F0, `garrison_dia
   mode's frames, its hover over an empty slot and over another creature) and Shift. Settled: the
   place (125, 102), the counts' and the status line's colour 4, an event's empty box before the
   dialog (closed by Enter), the pointer parked off the dialog emptying the status line.
+
+## 6.4 The recruit dialog (M6 T2a, read 2026-12-05)
+
+The hire dialog (`H3RecruitMgr`, vtable 0x640C70) for every source of the original's: a dwelling's
+(`dwelling_offer_hire` 0x4ABA50), a Refugee Camp's (`visit_refugee_camp` 0x4A4600), a War
+Machine Factory's (0x4AA622), a town's dwelling (`recruit_dialog_init_town` 0x551560, the town
+screen's: M7) and its Portal of Summoning. Read whole at T2a: its run `recruit_dialog_show`
+0x54FEA0 (the manager's vtable +0), its window `recruit_window_create` 0x54E850 and cards
+`recruit_card_create` 0x54FB90, `recruit_dialog_select` 0x5503A0, the bar's callback
+`recruit_bar_scrolled` 0x54E800, `recruit_dialog_proc` 0x550940 but for the purchase (Recruit,
+30722: T2b). The manager's fields as E08's survey (§5.1): +0x4C read-only (an ally's), +0x50 the
+creature selected, +0x54 its count's pointer, +0x58 the card selected, +0x5C the four types, +0x6C
+their counts' pointers, +0x84 the gold cost, +0x88 and +0x8C the first other resource and its
+cost (−1, 0 for none), +0xAC the most, +0xB0 and +0xB4 the totals, +0xB8 the amount. The window
+keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' creatures at +0x5C.
+
+- **The window:** at **(143, 16)** whoever opens it (0x54FEFF), 485 × 395, flags 0x12 (a shadow),
+  kept at 0x69D5E8 while it runs. Its items in order (0x54E958 to 0x54F844): `TPrcrt.pcx` (0) in
+  the **viewing player's** colours (0x200/0xD to item 0); four H3DlgFrames in `game_palette16`
+  +0x5A (**entry 31**; flags 0x400), the cost's box (551) at (64, 222) and the total's (552) at
+  (322, 222), 99 × 76, the available's (553) at (172, 222) and the amount's (554) at (246, 222),
+  67 × 42; the title (550) at (15, 20), 456 × 26, `bigfont.fnt`, colour 7, align 1; then
+  `smalfont.fnt`, colour 1, align 5 (centred both ways): "Cost Per Troop" (500, GENRLTXT 347) at
+  (66, 224), 95 × 17; the gold's `resource.def` frame 6 (504) at (74, 243) and the other
+  resource's (508) at (122, 243), 32 × 32; their numbers (512, 516) at (66, 279) and (114, 279), 48 ×
+  17; "Available" (520, GENRLTXT 466) at (173, 223), 65 × 21, and its count (521) at (174, 245), 63 ×
+  17; "Recruit" (525, GENRLTXT 17) at (247, 223) and the amount's **edit** (526) at (248, 245), 63 ×
+  17, colour 4, room 10, "0", not focused; the bar (559) at (176, 279), 135 × 16 (horizontal, not
+  blue: `iGPCrDiv.def`, `slider.pcx`), 10 ticks at first, no page, no keys; "Total Cost" (527, 467)
+  at (324, 224), its icons (528, 529) at (332, 243) and (380, 243), its numbers (530, 531) at (324,
+  279) and (372, 279); `StatBar.pcx` (560) and the status text (561) at (8, 370), 468 × 18, colour
+  1, align 1; `Box64x32.pcx` backs (66 × 34, id −1) under **Max** (532, `ircbtns.def`, hotkey M) at
+  (134, 313), **Recruit** (30722, `iBY6432.def`, Enter) at (212, 313) and **Cancel** (30721,
+  `iCN6432.def`, Escape) at (290, 313), each 64 × 32. With no other resource (the third argument
+  −1, the opening's selection's) the gold's icon and numbers stand **24 to the right**
+  (0x54E8A3), and the show hides the other resource's four items (0x200/6 with 6); with one, the
+  icons' frames are the resource (0x55008A). Neither changes with the selection.
+- **The cards** (0x54F999 on, `recruit_card_create`): by how many types are not −1, x 193; 133,
+  253; 30, 193, 356; 28, 138, 248, 358, y 65: the creature's town frame (542 + i,
+  `creature_backgrounds` 0x68290C; the elementals neutral in a map of RoE), 100 × 130; the
+  creature's DEF (534 + i, frame 0 of group 2, the creature drawer); a frame (538 + i) one pixel
+  out, 102 × 132, the item a press on the card takes. The selection paints every card's frame
+  entry 31, the selected one's **entry 36** (`game_palette16` +0x64).
+- **The show** (0x54FEA0): the amount and totals 0; the title and costs; `recruit_dialog_select`
+  with its refresh for each card from the last to the first, so the first ends selected; the bar
+  reset to most + 1 ticks; Recruit disabled; the default cursor; modal.
+- **The selection** (0x5503A0): the title "%s %s" (0x660344) with "Recruit" and the creature's
+  plural; the gold cost, the first other resource (0x550404: the lowest of the six with a cost);
+  **the most** min(gold ÷ its cost, the other ÷ its cost, the count); the amount held to it;
+  **Recruit** enabled for an amount above 0, **Max** and **the bar** for a most above 0, none of
+  the three when read-only; with the refresh the bar reset to most + 1 ticks and set to the
+  amount; the texts: Available the count less the amount, the amount (the edit's text, its caret
+  to the end), the costs and the totals; the frames' colours. A war machine's count is first set
+  to 1 less the machine held (E08's §14).
+- **The inputs** (0x550940): **a card's left press** on another card selects it (the amount 0,
+  the bar 0, Recruit disabled, the selection with its refresh); on the selected card, or **any
+  card's right press**, the creature type's dialog (`creature_type_dialog_create` 0x5F4210 at
+  (119, 32), modal or held: T2b). **The bar** (0x54E800): its value the amount, Recruit by it, the
+  selection. **The edit** sends 0x200/0xC at its press and after each key it takes (as the split
+  dialog's, §6.2): its text `atoi`'d, held to [0, most], the bar set to it, Recruit by it, the
+  selection. **Max** (or M while the edit has no focus): the amount the most. **The status line**
+  (type 4) over another item than the last: Max's, Recruit's or Cancel's hint (`Help.txt` 553 to
+  555, `recruit_dialog_hints` 0x6A7558), else empty. **The tick:** each message first steps every
+  card's creature (`dialog_creature_step` 0x4EB060, a war machine's 0x4EB250) once the frame
+  deadline passed, the deadline the later of now and itself + 100 ms.
+- **Recorded beside the reading:** the item that takes the mouse is the hover's (a **disabled
+  Recruit shows no hint**); **a disabled bar is darkened** after its draw (the base's
+  `dialog_item_darken` 0x5FE800, as E27 §42's load bar; the buttons draw their disabled frame
+  alone); the edit has no focus at the opening (a digit typed then goes nowhere); the cards'
+  creatures run their idle groups under the frozen clock's steps (read at each capture).
+- **Ours (T2a):** `h3_ui::recruit` (common, additive: the window's items, the cards, the bar on
+  `h3_ui::scrollbar`, the edit on `h3_ui::edit`, Max, Recruit and Cancel on the message box's
+  `Open`, `message::outline_in` and `message::Open::key_on` added; `Open::show` a card's group and
+  frame, its host's steps; `Answer::Recruit`, `Cancel` and `Creature` its host's); the map's
+  builder `h3_map_view::recruit` (`of` the engine's `Hire` with any `HireSeen`: each creature's
+  card by the battle's tables and the rules, its count and cost, the viewer's treasury, read-only
+  for another player's source as the view tells its owner; `open`); `h3-map-view recruit`. The
+  situations' `resources` choose the engine's difficulty whose human start they are
+  (`creature::begin`), so the engine's treasury is the one the harness writes.
+- **Recorded (T2a; the runbook's "The recruit dialog"):** eighteen recordings
+  (`clients/map/recruit/set.toml`), each **exact** (0 pixels in the dialog's box) once ours took
+  the hover's item and the darkened bar: as it opens on an Archers' Tower (one card) and a Golem
+  Factory (four), a card selected and Max after it, Max then a card, Max by its button and by M,
+  the bar's arrow and drag, typed digits (appended, held to the most, BackSpace, unfocused),
+  the three hints, Angels (their gem beside the gold), and nothing in the treasury.
+- *Not in T2a (T2b):* the purchase (Recruit as the engine's `HireAnswer::Buy`, the no-room box,
+  the close with one card), the cards' creature dialog, the dialog in play in place of its
+  notice, the War Machine Factory's machines, a Refugee Camp's (the original draws its creature
+  at the map's start: the harness writes it into the original's game, or the engine's own is
+  read), an ally's read-only dialog (the engine's teams need the situation's map to carry them).

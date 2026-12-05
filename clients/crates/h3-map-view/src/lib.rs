@@ -80,6 +80,7 @@ pub mod objects;
 pub mod panels;
 pub mod picks;
 pub mod reach;
+pub mod recruit;
 pub mod record;
 pub mod replay;
 pub mod scene;

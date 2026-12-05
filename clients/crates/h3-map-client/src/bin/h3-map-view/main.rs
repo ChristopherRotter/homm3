@@ -5,8 +5,8 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, creature, gate, play, records, render, sequences, situation, split, town, town_frames,
-    window,
+    army, creature, gate, play, records, recruit, render, sequences, situation, split, town,
+    town_frames, window,
 };
 
 const USAGE: &str = "\
@@ -125,6 +125,17 @@ commands:
           crest, split, ok, background, or <x>,<y>), down:shift, up:shift. Open: alone on a
           black screen, the original's profile, its box, status line and mode printed; closed by
           its OK: `answer ok`.
+  recruit <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--shown <group>,<frame>]... [--input <input>]... [--install <dir>] [--map <dir>]
+          [--packs <dir>]
+          draws the map's recruit dialog (E24 M6 T2a) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          onto a source (its hire question accepted), each card's creature at the --shown group
+          and frame (in the cards' order), after the inputs in their order: hover:<spot>,
+          click:<spot>, press:<spot>, rpress:<spot>, move:<spot>, release (a spot an item, max,
+          recruit, cancel, amount, card:<i>, left, right, background, or <x>,<y>),
+          type:<characters>, key:<backspace|home|end|enter|escape|m>. Open: alone on a black
+          screen, the original's profile, its box and what it holds printed; an answer printed.
   situation <situation.toml> --out <map.h3m> [--install <dir>]
           writes a situation's map (clients/map/situations/; E24 M1 T3b2) with the adventure
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
@@ -226,6 +237,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "army" => match army::Options::parse(rest) {
             Ok(options) => army::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "recruit" => match recruit::Options::parse(rest) {
+            Ok(options) => recruit::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

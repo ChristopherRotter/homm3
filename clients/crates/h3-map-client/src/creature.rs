@@ -212,7 +212,9 @@ pub(crate) fn rules(packs: &Path) -> Result<h3_game::GameRuleset, String> {
 
 /// The situation `path`'s map written (the shipped maps and, for objects given by their DEF, the
 /// game's templates read from `install`), imported and begun
-/// by the engine with the packs of `packs` (Complete's, faithful), Red's view observed.
+/// by the engine with the packs of `packs` (Complete's, faithful), Red's view observed; since E24
+/// M6 T2a at the difficulty whose human start is the situation's `resources` when one is (the
+/// harness writes them into the original's game).
 pub(crate) fn begin(
     path: &Path,
     (install, packs): (&Path, &Path),
@@ -231,7 +233,18 @@ pub(crate) fn begin(
     )?);
     let rules = rules(packs)?;
     let raw = h3_map::read(&bytes, &Limits::default()).map_err(|e| e.to_string())?;
-    let setup = h3_map::import(&raw, &rules).map_err(|e| e.to_string())?;
+    let mut setup = h3_map::import(&raw, &rules).map_err(|e| e.to_string())?;
+    // E24 M6 T2a: Red's resources the harness writes into the original's game (`resources`) are
+    // the engine's start of the difficulty whose human row they are (the recruit dialog's most).
+    if let Some(written) = situation.resources {
+        let rows = rules.adventure().starting_resources();
+        let same = |row: &[u32]| {
+            (0..7).all(|r| i64::from(row.get(r).copied().unwrap_or(0)) == i64::from(written[r]))
+        };
+        if let Some(d) = rows.iter().position(|row| same(row.human())) {
+            setup.difficulty = u8::try_from(d).unwrap_or(setup.difficulty);
+        }
+    }
     let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;
     let red = PlayerId::new(0);
     let view = observe(&state, &rules, Viewer::Player(red));

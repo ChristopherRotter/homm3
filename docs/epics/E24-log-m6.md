@@ -244,3 +244,32 @@ between two and three pieces). No engine change: the engine's `Manage` (`Move`, 
   taken by the engine, the headless check 85 of 85; the dialog's pixels inside its box exact
   against the original's `move-up` and `guards-again` captures; the status window without the
   Archers after the close.
+
+### M6 T2a — the recruit dialog read, drawn and recorded (2026-12-05)
+
+On `map-client/e24-m6-t2a`. T2 cut by the user at its start into **T2a** (the dialog read whole
+but for the purchase, drawn and recorded as it opens with its controls) and **T2b** (the purchase
+as the engine's answers, the dialog in play, the War Machine Factory: the user's choice to take it
+in T2). No engine change: the engine's `Decision::Hire` (`HireSeen`, `HireCreature`) was there.
+`master`'s Clients build was broken by #1456's test against #1450 (sub2's #1458 fixes it: merged
+in).
+
+- **Read** (design §6.4; `docs/exe/map.toml`): `recruit_dialog_show` 0x54FEA0,
+  `recruit_window_create` 0x54E850 (its 29 items and the cards' x by their count; a reader's
+  table), `recruit_card_create` 0x54FB90, `recruit_bar_scrolled` 0x54E800,
+  `recruit_dialog_select` 0x5503A0 whole, `recruit_dialog_proc` 0x550940 but for the purchase (the
+  idle tick, the edit, the cards, Max, the hover's hints), the hints' table 0x6A7558
+  (`help_text_load`'s records 553 to 555); `creature_type_dialog_create` 0x5F4210 named from its
+  callers (not read).
+- **Ours:** `h3_ui::recruit` (common, additive; `message::outline_in`, `message::Open::key_on`);
+  `h3_map_view::recruit` (`hire`, `of`, `open`); the layout's `[recruit]`; the keys
+  `map.recruit.*` (GENRLTXT 17, 347, 466, 467, `Help.txt` 553 to 555, the title the executable's
+  "%s %s"); `h3-map-view recruit` (`crate::recruit`; `army::step` and `stepped` shared);
+  `creature::begin` takes the engine's difficulty from the situation's `resources`.
+- **The harness** (`h3map.py recruit`, the runbook's "The recruit dialog"; `drawn` runs its
+  `--drawn`): the hero stepped, the hire question accepted by Enter, the inputs with the frozen
+  clock stepped after each, each card's creature's group and frame read and given to ours.
+- **Recorded:** eighteen recordings (`clients/map/recruit/set.toml`), each exact; two after
+  fixes: the hover takes the item that takes the mouse (the disabled Recruit shows no hint), a
+  disabled bar is darkened. Design §6.4, "Recorded".
+- **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
