@@ -5,7 +5,8 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, creature, gate, play, records, render, sequences, situation, split, town, window,
+    army, creature, gate, play, records, render, sequences, situation, split, town, town_frames,
+    window,
 };
 
 const USAGE: &str = "\
@@ -129,11 +130,20 @@ commands:
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
           that names a shipped map whole, `map`, is the harness's to load: refused).
   town <kept.toml> --out <png> [--install <dir>] [--map <dir>]
-          draws the town screen's view (E24 M7 T2a) at a still of the original's: the kept live
+          draws the town screen (E24 M7 T2a, T2b) at a still of the original's: the kept live
           part (clients/map/town/kept/<id>.toml) gives the town's faction, its buildings standing
           and ever built and the still's moment; the pieces from the town tables (<map>/town),
-          checked against the ones the original held (a difference fails); the background and the
-          pieces at the still's frame step on a black screen, the panel not drawn yet.
+          checked against the ones the original held, and the panel from the still's facts,
+          checked against its kept items (a difference fails); the view at the still's frame step,
+          the panel, the resource bar and the map's arrow at the kept pointer.
+  town-frames <id> --out <dir> [--install <dir>] [--map <dir>]
+          replays a town sequence (<map>/town/sequences.toml, E24 M7 T2c1) without the original:
+          its kept live part (<map>/town/timelines/<id>-live.toml) and situation give the town,
+          its inputs are played millisecond by millisecond (the opening's fades, the frame steps,
+          the hover and its outlines, the cursor, Exit), the numbers its timeline holds compared
+          with <map>/town/timelines/<id>.txt (a difference fails, as does an input not modelled
+          yet), and the whole screen written as <dir>/ours/t<ms>.png wherever ours changed or the
+          timeline holds a screen, our numbers as <dir>/ours.txt.
   window <sequence | situation | --record <r.jsonl> --record-map <map.h3m> [--packs <dir>]>
          [--keys <file>] [--scale <n>] [--vsync] [--fullscreen]
          [--drawn-cursor] [--mute] [--cues <file>] [--bugs fixed|original] [--install <dir>]
@@ -270,6 +280,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "town-frames" => {
+            match town_frames::Options::parse(rest) {
+                Ok(options) => town_frames::run(&options),
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some((command, rest)) if command == "window" => match window::Options::parse(rest) {
             Ok(options) => window::run(&options),
             Err(message) => {

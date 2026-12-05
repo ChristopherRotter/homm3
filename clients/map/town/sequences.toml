@@ -3,7 +3,10 @@
 # at `town` (Red's) clicked open in the town list at the frozen clock (the sequence's 0), then
 # `ms` milliseconds stepped one at a time with the `inputs` at theirs; `outlines` Town Outlines
 # (1 when left out). timelines/<id>.txt holds the timeline as last recorded (`h3map.py
-# town-frames`), timelines/<id>-live.toml the live part at the opening's first frame step.
+# town-frames`), timelines/<id>-live.toml the live part at the opening's first frame step. Since
+# M7 T2c1 `h3map.py drawn` replays each by ours (`h3-map-view town-frames`) against its timeline
+# (timelines/drawn.txt ours' frames): `drawn = false` one ours does not draw yet (the held boxes
+# and the left presses T2c2's; a selection, the switches and Space T2c3's).
 
 [[sequence]]
 id = "dungeon-opening"
@@ -46,6 +49,7 @@ inputs = [
 # is down; the Fountain's with the Mystic Pond's lines.
 [[sequence]]
 id = "rampart-right"
+drawn = false
 situation = "rampart-all"
 town = [20, 20]
 ms = 1800
@@ -112,6 +116,7 @@ inputs = [
 # Help.txt boxes; an empty cell's nothing.
 [[sequence]]
 id = "castle-panel-right"
+drawn = false
 situation = "castle-heroes"
 town = [20, 20]
 ms = 4400
@@ -143,6 +148,7 @@ inputs = [
 # dwellings; the seventh cell's hover and box beside it.
 [[sequence]]
 id = "dungeon-portal-cells"
+drawn = false
 situation = "dungeon-portal"
 town = [20, 20]
 ms = 2500
@@ -177,6 +183,7 @@ inputs = [
 # (or their box), an enabled arrow held right; five towns, the last shown (the list's top 2).
 [[sequence]]
 id = "list-five-left"
+drawn = false
 situation = "list-five"
 town = [18, 18]
 ms = 2400
@@ -199,6 +206,7 @@ inputs = [
 # stack, the split mode's frames on the empty slots and the slots of the same creature.
 [[sequence]]
 id = "castle-split"
+drawn = false
 situation = "castle-heroes"
 town = [20, 20]
 ms = 1300
@@ -214,6 +222,7 @@ inputs = [
 # screen; the music asked for at the opening and at the switch (xdd.c's 13.).
 [[sequence]]
 id = "list-three-slot"
+drawn = false
 situation = "list-three"
 town = [20, 10]
 ms = 1300
@@ -229,6 +238,7 @@ inputs = [
 # to the last, Down there (nothing).
 [[sequence]]
 id = "list-three-keys"
+drawn = false
 situation = "list-three"
 town = [20, 10]
 ms = 3400
@@ -251,6 +261,7 @@ inputs = [
 # three times (the list's top moved when the place leaves the view), a slot clicked.
 [[sequence]]
 id = "list-five-keys"
+drawn = false
 situation = "list-five"
 town = [18, 18]
 ms = 3400
@@ -272,6 +283,7 @@ inputs = [
 # play_music drops it) and of another.
 [[sequence]]
 id = "list-pair-music"
+drawn = false
 situation = "list-pair"
 town = [20, 10]
 ms = 1700
@@ -286,6 +298,7 @@ inputs = [
 # T1b2b (design §7.8): Space swaps the garrison hero and the visitor, twice.
 [[sequence]]
 id = "castle-space"
+drawn = false
 situation = "castle-heroes"
 town = [20, 20]
 ms = 1200

@@ -962,6 +962,137 @@ id = "map.garrison.count"
 args = { count = "number" }
 original = [{ at = "EXE:0x660A1C", printf = ["count"] }]
 
+# The town screen's hover (E24 M7 T2c1; docs/epics/E24-design-m7.md §7.3, §7.8, §7.16:
+# `town_screen_hover` 0x5C77A0, TCOMMAND.TXT's records by `town_command_texts` 0x6A5D84, the
+# record n its line n + 1). A building's generic word (the guilds, the Tavern, the Shipyard and its
+# ship, the Fort, the Citadel, the Castle, the halls, the Marketplace, the Silo, the Blacksmith; the
+# hall's and the fort's icons name theirs so too).
+[[key]]
+id = "map.town.building"
+contexts = ["mage-guild", "tavern", "shipyard", "fort", "citadel", "castle", "village-hall", "town-hall", "city-hall", "capitol", "marketplace", "silo", "blacksmith"]
+original = [
+    { form = "mage-guild", at = "TCOMMAND:14" },
+    { form = "tavern", at = "TCOMMAND:16" },
+    { form = "shipyard", at = "TCOMMAND:17" },
+    { form = "fort", at = "TCOMMAND:28" },
+    { form = "citadel", at = "TCOMMAND:29" },
+    { form = "castle", at = "TCOMMAND:18" },
+    { form = "village-hall", at = "TCOMMAND:20" },
+    { form = "town-hall", at = "TCOMMAND:22" },
+    { form = "city-hall", at = "TCOMMAND:23" },
+    { form = "capitol", at = "TCOMMAND:24" },
+    { form = "marketplace", at = "TCOMMAND:26" },
+    { form = "silo", at = "TCOMMAND:27" },
+    { form = "blacksmith", at = "TCOMMAND:19" },
+]
+
+# A special building's own name (17, 21 to 23 and the Grail's 26; BLDGSPEC's record
+# 11 × faction + building − 17, as `town_building_name` 0x4610E0), by `<faction>-<building>`.
+[[key]]
+id = "map.town.special"
+contexts = [
+    "castle-17", "castle-21", "castle-22", "castle-23", "castle-26", "rampart-17", "rampart-21", "rampart-22",
+    "rampart-23", "rampart-26", "tower-17", "tower-21", "tower-22", "tower-23", "tower-26", "inferno-17",
+    "inferno-21", "inferno-22", "inferno-23", "inferno-26", "necropolis-17", "necropolis-21", "necropolis-22", "necropolis-23",
+    "necropolis-26", "dungeon-17", "dungeon-21", "dungeon-22", "dungeon-23", "dungeon-26", "stronghold-17", "stronghold-21",
+    "stronghold-22", "stronghold-23", "stronghold-26", "fortress-17", "fortress-21", "fortress-22", "fortress-23", "fortress-26",
+    "conflux-17", "conflux-21", "conflux-22", "conflux-23", "conflux-26",
+]
+original = [
+    { form = "castle-17", at = "BLDGSPEC:0" },
+    { form = "castle-21", at = "BLDGSPEC:4" },
+    { form = "castle-22", at = "BLDGSPEC:5" },
+    { form = "castle-23", at = "BLDGSPEC:6" },
+    { form = "castle-26", at = "BLDGSPEC:9" },
+    { form = "rampart-17", at = "BLDGSPEC:11" },
+    { form = "rampart-21", at = "BLDGSPEC:15" },
+    { form = "rampart-22", at = "BLDGSPEC:16" },
+    { form = "rampart-23", at = "BLDGSPEC:17" },
+    { form = "rampart-26", at = "BLDGSPEC:20" },
+    { form = "tower-17", at = "BLDGSPEC:22" },
+    { form = "tower-21", at = "BLDGSPEC:26" },
+    { form = "tower-22", at = "BLDGSPEC:27" },
+    { form = "tower-23", at = "BLDGSPEC:28" },
+    { form = "tower-26", at = "BLDGSPEC:31" },
+    { form = "inferno-17", at = "BLDGSPEC:33" },
+    { form = "inferno-21", at = "BLDGSPEC:37" },
+    { form = "inferno-22", at = "BLDGSPEC:38" },
+    { form = "inferno-23", at = "BLDGSPEC:39" },
+    { form = "inferno-26", at = "BLDGSPEC:42" },
+    { form = "necropolis-17", at = "BLDGSPEC:44" },
+    { form = "necropolis-21", at = "BLDGSPEC:48" },
+    { form = "necropolis-22", at = "BLDGSPEC:49" },
+    { form = "necropolis-23", at = "BLDGSPEC:50" },
+    { form = "necropolis-26", at = "BLDGSPEC:53" },
+    { form = "dungeon-17", at = "BLDGSPEC:55" },
+    { form = "dungeon-21", at = "BLDGSPEC:59" },
+    { form = "dungeon-22", at = "BLDGSPEC:60" },
+    { form = "dungeon-23", at = "BLDGSPEC:61" },
+    { form = "dungeon-26", at = "BLDGSPEC:64" },
+    { form = "stronghold-17", at = "BLDGSPEC:66" },
+    { form = "stronghold-21", at = "BLDGSPEC:70" },
+    { form = "stronghold-22", at = "BLDGSPEC:71" },
+    { form = "stronghold-23", at = "BLDGSPEC:72" },
+    { form = "stronghold-26", at = "BLDGSPEC:75" },
+    { form = "fortress-17", at = "BLDGSPEC:77" },
+    { form = "fortress-21", at = "BLDGSPEC:81" },
+    { form = "fortress-22", at = "BLDGSPEC:82" },
+    { form = "fortress-23", at = "BLDGSPEC:83" },
+    { form = "fortress-26", at = "BLDGSPEC:86" },
+    { form = "conflux-17", at = "BLDGSPEC:88" },
+    { form = "conflux-21", at = "BLDGSPEC:92" },
+    { form = "conflux-22", at = "BLDGSPEC:93" },
+    { form = "conflux-23", at = "BLDGSPEC:94" },
+    { form = "conflux-26", at = "BLDGSPEC:97" },
+]
+
+# A dwelling's or a horde's: "Recruit %s" with its creature's plural (TCOMMAND 21).
+[[key]]
+id = "map.town.recruit"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:21", printf = ["creature"] }]
+
+# The panel's (design §7.8): a list slot's town (TCOMMAND 4), Exit (TCOMMAND 8), the income
+# (GENRLTXT 256), a creature cell's (GENRLTXT 589 with the creature's singular:
+# `town_creature_panel` 0x5C5B40 sets it). Split's and the bars' texts are the garrison bars'
+# (`map.garrison.hint.*`, M6's army dialog's keys).
+[[key]]
+id = "map.town.view"
+args = { town = "text" }
+original = [{ at = "TCOMMAND:4", printf = ["town"] }]
+
+[[key]]
+id = "map.town.exit"
+original = [{ at = "TCOMMAND:8" }]
+
+[[key]]
+id = "map.town.daily-income"
+original = [{ at = "GENRLTXT:256" }]
+
+[[key]]
+id = "map.town.growth-hint"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:589", printf = ["creature"] }]
+
+# The resource bar's amounts and areas (`resource_bar_create` 0x558BA0: the areas 1009 to 1015
+# before each amount) and its date: Help.txt's short texts of `adventure_hints` 0x6A56E0's pairs by
+# `resource_bar_hint_pairs` 0x642E70 (the pair p Help.txt's record 291 + p: wood 19 … gems 24, gold
+# 18, the date 25).
+[[key]]
+id = "map.town.resource-hint"
+contexts = ["wood", "mercury", "ore", "sulfur", "crystal", "gems", "gold", "date"]
+original = [
+    { form = "wood", at = "HELP:310" },
+    { form = "mercury", at = "HELP:311" },
+    { form = "ore", at = "HELP:312" },
+    { form = "sulfur", at = "HELP:313" },
+    { form = "crystal", at = "HELP:314" },
+    { form = "gems", at = "HELP:315" },
+    { form = "gold", at = "HELP:309" },
+    { form = "date", at = "HELP:316" },
+]
+
+
 # The date's status window (E24 M3 T5b2; docs/epics/E24-design.md §4.9, 0x450DD0): the day's or the
 # week's word and its number ("Day 3", "Week 2": the words `word.day`, `word.week`); the kingdom's
 # window (0x452B80): a row's label, the word of the viewer's team or of the others and a colon.
