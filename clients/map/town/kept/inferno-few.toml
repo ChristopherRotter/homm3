@@ -1,6 +1,7 @@
 # The original's town screen at the still (h3map.py town).
 at = 1050
 digest = "fe5710cdc9325a21"
+view = "035adab5a4605038"
 town = 0
 owner = 0
 faction = 3
