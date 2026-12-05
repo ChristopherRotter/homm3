@@ -14,7 +14,7 @@ use h3_contracts::PlayerId;
 use h3_kernel::{CanonicalHash, StateHasher};
 use h3_towns::WeekKind;
 
-use super::GameState;
+use super::{GameState, income};
 use crate::command::{AdventureSink, GameEvent, Sink};
 use crate::{GameRuleset, town};
 
@@ -258,12 +258,19 @@ impl GameState {
     /// -002, TWN-ROW-005; [`Self::pay_income`]'s), by resource in the core's order, saturating:
     /// the adventure's income of its mines and, with `week_start`, its armies' weekly resources,
     /// plus each of its heroes' on the map and its garrison heroes' `h3_heroes::daily_income`,
-    /// plus each of its towns' ([`crate::town::add_income`]; since E09 T68a with `week_start` its
-    /// Treasuries' gold of its gold now, TWN-TRS-001). Since E09 T39b1 factored out of the
-    /// day's start: the Thieves' Guild's income row reads its gold (TWN-TAV-008). Public since
-    /// E31 T2d (`cross-lane`, the ai lane's): the computer's turn start reads its income
-    /// (`ai_resource_weights` 0x428740 over `player_daily_income` 0x4B8AF0's +0x108).
+    /// plus each of its towns' ([`crate::town::add_income`]). Since E10 T15b (increment 3's
+    /// design note §47) as the original's `player_daily_income`: then, with the start's
+    /// parameters, a computer's factors by the game's difficulty (GAM-DIF-001, -002: a player whose
+    /// `human` is unset now, so a hand-over changes them; the quarter's and sevenths' day the
+    /// calendar's weekday today) and the handicap's cut (GAM-HCP-002), and last, with
+    /// `week_start`, its Treasuries' gold of its gold now (TWN-TRS-001, since E09 T68a) outside
+    /// both (TD-33). Since E09 T39b1 factored out of the day's start: the Thieves' Guild's income
+    /// row reads its gold (TWN-TAV-008). Public since E31 T2d (`cross-lane`, the ai lane's): the
+    /// computer's turn start reads its income (`ai_resource_weights` 0x428740 over
+    /// `player_daily_income` 0x4B8AF0's +0x108); both see the raised and cut income, as the
+    /// original's.
     // rule: GAM-RES-003, GAM-RES-004, GAM-RES-005, TWN-INC-001, TWN-INC-002, TWN-ROW-005
+    // rule: GAM-DIF-001, GAM-DIF-002, GAM-HCP-002
     pub fn day_income(&self, rules: &GameRuleset, player: PlayerId, week_start: bool) -> Vec<u32> {
         let (core, part) = (rules.core(), rules.adventure());
         let mut income = self.adventure.income(core, part, player, week_start);
@@ -279,7 +286,22 @@ impl GameState {
                 *entry = entry.saturating_add(amount);
             }
         }
-        town::add_income(self, rules.towns(), (player, week_start), &mut income);
+        let interest = town::add_income(self, rules.towns(), (player, week_start), &mut income);
+        if let (Some(params), Some(state)) =
+            (part.params().start(), self.players.get(player.index()))
+        {
+            let difficulty = usize::from(self.adventure.difficulty());
+            let computer = (!state.human)
+                .then(|| part.starting_resources().get(difficulty))
+                .flatten();
+            let weekday = self.weekday(rules);
+            income::scale(&mut income, params, (computer, state.handicap), weekday);
+        }
+        if let Some((at, gold)) = interest
+            && let Some(entry) = income.get_mut(at)
+        {
+            *entry = entry.saturating_add(gold);
+        }
         income
     }
 

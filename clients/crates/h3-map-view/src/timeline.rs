@@ -7215,7 +7215,9 @@ impl Loop {
         let middle = column == self.rules.middle;
         self.show_hint(hover.hint(tile, middle, selection));
         let cursor = match &costs {
-            Some(reach) => hover.cursor_by(tile, selection, Some(&reach.costs)),
+            Some(reach) => {
+                hover.cursor_by(tile, selection, Some(&reach.costs), Some(&reach.guarded))
+            }
             None => hover.cursor(tile, selection, !self.walked),
         };
         self.cursor.frame = cursor.frame;

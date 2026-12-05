@@ -2,6 +2,39 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2a1 — The containers read in Rust (2026-12-04, `hota/e34-t2a1`, `shared/e34-t2a`)
+
+The user released T2a ahead of decision 4's wait and took the seam (HTA-Q3, decision 10): T2a1
+the paths and both containers, T2a2 the names. In a cloud clone, with `HotA.dat` and
+`Data/HotA.lod` staged into `original-data/hota/install/` (their SHA-256 as `E34-installation.md`
+§1 has them).
+
+- **Paths** (`shared/e34-t2a`): `lanes.toml` gives the hota lane `packs/hota/`,
+  `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*`; the global HANDOFF's row.
+- **`h3_harvest::hota::dat`:** `read` returns 1.8.1's `HDAT` v2 entries borrowing the file (key,
+  path, strings, record, numbers). Every count is checked against the bytes left before it
+  allocates; a version other than 2, a record flag other than 0 or 1 (the tool took any non-zero)
+  and bytes after the last entry are refused.
+- **`h3_harvest::hota::lod`:** `HashedLod::parse` (the key at offset 12, a plain key refused, the
+  directory un-xored, each data range checked against the file), `read` (through
+  `h3_formats::lod::read_entry`, so the inflate limits are the plain reader's), `find` by a name's
+  hash (the game's lookup), `fnv1a`, and `sniff` (the tool's content kinds, in its order).
+- **`hota::check_installation`** (called by the crate's `original_data` example, so `cargo xtask
+  verify --with-original-data` runs it; skipped with a note when `original-data/hota/install/` is
+  not staged): `HotA.dat` reads whole with 433 entries; `HotA.lod` has kind 200, 5 232 entries and
+  key 0xB5A4D744, the entries tile the file exactly, each flag byte is 3 exactly when the entry is
+  compressed, all 3 869 compressed entries inflate to their size. About 11 s in a debug build.
+- **Acceptance (T2a1's part):** `examples/hota_list.rs` against the tools on the user's files:
+  `hota_list dat` equals `hota_dat.py list` byte for byte (433 lines); `hota_list lod` equals
+  `hota_lod.py list`'s columns 1 to 5 (index, hash, size, compressed size, kind) on all 5 232
+  lines and its header's kind, count and key.
+- **Found:** the 5 232 hashes are all distinct (a lookup by name is never ambiguous); every flag
+  byte agrees with its entry's compressed size; `HotA.dat`'s record flags are all 0 or 1.
+- **Inbox settled:** E18's three notes and the battle lane's (L1's Cannon row into T2c, E18's
+  shape into T2b, E35's switch column into T2e; CT-29 answered by this reader), archived.
+- **Next, T2a2:** the names (`hota_lod.py`'s `candidates`, `bare_tokens`, `town_variants`,
+  `expand`, `resolve`), with the tool's whole listing as acceptance.
+
 ## M1 T1d — The checkpoint with the user (2026-11-30, `hota/e34-t1d`)
 
 M1 closed with the user (HTA-Q2; one `AskUserQuestion` round of four, a recommendation each),

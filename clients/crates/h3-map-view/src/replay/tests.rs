@@ -377,7 +377,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
         stand,
         &Arc::new(Reach {
             paths: vec![path],
-            costs: BTreeMap::new(),
+            ..Reach::default()
         }),
     );
     assert_eq!(r.reach_asked(), None);

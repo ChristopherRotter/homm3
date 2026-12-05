@@ -51,6 +51,7 @@ mod end;
 mod goals;
 mod hill_fort;
 mod hire;
+pub(crate) mod income;
 mod levels;
 mod manage;
 mod market;

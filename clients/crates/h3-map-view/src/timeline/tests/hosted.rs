@@ -58,6 +58,7 @@ fn east_reach() -> Arc<Reach> {
         costs: (18..=21)
             .map(|x| ((x, 17), 100 * (x as u32 - 17)))
             .collect(),
+        ..Reach::default()
     })
 }
 
@@ -105,6 +106,7 @@ fn turning_reach() -> Arc<Reach> {
             vec![arrow(18, 17, 20), arrow(17, 16, 1)],
         ],
         costs: [((18, 17), 100), ((17, 16), 241)].into_iter().collect(),
+        ..Reach::default()
     })
 }
 
@@ -320,12 +322,38 @@ fn the_cursor_over_the_view_by_the_host_s_reach() {
     };
     // Reached today: the attack's first day, the start's facts' second not read.
     let today = Reach {
-        paths: Vec::new(),
         costs: [((5, 4), 50)].into_iter().collect(),
+        ..Reach::default()
     };
     assert_eq!(cursor(today), frame::ATTACK);
     // Not reached today: the arrow (MCL-Q37: no later day's cost).
     assert_eq!(cursor(Reach::default()), rules(Bugs::Fixed).arrow);
+}
+
+#[test]
+fn the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach() {
+    // E24 M5 T11d (the third hand test: no attack beside the Griffins): in play the tiles a
+    // monster guards are the host's reach's (the engine's `Moves::guarded`, MCL-Q37 (a)), not
+    // the start's facts' (a record's start writes none; this fixture's mark (4, 4)): a plain
+    // tile reached today the attack where the reach says it is guarded, else the move.
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    l.moves = Some(Arc::new(Vec::new()));
+    l.host = Some(Arc::new(Hosted::default()));
+    let cursor = |guarded: &[(i32, i32)]| {
+        let mut l = l.clone();
+        let reach = Reach {
+            costs: [((4, 4), 50)].into_iter().collect(),
+            guarded: guarded.iter().copied().collect(),
+            ..Reach::default()
+        };
+        l.add_reach(stand(0), &Arc::new(reach));
+        l.run(1, &[Action::Pointer(on(4, 4))]).unwrap();
+        l.state(1).cursor.frame
+    };
+    assert_eq!(cursor(&[(4, 4)]), frame::ATTACK);
+    assert_eq!(cursor(&[(4, 5)]), frame::MOVE);
+    assert_eq!(cursor(&[]), frame::MOVE);
 }
 
 #[test]
