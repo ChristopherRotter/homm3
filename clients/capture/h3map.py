@@ -4424,12 +4424,19 @@ RECRUIT_QUESTION = 0x63DB40
 RECRUIT_CREATURES = 534
 # Its items by the inputs' names (h3-map-view recruit's), the bar (559) for its arrows, a card's
 # frame (538 + i) by `card:<i>`.
-RECRUIT_ITEMS = {"max": 532, "recruit": 30722, "cancel": 30721, "amount": 526, "background": 0}
+RECRUIT_ITEMS = {"max": 532, "recruit": 30722, "cancel": 30721, "amount": 526, "background": 0,
+                 "ok": 30722}
 RECRUIT_BAR, RECRUIT_CARDS = 559, 538
 RECRUIT_KEYS = {"backspace": "BackSpace", "home": "Home", "end": "End", "enter": "Return",
                 "escape": "Escape", "m": "m"}
-RECRUIT_VERBS = ("hover", "click", "press", "move", "release", "type", "key")
-RECRUIT_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "why"}
+RECRUIT_VERBS = ("hover", "click", "press", "move", "release", "rpress", "rrelease", "type",
+                 "key")
+RECRUIT_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "closed", "camp",
+                     "why"}
+# E24 M6 T2b: a card's creature dialog's box (`creature_type_dialog_create` 0x5F4210 at (119, 32),
+# 298 x 311) and a Refugee Camp's class (its creature written into the game, `recruit_camp`).
+RECRUIT_TYPE_BOX = [119, 32, 298, 311]
+RECRUIT_CAMP_CLASS = 78
 
 
 def recruit_entries(only=None):
@@ -4441,8 +4448,8 @@ def recruit_entries(only=None):
             raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step")
         for step in e.get("inputs", []):
             verb, _, arg = step.partition(":")
-            if verb not in RECRUIT_VERBS or (verb == "release") != (step == "release") or (
-                    verb == "key" and arg not in RECRUIT_KEYS):
+            if verb not in RECRUIT_VERBS or (verb in ("release", "rrelease")) != (
+                    step in ("release", "rrelease")) or (verb == "key" and arg not in RECRUIT_KEYS):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
         if e.get("pointer", "park") not in ("park", "keep"):
             raise ValueError(f"{e['id']}: `pointer` is park or keep")
@@ -4455,8 +4462,9 @@ def recruit_entries(only=None):
 
 def recruit_point(mem, corner, spot):
     """The screen's point of an input's `spot` in the original's recruit dialog at `corner`: an
-    item's centre by name (a card's frame by `card:<i>`), the bar's arrows' (its first and last
-    16 pixels), or `x,y` from the dialog's corner."""
+    item's centre by name, the topmost box's (`ok` a box's over the dialog; a card's frame by
+    `card:<i>`), the bar's arrows' (its first and last 16 pixels), or `x,y` from the dialog's
+    corner."""
     if spot in RECRUIT_ITEMS:
         return h3adv.item_centre(mem, RECRUIT_ITEMS[spot])
     if spot.startswith("card:"):
@@ -4468,20 +4476,37 @@ def recruit_point(mem, corner, spot):
     return corner[0] + x, corner[1] + y
 
 
-def recruit_capture(entry, out):
-    """One recording (E24 M6 T2a): the situation staged, Red's one hero stepped by the arrow key
-    onto the source, its hire question accepted by Enter, the clock frozen once the dialog shows
-    (its window's vtable 0x640C4C), the pointer parked; each input given and the frozen clock
-    stepped after it. Returns the screen (dumped, `recruit.xwd`), the dialog's box (None once
-    closed), the pointer kept over it (None when parked) and each card's creature's [group,
-    frame]."""
+def recruit_camp(mem, camp):
+    """A Refugee Camp's creature and count written into the original's game (E24 M6 T2b: the
+    engine's, `camp` [number, count] as ours drew them at the map's start): the one class-78
+    object's entrance tile's word (the count) and subclass (the creature)."""
+    anchors = [o["anchor"] for o in mem.objects() if o["class"] == RECRUIT_CAMP_CLASS]
+    if len(anchors) != 1:
+        raise ValueError(f"{len(anchors)} Refugee Camps, not one")
+    mem.write_camp(*anchors[0], creature=camp[0], count=camp[1])
+
+
+def recruit_capture(entry, out, camp=None):
+    """One recording (E24 M6 T2a): the situation staged (since T2b a Refugee Camp's creature and
+    count `camp` written), Red's one hero stepped by the arrow key onto the source, its hire
+    question accepted by Enter, the clock frozen once the dialog shows (its window's vtable
+    0x640C4C), the pointer parked; each input given and the frozen clock stepped after it. Since
+    T2b the inputs may open windows over the dialog (a card's creature dialog, modal or held; the
+    no-room box) or close it (`closed`: the purchase of a source of one creature, Cancel).
+    Returns the screen (dumped, `recruit.xwd`), the topmost box (None once closed), the pointer
+    kept over it (None when parked), each card's creature's [group, frame], the creature dialog's
+    picture's [group, frame] while it shows (None else), once closed the hero's army
+    (`slot:creature:count`) and the treasury after (seven amounts), and the dialog's corner."""
     path = RECRUIT / f"{entry['situation']}.toml"
     game, mem, _, _ = stage(path, out)
-    held = []
+    buttons = []
     try:
         player = mem.player(mem.current_player())
         if len(player["heroes"]) != 1:
             raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        index = player["heroes"][0]
+        if camp is not None:
+            recruit_camp(mem, camp)
         game.move(*CREATURE_PARK)
         game.key(ARMY_STEPS[entry["step"]], 0.5)
         h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") in (RECRUIT_QUESTION,
@@ -4495,87 +4520,133 @@ def recruit_capture(entry, out):
         time.sleep(0.5)
         game.clock("freeze")
         creature_settle(game)
-        box = mem.dialog()["box"]
+        window = mem.dialog()
+        box = window["box"]
         corner = box[:2]
-        pointer = None
+        pointer, picture = None, None
         for step in entry.get("inputs", []):
             verb, _, arg = step.partition(":")
-            if verb in ("hover", "click", "press", "move"):
+            if verb in ("hover", "click", "press", "move", "rpress"):
                 pointer = recruit_point(mem, corner, arg)
                 game.move(*pointer)
                 time.sleep(0.2)
                 if verb == "click":
                     h3drive.run("xdotool", "click", "1")
-                elif verb == "press":
-                    h3drive.run("xdotool", "mousedown", "1")
-                    held.append(1)
-            elif verb == "release":
-                h3drive.run("xdotool", "mouseup", "1")
-                held.remove(1)
+                elif verb in ("press", "rpress"):
+                    button = "1" if verb == "press" else "3"
+                    h3drive.run("xdotool", "mousedown", button)
+                    buttons.append(button)
+            elif verb in ("release", "rrelease"):
+                button = "1" if verb == "release" else "3"
+                h3drive.run("xdotool", "mouseup", button)
+                buttons.remove(button)
             elif verb == "type":
                 for c in arg:
                     game.key(c)
             else:
                 game.key(RECRUIT_KEYS[arg])
             creature_settle(game)
-        if not held and (entry.get("pointer", "park") == "park" or pointer is None):
+            # A card's creature dialog's picture while it shows.
+            top = mem.dialog() or {}
+            if top.get("box") == RECRUIT_TYPE_BOX:
+                picture = next((i["at"] for i in mem.dialog_items()
+                                if i["id"] == CREATURE_PICTURE), None)
+            elif top.get("vtable") == h3mem.RECRUIT_DIALOG:
+                picture = None
+        if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
             game.move(*CREATURE_PARK)
             pointer = None
             creature_settle(game)
-        shown = (mem.dialog() or {}).get("vtable") == h3mem.RECRUIT_DIALOG
-        creatures = []
-        if shown:
-            items = {i["id"]: i["at"] for i in mem.dialog_items()}
+        top = mem.dialog() or {}
+        creatures, kind, after = [], None, None
+        if entry.get("closed"):
+            if top.get("vtable") in (h3mem.RECRUIT_DIALOG, RECRUIT_QUESTION):
+                raise RuntimeError(f"{entry['id']}: the recruit dialog did not close ({top})")
+            hero = " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(mem.hero(index)["slots"])
+                            if t >= 0)
+            treasury = " ".join(str(v) for v in
+                                mem.player(mem.current_player())["resources"].values())
+            after = {"hero": hero, "treasury": treasury}
+        else:
+            if not top:
+                raise RuntimeError(f"{entry['id']}: the recruit dialog closed")
+            # The cards' creatures of the dialog under what shows over it (its loop or the held
+            # popup's runs no procedure of the dialog's: they stand).
+            items = {i["id"]: i["at"] for i in mem.dialog_items(window)}
             for k in range(4):
                 at = items.get(RECRUIT_CREATURES + k)
                 if at:
                     creatures.append([mem.i32(at + CREATURE_GROUP), mem.i32(at + CREATURE_FRAME)])
+            if picture is not None:
+                kind = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         cap = game.settled()
         game.dump(out / "recruit.xwd")
         if not np.array_equal(h3drive.xwd565((out / "recruit.xwd").read_bytes()), cap):
             raise RuntimeError("the screen changed at the frozen clock")
     finally:
-        for button in held:
-            h3drive.run("xdotool", "mouseup", str(button))
+        for button in buttons:
+            h3drive.run("xdotool", "mouseup", button)
         game.stop()
-    return cap, (box if shown else None), pointer, creatures
+    return (cap, (None if entry.get("closed") else top["box"]), pointer, creatures, kind, after,
+            corner)
 
 
 def recruit_ours_input(step, corner):
     """An input as h3-map-view recruit takes it: a point from the dialog's corner on the screen."""
     verb, _, spot = step.partition(":")
-    if verb in ("hover", "click", "press", "move") and "," in spot:
+    if verb in ("hover", "click", "press", "move", "rpress") and "," in spot:
         x, y = (int(v) for v in spot.split(","))
         return f"{verb}:{corner[0] + x},{corner[1] + y}"
     return step
 
 
-def recruit_ours(entry, corner, png, creatures):
+def recruit_ours(entry, corner, png, creatures, kind=None):
     """Ours of `entry` (`h3-map-view recruit`, from the engine's view) into `png`, its inputs'
-    points from `corner` (the original's dialog's), each card's creature at `creatures`' [group,
-    frame]: its box (None once answered) and its other lines."""
+    points from `corner` (the original's dialog's), each card's creature at `creatures'` [group,
+    frame], the creature dialog's picture at `kind`: its boxes (the dialog's first; none once
+    closed) and its lines."""
     args = [str(RECRUIT / f"{entry['situation']}.toml"), "--step", entry["step"],
             "--out", str(png)]
     for group, frame in creatures:
         args += ["--shown", f"{group},{frame}"]
+    if kind is not None:
+        args += ["--type-shown", f"{kind[0]},{kind[1]}"]
     for step in entry.get("inputs", []):
         args += ["--input", recruit_ours_input(step, corner)]
-    held = sum(1 if s.split(":")[0] == "press" else -1 if s == "release" else 0
-               for s in entry.get("inputs", []))
-    if entry.get("pointer", "park") == "park" and not held:
+    held = sum(1 if s.split(":")[0] in ("press", "rpress") else -1 if s in ("release", "rrelease")
+               else 0 for s in entry.get("inputs", []))
+    if entry.get("pointer", "park") == "park" and not held and not entry.get("closed"):
         args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
     done = run(MAP_VIEW, "recruit", *args)
-    box = next(([int(v) for v in line.split()[1:]] for line in done.splitlines()
-                if line.startswith("box ")), None)
-    return box, [line for line in done.splitlines() if not line.startswith("box ")]
+    boxes = [[int(v) for v in line.split()[1:]] for line in done.splitlines()
+             if line.startswith("box ")]
+    return boxes, [line for line in done.splitlines() if not line.startswith("box ")]
 
 
-def recruit_digest(screen, box, lines, pointer):
-    """The digest of ours: the pixels inside `box` (the cursor's square masked), or its answer's
-    lines once answered."""
-    if box is None:
-        return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:16]
-    return creature_digest(split_masked(screen, pointer), [box])
+def recruit_camp_of(entry, out):
+    """The Refugee Camp's creature and count the engine drew for `entry` (ours' first card, E24
+    M6 T2b: `card 0 <number> <count>`), None for an entry without `camp`."""
+    if not entry.get("camp"):
+        return None
+    _, lines = recruit_ours({**entry, "inputs": []}, [143, 16], out / "camp.png", [])
+    card = next((line.split() for line in lines if line.startswith("card 0 ")), None)
+    if card is None:
+        raise RuntimeError(f"{entry['id']}: ours drew no card")
+    return [int(card[2]), int(card[3])]
+
+
+def recruit_lines_digest(lines):
+    """The digest of ours once closed (E24 M6 T2b): its army and treasury lines, in order."""
+    text = "\n".join(line for line in lines if line.startswith(("army ", "treasury ")))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def recruit_digest(screen, boxes, lines, pointer):
+    """The digest of ours: the pixels inside `boxes` in order (the cursor's square masked), or its
+    army and treasury lines once closed."""
+    if not boxes:
+        return recruit_lines_digest(lines)
+    return creature_digest(split_masked(screen, pointer), boxes)
 
 
 def recruit_drawn_digests():
@@ -4585,32 +4656,37 @@ def recruit_drawn_digests():
     digests = {}
     for line in path.read_text().splitlines():
         if line and not line.startswith("#"):
-            ident, digest, corner, pointer, creatures = line.split()
+            ident, digest, corner, pointer, creatures, *kind = line.split()
             digests[ident] = (digest, [int(v) for v in corner.split(",")],
                               None if pointer == "-" else [int(v) for v in pointer.split(",")],
                               [] if creatures == "-" else
-                              [[int(v) for v in c.split(",")] for c in creatures.split(";")])
+                              [[int(v) for v in c.split(",")] for c in creatures.split(";")],
+                              [int(v) for v in kind[0].split(",")] if kind else None)
     return digests
 
 
 def write_recruit_digests(digests):
     lines = ["# Ours of each recruit dialog recorded (h3map.py recruit --record): the digest of the",
-             "# pixels inside its box (the cursor's square at a kept pointer masked) or, once",
-             "# answered, of its lines; the original's dialog corner the inputs' points are from,",
-             "# the pointer kept (`-`: parked) and each card's creature's group and frame as the",
-             "# original showed it. `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- <g>,<f>;...|-`."]
-    for ident, (digest, corner, pointer, creatures) in sorted(digests.items()):
+             "# pixels inside its boxes (the cursor's square at a kept pointer masked) or, once",
+             "# closed, of its army and treasury lines; the original's dialog corner the inputs'",
+             "# points are from, the pointer kept (`-`: parked), each card's creature's group and",
+             "# frame as the original showed it and a card's creature dialog's picture's, if it",
+             "# shows. `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- <g>,<f>;...|- [<g>,<f>]`."]
+    for ident, (digest, corner, pointer, creatures, kind) in sorted(digests.items()):
         kept = "-" if pointer is None else f"{pointer[0]},{pointer[1]}"
         cards = ";".join(f"{g},{f}" for g, f in creatures) or "-"
-        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept} {cards}")
+        shown = "" if kind is None else f" {kind[0]},{kind[1]}"
+        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept} {cards}{shown}")
     (RECRUIT / "drawn.txt").write_text("\n".join(lines) + "\n")
 
 
 def recruit_drawn_one(e, kept, out):
     """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
-    box, lines = recruit_ours(e, kept[1], out / "ours.png", kept[3])
+    boxes, lines = recruit_ours(e, kept[1], out / "ours.png", kept[3], kept[4])
+    if bool(e.get("closed")) != (not boxes):
+        return "CHANGED", None
     ours = h3cap.png565(out / "ours.png")
-    digest = recruit_digest(ours, box, lines, kept[2])
+    digest = recruit_digest(ours, boxes, lines, kept[2])
     return ("same" if digest == kept[0] else "CHANGED"), digest
 
 
@@ -4640,7 +4716,8 @@ def drawn_recruit(base, record):
             continue
         failed += verdict != "same"
         print(f"recruit {e['id']}: {verdict}", flush=True)
-        digests[e["id"]] = (digest, kept[1], kept[2], kept[3])
+        if digest is not None:
+            digests[e["id"]] = (digest, kept[1], kept[2], kept[3], kept[4])
     if record and not broken:
         write_recruit_digests(digests)
     return failed, broken
@@ -4649,8 +4726,10 @@ def drawn_recruit(base, record):
 def run_recruit(rest):
     """`recruit` (E24 M6 T2a): every recording of clients/map/recruit/set.toml (or one) shown in
     the original and drawn by ours; open, the boxes the same and the differing pixels inside
-    against the entry's `differing`; with `--record` ours' digests written (drawn.txt). With
-    `--drawn` ours alone against drawn.txt (no Wine)."""
+    against the entry's `differing`; with `--record` ours' digests written (drawn.txt). Since
+    T2b a window over the dialog compared inside its box too, an entry `closed` compared by the
+    hero's army and the treasury after, and an entry's `camp` the engine's Refugee Camp written
+    into the original's game first. With `--drawn` ours alone against drawn.txt (no Wine)."""
     only = rest[rest.index("--only") + 1] if "--only" in rest else None
     base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_RECRUIT
     drawn_only, record = "--drawn" in rest, "--record" in rest
@@ -4671,47 +4750,56 @@ def run_recruit(rest):
                 failed += verdict != "same"
                 print(f"{e['id']}: {verdict}", flush=True)
                 continue
+            camp = recruit_camp_of(e, out)
             for attempt in (1, 2):
                 try:
-                    cap, box, pointer, creatures = recruit_capture(e, out)
+                    cap, top, pointer, creatures, kind, after, corner = recruit_capture(
+                        e, out, camp)
                     break
                 except (TimeoutError, RuntimeError, OSError, struct.error) as err:
                     if attempt == 2:
                         raise
                     print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
                           flush=True)
-            corner = (box or [143, 16, 0, 0])[:2]
-            ours_box, lines = recruit_ours(e, corner, out / "ours.png", creatures)
+            boxes, lines = recruit_ours(e, corner, out / "ours.png", creatures, kind)
         except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
             failed += 1
             print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
             continue
-        ours = h3cap.png565(out / "ours.png")
         np.save(out / "cap.npy", cap)
+        if e.get("closed"):
+            hero, treasury = army_line(lines, "army hero"), army_line(lines, "treasury")
+            same = not boxes and hero == after["hero"] and treasury == after["treasury"]
+            print(f"{e['id']}: the hero's {after['hero']!r} (ours {hero!r}), the treasury "
+                  f"{after['treasury']!r} (ours {treasury!r}), {lines}", flush=True)
+            verdict = "ok" if same else "CHANGED"
+            failed += verdict != "ok"
+            print(f"{e['id']}: {verdict}", flush=True)
+            if record and same:
+                digests[e["id"]] = (recruit_lines_digest(lines), corner, None, [], None)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
+        inside = np.zeros(cap.shape, dtype=bool)
+        for x, y, w, h in boxes:
+            inside[y:y + h, x:x + w] = True
+        differ = (theirs != mine) & inside
+        n = int(differ.sum())
+        same = bool(boxes) and boxes[0][:2] == corner and boxes[-1] == top
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        print(f"{e['id']}: {n} differing{where}, top box {top}"
+              f"{'' if same else f' (ours {boxes})'}, creatures {creatures}, kind {kind}, "
+              f"{lines}", flush=True)
         recorded = e.get("differing")
-        if box is None:
-            n, same = 1, False
-            print(f"{e['id']}: closed in the original (ours {lines})", flush=True)
-        else:
-            mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
-            x, y, w, h = box
-            differ = theirs[y:y + h, x:x + w] != mine[y:y + h, x:x + w]
-            n = int(differ.sum())
-            same = ours_box == box
-            where = ""
-            if n:
-                ys, xs = np.nonzero(differ)
-                where = f" in ({x + xs.min()}, {y + ys.min()}) to ({x + xs.max()}, {y + ys.max()})"
-            print(f"{e['id']}: {n} differing{where}, box {box}"
-                  f"{'' if same else f' (ours {ours_box})'}, creatures {creatures}, {lines}",
-                  flush=True)
-        verdict = ("new" if recorded is None else
-                   "ok" if n == recorded and same else "CHANGED")
+        verdict = "new" if recorded is None else "ok" if n == recorded and same else "CHANGED"
         failed += verdict != "ok"
         print(f"{e['id']}: {verdict}", flush=True)
         if record and same:
-            digests[e["id"]] = (recruit_digest(ours, ours_box, lines, pointer), corner,
-                                pointer and list(pointer), creatures)
+            digests[e["id"]] = (recruit_digest(ours, boxes, lines, pointer), corner,
+                                pointer and list(pointer), creatures, kind)
     if record:
         write_recruit_digests(digests)
     return 1 if failed else 0

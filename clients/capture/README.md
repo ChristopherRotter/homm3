@@ -2151,8 +2151,22 @@ situation's map begun by the engine in-process at the difficulty whose start the
 `resources` are, the hero stepped by the engine's `MoveHero`, the hire question accepted, the
 engine's hire in Red's colours, the same inputs; alone on black, the original's profile; its box
 and `recruit <card> <amount> <most>` printed). `--record` and `--drawn` as the army dialog's. A
-recording takes about 60 seconds. Recruit's click, Cancel's and a card's creature dialog end
-ours' inputs (`answer ...`): T2b's.
+recording takes about 60 seconds.
+
+Since E24 M6 T2b (the purchase) an input may also `rpress` a spot (the right button held to the
+capture: a card's creature dialog held; the pointer then not parked) and `rrelease`, and click
+`ok` (the OK of the box over the dialog: a card's creature dialog's, the no-room box's). A window
+over the dialog (the creature dialog at (119, 32), the no-room box) is compared inside its box
+too (ours lists its boxes, the dialog's first), the creature dialog's picture drawn at the group
+and frame the original shows at the capture (`--type-shown`, kept in `drawn.txt`'s sixth field);
+the cards' creatures are read from the dialog under it (they stand while it shows). An entry with
+`closed = true` ends with the dialog closed (a source of one creature's purchase, Cancel,
+Escape): no pixels, the hero's army and the treasury after compared instead (`army hero`,
+`treasury`), its digest those lines'. An entry with `camp = true` (a Refugee Camp's) runs ours
+first for the engine's creature and count drawn at the map's start (`card 0 <number> <count>`)
+and writes them into the original's game after the staging (`h3mem.write_camp`: the entrance
+tile's word and subclass). Ours plays Recruit as the engine's `HireAnswer::Buy` and Cancel as its
+`Close` in-process, each listed (`command`, `refused`, `opened`).
 
 ## The shell's screens
 

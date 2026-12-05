@@ -11,23 +11,29 @@ lane HANDOFF's (three sessions).
 
 - **E24 M6** (the hero's screens: the epic's M6 section and "The parallel plan"): **refined**
   2026-12-04 at T0 with the user (the log's "M6 T0"); **T1 done** (the army's parts: T1a #1406,
-  T1b1 #1416/#1427, T1b2 #1438, T1c1 #1446, T1c2 #1456). **T2** (the recruit dialog) cut by the user
-  2026-12-05 into T2a and T2b, the War Machine Factory taken in T2: **T2a done** (2026-12-05: the
-  dialog read but for its purchase, `h3_ui::recruit`, `h3_map_view::recruit`, `h3-map-view
-  recruit`, `h3map.py recruit`; eighteen recordings exact; PR **#1463**). **Next: T2b** (the
-  queue's entry: the purchase, the dialog in play, the War Machine Factory, a Refugee Camp's and
-  an ally's dialog, the cards' creature dialog, sub2's inbox told).
+  T1b1 #1416/#1427, T1b2 #1438, T1c1 #1446, T1c2 #1456); **T2 done** (the recruit dialog: T2a
+  #1463; **T2b** 2026-12-05, whole: the purchase, the dialog in play with the hire questions
+  asked, the War Machine Factory, a Refugee Camp, an ally's; thirty-nine recordings exact in all;
+  MCL-Q203). **Next: T3** (the hero screen; likely cut in three at its start: the facts, the
+  screen drawn, its actions; its facts' `cross-lane` consents given at T0).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
-  when it merges (T1c2's told; the recruit dialog's with T2b).
+  when it merges (T1c2's and T2b's told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q203**, **MCL-STUB-102**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q204**, **MCL-STUB-102**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1463** (T2a, `map-client/e24-m6-t2a`): watch it until it merges.
+- **Open pull requests:** T2b's (`map-client/e24-m6-t2b`): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-05, M6 T2b** (the PC's originals staged first, the setup's baseline green; Wine set
+  up). T2b taken whole (the user's choice). Read the purchase and `creature_type_dialog_create`;
+  built the dialog's answers as the engine's with its children (`h3_map_view::recruit::Open`), the
+  hire questions in play and the dialog hosted (`recruit_play`), the harness's `closed`, `camp`,
+  windows over the dialog; twenty-one recordings exact (the ally's after its situation got an
+  enemy: TRAPS). PR opened at the end.
 
 - **2026-12-05, M6 T2a** (the PC's originals staged first; `master`'s Clients build broken by
   #1456's test against #1450, sub2's #1458 merged in; Wine set up, the disk check's ballast sized
@@ -45,11 +51,3 @@ lane HANDOFF's (three sessions).
   `manage` and `view`, the status window's army after the close); the harness's new inputs and
   `closed` entries; twenty-two recordings exact at the first round; Leave Guards played in the
   window by `h3play.py` (`x11-utils` installed), its dialog exact against the captures. #1456.
-
-- **2026-12-05, M6 T1c1** (the PC's originals staged first; the setup's baseline only the
-  light gates, `master`'s Clients run green; Wine set up, the disk check's ballast kept by a
-  watcher). T1c cut with the user after checking its overlap with M7 T2b (the bars: sub2's,
-  being built: worked around, merged in from their branch, then `master` after #1443; the
-  selection's frames added to their module as their note asked). Read `garrison_dialog_create`
-  whole and its hover and procedure; built `h3_map_view::army` and `h3-map-view army`; the
-  harness's `army`; twenty-five recordings exact once ours was given the parked pointer's hover.

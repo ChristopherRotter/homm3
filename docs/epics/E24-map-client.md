@@ -208,7 +208,8 @@ today (`MCL-STUB-7`, narrowed per window).
   2026-12-05 (twenty-two recordings more exact, Leave Guards in play, MCL-Q202)); T2 the
   recruit dialog (cut at its start with the user: T2a the dialog read, drawn and recorded with
   its controls, **done** 2026-12-05 (eighteen recordings exact); T2b its purchase, the dialog in
-  play and the War Machine Factory); T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
+  play and the War Machine Factory, **done** 2026-12-05 (twenty-one recordings more exact, the
+  hire questions asked in play, MCL-Q203)); T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

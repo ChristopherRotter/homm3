@@ -19,8 +19,9 @@
 //!   town's dwelling's GENRLTXT 18, `recruit_dialog_init_town`'s +0x9C); taken, a source of one
 //!   creature closes (the engine closes the decision, as the original's +0x60 test), a source of
 //!   several stays open, given the counts and the treasury again (`h3_ui::recruit::Open::again`).
-//!   Recruit with no amount (disabled, so no click reaches it; Enter takes no disabled button)
-//!   closes a source of one creature as the original's 0x550B04 (`HireAnswer::Close`).
+//!   The original's close of a source of one creature by Recruit with no amount (0x550B04) is
+//!   not built: Recruit is disabled without an amount and takes no key then (recorded,
+//!   `enter-none`), so nothing reaches it.
 //! - **Cancel**: the engine's `HireAnswer::Close`.
 //! - **A card's creature dialog** (`creature_type_dialog_create` 0x5F4210 at
 //!   [`creature::TYPE_AT`]): the selected card's left press runs it modally (its OK), any card's
@@ -432,8 +433,8 @@ impl Open {
         After::Shown
     }
 
-    /// The dialog's `answer` as its host's: Recruit with an amount the purchase, without one (a
-    /// source of one creature) the close; Cancel the close; a card's creature dialog asked.
+    /// The dialog's `answer` as its host's: Recruit the purchase of the amount (above 0: Recruit
+    /// is disabled without one, its key too), Cancel the close, a card's creature dialog asked.
     fn answer(&mut self, answer: ui::Answer) -> Answer {
         let close = || GameCommand::Answer {
             answer: WireAnswer::Hire {
@@ -444,25 +445,20 @@ impl Open {
             ui::Answer::Nothing => Answer::Nothing,
             ui::Answer::Changed => Answer::Changed,
             ui::Answer::Recruit { card, amount } => {
-                let Some(sold) = self.hire.creatures.get(card) else {
-                    return Answer::Nothing;
-                };
-                if amount == 0 {
-                    return if self.hire.creatures.len() == 1 {
-                        Answer::Command(close())
-                    } else {
-                        Answer::Nothing
-                    };
-                }
                 self.asked = amount;
-                Answer::Command(GameCommand::Answer {
-                    answer: WireAnswer::Hire {
-                        answer: HireAnswer::Buy {
-                            creature: sold.creature,
-                            amount,
-                        },
-                    },
-                })
+                self.hire
+                    .creatures
+                    .get(card)
+                    .map_or(Answer::Nothing, |sold| {
+                        Answer::Command(GameCommand::Answer {
+                            answer: WireAnswer::Hire {
+                                answer: HireAnswer::Buy {
+                                    creature: sold.creature,
+                                    amount,
+                                },
+                            },
+                        })
+                    })
             }
             ui::Answer::Cancel => Answer::Command(close()),
             ui::Answer::Creature { card, held } => Answer::Open(Opening::Creature { card, held }),

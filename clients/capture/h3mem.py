@@ -1368,11 +1368,12 @@ class Mem:
         return {"at": dialog, "vtable": self.u32(dialog),
                 "box": list(struct.unpack("<4i", self.read(dialog + DIALOG_BOX, 16)))}
 
-    def dialog_items(self):
+    def dialog_items(self, shown=None):
         """The topmost dialog's items (E08 T32b1): id, vtable and the i32 at +0x34 (a picture's
         frame); since E08 T47a each item's box on the screen (x, y, width, height), its state
-        and its text (None for an item that holds none); [] for none."""
-        shown = self.dialog()
+        and its text (None for an item that holds none); [] for none. Since E24 M6 T2b `shown`
+        (as `dialog` gave it) another dialog's, one under the topmost."""
+        shown = shown or self.dialog()
         dx, dy = shown["box"][:2] if shown else (0, 0)
         items, item = [], self.u32(shown["at"] + FIRST_ITEM) if shown else 0
         seen = set()
@@ -2830,6 +2831,17 @@ class Mem:
         object is anchored there."""
         found = self.object_at(x, y, z)
         return {"tile": found["tile"], "word": found["word"], "creature": found["subclass"]}
+
+    def write_camp(self, x, y, z=0, creature=0, count=0):
+        """Writes a Refugee Camp's creature and count (E24 M6 T2b: the engine's, drawn at the
+        map's start) on the entrance tile of the object anchored at (x, y, z), as `camp` reads
+        them: the tile's word (the count) and its subclass (+0x22, the creature)."""
+        tile = self.object_at(x, y, z)["tile"]
+        game = self.game()
+        side = self.i32(game + MAP_SIDE)
+        at = self.u32(game + TILES) + TILE_SIZE * ((tile[2] * side + tile[1]) * side + tile[0])
+        self.write_u32(at, count)
+        self.write_bytes(at + 0x22, struct.pack("<h", creature))
 
     def recruit_manager(self, dialog):
         """The hire dialog's manager object (the vtable 0x640C70) for the topmost dialog at

@@ -1057,7 +1057,11 @@ fn the_other_hire_questions_tell_their_sources() {
         assert!(ask.asks() && ask.chooses());
         assert_eq!(ask.style(), Style::OkCancel);
         assert!(ask.yes(&tables().map.finds, &texts).is_none());
-        assert_eq!(ask.no(), Some(Reply::default()), "its Cancel ends the visit");
+        assert_eq!(
+            ask.no(),
+            Some(Reply::default()),
+            "its Cancel ends the visit"
+        );
         assert!(ask.second().is_none());
     }
 }

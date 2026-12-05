@@ -37,6 +37,25 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your town screen's
+  recruitment and its Portal of Summoning**): the recruit dialog is built whole for a source the
+  engine names (design-m6 §6.4): open it on the engine's `Decision::Hire` with
+  `h3_map_view::recruit::open(sources, view, (&layout.recruit, player), memory)` (any `HireSeen`,
+  `HireSeen::Town { town, index }` included; read-only for a town not the viewer's), drive it with
+  `recruit::Open`'s inputs, send its `Answer::Command` (`HireAnswer::Buy`, `Close`) and give it
+  the engine's view after with `Open::after(sources, view, refused)` (`After::Shown`, `NoRoom`:
+  open `recruit::child(.., Opening::NoRoom)`, a town's GENRLTXT 18 "no room in the garrison",
+  `Closed`); a card's creature dialog is `recruit::child(.., Opening::Creature { card, held })`
+  (`creature_type_dialog_create` 0x5F4210, `h3_ui::stats::Form::Type`, also the Altar's and the
+  Skeleton Transformer's). In play `h3_map_client::recruit_play` hosts it over the map (a
+  `dialogs::Dialog`): reuse it over the town screen. **The town's own rule to add on your side:**
+  the original closes a town's dialog after any purchase, even of two creatures (the upgraded and
+  the base one): `recruit_dialog_proc` 0x550CBB tests +0x48 == 98, which `recruit_dialog_init_town`
+  0x551560 sets (not +0x90, which the dialog never reads), while the engine keeps a hire of two
+  creatures open: send the `HireAnswer::Close` after a purchase the engine took from a town.
+  The Portal of Summoning's +0x9C (its no-room box) is not read: `recruit_dialog_init` 0x551350's
+  caller there decides it.
+
 - 2026-12-05 (`map-client-sub1`, E24 M6 T1c2, `map-client/e24-m6-t1c2`; **for your M7 T2c, the
   bars' clicks**): `town_garrison_click` 0x5D4C10's modes 1 to 5 are read whole (design-m6 §6.3,
   "The clicks") and built for the army dialog in `h3_map_view::army` (*provisional* there until

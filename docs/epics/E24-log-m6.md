@@ -273,3 +273,41 @@ in).
   fixes: the hover takes the item that takes the mouse (the disabled Recruit shows no hint), a
   disabled bar is darkened. Design §6.4, "Recorded".
 - **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
+
+### M6 T2b — the purchase, the dialog in play and the other sources (2026-12-05)
+
+On `map-client/e24-m6-t2b`. Taken whole (the user's choice at its start). No engine change: the
+engine's `Decision::Hire`, `HireAnswer::Buy`/`Close`, the War Machine Factory's and the Refugee
+Camp's sources were there.
+
+- **Read** (design §6.4; `docs/exe/map.toml`): `recruit_dialog_proc`'s purchase whole (0x550AF2
+  to 0x550E1B: the war machine's backpack test and artifact, `army_can_take`'s no-room box
+  GENRLTXT 426 by the amount's singular or plural, 18 for a town's (+0x9C), the payment, the count
+  lowered, the close of one creature or of a town's dialog (+0x48 98), the refresh of several);
+  `creature_type_dialog_create` 0x5F4210 whole (no count, no morale and luck). MCL-Q203 (the
+  backpack test the engine lacks; the adventure lane's inbox told).
+- **Ours:** `h3_ui::recruit::Open::again`, `h3_ui::stats::Form::Type` (common, additive);
+  `h3_map_view::recruit::Open` (the dialog with its children, `Answer::Command`, `Open::after`,
+  `child`, `Kit`, `no_room_box`, `no_room`), `creature::of_type`, `open_type`, `TYPE_AT`; the hire
+  questions asked in play (`engine::visits::opened`: a dwelling's `Ask::Hire`, `asks::Recruit`'s
+  `Four`, `Camp`, `Factory`, ADVEVENT 36, 112, 157; `engine::Creatures::decision` numbers the
+  hire's creatures; `Notice::of` no longer notices a hire question); the dialog hosted in play
+  (`h3_map_client::recruit_play`, `dialogs::Dialog::report`, `window.rs`' `HostedWindow`, the
+  hero's army and the treasury's change after it); `h3-map-view recruit` plays the answers
+  in-process; the situation's `teams_in_map` (the engine's teams from the map); the keys
+  `map.recruit.no-room`, `-garrison`, `map.ask.hire-four`, `-camp`, `-factory`.
+- **The harness** (`h3map.py recruit`, the runbook's "The recruit dialog"): `rpress`, `rrelease`,
+  `ok`; a window over the dialog compared inside its box, the creature dialog's picture read
+  (`--type-shown`); `closed` entries compared by the hero's army and the treasury; `camp` entries
+  write the engine's creature into the original's game (`h3mem.write_camp`); the cards' frames
+  read from the dialog under a window (`h3mem.dialog_items(shown)`).
+- **Recorded:** twenty-one recordings more (`clients/map/recruit/set.toml`), each exact at the
+  first round but one (the ally's situation needed an enemy: TRAPS): purchases closed and open,
+  Enter with no amount (nothing: the original's 0x550B04 close is reached by nothing), Cancel and Escape, the
+  no-room box (plural, singular, its OK), the creature dialog modal and held, an Angel's gem paid,
+  the War Machine Factory (open, bought, closed), a Refugee Camp (open, bought), an ally's
+  read-only dialog. The eighteen of T2a unchanged.
+- **Told:** `sub2/QUEUE.md`'s inbox (the dialog for a town's dwelling, the town's close after any
+  purchase), the adventure lane's (MCL-Q203).
+- **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
+

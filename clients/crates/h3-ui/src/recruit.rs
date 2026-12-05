@@ -421,8 +421,9 @@ pub enum Answer {
     Nothing,
     /// Something shown changed: draw it again.
     Changed,
-    /// Recruit clicked (30722): the card selected and the amount (0 when none was set: the
-    /// original's close with one card, 0x550B04).
+    /// Recruit clicked (30722): the card selected and the amount (never 0: Recruit is disabled
+    /// without one and takes no key then, recorded at E24 M6 T2b; the original's close of a
+    /// source of one creature with none, 0x550B04, is reached by nothing).
     Recruit {
         /// The card selected.
         card: usize,

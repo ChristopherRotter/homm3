@@ -19,6 +19,14 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,
+  a decision only, nothing blocks**): MCL-Q203 (`docs/OPEN-QUESTIONS.md`). The original's
+  `recruit_dialog_proc` 0x550B2E refuses a War Machine Factory's machine when the hero's backpack
+  count plus the amount passes 64 (GENRLTXT 327), though the machine goes into its own free
+  position; the engine buys it (`HireError::NoRoom` only for a taken position). The map client
+  shows the engine's answer; recommended (a) as it is (harmless). If you take (b), a refusal of
+  its own (`HireError`) lets the client show the original's box.
+
 - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
   to act on yet**): E24 M8 moves the map's pictures to the server (an ADR amending ADR-0020 point
   8, E24 M8 T2's draft, for your review first): the import keeps what the pictures need (each

@@ -79,24 +79,10 @@ design §6.4.
 
 #### E24 M6 T2b — the purchase, the dialog in play and the War Machine Factory
 
-- **Scope:** read `recruit_dialog_proc`'s purchase (0x550B0E on: a war machine's branch, the
-  backpack's box GENRLTXT 327, `army_can_take` and the no-room box GENRLTXT 426 (18 for the
-  Portal), the payment, the count lowered, one card closing and several staying open; the
-  amount 0 with one card closing) and `creature_type_dialog_create` 0x5F4210 (the cards' creature
-  dialog: a left press on the selected card, held by the right button); Recruit as the engine's
-  `HireAnswer::Buy` and Cancel as `Close` (`h3_ui::recruit::Answer::Recruit`, `Cancel`,
-  `Creature`), the dialog refreshed from the engine's view after a purchase; the dialog hosted in
-  play in place of its notice (as `crate::army_play`: the question's `Question::window`, the
-  cards stepped by the host, `h3_ui::stats::Steps`), the status window's army after; the War
-  Machine Factory's three machines (its question, their cards and shared count, the artifact
-  given); a Refugee Camp's dialog (its creature drawn at the map's start: the harness writes the
-  engine's into the original's game, or reads the original's); an ally's read-only dialog (the
-  engine's teams: the situation's map to carry them); `sub2/QUEUE.md`'s inbox told the dialog's
-  entry for a town's dwelling (`h3_map_view::recruit::open` with `HireSeen::Town`; the town's
-  Recruit closes the dialog even with two creatures, `recruit_dialog_init_town`'s +0x90: read).
-- **Acceptance:** a hire in play in place of its notice; its recordings exact (the purchases'
-  closed by the armies and the treasury after, as T1c2's); the inbox told.
-- **Depends on:** T2a. **Status:** next.
+**Done** 2026-12-05, whole (the user's choice; the log's "M6 T2b": the purchase and
+`creature_type_dialog_create` read, `h3_map_view::recruit::Open`, the hire questions asked and the
+dialog hosted in play, `crate::recruit_play`; twenty-one recordings more exact: the War Machine
+Factory, a Refugee Camp, an ally's; MCL-Q203; sub2's inbox told).
 
 ### E24 M6 T3 — the hero screen
 
@@ -112,7 +98,7 @@ design §6.4.
   start (the facts, the screen drawn, its actions).
 - **Acceptance:** the hero screen in play in place of its notice; its recordings exact; no client
   table for a fact it shows.
-- **Depends on:** T1. **Status:** waiting (T1, T2).
+- **Depends on:** T1. **Status:** next.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
