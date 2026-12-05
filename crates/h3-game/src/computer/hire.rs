@@ -155,8 +155,8 @@ fn carried_worth(heroes: &[Valued<'_>], details: &HeroDetails) -> i32 {
 /// is worth more, on equal worth the larger primary sum (`hero_primary_sum` 0x4E5960, the first
 /// on ties). With no second offer the original compares the first's worth with a stale slot that
 /// holds the player record's address (0x431745), so it hires neither (survey §5.5 #25, a slip
-/// ported as read); with no first it takes the second. Then the chosen hero's town and bar
-/// ([`hire_of`], CPU-TWN-013).
+/// behind AI-QUIRK-1: without the flag it takes the first); with no first it takes the second.
+/// Then the chosen hero's town and bar ([`hire_of`], CPU-TWN-013).
 // rule: CPU-TWN-012
 pub(super) fn choice(hiring: &Hiring<'_>) -> Option<Hire> {
     let (state, rules, player) = (hiring.state, hiring.rules, hiring.player);
@@ -180,7 +180,7 @@ pub(super) fn choice(hiring: &Hiring<'_>) -> Option<Hire> {
     let worth = |offer: &Offered<'_>| carried_worth(&heroes, offer.details);
     let chosen = match (hiring.offered(0), hiring.offered(1)) {
         (None, second) => second,
-        (Some(_), None) => None,
+        (Some(first), None) => (!super::slips(rules)).then_some(first),
         (Some(first), Some(second)) => {
             let (one, two) = (worth(&first), worth(&second));
             let sum = |offer: &Offered<'_>| primary_sum_of(offer.details, rules.core());

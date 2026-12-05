@@ -53,14 +53,14 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 ### AI-QUIRK-4 — The battle's split divides by zero
 - Class: exploit-fix
 - Context / rules affected: computer, the army's split at a battle's start (`ai_battle_army_split` 0x42DB20, `ai_army_split_into_free_slots` 0x42DD70 at 0x42DDA1); survey §3.5 (b), §5.5 #38; the `CPU-` rule of the attacker's split when it is ported (E31 increment 4). The defender's split is a rule (§3.6 row 8, the battle lane's): its own entry when that lane builds it.
-- Original behavior: each own stack's parts are its AI value × count divided by the threshold T (5 or 1 times the strongest enemy stack's value), taken as a signed 16-bit value: a T whose low half is 0 (a multiple of 65 536), or an empty enemy army (the strongest value 0), divides by zero. (That T wraps above 32 767 is a separate candidate, #37, a state one.)
+- Original behavior: each own stack's parts are its AI value × count divided by the threshold T (5 or 1 times the strongest enemy stack's value), taken as a signed 16-bit value: a T whose low half is 0 (a multiple of 65 536), or an empty enemy army (the strongest value 0), divides by zero. (That T wraps above 32 767 is a separate candidate, #37, a state one for the defender's split; its attacker half a slip of AI-QUIRK-1, E31 T4d2.)
 - Intended/expected behavior: a threshold of 0 splits nothing.
 - Impact: game-breaking (a crash)
 - Community status: unknown
 - Sources: code reading (survey §3.5, "Quirk candidates" (b); `docs/exe/map.toml` 0x42DDA1)
 - Flag: none (fixed in every profile)
 - Defaults: faithful = fixed, strict-fixed = fixed
-- Regression test: `crates/h3-game/src/computer/battle/tests.rs::the_split_stops_with_no_free_slot_and_never_divides_by_zero` (CPU-ANS-012, E31 T4c): a split against an empty army, against a threshold whose low half is 0 (5 × 65 536) and with S of 0 below a wrapped own sum, no stack split; the split reads no profile, so the same under each
+- Regression test: `crates/h3-game/src/computer/battle/tests.rs::the_split_stops_with_no_free_slot_and_never_divides_by_zero` (CPU-ANS-012, E31 T4c): a split against an empty army, against a threshold whose low half is 0 (5 × 65 536) and with S of 0 below a wrapped own sum, no stack split; since E31 T4d2 the threshold's width reads AI-QUIRK-1 (#37's attacker half: whole without it, so 5 × 65 536 divides 327 680 there), and the test runs that case under both
 - Decided by / date: the survey's second look (E31 T1b), the user at the checkpoint, 2026-11-24 (AI-Q31)
 
 ### AI-QUIRK-5 — A hire's prospects read a path's absent guard before the pathfinder's nodes

@@ -235,12 +235,18 @@ fn the_equipped_value_is_the_armys_with_its_factors_the_spells_and_the_worn_arti
 #[test]
 fn the_walk_skips_the_books_slot_and_a_slots_positions_past_its_fourth() {
     let rules = rules();
-    let positions = |rules: &GameRuleset| walked(rules.core());
+    let positions = |rules: &GameRuleset| walked(rules.core(), true);
     assert_eq!(positions(&rules), [Position(1), Position(2), Position(3)]);
     let five = rules_edited(|pack| {
         pack.artifact_slots[2].count = 5;
     });
     assert_eq!(positions(&five), (1..=5).map(Position).collect::<Vec<_>>());
+    // Without AI-QUIRK-1 (survey §5.5 #30) the ring's fifth position (6) too, never the book's.
+    assert_eq!(walked(rules.core(), false), positions(&rules));
+    assert_eq!(
+        walked(five.core(), false),
+        (1..=6).map(Position).collect::<Vec<_>>()
+    );
 }
 
 // covers: CPU-ART-013
@@ -494,7 +500,7 @@ fn a_giver_takes_back_only_what_its_place_takes() {
         record: &record,
         weights: Vec::new(),
         others: false,
-        positions: walked(rules.core()),
+        positions: walked(rules.core(), true),
         most: 64,
     };
     let (mut giver, receiver) = (found(HERO), found(other));

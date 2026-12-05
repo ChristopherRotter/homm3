@@ -26,7 +26,15 @@ const BLUE: PlayerId = PlayerId::new(1);
 
 /// The fixture's rules (see the module's doc).
 fn rules() -> GameRuleset {
+    rules_by(true)
+}
+
+/// [`rules`], with AI-QUIRK-1 when `slips` (without it each slip's fixed side).
+fn rules_by(slips: bool) -> GameRuleset {
     build_rules(|core, towns| {
+        if !slips {
+            crate::computer::tests::without_slips(core);
+        }
         for ty in &mut core.heroes {
             ty.army = vec![h3_content::StartingStackDef {
                 creature: key("t:imp"),
@@ -210,11 +218,16 @@ fn the_offer_worth_more_by_its_artifacts_then_by_its_primary_sum() {
         d.primary[0] = d.primary[0].saturating_add(1)
     });
     assert_eq!(hire(&stronger), Some(hire_at(1, None)));
-    // No second offer: none (survey §5.5 #25); no first: the second.
+    // No second offer: none (survey §5.5 #25), without AI-QUIRK-1 the first; no first: the second.
     let mut alone = base.clone();
     let [first, second] = alone.player_tavern(RED).unwrap().slots;
     set_slots(&mut alone, [first, None]);
     assert_eq!(hire(&alone), None);
+    let fixed = rules_by(false);
+    assert_eq!(
+        hire_on(&alone, &fixed, &turn_of(&alone, even())),
+        Some(hire_at(0, None))
+    );
     set_slots(&mut alone, [None, second]);
     assert_eq!(hire(&alone), Some(hire_at(1, None)));
     set_slots(&mut alone, [None, None]);

@@ -129,8 +129,13 @@ fn slips(rules: &GameRuleset) -> bool {
 /// replaced); `faithful` as before; v14 (T4d1c): without AI-QUIRK-1 the army, town and start
 /// values' slips too (a full spare keeps its stacks, the recruit reserve's whole counts and a
 /// town's single stack, the caster record's whole counts, the scenario's bans out of the
-/// artifacts' mean); `faithful` as before.
-pub const POLICY_VERSION: u32 = 14;
+/// artifacts' mean); `faithful` as before; v15 (T4d2): without AI-QUIRK-1 the towns' and the
+/// answers' slips too (a capture's growth past the week's seventh day, the 64-bit build score,
+/// the Citadel and the Castle by the growth they add, the Amplifier by the heroes with
+/// Necromancy, a lone tavern offer hired, the Grail's building out of the demand, the fifth misc
+/// position arranged, a University skill worth 0 left, the split's threshold whole); `faithful`
+/// as before.
+pub const POLICY_VERSION: u32 = 15;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
