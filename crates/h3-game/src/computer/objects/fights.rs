@@ -16,7 +16,7 @@ use super::super::armies::{self, Offer, Plan};
 use super::super::artifacts;
 use super::super::fight::{self, Fighter, Opponent};
 use super::super::towns::{self, Asked};
-use super::super::turn::{primary_sum_of, towns_of};
+use super::super::turn::{meeting_sum_of, primary_sum_of, towns_of};
 use super::{
     LOST, SKILLS, backpack_full, gold_weight, learnable_spell, level, low16, mean, movement,
     resources_value, single, weight,
@@ -565,7 +565,9 @@ pub(super) fn hero(asked: Asked<'_, '_>, other: &HeroOnMap, (pos, cost): (Pos, i
 /// `other`'s primary sum is below the hero's, half the exchange of `other`'s army into the hero's
 /// (the Alliance's flag, the hero's morale, the sums' difference the advantage), kept when the
 /// cost's low word is below the hero's day's maximum or the plan's gain is at least its army's
-/// value, else 0; when above, the whole exchange from `other`'s side (its morale); equal, 0.
+/// value, else 0; when above, the whole exchange from `other`'s side (its morale); equal, 0. The
+/// sums the meeting's (`meeting_sum_of`: without AI-QUIRK-1 the heroes' own skills, survey §5.5
+/// #86).
 // rule: CPU-OBJ-007
 fn own_hero(asked: Asked<'_, '_>, other: Fighter<'_>, cost: i32) -> i32 {
     let state = state(asked);
@@ -575,9 +577,10 @@ fn own_hero(asked: Asked<'_, '_>, other: Fighter<'_>, cost: i32) -> i32 {
     let rules = asked.hero.rules;
     let core = rules.core();
     let hero = asked.fighter();
+    let slips = super::super::slips(rules);
     let (own, theirs) = (
-        primary_sum_of(hero.details, core),
-        primary_sum_of(other.details, core),
+        meeting_sum_of(hero.details, core, slips),
+        meeting_sum_of(other.details, core, slips),
     );
     let factions = armies::alliance_factions(rules);
     let mut plan = Plan::new(rules, asked.hero.weights, Vec::new());

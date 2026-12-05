@@ -430,6 +430,18 @@ pub(super) fn join(
     )
 }
 
+/// An own mine's Leave Guards dialog of `player`'s, closed at once (CPU-ANS-013, since E31
+/// T4e1): the original shows it to a human visitor alone (`visit_mine` 0x4A39A0 at 0x4A3A00), its
+/// computer leaving the mine's guards as they are; the engine opens it for every owner's visitor
+/// (GAM-DEC-004, ADV-MIN-002), and its close keeps the group on the mine. None for any other
+/// decision.
+// rule: CPU-ANS-013
+pub(super) fn leave_guards(state: &GameState, player: PlayerId) -> Option<GameCommand> {
+    state
+        .leave_guards(player)
+        .map(|_| GameCommand::Answer(Answer::Close))
+}
+
 /// The exchange of an open meeting or map garrison's exchange of `player`'s (`ai_meeting`
 /// 0x525DC0, `ai_garrison_visit` 0x524370; CPU-ANS-010): the meeting's errand
 /// (`super::meeting::Meeting`) begun with its first command; none for any other decision or
@@ -577,6 +589,20 @@ fn primary_sum(state: &GameState, rules: &GameRuleset, hero: HeroId) -> u16 {
 /// 0 to 99, Spell Power and Knowledge at least 1; E31 T2f, the Ballista's value).
 pub(super) fn primary_sum_of(details: &HeroDetails, core: &Ruleset) -> u16 {
     let [attack, defense, power, knowledge] = h3_heroes::primary_skills(details, core);
+    counted(attack, 0) + counted(defense, 0) + counted(power, 1) + counted(knowledge, 1)
+}
+
+/// The primary sum a meeting of two colleagues compares (`ai_meeting` 0x525DC0, its value at
+/// 0x528D0C; CPU-ANS-010, CPU-OBJ-007): with `slips` (AI-QUIRK-1) [`primary_sum_of`], the worn
+/// artifacts counted (`hero_equip_artifact` 0x4E2A00 adds theirs to the summed +0x476 to +0x479),
+/// so the artifacts the meeting moves after the army can turn the sums and the next meeting moves
+/// all back (survey §5.5 #86); without, the hero's own skills alone (`HeroDetails::primary`),
+/// each counted alike (the user's, AI-Q58).
+pub(super) fn meeting_sum_of(details: &HeroDetails, core: &Ruleset, slips: bool) -> u16 {
+    if slips {
+        return primary_sum_of(details, core);
+    }
+    let [attack, defense, power, knowledge] = details.primary;
     counted(attack, 0) + counted(defense, 0) + counted(power, 1) + counted(knowledge, 1)
 }
 

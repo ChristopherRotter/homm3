@@ -138,8 +138,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// listed classes claimed, a colleague's offset held at 0, a boat priced at a town that makes
 /// boats; the search's open list drops its worst, a new day's points less the step, the diagonal
 /// window the node's points, the hero owner's keys, each Whirlpool exit 500 lower, the sea spell
-/// a castable one); `faithful` as before.
-pub const POLICY_VERSION: u32 = 16;
+/// a castable one); `faithful` as before; v17 (T4e1): without AI-QUIRK-1 a meeting of two
+/// colleagues and its value compare the heroes' own primary skills, not their artifacts' (survey
+/// §5.5 #86); in both profiles an exchange's swap of a hero's last stack (its errand was dropped),
+/// and an own mine's Leave Guards closed by the policy (as by the default before).
+pub const POLICY_VERSION: u32 = 17;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
@@ -149,11 +152,12 @@ pub const POLICY_VERSION: u32 = 16;
 /// level-up of its own (first, before an errand goes on: since E31 T3g; its own choice since T4b,
 /// CPU-SKL-004, [`default_answer`]'s before its first turn, `AI-STUB-6`); the next command of the
 /// errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
-/// dialog's join without room (CPU-ARM-008, since T3b); an open meeting's or map garrison's
+/// dialog's join without room (CPU-ARM-008, since T3b); an own mine's Leave Guards closed at once
+/// (CPU-ANS-013, since T4e1); an open meeting's or map garrison's
 /// exchange (CPU-ANS-010, since T4b, an errand); an open offer's or choice's answer (CPU-ANS-001
 /// to -006, since T4a); an open hire dialog's, Hill Fort's, market's, University's, Tavern's or
 /// Altar's (CPU-ANS-006 to -009, since T4b); another open decision's ([`default_answer`],
-/// `AI-STUB-6`: the Seer's and the battle's, increment 4's later tasks); in its turn the
+/// `AI-STUB-6`: one outside its turn, the Seer's); in its turn the
 /// next command of the turn's frame (`ai_player_turn` 0x525E80, CPU-TRN-002), the last `EndTurn`;
 /// `None` outside its turn. One call, one command: the host applies it as the player's and calls
 /// again. Every command is one `apply` accepts (point 3; the property tests assert it); the same
@@ -187,6 +191,9 @@ pub fn choose(
     }
     if state.has_decision(player) {
         if let Some(command) = turn::join(state, rules, player, memory) {
+            return Some(command);
+        }
+        if let Some(command) = turn::leave_guards(state, player) {
             return Some(command);
         }
         if let Some(command) = turn::meet(state, rules, player, memory) {

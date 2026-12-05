@@ -111,6 +111,32 @@ pub(in crate::computer) fn rules() -> GameRuleset {
 
 /// The fixture's rules in the profile `profile` (`t:fixed`: without the slips).
 pub(in crate::computer) fn rules_in(profile: &str) -> GameRuleset {
+    rules_edited(profile, |_| {})
+}
+
+/// The fixture's ring ([`RING`], first worn at position 2 after the book's and the machine's)
+/// giving +2 Attack and +2 Defense (E31 T4e1, the meeting's sums): an edit for [`rules_edited`].
+pub(in crate::computer) fn strong_ring(pack: &mut ContentPack) {
+    pack.artifacts[4].effects = vec![h3_content::HeroEffectDef::PrimarySkills {
+        attack: 2,
+        defense: 2,
+        power: 0,
+        knowledge: 0,
+    }];
+}
+
+/// The ring ([`RING`]) as worn, a hero's artifact.
+pub(in crate::computer) const WORN_RING: h3_heroes::ArtifactInstance =
+    h3_heroes::ArtifactInstance {
+        artifact: RING,
+        spell: None,
+    };
+
+/// [`rules_in`] with `edit` made to the core last (before its compile).
+pub(in crate::computer) fn rules_edited(
+    profile: &str,
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, (fight, ai)) in pack
         .creatures
@@ -163,6 +189,7 @@ pub(in crate::computer) fn rules_in(profile: &str) -> GameRuleset {
     };
     pack.spells.push(storm);
     crate::computer::tests::with_slips(&mut pack);
+    edit(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 7);
     for k in MORE {
@@ -2120,6 +2147,52 @@ fn meeting_ones_own_hero_is_the_stronger_ones_exchange() {
     let mut strong = Case::new(&easy, &rules);
     strong.hero.1.primary = [5, 5, 5, 5];
     assert_eq!(strong.value(other.pos, 0).0, 0);
+}
+
+// covers: CPU-OBJ-007
+/// AI-QUIRK-1 both ways for the meeting's sums (survey §5.5 #86, E31 T4e1): red's hero of its
+/// colleague's own skills (4 each) wearing the ring, here +2 Attack and +2 Defense: with the flag
+/// stronger by it (8 against 4), half the exchange into its army; without, the sums the heroes'
+/// own skills, equal: nothing; its own skills above the colleague's, the exchange again.
+#[test]
+fn ai_quirk_1_the_meeting_value_counts_the_worn_artifacts_or_not() {
+    for (profile, by_artifacts) in [("t:faithful", true), ("t:fixed", false)] {
+        let rules = rules_edited(profile, strong_ring);
+        let state = shared(&rules, |s: &mut GameSetup| {
+            let mut hero = s.heroes[0].clone();
+            hero.pos = Pos::new(3, 3, 0);
+            hero.hero_type = Some(h3_content::HeroTypeId::from_raw(2));
+            hero.army = h3_game_army(&[(GOG, 20)]);
+            s.heroes.push(hero);
+            s.allowed_heroes = (0..rules.core().hero_types().len())
+                .filter_map(h3_content::HeroTypeId::from_index)
+                .collect();
+        });
+        let other = state
+            .adventure()
+            .heroes()
+            .iter()
+            .find(|h| h.owner == RED && h.id != HERO)
+            .unwrap()
+            .clone();
+        let mut ringed = Case::new(&state, &rules);
+        ringed.hero.1.worn[2] = Some(WORN_RING);
+        assert_eq!(
+            h3_heroes::primary_skills(&ringed.hero.1, rules.core()),
+            [3, 3, 1, 1]
+        );
+        let mine = ringed.hero.0.army.clone();
+        let (whole, _) = exchange(&ringed, (&mine, &other.army), (0, 4));
+        let expected = if by_artifacts { whole / 2 } else { 0 };
+        assert_ne!(whole / 2, 0);
+        assert_eq!(ringed.value(other.pos, 0).0, expected, "{profile}");
+        // Its own skills one above: the exchange both ways, the advantage its own skills' (1)
+        // without the flag.
+        ringed.hero.1.primary = [2, 1, 1, 1];
+        let advantage = if by_artifacts { 5 } else { 1 };
+        let (whole, _) = exchange(&ringed, (&mine, &other.army), (0, advantage));
+        assert_eq!(ringed.value(other.pos, 0).0, whole / 2, "{profile}");
+    }
 }
 
 // covers: CPU-OBJ-008
