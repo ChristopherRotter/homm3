@@ -122,13 +122,16 @@ survey's §1 has it in full.
 19. **The later layers are in the cut** (all three chosen): the computer player in WoG games (11),
     the generator (13) and WoG with HotA (14), each scoped at its start.
 
-**Decisions at E18's fold** (the user, 2026-12-04, WOG-Q6; E18 done, ADR-0031):
+**Decisions at E18's fold and T2a2** (the user, 2026-12-04, WOG-Q6, WOG-Q7; E18 done, ADR-0031):
 
 20. **T2a is released** (recommended, over keeping it blocked and over all of T2a in one session),
     cut in two: **T2a1** the shared pull request (`lanes.toml`'s paths, the rule context `wog`),
     then **T2a2** the readers. Decision 4 still holds for T2b onwards.
 21. **The ADR draft stays Proposed** (recommended, over accepting it now as an ADR), slimmed to
     WoG's own points on ADR-0031's shape; accepted at increment 2's checkpoint.
+22. **T2a2's wiring is cross-lane** (the user, 2026-12-04, WOG-Q7; recommended, over the battle
+    lane wiring it): `h3-harvest`'s `lib.rs` declares the `wog` module and its `original_data`
+    example runs the WoG check, both in the wog lane's pull request labelled `cross-lane`.
 
 ## Scope
 
@@ -222,6 +225,7 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
     T1a's catalogue lists, entry for entry, and parse every table the pack takes. The module sits
     in the battle lane's crate: the wog lane's scoped verify builds no package of its own, so run
     `h3-harvest`'s tests and clippy by hand (CI's full verify runs them).
+    *Done 2026-12-04 (`h3_harvest::wog`, its check `wog::original`; decision 22; log "T2a2").*
 - **T2b — The pack's frame.** `packs/wog/` on `sod`: the edition's identity (ERA 2.304, WoG
   3.9.20; the hashes of `h3era.exe`, `era.dll`, `hmm35wog.pac` and `wog scripts.pac` pinned from
   `E35-wog-era-2.304-files.tsv`), the counts as ADR-0031 point 7's parameters (creatures 0 to 196,
