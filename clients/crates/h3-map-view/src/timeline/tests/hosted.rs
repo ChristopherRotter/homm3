@@ -764,6 +764,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         ask: Some(Question {
             window: true,
