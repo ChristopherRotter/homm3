@@ -177,6 +177,11 @@ pub const DISPOSITIONS: [&str; 5] = ["compliant", "friendly", "aggressive", "hos
 /// The game's difficulties as the scenario list names them, Easy (0) to Impossible (4) (E08
 /// T22a1: the difficulty a batch is played on).
 pub const DIFFICULTIES: [&str; 5] = ["easy", "normal", "hard", "expert", "impossible"];
+/// The starting bonuses as the scenario screen's advanced options name them, in the original's
+/// code order (E10 T15c: batch GAM-3; `[[map.start]]`'s `bonus`).
+pub const BONUSES: [&str; 4] = ["artifact", "gold", "resource", "random"];
+/// The handicaps, none to severe (E10 T15c: batch GAM-3; `[[map.start]]`'s `handicap`).
+pub const HANDICAPS: [&str; 3] = ["none", "mild", "severe"];
 /// A random artifact's classes (E08 T56), the object classes 65 to 69 in order.
 pub const RANDOM_ARTIFACTS: [&str; 5] = ["any", "treasure", "minor", "major", "relic"];
 /// Player colours by colour index (an event's players, E08 T56).
@@ -324,6 +329,28 @@ pub struct MapSpec {
     /// loss alone.
     #[serde(default)]
     pub loss: Option<LossSpec>,
+    /// The colours' starting options (`[[map.start]]`, E10 T15c: batch GAM-3, E10 decision 61),
+    /// which the template asks to choose before the start; none (the default): the template is
+    /// silent.
+    #[serde(default)]
+    pub start: Vec<StartSpec>,
+}
+
+/// A colour's starting options (E10 T15c; GAM-BON-001 to -004, GAM-HCP-001): its starting bonus
+/// and its handicap, chosen in the scenario screen's advanced options (a handicap in a hot seat
+/// only). The map does not hold them: the template names them, and an engine's half sets them in
+/// its setup (`h3_game::PlayerSetup::bonus`, `handicap`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StartSpec {
+    /// The colour ([`COLOURS`]): one that plays, named once.
+    pub colour: String,
+    /// The bonus ([`BONUSES`]); none: the template leaves it (the original's default, Random).
+    #[serde(default)]
+    pub bonus: Option<String>,
+    /// The handicap ([`HANDICAPS`]); none: the template leaves it (none).
+    #[serde(default)]
+    pub handicap: Option<String>,
 }
 
 /// The scenario's special victory (E10 T10c; the format's codes 0 to 10, survey
@@ -1421,6 +1448,9 @@ pub fn build_only(
     if let Some(line) = conditions_text(spec) {
         let _ = writeln!(text, "{line}");
     }
+    if let Some(line) = start_text(&spec.map.start)? {
+        let _ = writeln!(text, "{line}");
+    }
     if !spec.map.teams.is_empty() {
         let teams: Vec<String> = spec.map.teams.iter().map(|t| t.join(" and ")).collect();
         let _ = writeln!(
@@ -1787,6 +1817,7 @@ pub fn build_only(
         }
     }
     let teams = teams(&spec.map.teams, &players)?;
+    starts_play(&spec.map.start, &players)?;
     for h in &spec.map.hidden {
         hidden(h, &objects, tables, levels, size)?;
     }
@@ -1983,6 +2014,74 @@ fn conditions_text(spec: &Spec) -> Option<String> {
             parts.join("; ")
         )
     })
+}
+
+/// The template's line of the colours' starting options (E10 T15c), none without any: each
+/// colour's bonus and handicap as the advanced options name them. Checked here: a known colour,
+/// named once, with a known bonus or handicap, at least one of them.
+fn start_text(starts: &[StartSpec]) -> Result<Option<String>, String> {
+    let word = |names: &[&str], what: &str, given: &Option<String>| {
+        given
+            .as_deref()
+            .map(|g| {
+                names
+                    .iter()
+                    .find(|n| n.eq_ignore_ascii_case(g.trim()))
+                    .map(|n| capitalized(n))
+                    .ok_or_else(|| format!("start: unknown {what} `{g}`"))
+            })
+            .transpose()
+    };
+    let mut named = [false; PLAYERS];
+    let mut rows = Vec::new();
+    for start in starts {
+        let c = colour_index(&start.colour)
+            .ok_or_else(|| format!("start: unknown colour `{}`", start.colour))?;
+        if core::mem::replace(&mut named[c], true) {
+            return Err(format!("start: {} named twice", start.colour));
+        }
+        let bonus = word(&BONUSES, "bonus", &start.bonus)?;
+        let handicap = word(&HANDICAPS, "handicap", &start.handicap)?;
+        let parts: Vec<String> = [
+            bonus.map(|b| format!("bonus {b}")),
+            handicap.map(|h| format!("handicap {h}")),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if parts.is_empty() {
+            return Err(format!(
+                "start: {} chooses no bonus or handicap",
+                start.colour
+            ));
+        }
+        rows.push(format!("{}: {}", capitalized(COLOURS[c]), parts.join(", ")));
+    }
+    Ok((!rows.is_empty()).then(|| {
+        format!(
+            "**Starting options: {}.** Choose them in the scenario screen's advanced options \
+             before you start (a handicap only in a hot seat).\n",
+            rows.join("; ")
+        )
+    }))
+}
+
+/// The index of the colour `name` in [`COLOURS`].
+fn colour_index(name: &str) -> Option<usize> {
+    COLOURS.iter().position(|c| c == &name)
+}
+
+/// Checks that each colour with starting options plays (E10 T15c).
+fn starts_play(starts: &[StartSpec], players: &[Option<Player>; PLAYERS]) -> Result<(), String> {
+    for start in starts {
+        if colour_index(&start.colour).is_some_and(|c| players[c].is_none()) {
+            return Err(format!(
+                "start: {} does not play (no hero, town or object)",
+                start.colour
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The map's teams (E08 T89a): the spec's in its order, then each playing colour in none on a
@@ -6009,6 +6108,72 @@ mod tests {
         let (map, text) = build(&spec, &tables(), "d.h3m").expect("build");
         assert_eq!(map.teams, None);
         assert!(!text.contains("Teams"));
+        assert!(!text.contains("Starting options"));
+    }
+
+    /// The colours' starting options (E10 T15c: batch GAM-3): the template's line, the map
+    /// unchanged, and the mistakes refused.
+    #[test]
+    fn the_colours_starting_options_reach_the_template_only() {
+        let starts = "teams = [[\"red\", \"blue\"]]\n\n        [[map.start]]\n        \
+                      colour = \"red\"\n        bonus = \"Gold\"\n        handicap = \"mild\"\n\n        \
+                      [[map.start]]\n        colour = \"blue\"\n        handicap = \"severe\"\n\n        \
+                      [[map.start]]\n        colour = \"tan\"\n        bonus = \"random\"";
+        let spec =
+            parse(&DWELLINGS.replacen("teams = [[\"red\", \"blue\"]]", starts, 1)).expect("spec");
+        let (map, text) = build(&spec, &tables(), "d.h3m").expect("build");
+        assert!(
+            text.contains(
+                "**Starting options: Red: bonus Gold, handicap Mild; Blue: handicap Severe; Tan: \
+                 bonus Random.** Choose them in the scenario screen's advanced options before you \
+                 start (a handicap only in a hot seat)."
+            ),
+            "{text}"
+        );
+        // The map as without them but for its stamp (the spec's text differs).
+        let (mut plain, _) =
+            build(&parse(DWELLINGS).expect("spec"), &tables(), "d.h3m").expect("build");
+        plain.description.clone_from(&map.description);
+        assert_eq!(
+            h3_map::writer::write(&map).expect("writes"),
+            h3_map::writer::write(&plain).expect("writes")
+        );
+        let t = tables();
+        let fails = |entry: &str| {
+            let with = format!("teams = [[\"red\", \"blue\"]]\n\n        [[map.start]]\n{entry}");
+            let spec = parse(&DWELLINGS.replacen("teams = [[\"red\", \"blue\"]]", &with, 1))
+                .expect("spec");
+            build(&spec, &t, "d.h3m").expect_err(entry)
+        };
+        for (entry, err) in [
+            (
+                "colour = \"mauve\"\nbonus = \"gold\"",
+                "start: unknown colour `mauve`",
+            ),
+            (
+                "colour = \"green\"\nbonus = \"gold\"",
+                "start: green does not play",
+            ),
+            (
+                "colour = \"red\"\nbonus = \"crystal\"",
+                "start: unknown bonus `crystal`",
+            ),
+            (
+                "colour = \"red\"\nhandicap = \"hard\"",
+                "start: unknown handicap `hard`",
+            ),
+            (
+                "colour = \"red\"",
+                "start: red chooses no bonus or handicap",
+            ),
+            (
+                "colour = \"red\"\nbonus = \"gold\"\n[[map.start]]\ncolour = \"red\"\nhandicap = \"none\"",
+                "start: red named twice",
+            ),
+        ] {
+            let got = fails(entry);
+            assert!(got.contains(err), "{entry}: {got}");
+        }
     }
 
     #[test]
