@@ -9,19 +9,19 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 ### E24 M7 T2c2b — the town screen's description boxes, quick view and dwelling's popup drawn as recorded
 
 - **Scope:** the two sequences of design §7.13 T2c2a left (the user's cut, 2026-12-05;
-  `sequences.toml`'s `drawn = false` taken away from each): `castle-panel-right` (the hall's and
-  the fort's description boxes, `town_building_description` 0x5D2A40, with `hallcstl.def` at the
-  building's frame (picture type 22 + faction); a cell's and its text's growth box and the
-  arrows' and the resource bar's held boxes as T2c2a built them; the list slot's quick view:
-  `town_quick_view_create` 0x530120, the vtable 0x6406F4, 194 × 186 at (520, 370), read and
-  drawn, the map's status window's town (`status.rs`) shared where it fits; an empty cell
-  nothing) and `rampart-right` (the Fountain's description box with the Mystic Pond's lines, a
-  building's right press over the view: the hovered building −1 from it; a dwelling's popup:
-  `dwelling_popup_town` 0x551750 and 0x551780 read, the vtable 0x640C7C, 160 × 320 at (356, 16);
-  the hover's dwelling and horde text with its creature, MCL-STUB-200 lifted from the engine's
-  ruleset's town creatures and hordes). Each in `h3_map_view::town::sequence` (its `Unmodelled`
-  right presses replaced) and drawn by `h3-map-view town-frames`; the mouse hidden while a box is
-  held (design §7.17).
+  `sequences.toml`'s `drawn = false` taken away from each): `castle-panel-right` (the hall's and the
+  fort's description boxes, `town_building_description` 0x5D2A40, with `hallcstl.def` at the
+  building's frame (picture type 22 + faction); a cell's and its text's growth box and the arrows'
+  and the resource bar's held boxes as T2c2a built them; the list slot's quick view:
+  `town_quick_view_create` 0x530120, the vtable 0x6406F4, 194 × 186 at (520, 370), read and drawn,
+  the map's status window's town (`status.rs`) shared where it fits; an empty cell nothing) and
+  `rampart-right` (the Fountain's description box with the Mystic Pond's lines, a building's right
+  press over the view: the hovered building −1 from it; a dwelling's popup: `dwelling_popup_town`
+  0x551750 and the held popup it calls read, the vtable 0x640C7C, 160 × 320 at (356, 16); the
+  hover's dwelling and horde text with its creature, MCL-STUB-200 lifted from the engine's ruleset's
+  town creatures and hordes). Each in `h3_map_view::town::sequence` (its `Unmodelled` right presses
+  replaced) and drawn by `h3-map-view town-frames`; the mouse hidden while a box is held (design
+  §7.17).
 - **Acceptance:** each of the two drawn as recorded (`h3map.py drawn`: every frame exact,
   `timelines/drawn.txt` recorded); the log's "M7 T2c2b".
 - **Depends on:** T2c2a (done 2026-12-05: the log's "M7 T2c2a", design §7.17). **Status:** ready.
