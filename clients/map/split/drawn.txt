@@ -1,0 +1,19 @@
+# Ours of each split dialog recorded (h3map.py split --record): the digest of the
+# pixels inside its box (the cursor's square at a kept pointer masked) or, once closed,
+# of the hero's army line; the original's dialog corner the inputs' points are from and
+# the pointer kept (`-`: parked). `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`.
+all 3a803f49aed0c9eb 177,20 -
+arrow 90c3f2304a3c3977 177,20 -
+cancel c52450fb0e948bb0 177,20 -
+conflux f73a7f1d778f6795 177,20 -
+drag e863141700fb66cb 177,20 -
+hover-cancel c01b442e89fdf698 177,20 401,288
+hover-ok d05379fc7a4f034d 177,20 207,288
+letters 55b98d5a772fcb20 177,20 -
+merge 662a3941225aed45 177,20 -
+neutral 6d6da474743d5422 177,20 -
+ok 22de9626f0ef0e52 177,20 -
+open 27144e4d8d8c029c 177,20 -
+over c7f10595eb2f6c14 177,20 -
+source 3d323d66a6dce6dc 177,20 -
+typed c522e787c4423a2a 177,20 -
