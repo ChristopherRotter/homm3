@@ -85,6 +85,7 @@ fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         flag: None,
         ask: None,
@@ -322,6 +323,59 @@ fn a_finds_gain_shows_at_its_box_close() {
     assert_eq!(*l.drawn(), drawn);
 }
 
+#[test]
+fn a_visits_end_shows_its_redraws_and_the_lists_where_its_handler_does() {
+    // E24 M5's follow-up (design §5.55): `find-windmill`'s visit with the town list's item, the
+    // quest log and the hint changed in memory before its box's close (1060). `visit_and_update`
+    // shows the quest log, the status window and the resource bar; both lists are drawn and not
+    // shown, so the town's item stays as drawn and the hint as shown.
+    let (start, actions, _, _) = finding("find-windmill");
+    let run = |lists: Lists, bugs: Bugs| {
+        let mut start = start.clone();
+        start.finds[0].lists = lists;
+        let mut l = Loop::start(rules(bugs), &start).unwrap();
+        for t in 1..=1000 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        assert!(text(&l).is_some(), "the box open");
+        l.kingdom.towns[0].built = !l.kingdom.towns[0].built;
+        l.kingdom.quests = true;
+        l.kingdom.resources[0] += 5;
+        l.drawn.hint = Hint::Panel(3);
+        let before = l.drawn().kingdom.towns.clone();
+        assert!(!l.drawn().kingdom.quests);
+        l.run(1060, &actions[&1060]).unwrap();
+        assert!(text(&l).is_none(), "the box closed");
+        (l, before)
+    };
+    let (l, before) = run(Lists::Kept, Bugs::Original);
+    assert!(l.drawn().kingdom.quests);
+    assert_eq!(l.drawn().kingdom.resources, l.kingdom.resources);
+    assert_eq!(l.drawn().kingdom.towns, before);
+    assert_ne!(l.drawn().kingdom.towns, l.kingdom.towns);
+    assert_eq!(l.drawn().hint, Hint::Panel(3));
+    // A handler that shows both lists and the whole screen after its box (the Oasis'): every
+    // item as memory holds it, the hint hidden by the redraw (the client's shows the mouse's
+    // again, MCL-Q22).
+    let (l, _) = run(Lists::After, Bugs::Original);
+    assert_eq!(l.drawn().kingdom.towns, l.kingdom.towns);
+    assert_eq!(l.drawn().hint, Hint::Empty);
+    let (l, _) = run(Lists::After, Bugs::Fixed);
+    assert_eq!(l.drawn().kingdom.towns, l.kingdom.towns);
+    // The Stables' before their box: the town's item shown with the box open.
+    let mut start = start.clone();
+    start.finds[0].lists = Lists::Before;
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    l.kingdom.towns[0].built = !l.kingdom.towns[0].built;
+    for t in 1..=1000 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(text(&l).is_some());
+    assert_eq!(l.drawn().kingdom.towns, l.kingdom.towns);
+}
+
 /// Part B's sequences (E24 M4 T2a2): a pile, an artifact and an event.
 const PICKING: [(&str, &str, &str, &str); 3] = [
     (
@@ -373,6 +427,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             }),
             taken: Some(OBJECT),
             event: false,
+            lists: Lists::Kept,
             blocks: Some(OBJECT),
             flag: None,
             ask: None,
@@ -392,6 +447,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             found: None,
             taken: Some(OBJECT),
             event: false,
+            lists: Lists::Kept,
             blocks: Some(OBJECT),
             flag: None,
             ask: None,
@@ -434,6 +490,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             found: None,
             taken: None,
             event: true,
+            lists: Lists::Kept,
             blocks: None,
             flag: None,
             ask: None,

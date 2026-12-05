@@ -407,6 +407,22 @@ pub enum Refusal {
     Wisdom,
 }
 
+/// Where a visit's handler shows both lists and the whole screen itself (E24 M5's follow-up,
+/// design §5.55: `hero_list_update` with −1, 1, 1, every item of the dialog drawn, the chat's
+/// edit 38 over the status bar among them, so the hint hidden), besides `visit_and_update`
+/// 0x4AAAA0's redraws after every human's visit, which draw both lists and show neither
+/// ([`Find::lists`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lists {
+    /// Nowhere: the lists drawn after the visit and not shown (`hero_list_update` and
+    /// `town_list_update` with −1, 1, 0).
+    Kept,
+    /// Before its first box (the Stables' movement).
+    Before,
+    /// After its last box (a movement object's, a spring's or a well's).
+    After,
+}
+
 /// A find's facts as the viewer knows them (design §5.3's table; *provisional*: [`Find::of`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Find {
@@ -1166,6 +1182,26 @@ impl Find {
     #[must_use]
     pub const fn taken(&self) -> bool {
         matches!(self, Self::Pile { .. } | Self::Artifact { .. })
+    }
+
+    /// Where its handler shows both lists and the whole screen itself ([`Lists`]; E24 M5's
+    /// follow-up, design §5.55): a first visit's movement after its box (the Fountain of Youth
+    /// 0x4A26F7, the Oasis 0x4A3DB0, the Rally Flag 0x4A45DD, the Watering Hole 0x4A7FA5), the
+    /// Magic Spring's and the Magic Well's spell points after theirs (0x4A3710 after 74 and 76,
+    /// 0x4A3894 after 77 and 79: not after the emptied Spring's 75 or the Well's 78), the
+    /// Stables' movement before theirs (0x4A60E7); a human's each.
+    #[must_use]
+    pub const fn lists(&self) -> Lists {
+        match *self {
+            Self::Bonus {
+                class: 31 | 56 | 64 | 110,
+                visited: false,
+            }
+            | Self::Spring { emptied: false, .. }
+            | Self::Well { visited: false, .. } => Lists::After,
+            Self::Stables { moves: true, .. } => Lists::Before,
+            _ => Lists::Kept,
+        }
     }
 
     /// What the visit gives that the panels show ([`Gain`]): a Windmill's resource, a

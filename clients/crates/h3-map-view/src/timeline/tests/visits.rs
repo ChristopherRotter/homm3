@@ -56,6 +56,7 @@ fn told(walk: usize, text: &str, gain: Gain) -> Found {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         ask: None,
         flag: None,
