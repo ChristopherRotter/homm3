@@ -235,6 +235,10 @@ between two and three pieces). No engine change: the engine's `Manage` (`Move`, 
   and on again), each **exact at the first round**; their digests written from the kept captures
   (ours drawn again, checked pixel for pixel inside its boxes, the creature's frame found among
   group 2's). Forty-seven recordings `same` under `--drawn`.
+- **Tests:** the dialog's unit tests are integration tests now (`tests/army_open.rs`; the windows
+  over it with the engine's sources in `tests/army.rs`): the coverage gate counts the library's
+  two builds apart (TRAPS); the clicks keep their slots in the hover's `Click`, `creature::of` and
+  `split::of` take `At` and `Shared` (no generic instantiations).
 - **Play:** `h3play.py run` on `army-guards`' map (Red's turn's cover closed, the hero up onto
   its mine, the Archers left, OK, walked off and on again): two army dialogs hosted, the move
   taken by the engine, the headless check 85 of 85; the dialog's pixels inside its box exact

@@ -191,6 +191,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (E24 M7 T2c1: the town's hover shows the garrison bars' `map.garrison.hint.*`, `army::KEYS`'):
   `texts::keys` takes each listed key out of the file once, so a second listing fails with "no
   key".
+- **The coverage gate counts the library's two builds apart** (E24 M6 T1c2): `h3-map-view`'s
+  code runs in its unit tests' build (`cfg(test)`) and in the build its integration tests link;
+  `cargo llvm-cov` counts a function's regions in each build that runs it, so a function both
+  run, each with branches the other covers, fails the 100 % regions (73 such at T1c2, every line
+  covered). Test a module's code in one of them (the army dialog's are all integration tests:
+  `tests/army_open.rs`, `tests/army.rs`), keep a generic `impl Into<…>` parameter off a function
+  with branches (each instantiation counted: `creature::of` takes `At`), and run `cargo llvm-cov
+  clean --workspace` before a coverage run of your own (else a stale build's counts come in).
 - **The original's screens are local** (M4 T2a2): a sequence's frame check compares the viewer
   with the screens under `clients/out/map-frames/<id>/`, never in git, so a fresh sandbox records
   each sequence again first (`frames … --only <id>`, one id per run), then checks with `frames
