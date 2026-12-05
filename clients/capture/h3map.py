@@ -2370,7 +2370,7 @@ def run_drawn(rest):
         cr_failed, cr_broken = drawn_creature(base / "creature", record)
         failed += cr_failed
         broken += cr_broken
-    # The town screen's stills (E24 M7 T2a): ours' view against the original's.
+    # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
         failed += t_failed
@@ -2869,12 +2869,12 @@ def town_drawn_digests():
 
 
 def drawn_town(base, only, record):
-    """`drawn` over the town screen's stills (E24 M7 T2a; the runbook's "The town screen's
+    """`drawn` over the town screen's stills (E24 M7 T2a, T2b; the runbook's "The town screen's
     stills"): each drawn by ours from its kept live part (`h3-map-view town`, which fails when its
-    pieces are not the ones the original held), its view's digest (`town_view_digest`: the
-    panel's rows left out until T2b draws them) against the original's (the live part's `view`):
-    `exact`, else `not the original's` (with the differing pixels and their box when the still's
-    capture is in out/town/<id>/town.xwd); and ours' whole screen's digest against
+    pieces or its panel's items are not the ones the original held), its whole screen's digest
+    (`town_digest`) against the original's (the live part's `digest`; T2a compared the view's
+    alone, `view`): `exact`, else `not the original's` (with the differing pixels and their box
+    when the still's capture is in out/town/<id>/town.xwd); and ours' digest against
     town/kept/drawn.txt (`same`, `CHANGED`, `new`); with `record` those written. Returns the count
     not exact or not the same and the count not drawn."""
     digests = town_drawn_digests()
@@ -2885,9 +2885,9 @@ def drawn_town(base, only, record):
         if only is not None and ident != only:
             continue
         kept = TOWN / "kept" / f"{ident}.toml"
-        view = tomllib.loads(kept.read_text()).get("view") if kept.exists() else None
-        if view is None:
-            print(f"town {ident}: no view digest kept (capture it: `town --only {ident}`)",
+        original = tomllib.loads(kept.read_text()).get("digest") if kept.exists() else None
+        if original is None:
+            print(f"town {ident}: no live part kept (capture it: `town --only {ident}`)",
                   flush=True)
             failed += 1
             broken += 1
@@ -2902,20 +2902,17 @@ def drawn_town(base, only, record):
             broken += 1
             continue
         ours = h3cap.png565(out / "ours.png")
-        verdict = "exact" if town_view_digest(ours) == view else "not the original's"
+        digest = town_digest(ours)
+        verdict = "exact" if digest == original else "not the original's"
         cap_path = OUT_TOWN / ident / "town.xwd"
         if verdict != "exact" and cap_path.exists():
-            cap = h3drive.xwd565(cap_path.read_bytes()).copy()
-            cap[TOWN_VIEW_ROWS:] = 0
-            mine = ours.copy()
-            mine[TOWN_VIEW_ROWS:] = 0
-            verdict += (f": {int((cap != mine).sum())} pixels in "
-                        f"{h3drive.changed_box(cap, mine)}")
-        digest = town_digest(ours)
+            cap = h3drive.xwd565(cap_path.read_bytes())
+            verdict += (f": {int((cap != ours).sum())} pixels in "
+                        f"{h3drive.changed_box(cap, ours)}")
         before = digests.get(ident)
         same = "new" if before is None else ("same" if before == digest else "CHANGED")
         failed += not (verdict == "exact" and same == "same")
-        print(f"town {ident}: the view {verdict}; ours {same}", flush=True)
+        print(f"town {ident}: {verdict}; ours {same}", flush=True)
         digests[ident] = digest
     if record and not broken:
         lines = ["# Ours at each town still's kept live part (h3map.py drawn --record): the",

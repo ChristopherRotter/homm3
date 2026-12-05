@@ -937,6 +937,24 @@ id = "map.status.thousands"
 args = { thousands = "number" }
 original = [{ at = "EXE:0x660CB0", printf = ["thousands"] }]
 
+# The town screen's panel (E24 M7 T2b; docs/epics/E24-design-m7.md §7.6, §7.15): the town's gold
+# income by the executable's `%d` (`town_panel_update` 0x5C681D), a creature cell's growth by "+%d"
+# (`town_creature_panel`, town_panel_growth_formats 0x6817C0) and the Portal of Summoning's cell's
+# "+0" (0x6817BC).
+[[key]]
+id = "map.town.income"
+args = { income = "number" }
+original = [{ at = "EXE:0x660A1C", printf = ["income"] }]
+
+[[key]]
+id = "map.town.growth"
+args = { growth = "number" }
+original = [{ at = "EXE:0x6817C0", printf = ["growth"] }]
+
+[[key]]
+id = "map.town.portal"
+original = [{ at = "EXE:0x6817BC" }]
+
 # A garrison bar's count by the executable's `%d` (E24 M7 T2b; docs/epics/E24-design-m7.md §7.7:
 # `garrison_bar_draw` 0x5A9E26, the town screen's bars and the army dialog's).
 [[key]]
