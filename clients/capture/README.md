@@ -2017,6 +2017,20 @@ about 125 ms (2 500 ms of `dungeon-opening` about 5 minutes); run one `--only <i
 a loop that marks each done (a VM restart costs one sequence). `<out>` defaults to
 `out/town-frames`.
 
+Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
+too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
+does not draw yet, T2c2's and T2c3's) is played by ours from its kept live part and its situation
+(`target/release/h3-map-view town-frames <id> --out <dir>`, which fails when the numbers its
+timeline holds are not the recorded ones: `due`, `counters`, `shown`, `hovered`, `cursor`, `top`,
+Exit's item), and every frame it writes (each millisecond from the load where ours changed or the
+timeline holds a screen, to the screen's end: `<dir>/ours/t<ms>.png`) is compared with the
+recorded screen in effect then (`town-frames <id>: n screens exact`, else the milliseconds not)
+and with `map/town/timelines/drawn.txt` (`same`, `CHANGED`, `new`; `drawn --record` writes it).
+`drawn --only <id>` takes a town sequence too; the town's sequences alone (seconds, no map sets):
+`python3 -c "import h3map; h3map.drawn_town_sequences(h3map.CLIENTS / 'out/drawn/town-frames',
+None, False)"` from `capture/`. A sequence not exact is ours to fix; capture it again (`town-frames
+--only <id>`) only to see the original's pixels (`out/town-frames/<id>/frames/t<ms>.npz`).
+
 **The creature dialog** (E24 M6 T1b1 part two, `map-client-sub1`; `docs/epics/E24-design-m6.md`
 §6.1): from `clients/`, after `cargo build --release -p h3-map-client`,
 

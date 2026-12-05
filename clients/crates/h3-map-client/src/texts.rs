@@ -162,6 +162,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(creature::KEYS)
         .chain(split::KEYS)
         .chain(town::panel::KEYS)
+        .chain(town::hover::KEYS)
         .chain(garrison::KEYS)
     {
         let key = all
@@ -365,6 +366,7 @@ mod tests {
                 .chain(creature::KEYS)
                 .chain(split::KEYS)
                 .chain(town::panel::KEYS)
+                .chain(town::hover::KEYS)
                 .chain(garrison::KEYS)
                 .collect();
             ids.extend(["hero.0", "hero.1", "town-name.0"]);

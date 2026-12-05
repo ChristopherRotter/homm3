@@ -256,6 +256,16 @@ class TownSequences(unittest.TestCase):
             "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]",
             "9 over-picture hallcstl.def 5 [BLDGNEUT:10]"])
 
+    def test_the_drawn_option_and_the_screen_in_effect(self):
+        # T2c1: `drawn` true or false; a frame's recorded screen the last at or before it.
+        self.inputs(drawn=False)
+        with self.assertRaises(ValueError):
+            self.inputs(drawn=0)
+        screens = [(0, "-"), (150, "a"), (200, "b")]
+        self.assertIsNone(h3map.town_screen_at([(5, "a")], 4))
+        self.assertEqual([h3map.town_screen_at(screens, t) for t in (0, 149, 150, 199, 900)],
+                         ["-", "-", "a", "a", "b"])
+
     def test_every_span_and_the_music_option(self):
         # T1b2b: `every`'s milliseconds; `music` true or false; a span inside 1 to `ms`.
         self.inputs(every=[[1, 3], [99, 100]], music=True)
