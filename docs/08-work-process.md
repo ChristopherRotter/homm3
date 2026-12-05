@@ -224,6 +224,14 @@ under an autonomy contract in their HANDOFF with three tiers: *agent decides* (m
 milestone review*, *stop the line* (seams and contracts, heavy dependencies, licence, anything
 touching another lane). A fresh reviewer agent checks each milestone before the user does.
 
+**Hand tests** (the user, 2026-12-05, after E24 M5 needed five): a kit for the user's machine is the
+last resort and kept to a minimum. Its sheet asks only for what cannot be checked in the sandbox, in
+as few and as short parts as that allows, and its preconditions are checked before it is sent (a
+hero that can cast where a cast is asked). An issue the user reported is reproduced in the sandbox
+first (a test, a recording, a run under Xvfb or Wine) and its fix verified the same way before the
+next kit; one that cannot be reproduced there is reported so, with what was tried, before a kit is
+built for it.
+
 **Sub-lanes** (the user, 2026-12-04, first for E24's M6 and M7). With the user's consent a lane
 runs independent milestones or increments in parallel on **temporary sub-lanes**, named
 `<lane>-sub<n>`, one agent at a time each, beside the lane's own agent.
