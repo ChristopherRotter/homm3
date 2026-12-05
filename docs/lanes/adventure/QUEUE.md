@@ -72,6 +72,14 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M5's closure; **for your planning, nothing blocks**):
+  MCL-Q39 (a) (each step's points and reveal, below, 2026-11-19) and MCL-Q58 (a) (a hero's
+  facing, `MapHero::facing`, below) now also decide how play draws a hero that a human's own walk
+  brings into sight: since E24 M5 T12a at the walk's first step, facing right (E24 design
+  §5.53), where the original draws it at the step whose reveal shows it, facing as it faces. The
+  user accepted that stopgap at M5's closure on the condition that your lane knows it depends
+  on these two; with them the client draws it as the original does, with nothing derived.
+
 - 2026-12-05 (the adventure lane itself, E10 T17; **small, any time**): the scoped verify's
   coverage gate reports 20 regions of the lane's crates as never executed (`h3-adventure`'s
   `state/flags.rs` 59 and `state/rewards.rs` 652, `h3-game`'s `state/cast.rs` 161,

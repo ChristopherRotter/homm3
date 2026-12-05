@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M5's closure; **for your planning, nothing blocks**):
+  MCL-Q39 (a)'s reveal per step (below, 2026-11-19) now also decides how play draws a hero that a
+  human's own walk brings into sight: since E24 M5 T12a at the walk's first step (the walk's
+  whole reveal comes at once), where the original draws it at the step whose reveal shows it
+  (E24 design §5.53). The user accepted that stopgap at M5's closure on the condition that the
+  engine's lanes know it depends on this (the adventure lane's inbox has the same note).
+
 - 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
   `shared/ci-time`; **for your review, nothing to do**): `h3-protocol`'s lobby test now ends a
   battle and reads `in_play`/`to_end` (the `matches!`'s other arm, covered only by `h3-server`'s
