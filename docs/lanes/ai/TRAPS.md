@@ -38,7 +38,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `rules_fixed`), its as-read side with the default; `h3-battle`'s estimate tests take the flag
   from `rules_with_slips()` (profile `t:computer_slips`: `t:slips` is the battle AI's); the artifact values read the flag once, `Valued::slips`. A blind re-read (Q30) works on a copy of `scripts/exe.py` and of `docs/exe/map.toml`
   with every `summary` blanked (`summary = "-"`; `refs` dropped): the map's summaries name the
-  slips.
+  slips. A §5.5 row's address can name a callee rather than the slip's site (#31: the cited
+  `ai_university` 0x524ED0 tests its gold; the slip is the visit's purchase at 0x5256E7, E31
+  T4d2): ask the reader what the row claims, and check where the claim happens before building.
 - The computer's search inlines its guard test (`entrance_guarded`) into its loop only while the
   test stays small: inlined, the fight answer it asks pushed the test out of the loop (+1 % on
   `computer-turns-towns-36`, E31 T4d1a); `objects::fight_answer` is `#[inline(never)]`.

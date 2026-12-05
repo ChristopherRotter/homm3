@@ -23,12 +23,10 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 - **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
   increment 4, the record `E31-log.md` T4), in order, about one session each:
-  - **T4d2** — the towns' and the answers' 13 slips and the new, each blind re-read first, both
-    sides tested. **Next.** (T4a, T4b done 2026-12-03; T4c, T4d1a to T4d1c done 2026-12-04:
-    AI-QUIRK-1 registered, `shared/` #1403, and read; the object, skill, artifact, army, town and
-    start values' slips, AI-Q54's and AI-Q55's fixed sides; `E31-log.md`.) T4d2's new (T4c's:
-    #37's attacker half, the split's 16-bit threshold, CPU-ANS-012); **T4d3** the planning's and
-    the search's 10 (`h3_adventure::search` `cross-lane`).
+  - **T4d3** — the planning's and the search's 10 slips (`h3_adventure::search` `cross-lane`),
+    each blind re-read first, both sides tested. **Next.** (T4a, T4b done 2026-12-03; T4c, T4d1a
+    to T4d1c done 2026-12-04; T4d2 done 2026-12-05: the towns' and the answers' slips, AI-Q56;
+    AI-QUIRK-1 registered, `shared/` #1403, and read; `E31-log.md`.)
   - **T4e** — trace T-A to day 7 with one-sided guards, the shipped maps' sweep, the checkpoint.
 
 ## Inbox
