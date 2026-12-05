@@ -29,7 +29,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-024,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-013; the survey's
-  §5.5 #86.
+  §5.5 #87.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -63,9 +63,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   unreachable; AI-Q55: #13's fixed side, #69 and #71 `cross-lane`), T4d2 done (the towns' and the
   answers' 9 built; #16 unreachable, #28 and #35 nothing to build, #26 and #31 with AI-STUB-33
   and -34; AI-Q56: #23's and #24's fixed sides), T4d3 done (the planning's and the search's 9
-  built, #58 nothing to build; AI-Q57: the fixed sides of #2, #34, #56, #74): every slip of
-  AI-QUIRK-1 built or settled. **Next: T4e** (trace T-A to day 7, the shipped maps' sweep, the
-  increment's exit and checkpoint).
+  built, #58 nothing to build; AI-Q57: the fixed sides of #2, #34, #56, #74; its sweep found #86,
+  colleagues meeting back and forth under `strict-fixed`, a new slip). **Next: T4e** (trace T-A
+  to day 7, the shipped maps' sweep, #86, the increment's exit and checkpoint).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 

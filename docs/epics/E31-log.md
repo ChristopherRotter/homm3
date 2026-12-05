@@ -2173,3 +2173,15 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `Pricing::step`, `read_ahead` equal to the instruction, so the same searches; `Search::run`
   inlined into `computer_search_as` (9.33 G to 9.01 G), `insert` +49 M. `reach-xl-144` +0.00 %.
   Not re-baselined.
+- **The original-data sweep** in release under `base:strict-fixed` (`h3-sim`'s example with its
+  profile changed by hand, two shards of 80 maps): 800 games, 28 350 turns, 1 187 514 commands,
+  63 694 answers, 263 800 battle commands, no refusal, stall or failure; the longest turn 486
+  commands (T4d2's 175). A throwaway per-turn dump on the five month maps (the branch against
+  `master`, both `strict-fixed`: the longest 486 against 175, every other game alike in size)
+  found it on The Gauntlet at difficulty 4: player 5's heroes 4 and 5, side by side, meeting each
+  other in turn on days 11 to 15, each meeting moving the whole army and three artifacts back
+  (the meeting value's higher primary sum takes all, and the moved artifacts flip the sums). #1's
+  fixed side makes it reachable: heroes (34) are not among the listed classes, so a hero may pick
+  its colleague; as read a hero's tile is always claimed by itself. The user (AI-Q57): a new slip,
+  §5.5 #86, its fixed side at T4e or later. Faithful's sweep not run: its games are unchanged by
+  construction and on the workload.

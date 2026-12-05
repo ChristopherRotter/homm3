@@ -109,7 +109,7 @@ Each increment is refined (its tasks cut by size) at its start.
    | T4d1c | **The army, town and start values' slips**: §5.5 #13, #14, #67 to #69, #71 | 6 slips | — |
    | T4d2 | **The towns' and the answers' slips**: #16, #19, #22 to #26, #28, #30 to #32, #35, #80, and those T4a to T4c find (T4c: #37's attacker half, the split's 16-bit threshold, CPU-ANS-012) | 13 slips and the new | — |
    | T4d3 | **The planning's and the search's slips**: #1, #2, #34, #56, #58, #74 to #76, #78, #79 (the search's in `h3_adventure::search`, `cross-lane`) | 10 slips | — |
-   | T4e | **Trace T-A to day 7** with its fights (the guards one-sided: the heroes win without losses in both, AI-Q52), the shipped maps' sweep (`default_answer` only behind a stub, AI-STUB-6 lifted), the exit | the harness | — |
+   | T4e | **Trace T-A to day 7** with its fights (the guards one-sided: the heroes win without losses in both, AI-Q52), the shipped maps' sweep (`default_answer` only behind a stub, AI-STUB-6 lifted), the exit; §5.5 #86 (T4d3's sweep, AI-Q57) | the harness | — |
 
    **Done:** T4a (2026-12-03): the offers' yes or no and the choices' picks (`computer/answer.rs`,
    CPU-ANS-001 to -005, `POLICY_VERSION` 9; AI-STUB-6 narrowed to T4b's dialogs); the inbox's
@@ -159,8 +159,10 @@ Each increment is refined (its tasks cut by size) at its start.
    every Whirlpool exit 500 lower, #74 the open list's worst dropped, #75 a new day's points less
    the step, #76 the diagonal window the node's points, #78 the searched hero's owner's keys, #79
    a castable sea spell; the user's fixed sides of #2, #34, #56, #74); #34, #56 and #58
-   blind-confirmed; #58 nothing to build (AI-STUB-22, -25); every §5.5 slip built or settled;
-   `POLICY_VERSION` 16 (record `E31-log.md` T4d3).
+   blind-confirmed; #58 nothing to build (AI-STUB-22, -25); every §5.5 slip to #85 built or
+   settled; the `strict-fixed` sweep found #86 (colleagues meeting back and forth, reachable
+   through #1's fixed side: a new slip for T4e or later, the user's); `POLICY_VERSION` 16 (record
+   `E31-log.md` T4d3).
 
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at
