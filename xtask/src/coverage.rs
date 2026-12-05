@@ -168,25 +168,18 @@ fn clean_instrumented() -> Result<(), String> {
     run_cmd(cmd)
 }
 
-/// Runs the instrumented tests of `packages` (all but `xtask` without a scope), writes the JSON and
-/// lcov reports and reads them back.
+/// Runs the instrumented tests of `packages` ([`covered_packages`]), writes the JSON and lcov
+/// reports and reads them back.
 fn measure(
     root: &Path,
-    packages: Option<&[String]>,
+    packages: &[String],
     json_path: &Path,
     lcov_path: &Path,
 ) -> Result<Vec<FileCoverage>, String> {
     let mut test = cargo();
     test.arg("llvm-cov");
-    match packages {
-        None => {
-            test.args(["--workspace", "--exclude", "xtask"]);
-        }
-        Some(list) => {
-            for p in list {
-                test.args(["-p", p]);
-            }
-        }
+    for p in packages {
+        test.args(["-p", p]);
     }
     test.args(["--all-targets", "--no-report"]);
     run_cmd(test)?;
@@ -248,8 +241,30 @@ fn logic_packages(packages: Option<&[String]>) -> Result<Vec<arch::Package>, Str
         .collect())
 }
 
-/// The gate. With `packages` (a lane scope, `verify --scope`), only those packages' tests run and
-/// only their logic crates are gated; coverage of other crates is left to the full verify.
+/// The packages whose tests the gate runs, instrumented: the logic crates and the adapter crates
+/// marked `coverage_tests` in `arch.toml`, all of them or those among `packages`. Every other
+/// package's tests run in the `test` gate, uninstrumented (`crate::verify`'s `test-rest`): they
+/// covered nothing the gate measures that these leave out, at about 90 % of the instrumented run's
+/// time (2026-12-04: 2 694 of 3 006 s in CI, `h3-map`'s 1 414 s alone).
+pub fn covered_packages(packages: Option<&[String]>) -> Result<Vec<String>, String> {
+    let config = arch::load_config(&workspace_root())?;
+    let in_scope = |name: &str| packages.is_none_or(|p| p.iter().any(|q| q == name));
+    Ok(arch::load_packages()?
+        .into_iter()
+        .filter(|p| {
+            config
+                .crates
+                .get(&p.name)
+                .is_some_and(|c| c.logic || c.coverage_tests)
+                && in_scope(&p.name)
+        })
+        .map(|p| p.name)
+        .collect())
+}
+
+/// The gate. It runs the tests of [`covered_packages`] (with `packages`, a lane scope, `verify
+/// --scope`, only those among them) and gates their logic crates; coverage of other crates is left
+/// to the full verify.
 pub fn gate(packages: Option<&[String]>) -> Result<(), String> {
     if !has_cargo_subcommand("llvm-cov") {
         return Err(
@@ -285,7 +300,7 @@ pub fn gate(packages: Option<&[String]>) -> Result<(), String> {
     // and the profiles take several GB and are rebuilt by the next run anyway; the third-party
     // dependencies stay cached, and the reports (`coverage.json`, `coverage.lcov`) stay.
     clean_instrumented()?;
-    let measured = measure(&root, packages, &json_path, &lcov_path);
+    let measured = measure(&root, &covered_packages(packages)?, &json_path, &lcov_path);
     let cleaned = clean_instrumented();
     let files = measured?;
     cleaned?;

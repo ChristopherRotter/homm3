@@ -487,7 +487,7 @@ fn kind(event: &GameEvent) -> String {
 }
 
 /// Calls `each` with every golden adventure replay, by name: its name, its rules, its map's setup
-/// at its difficulty and the replay (also the game session's test, E16 M5 T5a).
+/// at its difficulty with its players' choices (`Replay::setup`) and the replay (also the game session's test, E16 M5 T5a).
 pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Replay)) {
     let root = root();
     let dir = root.join("fixtures/replays/adventure");
@@ -497,7 +497,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 160, "the golden adventure replays");
+    assert_eq!(files.len(), 166, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -512,17 +512,16 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         let rules = rules.entry(key).or_insert_with_key(|(ids, profile)| {
             h3_files::adventure::load_rules(&root.join("packs"), ids, profile).unwrap()
         });
-        let (_, setup) = h3_files::adventure::load_map(&root, &replay.map.path, rules).unwrap();
-        let setup = GameSetup {
-            difficulty: replay.difficulty,
-            ..setup
-        };
+        let (_, import) = h3_files::adventure::load_map(&root, &replay.map.path, rules).unwrap();
+        // E10 T15c: the replay's difficulty and its players' choices over the import (the
+        // `start-*` replays choose bonuses and handicaps).
+        let setup = replay.setup(&import).unwrap();
         each(&name, rules, &setup, &replay);
     }
 }
 
 /// The golden adventure replay `name` (E16 M5 T7a1): its rules, its map's setup at its difficulty
-/// and the replay.
+/// with its players' choices and the replay.
 pub(super) fn one(name: &str) -> (GameRuleset, GameSetup, Replay) {
     let root = root();
     let file = root.join(format!("fixtures/replays/adventure/{name}.toml"));
@@ -532,11 +531,8 @@ pub(super) fn one(name: &str) -> (GameRuleset, GameSetup, Replay) {
         .collect();
     let rules =
         h3_files::adventure::load_rules(&root.join("packs"), &ids, &replay.header.profile).unwrap();
-    let (_, setup) = h3_files::adventure::load_map(&root, &replay.map.path, &rules).unwrap();
-    let setup = GameSetup {
-        difficulty: replay.difficulty,
-        ..setup
-    };
+    let (_, import) = h3_files::adventure::load_map(&root, &replay.map.path, &rules).unwrap();
+    let setup = replay.setup(&import).unwrap();
     (rules, setup, replay)
 }
 

@@ -2,8 +2,10 @@
 //! §37): the client's own file, the engine's adventure replay (`h3-files`' format, v20 on: the map by
 //! its file and content hash, the seed, the difficulty, the players' choices, the commands and the
 //! hashes) followed by the client's table (the save's name, the turn's duration, each colour's
-//! human's name, starting bonus and handicap: what the engine's setup has no field for,
-//! [`Game`]; since version 2, E27 M4 T6, each colour's town and first hero as the game drew them,
+//! human's name, starting bonus and handicap as its record chose them, [`Game`]: the names what
+//! the engine's setup has no field for, the bonus and the handicap the load's screen's, the
+//! engine's own in the replay's choices since its v35, E10 T15c; since version 2, E27 M4 T6,
+//! each colour's town and first hero as the game drew them,
 //! [`Drawn`], which the hot seat's load shows where the choice was Random), with its own
 //! [`VERSION`]. The original's save file (`game_save` 0x4BEEA0, the
 //! game's whole memory) is not this one: the original's saves stay the original's (decision 8).
@@ -82,7 +84,7 @@ pub struct Save {
 /// What the game gave a colour at its begin (E27 M4 T6, the review's item 38): its town's faction
 /// and its first hero's type (by their indexes), a Random choice's draw; none where it has none.
 /// The original's load shows them (the game's player records, design §3.14); the bonus is the
-/// choice's still (the engine draws none yet, E10).
+/// record's choice (the engine's draw, `GameState::bonus` since E10 T15a, is not read here).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Drawn {
     /// The town's faction.
@@ -484,7 +486,7 @@ impl Recorded {
     }
 
     /// The save named `name` of play's game `game` so recorded, each colour's starting bonus and
-    /// handicap `table`'s (the begin's: play has no field for them, `CLT-STUB-9`, `CLT-STUB-10`),
+    /// handicap `table`'s (the begin's records; the engine's are in the setup since E10 T15c),
     /// the draws its state shows ([`drawn`]).
     #[must_use]
     pub fn save(

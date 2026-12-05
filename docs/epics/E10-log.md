@@ -1543,3 +1543,65 @@ from their own commands with a throwaway test (checkpoints and final hashes only
 `golden_adventure_replays_reproduce_their_hashes` (every other golden unchanged: their computers
 play Normal) and `the_shipped_maps_replays_end_with_reds_seven_days` pass with the originals
 staged. The bot reports unchanged (their seats human, the part unchanged).
+
+### Increment 3, round 5: T15c, the views, the wire and the readers (2026-12-05, `adventure/e10-t15c`, `cross-lane`)
+
+**Baseline:** `master` 1d3d636 (T15b's #1421 merged). The user's computer attached at the start:
+the four LODs, the executables, the DLLs, `maps.tar` and `extracted.tar` staged (`Heroes3.exe`
+SHA-256 `aac39e8c…3d7d`, as before); it left mid-session, nothing more needed. The setup's full
+baseline was stopped in its coverage step (two CPUs, 45 minutes in); CI's run on `master` is the
+record: its coverage job failed on the server lane's timing test
+`tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`
+(`clock.rs`:810, a `None` turn under instrumentation; no file of this task's), re-run once. **The
+cut:** the agent proposed T15c1 (the views, the wire, the goldens, the notes) and T15c2 (the
+clients, the experiment); the user: T15c whole.
+
+**Built** (design note §46's views, §49, §50):
+- **The views:** `PlayerView::handicap` (`Handicap`) and `bonus` (`Option<Bonus>`, the drawn kind),
+  from `GameState::handicap` and `bonus`, public (GAM-HCP-001, GAM-BON-001: the original's in-play
+  scenario information shows every colour's; the amounts not told). No event (set at the build).
+- **The wire** (`h3-protocol`, `cross-lane`): protocol **v110**, `wire::game::Player::handicap`
+  (`Handicap`: `None`, `Mild`, `Severe`) and `bonus` (`Option<StartBonus>`: `Artifact`, `Gold`,
+  `Resource`), mapped by `handicap_wire` and `start_bonus`; a fold keeps them. Tests: the round
+  trip with each value (`each_handicap_and_drawn_bonus_maps_back_and_round_trips`), the JSON form.
+- **The env** (`h3-sim`, the AI lane's): no change; `AdventureEnv` takes a seat's bonus and
+  handicap with its setup (none by default); its inbox told.
+- **The clients** (`cross-lane`, decision 59; E27 §46.3 and the client lane's `TRAPS.md` read):
+  `h3_client::begin::setup` sets every colour's `PlayerSetup::bonus` (`bonus_choice` of its
+  record's `Bonus`) and `handicap` (`handicap`: 0 none, 1 mild, any other severe, as
+  `new_game_heroes` 0x4C03B1), a computer's colour too (its record's Random, as the original's
+  per-colour loop gives every colour its record's choice); `CLT-STUB-9`, `-10` lifted (the
+  registry's commented entries removed, the markers gone). `Game`'s `bonuses` and `handicaps`
+  stay for the save's `[save]` table (the load's screen); the engine's own ride in the replay's
+  choices (format v35), which a load sets with `Replay::setup` (an older save: none, decision 58).
+  Tests: `the_records_bonuses_and_handicaps_reach_the_setup`, `the_recipes_begins_validate`
+  extended (Arrogance staged: Red's Gold, the computers' Random).
+- **`h3-experiment`'s spec** (`cross-lane`, as decision 42): `[[map.start]]` (`colour`, `bonus`,
+  `handicap`, at least one; a known colour that plays, named once): the template's "Starting
+  options" line (the advanced options; a handicap in a hot seat only); the map unchanged.
+  `docs/experiments/README.md` documents it.
+- **The goldens' tooling:** `PlayerChoices::set_over` (`h3-sim`'s `replay.rs`, the lane's): what
+  `Replay::setup` did, shared with `h3 adventure run --script` of a replay file, which now keeps
+  the replay's own players' choices (`read_script_choices`, `ScriptOptions::players`; a text
+  script the import's), so a golden with choices re-records with them. The server lane's golden
+  helper (`h3-protocol`'s `game_fold.rs` `golden`, `one`) builds with `Replay::setup` (it took the
+  import at the replay's difficulty, which held only while no golden chose anything).
+
+**The fixture map** `e10-start-36.h3m` (`h3-map`'s `tests/start_map.rs`, the writer): Red (human,
+Castle) a Castle, a Sawmill, an Ore Pit, Valeska (type 1) placed before Orrin (type 0, the list's
+first); Blue (human, any faction: Random) a random town and no hero; Tan (the computer's, Tower) a
+Tower, a Sawmill, an Ore Pit and a Crystal Cavern and no hero. Its tests: the import's players and
+choices, the build's bonuses (the Artifact on Valeska, Blue's resource of its drawn faction, Tan's
+Artifact nothing, Blue's Random never the Artifact), and Tan's week on each difficulty
+(`the_computers_week_on_each_difficulty`: gold 375, 500, 625, 750 a day; wood, ore and crystal
+14, 14, 7 a week on Easy and Normal, 20, 20, 8 on Expert, 21, 21, 9 on Impossible).
+
+**Goldens** (six new, 166 in all; the server lane's three counts bumped, `cross-lane`):
+`start-bonuses-s6` (one day: Red's Artifact on Valeska, Blue's Resource 5 crystal of Rampart
+drawn, Tan's Random drawn Gold), `start-random-s3` (one day: Red's Random the Artifact, Blue's a
+resource, Tan's Artifact nothing), `start-handicaps-s1` (a week: Red Gold and Mild, Blue Resource
+and Severe), `start-computer-easy-s1`, `-expert-s1`, `-impossible-s1` (a week each); recorded
+from a script of End Turns, the choices set in the file's `[[players]]` and re-recorded from it
+(seeds by a throwaway test of the draws). Every other golden unchanged; the bot reports unchanged.
+
+**Not measured:** no hot path changed (the views' two fields, the begin's setup).

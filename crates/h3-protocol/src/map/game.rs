@@ -45,14 +45,14 @@ use crate::wire::game::{
     ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat, DefeatReason,
     EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
     GarrisonStack, Goal, GoalKind, Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking,
-    GuildRow, HeroDetails, HeroFacts, HeroInfo, HillFortRow, HillFortState, HillFortWindow, Hire,
-    HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
-    Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
-    MeetingPart, Monster, Month, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnMapHero,
-    Player, Pos, PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, Score,
-    SkillLevel, SlotState, StackFacts, StockEntry, Summoned, TavernHero, TavernHeroHead,
-    TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen,
-    UniversityVisit, Victory, VisitBonus, Week,
+    GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HillFortRow, HillFortState,
+    HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
+    KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot, MapGarrison, MapHero,
+    MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
+    OfferKind, OfferLevels, OwnMapHero, Player, Pos, PrimarySkill, ResourceLot, RevealedArea,
+    RevealedView, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus, StockEntry,
+    Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings,
+    TownOwnerFacts, TradeLot, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -161,12 +161,16 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                      acting,
                      human,
                      defeated,
+                     handicap,
+                     bonus,
                  }| Player {
                     colour,
                     team,
                     acting,
                     human,
                     defeated: defeated.map(defeat),
+                    handicap: handicap_wire(handicap),
+                    bonus: bonus.map(start_bonus),
                 },
             )
             .collect(),
@@ -256,6 +260,24 @@ const fn defeat(h3_game::Defeat { day, why }: h3_game::Defeat) -> Defeat {
     Defeat {
         day,
         why: defeat_reason(why),
+    }
+}
+
+/// A player's handicap on the wire (GAM-HCP-001; E10 T15c, v110).
+pub(super) const fn handicap_wire(handicap: h3_game::Handicap) -> Handicap {
+    match handicap {
+        h3_game::Handicap::None => Handicap::None,
+        h3_game::Handicap::Mild => Handicap::Mild,
+        h3_game::Handicap::Severe => Handicap::Severe,
+    }
+}
+
+/// A player's drawn starting bonus on the wire (GAM-BON-001 to -004; E10 T15c, v110).
+pub(super) const fn start_bonus(bonus: h3_game::Bonus) -> StartBonus {
+    match bonus {
+        h3_game::Bonus::Artifact => StartBonus::Artifact,
+        h3_game::Bonus::Gold => StartBonus::Gold,
+        h3_game::Bonus::Resource => StartBonus::Resource,
     }
 }
 

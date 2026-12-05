@@ -31,6 +31,16 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
+  consent (E10 decisions 59, 61); **informational, nothing breaks**): each player's handicap and
+  drawn bonus are in `h3_game::PlayerView` (`handicap`, `bonus`; GAM-HCP-001, GAM-BON-001),
+  public. `AdventureEnv` takes them with its setup as it stands (`PlayerSetup::bonus`, `handicap`,
+  none by default; design note §49): no env change was needed, a reset knob like the difficulty's
+  is yours if training wants one. In the adventure lane's `replay.rs` of `h3-sim`:
+  `PlayerChoices::set_over` (what `Replay::setup` did, now shared with `h3 adventure run --script`
+  of a replay file, which keeps the replay's own choices). The bots reports are untouched (no part
+  or hash version moved).
+
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
   of 2026-12-04 (one derivation per rule); **for your review**): the map's stack morale and luck
