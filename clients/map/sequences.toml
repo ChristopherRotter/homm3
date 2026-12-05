@@ -2590,3 +2590,20 @@ script = [
     "0 answer level-up first",
     "2 end-turn",
 ]
+
+[[sequence]]
+id = "seat-walk-in-sight"
+situation = "seq-seat-sight"
+ms = 10000
+hot_seat = ["Red", "Blue"]
+hero_speed = 4
+sound = true
+seed = 1
+why = "MCL-Q97 (E24 M5's follow-up): Red's hero walks three steps east by its key within the tiles Blue's hero explored (100, 600, 1100), Red's End Turn (1600), Blue's cover and its box, the OK 500 ms after it (the wait's 4 s, NewWeek.wav cut), then Blue's view on its hero with Red's beside it: what the original shows of Red's walk at the hand-over"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 600, keydown = "Right" }, { at = 660, keyup = "Right" },
+    { at = 1100, keydown = "Right" }, { at = 1160, keyup = "Right" },
+    { at = 1600, keydown = "e" }, { at = 1660, keyup = "e" },
+    { at = 2100, keydown = "Return" }, { at = 2160, keyup = "Return" },
+]

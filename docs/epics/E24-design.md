@@ -7143,6 +7143,14 @@ request, `cross-lane`).
   seat's view but not added to the view's live part during that turn (`engine::played` reads the
   reveal's objects and boats only): by reading, it shows from the viewer's next turn's start;
   not met in the hand tests (MCL-Q94).
+- **Recorded** (MCL-Q97, M5's follow-up, 2026-12-05; the user's cut: one sequence, play changed
+  only if the original replays): `seat-walk-in-sight` (`seq-seat-sight`): Red's hero walks three
+  steps east by its key (100, 600, 1100) on tiles Blue's hero explored at the game's start, Red's
+  End Turn (1600), Blue's cover and box, the OK (2100), Blue's view from 6160 (the wait's 4 s).
+  Blue's first frame shows Red's hero standing at its walk's end, facing as it left, and the
+  frames after it change only the objects' step (both heroes' flags) and the date's window: the
+  original replays nothing of another human's walk at a hand-over. **MCL-Q97 answered (a):** as
+  built (T11b's rule: a view set up from where it was last seen), no change to play.
 
 ### 5.51 The battle's start and sound in play (M5 T11c)
 

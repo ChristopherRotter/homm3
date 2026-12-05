@@ -59,21 +59,6 @@ is that sub-lane's to take.
   consent at the start). **Status:** queued (the user, 2026-12-05); written in full and cut with
   the user at its start.
 
-### E24 MCL-Q97 — the original's hot-seat hand-over recorded
-
-- **Scope:** MCL-Q97 settled as the user chose (2026-12-05): a hot seat recorded in the original
-  under Wine with the harness (`hot_seat`; the runbook, `clients/capture/README.md`): one
-  human's hero walks in another human's sight, then the hand-over to that human, its frames
-  recorded from the cover's box to the view's first input; what the original shows of the walk
-  (nothing, as T11b's reading says, or the moves again) decides: as built, or another human's
-  moves in sight played before the cover lifts (design §5.50's rule changed, M5's review list's
-  T11b item).
-- **Acceptance:** the recording in `clients/map/to-record.toml` or `sequences.toml`, the
-  finding in the design (§5.50) and MCL-Q97 answered; play changed only if the recording shows a
-  replay, with its sequence as recorded.
-- **Depends on:** nothing (M5's closure may come first). **Status:** queued (the user,
-  2026-12-05); written in full and cut with the user at its start.
-
 ### E24 M8 T0 — M8 refined with the user
 
 - **Scope:** M8 (live play against the server; the epic's "Later") refined with the user: scope,
