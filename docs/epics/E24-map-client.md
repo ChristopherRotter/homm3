@@ -269,7 +269,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   design §7.13's "T1b2b"); T2 the town screen drawn and animated as recorded (cut by the user
   into T2a the view at the stills, **done** 2026-12-05: the log's "M7 T2a", design §7.14; T2b the
   panel at the stills, **done** 2026-12-05: the log's "M7 T2b", design §7.15, MCL-Q302; T2c the
-  sequences);
+  sequences, cut by the user into T2c1 the replay, the opening, the closing and the hover,
+  **done** 2026-12-05: the log's "M7 T2c1", design §7.16, MCL-STUB-200; T2c2 the held boxes and
+  the left presses; T2c3 a selection, Split, the switches and Space);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -395,3 +397,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   dialog's layout's); `town::panel`'s facts and `town::still`'s (the stills' facts the kept
   items' numbers until T3 takes the engine's view); the town's name written as it is (MCL-Q302);
   the stills drawn with the map's arrow cursor at the kept pointer.
+- The town screen over time (M7 T2c1, *provisional*; design §7.16): `town::hover` (the click map,
+  the item that takes the mouse by the bit 2 as the kept states show it, the texts' facts) and
+  `town::sequence` (`Screen`: the poll, then the inputs, then the clock in each millisecond; the
+  numbers compared with the timelines; what it refuses as `Unmodelled` until T2c2 and T2c3); the
+  eight hover keys (`map.town.special`'s 45 forms by `<faction>-<building>`; Split's and the bars'
+  the garrison bars' `map.garrison.hint.*`); the resource bar's
+  areas in the adventure layout; `h3-map-view town-frames` and `drawn`'s comparison of every
+  frame ours writes with the recorded screen in effect; the cursor hidden through the fade.

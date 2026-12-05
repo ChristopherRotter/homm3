@@ -364,6 +364,51 @@ font_palette = "game.pal"
 colour = 4
 align = 1
 
+# Each amount's hint area (E24 M7 T2c1, design §7.16: 0x558D5A's `dialog_area_create`, 30 x 18 at
+# the amount's left less 30, ids 1009-1015): it draws nothing; the town screen's hover names its
+# resource there (the map's panel gives none).
+[[resource_bar.items]]
+kind = "area"
+id = 1009
+at = [7, 3]
+size = [30, 18]
+
+[[resource_bar.items]]
+kind = "area"
+id = 1010
+at = [91, 3]
+size = [30, 18]
+
+[[resource_bar.items]]
+kind = "area"
+id = 1011
+at = [175, 3]
+size = [30, 18]
+
+[[resource_bar.items]]
+kind = "area"
+id = 1012
+at = [259, 3]
+size = [30, 18]
+
+[[resource_bar.items]]
+kind = "area"
+id = 1013
+at = [343, 3]
+size = [30, 18]
+
+[[resource_bar.items]]
+kind = "area"
+id = 1014
+at = [427, 3]
+size = [30, 18]
+
+[[resource_bar.items]]
+kind = "area"
+id = 1015
+at = [511, 3]
+size = [30, 18]
+
 # The status window's panels (E24 M3 T5b1, design §4.8): at (614, 400) inside the dialog's area 2,
 # 176 x 166 (0x5AA470), built by status_window_choose 0x415DE0's kind, their items in the
 # executable's order (no two overlap). The ids are ours: the original numbers its items from 2000

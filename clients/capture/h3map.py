@@ -2341,12 +2341,15 @@ def run_drawn(rest):
     base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT.parent / "map-drawn"
     entries = tomllib.loads((SITUATIONS / "set.toml").read_text())["situation"]
     towns = [e["id"] for e in tomllib.loads((TOWN / "set.toml").read_text())["still"]]
+    town_sequences = [e["id"] for e in
+                      tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]]
     if only:
         entries = [e for e in entries if e["id"] == only]
         sequences = [e["id"] for e in tomllib.loads(SEQUENCES.read_text())["sequence"]]
-        if not entries and only not in sequences and only not in towns:
-            sys.exit(f"no situation, sequence or town still `{only}` (set.toml, sequences.toml, "
-                     "town/set.toml)")
+        if (not entries and only not in sequences and only not in towns
+                and only not in town_sequences):
+            sys.exit(f"no situation, sequence, town still or town sequence `{only}` (set.toml, "
+                     "sequences.toml, town/set.toml, town/sequences.toml)")
     digests_path = SITUATIONS / "kept" / "drawn.txt"
     recorded = {}
     if digests_path.exists():
@@ -2409,6 +2412,11 @@ def run_drawn(rest):
         t_failed, t_broken = drawn_town(base / "town", only, record)
         failed += t_failed
         broken += t_broken
+    # The town screen's sequences (E24 M7 T2c1): ours' frames against the recorded screens.
+    if only is None or only in town_sequences:
+        f_failed, f_broken = drawn_town_sequences(base / "town-frames", only, record)
+        failed += f_failed
+        broken += f_broken
     if record:
         if got:
             recorded.update(got)
@@ -2956,6 +2964,92 @@ def drawn_town(base, only, record):
     return failed, broken
 
 
+def town_screen_at(screens, t):
+    """The recorded screen's digest in effect at `t` (E24 M7 T2c1): the last `screen` line's at or
+    before it, `screens` [(ms, digest)] in order; None before the first."""
+    found = None
+    for at, digest in screens:
+        if at > t:
+            break
+        found = digest
+    return found
+
+
+def town_frames_digests():
+    """Ours' digests of the town sequences' frames as last recorded (`town/timelines/drawn.txt`):
+    {(id, ms): digest}."""
+    path = TOWN_TIMELINES / "drawn.txt"
+    if not path.exists():
+        return {}
+    out = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, at, digest = line.split()
+            out[(ident, int(at.removeprefix("t")))] = digest
+    return out
+
+
+def drawn_town_sequences(base, only, record):
+    """`drawn` over the town screen's sequences (E24 M7 T2c1; the runbook's "The town screen's
+    sequences"): each sequence with `drawn` (true when left out) replayed by ours (`h3-map-view
+    town-frames`, which fails when the numbers its timeline holds are not the recorded ones),
+    each frame ours writes (every millisecond from the load where ours changed or the timeline
+    holds a screen, to the screen's end) its whole screen's digest (`town_digest`) against the
+    recorded screen in effect then (`town_screen_at`: `exact`, else the milliseconds not) and
+    against town/timelines/drawn.txt (`same`, `CHANGED`, `new`); with `record` those written. The
+    sequences not drawn yet are named. Returns the count not exact or not the same and the count
+    not drawn."""
+    digests = town_frames_digests()
+    entries = tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]
+    failed = broken = 0
+    for e in entries:
+        ident = e["id"]
+        if only is not None and ident != only:
+            continue
+        if not e.get("drawn", True):
+            print(f"town-frames {ident}: not drawn yet", flush=True)
+            continue
+        out = base / ident
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        try:
+            run(MAP_VIEW, "town-frames", ident, "--out", out)
+        except (RuntimeError, OSError) as err:
+            print(f"town-frames {ident}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        timeline = (TOWN_TIMELINES / f"{ident}.txt").read_text().splitlines()
+        screens = [(int(p[0]), p[6]) for p in (line.split() for line in timeline)
+                   if len(p) == 7 and p[1] == "screen"]
+        frames = sorted((out / "ours").glob("t*.png"))
+        known = {at for (i, at) in digests if i == ident}
+        wrong, changed = [], 0
+        for frame in frames:
+            at = int(frame.stem[1:])
+            digest = town_digest(h3cap.png565(frame))
+            if digest != town_screen_at(screens, at):
+                wrong.append(at)
+            before = digests.get((ident, at))
+            changed += before != digest
+            digests[(ident, at)] = digest
+        drawn_now = {int(f.stem[1:]) for f in frames}
+        for gone in known - drawn_now:
+            del digests[(ident, gone)]
+        verdict = (f"{len(frames)} screens exact" if not wrong else
+                   f"{len(wrong)} of {len(frames)} screens not the original's: {wrong[:8]}")
+        same = "same" if not changed and known == drawn_now else (
+            "new" if not known else "CHANGED")
+        failed += bool(wrong) or same != "same"
+        print(f"town-frames {ident}: {verdict}; ours {same}", flush=True)
+    if record and not broken:
+        lines = ["# Ours at each town sequence's frames (h3map.py drawn --record): the whole",
+                 "# screen's digest (town_digest of its 5-6-5 pixels), `<id> t<ms> <16 digits>`."]
+        lines += [f"{ident} t{at} {digests[(ident, at)]}" for ident, at in sorted(digests)]
+        (TOWN_TIMELINES / "drawn.txt").write_text("\n".join(lines) + "\n")
+    return failed, broken
+
+
 # The town screen's sequences (E24 M7 T1b2a; docs/epics/E24-design-m7.md §7.13; the runbook's
 # "The town screen's sequences"): their list (`sequences.toml` beside the stills'), the timelines
 # and live parts kept, the captures' folder (local: the screens, never in git).
@@ -2969,7 +3063,7 @@ TOWN_INPUTS = ("pointer", "click", "press", "release", "rpress", "rrelease", "ke
 # Escape), xdotool's names.
 TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music"}
+                      "music", "drawn"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -2988,7 +3082,8 @@ def town_sequence_inputs(entry):
     `ms` from 1 to TOWN_SEQUENCE_LIMIT; `outlines` (Town Outlines, 0 or 1; 1, the first run's,
     when left out: the harness writes it in every sequence); `every` (T1b2b) spans [from, to] of
     milliseconds whose every screen is dumped (a switch's or the closing's fades, which change the
-    screen with nothing in memory), each inside 1 to `ms`; `music` (T1b2b) true or false; each
+    screen with nothing in memory), each inside 1 to `ms`; `music` (T1b2b) true or false; `drawn`
+    (T2c1) true or false, false for a sequence ours does not draw yet (`drawn` passes it by); each
     input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
     pressed and not pressed again while down, each button likewise (a click is the left's), a
@@ -3006,6 +3101,8 @@ def town_sequence_inputs(entry):
         raise ValueError(f"{name}: `outlines` is 0 or 1: {outlines!r}")
     if not isinstance(entry.get("music", False), bool):
         raise ValueError(f"{name}: `music` is true or false: {entry['music']!r}")
+    if not isinstance(entry.get("drawn", True), bool):
+        raise ValueError(f"{name}: `drawn` is true or false: {entry['drawn']!r}")
     for span in entry.get("every", []):
         if not (isinstance(span, list) and len(span) == 2
                 and all(isinstance(v, int) and not isinstance(v, bool) for v in span)

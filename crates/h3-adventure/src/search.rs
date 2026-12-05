@@ -26,7 +26,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::Ruleset;
+use h3_content::{ORIGINAL_COMPUTER_SLIPS, Ruleset};
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{HeroDetails, Movement};
 use h3_kernel::handle::Handle;
@@ -262,8 +262,8 @@ const DOOR_OFFSET_MASK: u32 = 0x3FF << DOOR_OFFSET_SHIFT;
 /// The answer and the danger at or below which a tile is refused (0xE2329B00).
 const REFUSED: i32 = -500_000_000;
 
-/// The open list's length from which `pathfinder_relax` drops its back entry before an insert
-/// (0x4B1DE7).
+/// The open list's length from which `pathfinder_relax` drops an entry before an insert
+/// (0x4B1DE7): its back entry, the best, with AI-QUIRK-1; else its front entry, the worst.
 const OPEN_LIMIT: usize = 500;
 
 /// A node as its cell holds it: a [`SearchNode`] but its tile, the cell's. A cell with no marks
@@ -611,6 +611,10 @@ struct Search<'s, A> {
     occupants: Vec<(Pos, Occupant)>,
     /// The tiles read ahead.
     spots: Spots,
+    /// Whether the rules keep the original computer's slips (AI-QUIRK-1,
+    /// `quirk.computer.original_ai_slips`, read once): on, the search's as read (survey §5.5 #56,
+    /// #74 to #76, #78, #79); off, each as its rule (`docs/rules/quirks-ai.md`).
+    slips: bool,
 }
 
 impl<A: SearchAsks> Search<'_, A> {
@@ -948,8 +952,9 @@ impl<A: SearchAsks> Search<'_, A> {
     /// Past a bound, unless strictly better, refused and the search marked short
     /// (0x4B1CFF..0x4B1D15). [`NO_MAGIC`] the stored node's, else, with a jump in mode 4, the
     /// tile's (`pathfinder_no_magic_mark` 0x4B1DBD). The open list at 500 entries or more first
-    /// drops its back entry, the best (0x4B1DE7: a slip the original's list has, ported as
-    /// read), then the node goes in at its place, ascending S and, among equal S, descending
+    /// drops its back entry, the best (0x4B1DE7: survey §5.5 #74, a slip behind AI-QUIRK-1;
+    /// without it its front entry, the worst, the user's, AI-Q57), then the node goes in at its
+    /// place, ascending S and, among equal S, descending
     /// second cost, before the entries equal to it (0x4B1E27..0x4B1EC2); a place first reached
     /// joins the reached list (0x4B2166); the node is stored (0x4B22E5).
     // rule: CPU-PTH-002
@@ -1065,7 +1070,11 @@ impl<A: SearchAsks> Search<'_, A> {
             }
         }
         if frame.open.len() >= OPEN_LIMIT {
-            frame.open.pop();
+            if self.slips {
+                frame.open.pop();
+            } else {
+                frame.open.remove(0);
+            }
         }
         let at = frame
             .open
@@ -1268,6 +1277,7 @@ impl AdventureState {
             wings: worn.flying.is_some(),
             boots: worn.water_walking.is_some(),
             occupants,
+            slips: core.quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS),
             spots: Spots {
                 region: Bounds {
                     left: 0,

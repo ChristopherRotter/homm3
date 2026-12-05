@@ -17,32 +17,44 @@ lane HANDOFF's (three sessions).
   the user 2026-12-05 into T2a, T2b, T2c: **T2a done** (design §7.14: `h3_map_view::town`, the
   town tables read; every still's view exact), **T2b done** (design §7.15: the panel's layout
   `layouts/town.toml`, `h3_map_view::garrison` (shared with M6's army dialog),
-  `town::panel`, `town::still`; every still exact whole, `h3map.py drawn`). **Next: M7 T2c**
-  (the sequences, the bars' selection frames among them; also reads `dwelling_popup_town`,
-  design §7.13), cut again at its start.
+  `town::panel`, `town::still`; every still exact whole, `h3map.py drawn`). **T2c** cut by the
+  user 2026-12-05 into T2c1, T2c2, T2c3 (whole sequences of §7.13): **T2c1 done** (design §7.16:
+  `town::hover`, `town::sequence`, `h3-map-view town-frames`; the opening, the closing and the
+  hover's eight sequences exact, `drawn` compares every frame ours writes, `timelines/drawn.txt`).
+  **Next: M7 T2c2** (the held boxes and the left presses: four sequences; reads
+  `dwelling_popup_town` and the quick view; lifts MCL-STUB-200), cut again at its start; then
+  T2c3 (a selection, Split, the switches, Space: six sequences).
   T3 takes §7.13's open point (a second Space did nothing).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q303**, **MCL-STUB-200**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q303**, **MCL-STUB-201**
+  (MCL-STUB-200 open: a dwelling's hover's creature, T2c2's).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #1443 (`map-client/e24-m7-t2b`, T2b; T2a's #1437 merged): watch it
-  until it merges. Its first commit (`h3_map_view::garrison`) was pushed alone for M6 T1c at the
-  user's ask (sub1's inbox told).
+- **Open pull requests:** #1449 (`map-client/e24-m7-t2c1`, T2c1; T2b's #1443 merged): watch it
+  until it merges.
 - **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
   screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
   ("The town screen's sequences"; about 125 ms a millisecond, the ten about 50 minutes a round:
   one `--only` per run from a loop). Needs `clients/capture/setup.sh`, `cargo build --release -p
-  h3-map-client` and a ballast for the game's disk check (the lane's TRAPS).
+  h3-map-client` and a ballast for the game's disk check (the lane's TRAPS). Ours: `h3-map-view
+  town-frames <id>` and `h3map.py drawn` (since T2c1; `drawn_town_sequences` alone from Python
+  for the town's sequences without the map's sets).
 - **Original data:** staged in the session's sandbox at T0 (the LODs, executables, sounds,
   videos, maps, the MP3s); a new sandbox stages them again (`docs/08-work-process.md`, "Cloud
   sandbox").
 
 ## Recent sessions
+
+- **2026-12-05, M7 T2c1** (T2c cut by the user in three by whole sequences; T2c1 taken whole).
+  #1443 (T2b) found merged; the originals staged; `town_screen_hover`'s bars and texts read; the
+  replay built (`town::hover`, `town::sequence`, `town-frames`); four sequences captured again for
+  their frames; the eight sequences exact (169 frames: the cursor's even x, the poll before the
+  inputs and the inputs before the step, the cursor hidden through the fade); MCL-STUB-200.
 
 - **2026-12-05, M7 T2b** (offered in two, the bars apart; taken whole by the user, the bars as
   shared code). The originals staged; `town_dialog_create`'s item constructions read; the
@@ -54,8 +66,3 @@ lane HANDOFF's (three sessions).
   the panel, T2c the sequences). The originals staged from the PC; `h3_map_view::town` (the table,
   the pieces and their frames, the opening's clock), `h3-map-view town`; the 28 stills captured
   again for their view's digest, ours' view exact in all 28 (`drawn`, recorded). #1433 merged.
-
-- **2026-12-04, M7 T1b2b** (offered in two, the music apart; taken whole by the user). xdd.c's
-  13. logs `play_music`'s calls (`H3MUSIC`); `town-frames`' `every` and `music`; the still
-  `list-pair`; eight sequences recorded twice (design §7.13's "T1b2b"): the switches, Space, the
-  closing by Exit, Enter and Escape, the music. #1417 (T1b2a) merged.

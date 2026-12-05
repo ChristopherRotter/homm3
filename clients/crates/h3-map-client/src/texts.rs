@@ -163,6 +163,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(creature::KEYS)
         .chain(split::KEYS)
         .chain(town::panel::KEYS)
+        .chain(town::hover::KEYS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
     {
@@ -367,6 +368,7 @@ mod tests {
                 .chain(creature::KEYS)
                 .chain(split::KEYS)
                 .chain(town::panel::KEYS)
+                .chain(town::hover::KEYS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
                 .collect();
