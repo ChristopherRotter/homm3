@@ -521,3 +521,9 @@ each) after §0 to §14 were written; the epic's decisions 277 to 281:
 - **T-36 `faithful`** (recommended).
 - **§12.3's ten agent's calls accepted** (recommended); T-37 and T-38 fixed by construction, T-41
   `faithful`, T-39 and T-40 to T74 with rows TWN-8-5 and -6.
+
+**At T74** (`TWN-Q44`, the user, 2026-12-05; the epic's decisions 285, 286, 284): T-39 fixed by
+construction (the engine has no hero screen; row TWN-8-5 recorded, not followed); T-40 `faithful`
+(row TWN-8-6 confirms); T-41 does not arise (the puzzle never shows the Grail's mark, decision 284).
+The quirks are `TWN-QUIRK-28` (T-34) to `-34` (T-40), entered by their build tasks (design note
+`E09-design.md` §155).

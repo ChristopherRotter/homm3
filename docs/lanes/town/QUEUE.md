@@ -5,17 +5,62 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 ## Tasks
 
 Epic: `docs/epics/E09-towns.md` (increment 8: travel and the Grail, refined at T72, `TWN-Q42`,
-decisions 270 to 275; increment 9, the inbox's other town rules, sketched by decision 272); done
+decisions 270 to 275, designed at T74, `TWN-Q44`, `TWN-Q45`, decisions 282 to 291; increment 9, the inbox's other town rules, sketched by decision 272); done
 tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61 and T72) in
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T74** (queued; T73 done): the ADR amendment drafts, the design note's Part J (from §141),
-the cut and the exit criteria, accepted before anything is built (decision 273). Starts from the
-survey `docs/rules/surveys/E09-travel-grail.md` (§12.3's accepted calls, §12.4's open points,
-§13's batch TWN-8) and the checkpoint's decisions 277 to 281 (T-35 `fix-optional`, its flag
-waiting for row TWN-8-4); classifies T-39 and T-40 with their rows; enters the quirks. Docs only:
-the original data are not needed (the survey's addresses are in the map).
+**E09 T75** (queued; T74 done): batch TWN-8 (design note `docs/epics/E09-design.md` §156, survey
+`docs/rules/surveys/E09-travel-grail.md` §13): the eight rows' specs `experiments/specs/
+E09-batch-8*.toml` and templates, the harness's reads (the puzzle's count and pieces, a hero's
+points, place and backpack, the morale), the recipes, the runs, the scoring. TWN-8-4 gates
+`TWN-QUIRK-29`'s flag (T76), TWN-8-6 and -7 the two `faithful` entries, TWN-8-1, -2, -3 and -8 check
+TD-43, -44, -40 and -47, TWN-8-5 is recorded for T-39 (decision 285). Needs the original data and
+the client lane's harness (`clients/capture/README.md`). Cut at its start.
+
+**E09 T76** (queued): `shared/` (`cross-lane`): the five drafts (`docs/lanes/town/adr-drafts/
+*-increment-8.md`) applied with T75's verdicts; the core's artifact flag `grail` on artifact 2
+(`h3-content`; the core ruleset hash and the pack format); the glossary (the Obelisks' marks, the
+puzzle map, the Grail's place, the dig, the Hole, the Castle Gate); `docs/06-security.md`'s lines
+(the puzzle masked and view-local, the Grail's place never sent); `TWN-QUIRK-29`'s flag
+`quirk.town.castle_gate_any_visitor` once TWN-8-4 confirms T-35 (§145).
+
+**E09 T77** (queued; `cross-lane`): the parts (§142, §143). T77a the town part v12 (roles
+`castle_gate`, `morale`, `luck`; each faction's puzzle, its order and rectangles harvested; the
+view's size read from `puzzle_map_show` 0x41A7F0; the harvest `cross-lane`). T77b the adventure
+part v29 (Town Portal's sixth binding and points in `[params.spells]`, the kind `Obelisk`, the cap
+48) and the map import v33 (class 36 into the setup, class 57 the kind).
+
+**E09 T78** (queued; `cross-lane`): Town Portal (§144; TWN-TPT-001 to -003; `ADV-STUB-20` lifted):
+the binding, the refusals, the destination by mastery, the cost, the arrival with the learning and
+goal 10's moment; `legal_cast_targets`; the env's sixth cast code (§154).
+
+**E09 T79** (queued; `cross-lane`): the Castle Gate (§145; TWN-CGT-001; `TWN-QUIRK-29`):
+`TownCommand::CastleGate`, its refusals, the arrival with the learning and the visit, the listing,
+the env's 8 entries, the wire, the word `castle gate`.
+
+**E09 T80** (queued; `cross-lane`): the Obelisks and the Grail's place (§146, §148, §152;
+TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and the presence (the
+adventure state v33), the place drawn last on the setup stream into the static map, the Thieves'
+Guild's row 5 (`TWN-STUB-17` lifted), `TWN-STUB-25` registered.
+
+**E09 T81** (queued): the puzzle (§147; TWN-PUZ-001, -002; `TWN-QUIRK-28`): the pinned count, the
+colours' walks, the view, the masked view-local projection (decision 284), the observation, the
+wire; the projection's cost measured.
+
+**E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
+lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8
+entries, the word `dig`.
+
+**E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
+-002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`, `-34`): the `grail` build's own test, the
+ban, the morale and luck input with `EffectSource::Building`, the capture's skip; the bench.
+
+**E09 T84** (queued): the map of travel and the Grail, its scripted replays, the census of the 160
+maps (§156), the properties, the benchmarks, `--with-original-data`.
+
+**E09 T85** (queued): the audit of increment 8's exit criteria (§159); increment 8 closed;
+increment 9 (decision 272) refined.
 
 ## Inbox
 

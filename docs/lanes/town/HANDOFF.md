@@ -12,14 +12,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   user's consent per task. **Increment 9** (decision 272): the inbox's other town rules (AI-Q47's
   lot, the computer's second-day build, AI-Q50's exchange, MCL-Q67's names, E18's count rows CT-66
   to CT-85), refined at increment 8's audit; E09 closes with it. **T73** the survey
-  (`docs/rules/surveys/E09-travel-grail.md`; checkpoint `TWN-Q43`, decisions 276 to 281: the
-  disputes the original's, T-34 fixed, **T-35 `fix-optional`**, T-36 `faithful`, the ten agent's
-  calls accepted). **Next T74** (the drafts, Part J from §141, the cut, the exit criteria; T-39 and
-  T-40 classified with batch TWN-8's rows; docs only). In the inbox: the notes decision 275 keeps
-  for increments 8 and 9. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`,
-  `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T73's (`town/e09-t73`, docs and the address map): watch it until it
-  merges.
+  (`docs/rules/surveys/E09-travel-grail.md`; `TWN-Q43`, decisions 276 to 281). **T74** the design
+  (design note Part J, §141 to §160; five drafts `docs/lanes/town/adr-drafts/*-increment-8.md`;
+  `TWN-Q44`, `TWN-Q45`, decisions 282 to 291: the Grail's place static, the rest dynamic; the
+  puzzle masked and view-local, **the Grail's exact place never disclosed**; T-39 fixed by
+  construction, T-40 `faithful`; the cut T75 to T85, twelve exit criteria, the env's 24 entries).
+  **Next T75** (batch TWN-8; needs the original data and the client lane's harness; cut at its
+  start), then T76 (`shared/`: the drafts, the core's `grail` flag, T-35's flag). In the inbox: the
+  notes decision 275 keeps for increments 8 and 9. Waiting elsewhere: `TWN-STUB-8` (the battle
+  lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
+- **Open pull requests:** T74's (`town/e09-t74`, docs only): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -33,9 +35,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   protocol's (**v102**, the server lane's E16 M7 T1; v101 by T70) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73).
-- **Ids** (next): questions `TWN-Q44`; decisions 282; quirks `TWN-QUIRK-28` (`-24` to `-27`
-  entered; T-34 to T-41 wait for T74); stubs `TWN-STUB-25` (`-23`, `-24` registered); experiment
-  batch `TWN-8` (eight rows proposed, survey §13); disputes `TD-49`; quirk candidates `T-42`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
+- **Ids** (next): questions `TWN-Q46`; decisions 292; quirks `TWN-QUIRK-28` (`-28` to `-34`
+  planned for T-34 to T-40, entered by their build tasks; T-41 does not arise); stubs `TWN-STUB-25`
+  (planned, registered by T80); experiment batch `TWN-8` (T75); disputes `TD-49`; quirk
+  candidates `T-42`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
   each round; the user confirms seams and ADRs; tokens first.
@@ -45,6 +48,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-05 — T74: increment 8's design, its checkpoints TWN-Q44 and TWN-Q45
+
+Baseline 1f45b20 (#1405 merged; the setup's full engine gates, no CI fingerprint yet). 17 files
+staged from the PC at the start (none needed: docs only). Decision 282 (T74 whole, sub-agents two
+at a time): two read-only reports of the engine's ground, then two writers of the drafts. Built:
+Part J (§141 to §160), the five drafts, the queue's T75 to T85, five lanes' inboxes. Checkpoints
+`TWN-Q44` (decisions 283 to 286; the user added that the Grail's place is never disclosed) and
+`TWN-Q45` (288 to 291, as recommended). No version moved.
 
 ### 2026-12-04 — T73: increment 8's survey and its checkpoint TWN-Q43
 
@@ -63,13 +75,3 @@ hold; criterion 2's gap (the mark through dismissal and re-hire, untested) close
 `shared/e09-t72`. Increment 8 refined (`TWN-Q42`, decisions 271 to 275), increment 9 sketched; eight
 inbox notes archived. One read-only sub-agent (increment 8's first look). Scoped verify with the
 original data on `master` d59db23: every step passes.
-
-### 2026-12-04 — T71c: the hero buildings map, its replays, its workload
-
-Baseline 2049ae9 (#1384 merged; the VM restarted in the setup's baseline, CI's run on `master`
-for it). 63 files staged from the PC at the start. Decision 269 (T71c whole, the user's choice).
-Built: `e09-heroes-36.h3m` (`h3-map`'s `town_heroes_map.rs`, ten towns, nine heroes, two boats),
-the replays `town-heroes-{gains,week,lighthouse,cover,upgrade}-s1` with their tests (the goldens
-160; the fold gate met `TilesHidden` unchanged), the workload `legal-heroes-36` (109.6 M Ir). No
-engine change, no version. Scoped verify with the original data passed (a resume after
-coverage). No sub-agents.
