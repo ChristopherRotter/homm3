@@ -295,6 +295,22 @@ pub enum Mode {
     Split,
 }
 
+/// What a left press clicks, with the slots the hover noted (the town manager's click mode and
+/// its hovered, selected and target slots, +0x124 to +0x138): none for a refusal or nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Click {
+    /// The hovered stack selected (mode 0).
+    Select((Bar, u8)),
+    /// The selected stack's creature dialog (mode 1).
+    View((Bar, u8)),
+    /// The selected stack merged into, moved to or swapped with the target (modes 2 and 3).
+    Move((Bar, u8), (Bar, u8)),
+    /// The hero screen (mode 4).
+    Hero,
+    /// The split dialog of the selected stack and the target (mode 5).
+    Split((Bar, u8), (Bar, u8)),
+}
+
 /// What the host opens over the dialog (E24 M6 T1c2: a click's or a right press's), laid out
 /// and given back with [`Open::give`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -495,14 +511,24 @@ pub struct Open {
     hints: Hints,
     selected: Option<(Bar, u8)>,
     split: bool,
-    hovered: Option<(Bar, u8)>,
-    target: Option<(Bar, u8)>,
+    click: Option<Click>,
     mode: Mode,
     last: Option<(Option<u16>, bool)>,
     buffer: String,
     child: Option<Child>,
     after: Option<(Option<u16>, bool)>,
     memory: Memory,
+}
+
+/// The split dialog `open`'s `answer` as the army dialog takes it: its OK's counts the engine's
+/// command (none when they are as before), its Cancel none; else (`Err`) its answer as it is.
+fn split_result(open: &split::Open, answer: SplitAnswer) -> Result<Option<GameCommand>, Answer> {
+    match answer {
+        SplitAnswer::Nothing => Err(Answer::Nothing),
+        SplitAnswer::Changed => Err(Answer::Changed),
+        SplitAnswer::Ok(after) => Ok(open.command(after)),
+        SplitAnswer::Cancel => Ok(None),
+    }
 }
 
 /// The slot whose selection frame is item `id`, if one is.
@@ -526,8 +552,7 @@ impl Open {
             hints,
             selected: None,
             split: false,
-            hovered: None,
-            target: None,
+            click: None,
             mode: Mode::None,
             last: None,
             buffer: String::new(),
@@ -673,7 +698,11 @@ impl Open {
                 return self.creature_answer(answer);
             }
             Some(Child::Held(_)) => return Answer::Nothing,
-            Some(Child::Split(_)) => return self.split_answer(|s| s.dialog.press(point)),
+            Some(Child::Split(open)) => {
+                let answer = open.dialog.press(point);
+                let result = split_result(open, answer);
+                return self.split_done(result);
+            }
             Some(Child::Notice(open)) => {
                 let outcome = open.press(point);
                 return self.notice_answer(outcome);
@@ -713,7 +742,11 @@ impl Open {
                 return self.creature_answer(answer);
             }
             Some(Child::Held(_)) => return Answer::Nothing,
-            Some(Child::Split(_)) => return self.split_answer(|s| s.dialog.release()),
+            Some(Child::Split(open)) => {
+                let answer = open.dialog.release();
+                let result = split_result(open, answer);
+                return self.split_done(result);
+            }
             Some(Child::Notice(open)) => {
                 let outcome = open.release();
                 return self.notice_answer(outcome);
@@ -746,13 +779,13 @@ impl Open {
         if id == Some(PORTRAIT) {
             return self.clicked(id, shift);
         }
-        let Some(at) = id.and_then(slot_of) else {
+        // The slot becomes the hovered one (0x5D0982), as the hover made it already.
+        let Some(at) = id
+            .and_then(slot_of)
+            .filter(|&at| self.army.stack(at).is_some())
+        else {
             return Answer::Nothing;
         };
-        self.hovered = Some(at);
-        if self.army.stack(at).is_none() {
-            return Answer::Nothing;
-        }
         Answer::Open(Opening::Creature {
             at: self.at(at),
             dismiss: false,
@@ -780,7 +813,11 @@ impl Open {
             _ => None,
         };
         match &mut self.child {
-            Some(Child::Split(_)) => self.split_answer(|s| s.dialog.key(scan, by)),
+            Some(Child::Split(open)) => {
+                let answer = open.dialog.key(scan, by);
+                let result = split_result(open, answer);
+                self.split_done(result)
+            }
             Some(Child::Creature(open)) => match key {
                 Some(key) => {
                     let answer = open.key(key, by);
@@ -806,7 +843,11 @@ impl Open {
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
         match &mut self.child {
-            Some(Child::Split(_)) => self.split_answer(|s| s.dialog.key_up(by)),
+            Some(Child::Split(open)) => {
+                let answer = open.dialog.key_up(by);
+                let result = split_result(open, answer);
+                self.split_done(result)
+            }
             Some(Child::Creature(open)) => {
                 let answer = open.key_up(by);
                 self.creature_answer(answer)
@@ -823,8 +864,12 @@ impl Open {
     /// A character typed (the client's profile: the window's text input): the split dialog's
     /// focused edit's.
     pub fn typed(&mut self, c: char) -> Answer {
-        match self.child {
-            Some(Child::Split(_)) => self.split_answer(|s| s.dialog.typed(c)),
+        match &mut self.child {
+            Some(Child::Split(open)) => {
+                let answer = open.dialog.typed(c);
+                let result = split_result(open, answer);
+                self.split_done(result)
+            }
             _ => Answer::Nothing,
         }
     }
@@ -856,17 +901,12 @@ impl Open {
         }
     }
 
-    /// The split dialog's answer to `input`: its OK's counts the engine's command (none when
-    /// they are as before: the click's end), its Cancel the click's end.
-    fn split_answer(&mut self, input: impl FnOnce(&mut split::Open) -> SplitAnswer) -> Answer {
-        let Some(Child::Split(open)) = &mut self.child else {
-            return Answer::Nothing;
-        };
-        let command = match input(open) {
-            SplitAnswer::Nothing => return Answer::Nothing,
-            SplitAnswer::Changed => return Answer::Changed,
-            SplitAnswer::Ok(after) => open.command(after),
-            SplitAnswer::Cancel => None,
+    /// The split dialog's `result` ([`split_result`]): its OK's command, or the click's end when
+    /// it has none (the counts as before, the Cancel); else its answer as it is.
+    fn split_done(&mut self, result: Result<Option<GameCommand>, Answer>) -> Answer {
+        let command = match result {
+            Ok(command) => command,
+            Err(answer) => return answer,
         };
         self.child = None;
         match command {
@@ -897,11 +937,10 @@ impl Open {
     /// merge (2) and a move or swap (3) as the engine's `Move`; the hero screen (4); the split
     /// dialog (5: the flags the bars', the lower's set). Refused (−1) and none (−2) do nothing.
     fn click(&mut self) -> Answer {
-        let pair = self.selected.zip(self.target);
-        match self.mode {
-            // The hover that set the mode noted its slot.
-            Mode::Select => {
-                self.selected = self.hovered;
+        let at = |s: &Self, slot| s.at(slot);
+        match self.click {
+            Some(Click::Select(slot)) => {
+                self.selected = Some(slot);
                 self.frames();
                 self.window
                     .message
@@ -912,38 +951,29 @@ impl Open {
                     .disabled = false;
                 Answer::Changed
             }
-            Mode::None | Mode::Refused => Answer::Nothing,
-            Mode::View => match self.target {
-                Some(target) => {
-                    let stacks = self.army.lower.iter().flatten().count();
-                    Answer::Open(Opening::Creature {
-                        at: self.at(target),
-                        dismiss: target.0 != Bar::Lower || stacks > 1,
-                        held: false,
-                    })
-                }
-                None => Answer::Nothing,
-            },
-            Mode::Merge | Mode::Move => match pair {
-                Some((from, to)) => Answer::Command(GameCommand::Manage {
-                    manage: Manage::Army {
-                        command: ArmyCommand::Move {
-                            from: self.at(from).slot(),
-                            to: self.at(to).slot(),
-                        },
+            Some(Click::View(target)) => {
+                let stacks = self.army.lower.iter().flatten().count();
+                Answer::Open(Opening::Creature {
+                    at: at(self, target),
+                    dismiss: target.0 != Bar::Lower || stacks > 1,
+                    held: false,
+                })
+            }
+            Some(Click::Move(from, to)) => Answer::Command(GameCommand::Manage {
+                manage: Manage::Army {
+                    command: ArmyCommand::Move {
+                        from: at(self, from).slot(),
+                        to: at(self, to).slot(),
                     },
-                }),
-                None => Answer::Nothing,
-            },
-            Mode::Hero => Answer::Open(Opening::Hero),
-            Mode::Split => match pair {
-                Some((from, to)) => Answer::Open(Opening::Split(Shared {
-                    from: self.at(from),
-                    to: self.at(to),
-                    keep: [from.0 == Bar::Lower, to.0 == Bar::Lower],
-                })),
-                None => Answer::Nothing,
-            },
+                },
+            }),
+            Some(Click::Hero) => Answer::Open(Opening::Hero),
+            Some(Click::Split(from, to)) => Answer::Open(Opening::Split(Shared {
+                from: at(self, from),
+                to: at(self, to),
+                keep: [from.0 == Bar::Lower, to.0 == Bar::Lower],
+            })),
+            None => Answer::Nothing,
         }
     }
 
@@ -952,7 +982,6 @@ impl Open {
     /// hover again over the item the click was on (`garrison_dialog_proc` 0x5D0A94).
     fn end(&mut self) {
         self.selected = None;
-        self.target = None;
         self.split = false;
         self.frames();
         self.window
@@ -962,9 +991,12 @@ impl Open {
             .entry(SPLIT)
             .or_default()
             .disabled = true;
-        if let Some((id, shift)) = self.after.take() {
-            self.hover(id, shift);
-        }
+        // The item the click was on (always noted by the click).
+        let after = self.after.take();
+        self.hover(
+            after.and_then(|(id, _)| id),
+            after.is_some_and(|(_, shift)| shift),
+        );
     }
 
     /// The selection's frames, both bars' (`garrison::frames`): in the split mode every empty
@@ -992,6 +1024,7 @@ impl Open {
     /// and the status line.
     fn hover(&mut self, id: Option<u16>, shift: bool) {
         self.mode = Mode::None;
+        self.click = None;
         match id.and_then(slot_of) {
             Some(target) => {
                 let source = self
@@ -1003,7 +1036,7 @@ impl Open {
                 }
             }
             None => match id {
-                Some(PORTRAIT) => self.mode = Mode::Hero,
+                Some(PORTRAIT) => (self.mode, self.click) = (Mode::Hero, Some(Click::Hero)),
                 Some(SPLIT) => {
                     self.buffer = match self.selected.and_then(|s| self.army.stack(s)) {
                         Some(s) => filled(&self.hints.split, &s.plural, ""),
@@ -1023,7 +1056,6 @@ impl Open {
     /// `town_garrison_hover_other` 0x5C8080 (nothing selected): a stack's select, an empty
     /// slot's text.
     fn hover_other(&mut self, at: (Bar, u8)) {
-        self.hovered = Some(at);
         match self.army.stack(at) {
             Some(s) => {
                 let template = match at.0 {
@@ -1031,7 +1063,7 @@ impl Open {
                     Bar::Lower => &self.hints.select_lower,
                 };
                 self.buffer = filled(template, s.name(), "");
-                self.mode = Mode::Select;
+                (self.mode, self.click) = (Mode::Select, Some(Click::Select(at)));
             }
             None => self.buffer.clone_from(&self.hints.empty),
         }
@@ -1045,7 +1077,6 @@ impl Open {
         target: (Bar, u8),
         split: bool,
     ) {
-        self.target = Some(target);
         let stacks = self.army.bar(selected.0).iter().flatten().count();
         let last = stacks == 1 && selected.0 == Bar::Lower && target.0 != selected.0;
         let hints = &self.hints;
@@ -1073,6 +1104,12 @@ impl Open {
         };
         self.buffer = text;
         self.mode = mode;
+        self.click = match mode {
+            Mode::View => Some(Click::View(target)),
+            Mode::Merge | Mode::Move => Some(Click::Move(selected, target)),
+            Mode::Split => Some(Click::Split(selected, target)),
+            _ => None,
+        };
     }
 
     /// The draw list of the dialog, its player's colours from `players` (`PLAYERS.PAL`).
@@ -1272,5 +1309,5 @@ pub fn again(
     open.refresh(army, layout_.creature_frame, sources.catalogue);
 }
 
-#[cfg(test)]
-mod tests;
+// The dialog's tests are the crate's integration tests (`tests/army_open.rs`, `tests/army.rs`):
+// its code measured in one build of the library (the coverage gate counts each build apart).

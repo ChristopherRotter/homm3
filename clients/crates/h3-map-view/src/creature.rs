@@ -379,11 +379,10 @@ fn account(
 pub fn of(
     sources: &Sources<'_>,
     view: &GameObservation,
-    at: impl Into<At>,
+    At { whose, slot }: At,
     modal: bool,
     (dismiss, upgrade): (bool, Option<bool>),
 ) -> Option<Stats> {
-    let At { whose, slot } = at.into();
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
     let (now, effects, worn) = match whose {
@@ -521,12 +520,11 @@ pub fn question(
 pub fn open(
     sources: &Sources<'_>,
     view: &GameObservation,
-    (at, modal, offered): (impl Into<At>, bool, (bool, Option<bool>)),
+    (at, modal, offered): (At, bool, (bool, Option<bool>)),
     (layout, place, player, sizes): (&StatsLayout, [i32; 2], u8, [[i32; 2]; 2]),
     question: MessageBox,
     memory: &mut Memory,
 ) -> Option<Open> {
-    let at = at.into();
     let stats = of(sources, view, at, modal, offered)?;
     let bugs = memory.bugs();
     let texts = Texts::of(sources.catalogue);

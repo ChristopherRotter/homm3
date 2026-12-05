@@ -85,8 +85,8 @@ fn bounds(keep: [bool; 2], [source, target]: [&[ArmyStack]; 2]) -> [u32; 2] {
 /// flags (its bounds by them); none when the view holds no stack in the source, the two slots are
 /// one, the target holds another creature, or the rules or the tables lack the creature.
 #[must_use]
-pub fn of(sources: &Sources<'_>, view: &GameObservation, at: impl Into<Shared>) -> Option<Split> {
-    let Shared { from, to, keep } = at.into();
+pub fn of(sources: &Sources<'_>, view: &GameObservation, at: Shared) -> Option<Split> {
+    let Shared { from, to, keep } = at;
     let source_army = creature::army_of(view, from.whose)?;
     let target_army = creature::army_of(view, to.whose)?;
     let source = source_army
@@ -135,10 +135,9 @@ pub struct Open {
 pub fn open(
     sources: &Sources<'_>,
     view: &GameObservation,
-    at: impl Into<Shared>,
+    at: Shared,
     (layout, player): (&SplitLayout, u8),
 ) -> Option<Open> {
-    let at = at.into();
     let split = of(sources, view, at)?;
     let window = ui::layout(layout, &split, (ui::PLACE, player));
     let hints = Hints {

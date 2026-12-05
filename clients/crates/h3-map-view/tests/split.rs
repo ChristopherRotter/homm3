@@ -151,25 +151,25 @@ fn it_shows_the_stack_and_the_slot_it_shares() {
         catalogue: &catalogue,
     };
     let id = hero(&view);
-    let s = split::of(&sources, &view, (id, 0, 2)).unwrap();
+    let s = split::of(&sources, &view, (id, 0, 2).into()).unwrap();
     // The plural for any count, Castle's frame, the hero screen's bounds.
     assert_eq!(s.title, "Split many 0");
     assert_eq!((s.town, s.counts, s.keep), (Some(0), [10, 3], [0, 0]));
     assert_eq!(s.def, tables().creatures["base:pikeman"].def);
-    let s = split::of(&sources, &view, (id, 4, 6)).unwrap();
+    let s = split::of(&sources, &view, (id, 4, 6).into()).unwrap();
     assert_eq!((s.title.as_str(), s.counts), ("Split many 2", [5, 0]));
     // Refused: onto another creature, onto itself, from an empty slot, another's hero.
     for (from, to) in [(0, 4), (0, 0), (1, 3)] {
-        assert_eq!(split::of(&sources, &view, (id, from, to)), None);
+        assert_eq!(split::of(&sources, &view, (id, from, to).into()), None);
     }
-    assert_eq!(split::of(&sources, &view, (id + 100, 0, 1)), None);
+    assert_eq!(split::of(&sources, &view, (id + 100, 0, 1).into()), None);
     // A creature the manifest's keys lack, the tables lack, the rules lack.
     let creature = |view: &mut GameObservation, raw: u16| {
         let map_hero = view.adventure.heroes.iter_mut().find(|h| h.id == id);
         map_hero.unwrap().own.as_mut().unwrap().army[0].creature = raw;
     };
     creature(&mut view, 9999);
-    assert_eq!(split::of(&sources, &view, (id, 0, 1)), None);
+    assert_eq!(split::of(&sources, &view, (id, 0, 1).into()), None);
     let mut odd = manifest.clone();
     let pikeman = rules()
         .core()
@@ -184,9 +184,9 @@ fn it_shows_the_stack_and_the_slot_it_shares() {
         ..sources
     };
     creature(&mut view, pikeman);
-    assert_eq!(split::of(&sources, &view, (id, 0, 1)), None);
+    assert_eq!(split::of(&sources, &view, (id, 0, 1).into()), None);
     creature(&mut view, beyond);
-    assert_eq!(split::of(&sources, &view, (id, 0, 1)), None);
+    assert_eq!(split::of(&sources, &view, (id, 0, 1).into()), None);
 }
 
 #[test]
@@ -205,7 +205,8 @@ fn the_ok_answers_with_the_engines_command() {
     };
     let layout = layout();
     let id = hero(&view);
-    let open = |from, to| split::open(&sources, &view, (id, from, to), (&layout.split, 0)).unwrap();
+    let open =
+        |from, to| split::open(&sources, &view, (id, from, to).into(), (&layout.split, 0)).unwrap();
     let mut dialog = open(0, 2);
     assert_eq!(
         dialog.dialog.window.message.shown.texts[&TITLE],
@@ -251,5 +252,5 @@ fn the_ok_answers_with_the_engines_command() {
     );
     assert_eq!(dialog.dialog.press(ok), Answer::Changed);
     assert_eq!(dialog.dialog.release(), Answer::Ok([10, 3]));
-    assert!(split::open(&sources, &view, (id, 0, 0), (&layout.split, 0)).is_none());
+    assert!(split::open(&sources, &view, (id, 0, 0).into(), (&layout.split, 0)).is_none());
 }

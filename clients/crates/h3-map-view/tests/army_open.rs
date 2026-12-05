@@ -1,9 +1,25 @@
-use super::*;
-use alloc::string::ToString;
-use alloc::vec;
-use h3_protocol::wire::game::{ArmyRef, ArmySlot};
+//! `h3_map_view::army`'s dialog on the screen (E24 M6 T1c1, T1c2; `docs/epics/E24-design-m6.md`
+//! §6.3): its items in the executable's order, the hover's texts and modes, the select, Split's
+//! mode, the moves as the engine's commands, the windows a click opens and the keys, on armies of
+//! its own (no engine; an invented catalogue). Integration tests, not the module's own: the
+//! dialog's code is then measured in one build of the library alone (the coverage gate counts
+//! the library's test build and the one these link apart).
+
+use h3_map_view::army::{
+    Answer, Army, ArmyLayout, BACKGROUND, Child, Hints, Mode, OK, Open, Opening, PORTRAIT, SPLIT,
+    Stack, TITLE, layout,
+};
+use h3_map_view::creature::{At, Whose};
+use h3_map_view::garrison::Bar;
+use h3_map_view::split::Shared;
+use h3_protocol::wire::game::{ArmyCommand, ArmyRef, ArmySlot, GameCommand, Manage};
 use h3_render::Bugs;
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message;
+use h3_ui::stats::Memory;
+use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
+use h3_ui::ui::Item;
 
 /// A catalogue of our own words for the dialog's keys and the bars' count.
 fn texts() -> Catalogue {
@@ -48,8 +64,8 @@ fn stack(creature: u16, count: u32) -> Option<Stack> {
     Some(Stack {
         creature,
         count,
-        singular: alloc::format!("one{creature}"),
-        plural: alloc::format!("many{creature}"),
+        singular: format!("one{creature}"),
+        plural: format!("many{creature}"),
     })
 }
 
@@ -546,4 +562,19 @@ fn a_held_button_follows_the_mouse_and_a_disabled_one_takes_no_press() {
     assert!(!open.moved(centre(&open, lower(1)), false));
     assert_eq!(open.release(), Answer::Changed);
     assert_eq!(open.status(), "");
+}
+
+#[test]
+fn a_press_or_key_on_nothing_that_clicks_does_nothing() {
+    let mut open = opened(guards());
+    // The crest: no slot's frame, no button.
+    let p = centre(&open, 0x64);
+    assert_eq!(open.press(p, false), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    // A notice over it: a press on nothing of its own, its draws over the dialog's.
+    let alone = open.draws("PLAYERS.PAL").len();
+    let notice = message::Open::new(open.window.message.clone());
+    open.give(Some(Child::Notice(notice)));
+    assert_eq!(open.press([0, 0], false), Answer::Nothing);
+    assert!(open.draws("PLAYERS.PAL").len() > alone);
 }

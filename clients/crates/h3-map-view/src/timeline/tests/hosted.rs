@@ -807,9 +807,11 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
     r.add_answer(asked, &Answer::default(), &[]);
     assert_eq!(r.answer_asked(), None);
     assert!(r.at(2600).unwrap().drawn.message.is_none());
-    // Without a host the question opens its box as before.
+    // A question not the host's opens its box as before.
     let mut start = start.clone();
-    start.host = None;
+    if let Some(question) = &mut start.finds[0].ask {
+        question.hosted = None;
+    }
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     r.give(1, click);
     r.give(2, click);
