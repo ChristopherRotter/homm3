@@ -39,7 +39,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q97**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): **#PRNUM** (`map-client/e24-m5-t12`, T12, `cross-lane`):
+- **Open pull requests** (2026-12-04): **#1431** (`map-client/e24-m5-t12`, T12, `cross-lane`):
   watch it until it merges (#1425, the kit's docs, merged). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
@@ -70,7 +70,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   PR). Its files staged first. T12a on the kit's record (Red's hero now sighted by Blue's walk);
   T12b measured on the kit's game (release): the hand-over's 135 ms load and start and the clips
   now the start's 15 ms; T12c not reproduced (Windows), lines and a re-set added. Tests;
-  `check.sh` with the originals, the drawn checks, the scoped verify; #PRNUM.
+  `check.sh` with the originals, the drawn checks, the scoped verify; #1431.
 
 - **2026-12-04, E24 M5 T11's kit** (after #1419 merged): `m5d` built from `master` 3f94b68 for
   Windows, its sheet for T11a to T11d; zipped, sent in the chat and unpacked into the user's

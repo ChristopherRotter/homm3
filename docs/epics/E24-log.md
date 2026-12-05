@@ -5165,3 +5165,9 @@ On `map-client/e24-m5-t12` (`cross-lane`: the client lane's `h3-battle-client`, 
   `a_hero_a_walk_s_reveal_brings_into_sight_is_drawn_and_hovered` (the timeline),
   `a_battle_loaded_once_plays_from_another_seat_of_the_same_battle` (`h3-battle-client`: played to
   its end from the fresh seat; refusals; the library decoded ahead).
+- **Checks:** `h3shell.py drawn` (104 recipes, 0 not as recorded), `h3map.py drawn` (every
+  situation and sequence the same, the scripted games with the engine's binaries; the record
+  player's walks reveal no hero the starts lack); `check.sh` with the originals after merging
+  `master` (#1421's income left Judgement Day's pin as it was): every test, coverage one region
+  short (a sighted hero with no mouse-over: the test's case added, `h3-map-view` 100 % again);
+  the server and map-client scoped verifies (only `check-lane`), `check-lane --cross-lane` ok.

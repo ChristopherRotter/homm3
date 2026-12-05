@@ -442,10 +442,18 @@ fn a_hero_a_walk_s_reveal_brings_into_sight_is_drawn_and_hovered() {
     let heroes = l.heroes.len();
     let before = Arc::clone(l.hover.as_ref().unwrap());
     assert_eq!(before.hero_at(at(0, 6)), None);
-    l.run(1, &[Action::Step(Direction::South)]).unwrap();
-    for t in 2..=300 {
-        l.run(t, &[]).unwrap();
-    }
+    // Without the mouse-over's facts (a view that has none): drawn all the same.
+    let mut bare = l.clone();
+    bare.hover = None;
+    let walked = |l: &mut Loop| {
+        l.run(1, &[Action::Step(Direction::South)]).unwrap();
+        for t in 2..=300 {
+            l.run(t, &[]).unwrap();
+        }
+    };
+    walked(&mut bare);
+    assert_eq!(*bare.drawn().seen, [red.hero]);
+    walked(&mut l);
     let drawn = l.drawn();
     assert_eq!(*drawn.seen, [red.hero]);
     assert_eq!(drawn.heroes.len(), heroes + 1);
