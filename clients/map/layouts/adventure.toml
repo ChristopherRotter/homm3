@@ -1120,3 +1120,20 @@ status = "StatBar.pcx"
 bar = { id = 6, at = [21, 194], size = [257, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
 ok = "iOk6432.def"
 cancel = "iCancel.def"
+
+# The army dialog (E24 M6 T1c1, docs/epics/E24-design-m6.md §6.3: `garrison_dialog_create`
+# 0x5CE830, `army_full_dialog_create` 0x5D0B40): its background in the viewing player's colours,
+# the upper bar's crest, the slots' pictures and frames (a creature's frame its number + 2), the
+# counts', the title's and the status line's fonts, the status line, Split and OK.
+[army]
+picture = "garrison.pcx"
+crest = "crest58.def"
+slots = "twcrport.def"
+creature_frame = 2
+count_font = "Verd10B.fnt"
+title_font = "medfont.fnt"
+status = "TStatBar.pcx"
+status_font = "smalfont.fnt"
+font_palette = "game.pal"
+split = "iDv6432.def"
+ok = "iOK6432.def"

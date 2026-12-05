@@ -5,7 +5,8 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    creature, gate, play, records, render, sequences, situation, split, town, town_frames, window,
+    army, creature, gate, play, records, render, sequences, situation, split, town, town_frames,
+    window,
 };
 
 const USAGE: &str = "\
@@ -115,6 +116,15 @@ commands:
           key:<backspace|home|end|left|right|delete|enter|escape>. Open: alone on a black
           screen, the original's profile, its box and counts printed; closed: its answer, the
           engine's command applied and the hero's army after.
+  army <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+        [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the map's army dialog (E24 M6 T1c1) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          (an own mine's Leave Guards, an event's creatures with no room), after the inputs in
+          their order: hover:<spot>, click:<spot> (a spot upper:<slot>, lower:<slot>, portrait,
+          crest, split, ok, background, or <x>,<y>), down:shift, up:shift. Open: alone on a
+          black screen, the original's profile, its box, status line and mode printed; closed by
+          its OK: `answer ok`.
   situation <situation.toml> --out <map.h3m> [--install <dir>]
           writes a situation's map (clients/map/situations/; E24 M1 T3b2) with the adventure
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
@@ -209,6 +219,13 @@ fn main() -> ExitCode {
     match args.split_first() {
         Some((command, rest)) if command == "creature" => match creature::Options::parse(rest) {
             Ok(options) => creature::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "army" => match army::Options::parse(rest) {
+            Ok(options) => army::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

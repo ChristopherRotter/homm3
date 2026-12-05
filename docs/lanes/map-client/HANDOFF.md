@@ -5,24 +5,22 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E24** (`docs/epics/E24-map-client.md`; log `E24-log.md`, design `E24-design.md`): **M1** to
-  **M4** closed and archived (`E24-archive.md`); the crates `clients/crates/h3-map-view` (pure) and
-  `h3-map-client` (its adapters and the `h3-map-view` binary); 56 situations and every sequence and
-  scripted game as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which
-  captures a change needs"; the scripted ones need `h3` and `h3-server` in the root's
-  `target/debug`). **M5** (hot seat on the adventure map; its rules bind every task: **the engine
-  and the server the only authority**, **the shell on top**): T1 to T12 done (the epic's M5 task
-  line; design §5.22 to §5.53), four hand tests' findings fixed in T9 to T12. **The fifth hand
-  test** 2026-12-05 (kit `m5e`): two findings reproduced here and fixed in **T13** (the cursor
-  after a zone's fight's dissolve, a random monster's attack picture; §5.54; the PR below); the
-  third, MCL-Q97, to a recording of the original (the queue). **Hand tests** (the user,
-  2026-12-05; `docs/08-work-process.md`, "Checkpoints", #1436): kept to a minimum; a reported
-  issue reproduced here and its fix verified here before another kit. **Next:** M5's closure once
-  T13 merges, without a sixth kit (the branch `map-client/e24-m5-closure` holds a draft made
-  before the fifth test: rebuild it from `master`), then the MCL-Q97 recording and **M8 T0** (the
-  queue).
+  **M5** closed and archived (`E24-archive.md`); **M5** (hot seat on the adventure map) closed
+  2026-12-05 after five hand tests and T13, its review list accepted with the user's conditions
+  (the archive's end); its rules bind what follows: **the engine and the server the only
+  authority**, **the shell on top** (the epic's M5 summary), and since its closure **no freeze for
+  loading content** (the epic's decisions). The crates `clients/crates/h3-map-view` (pure) and
+  `h3-map-client` (its adapters, play and the `h3-map-view` binary); 56 situations and every
+  sequence and scripted game as recorded (a viewer change runs `h3map.py drawn` first: the
+  runbook, "Which captures a change needs"; the scripted ones need `h3` and `h3-server` in the
+  root's `target/debug`). **Hand tests** (the user, 2026-12-05; `docs/08-work-process.md`,
+  "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
+  before another kit. **Next** (the queue; the order the user's): M5's follow-ups (a visit's end
+  redrawn item by item; the battle loaded without a freeze; MCL-Q97's recording of the original's
+  hot-seat hand-over), **M8 T0**.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
-  (`sub2/`), beside this lane's M5 and M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
+  (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
   range: this lane MCL-Q94 to Q199, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
@@ -33,11 +31,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): **#1436** (`shared/hand-tests`, the user's hand-test rule)
-  and **#1442** (`map-client/e24-m5-t13`, T13): watch both until they merge. Not for merging: the draft
-  branches `map-client/e24-m5-closure` and `shared/e24-m5-closure` (made before the fifth test),
-  the review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`. Merged
-  branches are the user's to delete (the proxy refuses it).
+- **Open pull requests** (2026-12-05): **#1445** (`map-client/e24-m5-closure`, M5 archived) and
+  **#1444** (`shared/e24-m5-closure`, the README's E24 row; merges first): watch both until they
+  merge.
+  The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
+  merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
 - **From E17** (`clients/README.md`; ADR-0020, ADR-0024): the decoders, the compositor, the SDL 3 adapter, the string catalogue, the gate, the harness (the original under Wine, `h3mem.py`, `h3map.py`: the runbook `clients/capture/README.md`).
@@ -61,11 +59,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
-- **2026-12-05, E24 M5's fifth hand test and T13** (the user: the kit, then the closure; after
-  the test: issues reproduced here before any new kit). Kit `m5e` (master 58deedf) on the PC;
-  the user's notes staged. The cursor after a zone's fight and the Griffins drawn as Pikemen
-  reproduced by tests (both failing first) and fixed; the window under Xvfb checked; MCL-Q97 to
-  a recording. #1436 (the rule), #1442 (T13). M5's closure drafted on its branches, not opened.
+- **2026-12-05, E24 M5's fifth hand test, T13 and M5's closure** (the user: the kit, then the
+  closure; after the test: issues reproduced here before any new kit, #1436). Kit `m5e` on the
+  PC; its two findings reproduced by tests and in the window under Xvfb (an XFixes cursor
+  probe), fixed in T13 (#1442); MCL-Q97 to a recording. M5 closed: the review list's additions
+  accepted (7 and 10 with follow-ups, 9 with the engine lanes told, 10's rule: no freeze for
+  loading content); M5 archived (#1445); the README's row (#1444).
 
 - **2026-12-05, E24 M5 T12** (the fourth hand test read and cut with the user: one `cross-lane`
   PR). Its files staged first. T12a on the kit's record (Red's hero now sighted by Blue's walk);
