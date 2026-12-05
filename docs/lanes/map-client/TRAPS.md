@@ -187,7 +187,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `texts::keys`), and `h3-map-view`'s layout tests parse a hand-written `LAYOUT`
   (`layout/tests.rs`) that needs every table `AdventureLayout` requires. Both run only in
   `check.sh`'s coverage step (the scoped verify has no client crates): run `cargo test -p
-  h3-map-view -p h3-map-client` before it.
+  h3-map-view -p h3-map-client` before it. A key two modules show is listed by one of them alone
+  (E24 M7 T2c1: the town's hover shows the garrison bars' `map.garrison.hint.*`, `army::KEYS`'):
+  `texts::keys` takes each listed key out of the file once, so a second listing fails with "no
+  key".
 - **The original's screens are local** (M4 T2a2): a sequence's frame check compares the viewer
   with the screens under `clients/out/map-frames/<id>/`, never in git, so a fresh sandbox records
   each sequence again first (`frames … --only <id>`, one id per run), then checks with `frames
