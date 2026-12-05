@@ -11,17 +11,9 @@ design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit crite
 `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`, applied to ADR-0017 by T14 (2026-12-04) and
 deleted. Each task's cut confirmed at its start.
 
-**E10 T15c — the views, the wire and the readers** (design note §46, §49, §50)
-
-- `PlayerView::handicap`, `bonus`; `h3-protocol` (`cross-lane`, the server lane's version); the
-  env's setup choices (`h3-sim` only where its build breaks, else its inbox); the clients'
-  `CLT-STUB-9`, `-10` lifted (`cross-lane`, decision 59; E27 §46.3 and the client lane's
-  `TRAPS.md` first); `h3-experiment`'s per-player bonus and handicap (`cross-lane`); the new
-  goldens (§50); notes to the server, AI and map client lanes.
-- **Depends on:** T15b (done 2026-12-04). **Status:** next.
-
 **E10 T16 — batch GAM-3** (design note §52; survey §6) — the seven rows, the harness's additions;
-needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:** queued.
+needs the user's computer (the Wine set staged); the spec's `[[map.start]]` names each row's
+choices (T15c). **Depends on:** T15c (done 2026-12-05). **Status:** next.
 
 **E10 T17 — the audit** — increment 3's exit criteria (design note §53); the ADR as built
 (`shared/`); increment 3 closed and E10 with it (`E10-archive.md`, the README's row,

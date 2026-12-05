@@ -8,6 +8,23 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
+  consent (E10 decisions 59, 61); **informational; your lobby's part for your planning**): protocol
+  **v110** taken in `h3-protocol`: `wire::game::Player` gained `handicap` (`wire::game::Handicap`:
+  `None`, `Mild`, `Severe`) and `bonus` (`Option<wire::game::StartBonus>`: `Artifact`, `Gold`,
+  `Resource`, a Random choice drawn), mapped from `h3_game::PlayerView` (GAM-HCP-001,
+  GAM-BON-001), public as the original's in-play scenario information; set when the game is
+  built, so a fold keeps them; the round-trip and JSON tests cover each value. Six new golden
+  adventure replays (`start-*`, on `fixtures/maps/e10-start-36.h3m`): your counts bumped to 166 in
+  `tests/game_fold.rs`, `tests/game_session.rs` (`restores`) and `h3-server`'s `tests/record.rs`;
+  `game_fold.rs`' `golden` and `one` now build each game's setup with `Replay::setup` (the
+  difficulty and the players' choices over the import, as `verify` does), which the `start-*`
+  replays need (the import's at the replay's difficulty held only while no golden chose anything).
+  `whole.rs`' restore keeps the replay's difficulty alone: with seats choosing a bonus or a
+  handicap it would need the players' choices too.
+  **For your planning** (E10 design note §49): a hosted game's seats could choose both in the
+  lobby, as the shell's scenario screen does (`PlayerSetup::bonus`, `handicap`; none by default).
+
 - 2026-12-04 (the map-client lane, E24 M5 T11d, `map-client/e24-m5-t11d`, `cross-lane` with the
   user's consent; MCL-Q37 (a) for the guarded tiles; **informational, nothing to build**): protocol
   **v109** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
