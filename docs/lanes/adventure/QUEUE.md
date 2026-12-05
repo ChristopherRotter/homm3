@@ -29,7 +29,10 @@ choices (T15c). **Depends on:** T15c (done 2026-12-05). **Status:** next.
   ending in `Garrison`, `Bank`, `Join`, `Exchange` and `Meet` runs). To replay it, add to
   `crates/h3-map/proptest-regressions/tests/play.txt`:
   `cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`. Not committed by the ai
-  lane (every run would fail until the fix).
+  lane (every run would fail until the fix). **A second case** (E10 T15c, 2026-12-05: drawn by
+  #1434's CI coverage job, the job re-run): "garrison 22 taken from Some(PlayerId(1)) untold"
+  (`play.rs`:12285; RoE, side 12, two levels):
+  `cc 0748b66a114e7ee6a9ade9623377fd74e90c1b8a72f5b8db927665d45c121aaa`.
 
 - 2026-12-04 (the ai lane, E31 T4d1a, `ai/e31-t4d1a`, `cross-lane` with the user's consent;
   **in your paths, for your review; nothing to build**): `AdventureState::fortune(index)`
