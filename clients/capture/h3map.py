@@ -2313,11 +2313,13 @@ def run_drawn(rest):
     only = rest[rest.index("--only") + 1] if "--only" in rest else None
     base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT.parent / "map-drawn"
     entries = tomllib.loads((SITUATIONS / "set.toml").read_text())["situation"]
+    towns = [e["id"] for e in tomllib.loads((TOWN / "set.toml").read_text())["still"]]
     if only:
         entries = [e for e in entries if e["id"] == only]
         sequences = [e["id"] for e in tomllib.loads(SEQUENCES.read_text())["sequence"]]
-        if not entries and only not in sequences:
-            sys.exit(f"no situation or sequence `{only}` (set.toml, sequences.toml)")
+        if not entries and only not in sequences and only not in towns:
+            sys.exit(f"no situation, sequence or town still `{only}` (set.toml, sequences.toml, "
+                     "town/set.toml)")
     digests_path = SITUATIONS / "kept" / "drawn.txt"
     recorded = {}
     if digests_path.exists():
@@ -2368,6 +2370,11 @@ def run_drawn(rest):
         cr_failed, cr_broken = drawn_creature(base / "creature", record)
         failed += cr_failed
         broken += cr_broken
+    # The town screen's stills (E24 M7 T2a): ours' view against the original's.
+    if only is None or only in towns:
+        t_failed, t_broken = drawn_town(base / "town", only, record)
+        failed += t_failed
+        broken += t_broken
     if record:
         if got:
             recorded.update(got)
@@ -2657,6 +2664,18 @@ def town_digest(cap):
     return hashlib.sha256(np.ascontiguousarray(cap, dtype="<u2").tobytes()).hexdigest()[:16]
 
 
+# The town's view: the screen's top 374 rows (design §7.1), the panel below them.
+TOWN_VIEW_ROWS = 374
+
+
+def town_view_digest(cap):
+    """A town still's view digest (E24 M7 T2a): `town_digest` of its screen with the panel's rows
+    (`TOWN_VIEW_ROWS` on) set to 0, what ours is compared over while it draws the view alone."""
+    pix = np.array(cap, dtype="<u2", copy=True)
+    pix[TOWN_VIEW_ROWS:] = 0
+    return town_digest(pix)
+
+
 def town_open(game, mem, index):
     """The town `index` (Red's, selected) opened at the frozen clock (E24 M7 T1b1): its row of
     the town list clicked again (h3adv.open_town_screen's click), the pointer parked; then the
@@ -2750,7 +2769,8 @@ def town_capture(entry, out, keep=False):
         game.dump(out / "town.xwd")
         if not np.array_equal(h3drive.xwd565((out / "town.xwd").read_bytes()), cap):
             raise RuntimeError("the town screen changed at the frozen clock")
-        live = town_live(mem, sit, town["index"], shown, now - t0, town_digest(cap))
+        live = town_live(mem, sit, town["index"], shown, now - t0, town_digest(cap),
+                         view=town_view_digest(cap))
         (out / "town.toml").write_text(live)
     finally:
         if not keep:
@@ -2758,9 +2778,10 @@ def town_capture(entry, out, keep=False):
     return cap, live
 
 
-def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town)"):
+def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town)", view=None):
     """A town still's live part (E24 M7 T1b1; numbers and labels only, ADR-0009): the still's
-    time after the click and digest; the town's record (owner, faction, the buildings standing and
+    time after the click and digest (with `view`, its view's digest too: `town_view_digest`, E24
+    M7 T2a); the town's record (owner, faction, the buildings standing and
     every built, the garrison and its heroes, the visitor, the boat's spot, the Portal's creature,
     the external dwellings); the screen as the manager held it before the step the screen shows (`shown`: the
     pieces [building, shown, frames, counter, x, y] with the counters that step drew, the hovered
@@ -2779,7 +2800,8 @@ def town_live(mem, sit, index, shown, at, digest, what="the still (h3map.py town
     items = sorted([i["id"], i["state"], i["frame"] if i["id"] in TOWN_DEF_ITEMS else -1,
                     h3lod.label(i["text"], own=names) if i["text"] else ""]
                    for i in mem.dialog_items() if i["id"] in TOWN_ITEMS)
-    live = {"at": at, "digest": json.dumps(digest), "town": index,
+    live = {"at": at, "digest": json.dumps(digest),
+            **({"view": json.dumps(view)} if view is not None else {}), "town": index,
             "owner": record["owner"], "faction": record["faction"],
             "standing": record["built"], "every_built": record["every_built"],
             "garrison": record["army"], "garrison_hero": garrison_hero,
@@ -2835,6 +2857,72 @@ def run_town(rest):
         kept.parent.mkdir(exist_ok=True)
         shutil.copy(out / "town.toml", kept)
     return 1 if changed else 0
+
+
+def town_drawn_digests():
+    """Ours' digests of the town stills as last recorded (`town/kept/drawn.txt`): {id: digest}."""
+    path = TOWN / "kept" / "drawn.txt"
+    if not path.exists():
+        return {}
+    return dict(line.split() for line in path.read_text().splitlines()
+                if line and not line.startswith("#"))
+
+
+def drawn_town(base, only, record):
+    """`drawn` over the town screen's stills (E24 M7 T2a; the runbook's "The town screen's
+    stills"): each drawn by ours from its kept live part (`h3-map-view town`, which fails when its
+    pieces are not the ones the original held), its view's digest (`town_view_digest`: the
+    panel's rows left out until T2b draws them) against the original's (the live part's `view`):
+    `exact`, else `not the original's` (with the differing pixels and their box when the still's
+    capture is in out/town/<id>/town.xwd); and ours' whole screen's digest against
+    town/kept/drawn.txt (`same`, `CHANGED`, `new`); with `record` those written. Returns the count
+    not exact or not the same and the count not drawn."""
+    digests = town_drawn_digests()
+    entries = tomllib.loads((TOWN / "set.toml").read_text())["still"]
+    failed = broken = 0
+    for e in entries:
+        ident = e["id"]
+        if only is not None and ident != only:
+            continue
+        kept = TOWN / "kept" / f"{ident}.toml"
+        view = tomllib.loads(kept.read_text()).get("view") if kept.exists() else None
+        if view is None:
+            print(f"town {ident}: no view digest kept (capture it: `town --only {ident}`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / ident
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            run(MAP_VIEW, "town", kept, "--out", out / "ours.png")
+        except (RuntimeError, OSError) as err:
+            print(f"town {ident}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        verdict = "exact" if town_view_digest(ours) == view else "not the original's"
+        cap_path = OUT_TOWN / ident / "town.xwd"
+        if verdict != "exact" and cap_path.exists():
+            cap = h3drive.xwd565(cap_path.read_bytes()).copy()
+            cap[TOWN_VIEW_ROWS:] = 0
+            mine = ours.copy()
+            mine[TOWN_VIEW_ROWS:] = 0
+            verdict += (f": {int((cap != mine).sum())} pixels in "
+                        f"{h3drive.changed_box(cap, mine)}")
+        digest = town_digest(ours)
+        before = digests.get(ident)
+        same = "new" if before is None else ("same" if before == digest else "CHANGED")
+        failed += not (verdict == "exact" and same == "same")
+        print(f"town {ident}: the view {verdict}; ours {same}", flush=True)
+        digests[ident] = digest
+    if record and not broken:
+        lines = ["# Ours at each town still's kept live part (h3map.py drawn --record): the",
+                 "# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`."]
+        lines += [f"{ident} {digests[ident]}" for ident in sorted(digests)]
+        (TOWN / "kept" / "drawn.txt").write_text("\n".join(lines) + "\n")
+    return failed, broken
 
 
 # The town screen's sequences (E24 M7 T1b2a; docs/epics/E24-design-m7.md §7.13; the runbook's
