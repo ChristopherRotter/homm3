@@ -61,3 +61,62 @@ entry into a server's game. A survey of what the client lane read at E27 (`E27-d
   screen's paths are read and recorded under Wine (Host, Join, Search and the guests' wait) before
   they are built; the shell's parts (`CLT-STUB-6`'s dialog, the scenario screen) are the client
   lane's code, built by this lane in `cross-lane` pull requests with the client lane told.
+
+### 8.2 The session's seam: what play reads of the engine in-process (M8 T1a, 2026-12-05)
+
+`h3_map_client::hot_seat::HotSeat` is today two things at once: the client of every seat (each
+seat's frames read, numbered and folded, its record, the commands it sends) and the in-process
+host (`GameSession`: every seat, the numbers of the host's own commands, the computers' turns
+ended, the unowned battle sides played, the clock read in). Over a server (T4) a client holds one
+seat and the host is the server. Below, every read of the engine's whole state or of the session's
+own (`session.state()`, `observe` in-process, the journal, the manifest, `play`, `query`,
+`elapse`) in `hot_seat.rs` and play's callers, by method, sorted by kind:
+
+- **H** a host's duty: the server does it in a live game; the in-process host keeps it in a hot
+  seat.
+- **W** a seat's read the wire has: over a connection the seat takes it from its own frames (the
+  in-process read is a shortcut with the same result).
+- **G** a seat's read the wire lacks: T3's list, each with its stub or question.
+- **S** a hot seat's own (one screen for several humans): no counterpart in a network game, where
+  each human's client acts for its own seat only.
+
+| Method (play's caller) | Reads | Kind | Over the wire |
+|---|---|---|---|
+| `start` (`play::play`, `in_window`, the tests) | the map file (`h3_files::adventure::read_map`), `GameSession::start` / `restore`, `manifest` | H | the server creates or restores the game (T2's map from the host, T4's create and join); the seat gets `GameJoined`'s manifest and its snapshot |
+| `play`, `command`, `end_turn` | `GameSession::play` numbered by the host's `seq` | W (the seat's command), H (the numbers) | `GameCommand` with the seat's own `seq`; `GameAccepted` / `GameRejected` |
+| `deliver` (after every host call) | each frame decoded, folded into its seat | W | the seat's frames over its connection |
+| `deliver`, a battle's end | `observe` for the battle's humans | G | `SRV-STUB-9`: `BattleEnded` carries no hero's survivors, so the fold keeps the armies as they were |
+| `keep` (a battle held for its humans) | `state.battle(p)`, `owners()`, at `BattleStarted` | W, S | the seat's own battle by its battle's frames (its `Snapshot`, its `GameTurn`'s battle commands); a battle's other human is S (one seat over both sides, E24 M5 T6c) |
+| `turn` (play, script, headless) | `waiting_for`, `is_acting`, `state.battle(p)` | W | the seat may act while it holds a `GameTurn`; its own level-up by its `GameTurn`'s answers and `GameClock::level_up`; whose turn runs by the view's `turn_group` |
+| `held` (`in_turn`) | `waiting_for` | W | as `turn` |
+| `held_over`, `answer_default` (play's `answer`, `held_level`, `shows`, `held_refusal`) | `waiting_for`, `is_acting`, `h3_game::default_answer` | S | another human's level-up asked in the viewer's view; over the wire its owner answers it on its own client, the server by its default at its timer's end (`GameClock::level_up`); the waiting seat sees `GameClock::waits` |
+| `decision` (the window's `decision`, `held_level`) | `observe(…).decision` | G | `SRV-STUB-5`: an offer's, a choice's, a University's, a hire's, a market's, an Altar's and a Hill Fort's views come with no event, so the fold leaves the decision as it was |
+| `facts` (M6's creature dialog) | `observe(…).heroes[…].facts` | G | `MCL-STUB-100`: no event carries an own hero's facts |
+| `query` (the window's `moves`, script) | `GameSession::query` | W | `GameQuery` / `GameAnswer`, answered later over a connection (the window's synchronous `moves` is T5's to change) |
+| `serve`, a battle seat's query | `state.battle(p)`, `h3_protocol::map::query` | W | `GameQuery::Battle` |
+| `serve`, `auto`, `answered`, `auto_played` (Auto Combat) | `state.battle(p)`, `h3_battle_ai::Decision::human` all-seeing, the host's stream | G | no wire for it: MCL-Q98 |
+| `sides` (after every host call) | `unowned_battle`, `owner_to_act`, `h3_battle_ai::choose`, `GameSession::system` | H | the server's computer for the unowned sides (its offer's `computer`, fair by default, where play's host takes the original's all-seeing AI: a host's game names it at its creation, T2's build) |
+| `computers` | `legal` of the computers' seats, `default_answer` | H | `MCL-STUB-5`; the server has no computer players on the map (E16's gap; M8 plays humans only) |
+| `duels` | `state.battle(p)`, `owners()` | H | `MCL-STUB-13` (a computer's attack on a human): with `computers` |
+| `elapse`, `deadline` (play's `tick`, `elapse`) | `GameSession::elapse`, `deadline` | H | the server's clock; the seat reads its `GameClock`s (W) |
+| `record`, `since`, `leave`, `header` (the window's `record`, `write_records`) | `GameSession::record`, `manifest`, the seat's kept frames | W | the seat's own frames and `GameJoined`'s manifest; a whole game's record after its end from `h3-server record` |
+| `result` (`without_turn`) | the seats' views | W | the seat's view (`GameOver`) |
+| `fighters`, `fighting`, `battle`, `returned` | the host's `Fight` | S, W | a hot seat hands its battle to one seat over one or both humans; over the wire each seat holds its own battle's frames (T6) |
+| `drawn`, `restarted` (Restart, the save's table) | `play::drawn(setup, state)` | H, S | a hot seat's Restart; a network game's Restart is T7's and T8's reading of the original |
+| `saved` (Save) | `journal().commands` | H, S | a network game's save is the server's journal (ADR-0018 point 12); Save in a network game is T8's |
+| `replay` (`write_replay`) | `journal()`, `state_hash`, `day` | H | the server's (`FetchReplay` after the end; ADR-0018 point 8) |
+| `start`, the views' picks (`picks`) | the game's seed | H | the seed never reaches a client (ADR-0018 point 8): a client of a server picks from a seed of its own (T4, *provisional*: fixed by the game's number and the seat, so that a scripted game draws alike) |
+
+**What this gives the seam** (T1b's shape, the agent's, *provisional*): the client side keeps the
+seats (`Seat`, `fold`, `told`, `since`, `leave`, `record` from its frames, `result`, `turn` and
+`held` as W reads) and the battle held for a seat; the host side is an in-process `Local` (the
+session, its numbers, `settle`'s `duels`, `sides` and `computers`, the clock, the journal's reads,
+Restart's and Save's), behind a trait whose calls a server's connection answers in T4: a seat's
+command or query in, frames out; the G reads (`decision`, `facts`, a battle's end view, Auto
+Combat) named in it with their stubs, so that T3 replaces each by its wire. `HotSeat`'s methods
+stay as they are, so play, the script, the window and the sub-lanes' screens do not change; the S
+reads stay `HotSeat`'s, over `Local`.
+
+**T3's list** (the wire's gaps): `SRV-STUB-5` (the decision views), `MCL-STUB-100` (a hero's
+facts), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
+gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures.

@@ -4,7 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 to F4 done 2026-12-05: the play property's model; the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26; the route, MCL-Q88; `QUEUE-ARCHIVE.md`); **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 to F4 done 2026-12-05: the play property's model; the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26; the route, MCL-Q88; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9): F5 first, then E12's T1 and T2 below (its decision 2). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **F5 — MCL-Q87: the walk as one command, streamed and cancellable.** **Scope:** the user's
 direction (MCL-Q87 (b)): a walk stays one command carrying a tick rate (the hero's walking
@@ -17,6 +17,31 @@ server lane's streaming. An ADR-0017 amendment drafted, the user's checkpoint be
 then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02 (MCL-Q87), in
 `QUEUE-ARCHIVE.md`. **Depends on:** nothing (F4 done: the route's mode 0 of the search). **Status:** ready; a design and a checkpoint first.
 
+**E12 T1 — the survey of every family, whole** (E12 decisions 1, 4, 5, 8). **Scope:** one survey,
+`docs/rules/surveys/E12-objects.md` (§0 the refinement's census, in the epic file), of every family
+of E12's scope: (a) the quests (83, 215: the nine missions, the rewards, the deadlines, the guard's
+passage, the quest log's facts, the Seer's reward through the army dialog 0x573C80, RoE's and AB's
+forms, the generator's `Body::Seer`); (b) the Eye and the Hut of the Magi, the Cover of Darkness
+and the four information spells (`ADV-STUB-19`); (c) the Sign, the Sanctuary and every class left
+(each typed, scenery or refused: E18's O4, CT-44, CT-59, CT-60; the generated maps' extras);
+(d) the adventure inbox sorted note by note (a rule for E12, a decision for the user, the owner's,
+or the archive, each with its reason); (e) the four performance notes measured (decision 8:
+`homm3-bench-regression`, a baseline of `master` each). For each family the code reading of
+`Heroes3.exe` (functions, sizes, addresses into `docs/exe/map.toml`), the wiki and VCMI 1.7.5
+compared, the census, the disputes `D-<n>`, the quirk candidates `A-<n>`, the ADR points touched,
+the stubs lifted (`AI-STUB-10`, `-20`, `-23`: `cross-lane`, decision 7), the questions for the
+cut; then a proposed cut into increments (order, sizes, the batches only the disputes need:
+decision 6). **How:** not cut into tasks (decision 5): each family to one narrow sub-agent with a
+concise brief (its addresses, its files, the questions) that writes its section and answers in a
+short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done.
+**Status:** ready after F5.
+
+**E12 T2 — the cut** (E12 decision 4). **Scope:** the survey's questions asked with the user
+(`AskUserQuestion`), the increments, their order and their batches decided (E12 decisions from
+10), the epic file's increments written, the first increment's drafts and design note queued; the
+inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on:** T1.
+**Status:** after T1.
+
 ## Inbox
 
 - 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,
@@ -27,6 +52,15 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
   shows the engine's answer; recommended (a) as it is (harmless). If you take (b), a refusal of
   its own (`HireError`) lets the client show the original's box.
 
+- 2026-12-05 (the map-client lane, E24 M8 T2a, `map-client/e24-m8-t1a-t2a`, docs only; **for
+  your planning, nothing to act on yet**): the ADR draft T0's note announced is written and
+  **accepted by the user** (`docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`).
+  For `h3_map`: the pictures come out **beside** the import's map, never in the engine's state
+  (no graphics in a logic crate): each tile's terrain, river and road pictures and flags, each
+  object's template, a random object's as the type it became; the server parses and imports a
+  host's uploaded map under `h3_map::Limits` (already untrusted input, its arbitrary-bytes
+  property test). Built by the map-client lane in a `cross-lane` pull request for your review
+  (its queue's T2b).
 - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
   to act on yet**): E24 M8 moves the map's pictures to the server (an ADR amending ADR-0020 point
   8, E24 M8 T2's draft, for your review first): the import keeps what the pictures need (each

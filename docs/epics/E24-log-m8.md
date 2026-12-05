@@ -49,3 +49,33 @@ the engine's whole state in-process (the decision views under `SRV-STUB-5`, a he
 **Written:** the epic's M8 section; the design's §8.1 (`E24-design-m8.md`); the queue's T1 and
 T2 in full; notes in the server, adventure and client lanes' inboxes; MCL-Q97's answer changed to
 (b) in `QUESTIONS-ANSWERED.md`; the README's E24 row (a `shared/` pull request).
+
+### M8 T1a and T2a — the session's reads listed, the ADR draft accepted (2026-12-05)
+
+The user's cut at the start (asked: T1a and T2 now, both docs; T1 whole; T2 alone): **T1 in
+two**, T1a (the inventory) with T2's draft in one docs pull request, T1b (the seam in code) next.
+
+- **T1a** (design §8.2): every read of the engine's whole state or of the session's own in
+  `hot_seat.rs` and play's callers, by method, sorted into a host's duty (H), a seat's read the
+  wire has (W), one it lacks (G) and a hot seat's own (S). The G reads: `SRV-STUB-5` (the
+  decision views), `MCL-STUB-100` (a hero's facts), `SRV-STUB-9` (a battle's end view) and Auto
+  Combat (**MCL-Q98**, new: (b) the server plays it all-seeing, recommended; blocks T6). Found on
+  the way: the views' picks are seeded from the game's seed, which no client of a server may know
+  (ADR-0018 point 8): a seed of the client's own in T4 (*provisional*); the server's unowned
+  sides take its offer's `computer` (fair by default) where play's host takes the original's
+  all-seeing AI. The seam's shape for T1b (*provisional*): `Local` behind a trait, `HotSeat`'s
+  methods kept.
+- **T2a** (the draft `adr-drafts/0020-amendment-map-from-host.md`): six points (the host's map or
+  the server's offer, never ranked; the upload untrusted and refused whole; the map stored by
+  hash with its game; the pictures over the wire as discovered, kept by the protocol's session
+  beside the game, never in the engine's state; the view built from the messages, the hot seat's
+  too, the captures keeping their files; who knows what of the map). **The user accepted it**,
+  its three questions answered: (1) the stored map's reach in the user's own words, "a custom map
+  is saved server-side and served on request, a shipped map is resolved by the client from its
+  local install" (the timing, after the game's end with its replay, the agent's reading,
+  *provisional*; a committed table of the shipped maps' hashes tells them apart); (2) the
+  rulesets for hosts' maps named by the server's configuration; (3) a random map uploaded as the
+  file its host's generator wrote.
+
+**Written:** design §8.2; MCL-Q98; the draft; the queue's T1b, T2b and T2c; notes in the server
+and adventure lanes' inboxes.

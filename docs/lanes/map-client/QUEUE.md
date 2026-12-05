@@ -40,43 +40,63 @@ and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6
 this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`, their
 tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue keeps
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
-at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
+the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
+accepted the same day) in one docs pull request; T1b, T2b and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T1 — the session's seam, no behaviour changed
+### E24 M8 T1b — the session's seam in code, no behaviour changed
 
-- **Scope:** under play's session (`h3_map_client::hot_seat::HotSeat`) a seam between what a
-  seat's client holds (its frames as delivered and folded, its record, its queries, the commands
-  it sends) and what only a host does (today the in-process `GameSession`: every seat, the
-  computers' turns ended, the unowned battle sides played, the clock elapsed; from T4 a server):
-  the shape the agent's, *provisional*. Every read of the engine's whole state in `hot_seat.rs`
-  (`session.state()`, `observe` in-process: the decision views, a hero's facts, `waiting_for`,
-  the duels' and sides' checks) listed by kind in design §8.2: a host's duty, or a seat's read
-  the wire lacks (T3's list, each with its stub or an `MCL-Q`). No behaviour changed: the tests,
-  the scripted games and the drawn checks as before. M6's and M7's screens keep calling
-  `HotSeat`; their sub-lanes told in their queues (merge `master` before a push).
-- **Acceptance:** the seam in place; design §8.2; the log's "M8 T1"; `check.sh` with the
-  originals and the scoped verify unchanged.
-- **Depends on:** MCL-Q97 (b) merged (the same files; its pull request open 2026-12-05).
-  **Status:** ready; its cut confirmed with the user at its start.
+- **Scope:** T1 cut in two by the user at its start (2026-12-05): T1a (the inventory, design §8.2)
+  done; T1b puts the seam §8.2 plans under play's session (`h3_map_client::hot_seat::HotSeat`):
+  the client side keeps the seats (their frames folded, `since`, `leave`, `record`, `result`,
+  `turn` and `held` as reads of the seat's own) and the battle held for a seat; the host side an
+  in-process `Local` (the `GameSession`, its numbers, `settle`'s `duels`, `sides` and
+  `computers`, the clock, the journal's reads, Restart's and Save's) behind a trait a server's
+  connection answers in T4, the reads the wire lacks (`decision`, `facts`, a battle's end view,
+  Auto Combat) named in it with their stubs or MCL-Q98. The shape the agent's, *provisional*.
+  `HotSeat`'s methods stay, so play, the script, the window and M6's and M7's screens do not
+  change; the sub-lanes told in their queues (merge `master` before a push). No behaviour
+  changed: the tests, the scripted games and the drawn checks as before.
+- **Acceptance:** the seam in place; design §8.2's shape section brought up to date; the log's
+  "M8 T1b"; `check.sh` with the originals and the scoped verify unchanged.
+- **Depends on:** T1a (done). **Status:** ready; its cut confirmed with the user at its start.
 
-### E24 M8 T2 — the map from the host, its pictures from the server (the ADR first)
+### E24 M8 T2b — the pictures over the wire (the accepted draft's points 4 and 5)
 
-- **Scope:** an ADR draft in `adr-drafts/` amending ADR-0020 point 8 (the epic's M8 decisions,
-  design §8.1): a whole game's map provided by its host (a file of its own, or a random map its
-  local configuration generates, E14's or E30's generator), transferred to the server at the
-  game's start, kept with the game (its journal, a restart), its pictures revealed to each player
-  as discovered (terrain, rivers, roads and the objects' pictures with the tiles a view first
-  sees: what `GameSnapshot` and `GameReveal` gain); a hostile file refused whole (its size
-  bounded, the parse's and the import's refusals, no state touched); what the host's client knows
-  (its whole map); the server's map offers kept; the recordings keep their files. For the user's
-  acceptance (an ADR-level change: the server lane's and the adventure lane's notes in the
-  draft); then the build cut with the user (`cross-lane`: the adventure lane's import keeping
-  the pictures, the server lane's wire and upload, this lane's view from the wire, the hot seat's
-  too).
-- **Acceptance:** the draft accepted, or its questions answered; its build tasks in this queue;
-  the log's "M8 T2".
-- **Depends on:** nothing (may run beside T1). **Status:** ready.
+- **Scope:** the draft `adr-drafts/0020-amendment-map-from-host.md` (accepted by the user at T2a,
+  2026-12-05) built for the pictures: `h3_map` gives the picture layer beside the import's map
+  (the adventure lane's paths: each tile's terrain, river and road pictures and flags, each
+  object's template; never in the engine's state); the protocol's session keeps it and the wire
+  carries it with a viewer's snapshot and reveals, each template once with the first object that
+  uses it (the server lane's paths, a protocol bump; the snapshot's and reveal's sizes measured on
+  an XL map as E16 M5 T7a1 did); `h3_map_view` takes a view's art from its frames, the hot seat's
+  too (this lane's; the captures keep their files, `drawn` as before). `cross-lane` pull requests
+  by this lane with the user's consent per pull request, the adventure and server lanes told;
+  the ADR's `shared/` pull request (ADR-0020 point 8, ADR-0018 points 8, 11, 12) merged before
+  the first build.
+- **Acceptance:** play's views (the hot seat's, the scripted games') drawn from the wire alone,
+  no map file read in play, as today's (`drawn` the same); the protocol's wire form test; the
+  log's "M8 T2b".
+- **Depends on:** nothing (may run before or after T1b). **Status:** ready; its cut (likely three
+  pull requests: the layer, the wire, the view) with the user at its start.
+
+### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
+
+- **Scope:** the upload (pieces within the frame bound, the whole within `h3_map::Limits` or the
+  server's lower bound, refused whole), the rulesets the server's configuration allows for hosts'
+  maps (none: refused), the map stored by its content hash and named so in the journal (a format
+  bump; restart, resume and verification read it there), a game from a host's map never ranked,
+  the committed table of the shipped maps' identities (names and content hashes), a custom map
+  served on request after the game's end to whoever may fetch its replay, a shipped map never
+  (a client resolves it from its installation by hash); `docs/06-security.md`'s rules. The
+  server lane's paths in `cross-lane` pull requests by this lane (the user's consent per pull
+  request), the server lane told; the lobby's game from a host's map is T4's and T7's.
+- **Acceptance:** the server's tests of the upload's refusals (each bound, a hostile file, a
+  ruleset not allowed: no state touched), of a restart from a stored map and of the fetch's rule;
+  the log's "M8 T2c".
+- **Depends on:** the ADR's `shared/` pull request. **Status:** ready; its cut with the user at
+  its start.
 
 ## Inbox
 

@@ -883,6 +883,21 @@ sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the
 battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
 (b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q98 — Auto Combat in a game over the wire (E24 M8 T1a, design §8.2)
+
+In play's hot seat the in-process host decides Auto Combat for a human's side (E24 M5 T6d,
+design §5.36): the original's computer as of a human's side (`h3_battle_ai::Decision::human`),
+seeing the whole battle, from the host's own stream, its retreat test asking the human Auto
+Combat's question. Over a server the seat's client holds only its side's sight and no stream of
+the game, and the wire has no Auto Combat. Options: (a) the client decides from its battle
+seat's state with the fair sight (`Sight::Fair`) and a stream of its own, the server seeing
+ordinary commands (no wire change; Auto Combat differs from the original's all-seeing one and from
+the hot seat's); (b) the server plays it: the seat asks for Auto Combat's turn, the server's
+battle AI decides as of a human's side, all-seeing, from the game's stream, journaled as the
+player's commands, its retreat question asked of the seat and answered by it (a `cross-lane`
+wire change, T3; the hot seat and a network game alike, the original's computer as now). **Built
+in-process (the hot seat's)**. **Recommended (b)**. Blocks T6 (battles over the wire), not T1b.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

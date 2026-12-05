@@ -345,6 +345,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   drops, leaving seats, the game's end; T9 M8's closure (the reviewers, the review list, the kit
   `m8a`, a hand test). Done tasks in full: [`E24-log-m8.md`](E24-log-m8.md); the design:
   [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 done** 2026-12-05 (the log's "M8 T0").
+  T1 cut in two by the user (2026-12-05): **T1a done** 2026-12-05 (the inventory, design §8.2;
+  MCL-Q98); **T2a done** 2026-12-05 (the ADR draft `adr-drafts/0020-amendment-map-from-host.md`,
+  accepted by the user; its builds T2b, the pictures over the wire, and T2c, the host's map on the
+  server); the log's "M8 T1a and T2a".
 
 ### The parallel plan (the user, 2026-12-04)
 
