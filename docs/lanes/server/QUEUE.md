@@ -8,6 +8,19 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
+  to act on yet**): E24 M8 plays a whole game on `h3-server` from the map client. The user
+  decided: (1) **the map comes from the game's host**: its client provides the map (a file of its
+  own, or a random map its local configuration generates), transferred to the server at the
+  game's start, kept there (its journal, a restart) and revealed to each player as discovered: the
+  only way custom scenarios play through a server; the map offers stay; (2) **the pictures from
+  the server**: an ADR amending ADR-0020 point 8 (E24 M8 T2's draft, for your review before the
+  user accepts it): the wire carries the map's pictures with the tiles a view first sees; (3) the
+  entry is the original's TCP/IP path, so the lobby gains a setup phase before Begin (the guests'
+  choices relayed); (4) **the wire's gaps** a seat's client meets (`SRV-STUB-5`'s decision views,
+  a hero's facts under `MCL-STUB-100`, T1's list) are closed by the map-client lane in
+  `cross-lane` pull requests (as M5 T11b2's `HeroSighted`), each for your review. The epic's M8
+  section, design §8.1 (`docs/epics/E24-design-m8.md`).
 - 2026-12-05 (the adventure lane, F4, `adventure/f4`, `cross-lane` with the user's consent; **for your review**): protocol **v111**: `GameQuery::Route { hero, to }` answered by `GameAnswer::Route { hero, to, route }` (`wire::game::Route`: each step's direction and day; `map::game::query::answer` through `h3_game::legal_route`, ADV-MOV-012), a test over the golden replays' moves (`tests/game_query.rs`). A query like `Moves`: no record, no fold change.
 - 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`, ADV-QUIRK-71: the human route's slips, read by F4's route query) is on in `base:faithful`, so its core ruleset hash moved `0x00de211bfe1ede6e` → `0xc33936950aebe30c`; your `tests/record.rs` pin moved with it (nothing else of yours). F4's route query (`GameQuery::Route`, protocol v111, `cross-lane`) follows in its own pull request.
 - 2026-12-05 (the map-client lane, E24 M5's closure; **for your planning, nothing blocks**):

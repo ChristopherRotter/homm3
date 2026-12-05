@@ -19,6 +19,14 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
+  to act on yet**): E24 M8 moves the map's pictures to the server (an ADR amending ADR-0020 point
+  8, E24 M8 T2's draft, for your review first): the import keeps what the pictures need (each
+  object's picture, the terrain's, rivers' and roads' frames and flips) so that the wire can
+  reveal them as discovered, and a whole game's map comes from its host's client, so the server
+  parses and imports a map it did not ship: a hostile file must be refused whole (the parse's and
+  the import's errors, bounded sizes). The builds are `cross-lane` pull requests of the map-client
+  lane once the ADR is accepted, each for your review. The epic's M8 section, design §8.1.
 - 2026-12-05 (the map-client lane, E24 M5's closure; **for your planning, nothing blocks**):
   MCL-Q39 (a) (each step's points and reveal, below, 2026-11-19) and MCL-Q58 (a) (a hero's
   facing, `MapHero::facing`, below) now also decide how play draws a hero that a human's own walk
