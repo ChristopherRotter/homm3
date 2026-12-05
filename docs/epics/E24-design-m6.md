@@ -237,6 +237,47 @@ whole at T1c1: the constructors, `garrison_dialog_hover` 0x5D05F0, `garrison_dia
   portrait and the OK as the original's (MCL-Q201). `h3-map-view army` (the engine's `MoveHero`
   one tile onto the mine or the event, then the inputs). *Not built (T1c2):* the clicks' modes 1
   to 5, the right press's creature dialog, the OK's `Close`, the dialog in play.
+- **The clicks (`town_garrison_click` 0x5D4C10 modes 1 to 5, read whole at T1c2; the dialog's
+  flag 1):** mode 1 (view) needs a target (+0x134): `creature_dialog` with the target bar's army
+  and slot, its hero (+0x74: none for the upper bar), **no town**, at **(119, 20)**, modal, the
+  Dismiss when the view-only global (0x6AA9D8) is clear and the target is not the lower bar or
+  the lower bar's army holds more than one stack (0x5D4CDD). Mode 2 (merge) needs a selected and
+  a target: the target's count plus the selected's, the selected slot emptied (with different
+  bars and another creature in the target slot it takes the first slot of the target's army
+  holding the creature: unreachable, the hover sets 2 only for the same creature). Mode 3
+  `army_swap_slots` 0x44AD60 (a move into an empty slot, else a swap). Mode 4 (flag 1)
+  `hero_screen_show` of the target bar's hero, then `adventure_full_update`, the dialog drawn
+  again whole and the screen shown. Mode 5: the split mode off, `split_dialog` (the selected
+  army and slot, the target's, the flags 1 for a bar that is not the upper or has a town of a
+  garrison: here the lower's 1, the upper's 0). Modes 2, 3 and 5 test `player_is_human_both`
+  alone. **Every mode 1 to 5 ends alike** (0x5D4D80, 0x5D5016 to 0x5D5108): both bars' selected
+  places −2, the split mode off, both bars drawn again, the target and the selected cleared,
+  Split disabled (0x200/5 with 0x4008); then the procedure's hover again. Modes −1 and −2 do
+  nothing (0x5D5112). The engine's commands do what the modes do: `Move` merges into the same
+  creature, moves into an empty slot and swaps (ADV-ARM-001, -002), `Split`, `Dismiss`.
+- **The right press (`garrison_dialog_proc` 0x5D0959, T1c2):** on an upper or lower frame it
+  makes that slot the hovered one (+0x124, +0x128) and, with a stack there, holds its
+  `creature_dialog` at (119, 20) (no town, no Dismiss, the right-click flag); on the portrait the
+  click in the hover's mode, then the hover; elsewhere nothing.
+- **`split_dialog`'s bounds (0x449F6A to 0x44A01D, T1c2):** m₁ 1 when the keep-source flag is set
+  and the source's army holds one stack, or the keep-target flag is set and the target's army
+  holds one (MCL-Q202); m₂ 1 when the keep-target flag is set and the target's army holds one.
+- **A group's stack's creature dialog (T1c2):** `creature_dialog` with no hero and no town passes
+  no Alliance flag (0x4C6E1D): the numbers the creature's own, morale `army_stack_morale` of the
+  group with no hero (the engine's `base_morale` and `stack_morale`, GAM-HER-005), luck none.
+- **Ours (T1c2):** `h3_map_view::army`'s clicks: a move's `Answer::Command` (the engine's `Move`),
+  a window's `Answer::Open` (`Opening::Creature`, `Split`, `Hero`) laid out by the host
+  (`army::child` with a `Kit`) and given back (`Open::give`), every input then the window's
+  (`Child`); the click's end at the window's close or the host's `Open::refresh` with the
+  engine's view (`army::again`). `h3_map_view::creature` takes a stack of the group
+  (`Whose::Group`), `h3_map_view::split` two slots of either army with the flags (`Shared`).
+  `h3-map-view army` plays each command in-process, its OK the decision's `Close`, its `step`
+  walks the hero after it (off the mine and on again). **In play** (`crate::army_play`, the
+  `MCL-STUB-7` notice lifted for it): the visit's question for the decision asks the host at its
+  opening (`timeline::Question::window`: no box, its OK's answer asked at once, the map still
+  until the answer), the window hosts the dialog over the map (`dialogs::host`) with its assets
+  decoded first, each move the session's `manage` (the engine's view again after it), the OK
+  then the notice's `Close`; the hero screen's notice for the portrait.
 - **Recorded (T1c1; the runbook's "The army dialog"):** twenty-five recordings
   (`clients/map/army/set.toml`), each **exact** at the first round (0 pixels in the dialog's box):
   as it opens (Leave Guards with no guards; make room for six Unicorns, the title's plural; one

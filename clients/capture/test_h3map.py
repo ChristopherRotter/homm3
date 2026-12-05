@@ -789,7 +789,8 @@ class SplitDialogs(unittest.TestCase):
 
 class ArmyDialogs(unittest.TestCase):
     """E24 M6 T1c1: the army dialog's recordings, their entries checked, the inputs' points for
-    ours (the parked pointer's hover added) and drawn.txt read back as written."""
+    ours (the parked pointer's hover added) and drawn.txt read back as written; since T1c2 the
+    moves' inputs, `closed`, ours' boxes and lines and the creature's frame."""
 
     def entries(self, text):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "ARMY", Path(tmp)):
@@ -801,17 +802,26 @@ class ArmyDialogs(unittest.TestCase):
         ids = [e["id"] for e in entries]
         self.assertIn("guards", ids)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(all(e.get("differing") == 0 for e in entries))
+        # Since T1c2 an entry `closed` by its OK is compared by its armies, no pixels.
+        self.assertTrue(all(e.get("differing") == 0 or e.get("closed") for e in entries))
+        self.assertTrue(any(e.get("closed") for e in entries))
 
     def test_an_entry_s_refusals(self):
         base = 'id = "a"\nsituation = "s"\n'
         kept = self.entries(f'[[dialog]]\n{base}step = "up"\ninputs = ["hover:upper:2", '
                             f'"click:4,5", "down:shift", "up:shift"]\npointer = "keep"\n')[0]
         self.assertEqual(kept["step"], "up")
+        # T1c2's inputs and `closed`.
+        moves = self.entries(f'[[dialog]]\n{base}step = "up"\ninputs = ["press:left", "move:1,2", '
+                             f'"release", "rpress:lower:1", "rrelease", "type:3", "key:enter", '
+                             f'"step:down"]\nclosed = true\n')[0]
+        self.assertTrue(moves["closed"])
         for rest, why in [('step = "north"\n', "no such step"),
                           ('step = "up"\nother = 1\n', "unknown"),
                           ('step = "up"\ninputs = ["jump:1"]\n', "no input"),
                           ('step = "up"\ninputs = ["down:ctrl"]\n', "no input"),
+                          ('step = "up"\ninputs = ["key:space"]\n', "no input"),
+                          ('step = "up"\ninputs = ["step:north"]\n', "no input"),
                           ('step = "up"\npointer = "away"\n', "`pointer`")]:
             with self.assertRaises(ValueError) as refused:
                 self.entries(f"[[dialog]]\n{base}{rest}")
@@ -823,19 +833,34 @@ class ArmyDialogs(unittest.TestCase):
         for kept in ("click:upper:3", "hover:ok", "down:shift"):
             self.assertEqual(h3map.army_ours_input(kept, corner), kept)
         calls = []
-        with mock.patch.object(h3map, "run", lambda *a: calls.append(a) or "box 1 2 3 4\n"):
-            box = h3map.army_ours({"situation": "s", "step": "up", "inputs": ["hover:ok"]},
-                                  corner, Path("o.png"))
+        self.assertEqual(h3map.army_ours_input("rpress:10,20", corner), "rpress:135,122")
+        calls = []
+        shown = "box 1 2 3 4\nbox 5 6 7 8\narmy hero 0:1:2\n"
+        with mock.patch.object(h3map, "run", lambda *a: calls.append(a) or shown):
+            boxes, lines = h3map.army_ours({"situation": "s", "step": "up",
+                                            "inputs": ["hover:ok"]}, corner, Path("o.png"))
             h3map.army_ours({"situation": "s", "step": "up", "inputs": ["hover:ok"],
-                             "pointer": "keep"}, corner, Path("o.png"))
-        self.assertEqual(box, [1, 2, 3, 4])
+                             "pointer": "keep"}, corner, Path("o.png"), [2, 4])
+            # A right press held: the pointer not parked; nor once closed.
+            h3map.army_ours({"situation": "s", "step": "up", "inputs": ["rpress:lower:1"]},
+                            corner, Path("o.png"))
+            h3map.army_ours({"situation": "s", "step": "up", "inputs": ["click:ok"],
+                             "closed": True}, corner, Path("o.png"))
+        self.assertEqual(boxes, [[1, 2, 3, 4], [5, 6, 7, 8]])
+        self.assertEqual(h3map.army_line(lines, "army hero"), "0:1:2")
+        self.assertIsNone(h3map.army_line(lines, "army upper"))
         self.assertEqual(calls[0][-2:], ("--input", "hover:790,595"))
-        self.assertEqual(calls[1][-2:], ("--input", "hover:ok"))
+        self.assertEqual(calls[1][-4:], ("--input", "hover:ok", "--shown", "2,4"))
+        self.assertEqual(calls[2][-2:], ("--input", "rpress:lower:1"))
+        self.assertEqual(calls[3][-2:], ("--input", "click:ok"))
+        self.assertEqual(h3map.army_lines_digest(lines),
+                         h3map.army_lines_digest(["army hero 0:1:2", "box 0 0 0 0"]))
 
     def test_the_digests_written_read_back(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "ARMY", Path(tmp)):
             self.assertEqual(h3map.army_drawn_digests(), {})
-            kept = {"b": ("00ff", [125, 102], None), "a": ("abcd", [125, 102], [246, 260])}
+            kept = {"b": ("00ff", [125, 102], None, None),
+                    "a": ("abcd", [125, 102], [246, 260], [2, 4])}
             h3map.write_army_digests(kept)
             self.assertEqual(h3map.army_drawn_digests(), kept)
 

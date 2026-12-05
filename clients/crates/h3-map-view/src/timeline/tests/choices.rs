@@ -165,6 +165,7 @@ fn choice(id: &str) -> Found {
         blocks: chest.then_some(OBJECT),
         flag: None,
         ask: Some(Question {
+            window: false,
             hosted: None,
             asked: chosen(style, chest.then_some("or")),
             chooses: true,

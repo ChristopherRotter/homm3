@@ -14,7 +14,8 @@ use crate::hover::frame;
 use crate::levels::{self, LevelUp, Offer};
 use crate::live::KingdomHero;
 use crate::reach::{
-    AnswerAsked, AnswerKey, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand, WalkAsked,
+    AnswerAsked, AnswerKey, Closing, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand,
+    WalkAsked,
 };
 use crate::replay::Replay;
 use crate::timeline::Sighted;
@@ -644,6 +645,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         event: false,
         blocks: None,
         ask: Some(Question {
+            window: false,
             hosted: Some(0),
             asked: laid("OPEN?", Style::OkCancel),
             chooses: false,
@@ -716,6 +718,104 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
     assert_eq!(r.level_asked(), None);
     assert!(r.at(1300).unwrap().drawn.message.is_none());
     assert_eq!(r.answer_asked(), None);
+}
+
+#[test]
+fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
+    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
+    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
+    // host closes its window and answers.
+    let mut start = walking_start(3, Vec::new());
+    start.live = true;
+    start.heroes = start.hero.into_iter().collect();
+    start.index = Some(0);
+    start.moves = Some(vec![east_walk()]);
+    start.host = Some(Hosted {
+        reaches: [(0, 0), (1, 0), (1, 1), (1, 2)]
+            .map(|(walks, answers)| {
+                let reach = if walks == 0 {
+                    east_reach()
+                } else {
+                    Arc::default()
+                };
+                (
+                    Stand {
+                        answers,
+                        ..stand(walks)
+                    },
+                    reach,
+                )
+            })
+            .to_vec(),
+        ..Hosted::default()
+    });
+    start.kingdom.heroes = vec![KingdomHero {
+        points: 1560,
+        ..KingdomHero::default()
+    }];
+    start.kingdom.selected = Selected::Hero(0);
+    start.finds = vec![Found {
+        marked: None,
+        at: at(21, 17),
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        blocks: None,
+        ask: Some(Question {
+            window: true,
+            hosted: Some(0),
+            asked: laid("OPEN?", Style::OkCancel),
+            chooses: false,
+            yes: None,
+            no: None,
+            attacker: None,
+            second: None,
+        }),
+        flag: None,
+        fight: None,
+        walk: Some(0),
+        levels: Vec::new(),
+    }];
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    let click = Action::Click(tile(21, 17));
+    r.give(1, click);
+    r.give(2, click);
+    // At the walk's end: no box, the OK's answer asked.
+    assert!(r.at(900).unwrap().drawn.message.is_none());
+    let asked = r.answer_asked().unwrap();
+    assert_eq!(
+        asked.asked,
+        AnswerKey {
+            find: 0,
+            nth: 0,
+            pick: Pick::Yes,
+        }
+    );
+    // The map stands still under the window: no change after the ask.
+    let still = r.at(asked.at + 1).unwrap().t;
+    assert_eq!(r.after(still, 2000).unwrap().map(|c| c.t), None);
+    // Closed by the host at 2500, answered: the visit over, the map drawn whole there.
+    let closing = Closing {
+        at: 2500,
+        point: [400, 300],
+        told: None,
+    };
+    r.close_dialog(asked.at, Some(closing));
+    r.add_answer(asked, &Answer::default(), &[]);
+    assert_eq!(r.answer_asked(), None);
+    assert!(r.at(2600).unwrap().drawn.message.is_none());
+    // A question not the host's opens its box as before.
+    let mut start = start.clone();
+    if let Some(question) = &mut start.finds[0].ask {
+        question.hosted = None;
+    }
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(1, click);
+    r.give(2, click);
+    assert!(r.at(900).unwrap().drawn.message.is_some());
 }
 
 #[test]

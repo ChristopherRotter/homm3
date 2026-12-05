@@ -6,7 +6,13 @@
 # from the dialog's corner; `down` and `up` a key held and let go: `shift`), the frozen clock
 # stepped after each; `pointer` "keep" leaves it at the last spot (its cursor's square masked),
 # else parked off the screen. `differing` the pixels inside the dialog's box ours draws
-# otherwise. Moves (a second click) are T1c2's. drawn.txt holds ours' digests (`--record`).
+# otherwise. drawn.txt holds ours' digests (`--record`). Since T1c2 (the moves) the inputs
+# also `press`, `move` and `release` a spot apart, `rpress` a spot (the right button held: the
+# creature dialog held) and `rrelease`, `type` text and press a `key` (enter, escape,
+# backspace); the spots the topmost box's items too (`ok` any box's, `dismiss`, `yes`, `no`,
+# `cancel`, `source`, `target`, the split bar's `left` and `right`); a window over the dialog is
+# compared inside its box too; `closed = true` an entry whose OK closes the dialog, compared by
+# the armies after (the hero's and an own mine's guards).
 
 [[dialog]]
 id = "guards"
@@ -223,3 +229,184 @@ inputs = ["click:lower:1", "down:shift", "hover:lower:6"]
 pointer = "keep"
 differing = 0
 why = "Shift held over an empty slot with a stack selected: TCOMMAND 3, no frames."
+
+# E24 M6 T1c2: the moves, each the engine's command, the dialog drawn again from its view.
+
+[[dialog]]
+id = "move-up"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3"]
+differing = 0
+why = "A move to the guards (mode 3: the engine's Move): the Archers above, nothing selected, Split disabled; the parked pointer empties the status line."
+
+[[dialog]]
+id = "move-up-hover"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3"]
+pointer = "keep"
+differing = 0
+why = "After the move the hover again over the slot: TCOMMAND 33 for the Archers now above."
+
+[[dialog]]
+id = "move-within"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:0", "click:lower:5"]
+differing = 0
+why = "A move inside the hero's army: the Pikemen into slot 5."
+
+[[dialog]]
+id = "swap-within"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:0", "click:lower:2"]
+pointer = "keep"
+differing = 0
+why = "A swap inside the hero's army (mode 3, army_swap_slots), the hover again: TCOMMAND 34 for the Pikemen there now."
+
+[[dialog]]
+id = "swap-across"
+situation = "army-room"
+step = "right"
+inputs = ["click:lower:3", "click:upper:0"]
+differing = 0
+why = "An exchange across the bars: the Marksmen up, the Unicorns into the hero's army."
+
+[[dialog]]
+id = "split-open"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "click:upper:3"]
+differing = 0
+why = "Split's mode, then an empty upper slot (mode 5): the split dialog over the army dialog, the hero's flag 1 with three stacks (no bound)."
+
+[[dialog]]
+id = "split-typed"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "click:upper:3", "type:3"]
+differing = 0
+why = "A count typed into the target's edit: 4 and 3."
+
+[[dialog]]
+id = "split-ok"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "click:upper:3", "type:3", "click:ok"]
+differing = 0
+why = "The split's OK: the engine's Split, four Archers below and three above, the split mode off."
+
+[[dialog]]
+id = "split-cancel"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "click:upper:3", "type:3", "click:cancel"]
+differing = 0
+why = "The split's Cancel: nothing moved, the click's end all the same (nothing selected, Split disabled)."
+
+[[dialog]]
+id = "merge"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:split", "click:upper:3", "type:3", "click:ok", "click:upper:3", "click:lower:1"]
+pointer = "keep"
+differing = 0
+why = "A merge (mode 2: the engine's Move onto the same creature): seven Archers below again, the hover again over them."
+
+[[dialog]]
+id = "last-split"
+situation = "army-last"
+step = "up"
+inputs = ["click:lower:0", "click:split", "click:upper:3"]
+differing = 0
+why = "The hero's last stack split into the mine's guards: m1 1 (the keep-source flag, one stack), the bar one tick short."
+
+[[dialog]]
+id = "view-lower"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1"]
+differing = 0
+why = "The selected stack clicked again (mode 1): its creature dialog at (119, 20) over the army dialog, the hero's numbers, the Dismiss (three stacks)."
+
+[[dialog]]
+id = "view-ok"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1", "click:ok"]
+differing = 0
+why = "The creature dialog's OK: the click's end (nothing selected, Split disabled)."
+
+[[dialog]]
+id = "view-last"
+situation = "army-last"
+step = "up"
+inputs = ["click:lower:0", "click:lower:0"]
+differing = 0
+why = "The hero's last stack viewed: no Dismiss."
+
+[[dialog]]
+id = "view-dismiss"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1", "click:dismiss"]
+differing = 0
+why = "The Dismiss's question over the creature dialog."
+
+[[dialog]]
+id = "view-dismissed"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1", "click:dismiss", "click:yes"]
+differing = 0
+why = "The dismissal's yes: the engine's Dismiss, the Archers gone, the click's end."
+
+[[dialog]]
+id = "view-upper"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3", "click:upper:3", "click:upper:3"]
+differing = 0
+why = "A stack of the guards viewed: no hero (its own numbers, the group's morale, no luck), its Dismiss always."
+
+[[dialog]]
+id = "held"
+situation = "army-guards"
+step = "up"
+inputs = ["rpress:lower:1"]
+differing = 0
+why = "A right press on a stack: its creature dialog held, no buttons."
+
+[[dialog]]
+id = "held-upper"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3", "rpress:upper:3"]
+differing = 0
+why = "A right press on a stack of the guards: held, no hero."
+
+[[dialog]]
+id = "closed-guards"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3", "click:ok"]
+closed = true
+why = "Leave Guards' OK: the engine's Close, the Archers kept as the mine's guards, the hero's army without them."
+
+[[dialog]]
+id = "closed-room"
+situation = "army-room"
+step = "right"
+inputs = ["click:lower:3", "click:upper:0", "click:ok"]
+closed = true
+why = "Make room's OK after an exchange: the Unicorns in the hero's army, the Marksmen lost with the group."
+
+[[dialog]]
+id = "guards-again"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3", "click:ok", "step:down", "step:up"]
+differing = 0
+why = "Guards left, the mine walked off and on again: Leave Guards with the Archers above (the engine kept them as the mine's guards)."

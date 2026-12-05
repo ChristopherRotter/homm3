@@ -221,7 +221,14 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let stats = creature::of(&sources, &g.view, (id, stack.slot), true, (true, None)).unwrap();
+    let stats = creature::of(
+        &sources,
+        &g.view,
+        (id, stack.slot).into(),
+        true,
+        (true, None),
+    )
+    .unwrap();
     let own = rules()
         .battle()
         .creature(Handle::from_raw(stack.creature))
@@ -295,7 +302,7 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
     let stats = creature::of(
         &sources,
         &g.view,
-        (id, stack.slot),
+        (id, stack.slot).into(),
         false,
         (false, Some(true)),
     )
@@ -328,7 +335,7 @@ fn a_shooter_shows_its_own_shots() {
         catalogue: &catalogue,
     };
     let shots = |slot| {
-        creature::of(&sources, &g.view, (id, slot), true, (false, None))
+        creature::of(&sources, &g.view, (id, slot).into(), true, (false, None))
             .unwrap()
             .shots
     };
@@ -362,7 +369,7 @@ fn the_name_is_the_plural_whatever_the_count() {
             tables: tables(),
             catalogue: &catalogue,
         };
-        let stats = creature::of(&sources, &g.view, (id, 0), true, (false, None)).unwrap();
+        let stats = creature::of(&sources, &g.view, (id, 0).into(), true, (false, None)).unwrap();
         assert_eq!((stats.count, stats.name.as_str()), (1, name));
     }
 }
@@ -379,24 +386,24 @@ fn none_without_the_hero_s_facts_its_stack_or_its_creature() {
         catalogue: &catalogue,
     };
     let of = |view: &GameObservation, at| creature::of(&sources, view, at, true, (true, None));
-    assert!(of(&g.view, (id, 0)).is_some());
+    assert!(of(&g.view, (id, 0).into()).is_some());
     // No such hero; a hero without facts (another player's); an empty slot.
-    assert!(of(&g.view, (id + 100, 0)).is_none());
+    assert!(of(&g.view, (id + 100, 0).into()).is_none());
     let mut view = g.view.clone();
     view.heroes.iter_mut().for_each(|h| h.facts = None);
-    assert!(of(&view, (id, 0)).is_none());
-    assert!(of(&g.view, (id, 6)).is_none());
+    assert!(of(&view, (id, 0).into()).is_none());
+    assert!(of(&g.view, (id, 6).into()).is_none());
     // A hero with facts and no army in the view; a slot in its facts its army lacks.
     let mut view = g.view.clone();
     view.adventure.heroes.clear();
-    assert!(of(&view, (id, 0)).is_none());
+    assert!(of(&view, (id, 0).into()).is_none());
     let mut view = g.view.clone();
     army(&mut view).retain(|s| s.slot != 0);
-    assert!(of(&view, (id, 0)).is_none());
+    assert!(of(&view, (id, 0).into()).is_none());
     // A creature the rules lack; one the tables lack.
     let mut view = g.view.clone();
     army(&mut view)[0].creature = u16::MAX;
-    assert!(of(&view, (id, 0)).is_none());
+    assert!(of(&view, (id, 0).into()).is_none());
     let mut manifest = g.manifest.clone();
     let creature = usize::from(army(&mut g.view.clone())[0].creature);
     manifest.keys.creatures[creature] = "nowhere:none".into();
@@ -404,7 +411,7 @@ fn none_without_the_hero_s_facts_its_stack_or_its_creature() {
         manifest: &manifest,
         ..sources
     };
-    assert!(creature::of(&sources, &g.view, (id, 0), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &g.view, (id, 0).into(), true, (true, None)).is_none());
 }
 
 #[test]
@@ -418,14 +425,14 @@ fn a_hero_in_a_town_s_garrison_shows_its_stacks_too() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let on_map = creature::of(&sources, &g.view, (id, 0), true, (true, None)).unwrap();
+    let on_map = creature::of(&sources, &g.view, (id, 0).into(), true, (true, None)).unwrap();
     let map_hero = g.view.adventure.heroes.remove(0);
     g.view.adventure.garrison_heroes.push(GarrisonHero {
         town: 0,
         id,
         own: map_hero.own.unwrap(),
     });
-    let held = creature::of(&sources, &g.view, (id, 0), true, (true, None)).unwrap();
+    let held = creature::of(&sources, &g.view, (id, 0).into(), true, (true, None)).unwrap();
     assert_eq!(held, on_map);
 }
 
@@ -494,7 +501,7 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
         catalogue: &catalogue,
     };
     let account = |view: &GameObservation, slot| {
-        creature::of(&sources, view, (id, slot), true, (true, None))
+        creature::of(&sources, view, (id, slot).into(), true, (true, None))
             .unwrap()
             .account
     };
@@ -573,7 +580,7 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
         creature::open(
             &sources,
             &g.view,
-            ((id, 0), modal, offered),
+            ((id, 0).into(), modal, offered),
             (&layout.stats, HERO_SCREEN, 3, [[82, 93]; 2]),
             question.clone(),
             memory,
@@ -583,7 +590,7 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
         creature::open(
             &sources,
             &g.view,
-            ((id, 6), true, (true, None)),
+            ((id, 6).into(), true, (true, None)),
             (&layout.stats, HERO_SCREEN, 3, [[82, 93]; 2]),
             question.clone(),
             &mut memory,

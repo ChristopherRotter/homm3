@@ -2103,8 +2103,22 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
     // A creature raised is no reading of a visit's: the record's handle.
     assert_eq!(visit.events, walked([139, 118, 146, peasant]));
     assert_eq!(visit.answers[0].1, answered([118, 139]));
-    let gain = engine::visits::gain(&visit.events);
+    let gain = engine::visits::gain(&visit.events[..1]);
     assert_eq!(gain.army[1].map(|s| s.creature), Some(139));
+    // The slot emptied after it (E24 M6 T1c2): told emptied.
+    let gain = engine::visits::gain(&visit.events);
+    assert_eq!(
+        (gain.army[1], gain.emptied, gain.slotted),
+        (None, 1 << 1, true)
+    );
+    // A slot past the army's: none.
+    let past = GameEvent::StackChanged {
+        player: 0,
+        at: ArmySlot { slot: 9, ..at },
+        stack: None,
+    };
+    let gain = engine::visits::gain(&[past]);
+    assert_eq!((gain.emptied, gain.slotted), (0, false));
 }
 
 /// A message of Red's command `command` accepted.

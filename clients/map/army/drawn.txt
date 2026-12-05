@@ -1,8 +1,14 @@
 # Ours of each army dialog recorded (h3map.py army --record): the digest of the pixels
-# inside its box (the cursor's square at a kept pointer masked); the original's dialog
-# corner the inputs' points are from and the pointer kept (`-`: parked).
-# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`.
+# inside its boxes (the cursor's square at a kept pointer masked; once closed, of its
+# army lines); the original's dialog corner the inputs' points are from, the pointer
+# kept (`-`: parked) and the creature dialog's picture's group and frame, if it shows.
+# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- [<group>,<frame>]`.
+closed-guards 117f3a16570d3d85 125,102 -
+closed-room 83faa52946f5e8fb 125,102 -
 guards baec9d8b627d3ba4 125,102 -
+guards-again 75adda30002e078b 125,102 -
+held 31973aad7124458b 125,102 308,356
+held-upper 0ee98933bfb18d48 125,102 432,260
 hover-background 77d34c03f537f509 125,102 399,298
 hover-empty b61def4f4781f12f 125,102 370,260
 hover-lower 633a53d5847bccbd 125,102 308,356
@@ -13,6 +19,11 @@ hover-upper 1b208bad8410d5b3 125,102 246,260
 hover-upper-one cf53e6a189281f59 125,102 246,260
 last-move aa6851557a25f9b2 125,102 432,260
 last-move-down 62c7c66daa3620ac 125,102 494,356
+last-split 2c2f8fe97565f0fb 125,102 -
+merge 633a53d5847bccbd 125,102 308,356
+move-up 75adda30002e078b 125,102 -
+move-up-hover 4fc2c64bd62cd48f 125,102 432,260
+move-within 1ca3f46acd87825d 125,102 -
 room b461f931a14efa27 125,102 -
 room-one af71079e9ad6d041 125,102 -
 select e737ac9bc3c70490 125,102 -
@@ -24,6 +35,18 @@ select-swap-up a9dd3944e58a7106 125,102 246,260
 select-upper 3a70d17c1a841725 125,102 -
 select-view 5d6e0c26317c6e35 125,102 308,356
 shift-hover a51035eec41ccfac 125,102 618,356
+split-cancel baec9d8b627d3ba4 125,102 -
 split-mode 3651b23eb77a7650 125,102 -
 split-mode-hover 74876f7d0e2c9028 125,102 432,260
 split-mode-swap 80d5468400d93206 125,102 246,356
+split-ok 460ebbba61a0ce42 125,102 -
+split-open e31ebd0893be60c3 125,102 -
+split-typed a58ffe4e2aeacd21 125,102 -
+swap-across 76e83736fb2bb724 125,102 -
+swap-within 73ba2b4fc10aaebe 125,102 370,356
+view-dismiss b071a5a84a8e4fca 125,102 - 2,2
+view-dismissed aeaf5847c170f160 125,102 -
+view-last 2526f84b2fc96c7d 125,102 - 2,2
+view-lower da3bcdad57741852 125,102 - 2,4
+view-ok baec9d8b627d3ba4 125,102 -
+view-upper 16422ee73a5fd379 125,102 - 2,4

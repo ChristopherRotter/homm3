@@ -1,7 +1,25 @@
-use super::*;
-use alloc::string::ToString;
-use alloc::vec;
+//! `h3_map_view::army`'s dialog on the screen (E24 M6 T1c1, T1c2; `docs/epics/E24-design-m6.md`
+//! §6.3): its items in the executable's order, the hover's texts and modes, the select, Split's
+//! mode, the moves as the engine's commands, the windows a click opens and the keys, on armies of
+//! its own (no engine; an invented catalogue). Integration tests, not the module's own: the
+//! dialog's code is then measured in one build of the library alone (the coverage gate counts
+//! the library's test build and the one these link apart).
+
+use h3_map_view::army::{
+    Answer, Army, ArmyLayout, BACKGROUND, Child, Hints, Mode, OK, Open, Opening, PORTRAIT, SPLIT,
+    Stack, TITLE, layout,
+};
+use h3_map_view::creature::{At, Whose};
+use h3_map_view::garrison::Bar;
+use h3_map_view::split::Shared;
+use h3_protocol::wire::game::{ArmyCommand, ArmyRef, ArmySlot, GameCommand, Manage};
+use h3_render::Bugs;
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message;
+use h3_ui::stats::Memory;
+use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
+use h3_ui::ui::Item;
 
 /// A catalogue of our own words for the dialog's keys and the bars' count.
 fn texts() -> Catalogue {
@@ -46,14 +64,15 @@ fn stack(creature: u16, count: u32) -> Option<Stack> {
     Some(Stack {
         creature,
         count,
-        singular: alloc::format!("one{creature}"),
-        plural: alloc::format!("many{creature}"),
+        singular: format!("one{creature}"),
+        plural: format!("many{creature}"),
     })
 }
 
 /// Leave Guards' armies: none above; Pikemen (0), Archers (2), Griffins (4) in slots 0 to 2.
 fn guards() -> Army {
     Army {
+        hero: 7,
         title: "guards".into(),
         owner: 0,
         portrait: "HPL000Kn.pcx".into(),
@@ -73,7 +92,7 @@ fn guards() -> Army {
 fn opened(army: Army) -> Open {
     let texts = texts();
     let window = layout(&the_layout(), &army, 0, &texts);
-    Open::new(window, army, Hints::of(&texts))
+    Open::new(window, army, Hints::of(&texts), Memory::new(Bugs::Fixed))
 }
 
 /// The centre of item `id` on the screen.
@@ -298,27 +317,234 @@ fn split_s_click_shows_the_split_frames() {
     assert_eq!((open.status(), open.mode()), ("split-army", Mode::Split));
 }
 
+/// Slot `slot` of the group (`upper`) or of hero 7's army as the engine's commands name it.
+fn slot(upper_bar: bool, slot: u8) -> ArmySlot {
+    let army = if upper_bar {
+        ArmyRef::Group {}
+    } else {
+        ArmyRef::Hero { hero: 7 }
+    };
+    ArmySlot { army, slot }
+}
+
+fn moved(from: ArmySlot, to: ArmySlot) -> Answer {
+    Answer::Command(GameCommand::Manage {
+        manage: Manage::Army {
+            command: ArmyCommand::Move { from, to },
+        },
+    })
+}
+
+/// A press at item `id`'s centre, the mouse moved there first.
+fn press_at(open: &mut Open, id: u16) -> Answer {
+    let p = centre(open, id);
+    open.moved(p, false);
+    open.press(p, false)
+}
+
+/// Leave Guards' armies after hero 7's Archers left as the mine's guards in slot 3.
+fn guards_left() -> Army {
+    let mut army = guards();
+    army.upper[3] = army.lower[1].take();
+    army
+}
+
 #[test]
-fn the_ok_closes_and_the_moves_are_not_built_here() {
+fn the_ok_closes_and_a_key_s_enter_too() {
     let mut open = opened(guards());
     let p = centre(&open, OK);
     open.moved(p, false);
     assert_eq!(open.press(p, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Ok);
     let mut open = opened(guards());
-    let p = centre(&open, lower(0));
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
+    assert_eq!(open.key_up("Return"), Answer::Ok);
+    // Escape and another key do nothing; nothing is typed into the dialog itself.
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(0x20), "D"), Answer::Nothing);
+    assert_eq!(open.typed('1'), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
+}
+
+#[test]
+fn a_move_is_the_engine_s_and_the_click_ends_at_the_refresh() {
+    let mut open = opened(guards());
+    press_at(&mut open, lower(1));
+    // A move to an empty upper slot: the engine's `Move`, the hover deferred.
+    assert_eq!(
+        press_at(&mut open, upper(3)),
+        moved(slot(false, 1), slot(true, 3))
+    );
+    assert_eq!(open.status(), "move many2");
+    // The engine's view after it: nothing selected, Split disabled, the bars drawn again, the
+    // hover again over the upper slot (its select now).
+    open.refresh(guards_left(), 2, &texts());
+    assert_eq!(open.status(), "upper many2");
+    assert_eq!(open.mode(), Mode::Select);
+    assert!(open.window.message.shown.state(SPLIT).disabled);
+    assert!((0..7).all(|i| hidden(&open, upper(i)) && hidden(&open, lower(i))));
+    let slots = Bar::Upper.ids().slots;
+    assert!(!hidden(&open, slots + 3) && hidden(&open, Bar::Lower.ids().slots + 1));
+    assert_eq!(open.army().upper[3], stack(2, 7));
+    assert_eq!(open.army().title, "guards");
+    // A merge and an exchange are moves too; a refresh with no click pending keeps the hover.
+    press_at(&mut open, upper(3));
+    assert_eq!(
+        press_at(&mut open, lower(0)),
+        moved(slot(true, 3), slot(false, 0))
+    );
+    open.refresh(guards_left(), 2, &texts());
+    press_at(&mut open, lower(0));
+    let p = centre(&open, lower(2));
     open.moved(p, false);
+    assert_eq!(open.status(), "exchange many0 many4");
+    assert_eq!(open.press(p, false), moved(slot(false, 0), slot(false, 2)));
+    open.refresh(guards_left(), 2, &texts());
+    let status = open.status().to_string();
+    open.refresh(guards_left(), 2, &texts());
+    assert_eq!(open.status(), status);
+}
+
+#[test]
+fn a_second_click_views_the_stack_with_its_dismiss_as_the_bars_allow() {
+    let at = |upper_bar: bool, slot: u8| At {
+        whose: if upper_bar {
+            Whose::Group
+        } else {
+            Whose::Hero(7)
+        },
+        slot,
+    };
+    let view = |at: At, dismiss: bool| {
+        Answer::Open(Opening::Creature {
+            at,
+            dismiss,
+            held: false,
+        })
+    };
+    // A lower stack of three: its Dismiss offered.
+    let mut open = opened(guards_left());
+    press_at(&mut open, lower(0));
+    assert_eq!(press_at(&mut open, lower(0)), view(at(false, 0), true));
+    // Laid out by no host: the click ends at once, its hover again (the select's).
+    assert_eq!(open.give(None), Answer::Changed);
+    assert_eq!((open.status(), open.mode()), ("lower many0", Mode::Select));
+    // An upper stack: always.
+    press_at(&mut open, upper(3));
+    assert_eq!(press_at(&mut open, upper(3)), view(at(true, 3), true));
+    // The hero's last stack: none.
+    let mut last = guards();
+    last.lower = vec![stack(0, 12), None, None, None, None, None, None];
+    let mut open = opened(last);
+    press_at(&mut open, lower(0));
+    assert_eq!(press_at(&mut open, lower(0)), view(at(false, 0), false));
+}
+
+#[test]
+fn split_s_target_opens_the_split_dialog_with_the_bars_flags() {
+    let mut open = opened(guards_left());
+    press_at(&mut open, lower(0));
+    let p = centre(&open, SPLIT);
     open.press(p, false);
+    open.release();
+    let shared = |from: (bool, u8), to: (bool, u8), keep| {
+        let at = |(upper_bar, slot): (bool, u8)| At {
+            whose: if upper_bar {
+                Whose::Group
+            } else {
+                Whose::Hero(7)
+            },
+            slot,
+        };
+        Answer::Open(Opening::Split(Shared {
+            from: at(from),
+            to: at(to),
+            keep,
+        }))
+    };
+    assert_eq!(
+        press_at(&mut open, upper(0)),
+        shared((false, 0), (true, 0), [true, false])
+    );
+    // The click's end: the split mode off, Split disabled, the hover over the empty slot.
+    open.give(None);
+    assert!(open.window.message.shown.state(SPLIT).disabled);
+    assert_eq!((open.status(), open.mode()), ("empty", Mode::None));
+    assert!((0..7).all(|i| hidden(&open, upper(i)) && hidden(&open, lower(i))));
+    // With Shift from the group into the hero's army.
+    press_at(&mut open, upper(3));
     let p = centre(&open, lower(5));
+    open.moved(p, true);
+    assert_eq!(open.mode(), Mode::Split);
+    assert_eq!(
+        open.press(p, true),
+        shared((true, 3), (false, 5), [false, true])
+    );
+}
+
+#[test]
+fn the_portrait_opens_the_hero_screen_s_notice_whose_ok_ends_the_click() {
+    let mut open = opened(guards());
+    press_at(&mut open, lower(0));
+    assert_eq!(press_at(&mut open, PORTRAIT), Answer::Open(Opening::Hero));
+    // A notice: here the dialog's own window stands for it (its OK).
+    let notice = message::Open::new(open.window.message.clone());
+    assert_eq!(open.give(Some(Child::Notice(notice))), Answer::Changed);
+    assert!(matches!(open.child(), Some(Child::Notice(_))));
+    assert_eq!(open.boxes().len(), 2);
+    let ok = centre(&open, OK);
+    // Every input is the notice's: the dialog's own keys and slots take none.
+    assert!(!open.moved(centre(&open, lower(1)), false));
+    assert_eq!(
+        open.right_press(centre(&open, lower(1)), false),
+        Answer::Nothing
+    );
+    assert_eq!(open.typed('1'), Answer::Nothing);
+    assert_eq!(open.press(ok, false), Answer::Changed);
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    assert!(open.window.message.shown.state(SPLIT).disabled);
+    // Its key closes it too.
+    press_at(&mut open, PORTRAIT);
+    let notice = message::Open::new(open.window.message.clone());
+    open.give(Some(Child::Notice(notice)));
+    assert_eq!(open.key(Scan::plain(0x20), "D"), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
+    assert_eq!(open.key_up("Return"), Answer::Changed);
+    assert!(open.child().is_none());
+    assert!(!open.draws("PLAYERS.PAL").is_empty());
+}
+
+#[test]
+fn a_right_press_holds_a_stack_s_creature_dialog() {
+    let mut open = opened(guards());
+    let p = centre(&open, lower(1));
     open.moved(p, false);
-    assert_eq!(open.press(p, false), Answer::Unbuilt(Mode::Move));
+    assert_eq!(
+        open.right_press(p, false),
+        Answer::Open(Opening::Creature {
+            at: At {
+                whose: Whose::Hero(7),
+                slot: 1
+            },
+            dismiss: false,
+            held: true,
+        })
+    );
+    // An empty slot, the background: nothing.
+    assert_eq!(
+        open.right_press(centre(&open, upper(1)), false),
+        Answer::Nothing
+    );
+    assert_eq!(
+        open.right_press(centre(&open, BACKGROUND), false),
+        Answer::Nothing
+    );
+    // The portrait: the click in the hover's mode.
     let p = centre(&open, PORTRAIT);
     open.moved(p, false);
-    assert_eq!(open.press(p, false), Answer::Unbuilt(Mode::Hero));
-    // A press on nothing that clicks.
-    let p = centre(&open, 0x64);
-    assert_eq!(open.press(p, false), Answer::Nothing);
-    assert!(!open.draws("PLAYERS.PAL").is_empty());
+    assert_eq!(open.right_press(p, false), Answer::Open(Opening::Hero));
+    assert_eq!(open.boxes(), vec![[125, 102, 549, 392]]);
 }
 
 #[test]
@@ -336,4 +562,19 @@ fn a_held_button_follows_the_mouse_and_a_disabled_one_takes_no_press() {
     assert!(!open.moved(centre(&open, lower(1)), false));
     assert_eq!(open.release(), Answer::Changed);
     assert_eq!(open.status(), "");
+}
+
+#[test]
+fn a_press_or_key_on_nothing_that_clicks_does_nothing() {
+    let mut open = opened(guards());
+    // The crest: no slot's frame, no button.
+    let p = centre(&open, 0x64);
+    assert_eq!(open.press(p, false), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    // A notice over it: a press on nothing of its own, its draws over the dialog's.
+    let alone = open.draws("PLAYERS.PAL").len();
+    let notice = message::Open::new(open.window.message.clone());
+    open.give(Some(Child::Notice(notice)));
+    assert_eq!(open.press([0, 0], false), Answer::Nothing);
+    assert!(open.draws("PLAYERS.PAL").len() > alone);
 }

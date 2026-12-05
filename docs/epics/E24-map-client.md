@@ -201,7 +201,8 @@ today (`MCL-STUB-7`, narrowed per window).
   facts, **done** 2026-12-04 (two parts: the facts at protocol v108, then eight recordings exact,
   MCL-Q200), and T1b2 the split dialog, **done** 2026-12-05 (fifteen recordings exact); T1c the
   army dialog and Leave Guards, cut into T1c1 the dialog drawn as it opens, **done** 2026-12-05
-  (twenty-five recordings exact, MCL-Q201), and T1c2 its moves and the dialog in play); T2 the
+  (twenty-five recordings exact, MCL-Q201), and T1c2 its moves and the dialog in play, **done**
+  2026-12-05 (twenty-two recordings more exact, Leave Guards in play, MCL-Q202)); T2 the
   recruit dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:

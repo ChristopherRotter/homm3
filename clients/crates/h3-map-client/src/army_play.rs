@@ -1,0 +1,338 @@
+//! The army dialog hosted in play (E24 M6 T1c2, `docs/epics/E24-design-m6.md` §6.3;
+//! `MCL-STUB-7` narrowed): the viewer's `Decision::ArmyDialog` (a join's group or a reward's
+//! creatures with no room, an own mine's Leave Guards) drawn from the engine's view over the map
+//! as a hosted dialog (`crate::dialogs::host`, the map still under it) in place of its notice:
+//! asked of the host at its opening (`h3_map_view::timeline::Question::window`), each of its moves
+//! the session's management command (`Session::manage`) with the dialog drawn again from the
+//! engine's view after it (`h3_map_view::army::again`), the windows it opens laid out over it
+//! (`h3_map_view::army::child`: the creature dialog with its Dismiss and question, held by the
+//! right button, the split dialog, the hero screen's notice until M6 T3); its OK closes it, the
+//! window then answering the decision's `Close` as the notice's OK did.
+//!
+//! - **No freeze for loading content** (the epic's decision): the dialog's own assets and the
+//!   message box's fonts are decoded as it opens, before its first frame; a window over it decodes
+//!   its own (a creature's DEF) as it opens, before it is drawn.
+//! - **Input** (the window's, in the frame's coordinates): the pointer's moves (Shift as the
+//!   keys left it), the left button's press and release, the right button's (`Key::RightButton`),
+//!   Enter, Escape and Backspace as the original's scan codes, typed characters into the split
+//!   dialog's edit (the window's text input on while it shows).
+//! - **The cursor** (`dialogs::host`'s arrow, the army dialog's `mouse_set_cursor(0, 1)`): the
+//!   default cursor's under the Dismiss's question (a message box), none under the held creature
+//!   dialog (*provisional*: as a held popup's).
+//!
+//! *Provisional* (the agent's): an engine's refusal of a move is told in play's report and the
+//! dialog drawn again from the view as it is; the session's error closes the dialog (told).
+
+use h3_formats::lod::LodArchive;
+use h3_map_view::army::{self, Answer, Child, Kit, Open};
+use h3_map_view::batch::{self, Batch};
+use h3_map_view::creature::{self, Sources};
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::scene::{Draw, Scene};
+use h3_protocol::wire::game::{GameManifest, GameObservation};
+use h3_render::Bugs;
+use h3_render::screen::Screen;
+use h3_sdl::{Event, Key};
+use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
+use h3_ui::message::MessageBox;
+use h3_ui::stats::Memory;
+use h3_ui::text::Catalogue;
+use h3_view::tables::Tables;
+
+use crate::dialogs::{Closed, Dialog, Input};
+use crate::files;
+use crate::window::Session;
+
+/// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
+/// battle's asset tables, the catalogue, the heroes' large portraits, the game's manifest, the
+/// hero screen's notice (laid out by the painter: `Notice::Hero`), the viewer's colour and the
+/// profile.
+pub(crate) struct Fixed<'a> {
+    pub layout: &'a AdventureLayout,
+    pub archives: &'a [LodArchive<'a>],
+    pub tables: &'a Tables,
+    pub catalogue: &'a Catalogue,
+    pub portraits: &'a [String],
+    pub manifest: &'a GameManifest,
+    pub hero: Option<&'a MessageBox>,
+    pub player: u8,
+    pub bugs: Bugs,
+}
+
+/// The army dialog hosted over play's map: the session its moves go through, the dialog, the
+/// assets it decoded, the Dismiss's question and the descriptions' pictures' sizes, Shift and the
+/// mouse as the inputs left them, whether its drawing changed, how it closed and the lines it
+/// tells play's report.
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s mut dyn Session,
+    fixed: Fixed<'a>,
+    open: Open,
+    batch: Batch,
+    question: MessageBox,
+    sizes: [[i32; 2]; 2],
+    shift: bool,
+    mouse: [i32; 2],
+    changed: bool,
+    closed: Option<Closed>,
+    /// The lines for play's report.
+    pub lines: Vec<String>,
+}
+
+/// `name` decoded into `batch` from `archives` unless it is already.
+fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
+    let name = name.to_ascii_uppercase();
+    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
+        return Ok(());
+    }
+    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
+    batch.add(&name, &data).map_err(|e| e.to_string())
+}
+
+/// The sources of `fixed` and the session's rules.
+fn sources<'a>(fixed: &'a Fixed<'a>, s: &'a dyn Session) -> Sources<'a> {
+    Sources {
+        manifest: fixed.manifest,
+        rules: s.rules(),
+        tables: fixed.tables,
+        catalogue: fixed.catalogue,
+    }
+}
+
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The viewer's army dialog in the session's view `s`, laid out with `fixed` and its assets
+    /// decoded (before its first frame).
+    ///
+    /// # Errors
+    /// No view, no army dialog in it, or an asset that does not decode.
+    pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
+        let view = s.view().ok_or("the session gives no view")?;
+        let mut batch = Batch::default();
+        let layout = fixed.layout;
+        let described = [&layout.stats.morale_described, &layout.stats.luck_described];
+        for name in [&layout.message.font, &layout.message.caption_font]
+            .into_iter()
+            .chain(described)
+        {
+            decode(&mut batch, fixed.archives, name)?;
+        }
+        let sizes = described.map(|d| {
+            batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
+                [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+            })
+        });
+        let question = {
+            let font = |n: &str| {
+                batch
+                    .font(&n.to_ascii_uppercase())
+                    .ok_or_else(|| format!("{n}: not decoded"))
+            };
+            let fonts = (
+                font(&layout.message.font)?,
+                font(&layout.message.caption_font)?,
+            );
+            creature::question(
+                &layout.message,
+                fonts,
+                fixed.catalogue,
+                (fixed.player, fixed.bugs),
+            )
+        };
+        let open = army::open(
+            &sources(&fixed, s),
+            &view,
+            (&layout.army, fixed.portraits, fixed.player),
+            Memory::new(fixed.bugs),
+        )
+        .ok_or_else(|| format!("no army dialog in the view: {:?}", view.decision))?;
+        let mut hosted = Self {
+            s,
+            fixed,
+            open,
+            batch,
+            question,
+            sizes,
+            shift: false,
+            mouse: [0, 0],
+            changed: true,
+            closed: None,
+            lines: Vec::new(),
+        };
+        hosted.decode_shown()?;
+        Ok(hosted)
+    }
+
+    /// The assets of what the dialog shows decoded (a window over it as it opens).
+    fn decode_shown(&mut self) -> Result<(), String> {
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let scene = Scene {
+            draws: draws.into_iter().map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: self.fixed.bugs,
+        };
+        for name in batch::names(&scene) {
+            decode(&mut self.batch, self.fixed.archives, &name)?;
+        }
+        Ok(())
+    }
+
+    /// The engine's view now.
+    fn view(&self) -> Result<GameObservation, String> {
+        self.s
+            .view()
+            .ok_or_else(|| "the session gives no view".into())
+    }
+
+    /// `answer` played through at the host's `now`: a window laid out over the dialog and its
+    /// assets decoded, a command played by the session and the dialog given the engine's view
+    /// again, the OK's close.
+    fn play(&mut self, mut answer: Answer, now: u64) -> Result<(), String> {
+        loop {
+            answer = match answer {
+                Answer::Nothing => return Ok(()),
+                Answer::Changed => {
+                    self.changed = true;
+                    return Ok(());
+                }
+                Answer::Open(opening) => {
+                    let view = self.view()?;
+                    let sources = sources(&self.fixed, &*self.s);
+                    let kit = Kit {
+                        sources: &sources,
+                        stats: &self.fixed.layout.stats,
+                        sizes: self.sizes,
+                        question: &self.question,
+                        split: &self.fixed.layout.split,
+                        hero: self.fixed.hero,
+                        player: self.fixed.player,
+                    };
+                    let child = army::child(&mut self.open, &kit, &view, opening);
+                    self.lines.push(format!(
+                        "the army dialog opened {opening:?}{}",
+                        if child.is_some() {
+                            ""
+                        } else {
+                            ": not laid out"
+                        }
+                    ));
+                    let answer = self.open.give(child);
+                    self.decode_shown()?;
+                    answer
+                }
+                Answer::Command(command) => {
+                    let refused = self.s.manage(now, command.clone())?;
+                    self.lines.push(match refused {
+                        None => format!("the army dialog's {command:?} taken"),
+                        Some(why) => format!("the army dialog's {command:?} refused: {why}"),
+                    });
+                    let view = self.view()?;
+                    let layout = self.fixed.layout;
+                    let sources = sources(&self.fixed, &*self.s);
+                    army::again(
+                        &mut self.open,
+                        &sources,
+                        &view,
+                        (&layout.army, self.fixed.portraits),
+                    );
+                    self.decode_shown()?;
+                    self.changed = true;
+                    return Ok(());
+                }
+                Answer::Ok => {
+                    self.closed = Some(Closed::Return);
+                    self.changed = true;
+                    return Ok(());
+                }
+            };
+        }
+    }
+
+    /// `input` given to the dialog at the host's `now` (the module's documentation).
+    fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
+        let answer = match *input {
+            Input::Event(Event::Pointer(Some((x, y))), _) => {
+                self.mouse = [x, y];
+                self.changed |= self.open.moved(self.mouse, self.shift);
+                Answer::Nothing
+            }
+            Input::Event(Event::Click { down, at: (x, y) }, _) => {
+                self.mouse = [x, y];
+                self.changed |= self.open.moved(self.mouse, self.shift);
+                if down {
+                    self.open.press(self.mouse, self.shift)
+                } else {
+                    self.open.release()
+                }
+            }
+            Input::Event(Event::Key(Key::RightButton), _) => {
+                self.open.right_press(self.mouse, self.shift)
+            }
+            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
+            // Shift as the keys leave it: the hover sees it at the next move.
+            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
+                self.shift = true;
+                Answer::Nothing
+            }
+            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
+                self.shift = false;
+                Answer::Nothing
+            }
+            Input::Event(Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
+                let (scan, by) = match k {
+                    Key::Return => key(RETURN, "Return"),
+                    Key::Escape => key(ESCAPE, "Escape"),
+                    _ => key(BACKSPACE, "BackSpace"),
+                };
+                self.open.key(scan, &by)
+            }
+            Input::Event(Event::KeyUp(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
+                self.open.key_up(k.name())
+            }
+            Input::Typed(c) => self.open.typed(c),
+            Input::Event(..) => Answer::Nothing,
+        };
+        self.play(answer, now)
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        if self.closed.is_some() {
+            return;
+        }
+        if let Err(why) = self.take(input, now) {
+            self.lines.push(format!("the army dialog closed: {why}"));
+            self.closed = Some(Closed::Return);
+        }
+    }
+
+    fn changed(&self) -> bool {
+        self.changed
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        for draw in self.open.draws(&self.fixed.layout.player_palette) {
+            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
+        }
+        self.changed = false;
+        Ok(())
+    }
+
+    fn types(&self) -> bool {
+        matches!(self.open.child(), Some(Child::Split(_)))
+    }
+
+    fn boxed(&self) -> bool {
+        matches!(self.open.child(), Some(Child::Creature(c)) if c.asked.is_some())
+    }
+
+    fn hides_cursor(&self) -> bool {
+        matches!(self.open.child(), Some(Child::Held(_)))
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        self.closed.clone()
+    }
+}
