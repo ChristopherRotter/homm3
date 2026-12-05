@@ -4771,13 +4771,14 @@ inferred"); **T-39 fixed by construction** (285); **T-40 `faithful`** (286).
   Rampart's 26 the Spirit Guardian's 2); per faction **the puzzle** (`FactionDto`'s `puzzle`): the
   48 pieces' order (`puzzle_piece_order` 0x681F64, a permutation of 0..47 by rank) and rectangles
   (the positions `puzzle_piece_positions` 0x6818A4 with the pieces' pictures' sizes), harvested
-  `cross-lane` (`h3-harvest`, the battle lane's; the base pack's nine factions, the Conflux's with
+  `cross-lane` (`h3-harvest`, the battle lane's; nine: the base pack's eight, the Conflux's with
   AB). The compiler refuses a puzzle that is no permutation or a rectangle outside the view. The
   parameters gain **`puzzle`**: the pieces (48) and the view's size and the Grail's place in it
   ((9, 8) from the origin; the view's size read at T77a from `puzzle_map_show` 0x41A7F0, §14 left
   it unread).
-- **The adventure part v29** (`h3-pack-adventure`): Town Portal's binding of spell 9 with its
-  **points per mastery** (300, 300, 300, 200: required and spent, §2.1, §2.3); the kind
+- **The adventure part v29** (`h3-pack-adventure`): the sixth `[[spell]]` binding (spell 9 to
+  `AdventureSpell::TownPortal`) and its **points per mastery** in `[params.spells]` beside the
+  door's (300, 300, 300, 200: required and spent, §2.1, §2.3); the kind
   **`Obelisk`** (class 57, visited from its entrance, no owner); the parameter **`obelisks`** (the
   cap, 48, §4). The Hole keeps its kind (`ObjectKind::Hole`, since E08).
 - **The core** (`shared/`): the artifact flag **`grail`** (call 4) on the base pack's artifact 2;
@@ -4817,15 +4818,17 @@ the guild's learning (`town::guild::learn`) for the visitor and the garrison her
 moment (`Moment::Entered { town, hero }`, the inbox's E10 T10b2 note). **No town visit** (no
 Stables, building visited once, Vortex: TD-32, decision 239), no screen.
 
-`legal_casts` lists a cast per allowed destination at Advanced and Expert and one below; the
-computer's casts are its policy's (`AI-STUB-22`).
+At Advanced and Expert the cast is targeted: its destinations are the per-hero query
+`legal_cast_targets`' (ADR-0017 point 8), in town order; below, `legal_casts` lists the untargeted
+cast. The computer's casts are its policy's (`AI-STUB-22`).
 
 ### 145. The Castle Gate (TWN-CGT-001; TD-41; `TWN-QUIRK-29`)
 
-`TownCommand::CastleGate { town, target }` (call 2), at any time of the actor's turn, the turn
-checked by the caller; each refusal typed and changing nothing, in order: `town` in the store
-(`UnknownTown`); a town whose screen the actor may open (`TownCommand::Open`'s rule: its own, or an
-ally's whose visitor is the actor's; `NotOwner`); a standing `castle_gate` building (`NoGate`); a
+`TownCommand::CastleGate { town, target }` (call 2), at any time of the actor's turn with no
+decision open (GAM-DEC-001), the turn checked by the caller; each refusal typed and changing nothing, in order: `town` in the store
+(`UnknownTown`); the actor's own town, or an ally's whose visitor is the actor's (the trades' and
+the upgrade's rule, ADR-0028 point 6: the original's screen player at an ally's Inferno sends its
+own visitor, §3; `NotOwner`); a standing `castle_gate` building (`NoGate`); a
 visitor (`NoVisitor`, GENRLTXT 127); **with `TWN-QUIRK-29`'s flag off** the visitor the actor's own
 (`NotOwner`); `target` a town of the **actor's own** (not an ally's), not `town`, with the role ever
 built and no hero on its entrance (`Target`). Then, free (no points, no mana, no minimum): the
@@ -4833,13 +4836,15 @@ visitor moves onto the target's entrance (`arrival`, as Town Portal's), the guil
 the visitor and the garrison hero, then **the buildings' visit for the visitor alone**
 (`town::buildings::visit`: the Vortex, the Stables, the building visited once, the learning; TD-32's
 Castle Gate trigger, decision 239). **No victory test** (TD-41). The listing offers each target for
-the actor's visitors at its gated towns; an ally's visitor (the flag on) is listed and played by
-the command, not by the env (§154).
+each visitor the actor may send (its own at its own and its allies' gated towns; with the flag on,
+an ally's at its own); an ally's visitor is played by the command, not by the env (§154).
 
 **`TWN-QUIRK-29`** (T-35, decision 279): `fix-optional`, the flag `quirk.town.castle_gate_any_visitor`
-(the next registry position at merge, 74 today), `faithful` on (the visitor whoever owns it: an
+(the next registry position at merge, 82 today), `faithful` on (the visitor whoever owns it: an
 ally's hero visiting the actor's Inferno is sent to the actor's other gated towns), `strict-fixed`
-off (the actor's own visitor only, VCMI's). Added at T76 once row TWN-8-4 confirms T-35; until then
+off (the actor's own visitor only, VCMI's). With the flag on the gate is the one service an own
+town gives an ally's visitor: E10 decision 24 serves such a visitor nothing (fixed, no flag),
+decision 279 keeps the original's gate optional. Added at T76 once row TWN-8-4 confirms T-35; until then
 the rule is the fixed one.
 
 ### 146. The Obelisks (TWN-OBL-001; TD-42; `TWN-QUIRK-32`)
@@ -4908,14 +4913,15 @@ projection, the observation).
 ### 149. The dig (TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23` lifted)
 
 `AdventureCommand::Dig { hero }` (call 9), the hero's owner's in its turn, with no decision open;
-each refusal typed, free and changing nothing, in the original's order (§7): the points left **not
+each refusal typed, free and changing nothing, in the original's order (§7; the game tests the
+backpack between the adventure's tests, the order kept, T82 places the split): the points left **not
 equal to the day's maximum** (`NotFullDay`, GENRLTXT 57); a **full backpack** (the core's
 `HeroParams::backpack`, 64; `BackpackFull`, 248) **whether or not the Grail lies there**; on water
 (a hero in a boat; `Water`, 61); the tile **not diggable** (`NotDiggable`, 98: rock or water, a
 blocking object, an object's entrance under the hero, a Hole, the map's or a dug one; no road or
 river test). Then **a Hole always** at the hero's tile (an added object of kind `Hole`, as the
-creature month's monsters, decision 283; passable, never visited, told to the viewers that see the
-tile), then **on the Grail's tile with the Grail present**: the core's `grail` artifact to the
+creature month's monsters, decision 283; the map's Holes' kind and rules: never visited, only
+forbidding a landing; told to the viewers that see the tile), then **on the Grail's tile with the Grail present**: the core's `grail` artifact to the
 backpack (HER-CHG-002; goal 0's moment, `Moment::Artifact`), the presence cleared, and for a
 **human** current player `GameState::grail_finder` set (the score's +25, D-88; `ADV-STUB-23`
 lifted); **the points 0** found or not, the maximum unchanged. `Dug { hero, found }` to the
@@ -4949,7 +4955,8 @@ artifact moves; row TWN-8-5 recorded, not followed.
 ### 151. The Grail elsewhere (HER-ART-004 amended; `TWN-QUIRK-30`, `-34`)
 
 - **Never captured** (TD-48): `h3_heroes::next_capture` skips a `grail` artifact as the slots it
-  skips (HER-ART-004); the loser keeps it, its record too (`town::leave`), so **a re-hire returns
+  skips (HER-ART-004, whose source reads the skip in the body positions' walk; the Grail, in the
+  backpack only, rests on §8.4's reading of `capture_skips_grail` 0x46A150); the loser keeps it, its record too (`town::leave`), so **a re-hire returns
   it** with the hero, by whichever player hires it (`TWN-QUIRK-34`, T-40 `faithful`, decision 286;
   row TWN-8-6 confirms, else the build follows the row).
 - **Sold and sacrificed** (`TWN-QUIRK-30`, T-36 `faithful`, decision 280): the Artifact Merchants
@@ -4979,15 +4986,16 @@ fog's rules; a hero's Grail as any artifact; the Thieves' Guild's row 5; the hal
   the destination's entrance in the tile head at Advanced and Expert, 0 below: 8 entries);
   `CASTLE_GATE_BASE + slot` (8: the slot's hero, the source the town it visits, the destination's
   entrance in the tile head; an ally's visitor is not the env's); `DIG_BASE + slot` (8, as
-  `REVISIT_BASE`); the action encoding 27 → **28** (one bump if T78 to T82 merge in one series,
+  `REVISIT_BASE`); the cast's stride 5 → 6 moves every entry from `TOWN_MARKET` on by 8; the
+  action encoding 27 → **28** (one bump if T78 to T82 merge in one series,
   else each the next at merge). The observation: the obelisk count and the puzzle's projection
   (the count, the uncovered pieces, the shown view tiles' terrain by their place in the view),
   never the Grail's place; the morale and luck bonuses where the hero's are.
 - **The protocol** (the server lane's paths, `cross-lane`): `CastleGate` and `Dig` with their
   errors, Town Portal's cast errors, the two events, the puzzle's and the obelisks' views, the row;
-  the version the next at merge (111 today).
+  the version the next at merge (112 after today's 111).
 - **The replays:** the words `castle gate` and `dig` (Town Portal is a `cast`); the format the next
-  at merge (35 today); re-recorded where a map draws a Grail (the setup's draws after the
+  at merge (36 after today's 35); re-recorded where a map draws a Grail (the setup's draws after the
   Merchants' move nothing else, call 6) or numbers obelisks (the hash) — every golden's state hash
   moves with the adventure state hash v33.
 
@@ -5004,7 +5012,7 @@ fog's rules; a hero's Grail as any artifact; the Thieves' Guild's row 5; the hal
   builds it, with its regression test. T-41 none (decision 284 withholds the mark).
 - **Stubs:** lifted `ADV-STUB-20` (T78), `ADV-STUB-23` (T82), `TWN-STUB-2` and `TWN-STUB-17` (T83,
   T80); new `TWN-STUB-25` (the tavern's rumour of the Grail's direction, with the taverns' rumours;
-  T74 registers it). The AI lane's `AI-STUB-15`, `-17`, `-20`, `-22`, `-32` stay theirs (told).
+  registered by T80 with its marker beside the Grail's place, the registry needing one). The AI lane's `AI-STUB-15`, `-17`, `-20`, `-22`, `-32` stay theirs (told).
 - **Versions:** the town part v12, the adventure part v29, the map import v33, the adventure state
   hash v33 (the presence, the marks), the town state hash unmoved (v5: the ban is the forbidden set
   of increment 2), the game state hash, the replay format, the protocol and the action encoding
