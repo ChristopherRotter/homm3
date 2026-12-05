@@ -31,7 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): `map-client/e24-m5-visit-end` (M5's follow-up, a visit's
+- **Open pull requests** (2026-12-05): **#1450** (`map-client/e24-m5-visit-end`, M5's follow-up, a visit's
   end): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
