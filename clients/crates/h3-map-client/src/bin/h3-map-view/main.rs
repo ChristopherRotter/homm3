@@ -4,7 +4,9 @@
 
 use std::process::ExitCode;
 
-use h3_map_client::{creature, gate, play, records, render, sequences, situation, window};
+use h3_map_client::{
+    creature, gate, play, records, render, sequences, situation, split, town, window,
+};
 
 const USAGE: &str = "\
 usage: h3-map-view <command> [options]
@@ -103,10 +105,26 @@ commands:
           --held (a right click's); --press the Dismiss clicked (its question) or a right press
           on morale's or luck's picture (its description); --shown the creature's group and
           frame. Alone on a black screen, the original's profile; prints each box drawn.
+  split <situation.toml> --from <n> --to <n> --out <png> [--hero <k>] [--input <input>]...
+        [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the map's split dialog (E24 M6 T1b2) of Red's hero <k>'s (default 0) stack in
+          slot --from shared with slot --to, as the hero screen opens it, from the engine's view
+          of the situation's map begun with the repository's packs, after the inputs in their
+          order: hover:<spot>, click:<spot>, press:<spot>, move:<spot>, release (a spot an item,
+          source, target, ok, cancel, left, right, background, or <x>,<y>), type:<characters>,
+          key:<backspace|home|end|left|right|delete|enter|escape>. Open: alone on a black
+          screen, the original's profile, its box and counts printed; closed: its answer, the
+          engine's command applied and the hero's army after.
   situation <situation.toml> --out <map.h3m> [--install <dir>]
           writes a situation's map (clients/map/situations/; E24 M1 T3b2) with the adventure
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
           that names a shipped map whole, `map`, is the harness's to load: refused).
+  town <kept.toml> --out <png> [--install <dir>] [--map <dir>]
+          draws the town screen's view (E24 M7 T2a) at a still of the original's: the kept live
+          part (clients/map/town/kept/<id>.toml) gives the town's faction, its buildings standing
+          and ever built and the still's moment; the pieces from the town tables (<map>/town),
+          checked against the ones the original held (a difference fails); the background and the
+          pieces at the still's frame step on a black screen, the panel not drawn yet.
   window <sequence | situation | --record <r.jsonl> --record-map <map.h3m> [--packs <dir>]>
          [--keys <file>] [--scale <n>] [--vsync] [--fullscreen]
          [--drawn-cursor] [--mute] [--cues <file>] [--bugs fixed|original] [--install <dir>]
@@ -187,6 +205,13 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "split" => match split::Options::parse(rest) {
+            Ok(options) => split::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "gate" => match gate::Options::parse(rest) {
             Ok(options) => gate::run(&options),
             Err(message) => {
@@ -217,6 +242,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "situation" => match situation::Options::parse(rest) {
             Ok(options) => situation::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "town" => match town::Options::parse(rest) {
+            Ok(options) => town::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

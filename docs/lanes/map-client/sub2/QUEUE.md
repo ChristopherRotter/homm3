@@ -6,10 +6,31 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T2 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T2b — the town screen's panel drawn at the stills
 
-- **T2** the town screen drawn and animated as recorded (every still and timeline of T1b exact:
-  the view, the buildings, the panel, the outlines and status texts, the descriptions).
+- **Scope:** the panel below the view as the 28 stills show it (design §7.5 to §7.7, §7.12):
+  `townscrn.pcx` in the viewer's colours, the town's picture and name, the hall's and the fort's
+  icons, the income, the creature panel's cells and growth texts (packed, the eighth cell), the
+  garrison's and the visitor's bars (the crest, the heroes' portraits, the stacks and counts), the
+  town list (its top, slots, frame and arrows), Split and Exit, the resource bar and the date,
+  the status bar empty; the facts from the kept live part's items. The mask goes: every still
+  exact whole (ours' digest the kept `digest`).
+- **Acceptance:** the 28 stills exact; ours' digests recorded; the log's "M7 T2b".
+- **Depends on:** T2a (done 2026-12-05: the log's "M7 T2a", design §7.14; T2 cut by the user
+  2026-12-05 into T2a, T2b and T2c). **Status:** ready.
+
+### E24 M7 T2c — the town screen's sequences drawn as recorded
+
+- **Scope:** the 18 timelines (design §7.13): the opening's fades and frame steps, the busy
+  cursor, the hover with its outlines and status texts, the held boxes (the description box, the
+  growth box, the quick view, `dwelling_popup_town` read), the left presses (the OK box, the
+  arrows' scroll), Split's frames, the switches, Space and the closing; their frames exact. Cut
+  again with the user at its start.
+- **Acceptance:** each timeline drawn as recorded; the log's "M7 T2c".
+- **Depends on:** T2b. **Status:** ready once T2b is done.
+
+### E24 M7 T3 to T8 (outline; each written in full and cut with the user at its start)
+
 - **T3** the town screen in play: the map's three entries with `TownCommand::Open` (its Vortex's
   and learning's boxes), the town list's switch, Exit back to the map, the music and sounds, the
   bars' heroes (`TownCommand::Heroes`); the town's notice gone, `MCL-STUB-7` narrowed to the
@@ -25,6 +46,17 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1b2, `map-client/e24-m6-t1b2`; **for your town
+  screen's garrison bars**): the split dialog (`split_dialog` 0x449E90, design §6.2) is
+  `h3_ui::split` (its items, bar, edits, OK and Cancel: `layout`, `Open`) with the map's builder
+  `h3_map_view::split::open(sources, view, (hero, from, to), (layout, player))`, at its own place
+  (177, 20) whoever opens it; its OK's counts become the engine's command in `Open::command` (a
+  `Move` when a side is left empty, else `ArmyCommand::Split`). It builds from an own hero's army
+  with the hero screen's bounds (`Split::keep` (0, 0)); a town's bars (a garrison's army, the
+  town's flags to `split_dialog`, read with T1c's army dialog) need `ArmyRef`'s town or garrison
+  and the caller's `keep`. Recorded over the original's hero screen (`h3map.py split`, the
+  runbook's "The split dialog").
 
 - 2026-12-04 (`map-client-sub1`, E24 M6 T1b1 part two, `map-client/e24-m6-t1b1b`; **for your
   town screen's creature dialog**): the map's creature dialog is

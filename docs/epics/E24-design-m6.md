@@ -75,3 +75,77 @@ differs as follows.
   is clicked twice (the first selects it); the status line keeps the hint of the item last
   hovered (the Dismiss's under its question). The creature steps from group 2's frame 0 as the
   loop runs (item 201: group +0x38, frame +0x34).
+
+## 6.2 The split dialog (M6 T1b2, read 2026-12-05)
+
+`split_dialog` 0x449E90 (this the source army; the source slot, the target army and slot, the two
+keep flags) over its constructor `split_dialog_create` 0x449790 (both read whole at T1b2), its
+procedure 0x44A180 (vtable 0x63B8F8 +0x24) and the scroll bar's callback 0x4496C0. One dialog for
+the hero screen (flags 0, 0), the exchange (1, 1) and the garrisons (E08 survey §3.3).
+
+- **The window:** `dialog_construct` at **(177, 20)**, 298 × 337, flags 0x12 (a shadow), the
+  place fixed by `split_dialog` (0x449ED5), not its caller. The dialog is kept at 0x693878 while it
+  runs: +0x6C the total t, +0x70 the source's count, +0x74 the target's, +0x78 m₂, +0x79 m₁, +0x7C
+  the creature, +0x60 the bar, +0x64 and +0x68 the two edits.
+- **The items, in order** (0x449864 to 0x449D93): `GPuCrDiv.pcx` (id 0, at (0, 0), the dialog's
+  size), in the **viewing player's** colours (0x449F53: the message 0x200/0xD to item 0); the
+  title (1) "Split %s" (GENRLTXT 257) with the creature record's **plural** (+0x18) at (0, 20,
+  298 × 30), `bigfont.fnt`, colour 7, centred (align 1); two frames by the creature's town
+  (`creature_backgrounds` 0x68290C, the neutral first; id −1) at (20, 54) and (177, 54), 100 × 130:
+  the four elementals 112 to 115 take the neutral one in a map of RoE (`map_kind`, the game's
+  +0x1F698, 0, 0x44994E; the creature dialog's 0x5F5060 has no such test); the creature's DEF
+  (record +0xC) twice, ids 2 and 3, on the frames' boxes, frame 0 of group 2, flags 0x12 (the
+  creature drawer; the procedure has no idle tick: they stand); the two edits (`edit_create`
+  0x5BA920), ids 4 (the source, +0x64) and 5 (the target, +0x68), at (20, 218) and (177, 218),
+  101 × 37, room 10, `bigfont.fnt`, colour 4, align 5 (centred both ways), no picture, the border
+  argument 4 with no inset (their text box the item's); the scroll bar (6, `scrollbar_create`) at
+  (21, 194), 257 × 16, horizontal and not blue (`iGPCrDiv.def`, `slider.pcx`), 10 ticks at first,
+  the callback 0x4496C0, no page, no keys; `StatBar.pcx` (7) at (8, 312), 282 × 17; the status
+  text (8) on it, `smalfont.fnt`, colour 1, centred, empty; the OK (0x7802, `iOk6432.def`, frames
+  0 and 1, Enter) at (20, 263), 64 × 32; the Cancel (0x7801, `iCancel.def`, Escape) at (214, 263),
+  64 × 30.
+- **The counts** (0x449EFA to 0x44A0C3): a the source's, b the target's (0 when empty), t = a + b;
+  m₁ and m₂ as the survey (§3.3; the hero screen's both 0). The bar's ticks t + 1 − m₁ (0x200/0x32),
+  its value b − m₂ (0x200/0x31); the **target's edit focused** (+0x68's vtable +0x38 with 1); the
+  edits' texts the counts ("%d", 0x200/3: the edit's `set text` 0x5BB950 puts the caret at the
+  text's end). Then the modal run; at OK (0x44A0E2) the target's count held to [m₂, t − m₁], the
+  source's t less it, a 0 empties its slot, the target takes the source's creature; Cancel changes
+  nothing.
+- **The bar's callback** (0x4496C0): the target's count m₂ + the value, the source's t less it,
+  both texts set again (the caret to each text's end), the dialog redrawn whole.
+- **The procedure** (0x44A180, after `dialog_proc_base`): a mouse move (type 4) over another item
+  than the window manager's last (+0x3C) sets the status text: over the OK "Split %s" again (GENRLTXT
+  257, the plural), over the Cancel GENRLTXT 258, over anything else (the background included)
+  nothing; only items 7 and 8 redrawn. The buttons' clicks (0x200/0xD, 0x7800 to 0x7802) end the
+  run with their id. **An edit's message 0x200/0xC** (0x44A213): the edit's text read (0x200/7)
+  and `atoi`'d, held to **[0, t]** (not m₁'s and m₂'s bounds), the other count t less it, the
+  other edit's focus taken (+0x38 with 0), the bar's value set to the **target's count** (not less
+  m₂: off by one in the exchange, where m₂ can be 1), both texts set again, all redrawn.
+- **What sends 0x200/0xC:** `edit_key` 0x5BAC50 after **every key it takes** (the caret keys
+  included, 0x5BB0BC), and the edit's press (0x5BB287: the focus given with `dialog_set_focus`
+  0x5FF490 unless it has it). So each key re-sets both texts from the held counts: the caret is
+  always back at the end (Home and Left show nothing), a typed digit appends ("0" and 7 make 7, a
+  count past t becomes t), a letter is dropped by `atoi`, BackSpace on the last digit gives 0; a
+  press on an edit focuses it and unfocuses the other. Escape and Enter are not the edits'
+  (0x5BBA20): the Cancel's and the OK's.
+- **The hero screen** (survey §3.1): a slot selected, then another slot that is empty or holds the
+  same creature clicked with the split button (127) pressed or Shift held: `split_dialog` with this
+  army twice, flags 0, 0.
+- **Ours (T1b2):** `h3_ui::split` (the dialog's items, its bar on `h3_ui::scrollbar`, its edits on
+  `h3_ui::edit` with `Edit::set_text`, its OK and Cancel on the message box's `Open`; the bounds
+  m₁ and m₂ as `Split::keep`, the hero screen's 0 and 0, the meeting's for T4); the map's builder
+  `h3_map_view::split` (the stack's creature and counts from the view, the frame's town by the
+  rules; the OK's counts as the engine's command: none when unchanged, a `Move` when a side is
+  left empty, else the `Split` of the target's count, since `ArmyCommand::Split` keeps a creature
+  on each side); `h3-map-view split` draws it alone after inputs, or applies the OK's command and
+  prints the army. *Not built:* the elementals' neutral frame in a RoE map (the view does not tell
+  a map's kind).
+- **Recorded (T1b2; the runbook's "The split dialog"):** fifteen recordings over the original's
+  hero screen (`clients/map/split/set.toml`), each **exact** (0 pixels in the dialog's box, or the
+  hero's army after the OK or the Cancel the same as ours after the engine's command): as it
+  opens onto an empty slot and onto the same creature, the right arrow twice, a drag, typed digits
+  (appended, held to t, a letter dropped, Home moving nothing), the source's edit focused by a
+  press with BackSpace, the OK's and the Cancel's status texts, the OK as a `Split` and as a
+  `Move` (the source emptied), Escape, 12 345 Peasants (the neutral frame, five digits) and Pixies
+  (Conflux's frame). Settled: the place (177, 20), the creatures standing (group 2's frame 0 read
+  at every capture), the caret always at the text's end.

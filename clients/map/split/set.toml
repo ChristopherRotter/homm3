@@ -1,0 +1,143 @@
+# The map's split dialog over the original's hero screen (E24 M6 T1b2; design §6.2; the runbook's
+# "The split dialog"): each a situation of this folder (Red's one hero), the stack in slot `from`
+# split onto slot `to` (selected, the split button, the target clicked), then `inputs` in their
+# order (`h3-map-view split`'s: `hover`, `click`, `press`, `move` a spot, an item's name or `x,y`
+# from the dialog's corner; `release`; `type` characters; `key` a key's name), the frozen clock
+# stepped after each; `pointer` "keep" leaves it at the last spot (its cursor's square masked),
+# else parked off the screen. Open at the end: `differing` the pixels inside the box ours draws
+# otherwise; closed: 0 when the hero's army after is ours' (the engine's command applied).
+# drawn.txt holds ours' digests (`--record`).
+
+[[dialog]]
+id = "open"
+situation = "split-army"
+from = 0
+to = 3
+differing = 0
+why = "As it opens onto an empty slot: Castle's frames, the bar at 0, the target's edit focused."
+
+[[dialog]]
+id = "merge"
+situation = "split-army"
+from = 0
+to = 1
+differing = 0
+why = "Onto five more Pikemen: t = 17, the bar at 5."
+
+[[dialog]]
+id = "arrow"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["click:right", "click:right"]
+differing = 0
+why = "The bar's right arrow twice: one at each release."
+
+[[dialog]]
+id = "drag"
+situation = "split-army"
+from = 0
+to = 1
+inputs = ["press:120,202", "move:200,202", "release"]
+differing = 0
+why = "The track pressed, the thumb dragged to the mouse, the value its nearest tick."
+
+[[dialog]]
+id = "typed"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["type:7"]
+differing = 0
+why = "A digit typed into the focused target: \"0\" and 7 make 7."
+
+[[dialog]]
+id = "over"
+situation = "split-army"
+from = 0
+to = 1
+inputs = ["type:99"]
+differing = 0
+why = "\"599\" past the total: the target takes all 17."
+
+[[dialog]]
+id = "source"
+situation = "split-army"
+from = 0
+to = 1
+inputs = ["click:source", "type:3", "key:backspace"]
+differing = 0
+why = "The source's edit focused by a press, \"123\" held to 17, BackSpace: 1 and 16."
+
+[[dialog]]
+id = "letters"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["type:4a", "key:home"]
+differing = 0
+why = "A letter dropped by atoi, Home moving no caret: the texts set again put it at the end."
+
+[[dialog]]
+id = "hover-ok"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["hover:30,268"]
+pointer = "keep"
+differing = 0
+why = "The mouse over the OK: \"Split Pikemen\" in the status line."
+
+[[dialog]]
+id = "hover-cancel"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["hover:224,268"]
+pointer = "keep"
+differing = 0
+why = "The mouse over the Cancel: its text."
+
+[[dialog]]
+id = "ok"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["type:4", "click:ok"]
+differing = 0
+why = "The OK: four Pikemen into slot 3 (the engine's Split)."
+
+[[dialog]]
+id = "all"
+situation = "split-army"
+from = 0
+to = 1
+inputs = ["type:17", "click:ok"]
+differing = 0
+why = "The OK with the source left empty: the engine's Move (a merge)."
+
+[[dialog]]
+id = "cancel"
+situation = "split-army"
+from = 0
+to = 3
+inputs = ["type:4", "key:escape"]
+differing = 0
+why = "Escape: the Cancel, nothing changed."
+
+[[dialog]]
+id = "neutral"
+situation = "split-big"
+from = 0
+to = 2
+differing = 0
+why = "12 345 Peasants: the neutral frame, five digits."
+
+[[dialog]]
+id = "conflux"
+situation = "split-big"
+from = 1
+to = 3
+inputs = ["click:right"]
+differing = 0
+why = "Pixies: Conflux's frame; one across."
