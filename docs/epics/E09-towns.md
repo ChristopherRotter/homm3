@@ -85,7 +85,7 @@ Refined with the user on 2026-12-04 (T72; `TWN-Q42`, asked after the audit with 
 - **T72** the audit of increment 7's exit criteria, its closure, this refinement. Done 2026-12-04 (decisions 270–275; `E09-log.md`).
 - **T73** the survey with its checkpoint (`TWN-Q43`; decision 273). Done 2026-12-04 (decisions 276–281; `E09-log.md`; survey `E09-travel-grail.md`).
 - **T74** the ADR amendment drafts, the design note's Part J, the cut and the exit criteria (decision 273). Done 2026-12-05 (decisions 282–291; `E09-log.md`; design note Part J, §141–§160).
-- **T75** batch TWN-8 (§156; its eight rows; TWN-8-4 gates `TWN-QUIRK-29`'s flag).
+- **T75** batch TWN-8 (§156; its eight rows; TWN-8-4 gates `TWN-QUIRK-29`'s flag). Done 2026-12-05 (decisions 292, 293; `E09-log.md`; survey §13.1: every row the reading's but TWN-8-6, whose Grail leaves the game with its defeated carrier, so T-40 does not arise by decision 286's terms; T-35 confirmed).
 - **T76** `shared/`: the five drafts applied with T75's verdicts, the core's `grail` flag, the glossary, the security lines, `TWN-QUIRK-29`'s flag.
 - **T77** the parts: T77a the town part v12 with the factions' puzzles; T77b the adventure part v29 and the import v33.
 - **T78** Town Portal; **T79** the Castle Gate (round 1, travel).
