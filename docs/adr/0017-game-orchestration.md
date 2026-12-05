@@ -396,6 +396,15 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    handicap on all seven amounts. The state keeps each player's handicap and drawn bonus, hashed
    only when set, both public (the original's scenario information). The original's doubles are
    computed exactly in the kernel's x87 arithmetic (one below 70 % for some amounts, accepted).
+   *As built* (E10 T15a to T15c): the step in `h3-game`'s `start.rs`; the first hero is the hero of
+   the pick's type for a human whose main town generates it from a fixed pick, else the player's
+   lowest hero id (the setup's heroes in the map's object order before the main towns' generated
+   ones); the treasure is drawn on the adventure's marks beside the merchants' and given by
+   `HeroChange::AddArtifact`, an empty draw or a refused give giving nothing and a combination it
+   completes not assembled; a Random choice the resource reads is drawn from the setup stream and
+   kept as the player's faction; a part without the start's parameters gives no bonus and cuts
+   nothing. The views: `PlayerView::handicap` and `bonus`. Batch GAM-3 (T16) saw every reading as
+   read; the audit (T17) found each exit criterion held, and E10 closed with it.
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1304,7 +1313,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    so a goal, a loss and the time end the episode with their reasons (`h3-sim`'s
    `the_scenarios_goal_and_time_end_the_episode`, T12); the env's encodings unchanged by E10.
    **E10's increment 3** (design note `E10-design.md` §49): a seat's bonus and handicap are among
-   the env's setup choices, none by default; the encodings unchanged.
+   the env's setup choices, none by default; the encodings unchanged. As built, `h3-sim` needed no
+   change: `AdventureEnv::new` and every reset build from its `GameSetup`, which carries them.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1452,6 +1462,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    format (v35: each player's bonus and handicap, written when set), and `h3-protocol`'s protocol
    at its wire task (the server lane's). The adventure state hash, the map import and the action
    encoding stay.
+   *As built:* the game state hash **v45** extended, not bumped (T15a: an unset player hashes as
+   before; the byte after a player's defeat gains bit 1 a handicap and bit 2 a drawn bonus, each
+   value after the days), the adventure ruleset part **v28** and the adventure replay format
+   **v35** (T15a), protocol **v110** (T15c: each player's handicap and drawn bonus, the server
+   lane's number); the adventure state hash, the map import and the action encoding unchanged by
+   increment 3.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -1620,15 +1636,19 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     order, the owner's gold income gains trunc(G × percent / 100), G its gold **before** the day's
     income (each Treasury the same G), in 64 bits, the treasury saturating (GAM-RES-001; T-32
     fixed by construction, `TWN-QUIRK-27`); each owned Pond town pays its week's amount of its
-    resource; an ally's nothing; the handicap and the computer's bonus wait (TD-33,
-    `TWN-STUB-24`). Confirmed by batch TWN-7's TWN-7-4 (10 % of the gold before the income, two
+    resource; an ally's nothing; since E10 increment 3 the interest is added after a computer's
+    factors and the handicap (TD-33, `TWN-STUB-24` lifted: below). Confirmed by batch TWN-7's TWN-7-4 (10 % of the gold before the income, two
     Treasuries not compounded) and TWN-7-5 (the week's draw paid with no visit, none in week 1).
     **The day's income** (E10 increment 3; design note `E10-design.md` §47, §48): the game
     composes a player's income as the original's: the six resources and the gold of its mines,
     towns, heroes and armies, then a computer's gold factor and, on Expert and Impossible, its
     resource raise spread over the week, then the handicap on the six and the gold; the
     Treasuries' interest, which the town context reports apart, added outside both (TD-33,
-    `TWN-STUB-24` lifted). Its readers take that income.
+    `TWN-STUB-24` lifted). Its readers take that income. *As built* (E10 T15b):
+    `GameState::day_income` scales the sum (`state/income.rs`) before adding the interest that
+    `town::add_income` returns apart; a computer is a player whose `human` is unset on that day (a
+    hand-over counts from the next day's income); a part without the start's parameters scales
+    nothing; measured +0.16 % and +0.06 % on the day workloads.
     **The upgrade** (TWN-UPG-001): ADR-0028 point 6's checks, then the price paid, the slot's
     creature replaced in place, its count kept; no visit, no movement point (batch TWN-7's
     TWN-7-9).
@@ -2299,3 +2319,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   increment 3: the setup's bonus and handicap, the build's per-player step (the seat's row, the
   bonus, its first hero, the handicap), the state's facts and views; the env's choices; the
   versions; the day's income with the computer's factors and the handicap.
+- 2026-12-05 (E10 T17 `shared/`; E10 decisions 62 to 64): points 1, 8, 9 and 10 as built for E10
+  increment 3, with batch GAM-3's outcome (T16: every row as read) and the audit: the first hero,
+  the treasure's draw and give, a Random choice's faction, a part without the start's parameters;
+  the env's setup; the versions (game state hash v45 extended, part v28, replay format v35,
+  protocol v110); the day's income as built and the Treasuries' paragraph's stale wait. E10 is
+  done.
