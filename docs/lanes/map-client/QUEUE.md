@@ -39,24 +39,65 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
 and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 run beside
 this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`, their
 tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue keeps
-M8 (M5's follow-ups done 2026-12-05). Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b) the user's addition). **M8** refined with the user
+at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T0 — M8 refined with the user
+### MCL-Q97 (b) — another human's moves at a hot seat's hand-over (M5's follow-up) — in progress
 
-- **Scope:** M8 (live play against the server; the epic's "Later") refined with the user: scope,
-  decisions, exit, the task cut. Its first build task puts the seam for the server under play's
-  session (`h3_map_client::hot_seat`: the commands sent, the frames and records taken) with no
-  behaviour changed, early, since M6's and M7's screens go through that session (the epic's "The
-  parallel plan"); the server lane's state (E16), the client lane's shell and its E28 (ranked
-  play over the server's wire: the server browser, the login, the queue in the client's window;
-  next in that lane) read first, the seam with E28 agreed with the user.
-- **Acceptance:** the epic's M8 section refined; its first tasks in this queue; the log's "M8 T0".
-- **Depends on:** M5 closed (T8, done 2026-12-05). **Status:** ready; its order among M5's
-  follow-ups above the user's; written in full and cut with the user at its start.
+- **Scope:** the user's change of MCL-Q97's answer to (b) (2026-12-05, the epic's M8
+  decisions): at a hot seat's hand-over, after the viewer's cover, its box and the wait, the view
+  starts where this player left it, the other humans' walks in its sight play in order as a
+  computer's turn (Enemy speed, the other-turn panel with the mover's crest), then the turn's
+  own start (timed events, the week's box, the hero centred), then its clock. In play for every
+  profile; the viewer of recordings keeps the original's (`seat-walk-in-sight` as recorded).
+  T11b's rule (a view set up from where it was last seen, `HotSeat::start_of`) undone where it
+  hid the walks; its fix of the lost "Blue's turn." box kept (the cover the viewer's, first).
+- **Acceptance:** a test on Judgement Day (the third hand test's walk in sight: the cover's box
+  first, the walk's steps drawn after the OK, the turn's start after them, the clock held until
+  then); design §5.50 amended; the log's entry; `check.sh` with the originals, the drawn checks,
+  the scoped verify.
+- **Depends on:** nothing. **Status:** in progress (2026-12-05, branch
+  `map-client/e24-mcl-q97b`).
+
+### E24 M8 T1 — the session's seam, no behaviour changed
+
+- **Scope:** under play's session (`h3_map_client::hot_seat::HotSeat`) a seam between what a
+  seat's client holds (its frames as delivered and folded, its record, its queries, the commands
+  it sends) and what only a host does (today the in-process `GameSession`: every seat, the
+  computers' turns ended, the unowned battle sides played, the clock elapsed; from T4 a server):
+  the shape the agent's, *provisional*. Every read of the engine's whole state in `hot_seat.rs`
+  (`session.state()`, `observe` in-process: the decision views, a hero's facts, `waiting_for`,
+  the duels' and sides' checks) listed by kind in design §8.2: a host's duty, or a seat's read
+  the wire lacks (T3's list, each with its stub or an `MCL-Q`). No behaviour changed: the tests,
+  the scripted games and the drawn checks as before. M6's and M7's screens keep calling
+  `HotSeat`; their sub-lanes told in their queues (merge `master` before a push).
+- **Acceptance:** the seam in place; design §8.2; the log's "M8 T1"; `check.sh` with the
+  originals and the scoped verify unchanged.
+- **Depends on:** MCL-Q97 (b) merged (the same files). **Status:** ready; its cut confirmed with
+  the user at its start.
+
+### E24 M8 T2 — the map from the host, its pictures from the server (the ADR first)
+
+- **Scope:** an ADR draft in `adr-drafts/` amending ADR-0020 point 8 (the epic's M8 decisions,
+  design §8.1): a whole game's map provided by its host (a file of its own, or a random map its
+  local configuration generates, E14's or E30's generator), transferred to the server at the
+  game's start, kept with the game (its journal, a restart), its pictures revealed to each player
+  as discovered (terrain, rivers, roads and the objects' pictures with the tiles a view first
+  sees: what `GameSnapshot` and `GameReveal` gain); a hostile file refused whole (its size
+  bounded, the parse's and the import's refusals, no state touched); what the host's client knows
+  (its whole map); the server's map offers kept; the recordings keep their files. For the user's
+  acceptance (an ADR-level change: the server lane's and the adventure lane's notes in the
+  draft); then the build cut with the user (`cross-lane`: the adventure lane's import keeping
+  the pictures, the server lane's wire and upload, this lane's view from the wire, the hot seat's
+  too).
+- **Acceptance:** the draft accepted, or its questions answered; its build tasks in this queue;
+  the log's "M8 T2".
+- **Depends on:** nothing (may run beside T1). **Status:** ready.
 
 ## Inbox
 
+- 2026-12-05 (the town lane, E09 T74, `town/e09-t74`, docs only; **for your planning, nothing blocks**): E09 increment 8 (design note `docs/epics/E09-design.md` §147, §153) gives the map client the puzzle map as a projection (T81): the count, the uncovered pieces and, for each view tile under no covered piece, its terrain and the non-flat objects' pictures, **by its place in the view; never its map coordinates and never the Grail's mark** (decision 284, the user: the place can only be inferred), so the window draws from the projection alone; the pieces' order and rectangles per faction are the town part's (T77a). Also: a dug Hole is an added object (T82); Town Portal's destinations at Advanced and Expert come from `legal_cast_targets` (T78); the Castle Gate's targets from the listing (T79); `ObeliskVisited` and `Dug` are new events.
 - 2026-12-05 (the adventure lane, F4, `adventure/f4`, `cross-lane` with the user's consent; **MCL-Q88 built, yours to use**): `GameQuery::Route { hero, to }` (protocol v111) answers `GameAnswer::Route { hero, to, route }`, `wire::game::Route { origin, steps, days }` read by `Route::tiles`: the original's mouse search to `to` (`h3_game::legal_route`, ADV-MOV-012), each step's day the original's cursor count (0 = green arrow, the rest red; the cursor's frame shows the last step's day plus 1, capped at 4). None outside the player's turn, for another's hero, or when `to` is not reached as a place to stop. For a tile of today's reach the route can differ from `Moves`' path (MCL-Q19, `ADV-QUIRK-71` on in `faithful`): draw the route's. **The user (F4): the destination is play's to keep** (ask the route again each day) **and it must survive a save/load** in single-player and hot-seat games (the client lane's `[save]` table, its inbox). Also (the user, F4): a flight up off the visitable tile of an object not visited from above now lands where the tile allows (ADV-OBJ-004), so `Moves` lists such tiles for flyers.
 - 2026-12-04 (`shared/ci-time`, the user's request; **for your sessions, nothing to build**):
   (1) CI's Clients job (about 6 minutes) now records the status `clients verified

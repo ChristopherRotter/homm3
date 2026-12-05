@@ -226,3 +226,55 @@ fn the_towns_out_of_the_lists_view_are_drawn_by_their_situation() {
     let panel = still.panel(towns[4], &towns, &art()).unwrap();
     assert_eq!(panel.facts().list.frames[0], 21);
 }
+
+#[test]
+fn the_kept_towns_quick_view() {
+    // `castle-panel-right`'s quick view (E24 M7 T2c2b): Ashford's garrison hero's army packed,
+    // its mark, the Village Hall and the Fort, the income; no silo ever built.
+    let mut still = Still::parse(HEROES).unwrap();
+    let art = art();
+    let facts = still.panel(&town(), &[&town()], &art).unwrap();
+    let quick = still.quick_view(&facts, vec![4]);
+    assert_eq!(quick.status.name, TownName::Own("Ashford".to_string()));
+    assert_eq!(
+        quick.status.buildings,
+        1 << 5 | 1 << 7 | 1 << 10 | 1 << 23 | 1 << 30 | 1 << 31
+    );
+    assert!(quick.status.garrison);
+    assert_eq!(
+        quick.status.army[..4],
+        [
+            Some(Stack {
+                creature: 4,
+                count: 3
+            }),
+            None,
+            None,
+            Some(Stack {
+                creature: 6,
+                count: 2
+            })
+        ]
+    );
+    assert_eq!(quick.status.silo, Vec::<u8>::new());
+    assert_eq!(quick.status.income, 500);
+    assert_eq!((quick.picture, quick.owner), (facts.facts().picture, 0));
+    // Without a garrison hero the town's own army; a silo ever built shows its resources; a
+    // neutral town's background the screen player's.
+    still.garrison_hero = -1;
+    still.garrison[1] = [12, 1];
+    still.every_built.push(15);
+    still.owner = -1;
+    let quick = still.quick_view(&facts, vec![4]);
+    assert!(!quick.status.garrison);
+    assert_eq!(
+        quick.status.army[1],
+        Some(Stack {
+            creature: 12,
+            count: 1
+        })
+    );
+    assert_eq!(quick.status.army[0], None);
+    assert_eq!(quick.status.silo, [4]);
+    assert_eq!(quick.owner, 0);
+}

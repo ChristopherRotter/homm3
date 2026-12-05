@@ -276,8 +276,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   **done** 2026-12-05: the log's "M7 T2c1", design §7.16, MCL-STUB-200; T2c2 the held boxes and
   the left presses, cut by the user into T2c2a the boxes of the panel's arrows, amounts and
   cells with the list's scroll, **done** 2026-12-05: the log's "M7 T2c2a", design §7.17, and
-  T2c2b the description boxes, the quick view and the dwelling's popup; T2c3 a selection, Split,
-  the switches and Space);
+  T2c2b the description boxes, the quick view and the dwelling's popup, **done** 2026-12-05: the
+  log's "M7 T2c2b", design §7.18, MCL-STUB-200 lifted; T2c3 a selection, Split, the switches and
+  Space);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -286,6 +287,61 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
   these screens show; M7's review list accepted; a hand test on the user's machine.
+
+### M8 — live play against the server (refined 2026-12-05, M8 T0, with the user)
+
+A whole game played on an `h3-server` by map clients, a human seat each, over E16's whole-game
+wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
+
+- **Scope:** the game set up from the shell (TCP/IP's stage 2 against a server, the scenario
+  screen as a network host or guest, Begin), the host's map transferred to the server at the
+  start and revealed to each player as discovered; each seat's view live (the other players'
+  moves in its sight as they happen), its battles over the wire, the server's turn clock, a
+  dropped client's re-join, leaving seats and the game's end. Humans only (the server has no
+  computer players on the map yet: E16's "What M5 left out"); accounts, ladders, the server
+  browser and ranked play stay E28's.
+- **Decisions (the user, M8 T0, 2026-12-05):**
+  - **The entry: the original's TCP/IP path against a server** (the survey: design §8.1).
+    Search asks the server's address, the rows list its whole games, Join takes a seat, Host
+    opens the scenario screen as a network host: the single and hot-seat one (E27) re-applied, the
+    guests' choices relayed through the server; Begin starts the game. A command line first (the
+    tests, the kits). The shell's parts (`CLT-STUB-6`, the scenario screen) are the client lane's
+    code: built by this lane in `cross-lane` pull requests, the client lane told.
+  - **The map comes from the game's host:** its client provides the map (a file of its own, or a
+    random map its local configuration generates: the original's generator, E14, or the
+    project's, E30), transferred to the server at the game's start, saved there and distributed
+    to the players as they discover it: the only way custom scenarios play through a server. The
+    server's map offers stay (tests, ranked play).
+  - **The pictures from the server first** (supersedes M5 T0's "the pictures later"): an ADR
+    amending ADR-0020 point 8, with the server's acceptance of a host's map, before play over the
+    wire; the import keeps the map's pictures, the wire reveals them as discovered, the view is
+    built from them, the hot seat's too; the recordings keep their files (test tooling).
+  - **The wire's gaps closed by this lane** in `cross-lane` pull requests, the user's consent per
+    pull request (as M5 T11b2's `HeroSighted`): the decision views a seat's dialogs need
+    (`SRV-STUB-5`), a hero's facts (`MCL-STUB-100`), and whatever else play reads from the engine
+    in-process (T1's list).
+  - **Other players' moves** are shown in each view's sight as they happen (the other-turn panel,
+    Enemy speed), as a computer's are; in a hot seat after the viewer's cover (MCL-Q97 (b), the
+    user 2026-12-05, built before T1 as M5's follow-up).
+  - M5's rules hold: the engine and the server the only authority, the shell on top, no freeze
+    for loading content.
+- **Exit:** two map clients on one local `h3-server` play Judgement Day (humans only) from the
+  game's creation to day 8: headless by script, and in the window by hand on the user's PC (kit
+  `m8a`); each sees the other's moves in its sight live, the server's turn clock runs, a dropped
+  client re-joins by its token, the battles (two humans' among them) run over the wire.
+- **Tasks** (each cut with the user at its start; the queue holds the next in full): T1 the
+  session's seam, no behaviour changed (a host's duties apart from a seat's reads; every
+  in-process read of the engine's state listed); T2 the map from the host and its pictures from
+  the server (the ADR draft for the user's acceptance, then the `cross-lane` builds: the import,
+  the wire, the server's upload, the view); T3 the wire's gaps (`cross-lane`); T4 a headless
+  client of a whole game (dial, create with the host's map or join, the content check, play by
+  script, re-join, the seat's record); T5 the window's live play (the view fed from the
+  connection, the others' moves live, the server's clock); T6 battles over the wire (a seat's,
+  two humans'); T7 the entry (Host, Join, Search and the network scenario screen read and recorded
+  under Wine, then built against the server; may become a milestone of its own at its start); T8
+  drops, leaving seats, the game's end; T9 M8's closure (the reviewers, the review list, the kit
+  `m8a`, a hand test). Done tasks in full: [`E24-log-m8.md`](E24-log-m8.md); the design:
+  [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 done** 2026-12-05 (the log's "M8 T0").
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -318,11 +374,6 @@ confirmed at the milestones' T0s.
 
 ### Later (refined when they come)
 
-- **M8, live play against the server** (the lane's, after M5; its first build task the session's
-  seam, the parallel plan).
-- **The pictures from the server** (M5 T0's decision): an ADR amending ADR-0020 point 8, then the
-  cross-lane work (the import keeping the map's pictures, the wire revealing them as discovered);
-  placed with the user after M5.
 - **A computer's turn as the original shows it** (M4's review item 6, accepted at M5 T0):
   `ai_hero_turn` and its callers read once E31 gives the computers turns.
 - A spectator's view of a game (M4 T0); a loaded saved game's draw lists, if a comparison needs
@@ -421,6 +472,14 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   `map.town.resource-help`, `.list-help`, `.growth-*`, `.fort-name` and `map.town.special`'s
   hordes; a list scrolled to towns no still kept drawn by their situation's pictures;
   `town-frames` reads the packs (`--packs`).
+- The town screen's popups (M7 T2c2b, *provisional*; design §7.18): `town::describe` (what a
+  building's right press shows, the description's name and text), `town::quick` (the quick view
+  as the status window's town on `townqvbk.pcx`; a town no still keeps refused until T3),
+  `town::dwelling` (`TownCreatures` from the engine's ruleset and the battle's asset tables, the
+  popup's items from the executable's literals), `Shows` in `town::sequence` (no hover after a
+  held popup's release; the press's −1); the hover names a dwelling's creature; the keys'
+  descriptions `raw` (a key form's new `raw` in `h3-ui`'s catalogue); the kept part's `recruits`
+  and `pond`.
 
 **M8's** (queued for its closure, T9):
 

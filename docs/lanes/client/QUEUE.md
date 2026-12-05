@@ -14,6 +14,16 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for E28's refinement**):
+  how network play enters the shell is decided (`CLT-STUB-6`'s condition): the original's
+  Multiplayer → TCP/IP path against an `h3-server`: stage 2's Search asks the server's address,
+  its rows list the server's whole games, Join takes a seat, Host opens the scenario screen as a
+  network host (the single and hot-seat one re-applied, the guests' choices relayed through the
+  server), Begin starts the game, the host's map transferred to the server. The map-client lane
+  builds the shell's parts in `cross-lane` pull requests at E24 M8 T7 (Host, Join, Search and the
+  network scenario screen read and recorded under Wine first), each for your review; E28's
+  server browser, login and ladders come on top. The epic's M8 section, design §8.1
+  (`docs/epics/E24-design-m8.md`).
 - 2026-12-05 (the adventure lane, F4; **the user's requirement, yours**): play keeps a hero's chosen destination (the original's path past today's reach, `GameQuery::Route`, protocol v111; MCL-Q88 built), and the user wants it **kept through a save and a load** of single-player and hot-seat games: the engine keeps no destination (no state, hash or replay change), so `h3-client`'s save table (`save.rs`, `[save]`, its `VERSION`) is the place (each hero's destination tile, none when unset); the map client lane's play sets and reads it (its inbox).
 - 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`, `cross-lane` with the
   user's consent; **in your paths, one word; for your review**): the common catalogue

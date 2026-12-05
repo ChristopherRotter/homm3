@@ -547,7 +547,12 @@ fn hero_window(
 }
 
 /// A town's window (0x4521F0).
-fn town_window(art: &StatusArt, status: &TownStatus, picture: u32, texts: &Catalogue) -> Shown {
+pub(crate) fn town_window(
+    art: &StatusArt,
+    status: &TownStatus,
+    picture: u32,
+    texts: &Catalogue,
+) -> Shown {
     let mut shown = Shown::default();
     shown.frames.insert(id::PORTRAIT, picture);
     let name = match &status.name {
@@ -649,4 +654,4 @@ fn army(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

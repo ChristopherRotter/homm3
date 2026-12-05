@@ -33,7 +33,7 @@ pub const KEYS: [&str; 6] = [
 ];
 
 /// The factions' keys in the packs by the original's town codes (`h3_map`'s import).
-const FACTION_KEYS: [&str; 9] = [
+pub(crate) const FACTION_KEYS: [&str; 9] = [
     "base:castle",
     "base:rampart",
     "base:tower",
