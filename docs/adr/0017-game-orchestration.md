@@ -1849,6 +1849,23 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     at the entrance (E13-11), the deck for both sea banks, the Shipwreck's from the coast (E13-5),
     the survivors left by slot after a retreat (E13-9), the worn machines not on the field
     (E13-3).
+12. **A hero's route past today's reach** (F4, MCL-Q88; the user at F4's checkpoint, 2026-12-05;
+    ADV-MOV-012). `h3_adventure::AdventureState::route` answers a hero's path to a tile: the
+    original's mouse search (`pathfinder_run` 0x56B440 in mode 0, run by the computer's port,
+    `SearchMode::Mouse`) from the hero's points left, stopped at the destination's place, each
+    step with the original cursor's day count (0 within the points left, else
+    `(cost − points − 1) / max + 1`, not capped). A query: no state written, nothing drawn;
+    `MoveHero` takes a day's steps as before, and the env's action stays a reach tile.
+    `h3_game::legal_route` answers it under `legal_moves`' conditions, the wire's
+    `GameQuery::Route` (protocol v111) for the seat's player. Its fog is the reach's
+    (`ADV-QUIRK-15`: the original's human branch, or the compromise's assumed passes); the mouse
+    search's slips are one flag, `ADV-QUIRK-71` (`quirk.adventure.route_slips`, on in `faithful`:
+    the first find, the open list's cap of 500, a new day's step uncharged, no diagonal window
+    past the first day; off: the cheapest route). The destination is the client's to keep, saved
+    with a single-player or hot-seat game in the client's own table, not the engine's state. With
+    it (the user): a flight up off the visitable tile of an object not visited from above lands
+    where that tile allows a stop (`pathfinder_up_off_entrance` 0x4B2693 keeps the place;
+    ADV-OBJ-004, ADV-MOV-009).
 
 ## Consequences
 
@@ -2325,3 +2342,6 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   the env's setup; the versions (game state hash v45 extended, part v28, replay format v35,
   protocol v110); the day's income as built and the Treasuries' paragraph's stale wait. E10 is
   done.
+- 2026-12-05 (F4 `shared/`; MCL-Q88, the user at F4's checkpoint): point 12, a hero's route past
+  today's reach (ADV-MOV-012, `ADV-QUIRK-71`, protocol v111), and a flight up off a closed top
+  landing where the tile allows.
