@@ -22,7 +22,9 @@
 //! `cross-lane`): the creature dialog both viewers show, the battle's (`h3_view::stats` re-exports
 //! it, its behaviour unchanged) and the adventure map's (E24 M6 T1b1, `docs/epics/E24-design-m6.md`
 //! §6.1: [`Form::Map`], `creature_dialog_create` 0x5F3B50: no health left line, its Dismiss and
-//! Upgrade, the ability text only without either).
+//! Upgrade, the ability text only without either). A creature type's (E24 M6 T2b, §6.4:
+//! [`Form::Type`], `creature_type_dialog_create` 0x5F4210: the hire dialog's cards, the Altar's,
+//! the Skeleton Transformer's): the map's lines with no count, no morale and luck.
 //!
 //! *Not built yet:* the morale and luck descriptions' lines the observation does not carry
 //! (CLT-Q40).
@@ -173,6 +175,11 @@ pub enum Form {
         /// Upgrade offered, and whether enabled (0x5F4071, 0x5F41C9).
         upgrade: Option<bool>,
     },
+    /// A creature type's (`creature_type_dialog_create` 0x5F4210, read at E24 M6 T2b; the hire
+    /// dialog's cards, the Altar's, the Skeleton Transformer's): the map's lines (each its own
+    /// number twice), no count, **no morale and luck**, no buttons but the modal one's OK; the
+    /// ability text, the status line last.
+    Type,
 }
 
 /// A number the creature has of its own and the stack has now: shown "%d" when they are the
@@ -425,22 +432,24 @@ pub fn layout(
             &value,
         ));
     }
-    // Morale and luck (0x5F3742, 0x5F3882), their frames clamped.
+    // Morale and luck (0x5F3742, 0x5F3882), their frames clamped; a type's has none (0x5F44AD).
     let clamped = |v: i32| u32::try_from(v.clamp(-3, 3) + 3).unwrap_or(0);
-    items.push(def(
-        MORALE,
-        (&layout.morale, layout.morale_frames.as_ref()),
-        [23, 189],
-        [42, 38],
-        clamped(stats.morale),
-    ));
-    items.push(def(
-        LUCK,
-        (&layout.luck, layout.luck_frames.as_ref()),
-        [77, 189],
-        [42, 38],
-        clamped(stats.luck),
-    ));
+    if stats.form != Form::Type {
+        items.push(def(
+            MORALE,
+            (&layout.morale, layout.morale_frames.as_ref()),
+            [23, 189],
+            [42, 38],
+            clamped(stats.morale),
+        ));
+        items.push(def(
+            LUCK,
+            (&layout.luck, layout.luck_frames.as_ref()),
+            [77, 189],
+            [42, 38],
+            clamped(stats.luck),
+        ));
+    }
     // The effects (0x5F65B0): the list's last three.
     let first = stats.effects.len().saturating_sub(EFFECTS_SHOWN);
     for (k, effect) in stats.effects.iter().skip(first).enumerate() {
@@ -480,7 +489,7 @@ pub fn layout(
         align: 1,
         hint: None,
     }));
-    let map = matches!(stats.form, Form::Map { .. });
+    let map = matches!(stats.form, Form::Map { .. } | Form::Type);
     if !map {
         items.extend(status.take());
     }

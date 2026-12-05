@@ -7,28 +7,57 @@
 //! dwelling or a Refugee Camp on the map, a War Machine Factory, a town's dwelling (the town
 //! screen's, M7) and its Portal of Summoning.
 //!
+//! Since E24 M6 T2b the dialog's answers are the engine's (the purchase read, 0x550AF2 to
+//! 0x550E1B): [`Open`] runs it with what shows over it ([`Child`]), each input answering what its
+//! host does next ([`Answer`]):
+//!
+//! - **Recruit** with an amount: the engine's `HireAnswer::Buy` of the card's creature
+//!   ([`Answer::Command`]); the host sends it and gives the dialog the engine's view after it
+//!   ([`Open::after`]): the engine's no-room refusal (`HireReject::NoRoom`: the original's
+//!   `army_can_take` 0x44AC50 found no slot) shows its box over the dialog, nothing bought
+//!   ([`Opening::NoRoom`]: GENRLTXT 426 by the creature's singular for one, its plural else; a
+//!   town's dwelling's GENRLTXT 18, `recruit_dialog_init_town`'s +0x9C); taken, a source of one
+//!   creature closes (the engine closes the decision, as the original's +0x60 test), a source of
+//!   several stays open, given the counts and the treasury again (`h3_ui::recruit::Open::again`).
+//!   Recruit with no amount (disabled, so no click reaches it; Enter takes no disabled button)
+//!   closes a source of one creature as the original's 0x550B04 (`HireAnswer::Close`).
+//! - **Cancel**: the engine's `HireAnswer::Close`.
+//! - **A card's creature dialog** (`creature_type_dialog_create` 0x5F4210 at
+//!   [`creature::TYPE_AT`]): the selected card's left press runs it modally (its OK), any card's
+//!   right press holds it while the button is ([`Opening::Creature`], `creature::open_type`).
+//! - **A war machine** (a War Machine Factory's, creature flag 0x40): the original gives the
+//!   machine's artifact (`hero_give_artifact` 0x4E3070, the engine's `AddArtifact`) after testing
+//!   the backpack's count with the amount against 64 (GENRLTXT 327 above it), which the engine
+//!   does not test (MCL-Q203): its refusal of a machine would show the no-room box.
 //! - **Read-only** (+0x4C, `dwelling_offer_hire` 0x4ABA50): a source another player owns (an
 //!   ally's dwelling, ADV-DWL-004; a town of another player's) as the view tells its owner.
 //! - **The frame's town** is the creature's by the rules; the original's neutral frame for the
 //!   four elementals in a map of RoE (`map_kind` 0, `sub_54FB90`) is not built (*provisional*, as
 //!   the split dialog's: the view does not tell a map's kind).
-//! - *Not built (T2b):* Recruit's purchase as the engine's `HireAnswer::Buy`, its no-room box, the
-//!   close, the cards' creature dialog (`sub_5F4210`), the dialog in play; the War Machine
-//!   Factory's machines (their count and cards).
 
+use alloc::format;
+use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_assets::fnt::Font;
 use h3_kernel::Handle;
-use h3_protocol::wire::game::{Decision, GameObservation, Hire, HireCreature, HireSeen};
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, Decision, GameCommand, GameObservation, GameReject, Hire, HireAnswer,
+    HireCreature, HireReject, HireSeen,
+};
+use h3_render::Bugs;
+use h3_ui::edit::{Caret, ESCAPE, RETURN, Scan};
+use h3_ui::message::{self, Key, MessageBox, MessageLayout, Outcome, Style};
 use h3_ui::recruit::{self as ui, Card, Hints, Labels, Recruit, RecruitLayout};
+use h3_ui::stats::{Memory, Modal, StatsLayout};
 use h3_ui::text::Args;
 
 use crate::creature::{self, Sources};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its title (the executable's
-/// "%s %s" with GENRLTXT 17 and the plural), its labels (GENRLTXT 347, 466, 17, 467) and the
-/// buttons' hints (`Help.txt` 553 to 555).
-pub const KEYS: [&str; 8] = [
+/// "%s %s" with GENRLTXT 17 and the plural), its labels (GENRLTXT 347, 466, 17, 467), the
+/// buttons' hints (`Help.txt` 553 to 555) and the no-room boxes (GENRLTXT 426, 18).
+pub const KEYS: [&str; 10] = [
     TITLE,
     RECRUIT,
     COST,
@@ -37,6 +66,8 @@ pub const KEYS: [&str; 8] = [
     HINT_MAX,
     HINT_RECRUIT,
     HINT_CANCEL,
+    NO_ROOM,
+    NO_ROOM_GARRISON,
 ];
 
 /// The title's key (`recruit`, `creature`).
@@ -53,6 +84,10 @@ const TOTAL: &str = "map.recruit.total";
 const HINT_MAX: &str = "map.recruit.hint.max";
 const HINT_RECRUIT: &str = "map.recruit.hint.recruit";
 const HINT_CANCEL: &str = "map.recruit.hint.cancel";
+/// The army has no room (GENRLTXT 426, `creature`: the singular for one, the plural else).
+const NO_ROOM: &str = "map.recruit.no-room";
+/// The garrison has no room (GENRLTXT 18): a town's dwelling's (+0x9C).
+const NO_ROOM_GARRISON: &str = "map.recruit.no-room-garrison";
 
 /// The engine's open hire in `view`, none without one.
 #[must_use]
@@ -83,6 +118,12 @@ fn read_only(view: &GameObservation, hire: &Hire) -> bool {
             .and_then(|t| t.owner),
     };
     owner.is_some_and(|o| o != view.viewer)
+}
+
+/// The original number of creature `creature` (a content handle) by the battle's asset tables.
+fn original(sources: &Sources<'_>, creature: u16) -> Option<u16> {
+    let key = sources.manifest.keys.creatures.get(usize::from(creature))?;
+    Some(sources.tables.creatures.get(key)?.original)
 }
 
 /// The card of `sold` (its creature's DEF and original number by the battle's asset tables, its
@@ -157,23 +198,90 @@ fn texts(sources: &Sources<'_>) -> (Labels, Hints) {
     )
 }
 
-/// The recruit dialog open on the map: the dialog and the hire it answers.
+/// Whether the session's `refusal` of a purchase (the wire's `GameReject`, as its text reads) is
+/// the engine's no-room one (`HireReject::NoRoom`: ADV-ARM-007, the original's `army_can_take`).
+#[must_use]
+pub fn no_room(refusal: &str) -> bool {
+    let reject = GameReject::Hire {
+        error: HireReject::NoRoom {},
+    };
+    refusal == format!("{reject:?}")
+}
+
+/// What the host opens over the dialog, laid out and given back with [`Open::give`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opening {
+    /// Card `card`'s creature type's dialog at [`creature::TYPE_AT`] (`creature::open_type`): run
+    /// modally (the selected card's left press), or `held` while the right button is.
+    Creature {
+        /// The card.
+        card: usize,
+        /// Held (the right press's).
+        held: bool,
+    },
+    /// The no-room box of the purchase the engine refused ([`no_room_box`]).
+    NoRoom,
+}
+
+/// What shows over the dialog while it runs (an [`Opening`] laid out by the host): every input
+/// is its until it closes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Child {
+    /// A card's creature type's dialog run modally (its OK).
+    Creature(Modal),
+    /// A card's creature type's dialog held by the right button.
+    Held(Modal),
+    /// The no-room box (its OK).
+    Box(message::Open),
+}
+
+/// What an input did to the dialog, for its host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    /// Nothing.
+    Nothing,
+    /// The dialog changed: draw it again.
+    Changed,
+    /// Open this over the dialog: the host lays it out and gives it back ([`Open::give`]).
+    Open(Opening),
+    /// The engine's answer the host sends (a purchase, the close), then gives the dialog the
+    /// engine's view and the refusal ([`Open::after`]).
+    Command(GameCommand),
+}
+
+/// What the engine's view after a command left of the dialog ([`Open::after`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum After {
+    /// Still open, shown again (a source of several creatures after a purchase, a refusal).
+    Shown,
+    /// The no-room box to open over it ([`Opening::NoRoom`]).
+    NoRoom,
+    /// Closed (the engine's decision closed: the close, a source of one creature's purchase).
+    Closed,
+}
+
+/// The recruit dialog open on the map: the dialog, the hire it answers, what shows over it, the
+/// amount of the purchase last asked (the no-room box's) and the creature dialogs' memory.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The dialog, its host's to drive (`h3_ui::recruit::Open`).
     pub dialog: ui::Open,
     /// The hire it shows.
     pub hire: Hire,
+    child: Option<Child>,
+    asked: u32,
+    memory: Memory,
 }
 
 /// The dialog [`of`] shows of the engine's open hire in `view`, laid out with `layout` at its own
-/// place ([`ui::PLACE`]) in the colours of `player` (the viewing player's). None without an open
-/// hire, or as [`of`].
+/// place ([`ui::PLACE`]) in the colours of `player` (the viewing player's), the creature dialogs
+/// it opens remembering in `memory` (their profile). None without an open hire, or as [`of`].
 #[must_use]
 pub fn open(
     sources: &Sources<'_>,
     view: &GameObservation,
     (layout, player): (&RecruitLayout, u8),
+    memory: Memory,
 ) -> Option<Open> {
     let hire = hire(view)?;
     let recruit = of(sources, view, hire)?;
@@ -187,5 +295,389 @@ pub fn open(
             (hints, &layout.font_palette),
         ),
         hire: hire.clone(),
+        child: None,
+        asked: 0,
+        memory,
     })
+}
+
+/// The no-room box of `open`'s last purchase asked (GENRLTXT 426 by its creature's singular for an
+/// amount of one, its plural else, a quoted line; a town's dwelling's GENRLTXT 18) laid out as a
+/// box of style 1 (`message_box` 0x4F6570, an OK) with the message box's `layout` and fonts
+/// (`medium`, `small`), framed in the colours of `player`, in the profile `bugs`. None when the
+/// tables lack the creature.
+#[must_use]
+pub fn no_room_box(
+    open: &Open,
+    sources: &Sources<'_>,
+    (layout, fonts): (&MessageLayout, (&Font, &Font)),
+    (player, bugs): (u8, Bugs),
+) -> Option<MessageBox> {
+    let text = if matches!(open.hire.source, HireSeen::Town { .. }) {
+        sources.catalogue.text(NO_ROOM_GARRISON, &Args::new())
+    } else {
+        let sold = open.hire.creatures.get(open.dialog.selected())?;
+        let number = original(sources, sold.creature)?;
+        let name = if open.asked == 1 {
+            sources
+                .catalogue
+                .text(&format!("creature.{number}"), &Args::new().count(1))
+        } else {
+            creature::plural(sources.catalogue, number)
+        };
+        sources
+            .catalogue
+            .text(NO_ROOM, &Args::new().text("creature", &name))
+    };
+    Some(message::layout(
+        layout,
+        fonts,
+        &text,
+        Style::Ok,
+        None,
+        (player, bugs),
+    ))
+}
+
+/// What a child of `opening` needs: the game's sources, the creature dialog's layout and its
+/// descriptions' pictures' sizes, the message box's layout and fonts, the viewing player.
+#[derive(Debug, Clone, Copy)]
+pub struct Kit<'a> {
+    /// The game's sources.
+    pub sources: &'a Sources<'a>,
+    /// The creature dialog's layout.
+    pub stats: &'a StatsLayout,
+    /// The pictures' sizes of morale's and luck's descriptions (the layout's `morale_described`
+    /// and `luck_described`).
+    pub sizes: [[i32; 2]; 2],
+    /// The message box's layout.
+    pub message: &'a MessageLayout,
+    /// The message box's fonts (`medium`, `small`).
+    pub fonts: (&'a Font, &'a Font),
+    /// The viewing player (the colours).
+    pub player: u8,
+}
+
+/// The child of `opening` over `open` laid out with `kit`: a card's creature type's dialog at
+/// [`creature::TYPE_AT`] (modal or held), the no-room box; none when it does not lay out (the
+/// rules or the tables lack the creature).
+#[must_use]
+pub fn child(open: &mut Open, kit: &Kit<'_>, opening: Opening) -> Option<Child> {
+    match opening {
+        Opening::Creature { card, held } => {
+            let sold = open.hire.creatures.get(card)?;
+            let modal = creature::open_type(
+                kit.sources,
+                (sold.creature, !held),
+                (kit.stats, creature::TYPE_AT, kit.player, kit.sizes),
+                &mut open.memory,
+            )?;
+            Some(if held {
+                Child::Held(modal)
+            } else {
+                Child::Creature(modal)
+            })
+        }
+        Opening::NoRoom => no_room_box(
+            open,
+            kit.sources,
+            (kit.message, kit.fonts),
+            (kit.player, open.memory.bugs()),
+        )
+        .map(|b| Child::Box(message::Open::new(b))),
+    }
+}
+
+impl Open {
+    /// What shows over the dialog, if anything.
+    #[must_use]
+    pub const fn child(&self) -> Option<&Child> {
+        self.child.as_ref()
+    }
+
+    /// What shows over the dialog, to change what it draws.
+    pub const fn child_mut(&mut self) -> Option<&mut Child> {
+        self.child.as_mut()
+    }
+
+    /// `child` laid out by the host for the [`Answer::Open`] it was asked: shown over the dialog
+    /// until it closes (none: nothing shows).
+    pub fn give(&mut self, child: Option<Child>) -> Answer {
+        self.child = child;
+        Answer::Changed
+    }
+
+    /// The engine's view `view` after the host sent the [`Answer::Command`] and the session's
+    /// `refused` text (none: taken): the no-room refusal asks its box (the dialog as it was),
+    /// another refusal or a purchase taken with the hire still open shows the dialog again from
+    /// the view (its counts, its treasury, the amount 0); the hire closed closes it.
+    pub fn after(
+        &mut self,
+        sources: &Sources<'_>,
+        view: &GameObservation,
+        refused: Option<&str>,
+    ) -> After {
+        if refused.is_some_and(no_room) {
+            return After::NoRoom;
+        }
+        let Some(hire) = hire(view) else {
+            return After::Closed;
+        };
+        if refused.is_none()
+            && let Some(recruit) = of(sources, view, hire)
+        {
+            self.dialog.again(&recruit);
+            self.hire = hire.clone();
+        }
+        After::Shown
+    }
+
+    /// The dialog's `answer` as its host's: Recruit with an amount the purchase, without one (a
+    /// source of one creature) the close; Cancel the close; a card's creature dialog asked.
+    fn answer(&mut self, answer: ui::Answer) -> Answer {
+        let close = || GameCommand::Answer {
+            answer: WireAnswer::Hire {
+                answer: HireAnswer::Close {},
+            },
+        };
+        match answer {
+            ui::Answer::Nothing => Answer::Nothing,
+            ui::Answer::Changed => Answer::Changed,
+            ui::Answer::Recruit { card, amount } => {
+                let Some(sold) = self.hire.creatures.get(card) else {
+                    return Answer::Nothing;
+                };
+                if amount == 0 {
+                    return if self.hire.creatures.len() == 1 {
+                        Answer::Command(close())
+                    } else {
+                        Answer::Nothing
+                    };
+                }
+                self.asked = amount;
+                Answer::Command(GameCommand::Answer {
+                    answer: WireAnswer::Hire {
+                        answer: HireAnswer::Buy {
+                            creature: sold.creature,
+                            amount,
+                        },
+                    },
+                })
+            }
+            ui::Answer::Cancel => Answer::Command(close()),
+            ui::Answer::Creature { card, held } => Answer::Open(Opening::Creature { card, held }),
+        }
+    }
+
+    /// What shows over the dialog closed by `outcome` (its OK's).
+    fn child_outcome(&mut self, outcome: Outcome) -> Answer {
+        match outcome {
+            Outcome::Nothing => Answer::Nothing,
+            Outcome::Changed => Answer::Changed,
+            Outcome::Closed(_) => {
+                self.child = None;
+                Answer::Changed
+            }
+        }
+    }
+
+    /// The mouse moved to `point`: over what shows over the dialog, its own (the creature
+    /// dialog's button and status line, the box's button); else the dialog's button or bar held
+    /// follows it, and its status line the item under it. Whether anything changed.
+    pub fn moved(&mut self, point: [i32; 2]) -> bool {
+        match &mut self.child {
+            Some(Child::Creature(modal)) => {
+                let button = modal.moved(point) != Outcome::Nothing;
+                modal.hover(&mut self.memory, point) || button
+            }
+            Some(Child::Held(_)) => false,
+            Some(Child::Box(open)) => open.moved(point) != Outcome::Nothing,
+            None => {
+                let hovered = self.dialog.hover(point);
+                let answer = self.dialog.moved(point);
+                hovered || answer != ui::Answer::Nothing
+            }
+        }
+    }
+
+    /// The left button pressed at `point`: what shows over the dialog takes it; else the dialog's
+    /// (a card's creature dialog asked).
+    pub fn press(&mut self, point: [i32; 2]) -> Answer {
+        match &mut self.child {
+            Some(Child::Creature(modal)) => {
+                let outcome = modal.press(point);
+                self.child_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            Some(Child::Box(open)) => {
+                let outcome = open.press(point);
+                self.child_outcome(outcome)
+            }
+            None => {
+                let answer = self.dialog.press(point);
+                self.answer(answer)
+            }
+        }
+    }
+
+    /// The left button released: what shows over the dialog takes it; else the dialog's (its
+    /// button held clicks: Recruit's purchase, Cancel's close).
+    pub fn release(&mut self) -> Answer {
+        match &mut self.child {
+            Some(Child::Creature(modal)) => {
+                let outcome = modal.release();
+                self.child_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            Some(Child::Box(open)) => {
+                let outcome = open.release();
+                self.child_outcome(outcome)
+            }
+            None => {
+                let answer = self.dialog.release();
+                self.answer(answer)
+            }
+        }
+    }
+
+    /// The right button pressed at `point`: on a card its creature dialog held (nothing while
+    /// something shows over the dialog).
+    pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
+        if self.child.is_some() {
+            return Answer::Nothing;
+        }
+        let answer = self.dialog.right_press(point);
+        self.answer(answer)
+    }
+
+    /// The right button released: the creature dialog it held closes.
+    pub fn right_release(&mut self) -> Answer {
+        if matches!(self.child, Some(Child::Held(_))) {
+            self.child = None;
+            return Answer::Changed;
+        }
+        Answer::Nothing
+    }
+
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
+    /// and Escape the OK's of what shows over the dialog (the creature dialog's OK takes both);
+    /// else the dialog's (its edit's, Max's M, Recruit's Enter, Cancel's Escape).
+    pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        let key = match scan.code {
+            RETURN => Some(Key::Ok),
+            ESCAPE => Some(Key::Cancel),
+            _ => None,
+        };
+        match &mut self.child {
+            Some(Child::Creature(modal)) => match key {
+                Some(_) => {
+                    let outcome = modal.key(by);
+                    self.child_outcome(outcome)
+                }
+                None => Answer::Nothing,
+            },
+            Some(Child::Box(open)) => match key {
+                Some(key) => {
+                    let outcome = open.key(key, by);
+                    self.child_outcome(outcome)
+                }
+                None => Answer::Nothing,
+            },
+            Some(Child::Held(_)) => Answer::Nothing,
+            None => {
+                let answer = self.dialog.key(scan, by);
+                self.answer(answer)
+            }
+        }
+    }
+
+    /// A key up (`by`): the button its key held clicks.
+    pub fn key_up(&mut self, by: &str) -> Answer {
+        match &mut self.child {
+            Some(Child::Creature(modal)) => {
+                let outcome = modal.key_up(by);
+                self.child_outcome(outcome)
+            }
+            Some(Child::Box(open)) => {
+                let outcome = open.key_up(by);
+                self.child_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            None => {
+                let answer = self.dialog.key_up(by);
+                self.answer(answer)
+            }
+        }
+    }
+
+    /// A character typed into the dialog's edit (nothing while something shows over it).
+    pub fn typed(&mut self, c: char) -> Answer {
+        if self.child.is_some() {
+            return Answer::Nothing;
+        }
+        let answer = self.dialog.typed(c);
+        self.answer(answer)
+    }
+
+    /// One of the edit's own keys (nothing while something shows over the dialog).
+    pub fn caret_key(&mut self, caret: Caret) -> Answer {
+        if self.child.is_some() {
+            return Answer::Nothing;
+        }
+        let answer = self.dialog.caret_key(caret);
+        self.answer(answer)
+    }
+
+    /// The draw list: the dialog's (in `players`' colours), then what shows over it.
+    #[must_use]
+    pub fn draws(&self, players: &str) -> Vec<h3_ui::ui::Draw> {
+        let mut draws = self.dialog.draws(players);
+        match &self.child {
+            Some(Child::Creature(modal) | Child::Held(modal)) => {
+                let message = &modal.open.message;
+                draws.extend(message.dialog.draws(&message.shown, players));
+            }
+            Some(Child::Box(open)) => {
+                let message = &open.message;
+                draws.extend(message.dialog.draws(&message.shown, players));
+            }
+            None => {}
+        }
+        draws
+    }
+
+    /// The boxes shown, the dialog's first, then what shows over it.
+    #[must_use]
+    pub fn boxes(&self) -> Vec<[i32; 4]> {
+        let [x, y] = self.dialog.window.message.dialog.place;
+        let [w, h] = ui::SIZE;
+        let mut boxes = alloc::vec![[x, y, w, h]];
+        let over = match &self.child {
+            Some(Child::Creature(modal) | Child::Held(modal)) => Some(&modal.open.message),
+            Some(Child::Box(open)) => Some(&open.message),
+            None => None,
+        };
+        if let Some(message) = over {
+            let [x, y] = message.dialog.place;
+            let [w, h] = message.dialog.shadow.unwrap_or_default();
+            boxes.push([x, y, w, h]);
+        }
+        boxes
+    }
+}
+
+/// The status line's text of what shows: the creature dialog's over the dialog, else the
+/// dialog's own.
+#[must_use]
+pub fn status(open: &Open) -> String {
+    let message = match &open.child {
+        Some(Child::Creature(modal) | Child::Held(modal)) => &modal.open.message,
+        _ => &open.dialog.window.message,
+    };
+    message
+        .shown
+        .texts
+        .get(&ui::STATUS)
+        .cloned()
+        .unwrap_or_default()
 }

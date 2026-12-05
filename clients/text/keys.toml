@@ -2900,6 +2900,18 @@ original = [{ at = "HELP:554" }]
 id = "map.recruit.hint.cancel"
 original = [{ at = "HELP:555" }]
 
+# The recruit dialog's no-room boxes (E24 M6 T2b; design §6.4, `recruit_dialog_proc` 0x550D37,
+# 0x550D09): the army's, by the creature's singular for one and its plural else (a quoted line),
+# and a town's dwelling's garrison's.
+[[key]]
+id = "map.recruit.no-room"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:426", printf = ["creature"] }]
+
+[[key]]
+id = "map.recruit.no-room-garrison"
+original = [{ at = "GENRLTXT:18" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to
