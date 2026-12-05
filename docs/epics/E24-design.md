@@ -7279,3 +7279,40 @@ at 21,21.
   Pikemen's. **Built:** the creature the mouse-over's facts hold on the monster's own tile (a
   random monster what its start or a reveal made of it, `Hover::became`, §5.41), the file's
   only where the facts show no monster there; a fight from beside took the facts' already.
+
+### 5.56 The battle loaded off the window's loop (M5's follow-up)
+
+M5's review list's addition 10 and the epic's decision "No freeze for loading content" (the user
+at M5's closure; the cut confirmed by the user at the task's start: the window game measured, no
+`cross-lane` change needed).
+
+- **Before:** at the walk's or the answer's reply play loaded the viewer's battle in the window's
+  loop for its first frame (`battles::first_game_frame`: `Ground::load_game`, the first frame,
+  `Prepared::library`'s clips; §5.53), so the map stood still for that time just as the hero
+  set off.
+- **Built** (`h3-map-client` alone; `h3-battle-client`'s types all `Send`): `battles::Loading`
+  starts `first_game_frame` on a thread of its own from the session's opening seat with a copy of
+  what a battle loads with (`Battles::loader`: the source, the keys, the settings, no record's
+  battles) and the tracks the map's side decodes (`Player::ahead`, T11c, still on the loop's
+  side, already threaded); the loop takes it once done (`window::loaded`: the first frame to the
+  painter, the next frame made again, a fade in made ahead meanwhile showing black), or waits for
+  it at the hand-over (a line says how long). A newer battle's load drops an older one's.
+- **Measured** (the kept window game `judgement-day.window.txt` under Xvfb, `h3play.py run
+  --measure`: no frame read back; the report's new line at each hand-over, the frames shown since
+  the load began and the latest of them): the Griffins' battle (day 5, the walk's reply at
+  9 885 ms) 17 frames, the latest 39.7 ms late, before; 18 frames, 14.0 and 18.9 ms in two runs
+  after, the load done off the loop 170 to 200 ms after the reply. Red's attack on Blue's hero
+  (day 8): 12 frames, 51.9 ms before; 12 and 13 frames, 17.4 and 27.7 ms after (the load 156 and
+  298 ms). The rest of those views' frames as before (their median 3 to 5 ms, p95 7 to 13). The
+  battle's start as T12b's (the loaded battle reseated at the hand-over); the replay byte for
+  byte (128 commands, day 8, final hash `0xcf678062f09a28e1`).
+- **The other loads in play's loop** (listed, timed by new report lines in the same runs):
+  - a view's set-up at a hand-over (`paint::for_live`: the record read and laid out, the lists,
+    the live part): 30 to 44 ms, between a turn's End Turn and the next view's first frame (its
+    cover), the screen standing;
+  - a walk's reply read and laid out again (`Session::record`, `paint::live_walks`): 1 to 2 ms on
+    this game, growing with the record (the whole record laid out at each reply);
+  - an answer's and Space's revisit's reply: 1 to 2 ms (the same layout);
+  - not a load: every view's worst frame (25 to 84 ms late, before and after alike) comes at an
+    input's time; none of the above. Left for a measurement of its own (the reach asked of the
+    engine at a selection is a candidate).

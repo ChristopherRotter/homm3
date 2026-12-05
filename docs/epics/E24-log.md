@@ -5256,3 +5256,17 @@ M5's section and review list moved to `E24-archive.md` (verbatim but the task li
 additions numbered with the user's answers); the epic keeps M5's summary. Queued after it: the
 visit's end redrawn item by item, the battle loaded without a freeze, MCL-Q97's recording; then
 M8 T0. The README's E24 row (`shared/e24-m5-closure`): 5/7 M.
+
+### M5's follow-up — the battle loaded without a freeze (2026-12-05)
+
+M5's review list's addition 10 (design §5.56). The user's cut at the start: the window game
+measured (no command file holds the `m5e` kit's game), no `cross-lane` change (none needed:
+`h3-battle-client`'s `Ground`, `Library`, `Screen` and `GameSeat` are `Send`). **Built:**
+`battles::Loading` (`first_game_frame` on its own thread, `Battles::loader`), `window::loaded`
+(taken once done or waited for at the hand-over); report lines: the frames from a battle's load
+to its hand-over and the latest of them, a view's set-up, a walk's, an answer's and a revisit's
+reply timed; `h3play.py run --measure` (`--measure` in place of `--check`). **Measured** under
+Xvfb on `judgement-day.window.txt`: the two battles' latest frame 39.7 and 51.9 ms late before,
+14.0 to 27.7 ms after (the load 156 to 298 ms on its thread); the view's set-up 30 to 44 ms, the
+replies 1 to 2 ms. **Checks:** `check.sh` with the originals, the scoped verify, `h3play`'s
+tests; the window game's replay byte for byte.

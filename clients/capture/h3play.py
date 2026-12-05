@@ -4,7 +4,7 @@ in play"): `h3-map-view play` under Xvfb with --check and --by-hand, driven by x
 command file, as a player's mouse and keys would drive it.
 
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
-                [--upto <n>] [--keep]
+                [--upto <n>] [--keep] [--measure]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
       <out> --replay <out>/game.toml` (the release build of clients/), its report in
@@ -14,7 +14,9 @@ command file, as a player's mouse and keys would drive it.
       --keep it waits for play's end (the file's last `quit`, or the run's seconds: play then
       killed, the exit status 1), prints the report's last lines and stops the display; a line
       that fails stops play and the display too. With --keep play and the display are left
-      running for `do` (after a failing line too) until `stop`.
+      running for `do` (after a failing line too) until `stop`. With --measure play runs with
+      `--measure <s>` in place of `--check <s>`: no frame read back, how late each is reported
+      (E24 M5's follow-up).
   h3play.py do <command> [--append <commands>]
       One command's line played in the running play's window (the next step found by looking at
       it), and with --append written at the end of the command file.
@@ -174,8 +176,11 @@ def play_args(binary, opts):
     """Play's command line for `run`'s options: its paths absolute (play runs in clients/, the
     caller's relative paths are the caller's) and the output folder."""
     out = Path(opts.out).resolve()
+    # `--measure` (E24 M5's follow-up, design §5.56): the frames' times without reading them
+    # back, for a measurement of how late they are.
+    run = "--measure" if getattr(opts, "measure", False) else "--check"
     args = [str(binary), "play", str(Path(opts.map).resolve()), "--install",
-            str(Path(opts.install).resolve()), "--mute", "--scale", "1", "--check",
+            str(Path(opts.install).resolve()), "--mute", "--scale", "1", run,
             str(opts.seconds), "--by-hand", "--records", str(out), "--replay",
             str(out / "game.toml")]
     return args, out
@@ -272,6 +277,7 @@ def main():
     r.add_argument("--seconds", type=int, default=7200)
     r.add_argument("--upto", type=int)
     r.add_argument("--keep", action="store_true")
+    r.add_argument("--measure", action="store_true")
     d = sub.add_parser("do")
     d.add_argument("command", nargs="+")
     d.add_argument("--append")
