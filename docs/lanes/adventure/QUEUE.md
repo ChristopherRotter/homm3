@@ -19,6 +19,15 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M8 T2a, `map-client/e24-m8-t1a-t2a`, docs only; **for
+  your planning, nothing to act on yet**): the ADR draft T0's note announced is written and
+  **accepted by the user** (`docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`).
+  For `h3_map`: the pictures come out **beside** the import's map, never in the engine's state
+  (no graphics in a logic crate): each tile's terrain, river and road pictures and flags, each
+  object's template, a random object's as the type it became; the server parses and imports a
+  host's uploaded map under `h3_map::Limits` (already untrusted input, its arbitrary-bytes
+  property test). Built by the map-client lane in a `cross-lane` pull request for your review
+  (its queue's T2b).
 - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
   to act on yet**): E24 M8 moves the map's pictures to the server (an ADR amending ADR-0020 point
   8, E24 M8 T2's draft, for your review first): the import keeps what the pictures need (each
