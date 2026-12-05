@@ -1915,11 +1915,12 @@ pub(crate) fn window(
                 &ids,
                 label,
             )?;
-            // The record's turns known (a hot seat's opening made covered is none of them).
+            // The record's turns known (a hot seat's opening or replay's cover made covered is
+            // none of them).
             let known = start
                 .turns
                 .iter()
-                .filter(|n| !n.cover.as_ref().is_some_and(|c| c.opening))
+                .filter(|n| !n.cover.as_ref().is_some_and(|c| c.opening || c.replay))
                 .count();
             let mut added = turns.get(known..).unwrap_or_default().to_vec();
             if added.is_empty() {

@@ -394,7 +394,9 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
     // E24 M5 T8 (design §5.40): T7b's Blue on day 8 (week 2's first day, its last hero beaten in
     // Red's turn) saw its cover with no "Blue's turn." box. A live view was set up with the record
     // player's input, whose Enter at 402 ms for the new week's message closed the cover's box,
-    // which opens first in play. On the shipped map (skipped without the installation).
+    // which opens first in play. Since MCL-Q97 (b) (the user, 2026-12-05; design §5.50) the view
+    // starts where Blue left it, Red's day-8 walk in its sight played after the cover's OK, then
+    // Blue's day with the week's box. On the shipped map (skipped without the installation).
     let install = crate::files::default_install();
     let map = install.join("Maps/Judgement Day.h3m");
     if !map.exists() {
@@ -431,9 +433,7 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         templates: &templates,
         bugs: h3_render::Bugs::default(),
     };
-    // Since E24 M5 T11b (design §5.50) as play sets the view up: from where Blue's view was last
-    // seen, Red's day 8 seen live (Blue's view knows Red's hero now, seen coming into sight).
-    let left = hot.start_of(blue, left);
+    // As play sets the view up: from where Blue's view was left, Red's day 8 in its record.
     let (record, live) = hot.since(blue, left.as_ref()).unwrap();
     let label = "Blue's day 8".to_owned();
     let (mut setup, _) =
@@ -451,7 +451,18 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         framed: Some(0),
     };
     setup.painter.play_seat(&mut setup.start, &seated).unwrap();
-    let date = setup.start.turns[0].turn.kingdom.date;
+    // The view's cover first, made of where Blue left its view (MCL-Q97 (b)), Red's turn (a
+    // human's: kind 5's value 0) after it, Blue's day last.
+    let turns = &setup.start.turns;
+    assert!(turns[0].first && turns[0].cover.as_ref().is_some_and(|c| c.replay));
+    let reds = turns
+        .iter()
+        .filter(|n| n.turn.player == 0)
+        .collect::<Vec<_>>();
+    assert!(!reds.is_empty() && reds.iter().all(|n| !n.first && n.cover.is_none()));
+    let human = |n: &&h3_map_view::timeline::NextTurn| matches!(&n.turn.status, h3_map_view::live::Status::Turn(s) if s.value == 0);
+    assert!(reds.iter().all(human));
+    let date = turns.last().unwrap().turn.kingdom.date;
     assert_eq!((date.week, date.day), (2, 1), "a week's first day");
     let mut start = setup.start;
     start.live = true;
@@ -464,7 +475,31 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
             map.drawn().message.is_some() && map.drawn().cover.is_some(),
             "{t} ms"
         );
+        assert_eq!(map.state(t).other, None, "{t} ms");
     }
+    // Its OK: Red's walk in Blue's sight, uncovered (kind 5 with Red's crest, its sand and glass
+    // not stepped), then Blue's day with the week's box.
+    use h3_map_view::timeline::Action;
+    use h3_ui::message::Key;
+    map.run(2_001, &[Action::BoxKey(Key::Ok)]).unwrap();
+    map.run(2_002, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    let mut t = 2_002;
+    let mut walked = 0;
+    while let Some(other) = map.state(t).other {
+        assert_eq!(other, [0, 0, 0], "{t} ms");
+        assert!(map.drawn().cover.is_none(), "{t} ms");
+        walked += 1;
+        t += 1;
+        map.run(t, &[]).unwrap();
+        assert!(t < 60_000, "the replay never ends");
+    }
+    assert!(walked > 100, "{walked} ms of Red's walk");
+    let s = map.state(t);
+    assert_eq!((s.player, s.shown), (1, Some(1)));
+    assert!(
+        s.drawn.cover.is_none() && s.drawn.message.is_some(),
+        "the week's box"
+    );
 }
 
 #[test]
@@ -516,7 +551,6 @@ fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
         templates: &templates,
         bugs: h3_render::Bugs::default(),
     };
-    let left = hot.start_of(BLUE, left);
     let (record, live) = hot.since(BLUE, left.as_ref()).unwrap();
     let (setup, _) = crate::paint::for_live(
         &assets,

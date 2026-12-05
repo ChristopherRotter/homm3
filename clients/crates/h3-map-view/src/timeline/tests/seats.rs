@@ -282,6 +282,7 @@ pub(super) fn seated_by(
                     selection,
                     events,
                     opening: false,
+                    replay: false,
                 }),
             }
         })

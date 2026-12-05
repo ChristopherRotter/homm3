@@ -1,0 +1,19 @@
+# The map's recruit dialog (E24 M6 T2a; docs/epics/E24-design-m6.md §6.4): Red's hero below Red's
+# own Archers' Tower (anchor (6, 4), entrance (5, 4)) steps up onto it: its hire question (ADVEVENT
+# 35), then the dialog of one creature, the Archers, a week's growth. Normal's start written (the
+# engine's). Red's town out of the way, so that no visit's scenario test warns of a town lost;
+# Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVGcros0.def", at = [6, 4], owner = 0 }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [16, 12] }
+reselect = [5, 5]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

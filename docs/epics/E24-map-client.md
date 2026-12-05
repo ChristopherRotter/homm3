@@ -151,7 +151,9 @@ user's machine (kits `m5` to `m5e`), the last two findings reproduced in the san
 fix (T13). Its review list was accepted at the closure with the user's conditions (the archive's
 end); its follow-ups in the lane queue: the visit's end as `visit_and_update` draws it (done
 2026-12-05, design §5.55), the battle loaded without a freeze (done 2026-12-05, design §5.56),
-MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50).
+MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50), MCL-Q97 (b) (the user's
+change: another human's moves played after the viewer's cover; done 2026-12-05, design §5.50,
+the log's "MCL-Q97 (b)").
 
 ### M6 — the hero's screens (refined 2026-12-04, M6 T0, with the user; the sub-lane `map-client-sub1`)
 
@@ -204,7 +206,9 @@ today (`MCL-STUB-7`, narrowed per window).
   army dialog and Leave Guards, cut into T1c1 the dialog drawn as it opens, **done** 2026-12-05
   (twenty-five recordings exact, MCL-Q201), and T1c2 its moves and the dialog in play, **done**
   2026-12-05 (twenty-two recordings more exact, Leave Guards in play, MCL-Q202)); T2 the
-  recruit dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
+  recruit dialog (cut at its start with the user: T2a the dialog read, drawn and recorded with
+  its controls, **done** 2026-12-05 (eighteen recordings exact); T2b its purchase, the dialog in
+  play and the War Machine Factory); T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -478,3 +482,13 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   held popup's release; the press's −1); the hover names a dwelling's creature; the keys'
   descriptions `raw` (a key form's new `raw` in `h3-ui`'s catalogue); the kept part's `recruits`
   and `pond`.
+
+**M8's** (queued for its closure, T9):
+
+- Another human's moves at a hot seat's hand-over (MCL-Q97 (b), M5's follow-up, *provisional*;
+  design §5.50): the viewer's cover first (`Cover::replay`, made of the live part), the turns its
+  view missed played after the wait as a computer's (its walk speed, Blackout Computer hiding
+  them, a computer's music track, the busy cursor), kind 5 for a human with its sand and glass
+  hidden; the clock from the viewer's start after them; a hero sighted in another's turn standing
+  on its sighting tile from the view's start; the timed events' boxes (none in play yet,
+  `MCL-STUB-8`) to go after the replay once read.

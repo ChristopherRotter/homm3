@@ -197,7 +197,7 @@ pub fn input(text: &str) -> Result<Input, String> {
 }
 
 /// A step by its name: the tile's offset.
-fn step(name: &str) -> Result<[i8; 2], String> {
+pub(crate) fn step(name: &str) -> Result<[i8; 2], String> {
     Ok(match name {
         "up" => [0, -1],
         "down" => [0, 1],
@@ -501,7 +501,7 @@ fn play(open: Option<Open>, run: &mut Run<'_>, inputs: &[Input]) -> Result<Optio
 
 /// Red's hero `hero` stepped by `by` in `begun`'s game (the engine's `MoveHero` to the next
 /// tile): its view after.
-fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
+pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
     let pos = begun
         .view
         .adventure

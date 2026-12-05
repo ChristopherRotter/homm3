@@ -523,6 +523,22 @@ fn another_player_s_turn_s_window() {
     for id in shown.frames.keys() {
         assert!(panel.item(*id).is_some(), "{id}");
     }
+    assert!(shown.states.is_empty());
+    // A human's turn (its value 0, MCL-Q97 (b)'s replay): the sand and the glass hidden.
+    let human = Kingdom {
+        status: Some(Status::Turn(TurnStatus {
+            crest: 1,
+            sand: 0,
+            glass: 0,
+            value: 0,
+        })),
+        ..Kingdom::default()
+    };
+    let (_, shown) = window(&layout, &art(), &lists(), &live(human), &names(), &texts())
+        .unwrap()
+        .unwrap();
+    let hidden: Vec<(u16, bool)> = shown.states.iter().map(|(&i, s)| (i, s.hidden)).collect();
+    assert_eq!(hidden, [(id::SAND, true), (id::GLASS, true)]);
 }
 
 #[test]

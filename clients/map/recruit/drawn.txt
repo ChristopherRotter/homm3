@@ -1,0 +1,23 @@
+# Ours of each recruit dialog recorded (h3map.py recruit --record): the digest of the
+# pixels inside its box (the cursor's square at a kept pointer masked) or, once
+# answered, of its lines; the original's dialog corner the inputs' points are from,
+# the pointer kept (`-`: parked) and each card's creature's group and frame as the
+# original showed it. `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- <g>,<f>;...|-`.
+angels 3170c586a9f5333d 143,16 - 0,0
+arrow cf21e3adb0455da4 143,16 - 0,0
+card a83c26e5c20dbd53 143,16 - 0,7;0,0;0,7;21,0
+card-max 2bedc10ac668c67f 143,16 - 0,4;0,1;0,1;3,1
+drag 2d03d3647d6db04d 143,16 - 21,0
+golems 76387558a953e05f 143,16 - 0,5;11,6;2,6;0,7
+hint-cancel d9eb0bca77734854 143,16 465,345 0,4
+hint-max 44c95d9d8a2123d7 143,16 309,345 0,4
+hint-recruit 9f5a7b6e1e8a40c2 143,16 387,345 1,6
+max bc8a1f359fc3e35a 143,16 - 0,6
+max-card 52855fe5708170c2 143,16 - 21,0;0,0;0,0;4,1
+max-key 54d46e76c362326d 143,16 - 2,0
+open 728a1d7740e20746 143,16 - 0,4
+poor 698a45960a0af4e4 143,16 - 0,4
+typed b1e0859f6872537b 143,16 - 21,0
+typed-back 89dab2b245758c65 143,16 - 0,2
+typed-over 3631c29210cb97c7 143,16 - 0,0
+typed-unpressed 2ce173b5333e308c 143,16 - 0,6

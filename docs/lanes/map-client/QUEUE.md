@@ -39,26 +39,9 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
 and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 run beside
 this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`, their
 tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue keeps
-M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b) the user's addition). **M8** refined with the user
+M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
-
-### MCL-Q97 (b) — another human's moves at a hot seat's hand-over (M5's follow-up) — in progress
-
-- **Scope:** the user's change of MCL-Q97's answer to (b) (2026-12-05, the epic's M8
-  decisions): at a hot seat's hand-over, after the viewer's cover, its box and the wait, the view
-  starts where this player left it, the other humans' walks in its sight play in order as a
-  computer's turn (Enemy speed, the other-turn panel with the mover's crest), then the turn's
-  own start (timed events, the week's box, the hero centred), then its clock. In play for every
-  profile; the viewer of recordings keeps the original's (`seat-walk-in-sight` as recorded).
-  T11b's rule (a view set up from where it was last seen, `HotSeat::start_of`) undone where it
-  hid the walks; its fix of the lost "Blue's turn." box kept (the cover the viewer's, first).
-- **Acceptance:** a test on Judgement Day (the third hand test's walk in sight: the cover's box
-  first, the walk's steps drawn after the OK, the turn's start after them, the clock held until
-  then); design §5.50 amended; the log's entry; `check.sh` with the originals, the drawn checks,
-  the scoped verify.
-- **Depends on:** nothing. **Status:** in progress (2026-12-05, branch
-  `map-client/e24-mcl-q97b`).
 
 ### E24 M8 T1 — the session's seam, no behaviour changed
 
@@ -74,8 +57,8 @@ is that sub-lane's to take.
   `HotSeat`; their sub-lanes told in their queues (merge `master` before a push).
 - **Acceptance:** the seam in place; design §8.2; the log's "M8 T1"; `check.sh` with the
   originals and the scoped verify unchanged.
-- **Depends on:** MCL-Q97 (b) merged (the same files). **Status:** ready; its cut confirmed with
-  the user at its start.
+- **Depends on:** MCL-Q97 (b) merged (the same files; its pull request open 2026-12-05).
+  **Status:** ready; its cut confirmed with the user at its start.
 
 ### E24 M8 T2 — the map from the host, its pictures from the server (the ADR first)
 
