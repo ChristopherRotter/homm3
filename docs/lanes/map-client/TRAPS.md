@@ -465,3 +465,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   100`). CI's `clients/scripts/check.sh` runs without `H3_INSTALL`: run the local coverage with it
   unset too, so a test that skips without the installation counts as on CI.
 - **Sandbox routines as a skill:** GitHub (pull requests and CI by REST), waiting for long jobs, worktrees for concurrent fixers, VM restarts: the skill `homm3-sandbox-session`.
+- **Clippy forbids threads and the clock in every crate** (M5's follow-up, design §5.56):
+  `clippy.toml`'s disallowed `std::thread::spawn` and `std::time::Instant` hold in the adapters
+  too; an adapter's thread or timing carries `#[expect(clippy::disallowed_methods)]` or
+  `(clippy::disallowed_types)` with its reason, as `audio.rs`' decoding does (a statement's
+  `let` takes the attribute). `check.sh --no-coverage` finds it; a `cargo check` does not.
