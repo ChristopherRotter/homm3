@@ -1287,7 +1287,9 @@ pub(super) fn value_to_player(heroes: &[Valued<'_>], item: ArtifactInstance) -> 
 /// ([`value_to_player`]) of every artifact 7 to 140 the core has (no scroll's spell), summed in
 /// 32 bits, over their count, stored as an f32; the FPU's indefinite with none (0 / 0). The map's
 /// bans are not read: the setup's flag the original tests (+0x1C) disables only 141 to 143 (a
-/// ruleset without an artifact, RoE's, counts fewer).
+/// ruleset without an artifact, RoE's, counts fewer). Without AI-QUIRK-1 (survey §5.5 #71, the
+/// user's `cross-lane` reader, AI-Q55) the scenario's banned artifacts are left out
+/// (`AdventureState::artifact_banned`: the map's bans and its victory's artifact).
 // rule: CPU-STA-008
 pub(super) fn mean(
     state: &GameState,
@@ -1298,8 +1300,10 @@ pub(super) fn mean(
     let weights = record.weights(rules);
     let heroes = players_heroes(state, rules, (record, &weights), (player, casters));
     let artifacts = rules.core().artifacts().len().min(MEAN_TO + 1);
+    let (slips, adventure) = (slips(rules), state.adventure());
     let (sum, count) = (MEAN_FROM..artifacts)
         .filter_map(ArtifactTypeId::from_index)
+        .filter(|&artifact| slips || !adventure.artifact_banned(artifact))
         .fold((0_i32, 0_i32), |(sum, count), artifact| {
             let item = ArtifactInstance::from(artifact);
             (sum.wrapping_add(value_to_player(&heroes, item)), count + 1)

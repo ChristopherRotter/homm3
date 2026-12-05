@@ -26,7 +26,7 @@ use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
 use super::turn::{Pick, counted, next_hero};
 use super::*;
-use crate::town::tests::{towns_rules, towns_setup};
+use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Manage, apply};
 
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
@@ -46,6 +46,14 @@ pub(in crate::computer) fn with_slips(pack: &mut h3_content::ContentPack) {
     });
 }
 
+/// `pack`'s profiles without the original computer's slips (a fixture that [`with_slips`] set up,
+/// compiled for a slip's fixed side under its `t:faithful`).
+pub(in crate::computer) fn without_slips(pack: &mut h3_content::ContentPack) {
+    for profile in &mut pack.profiles {
+        profile.quirks.retain(|(quirk, _)| quirk != SLIPS);
+    }
+}
+
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 const T0: TownId = TownId::new(0);
@@ -60,6 +68,14 @@ fn stream() -> Rng {
 }
 
 /// The town tests' game with `edit` made to its setup.
+/// The town fixtures' rules (`crate::town::tests::towns_rules`) with AI-QUIRK-1 on in their
+/// `t:faithful` ([`with_slips`]).
+fn towns_rules() -> GameRuleset {
+    let mut core = towns_core_pack(false);
+    with_slips(&mut core);
+    rules_with_adventure(core, &town_pack(false), |_| {})
+}
+
 fn town_game(edit: impl FnOnce(&mut GameSetup)) -> (GameRuleset, GameState) {
     let rules = towns_rules();
     let mut setup = towns_setup(&rules);
