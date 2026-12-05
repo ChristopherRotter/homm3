@@ -219,6 +219,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   has no town part, so `Asked::gold` (the town params' gold) is 0 there and a University buys
   nothing: test it on `towns::tests::game` with `build::tests::rules_with`; the fixture's gog is
   level 1 (a dwelling's free level), a garrison's one stack gives all but one creature.
+- **A dropped errand loops** (E31 T4e1): an errand's step the engine's listings refuse drops the
+  errand silently (`AI-STUB-28`) and the default closes the dialog, so a value that keeps promising
+  that step brings the hero back while its points last (T4e1: the exchange took a hero's single
+  stack whole by a move into a free slot, which ADV-ARM-002 refuses; 872 defaulted closes on the
+  shipped maps, a colleague met about 19 times a day under `strict-fixed`). A new errand step is
+  tested against the engine with the hero's last stack in play. To find such loops and the
+  decisions left to the default: a throwaway copy of `examples/original_data.rs` counting meetings
+  per hero and day, the longest turn, and an atomic set at `choose`'s two `AI-STUB-6` returns and
+  at `Errand::resume`'s drop, the open decision classified by `GameState`'s public reads (never
+  committed; about 32 minutes for both profiles on two CPUs).
 - **The fights** (E31 T4c, `computer/battle.rs`, CPU-ANS-011, -012, GAM-BAT-015): `start_battle`
   computes a computer side's retreat facts through `computer::retreat_facts`, whose artifacts'
   worth builds the player's record from the state (`start::valued`: the weights' inputs and every

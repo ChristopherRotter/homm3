@@ -34,7 +34,7 @@ use super::errand::{Ctx, Step};
 use super::fight::Fighter;
 use super::memory::Reader;
 use super::towns::{self, wears_alliance};
-use super::turn::primary_sum_of;
+use super::turn::{meeting_sum_of, primary_sum_of};
 
 /// What the visitor met.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,15 +124,22 @@ impl Meeting {
     }
 
     /// Who takes (`ai_meeting` 0x525DC0, `ai_garrison_visit` 0x524370): at an own garrison whose
-    /// troops may be taken out the visitor; at an own hero the one of the larger primary sum (the
-    /// original compares the other's with the visitor's, 0x525DE5), equal sums none (the
-    /// artifacts next); else nothing (the close).
+    /// troops may be taken out the visitor (its primary sum the advantage); at an own hero the one
+    /// of the larger primary sum (the original compares the other's with the visitor's, 0x525DE5;
+    /// without AI-QUIRK-1 the heroes' own skills', survey §5.5 #86, `meeting_sum_of`), equal sums
+    /// none (the artifacts next); else nothing (the close).
     fn start(&self, ctx: &Ctx<'_>) -> Stage {
         let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
         let sum = |hero| {
             state
                 .hero(hero)
                 .map_or(0, |d| primary_sum_of(d, rules.core()))
+        };
+        let slips = super::slips(rules);
+        let met_sum = |hero| {
+            state
+                .hero(hero)
+                .map_or(0, |d| meeting_sum_of(d, rules.core(), slips))
         };
         match self.met {
             Met::Garrison(index) => {
@@ -155,7 +162,7 @@ impl Meeting {
                 if ally {
                     return Stage::Close;
                 }
-                let (mine, theirs) = (sum(self.visitor), sum(other));
+                let (mine, theirs) = (met_sum(self.visitor), met_sum(other));
                 match theirs.cmp(&mine) {
                     core::cmp::Ordering::Less => {
                         let advantage = mine.wrapping_sub(theirs);

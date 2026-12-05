@@ -417,3 +417,24 @@ fn the_arena_and_the_school_of_war_take_the_lower_skill_and_the_school_of_magic_
     );
     let _ = index("t:school");
 }
+
+// covers: CPU-ANS-013
+/// An own mine's Leave Guards dialog (E31 T4e1): the original shows it to a human visitor alone,
+/// so the policy closes it at once, with or without the day's turn in its memory; the close keeps
+/// the group (none) on the mine.
+#[test]
+fn an_own_mines_leave_guards_is_closed_at_once() {
+    let rules = rules();
+    let mut mine = object(&rules, "t:mine", AT);
+    mine.owner = Some(RED);
+    let mut state = game(&rules, vec![mine], |_| {});
+    play(&mut state, &rules, walk(&[AT]));
+    assert!(state.leave_guards(RED).is_some());
+    for mut memory in [Memory::new(), memory(&state)] {
+        let mut rng = Rng::for_stream(1, StreamId::AGENT);
+        let command = choose(&state, &rules, RED, &mut memory, &mut rng);
+        assert_eq!(command, Some(GameCommand::Answer(Answer::Close)));
+    }
+    play(&mut state, &rules, GameCommand::Answer(Answer::Close));
+    assert_eq!(state.army_dialog(RED), None);
+}

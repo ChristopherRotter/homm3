@@ -2185,3 +2185,70 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   its colleague; as read a hero's tile is always claimed by itself. The user (AI-Q57): a new slip,
   §5.5 #86, its fixed side at T4e or later. Faithful's sweep not run: its games are unchanged by
   construction and on the workload.
+
+## T4e1 — §5.5 #86, a hero's last stack, the census of the defaults (2026-12-05, increment 4)
+
+- **The questions** (AI-Q58, the user present, two rounds): T4e cut in two (T4e1: #86 and the
+  shipped maps' census of `default_answer`, both on the engine set alone; T4e2: trace T-A to day 7,
+  the exit and the checkpoint) over three, the trace first, or whole. #86's fixed side the heroes'
+  own skills, over a colleague's tile kept claimed and the artifacts exchanged first.
+- **Blind re-read** (Q30; four neutral questions on 0x525DC0, 0x4E5960, 0x4E2A00 and the hero
+  case of 0x528040 from 0x528D0C): all as the port reads them. `ai_meeting` compares the two
+  `hero_primary_sum`s as signed words (0x525DE5): the larger takes the other's army
+  (`ai_army_exchange_apply` 0x42C3B0, the advantage the difference over 40 per step), a tie none;
+  then `ai_heroes_artifact_exchange` 0x433FE0 from the visitor to the other (0x525E5C) and back
+  (0x525E65). `hero_primary_sum` sums the signed bytes +0x476 to +0x479 (each above 99 as 99, 0
+  or below as 0, Spell Power and Knowledge at least 1); `hero_equip_artifact` adds the artifact's
+  and a combination's parts' bonuses there unclamped (0x4E2B7C to 0x4E2B99), its removal 0x4E2BD0
+  subtracts them. The value: 0 on Easy; the other's sum below, the exchange into the hero halved
+  (toward 0), kept when the cost's low word is below +0x49 or the plan's gain reaches the army's
+  value; above, the other's whole exchange; equal, 0.
+- **The mechanism** (a throwaway probe on The Gauntlet at difficulty 4, player 5): the army goes
+  to the larger sum before the artifacts move; the artifacts then follow the army (the holder takes
+  the Red Dragon Flame Tongue, +2 +2, the other the Blackshard, +3, and the Dragon Wing Tabard, +2
+  +2), which leaves the holder with the smaller sum, so the next meeting moves all back (about
+  twelve meetings a day on days 11 to 15). **Reachable as read**: under `faithful` the same game
+  has 34 meetings in 28 days (class 34 claimed; a colleague is a destination where the hero
+  reaches its tile more cheaply than the colleague's claim from its kept destination), none back
+  and forth; §5.5's row corrected ("unreachable as read" was T4d3's guess).
+- **Built** (`turn::meeting_sum_of(details, core, slips)`): with AI-QUIRK-1 `primary_sum_of`
+  (the worn artifacts counted); without, the heroes' own skills (`HeroDetails::primary`), counted
+  alike; read by `Meeting::start` (the taker and the advantage) and `own_hero` (the value). The map
+  garrison's advantage keeps the effective sum (no flip there).
+- **A second loop, found checking the fix** (`strict-fixed`, The Gauntlet at difficulty 4, days
+  24 to 28: a hero meeting its colleague about 19 times a day, each meeting closed with nothing
+  moved). The value promised the colleague taking the hero's single stack whole (`several` false:
+  the forced swap); `transfer_steps` realised it as the stack moved into the taker's free slot
+  first, which ADV-ARM-002 refuses for a hero's last stack (a swap only), so `Errand::resume`
+  dropped the errand (AI-STUB-28) and the default closed the meeting. **Fixed in both profiles**:
+  the other army's last stack when that army is a hero's (`Bar::Hero`: a meeting's visitor, a
+  town's garrison hero) taken whole is swapped, then the displaced stack moved within that army to
+  where the plan puts it (the plan's end state, two commands). `faithful`'s games change where it
+  happened: the first census counted 872 defaulted closes on the shipped maps, all of them these
+  (after the fix: no errand dropped).
+- **The mine's Leave Guards** (CPU-ANS-013): the census's only default left (21 under
+  `faithful`, 14 under `strict-fixed`, all in the player's own turn): an own mine's Leave Guards
+  dialog, which the original shows a human visitor alone (`visit_mine` 0x4A39A0 at 0x4A3A00, E08
+  T77a1); the policy closes it at once (the same close the default gave, so no game changes).
+- **Tests**: `objects/tests.rs::ai_quirk_1_the_meeting_value_counts_the_worn_artifacts_or_not`
+  (the fixture's ring given +2 +2 by `strong_ring`, `rules_edited`: as read 8 against 4, half the
+  exchange; fixed equal, 0; own skills one above, the advantage 5 or 1),
+  `meeting/tests.rs::ai_quirk_1_the_meeting_counts_the_worn_artifacts_or_not` (the ringed visitor
+  takes the gogs as read, nothing moves fixed), `a_visitors_last_stack_taken_whole_is_swapped`
+  (two gogs in slot 3 swapped with the colleague's imp, which moves to slot 0; fails without the
+  fix), `answer/tests.rs::an_own_mines_leave_guards_is_closed_at_once` (with and without a turn).
+  `POLICY_VERSION` 17.
+- **The census** (a throwaway copy of `examples/original_data.rs` with atomics at `choose`'s two
+  `AI-STUB-6` returns and at `Errand::resume`'s drop, not committed; TRAPS.md): 160 shipped maps
+  at difficulties 0 to 4, seven days (the five month maps 28), 800 games a profile. After the
+  fixes: no decision left to the default in either profile, no errand dropped; meetings 1 577
+  under `faithful` (at most two a hero and day), 1 772 under `strict-fixed` (at most four); the
+  longest turn 157 and 158 (T4d3's `strict-fixed` 486). AI-STUB-6 narrowed to the cases none of
+  these games meets (a level-up before the memory holds a turn, a decision outside its turn, the
+  Seer's reward).
+- **The original-data sweep** (release, `examples/original_data.rs`, `faithful`, checked, two
+  shards): 800 games, 28 350 turns, 1 187 929 commands (61 669 answers, 264 565 battle commands;
+  the garrison moves Enter 1 374, Leave 746, Swap 372), the longest turn 157; no refusal, stall or
+  failure (each shard's exit 1 its share of the month maps).
+- **The workload** `computer-turns-towns-36`: 25 220 685 455 Ir (T4d3's branch 25 221 438 140,
+  −0.003 %; the file's baseline −0.55 %): its games unchanged. Not re-baselined.
