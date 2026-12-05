@@ -135,6 +135,20 @@ at protocol v108, PR #1416; eight recordings over the original's hero screen exa
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub2`, E24 M7 T2b, `map-client/e24-m7-t2b`; **for your T1c's army
+  dialog**; the user's ask: the bars first, pushed alone before the pull request): the garrison
+  bars are `h3_map_view::garrison` (design-m7 §7.7, §7.15): `garrison::show(Bar::Upper |
+  Bar::Lower, Facts { picture, army }, creature_frame, texts, &mut shown)` writes a bar's items
+  into a `Shown` as `garrison_bar_draw` 0x5A9DB0 draws them with no stack selected: the
+  original's fixed ids (`Bar::ids`: the upper's from 0x64, crest, slots 0x65, counts 0x6C,
+  frames 0x73, portrait 0x7A and its frame; the lower's from 0x7C, portrait, its frame, slots
+  0x7E, counts 0x85, frames 0x8C), the picture (`Picture::Crest(colour)` on the upper bar alone,
+  `Portrait(large portrait)`, `None`), each slot at the creature + `creature_frame` in
+  `twcrport.def` with its count (`map.garrison.count`), every selection frame hidden. The places
+  are each dialog's layout's (the town's in `clients/map/layouts/town.toml`: the army dialog lays
+  out its own from `garrison_dialog_create` 0x5CE830). Not built: the selection's frames (the
+  bar's place, Split's mode), M7 T2c's; whoever comes first builds them in that module.
+
 - 2026-12-04 (`map-client-sub2`, E24 M7 T1a2, `map-client/e24-m7-t1a2`, docs only; **for your
   M6 T1c, the army dialog's two bars**; the user: the shared drawing read by whoever gets there
   first): the garrison bar's drawing is read (`E24-design-m7.md` §7.7; `docs/exe/map.toml`):

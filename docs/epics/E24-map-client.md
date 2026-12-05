@@ -413,7 +413,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the switches, Space, the closing and the music, **done** 2026-12-04: the log's "M7 T1b2b",
   design §7.13's "T1b2b"); T2 the town screen drawn and animated as recorded (cut by the user
   into T2a the view at the stills, **done** 2026-12-05: the log's "M7 T2a", design §7.14; T2b the
-  panel at the stills; T2c the sequences);
+  panel at the stills, **done** 2026-12-05: the log's "M7 T2b", design §7.15, MCL-Q302; T2c the
+  sequences);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -683,3 +684,9 @@ here.
   pieces in the drawing order (building, DEF, place, outline), generated once from the
   executable's tables and kept as source; kept beside the map's asset tables at T2a, read by
   `h3_map_view::town` (design §7.14).
+- The town screen's panel (M7 T2b, *provisional*; design §7.15): the layout
+  `clients/map/layouts/town.toml` (the panel's items in `h3_ui::ui`'s format, `creature_frame`);
+  `h3_map_view::garrison` (the bars' rules, shared with M6's army dialog; their places each
+  dialog's layout's); `town::panel`'s facts and `town::still`'s (the stills' facts the kept
+  items' numbers until T3 takes the engine's view); the town's name written as it is (MCL-Q302);
+  the stills drawn with the map's arrow cursor at the kept pointer.

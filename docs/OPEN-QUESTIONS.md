@@ -937,6 +937,17 @@ the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1
 the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
 `dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
 
+#### MCL-Q302 — A town's name read as a format (E24 M7 T2b, a reading)
+
+The town screen writes the town's name into its name item through `c_sprintf` with the name as
+the format (`town_screen_load` 0x5C6870; `E24-design-m7.md` §7.6, §7.15): a `%` in a name a
+map gives would be read as a conversion (its text cut, or an argument's bytes shown). A display
+slip with no effect on play, unreachable from the shipped maps' names as far as seen; no still
+reaches it. Options: (a) ours writes the name as it is always (as built); (b) ours writes it as it
+is, the original's conversion behind `--bugs original` for the comparisons (`h3_render::Bugs`, as
+MCL-Q8, Q12). **Recommended (a)** (a conversion's output depends on the stack's bytes: nothing to
+compare it against); for M7's review list. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
