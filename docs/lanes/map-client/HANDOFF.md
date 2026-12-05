@@ -19,8 +19,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (2026-12-05; the epic's M8 section, design `E24-design-m8.md`, log `E24-log-m8.md`): the
   entry the original's TCP/IP path against a server, the map the host's, its pictures from the
   server first (T2's ADR), the wire's gaps this lane's in `cross-lane` PRs. MCL-Q97 (b) built
-  (another human's moves played after a hand-over's cover, design §5.50). **Next** (the queue):
-  **M8 T1** (the session's seam) and **T2** (the ADR draft), each cut with the user at its start.
+  (another human's moves played after a hand-over's cover, design §5.50). T1 cut in two by the
+  user: **T1a** (the session's reads listed, design §8.2) and **T2a** (the draft
+  `adr-drafts/0020-amendment-map-from-host.md`, **accepted** by the user 2026-12-05) done.
+  **Next** (the queue): **T1b** (the seam in code), **T2b** (the pictures over the wire), **T2c**
+  (the host's map on the server), each cut with the user at its start; the draft's `shared/`
+  pull request before T2b's first build merges.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -28,14 +32,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95, Q96 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95, Q96, Q98 (none blocks but Q98 T6; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
-  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording, then changed to (b) by the user at M8 T0).
+  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording, then changed to (b) by the user at M8 T0; MCL-Q98 Auto Combat over the wire, blocks T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): MCL-Q97 (b)'s (`map-client/e24-mcl-q97b`): watch it
-  until it merges.
+  `-26`. Next ids **MCL-Q99**, **MCL-STUB-27**.
+- **Open pull requests** (2026-12-05): M8 T1a and T2a's (`map-client/e24-m8-t1a-t2a`, docs
+  only): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -61,6 +65,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-05, E24 M8 T1a and T2a** (the user's cut at the start: T1 in two, T1a and T2's
+  draft now, both docs). The session's reads listed by kind (design §8.2; MCL-Q98 Auto Combat
+  over the wire, new); the ADR draft (a whole game's map from its host, its pictures over the
+  wire) written and accepted, its three questions answered (the stored map's reach in the user's
+  own words: a custom map served on request, a shipped one resolved from the client's install);
+  the queue's T1b, T2b, T2c; inbox notes to the server and adventure lanes.
+
 - **2026-12-05, E24 M8 T0 and MCL-Q97 (b)** (the user: T0 first, then MCL-Q97's change as its
   own PR). M8 refined (scope, decisions, exit, T1 to T9; the TCP/IP survey, design §8.1); inbox
   notes to the server, adventure and client lanes; the README's row (#1459, #1460). MCL-Q97 (b)
@@ -75,10 +86,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   loaded on a thread of its own (#1453: measured under Xvfb on the window game, the load's
   frames 40 to 52 ms late before, 14 to 28 after; the other loads listed); MCL-Q97 recorded
   under Wine (#1452: the original replays nothing; answered (a)). Next: M8 T0 with the user.
-
-- **2026-12-05, E24 M5's fifth hand test, T13 and M5's closure** (the user: the kit, then the
-  closure; after the test: issues reproduced here before any new kit, #1436). Kit `m5e` on the
-  PC; its two findings reproduced by tests and in the window under Xvfb (an XFixes cursor
-  probe), fixed in T13 (#1442); MCL-Q97 to a recording. M5 closed: the review list's additions
-  accepted (7 and 10 with follow-ups, 9 with the engine lanes told, 10's rule: no freeze for
-  loading content); M5 archived (#1445); the README's row (#1444).

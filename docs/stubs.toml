@@ -390,8 +390,8 @@ epic   = "E10"
 [[stub]]
 id     = "AI-STUB-10"
 where  = "crates/h3-game/src/computer/start.rs::record"
-reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes"
-epic   = "E08"
+reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes: E12, by the adventure lane `cross-lane` in that increment's pull request (E12 decisions 1, 7; re-pointed from the closed E08 at E12's refinement, ADV-Q68)"
+epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-15"
@@ -429,7 +429,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-20"
 where  = "crates/h3-game/src/computer/objects.rs::Class::of"
-reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) and the Obelisk (57: ai_obelisk_value 0x52A2B0, the Grail's value over the obelisks' count, 0 once the puzzle target is the Grail's true tile); their scouting values (200, 10, 10) are in the vision circle's table, never met; since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds them (E12 the information objects and the quests; E09 increment 8 the puzzle map and the Obelisks)"
+reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) and the Obelisk (57: ai_obelisk_value 0x52A2B0, the Grail's value over the obelisks' count, 0 once the puzzle target is the Grail's true tile); their scouting values (200, 10, 10) are in the vision circle's table, never met; since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds them (E12 the information objects and the quests; E09 increment 8 the puzzle map and the Obelisks); E12's classes by the adventure lane `cross-lane` in that increment's pull request (E12 decision 7)"
 epic   = "E12"
 
 [[stub]]
@@ -446,7 +446,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-23"
 where  = "crates/h3-adventure/src/search/expand.rs::Search::expand"
-reason = "The original's computer search (E31 T2i0): the Sanctuary (class 80: in mode 3 its entrance only flown over, 0x4B263F; another player's hero standing on one only flown over in every mode, 0x4B2842) and the Quest Guard (pathfinder_pass_through's case 215, pathfinder_quest_guard_case 0x56ABD3: from mode 4 by its quest and the hero's colour); the engine has neither until E12"
+reason = "The original's computer search (E31 T2i0): the Sanctuary (class 80: in mode 3 its entrance only flown over, 0x4B263F; another player's hero standing on one only flown over in every mode, 0x4B2842) and the Quest Guard (pathfinder_pass_through's case 215, pathfinder_quest_guard_case 0x56ABD3: from mode 4 by its quest and the hero's colour); the engine has neither until E12, which lifts it `cross-lane` in that increment's pull request (E12 decision 7)"
 epic   = "E12"
 
 [[stub]]
