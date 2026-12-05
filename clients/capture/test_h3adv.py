@@ -4,7 +4,9 @@ creature dialog's buttons and offer, the question's pictures, the town screen's 
 Kingdom Overview's stacks, a template's repeated field) on records and memory written here,
 without the game: `python3 -m unittest test_h3adv` from clients/capture. Since E09 T75 (batch
 TWN-8b) also the obelisks' count and marks, the factions at the setup, the puzzle's shown mask,
-a faction's order table, the bonus byte and the puzzle window's read."""
+a faction's order table, the bonus byte and the puzzle window's read; and batch TWN-8c's (a
+tile's draw list and its Hole, a dig step's reads, the hero screen's morale and luck, a building's
+line in their windows, a tavern offer by name, the cursor's artifact)."""
 
 import os
 import struct
@@ -600,7 +602,9 @@ class OwnTexts(unittest.TestCase):
 
 class Puzzle(unittest.TestCase):
     """E09 T75 (batch TWN-8b): the obelisks' count and marks, the factions at the setup, the
-    puzzle's shown mask, a faction's order table, the bonus byte and the puzzle window's read."""
+    puzzle's shown mask, a faction's order table, the bonus byte and the puzzle window's read; and batch TWN-8c's (a
+tile's draw list and its Hole, a dig step's reads, the hero screen's morale and luck, a building's
+line in their windows, a tavern offer by name, the cursor's artifact)."""
 
     def obelisk_mem(self):
         mem = BytesMem()
@@ -695,6 +699,125 @@ class Puzzle(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             h3adv.puzzle_state(mem)
         self.assertEqual(h3adv.SCREEN_KINDS[h3mem.PUZZLE_DIALOG], "puzzle")
+
+
+class Dig(unittest.TestCase):
+    """E09 T75 (batch TWN-8c): a tile's draw list and its objects, the Hole, a dig step's reads, the
+    hero screen's morale and luck, a building's line in their windows, a tavern offer by name and
+    the cursor's artifact."""
+
+    TILES = 0x3000000
+
+    def tile_mem(self, entries):
+        mem = BytesMem()
+        mem.write_bytes(GAME + h3mem.TILES, struct.pack("<I", self.TILES))
+        tile = self.TILES + h3mem.TILE_SIZE * (4 * mem.side + 3)  # (3, 4)
+        begin = 0x5000000
+        raw = b"".join(struct.pack("<HBB", *e) for e in entries)
+        mem.write_bytes(begin, raw)
+        mem.write_bytes(tile + h3mem.TILE_DRAW_LIST, struct.pack("<II", begin, begin + len(raw)))
+        mem.objects = lambda: [
+            {"anchor": [3, 4, 0], "template": 0, "picture": "AVZgrail.def", "class": 36,
+             "subclass": 0},
+            {"anchor": [4, 5, 0], "template": 1, "picture": "AVLholg0.def", "class": 124,
+             "subclass": 0}]
+        return mem
+
+    def test_the_draw_list_decoded(self):
+        raw = struct.pack("<HBBHBB", 7, 0x12, 3, 300, 0, 0) + b"\x01"
+        self.assertEqual(h3mem.decode_draw_list(raw), [
+            {"object": 7, "dx": 2, "dy": 1, "layer": 3},
+            {"object": 300, "dx": 0, "dy": 0, "layer": 0}])
+        self.assertEqual(h3mem.decode_draw_list(b""), [])
+
+    def test_a_tile_s_objects_and_its_hole(self):
+        mem = self.tile_mem([(0, 0, 0)])
+        self.assertEqual(h3adv.tile_objects_text(mem, 3, 4),
+                         "object 0 class 36.0 (AVZgrail.def; anchor 3,4, cell 0,0, layer 0)")
+        self.assertEqual(h3adv.hole_text(mem, 3, 4), "no")
+        self.assertEqual(h3adv.value({}, "tile_objects:5,5", mem), "none")
+        mem = self.tile_mem([(0, 0, 0), (1, 0x11, 1), (9, 0, 2)])
+        self.assertEqual(h3adv.value({}, "hole:3,4", mem), "yes (object 1)")
+        hero = {"hero": {"tile": [3, 4, 0]}}
+        self.assertEqual(h3adv.value({"after": hero}, "hole", mem), "yes (object 1)")
+        self.assertIn("object 1 class 124.0 (AVLholg0.def; anchor 4,5, cell 1,1, layer 1); "
+                      "object 9 class -1.-1 (?; anchor ?, cell 0,0, layer 2)",
+                      h3adv.value({}, "tile_objects:3,4", mem))
+        with self.assertRaises(ValueError):
+            mem.tile_draw_list(10, 0)
+        self.assertIn("hole", h3adv.LIVE_READS)
+        with self.assertRaises(ValueError):
+            h3adv.value({"before": hero, "after": hero}, "before:hole:3,4", mem)
+
+    def test_a_dig_step_s_reads(self):
+        obs = {"dig": "options (Dig state 0x6)", "hole_before": "no"}
+        self.assertEqual(h3adv.value(obs, "dig", None), "options (Dig state 0x6)")
+        self.assertEqual(h3adv.value(obs, "dig:hole_before", None), "no")
+        self.assertEqual(h3adv.value({}, "dig", None), "no dig")
+        with self.assertRaises(ValueError):
+            h3adv.dig_step(None, None, "x", how="spade")
+
+    def test_the_hero_screen_s_morale_and_luck(self):
+        mem = BytesMem()
+        mem.dialog = lambda: {"at": 1, "vtable": 0x63EAE8, "box": [0, 0, 800, 600]}
+        mem.dialog_items = lambda: [{"id": 116, "frame": 4, "state": 6},
+                                    {"id": 117, "frame": 3, "state": 6}]
+        self.assertEqual(h3adv.value({}, "shown:morale", mem), "+1 (frame 4)")
+        self.assertEqual(h3adv.value({}, "shown:luck", mem), "0 (frame 3)")
+        mem.dialog_items = lambda: [{"id": 116, "frame": 0, "state": 6}]
+        self.assertEqual(h3adv.mood_text(mem, "morale"), "-3 (frame 0)")
+        self.assertEqual(h3adv.mood_text(mem, "luck"), "no item 117")
+        mem.dialog = lambda: {"at": 1, "vtable": 0x63A5E4, "box": [0, 0, 800, 600]}
+        self.assertEqual(h3adv.mood_text(mem, "luck"), "no hero screen")
+
+    def test_a_building_s_line(self):
+        rows = [[f"building {k}"] for k in range(99)]
+        rows[9], rows[20] = ["Colossus"], ["Spirit Guardian"]
+        with mock.patch.object(h3adv.h3lod, "table", lambda name: rows), \
+                mock.patch.object(h3adv.h3lod, "matches", lambda name, line: []):
+            self.assertEqual(h3adv.building_line("Colossus +2"), "BLDGSPEC:9 (castle 26) +2")
+            self.assertEqual(h3adv.popup_lines("Luck\n\nSpirit Guardian +2\nNot one +1"),
+                             ["[other: 4 characters]", "BLDGSPEC:20 (rampart 26) +2",
+                              "[other: 10 characters]"])
+            self.assertIsNone(h3adv.building_line("Colossus"))
+
+    def test_the_find_s_box_named_by_its_record(self):
+        rows = [[f"record {k}"] for k in range(60)]
+        rows[59] = ["Well done, you found the "]
+        mem = BytesMem()
+        mem.artifact_name = lambda a: {2: "The Grail", 1: "Spell Book"}.get(a, "")
+        with mock.patch.object(h3adv.h3lod, "table", lambda name: rows):
+            self.assertEqual(h3adv.appended_record(mem, "Well done, you found the The Grail\n"
+                                                        "Its tale."),
+                             "GENRLTXT:59 [then The Grail, 9 more characters]")
+            self.assertIsNone(h3adv.appended_record(mem, "Nothing here."))
+            mem.messages = lambda: []
+            with mock.patch.object(h3adv.h3lod, "identify", lambda text: "GENRLTXT:16"):
+                self.assertEqual(h3adv.message_name(mem, "Well done, you found the Nothing"),
+                                 "GENRLTXT:59 [then ?, 7 more characters]")
+        traits = [["", ""], ["Name", "Description"], ["Spell Book", "{Spell Book}\n\nOpen it."],
+                  ["Spell Scroll", ""], ["The Grail", "{The Grail}\n\nCarry it  home."]]
+        with mock.patch.object(h3adv.h3lod, "table", lambda name: traits):
+            self.assertEqual(h3adv.artifact_description("{The Grail}\n\nCarry it home."),
+                             "ARTRAITS:4.1 (The Grail's description)")
+            self.assertEqual(h3adv.artifact_description("Open it."),
+                             "ARTRAITS:2.1 (Spell Book's description)")
+            self.assertIsNone(h3adv.artifact_description("Nothing here."))
+
+    def test_a_tavern_offer_by_name_and_the_cursor(self):
+        mem = BytesMem()
+        mem.current_player = lambda: 0
+        mem.player = lambda colour: {"offers": [5, 41]}
+        mem.hero = lambda t: {"name": {5: "Orrin", 41: "TWN-8-6"}[t]}
+        self.assertEqual(h3adv.item_id(mem, "tavern", "offer:TWN-8-6", {"": None}), 6)
+        self.assertEqual(h3adv.item_id(mem, "tavern", "offer:0", {"": None}), 5)
+        with self.assertRaises(ValueError):
+            h3adv.item_id(mem, "tavern", "offer:Nobody", {"": None})
+        mem.held_artifact = lambda: -1
+        self.assertEqual(h3adv.value({}, "held_artifact", mem), "none")
+        mem.held_artifact = lambda: 98
+        mem.artifact_name = lambda a: {98: "Boots of Speed"}[a]
+        self.assertEqual(h3adv.value({}, "held_artifact", mem), "Boots of Speed")
 
 
 if __name__ == "__main__":

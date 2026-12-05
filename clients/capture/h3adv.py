@@ -95,7 +95,13 @@ information and the score"). Since E09 T75 (batch TWN-8b): the puzzle window (a 
 visit's, after ADVEVENT 96) read and closed in a walk, a hero step's `puzzle = true` (the
 Adventure Options' Puzzle Map, read and closed), and the observations obelisks[:count|marks],
 obelisks:visited[:<colour>], game:factions, puzzle[:<part>], puzzles, puzzle_mask and
-puzzle_bonus[:<colour>] (the README's "The Obelisks and the puzzle map").
+puzzle_bonus[:<colour>] (the README's "The Obelisks and the puzzle map"). Since E09 T75 (batch
+TWN-8c): a hero step's `dig = true` (the Adventure Options' Dig) or `dig = "key"` (D), and the
+observations dig, dig:hole_before, hole[:x,y[,level]], tile_objects:x,y[,level] (a tile's draw
+list), shown:morale and shown:luck (the hero screen's pictures) and held_artifact; a morale or
+luck window's line of a building (BLDGSPEC) named in popup:lines, the find's boxes by their
+records (GENRLTXT 59 with the name appended, the ARTRAITS description) and a tavern offer clicked
+by its hero's name (`offer:<hero>`) (the README's "The dig and the Grail").
 
 Library use: to_hot_seat, dismiss, end_turn, select, centre, hover, walk, observe,
 open_hero_screen, equip; since E08 T47a screen_kind, click_item, right_click, run_actions,
@@ -1908,6 +1914,7 @@ def off_tile(mem, name):
 # turn's records back (read in the code, E08 T100a). The panel's button is the map dialog's
 # item 9 (observed under Wine).
 OPTIONS_BUTTON, REPLAY_ITEM, OPTIONS_OK = 9, 5, 30722
+DIG_ITEM, DIG_KEY = 4, "d"  # E09 T75 (batch TWN-8c): the dig (dig_step)
 REPLAYING = 0x696A04
 REPLAY_LIMIT = 300  # seconds a replay may take before the batch stops
 
@@ -2064,6 +2071,94 @@ def factions_text(mem):
     if rest and len(set(rest)) == 1:
         return ", ".join(named) + f"; the others {rest[0]}"
     return ", ".join(named + [f"{COLOURS[c]} {f}" for c, f in enumerate(got) if not 0 <= f < 9])
+
+
+# -- The dig and the tiles' objects (E09 T75: batch TWN-8c) ----------------------------------------
+# The dig of the selected hero on its own tile (hero_dig 0x40EC90; survey E09-travel-grail.md §7):
+# the Adventure Options' Dig (item DIG_ITEM, AdvDig.def; adventure_options_run 0x41AB00) or the key
+# D. Its refusals and its results are messages (GENRLTXT 57 the points not the day's maximum, 248
+# a full backpack, 61 water, 98 not diggable, 59 the Grail found, 60 nothing), closed by their OK as
+# a walk's (settle: `messages`, `order`); a dig that passes places a Hole (class 124) in the tile's
+# draw list (h3mem.Mem.tile_objects: `hole`, `tile_objects:x,y`) and sets the points to 0.
+def dig_step(game, mem, name, how=True):
+    """A step `dig = true` (or `"options"`: the panel's Adventure Options, the map's item 9, then
+    its Dig, item 4) or `dig = "key"` (the key D; E09 T75, batch TWN-8c): with the step's hero
+    selected and the view on it, the dig asked once, then the step waits as a walk's (settle: the
+    message's OK clicked, its record kept). A Dig item whose click leaves the dialog open (the
+    item disabled) is noted and the dialog closed by its OK. Returns the observation: `dig` how
+    (`options (Dig state 0x6)`, `key D`), the points before and after, the Hole on the tile
+    before (`hole_before`) and the messages."""
+    if how not in (True, "options", "key"):
+        raise ValueError(f"`dig = {how!r}`: true, \"options\" or \"key\" (E09 T75)")
+    hero = select(game, mem, name)
+    index, (x, y, z) = hero["index"], hero["tile"]
+    centre(game, mem, x, y, z)
+    game.move(*PARK)
+    quiet_screen(game)
+    if screen_kind(mem) != "map":
+        raise RuntimeError(f"a dig from the {screen_kind(mem)} screen")
+    before = observe(mem, index)
+    hole_before = hole_text(mem, x, y, z)
+    if how in (True, "options"):
+        shown = mem.dialog()["at"]
+        game.click(*item_centre(mem, OPTIONS_BUTTON), 0.3)
+        game.move(*PARK)
+        wait_for(lambda: (mem.dialog() or {}).get("at") != shown, "the Adventure Options dialog", 5)
+        quiet_screen(game)
+        options = mem.dialog()
+        items = {i["id"]: i for i in mem.dialog_items()}
+        if DIG_ITEM not in items:
+            raise RuntimeError(f"the dialog (vtable {options['vtable']:#x}) has no item {DIG_ITEM}")
+        done = f"options (Dig state {items[DIG_ITEM]['state']:#x})"
+        game.click(*item_centre(mem, DIG_ITEM), 0.3)
+        game.move(*PARK)
+        try:
+            wait_for(lambda: (mem.dialog() or {}).get("at") != options["at"],
+                     "the Adventure Options closed", 5)
+        except TimeoutError:
+            done += ": the dialog stayed open, closed by its OK"
+            game.click(*item_centre(mem, OPTIONS_OK), 0.3)
+            game.move(*PARK)
+    else:
+        game.key(DIG_KEY, 0.5)
+        done = "key D"
+    after, events = settle(game, mem, index)
+    return {"hero": name, "index": index, "dig": done, "from": before["tile"],
+            "tile": after["tile"], "moved": after["tile"] != before["tile"],
+            "points_before": before["points"], "points": after["points"],
+            "hole_before": hole_before, **events}
+
+
+def tile_objects_text(mem, x, y, z=0):
+    """E09 T75: the objects a tile's draw list holds, bottom to top (h3mem.Mem.tile_objects):
+    `object 3 class 36.0 (AVZgrail.def; anchor 30,30, cell 0,0, layer 0)`, joined by `; `;
+    `none`."""
+    found = mem.tile_objects(x, y, z)
+    return "; ".join(
+        f"object {o['object']} class {o['class']}.{o['subclass']} ({o['picture'] or '?'}; anchor "
+        f"{tile_name(o['anchor']) if o['anchor'] else '?'}, cell {o['cell'][0]},{o['cell'][1]}, "
+        f"layer {o['layer']})" for o in found) or "none"
+
+
+def hole_text(mem, x, y, z=0):
+    """E09 T75: whether a tile's draw list holds a Hole (class 124, as tile_diggable 0x4FCCF0
+    tests): `yes (object 41)`, `no`."""
+    found = [o["object"] for o in mem.tile_objects(x, y, z) if o["class"] == h3mem.HOLE_CLASS]
+    return f"yes (object {', '.join(map(str, found))})" if found else "no"
+
+
+def mood_text(mem, part):
+    """E09 T75 (batch TWN-8c): the hero screen's morale or luck as it shows them (its pictures 116
+    and 117, imrl42.def and ilck42.def: the frame the value + 3, as the status window's
+    hero_morale + 3, status_hero_create 0x451AB0): `+1 (frame 4)`; `no hero screen`."""
+    if screen_kind(mem) != "hero":
+        return "no hero screen"
+    wanted = SCREEN_ITEMS["hero"][part]
+    item = next((i for i in mem.dialog_items() if i["id"] == wanted), None)
+    if item is None:
+        return f"no item {wanted}"
+    shown = item["frame"] - 3
+    return f"{shown:+d} (frame {item['frame']})" if shown else f"0 (frame {item['frame']})"
 
 
 # -- The scenario's information and the won scenario's score (E10 T11: batch GAM-2f to -2l) -------
@@ -3024,6 +3119,10 @@ def message_name(mem, text):
         if " ".join(own.split()) in lines:
             return f'the map\'s text "{own}"'
     found = h3lod.identify(text) or "?"
+    if found in ("?", "GENRLTXT:16") and (lead := appended_record(mem, text)):
+        return lead  # E09 T75: a record the game extends (APPENDED)
+    if found in ("?", "GENRLTXT:16") and (told := artifact_description(text)):
+        return told  # E09 T75: the find's second box
     if found == "GENRLTXT:16":
         # E08 T90 (batch E10b): the week's message (`%s the %s`): the creature it names, by the
         # game's creature table (ids 0 to 144, plural, then singular), never its text (ADR-0009).
@@ -3036,6 +3135,56 @@ def message_name(mem, text):
         hits = sorted({n for n in names if n and n in text}, key=len, reverse=True)
         found += f" [names {hits[0]}]" if hits else f" [other: {len(text.strip())} characters]"
     return found
+
+
+# E09 T75 (batch TWN-8c): the records the game extends by appending to their text rather than by a
+# conversion: GENRLTXT 59, the dig's find (hero_dig 0x40EC90: the artifact's name and its
+# description after it; identify named the box GENRLTXT 16, `%s the %s`, GAM-2's observation).
+APPENDED, ARTIFACT_IDS = (("GENRLTXT.TXT", 59),), range(144)
+
+
+def appended_record(mem, text):
+    """E09 T75: the APPENDED record a message's text starts with, with the artifact named right
+    after it (the longest artifact name the rest starts with; a name, ADR-0009) and how many
+    characters follow: `GENRLTXT:59 [then The Grail, 120 more characters]`; None for none."""
+    flat = " ".join(text.split())
+    for name, record in APPENDED:
+        try:
+            lead = " ".join(h3lod.table(name)[record][0].split())
+        except (KeyError, OSError, IndexError):
+            continue
+        if not lead or not flat.startswith(lead):
+            continue
+        rest = flat[len(lead):].lstrip()
+        names = []
+        for artifact in ARTIFACT_IDS:
+            try:
+                names.append(mem.artifact_name(artifact))
+            except (OSError, IndexError, UnicodeDecodeError):
+                pass
+        hits = sorted({n for n in names if n and rest.startswith(n)}, key=len, reverse=True)
+        after = rest[len(hits[0]):].strip() if hits else rest
+        return (f"{name.split('.')[0]}:{record} [then {hits[0] if hits else '?'}, "
+                f"{len(after)} more characters]")
+    return None
+
+
+def artifact_description(text):
+    """E09 T75 (batch TWN-8c): the ARTRAITS.TXT record whose description (its last field; the
+    artifact id's row + 2) a message's text is, whole or without its `{title}`: the dig's find
+    shows it in a second box (`ARTRAITS:4.22 (The Grail's description)`); None for none."""
+    flat = " ".join(text.split())
+    try:
+        rows = h3lod.table("ARTRAITS.TXT")
+    except (KeyError, OSError):
+        return None
+    for k, row in enumerate(rows[2:], 2):
+        if len(row) < 2 or not row[-1].strip():
+            continue
+        told = row[-1]
+        if flat in (" ".join(told.split()), " ".join(re.sub(r"^\s*\{[^}]*\}", "", told).split())):
+            return f"ARTRAITS:{k}.{len(row) - 1} ({row[0]}'s description)"
+    return None
 
 
 # The batch's own message texts (E08 T79b; batch sets them from its spec): message_record names a
@@ -3175,6 +3324,14 @@ def item_id(mem, kind, name, heroes):
         return items[part]
     if arg.lstrip("-").isdigit():
         return items[part] + int(arg) * step
+    if kind == "tavern" and part == "offer":
+        # E09 T75 (batch TWN-8c): `offer:<hero>` the slot whose offer is that hero (the current
+        # player's two offers, player +0x28 and +0x2C).
+        offers = mem.player(mem.current_player())["offers"]
+        found = [k for k, t in enumerate(offers) if t >= 0 and mem.hero(t)["name"] == arg]
+        if not found:
+            raise ValueError(f"`{name}`: no offer of the current player's is {arg}")
+        return items[part] + found[0]
     if kind == "market" and part in ("give", "pay", "want") and arg in h3mem.RESOURCES:
         return items[part] + h3mem.RESOURCES.index(arg)  # E08 T129a: `give:wood`
     if kind == "market" and part == "player" and arg in COLOURS:
@@ -3290,8 +3447,29 @@ def popup_lines(text):
                 continue
             if hits:
                 found.append(f"{name.split('.')[0]}:{'|'.join(hits)}")
-        out.append(", ".join(found) or f"[other: {len(line)} characters]")
+        out.append(", ".join(found) or building_line(line) or f"[other: {len(line)} characters]")
     return out
+
+
+def building_line(line):
+    """E09 T75 (batch TWN-8c): a morale or luck window's line `<a building's name> <+n>`
+    (hero_morale_description 0x4DC320's and hero_luck_description 0x4DCAC0's "\\n%s +2" for the
+    owner's first Castle with the Colossus, Rampart with the Spirit Guardian) by the BLDGSPEC.TXT
+    record naming it (11 a faction: buildings 17 to 26, then the Resource Silo 15) and the change:
+    `BLDGSPEC:9 (castle 26) +2`; None for another line (ADR-0009: the record, not the name)."""
+    m = re.fullmatch(r"(.+?) ([+-]\d+)", line.strip())
+    if not m:
+        return None
+    try:
+        rows = h3lod.table("BLDGSPEC.TXT")
+    except (KeyError, OSError):
+        return None
+    found = [k for k, row in enumerate(rows) if row and row[0].strip() == m.group(1).strip()]
+    if not found:
+        return None
+    named = ", ".join(f"{faction_name(k // 11)} {17 + k % 11 if k % 11 < 10 else 15}"
+                      for k in found)
+    return f"BLDGSPEC:{'|'.join(map(str, found))} ({named}) {m.group(2)}"
 
 
 def right_click(game, mem, name, heroes, answer):
@@ -5593,7 +5771,8 @@ LIVE_READS = ("explored", "word", "object", "monster", "aggression", "never_flee
               "explored_in",  # E08 T139a
               "market", "black_market",  # E08 T129a
               "altar", "hill_fort",  # E08 T129b
-              "explored_disc", "movement_table")  # E09 T64
+              "explored_disc", "movement_table",  # E09 T64
+              "tile_objects", "hole")  # E09 T75
 
 
 def explored_colour(name, after, what):
@@ -6007,6 +6186,12 @@ def value(obs, what, mem):
                         for i in mem.dialog_items() if low <= i["id"] <= high) or "none"
     if what == "shown:backpack":
         return shown_backpack(mem)
+    if what in ("shown:morale", "shown:luck"):
+        return mood_text(mem, what.split(":")[1])  # E09 T75: the hero screen's pictures
+    if what == "held_artifact":
+        # E09 T75 (batch TWN-8c): the artifact on the cursor (h3mem.Mem.held_artifact), `none`.
+        held = mem.held_artifact()
+        return mem.artifact_name(held) if held >= 0 else "none"
     if what.startswith("shown:"):
         return shown_counts(mem, what.split(":", 1)[1])
     if what.startswith("hero:"):
@@ -6243,6 +6428,16 @@ def value(obs, what, mem):
         x0, y0, x1, y1 = (int(m.group(k)) for k in range(2, 6))
         return (objects_text if m.group(1) == "objects" else access_text)(
             mem, x0, y0, x1, y1, int(m.group(6) or 0))
+    # E09 T75 (batch TWN-8c): the objects a tile's draw list holds (`tile_objects:x,y[,level]`),
+    # whether it holds a Hole (`hole:x,y[,level]`; `hole` the step's hero's tile after the step),
+    # how a `dig` step dug and the Hole on the hero's tile before it (`dig`, `dig:hole_before`).
+    if m := re.match(r"(tile_objects|hole):(\d+),(\d+)(?:,(\d))?$", what):
+        return (tile_objects_text if m.group(1) == "tile_objects" else hole_text)(
+            mem, int(m.group(2)), int(m.group(3)), int(m.group(4) or 0))
+    if what == "hole":
+        return hole_text(mem, *after["hero"]["tile"])
+    if what in ("dig", "dig:hole_before"):
+        return obs.get("dig" if what == "dig" else "hole_before", "no dig")
     if m := re.match(r"camp:(\d+),(\d+)(?:,(\d))?$", what):
         return camp_text(mem, int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
     # E08 T129a (batch E14): the trade window now (`market[:<part>]`, market_text), as the
@@ -7202,13 +7397,13 @@ def play(recipe, recipe_path, name, out, spec, map_path, template):
                 index = select(game, mem, step["hero"])["index"]
                 before = snapshot(mem, index)
                 pre = pre_read(step, before, mem)
-                acts = ("walk", "equip", "screen", "key", "replay", "cast", "puzzle")
+                acts = ("walk", "equip", "screen", "key", "replay", "cast", "puzzle", "dig")
                 if sum(k in step for k in acts) > 1 or (
                         ("hint" in step or "popup" in step) and any(k in step for k in acts)):
                     raise ValueError("a step walks, equips, opens a screen, presses a key "
                                      "(E08 T37a, T47a, T68a), reads a hint or popup (E08 T90) "
                                      "or replays the opponents' turn (E08 T100a) or opens the "
-                                     "puzzle map (E09 T75)")
+                                     "puzzle map or digs (E09 T75)")
                 # E08 T68a (batch E8a's E8-3): `only_if = "aboard"` plays the step only while its
                 # hero is in a boat (status bit 18); else its fields read `not played`.
                 # E08 T100a (batch E11a): `only_if = { at = [x, y] or [x, y, level] }` plays it
@@ -7306,6 +7501,9 @@ def play(recipe, recipe_path, name, out, spec, map_path, template):
                     if step["puzzle"] is not True:
                         raise ValueError("`puzzle = true` opens the puzzle map (E09 T75)")
                     obs = puzzle_view(game, mem, step["hero"])
+                elif "dig" in step:
+                    # E09 T75 (batch TWN-8c): the Adventure Options' Dig or the key D (dig_step).
+                    obs = dig_step(game, mem, step["hero"], step["dig"])
                 elif "cast" in step:
                     obs = cast_on_map(game, mem, step["hero"], step["cast"])  # E08 T110
                 elif "equip" in step:

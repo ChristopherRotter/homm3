@@ -477,6 +477,12 @@ HIGH_SCORES_POINTER, HIGH_SCORE_NEWEST, SCENARIO_SCORES, SCORE_SIZE = 0x6993CC, 
 OBELISK_COUNT, OBELISK_CLASS, OBELISK_LIMIT = 0x4E3E8, 57, 48
 PUZZLE_SHOWN_MASK, PUZZLE_PIECE_ORDER, PUZZLE_PIECES, PUZZLE_FACTIONS = 0x6976E8, 0x681F64, 48, 9
 PUZZLE_DIALOG, PUZZLE_FACTION, PUZZLE_BONUS = 0x640600, 0x128, 0x38
+# E09 T75 (batch TWN-8c; survey E09-travel-grail.md §6, §7): a tile's draw list (map_item +0xE,
+# structs.toml: its begin +0x12 and end +0x16, as remove_map_object 0x4AABB0 walks them; 4-byte
+# entries: the object's index u16, its cell dy x 16 + dx from the object's anchor, the cell's
+# layer 0-6) and the Hole's class (124: hero_dig 0x40EC90 places one with each dig that passes,
+# tile_diggable 0x4FCCF0 refuses a tile whose list holds one); the Grail object's class 36.
+TILE_DRAW_LIST, DRAW_ENTRY, DRAW_LIMIT, HOLE_CLASS, GRAIL_CLASS = 0x12, 4, 64, 124, 36
 
 
 def decode_conditions(raw):
@@ -2882,6 +2888,34 @@ class Mem:
                         "class": kind, "subclass": sub})
         return out
 
+    def tile_draw_list(self, x, y, z=0):
+        """E09 T75 (batch TWN-8c): a tile's draw list (map_item +0x12 to +0x16; decode_draw_list),
+        bottom to top; at most DRAW_LIMIT entries read (a list longer than that is not a tile's)."""
+        game = self.game()
+        side = self.i32(game + MAP_SIDE)
+        if not (0 <= x < side and 0 <= y < side and 0 <= z < self.levels()):
+            raise ValueError(f"tile {(x, y, z)} is outside the map")
+        tile = self.u32(game + TILES) + TILE_SIZE * ((z * side + y) * side + x)
+        begin, end = struct.unpack("<II", self.read(tile + TILE_DRAW_LIST, 8))
+        if end < begin or (end - begin) > DRAW_ENTRY * DRAW_LIMIT:
+            raise RuntimeError(f"tile {(x, y, z)}: a draw list from {begin:#x} to {end:#x}")
+        return decode_draw_list(self.read(begin, end - begin) if end > begin else b"")
+
+    def tile_objects(self, x, y, z=0):
+        """E09 T75 (batch TWN-8c): the objects a tile's draw list holds, bottom to top (the Hole a
+        dig places, class 124; the Grail object, 36): [{object, anchor, cell (dx, dy), layer,
+        picture (the template's DEF), class, subclass}] (`objects`' fields by the entry's index)."""
+        objects = self.objects()
+        out = []
+        for entry in self.tile_draw_list(x, y, z):
+            found = objects[entry["object"]] if entry["object"] < len(objects) else {
+                "anchor": None, "picture": "", "class": -1, "subclass": -1}
+            out.append({"object": entry["object"], "anchor": found["anchor"],
+                        "cell": (entry["dx"], entry["dy"]), "layer": entry["layer"],
+                        "picture": found["picture"], "class": found["class"],
+                        "subclass": found["subclass"]})
+        return out
+
     def camp(self, x, y, z=0):
         """A Refugee Camp's two words on its entrance tile (E08 T90, E10-9; visit_refugee_camp
         0x4A4600: the tile's word +0x0 the count, its subclass +0x22 the creature): {tile, word,
@@ -3221,6 +3255,17 @@ def decode_piece_order(raw, faction):
 def mark_colours(mark):
     """E09 T75: the colours (0 to 7) whose bit an obelisk's mark byte holds, ascending."""
     return [c for c in range(8) if mark >> c & 1]
+
+
+def decode_draw_list(raw):
+    """E09 T75 (batch TWN-8c): a tile's draw-list entries from their bytes (DRAW_ENTRY each, a
+    trailing part ignored), bottom to top: [{object (the map object's index), dx, dy (the cell
+    from the object's anchor: the byte's low and high nibble), layer}]."""
+    out = []
+    for at in range(0, len(raw) - len(raw) % DRAW_ENTRY, DRAW_ENTRY):
+        index, cell, layer = struct.unpack_from("<HBB", raw, at)
+        out.append({"object": index, "dx": cell & 0xF, "dy": cell >> 4, "layer": layer})
+    return out
 
 
 def with_bits48(raw, marks):
