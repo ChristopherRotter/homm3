@@ -342,6 +342,37 @@ unless said, two runs each:
 | GAM-3-6 | Impossible, a computer with three sawmills and three ore pits, days 2 to 8 | its wood income by the day of the week 11, 11, 10, 9, 9, 9, 9 and ore 9, 9, 11, 11, 10, 9, 9 (68 each a week; added: 64) | D-94 |
 | GAM-3-7 | Easy and Expert, a computer's town with a Village Hall | its gold income 375 and 625 | §1.4 (the wiki agrees) |
 
+### 6.1 The outcome (E10 T16, 2026-12-05)
+
+Run on the capture harness (Complete 4.0 `Heroes3.exe` under Wine, without HD), five parts, two
+runs each (E10 decision 62: two worker sub-agents): **a** Rebellion (shipped), Red on Random, twelve
+new games (row 1); **b** a writer's map, Red's two heroes, Artifact (row 2); **c** Arrogance
+(shipped) on Artifact, then Rebellion, Begin (row 3); **d** a writer's map in a hot seat, Red Mild and
+Blue Severe, both Gold, days 1 and 2 (rows 4, 5); **e** a writer's map, a single scenario, Blue the
+computer's (an Inferno town with its Village Hall alone, its eight heroes walled in, three sawmills
+and three ore pits flagged), Impossible days 2 to 8, then Easy and Expert day 2 (rows 6, 7). Specs
+`experiments/specs/E10-batch-GAM-3{b,d,e}.toml` (a and c play shipped maps), recipes
+`clients/capture/batches/E10-batch-GAM-3{a..e}.toml`, results `experiments/results/E10-batch-GAM-3{a..e}.md`
+and `…-run2.md`. The runs differ only in their draws (the bonus's kind and amount, Rebellion's
+Random town, the computer's drawn bonus). **Every row as read.**
+
+| Row | Part | Verdict | What the original did | Rules |
+|---|---|---|---|---|
+| GAM-3-1 | a | as read (D-91) | 24 games without a hero on Random: 9 Gold, 15 Resource, no Artifact (VCMI's three-way draw would give none in 24 with about 6 × 10⁻⁵); each Resource its faction's (Rebellion's Red town Random, drawn anew each game: Dungeon +3 sulfur, Castle +8 wood and ore, Conflux +5 mercury …), each Gold 500 to 1 000; the treasury Normal's row plus it | GAM-BON-001, -002, -003 |
+| GAM-3-2 | b | as read (D-92) | the first hero the first placed (GAM-3-2, of the higher type; the hero list in type order: GAM-3-2b first); its treasure (Speculum, Legs of Legion) in misc 1, its first worn position that takes it; nothing on the other | GAM-BON-004 |
+| GAM-3-3 | c | as read (A-66) | Artifact kept on Rebellion before Begin; Red's drawn bonus Artifact (game +0x1F864 0), no hero, no artifact, the treasury Normal's row (20, 10, 20 000) | GAM-BON-004, GAM-RES-002 (`ADV-QUIRK-70`) |
+| GAM-3-4 | d | as read (D-93, A-65, 53 bits) | Mild: 17 wood and ore, 8 of each rare, 20 700 → 17 595, 20 900 → 17 765; Severe: 14, 7, 20 900 → 14 629 and 20 800 → 14 559, one below 70 % | GAM-HCP-001, GAM-BON-002 (`ADV-QUIRK-69`) |
+| GAM-3-5 | d | as read (D-93, A-65) | day 2's income: wood 2 → 1, crystal 1 → 0 for both; Red's town 500 → 425; Blue's 2 850 → 1 994; each treasury day 1's plus it | GAM-HCP-002 (`ADV-QUIRK-69`) |
+| GAM-3-6 | e | as read (D-94) | Impossible: wood by weekday 1 to 7 (day 8, then days 2 to 7) 11, 11, 10, 9, 9, 9, 9, ore 9, 9, 11, 11, 10, 9, 9: 68 a week each (the added sum's 64 refuted); the town's 500 gold → 750 (× 1.5; 1 500 from day 3 after its Town Hall); Red, human, 500; the computer's start Impossible's computer row (15, 7, 10 000) | GAM-DIF-001, -002, GAM-RES-002 |
+| GAM-3-7 | e | as read (§1.4) | day 2's gold 375 on Easy (× 0.75), 625 on Expert (× 1.25); wood and ore 6 and 6 on Easy (no raise), 9 and 8 on Expert | GAM-DIF-001, -002 |
+
+**Not predicted** (nothing for the engine): the computer built a building a day (a Tavern on day 1,
+its Town Hall on day 2 …), no Marketplace or Silo, hired no hero (eight held), and its first hero
+left its list on its day-5 turn (no battle; not followed: no income read depends on it); its chosen
+faction (+0x1F6B0) read 6 while its town is an Inferno, the record of a colour whose map gives no
+main town (the scenario's drawn town; the Resource bonus reads it, as §1.3 says, and the engine's
+GAM-BON-003 its resolved faction, TWN-SET-001).
+
 ## 7. The interfaces' sketch (for T13b)
 
 - **The setup:** `PlayerSetup` gains `bonus` (Artifact, Gold, Resource, Random) and `handicap`
