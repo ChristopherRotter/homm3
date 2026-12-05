@@ -855,7 +855,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Intended/expected behavior: the original's number: the engine multiplies by the 53-bit double exactly (`h3_kernel::arith::X87`, no float).
 - Impact: one gold less for some handicapped amounts, at the start and on some days; never a resource.
 - Community status: not documented (the wiki gives 30 % off, rounded down).
-- Sources: code reading, survey `E10-bonus.md` §1.6 (A-65; the counts by an exhaustive comparison of the 53-bit product with the exact fraction).
+- Sources: code reading, survey `E10-bonus.md` §1.6 (A-65; the counts by an exhaustive comparison of the 53-bit product with the exact fraction); confirmed by batch GAM-3's rows 4 and 5 (E10 T16, `experiments/results/E10-batch-GAM-3d.md`: Severe's 20 900 → 14 629 and 20 800 → 14 559 at the start, 2 850 → 1 994 a day).
 - Flag: none (the original's arithmetic, harmless)
 - Defaults: the original's in every profile
 - Regression test: `crates/h3-game/src/tests/start.rs`, `severes_share_truncates_one_below_seventy_percent_for_some_amounts` and the property `the_handicaps_cut_equals_the_53_bit_product`; the day's: `crates/h3-game/src/tests/income.rs`, `severes_day_gold_truncates_one_below_seventy_percent_for_some_sums` and the property `the_factors_equal_the_exact_rational_products`
@@ -868,7 +868,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Intended/expected behavior: the original's: the engine accepts the choice, draws nothing, gives nothing, and keeps the drawn bonus Artifact; the shell offers what the original offers (Artifact skipped for a colour with no hero, E27 §3.14).
 - Impact: none for a player choosing through the original's screen; a host that sets Artifact for a colour with no hero gives it nothing.
 - Community status: not documented.
-- Sources: code reading, survey `E10-bonus.md` §1.2 and §4 (A-66); the census of the 159 shipped maps (§3: 28 colours start without a hero).
+- Sources: code reading, survey `E10-bonus.md` §1.2 and §4 (A-66); the census of the 159 shipped maps (§3: 28 colours start without a hero); confirmed by batch GAM-3's row 3 (E10 T16, `experiments/results/E10-batch-GAM-3c.md`: Arrogance on Artifact, then Rebellion: no hero, nothing given, the drawn bonus Artifact).
 - Flag: none (nothing to give)
 - Defaults: the original's in every profile
 - Regression test: `crates/h3-game/src/tests/start.rs`, `an_artifact_bonus_without_a_hero_gives_nothing_and_stays_artifact`

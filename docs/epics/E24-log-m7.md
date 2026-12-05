@@ -197,3 +197,23 @@ and one still; nothing of ours drawn (T2).
   that did nothing (an open point for T3: the situation's hand-written garrison hero suspected).
 - **Checked:** every sequence's second run `ok`, the still's too, and T1b2a's ten run again with
   the overdue wait, all `ok`; `python3 -m unittest test_h3map test_h3drive`; the scoped verify.
+
+### M7 T2a — the town screen's view drawn at the stills (2026-12-05)
+
+On `map-client/e24-m7-t2a` (from `master` after T1b2b's #1433). The view of every still exact.
+
+- **Cut at the start:** T1b2b was found merged (#1433); T2 offered in three (T2a the view at the
+  stills, T2b the panel at the stills, T2c the sequences, cut again at its start), taken by the
+  user, T2a this session.
+- **Built** (design §7.14): `h3_map_view::town` (the table, `View::load`, `View::step`,
+  `step_index`), `h3-map-view town <kept> --out <png>` (`h3_map_client::town`: the pieces
+  checked against the kept ones, a difference a failure). The harness (common, additive): the
+  stills' live parts keep their view's digest (`town_view_digest`, `view`), `drawn` draws the
+  town stills (`drawn_town`: the view `exact` or not, ours against `town/kept/drawn.txt`); the
+  runbook's "The town screen's stills" and "Which captures a change needs".
+- **Recorded:** the 28 stills captured again (every whole digest as recorded, `ok`), their
+  `view` kept; ours' view exact in all 28 at the first draw that ran (the background's name
+  holds its extension: the one fix); `drawn --record` for the 28.
+- **Checked:** the unit tests (the tables, the pieces' frames, the clock, every kept still's
+  pieces), fmt, clippy, `clients/scripts/check.sh`, `python3 -m unittest test_h3map`, the scoped
+  verify with the originals.

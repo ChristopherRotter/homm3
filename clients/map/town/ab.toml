@@ -5,7 +5,7 @@
 # display pieces of `town_screen_pieces` 0x5C33F0's table 0x5C34A8; the halls' companions of
 # `hall_companions`, `town_build`'s switch 0x5BEC50), maintained as source afterwards.
 # Identifiers and numbers only (ADR-0009). The format is *provisional* (M7's review list): read
-# by nothing yet; T2 merges it into the map's asset tables or keeps it beside them.
+# by `h3_map_view::town` since M7 T2a, beside the map's asset tables (`clients/map/assets/`).
 #
 # Per faction (`index` the game's faction 0 to 8): `background` the view's picture at (0, 0);
 # `display` the pieces the screen builds at every opening, always standing (none of them in the

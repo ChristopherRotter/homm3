@@ -496,7 +496,10 @@ class Game:
             for old in maps.iterdir():
                 if old.is_file():
                     old.unlink()
-            shutil.copy(map_path, maps / Path(map_path).name)
+            # E10 T16 (batch GAM-3-3): a list of maps puts them all into Maps/ (the scenario
+            # list's selection then picks one, h3drive.select_map).
+            for one in ([map_path] if isinstance(map_path, (str, Path)) else map_path):
+                shutil.copy(one, maps / Path(one).name)
         # A game left running (an earlier run's `--keep`, an interrupted batch) takes the display
         # and makes the dumps unreadable: end it first (E17 H2).
         subprocess.run(["wineserver", "-k"], env=env(), check=False)
@@ -800,6 +803,135 @@ def gold_bonus(game, players=2):
     if bonuses.count(h3mem.BONUS_GOLD) != players or wrong:
         raise RuntimeError(f"the starting bonuses read {bonuses} (1 Gold, 0 Artifact, 2 Resource, "
                            f"3 Random), not Gold for {players} players: a click was lost")
+
+
+# E10 T16 (batch GAM-3): the hot seat's handicap on the first row (clients/layouts/shell.toml
+# `[scenario.advanced]` `handicap`, id 207 at [110, 151], size [50, 24]: its centre; a row's step
+# BONUS_RIGHT's), the scenario list's Show Available Scenarios and its first row's point with the
+# rows' step (the shell's `adv-single-maps` recipe, shell/advanced.toml).
+HANDICAP_BUTTON = (135, 163, 50)
+SCENARIOS_BUTTON = (514, 91)
+LIST_ROW = (216, 135, 25)
+COLOUR_NAMES = ("red", "blue", "tan", "green", "orange", "purple", "teal", "pink")
+
+
+def parse_starts(starts):
+    """E10 T16: a recipe's or spec's `start` entries (`[[map.start]]`'s shape: `colour`, `bonus`
+    "artifact", "gold", "resource" or "random", `handicap` "none", "mild" or "severe", at least
+    one of them; a colour named once) as {colour index: {"bonus": code, "handicap": code}} by the
+    game's codes (h3mem.BONUS_NAMES, HANDICAP_NAMES)."""
+    import h3mem
+
+    found = {}
+    for start in starts or []:
+        colour = str(start.get("colour", "")).lower()
+        if colour not in COLOUR_NAMES:
+            raise ValueError(f"start: unknown colour {start.get('colour')!r}")
+        if set(start) - {"colour", "bonus", "handicap"}:
+            raise ValueError(f"start: unknown keys {sorted(set(start) - {'colour', 'bonus', 'handicap'})}")
+        index = COLOUR_NAMES.index(colour)
+        if index in found:
+            raise ValueError(f"start: {colour} named twice")
+        want = {}
+        for part, names in (("bonus", h3mem.BONUS_NAMES), ("handicap", h3mem.HANDICAP_NAMES)):
+            if part in start:
+                if str(start[part]).lower() not in names:
+                    raise ValueError(f"start: {colour}'s unknown {part} {start[part]!r}")
+                want[part] = names.index(str(start[part]).lower())
+        if not want:
+            raise ValueError(f"start: {colour} chooses no bonus or handicap")
+        found[index] = want
+    return found
+
+
+def choose_starts(game, starts, opened=False):
+    """E10 T16 (batch GAM-3): each named colour's starting bonus and handicap pressed in the
+    scenario list's advanced options (opened first unless `opened`), generalising `gold_bonus`:
+    the colour's row is its place among the colours that play in the selected map
+    (`h3mem.scenario_selected`); its bonus's right arrow is clicked until its record reads the
+    bonus (at most four clicks: the arrows step modulo 4, skipping Artifact for a colour without a
+    hero and Resource under a Random town), its handicap's caption button until it reads the
+    handicap (at most three: none, mild, severe; enabled in the hot seat and network play only).
+    Every click must change that colour's record and no other's (a disabled button or another
+    colour's row stops the run), and every choice is checked in memory at the end
+    (`h3mem.scenario_records`). Returns the eight colours' records as read then."""
+    import h3mem
+
+    wanted = parse_starts(starts)
+    mem = h3mem.Mem()
+    if not opened:
+        game.click(*ADVANCED_OPTIONS, 1.0)
+    rows = h3mem.scenario_selected(mem)["colours"]
+    for colour, want in wanted.items():
+        name = COLOUR_NAMES[colour]
+        if colour not in rows:
+            raise RuntimeError(f"start: {name} does not play in the selected map (its colours: "
+                               f"{', '.join(COLOUR_NAMES[c] for c in rows)})")
+        row = rows.index(colour)
+        for part, (x, y, step), at, tries in (("bonus", BONUS_RIGHT, 0, 4),
+                                               ("handicap", HANDICAP_BUTTON, 1, 3)):
+            if part not in want:
+                continue
+            for _ in range(tries):
+                now = h3mem.scenario_records(mem)
+                if now[colour][at] == want[part]:
+                    break
+                game.click(x, y + step * row, 0.5)
+                after = h3mem.scenario_records(mem)
+                changed = [c for c in range(8) if after[c] != now[c]]
+                if changed != [colour]:
+                    raise RuntimeError(
+                        f"start: {name}'s {part} button (row {row}) changed "
+                        f"{', '.join(COLOUR_NAMES[c] for c in changed) or 'nothing'}: a disabled "
+                        "button, a lost click or another colour's row")
+    got = h3mem.scenario_records(mem)
+    for colour, want in wanted.items():
+        read = dict(zip(("bonus", "handicap"), got[colour]))
+        if any(read[part] != code for part, code in want.items()):
+            raise RuntimeError(f"start: {COLOUR_NAMES[colour]} reads {starts_text({colour: got[colour]})}"
+                               f", not {', '.join(f'{p} {code_name(p, c)}' for p, c in want.items())}"
+                               " (the arrows skip Artifact without a hero, Resource under a Random "
+                               "town)")
+    return got
+
+
+def code_name(part, code):
+    """E10 T16: a bonus's or handicap's name by its code (the code itself when out of range)."""
+    import h3mem
+
+    names = h3mem.BONUS_NAMES if part == "bonus" else h3mem.HANDICAP_NAMES
+    return names[code] if 0 <= code < len(names) else str(code)
+
+
+def starts_text(records, colours=None):
+    """E10 T16: scenario records ({colour: (bonus, handicap)}) as `red bonus artifact, handicap
+    none; blue …`, the given colours only (default all of them)."""
+    return "; ".join(f"{COLOUR_NAMES[c]} bonus {code_name('bonus', records[c][0])}, handicap "
+                     f"{code_name('handicap', records[c][1])}"
+                     for c in (records if colours is None else colours))
+
+
+def select_map(game, file_name):
+    """E10 T16 (batch GAM-3-3): selects the map `file_name` in the scenario list: the list shown
+    (Show Available Scenarios), its rows clicked from the first until the selected record's shown
+    name or file name is the file's (its stem, case ignored; at most eight rows: the run's Maps/
+    holds a few), then the advanced options shown (the list hidden). Returns the selection
+    (`h3mem.scenario_selected`)."""
+    import h3mem
+
+    mem = h3mem.Mem()
+    stem = Path(file_name).stem.lower()
+    game.click(*SCENARIOS_BUTTON, 1.0)
+    x, y, step = LIST_ROW
+    seen = []
+    for row in range(8):
+        game.click(x, y + step * row, 0.6)
+        found = h3mem.scenario_selected(mem)
+        seen.append(found["name"])
+        if stem in ((found["name"] or "").lower(), Path(found["file"] or "").stem.lower()):
+            game.click(*ADVANCED_OPTIONS, 1.0)
+            return found
+    raise RuntimeError(f"select: no row of the scenario list is {file_name} (seen: {seen})")
 
 
 def to_scenario(game, gold=False, seed=None):

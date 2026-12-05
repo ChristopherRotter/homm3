@@ -343,7 +343,8 @@ today (`MCL-STUB-7`, narrowed per window).
   with the user: T1a the creature dialog and one message box in `h3-ui`, **done** 2026-12-04; T1b
   the creature dialog on the map and the split dialog, cut into T1b1 the creature dialog with its
   facts, **done** 2026-12-04 (two parts: the facts at protocol v108, then eight recordings exact,
-  MCL-Q200), and T1b2 the split dialog; T1c the army dialog and Leave Guards); T2 the
+  MCL-Q200), and T1b2 the split dialog, **done** 2026-12-05 (fifteen recordings exact); T1c the
+  army dialog and Leave Guards); T2 the
   recruit dialog; T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
@@ -407,7 +408,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   T1b1", design §7.12, and T1b2 the sequences, cut by the user into T1b2a the harness's sequences,
   the view's and the panel's, **done** 2026-12-04: the log's "M7 T1b2a", design §7.13, and T1b2b
   the switches, Space, the closing and the music, **done** 2026-12-04: the log's "M7 T1b2b",
-  design §7.13's "T1b2b"); T2 the town screen drawn and animated as recorded;
+  design §7.13's "T1b2b"); T2 the town screen drawn and animated as recorded (cut by the user
+  into T2a the view at the stills, **done** 2026-12-05: the log's "M7 T2a", design §7.14; T2b the
+  panel at the stills; T2c the sequences);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -675,4 +678,5 @@ here.
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the
   pieces in the drawing order (building, DEF, place, outline), generated once from the
-  executable's tables and kept as source; beside the map's asset tables until T2 places it.
+  executable's tables and kept as source; kept beside the map's asset tables at T2a, read by
+  `h3_map_view::town` (design §7.14).

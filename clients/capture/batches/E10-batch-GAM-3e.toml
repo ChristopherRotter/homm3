@@ -1,0 +1,92 @@
+# E10 batch GAM-3, part e, played by the capture harness (E10 T16; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-3e.toml as steps. A single scenario (one player's name: Red human,
+# Blue the computer's), three games. Game 1 on Impossible (GAM-3-6): day 1's records, nothing
+# clicked (`read`), then End Turn to each day 2 to 8 (`to_day`), Red never moving, Blue's day's
+# income read on Red's turn with its treasury, its town's buildings, its heroes and the date.
+# Games 2 and 3 (GAM-3-7): the map started anew on Easy, then on Expert (each `new_game` step's own
+# `difficulty`), End Turn to day 2, the same reads.
+#
+# The reads: `start:blue` (game +0x1F864 the drawn bonus, +0x1F6A8 the handicap, +0x1F6B0 the
+# faction, +0x1F844 the first hero), `income:<colour>` (player +0x108, computed at each day's start
+# for every player not defeated), `resources:blue` (player +0x9C, live), `town:7,7:built` (BT's
+# built buildings, +0x150), `hero_list:blue` (player +0x8), `date`, `difficulty`.
+
+spec = "experiments/specs/E10-batch-GAM-3e.toml"
+players = ["Red"]
+difficulty = "impossible"
+
+# --- game 1: Impossible, days 1 to 8 -----------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-3-6"
+read = true
+record = { "day 1, Blue's start (bonus, handicap, faction, first hero); its treasury" = ["text:start: ", "start:blue", "text:treasury: ", "resources:blue"], "day 1, Blue's income; BT's buildings; Blue's heroes" = ["text:income: ", "income:blue", "text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 2
+record = { "day 2, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 2, Red's income (a human, no factor)" = "income:red", "day 2, Blue's treasury" = "resources:blue", "day 2, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 3
+record = { "day 3, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 3, Blue's treasury" = "resources:blue", "day 3, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 4
+record = { "day 4, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 4, Blue's treasury" = "resources:blue", "day 4, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 5
+record = { "day 5, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 5, Blue's treasury" = "resources:blue", "day 5, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 6
+record = { "day 6, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 6, Blue's treasury" = "resources:blue", "day 6, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 7
+record = { "day 7, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 7, Blue's treasury" = "resources:blue", "day 7, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+[[step]]
+encounter = "GAM-3-6"
+end_turn = true
+to_day = 8
+record = { "day 8, Blue's income; the date" = ["text:income: ", "income:blue", "text:date: ", "date"], "day 8, Blue's treasury" = "resources:blue", "day 8, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+# --- game 2: Easy, day 2 --------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-3-7"
+new_game = true
+difficulty = "easy"
+
+[[step]]
+encounter = "GAM-3-7"
+end_turn = true
+to_day = 2
+record = { "Easy, day 2, Blue's income; the difficulty; the date" = ["text:income: ", "income:blue", "text:difficulty: ", "difficulty", "text:date: ", "date"], "Easy, day 2, Blue's treasury" = "resources:blue", "Easy, day 2, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }
+
+# --- game 3: Expert, day 2 ------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-3-7"
+new_game = true
+difficulty = "expert"
+
+[[step]]
+encounter = "GAM-3-7"
+end_turn = true
+to_day = 2
+record = { "Expert, day 2, Blue's income; the difficulty; the date" = ["text:income: ", "income:blue", "text:difficulty: ", "difficulty", "text:date: ", "date"], "Expert, day 2, Blue's treasury" = "resources:blue", "Expert, day 2, BT's buildings; Blue's heroes" = ["text:BT built: ", "town:7,7:built", "text:heroes: ", "hero_list:blue"] }

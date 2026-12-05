@@ -1605,3 +1605,40 @@ from a script of End Turns, the choices set in the file's `[[players]]` and re-r
 (seeds by a throwaway test of the draws). Every other golden unchanged; the bot reports unchanged.
 
 **Not measured:** no hot path changed (the views' two fields, the begin's setup).
+
+### Increment 3, round 6: T16, batch GAM-3 (2026-12-05, `adventure/e10-t16`, `cross-lane`)
+
+**Baseline:** `master` 58deedf (T15c's #1434 merged; CI's run on it in progress at the start, the
+setup's duplicate full run stopped, the skill's rule). The user's computer was connected at the
+start: the 58 files of the Wine set staged (every SHA-256 equal to `staged-sums-2026-11-25.txt`),
+the saves and the `sod-install` texts; the PC was not needed after that. Wine and the harness set
+up by `clients/capture/setup.sh`. **The user (decision 62)**, asked at the start with the cut into
+the start (T16a, rows 1 to 4) and the income (T16b, rows 5 to 7): T16 whole, by workers.
+
+- **Two workers, one after the other** (the runner kept their reports and scored): the first built
+  the harness's additions and ran parts 3a to 3d (rows GAM-3-1 to -5; 75 minutes), the second part
+  3e (rows 6, 7; 13 minutes, no harness change). No variant: rows 1 and 3 on the shipped Rebellion
+  and Arrogance themselves. Part 3e's computer holds eight placed heroes (the most a player may
+  have), so a Tavern built on day 1 hires none with Estates or a gold specialty before the reads.
+- **The outcome** (survey `E10-bonus.md` §6.1): **every row as read.** D-91 (24 games without a
+  hero on Random: 9 Gold, 15 Resource, no Artifact), D-92 (the treasure on the first placed hero,
+  its first worn position), A-66 (`ADV-QUIRK-70`: Artifact kept across the map change, nothing
+  given, the drawn bonus Artifact), D-93 and A-65 (`ADV-QUIRK-69`: Severe's 20 900 → 14 629, 20 800
+  → 14 559, a day's 2 850 → 1 994; Mild's 85 %; the six resources' cut), D-94 (Impossible's wood
+  and ore compounded, 68 a week each, by weekday 11, 11, 10, 9, 9, 9, 9 and 9, 9, 11, 11, 10, 9,
+  9), the gold factors 375, 625, 750 on a town's 500. Not predicted: the computer's chosen faction
+  record (+0x1F6B0) is the scenario's drawn town when the map gives it no main town (§1.3's reading;
+  nothing for the engine).
+- **Rules `verified`** with the results as sources: GAM-BON-001 to -004, GAM-HCP-001, -002,
+  GAM-DIF-001, -002, GAM-RES-002. The ledger's `ADV-QUIRK-69` and `-70` cite their rows.
+- **The harness** (`clients/capture/`, common): each colour's bonus and the hot seat's handicap
+  pressed from a recipe's `start` or the spec's `[[map.start]]`, each click checked to change only
+  its colour's record, the choices checked before Begin and the handicaps after it; `pick` (maps
+  selected in the scenario list in turn, each confirmed in memory by name); `maps` (shipped maps
+  copied into the run's `Maps/`, the template built from the recipe, the map's opening boxes
+  closed); a `read = true` step; the reads `start:chosen`, `start:<colour>[:part]` (the drawn
+  bonus, the handicap, the chosen faction, the first hero), `resources:<colour>`,
+  `hero_list:<colour>`; the README's paragraph; 8 new unit tests (91 pass). A trap added to the
+  README: `compare` keys a record by its label up to the first colon (so the labels hold none);
+  the fresh sandbox needed the disk check's ballast (the README's "Traps").
+- **Index row:** `docs/experiments/README.md`'s batch table (the battle lane's file, `cross-lane`).

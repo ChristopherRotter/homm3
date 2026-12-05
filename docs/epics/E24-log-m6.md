@@ -145,3 +145,25 @@ cut in two), no engine change.
 - **Checked:** clients `check.sh`; the map's `h3map.py drawn` (no change but the new recordings);
   `test_h3map` (the entries, the digests).
 
+
+### M6 T1b2 — the split dialog (2026-12-05)
+
+On `map-client/e24-m6-t1b2` (the whole of T1b2 in one, the user's choice at its start over a cut
+in two: read and built, then recorded), no engine change.
+
+- **Read** (design §6.2; `docs/exe/map.toml`): `split_dialog_create` 0x449790 whole (now read),
+  its procedure `split_dialog_proc` 0x44A180 and the bar's callback `split_dialog_scrolled`
+  0x4496C0 (both new), `split_dialog` 0x449E90 again; the edit's set text 0x5BB950 (the caret to
+  the end) and `edit_key`'s tail (every key it takes becomes 0x200/0xC).
+- **Ours:** `h3_ui::split` (common, additive: the dialog's items, its bar, its two edits, its OK
+  and Cancel; `Split::keep` the bounds) and `h3_ui::edit::Edit::set_text`; `h3_map_view::split`
+  (`of`, `open`, `Open::command`: the OK's counts as the engine's `Move` or `Split`); the layout's
+  `[split]`; the keys `split.title` and `split.cancel` (GENRLTXT 257, 258); `h3-map-view split`
+  (`h3_map_client::split`, the game begun by `creature::begin`, now shared with `creature`).
+- **The harness** (`h3map.py split`, the runbook's "The split dialog"; `drawn` runs its
+  `--drawn`): the slot selected, the split button, the target clicked; the inputs (hover, click,
+  press, move, release, type, key) with the frozen clock stepped after each; a kept pointer's
+  cursor masked; once closed the hero's army compared.
+- **Recorded:** fifteen recordings (`clients/map/split/set.toml`), all exact at the first round,
+  recorded again with `--record`. Design §6.2, "Recorded".
+- **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.

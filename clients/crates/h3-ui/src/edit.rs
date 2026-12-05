@@ -242,6 +242,14 @@ impl Edit {
         self.focused = focused;
     }
 
+    /// The text replaced (the message 0x200/3, the edit's `set text` 0x5BB950; E24 M6 T1b2: the
+    /// split dialog's counts): the caret at its end, the focus kept; the limit not checked (a
+    /// later key is refused while the text and its terminator reach it).
+    pub fn set_text(&mut self, text: &str) {
+        self.text = String::from(text);
+        self.caret = text.chars().count();
+    }
+
     /// A key down (`edit_key` 0x5BAC50): whether the edit took it (its dialog's hotkeys get the
     /// others, and every key while it has no focus).
     pub fn key(&mut self, scan: Scan) -> bool {
