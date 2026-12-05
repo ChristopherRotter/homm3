@@ -150,10 +150,10 @@ fn the_selection_frames_are_the_place_s_or_split_s() {
         split(Some(Place::Slot(0))),
         &mut shown,
     );
-    let on: alloc::vec::Vec<u16> = (0..SLOTS).filter(|&s| frame(&shown, s)).collect();
+    let on: vec::Vec<u16> = (0..SLOTS).filter(|&s| frame(&shown, s)).collect();
     assert_eq!(on, [1, 2, 4, 5, 6]);
     frames(Bar::Lower, Some(&army), split(None), &mut shown);
-    let on: alloc::vec::Vec<u16> = (0..SLOTS).filter(|&s| frame(&shown, s)).collect();
+    let on: vec::Vec<u16> = (0..SLOTS).filter(|&s| frame(&shown, s)).collect();
     assert_eq!(on, [0, 1, 2, 4, 5, 6]);
     // No army: every slot empty.
     frames(Bar::Upper, None, split(None), &mut shown);
