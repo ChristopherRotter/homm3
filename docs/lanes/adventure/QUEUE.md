@@ -19,6 +19,7 @@ then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02
 
 ## Inbox
 
+- 2026-12-05 (the town lane, E09 T75, `town/e09-t75`, `cross-lane` with the user's consent, E09 decision 293; **for your review, nothing to do**): `h3-map`'s `writer.rs`: `PLAIN_OBJECTS` takes the Grail (36) and the Obelisk (57) (59 classes), new `GRAIL_OBJECT` and `OBELISK_OBJECT`; `write_placed` writes a Grail's body as its radius 0 (the game buries the Grail on its tile); `validate_plain` refuses a Grail's subclass other than 0; test `tests/prisons.rs` `the_grail_and_an_obelisk_read_back_with_their_bodies`. For experiment maps (batch TWN-8); the import of both stays E09 T77b's (map import v33).
 - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for your planning, nothing
   to act on yet**): E24 M8 moves the map's pictures to the server (an ADR amending ADR-0020 point
   8, E24 M8 T2's draft, for your review first): the import keeps what the pictures need (each
