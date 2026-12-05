@@ -5171,3 +5171,57 @@ On `map-client/e24-m5-t12` (`cross-lane`: the client lane's `h3-battle-client`, 
   `master` (#1421's income left Judgement Day's pin as it was): every test, coverage one region
   short (a sighted hero with no mouse-over: the test's case added, `h3-map-view` 100 % again);
   the server and map-client scoped verifies (only `check-lane`), `check-lane --cross-lane` ok.
+
+### M5 T12's kit — the fifth hand test's kit (2026-12-05)
+
+On `map-client/e24-m5-closure`, `master` at 58deedf (T12's #1431 merged). The user at the start:
+the kit first, then M5's closure in the same session once the notes are fine. Built
+`h3-client.exe` and `h3-map-view.exe` for Windows (Windows' own DLLs only), their `clients/` data
+and the packs beside them as in the fourth kit: `m5e.cmd`, `m5e-notes.txt`, `m5e/`, zipped as
+`m5e-kit.zip`, attached to the session's chat and unpacked into the user's `clients\out\win\`.
+
+- **The sheet:** (1) the fourth test's game again in play (Judgement Day, Red and Blue humans,
+  seed 0, its moves spelled out day by day): Blue's battle with the Royal Griffins with a cast,
+  its start without the hiccup (T12b) and the cursor after it (T12c: the two cursor lines in
+  `m5e.txt`, F9 if it is unseen), Red's hero coming into sight in Blue's day-3 walk from its first
+  step (T12a; MCL-Q39 named), the two humans' battle if wanted; (2) optional: the same battle from
+  the shell's Begin, then the System Options there. The "not built yet" list adds part 1's System
+  Options (`h3-map-view play` lends no dialogs).
+
+### M5's fifth hand test — the findings, reproduced, and their cut (2026-12-05)
+
+The user ran `m5e.cmd` on the PC (`m5e-notes.txt`, `m5e.txt`, `m5e-out/` staged). **Part 1**
+(Judgement Day in play, seed 0, run twice): (1) the Royal Griffins turned into Pikemen in the
+map's attack picture; (2) the cursor unseen after the battle, F9 (the drawn cursor) no help: the
+report said `the battle left the hardware cursor made, shown` and `the map's first frame after the
+battle: its hardware cursor set again, shown`, then F9's toggles; the battle's start without
+remark; (3) Red's hero seen in Blue's day-3 walk (T12a), but in Red's turn Blue's moves not
+replayed. **Part 2** aborted: the shell's game gave Blue's hero no spell book (the sheet's
+precondition unchecked). **The user's rule since** (`docs/08-work-process.md`, "Checkpoints",
+#1436): hand tests kept to a minimum; a reported issue reproduced in the sandbox and its fix
+verified there before another kit.
+
+- **Reproduced here:** (1) by a test on the shipped map with the kit's moves: the fight's attack
+  frame 0, not 10 (the Griffins at 21,21 are `AVWmon3.def`, a random monster of subclass 0, and
+  the fight told where the walk stopped took the file's template); (2) by the timeline's live
+  fight where the walk stopped: the cursor hidden from the monster's dissolve on, for good. Not
+  Windows' and not the casts': every fight a monster's zone begins (the third and fourth tests'
+  Griffins too); T12c's lines came before the dissolve. (3) by reading (T11b, §5.50: the original
+  replays nothing at a hand-over): MCL-Q97.
+- **The cut** (the user): **T13** both fixes in one pull request, each with a test failing first,
+  verified by the tests and by the game in the window under Xvfb; MCL-Q97 settled by recording
+  the original's hot-seat hand-over first (a task in the queue); M5 closed after T13 without a
+  sixth kit.
+
+### M5 T13 — the cursor after a zone's fight, a random monster's attack picture (2026-12-05)
+
+On `map-client/e24-m5-t13`. Design §5.54.
+
+- **T13a:** the monster's dissolve after a fight told where the walk stopped (`Then::Visited`)
+  shows the mouse at its end, as the original's dissolves do. Test:
+  `a_live_fight_where_the_walk_stopped_switches_there` (the mouse hidden during the dissolve,
+  shown at 2 000; failed before the fix).
+- **T13b:** that fight's attack picture from the creature the mouse-over's facts hold on the
+  monster's tile (`Hover::became`), the file's template only without them. Test
+  `a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became` (the kit's moves on
+  the shipped map, skipped without it; frame 0 before the fix, 10 after).

@@ -9,23 +9,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `h3-map-client` (its adapters and the `h3-map-view` binary); 56 situations and every sequence and
   scripted game as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which
   captures a change needs"; the scripted ones need `h3` and `h3-server` in the root's
-  `target/debug`). **M5** (hot seat on the adventure map, refined 2026-11-24 at T0; the user's
-  rules there bind every task: **the engine and the server the only authority**, **the shell on
-  top**): T1 to T10 done (the epic's M5 task line; design §5.22 to §5.48); **the third hand test**
-  2026-12-04 (the log's "M5's third hand test") cut by the user into T11a to T11d, all four
-  **done** 2026-12-04, all `cross-lane`: **T11a** (a hero's cast's turn goes on, design §5.49),
-  **T11b** (a two humans' battle keeps the attacker in turn; `HeroSighted`, protocol v104; another
-  human's turn seen live, §5.50), **T11c** (the battle's tracks decoded ahead, a regain keeps a
-  pending track MCL-Q95, the panel's press sample, §5.51), **T11d** (the reachable tiles a monster
-  guards in the engine's `Moves`, protocol v109, the cursor's attack there, MCL-Q37 (a) for them;
-  a hosted dialog's close drawn at once, §5.52). **The fourth hand test** 2026-12-04 (the log's
-  "M5's fourth hand test", kit `m5d`) cut by the user into **T12** (one PR, `cross-lane`), done:
-  a hero the viewer's walk reveals drawn at once (MCL-Q94 (a)), the battle loaded once and its
-  clips decoded ahead (`Ground::reseat`, `Setup::library`), the cursor after a battle reported and
-  set again (Windows only, not reproduced), §5.53. **Next:** the user's call: a short fifth hand
-  test (a kit `m5e`: the revealed hero, the battle's start, the cursor's `battle`/`first frame`
-  lines after a battle with a cast) or M5 archived and the README's E24 row (a `shared/` PR);
-  then **M8 T0** (the queue).
+  `target/debug`). **M5** (hot seat on the adventure map; its rules bind every task: **the engine
+  and the server the only authority**, **the shell on top**): T1 to T12 done (the epic's M5 task
+  line; design §5.22 to §5.53), four hand tests' findings fixed in T9 to T12. **The fifth hand
+  test** 2026-12-05 (kit `m5e`): two findings reproduced here and fixed in **T13** (the cursor
+  after a zone's fight's dissolve, a random monster's attack picture; §5.54; the PR below); the
+  third, MCL-Q97, to a recording of the original (the queue). **Hand tests** (the user,
+  2026-12-05; `docs/08-work-process.md`, "Checkpoints", #1436): kept to a minimum; a reported
+  issue reproduced here and its fix verified here before another kit. **Next:** M5's closure once
+  T13 merges, without a sixth kit (the branch `map-client/e24-m5-closure` holds a draft made
+  before the fifth test: rebuild it from `master`), then the MCL-Q97 recording and **M8 T0** (the
+  queue).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M5 and M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -33,15 +27,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95, Q96 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95 to Q97 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
-  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike).
+  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`. Next ids **MCL-Q97**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): **#1431** (`map-client/e24-m5-t12`, T12, `cross-lane`):
-  watch it until it merges (#1425, the kit's docs, merged). The review branches
-  `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
+  `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
+- **Open pull requests** (2026-12-05): **#1436** (`shared/hand-tests`, the user's hand-test rule)
+  and T13's (`map-client/e24-m5-t13`): watch both until they merge. Not for merging: the draft
+  branches `map-client/e24-m5-closure` and `shared/e24-m5-closure` (made before the fifth test),
+  the review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
@@ -66,6 +61,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-05, E24 M5's fifth hand test and T13** (the user: the kit, then the closure; after
+  the test: issues reproduced here before any new kit). Kit `m5e` (master 58deedf) on the PC;
+  the user's notes staged. The cursor after a zone's fight and the Griffins drawn as Pikemen
+  reproduced by tests (both failing first) and fixed; the window under Xvfb checked; MCL-Q97 to
+  a recording. #1436 (the rule), T13's PR. M5's closure drafted on its branches, not opened.
+
 - **2026-12-05, E24 M5 T12** (the fourth hand test read and cut with the user: one `cross-lane`
   PR). Its files staged first. T12a on the kit's record (Red's hero now sighted by Blue's walk);
   T12b measured on the kit's game (release): the hand-over's 135 ms load and start and the clips
@@ -76,13 +77,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   Windows, its sheet for T11a to T11d; zipped, sent in the chat and unpacked into the user's
   `clients\out\win\` through the PC's bridge (a commit takes the chat's file: `SendUserFile`
   first). Docs only; #1425.
-
-- **2026-12-04, E24 M5 T11d** (the user at the start: both findings in one `cross-lane` pull
-  request; MCL-Q37 (a) for the guarded tiles). The PC's originals and the third kit's files
-  staged first. Read: play's cursor took a record start's guard bits (none) and the engine's
-  `Moves` told no guard; after a hosted dialog's close the loop waited for input (250 ms with
-  nothing due) before the whole redraw (the kit's log: a frame 253.5 ms late). Built:
-  `Moves::guarded` (v109, from `guard_of`), `Reach::guarded`, `Hover::cursor_by`'s guarded tiles,
-  `window::wait_ms`. Tests; `h3shell.py drawn` (0 not as recorded), `h3map.py drawn` (every
-  situation and sequence the same, the 20 scripted ones with the engine's binaries), `check.sh`
-  with the originals, the server scoped verify, `check-lane --cross-lane`; #1419.
