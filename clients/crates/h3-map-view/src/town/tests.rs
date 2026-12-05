@@ -94,11 +94,11 @@ fn a_town_without_a_view() {
     let table = small(0, &[[5, 0]]);
     let none = |_: &str| None;
     assert_eq!(
-        View::load(&table, 1, town(&[], &[]), none),
+        View::load(&table, 1, town(&[], &[]), &none),
         Err(ViewError::Faction(1))
     );
     assert_eq!(
-        View::load(&table, 0, town(&[], &[]), none),
+        View::load(&table, 0, town(&[], &[]), &none),
         Err(ViewError::Def("d5".into()))
     );
     assert_eq!(
@@ -116,7 +116,7 @@ fn the_view_draws_its_background_then_the_shown_pieces_in_order() {
     // town_screen_frame_step 0x5D33B1: the background at (0, 0), then every piece in the drawing
     // order; a hidden one draws nothing (town_screen_piece_draw's +0x18).
     let table = small(2, &[[7, 10], [9, 20], [5, 30]]);
-    let mut view = View::load(&table, 2, town(&[5, 7], &[5, 7]), |_| Some(1)).unwrap();
+    let mut view = View::load(&table, 2, town(&[5, 7], &[5, 7]), &|_| Some(1)).unwrap();
     assert_eq!(view.background, "Back.pcx");
     assert_eq!(
         view.pieces.iter().map(|p| p.shown).collect::<Vec<_>>(),
@@ -152,7 +152,7 @@ fn an_animation_draws_frame_0_under_each_other_frame() {
     // A DEF of more than two frames: frame 0, then the counter's over it when not 0, the counter
     // stepped round the count (§7.2).
     let table = small(1, &[[30, 0]]);
-    let mut view = View::load(&table, 1, town(&[30], &[30]), |_| Some(3)).unwrap();
+    let mut view = View::load(&table, 1, town(&[30], &[30]), &|_| Some(3)).unwrap();
     assert_eq!(
         frames_drawn(&mut view, town(&[30], &[30]), 4),
         [vec![0], vec![0, 1], vec![0, 2], vec![0]]
@@ -164,7 +164,7 @@ fn an_animation_draws_frame_0_under_each_other_frame() {
 fn a_still_piece_draws_its_counter_alone() {
     // One or two frames: the counter's frame alone, never stepped.
     let table = small(1, &[[7, 0]]);
-    let mut view = View::load(&table, 1, town(&[7], &[7]), |_| Some(2)).unwrap();
+    let mut view = View::load(&table, 1, town(&[7], &[7]), &|_| Some(2)).unwrap();
     assert_eq!(
         frames_drawn(&mut view, town(&[7], &[7]), 3),
         [vec![0], vec![0], vec![0]]
@@ -174,7 +174,7 @@ fn a_still_piece_draws_its_counter_alone() {
 #[test]
 fn a_hidden_piece_keeps_its_counter() {
     let table = small(1, &[[30, 0]]);
-    let mut view = View::load(&table, 1, town(&[], &[]), |_| Some(4)).unwrap();
+    let mut view = View::load(&table, 1, town(&[], &[]), &|_| Some(4)).unwrap();
     assert_eq!(
         frames_drawn(&mut view, town(&[], &[]), 2),
         [Vec::<u32>::new(), Vec::new()]
@@ -188,14 +188,14 @@ fn the_castles_shipyard_shows_the_moat_once_the_citadel_was_built() {
     // built, else 0; another faction's Shipyard as any piece.
     let table = small(0, &[[6, 0], [20, 1]]);
     let both = [6, 20];
-    let mut view = View::load(&table, 0, town(&both, &[6]), |_| Some(2)).unwrap();
+    let mut view = View::load(&table, 0, town(&both, &[6]), &|_| Some(2)).unwrap();
     assert_eq!(frames_drawn(&mut view, town(&both, &[6]), 1), [vec![0, 0]]);
     assert_eq!(
         frames_drawn(&mut view, town(&both, &[6, 8]), 1),
         [vec![1, 1]]
     );
     let table = small(7, &[[6, 0]]);
-    let mut view = View::load(&table, 7, town(&[6], &[6, 8]), |_| Some(2)).unwrap();
+    let mut view = View::load(&table, 7, town(&[6], &[6, 8]), &|_| Some(2)).unwrap();
     assert_eq!(frames_drawn(&mut view, town(&[6], &[6, 8]), 1), [vec![0]]);
 }
 
@@ -205,7 +205,7 @@ fn the_mana_vortex_with_the_fifth_guild_takes_nine_steps_to_its_loop() {
     // the first nine steps draw the guildless frames over frame 10).
     let table = small(5, &[[21, 0]]);
     let guild = [4, 21];
-    let mut view = View::load(&table, 5, town(&guild, &guild), |_| Some(20)).unwrap();
+    let mut view = View::load(&table, 5, town(&guild, &guild), &|_| Some(20)).unwrap();
     let drawn = frames_drawn(&mut view, town(&guild, &guild), 22);
     assert_eq!(drawn[0], [10, 0]);
     assert_eq!(drawn[9], [10, 9]);
@@ -218,7 +218,7 @@ fn the_mana_vortex_with_the_fifth_guild_takes_nine_steps_to_its_loop() {
 #[test]
 fn the_mana_vortex_without_the_guild_loops_on_its_first_ten_frames() {
     let table = small(5, &[[21, 0]]);
-    let mut view = View::load(&table, 5, town(&[21], &[21]), |_| Some(20)).unwrap();
+    let mut view = View::load(&table, 5, town(&[21], &[21]), &|_| Some(20)).unwrap();
     let drawn = frames_drawn(&mut view, town(&[21], &[21]), 11);
     assert_eq!(drawn[0], [0]);
     assert_eq!(drawn[1], [0, 1]);
@@ -226,7 +226,7 @@ fn the_mana_vortex_without_the_guild_loops_on_its_first_ten_frames() {
     assert_eq!(drawn[10], [0]);
     // Another faction's building 21 is any piece.
     let table = small(0, &[[21, 0]]);
-    let mut view = View::load(&table, 0, town(&[4, 21], &[4, 21]), |_| Some(2)).unwrap();
+    let mut view = View::load(&table, 0, town(&[4, 21], &[4, 21]), &|_| Some(2)).unwrap();
     assert_eq!(
         frames_drawn(&mut view, town(&[4, 21], &[4, 21]), 1),
         [vec![0]]
@@ -306,7 +306,7 @@ fn every_still_as_the_original_held_its_pieces() {
             u32::try_from(kept.pieces[k][2]).ok()
         };
         let town = town(&kept.standing, &kept.every_built);
-        let mut view = View::load(&table, kept.faction, town, frames_of).unwrap();
+        let mut view = View::load(&table, kept.faction, town, &frames_of).unwrap();
         let ours = |view: &View| -> Vec<[i64; 6]> {
             view.pieces
                 .iter()

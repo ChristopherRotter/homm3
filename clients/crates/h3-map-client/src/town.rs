@@ -160,7 +160,7 @@ fn draw(options: &Options) -> Result<(), String> {
         standing: &kept.standing,
         every_built: &kept.every_built,
     };
-    let mut view = View::load(&table, kept.faction, town, frames).map_err(|e| e.to_string())?;
+    let mut view = View::load(&table, kept.faction, town, &frames).map_err(|e| e.to_string())?;
     for _ in 0..still {
         view.step(town);
     }

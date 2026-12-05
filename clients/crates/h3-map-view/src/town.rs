@@ -210,7 +210,8 @@ pub struct View {
 impl View {
     /// The view `town_screen_load` builds for a town of `faction` with `town`'s buildings: a
     /// piece per entry, shown while its building stands, its counter 0; `frames` gives a DEF's
-    /// group 0's frame count (`None`: not in the archives).
+    /// group 0's frame count (`None`: not in the archives; a trait object, so that every caller
+    /// runs this one instance: a generic one per caller counts its own regions).
     ///
     /// # Errors
     /// No table holds the faction, or a piece's DEF is missing.
@@ -218,7 +219,7 @@ impl View {
         table: &Table,
         faction: u8,
         town: Buildings<'_>,
-        frames: impl Fn(&str) -> Option<u32>,
+        frames: &dyn Fn(&str) -> Option<u32>,
     ) -> Result<Self, ViewError> {
         let art = table.faction(faction).ok_or(ViewError::Faction(faction))?;
         let pieces = art

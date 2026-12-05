@@ -507,3 +507,29 @@ Castle, Rampart; `castle-space`; `castle-exit`, `castle-return`, `castle-escape`
   the first swap one of them reads −1 here; the situation writes its garrison hero into the
   town's record by hand (`castle-heroes`), so this may be the staging's. Open for T3, which plays
   the bars' heroes with the engine: a game's own garrison hero swapped twice, both fields read.
+
+### 7.14 The town screen's view drawn (M7 T2a, 2026-12-05)
+
+- **Ours:** `h3_map_view::town` (pure; *provisional*, M7's review list): the table
+  (`clients/map/town/base.toml`, `ab.toml`), kept beside the map's asset tables and merged
+  dependencies first; `View::load`, `town_screen_load`'s pieces (one per entry of the drawing
+  order, shown while its building stands, the counter 0); `View::step`, the frame step (the
+  background, then each shown piece's frames by `town_screen_piece_draw`'s rules of §7.2, every
+  counter stepped). The background is a 24-bit PCX, drawn as it is (a dialog picture); each frame
+  a DEF item's draw (group 0, the plain drawer with runs skipped: 0x47BCF0's). `step_index` gives
+  the opening's draws on the recordings' clock: the load's at 150 the first (0), the steps at 250
+  and from 300 every 150 ms (the stills' 1 050 the eighth, 7). `h3-map-view town <kept>` draws a
+  kept still's view on a black screen.
+- **Checked against the original's memory** in all 28 stills (a unit test over the kept parts,
+  and the command at each draw): the pieces' order, places, shown flags and frame counts as the
+  table and the town's standing set give them; their counters before and after the still's step
+  as the model steps them from the load (the animations at 7 modulo their count, the Castle's
+  Shipyard and ship at 1 with the Citadel ever built, the Mana Vortex with the fifth guild at 7
+  over frame 10: MCL-Q301's slip).
+- **Compared:** each still recaptured once for its view's digest (`view` in `kept/`: the 5-6-5
+  screen with the rows from 374 set to 0; every whole digest as recorded), ours' view exact in
+  all 28 (`h3map.py drawn`), ours' whole screens recorded (`town/kept/drawn.txt`). The palettes'
+  cycle the map's tick runs before each piece (§7.2) shows in no still's view.
+- **Left:** the panel (T2b); the screen over time, the outlines, fades and boxes (T2c); the
+  standing set from the engine's view in play (the display pieces, the companions, the ship:
+  MCL-Q300) T3's.

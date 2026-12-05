@@ -6,22 +6,6 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T2a — the town screen's view drawn at the stills (in progress 2026-12-05)
-
-- **Scope** (T2, the town screen drawn and animated as recorded, cut by the user 2026-12-05: T2a
-  the view at the stills, T2b the panel at the stills, T2c the sequences, cut again at its
-  start): the town tables (`clients/map/town/base.toml`, `ab.toml`) read beside the map's asset
-  tables (`h3_map_view::town`); a town's pieces from its buildings standing and ever built, their
-  frames and counters as `town_screen_piece_draw` steps them (design §7.2: the Castle's Shipyard,
-  the Mana Vortex's MCL-Q301), checked against each still's kept pieces; the background and the
-  pieces drawn at the still's frame step (`h3-map-view town <kept>`); the stills recaptured once
-  for their view's digest (`view` in `kept/`: the panel's rows set to 0) and `h3map.py drawn`
-  comparing ours over the view.
-- **Acceptance:** the 28 stills' views exact (ours' view digest the original's); the pieces as
-  the original held them in every still; ours' digests recorded (`town/kept/drawn.txt`); the
-  log's "M7 T2a"; design §7.14.
-- **Depends on:** T1 (done 2026-12-04). **Status:** in progress.
-
 ### E24 M7 T2b — the town screen's panel drawn at the stills
 
 - **Scope:** the panel below the view as the 28 stills show it (design §7.5 to §7.7, §7.12):
@@ -32,7 +16,8 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   the status bar empty; the facts from the kept live part's items. The mask goes: every still
   exact whole (ours' digest the kept `digest`).
 - **Acceptance:** the 28 stills exact; ours' digests recorded; the log's "M7 T2b".
-- **Depends on:** T2a. **Status:** ready.
+- **Depends on:** T2a (done 2026-12-05: the log's "M7 T2a", design §7.14; T2 cut by the user
+  2026-12-05 into T2a, T2b and T2c). **Status:** ready.
 
 ### E24 M7 T2c — the town screen's sequences drawn as recorded
 
