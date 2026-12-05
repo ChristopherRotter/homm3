@@ -5,9 +5,15 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 ## The installation
 
 - `D:\Heroes3\HoMM 3 HotA` holds HotA and HD together. HD keeps its own patched copies of `HotA.dll`, `HotA.dat` and `hota_me.dll` in `_HD3_Data/` (`*_181fix`): read the ones in the installation's root, the files plain HotA loads.
-- `HotA.lod`'s directory is encrypted too: a LOD reader lists scrambled names. `HotA_lng.lod` is a plain LOD; `HotA_ext.lod` and `HotA_l_ext.lod` are empty.
+- `HotA.lod`'s directory is hashed (a key at offset 12): `h3_formats::lod` refuses it (E18's CT-29); read it with `h3_harvest::hota::lod`. `HotA_lng.lod` is a plain LOD; `HotA_ext.lod` and `HotA_l_ext.lod` are empty.
+- Staging `Data/HotA.lod` (111 MB) from the user's computer outlasts one `device_stage_files` call ("wall-clock timeout", state uploading): call it again for the same path within five minutes and it completes.
 - `HotA.dll` is dated the day 1.8.1 was installed (2026-11-30); an update by HotA's launcher changes it. Check its SHA-256 against `docs/rules/surveys/E34-installation.md` §1 (and `docs/exe/hota-map.toml`'s `dll_sha256`) before a reading; on a new one rerun `docs/lanes/hota/tools/hota_hooks.sh`.
 - `HotA.lod` stores no names, only FNV-1a hashes of them: `hota_lod.py` names 80 % of the entries by trying candidates. An entry it cannot name keeps `#<hash>.<kind>`; a new source of names goes into its `--names`/`--scan`, not a hand-written list in the repo.
+
+## The harvest module (`h3_harvest::hota`, M2)
+
+- `cargo xtask verify --scope hota` runs no clippy and no tests: the lane owns paths inside the battle lane's `h3-harvest`, not a crate. Run `cargo clippy -p h3-harvest --all-targets -- -D warnings` and `cargo test -p h3-harvest` yourself; a change to `lib.rs` or the `original_data` example is `cross-lane` (`cargo xtask check-lane --cross-lane`).
+- The check on the user's files is `cargo run -p h3-harvest --example original_data -- original-data/install` (HotA's part reads `original-data/hota/install/`; about 11 s); `--with-original-data` also needs the game's staging set. `hota_list` against the Python tools is the acceptance's comparison (`E34-log.md`, `## M2 T2a1`).
 
 ## Reading `HotA.dll`
 

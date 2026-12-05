@@ -397,7 +397,7 @@ id       = "GAM-RES-003"
 title    = "The mines' income a day"
 context  = "game"
 status   = "verified"
-summary  = "At each new day's start (GAM-CAL-002; never day 1), for every player in id order (none is defeated before E10), before the day's first turn: each mine it owns gives its kind's daily amount of its resource (the base pack's 2 wood and ore, 1 of the others, 1 000 gold), an abandoned mine its drawn resource at that resource's mine's amount; an ally's do not count, and a mine flagged during a day pays from the next day's start. Added with the heroes' income (GAM-RES-004) and on a week's first day the armies' weekly resources (GAM-RES-005), saturating (GAM-RES-001), one ResourceGained per resource with a non-zero amount, to the player alone; since E09 T8c1 also each town it owns (TWN-INC-001, -002). Not here: a computer player's bonus and the handicap (E10). E08 T85b: AdventureState::income, GameState::pay_income."
+summary  = "At each new day's start (GAM-CAL-002; never day 1), for every player in id order (none is defeated before E10), before the day's first turn: each mine it owns gives its kind's daily amount of its resource (the base pack's 2 wood and ore, 1 of the others, 1 000 gold), an abandoned mine its drawn resource at that resource's mine's amount; an ally's do not count, and a mine flagged during a day pays from the next day's start. Added with the heroes' income (GAM-RES-004) and on a week's first day the armies' weekly resources (GAM-RES-005), saturating (GAM-RES-001), one ResourceGained per resource with a non-zero amount, to the player alone; since E09 T8c1 also each town it owns (TWN-INC-001, -002). Since E10 T15b the sum then scaled for a computer by its difficulty (GAM-DIF-001, -002) and cut by the handicap (GAM-HCP-002), the Treasuries' interest added after (TWN-TRS-001, TD-33). E08 T85b: AdventureState::income, GameState::pay_income; E10 T15b: GameState::day_income."
 numeric  = "integer"
 
   [[rule.source]]
@@ -2568,3 +2568,93 @@ quirks   = ["ADV-QUIRK-69"]
   ref        = "E10 decisions 56 and 57 (ADV-Q67; D-93 the original's; E10-design.md sections 41, 45, 48); built by E10 T15a"
   confidence = "high"
 
+
+[[rule]]
+id       = "GAM-HCP-002"
+title    = "The handicap's cut of each day's income"
+context  = "game"
+status   = "implemented"
+summary  = "Each day's income (GAM-RES-003 to -005, TWN-INC-001, -002) of a player with a handicap (GAM-HCP-001), human or computer, is cut after a computer's factors (GAM-DIF-001, -002): each resource but gold r <- trunc(fl(r - fl(r x c))), c the 53-bit double of the share left out (0.15, 0.3: 100 minus the part's `[params.start]` handicaps), which equals floor(85 r / 100) and floor(7 r / 10) for every amount below 2 000 000; the gold trunc(fl(g x f)), f the share kept (0.85, 0.7), the start's form, so Severe's day's gold is one below 70 percent for some sums (350 -> 244, 1 350 -> 944; A-65 accepted, ADV-QUIRK-69); every product computed exactly in integers (`h3_kernel::arith::X87`). The Treasuries' interest (TWN-TRS-001) is added after, uncut (TD-33); a Mystic Pond's resource is inside (TWN-PND-001). Its readers take the cut income: the day's start, the Thieves' Guild's income row (TWN-TAV-008), the computer's weights. A part without the start's parameters cuts nothing. E10 T15b: GameState::day_income, state/income.rs."
+numeric  = "float"
+quirks   = ["ADV-QUIRK-69"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.4 and §1.6; docs/exe/map.toml 0x4B8FE5, 0x4C7930): player_daily_income's income_handicap 0x4B8FE5, for each colour with a handicap (game +0x1F6A8 + c) and not defeated, resources 0 to 5: fild r, fmul handicap_factors[h] (0x677998: 0, 0.15 = 0x3FC3333333333333, 0.3 = 0x3FD3333333333333), fsubr r, crt_ftol, after the computer's bonus; player_gold_income 0x4C7930 multiplies the gold by 0.85 (0x63E690: 0x3FEB333333333333) or 0.7 (0x63E688: 0x3FE6666666666666) after the computer's factor, crt_ftol; the Treasury's interest added beside it (0x4B8C62), outside both; the x87 at 53 bits"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Handicap: 15 % or 30 % off the starting resources and every resource income, rounded down; a human or a computer may get one"
+  url        = "https://heroes.thelazy.net/index.php/Handicap"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decisions 56 and 57 (ADV-Q67; D-93 the original's; E10-design.md sections 47, 48); built by E10 T15b; batch GAM-3's rows GAM-3-4, -5 planned (E10 T16)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-DIF-001"
+title    = "A computer's resource raise on Expert and Impossible"
+context  = "game"
+status   = "implemented"
+summary  = "A player whose `human` is unset now (read each day: a hand-over makes the colour a computer from the next income, GAM-END-008) gains, at the game's difficulty's row of the adventure part (GAM-RES-002's rows: the base pack's Expert and Impossible), after its gold factor (GAM-DIF-002) and before the handicap (GAM-HCP-002): first each of the row's quarter resources (wood and ore) its share of t = floor(7 w / 4), w its day's income, then every resource but the start's gold its share of s = sevenths x its income after the quarter (Expert 1, Impossible 2; D-94 the reading's, decision 55: wood and ore compound, 68 a week of 6 a day on Impossible where the wiki's and VCMI's sum gives 64). A share of a week's total T on a day is T div 7, plus 1 when k < T mod 7, k = (the calendar's weekday from 0 - i) mod 7, i the resource's index in the core (the original's (date + 6 - i) mod 7: wood's offset 6, ore's 4): seven days of an unchanged income give exactly T. Computed in 64 bits, the income saturating. Its readers take the raised income (the Thieves' Guild's row, the computer's weights); a defeated player has none. A part without the start's parameters raises nothing. E10 T15b: GameState::day_income, state/income.rs."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.4; docs/exe/map.toml 0x4B8E4F, read whole to 0x4B8FDF and again by E10 T15b): only with difficulty +0x1F6D8 above 2, for each colour neither human nor defeated: wood (+0x20BD8) and ore (+8) gain t div 7 (the magic 0x92492493), plus 1 when (date word +0x1F63E + 6, resp. + 4) mod 7 < t mod 7, t = (7w + 3 when negative) sar 2; then each of resources 0 to 5 gains s div 7, plus 1 when (date + 6 - i) mod 7 < s mod 7, s = (difficulty - 2) x its income after the quarter"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Difficulty level: the computer's daily bonus on Expert wood and ore +39 %, the rare four +14 %, on Impossible +53 % and +28 %, spread over the week, none without income (the two raises added, not compounded: D-94)"
+  url        = "https://heroes.thelazy.net/index.php/Difficulty_level"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 config/gameConfig.json weeklyBonusesAI (survey E10-bonus.md §4): Expert wood and ore 275 % of a day's income a week, the rare four 100 %; Impossible 375 % and 200 %; added, after the handicap (D-94)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/config/gameConfig.json"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decisions 54 and 55 (ADV-Q67; D-94 the reading's; E10-design.md sections 45, 47); built by E10 T15b; batch GAM-3's row GAM-3-6 planned (E10 T16)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-DIF-002"
+title    = "A computer's gold factor by the difficulty"
+context  = "game"
+status   = "implemented"
+summary  = "A player whose `human` is unset now (read each day, GAM-END-008's hand-over included) has its day's gold, every source but the Treasuries' interest (the mines, the towns' halls and Grail buildings, its heroes' and garrison heroes' artifacts and specialists), multiplied by its difficulty row's factor (the adventure part's `computer_gold`: the base pack's 3/4 on Easy, 1 on Normal and Hard, 5/4 on Expert, 3/2 on Impossible) as trunc(fl(g x f)), f the factor's 53-bit double (`h3_kernel::arith::X87`; each exact: floor(3g/4), floor(5g/4), floor(3g/2)); then the handicap (GAM-HCP-002) and last the Treasuries' interest outside both (TWN-TRS-001, TD-33). Its readers take the raised income. A part without the start's parameters (which name the gold) scales nothing. E10 T15b: GameState::day_income, state/income.rs."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E10-bonus.md §1.4; docs/exe/map.toml 0x4C7930): player_gold_income sums the gold mines, the towns' and garrison heroes' gold, the gold artifacts and each listed hero's Estates and gold specialty, then for a computer x 0.75 on Easy (0x63BA08: 0x3FE8000000000000), x 1.25 on Expert (0x63E698: 0x3FF4000000000000), x 1.5 on Impossible (0x63B8D8: 0x3FF8000000000000), crt_ftol, then the handicap's factor; player_daily_income adds the Treasury's interest outside it"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Difficulty level: the computer's daily gold Easy -25 %, Expert +25 %, Impossible +50 %"
+  url        = "https://heroes.thelazy.net/index.php/Difficulty_level"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 config/gameConfig.json weeklyBonusesAI (survey E10-bonus.md §4): gold -175 % of a day's income a week on Easy, +175 % on Expert, +350 % on Impossible (the same quarter and half, spread over the week)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/config/gameConfig.json"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 54 (ADV-Q67; E10-design.md sections 45, 47); built by E10 T15b"
+  confidence = "high"

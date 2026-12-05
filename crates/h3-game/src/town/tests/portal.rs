@@ -292,3 +292,28 @@ fn a_capture_keeps_a_portal_that_holds_creatures() {
     apply(&mut game, &rules, Actor::Player(RED), step, &mut Vec::new()).unwrap();
     assert_eq!(game.towns().get(T3).unwrap().portal(), held);
 }
+
+/// TWN-GRO-007: only the build that makes the Portal stand draws it; another build in a town whose
+/// Portal stands already draws nothing, so an empty Portal stays empty until the week's draw (red
+/// owns the hut, so a draw would fill it).
+// covers: TWN-GRO-007
+#[test]
+fn a_build_beside_a_standing_portal_draws_nothing() {
+    let rules = rules_portal();
+    let mut game = built(&rules, &setup(&rules));
+    game.set_resource(RED, h3_content::ResourceId::from_raw(0), 50_000);
+    with_portals(&rules, &mut game, &[T0]);
+    let build = crate::legal_commands(&game, &rules, Actor::Player(RED))
+        .into_iter()
+        .find(|c| matches!(c, GameCommand::Town(TownCommand::Build { town: T0, .. })))
+        .unwrap();
+    apply(
+        &mut game,
+        &rules,
+        Actor::Player(RED),
+        build,
+        &mut Vec::new(),
+    )
+    .unwrap();
+    assert_eq!(game.towns().get(T0).unwrap().portal(), None);
+}

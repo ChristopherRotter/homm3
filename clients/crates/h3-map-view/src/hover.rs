@@ -24,7 +24,7 @@
 
 pub mod contents;
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -105,7 +105,9 @@ pub struct Facts {
     pub town_list: Vec<usize>,
     /// Each colour's team (the game's +0x1F879).
     pub teams: [u8; 8],
-    /// The tiles a monster guards (the vision word's bit 8, `tile_vision_word` 0x4F79B0).
+    /// The tiles a monster guards (the vision word's bit 8, `tile_vision_word` 0x4F79B0); in play
+    /// the host's reach's instead (E24 M5 T11d: `crate::reach::Reach::guarded`), a record's start
+    /// writing none (MCL-Q37).
     pub guarded: Explored,
     /// The selected hero's reach on its level (the pathfinder's nodes, 0x699284 +0x24, of the
     /// tiles it reaches: their +0x18, the movement points the path there costs), by tile.
@@ -1233,18 +1235,21 @@ impl Hover {
     /// after it walked: the engine's from M4), else no tile is reached.
     #[must_use]
     pub fn cursor(&self, at: [i32; 3], selected: Option<Selection>, reach: bool) -> Cursor {
-        self.cursor_by(at, selected, reach.then_some(&self.facts.reach))
+        self.cursor_by(at, selected, reach.then_some(&self.facts.reach), None)
     }
 
     /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by
     /// column and row on its level; none: no tile is reached): in play the host's where it
-    /// stands (E24 M5 T4a, `crate::reach`), else the facts'.
+    /// stands (E24 M5 T4a, `crate::reach`), else the facts'. The tiles a monster guards are
+    /// `guarded`'s (by column and row on the hero's level: in play the host's reach's, E24 M5
+    /// T11d), none: the facts' (a capture's guard bits).
     #[must_use]
     pub fn cursor_by(
         &self,
         at: [i32; 3],
         selected: Option<Selection>,
         costs: Option<&BTreeMap<(i32, i32), u32>>,
+        guarded: Option<&BTreeSet<(i32, i32)>>,
     ) -> Cursor {
         let arrow = Cursor {
             frame: frame::ARROW,
@@ -1335,7 +1340,16 @@ impl Hover {
             }
             crate::live::HERO_CLASS if ours(tile.owner) => frame::EXCHANGE,
             crate::live::HERO_CLASS | MONSTER => frame::ATTACK,
-            _ => self.kind(&tile, at, boat),
+            _ => {
+                let guarded = guarded.map_or_else(
+                    || {
+                        let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
+                        self.facts.guarded.explored(at[0], at[1], level)
+                    },
+                    |tiles| tiles.contains(&(at[0], at[1])),
+                );
+                kind(&tile, guarded, boat)
+            }
         };
         let frame = if boat && kind == frame::SAIL_VISIT {
             kind + days
@@ -1351,26 +1365,21 @@ impl Hover {
             .and_then(|o| self.facts.armed.get(o).copied())
             .unwrap_or(false)
     }
+}
 
-    /// The kind of a tile without a case of its own (`tile_cursor_kind` 0x40E280): a guarded
-    /// tile the attack, but an entrance of an object entered from beside it; from a boat a
-    /// visit on water, else the sail; on land a visit of an entrance (on water a shipwreck's),
-    /// else the move.
-    fn kind(&self, tile: &Tile, at: [i32; 3], boat: bool) -> u32 {
-        let guarded =
-            self.facts
-                .guarded
-                .explored(at[0], at[1], u8::try_from(at[2]).unwrap_or(u8::MAX));
-        if guarded && !(tile.entrance && NOT_ENTERED.contains(&tile.class)) {
-            return frame::ATTACK;
-        }
-        match (boat, tile.entrance, tile.water) {
-            (true, true, true) => frame::SAIL_VISIT,
-            (true, ..) => frame::BOARD,
-            (false, true, false) => frame::VISIT,
-            (false, true, true) if tile.class == SHIPWRECK => frame::VISIT,
-            _ => frame::MOVE,
-        }
+/// The kind of a tile without a case of its own (`tile_cursor_kind` 0x40E280): a `guarded`
+/// tile the attack, but an entrance of an object entered from beside it; from a boat a visit on
+/// water, else the sail; on land a visit of an entrance (on water a shipwreck's), else the move.
+fn kind(tile: &Tile, guarded: bool, boat: bool) -> u32 {
+    if guarded && !(tile.entrance && NOT_ENTERED.contains(&tile.class)) {
+        return frame::ATTACK;
+    }
+    match (boat, tile.entrance, tile.water) {
+        (true, true, true) => frame::SAIL_VISIT,
+        (true, ..) => frame::BOARD,
+        (false, true, false) => frame::VISIT,
+        (false, true, true) if tile.class == SHIPWRECK => frame::VISIT,
+        _ => frame::MOVE,
     }
 }
 

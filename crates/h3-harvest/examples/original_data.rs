@@ -11,7 +11,8 @@
 //! class as +0x8 first (0x41B554, 0x41B55E), the (class, value) pairs into +0x8 (0x41B57F to
 //! 0x41B594), the classes of the three flag tables into +0x2, +0x0 and +0x1 (0x41B5B7 to
 //! 0x41B5FF). Without the executable or the sprite archives the check is skipped with a note. The
-//! installation copy is only read.
+//! installation copy is only read. HotA's staged files, beside it in `hota/install/`, are checked by
+//! `h3_harvest::hota::check_installation` (E34 M2 T2a1), skipped with a note when not staged.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -235,21 +236,55 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let install = Path::new(&install);
+    if sod(install) & hota(install) {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// The game's part; `false` on a mismatch.
+fn sod(install: &Path) -> bool {
     let needed = ["Heroes3.exe", SPRITES[0], SPRITES[1]].map(|f| install.join(f));
     if let Some(missing) = needed.iter().find(|f| !f.is_file()) {
         println!("h3-harvest: skipped ({} is not there)", missing.display());
-        return ExitCode::SUCCESS;
+        return true;
     }
     match check(install) {
         Ok(summary) => {
             println!("h3-harvest: {summary}");
-            ExitCode::SUCCESS
+            true
         }
         Err(mismatches) => {
             for m in &mismatches {
                 eprintln!("h3-harvest: {m}");
             }
-            ExitCode::FAILURE
+            false
+        }
+    }
+}
+
+/// HotA's readers on its staged files (`original-data/hota/install/`, beside the game's copy;
+/// the hota lane's, E34 M2 T2a1); `false` on a mismatch.
+fn hota(install: &Path) -> bool {
+    let dir = install
+        .parent()
+        .unwrap_or(install)
+        .join(h3_harvest::hota::STAGED);
+    if !dir.join(h3_harvest::hota::DAT).is_file() {
+        println!("h3-harvest hota: skipped ({} is not there)", dir.display());
+        return true;
+    }
+    match h3_harvest::hota::check_installation(&dir) {
+        Ok(summary) => {
+            println!("h3-harvest hota: {summary}");
+            true
+        }
+        Err(wrong) => {
+            for line in wrong.lines() {
+                eprintln!("h3-harvest hota: {line}");
+            }
+            false
         }
     }
 }

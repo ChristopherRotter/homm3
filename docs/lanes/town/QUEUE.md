@@ -19,6 +19,16 @@ the original data are not needed (the survey's addresses are in the map).
 
 ## Inbox
 
+- 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
+  `shared/ci-time`; **for your review, nothing to do**): three tests in `h3-game`'s town tests
+  that cover what only `h3-map`'s and `h3-sim`'s play tests covered so far, now that the coverage
+  gate runs only the logic crates' (and two packs') tests: `growth.rs`
+  `an_owners_dwellings_of_one_creature_each_count` (two owned huts of one creature),
+  `portal.rs` `a_build_beside_a_standing_portal_draws_nothing` (`at_build` with `had`), `rows.rs`
+  `a_garrison_hero_keeps_only_its_own_player_in_the_game` (GAM-END-001's check reading another
+  player's garrison hero). A logic region that only an adapter crate's tests reach now fails
+  coverage: cover it in the logic crates' tests.
+
 - 2026-12-04 (the map client's sub-lane `map-client-sub2`, E24 M7 T1a1, docs only; **a question
   for your view, nothing to do now**): MCL-Q300 (`docs/OPEN-QUESTIONS.md`). The original's town
   screen draws the ship (20) while the Shipyard stands and a boat or a hero is on the town's boat
@@ -27,8 +37,8 @@ the original data are not needed (the survey's addresses are in the map).
   `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
   the town screen draws no ship meanwhile.
 
-- 2026-12-04 (the adventure lane, E10 T13b, docs only; **the planned `cross-lane` change in your
-  paths; nothing to do now**): E10 decision 61 (the user) lets E10 T15b change
+- 2026-12-04 (the adventure lane, E10 T13b, docs only; **built by E10 T15b, `adventure/e10-t15b`,
+  `cross-lane`; for your review, nothing to do**): E10 decision 61 (the user) lets E10 T15b change
   `crates/h3-game/src/town/income.rs` `cross-lane`: `add_income` reports the Treasuries' interest
   (TWN-TRS-001) apart from the rest of the income, so `day_income` scales the gold by a computer's
   difficulty factor and the handicap and then adds the interest outside both (TD-33, E09 decision

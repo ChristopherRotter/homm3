@@ -11,7 +11,9 @@
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
 //!   cursor's, `Hover::cursor`). Only today's: the original's cursor counts the days of a longer
 //!   path and its red arrows show it, which the engine's query does not answer (MCL-Q37): a tile
-//!   beyond today's reach shows the arrow and a click there only moves the pointer.
+//!   beyond today's reach shows the arrow and a click there only moves the pointer. Since E24 M5
+//!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
+//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it.
 //! - **The host's facts** ([`Hosted`]): the reaches given so far and the walks the engine refused
 //!   (a direction key's step into an obstacle: nothing happens, as the original's
 //!   `hero_step_allowed` refuses it), so that a loop run again from before them plays them alike.
@@ -49,7 +51,7 @@
 //!   closes a record's. Since E24 M5 T8 (F5, R5-2) with the walked hero's army as the engine
 //!   projects it, which a plain cut's return shows ([`Hosted::armies`]).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
@@ -86,6 +88,10 @@ pub struct Reach {
     pub paths: Vec<Vec<Arrow>>,
     /// The points each path costs, by the tile's column and row on the hero's level.
     pub costs: BTreeMap<(i32, i32), u32>,
+    /// The tiles it reaches that a monster guards, by column and row on the hero's level (E24 M5
+    /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
+    /// there (`Hover::cursor_by`).
+    pub guarded: BTreeSet<(i32, i32)>,
 }
 
 impl Reach {
@@ -114,6 +120,8 @@ impl Reach {
             let cost = moves.points.saturating_sub(left - 1);
             reach.costs.insert((i32::from(to.x), i32::from(to.y)), cost);
         }
+        let guarded = moves.guarded_tiles().into_iter();
+        reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
     }
 }

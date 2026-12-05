@@ -8,6 +8,21 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
+  `shared/ci-time`; **for your review, nothing to do**): `h3-protocol`'s lobby test now ends a
+  battle and reads `in_play`/`to_end` (the `matches!`'s other arm, covered only by `h3-server`'s
+  tests so far). Since `shared/ci-time` the coverage gate runs only the logic crates' tests (and
+  two packs'): a logic region that only `h3-server`'s tests reach fails coverage.
+- 2026-12-04 (the map-client lane, E24 M5 T11d, `map-client/e24-m5-t11d`, `cross-lane` with the
+  user's consent; MCL-Q37 (a) for the guarded tiles; **informational, nothing to build**): protocol
+  **v109** taken in `h3-protocol`: `wire::game::Moves` gained `guarded` (the nodes, from 1 and
+  ascending, of the reachable tiles a monster guards, ADV-MON-005; `Moves::guarded_tiles` reads
+  them), filled by `map::game::moves(reach, state, rules)` from `AdventureState::guard_of` (the
+  engine's own test; h3-adventure unchanged). The answer stays unnumbered and unrecorded; the
+  golden replays' test checks every tree's guarded tiles against the engine's, the bounds test
+  keeps its gate. Your MCL-Q37 note of 2026-11-19 stands for the rest (costs over several days,
+  armies at level 0, banks' guards).
+
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
   of 2026-12-04 (one derivation per rule); **for your review**): protocol v108:
