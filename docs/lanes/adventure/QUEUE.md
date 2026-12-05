@@ -15,7 +15,7 @@ state and the replay (a replay the same game), the steps' order against the walk
 and battles, a headless game (the sim, the bots) keeping today's whole walk at once; with the
 server lane's streaming. An ADR-0017 amendment drafted, the user's checkpoint before the build;
 then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02 (MCL-Q87), in
-`QUEUE-ARCHIVE.md`. **Depends on:** nothing (F4 done: the route's mode 0 of the search). **Status:** ready; a design and a checkpoint first.
+`QUEUE-ARCHIVE.md`. **Depends on:** nothing (F4 done: the route's mode 0 of the search). **Status:** in progress (2026-12-06): designed and accepted (ADV-Q69, `adr-drafts/0017-f5-walk.md`: a pending decision stepped by the host, `Walk` beside `MoveHero`, A-67 a quirk flag `ADV-QUIRK-72`); the build one task, on `adventure/f5` with the flag's `shared/f5-stop-flag` first.
 
 **E12 T1 — the survey of every family, whole** (E12 decisions 1, 4, 5, 8). **Scope:** one survey,
 `docs/rules/surveys/E12-objects.md` (§0 the refinement's census, in the epic file), of every family
