@@ -101,7 +101,9 @@ impl<A: SearchAsks> Search<'_, A> {
 
     /// The sea spell on `node`, a step from a place onto plain water (`pathfinder_sea_spell_choice`
     /// 0x4B2C31): Fly when the fly level is above the water-walk level, else Water Walk, whichever
-    /// of the two is castable (none a level below any); its second cost 500 more unless the hero
+    /// of the two is castable (none a level below any: survey §5.5 #79, a slip behind
+    /// AI-QUIRK-1; without it only a castable spell's level counts, the other none); its second
+    /// cost 500 more unless the hero
     /// flies or water-walks so on its own (Angel Wings, the Boots of Levitation: 0x4B2C3F,
     /// 0x4B2C85), priced at its level ([`Self::lifted`]).
     // rule: CPU-PTH-007
@@ -113,6 +115,14 @@ impl<A: SearchAsks> Search<'_, A> {
         window: u32,
     ) -> u32 {
         let (fly, walk) = self.levels;
+        let (fly, walk) = if self.slips {
+            (fly, walk)
+        } else {
+            (
+                fly.filter(|_| self.cast.fly),
+                walk.filter(|_| self.cast.water_walk),
+            )
+        };
         let (lift, own) = if fly > walk {
             (FLY, self.wings)
         } else {

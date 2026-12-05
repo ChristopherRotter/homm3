@@ -18,14 +18,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1441 `ai/e31-t4d2` (T4d2); watch it until it merges. Merged in increment 4: #1432 (T4d1c), #1418 (T4d1b), #1409 (T4d1a),
+- **Open pull requests:** `ai/e31-t4d3` (T4d3, `cross-lane`); watch it until it merges. Merged in increment 4: #1441 (T4d2), #1432 (T4d1c), #1418 (T4d1b), #1409 (T4d1a),
   #1403 (T4d1a's flag, `shared/`), #1391 (T4c), #1382 (T4b), #1369 (T4a), #1361 (T4); increment
   3's and earlier in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 15 (E31 T4d2: the towns' and
-  the answers' slips without AI-QUIRK-1) and memory encoding v14 (`MEMORY_ENCODING_VERSION`, T4c: the walk's armed
-  phase) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q57, AI-QUIRK-6 (AI-QUIRK-1
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 16 (E31 T4d3: the planning's and
+  the search's slips without AI-QUIRK-1) and memory encoding v14 (`MEMORY_ENCODING_VERSION`, T4c: the walk's armed
+  phase) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q58, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-024,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-013; the survey's
@@ -62,8 +62,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   11 both ways, AI-Q54's fixed sides), T4d1c done (the army, town and start values' 6, #14
   unreachable; AI-Q55: #13's fixed side, #69 and #71 `cross-lane`), T4d2 done (the towns' and the
   answers' 9 built; #16 unreachable, #28 and #35 nothing to build, #26 and #31 with AI-STUB-33
-  and -34; AI-Q56: #23's and #24's fixed sides). **Next: T4d3** (the planning's and the search's
-  10, `h3_adventure::search` `cross-lane`), then T4e.
+  and -34; AI-Q56: #23's and #24's fixed sides), T4d3 done (the planning's and the search's 9
+  built, #58 nothing to build; AI-Q57: the fixed sides of #2, #34, #56, #74): every slip of
+  AI-QUIRK-1 built or settled. **Next: T4e** (trace T-A to day 7, the shipped maps' sweep, the
+  increment's exit and checkpoint).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -72,6 +74,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-05 — E31 T4d3: the planning's and the search's slips
+
+- A cloud clone; the PC's engine set staged at the start (the PC not needed after). The user took
+  T4d3 whole over a proposed cut (the planning's four, then the search's six) and chose four
+  fixed sides (AI-Q57). The setup's baseline stopped (CI's run on `master`); the VM restarted
+  while a question waited (the `master` bench saved before). The blind re-read agreed on #34,
+  #56, #58; faithful's workload −1.40 % on `master` by inlining alone (the same games).
 
 ### 2026-12-05 — E31 T4d2: the towns' and the answers' slips
 
@@ -87,10 +97,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   T4d1c whole and chose #13's fixed side and the two `cross-lane` reads (AI-Q55). The setup's
   baseline ran the light gates (CI's fingerprint on `master`). The blind re-read agreed on all
   six; three computer fixtures that had tested the fixed side unseen now call `with_slips`.
-
-### 2026-12-04 — E31 T4d1b: the artifacts' 11 slips
-
-- A cloud clone; the PC's engine and Wine sets staged at the start (the PC gone within the hour).
-  The user took T4d1b whole over a proposed cut and chose three fixed sides (AI-Q54). The VM
-  restarted while the question waited (the setup's baseline lost; CI green on `master`). The blind
-  re-read agreed on all eleven; the workload −0.62 % on `master` (the flag read once per hero).
