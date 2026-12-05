@@ -294,6 +294,10 @@ impl GameObservation {
                     },
                 });
             }
+            // F5 (v112): the walk in progress, its hero alone.
+            GameEvent::WalkOpened { player: _, hero } => {
+                self.decision = Some(Decision::Walk { hero });
+            }
             GameEvent::DecisionClosed { player: _ } => self.close_decision(),
             // Told after its dialog closed, with its group.
             GameEvent::GroupLost { .. } => {}
@@ -543,8 +547,15 @@ impl GameObservation {
     fn fold_adventure(&mut self, event: AdventureEvent) {
         match event {
             // A hero coming into sight was told first, `HeroSighted` (SRV-Q26 (c), E24 M5 T11b);
-            // the mover's movement points come as `MovementChanged`.
-            AdventureEvent::HeroStepped { hero, from: _, to }
+            // the mover's movement points come as `MovementChanged`, the command's last events
+            // (a step's points, v112, F5, are for a client's walk as it goes: the command's own
+            // tell is the view's).
+            AdventureEvent::HeroStepped {
+                hero,
+                from: _,
+                to,
+                points: _,
+            }
             | AdventureEvent::HeroTeleported { hero, from: _, to } => match to {
                 Some(to) => {
                     if let Some(seen) = self.adventure.hero_mut(hero) {

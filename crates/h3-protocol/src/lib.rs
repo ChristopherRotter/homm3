@@ -398,7 +398,14 @@ pub mod wire;
 /// v111 (F4, the adventure lane's, `cross-lane`; MCL-Q88): `wire::game::GameQuery::Route` answered
 /// by `GameAnswer::Route` (`wire::game::Route`: each step's direction and day), a hero's route to a
 /// tile past today's reach, the original's mouse search (`h3_game::legal_route`, ADV-MOV-012).
-pub const PROTOCOL_VERSION: u32 = 111;
+/// v112 (F5, the adventure lane's, `cross-lane`; MCL-Q87 (b), ADR-0017 point 13): the walk streamed
+/// and stopped: `wire::game::AdventureCommand::Walk` (`MoveHero`'s first step at once, the rest a
+/// walk in progress), `SystemCommand::Step` (the host's next step, GAM-SYS-004), `Answer::Stop`
+/// (GAM-DEC-014, ADV-MOV-013), `Decision::Walk` and `GameEvent::WalkOpened` (the owner's alone),
+/// and `AdventureEvent::HeroStepped`'s `points` (the hero's points left after the step, its
+/// owner's alone; MCL-Q39 (a)). The walk's tick rate (the hero's walking speed) is the server's
+/// streaming's, not a field yet.
+pub const PROTOCOL_VERSION: u32 = 112;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

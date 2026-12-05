@@ -1210,6 +1210,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 hero: unknown,
                 from: None,
                 to: Some(a),
+                points: None,
             }),
             // Objects not in sight.
             adventure(AdventureEvent::ObjectRemoved {
@@ -2453,6 +2454,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             hero,
             from: Some(from),
             to: Some(to),
+            points: None,
         })
     };
     fold(
@@ -2463,6 +2465,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
                 hero: 6,
                 from: None,
                 to: Some(at(3, 3)),
+                points: None,
             }),
             sighted(12, None, at(4, 4)),
             // Told again (as no server does): replaced, not duplicated.
@@ -2501,6 +2504,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             hero: 6,
             from: Some(at(3, 4)),
             to: None,
+            points: None,
         })],
     );
     assert!(!v.adventure.heroes.iter().any(|h| h.id == 6));
@@ -2514,6 +2518,7 @@ fn the_fold_moves_the_heroes_and_the_boats() {
         hero,
         from: Some(at(0, 0)),
         to,
+        points: None,
     };
     fold(
         &mut v,

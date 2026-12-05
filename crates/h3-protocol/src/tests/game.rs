@@ -906,6 +906,10 @@ fn decision_back(d: &Decision) -> DecisionView {
         Decision::Market { market } => DecisionView::Market(market_back(market)),
         Decision::Altar { altar } => DecisionView::Altar(altar_back(altar)),
         Decision::HillFort { fort } => DecisionView::HillFort(hill_fort_back(fort)),
+        // F5 (v112).
+        Decision::Walk { hero } => DecisionView::Walk {
+            hero: HeroId::new(*hero),
+        },
     }
 }
 

@@ -147,12 +147,23 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
     let id = HeroId::new;
     let ty = Handle::from_raw;
     match e {
-        A::HeroStepped { hero, from, to } => K::HeroStepped {
+        A::HeroStepped {
+            hero,
+            from,
+            to,
+            points,
+        } => K::HeroStepped {
             hero: id(hero),
             from: from.map(pos_back),
             to: to.map(pos_back),
             seen_from: seen(from, alone),
             seen_to: seen(to, alone),
+            points,
+            owner: if points.is_some() {
+                alone
+            } else {
+                Viewers::NONE
+            },
         },
         A::ObjectRemoved {
             object_type,
@@ -948,6 +959,11 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player: p(player),
             target: hire_target_back(target),
             source: hire_seen_back(source),
+        },
+        // F5 (v112).
+        G::WalkOpened { player, hero } => GameEvent::WalkOpened {
+            player: p(player),
+            hero: HeroId::new(hero),
         },
         G::DecisionClosed { player } => GameEvent::DecisionClosed { player: p(player) },
         G::GroupLost {
@@ -1942,12 +1958,15 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             skill: (primary == EnginePrimary::Defense).then(|| Handle::from_raw(5)),
         }),
     );
+    // F5 (v112): the points to the owner, player 0, alone.
     let step = |from, to, seen_from, seen_to| K::HeroStepped {
         hero,
         from,
         to,
         seen_from,
         seen_to,
+        points: Some(1500),
+        owner: Viewers::NONE.with(P0),
     };
     let jump = |from, to, seen_from, seen_to| K::HeroTeleported {
         hero,
@@ -2391,6 +2410,8 @@ fn the_events_json_is_serdes_default_form() {
                 to: Some(h3_adventure::Pos::new(4, 1, 0)),
                 seen_from: both(),
                 seen_to: Viewers::NONE.with(P1),
+                points: Some(1200),
+                owner: Viewers::NONE.with(P1),
             },
             seen_by: both(),
         }),
@@ -2399,7 +2420,7 @@ fn the_events_json_is_serdes_default_form() {
     let text = serde_json::to_string(&wire).unwrap();
     assert_eq!(
         text,
-        r#"[{"DayStarted":{"day":2}},{"Adventure":{"event":{"HeroStepped":{"hero":1,"from":{"x":3,"y":1,"level":0},"to":null}}}}]"#
+        r#"[{"DayStarted":{"day":2}},{"Adventure":{"event":{"HeroStepped":{"hero":1,"from":{"x":3,"y":1,"level":0},"to":null,"points":null}}}}]"#
     );
     let extra = r#"{"DayStarted":{"day":2,"seen_by":1}}"#;
     assert!(serde_json::from_str::<w::GameEvent>(extra).is_err());

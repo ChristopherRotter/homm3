@@ -91,6 +91,12 @@ pub enum SystemCommand {
         /// The player.
         player: u8,
     },
+    /// The next step of the player's walk in progress (GAM-SYS-004; F5, v112): the host's, on
+    /// its clock.
+    Step {
+        /// The player.
+        player: u8,
+    },
 }
 
 /// A command to a town (`h3_towns::TownCommand`).
@@ -246,6 +252,15 @@ pub enum AdventureCommand {
         /// The hero.
         hero: u16,
     },
+    /// `MoveHero` streamed (GAM-DEC-014, ADV-MOV-013; F5, v112): the same checks, its first step
+    /// at once, the rest a walk in progress the host steps on and the actor may stop
+    /// ([`Answer::Stop`]).
+    Walk {
+        /// The hero.
+        hero: u16,
+        /// The tiles it steps onto, in order, its own tile not included.
+        path: Vec<Pos>,
+    },
 }
 
 /// An answer to a pending decision, typed by the decision's kind (`h3_game::Answer`).
@@ -309,6 +324,8 @@ pub enum Answer {
     },
     /// Closes a meeting (GAM-DEC-003) or an army dialog (GAM-DEC-004).
     Close {},
+    /// Stops a walk in progress (GAM-DEC-014; F5, v112).
+    Stop {},
 }
 
 /// An offer's answer (`h3_game::Consent`).

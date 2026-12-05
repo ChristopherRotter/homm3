@@ -240,5 +240,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// goals 0 and 10 (GAM-VIC-016). v45 (E09 T68b, the town lane's, `cross-lane`; merged after v44,
 /// which it had taken): the store of towns' encoding v5, each town's Mystic Pond's week
 /// (`h3_towns::Town::pond`, TWN-PND-001; E09 design §126); the towns' stream's week draws the Ponds'
-/// after the Vortex flags.
-pub const GAME_STATE_HASH_VERSION: u32 = 45;
+/// after the Vortex flags. v46 (F5, ADR-0017 point 13): a walk in progress among the decisions
+/// (GAM-DEC-014: its tag 13, the owner, the steps taken, then the plan: the hero, its start, the
+/// path, each step's points and stop flag, the points at the end, the end's tag and fields;
+/// `h3_adventure::WalkPlan`'s encoding).
+pub const GAME_STATE_HASH_VERSION: u32 = 46;

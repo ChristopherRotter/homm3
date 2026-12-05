@@ -2,7 +2,7 @@
 //! adventure-owned, `lanes.toml`): the packs with their adventure, battle and town files and the
 //! `.h3m` maps read from disk, and the adventure replay file format (TOML).
 //!
-//! Replay file format v33 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
+//! Replay file format v36 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
 //! difficulty and the answers, E08 T14b: a v1 file has no difficulty, reads as normal and is
 //! refused by its format version; a later file without one is malformed; v3 added the battle
 //! commands, E08 T19b1, and names each command's actor: a player by its number; v4 the system
@@ -54,12 +54,17 @@
 //! defeats nobody and never ends), absent for a game that ends by the rules; v33 `system for
 //! <player> hand-over`, the host's hand-over of a human player's colour to the computer, E10 T6a
 //! (GAM-END-008); v34 `town upgrade <town> visitor|garrison <slot> <creature>`, a stack of the
-//! town's visitor's army or of its upper bar's upgraded into the core creature, E09 T70):
+//! town's visitor's army or of its upper bar's upgraded into the core creature, E09 T70; v35 the
+//! players' starting bonus and handicap, E10 T15a; v36 a walk streamed and stopped, F5: `<player>
+//! walk <hero> <x>,<y>,<level> …` (`MoveHero`'s first step at once, the rest a walk in progress),
+//! `system for <player> step` (the host's next step), `<player> answer stop`):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
 //!     "0 move 1 5,7,0 6,8,0",         #   `<player> move <hero> <x>,<y>,<level> …` (the path
 //!     "0 end-turn",                   #   without the hero's own tile), `<player> end-turn`
+//!     "0 walk 1 5,7,0 6,8,0",         #   `walk`: the move streamed (format 36), then
+//!     "system for 0 step",            #   the host's steps and `answer stop`
 //!     "1 answer offer accept",        #   `<player> answer <kind> …`: an answer to the
 //!     "1 answer level-up first",      #   player's open decision, of its kind
 //!     "0 answer hire buy 2 14",       #   (a hire dialog's: `buy <creature> <amount>`,
@@ -93,7 +98,7 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 35
+//! format = 36
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -446,17 +451,19 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
                 }
                 // Format v33 (E10 T6a, GAM-END-008).
                 SystemCommand::HandOver { .. } => "hand-over".to_owned(),
+                // Format v36 (F5, GAM-SYS-004).
+                SystemCommand::Step { .. } => "step".to_owned(),
             };
             format!("{player} for {} {words}", command.player().raw())
         }
         // E08 T14b: an answer to the player's open decision (format v2; typed since v7, T63a).
         GameCommand::Answer(answer) => format!("{player} answer {}", format_answer(*answer)),
         GameCommand::Adventure(AdventureCommand::MoveHero { hero, path }) => {
-            let mut text = format!("{player} move {}", hero.raw());
-            for pos in path {
-                text.push_str(&format!(" {},{},{}", pos.x, pos.y, pos.level));
-            }
-            text
+            format_path(format!("{player} move {}", hero.raw()), path)
+        }
+        // Format v36 (F5, GAM-DEC-014).
+        GameCommand::Adventure(AdventureCommand::Walk { hero, path }) => {
+            format_path(format!("{player} walk {}", hero.raw()), path)
         }
         // Format v8 (E08 T84b2).
         GameCommand::Adventure(AdventureCommand::BuildBoat {
@@ -551,6 +558,14 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
     }
 }
 
+/// `text` with a move's or a walk's path after it, each tile `<x>,<y>,<level>`.
+fn format_path(mut text: String, path: &[Pos]) -> String {
+    for pos in path {
+        text.push_str(&format!(" {},{},{}", pos.x, pos.y, pos.level));
+    }
+    text
+}
+
 /// The word of a town's army (E09 T59b2's `town transform`, T70's `town upgrade`).
 const fn army_word(army: TownArmy) -> &'static str {
     match army {
@@ -627,6 +642,8 @@ fn format_answer(answer: Answer) -> String {
         Answer::HillFort(HillFortAnswer::All) => "hill-fort all",
         Answer::HillFort(HillFortAnswer::Leave) => "hill-fort leave",
         Answer::Close => "close",
+        // Format v36 (F5, GAM-DEC-014).
+        Answer::Stop => "stop",
     };
     words.to_owned()
 }
@@ -706,6 +723,8 @@ fn parse_answer<'w>(mut words: impl Iterator<Item = &'w str>) -> Option<Answer> 
         ("hill-fort", Some("all")) => Answer::HillFort(HillFortAnswer::All),
         ("hill-fort", Some("leave")) => Answer::HillFort(HillFortAnswer::Leave),
         ("close", None) => return Some(Answer::Close),
+        // Format v36 (F5).
+        ("stop", None) => return Some(Answer::Stop),
         _ => return None,
     };
     words.next().is_none().then_some(answer)
@@ -892,7 +911,8 @@ fn parse_battle<'a>(words: impl Iterator<Item = &'a str>) -> Option<h3_battle::C
 }
 
 /// A system command's words after `for` (format v14, E16 M5 T14): the player, then `end-turn`,
-/// `answer default` or `battle <command>`; since format v33 (E10 T6a) `hand-over`.
+/// `answer default` or `battle <command>`; since format v33 (E10 T6a) `hand-over`; since v36
+/// (F5) `step`.
 fn parse_system<'a>(mut words: impl Iterator<Item = &'a str>) -> Option<SystemCommand> {
     let player = PlayerId::new(words.next()?.parse().ok()?);
     match words.next()? {
@@ -900,6 +920,8 @@ fn parse_system<'a>(mut words: impl Iterator<Item = &'a str>) -> Option<SystemCo
         "answer" => (words.next()? == "default").then_some(SystemCommand::Answer { player }),
         "battle" => parse_battle(words).map(|command| SystemCommand::Battle { player, command }),
         "hand-over" => Some(SystemCommand::HandOver { player }),
+        // Format v36 (F5, GAM-SYS-004).
+        "step" => Some(SystemCommand::Step { player }),
         _ => None,
     }
 }
@@ -925,7 +947,8 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         Some("battle") => GameCommand::Battle(parse_battle(words.by_ref()).ok_or_else(bad)?),
         // Format v14 (E16 M5 T14): the system actor's own commands.
         Some("for") => GameCommand::System(parse_system(words.by_ref()).ok_or_else(bad)?),
-        Some("move") => {
+        // Format v36 (F5): `walk`, a streamed move.
+        Some(word @ ("move" | "walk")) => {
             let hero = words
                 .next()
                 .and_then(|w| w.parse().ok())
@@ -936,7 +959,11 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
                 .map(parse_pos)
                 .collect::<Option<Vec<_>>>()
                 .ok_or_else(bad)?;
-            GameCommand::Adventure(AdventureCommand::MoveHero { hero, path })
+            GameCommand::Adventure(if word == "walk" {
+                AdventureCommand::Walk { hero, path }
+            } else {
+                AdventureCommand::MoveHero { hero, path }
+            })
         }
         // Format v8 (E08 T84b2): a Shipyard's boat without a visit.
         Some("build-boat") => {

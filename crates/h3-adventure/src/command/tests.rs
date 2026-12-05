@@ -82,26 +82,29 @@ fn a_move_pays_each_step_and_emits_one_event_per_step() {
         (p(5, 0), 1300 - 100 - 141 - 100 - 70 - 100)
     );
     assert_ne!(state.state_hash(), before);
-    // Only red has a hero: only red sees the steps (ADV-FOG-004).
+    // Only red has a hero: only red sees the steps (ADV-FOG-004); each tells red the points
+    // left after it (F5, MCL-Q39 (a)).
     let red = Viewers::NONE.with(RED);
-    let stepped = |from, to| AdventureEvent {
+    let stepped = |from, to, points| AdventureEvent {
         kind: AdventureEventKind::HeroStepped {
             hero: HeroId::new(1),
             from: Some(from),
             to: Some(to),
             seen_from: red,
             seen_to: red,
+            points: Some(points),
+            owner: red,
         },
         seen_by: red,
     };
     assert_eq!(
         events,
         vec![
-            stepped(p(0, 0), p(1, 0)),
-            stepped(p(1, 0), p(2, 1)),
-            stepped(p(2, 1), p(3, 1)),
-            stepped(p(3, 1), p(4, 0)),
-            stepped(p(4, 0), p(5, 0)),
+            stepped(p(0, 0), p(1, 0), 1200),
+            stepped(p(1, 0), p(2, 1), 1059),
+            stepped(p(2, 1), p(3, 1), 959),
+            stepped(p(3, 1), p(4, 0), 889),
+            stepped(p(4, 0), p(5, 0), 789),
         ]
     );
 }

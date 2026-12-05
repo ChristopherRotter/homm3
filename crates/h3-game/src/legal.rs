@@ -131,7 +131,7 @@ const LISTED: usize = 16;
 /// for the cost resource and purchases in it (GAM-DEC-011, `GameState::market_answers`: no
 /// transfer), an Altar's two alls (GAM-DEC-012, `GameState::altar_answers`), a Hill Fort's
 /// upgrades of state 1, then `All` (GAM-DEC-013, `GameState::hill_fort_answers`); every other
-/// answer their views allow is legal for `apply`.
+/// answer their views allow is legal for `apply`; since F5 a walk's `Stop` (GAM-DEC-014).
 fn answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Answer> {
     if let Some(offer) = state.decision(player) {
         let accept = state.adventure().offer_stands(offer);
@@ -222,6 +222,10 @@ fn answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Answ
             .map(Answer::HillFort)
             .collect();
     }
+    // rule: GAM-DEC-014
+    if state.walk(player).is_some() {
+        return vec![Answer::Stop];
+    }
     // The other decisions but a battle: a meeting, an army dialog or an exchange.
     vec![Answer::Close]
 }
@@ -233,8 +237,8 @@ fn answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Answ
 /// chest's `Gold` (the original's plain OK), the Arena's `Attack` (its Cancel), a School's and a
 /// University's `Leave`, a hire dialog's `Close` (the original's Close, E08 T95b), a map Tavern's
 /// `Close` (E09 T39a), a market's `Leave` (E08 T133b: nothing lost), an Altar's `Leave` (E08
-/// T134a: nothing lies on the altar, A-48 fixed), a Hill Fort's `Leave` (E08 T134b1); for a
-/// level-up
+/// T134a: nothing lies on the altar, A-48 fixed), a Hill Fort's `Leave` (E08 T134b1), a walk's
+/// `Stop` (F5: a turn's timeout stops a walk); for a level-up
 /// the offer the original's choice takes (HER-LVL-006, the original's when the dialog's time runs
 /// out: its flag-set path for an owned hero), with the hero's army counted
 /// (`h3_heroes::counted_worth`, CPU-SKL-001: 1 000 and 500 plus each stack's AI value times its
@@ -244,7 +248,7 @@ fn answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Answ
 /// level-ups are its policy's, `crate::computer`, CPU-SKL-004); none for a battle (a battle's
 /// default is the server lane's) or without an open decision.
 // rule: GAM-DEC-002, GAM-DEC-005, GAM-DEC-006, GAM-DEC-008, GAM-DEC-010, GAM-DEC-011
-// rule: GAM-DEC-012, GAM-DEC-013
+// rule: GAM-DEC-012, GAM-DEC-013, GAM-DEC-014
 pub fn default_answer(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Option<Answer> {
     if state.decision(player).is_some() {
         return Some(Answer::Offer(Consent::Decline));
@@ -273,6 +277,10 @@ pub fn default_answer(state: &GameState, rules: &GameRuleset, player: PlayerId) 
     }
     if state.hill_fort(player).is_some() {
         return Some(Answer::HillFort(HillFortAnswer::Leave));
+    }
+    // rule: GAM-DEC-014
+    if state.walk(player).is_some() {
+        return Some(Answer::Stop);
     }
     if !matches!(state.together(player), Some(Together::Alone) | None) {
         return Some(Answer::Close);

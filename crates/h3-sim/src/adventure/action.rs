@@ -1384,9 +1384,12 @@ pub const fn answer_entry(answer: Answer) -> Option<usize> {
         }
         Answer::HillFort(HillFortAnswer::All) => Some(HILL_FORT_ALL),
         Answer::Market(MarketAnswer::SellArtifact { place, .. }) => sale_entry(place),
+        // F5 (GAM-DEC-014): a walk's stop has no entry; the env moves with `MoveHero` and holds no
+        // walk.
         Answer::Hire(HireAnswer::Buy { .. })
         | Answer::Tavern(TavernAnswer::Hire { .. })
-        | Answer::Market(_) => None,
+        | Answer::Market(_)
+        | Answer::Stop => None,
     }
 }
 

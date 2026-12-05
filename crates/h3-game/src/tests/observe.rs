@@ -117,6 +117,8 @@ fn the_games_events_are_public_and_a_step_shows_to_its_viewers() {
             to: Some(Pos::new(1, 0, 0)),
             seen_from: both,
             seen_to: red,
+            points: Some(1400),
+            owner: red,
         },
         seen_by: both,
     };
@@ -129,6 +131,8 @@ fn the_games_events_are_public_and_a_step_shows_to_its_viewers() {
                 to: None,
                 seen_from: Viewers::NONE.with(BLUE),
                 seen_to: Viewers::NONE,
+                points: None,
+                owner: Viewers::NONE,
             },
             seen_by: Viewers::NONE.with(BLUE),
         }))
@@ -140,6 +144,8 @@ fn the_games_events_are_public_and_a_step_shows_to_its_viewers() {
             to: Some(Pos::new(1, 0, 0)),
             seen_from: red,
             seen_to: red,
+            points: Some(1400),
+            owner: red,
         },
         seen_by: red,
     };

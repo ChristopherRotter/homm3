@@ -276,7 +276,8 @@ const fn keeps_open(answer: &Answer) -> bool {
         | Answer::Arena(_)
         | Answer::School(_)
         | Answer::Tavern(_)
-        | Answer::Close => false,
+        | Answer::Close
+        | Answer::Stop => false,
         Answer::Market(_)
         | Answer::Altar(_)
         | Answer::HillFort(_)

@@ -161,6 +161,7 @@ mod shipyards;
 mod spells;
 mod visitables;
 mod visits;
+mod walk;
 mod weekly;
 
 pub use altar::{AltarArtifact, AltarOffers, AltarStack, Sacrifice, Sacrificed};
@@ -186,6 +187,8 @@ pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;
+pub use walk::WalkPlan;
+pub(crate) use walk::{Plan, PlanEnd};
 
 /// An object of the static map: its position, footprint, type and contents (ADR-0016 point 4).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1993,6 +1996,9 @@ impl AdventureState {
             AdventureCommand::MoveHero { hero, path } => {
                 self.move_hero((core, part, heroes), (player, *hero), path, turn, sink)
             }
+            AdventureCommand::Walk { hero, path } => {
+                self.walk((core, part, heroes), (player, *hero), path, turn, sink)
+            }
             AdventureCommand::BuildBoat {
                 object_type,
                 anchor,
@@ -2073,10 +2079,29 @@ impl AdventureState {
         rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
-        (weekday, draws): (Weekday, &mut Rng),
+        turn: (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let (core, part, heroes) = rules;
+        let plan = self.plan_move(rules, (player, id), path, S::RECORDS)?;
+        Ok(self.run_plan(rules, (player, id), path, plan, turn, sink))
+    }
+
+    /// A move's plan (F5, `move_hero`'s cut, its first part; ADV-MOV-013): the whole path
+    /// checked and priced as [`Self::move_hero`] says, and where it ends decided (an event that
+    /// fires, the compromise's cut, a visit, a guard, a boarding or a landing), with nothing
+    /// written and nothing drawn. With `record`, each step's points left and node too
+    /// ([`Plan::steps`]: a sink that keeps events, a walk).
+    ///
+    /// # Errors
+    ///
+    /// `MoveHero`'s [`AdventureCommandError`]s.
+    pub(crate) fn plan_move<'p>(
+        &self,
+        (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
+        (player, id): (PlayerId, HeroId),
+        path: &[Pos],
+        record: bool,
+    ) -> Result<Plan<'p>, AdventureCommandError> {
         let index = self
             .heroes
             .binary_search_by_key(&id, |h| h.id)
@@ -2107,6 +2132,8 @@ impl AdventureState {
         // The compromise's: the first step the revealed tile forbids, the last stop node before
         // it (its step and the points left there), and whether the step's source was hidden.
         let (mut cut, mut stand, mut off_hidden) = (None, None, false);
+        // F5: each step's points left and node, when recorded.
+        let mut steps = Vec::new();
         let side = self.side(player);
         for (step, &next) in path.iter().enumerate() {
             if visit.is_some() || guard.is_some() {
@@ -2152,6 +2179,9 @@ impl AdventureState {
                 .checked_sub(cost)
                 .ok_or(AdventureCommandError::TooFewPoints { step, cost, points })?;
             points = pricing.left_by(mode, met, &to, left);
+            if record {
+                steps.push((points, kind));
+            }
             if blind && cut.is_none() && kind == Node::Stop {
                 stand = Some((step, points));
             }
@@ -2174,98 +2204,186 @@ impl AdventureState {
         // An event before the cut ends the move first; one after it is never reached.
         let fired = fired.filter(|&(step, ..)| cut.is_none_or(|cut| step < cut));
         let cut = cut.filter(|_| fired.is_none());
-        let (walked, undone) = if let Some((step, _, left)) = fired {
+        let (walked, end) = if let Some((step, event, left)) = fired {
             (at, points) = (path[step], left);
-            (&path[..=step], &path[..0])
+            (step + 1, PlanEnd::Event(event))
         } else if let Some(cut) = cut {
             // The compromise's stop (decision 407): on the last stop node before the step the
             // revealed tile forbids, with the points left there (the start's when it was none);
             // the passes after it are undone, free, and the rest of the path dropped.
-            let (walked, left) = stand.map_or((0, self.heroes[index].movement), |(step, left)| {
-                (step + 1, left)
-            });
+            let (walked, left) = stand.map_or((0, hero.movement), |(step, left)| (step + 1, left));
             (at, points) = (walked.checked_sub(1).map_or(start, |i| path[i]), left);
-            (&path[..walked], &path[walked..cut])
+            (walked, PlanEnd::Cut(cut))
         } else {
             let stays = visit.is_some_and(|met| !met.enters());
-            (&path[..path.len() - usize::from(stays)], &path[..0])
+            let end = PlanEnd::Arrive {
+                visit,
+                guard,
+                landing,
+            };
+            (path.len() - usize::from(stays), end)
         };
-        let hero = &mut self.heroes[index];
-        hero.pos = at;
-        hero.movement = points;
+        steps.truncate(walked);
+        Ok(Plan {
+            index,
+            start,
+            walked,
+            at,
+            points,
+            steps,
+            end,
+        })
+    }
+
+    /// Runs `plan` at once (F5: `MoveHero`, and a walk that ends at its first step): the hero on
+    /// its last tile with its points left, each step told ([`Self::tell_step`]), then the end
+    /// ([`Self::end_move`]).
+    fn run_plan<S: Sink>(
+        &mut self,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        (player, id): (PlayerId, HeroId),
+        path: &[Pos],
+        plan: Plan<'_>,
+        turn: (Weekday, &mut Rng),
+        sink: &mut S,
+    ) -> AdventureOutcome {
+        let (core, part, heroes) = rules;
+        let details = details_of(heroes, id);
+        let hero = &mut self.heroes[plan.index];
+        hero.pos = plan.at;
+        hero.movement = plan.points;
         let radius = hero_radius(core, part, details);
-        let mut from = start;
-        for (step, &to) in walked.iter().enumerate() {
-            reveal(&mut self.explored[self.map.layer(player)], to, radius);
-            let (seen_from, seen_to) = (
-                self.viewers(core, player, from),
-                self.viewers(core, player, to),
+        let lands = plan.end.lands();
+        let mut from = plan.start;
+        for (step, &to) in path[..plan.walked].iter().enumerate() {
+            let left = plan.steps.get(step).map_or(plan.points, |&(left, _)| left);
+            let landing = lands && step + 1 == path.len();
+            let told = (id, details, radius);
+            self.tell_step(
+                core,
+                (player, plan.index),
+                told,
+                (from, to),
+                (left, landing),
+                sink,
             );
-            // E24 M5 T11b: a player that newly sees the hero is told what it sees of it first
-            // (ADV-FOG-004; its type and boat are fixed during the walk, read only then). A
-            // landing's step shows it on land, its boat left on the water (ADV-SEA-003), which a
-            // viewer of the land alone is not told (`Landed`, ADV-FOG-008).
-            let newly = seen_to.difference(seen_from);
-            if !newly.is_empty() {
-                let hero_type = details.map(|details| details.hero_type);
-                let lands = step + 1 == path.len() && matches!(visit, Some(Meets::Land(_)));
-                self.tell_sighted((index, hero_type), (to, !lands), newly, sink);
-            }
-            sink.emit(AdventureEvent {
-                kind: AdventureEventKind::HeroStepped {
-                    hero: id,
-                    from: Some(from),
-                    to: Some(to),
-                    seen_from,
-                    seen_to,
-                },
-                seen_by: seen_from.union(seen_to),
-            });
             from = to;
         }
-        if let Some(cut) = cut {
-            // The undone passes' reveals stay, told by no step (decision 407), and the tile that
-            // stopped the move shows whatever the radius; the move ends on its last stop node, a
-            // guard there attacking (a flyer is at its move's end, 0x48147D), nothing visited.
-            let explored = &mut self.explored[self.map.layer(player)];
-            for &to in undone {
-                reveal(explored, to, radius);
+        let ends = (path, plan.walked, plan.at);
+        self.end_move(rules, (player, id, plan.index), ends, plan.end, turn, sink)
+    }
+
+    /// A planned step's effects (F5, `move_hero`'s cut, its second part): the tiles around `to`
+    /// revealed (ADV-FOG-003), the players that newly see the hero told what they see of it
+    /// first (ADV-FOG-004; E24 M5 T11b: its type and boat are fixed during the walk; a landing's
+    /// step, `lands`, shows it on land, its boat left on the water, ADV-SEA-003, which a viewer of
+    /// the land alone is not told, ADV-FOG-008), then its `HeroStepped`, seen by the players that
+    /// see the hero on either of its tiles, with the points left after the step to its owner
+    /// alone (MCL-Q39 (a)). The hero's tile and points are its caller's to set.
+    // rule: ADV-FOG-003, ADV-FOG-004, ADV-FOG-005
+    #[inline]
+    pub(crate) fn tell_step<S: Sink>(
+        &mut self,
+        core: &Ruleset,
+        (player, index): (PlayerId, usize),
+        (id, details, radius): (HeroId, Option<&HeroDetails>, u8),
+        (from, to): (Pos, Pos),
+        (points, lands): (u32, bool),
+        sink: &mut S,
+    ) {
+        reveal(&mut self.explored[self.map.layer(player)], to, radius);
+        let (seen_from, seen_to) = (
+            self.viewers(core, player, from),
+            self.viewers(core, player, to),
+        );
+        let newly = seen_to.difference(seen_from);
+        if !newly.is_empty() {
+            let hero_type = details.map(|details| details.hero_type);
+            self.tell_sighted((index, hero_type), (to, !lands), newly, sink);
+        }
+        sink.emit(AdventureEvent {
+            kind: AdventureEventKind::HeroStepped {
+                hero: id,
+                from: Some(from),
+                to: Some(to),
+                seen_from,
+                seen_to,
+                points: Some(points),
+                owner: Viewers::NONE.with(player),
+            },
+            seen_by: seen_from.union(seen_to),
+        });
+    }
+
+    /// A planned move's end (F5, `move_hero`'s cut, its third part), the hero on `at` after
+    /// `walked` steps of `path`: the compromise's cut (the undone passes' reveals and the tile
+    /// that stopped it, a guard there attacking), an event's stop (its guard first) or the
+    /// path's end (the visit, the guard, the boarding, the landing, the meeting, the battle), as
+    /// [`Self::move_hero`] says.
+    // rule: ADV-OBJ-003, ADV-MON-006, GAM-MET-001, ADV-MOV-011, ADV-OBJ-007, GAM-TEM-003
+    // rule: ADV-SEA-002, ADV-SEA-003
+    pub(crate) fn end_move<S: Sink>(
+        &mut self,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        (player, id, index): (PlayerId, HeroId, usize),
+        (path, walked, at): (&[Pos], usize, Pos),
+        end: PlanEnd<'_>,
+        (weekday, draws): (Weekday, &mut Rng),
+        sink: &mut S,
+    ) -> AdventureOutcome {
+        let (core, part, heroes) = rules;
+        let (visit, guard, landing) = match end {
+            PlanEnd::Cut(cut) => {
+                // The undone passes' reveals stay, told by no step (decision 407), and the tile
+                // that stopped the move shows whatever the radius; the move ends on its last
+                // stop node, a guard there attacking (a flyer is at its move's end, 0x48147D),
+                // nothing visited.
+                let radius = hero_radius(core, part, details_of(heroes, id));
+                let explored = &mut self.explored[self.map.layer(player)];
+                for &to in &path[walked..cut] {
+                    reveal(explored, to, radius);
+                }
+                reveal(explored, path[cut], 0);
+                let outcome = match self.guard_at(part, at) {
+                    Some(guard) if walked > 0 => self.visit_monster(rules, id, guard),
+                    _ => AdventureOutcome::default(),
+                };
+                return AdventureOutcome {
+                    dropped: path.len() - walked,
+                    ..outcome
+                };
             }
-            reveal(explored, path[cut], 0);
-            let outcome = match self.guard_at(part, at) {
-                Some(guard) if !walked.is_empty() => self.visit_monster(rules, id, guard),
-                _ => AdventureOutcome::default(),
-            };
-            return Ok(AdventureOutcome {
-                dropped: path.len() - walked.len(),
-                ..outcome
-            });
-        }
-        if let Some((step, event, _)) = fired {
-            // On a guarded tile the guard visits first (a flyer stopped there is at its move's
-            // end for the guard test, 0x48147D) and the event waits for the guard's visit
-            // (0x48169D, 0x481741; E08 T63b, `ADV-QUIRK-29`).
-            let outcome = match self.guard_at(part, at) {
-                Some(guard) => AdventureOutcome {
-                    event_after: Some((id, at)),
-                    ..self.visit_monster(rules, id, guard)
-                },
-                None => self.fire_event(rules, (player, id), (event, at), sink),
-            };
-            return Ok(AdventureOutcome {
-                dropped: path.len() - step - 1,
-                ..outcome
-            });
-        }
+            PlanEnd::Event(event) => {
+                // On a guarded tile the guard visits first (a flyer stopped there is at its
+                // move's end for the guard test, 0x48147D) and the event waits for the guard's
+                // visit (0x48169D, 0x481741; E08 T63b, `ADV-QUIRK-29`).
+                let outcome = match self.guard_at(part, at) {
+                    Some(guard) => AdventureOutcome {
+                        event_after: Some((id, at)),
+                        ..self.visit_monster(rules, id, guard)
+                    },
+                    None => self.fire_event(rules, (player, id), (event, at), sink),
+                };
+                return AdventureOutcome {
+                    dropped: path.len() - walked,
+                    ..outcome
+                };
+            }
+            PlanEnd::Arrive {
+                visit,
+                guard,
+                landing,
+            } => (visit, guard, landing),
+        };
         // On a guarded tile the guard visits first and the tile's own object waits for it
         // (ADV-MON-006, E08 T103d, decision 279: the original's step tests the guard, 0x48169D,
         // and its walk visits the object after it, 0x4080E9; batch E11's E11-19, E11c's E11-21
         // and E11-22). The game holds the visit as a rest (GAM-DEC-007).
         if let (Some(guard), Some(Meets::Object(_))) = (guard, visit) {
-            return Ok(AdventureOutcome {
+            return AdventureOutcome {
                 visit_after: Some(id),
                 ..self.visit_monster(rules, id, guard)
-            });
+            };
         }
         let outcome = match visit {
             None => AdventureOutcome::default(),
@@ -2308,7 +2426,7 @@ impl AdventureState {
         // E10 T10b1b (design note §26): the walk visits the object its last step returned, a
         // hero, a boat or a coast too (0x4080E9), and the scenario's tests follow the visit.
         outcome.moments.visit = visit.map(|_| id);
-        Ok(outcome)
+        outcome
     }
 
     /// The monster that guards `pos`, by object index (an added one's too), if one does
