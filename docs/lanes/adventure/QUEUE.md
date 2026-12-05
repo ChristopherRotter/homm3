@@ -11,13 +11,10 @@ design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit crite
 `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`, applied to ADR-0017 by T14 (2026-12-04) and
 deleted. Each task's cut confirmed at its start.
 
-**E10 T16 — batch GAM-3** (design note §52; survey §6) — the seven rows, the harness's additions;
-needs the user's computer (the Wine set staged); the spec's `[[map.start]]` names each row's
-choices (T15c). **Depends on:** T15c (done 2026-12-05). **Status:** next.
-
 **E10 T17 — the audit** — increment 3's exit criteria (design note §53); the ADR as built
 (`shared/`); increment 3 closed and E10 with it (`E10-archive.md`, the README's row,
-`BACKLOG.md`). **Depends on:** T16. **Status:** queued.
+`BACKLOG.md`). **Depends on:** T16 (done 2026-12-05: batch GAM-3 every row as read, survey
+`E10-bonus.md` §6.1). **Status:** next.
 
 ## Inbox
 
