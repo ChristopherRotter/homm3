@@ -134,8 +134,12 @@ fn slips(rules: &GameRuleset) -> bool {
 /// the Citadel and the Castle by the growth they add, the Amplifier by the heroes with
 /// Necromancy, a lone tavern offer hired, the Grail's building out of the demand, the fifth misc
 /// position arranged, a University skill worth 0 left, the split's threshold whole); `faithful`
-/// as before.
-pub const POLICY_VERSION: u32 = 15;
+/// as before; v16 (T4d3): without AI-QUIRK-1 the planning's and the search's slips fixed (the
+/// listed classes claimed, a colleague's offset held at 0, a boat priced at a town that makes
+/// boats; the search's open list drops its worst, a new day's points less the step, the diagonal
+/// window the node's points, the hero owner's keys, each Whirlpool exit 500 lower, the sea spell
+/// a castable one); `faithful` as before.
+pub const POLICY_VERSION: u32 = 16;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

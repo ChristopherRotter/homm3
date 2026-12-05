@@ -16,7 +16,8 @@ impl<A: SearchAsks> Search<'_, A> {
     /// - 9, a border guard (0x56ABA1): from mode 4, as 212;
     /// - 212, a border gate (`pathfinder_key_case` 0x56ABB1): the current player holds its key,
     ///   in every mode (not the hero owner's: a mode-3 search of an enemy hero tests the
-    ///   computer's keys);
+    ///   computer's keys; survey §5.5 #78, a slip behind AI-QUIRK-1, without which the hero
+    ///   owner's keys, for the border guard too);
     /// - 33, a garrison (`pathfinder_garrison_case` 0x56ACAE): one of the hero's team, in every
     ///   mode; any other from mode 4;
     /// - 34, another hero (`pathfinder_hero_case` 0x56AC5F): one of another team, from mode 3;
@@ -37,6 +38,11 @@ impl<A: SearchAsks> Search<'_, A> {
         node: &mut SearchNode,
     ) -> bool {
         let mode = self.start.mode;
+        let keys = if self.slips {
+            self.start.player
+        } else {
+            self.owner
+        };
         let entrance = self.read(node.pos).entrance;
         // The Quest Guard's case 215 (`pathfinder_quest_guard_case` 0x56ABD3): E12.
         // stub: AI-STUB-23
@@ -51,10 +57,8 @@ impl<A: SearchAsks> Search<'_, A> {
                 frame.cells[cell].marks |= BOAT;
                 true
             }
-            Class::Guard(key) => {
-                mode >= SearchMode::Plan && self.state.has_key(self.start.player, key)
-            }
-            Class::Gate(key) => self.state.has_key(self.start.player, key),
+            Class::Guard(key) => mode >= SearchMode::Plan && self.state.has_key(keys, key),
+            Class::Gate(key) => self.state.has_key(keys, key),
             Class::Garrison(owner) => {
                 owner.is_some_and(|owner| self.state.allied(owner, self.owner))
                     || mode >= SearchMode::Plan

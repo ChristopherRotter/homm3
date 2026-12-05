@@ -35,12 +35,14 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   step ([`crate::movement`]'s `sail`: `step_cost` 0x4B1740 without a road, a native
     ///   terrain, flying or water walking, 0x4B24B7); else the step at the node's flying and
     ///   water walking (0x4B24C9); the diagonal window is `left`'s, none when negative
-    ///   (0x4B2500);
+    ///   (0x4B2500: survey §5.5 #76, a slip behind AI-QUIRK-1, `left` below 0 past the first
+    ///   day; without it the source's points);
     /// - the node's points pay the step (0x4B2512); else, from a place only, the step starts a
     ///   new day (`pathfinder_new_day` 0x4B252A): the node's points the day's whole maximum, at
-    ///   sea from a boat node, the step priced again without flying or water walking (0x4B257F),
-    ///   which the node loses (0x4B2591). The relax takes the bare price, the day's rest not
-    ///   counted.
+    ///   sea from a boat node (survey §5.5 #75, a slip behind AI-QUIRK-1; without it the
+    ///   maximum less the step's price), the step priced again without flying or water walking
+    ///   (0x4B257F; without AI-QUIRK-1 its window the new day's maximum), which the node loses
+    ///   (0x4B2591). The relax takes the bare price, the day's rest not counted.
     ///
     /// Then the tile: blocked, only flown over without a place (0x4B2596); unexplored, outside
     /// mode 3, by [`SearchFog`] (`pathfinder_fog_test` 0x4B25D4); up off the source's entrance
@@ -87,7 +89,11 @@ impl<A: SearchAsks> Search<'_, A> {
         let spots = &self.spots;
         let here = spots.at(at);
         let (from, closed) = (&spots.spots[here].tile.live, spots.spots[here].closed);
-        let window = u32::try_from(left).unwrap_or(0);
+        let window = if self.slips {
+            u32::try_from(left).unwrap_or(0)
+        } else {
+            u32::from(source.points)
+        };
         // The steps' prices by the node's flying and water walking (its steps keep the source's),
         // and the last straight and diagonal step's price with the tile it entered, kept from
         // the last node expanded when its prices, its tile's word and its window were the same:
@@ -141,15 +147,21 @@ impl<A: SearchAsks> Search<'_, A> {
                 if source.marks & PLACE == 0 {
                     continue;
                 }
-                node.points = (if source.marks & BOAT != 0 {
+                let maximum = if source.marks & BOAT != 0 {
                     self.sea
                 } else {
                     self.land
-                }) as u16;
+                };
                 if node.marks & (FLY | WATER_WALK) != 0 {
+                    let window = if self.slips { window } else { maximum };
                     price = self.pricings[0].step(from, &tile.live, diagonal, window);
                 }
                 node.marks &= !(FLY | WATER_WALK);
+                node.points = if self.slips {
+                    maximum
+                } else {
+                    maximum.saturating_sub(price)
+                } as u16;
             }
             if tile.blocked {
                 fly_only = true;
