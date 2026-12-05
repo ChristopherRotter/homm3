@@ -937,6 +937,13 @@ id = "map.status.thousands"
 args = { thousands = "number" }
 original = [{ at = "EXE:0x660CB0", printf = ["thousands"] }]
 
+# A garrison bar's count by the executable's `%d` (E24 M7 T2b; docs/epics/E24-design-m7.md §7.7:
+# `garrison_bar_draw` 0x5A9E26, the town screen's bars and the army dialog's).
+[[key]]
+id = "map.garrison.count"
+args = { count = "number" }
+original = [{ at = "EXE:0x660A1C", printf = ["count"] }]
+
 # The date's status window (E24 M3 T5b2; docs/epics/E24-design.md §4.9, 0x450DD0): the day's or the
 # week's word and its number ("Day 3", "Week 2": the words `word.day`, `word.week`); the kingdom's
 # window (0x452B80): a row's label, the word of the viewer's team or of the others and a colon.
