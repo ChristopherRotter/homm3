@@ -2019,10 +2019,11 @@ a loop that marks each done (a VM restart costs one sequence). `<out>` defaults 
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
-does not draw yet, T2c2's and T2c3's) is played by ours from its kept live part and its situation
-(`target/release/h3-map-view town-frames <id> --out <dir>`, which fails when the numbers its
-timeline holds are not the recorded ones: `due`, `counters`, `shown`, `hovered`, `cursor`, `top`,
-Exit's item), and every frame it writes (each millisecond from the load where ours changed or the
+does not draw yet, since T2c2a T2c2b's and T2c3's) is played by ours from its kept live part, its
+situation and (since T2c2a, the growth boxes) the repository's packs (`target/release/h3-map-view
+town-frames <id> --out <dir> [--packs <dir>]`, which fails when the numbers its timeline holds are
+not the recorded ones: `due`, `counters`, `shown`, `hovered`, `list`, `cursor`, `top`, Exit's
+item), and every frame it writes (each millisecond from the load where ours changed or the
 timeline holds a screen, to the screen's end: `<dir>/ours/t<ms>.png`) is compared with the
 recorded screen in effect then (`town-frames <id>: n screens exact`, else the milliseconds not)
 and with `map/town/timelines/drawn.txt` (`same`, `CHANGED`, `new`; `drawn --record` writes it).

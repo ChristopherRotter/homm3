@@ -271,7 +271,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   panel at the stills, **done** 2026-12-05: the log's "M7 T2b", design §7.15, MCL-Q302; T2c the
   sequences, cut by the user into T2c1 the replay, the opening, the closing and the hover,
   **done** 2026-12-05: the log's "M7 T2c1", design §7.16, MCL-STUB-200; T2c2 the held boxes and
-  the left presses; T2c3 a selection, Split, the switches and Space);
+  the left presses, cut by the user into T2c2a the boxes of the panel's arrows, amounts and
+  cells with the list's scroll, **done** 2026-12-05: the log's "M7 T2c2a", design §7.17, and
+  T2c2b the description boxes, the quick view and the dwelling's popup; T2c3 a selection, Split,
+  the switches and Space);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -405,3 +408,13 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   the garrison bars' `map.garrison.hint.*`); the resource bar's
   areas in the adventure layout; `h3-map-view town-frames` and `drawn`'s comparison of every
   frame ours writes with the recorded screen in effect; the cursor hidden through the fade.
+- The town screen's boxes (M7 T2c2a, *provisional*; design §7.17): `town::sequence::Popup` (a
+  box's text, creature and asked corner, `MessageBox::place_at` in `h3-ui` placing it as
+  `message_box_layout` does) and the screen's held states (a box or a button held stops the
+  frame steps; the mouse hidden while a box is held); `town::growth` (a cell's growth box: its
+  parts from the engine's ruleset, the creature's growth and horde growth, the faction's hordes
+  and Grail, the castle's share by the fort standing, with the week's total the kept cell's; the
+  Statue's and the Legion's shares none until T3 takes the engine's `GrowthInputs`); the keys
+  `map.town.resource-help`, `.list-help`, `.growth-*`, `.fort-name` and `map.town.special`'s
+  hordes; a list scrolled to towns no still kept drawn by their situation's pictures;
+  `town-frames` reads the packs (`--packs`).

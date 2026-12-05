@@ -69,7 +69,7 @@ fn the_panels_facts_come_from_the_still_and_its_town() {
     // Fort, one town.
     let still = Still::parse(HEROES).unwrap();
     let art = art();
-    let panel = still.panel(&town(), 1, &art).unwrap();
+    let panel = still.panel(&town(), &[&town()], &art).unwrap();
     let facts = panel.facts();
     assert_eq!(facts.name, "Ashford");
     assert_eq!(facts.viewer, 0);
@@ -110,7 +110,9 @@ fn the_panels_facts_come_from_the_still_and_its_town() {
     let mut alone = still.clone();
     alone.garrison_hero = -1;
     alone.visitor = -1;
-    let panel = alone.panel(&town(), 3, &art).unwrap();
+    let panel = alone
+        .panel(&town(), &[&town(), &town(), &town()], &art)
+        .unwrap();
     assert_eq!(panel.facts().garrison.picture, &Picture::Crest(0));
     assert_eq!(panel.facts().visitor.picture, &Picture::None);
     assert_eq!(panel.facts().visitor.army, None);
@@ -118,7 +120,7 @@ fn the_panels_facts_come_from_the_still_and_its_town() {
     assert_eq!(panel.facts().list.frames, &[2, 0, 0]);
     alone.owner = -1;
     alone.place = -1;
-    let panel = alone.panel(&town(), 1, &art).unwrap();
+    let panel = alone.panel(&town(), &[&town()], &art).unwrap();
     assert_eq!(panel.facts().garrison.picture, &Picture::None);
     assert_eq!(panel.facts().list.place, None);
 }
@@ -129,13 +131,16 @@ fn a_dungeons_portal_gives_its_creature() {
     let situation = include_str!("../../../../../map/town/situations/dungeon-portal.toml");
     let town = Situation::parse(situation).unwrap().towns.remove(0);
     let still = Still::parse(text).unwrap();
-    let panel = still.panel(&town, 1, &art()).unwrap();
+    let panel = still.panel(&town, &[&town], &art()).unwrap();
     assert_eq!(panel.facts().portal, Some(0));
     assert_eq!(panel.facts().levels.iter().flatten().count(), 7);
     // Its creature none: no cell.
     let mut none = still;
     none.portal = [-1, 0];
-    assert_eq!(none.panel(&town, 1, &art()).unwrap().facts().portal, None);
+    assert_eq!(
+        none.panel(&town, &[&town], &art()).unwrap().facts().portal,
+        None
+    );
 }
 
 #[test]
@@ -145,25 +150,25 @@ fn a_still_the_panel_cannot_read() {
     let mut unnamed = town();
     unnamed.name = None;
     assert_eq!(
-        still.panel(&unnamed, 1, &art).unwrap_err(),
+        still.panel(&unnamed, &[&unnamed], &art).unwrap_err(),
         "the still's town has no name of its own"
     );
     let mut no_cell = still.clone();
     no_cell.cells = vec![0, -1];
     assert_eq!(
-        no_cell.panel(&town(), 1, &art).unwrap_err(),
+        no_cell.panel(&town(), &[&town()], &art).unwrap_err(),
         "cell 1: no creature"
     );
     let mut no_growth = still.clone();
     no_growth.items.retain(|i| i.0 != id::GROWTHS + 1);
     assert_eq!(
-        no_growth.panel(&town(), 1, &art).unwrap_err(),
+        no_growth.panel(&town(), &[&town()], &art).unwrap_err(),
         "cell 1: no growth kept"
     );
     let mut no_income = still.clone();
     no_income.items.retain(|i| i.0 != id::INCOME);
     assert_eq!(
-        no_income.panel(&town(), 1, &art).unwrap_err(),
+        no_income.panel(&town(), &[&town()], &art).unwrap_err(),
         "no income kept"
     );
     for hero in [0, 1] {
@@ -174,7 +179,7 @@ fn a_still_the_panel_cannot_read() {
             stranger.visitor = 999;
         }
         assert_eq!(
-            stranger.panel(&town(), 1, &art).unwrap_err(),
+            stranger.panel(&town(), &[&town()], &art).unwrap_err(),
             "hero 999's portrait is past the tables'"
         );
     }
@@ -183,7 +188,7 @@ fn a_still_the_panel_cannot_read() {
 #[test]
 fn an_item_the_still_did_not_keep_is_not_compared() {
     let still = Still::parse(HEROES).unwrap();
-    let panel = still.panel(&town(), 1, &art()).unwrap();
+    let panel = still.panel(&town(), &[&town()], &art()).unwrap();
     let layout = super::super::panel::TownLayout::parse(include_str!(
         "../../../../../map/layouts/town.toml"
     ))
@@ -197,4 +202,27 @@ fn an_item_the_still_did_not_keep_is_not_compared() {
         .items
         .retain(|i| ![id::INCOME, 108, 111, 133, 135, 172, 173].contains(&i.0));
     assert!(fewer.differences(&dialog, &shown).is_empty());
+}
+
+#[test]
+fn the_towns_out_of_the_lists_view_are_drawn_by_their_situation() {
+    // list-five: the top 2 keeps towns 2 to 4's pictures; Castle's and Rampart's, each with a Fort,
+    // are their faction's fort frames (2 f + 2).
+    let text = include_str!("../../../../../map/town/kept/list-five.toml");
+    let situation = Situation::parse(include_str!(
+        "../../../../../map/town/situations/list-five.toml"
+    ))
+    .unwrap();
+    let still = Still::parse(text).unwrap();
+    let towns: Vec<&TownSpec> = situation.towns.iter().collect();
+    let panel = still.panel(towns[4], &towns, &art()).unwrap();
+    assert_eq!(panel.facts().list.frames, &[2, 4, 6, 8, 10]);
+    // A town without a fort and built today.
+    let mut village = situation.towns[0].clone();
+    village.buildings = crate::situation::TownBuilt::Village;
+    village.bits.clear();
+    village.built = true;
+    let towns = [&village, towns[1], towns[2], towns[3], towns[4]];
+    let panel = still.panel(towns[4], &towns, &art()).unwrap();
+    assert_eq!(panel.facts().list.frames[0], 21);
 }
