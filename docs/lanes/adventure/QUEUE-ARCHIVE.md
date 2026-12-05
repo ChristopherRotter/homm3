@@ -3703,7 +3703,8 @@ bit 10, so the original keeps the place (E31 T2i0's re-read; E08's §3.1 point 3
 The user: fix the engine inside F4: `passage` lets the flight go on to the tile's own rules
 (ADV-OBJ-004, ADV-MOV-009 amended; two flight tests rewritten; the ai lane told: its walk's
 workaround, `AI-STUB-24`'s part). Measured: `computer-turns-towns-36` +0.14 % against master's
-code; `random-play-duel-36` re-baselined (+8.14 %: its random games went otherwise, 4 075 steps for
+code, then, merged with the ai lane's E31 T4d3 (#1448: one `slips` field for both flags), +1.34 %
+(the same games; the shared loop's layout, `expand` forced inline: out of line +3.1 %); `random-play-duel-36` re-baselined (+8.14 %: its random games went otherwise, 4 075 steps for
 4 152, the code alone flat on the workloads whose games held). Every replay verifies; the bot
 reports unchanged. Tests: six in `search/tests.rs` (the days, the first find both ways, the
 pass-through, the fog both ways, the boat's new day), `h3-game`'s `a_route_is_asked_…`,
