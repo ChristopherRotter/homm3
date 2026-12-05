@@ -53,6 +53,12 @@ fn a_still_without_its_numbers_has_no_bar() {
     }
     assert_eq!(still.resources(), None);
     assert_eq!(still.date(), None);
+    for item in &mut still.items {
+        if item.0 == 1008 {
+            item.3 = "[GENRLTXT:63]: one, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1".to_string();
+        }
+    }
+    assert_eq!(still.date(), None);
     still.items.retain(|i| i.0 != 1008);
     assert_eq!(still.date(), None);
 }

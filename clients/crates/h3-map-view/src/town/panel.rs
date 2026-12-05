@@ -245,8 +245,11 @@ fn list(dialog: &mut Dialog, list: List<'_>, shown: &mut Shown) {
     }
     match frame_at {
         Some(at) => {
-            if let Some(Item::Def(frame)) = dialog.items.iter_mut().find(|i| i.id() == id::FRAME) {
-                frame.at = at;
+            for item in &mut dialog.items {
+                match item {
+                    Item::Def(frame) if frame.id == id::FRAME => frame.at = at,
+                    _ => {}
+                }
             }
         }
         None => {
