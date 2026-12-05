@@ -1,9 +1,9 @@
 //! The game's begin (E27 M3 T6; `docs/epics/E27-design.md` §3.9, §3.17, §32; decision 4): the
 //! scenario screen's choices ([`Begun`]) made into the engine's `GameSetup` through the engine's
 //! own functions and validated by it: the map read and imported again (`h3_map::import`), each
-//! colour's human flag, faction choice and starting hero's pick set from its record, the
-//! difficulty. What the setup has no field for (the players' names, the bonus and the handicap,
-//! E10's; the turn's duration, the hot seat's clock) is kept beside it ([`Game`]); the game is
+//! colour's human flag, faction choice, starting hero's pick, starting bonus and handicap set
+//! from its record, the difficulty. What the setup has no field for (the players' names, the
+//! turn's duration, the hot seat's clock) is kept beside it ([`Game`]); the game is
 //! handed to the map client's play ([`Game::for_play`]: E24 M5 T2b's API, E27's "Begin calls
 //! play"), which hosts it.
 //!
@@ -16,6 +16,10 @@
 //!   Random is that one's), drawn by the engine when the game is built (CLT-Q95, decision 13).
 //! - **The hero** (TWN-SET-006): a human record's pick, by its hero type; Random none; a
 //!   computer's always none.
+//! - **The bonus and the handicap** (GAM-BON-001, GAM-HCP-001; E10 T15c, decision 59, lifting
+//!   `CLT-STUB-9` and `-10`): every colour's record's, a computer's too (the original's
+//!   `new_game_heroes` gives each colour its record's bonus, Random as the record starts, and
+//!   its handicap); the engine draws a Random one and gives both when the game is built.
 //!
 //! The steps of the loading screen's bar are the client's own (§32): the map read, the setup
 //! made, the setup validated ([`STEPS`]), then the bar filled (`h3_view::shell::play::Play`).
@@ -24,7 +28,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use h3_content::{FactionId, HeroTypeId};
-use h3_game::{FactionChoice, GameRuleset, GameSetup};
+use h3_game::{BonusChoice, FactionChoice, GameRuleset, GameSetup, Handicap};
 use h3_map::{Limits, RawMap};
 use h3_view::shell::scenario::{Begun, Bonus};
 
@@ -41,9 +45,11 @@ pub struct Game {
     pub setup: GameSetup,
     /// Each colour's human's name, red first (the hot seat's names; the single player's edit).
     pub names: [Option<String>; 8],
-    /// Each colour's starting bonus, red first (E10's: `CLT-STUB-9`).
+    /// Each colour's starting bonus as its record chose it, red first: the setup's too
+    /// ([`setup`]); kept for the save's table, which the load's screen shows.
     pub bonuses: [Bonus; 8],
-    /// Each colour's handicap, red first (E10's: `CLT-STUB-10`).
+    /// Each colour's handicap as its record chose it, red first: the setup's too ([`setup`]);
+    /// kept for the save's table.
     pub handicaps: [u8; 8],
     /// The turn's duration (`turndur.txt`'s record): play's session's clock (`CLT-STUB-11`
     /// lifted with play's call).
@@ -54,8 +60,7 @@ impl Game {
     /// The game as play takes it (`h3_map_client::play::Game`, E24 M5 T2b's API): the map the
     /// installation copy `install` holds ([`map_path`]), the setup, the names by colour, the
     /// turn's duration and the game's `seed` (the shell's draw), no command played yet. The
-    /// bonuses and the handicaps stay the shell's: play has no field for them (E10's:
-    /// `CLT-STUB-9`, `CLT-STUB-10`).
+    /// bonuses and the handicaps reach play in the setup (E10 T15c).
     #[must_use]
     pub fn for_play(&self, install: &Path, seed: u64) -> h3_map_client::play::Game {
         h3_map_client::play::Game {
@@ -116,8 +121,34 @@ pub fn setup(map: &RawMap, begun: &Begun, rules: &GameRuleset) -> Result<GameSet
             .hero
             .filter(|_| player.human)
             .and_then(|h| HeroTypeId::from_index(usize::from(h)));
+        // rule: GAM-BON-001
+        player.bonus = Some(bonus_choice(record.bonus));
+        // rule: GAM-HCP-001
+        player.handicap = handicap(record.handicap);
     }
     Ok(setup)
+}
+
+/// The engine's choice of a record's bonus (the record's +0x6C, the original's code order).
+#[must_use]
+pub const fn bonus_choice(bonus: Bonus) -> BonusChoice {
+    match bonus {
+        Bonus::Artifact => BonusChoice::Artifact,
+        Bonus::Gold => BonusChoice::Gold,
+        Bonus::Resource => BonusChoice::Resource,
+        Bonus::Random => BonusChoice::Random,
+    }
+}
+
+/// The engine's handicap of a record's (+0x78): 0 none, 1 mild, any other severe (the original's
+/// `new_game_heroes` 0x4C03B1: 0.85 for 1, 0.7 for any other but 0).
+#[must_use]
+pub const fn handicap(record: u8) -> Handicap {
+    match record {
+        0 => Handicap::None,
+        1 => Handicap::Mild,
+        _ => Handicap::Severe,
+    }
 }
 
 /// `setup` validated by the engine under `rules` (`GameSetup::validate`).
@@ -215,6 +246,69 @@ mod tests {
         assert!(refused.contains("computer alone"), "{refused}");
     }
 
+    /// E10 T15c (decision 59, `CLT-STUB-9` and `-10` lifted): every colour's record's bonus and
+    /// handicap reach the setup, a computer's Random and none as its record starts; the engine
+    /// gives them when the game is built.
+    #[test]
+    fn the_records_bonuses_and_handicaps_reach_the_setup() {
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let map = fixture("e08-duel-36.h3m");
+        let imported = h3_map::import(&map, &rules).unwrap();
+        let first = imported.players.iter().find(|p| p.human).unwrap().colour;
+        let mut records = [NONE; 8];
+        records[usize::from(first)] = Record {
+            colour: Some(first),
+            bonus: Bonus::Gold,
+            handicap: 2,
+            ..NONE
+        };
+        let begun = Begun {
+            file: String::from("e08-duel-36.h3m"),
+            difficulty: 1,
+            records,
+            names: Default::default(),
+            duration: 10,
+        };
+        let made = setup(&map, &begun, &rules).unwrap();
+        validated(&made, &rules).unwrap();
+        for p in &made.players {
+            let chosen = if p.colour == first {
+                (Some(BonusChoice::Gold), Handicap::Severe)
+            } else {
+                (Some(BonusChoice::Random), Handicap::None)
+            };
+            assert_eq!((p.bonus, p.handicap), chosen, "colour {}", p.colour);
+        }
+        let state = h3_game::GameState::new(&rules, &made, 5).unwrap();
+        let player = h3_contracts::PlayerId::new(
+            made.players
+                .iter()
+                .position(|p| p.colour == first)
+                .and_then(|i| u8::try_from(i).ok())
+                .unwrap(),
+        );
+        assert_eq!(state.bonus(player), Some(h3_game::Bonus::Gold));
+        assert_eq!(state.handicap(player), Some(Handicap::Severe));
+        assert_eq!(
+            [Bonus::Artifact, Bonus::Gold, Bonus::Resource, Bonus::Random].map(bonus_choice),
+            [
+                BonusChoice::Artifact,
+                BonusChoice::Gold,
+                BonusChoice::Resource,
+                BonusChoice::Random
+            ]
+        );
+        assert_eq!(
+            [0, 1, 2, 3].map(handicap),
+            [
+                Handicap::None,
+                Handicap::Mild,
+                Handicap::Severe,
+                Handicap::Severe
+            ]
+        );
+    }
+
     /// E27, "Begin calls play": the game handed to play whole: the installation's map, the
     /// setup, the names by colour, the duration (`CLT-STUB-11` lifted) and the shell's seed.
     #[test]
@@ -288,6 +382,13 @@ mod tests {
             setup.players[1..]
                 .iter()
                 .all(|p| !p.human && p.start.pick.is_none())
+        );
+        // E10 T15c: red's gold and the computers' Random in the setup, as in the records.
+        assert_eq!(setup.players[0].bonus, Some(BonusChoice::Gold));
+        assert!(
+            setup.players[1..]
+                .iter()
+                .all(|p| p.bonus == Some(BonusChoice::Random))
         );
         let game = game(setup, &begun);
         assert_eq!(game.bonuses[0], Bonus::Gold);

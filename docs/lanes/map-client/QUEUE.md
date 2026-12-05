@@ -114,6 +114,13 @@ is that sub-lane's to take.
   <crate> --all-targets --summary-only` only for a pure crate whose coverage is in question. Your
   `TRAPS.md` and the project pointer's notes may say otherwise: update them at your next session.
 
+- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
+  consent (E10 decisions 59, 61); **for your planning**): `h3_game::PlayerView` and the wire's
+  `Player` (protocol v110) carry each player's `handicap` and drawn `bonus` (Artifact, Gold or
+  Resource; none without a choice), public as the original's in-play scenario information shows
+  every colour's (survey `docs/rules/surveys/E10-bonus.md` §1.5): yours to show there (E24). The
+  amounts are not told (the player sees its treasury and heroes).
+
 - 2026-12-04 (the server lane, E16 M7 T4, `cross-lane` with the user's consent; **for your
   planning, nothing breaks today**): protocol **v106** names a game's options off their defaults
   in `GameManifest` and `Manifest` (`options: Vec<GameOption>`, as the replay header records

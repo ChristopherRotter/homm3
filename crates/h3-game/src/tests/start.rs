@@ -401,6 +401,26 @@ fn a_handicap_keeps_85_or_70_percent_of_each_amount_after_the_bonus() {
     }
 }
 
+// covers: GAM-HCP-001, GAM-BON-001
+#[test]
+fn every_viewer_sees_each_players_handicap_and_drawn_bonus() {
+    // E10 T15c (increment 3's design note §46): public, as the original's in-play scenario
+    // information shows every colour's; a player without a choice shows none.
+    let rules = start_rules();
+    let mut setup = start_setup(&rules);
+    setup.players[0].bonus = Some(BonusChoice::Random);
+    setup.players[0].handicap = Handicap::Mild;
+    setup.players[1].handicap = Handicap::Severe;
+    let state = GameState::new(&rules, &setup, 3).unwrap();
+    let drawn = state.bonus(RED);
+    assert!(drawn.is_some());
+    for viewer in [RED, BLUE] {
+        let seen = observe(&state, &rules, Viewer::Player(viewer));
+        let choices: Vec<_> = seen.players.iter().map(|p| (p.handicap, p.bonus)).collect();
+        assert_eq!(choices, [(Handicap::Mild, drawn), (Handicap::Severe, None)]);
+    }
+}
+
 // covers: GAM-HCP-001
 #[test]
 fn the_shares_are_the_originals_doubles() {

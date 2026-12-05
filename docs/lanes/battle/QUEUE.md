@@ -20,6 +20,14 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   The estimate tests' `build_rules(profile)` adds a profile `t:computer_slips` (the flag on,
   `rules_with_slips()`); the record test and the positive spell's case use it, a new test the
   fixed side.
+
+- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
+  consent (E10 decisions 59, 61); **for your review: built in your `h3-experiment` and
+  `docs/experiments/README.md`**): the spec's `[[map.start]]` (`colour`, `bonus`: artifact, gold,
+  resource or random; `handicap`: none, mild or severe; at least one) for batch GAM-3: the
+  template's line "Starting options" names them, to be chosen in the advanced options (a
+  handicap in a hot seat only); the map is unchanged (they are not the map's). Checked: a known
+  colour that plays, named once, known words. Test `the_colours_starting_options_reach_the_template_only`.
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
   of 2026-12-04 (one derivation per rule); **for your review**): `Stack::new`'s statistics moved,

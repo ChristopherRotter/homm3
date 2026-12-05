@@ -36,7 +36,8 @@ use h3_sim::adventure::replay::{RecordOptions, Replay};
 
 use super::bench::{BenchOptions, Workload};
 use super::{
-    DEFAULT_PROFILE, RunOptions, ScriptOptions, read_script, run_random, run_script, verify_file,
+    DEFAULT_PROFILE, RunOptions, ScriptOptions, read_script, read_script_choices, run_random,
+    run_script, verify_file,
 };
 
 /// The adventure commands' usage.
@@ -192,6 +193,7 @@ fn run_scripted(args: &Args, script: &str) -> Result<(), String> {
         return Err(format!("--{name} is the random agents': not with --script"));
     }
     let commands = read_script(&PathBuf::from(script)).map_err(|e| e.to_string())?;
+    let players = read_script_choices(&PathBuf::from(script)).map_err(|e| e.to_string())?;
     let options = ScriptOptions {
         map: args.get("map").ok_or("--map is required")?.to_owned(),
         profile: args.get("profile").unwrap_or(DEFAULT_PROFILE).to_owned(),
@@ -199,6 +201,7 @@ fn run_scripted(args: &Args, script: &str) -> Result<(), String> {
         seed: args.num("seed", 1)?,
         checkpoint_every: args.num("checkpoint-every", 25)?,
         endless: args.flag("endless"),
+        players,
     };
     let (replay, text) = run_script(
         &args.path("packs-dir", "packs"),

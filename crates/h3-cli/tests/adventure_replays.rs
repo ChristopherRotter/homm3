@@ -1126,6 +1126,26 @@
 //!   undefended Castle: `Lost` the town (GAM-LOS-001); `loss-hero-s1` Orrin attacks Adela on
 //!   (8, 9) and retreats: `Lost` the hero (GAM-LOS-002).
 //!
+//! **The start** (E10 T15c; increment 3's design note `E10-design.md` §50), on
+//! `fixtures/maps/e10-start-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): Red
+//! human with a Castle, a Sawmill, an Ore Pit, Valeska placed before Orrin (its list's first by
+//! type); Blue human, any faction (a Random choice), a random town and no hero; Tan the
+//! computer's with a Tower, a Sawmill, an Ore Pit and a Crystal Cavern and no hero. Each replay's
+//! `[[players]]` choose the bonus and the handicap (format v35), which `h3 adventure run --script
+//! <replay>` keeps when it re-records (`ScriptOptions::players`); every player ends its turns:
+//!
+//! - `start-bonuses-s6` (one day): Red's Artifact a treasure on Valeska, the first placed
+//!   (GAM-BON-004); Blue's Resource 5 crystal, its faction (Rampart) drawn at the build
+//!   (GAM-BON-003, design note §43); Tan's Random drawn Gold without a hero (GAM-BON-001, -002).
+//! - `start-random-s3` (one day): Red's Random drawn the Artifact (a first hero); Blue's drawn a
+//!   resource without one; Tan's Artifact gives nothing without a hero (`ADV-QUIRK-70`).
+//! - `start-handicaps-s1` (a week): Red Gold and Mild, Blue Resource and Severe: the bonus, then the
+//!   cut of the start, then each day's income cut (GAM-HCP-001, -002; `ADV-QUIRK-69`).
+//! - `start-computer-easy-s1`, `-expert-s1`, `-impossible-s1` (a week, `--difficulty 0`, 3, 4):
+//!   Tan's row, its gold 375, 625 and 750 a day, its wood, ore and crystal raised on Expert and
+//!   Impossible over the week's days (GAM-RES-002, GAM-DIF-001, -002; `start_map.rs`' test pins
+//!   the week).
+//!
 //! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
 //! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps
 //! that start Red without a town, recorded with `--difficulty 0` (Easy, as batch GAM-1) from a

@@ -49,7 +49,7 @@
 //!   not its own: the old flag's highlight cleared, its town and hero Random; the screen's flags
 //!   (`scenario_team_flags` 0x585300) and its redraw follow (the screen's).
 //! - **The handicap** (207 + c): a single player's is drawn up and takes no press; the record's
-//!   handicap reaches no game (`CLT-STUB-10`).
+//!   handicap reaches the game's setup at the begin (E10 T15c, `CLT-STUB-10` lifted).
 //! - **The name's edit** (353 + c, T3c1): a click on the single player's name
 //!   (`scenario_name_click` 0x58B620, at the text item's release) shows the edit over it with the
 //!   record's name and the focus, the name hidden; the edit (its own vtable 0x641C14) takes every
@@ -438,8 +438,8 @@ pub struct AdvancedTexts {
     pub resources: Vec<[String; 2]>,
 }
 
-/// A starting bonus (the record's +0x6C): chosen, no effect yet (E10's gap, decision 6).
-// stub: CLT-STUB-9
+/// A starting bonus (the record's +0x6C): chosen here, given by the engine when the game is
+/// built (E10 T15c: the begin hands it into the setup, `CLT-STUB-9` lifted).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bonus {
     /// An artifact (0).
@@ -486,9 +486,9 @@ pub struct Record {
     pub hero: Option<u8>,
     /// The bonus (+0x6C).
     pub bonus: Bonus,
-    /// The handicap (+0x78: 0 none, 1 mild, 2 severe): shown, chosen in the hot seat (T4), no
-    /// effect yet (decision 6).
-    // stub: CLT-STUB-10
+    /// The handicap (+0x78: 0 none, 1 mild, 2 severe): shown, chosen in the hot seat (T4); the
+    /// engine's when the game is built (E10 T15c: the begin hands it into the setup, `CLT-STUB-10`
+    /// lifted).
     pub handicap: u8,
 }
 

@@ -34,6 +34,24 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   play's report of the hardware cursor after a battle, which the user's Windows runs lose).
   Test: `game_seat::tests::a_battle_loaded_once_plays_from_another_seat_of_the_same_battle`.
 
+- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
+  consent (E10 decisions 59, 61); **for your review: built in your `h3-client` and `h3-view`**):
+  `CLT-STUB-9` and `-10` lifted (their registry entries removed, the markers gone):
+  `begin::setup` sets every colour's `PlayerSetup::bonus` (`begin::bonus_choice` of its record's
+  `Bonus`) and `handicap` (`begin::handicap`: 0 none, 1 mild, any other severe, as the original's
+  `new_game_heroes`), a computer's colour too (its record's Random, as the original's), and the
+  engine gives them when the game is built; `Game`'s `bonuses` and `handicaps` stay for the save's
+  `[save]` table (the load's screen), the engine's own in the replay's choices (format v35;
+  `Replay::setup` on load, so an older save loads without them, decision 58). Tests:
+  `the_records_bonuses_and_handicaps_reach_the_setup`, `the_recipes_begins_validate` extended.
+  **For you to check:** your begun games now start with the bonus and handicap, a Random one
+  drawn by the engine (not the original's draw): `drawn --group options,scenario,advanced,end`
+  may move in play's treasury, the heroes' artifacts and the resource bar where a recipe leaves a
+  bonus Random (your maker's-draws trap: choose it or mask it); the masks naming `CLT-STUB-9`
+  (`capture/shell/advanced.toml`'s `adv-begin`, `options.toml`'s `opt-first`) can name the draw
+  instead. Your HANDOFF's open stubs list still names both. The drawn bonus
+  (`GameState::bonus`) is not read by the load's screen (`save::Drawn`): yours if §3.14 wants it.
+
 - 2026-12-04 (the map client lane, E24 M5 T11c, `map-client/e24-m5-t11c`, label `cross-lane`
   with the user's consent; **for your review: built in your `h3-battle-client` and the common
   `h3-ui`**; the map client lane's design §5.51). (1) **The panel's press sample:** `button_press`

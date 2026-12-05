@@ -418,9 +418,12 @@ fn a_script_records_a_replay_that_verifies() {
         seed: 3,
         checkpoint_every: 2,
         endless: false,
+        players: Vec::new(),
     };
     let commands = read_script(&script).unwrap();
     assert_eq!(commands.len(), 4);
+    // A text script names no choices: the import's.
+    assert!(read_script_choices(&script).unwrap().is_empty());
     let (replay, toml) = run_script(&packs, &root, &options, commands).unwrap();
     assert_eq!((replay.commands.len(), replay.checkpoints.len()), (4, 2));
     let out = dir.join("meeting.toml");
@@ -428,6 +431,39 @@ fn a_script_records_a_replay_that_verifies() {
     assert!(verify_file(&out, &packs, &root).is_ok());
     let again = run_script(&packs, &root, &options, read_script(&out).unwrap()).unwrap();
     assert_eq!(again.1, toml);
+    // E10 T15c: a replay file's choices re-record with it (red's gold and a mild handicap set
+    // over the import), so a golden keeps its players' choices; a colour the map has no player
+    // of is refused.
+    let chosen = dir.join("chosen.toml");
+    let red = "[[players]]\ncolour = 0\n";
+    assert!(toml.contains(red), "{toml}");
+    let with = toml.replacen(
+        red,
+        "[[players]]\ncolour = 0\nbonus = \"gold\"\nhandicap = \"mild\"\n",
+        1,
+    );
+    std::fs::write(&chosen, &with).unwrap();
+    let players = read_script_choices(&chosen).unwrap();
+    assert_eq!(players[0].bonus, Some(h3_game::BonusChoice::Gold));
+    let choosing = ScriptOptions {
+        players: players.clone(),
+        ..options.clone()
+    };
+    let (kept, kept_toml) =
+        run_script(&packs, &root, &choosing, read_script(&chosen).unwrap()).unwrap();
+    assert_eq!(kept.players, players);
+    assert_ne!(kept.final_hash, replay.final_hash);
+    let kept_out = dir.join("kept.toml");
+    std::fs::write(&kept_out, &kept_toml).unwrap();
+    assert!(verify_file(&kept_out, &packs, &root).is_ok());
+    let mut stranger = players[0];
+    stranger.colour = 7;
+    let refused = ScriptOptions {
+        players: vec![stranger],
+        ..options.clone()
+    };
+    let e = run_script(&packs, &root, &refused, read_script(&out).unwrap()).unwrap_err();
+    assert!(matches!(e, AdventureCliError::Replay(_)), "{e}");
     // The second command again, the meeting closed: no army of another hero is together.
     let mut rejected = read_script(&script).unwrap();
     rejected.push(rejected[1].clone());
