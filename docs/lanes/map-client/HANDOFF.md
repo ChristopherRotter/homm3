@@ -31,8 +31,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): this session's `map-client/e24-m5-closure` (M5 archived)
-  and `shared/e24-m5-closure` (the README's E24 row; merges first): watch both until they merge.
+- **Open pull requests** (2026-12-05): **#1445** (`map-client/e24-m5-closure`, M5 archived) and
+  **#1444** (`shared/e24-m5-closure`, the README's E24 row; merges first): watch both until they
+  merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -63,7 +64,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   PC; its two findings reproduced by tests and in the window under Xvfb (an XFixes cursor
   probe), fixed in T13 (#1442); MCL-Q97 to a recording. M5 closed: the review list's additions
   accepted (7 and 10 with follow-ups, 9 with the engine lanes told, 10's rule: no freeze for
-  loading content); M5 archived; the README's row.
+  loading content); M5 archived (#1445); the README's row (#1444).
 
 - **2026-12-05, E24 M5 T12** (the fourth hand test read and cut with the user: one `cross-lane`
   PR). Its files staged first. T12a on the kit's record (Red's hero now sighted by Blue's walk);
