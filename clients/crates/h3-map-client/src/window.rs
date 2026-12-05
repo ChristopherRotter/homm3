@@ -1291,6 +1291,9 @@ pub(crate) fn window(
     let mut after_battle = false;
     // The viewer's battle loaded ahead with its first frame, by its number (E24 M5 T12b).
     let mut ahead: Option<(u32, battles::Ahead)> = None;
+    // The frames shown before the viewer's battle's load began (M5's follow-up, design §5.56:
+    // the frames since measured at its hand-over).
+    let mut load_began: Option<usize> = None;
     // A hosted battle's map cursor to set again once its first frame after it shows (E24 M5
     // T12c).
     let mut cursor_after = false;
@@ -2120,6 +2123,7 @@ pub(crate) fn window(
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
             if let (Some(n), Some(list)) = (added.iter().find_map(|m| m.battle), &live_battles) {
                 lines.push(format!("{t} ms: the walk began a battle"));
+                load_began = Some(report.late_us.len());
                 ahead = first_live(s, (list, audio.as_mut()), n, &mut painter, &mut lines)?;
             }
             start.moves.get_or_insert_default().extend_from_slice(added);
@@ -2226,6 +2230,7 @@ pub(crate) fn window(
             // switch at the box's close fades in.
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
                 lines.push(format!("{t} ms: the answer began a battle"));
+                load_began = Some(report.late_us.len());
                 ahead = first_live(
                     s,
                     (list, audio.as_mut()),
@@ -2450,6 +2455,16 @@ pub(crate) fn window(
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
             let mut serve = |seat: &mut GameSeat| s.serve(seat);
+            // The frames shown since its load began, and the latest of them (M5's follow-up,
+            // design §5.56: no freeze for loading content).
+            if let Some(from) = load_began.take() {
+                let since = report.late_us.get(from..).unwrap_or_default();
+                lines.push(format!(
+                    "{t} ms: since the battle's load began {} frames shown, the latest {} µs late",
+                    since.len(),
+                    since.iter().max().copied().unwrap_or(0)
+                ));
+            }
             // What its first frame loaded (E24 M5 T12b), if it is this battle's.
             let loaded = ahead
                 .take()
