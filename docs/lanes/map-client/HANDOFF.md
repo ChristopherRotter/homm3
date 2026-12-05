@@ -59,6 +59,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-05, E24 M5's three follow-ups** (the user away at the start: "finish them all";
+  back later, the three cuts confirmed). A visit's end as `visit_and_update` draws it (#1450:
+  the lists drawn unshown, seven handlers' own whole screens; `drawn` all the same); the battle
+  loaded on a thread of its own (#1453: measured under Xvfb on the window game, the load's
+  frames 40 to 52 ms late before, 14 to 28 after; the other loads listed); MCL-Q97 recorded
+  under Wine (#1452: the original replays nothing; answered (a)). Next: M8 T0 with the user.
+
 - **2026-12-05, E24 M5's fifth hand test, T13 and M5's closure** (the user: the kit, then the
   closure; after the test: issues reproduced here before any new kit, #1436). Kit `m5e` on the
   PC; its two findings reproduced by tests and in the window under Xvfb (an XFixes cursor
@@ -71,8 +78,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   T12b measured on the kit's game (release): the hand-over's 135 ms load and start and the clips
   now the start's 15 ms; T12c not reproduced (Windows), lines and a re-set added. Tests;
   `check.sh` with the originals, the drawn checks, the scoped verify; #1431.
-
-- **2026-12-04, E24 M5 T11's kit** (after #1419 merged): `m5d` built from `master` 3f94b68 for
-  Windows, its sheet for T11a to T11d; zipped, sent in the chat and unpacked into the user's
-  `clients\out\win\` through the PC's bridge (a commit takes the chat's file: `SendUserFile`
-  first). Docs only; #1425.
