@@ -23,7 +23,8 @@
 //! visit asks (E24 M4 T2b2), [`levels`] a level-up's dialog and choice (E24 M4 T2c), [`reach`]
 //! the engine's reach and walks a live view asks of the hot seat's host (E24 M5 T4a), [`notice`]
 //! the screens' notice in play (E24 M5 T4c), [`creature`] the creature dialog of an own hero's
-//! stack and its Dismiss's question (E24 M6 T1b1). For the
+//! stack and its Dismiss's question (E24 M6 T1b1), [`town`] the town screen's view: its table by
+//! faction, a town's pieces and their frames at a frame step (E24 M7 T2a). For the
 //! window (E24 M2 T4a): [`replay`] runs the timeline forward as its clock (`h3_ui::clock`) needs, [`keys`] are the window's commands (the table of what
 //! each key does: `h3_ui::keys`); [`sound`] the map's sound as cues (M2 T5), its music the
 //! original's music
@@ -87,4 +88,5 @@ pub mod split;
 pub mod status;
 pub mod tables;
 pub mod timeline;
+pub mod town;
 pub mod turn;

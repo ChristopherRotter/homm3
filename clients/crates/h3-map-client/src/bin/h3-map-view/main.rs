@@ -4,7 +4,9 @@
 
 use std::process::ExitCode;
 
-use h3_map_client::{creature, gate, play, records, render, sequences, situation, split, window};
+use h3_map_client::{
+    creature, gate, play, records, render, sequences, situation, split, town, window,
+};
 
 const USAGE: &str = "\
 usage: h3-map-view <command> [options]
@@ -117,6 +119,12 @@ commands:
           writes a situation's map (clients/map/situations/; E24 M1 T3b2) with the adventure
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
           that names a shipped map whole, `map`, is the harness's to load: refused).
+  town <kept.toml> --out <png> [--install <dir>] [--map <dir>]
+          draws the town screen's view (E24 M7 T2a) at a still of the original's: the kept live
+          part (clients/map/town/kept/<id>.toml) gives the town's faction, its buildings standing
+          and ever built and the still's moment; the pieces from the town tables (<map>/town),
+          checked against the ones the original held (a difference fails); the background and the
+          pieces at the still's frame step on a black screen, the panel not drawn yet.
   window <sequence | situation | --record <r.jsonl> --record-map <map.h3m> [--packs <dir>]>
          [--keys <file>] [--scale <n>] [--vsync] [--fullscreen]
          [--drawn-cursor] [--mute] [--cues <file>] [--bugs fixed|original] [--install <dir>]
@@ -234,6 +242,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "situation" => match situation::Options::parse(rest) {
             Ok(options) => situation::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "town" => match town::Options::parse(rest) {
+            Ok(options) => town::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

@@ -180,6 +180,16 @@ class TownStills(unittest.TestCase):
         cap[599, 799] = 1
         self.assertNotEqual(h3map.town_digest(cap), first)
 
+    def test_the_view_s_digest_leaves_the_panel_out(self):
+        # E24 M7 T2a: the panel's rows (374 on) set to 0, the screen itself left as it was.
+        cap = h3map.np.zeros((600, 800), h3map.np.uint16)
+        cap[374:, :] = 7
+        view = h3map.town_view_digest(cap)
+        self.assertEqual(view, h3map.town_digest(h3map.np.zeros((600, 800), h3map.np.uint16)))
+        self.assertEqual(int(cap[599, 799]), 7)
+        cap[373, 0] = 1
+        self.assertNotEqual(h3map.town_view_digest(cap), view)
+
     def test_every_still_s_situation_passes_its_checks(self):
         stills = tomllib.loads((h3map.TOWN / "set.toml").read_text())["still"]
         self.assertEqual(len({e["id"] for e in stills}), len(stills))

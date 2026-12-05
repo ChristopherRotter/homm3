@@ -147,6 +147,12 @@ set before Begin as a writer's map's, `to_shipped`: until then dropped, R6-1), `
 `select`, `reselect` (after a `select` only) and `pointer` (`start-jared`, `start-good-witch`:
 the two shipped starts with no draw in sight).
 
+**The town screen's stills** (E24 M7 T2a) are in `drawn` too: ours from each kept live part,
+its view against the original's digest kept with it (`exact`) and its whole screen against
+`map/town/kept/drawn.txt`; a still that is not `exact` is ours to fix, its capture (`town --only
+<id>`, below) needed only when the staging or the harness changed (or to see the differing
+pixels).
+
 **The shell's screens** (E27 M2 T4) follow them too: `python3 capture/h3shell.py drawn` (no Wine;
 seconds) plays every recipe in the viewer and compares each shot with the original's kept digest
 (`exact`) and with `shell/drawn.txt`; a task that builds or changes a screen records it (`drawn
@@ -1950,8 +1956,14 @@ armies by slot, the dialog's items from 0x64 `[id, state, frame, label]` (a DEF 
 another's), the pointer; `Mem.town_screen`, `Mem.army_slots`). The screen's digest (the 5-6-5
 screen's SHA-256, 16 digits) against the entry's `digest`: `ok`, `CHANGED`, `new`; as recorded
 or new the live part is kept as `map/town/kept/<id>.toml`. A new still is recorded twice, the
-second run `ok` (the first run's digest written into `set.toml` by hand). Nothing of ours is
-drawn yet: M7 T2 draws the screen from the kept live parts and compares it with these digests.
+second run `ok` (the first run's digest written into `set.toml` by hand). Since M7 T2a the live
+part keeps the view's digest too (`view`, `town_view_digest`: the screen's with the panel's rows,
+374 on, set to 0), and `drawn` draws ours from each kept live part (`h3-map-view town <kept>`,
+which fails when its pieces before and after the still's step are not the ones the original
+held) and compares its view's digest with it (`town <id>: the view exact`, else `not the
+original's` with the differing pixels and their box when the still's capture is still in
+`out/town/<id>/town.xwd`) and ours' whole screen with `map/town/kept/drawn.txt` (`same`,
+`CHANGED`, `new`; `drawn --record` writes it); T2b draws the panel and compares the whole screen.
 A still takes about 25 seconds in a sandbox, the set of 27 about 12 minutes; the stills' draws
 (the start's bonus, a standard set's level 2 dwelling, a multi-creature dwelling's creature) are
 taken out by their situations (`docs/epics/E24-design-m7.md` §7.12).
