@@ -14,6 +14,12 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`, `cross-lane` with the
+  user's consent; **in your paths, one word; for your review**): the common catalogue
+  (`clients/text/keys.toml`) names a new original table, TCOMMAND (the garrison bars' status
+  texts, `map.garrison.hint.*`), so `h3-battle-client`'s
+  `text::tests::the_committed_catalogue_parses` lists it among its tables. Nothing else changed.
+
 - 2026-12-04 (`shared/ci-time`, the user's request; **for your sessions, nothing to build**):
   (1) CI's Clients job (about 6 minutes) now records the status `clients verified
   (ubuntu-24.04)` with `code <fingerprint>` on the commit it checked, and `scripts/verify-once.sh

@@ -41,8 +41,8 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       sequence with a `script` played from its engine record since E24 M4 T4a2 (`scripted`, as
       `frames`). Since E24 M6 T1b1 the creature dialog's recordings too (without --only:
       `creature --drawn`'s, clients/map/creature/drawn.txt), since T1b2 the split dialog's
-      (`split --drawn`'s, clients/map/split/drawn.txt). <dir> defaults to
-      clients/out/map-drawn.
+      (`split --drawn`'s, clients/map/split/drawn.txt), since T1c1 the army dialog's (`army
+      --drawn`'s, clients/map/army/drawn.txt). <dir> defaults to clients/out/map-drawn.
   h3map.py engine [--only <id>] [--out <dir>]
       without the original (E24 M4 T3b1, design §5.10): each situation of set.toml with an
       `engine` entry, its map gzip-compressed, the engine's start of it recorded (the root
@@ -132,6 +132,19 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       read and compared with ours after the engine's command (`army`). `ok`, `CHANGED`, `new`;
       `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
       without Wine (`drawn` runs it too). <dir> defaults to clients/out/split.
+
+  h3map.py army [--only <id>] [--out <dir>] [--record] [--drawn] [--original]
+      the map's army dialog (E24 M6 T1c1; clients/map/army/set.toml; the runbook's "The army
+      dialog"): each recording's situation staged, Red's one hero stepped by the arrow key onto
+      an own mine (Leave Guards) or an event whose creatures find no room (its box closed by
+      Enter), the clock frozen at the dialog, then the entry's inputs (`h3-map-view army`'s:
+      hover, click, down, up; a point from the dialog's corner), the frozen clock stepped after
+      each, the pointer parked or kept. The screen dumped and compared inside the dialog's box
+      (the cursor's square masked when kept) with ours (`h3-map-view army` with the same inputs
+      and the parked pointer's hover): the box the same and the differing pixels the entry's
+      `differing`. `ok`, `CHANGED`, `new`; `--record` writes ours' digests (drawn.txt);
+      `--drawn` compares ours alone with them, without Wine (`drawn` runs it too); `--original`
+      shows the original's alone (its screen kept as cap.png). <dir> defaults to clients/out/army.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -2379,7 +2392,8 @@ def run_drawn(rest):
     seq_failed, seq_broken = drawn_sequences(rest, base, record)
     failed += seq_failed
     broken += seq_broken
-    # The creature dialog's recordings (E24 M6 T1b1 part two): ours against drawn.txt.
+    # The creature dialog's recordings (E24 M6 T1b1 part two), the split dialog's (T1b2) and the
+    # army dialog's (T1c1): ours against drawn.txt.
     if only is None:
         cr_failed, cr_broken = drawn_creature(base / "creature", record)
         failed += cr_failed
@@ -2387,6 +2401,9 @@ def run_drawn(rest):
         sp_failed, sp_broken = drawn_split(base / "split", record)
         failed += sp_failed
         broken += sp_broken
+        ar_failed, ar_broken = drawn_army(base / "army", record)
+        failed += ar_failed
+        broken += ar_broken
     # The town screen's stills (E24 M7 T2a): ours' view against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -3888,6 +3905,287 @@ def run_split(rest):
     return 1 if failed else 0
 
 
+# The map's army dialog (E24 M6 T1c1, `map-client-sub1`; docs/epics/E24-design-m6.md §6.3; the
+# runbook's "The army dialog"): its recordings' list and situations, the digests of ours, the
+# captures' folder (local).
+ARMY = CLIENTS / "map/army"
+OUT_ARMY = CLIENTS / "out/army"
+# The army dialog's vtable (army_full_dialog_create 0x5D0B40) and box (garrison_dialog_create
+# 0x5CE830's place and size).
+ARMY_VTABLE = 0x643854
+# A message box (framed_dialog_vtable) before it, and how many are closed at most.
+ARMY_MESSAGE, ARMY_BOXES = 0x63DB40, 3
+ARMY_BOX = [125, 102, 549, 392]
+# Its items by the inputs' names: the slots' selection frames (the hover's ids), the lower bar's
+# portrait, the crest, Split, OK, the background.
+ARMY_ITEMS = {"portrait": 0x7C, "crest": 0x64, "split": 0x9A, "ok": 0x7802, "background": 0x94}
+ARMY_BARS = {"upper": 0x73, "lower": 0x8C}
+ARMY_STEPS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right"}
+ARMY_HELD = {"shift": "Shift_L"}
+ARMY_VERBS = ("hover", "click", "down", "up")
+ARMY_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "why"}
+
+
+def army_entries(only=None):
+    """The recordings of clients/map/army/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((ARMY / "set.toml").read_text())["dialog"]
+    for e in entries:
+        extra = set(e) - ARMY_KEY_NAMES
+        if extra or e["step"] not in ARMY_STEPS:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step")
+        for step in e.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb not in ARMY_VERBS or (verb in ("down", "up") and arg not in ARMY_HELD):
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no army dialog `{only}` in clients/map/army/set.toml")
+    return entries
+
+
+def army_point(mem, corner, spot):
+    """The screen's point of an input's `spot` in the original's army dialog at `corner`."""
+    if spot in ARMY_ITEMS:
+        return h3adv.item_centre(mem, ARMY_ITEMS[spot])
+    bar, _, slot = spot.partition(":")
+    if bar in ARMY_BARS:
+        return h3adv.item_centre(mem, ARMY_BARS[bar] + int(slot))
+    x, y = (int(v) for v in spot.split(","))
+    return corner[0] + x, corner[1] + y
+
+
+def army_ours_input(step, corner):
+    """An input as h3-map-view army takes it: a point from the dialog's corner on the screen."""
+    verb, _, spot = step.partition(":")
+    if verb in ("hover", "click") and "," in spot:
+        x, y = (int(v) for v in spot.split(","))
+        return f"{verb}:{corner[0] + x},{corner[1] + y}"
+    return step
+
+
+def army_capture(entry, out):
+    """One recording (E24 M6 T1c1): the situation staged, Red's one hero stepped by the arrow key
+    onto the mine or the event (the dialog, its vtable 0x643854), the clock frozen, the pointer
+    parked; each input given and the frozen clock stepped after it. Returns the screen (dumped,
+    `army.xwd`), the dialog's box and the pointer kept over it (None when parked)."""
+    path = ARMY / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    held = []
+    try:
+        player = mem.player(mem.current_player())
+        if len(player["heroes"]) != 1:
+            raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        game.move(*CREATURE_PARK)
+        game.key(ARMY_STEPS[entry["step"]], 0.5)
+        # An event's box before the dialog (its message, empty: the find's box) closed by Enter.
+        for _ in range(ARMY_BOXES + 1):
+            h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") in (ARMY_VTABLE,
+                                                                         ARMY_MESSAGE),
+                           lambda: f"{entry['id']}: the army dialog ({mem.dialog()})",
+                           limit=15.0)
+            if mem.dialog()["vtable"] == ARMY_VTABLE:
+                break
+            time.sleep(0.5)
+            game.key("Return", 0.5)
+        else:
+            raise RuntimeError(f"{entry['id']}: more than {ARMY_BOXES} boxes before the dialog")
+        time.sleep(0.5)
+        game.clock("freeze")
+        creature_settle(game)
+        box = mem.dialog()["box"]
+        corner = box[:2]
+        pointer = None
+        for step in entry.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb in ("hover", "click"):
+                pointer = army_point(mem, corner, arg)
+                game.move(*pointer)
+                time.sleep(0.2)
+                if verb == "click":
+                    h3drive.run("xdotool", "click", "1")
+            elif verb == "down":
+                h3drive.run("xdotool", "keydown", ARMY_HELD[arg])
+                held.append(ARMY_HELD[arg])
+            else:
+                h3drive.run("xdotool", "keyup", ARMY_HELD[arg])
+                held.remove(ARMY_HELD[arg])
+            creature_settle(game)
+        if entry.get("pointer", "park") == "park" or pointer is None:
+            game.move(*CREATURE_PARK)
+            pointer = None
+            creature_settle(game)
+        if (mem.dialog() or {}).get("vtable") != ARMY_VTABLE:
+            raise RuntimeError(f"{entry['id']}: the army dialog closed ({mem.dialog()})")
+        cap = game.settled()
+        game.dump(out / "army.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "army.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        for key in held:
+            h3drive.run("xdotool", "keyup", key)
+        game.stop()
+    return cap, box, pointer
+
+
+def army_ours(entry, corner, png):
+    """Ours of `entry` (`h3-map-view army`, from the engine's view) into `png`, its inputs'
+    points from `corner` (the original's dialog's): its box."""
+    args = [str(ARMY / f"{entry['situation']}.toml"), "--step", entry["step"], "--out", str(png)]
+    for step in entry.get("inputs", []):
+        args += ["--input", army_ours_input(step, corner)]
+    # The pointer parked off the dialog moves the mouse there too (the hover over nothing).
+    if entry.get("pointer", "park") == "park":
+        args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
+    done = run(MAP_VIEW, "army", *args)
+    for line in done.splitlines():
+        if line.startswith("box "):
+            return [int(v) for v in line.split()[1:]]
+    return None
+
+
+def army_digest(screen, box, pointer):
+    """The digest of ours: the pixels inside `box`, the cursor's square masked."""
+    return creature_digest(split_masked(screen, pointer), [box])
+
+
+def army_drawn_digests():
+    path = ARMY / "drawn.txt"
+    if not path.exists():
+        return {}
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, corner, pointer = line.split()
+            digests[ident] = (digest, [int(v) for v in corner.split(",")],
+                              None if pointer == "-" else [int(v) for v in pointer.split(",")])
+    return digests
+
+
+def write_army_digests(digests):
+    lines = ["# Ours of each army dialog recorded (h3map.py army --record): the digest of the pixels",
+             "# inside its box (the cursor's square at a kept pointer masked); the original's dialog",
+             "# corner the inputs' points are from and the pointer kept (`-`: parked).",
+             "# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`."]
+    for ident, (digest, corner, pointer) in sorted(digests.items()):
+        kept = "-" if pointer is None else f"{pointer[0]},{pointer[1]}"
+        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept}")
+    (ARMY / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def army_drawn_one(e, kept, out):
+    """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
+    box = army_ours(e, kept[1], out / "ours.png")
+    if box is None:
+        return "CHANGED", None
+    digest = army_digest(h3cap.png565(out / "ours.png"), box, kept[2])
+    return ("same" if digest == kept[0] else "CHANGED"), digest
+
+
+def drawn_army(base, record):
+    """`drawn` over the army dialog's recordings (E24 M6 T1c1): each drawn by ours with the
+    original's corner drawn.txt keeps, its digest against the one kept (`same`, `CHANGED`, or not
+    recorded); with `record` the digests written again. Returns the count not the same and the
+    count not drawn."""
+    digests = army_drawn_digests()
+    failed = broken = 0
+    for e in army_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"army {e['id']}: not recorded (`army --only {e['id']} --record`)", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            verdict, digest = army_drawn_one(e, kept, out)
+        except (RuntimeError, OSError) as err:
+            print(f"army {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        failed += verdict != "same"
+        print(f"army {e['id']}: {verdict}", flush=True)
+        if digest is not None:
+            digests[e["id"]] = (digest, kept[1], kept[2])
+    if record and not broken:
+        write_army_digests(digests)
+    return failed, broken
+
+
+def run_army(rest):
+    """`army` (E24 M6 T1c1): every recording of clients/map/army/set.toml (or one) shown in the
+    original and drawn by ours; the boxes the same and the differing pixels inside against the
+    entry's `differing`; with `--record` ours' digests written (drawn.txt). With `--drawn` ours
+    alone against drawn.txt (no Wine); with `--original` the original's alone (its screen kept,
+    `cap.png`; ours not drawn)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_ARMY
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    original_only = "--original" in rest
+    digests = army_drawn_digests()
+    failed = 0
+    for e in army_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`army --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict, _ = army_drawn_one(e, kept, out)
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, box, pointer = army_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            np.save(out / "cap.npy", cap)
+            if original_only:
+                h3drive.run("convert", str(out / "army.xwd"), str(out / "cap.png"))
+                print(f"{e['id']}: box {box}, pointer {pointer}", flush=True)
+                continue
+            ours_box = army_ours(e, box[:2], out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
+        x, y, w, h = box
+        differ = theirs[y:y + h, x:x + w] != mine[y:y + h, x:x + w]
+        n = int(differ.sum())
+        same = ours_box == box
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({x + xs.min()}, {y + ys.min()}) to ({x + xs.max()}, {y + ys.max()})"
+        print(f"{e['id']}: {n} differing{where}, box {box}{'' if same else f' (ours {ours_box})'}",
+              flush=True)
+        recorded = e.get("differing")
+        verdict = "new" if recorded is None else "ok" if n == recorded and same else "CHANGED"
+        failed += verdict != "ok"
+        print(f"{e['id']}: {verdict}", flush=True)
+        if record and same:
+            digests[e["id"]] = (army_digest(ours, box, pointer), box[:2],
+                                pointer and list(pointer))
+    if record and not original_only:
+        write_army_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -3910,6 +4208,8 @@ def main(args):
         return run_creature(args[1:])
     if args[:1] == ["split"]:
         return run_split(args[1:])
+    if args[:1] == ["army"]:
+        return run_army(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

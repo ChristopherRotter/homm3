@@ -25,6 +25,7 @@
 //! binaries are (`clients/scripts/check.sh`); `h3-map-view window --check`, `drawn` and the
 //! harness exercise it, beside its own tests.
 
+pub mod army;
 mod audio;
 mod battles;
 pub mod creature;

@@ -167,3 +167,31 @@ in two: read and built, then recorded), no engine change.
 - **Recorded:** fifteen recordings (`clients/map/split/set.toml`), all exact at the first round,
   recorded again with `--record`. Design §6.2, "Recorded".
 - **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
+
+### M6 T1c1 — the army dialog drawn and recorded as it opens (2026-12-05)
+
+On `map-client/e24-m6-t1c1`. T1c cut by the user at its start into **T1c1** (the dialog read,
+drawn and recorded as it opens, with its hover, select and Split's mode) and **T1c2** (its moves
+as the engine's commands, the OK's close, the dialog in play), after checking its overlap with
+M7 T2b (the garrison bars, `map-client-sub2`'s, built at the same time: the user, "work around
+it"). The bars are sub2's `h3_map_view::garrison` (their branch merged in); the selection's
+frames are built here until M7 T2c (sub2's inbox told). The user's consent (`cross-lane`): one
+word, TCOMMAND, in the client lane's `the_committed_catalogue_parses`. No engine change.
+
+- **Read** (design §6.3; `docs/exe/map.toml`): `garrison_dialog_create` 0x5CE830 whole (its 60
+  items: the place (125, 102), the fixed ids, no upper portrait), `army_full_dialog_create`
+  0x5D0B40 (the title), `garrison_dialog_hover` 0x5D05F0 and `garrison_dialog_proc` 0x5D0910 whole,
+  `town_garrison_hover` 0x5C7400 and `town_garrison_hover_other` 0x5C8080 for their texts,
+  `town_garrison_click`'s select. Two oddities (MCL-Q201): the portrait writes no text; the OK's
+  hover tests the town's Exit.
+- **Ours:** `h3_map_view::army` (`layout`, `Open`, `of`, `open`; `[army]` in the layout; the keys
+  `map.army.title.*` and `map.garrison.hint.*`, TCOMMAND's records); `h3-map-view army`
+  (`h3_map_client::army`; `creature::begin` now reads the game's templates for a situation's
+  objects).
+- **The harness** (`h3map.py army`, the runbook's "The army dialog"; `drawn` runs its
+  `--drawn`): the hero stepped by the arrow key, an event's box closed by Enter, the inputs with
+  the frozen clock stepped after each; `--original` for the original's screens alone.
+- **Recorded:** twenty-five recordings (`clients/map/army/set.toml`), all exact at the first
+  round once ours was given the parked pointer's hover; recorded again with `--record`. Design
+  §6.3, "Recorded".
+- **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.

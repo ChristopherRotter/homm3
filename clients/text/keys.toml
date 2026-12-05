@@ -2255,6 +2255,88 @@ original = [{ at = "GENRLTXT:257", printf = ["creature"] }]
 id = "split.cancel"
 original = [{ at = "GENRLTXT:258" }]
 
+# The army dialog (E24 M6 T1c1; docs/epics/E24-design-m6.md §6.3): its title, an own mine's
+# Leave Guards or the make-room title with the first upper stack's creature, its singular for a
+# count of 1, else the plural (`army_full_dialog_create` 0x5D0BA7, 0x5D0C98).
+[[key]]
+id = "map.army.title.guards"
+original = [{ at = "GENRLTXT:710" }]
+
+[[key]]
+id = "map.army.title.room"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:36", printf = ["creature"] }]
+
+# The garrison bars' status texts (E24 M6 T1c1; design §6.3: `garrison_dialog_hover` 0x5D05F0,
+# `town_garrison_hover` 0x5C7400 and `town_garrison_hover_other` 0x5C8080, TCOMMAND's records,
+# `town_command_texts` 0x6A5D84; the town screen's bars share them, M7): with nothing selected, a
+# stack of the upper bar (the army dialog's: 33; an exchange's or the town's garrison: 12), of
+# the lower (the army dialog's: 34; the visitor's: 32), an empty slot (11); with a stack
+# selected, the same slot (4, plural), the same creature (2, singular; the hero's last stack 1),
+# an empty slot (6, plural; the last stack 5), another creature (7, both plurals), with the split
+# mode or Shift the same creature (0, singular) or an empty slot (3); the split button (3 with
+# nothing selected, else 0 with the selected stack's plural).
+[[key]]
+id = "map.garrison.hint.split"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:0", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.last-combine"
+original = [{ at = "TCOMMAND:1" }]
+
+[[key]]
+id = "map.garrison.hint.combine"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:2", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.split-army"
+original = [{ at = "TCOMMAND:3" }]
+
+[[key]]
+id = "map.garrison.hint.view"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:4", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.last-move"
+original = [{ at = "TCOMMAND:5" }]
+
+[[key]]
+id = "map.garrison.hint.move"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:6", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.exchange"
+args = { creature = "text", other = "text" }
+original = [{ at = "TCOMMAND:7", printf = ["creature", "other"] }]
+
+[[key]]
+id = "map.garrison.hint.empty"
+original = [{ at = "TCOMMAND:11" }]
+
+[[key]]
+id = "map.garrison.hint.select-garrison"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:12", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.select-visiting"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:32", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.select-discarded"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:33", printf = ["creature"] }]
+
+[[key]]
+id = "map.garrison.hint.select-army"
+args = { creature = "text" }
+original = [{ at = "TCOMMAND:34", printf = ["creature"] }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

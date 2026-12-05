@@ -1,0 +1,19 @@
+# The map's army dialog (E24 M6 T1c1; docs/epics/E24-design-m6.md §6.3): Red's hero, its seven
+# slots held by seven creatures, steps right onto an event (5, 4) whose creatures find no room:
+# the army dialog "Make room for the %s", its upper bar six Unicorns. Red's town out of the way;
+# Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [4, 4], class = 0, map_army = [[0, 10], [1, 5], [2, 8], [3, 4], [4, 6], [5, 2], [6, 9]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+
+[[objects]]
+def = "AVZevnt0.def"
+at = [5, 4]
+rewards = { creatures = [[24, 6]] }
