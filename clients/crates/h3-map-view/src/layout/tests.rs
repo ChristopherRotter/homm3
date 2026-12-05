@@ -187,6 +187,17 @@ cast = "icm005.def"
 dismiss = "iViewCr2.def"
 upgrade = "iViewCr.def"
 
+[split]
+picture = "GPuCrDiv.pcx"
+towns = ["CrBkgNeu.pcx", "CrBkgCas.pcx"]
+font = "bigfont.fnt"
+status_font = "smalfont.fnt"
+font_palette = "game.pal"
+status = "StatBar.pcx"
+bar = { id = 6, at = [21, 194], size = [257, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+ok = "iOk6432.def"
+cancel = "iCancel.def"
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]

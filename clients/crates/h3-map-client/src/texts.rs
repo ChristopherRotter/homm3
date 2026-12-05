@@ -359,6 +359,7 @@ mod tests {
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
                 .chain(creature::KEYS)
+                .chain(split::KEYS)
                 .collect();
             ids.extend(["hero.0", "hero.1", "town-name.0"]);
             ids.sort_unstable();
