@@ -25,8 +25,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T1c1's (`map-client/e24-m6-t1c1`, `cross-lane`; built on sub2's
-  `h3_map_view::garrison`, #1443 merged): watch it until it merges.
+- **Open pull requests:** **#1446** (T1c1, `map-client/e24-m6-t1c1`, `cross-lane`; built on
+  sub2's `h3_map_view::garrison`, #1443 merged): watch it until it merges.
 
 ## Recent sessions
 
