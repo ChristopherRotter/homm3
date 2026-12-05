@@ -1,0 +1,11 @@
+# Ours of each creature dialog recorded (h3map.py creature --record): the digest of
+# the pixels inside its boxes (h3map.creature_digest) at the creature's group and
+# frame the original showed, `<id> <sha256, 16 digits> <group>,<frame>`.
+army e8beb9934b0ef5d6 2,2
+artifacts 8036e4d80552523a 2,2
+artifacts-other c5ff99d2d20eb762 2,2
+dismiss 61bf8749a6c435c2 2,2
+held 0b9dd61c898b1c84 2,0
+luck a8fabb7bed2aa390 2,2
+morale fd06a9065c328ec7 2,2
+one d553a6531e827dae 2,2

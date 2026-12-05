@@ -39,7 +39,9 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       screen changes (`h3-map-view sequences <id> --frames`, which also checks its timeline), the
       digests against clients/map/timelines/drawn.txt; the walks too since E24 M2 T3b; a
       sequence with a `script` played from its engine record since E24 M4 T4a2 (`scripted`, as
-      `frames`). <dir> defaults to clients/out/map-drawn.
+      `frames`). Since E24 M6 T1b1 the creature dialog's recordings too (without --only:
+      `creature --drawn`'s, clients/map/creature/drawn.txt). <dir> defaults to
+      clients/out/map-drawn.
   h3map.py engine [--only <id>] [--out <dir>]
       without the original (E24 M4 T3b1, design §5.10): each situation of set.toml with an
       `engine` entry, its map gzip-compressed, the engine's start of it recorded (the root
@@ -103,6 +105,18 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       1 if any changed, is new or failed. `--full` dumps every millisecond's screen (else every
       one in the opening and later only where the state or an input says it may have changed).
       <dir> defaults to clients/out/town-frames.
+  h3map.py creature [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's creature dialog over the original's hero screen (E24 M6 T1b1;
+      clients/map/creature/set.toml; the runbook's "The creature dialog"): each recording's
+      situation staged, Red's one hero's hero screen opened, the clock frozen, the stack's dialog
+      opened (two left clicks, or a right press held), the pointer parked off it, then the
+      Dismiss clicked (its question) or a right press held on morale's or luck's picture (its
+      description); the screen dumped and compared, inside the boxes shown, with ours from the
+      engine's facts (`h3-map-view creature` at the creature's group and frame the original
+      showed): the boxes the same and the differing pixels the entry's `differing` (`ok`,
+      `CHANGED`, `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares ours
+      alone with them, without Wine (`drawn` runs it too). <dir> defaults to
+      clients/out/creature.
 
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
@@ -2349,6 +2363,11 @@ def run_drawn(rest):
     seq_failed, seq_broken = drawn_sequences(rest, base, record)
     failed += seq_failed
     broken += seq_broken
+    # The creature dialog's recordings (E24 M6 T1b1 part two): ours against drawn.txt.
+    if only is None:
+        cr_failed, cr_broken = drawn_creature(base / "creature", record)
+        failed += cr_failed
+        broken += cr_broken
     if record:
         if got:
             recorded.update(got)
@@ -2830,7 +2849,8 @@ TOWN_INPUTS = ("pointer", "click", "press", "release", "rpress", "rrelease", "ke
 # The keys it may press (design §7.8: the town list's Up and Down, Space, Exit's Enter and
 # Escape), xdotool's names.
 TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
-TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines"}
+TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
+                      "music"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -2838,16 +2858,23 @@ TOWN_SEQUENCE_LIMIT = 20_000
 TOWN_OPENING_FULL = 400
 # The real time (s) an input is given to arrive before its millisecond's clock reads are counted.
 TOWN_INPUT_WAIT = 0.1
+# The rounds of 500 reads more a millisecond waits while the town screen's frame step is overdue
+# (`town_overdue`; T1b2b: the step after a switch's fades). During the fades nothing runs it, so
+# those milliseconds wait them all (about 0.1 s each, 100 ms a switch).
+TOWN_OVERDUE_SETTLES = 4
 
 
 def town_sequence_inputs(entry):
     """A town sequence's options and inputs, checked (E24 M7 T1b2a): its keys TOWN_SEQUENCE_KEYS;
     `ms` from 1 to TOWN_SEQUENCE_LIMIT; `outlines` (Town Outlines, 0 or 1; 1, the first run's,
-    when left out: the harness writes it in every sequence); each input one of TOWN_INPUTS at a
+    when left out: the harness writes it in every sequence); `every` (T1b2b) spans [from, to] of
+    milliseconds whose every screen is dumped (a switch's or the closing's fades, which change the
+    screen with nothing in memory), each inside 1 to `ms`; `music` (T1b2b) true or false; each
+    input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
     pressed and not pressed again while down, each button likewise (a click is the left's), a
     point inside the screen. Returns the options [(address, value)] and the inputs by time
-    {t: [(kind, value)]}."""
+    {t: [(kind, value)]}; `town_every` reads `every`."""
     name = entry.get("id", "?")
     unknown = set(entry) - TOWN_SEQUENCE_KEYS
     if unknown:
@@ -2858,6 +2885,13 @@ def town_sequence_inputs(entry):
     outlines = entry.get("outlines", 1)
     if outlines not in (0, 1) or isinstance(outlines, bool):
         raise ValueError(f"{name}: `outlines` is 0 or 1: {outlines!r}")
+    if not isinstance(entry.get("music", False), bool):
+        raise ValueError(f"{name}: `music` is true or false: {entry['music']!r}")
+    for span in entry.get("every", []):
+        if not (isinstance(span, list) and len(span) == 2
+                and all(isinstance(v, int) and not isinstance(v, bool) for v in span)
+                and 1 <= span[0] <= span[1] <= ms):
+            raise ValueError(f"{name}: an `every` span is [from, to] inside 1 to {ms}: {span!r}")
     inputs, keys, buttons, last = {}, set(), set(), 1
     for i in entry.get("inputs", []):
         kinds = [k for k in TOWN_INPUTS if k in i]
@@ -2890,6 +2924,11 @@ def town_sequence_inputs(entry):
         inputs.setdefault(t, []).append((kind, value))
         last = t
     return [(h3mem.TOWN_OUTLINES, outlines)], inputs
+
+
+def town_every(entry):
+    """The milliseconds of a town sequence's `every` spans (E24 M7 T1b2b), a set."""
+    return {t for a, b in entry.get("every", []) for t in range(a, b + 1)}
 
 
 def give_town_input(game, kind, value):
@@ -2974,6 +3013,21 @@ def town_lines(t, before, now):
     return lines
 
 
+def town_overdue(mem, t0, i):
+    """Whether the town screen's next frame step is due by the millisecond `i` after the click
+    while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
+    if not mem.town_screen() or h3adv.screen_kind(mem) != "town":
+        return False
+    return mem.map_due()[1] - t0 <= i
+
+
+def town_music(game, t0, asked):
+    """A town sequence's `music` lines (E24 M7 T1b2b): each request xdd.dll logged after the
+    first `asked`, `<ms> music <name> <loops> <stop>` (its time after the click)."""
+    return [f"{t - t0} music {name} {loops} {stop}"
+            for t, name, loops, stop in h3drive.music(game)[asked:]]
+
+
 def changed_box(before, after):
     """The box (x0, y0, x1, y1, the last two excluded) where two screens differ, None for none."""
     differ = before != after
@@ -2994,18 +3048,32 @@ def town_sequence(entry, out, full=False):
     where the state changed or an input came in this millisecond or the last; `full`: every
     millisecond). Writes `timeline.txt` (`town_lines`, and `<ms> screen x0 y0 x1 y1 <digest>`
     where the screen changed: its box and the whole screen's `town_digest`, `-` for the map's
-    screens before the town dialog is first the topmost), the changed screens
+    screens before the town dialog is first the topmost and, T1b2b, once the town screen's
+    manager no longer holds its dialog: the closing's fade out and the map after it), the
+    milliseconds of `every` dumped too (T1b2b: a switch's and the closing's fades), with `music`
+    (T1b2b) the game run with `H3MUSIC` and each request xdd.dll logged from the click on
+    (`town_music`, `<ms> music <name> <loops> <stop>`), the changed screens
     (`frames/t<ms>.npz`, local) and the live part at the first frame step after the opening
     (`live.toml`, `town_live` with the pieces as that step drew them). Returns the timeline."""
     options, inputs = town_sequence_inputs(entry)
+    every = town_every(entry)
     path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
     frames = out / "frames"
     if frames.exists():
         shutil.rmtree(frames)
     frames.mkdir(parents=True)
-    game, mem, sit, _ = stage(path, out)
+    # T1b2b: the music asked for (xdd.c's 13.), through the game's environment (h3drive's `env`).
+    music = entry.get("music", False)
+    if music:
+        os.environ["H3MUSIC"] = "1"
+    try:
+        game, mem, sit, _ = stage(path, out)
+    finally:
+        os.environ.pop("H3MUSIC", None)
     own = [t["name"] for t in sit.get("towns", []) if "name" in t]
     try:
+        if music and game.ack(need=True)[19] != 1:
+            raise RuntimeError("xdd.dll did not hook play_music (a stale xdd.dll? setup.sh)")
         x, y = entry["town"]
         town = mem.town_at(x - 2, y, 0)
         if town is None or town["owner"] != mem.current_player():
@@ -3016,6 +3084,7 @@ def town_sequence(entry, out, full=False):
         h3drive.run("xset", "r", "off")
         h3adv.select_town(game, mem, town["index"])
         game.clock("step 100")
+        asked = len(h3drive.music(game))
         t0 = town_click(game, mem, town["index"], fixed=True)
         last = game.settled()
         before = town_state(mem, t0, own)
@@ -3023,9 +3092,14 @@ def town_sequence(entry, out, full=False):
         # The map's screens (until the town dialog is the topmost: the map faded out) keep their
         # boxes, not their digests: the map's palettes' phase is the load's real time (the map
         # sequences' `cycles`), the map client's to draw.
+        # T1b2b: and so do the map's screens after the closing (the town screen's manager gone:
+        # its fade out over the map's screen, then the map's own).
         seen = before["top"][0] == "town"
         lines.append(f"0 screen 0 0 {h3drive.WIDTH} {h3drive.HEIGHT} "
                      f"{town_digest(last) if seen else '-'}")
+        if music:
+            lines += town_music(game, t0, asked)
+            asked = len(h3drive.music(game))
         np.savez_compressed(frames / "t00000.npz", pix=last)
         held, live, first_due, prior = set(), None, None, None
         for i in range(1, entry["ms"] + 1):
@@ -3042,21 +3116,31 @@ def town_sequence(entry, out, full=False):
                 elif kind in ("keyup", "release", "rrelease"):
                     held.discard(value if kind == "keyup" else kind[:-7] + "press")
                 game.clock("step 0", settle_reads=500)
+            # T1b2b: a frame step due by now with the town dialog the topmost is run before the
+            # state is read: after a switch's fades the load's end ran past the 500 reads, and
+            # the step at T+250 fell at T+250 in one run and T+251 in the other.
+            for _ in range(TOWN_OVERDUE_SETTLES):
+                if not town_overdue(mem, t0, i):
+                    break
+                game.clock("step 0", settle_reads=500)
             now = town_state(mem, t0, own)
             seen = seen or now["top"][0] == "town"
             moved = {k: v for k, v in now.items() if k != "cursor"} != {
                 k: v for k, v in before.items() if k != "cursor" and k in now}
             pix = None
-            if full or i <= TOWN_OPENING_FULL or moved or now["cursor"] != before.get("cursor") \
-                    or i in inputs or i - 1 in inputs:
+            if full or i <= TOWN_OPENING_FULL or i in every or moved \
+                    or now["cursor"] != before.get("cursor") or i in inputs or i - 1 in inputs:
                 pix = game.settled()
                 box = changed_box(last, pix)
                 if box:
-                    lines.append(f"{i} screen " + " ".join(map(str, box))
-                                 + f" {town_digest(pix) if seen else '-'}")
+                    digest = town_digest(pix) if seen and "due" in now else "-"
+                    lines.append(f"{i} screen " + " ".join(map(str, box)) + f" {digest}")
                     np.savez_compressed(frames / f"t{i:05}.npz", pix=pix)
                     last = pix
             lines += town_lines(i, before, now)
+            if music:
+                lines += town_music(game, t0, asked)
+                asked = len(h3drive.music(game))
             # The live part at the opening's first frame step: its pieces as that step drew them
             # (the state of the millisecond before), its screen the step's.
             if "due" in now:
@@ -3133,6 +3217,262 @@ def run_town_frames(rest):
     return 1 if changed else 0
 
 
+# The map's creature dialog over the original's hero screen (E24 M6 T1b1 part two,
+# `map-client-sub1`; docs/epics/E24-design-m6.md §6.1; the runbook's "The creature dialog"): its
+# recordings' list and situations, the digests of ours, the captures' folder (local).
+CREATURE = CLIENTS / "map/creature"
+OUT_CREATURE = CLIENTS / "out/creature"
+# The pointer parked off the hero screen (64 to 735 wide) and every box: no item hovered, no
+# cursor over what is compared.
+CREATURE_PARK = (790, 595)
+# How an entry opens its stack's dialog (the hero screen's army slot: two left clicks, the first
+# selecting it, run modal by `creature_dialog_run` 0x5F47F0; a right press, held by
+# `dialog_show_held`) and what it presses then (the Dismiss: its question; a right press held on
+# morale's or luck's picture: its description).
+CREATURE_OPENS = ("left", "right")
+CREATURE_PRESSES = ("dismiss", "morale", "luck")
+CREATURE_ITEMS = {"dismiss": 30723, "morale": 219, "luck": 220}
+# The creature's picture (item 201, `creature_dialog_create` 0x5F3B50's 0x5F5060): its group at
+# +0x38, its frame at +0x34 (read live: group 2's frame 0 while the clock stays frozen from the
+# hero screen's opening on).
+CREATURE_PICTURE, CREATURE_GROUP, CREATURE_FRAME = 201, 0x38, 0x34
+# The frozen clock stepped after each input (20 steps of 10 ms): the original draws the moved
+# cursor only as its loop runs on, so the pointer parked off the boxes shows there (on the clock
+# frozen from the hero screen's opening on, the cursor stayed where the slot's clicks left it).
+CREATURE_SETTLE, CREATURE_SETTLE_MS = 20, 10
+CREATURE_KEYS = {"id", "situation", "slot", "open", "press", "differing", "why"}
+
+
+def creature_entries(only=None):
+    """The recordings of clients/map/creature/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((CREATURE / "set.toml").read_text())["dialog"]
+    for e in entries:
+        extra = set(e) - CREATURE_KEYS
+        if extra or not 0 <= e["slot"] <= 6:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)} or a slot past 6")
+        if e.get("open", "left") not in CREATURE_OPENS:
+            raise ValueError(f"{e['id']}: `open` is one of {CREATURE_OPENS}")
+        if e.get("press") not in (None, *CREATURE_PRESSES) or (
+                e.get("press") and e.get("open", "left") != "left"):
+            raise ValueError(f"{e['id']}: `press` is one of {CREATURE_PRESSES}, after a left open")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no creature dialog `{only}` in clients/map/creature/set.toml")
+    return entries
+
+
+def creature_capture(entry, out):
+    """One recording (E24 M6 T1b1): the situation staged (`stage`), Red's one hero's hero screen
+    opened (a click on it on the map), the clock frozen, its stack's dialog opened as the entry
+    says, the pointer parked off it, the entry's press given; the screen dumped
+    (`creature.xwd`). Returns the screen, the boxes shown over the hero screen (the creature
+    dialog's first, then a question or a description held over it) and the creature's group and
+    frame shown (read at the capture: ours draws it so; it steps as the clock is stepped on)."""
+    path = CREATURE / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    held = []
+    try:
+        player = mem.player(mem.current_player())
+        if len(player["heroes"]) != 1:
+            raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        h3adv.open_hero_screen(game, mem, mem.hero(player["heroes"][0])["name"])
+        game.clock("freeze")
+        slot = h3adv.item_centre(mem, h3adv.SCREEN_ITEMS["hero"]["army"] + entry["slot"])
+        right = entry.get("open", "left") == "right"
+        if right:
+            game.move(*slot)
+            time.sleep(0.2)
+            h3drive.run("xdotool", "mousedown", "3")
+            held.append(3)
+        else:
+            game.click(*slot, 0.5)
+            game.click(*slot, 0.5)
+            game.move(*CREATURE_PARK)
+        h3adv.wait_for(lambda: h3adv.screen_kind(mem) == "creature" or (
+            right and mem.dialog()["box"][2:] == [298, 311]),
+                       lambda: f"{entry['id']}: the creature dialog ({mem.dialog()})")
+        creature_settle(game)
+        boxes = [mem.dialog()["box"]]
+        picture = next(i for i in mem.dialog_items() if i["id"] == CREATURE_PICTURE)["at"]
+        press = entry.get("press")
+        if press:
+            x, y = h3adv.item_centre(mem, CREATURE_ITEMS[press])
+            if press == "dismiss":
+                game.click(x, y, 0.5)
+                game.move(*CREATURE_PARK)
+                h3adv.wait_for(lambda: h3adv.screen_kind(mem) == "message",
+                               lambda: f"{entry['id']}: the Dismiss's question")
+            else:
+                game.move(x, y)
+                time.sleep(0.2)
+                h3drive.run("xdotool", "mousedown", "3")
+                held.append(3)
+                h3adv.wait_for(lambda: mem.dialog()["box"] != boxes[0],
+                               lambda: f"{entry['id']}: the {press}'s description")
+            creature_settle(game)
+            boxes.append(mem.dialog()["box"])
+        shown = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
+        cap = game.settled()
+        game.dump(out / "creature.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "creature.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+        if [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)] != shown:
+            raise RuntimeError("the creature stepped at the frozen clock")
+    finally:
+        for button in held:
+            h3drive.run("xdotool", "mouseup", str(button))
+        game.stop()
+    return cap, boxes, shown
+
+
+def creature_settle(game):
+    """The frozen clock stepped on CREATURE_SETTLE times (CREATURE_SETTLE_MS each)."""
+    time.sleep(0.2)
+    for _ in range(CREATURE_SETTLE):
+        game.clock(f"step {CREATURE_SETTLE_MS}")
+
+
+def creature_ours(entry, shown, png):
+    """Ours of `entry` (`h3-map-view creature`, from the engine's facts) at the creature's
+    `shown` group and frame into `png`: the boxes it drew."""
+    args = [str(CREATURE / f"{entry['situation']}.toml"), "--slot", str(entry["slot"]),
+            "--shown", f"{shown[0]},{shown[1]}", "--out", str(png)]
+    if entry.get("open", "left") == "right":
+        args.append("--held")
+    if entry.get("press"):
+        args += ["--press", entry["press"]]
+    done = run(MAP_VIEW, "creature", *args)
+    return [[int(v) for v in line.split()[1:]] for line in done.splitlines()
+            if line.startswith("box ")]
+
+
+def creature_digest(screen, boxes):
+    """The digest of a 5-6-5 screen's pixels inside `boxes` (each x, y, width, height), in order:
+    SHA-256, the first 16 hexadecimal digits."""
+    h = hashlib.sha256()
+    for x, y, w, height in boxes:
+        h.update(np.ascontiguousarray(screen[y:y + height, x:x + w], dtype="<u2").tobytes())
+    return h.hexdigest()[:16]
+
+
+def creature_drawn_digests():
+    path = CREATURE / "drawn.txt"
+    if not path.exists():
+        return {}
+    lines = [line.split() for line in path.read_text().splitlines()
+             if line and not line.startswith("#")]
+    return {ident: (digest, [int(v) for v in shown.split(",")]) for ident, digest, shown in lines}
+
+
+def write_creature_digests(digests):
+    lines = ["# Ours of each creature dialog recorded (h3map.py creature --record): the digest of",
+             "# the pixels inside its boxes (h3map.creature_digest) at the creature's group and",
+             "# frame the original showed, `<id> <sha256, 16 digits> <group>,<frame>`."]
+    lines += [f"{i} {d} {s[0]},{s[1]}" for i, (d, s) in sorted(digests.items())]
+    (CREATURE / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def drawn_creature(base, record):
+    """`drawn` over the creature dialog's recordings (E24 M6 T1b1): each drawn by ours at the
+    creature's group and frame drawn.txt keeps, its digest against the one kept (`same`,
+    `CHANGED`, or not recorded); with `record` the digests written again. Returns the count not
+    the same and the count not drawn."""
+    digests = creature_drawn_digests()
+    failed = broken = 0
+    for e in creature_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"creature {e['id']}: not recorded (`creature --only {e['id']} --record`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            boxes = creature_ours(e, kept[1], out / "ours.png")
+        except (RuntimeError, OSError) as err:
+            print(f"creature {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        digest = creature_digest(h3cap.png565(out / "ours.png"), boxes)
+        verdict = "same" if digest == kept[0] else "CHANGED"
+        failed += verdict != "same"
+        print(f"creature {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = (digest, kept[1])
+    if record and not broken:
+        write_creature_digests(digests)
+    return failed, broken
+
+
+def run_creature(rest):
+    """`creature` (E24 M6 T1b1): every recording of clients/map/creature/set.toml (or one) shown
+    in the original and drawn by ours; the boxes the same, the differing pixels inside them
+    against the entry's `differing`; with `--record` ours' digests written (drawn.txt). With
+    `--drawn` ours alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_CREATURE
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = creature_drawn_digests()
+    failed = 0
+    for e in creature_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`creature --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                boxes = creature_ours(e, kept[1], out / "ours.png")
+                digest = creature_digest(h3cap.png565(out / "ours.png"), boxes)
+                verdict = "same" if digest == kept[0] else "CHANGED"
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, boxes, shown = creature_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            ours_boxes = creature_ours(e, shown, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        np.save(out / "cap.npy", cap)
+        differ = np.zeros(cap.shape, bool)
+        for x, y, w, h in boxes:
+            differ[y:y + h, x:x + w] |= cap[y:y + h, x:x + w] != ours[y:y + h, x:x + w]
+        n = int(differ.sum())
+        same_boxes = ours_boxes == boxes
+        recorded = e.get("differing")
+        verdict = ("new" if recorded is None else
+                   "ok" if n == recorded and same_boxes else "CHANGED")
+        failed += verdict != "ok"
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        print(f"{e['id']}: {n} differing{where}, boxes {boxes}"
+              f"{'' if same_boxes else f' (ours {ours_boxes})'}, creature {shown}: {verdict}",
+              flush=True)
+        if record and same_boxes:
+            digests[e["id"]] = (creature_digest(ours, boxes), shown)
+    if record:
+        write_creature_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -3151,6 +3491,8 @@ def main(args):
         return run_town(args[1:])
     if args[:1] == ["town-frames"]:
         return run_town_frames(args[1:])
+    if args[:1] == ["creature"]:
+        return run_creature(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

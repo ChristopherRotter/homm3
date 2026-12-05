@@ -178,7 +178,7 @@ TURN_LIMIT = 30000
 # The most values `roll:<name>:<a>,<b>,...` queues (xdd.c's QUEUE).
 QUEUE = 8
 # The fields of xdd.dll's ack (xdd.c's `control`; `Game.ack`).
-ACK_FIELDS = 19
+ACK_FIELDS = 20
 
 
 class Unreadable(RuntimeError):
@@ -657,7 +657,8 @@ class Game:
         (11 once the sound started), (E24 M4 T1b1) the generator's seeds set (`seed`),
         (E14 T1b1) the date imports hooked (2 with `H3TIME`, xdd.c's 9.), (E14 T1b2) the
         generator's hooks placed (19 with `H3RMG`, xdd.c's 10.), (E31 T2k) the computer's hooks
-        placed (9 with `H3AI`, xdd.c's 12.): ACK_FIELDS, padded with 0; None
+        placed (9 with `H3AI`, xdd.c's 12.), (E24 M7 T1b2b) 1 when play_music's entry is
+        hooked (with `H3MUSIC`, xdd.c's 13.): ACK_FIELDS, padded with 0; None
         before the first. With `need` (a check reads it once so, R7-10) an error instead of None,
         and one naming a stale xdd.dll (built before xdd.c's last field) for fewer fields."""
         try:
@@ -835,6 +836,21 @@ def sounds(game):
     except OSError:
         return []
     return [tuple(int(v) for v in line.split()) for line in text.splitlines() if line.strip()]
+
+
+def music(game):
+    """The music xdd.dll saw asked for (E24 M7 T1b2b; xdd.c's 13., with `H3MUSIC` in the game's
+    environment): (time, name, loops, stop the effects) each, in order; every request, also one
+    play_music drops or, without the music's volume, answers with nothing."""
+    try:
+        text = (game.clock_dir / "music").read_text()
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        t, name, loops, stop = line.split()
+        out.append((int(t), name, int(loops), int(stop)))
+    return out
 
 
 def sound_end(sample):

@@ -160,6 +160,13 @@ situation = "list-five"
 town = [18, 18]
 digest = "3dff6b11352d3d4c"
 
+# T1b2b: two towns of one faction (the music's sequence `list-pair-music`).
+[[still]]
+id = "list-pair"
+situation = "list-pair"
+town = [20, 10]
+digest = "7ede975f0f2d269c"
+
 [[still]]
 id = "dungeon-portal"
 situation = "dungeon-portal"

@@ -24,7 +24,7 @@ adventure).
 | File | What it does |
 |---|---|
 | `setup.sh [copy]` | Installs 32-bit Wine, Xvfb, xdotool, xset, ImageMagick and mingw-w64; makes the run directory `original-data/wine/game` from the copy (default `original-data/install`), its `VIDEO.VID` the user's `original-data/battle-videos.vid` (the result window's clips, E17 M5 T4b2b) and `original-data/shell-videos.vid` (the shell's 13 clips, E27 M1 T2) joined into one archive (either alone when only it is staged; an empty archive without both, and it says which); builds `xdd.dll`, `binkprobe.exe`, `smackprobe.exe` and the stand-in Miles (`mss/MSS32.DLL`, E27 M2 T2); writes the game's settings (no intro, no grid, no sound, full screen, a hero's path shown before it walks, auto combat playing the creatures, the spell book's page turns without their videos) into the Wine prefix (`$WINEPREFIX`, default `~/.wine-h3`, in a directory the shell's user owns). |
-| `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 9 of its calls and its noise's draw, which `H3AINOISE` forces (below, "The computer's trace (E31 T2k)"). |
+| `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 9 of its calls and its noise's draw, which `H3AINOISE` forces (below, "The computer's trace (E31 T2k)"); (E24 M7 T1b2b, section 13) with `H3MUSIC` the **music asked for**, each `play_music` call logged (above, "The town screen's sequences"). |
 | `smackprobe.c` | Our `smackprobe.exe` (E27 M2 T1): the game's `SMACKW32.DLL` run on a video archive's Smacker clips as a black box: every frame as the DLL leaves it in the buffer (8 bits, 5-5-5 or 5-6-5) and its palette, the sound it hands Miles (T2), every frame's `SmackToBufferRect` rectangles (T5a2; below, "The clips") and the frames' times with the sound on (T5b1: `wait`, below, "The clips' sound clock"). |
 | `vsound.h` | A stand-in DirectSound on a given clock (E27 M2 T5b1), included by `smackprobe.c` and (T5b2) `xdd.c`: below, "The clips' sound clock". |
 | `mss32.c`, `mss32.def`, `mss32.rc` | Our stand-in for Miles' `MSS32.DLL` (E27 M2 T2), built into the run directory's `mss/` (the game's own stays beside `Heroes3.exe`): the probes load it before a DLL asks for Miles, and it writes the sound the DLL hands Miles to files (below, "The clips' sound"); `MssMinimum`, `MssHold` and `MssLoads` for `binkprobe start` (E27 M2 T5b2). |
@@ -37,7 +37,7 @@ adventure).
 | `h3mem.py` | Reads the running game's state from its memory: the battle's clocks, idle steps, active stack and the mouse's highlight, each stack's group, frame, hex, offsets and draw layer, and each side's hero's group and frame and its flag's frame (M3 T3a), the magic animation drawn and the stacks under it (M3 T3b), the battle's outcome (H1); the adventure map's players, heroes (with their experience, level, army and skills: H1), view and path, the difficulty, a tile's monster, the topmost dialog's text (H1; below); since E08 T47a the topmost dialog's kind and its items' boxes, states and texts, a hero's army slot by slot, worn positions, flags and learned spells, the artifact held, the battle's tactics phase; since E08 T57 a map object's word on its entrance tile, the Universities' skills, a hero's spell points, morale and luck bonuses and status flags, a stack's army slot, a message box's pictures and captions, the game's version; since E08 T68a the battle's ship flag and the obstacles' hexes; since E08 T79a the mines' and Lighthouses' records, a tile's own word, each battle side's owner and controllers, auto combat's flag; since E09 T3b the towns' records (owner, faction, entrance, garrison and visiting heroes, army, the buildings standing and every built: `towns`, `town_record`, `town_at`); since E08 T90 the dwellings' records, the players' teams, the map objects' class and subclass, a tile's blocked and visitable bits, a Refugee Camp's words, the hire dialog (`dwellings`, `teams`, `objects`, `access`, `camp`, `recruit_dialog`), the status bar's text, a player's human flag; since E09 T54 the Artifact Merchants' stock and the town screen's town (`stock`, `screen_town`); since E31 T2k the raw records' decoders (`decode_hero`, `decode_player`, `decode_ai_record`: the H3AI log's records without the game) and the computer's fields of a hero (destination, points beyond, must-go, patrol, done mark, threat, experience weight), `Mem.ai_record`; since E09 T64 a hero's marks of the towns and a town's index and Mystic Pond (`visited_towns`, `number`, `pond`), a disc's explored tiles (`explored_disc`, `disc_tiles`) and the movement table MOVEMENT.TXT filled (`movement_table`); since E24 M7 T1b1 the town screen as its manager holds it (`town_screen`: the pieces and their counters, the hovered building, the town list's top and place, the creature panel's cells) and an army by slot (`army_slots`); since T1b2a the setting Town Outlines (`TOWN_OUTLINES`). |
 | `h3adv.py` | The adventure map (M2 T6, H1, H2): hot seat at a chosen difficulty, heroes (the list scrolled), tiles of either level clicked twice, questions answered, battles played, level-ups chosen, turns, artifacts put on from the backpack in the hero screen (E08 T37a), the hero screen's, the exchange's, the army, creature and split dialogs' items clicked by their ids and a tactics phase ended (E08 T47a), a choice between two pictures made, steps run over a grid of tiles and a new game started again until its draws hold what the recipe requires (E08 T57), boats boarded and left, a key pressed for a hero, a second click made on a condition (E08 T68a), the sea pickups' words read and visits picked by them, legs sailed over open water, a table's rows filled step by step (E08 T68b), mine records and Shipyards read, the boat dialog and Leave Guards played, auto combat turned on again at each stop (E08 T79a), since E09 T3b the map started anew within a batch (`new_game`), a battle won by a list of targets, the towns' records read and the town screen noted and closed, since E08 T100a Replay Opponent Turn played on the frozen clock and a step played only on a tile; `batch` plays an experiment batch and fills its results template, `compare` sets two filled templates side by side, `learn-button`. |
 | `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's (with `--noise` its noise's draws too) and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md` (per search its draw count; forced, a noise-bound choice in full). Below, "The computer's trace (E31 T2k)". |
-| `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences. Below, "The map's stills", "The map's sequences", "The town screen's stills" and "The town screen's sequences". |
+| `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The town screen's sequences" and "The creature dialog". |
 | `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `move`, `key`, `wait`, `await`, `shot`, `quit`) in `h3-map-view play --by-hand` under its own Xvfb; `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
 | `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
@@ -1942,7 +1942,9 @@ frozen time and run there, the mouse poll's grid from it, and the town's row cli
 (`town_click`, fixed): that millisecond is the sequence's 0. Then 1-ms steps to `ms`, each
 waiting for 500 clock reads, the inputs of a millisecond given after its step, each given 0.1 s
 of real time to arrive (a busy machine once delivered a right press after the reads) and handled
-before the next (500 reads more): `pointer`, `click`, `press`, `release` as the map's sequences', the
+before the next (500 reads more; since T1b2b, while the town dialog is the topmost and its frame
+step is due, up to four rounds more until the game has run it: a switch's step at T+250 fell a
+millisecond late in one run of two): `pointer`, `click`, `press`, `release` as the map's sequences', the
 right button's `rpress` and `rrelease` (a held box), `keydown`/`keyup` of `Up`, `Down`, `space`,
 `Return`, `Escape`. After each step the state (`town_state`) and, every millisecond up to 400 (the
 opening's fades change the screen with nothing in memory) and later where the state changed or an
@@ -1957,13 +1959,44 @@ box) `over` (its box) and `over-item` lines (every item, its label) at each chan
 x0 y0 x1 y1 <digest>` where the screen changed (the box, the whole screen's digest as a still's;
 `-` until the town dialog is first the topmost: the map's screen and its fade out depend on the
 map's palettes' phase, the load's real time). It is compared with `map/town/timelines/<id>.txt`
-(`ok`, `CHANGED`, `new`); the live part at the opening's first frame step (`live.toml`, a still's
+(`ok`, `CHANGED`, `new`); since T1b2b a sequence's `every` (spans `[from, to]` of milliseconds) dumps
+every screen in them (a switch's and the closing's fades change the screen with nothing in memory),
+the screens after the closing keep their boxes and `-` (the town screen's manager gone: its fade
+out, then the map's, whose palettes' phase is the load's real time), and with `music = true` the
+game runs with `H3MUSIC`: xdd.dll's 13. logs each call of `play_music` 0x59ACB0 to the clock's
+`music` (`h3drive.music`), and the timeline gets `<ms> music <name> <loops> <stop>` for each from
+the click on (what the game asks for: the captures keep the music's volume 0, so nothing plays,
+and a request `play_music` drops is logged too); the live part at the opening's first frame step (`live.toml`, a still's
 with that step's pieces) is kept as `timelines/<id>-live.toml` when as recorded or new; the changed
 screens stay local (`<out>/<id>/frames/t<ms>.npz`). A new sequence is recorded twice, the second
 run `ok` (the first run's `timeline.txt` copied into `map/timelines/` by hand). A millisecond takes
 about 125 ms (2 500 ms of `dungeon-opening` about 5 minutes); run one `--only <id>` at a time from
 a loop that marks each done (a VM restart costs one sequence). `<out>` defaults to
 `out/town-frames`.
+
+**The creature dialog** (E24 M6 T1b1 part two, `map-client-sub1`; `docs/epics/E24-design-m6.md`
+§6.1): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py creature [--only <id>] [--out <dir>] [--record] [--drawn]   # map/creature/set.toml
+```
+
+A recording (`map/creature/set.toml`: its id, a situation of that folder with Red's one hero and
+its army, gear and primary skills in the map, so the engine's start holds them too; the army's
+`slot`; `open`, `left` or `right`; `press`, `dismiss`, `morale` or `luck`; `differing`) is staged
+as a still, the hero screen opened by a click on the hero, the clock frozen, the slot clicked
+twice (the first selects it; the modal dialog) or right-pressed and held, the pointer parked off
+the hero screen (790, 595); then the Dismiss clicked (its question) or a right press held on
+morale's or luck's picture (its description). After each input the frozen clock is stepped 20 ×
+10 ms: the original moves its drawn cursor only as its loop runs (the cursor stayed over the
+dialog otherwise), and the creature steps with it, so its group and frame (item 201's +0x38,
++0x34) are read at the capture and ours draws them. Ours: `h3-map-view creature` (the situation's
+map begun by the engine in-process with the repository's packs, Red's facts observed, the dialog
+at (119, 20) in Red's colours, the original's profile, alone on black), its boxes printed. The
+boxes must be the original's (the topmost dialog's box after each step) and the pixels inside them
+differ by the entry's `differing` (`ok`, `CHANGED`, `new`); `--record` writes ours' digests and the
+creature's frames to `drawn.txt`, `--drawn` (and `drawn` without `--only`) compares ours alone
+with them, no Wine. A recording takes about 90 seconds; a new one is recorded twice.
 
 ## The shell's screens
 

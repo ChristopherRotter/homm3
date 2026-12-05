@@ -38,7 +38,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use h3_battle_client::audio::HostSound;
+use h3_battle_client::audio::{HostSound, Library};
 use h3_battle_client::battle::{Ground, Source};
 use h3_battle_client::game_seat::GameSeat;
 use h3_battle_client::live::Computer;
@@ -256,6 +256,7 @@ pub fn host(
         }
     };
     let setup = Setup {
+        library: None,
         keys: battles.keys.clone(),
         settings,
         settings_path: battles.settings_path.clone(),
@@ -298,16 +299,30 @@ pub fn host(
 pub fn host_game(
     win: &mut Window,
     battles: &mut Battles,
-    seat: GameSeat,
+    (seat, ahead): (GameSeat, Option<Ahead>),
     serve: &mut dyn FnMut(&mut GameSeat) -> Result<Vec<String>, String>,
     (sound, run): (Option<HostSound>, Run),
     lines: &mut Vec<String>,
 ) -> Result<(Option<HostSound>, Shown), String> {
     let settings = battles.settings_now(lines);
-    let ground = Ground::load_game(&battles.source, seat)
-        .map_err(|e| format!("the battle does not load: {e}"))?;
+    // The battle loaded ahead with its first frame (E24 M5 T12b) played from `seat`, its sound
+    // decoded ahead; else loaded now.
+    let (ground, library) = match ahead {
+        Some(Ahead {
+            mut ground,
+            library,
+        }) => match ground.reseat(seat.clone()) {
+            Ok(()) => (ground, library),
+            Err(e) => {
+                lines.push(format!("battle: loaded ahead, {e}: loaded again"));
+                (load(&battles.source, seat)?, None)
+            }
+        },
+        None => (load(&battles.source, seat)?, None),
+    };
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
+        library,
         keys: battles.keys.clone(),
         settings,
         settings_path: battles.settings_path.clone(),
@@ -521,25 +536,54 @@ pub fn first_frame(
     }
 }
 
+/// The viewer's battle in play loaded ahead with its first frame (E24 M5 T12b, *provisional*): the
+/// battle's ground and, with sound, its sound decoded, which [`host_game`] plays from in place of
+/// loading and decoding them at the fade in's end.
+#[derive(Debug)]
+pub struct Ahead {
+    ground: Ground,
+    library: Option<Library>,
+}
+
+/// The battle `seat` holds, loaded from `source`.
+fn load(source: &Source, seat: GameSeat) -> Result<Ground, String> {
+    Ground::load_game(source, seat).map_err(|e| format!("the battle does not load: {e}"))
+}
+
 /// The first frame of the viewer's battle in play from the session's `seat` (E24 M5 T6a, design
 /// §5.33: a switch's fade in), as [`first_frame`] draws a record's; none where it does not load or
-/// start (noted in `lines`).
+/// start (noted in `lines`). Since E24 M5 T12b the battle loaded for it is kept ([`Ahead`]), and
+/// with `sound` (the tracks the host's sound will hold: decoded ahead on the map's side, T11c)
+/// its sound decoded but those tracks.
 ///
 /// # Errors
 /// The frame does not draw.
 pub fn first_game_frame(
     battles: &Battles,
     seat: GameSeat,
+    sound: Option<&dyn Fn(&str) -> bool>,
     lines: &mut Vec<String>,
-) -> Result<Option<Screen>, String> {
+) -> Result<(Option<Screen>, Option<Ahead>), String> {
     let name = "the battle";
-    match Ground::load_game(&battles.source, seat) {
-        Ok(ground) => start_frame(battles, &ground, name, lines),
+    let ground = match Ground::load_game(&battles.source, seat) {
+        Ok(ground) => ground,
         Err(e) => {
             lines.push(format!("{name}: {e}; its first frame not drawn"));
-            Ok(None)
+            return Ok((None, None));
         }
-    }
+    };
+    let screen = start_frame(battles, &ground, name, lines)?;
+    let library = match (sound, Prepared::new(&ground)) {
+        (Some(kept), Ok(prepared)) => {
+            let source = (battles.source.install.as_path(), battles.source.seed);
+            prepared
+                .library(source, kept, lines)
+                .map_err(|e| lines.push(format!("{name}: sound: {e}; decoded at its start")))
+                .ok()
+        }
+        _ => None,
+    };
+    Ok((screen, Some(Ahead { ground, library })))
 }
 
 /// The first frame of the battle `ground` holds (its `name` in `lines`), as its element draws it
@@ -561,6 +605,7 @@ fn start_frame(
         }
     };
     let setup = Setup {
+        library: None,
         keys: battles.keys.clone(),
         settings: battles.settings,
         settings_path: battles.settings_path.clone(),

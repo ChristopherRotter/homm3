@@ -14,6 +14,17 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-05 (the map-client lane, E24 M5 T12, `map-client/e24-m5-t12`, `cross-lane` with the
+  user's consent; **informational, for your review**): additive in `h3-battle-client`:
+  `battle::Ground::reseat(seat)` (a whole game's battle loaded from a seat plays from a fresh seat
+  of the same battle, its opening checked; play loads its battle once for the first frame and
+  hands it the hosted seat: the stall at the fade in's end went from about 135 ms plus the clips
+  to the start's 15 ms), `window::Prepared::library` and `window::Setup::library` (the battle's
+  sound decoded ahead, used in place of `Library::load` at the start; every `Setup` literal takes
+  `library: None`); in the common `h3-sdl`: `Window::cursor_visible` (`SDL_CursorVisible`, for
+  play's report of the hardware cursor after a battle, which the user's Windows runs lose).
+  Test: `game_seat::tests::a_battle_loaded_once_plays_from_another_seat_of_the_same_battle`.
+
 - 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
   consent (E10 decisions 59, 61); **for your review: built in your `h3-client` and `h3-view`**):
   `CLT-STUB-9` and `-10` lifted (their registry entries removed, the markers gone):

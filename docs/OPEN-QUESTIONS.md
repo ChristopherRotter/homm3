@@ -860,16 +860,6 @@ needs it from the engine (an event field, the adventure lane's); (b) the client'
 tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
 **Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
 
-#### MCL-Q94 — A hero the viewer's own walk reveals, drawn from its next turn (E24 M5 T11b, a reading)
-
-A walk's `GameReveal` lists the heroes it brings into sight; the seat's view folds them, but
-play's view lays out its live part once at its start (`paint::for_live`) and `engine::played`
-reads a reveal's objects and boats only, so such a hero is not drawn until the viewer's next
-turn's start (the view set up again from the folded view; design §5.50). Not met in the three
-hand tests. Options: (a) the view adds a revealed hero to its live part at the walk's end (its
-tile under the fog until the reveal lifts it), as `HeroSighted`'s at a view's start; (b) as now.
-**Built (b)**. **Recommended (a)**, to be looked at in the fourth hand test. Blocks nothing.
-
 #### MCL-Q95 — A focus regained replaces the track asked for (E24 M5 T11c, a reading and a model)
 
 `music_resume` 0x59AC00, at a regained focus, asks for the track the music's thread opened last
@@ -895,6 +885,17 @@ battles hosted so far), the opening then varied as the original's, the tracks as
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
+
+#### MCL-Q200 — The map's creature dialog names a stack of one by the plural (E24 M6 T1b1, a recording)
+
+The map's creature dialog takes the creature record's plural (+0x18) for its name whatever the
+stack's count (`creature_dialog_create` 0x5F3D44; recorded at T1b1 part two, `army`: a lone
+Beholder shown "Beholders"), where the battle's names its stack by the count (the singular for
+one, E17 design §12). Built as the original's (`h3_map_view::creature::of`, in both profiles).
+Options: (a) the original's everywhere; (b) the client names the stack by its count as the
+battle's dialog does, the original's behind `--bugs original` for the comparisons. **Recommended
+(b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
+slip). Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
