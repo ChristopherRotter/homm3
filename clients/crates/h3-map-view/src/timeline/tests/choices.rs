@@ -162,6 +162,7 @@ fn choice(id: &str) -> Found {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: chest.then_some(OBJECT),
         flag: None,
         ask: Some(Question {

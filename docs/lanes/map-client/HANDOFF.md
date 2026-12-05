@@ -16,8 +16,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   root's `target/debug`). **Hand tests** (the user, 2026-12-05; `docs/08-work-process.md`,
   "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
   before another kit. **Next** (the queue; the order the user's): M5's follow-ups (a visit's end
-  redrawn item by item; the battle loaded without a freeze; MCL-Q97's recording of the original's
-  hot-seat hand-over), **M8 T0**.
+  as `visit_and_update` draws it: done 2026-12-05, design §5.55; the battle loaded without a
+  freeze: done 2026-12-05, design §5.56; MCL-Q97's recording of the original's hot-seat
+  hand-over: done 2026-12-05, nothing replayed, design §5.50), **M8 T0**.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -25,15 +26,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95 to Q97 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95, Q96 (none blocks; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
-  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike, MCL-Q97 another human's moves at a hand-over, to a recording).
+  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording: nothing replayed).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): **#1445** (`map-client/e24-m5-closure`, M5 archived) and
-  **#1444** (`shared/e24-m5-closure`, the README's E24 row; merges first): watch both until they
-  merge.
+- **Open pull requests** (2026-12-05): **#1453** (`map-client/e24-m5-battle-load`, the battle
+  loaded off the loop): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -59,6 +59,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-05, E24 M5's three follow-ups** (the user away at the start: "finish them all";
+  back later, the three cuts confirmed). A visit's end as `visit_and_update` draws it (#1450:
+  the lists drawn unshown, seven handlers' own whole screens; `drawn` all the same); the battle
+  loaded on a thread of its own (#1453: measured under Xvfb on the window game, the load's
+  frames 40 to 52 ms late before, 14 to 28 after; the other loads listed); MCL-Q97 recorded
+  under Wine (#1452: the original replays nothing; answered (a)). Next: M8 T0 with the user.
+
 - **2026-12-05, E24 M5's fifth hand test, T13 and M5's closure** (the user: the kit, then the
   closure; after the test: issues reproduced here before any new kit, #1436). Kit `m5e` on the
   PC; its two findings reproduced by tests and in the window under Xvfb (an XFixes cursor
@@ -71,8 +78,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   T12b measured on the kit's game (release): the hand-over's 135 ms load and start and the clips
   now the start's 15 ms; T12c not reproduced (Windows), lines and a re-set added. Tests;
   `check.sh` with the originals, the drawn checks, the scoped verify; #1431.
-
-- **2026-12-04, E24 M5 T11's kit** (after #1419 merged): `m5d` built from `master` 3f94b68 for
-  Windows, its sheet for T11a to T11d; zipped, sent in the chat and unpacked into the user's
-  `clients\out\win\` through the PC's bridge (a commit takes the chat's file: `SendUserFile`
-  first). Docs only; #1425.

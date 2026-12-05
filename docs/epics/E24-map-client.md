@@ -57,8 +57,8 @@ inside a game are the battle client's (E17); this epic hands them over.
 - **No freeze for loading content** (the user, 2026-12-05, at M5's closure): the window's loop
   never stops to load or decode content (a battle, its sounds, a screen) while the screen should
   move or answer; such work is done ahead of time or off the loop, and measured (the window's
-  report: the frames after their time). M5 T12b's battle load at the walk's reply is one, to be
-  revisited (the lane queue); the client lane told (its inbox).
+  report: the frames after their time). M5 T12b's battle load at the walk's reply was one: on a
+  thread of its own since M5's follow-up (design §5.56); the client lane told (its inbox).
 
 ## How the viewer sees a map (T0's finding; the types since T2: `h3_map_view::art`, `live`, *provisional*)
 
@@ -149,8 +149,9 @@ shell's Begin to day 8, headless by script and in the window by hand, every comm
 the hand-over, the clock's boxes and the battles' switches as recorded; five hand tests on the
 user's machine (kits `m5` to `m5e`), the last two findings reproduced in the sandbox before their
 fix (T13). Its review list was accepted at the closure with the user's conditions (the archive's
-end); its follow-ups in the lane queue (the visit's end redrawn item by item, the battle loaded
-without a freeze, MCL-Q97's recording).
+end); its follow-ups in the lane queue: the visit's end as `visit_and_update` draws it (done
+2026-12-05, design §5.55), the battle loaded without a freeze (done 2026-12-05, design §5.56),
+MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50).
 
 ### M6 — the hero's screens (refined 2026-12-04, M6 T0, with the user; the sub-lane `map-client-sub1`)
 

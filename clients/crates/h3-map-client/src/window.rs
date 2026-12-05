@@ -1199,6 +1199,13 @@ pub(crate) fn window(
         // record's file is.
         Source::Session(s) => {
             let label = format!("play: colour {}'s view", s.colour());
+            // How long the view takes to set up (M5's follow-up, design §5.56: the loads left
+            // in play's loop, measured).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
+            let setting = std::time::Instant::now();
             let (record, live) = s.record()?;
             picks = live.picks;
             first_day = s.first_day().then(|| tables.map.status.date.sound.clone());
@@ -1237,9 +1244,10 @@ pub(crate) fn window(
                 setup.start.clock = Some(clock);
             }
             let what = format!(
-                "play on {}, colour {}'s view",
+                "play on {}, colour {}'s view, set up in {} ms",
                 s.map().display(),
-                s.colour()
+                s.colour(),
+                setting.elapsed().as_millis()
             );
             session = Some(s);
             (setup, what)
@@ -1289,8 +1297,13 @@ pub(crate) fn window(
     // one, and (R5-9) how many came due and how many of them closed.
     let mut handed = (0, 0);
     let mut after_battle = false;
-    // The viewer's battle loaded ahead with its first frame, by its number (E24 M5 T12b).
+    // The viewer's battle loaded ahead with its first frame, by its number (E24 M5 T12b); since
+    // M5's follow-up loaded on a thread of its own until taken (design §5.56).
     let mut ahead: Option<(u32, battles::Ahead)> = None;
+    // The frames shown before the viewer's battle's load began (M5's follow-up, design §5.56:
+    // the frames since measured at its hand-over).
+    let mut load_began: Option<usize> = None;
+    let mut loading: Option<battles::Loading> = None;
     // A hosted battle's map cursor to set again once its first frame after it shows (E24 M5
     // T12c).
     let mut cursor_after = false;
@@ -1491,6 +1504,15 @@ pub(crate) fn window(
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
             clock.seek(now, t);
+        }
+        // The viewer's battle's load done on its thread (E24 M5's follow-up, design §5.56): its
+        // first frame to the painter, the next frame made again with it (a switch's fade in
+        // made ahead while it loaded shows black).
+        if loading.as_ref().is_some_and(battles::Loading::done)
+            && let Some(load) = loading.take()
+        {
+            ahead = loaded(load, clock.ms(now), &mut painter, &mut lines)?;
+            renew = true;
         }
         let mut input: Vec<Action> = Vec::new();
         if !look.live && live_after.is_some_and(|t| clock.ms(now) > t) {
@@ -2090,6 +2112,13 @@ pub(crate) fn window(
             if let Some(decision) = s.decision().filter(asks) {
                 opened.push((known, decision));
             }
+            // How long the reply's record takes to read and lay out in the loop (M5's
+            // follow-up, design §5.56: the loads left in play's loop, measured).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
+            let laying = std::time::Instant::now();
             let (record, live) = s.record()?;
             let (moves, finds) = paint::live_walks(
                 &mut painter,
@@ -2109,18 +2138,20 @@ pub(crate) fn window(
                 .filter(|f| f.walk.is_some_and(|w| w >= known))
                 .collect();
             lines.push(format!(
-                "{t} ms: a walk of {} tiles, {} steps taken",
+                "{t} ms: a walk of {} tiles, {} steps taken, its reply laid out in {} ms",
                 asked.tiles.len(),
                 added
                     .iter()
                     .map(|m| m.stops.unwrap_or(m.tiles.len()))
-                    .sum::<usize>()
+                    .sum::<usize>(),
+                laying.elapsed().as_millis()
             ));
             // A battle the walk began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
             if let (Some(n), Some(list)) = (added.iter().find_map(|m| m.battle), &live_battles) {
                 lines.push(format!("{t} ms: the walk began a battle"));
-                ahead = first_live(s, (list, audio.as_mut()), n, &mut painter, &mut lines)?;
+                load_began = Some(report.late_us.len());
+                loading = first_live(s, (list, audio.as_mut()), n);
             }
             start.moves.get_or_insert_default().extend_from_slice(added);
             start.finds.extend_from_slice(&found);
@@ -2152,6 +2183,12 @@ pub(crate) fn window(
                 matches!(asked, Some((_, Ask::Notice(_))))
             };
             let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick, noticed(d)));
+            // How long the answer's reply takes in the loop (M5's follow-up, design §5.56).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
+            let answering = std::time::Instant::now();
             let refused = match answer {
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
@@ -2214,10 +2251,11 @@ pub(crate) fn window(
                         shown.then = Some(Box::new(then));
                     }
                     lines.push(format!(
-                        "{t} ms: the answer {:?} taken: {} boxes, {} level-ups",
+                        "{t} ms: the answer {:?} taken: {} boxes, {} level-ups, in {} ms",
                         key.pick,
                         shown.boxes.len(),
-                        levels.len()
+                        levels.len(),
+                        answering.elapsed().as_millis()
                     ));
                     (shown, levels)
                 }
@@ -2226,13 +2264,8 @@ pub(crate) fn window(
             // switch at the box's close fades in.
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
                 lines.push(format!("{t} ms: the answer began a battle"));
-                ahead = first_live(
-                    s,
-                    (list, audio.as_mut()),
-                    fight.battle,
-                    &mut painter,
-                    &mut lines,
-                )?;
+                load_began = Some(report.late_us.len());
+                loading = first_live(s, (list, audio.as_mut()), fight.battle);
             }
             hosted(&mut start).answers.push((key, shown.clone()));
             if let Some(found) = start.finds.get_mut(key.find) {
@@ -2338,6 +2371,12 @@ pub(crate) fn window(
                 .iter()
                 .find(|&&(_, i)| i == asked.stand.hero)
                 .map(|&(id, _)| id);
+            // How long the revisit's reply takes in the loop (M5's follow-up, design §5.56).
+            #[expect(
+                clippy::disallowed_types,
+                reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+            )]
+            let revisiting = std::time::Instant::now();
             let refused = match id {
                 Some(id) => s.revisit(host_ms(win), id)?,
                 None => Some("no hero of the view's there".to_owned()),
@@ -2365,12 +2404,13 @@ pub(crate) fn window(
                     // Its visit's find, by its own key.
                     let found = finds.into_iter().find(|f| f.walk == Some(key));
                     lines.push(format!(
-                        "{t} ms: Space's visit taken, {}",
+                        "{t} ms: Space's visit taken, {}, in {} ms",
                         if found.is_some() {
                             "its find told"
                         } else {
                             "nothing told"
-                        }
+                        },
+                        revisiting.elapsed().as_millis()
                     ));
                     found
                 }
@@ -2450,7 +2490,21 @@ pub(crate) fn window(
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
             let mut serve = |seat: &mut GameSeat| s.serve(seat);
-            // What its first frame loaded (E24 M5 T12b), if it is this battle's.
+            // The frames shown since its load began, and the latest of them (M5's follow-up,
+            // design §5.56: no freeze for loading content).
+            if let Some(from) = load_began.take() {
+                let since = report.late_us.get(from..).unwrap_or_default();
+                lines.push(format!(
+                    "{t} ms: since the battle's load began {} frames shown, the latest {} µs late",
+                    since.len(),
+                    since.iter().max().copied().unwrap_or(0)
+                ));
+            }
+            // What its first frame loaded (E24 M5 T12b), if it is this battle's; a load not done
+            // yet waited for (M5's follow-up, design §5.56).
+            if let Some(load) = loading.take() {
+                ahead = loaded(load, t, &mut painter, &mut lines)?;
+            }
             let loaded = ahead
                 .take()
                 .filter(|(n, _)| *n == asked.battle)
@@ -2940,34 +2994,55 @@ fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
 }
 
 /// The first frame of the viewer's battle numbered `n` the session `s` holds (E24 M5 T6a, design
-/// §5.33), which its switch fades in, drawn by `list`'s element for `painter` (none drawn where
-/// the session holds none or it does not load: noted in `lines`). Since E24 M5 T11c the tracks
-/// the battle will ask of the host's music decoded ahead on `audio`'s threads (the hand-over's
-/// freeze, design §5.51).
+/// §5.33), which its switch fades in, drawn by `list`'s element (none drawn where the session
+/// holds none or it does not load: noted in the report). Since E24 M5 T11c the tracks the battle
+/// will ask of the host's music decoded ahead on `audio`'s threads (the hand-over's freeze,
+/// design §5.51); since T12b the battle loaded for its first frame kept for its play, its sound
+/// decoded but those tracks; since M5's follow-up (design §5.56: no freeze for loading content)
+/// all of it on a thread of its own ([`battles::Loading`]), its frame given to the painter once
+/// done ([`loaded`]).
 fn first_live(
     s: &mut dyn Session,
     (list, audio): (&Battles, Option<&mut (Library, Player)>),
     n: u32,
-    painter: &mut Painter<'_>,
-    lines: &mut Vec<String>,
-) -> Result<Option<(u32, battles::Ahead)>, String> {
+) -> Option<battles::Loading> {
     let tracks = list.tracks();
     let sound = audio.is_some();
     if let Some((library, player)) = audio {
         player.ahead(library, &tracks);
     }
-    // Since E24 M5 T12b the battle loaded for its first frame kept for its play, its sound
-    // decoded ahead but the tracks the map's side decodes (`Player::ahead`, T11c).
-    let kept = |name: &str| tracks.iter().any(|t| t == name);
-    let Some(seat) = s.opening() else {
-        return Ok(None);
-    };
-    let (screen, ahead) = battles::first_game_frame(
+    let seat = s.opening()?;
+    Some(battles::Loading::start(
         list,
+        n,
         seat,
-        sound.then_some(&kept as &dyn Fn(&str) -> bool),
-        lines,
-    )?;
+        sound.then_some(tracks),
+    ))
+}
+
+/// The battle `loading` loads taken at `t` (E24 M5's follow-up, design §5.56), waited for when it
+/// is not done (the hand-over's): its first frame given to `painter`, what it loaded kept for its
+/// play, how long it was waited for in the report.
+fn loaded(
+    loading: battles::Loading,
+    t: u32,
+    painter: &mut Painter<'_>,
+    lines: &mut Vec<String>,
+) -> Result<Option<(u32, battles::Ahead)>, String> {
+    let n = loading.battle;
+    #[expect(
+        clippy::disallowed_types,
+        reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
+    )]
+    let waited = (!loading.done()).then(std::time::Instant::now);
+    let (screen, ahead) = loading.take(lines)?;
+    match waited {
+        Some(since) => lines.push(format!(
+            "{t} ms: the battle's load waited for {} ms",
+            since.elapsed().as_millis()
+        )),
+        None => lines.push(format!("{t} ms: the battle loaded off the loop")),
+    }
     if let Some(screen) = screen {
         painter.battle_frame(n, false, screen);
     }

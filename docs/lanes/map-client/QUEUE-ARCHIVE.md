@@ -1838,3 +1838,48 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
   of one stack: the ability text; of more: Dismiss and its question; a hero with artifacts and a
   specialty; morale and luck's right-click texts), the provisional points settled (the name by
   count, the picture's DEF, the B DEFs on the map), the Upgrade's entry told in `sub2/QUEUE.md`.
+
+## E24 M5's follow-up, a visit's end, as queued (done 2026-12-05; design §5.55)
+
+- **Scope:** M5's review list's addition 7 (the user at M5's closure, 2026-12-05): after a visit's
+  box the timeline draws the visiting hero's slot, the buttons and the gain's status window and
+  bar, not the original's redraws (`visit_and_update` 0x4AAAA0: `hero_list_update` (−1, 1, 0),
+  `town_list_update`, the quest log's, cast's and sleep's buttons, `status_window_choose` (1, 1,
+  1), the resource bar), because the whole dialog's redraw (`Loop::draw_lists`) empties the hint
+  the original keeps (design §5.44). Read the three updates' draws, draw those items as they do
+  with the hint kept, and use them at a visit's end.
+- **Acceptance:** the eighteen T9c2 and T9c3 sequences and `h3map.py drawn` as recorded; a test
+  of a visit whose end changes another list item.
+- **Depends on:** nothing. **Status:** queued (the user, 2026-12-05); written in full and cut with
+
+## E24 M5's follow-up, the battle loaded without a freeze, as queued (done 2026-12-05; design §5.56)
+
+- **Scope:** M5's review list's addition 10 and the epic's decision "No freeze for loading
+  content" (the user at M5's closure, 2026-12-05: freezes for loading content are not
+  acceptable). Since T12b play loads the battle (`Ground::load_game`, about 120 ms here) and
+  decodes its clips (`Setup::library`, 33 to 62 ms) in the window's loop at the walk's or the
+  answer's reply, so the map stops just before the hero walks (design §5.53). Move that work off
+  the loop (a thread from the reply, its result taken at the switch, the black held only while
+  it is not done), measured; look for other loads in play's loop (a view's set-up at a
+  hand-over, the record read again) and list them.
+- **Acceptance:** the window's report shows no frame late by the load at the walk's reply (the
+  kit's game under Xvfb before and after; `--measure`); the battle's start as T12b's; the drawn
+  checks as recorded.
+- **Depends on:** nothing (the client lane's `h3-battle-client` touched: `cross-lane`, the user's
+  consent at the start). **Status:** queued (the user, 2026-12-05); written in full and cut with
+  the user at its start.
+
+## E24 MCL-Q97's recording, as queued (done 2026-12-05; design §5.50)
+
+- **Scope:** MCL-Q97 settled as the user chose (2026-12-05): a hot seat recorded in the original
+  under Wine with the harness (`hot_seat`; the runbook, `clients/capture/README.md`): one
+  human's hero walks in another human's sight, then the hand-over to that human, its frames
+  recorded from the cover's box to the view's first input; what the original shows of the walk
+  (nothing, as T11b's reading says, or the moves again) decides: as built, or another human's
+  moves in sight played before the cover lifts (design §5.50's rule changed, M5's review list's
+  T11b item).
+- **Acceptance:** the recording in `clients/map/to-record.toml` or `sequences.toml`, the
+  finding in the design (§5.50) and MCL-Q97 answered; play changed only if the recording shows a
+  replay, with its sequence as recorded.
+- **Depends on:** nothing (M5's closure may come first). **Status:** queued (the user,
+  2026-12-05); written in full and cut with the user at its start.

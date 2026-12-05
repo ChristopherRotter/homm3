@@ -5256,3 +5256,49 @@ M5's section and review list moved to `E24-archive.md` (verbatim but the task li
 additions numbered with the user's answers); the epic keeps M5's summary. Queued after it: the
 visit's end redrawn item by item, the battle loaded without a freeze, MCL-Q97's recording; then
 M8 T0. The README's E24 row (`shared/e24-m5-closure`): 5/7 M.
+
+### M5's follow-up — a visit's end as `visit_and_update` draws it (2026-12-05)
+
+M5's review list's addition 7 (design §5.55). The user away at the start ("finish them all"),
+then back: the cut confirmed as read. **Read:** `visit_and_update`'s two list updates with
+(−1, 1, 0) draw every item of the dialog and show nothing; the minimap, the quest log, the
+status window and the resource bar are shown, the hint on the screen kept. Seven handlers show
+the whole screen themselves (`hero_list_update` (−1, 1, 1)): the Fountain of Youth, the Oasis,
+the Rally Flag and the Watering Hole after a first visit's box, the Magic Spring and the Magic
+Well after theirs, the Stables' movement before theirs. **Built:** `finds::Lists` and
+`Find::lists`, `Found::lists` (paint's recorded and live finds), the whole screen before or after
+the box by it, `Loop::visit_redraws` at a find's first visit's end and at `Loop::visited`, the
+cannot-move-on test's whole screen (`Loop::cannot_move_on`). **Checks:** the `h3-map-view` tests
+(a new one: a visit's end with the town's item, the quest log and the hint changed in memory),
+`h3map.py drawn` (every situation and sequence the same: the eighteen T9c2 and T9c3 sequences
+among them), `check.sh` with the originals, the scoped verify.
+
+### MCL-Q97 — the original's hot-seat hand-over recorded (2026-12-05)
+
+M5's follow-up (the lane queue; the user's cut confirmed at the start: one sequence, play
+changed only if the original replays). **Recorded** under Wine: `seat-walk-in-sight` on
+`seq-seat-sight` (two humans; Red's hero walks three steps east by its key onto tiles Blue's
+hero explored at the start, Red's End Turn, Blue's cover, box and OK, Blue's view to 10 000 ms).
+Blue's first frame (6160) shows Red's hero at its walk's end, facing as it left; nothing moves
+after it but the objects' step (the flags) and the date's window: **the original replays
+nothing** (design §5.50). **MCL-Q97 answered (a)**, as built; play unchanged. The capture's first
+run (with `explored = "start"`) showed Red's walk revealing tiles, which a sequence's timeline
+does not draw (13 frames differing, the shroud's edge): the situation gives Red every tile
+explored (as `seq-seat`), Blue its start's. A new sequence's first run draws ours without its
+points (no recorded timeline yet: the movement bar unchanged); with the run's timeline and
+sounds copied, the second capture: timeline `ok`, 144 lines and 7 samples as recorded, 39 frames,
+**every one exact**; `drawn --record` (its 39 digests).
+
+### M5's follow-up — the battle loaded without a freeze (2026-12-05)
+
+M5's review list's addition 10 (design §5.56). The user's cut at the start: the window game
+measured (no command file holds the `m5e` kit's game), no `cross-lane` change (none needed:
+`h3-battle-client`'s `Ground`, `Library`, `Screen` and `GameSeat` are `Send`). **Built:**
+`battles::Loading` (`first_game_frame` on its own thread, `Battles::loader`), `window::loaded`
+(taken once done or waited for at the hand-over); report lines: the frames from a battle's load
+to its hand-over and the latest of them, a view's set-up, a walk's, an answer's and a revisit's
+reply timed; `h3play.py run --measure` (`--measure` in place of `--check`). **Measured** under
+Xvfb on `judgement-day.window.txt`: the two battles' latest frame 39.7 and 51.9 ms late before,
+14.0 to 27.7 ms after (the load 156 to 298 ms on its thread); the view's set-up 30 to 44 ms, the
+replies 1 to 2 ms. **Checks:** `check.sh` with the originals, the scoped verify, `h3play`'s
+tests; the window game's replay byte for byte.

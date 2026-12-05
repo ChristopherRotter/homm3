@@ -140,7 +140,7 @@ use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
 use crate::clock::{Chat, ChatLine, ClockArt, Warning};
-use crate::finds::{FindArt, Gain, pickup};
+use crate::finds::{FindArt, Gain, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
 use crate::layout::{AdventureLayout, DIRECTIONS};
 use crate::levels::{self, LevelArt};
@@ -1220,6 +1220,9 @@ pub struct Found {
     /// the step's end draws the hero's slot (recorded, `find-event`: the movement bar's points at
     /// 2260), the scenario's test after them (*provisional*: its place not read).
     pub event: bool,
+    /// Where the first visit's handler shows both lists and the whole screen (E24 M5's
+    /// follow-up, design §5.55: [`crate::finds::Find::lists`]).
+    pub lists: Lists,
     /// The object whose entrance blocks its tile (E24 M4 T2b2: its index in the map's order): a
     /// key's step onto it visits it from beside ([`Loop::visit_beside`]) until it is taken; a
     /// pile's and an artifact's, [`Found::taken`] too when the visit takes it.
@@ -5074,23 +5077,29 @@ impl Loop {
     }
 
     /// Find `i`'s first visit's end after its gain (and since E24 M4 T2c its level-ups): an
-    /// event's hero's slot drawn and the scenario's test (its warning a box of its own), else
-    /// `visit_and_update` 0x4AAAA0's redraws after the visit (E24 M4 T2d1 the minimap: a flag
-    /// raised shows there, `flag-mine`'s at 1060; since E24 M5 T9c2, design §5.44, the hero's
-    /// slot with memory's points, a movement object's added after its box, `find-oasis`' 2400 at
-    /// 1060; *provisional*: the rest of its lists' redraw left out, the hint it would empty shown
-    /// again as the recordings have it, `level-up-right`'s at 2000), then the step's end's test
-    /// (a key's 0x40913E, the path's 0x408193): a hero that cannot move on turns Move Hero off and
-    /// Next Hero by the kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then the
+    /// event's hero's slot drawn and the scenario's test (its warning a box of its own), else the
+    /// hero's slot with memory's points (since E24 M5 T9c2, design §5.44: `find-oasis`' 2400 at
+    /// 1060), or both lists and the whole screen where its handler shows them after its box
+    /// (E24 M5's follow-up, design §5.55: [`Lists::After`]), and `visit_and_update` 0x4AAAA0's
+    /// redraws after the visit ([`Loop::visit_redraws`]); then the step's end's test (a key's
+    /// 0x40913E, the path's 0x408193): a hero that cannot move on turns Move Hero off and Next
+    /// Hero by the kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then the
     /// idle step.
     fn found_end(&mut self, t: u32, i: usize) -> Result<(), Unplayable> {
-        let event = self.finds.get(i).is_some_and(|f| f.event);
+        let (event, lists) = self
+            .finds
+            .get(i)
+            .map_or((false, Lists::Kept), |f| (f.event, f.lists));
         if event {
             self.draw_slot();
         } else {
             self.spend(t);
-            self.draw_minimap();
-            self.draw_slot();
+            if lists == Lists::After {
+                self.draw_lists();
+            } else {
+                self.draw_slot();
+            }
+            self.visit_redraws(t);
             // A recording's points left decide it (*provisional*: none left, unable; the
             // engine's walks keep the engine's `movable`).
             if self.moves.is_none()
@@ -5099,9 +5108,11 @@ impl Loop {
             {
                 hero.movable = hero.points > 0;
             }
+            // Both lists drawn and the whole screen shown (`hero_list_update` with −1, 1, 1:
+            // 0x4081B9, 0x409167; E24 M5's follow-up, design §5.55).
             if !self.can_move_on() {
                 self.buttons.move_hero = false;
-                self.buttons.next_hero = self.kingdom.next_hero();
+                self.cannot_move_on();
             }
         }
         if event && let Some(warning) = self.town_test()? {
@@ -5320,6 +5331,11 @@ impl Loop {
         }
         match found.first.first() {
             Some((first, shows)) => {
+                // The Stables' movement: both lists drawn and the whole screen shown before the
+                // box (0x4A60E7, E24 M5's follow-up, design §5.55).
+                if found.lists == Lists::Before {
+                    self.draw_lists();
+                }
                 self.gain(*shows);
                 self.open_box(Arc::clone(first), Told::Found(i, 0));
                 true
@@ -5520,19 +5536,23 @@ impl Loop {
         true
     }
 
-    /// Find `i`'s visit ended with nothing more to show (E24 M4 T2b2 part A1): one from beside
-    /// ends its step first ([`Loop::finish`], as after a dissolve), one on its entrance looks at
+    /// Find `i`'s visit ended with nothing more to show (E24 M4 T2b2 part A1): `visit_and_update`'s
+    /// redraws ([`Loop::visit_redraws`]), then one from beside
+    /// ends its step ([`Loop::finish`], as after a dissolve), one on its entrance looks at
     /// the mouse again as the step's end does (part B: `choose-arena`'s cursor over the view at
     /// 1460, the mouse moved there during the box; *provisional*: the visit's place in the step,
     /// `hero_move_step` 0x4805E0, not read), then the idle step.
     fn visited(&mut self, t: u32, i: usize) {
         self.drawn.attacking = None;
         if self.finds.get(i).is_some_and(|f| f.blocks.is_some()) {
+            // The redraws after the visit (E24 M5's follow-up, design §5.55), then the step's end.
+            self.visit_redraws(t);
             self.finish(t, true);
         } else {
-            // The minimap drawn after the visit (`visit_and_update` 0x4AAAA0; E24 M4 T2d1: a
-            // dwelling's flag raised before its hire, `flag-dwelling`'s at 1660).
-            self.draw_minimap();
+            // The redraws after the visit (`visit_and_update` 0x4AAAA0; E24 M4 T2d1 the
+            // minimap: a dwelling's flag raised before its hire, `flag-dwelling`'s at 1660;
+            // since E24 M5's follow-up, design §5.55, the rest of them).
+            self.visit_redraws(t);
             self.column = None;
             self.moved();
             // The visit on the walk's last tile ended: the walk's end's request after its battle
@@ -8447,6 +8467,25 @@ impl Loop {
                 slot.points = hero.points;
                 slot.mana = mana;
             }
+        }
+    }
+
+    /// `visit_and_update` 0x4AAAA0's redraws after a human's visit (`visit_object` returned; E24
+    /// M5's follow-up, design §5.55): the minimap drawn and shown (`minimap_redraw` with 1, 0x4AAB07);
+    /// both lists rebuilt and every item of the dialog drawn but not shown (`hero_list_update` and
+    /// `town_list_update` with −1, 1, 0), so the hint on the screen kept (memory's lists drawn at
+    /// the next whole screen's show); the quest log's button set and shown (`quest_log_state` with
+    /// 1); the cast's and sleep's set by the selected hero, drawn at the next show (their states the
+    /// same hero's); the status window built again and shown (`status_window_choose` with 1, 1, 1);
+    /// the resource bar drawn and shown (`resource_bar_update` with 1, 1).
+    fn visit_redraws(&mut self, t: u32) {
+        self.draw_minimap();
+        if self.drawn.kingdom.quests != self.kingdom.quests {
+            Arc::make_mut(&mut self.drawn.kingdom).quests = self.kingdom.quests;
+        }
+        self.choose(t, true);
+        if self.drawn.kingdom.resources != self.kingdom.resources {
+            Arc::make_mut(&mut self.drawn.kingdom).resources = self.kingdom.resources;
         }
     }
 

@@ -121,6 +121,7 @@ fn question(id: &str) -> Found {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: beside.then_some(OBJECT),
         flag: None,
         ask: Some(Question {

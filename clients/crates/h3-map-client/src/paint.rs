@@ -29,7 +29,7 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
-use h3_map_view::finds::{self, Find, Gain, Told};
+use h3_map_view::finds::{self, Find, Gain, Lists, Told};
 use h3_map_view::hover::{self, Facts, Hover, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
@@ -2310,6 +2310,7 @@ impl<'a> Painter<'a> {
                                 found: None,
                                 taken: None,
                                 event: false,
+                                lists: Lists::Kept,
                                 blocks: None,
                                 ask: None,
                                 flag: Some((o, self.live.viewer)),
@@ -2372,6 +2373,7 @@ impl<'a> Painter<'a> {
                         found: find.found(texts),
                         taken: find.taken().then_some(o),
                         event: false,
+                        lists: find.lists(),
                         // A taken object's entrance, and (E24 M5 T9c2, design §5.44) one of a
                         // class the game never enters (`hover::NOT_ENTERED`: the Buoy, the
                         // Mermaids), visited from beside.
@@ -2475,6 +2477,7 @@ impl<'a> Painter<'a> {
                 found: None,
                 taken: None,
                 event: false,
+                lists: Lists::Kept,
                 blocks: blocks.then_some(o),
                 ask: None,
                 flag: None,
@@ -2626,6 +2629,7 @@ impl<'a> Painter<'a> {
                     }
                     found.gain = gain;
                     found.found = find.found(texts);
+                    found.lists = find.lists();
                     found.taken = taken.then_some(o);
                     found.flag = flag.map(|colour| (o, colour));
                 }
@@ -2943,6 +2947,7 @@ impl<'a> Painter<'a> {
             found: None,
             taken: None,
             event: true,
+            lists: Lists::Kept,
             blocks: None,
             ask: None,
             flag: None,
@@ -3073,6 +3078,7 @@ impl<'a> Painter<'a> {
                 found: None,
                 taken: None,
                 event: false,
+                lists: Lists::Kept,
                 blocks: None,
                 ask: None,
                 flag: None,
@@ -3090,6 +3096,7 @@ impl<'a> Painter<'a> {
             found: None,
             taken: None,
             event: false,
+            lists: Lists::Kept,
             blocks: ask.beside().then_some(o),
             ask: Some(self.question(&ask, o)?),
             // A dwelling of another team's flag before its hire (E24 M4 T2d1).

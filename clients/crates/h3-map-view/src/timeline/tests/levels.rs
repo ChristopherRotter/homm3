@@ -123,6 +123,7 @@ fn stone() -> Found {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         flag: None,
         ask: None,
@@ -145,6 +146,7 @@ fn chest(experience: i32) -> Found {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: Some(CHEST),
         flag: None,
         ask: Some(Question {
