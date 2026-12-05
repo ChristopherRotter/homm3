@@ -7252,3 +7252,30 @@ request, `cross-lane`).
   sets the map's at the hand-back. **Built:** the report tells the cursor SDL holds and shows at
   the hand-back and at the map's first frame after it, which sets the map's cursor again; the
   window's F9 is logged. The next hand test's lines say where it is lost.
+
+### 5.54 The cursor after a zone's fight, a random monster's attack picture (M5 T13)
+
+The fifth hand test's part 1 (the log's "M5's fifth hand test"; the user's cut: both in one pull
+request, reproduced here first and the fix verified here, the user's rule since, process doc
+"Checkpoints"). Both were the fight a monster's zone begins, where the walk stops beside it
+(`Loop::tell_found`'s live branch, §5.33): Blue's day-2 walk to 22,22 beside the Royal Griffins
+at 21,21.
+
+- **The cursor unseen after the battle** (the third, fourth and fifth tests; taken for Windows'
+  and for the casts' at T11a and T12c). Reproduced headless: after the won battle the monster's
+  dissolve (`Loop::dissolve`, the original's `killfade.82M`) hides the mouse, and its end for a
+  fight told where the walk stopped (`Then::Visited`: the visit's end, `Loop::visited`) never shows
+  it again; a fight from beside ends through the walk's end (`Then::Taken`, `Loop::walk_done`),
+  which does. Hidden in the timeline, the hardware cursor was set to none and the drawn one drew
+  nothing (F9 did nothing). T12c's report lines came at the hand-back, before the dissolve, so
+  they told it shown. The original shows the mouse at each dissolve's end (the pile's, §5.3; the
+  hero's `killfade.82M`, §5.23). **Built:** the dissolve's end for `Then::Visited` shows the
+  mouse; a walk's pickup (`Then::Taken`) stays hidden until the walk's end shows it (the
+  original's hide count), as before.
+- **The Royal Griffins drawn attacking as Pikemen.** The attack's picture is `avwattak.def`'s
+  frame twice the creature (plus 1 with the hero left of it, §5.4). For a fight told where the
+  walk stopped, `Painter::record_finds` took the creature from the map file's template; the
+  Griffins are a random monster there (`AVWmon3.def`, class 74, subclass 0): frame 0, the
+  Pikemen's. **Built:** the creature the mouse-over's facts hold on the monster's own tile (a
+  random monster what its start or a reveal made of it, `Hover::became`, §5.41), the file's
+  only where the facts show no monster there; a fight from beside took the facts' already.

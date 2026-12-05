@@ -88,7 +88,28 @@ is that sub-lane's to take.
   findings cut by the user into **T12** (one pull request, `cross-lane`): **done** 2026-12-05 (the
   log's "M5 T12", design §5.53: a hero a walk reveals drawn at once, MCL-Q94 (a); the battle
   loaded once, its clips decoded ahead; the cursor after a battle reported and set again).
-  **Next:** the user's call: a short fifth hand test (`m5e`) or M5 archived.
+  The fifth kit **built** 2026-12-05 (the log's "M5 T12's kit": `m5e`). **The fifth hand test**
+  2026-12-05 (the log's "M5's fifth hand test"): two findings reproduced here (the user's rule
+  since: `docs/08-work-process.md`, "Checkpoints"), cut by the user into **T13** (one pull request:
+  the cursor after a zone's fight, a random monster's attack picture), **done** 2026-12-05 (the
+  log's "M5 T13", design §5.54); the third, MCL-Q97, to a recording of the original (below).
+  **Next:** M5's closure after T13 merges, without a sixth kit (the user): the review list's
+  additions read with the user, M5 archived, the README's E24 row (`shared/`).
+
+### E24 MCL-Q97 — the original's hot-seat hand-over recorded
+
+- **Scope:** MCL-Q97 settled as the user chose (2026-12-05): a hot seat recorded in the original
+  under Wine with the harness (`hot_seat`; the runbook, `clients/capture/README.md`): one
+  human's hero walks in another human's sight, then the hand-over to that human, its frames
+  recorded from the cover's box to the view's first input; what the original shows of the walk
+  (nothing, as T11b's reading says, or the moves again) decides: as built, or another human's
+  moves in sight played before the cover lifts (design §5.50's rule changed, M5's review list's
+  T11b item).
+- **Acceptance:** the recording in `clients/map/to-record.toml` or `sequences.toml`, the
+  finding in the design (§5.50) and MCL-Q97 answered; play changed only if the recording shows a
+  replay, with its sequence as recorded.
+- **Depends on:** nothing (M5's closure may come first). **Status:** queued (the user,
+  2026-12-05); written in full and cut with the user at its start.
 
 ### E24 M8 T0 — M8 refined with the user
 

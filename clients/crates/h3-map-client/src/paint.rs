@@ -2524,10 +2524,24 @@ impl<'a> Painter<'a> {
                     let object = (defender.is_none() && !event).then_some(o);
                     let attacker = match (blocks, raw.objects.get(o)) {
                         (false, Some(monster)) => {
-                            let subclass = usize::try_from(monster.template)
-                                .ok()
-                                .and_then(|t| raw.templates.get(t))
-                                .map_or(0, |t| t.subclass);
+                            // Its creature as the view knows it on its own tile (E24 M5 T13,
+                            // design §5.54: the mouse-over's facts, a random monster what its
+                            // start or a reveal made of it, `Hover::became`); the map file's
+                            // template drew a random monster's subclass 0, the Pikemen's attack
+                            // (the fifth hand test's Royal Griffins). The file's where the
+                            // facts show no monster there.
+                            let at = [monster.pos.x, monster.pos.y, monster.pos.z].map(i32::from);
+                            let subclass = hover
+                                .base(at)
+                                .filter(|t| t.class == MONSTER_CLASS)
+                                .map(|t| t.subclass)
+                                .or_else(|| {
+                                    usize::try_from(monster.template)
+                                        .ok()
+                                        .and_then(|t| raw.templates.get(t))
+                                        .map(|t| t.subclass)
+                                })
+                                .unwrap_or(0);
                             let left = u32::from(pos.x < monster.pos.x);
                             subclass.saturating_mul(2) + left
                         }
