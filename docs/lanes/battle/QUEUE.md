@@ -12,6 +12,14 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
+  AI-Q55; **for your review, nothing to do**): `estimate/caster.rs`' `CasterRecord::new` reads
+  `quirk.computer.original_ai_slips` (AI-QUIRK-1, `h3_content::ORIGINAL_COMPUTER_SLIPS`) as it
+  reads `SINGLE_PRECISION_RATES`: without it a list entry's value is the AI value times the whole
+  count, not its low 16 bits (survey §5.5 #69, CPU-SPL-001). Only the computer builds the record.
+  The estimate tests' `build_rules(profile)` adds a profile `t:computer_slips` (the flag on,
+  `rules_with_slips()`); the record test and the positive spell's case use it, a new test the
+  fixed side.
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
   of 2026-12-04 (one derivation per rule); **for your review**): `Stack::new`'s statistics moved,

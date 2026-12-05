@@ -2,8 +2,8 @@
 
 Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). **M1 closed** 2026-11-30 at its
 checkpoint (HTA-Q2); **M2 refined**, M3 to M7 sketched in their order (decision 8). E18 is done
-(2026-12-01). M2's T2a, the readers, runs ahead of the base game (decision 10; T2a1 done); the
-rest of the building waits until the base game's epics are done, each domain part built by the
+(2026-12-01). M2's T2a, the readers, ran ahead of the base game (decision 10; done 2026-12-05);
+the rest of the building waits until the base game's epics are done, each domain part built by the
 lane that owns it (decision 4), the `hota` pack by the hota lane (decision 9). It builds on E18,
 which makes HotA and WoG playable together (decision 3).
 
@@ -118,7 +118,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a runs now** (decision 10); **T2b to T2e wait for** the base game's epics
+is in. **T2a done** 2026-12-05 (decision 10); **T2b to T2e wait for** the base game's epics
 (decision 4).
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
@@ -128,7 +128,7 @@ the edition switched on (each R item's switch set to HotA's value, in E18's shap
 built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers and names
 (decision 1); the readers' tests use synthetic archives.
 
-- **T2a — The readers and the lane's paths.** `lanes.toml` gives the hota lane `packs/hota/` and
+- **T2a — The readers and the lane's paths** (done 2026-12-05). `lanes.toml` gives the hota lane `packs/hota/` and
   `h3-harvest`'s `hota` module (a `shared/` pull request, `cross-lane`). `HotA.dat`'s container
   (`hota_dat.py`) and the hashed LOD (`hota_lod.py`, names by hashing candidates) ported into
   that module, tested on synthetic archives. Acceptance: on the user's installation (with
@@ -136,12 +136,10 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
   - **T2a1 — done** 2026-12-04 (`E34-log.md`, `## M2 T2a1`): the paths; `h3_harvest::hota`'s
     `dat` and `lod` readers; `check_installation` in `verify --with-original-data`;
     `examples/hota_list.rs` equal to both tools on 1.8.1 (columns 1 to 5 of `hota_lod.py`).
-  - **T2a2 — The names.** `hota_lod.py`'s naming ported: candidates from name files and scanned
-    files (names, bare tokens under each extension), the archive's own texts until nothing new,
-    each name's digits and town codes varied; `hota_list` prints the sixth column and the
-    header's count. Acceptance: `hota_list lod` with the T1a recipe's inputs equals
-    `hota_lod.py list` whole (4 180 named), and the decoded plain LOD it can write opens in
-    `h3_formats::lod`.
+  - **T2a2 — done** 2026-12-05 (`E34-log.md`, `## M2 T2a2`): `h3_harvest::hota::names` names
+    the entries in the tool's four rounds; `hota_list lod` equals `hota_lod.py list` whole on
+    1.8.1 (4 180 named), `hota_list decode` its `decode` byte for byte, and the plain LOD reads
+    in `h3_formats::lod` as the hashed one; `check_installation` names when the lists are staged.
 - **T2b — The pack's frame.** `packs/hota/` on `sod`: the edition's identity (HotA 1.8.1, the
   hashes of `HotA.dat`, `HotA_lng.lod` and `HotA.lod` pinned), the counts in E18's shape (towns
   12, creatures 200, heroes 215, classes 24, artifacts to 166 ids, secondary skills 30, spells

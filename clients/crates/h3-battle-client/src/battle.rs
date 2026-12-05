@@ -449,6 +449,29 @@ impl Ground {
         }
     }
 
+    /// A whole game's battle loaded from a seat ([`Ground::load_game`]) played from `seat` in
+    /// place of the one it was loaded with (E24 M5 T12b, the map-client lane's, `cross-lane`; the
+    /// host's battle loaded once for its first frame and again for its play cost a stall at the
+    /// fade in's end): `seat` follows the battle as the load's did, the seat's state (its
+    /// numbers, its questions asked) its own; what the load read (the drawing, the sounds'
+    /// names, the ruleset) kept.
+    ///
+    /// # Errors
+    /// Not a whole game's battle, or `seat` on another battle (its opening not the record's): the
+    /// ground unchanged.
+    pub fn reseat(&mut self, mut seat: GameSeat) -> Result<(), String> {
+        let Some(Fought::Game(served)) = self.fight.as_mut() else {
+            return Err("not a whole game's battle loaded from a seat".into());
+        };
+        let opening = seat_opening(&seat).map_err(|_| "the game's battle has not opened")?;
+        if opening != self.record {
+            return Err("the seat is on another battle".into());
+        }
+        seat.follow();
+        served.seat = RefCell::new(seat);
+        Ok(())
+    }
+
     /// The seat of a whole game's battle played live through its host's game (E17 M7 T3b2;
     /// none: any other battle): the host hands it its player's messages
     /// ([`GameSeat::receive`]) and takes what it sends ([`GameSeat::take_outgoing`]).

@@ -511,7 +511,9 @@ impl<'a> Plan<'a> {
     /// creature or its first empty one; a full spare without it: over the spare's stack of least
     /// AI value times count below its own, the first on ties, which is lost; none such: the
     /// displaced stack is lost), the slot cleared; then the stack added into the slot. Returns
-    /// where the displaced stack went, none without one.
+    /// where the displaced stack went, none without one. Without AI-QUIRK-1 (survey §5.5 #13, the
+    /// user's fixed side, AI-Q55) a full spare without the creature keeps its stacks: the displaced
+    /// stack is lost, as the gain already counts it.
     // rule: CPU-ARM-003
     fn put(&mut self, creature: CreatureTypeId, count: i16, slot: usize) -> Option<Displaced> {
         let rules = self.rules;
@@ -527,6 +529,9 @@ impl<'a> Plan<'a> {
             self.spare.as_mut().map_or(Displaced::Lost, |spare| {
                 spare.add(old, n, None).map_or_else(
                     || {
+                        if !super::slips(rules) {
+                            return Displaced::Lost;
+                        }
                         let least = (0..SLOTS)
                             .filter_map(|at| {
                                 spare.0[at].map(|(c, m)| (at, ai_value(rules, c).wrapping_mul(m)))

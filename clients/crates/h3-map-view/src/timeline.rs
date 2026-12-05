@@ -1123,6 +1123,9 @@ pub struct Sighted {
     /// The monsters shown, each with its word as the game holds it (E24 M5 T9a: the first count
     /// of the view's size word, [`hover::Facts::words`]).
     pub words: Vec<(usize, u32)>,
+    /// The heroes it brings into sight that the view did not show (E24 M5 T12a, MCL-Q94 (a): a
+    /// hero the viewer's own walk reveals), each drawn from the reveal on, after the view's own.
+    pub heroes: Vec<SeenHero>,
 }
 
 impl Sighted {
@@ -1132,7 +1135,21 @@ impl Sighted {
         self.owners.extend(other.owners);
         self.pictures.extend(other.pictures);
         self.words.extend(other.words);
+        self.heroes.extend(other.heroes);
     }
+}
+
+/// A hero a reveal brings into sight (E24 M5 T12a, [`Sighted::heroes`]): how it is drawn (its
+/// tile, class, owner, facing and boat), and the mouse-over's facts of it (its record's index and
+/// whether its name is the map's own, [`hover::Facts::heroes`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SeenHero {
+    /// How it is drawn.
+    pub hero: crate::live::LiveHero,
+    /// Its record's index (its type).
+    pub id: u8,
+    /// Its name is the map's own.
+    pub own_name: bool,
 }
 
 /// A record's walk's last step with a boat (E24 M4 T4b2, design §5.15, *provisional*): the
@@ -1868,6 +1885,9 @@ pub struct Draw {
     /// The map's heroes on their tiles and facings ([`Start::heroes`]; the selected one's as it
     /// stood when last chosen away from: [`Draw::hero`] gives it): E24 M4 T1b2, a computer's moves.
     pub heroes: Arc<Vec<Hero>>,
+    /// How the heroes a reveal brought into sight since the view's start are drawn (E24 M5 T12a,
+    /// MCL-Q94 (a): [`Sighted::heroes`]), in order: [`Draw::heroes`] past the live part's own.
+    pub seen: Arc<Vec<crate::live::LiveHero>>,
     /// The objects taken off the map (E24 M4 T2a2 part B: a pile, an artifact), by their index in
     /// the map's order, in order: the view draws without them (the level's index built again).
     pub gone: Arc<Vec<usize>>,
@@ -2711,6 +2731,7 @@ impl Loop {
                 message: None,
                 computer: false,
                 heroes: Arc::new(start.heroes.clone()),
+                seen: Arc::new(Vec::new()),
                 gone: Arc::new(Vec::new()),
                 dissolve: None,
                 revealed: 0,
@@ -8335,6 +8356,31 @@ impl Loop {
                 hover.word(object, word);
             }
         }
+        for seen in &sighted.heroes {
+            self.see(seen);
+        }
+    }
+
+    /// A hero a reveal brings into sight added after the map's heroes (E24 M5 T12a, MCL-Q94 (a),
+    /// *provisional*: the original draws it as the fog lifts; a record tells a walk's reveal at its
+    /// first step, MCL-Q39): drawn from the next draw, the mouse-over's hint and cursor over it;
+    /// none where a hero of the view's stands already (a reveal told twice).
+    fn see(&mut self, seen: &SeenHero) {
+        let at = seen.hero.at;
+        let here = |(i, h): (usize, &Hero)| h.at == at && !self.left.contains(&i);
+        if self.heroes.iter().enumerate().any(here) {
+            return;
+        }
+        let facing = usize::from(seen.hero.facing.number()) % Direction::ALL.len();
+        self.heroes.push(Hero {
+            at,
+            facing: Direction::ALL[facing],
+        });
+        self.boats.sailed.push(seen.hero.boat);
+        Arc::make_mut(&mut self.drawn.seen).push(seen.hero);
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).see(&seen.hero, seen.id, seen.own_name);
+        }
     }
 
     /// The empty boats `boats` put on the map (E24 M4 T6, the reviewer's R3-3: a record's boats
@@ -8462,6 +8508,7 @@ impl Loop {
             } else {
                 Arc::new(self.heroes.clone())
             },
+            seen: Arc::clone(&self.drawn.seen),
             gone: Arc::clone(&self.drawn.gone),
             dissolve: None,
             revealed: self.drawn.revealed,

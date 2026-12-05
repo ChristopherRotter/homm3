@@ -32,24 +32,9 @@ design §6.1.
 
 ##### E24 M6 T1b1 — the creature dialog on the map with its facts
 
-- **Scope:** the engine's facts (`h3-game`'s view of an own hero, `h3-protocol`'s `HeroInfo`,
-  the fold's gap a stub; the adventure and server lanes' inboxes told); the dialog on the map
-  (`creature_dialog` 0x4C6C50, `creature_dialog_create` 0x5F3B50: the viewer's colours, the lines
-  with the hero's, morale and luck with their descriptions, Dismiss with its question answered by
-  `Manage::Army`'s dismissal, Upgrade with its payment for M7, the ability text without either);
-  recorded under Wine over the original's hero screen, the host masked, and compared frame by
-  frame.
-- **Acceptance:** the dialog's recordings exact; the facts from the engine (no client table);
-  Dismiss's command the engine's; the Upgrade's seam told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1a (done). **Status:** in progress. **Part one done** 2026-12-04 (the log's
-  "M6 T1b1, part one": the reading, the engine's facts at protocol v108, `Form::Map`,
-  `h3_map_view::creature` with the Dismiss's question, `h3_view::account` shared, the hot seat's
-  `facts`; PR #1416). **Part two next:** the harness (a map sequence that opens the original's
-  hero screen with `h3adv`'s helpers and clicks a stack, the frames masked but the dialog's
-  rectangle at (119, 20), 298 × 311; ours drawn from the engine's facts), the recordings (an army
-  of one stack: the ability text; of more: Dismiss and its question; a hero with artifacts and a
-  specialty; morale and luck's right-click texts), the provisional points settled (the name by
-  count, the picture's DEF, the B DEFs on the map), the Upgrade's entry told in `sub2/QUEUE.md`.
+**Done** 2026-12-04 in two parts (the log's "M6 T1b1, part one" and "part two": the engine's facts
+at protocol v108, PR #1416; eight recordings over the original's hero screen exact,
+`h3map.py creature`, MCL-Q200). The Upgrade's seam told in `sub2/QUEUE.md`'s inbox.
 
 ##### E24 M6 T1b2 — the split dialog
 
@@ -57,7 +42,9 @@ design §6.1.
   pictures, counts, slider and keys), answered by `ArmyCommand::Split`; read, recorded over the
   original's hero screen (its split button), the host masked, and compared.
 - **Acceptance:** its recordings exact; its command the engine's.
-- **Depends on:** T1b1. **Status:** waiting.
+- **Depends on:** T1b1 (done). **Status:** next. The recordings: `h3map.py creature` (the runbook's
+  "The creature dialog") opens the hero screen and its dialogs; the split button (127) and the
+  split dialog's items (`h3adv.SCREEN_ITEMS["split"]`) are known to the harness.
 
 #### E24 M6 T1c — the army dialog and a mine's Leave Guards
 

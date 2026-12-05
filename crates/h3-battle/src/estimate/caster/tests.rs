@@ -13,7 +13,7 @@ use h3_content::CreatureTypeId;
 use h3_content_battle::{BattleRuleset, SpellAiKind};
 use h3_contracts::{ArmyStack, BattleEffect, BattleHero};
 
-use super::super::tests::{army, book, caster, creature, kinds, rules, spell};
+use super::super::tests::{army, book, caster, creature, kinds, rules, rules_with_slips, spell};
 use super::*;
 
 /// The record of `hero` with its book as its available spells and `stacks`, on `ground`.
@@ -47,7 +47,7 @@ fn list(record: &CasterRecord) -> Vec<(CreatureTypeId, i32)> {
 // covers: CPU-SPL-001
 #[test]
 fn a_record_holds_its_numbers_and_its_army_list_highest_first() {
-    let r = rules();
+    let r = rules_with_slips();
     let mut hero = caster(&r, 7, 30, &[("bolt", 2)]);
     hero.effects.push(BattleEffect::SpellDuration { rounds: 3 });
     // The archer's 70 000 counts 4 464 in the list (its low word), the slow's 40 000 -25 536.
@@ -81,6 +81,43 @@ fn a_record_holds_its_numbers_and_its_army_list_highest_first() {
         hero.power = byte;
         assert_eq!(record_of(&r, &hero, &stacks, None).power, held, "{byte}");
     }
+}
+
+// covers: CPU-SPL-001
+#[test]
+fn without_ai_quirk_1_the_list_values_the_whole_count() {
+    // AI-QUIRK-1's fixed side (survey §5.5 #69, E31 T4d1c): the archer's 70 000 counts 770 000
+    // and the slow's 40 000 120 000, as the army's value; the order follows.
+    let (faithful, fixed) = (rules_with_slips(), rules());
+    let stacks = |r: &BattleRuleset| {
+        army(
+            r,
+            &[(0, "fixed", 10), (2, "slow", 40_000), (3, "archer", 70_000)],
+        )
+    };
+    let c = |r: &BattleRuleset, n| creature(r, n);
+    let hero = caster(&fixed, 7, 30, &[("bolt", 2)]);
+    let record = record_of(&fixed, &hero, &stacks(&fixed), None);
+    assert_eq!(record.strength, 890_070);
+    assert_eq!(
+        list(&record),
+        vec![
+            (c(&fixed, "archer"), 770_000),
+            (c(&fixed, "slow"), 120_000),
+            (c(&fixed, "fixed"), 70),
+        ]
+    );
+    let hero = caster(&faithful, 7, 30, &[("bolt", 2)]);
+    let record = record_of(&faithful, &hero, &stacks(&faithful), None);
+    assert_eq!(record.strength, 890_070);
+    assert_eq!(
+        list(&record),
+        vec![
+            (c(&faithful, "archer"), 49_104),
+            (c(&faithful, "fixed"), 70),
+            (c(&faithful, "slow"), -76_608),
+        ]
+    );
 }
 
 // covers: CPU-SPL-001
@@ -209,12 +246,16 @@ fn a_positive_spell_passes_the_entries_it_cannot_affect_and_a_value_may_go_below
     // 4 x 570 x 7 / 700 = 22.
     assert_eq!(record.value(&r, spell(&r, "bless")), 2);
     assert_eq!(record.value(&r, spell(&r, "curse")), 22);
-    // The slow's 40 000 count -25 536: 2 x -76 608 x 7 / 700 = -1 532 (toward 0), which the best
-    // value does not take.
-    let slow = army(&r, &[(0, "slow", 40_000)]);
-    let record = record_of(&r, &caster(&r, 2, 20, &[("curse", 1)]), &slow, None);
-    assert_eq!(record.value(&r, spell(&r, "curse")), -1_532);
-    assert_eq!(record.best(&r, kinds(&[SpellAiKind::Effect])), 0);
+    // With the computer's slips (AI-QUIRK-1) the slow's 40 000 count -25 536: 2 x -76 608 x 7 /
+    // 700 = -1 532 (toward 0), which the best value does not take; without, the whole count:
+    // 2 x 120 000 x 7 / 700 = 2 400 (survey §5.5 #69).
+    for (r, curse) in [(rules_with_slips(), -1_532), (r, 2_400)] {
+        let slow = army(&r, &[(0, "slow", 40_000)]);
+        let record = record_of(&r, &caster(&r, 2, 20, &[("curse", 1)]), &slow, None);
+        assert_eq!(record.value(&r, spell(&r, "curse")), curse);
+        let best = record.best(&r, kinds(&[SpellAiKind::Effect]));
+        assert_eq!(best, curse.max(0));
+    }
 }
 
 // covers: CPU-SPL-002

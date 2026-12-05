@@ -297,10 +297,11 @@ pub(super) fn threats(
 struct Entry {
     /// The creature.
     creature: usize,
-    /// Its value: the count times the creature's AI value, as each list computes it.
-    value: i32,
-    /// The count (an `i16`).
-    count: i16,
+    /// Its value: the count times the creature's AI value, as each list computes it (the
+    /// original's 32 bits; 64 on AI-QUIRK-1's fixed side of the reserve, survey §5.5 #68).
+    value: i64,
+    /// The count (an `i16` in the original's lists; the whole count on the reserve's fixed side).
+    count: i32,
 }
 
 /// A count as the original's 16-bit fields hold it.
@@ -321,7 +322,7 @@ fn add_cost(rules: &GameRuleset, entry: Entry, costs: &mut [i32]) {
     let cost = creature.map_or(&[][..], |creature| &creature.cost[..]);
     for &(resource, amount) in cost {
         costs.get_mut(resource.index()).into_iter().for_each(|sum| {
-            *sum = sum.wrapping_add(long(amount).wrapping_mul(entry.count.into()));
+            *sum = sum.wrapping_add(long(amount).wrapping_mul(entry.count));
         });
     }
 }
@@ -331,26 +332,35 @@ fn add_cost(rules: &GameRuleset, entry: Entry, costs: &mut [i32]) {
 /// its indexes with creatures available, each valued at the low 16 bits of its creature's AI value
 /// times the count in 16 bits (wrapping), sorted lowest first by the library's `std::sort` (equal values
 /// keep their index order); the last two count. A town with a single stack counts none (the
-/// loop's bound is compared unsigned, 0x429CC6).
+/// loop's bound is compared unsigned, 0x429CC6). Without AI-QUIRK-1 (survey §5.5 #67, #68) a
+/// stack is its whole count, valued at the AI value times it (64 bits), and a town with a single
+/// stack counts that one.
 // rule: CPU-STA-002
 fn reserve(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<i32> {
     let (core, part) = (rules.core(), rules.towns());
+    let slips = super::slips(rules);
     let mut reserve = vec![0_i32; core.resources().len()];
     for town in towns_of(state, player).filter_map(|town| state.towns().get(town)) {
         let record = part.town(town.faction());
         let entries: Vec<Entry> = (0..CREATURE_INDEXES)
             .filter_map(|index| {
-                let count = short(town.available(index));
+                let available = town.available(index);
                 let creature = record.and_then(|r| index_creature(r, index))?;
                 let ai = core.creature(creature).map_or(0, |c| c.ai_value);
-                (count > 0).then(|| Entry {
+                let (value, count) = if slips {
+                    let count = short(available);
+                    (reserve_value(ai, count).into(), count.into())
+                } else {
+                    (i64::from(ai) * i64::from(available), available.into())
+                };
+                (count > 0).then_some(Entry {
                     creature: creature.index(),
-                    value: reserve_value(ai, count),
+                    value,
                     count,
                 })
             })
             .collect();
-        for (most, cost) in reserve.iter_mut().zip(two_dearest(rules, entries)) {
+        for (most, cost) in reserve.iter_mut().zip(two_dearest(rules, entries, slips)) {
             *most = (*most).max(cost);
         }
     }
@@ -368,17 +378,20 @@ fn reserve_value(ai: u32, count: i16) -> i32 {
 
 /// What a town's two most valuable stacks among `entries` cost by resource (0x429C02 to
 /// 0x429D00): the entries sorted lowest first by the library's `std::sort`, the last two's full costs;
-/// nothing for fewer than two (the loop's bound `n − 2` is compared unsigned, so one stack counts
-/// none).
-fn two_dearest(rules: &GameRuleset, mut entries: Vec<Entry>) -> Vec<i32> {
+/// with `slips` nothing for fewer than two (the loop's bound `n − 2` is compared unsigned, so one
+/// stack counts none), without (AI-QUIRK-1's fixed side, survey §5.5 #67) a single one's.
+fn two_dearest(rules: &GameRuleset, mut entries: Vec<Entry>, slips: bool) -> Vec<i32> {
     library_sort(&mut entries, &|a: &Entry, b: &Entry| a.value < b.value);
     let mut costs = vec![0_i32; rules.core().resources().len()];
     let len = entries.len();
-    if len >= 2 {
-        entries[len - 2..]
-            .iter()
-            .for_each(|&entry| add_cost(rules, entry, &mut costs));
-    }
+    let from = if slips && len < 2 {
+        len
+    } else {
+        len.saturating_sub(2)
+    };
+    entries[from..]
+        .iter()
+        .for_each(|&entry| add_cost(rules, entry, &mut costs));
     costs
 }
 
@@ -514,8 +527,8 @@ fn three_dearest(rules: &GameRuleset, counts: Vec<i16>) -> Vec<i32> {
                 .map_or(0, |c| long(c.ai_value));
             Entry {
                 creature,
-                value: i32::from(count).wrapping_mul(ai),
-                count,
+                value: i32::from(count).wrapping_mul(ai).into(),
+                count: count.into(),
             }
         })
         .collect();

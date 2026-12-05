@@ -936,6 +936,15 @@ pub struct HeroSpec {
     /// harness's write after the load); empty the type's drawn.
     #[serde(default)]
     pub map_army: Vec<[u16; 2]>,
+    /// Its worn artifacts as the map gives them, [slot, artifact] (`ArtSlots.txt`'s slots 0 to
+    /// 18, each once; E24 M6 T1b1: the engine's facts and the original's start alike), beside the
+    /// spell book [`Self::spells`] wears; empty with no spells the type's.
+    #[serde(default)]
+    pub worn: Vec<[u16; 2]>,
+    /// Its attack, defense, power and knowledge as the map gives them (E24 M6 T1b1; `skills` is
+    /// the harness's write after the load); none the type's.
+    #[serde(default)]
+    pub map_primary: Option<[u8; 4]>,
 }
 
 /// An army as the writer takes it: [creature, count] by slot.
@@ -961,17 +970,32 @@ impl HeroSpec {
         Ok(Some(army))
     }
 
-    /// Its worn spell book alone when it has spells (E24 M4 T2d3): artifact 0 in slot 17.
-    fn book(&self) -> Option<HeroArtifacts> {
-        if self.spells.is_empty() {
-            return None;
+    /// Its worn artifacts (E24 M6 T1b1: [`Self::worn`]) and its spell book when it has spells
+    /// (E24 M4 T2d3: artifact 0 in slot 17); none for neither (the type's).
+    fn artifacts(&self) -> Result<Option<HeroArtifacts>, String> {
+        if self.spells.is_empty() && self.worn.is_empty() {
+            return Ok(None);
         }
         let mut worn = [None; ARTIFACT_SLOTS];
-        worn[SPELL_BOOK_SLOT] = Some(SPELL_BOOK);
-        Some(HeroArtifacts {
+        if !self.spells.is_empty() {
+            worn[SPELL_BOOK_SLOT] = Some(SPELL_BOOK);
+        }
+        for &[slot, artifact] in &self.worn {
+            let place = worn
+                .get_mut(usize::from(slot))
+                .filter(|p| p.is_none())
+                .ok_or_else(|| {
+                    format!(
+                        "hero at {:?}: the worn slot {slot} past 18 or given twice",
+                        self.at
+                    )
+                })?;
+            *place = Some(artifact);
+        }
+        Ok(Some(HeroArtifacts {
             worn,
             backpack: Vec::new(),
-        })
+        }))
     }
 
     /// Its spells as the writer's bits (E24 M4 T2d3), each spell once and below 70.
@@ -1313,9 +1337,9 @@ impl Situation {
                 skills: None,
                 army: h.file_army()?,
                 tight_formation: false,
-                artifacts: h.book(),
+                artifacts: h.artifacts()?,
                 spells: h.spell_bits()?,
-                primary: None,
+                primary: h.map_primary,
             }));
         }
         if of_owner[0] == 0 || of_owner[1..].iter().all(|&n| n == 0) {

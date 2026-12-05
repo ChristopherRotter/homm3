@@ -1,0 +1,19 @@
+# E24 M7 T1b2b (design §7.13): Red's three towns, two of one faction (Castle, Castle, Rampart),
+# the second opened (the list's top 0, the frame on its second slot): the music asked for at a
+# switch to a town of the same faction and to one of another; a hero of Red's and of Blue's
+# elsewhere. As list-three otherwise.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [4, 4, 0]
+heroes = [{ at = [5, 25] }, { at = [5, 28] }, { at = [33, 33], owner = 1 }]
+towns = [
+    { at = [10, 10], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 22] },
+    { at = [20, 10], faction = 0, owner = 0, buildings = "fort", name = "Briarwood", bits = [6, 22] },
+    { at = [30, 10], faction = 1, owner = 0, buildings = "fort", name = "Coldpeak", bits = [6, 22] },
+]
+# The start's bonus gold and the resources written (the bonus a new game's draw), a second hero
+# of Red's selected (the parser's: a hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 28] }

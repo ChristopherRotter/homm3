@@ -4,6 +4,7 @@ Finished tasks moved out of `QUEUE.md`, verbatim, newest first. Nothing here is 
 
 ## Finished
 
+- *(done 2026-12-05, `hota/e34-t2a2`; record in `docs/epics/E34-log.md`, `## M2 T2a2`)* **T2a2 — The names** (`hota_lod.py`'s naming ported into `h3_harvest::hota`; `hota_list` prints the names; acceptance: `hota_lod.py list` whole on 1.8.1). Status: `ready` (next).
 - *(T2a1 done 2026-12-04, `hota/e34-t2a1`; record in `docs/epics/E34-log.md`; T2a2 queued)* **T2a — The readers and the lane's paths** (`lanes.toml`: `packs/hota/` and `h3-harvest`'s `hota` module, a `shared/` PR; `hota_dat.py` and `hota_lod.py` ported, synthetic tests). Status: `blocked` (E18, decision 4).
 - *(settled at T2a1, 2026-12-04: (1) into T2c's scope, the Cannon's `[[war_machine]]` row; (2) CT-29 answered by `h3_harvest::hota::lod`)* 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`; **for your planning, nothing to
   do now**): (1) **L1, the Cannon, is data either way** (E18's CT-4 to CT-6): a war machine's role

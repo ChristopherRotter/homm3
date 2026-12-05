@@ -44,9 +44,17 @@ const TOWN_HALL: usize = 1;
 /// gold; the gog: 300, 300, 100 gold and 1 wood; the cart: 0, 10, 10 gold; an elf of no faction:
 /// 200, 700, 200 gold and 2 wood), a Marketplace (500 gold, 5 wood) beside the town record's
 /// buildings with `edit` made to them, a wood mine and the market's parameters (gold 1, wood 250;
-/// the base pack's resource rates).
+/// the base pack's resource rates). AI-QUIRK-1 on in its `t:faithful` ([`rules_in`]).
 pub(in crate::computer) fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
+    rules_in(true, edit)
+}
+
+/// [`rules_with`] with AI-QUIRK-1 on in its `t:faithful` (`slips`) or not (each value its rule).
+fn rules_in(slips: bool, edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
     let mut core = towns_core_pack(false);
+    if slips {
+        crate::computer::tests::with_slips(&mut core);
+    }
     core.resources.push(ResourceDef {
         key: key("t:wood"),
         name: "Wood".into(),
@@ -257,11 +265,11 @@ fn the_threat_fold_counts_each_town_an_enemy_would_take_from_where_it_reaches() 
 }
 
 /// An entry of `creature` with `count` and the value `value`.
-fn entry(creature: usize, value: i32, count: i16) -> Entry {
+fn entry(creature: usize, value: impl Into<i64>, count: impl Into<i32>) -> Entry {
     Entry {
         creature,
-        value,
-        count,
+        value: value.into(),
+        count: count.into(),
     }
 }
 
@@ -279,11 +287,38 @@ fn a_towns_reserve_is_its_two_highest_stacks_by_their_16_bit_values() {
         entry(GOG, reserve_value(300, 3), 3),
         entry(CART, reserve_value(10, 50), 50),
     ];
-    assert_eq!(two_dearest(&rules, entries), [800, 3]);
+    assert_eq!(two_dearest(&rules, entries, true), [800, 3]);
     // A single stack counts nothing; two count both.
-    assert_eq!(two_dearest(&rules, vec![entry(GOG, 900, 3)]), [0, 0]);
+    assert_eq!(two_dearest(&rules, vec![entry(GOG, 900, 3)], true), [0, 0]);
     let two = vec![entry(GOG, 900, 3), entry(IMP, 31_248, 7)];
-    assert_eq!(two_dearest(&rules, two), [650, 3]);
+    assert_eq!(two_dearest(&rules, two, true), [650, 3]);
+}
+
+// covers: CPU-STA-002
+#[test]
+fn without_ai_quirk_1_the_reserve_values_whole_stacks_and_counts_a_single_one() {
+    // AI-QUIRK-1's fixed side (survey §5.5 #67, #68): a single stack counts, none counts nothing,
+    // two count both.
+    let rules = rules();
+    assert_eq!(
+        two_dearest(&rules, vec![entry(GOG, 900, 3)], false),
+        [300, 3]
+    );
+    assert_eq!(two_dearest(&rules, vec![], false), [0, 0]);
+    let two = vec![entry(GOG, 900, 3), entry(IMP, 490_000, 7)];
+    assert_eq!(two_dearest(&rules, two, false), [650, 3]);
+    // 8 imps by their whole value (560 000, not −29 824) are the dearest of three.
+    let three = vec![
+        entry(IMP, 560_000, 8),
+        entry(GOG, 900, 3),
+        entry(CART, 500, 50),
+    ];
+    assert_eq!(two_dearest(&rules, three, false), [700, 3]);
+    // The reserve of a game: T0's 15 imps alone count (15 × 50 gold) without the flag, nothing
+    // with it (CPU-STA-001's record test).
+    let fixed = rules_in(false, |_| {});
+    let state = game(&fixed, |_| {});
+    assert_eq!(reserve(&state, &fixed, RED), [750, 0]);
 }
 
 // covers: CPU-STA-003

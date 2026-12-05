@@ -358,3 +358,39 @@ catalog's README and `04-rules-and-sources.md` name it; README's, BACKLOG's and 
 HANDOFF's rows. `check-lane` (shared: 7), `check-rules`, `check-docs`, `cargo test -p xtask` (77),
 fmt and clippy pass. **Finding for T2a2:** the `wog` module sits in the battle lane's crate, so the
 lane's scoped verify builds no package of its own: `h3-harvest`'s tests and clippy run by hand.
+
+## T2a2 — the readers (2026-12-04, increment 2)
+
+With the user, in a cloud sandbox, the same session as the fold. WOG-Q7: the module's two lines
+in the battle lane's files (`lib.rs`, `examples/original_data.rs`) go in the wog pull request,
+labelled `cross-lane` (decision 22). Staged from the PC: `era-2.304.tar`, `era-2.304-extra.tar`,
+T1c's listings, `install/Data/H3bitmap.lod` and `H3ab_bmp.lod`.
+
+**Built** (`crates/h3-harvest/src/wog.rs`, `wog/original.rs`, `wog/tests.rs`):
+`parse_mod_list` and `mods_in_order` (`Mods/list.txt`, the lower the higher; the oracle's mods
+`ORACLE_MODS` in the list's order, an unlisted one refused); `Archive` (a `.pac` in memory with
+its parsed directory, entries inflated on demand), `Layer` (a mod's `Data/*.pac`, sorted by file
+name; a name in two archives of one layer refused) and `Resources` (the mods' layers over SoD's
+`H3bitmap.lod`: `find` serves a name from the highest layer that holds it; `names_with_extension`
+lists every name with its serving layer and archive); `parse_table`, the engine's text rules with
+records at CRLF only, as T1c's reader. Twelve tests on synthetic archives and folders.
+*Agent's calls, change freely:* names looked up ignoring ASCII case; loose files not resolved
+(none at the top of the oracle mods' `Data/`, which the check asserts); `String` errors as the
+crate's.
+
+**The check** (`wog::original::check`, run by `examples/original_data.rs` beside the rmg check,
+each skipped on its own when its data are missing): the mods' order WoG, Era Erm Framework, WoG
+Scripts; the six archives' sizes as the catalogue's (a unit test ties the constants to the TSV)
+and their entries by kind as §1.4's (925, 79, 25, 20, 34, 2: equal); no loose table; the layers
+serve 77 (WoG), 2 (WoG Scripts) and 18 (SoD) tables, 97 in all; every mod table parses by CRLF;
+`artraits` 173 records (two header rows, artifacts 0 to 170), `zcrexp` 457, `zcrtrait` 232,
+`zmess00` 242, `znpc00` 258, as T1c's reader gave. **Passes** on ERA's copy. By CRLF the mods'
+tables hold 16 026 records (the engine's reader 18 706): the bare-LF tables are `artraits`,
+`zcrexp`, `zeditr`, `zmess00`, `znpc00`, `znpc00a`, `zredits`, `zsetup00`, `zsphinx0`; SoD's own
+`editor.txt` reads 889 records by CRLF and 885 by the engine's reader, as WoG's `zeditr` (noted
+only: the editor's texts are not harvested).
+
+**Survey corrected:** §1.5's "the 32 SoD tables it lacks" is 18 (SoD's 71 less the 53 WoG
+carries; 32 was 71 − 39); `H3ab_bmp.lod` holds no table name `H3bitmap.lod` lacks.
+**Verified:** `cargo test -p h3-harvest` (44 + the doc tests), clippy of all targets, fmt, the
+example on the original data, `check-lane --cross-lane` (battle 2, wog 3), the scoped verify.

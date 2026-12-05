@@ -234,6 +234,30 @@ fn a_class_banned_whole_widens_and_nothing_left_leaves_the_entry_empty() {
     assert_ne!(hash_of(&state), before, "empty entries are hashed");
 }
 
+// covers: ADV-OBJ-006
+#[test]
+fn the_bans_are_read_from_the_marks_and_outlive_the_draws() {
+    // E31 T4d1c (`cross-lane`): the scenario's bans as the marks keep them, a draw's marks apart;
+    // an artifact past the marks is not banned.
+    let rules = rules();
+    let bans = Bans {
+        artifacts: TREASURES.to_vec(),
+        ..Bans::default()
+    };
+    let mut state = built(&rules, vec![], &bans, 0);
+    state.draw_merchants(&rules.0, &[ArtifactClass::Minor; 3], &mut towns(0));
+    let banned: Vec<bool> = (0..10)
+        .map(|index| state.artifact_banned(ArtifactTypeId::from_raw(index)))
+        .collect();
+    let expected = [
+        true, true, true, false, false, false, false, false, false, false,
+    ];
+    assert_eq!(
+        banned, expected,
+        "the treasures only, the minors drawn not banned"
+    );
+}
+
 // covers: TWN-STK-001, TWN-STK-002, ADV-OBJ-006
 #[test]
 fn the_stock_and_the_marks_are_in_the_hash_and_a_fork_shares_them() {

@@ -1338,6 +1338,9 @@ pub struct Painter<'a> {
     assets: &'a Assets<'a>,
     art: MapArt,
     live: Live,
+    /// The live part's own heroes at 0: those after them a reveal brought into sight (E24 M5
+    /// T12a, `Draw::seen`).
+    own_heroes: usize,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -1454,9 +1457,11 @@ impl<'a> Painter<'a> {
         let owners_at_0 = start.objects.iter().map(|o| o.owner).collect();
         let drawn_at_0 = start.objects.iter().map(|o| o.drawn.clone()).collect();
         let boats = Arc::new(Boats::of(&start));
+        let own_heroes = start.heroes.len();
         let mut painter = Self {
             assets,
             art,
+            own_heroes,
             live: start,
             base,
             shapes,
@@ -3360,6 +3365,11 @@ impl<'a> Painter<'a> {
             river_cycles: base.river_cycles.wrapping_add(draw.cycles),
             frames: base.frames.wrapping_add(draw.frames),
         };
+        // The heroes a reveal brought into sight since 0 (E24 M5 T12a, MCL-Q94 (a)): their looks
+        // after the live part's own, as the draw has them (an earlier draw's, a restart's, fewer).
+        self.live.heroes.truncate(self.own_heroes + draw.seen.len());
+        let had = self.live.heroes.len() - self.own_heroes.min(self.live.heroes.len());
+        self.live.heroes.extend(draw.seen.iter().skip(had).copied());
         // The map's heroes as the draw has them (E24 M4 T1b2: a computer's moves), then the
         // selected hero as the draw has it (E24 M3 T6b1: a hero chosen is another; the one chosen
         // away from keeps the tile and facing its last draw gave it).

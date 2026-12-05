@@ -84,8 +84,11 @@ is that sub-lane's to take.
   §5.52: the guarded tiles in the engine's `Moves`, protocol v109, MCL-Q37 (a) for them; a hosted
   dialog's close drawn at once; `cross-lane`). The fourth kit **built** 2026-12-04 (the log's
   "M5 T11's kit": `m5d.cmd`, `m5d-notes.txt`, `m5d/` in the user's `clients\out\win\`, also
-  `m5d-kit.zip`). **Next:** the user's fourth hand test (`m5d-notes.txt`, `m5d.txt`'s `battle:`
-  lines, `m5d-out/`), its findings cut with the user; then M5 archived.
+  `m5d-kit.zip`). **The fourth hand test** 2026-12-04 (the log's "M5's fourth hand test"): its
+  findings cut by the user into **T12** (one pull request, `cross-lane`): **done** 2026-12-05 (the
+  log's "M5 T12", design §5.53: a hero a walk reveals drawn at once, MCL-Q94 (a); the battle
+  loaded once, its clips decoded ahead; the cursor after a battle reported and set again).
+  **Next:** the user's call: a short fifth hand test (`m5e`) or M5 archived.
 
 ### E24 M8 T0 — M8 refined with the user
 

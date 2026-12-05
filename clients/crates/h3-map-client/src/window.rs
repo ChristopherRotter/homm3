@@ -1289,6 +1289,11 @@ pub(crate) fn window(
     // one, and (R5-9) how many came due and how many of them closed.
     let mut handed = (0, 0);
     let mut after_battle = false;
+    // The viewer's battle loaded ahead with its first frame, by its number (E24 M5 T12b).
+    let mut ahead: Option<(u32, battles::Ahead)> = None;
+    // A hosted battle's map cursor to set again once its first frame after it shows (E24 M5
+    // T12c).
+    let mut cursor_after = false;
     // The hero of the last walk asked (E24 M5 T6a): a battle's visitor, whose army the engine
     // projects after it.
     let mut fighter: Option<u16> = None;
@@ -1629,6 +1634,12 @@ pub(crate) fn window(
                 Some(Command::Window(Own::Cursor)) => {
                     look.hardware = !look.hardware;
                     renew = true;
+                    // Told (E24 M5 T12c: a view that ended drawn with no line said why).
+                    lines.push(format!(
+                        "{} ms: the cursor's kind (its key): {}",
+                        clock.ms(now),
+                        if look.hardware { "hardware" } else { "drawn" }
+                    ));
                 }
                 Some(Command::Window(Own::Fullscreen)) => {
                     let on = !win.fullscreen();
@@ -2109,7 +2120,7 @@ pub(crate) fn window(
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
             if let (Some(n), Some(list)) = (added.iter().find_map(|m| m.battle), &live_battles) {
                 lines.push(format!("{t} ms: the walk began a battle"));
-                first_live(s, (list, audio.as_mut()), n, &mut painter, &mut lines)?;
+                ahead = first_live(s, (list, audio.as_mut()), n, &mut painter, &mut lines)?;
             }
             start.moves.get_or_insert_default().extend_from_slice(added);
             start.finds.extend_from_slice(&found);
@@ -2215,7 +2226,7 @@ pub(crate) fn window(
             // switch at the box's close fades in.
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
                 lines.push(format!("{t} ms: the answer began a battle"));
-                first_live(
+                ahead = first_live(
                     s,
                     (list, audio.as_mut()),
                     fight.battle,
@@ -2439,8 +2450,19 @@ pub(crate) fn window(
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
             let mut serve = |seat: &mut GameSeat| s.serve(seat);
-            let (sound, shown) =
-                battles::host_game(&mut *win, list, seat, &mut serve, (sound, run), &mut lines)?;
+            // What its first frame loaded (E24 M5 T12b), if it is this battle's.
+            let loaded = ahead
+                .take()
+                .filter(|(n, _)| *n == asked.battle)
+                .map(|(_, a)| a);
+            let (sound, shown) = battles::host_game(
+                &mut *win,
+                list,
+                (seat, loaded),
+                &mut serve,
+                (sound, run),
+                &mut lines,
+            )?;
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
             if let (Some((library, player)), Some(sound)) = (&mut *audio, sound) {
@@ -2470,6 +2492,23 @@ pub(crate) fn window(
                     .pointer
                     .map_or_else(|| "none".to_owned(), |(x, y)| format!("{x}, {y}"))
             ));
+            // The system's cursor as the battle left it (E24 M5 T12c: the map's cursor unseen
+            // after a battle on Windows, not reproduced): the first map frame after it tells the
+            // map's again.
+            lines.push(format!(
+                "{t} ms: the battle left the hardware cursor {}, {}",
+                if win.hardware_cursor() {
+                    "made"
+                } else {
+                    "none"
+                },
+                if win.cursor_visible() {
+                    "shown"
+                } else {
+                    "hidden"
+                }
+            ));
+            cursor_after = look.hardware();
             // The window quit, or an unattended run's end, during it: the engine's battle stays
             // open, play ends.
             if shown.quit {
@@ -2751,6 +2790,22 @@ pub(crate) fn window(
                     }
                     let old = shown.replace(due);
                     maker.recycle(old);
+                    // The map's first frame after a hosted battle (E24 M5 T12c, *provisional*):
+                    // its hardware cursor set again now that it shows, and told.
+                    if std::mem::take(&mut cursor_after)
+                        && let Some(f) = &shown
+                    {
+                        hw = None;
+                        let cursor = Some(f.change.cursor);
+                        let made = hardware(&mut *win, &mut painter, &mut hw, cursor)?;
+                        lines.push(format!(
+                            "{} ms: the map's first frame after the battle: its hardware cursor {}, \
+                             {}",
+                            f.change.t,
+                            if made { "set again" } else { "not made" },
+                            if win.cursor_visible() { "shown" } else { "hidden" }
+                        ));
+                    }
                 }
             }
             let t = shown.as_ref().map_or(0, |f| f.change.t);
@@ -2895,16 +2950,28 @@ fn first_live(
     n: u32,
     painter: &mut Painter<'_>,
     lines: &mut Vec<String>,
-) -> Result<(), String> {
+) -> Result<Option<(u32, battles::Ahead)>, String> {
+    let tracks = list.tracks();
+    let sound = audio.is_some();
     if let Some((library, player)) = audio {
-        player.ahead(library, &list.tracks());
+        player.ahead(library, &tracks);
     }
-    if let Some(seat) = s.opening()
-        && let Some(screen) = battles::first_game_frame(list, seat, lines)?
-    {
+    // Since E24 M5 T12b the battle loaded for its first frame kept for its play, its sound
+    // decoded ahead but the tracks the map's side decodes (`Player::ahead`, T11c).
+    let kept = |name: &str| tracks.iter().any(|t| t == name);
+    let Some(seat) = s.opening() else {
+        return Ok(None);
+    };
+    let (screen, ahead) = battles::first_game_frame(
+        list,
+        seat,
+        sound.then_some(&kept as &dyn Fn(&str) -> bool),
+        lines,
+    )?;
+    if let Some(screen) = screen {
         painter.battle_frame(n, false, screen);
     }
-    Ok(())
+    Ok(ahead.map(|a| (n, a)))
 }
 
 /// The result of the viewer's battle `battle` as its record tells it once the session hosted it

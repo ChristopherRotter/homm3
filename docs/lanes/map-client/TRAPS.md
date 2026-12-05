@@ -125,6 +125,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in real time, and with a build beside the recording a right press arrived after the 500 clock
   reads that follow it (the dwelling's popup at 1 201 for 1 200). `town-frames` gives each input
   0.1 s first (`TOWN_INPUT_WAIT`); the map's `frames` does not: record with nothing heavy beside it.
+- **A step due after a fade can fall a millisecond late** (E24 M7 T1b2b): after a town switch's
+  fades the load's end ran past the 500 clock reads, so the frame step due at T+250 ran at T+250
+  in one run and at T+251 in the other (`CHANGED` by a line). `town-frames` reads the state only
+  once the step is run (`town_overdue`, up to `TOWN_OVERDUE_SETTLES` rounds more); a harness of
+  another screen with fades waits the same way for its own deadline.
 - **A button held stops the map** (M3 T6b1, design §4.13): from the press to the release only the
   tick runs (the palettes step in memory, no redraw, no edge scroll, no hint); the release's
   millisecond redraws. A list's redraw (a choice, an arrow, Next Hero, a lift that centres, a walk
@@ -371,6 +376,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   either (their first staging, Mephala's Basic Leadership cleared and Expert Leadership written,
   differed from 100 in the morale's icon alone).
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
+- **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press.
 - **Driving the window under Xvfb** (M2 T4b1): `xdotool click --window <id>` sends a synthetic
   event that SDL ignores; move the pointer with `mousemove --window` and click with a plain
   `xdotool click 1` (keys with `key --window` arrive). The window takes several seconds to open

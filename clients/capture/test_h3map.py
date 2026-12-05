@@ -246,6 +246,28 @@ class TownSequences(unittest.TestCase):
             "9 top other 641cc4", "9 over 1 2 3 4", "9 over-item 1 4 2", "9 over-item 2 0 -1 [X:1]",
             "9 over-picture hallcstl.def 5 [BLDGNEUT:10]"])
 
+    def test_every_span_and_the_music_option(self):
+        # T1b2b: `every`'s milliseconds; `music` true or false; a span inside 1 to `ms`.
+        self.inputs(every=[[1, 3], [99, 100]], music=True)
+        self.assertEqual(h3map.town_every({"every": [[1, 3], [99, 100]]}), {1, 2, 3, 99, 100})
+        self.assertEqual(h3map.town_every({}), set())
+        for more in [{"music": 1}, {"every": [[0, 3]]}, {"every": [[5, 101]]},
+                     {"every": [[5, 4]]}, {"every": [[5]]}, {"every": [5, 6]},
+                     {"every": [[True, 3]]}]:
+            with self.subTest(more=more), self.assertRaises(ValueError):
+                self.inputs(**more)
+
+    def test_the_music_lines_are_the_requests_after_the_first_asked(self):
+        class Game:
+            clock_dir = None
+        with tempfile.TemporaryDirectory() as d:
+            game = Game()
+            game.clock_dir = Path(d)
+            self.assertEqual(h3map.town_music(game, 100, 0), [])
+            (game.clock_dir / "music").write_text("90 GRASS 0 0\n100 CstleTown 0 1\n")
+            self.assertEqual(h3drive.music(game), [(90, "GRASS", 0, 0), (100, "CstleTown", 0, 1)])
+            self.assertEqual(h3map.town_music(game, 100, 1), ["0 music CstleTown 0 1"])
+
     def test_the_changed_box(self):
         a = h3map.np.zeros((600, 800), h3map.np.uint16)
         self.assertIsNone(h3map.changed_box(a, a.copy()))
@@ -638,6 +660,53 @@ class LevelUpHero(unittest.TestCase):
                                  f"{path.name} at {u['at']}")
                 count += 1
         self.assertGreaterEqual(count, 22)
+
+
+class CreatureDialogs(unittest.TestCase):
+    """E24 M6 T1b1 part two: the creature dialog's recordings, their entries checked, ours'
+    digests of the boxes in order and drawn.txt read back as written."""
+
+    def entries(self, text):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "CREATURE",
+                                                                     Path(tmp)):
+            (Path(tmp) / "set.toml").write_text(text)
+            return h3map.creature_entries()
+
+    def test_the_kept_set_reads(self):
+        ids = [e["id"] for e in h3map.creature_entries()]
+        self.assertIn("dismiss", ids)
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_an_entry_s_refusals(self):
+        base = 'id = "a"\nsituation = "s"\n'
+        self.assertEqual(self.entries(f"[[dialog]]\n{base}slot = 2\n")[0]["slot"], 2)
+        for rest, why in [("slot = 7\n", "slot past 6"), ("slot = 0\nother = 1\n", "unknown"),
+                          ('slot = 0\nopen = "middle"\n', "`open`"),
+                          ('slot = 0\npress = "upgrade"\n', "`press`"),
+                          ('slot = 0\nopen = "right"\npress = "luck"\n', "after a left")]:
+            with self.assertRaises(ValueError) as refused:
+                self.entries(f"[[dialog]]\n{base}{rest}")
+            self.assertIn(why, str(refused.exception))
+
+    def test_the_digest_is_of_the_boxes_in_order(self):
+        import numpy as np
+
+        screen = np.arange(600 * 800, dtype=np.uint16).reshape(600, 800)
+        a, b = [0, 0, 2, 2], [10, 10, 3, 1]
+        self.assertNotEqual(h3map.creature_digest(screen, [a, b]),
+                            h3map.creature_digest(screen, [b, a]))
+        other = screen.copy()
+        other[100, 100] = 0
+        self.assertEqual(h3map.creature_digest(screen, [a, b]),
+                         h3map.creature_digest(other, [a, b]))
+
+    def test_the_digests_written_read_back(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "CREATURE",
+                                                                     Path(tmp)):
+            self.assertEqual(h3map.creature_drawn_digests(), {})
+            kept = {"b": ("00ff", [2, 1]), "a": ("abcd", [2, 0])}
+            h3map.write_creature_digests(kept)
+            self.assertEqual(h3map.creature_drawn_digests(), kept)
 
 
 if __name__ == "__main__":

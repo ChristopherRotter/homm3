@@ -29,6 +29,10 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
 
 ## Inbox
 
+- 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
+  AI-Q55; **for your review, nothing to do**): `state/pool.rs`' `ArtifactMarks::banned(index)`
+  (`pub(crate)`, none past the marks), read by the town lane's new `AdventureState::artifact_banned`
+  (the original computer's fixed side of its artifacts' mean, survey §5.5 #71, CPU-STA-008).
 - 2026-12-04 (the ai lane, E31 T4d1b; **a failing property case on `master`, yours to fix**): the
   ai lane's scoped verify drew a case of `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants`
   that fails on `master` 734b691 too (replayed there in release, 38 s): "garrison 15 taken from

@@ -19,9 +19,14 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 ## The tables
 
 - 3.58f's `zsetup01.txt` does not parse under `h3_formats::text` (an unclosed quote); ERA's does.
-- **WoG's tables end a record at CRLF only**: a bare LF belongs to the field (multi-line texts in `zcrexp`, `znpc00`, `zmess00`; two Ability Texts in 3.58f's `crtraits`/`zcrtrait`). `h3_formats::text` ends a record at a bare LF too and splits them: read WoG's tables by CRLF (survey §3.1). 3.58f's `zsetup01.txt` reads only without quoting.
+- **WoG's tables end a record at CRLF only**: a bare LF belongs to the field (multi-line texts in `zcrexp`, `znpc00`, `zmess00`; two Ability Texts in 3.58f's `crtraits`/`zcrtrait`). `h3_formats::text` ends a record at a bare LF too and splits them: read WoG's tables with `h3_harvest::wog::parse_table` (CRLF only; survey §3.1). 3.58f's `zsetup01.txt` reads only without quoting.
 - **The game plays `ZCrTrait.txt`, not `crtraits.txt`** (both builds, every map: survey §3.1); objects come from `ZObjcts.txt` (the generator `ZAObjts.txt`, the editor `ZEObjts.txt`).
 - WoG's tables parse with `h3_formats::text`'s rules; compare them with SoD's ignoring whitespace-only fields (WoG adds an empty field to every row of `artevent.txt` and `genrltxt.txt`). `artraits.txt`: the Bow of Seeking's description spills into three one-field records (survey §1.5).
+
+## The readers (`h3-harvest`'s `wog` module)
+
+- **The module sits in the battle lane's crate:** the lane's scoped verify builds no package, and `--scope wog --with-original-data` does not run `h3-harvest`'s `original_data` example. Run by hand: `cargo test -p h3-harvest --lib wog`, `cargo clippy -p h3-harvest --all-targets -- -D warnings`, and with ERA's copy staged `cargo run -p h3-harvest --example original_data -- original-data/install` (its WoG line needs `original-data/wog/era-2.304/` and `original-data/install/Data/H3bitmap.lod`, nothing else). A change to `lib.rs`, `Cargo.toml` or the example is the battle lane's paths: `cross-lane`.
+- **SoD's layer is `H3bitmap.lod` alone**: `H3ab_bmp.lod` holds no table name SoD's lacks. A name in two archives of one mod is refused (their order inside a mod is unknown); loose files are not resolved (the check asserts no loose table at the top of the oracle mods' `Data/`).
 
 ## The PC and staging
 
