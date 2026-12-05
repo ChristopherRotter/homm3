@@ -169,6 +169,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.format_content",
     "quirk.rmg.edge_walk_chord",
     "quirk.computer.original_ai_slips",
+    "quirk.adventure.route_slips",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -661,6 +662,18 @@ pub const RMG_EDGE_WALK_CHORD: QuirkFlag = QuirkFlag(79);
 /// the slips built).
 pub const ORIGINAL_COMPUTER_SLIPS: QuirkFlag = QuirkFlag(80);
 
+/// ADV-QUIRK-71 (F4, MCL-Q88's route; the user, 2026-12-05: one flag for the route's slips): the
+/// original's mouse search (`movement_calculations_mouse` 0x4194A0 into `pathfinder_run` 0x56B440
+/// in mode 0) stops once the destination's node is first reached, not always at its cheapest
+/// (0x56BC7E, MCL-Q19); its open list at 500 entries drops its best before an insert (0x4B1DE7);
+/// a new day's first step is not taken off the node's points (0x4B252A); the diagonal exception
+/// reads the run's start points less the cost, so it never applies past the first day. On: each
+/// as read; off: the cheapest route (the destination taken when its node is expanded), no cap,
+/// the new day's step charged, the exception read from the node's points. A route is a query
+/// (ADV-MOV-012): no command reads it. Class `fix-optional`; read by the adventure's route from
+/// F4.
+pub const ROUTE_SLIPS: QuirkFlag = QuirkFlag(81);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -703,7 +716,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 81);
+        assert_eq!(REGISTRY.len(), 82);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -742,6 +755,7 @@ mod tests {
                 "quirk.rmg.format_content",
                 "quirk.rmg.edge_walk_chord",
                 "quirk.computer.original_ai_slips",
+                "quirk.adventure.route_slips",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -781,6 +795,7 @@ mod tests {
                 RMG_FORMAT_CONTENT,
                 RMG_EDGE_WALK_CHORD,
                 ORIGINAL_COMPUTER_SLIPS,
+                ROUTE_SLIPS,
             ]
             .map(Some)
         );
@@ -984,7 +999,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 81);
+        assert_eq!(REGISTRY.len(), 82);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -998,7 +1013,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..81).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..82).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

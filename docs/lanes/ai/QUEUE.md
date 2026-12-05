@@ -31,6 +31,7 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`, ADV-QUIRK-71, read only by F4's human route query, never by the computer's modes) is on in `base:faithful`: its core ruleset hash moved `0x00de211bfe1ede6e` → `0xc33936950aebe30c`; both bot reports regenerated, only their `engine.core` moved.
 - 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
   consent (E10 decisions 59, 61); **informational, nothing breaks**): each player's handicap and
   drawn bonus are in `h3_game::PlayerView` (`handicap`, `bonus`; GAM-HCP-001, GAM-BON-001),
