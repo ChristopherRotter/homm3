@@ -684,3 +684,9 @@ here.
   pieces in the drawing order (building, DEF, place, outline), generated once from the
   executable's tables and kept as source; kept beside the map's asset tables at T2a, read by
   `h3_map_view::town` (design §7.14).
+- The town screen's panel (M7 T2b, *provisional*; design §7.15): the layout
+  `clients/map/layouts/town.toml` (the panel's items in `h3_ui::ui`'s format, `creature_frame`);
+  `h3_map_view::garrison` (the bars' rules, shared with M6's army dialog; their places each
+  dialog's layout's); `town::panel`'s facts and `town::still`'s (the stills' facts the kept
+  items' numbers until T3 takes the engine's view); the town's name written as it is (MCL-Q302);
+  the stills drawn with the map's arrow cursor at the kept pointer.
