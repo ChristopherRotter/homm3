@@ -30,7 +30,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the one of `map-client/e24-m7-t2b` (T2b; T2a's #1437 merged): watch it
+- **Open pull requests:** #1443 (`map-client/e24-m7-t2b`, T2b; T2a's #1437 merged): watch it
   until it merges. Its first commit (`h3_map_view::garrison`) was pushed alone for M6 T1c at the
   user's ask (sub1's inbox told).
 - **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
