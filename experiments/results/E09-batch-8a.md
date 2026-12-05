@@ -1,8 +1,10 @@
 # E09 batch TWN-8a — results
 
+> Played by the capture harness on 2026-12-05 (`clients/capture/h3adv.py batch clients/capture/batches/E09-batch-8a.toml`): the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; hot seat, difficulty Easy, the starting bonus gold, Show Route on; read from the game's memory. The recipe holds read steps the procedure does not: after each cast the next Red hero is selected before the towns' visitors are read (a town's visitor reads none while its hero is the selected one: the harness's README, "Towns"); after Blue's visit TWN-8-4, Blue's only hero, is still selected, so I1's visitor is read with the hero on its entrance; on Red's day 2 TWN-8-4 is read before the gate too. Towns are named by the spec's letters with their index in the game's town list (`TR (town 1)`). Two runs, the same in every record (the other one: `E09-batch-8a-run2.md`).
+
 Map file: `E09-batch-8a.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
-**Stamp `906d3b00`.** The map's description in the scenario list starts with "Stamp 906d3b00.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
+**Stamp `4a32e48f`.** The map's description in the scenario list starts with "Stamp 4a32e48f.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
 
 **Difficulty: Easy.** Choose it in the scenario list before you start.
 
@@ -30,12 +32,12 @@ Map file: `E09-batch-8a.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1 at the start: the teams; each town's index, owner, level and visitor; the four heroes' tiles, movement points, day's maxima and spell points: 
-- TWN-8-3 (no Earth Magic, the tie): what opened; its tile and level, movement points, day's maximum and spell points after; TB's and TR's visitors: 
-- TWN-8-3b (Basic, the levels): what opened; its tile and level, movement points, day's maximum and spell points after; U's and S's visitors: 
-- TWN-8-3c (Advanced): the list's entries in order; after choosing S: its tile and level, movement points, day's maximum and spell points; S's visitor: 
-- TWN-8-3d (Expert): the list's entries in order; after choosing B2: its tile and level, movement points, day's maximum and spell points; B2's visitor: 
-- anything odd: 
+- day 1 at the start: the teams; each town's index, owner, level and visitor; the four heroes' tiles, movement points, day's maxima and spell points: teams: red 0, blue 0, tan 1, green 0, orange 0, purple 0, teal 0, pink 0; towns (index, place, owner, visitor): 0 TB (46,34) blue, visitor none; 1 TR (54,26) red, visitor none; 2 S (12,14) red, visitor none; 3 I1 (50,50) red, visitor none; 4 I2 (62,62) red, visitor none; 5 B1 (38,62) blue, visitor none; 6 B2 (26,62) blue, visitor none; 7 TT (66,6) tan, visitor none; 8 U (12,24,1) red, visitor none; TWN-8-3: tile 50,30,0; points 2000, the day's maximum 2000; spell points 50; TWN-8-3b: tile 12,20,0; points 2000, the day's maximum 2000; spell points 50; TWN-8-3c: tile 30,50,0; points 2000, the day's maximum 2000; spell points 50; TWN-8-3d: tile 34,50,0; points 2000, the day's maximum 2000; spell points 50
+- TWN-8-3 (no Earth Magic, the tie): what opened; its tile and level, movement points, day's maximum and spell points after; TB's and TR's visitors: the book opened; Town Portal; the view map; spell points 50 then 34; the list: no list; messages: none; after: tile 46,34,0; points 1700, the day's maximum 2000; spell points 34; TB's visitor (TWN-8-3b selected): TWN-8-3; TR's: none
+- TWN-8-3b (Basic, the levels): what opened; its tile and level, movement points, day's maximum and spell points after; U's and S's visitors: the book opened; Town Portal; the view map; spell points 50 then 38; the list: no list; messages: none; after: tile 12,24,1; points 1700, the day's maximum 2000; spell points 38; U's visitor (TWN-8-3c selected): TWN-8-3b; S's: none
+- TWN-8-3c (Advanced): the list's entries in order; after choosing S: its tile and level, movement points, day's maximum and spell points; S's visitor: the book opened; Town Portal; the view 0x642e30; spell points 50 then 38; the list: TR (town 1), S (town 2), I1 (town 3), I2 (town 4), B1 (town 5), B2 (town 6); chosen: S (town 2); OK after the row's click: enabled (state 0x6); messages: none; after: tile 12,14,0; points 1700, the day's maximum 2000; spell points 38; S's visitor (TWN-8-3d selected): TWN-8-3c
+- TWN-8-3d (Expert): the list's entries in order; after choosing B2: its tile and level, movement points, day's maximum and spell points; B2's visitor: the book opened; Town Portal; the view 0x642e30; spell points 50 then 38; the list: TR (town 1), I1 (town 3), I2 (town 4), B1 (town 5), B2 (town 6); chosen: B2 (town 6); OK after the row's click: enabled (state 0x6); messages: none; after: tile 26,62,0; points 1800, the day's maximum 2000; spell points 38; B2's visitor (TWN-8-3 selected): TWN-8-3d; every town now: 0 TB (46,34) blue, visitor none (TWN-8-3 on the entrance); 1 TR (54,26) red, visitor none; 2 S (12,14) red, visitor TWN-8-3c; 3 I1 (50,50) red, visitor none; 4 I2 (62,62) red, visitor none; 5 B1 (38,62) blue, visitor none; 6 B2 (26,62) blue, visitor TWN-8-3d; 7 TT (66,6) tan, visitor none; 8 U (12,24,1) red, visitor TWN-8-3b
+- anything odd: the game's version; the difficulty; the date: SoD; easy; month 1, week 1, day 1
 
 ## TWN-8-4 — The Castle Gate with an ally's visitor (T-35, TD-41): Blue's hero in Red's Inferno, sent by Red's town screen (T-35, TD-41, TWN-CGT-001, TD-32)
 
@@ -47,8 +49,8 @@ Map file: `E09-batch-8a.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- Blue's day 1 at the start: TWN-8-4's tile, movement points, day's maximum and primary skills: 
-- Blue in Red's I1: the gate's list (entries in order) or message; after closing: TWN-8-4's tile, movement points, primary skills; I1's visitor: 
-- Red's day 2 in I1's screen: the screen's visitor; the gate's list (entries in order) or message: 
-- after choosing I2: the screen's town; TWN-8-4's tile, movement points, day's maximum and primary skills; I1's and I2's visitors; the messages: 
-- anything odd: 
+- Blue's day 1 at the start: TWN-8-4's tile, movement points, day's maximum and primary skills: the date: month 1, week 1, day 1; TWN-8-4: tile 50,52,0; points 2000, the day's maximum 2000; spell points 10; primary: 1/1/1/1
+- Blue in Red's I1: the gate's list (entries in order) or message; after closing: TWN-8-4's tile, movement points, primary skills; I1's visitor: the screen: I1 (town 3); its visitor: TWN-8-4; the gate: the list: B1 (town 5); cancelled; the screen after: I1 (town 3); messages: none; after closing, TWN-8-4: tile 50,50,0; points 1800, the day's maximum 2000; spell points 10; primary: 1/1/1/1; I1's visitor (TWN-8-4 selected): none; on I1's entrance: TWN-8-4; the walk's messages: none
+- Red's day 2 in I1's screen: the screen's visitor; the gate's list (entries in order) or message: the date: month 1, week 1, day 2; the screen: I1 (town 3); its visitor: TWN-8-4; before the gate, TWN-8-4: tile 50,50,0; points 1800, the day's maximum 2000; spell points 10; primary: 1/1/1/1; I2's visitor: none; the gate: the list; its list: I2 (town 4)
+- after choosing I2: the screen's town; TWN-8-4's tile, movement points, day's maximum and primary skills; I1's and I2's visitors; the messages: chosen: I2 (town 4); OK after the row's click: enabled (state 0x6); the screen's town: I1 (town 3) to I2 (town 4); now: I2 (town 4); TWN-8-4: tile 62,62,0; points 1800, the day's maximum 2000; spell points 10; primary: 1/1/2/1; I1's visitor: none; I2's visitor: TWN-8-4; messages: GENRLTXT:583 (1, 1); after the screen closed, TWN-8-4: tile 62,62,0; points 1800, the day's maximum 2000; spell points 10; I1's visitor: none; I2's visitor: TWN-8-4; messages: none
+- anything odd: Blue's End Turn: the messages up to Red's day 2: GENRLTXT:14
