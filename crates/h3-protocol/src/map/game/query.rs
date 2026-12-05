@@ -4,7 +4,7 @@
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -31,7 +31,7 @@ pub fn answer(
         GameQuery::Moves { hero } => GameAnswer::Moves {
             hero,
             moves: h3_game::legal_moves(state, rules, Actor::Player(player), HeroId::new(hero))
-                .map(|reach| moves(&reach)),
+                .map(|reach| moves(&reach, state, rules)),
         },
         GameQuery::TownOffer { town } => GameAnswer::TownOffer {
             town,
@@ -55,9 +55,14 @@ pub fn answer(
 
 /// A hero's reachable tiles as a path tree ([`Moves`]): each tile's path from `reach`
 /// (`Reach::path`, the tiles in `Reach::tiles`' order) entered step by step, a step that some
-/// earlier path took shared, a new one a new node; the tile's last node carries its points.
-pub fn moves(reach: &Reach) -> Moves {
+/// earlier path took shared, a new one a new node; the tile's last node carries its points, and
+/// is listed guarded when a monster of `state`'s map guards the tile (v109, E24 M5 T11d:
+/// `h3_adventure::AdventureState::guard_of`, ADV-MON-005, by `rules`).
+pub fn moves(reach: &Reach, state: &GameState, rules: &GameRuleset) -> Moves {
     let origin = pos(reach.origin());
+    let (adventure, part) = (state.adventure(), rules.adventure());
+    // The guarded tiles' nodes, ascending (each reachable tile is one node's).
+    let mut guarded = BTreeSet::new();
     let mut tree = Tree {
         children: BTreeMap::new(),
         steps: Vec::new(),
@@ -74,6 +79,10 @@ pub fn moves(reach: &Reach) -> Moves {
         }
         // A node the tree made: within `left`.
         tree.left[usize::try_from(node).unwrap_or_default()] = points.saturating_add(1);
+        // rule: ADV-MON-005
+        if adventure.guard_of(part, tile).is_some() {
+            guarded.insert(node);
+        }
     }
     let mut left = tree.left;
     left.remove(0);
@@ -82,6 +91,7 @@ pub fn moves(reach: &Reach) -> Moves {
         points: reach.points_left(reach.origin()).unwrap_or_default(),
         steps: tree.steps,
         left,
+        guarded: guarded.into_iter().collect(),
     }
 }
 

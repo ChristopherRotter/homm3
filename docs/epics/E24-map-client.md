@@ -281,7 +281,10 @@ clock and the battles as the original's.
   crates), T11c **done** 2026-12-04 (the log's "M5 T11c", design §5.51: the battle's tracks
   decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track (MCL-Q95),
   the panel buttons' press sample, the battle's sound in the report; `cross-lane` in the client
-  lane's `h3-battle-client`, the common `h3-ui`); then T11d, a fourth hand test and M5 archived.
+  lane's `h3-battle-client`, the common `h3-ui`), T11d **done** 2026-12-04 (the log's "M5 T11d",
+  design §5.52: the reachable tiles a monster guards in the engine's `Moves` answer, protocol
+  v109, the cursor's attack there, MCL-Q37 (a) for them; a hosted dialog's close drawn at once;
+  `cross-lane` in the server lane's `h3-protocol`); then a fourth hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -414,7 +417,7 @@ transport, on three agents at once (`docs/08-work-process.md`, "Sub-lanes"); the
 holds the id ranges. The user's plan; the points after the first the agent's, *provisional*, each
 confirmed at the milestones' T0s.
 
-- **Who:** the lane M5 (T11b to T11d, a fourth hand test, the closure), then M8; `map-client-sub1`
+- **Who:** the lane M5 (a fourth hand test, the closure), then M8; `map-client-sub1`
   M6; `map-client-sub2` M7. Each milestone begins with its T0 with the user, as M5 did.
 - **The dialogs both screens show have one owner, M6's** (confirmed by the user at M6 T0). The original shows the same dialog
   from a map's object and from a town: the recruit dialog (a dwelling's hire, the town's

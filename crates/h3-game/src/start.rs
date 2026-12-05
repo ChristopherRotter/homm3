@@ -207,15 +207,23 @@ fn first_hero(seat: &PlayerSetup, built: &Built<'_>, player: PlayerId) -> Option
 /// Severe's 0.7 gives one below 70 % for some amounts); none for no handicap.
 // rule: GAM-HCP-001
 fn cut(amounts: &mut [u32], handicap: Handicap, params: &StartParams) {
-    let kept = match handicap {
-        Handicap::None => return,
-        Handicap::Mild => params.handicaps[0],
-        Handicap::Severe => params.handicaps[1],
+    let Some(kept) = kept(handicap, params) else {
+        return;
     };
     let factor = share(kept);
     for amount in amounts {
         let cut = X87::int(u64::from(*amount)).times(factor).trunc();
         *amount = u32::try_from(cut).unwrap_or(u32::MAX);
+    }
+}
+
+/// The percent of every amount `handicap` keeps by `params` (Mild's, Severe's: 85, 70); none for
+/// no handicap (GAM-HCP-001, -002; the day's income's since E10 T15b).
+pub(crate) const fn kept(handicap: Handicap, params: &StartParams) -> Option<u8> {
+    match handicap {
+        Handicap::None => None,
+        Handicap::Mild => Some(params.handicaps[0]),
+        Handicap::Severe => Some(params.handicaps[1]),
     }
 }
 

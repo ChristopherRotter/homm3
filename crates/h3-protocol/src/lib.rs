@@ -388,7 +388,10 @@ pub mod wire;
 /// `wire::game::StackFacts`, its numbers, morale and luck with the hero; GAM-HER-004,
 /// GAM-HER-005), for its owner only; derived by `observe` alone, a fold keeps them as they were
 /// (`MCL-STUB-100`).
-pub const PROTOCOL_VERSION: u32 = 108;
+/// v109 (E24 M5 T11d, the map-client lane's, `cross-lane`; MCL-Q37 (a) for the guarded tiles):
+/// `wire::game::Moves::guarded` names the reachable tiles a monster guards (ADV-MON-005) by their
+/// nodes, read with `Moves::guarded_tiles`: the original's cursor shows the attack over them.
+pub const PROTOCOL_VERSION: u32 = 109;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

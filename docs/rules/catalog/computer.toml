@@ -540,7 +540,7 @@ id       = "CPU-ART-001"
 title    = "The computer's artifact effects table"
 context  = "computer"
 status   = "implemented"
-summary  = "The computer's effects of each artifact (ai_artifact_effects 0x692E18, built at the game's start by ai_artifact_effects_build 0x434100 from ai_artifact_effect_list 0x63AC7C), by the original's artifact id: 135 artifacts each with one to eight effects of 24 codes and their parameters (code 11 the school then p; codes 16 and 17 p then q; code 20's p fixed at 8 and code 21's at 30 by the build); none for the Spell Book, the Scroll, the Catapult, the three machines and 141 to 143. Ported as data (h3_game::computer's artifacts.rs TABLE), its canonical words checked against the list's. The survey's slips of the list (single-stat weapons one point short, the helmet's and cuirass's swapped numbers, §5.5 #40, #41) ported as read until AI-QUIRK-1."
+summary  = "The computer's effects of each artifact (ai_artifact_effects 0x692E18, built at the game's start by ai_artifact_effects_build 0x434100 from ai_artifact_effect_list 0x63AC7C), by the original's artifact id: 135 artifacts each with one to eight effects of 24 codes and their parameters (code 11 the school then p; codes 16 and 17 p then q; code 20's p fixed at 8 and code 21's at 30 by the build); none for the Spell Book, the Scroll, the Catapult, the three machines and 141 to 143. Ported as data (h3_game::computer's artifacts.rs TABLE), its canonical words checked against the list's. The survey's slips of the list (single-stat weapons and shields 7 to 11 and 13 to 17 one point short, the Thunder Helmet's and Titan's Cuirass's 12 and -3 for +10 and -2, Spellbinder's Hat on the mana code, §5.5 #40 to #42) kept with AI-QUIRK-1; without it those 13 rows are their artifacts' rules (the FIXED rows: +2 to +6, +10 and -2, the hat's level-5 spells valued as a tome values its school's, E31 T4d1b)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -566,7 +566,7 @@ id       = "CPU-ART-003"
 title    = "Morale's and luck's artifact values"
 context  = "computer"
 status   = "implemented"
-summary  = "Codes 3, 4, 14 and 15 (ai_artifact_effect_morale 0x432780, _luck 0x4327F0, _enemy_morale 0x432B20, _enemy_luck 0x432BA0) on the value of a morale or luck change (ai_morale_change_value 0x435850 with morale's or luck's factors, BAT-AI-016, its slip with AI-QUIRK-1): p more from the hero's own value (hero_morale 0x4E39B0, hero_luck 0x4E36C0 without the clamp: its battle hero's morale and luck reaching its own side, its luck 0 with a cap there, the Hourglass), less p for a worn one, times A, truncated; 0 where counted. The enemy's: trunc(c(0, 2) x A), an enemy's +2 assumed; not counted and the hero's own held to 3 above 0, trunc(c(m, -m) x A + that). In doubles; the luck's factors singles widened."
+summary  = "Codes 3, 4, 14 and 15 (ai_artifact_effect_morale 0x432780, _luck 0x4327F0, _enemy_morale 0x432B20, _enemy_luck 0x432BA0) on the value of a morale or luck change (ai_morale_change_value 0x435850 with morale's or luck's factors, BAT-AI-016, its slip with AI-QUIRK-1): p more from the hero's own value (hero_morale 0x4E39B0, hero_luck 0x4E36C0 without the clamp: its battle hero's morale and luck reaching its own side, its luck 0 with a cap there, the Hourglass), less p for a worn one, times A, truncated; 0 where counted. The enemy's: trunc(c(0, 2) x A), an enemy's +2 assumed; not counted and the hero's own held to 3 above 0, trunc(c(m, -m) x A + that); a worn Hourglass reads the hero's luck as 0 with AI-QUIRK-1 (survey 5.5 #48, the slip), without it the luck before the cap. In doubles; the luck's factors singles widened."
 numeric  = "integer"
 
   [[rule.source]]
@@ -579,7 +579,7 @@ id       = "CPU-ART-004"
 title    = "The army's artifact values"
 context  = "computer"
 status   = "implemented"
-summary  = "Codes 5, 7, 8, 9, 13, 19 and 22 (0x432510, 0x432560, 0x4326E0, 0x432720, 0x432A50, 0x4330B0, 0x433520), none testing the counted flag but 13: the day's movement points (+0x49) x p / 100; A x p / 100; (A + 2 500) x p / 100 (land and sea alike); 0 without the Spell Power gain or Wisdom, else A x p / 100; A / 5 (p 0, the Orb of Inhibition) or A / 8, a worn one not counted less 50 or 25 per Spell Power point held 1 to 99; the shooters' AI value x count summed, x p / 100; the living ones' summed, / 8. All 32 bits, truncated toward 0."
+summary  = "Codes 5, 7, 8, 9, 13, 19 and 22 (0x432510, 0x432560, 0x4326E0, 0x432720, 0x432A50, 0x4330B0, 0x433520), none testing the counted flag but 13: the day's movement points (+0x49) x p / 100; A x p / 100; (A + 2 500) x p / 100 (land and sea alike); 0 without the Spell Power gain or Wisdom, else A x p / 100; A / 5 (p 0, the Orb of Inhibition) or A / 8, a worn one not counted less 50 or 25 per Spell Power point held 1 to 99; the shooters' AI value x count summed, x p / 100; the living ones' summed, / 8. All 32 bits, truncated toward 0. Without AI-QUIRK-1 (E31 T4d1b, survey 5.5): each product of a value by p in 64 bits, the quotient held to 32 (#52); the movement only where it moves the hero, an artifact with land movement points (its own or its parts') on land, with sea points in a boat, with neither (Angel Wings) anywhere (#50, AI-Q54); the mana without the Wisdom test (#42, AI-Q54); a candidate cloak or orb not counted less the same as a worn one (#47)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -592,7 +592,7 @@ id       = "CPU-ART-005"
 title    = "Necromancy's artifact values"
 context  = "computer"
 status   = "implemented"
-summary  = "Codes 6 and 21 (ai_artifact_effect_necromancy 0x432640, _undead_king 0x4333A0): the room h = trunc((1.0 - s) x 100.0) of the hero's Necromancy share s (hero_necromancy_power 0x4E3CD0, single precision; the engine's h3_heroes::necromancy, capped at 1.0, AI-STUB-17), n = p + min(h, 0) for a worn artifact, min(p, h) for a candidate, the value A x n / 250 when n is above 0. Code 6 needs the skill. Code 21 without the skill code 6's value of p; with it that value times r = f32((f32(AI c) - f32(AI 56)) / f32(AI 56)) of the creature c of its level (58, 60, 64), trunc(f32(w) x r)."
+summary  = "Codes 6 and 21 (ai_artifact_effect_necromancy 0x432640, _undead_king 0x4333A0): the room h = trunc((1.0 - s) x 100.0) of the hero's Necromancy share s (hero_necromancy_power 0x4E3CD0, single precision; the engine's h3_heroes::necromancy, capped at 1.0, AI-STUB-17), n = p + min(h, 0) for a worn artifact, min(p, h) for a candidate, the value A x n / 250 when n is above 0 (32 bits; 64 without AI-QUIRK-1, survey 5.5 #52). Code 6 needs the skill. Code 21 without the skill code 6's value of p; with it that value times r = f32((f32(AI c) - f32(AI 56)) / f32(AI 56)) of the creature c of its level (58, 60, 64), trunc(f32(w) x r)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -605,7 +605,7 @@ id       = "CPU-ART-006"
 title    = "The spells' artifact values"
 context  = "computer"
 status   = "implemented"
-summary  = "Codes 11, 12 and 18 (ai_artifact_effect_school_power 0x432890, _school_spells 0x432C20, _spell 0x432F90) on the hero's caster record (CPU-SPL-001) and its spell values (CPU-SPL-002), each 0 where counted or without power: an orb the largest, from 0, gain of the school's available damage spells (the AI's damage kinds, the original's flag 0x200) from the power 100 s / (100 + p) to s (worn) or s to s (100 + p) / 100 (a candidate), s its Spell Power held 1 to 99; a tome the largest value, from 0, of the school's spells not learned and, for a candidate, not available (no ban read); Titan's Thunder the value of the spell it grants, 0 when learned or, for a candidate, available."
+summary  = "Codes 11, 12 and 18 (ai_artifact_effect_school_power 0x432890, _school_spells 0x432C20, _spell 0x432F90) on the hero's caster record (CPU-SPL-001) and its spell values (CPU-SPL-002), each 0 where counted or without power: an orb the largest, from 0, gain of the school's available damage spells (the AI's damage kinds, the original's flag 0x200) from the power 100 s / (100 + p) to s (worn, with AI-QUIRK-1: survey 5.5 #46, the slip) or s to s (100 + p) / 100 (a candidate, and a worn one without the flag; the +p % model kept, AI-Q54), s its Spell Power held 1 to 99; a tome the largest value, from 0, of the school's spells not learned and, for a candidate, not available (no ban read; without the flag Spellbinder's Hat the same over the level-5 spells, #42); Titan's Thunder the value of the spell it grants, 0 when learned or, for a candidate, available; without power 0 with the flag (#44, the slip), without it an artifact that gives a spell book values the spell on the record the book makes (0 under the Orb of Inhibition)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -618,7 +618,7 @@ id       = "CPU-ART-007"
 title    = "The resources' and growth's artifact values"
 context  = "computer"
 status   = "implemented"
-summary  = "Codes 16, 17 and 23 (ai_artifact_effect_resource 0x432D20, _growth 0x432D70, _town_growth 0x433580): trunc(p x the owner's weight of resource q (CPU-STA-003) x 3.0), in doubles; for level p's dwelling, the creature's AI value (the upgrade's when its dwelling is built) x q, the largest from 0 over the owner's towns; where counted only on a town's gate, that town's, or 1 when the hero is not its garrison hero (survey section 4.1 (j)); the Statue of Legion the sum over the owner's towns and built dwellings of AI x (growth + the castle's part: the growth with a Castle, half with a Citadel) / 2."
+summary  = "Codes 16, 17 and 23 (ai_artifact_effect_resource 0x432D20, _growth 0x432D70, _town_growth 0x433580): trunc(p x the owner's weight of resource q (CPU-STA-003) x 3.0), in doubles; for level p's dwelling, the creature's AI value (the upgrade's when its dwelling is built) x q, the largest from 0 over the owner's towns; where counted only on a town's gate, that town's, or 1 when the hero is not its garrison hero with AI-QUIRK-1 (survey section 4.1 (j), 5.5 #49, the slip; without it the visitor's product too, TWN-GRO-001); the Statue of Legion the sum over the owner's towns and built dwellings of AI x (growth + the castle's part: the growth with a Castle, half with a Citadel) / 2."
 numeric  = "integer"
 
   [[rule.source]]
@@ -631,7 +631,7 @@ id       = "CPU-ART-008"
 title    = "The alliance's artifact value"
 context  = "computer"
 status   = "implemented"
-summary  = "Code 20 (ai_artifact_effect_alliance 0x433130): the AI value x count of every creature of the owner's heroes on the map and its towns' upper bars (town_garrison_army 0x5C1460) whose faction the alliance joins (alignment_join_towns 0x44A460: the artifact's own alignment group; the RoE game's elementals, factionless, none), summed; x 5 / 100, plus A x p / 40 (p 8) where not counted."
+summary  = "Code 20 (ai_artifact_effect_alliance 0x433130): the AI value x count of every creature of the owner's heroes on the map and its towns' upper bars (town_garrison_army 0x5C1460) whose faction the alliance joins (alignment_join_towns 0x44A460: the artifact's own alignment group; the RoE game's elementals, factionless, none), summed; x 5 / 100, plus A x p / 40 (p 8) where not counted (32 bits; 64 without AI-QUIRK-1, survey 5.5 #52)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -644,7 +644,7 @@ id       = "CPU-ART-009"
 title    = "An artifact's value to a computer's hero"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_hero_artifact_value 0x4336C0 with the worn and counted flags: the Spell Scroll its spell's gain (CPU-SPL-007), 0 for a spell learned or, for a candidate, available; the Ballista q s / (q + s), s = s0 + Artillery x s0 / 2, s0 = trunc(500 x sqrt(Attack + 1)) (Attack held 0 to 99), q = A x (primary sum + 40) / 40 (32 bits; q s in 32 bits with AI-QUIRK-1, survey 5.5 #18, the slip, in 64 without it); the Ammo Cart each shooter stack's AI value x count / 40, summed; the First Aid Tent the largest, from 0, of each stack's one creature's AI value, times h / hit points where the tent heals less, h = trunc((1 + First Aid's bonus) x 25.0); any other artifact the sum of its effects' values (CPU-ART-001 to -008) and, for a combination, of each part's; the victory condition's artifact's 5 000 000 waits for the conditions (AI-STUB-16)."
+summary  = "ai_hero_artifact_value 0x4336C0 with the worn and counted flags: the Spell Scroll its spell's gain (CPU-SPL-007), 0 for a spell learned or, for a candidate, available; the Ballista q s / (q + s), s = s0 + Artillery x s0 / 2, s0 = trunc(500 x sqrt(Attack + 1)) (Attack held 0 to 99), q = A x (primary sum + 40) / 40 (q and q s in 32 bits with AI-QUIRK-1, survey 5.5 #18 and #52, the slips, in 64 without it); the Ammo Cart each shooter stack's AI value x count / 40, summed; the First Aid Tent the largest, from 0, of each stack's one creature's AI value, times h / hit points where the tent heals less, h = trunc((1 + First Aid's bonus) x 25.0); any other artifact the sum of its effects' values (CPU-ART-001 to -008; without AI-QUIRK-1 the fixed rows of CPU-ART-001) and, for a combination, of each part's; the victory condition's artifact's 5 000 000 waits for the conditions (AI-STUB-16)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -657,7 +657,7 @@ id       = "CPU-ART-010"
 title    = "An artifact's value to a hero that would wear it"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_artifact_value_to_hero 0x4339E0: its value as a candidate (CPU-ART-009), at least 0, when some position takes it (hero_can_place_artifact 0x4E2550); else that value less the worn value of the artifact at the last position it would replace (hero_can_replace_artifact 0x4E2840: the worn one taken off, the candidate fits), 0 for none, at least 0."
+summary  = "ai_artifact_value_to_hero 0x4339E0: its value as a candidate (CPU-ART-009), at least 0, when some position takes it (hero_can_place_artifact 0x4E2550); else that value less the worn value of the artifact at the last position it would replace (hero_can_replace_artifact 0x4E2840: the worn one taken off, the candidate fits) with AI-QUIRK-1 (survey 5.5 #70, the slip), the least valuable such without it, 0 for none, at least 0."
 numeric  = "integer"
 
   [[rule.source]]

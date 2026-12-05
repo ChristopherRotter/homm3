@@ -11,14 +11,6 @@ design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit crite
 `docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`, applied to ADR-0017 by T14 (2026-12-04) and
 deleted. Each task's cut confirmed at its start.
 
-**E10 T15b — the day's income** (design note §47, §48)
-
-- `day_income`: the gold without the Treasuries' interest (`town::add_income` reports it apart,
-  `cross-lane`, `TWN-STUB-24` lifted), a computer's gold factor (GAM-DIF-002) and resource raise
-  (GAM-DIF-001, D-94), the handicap (GAM-HCP-002, A-65), the interest added last; GAM-RES-003
-  amended. Measured against `master` at its first build (skill `homm3-bench-regression`).
-- **Depends on:** T15a (`adventure/e10-t15a`). **Status:** next.
-
 **E10 T15c — the views, the wire and the readers** (design note §46, §49, §50)
 
 - `PlayerView::handicap`, `bonus`; `h3-protocol` (`cross-lane`, the server lane's version); the
@@ -26,7 +18,7 @@ deleted. Each task's cut confirmed at its start.
   `CLT-STUB-9`, `-10` lifted (`cross-lane`, decision 59; E27 §46.3 and the client lane's
   `TRAPS.md` first); `h3-experiment`'s per-player bonus and handicap (`cross-lane`); the new
   goldens (§50); notes to the server, AI and map client lanes.
-- **Depends on:** T15b. **Status:** queued.
+- **Depends on:** T15b (done 2026-12-04). **Status:** next.
 
 **E10 T16 — batch GAM-3** (design note §52; survey §6) — the seven rows, the harness's additions;
 needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:** queued.
@@ -36,6 +28,16 @@ needs the user's computer (the Wine set staged). **Depends on:** T15c. **Status:
 `BACKLOG.md`). **Depends on:** T16. **Status:** queued.
 
 ## Inbox
+
+- 2026-12-04 (the ai lane, E31 T4d1b; **a failing property case on `master`, yours to fix**): the
+  ai lane's scoped verify drew a case of `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants`
+  that fails on `master` 734b691 too (replayed there in release, 38 s): "garrison 15 taken from
+  Some(PlayerId(0)) untold" (`play.rs`:12248: a garrison's owner changed with no `ObjectFlagged`
+  event; RoE, side 9, two levels, `strict = false`, difficulty 4, three garrisons, the steps
+  ending in `Garrison`, `Bank`, `Join`, `Exchange` and `Meet` runs). To replay it, add to
+  `crates/h3-map/proptest-regressions/tests/play.txt`:
+  `cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`. Not committed by the ai
+  lane (every run would fail until the fix).
 
 - 2026-12-04 (the ai lane, E31 T4d1a, `ai/e31-t4d1a`, `cross-lane` with the user's consent;
   **in your paths, for your review; nothing to build**): `AdventureState::fortune(index)`
