@@ -15,7 +15,7 @@ use h3_ui::ui::{Draw, Item, Shown, State};
 
 use crate::layout::AdventureLayout;
 use crate::lists::{self, ListArt, SLOTS};
-use crate::live::{Buttons, Kingdom, Live, Selected};
+use crate::live::{Buttons, Date, Kingdom, Live, Selected};
 
 /// The dialog's control ids the panels' logic sets (design §4.1).
 pub mod id {
@@ -294,14 +294,29 @@ pub const AMOUNT_FITS: usize = 7;
 #[must_use]
 pub fn resource_bar(layout: &AdventureLayout, live: &Live, texts: &Catalogue, bugs: Bugs) -> Shown {
     let kingdom = &live.kingdom;
-    let mut shown_texts = BTreeMap::new();
     // A hot seat's cover blanks the amounts (`resource_bar_blank` 0x559020: E24 M5 T5, design
     // §5.31) and writes the new date; a timed event's box draws them (MCL-Q71).
     let (resources, date) = match live.covered {
         Some(c) => (c.resources, c.date),
         None => (Some(kingdom.resources), kingdom.date),
     };
-    for (place, amount) in (0u16..).zip(resources.iter().flatten()) {
+    resource_bar_of(layout, live.viewer, resources.as_ref(), date, texts, bugs)
+}
+
+/// What the resource bar shows for the `viewer` with `resources` (none: blanked) on `date`, as
+/// [`resource_bar`] (E24 M7 T2b: the town screen's bar, `resource_bar_create` 0x558BA0 on the
+/// town dialog).
+#[must_use]
+pub fn resource_bar_of(
+    layout: &AdventureLayout,
+    viewer: u8,
+    resources: Option<&[i32; 7]>,
+    date: Date,
+    texts: &Catalogue,
+    bugs: Bugs,
+) -> Shown {
+    let mut shown_texts = BTreeMap::new();
+    for (place, amount) in (0u16..).zip(resources.into_iter().flatten()) {
         let args = Args::new().number("amount", i64::from(*amount));
         let text = texts.text("map.resources.amount", &args);
         let wide = bugs == Bugs::Fixed && text.chars().count() > AMOUNT_FITS;
@@ -323,7 +338,7 @@ pub fn resource_bar(layout: &AdventureLayout, live: &Live, texts: &Catalogue, bu
             .items
             .iter()
             .filter(|i| matches!(i, Item::Picture(_)))
-            .map(|i| (i.id(), live.viewer))
+            .map(|i| (i.id(), viewer))
             .collect(),
         texts: shown_texts,
         ..Shown::default()

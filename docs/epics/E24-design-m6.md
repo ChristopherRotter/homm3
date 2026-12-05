@@ -227,9 +227,10 @@ whole at T1c1: the constructors, `garrison_dialog_hover` 0x5D05F0, `garrison_dia
   screen, split) are T1c2's.
 - **Ours (T1c1):** `h3_map_view::army` (the map's crate: its bars are M7's `h3_map_view::garrison`,
   `map-client-sub2`'s, which T1c1 builds on): `layout` the items in the executable's order (the
-  title last), the bars by `garrison::show`; `Open` the town manager's logic for this dialog (the
-  hover's texts and modes, the select, Split's mode, the selection's frames, *provisional* here
-  until M7 T2c moves them beside the bars' drawing); `of` from the engine's `Decision::ArmyDialog`
+  title last), the bars by `garrison::show`, their selection's frames by `garrison::frames` (added
+  to sub2's module at T1c1: whoever came first); `Open` the town manager's logic for this dialog
+  (the hover's texts and modes, the select, Split's mode; *provisional* here until M7 T2c shares
+  it with the town screen); `of` from the engine's `Decision::ArmyDialog`
   (the group above by slot, the hero's army below, the hero's owner, its type's large portrait:
   a map's own portrait is MCL-Q61's, T3; the title by the decision's mine); the hit test the
   topmost item whose area holds the point, hidden or disabled ones too. The status line over the

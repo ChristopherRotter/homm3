@@ -77,7 +77,7 @@ pub(in crate::computer) fn rules_and_battle(
 
 /// [`rules_and_battle`] in the profile `profile` (`t:fixed`: without the original computer's
 /// slips, AI-QUIRK-1).
-fn rules_in(
+pub(in crate::computer) fn rules_in(
     profile: &str,
     artifacts: usize,
     edit: impl FnOnce(&mut ContentPack),

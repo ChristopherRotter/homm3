@@ -1039,7 +1039,8 @@ fn university(ctx: &Ctx<'_>, (hero, _): (HeroId, TownId), record: &Town) -> Opti
 /// #84, which the human's University cannot): none while the treasury
 /// holds less than 2 000 gold; else of the part's four skills, in their order, those the hero's
 /// class may get (a weight above 0), it lacks and it would take (`computer_takes_new_skill`), the
-/// one of greatest value (`computer_skill_value`, the flag-set path's reads), at least 0, the last
+/// one of greatest value (`computer_skill_value`, the flag-set path's reads), at least 0 (a skill
+/// worth 0 bought: survey §5.5 #32, a slip behind AI-QUIRK-1; without the flag above 0), the last
 /// on ties.
 // rule: CPU-TWN-021
 fn learned(ctx: &Ctx<'_>, hero: HeroId) -> Option<SkillId> {
@@ -1065,7 +1066,7 @@ pub(super) fn learned_of(asked: Asked<'_, '_>, offered: &[SkillId]) -> Option<Sk
         return None;
     }
     let rules = asked.hero.rules;
-    let core = rules.core();
+    let (core, slips) = (rules.core(), super::slips(rules));
     let hero = asked.fighter();
     let details = hero.details;
     let gains = asked.values().spells;
@@ -1085,7 +1086,7 @@ pub(super) fn learned_of(asked: Asked<'_, '_>, offered: &[SkillId]) -> Option<Sk
             weighed(skill) && lacks(skill) && computer_takes_new_skill(details, core, &reads, skill)
         })
         .map(|skill| (computer_skill_value(details, core, &reads, skill), skill))
-        .filter(|&(value, _)| value >= 0)
+        .filter(|&(value, _)| value > 0 || (slips && value == 0))
         .max_by_key(|&(value, _)| value)
         .map(|(_, skill)| skill)
 }

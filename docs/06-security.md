@@ -490,7 +490,8 @@ with its view tests; the fold gate checks that every change is told.
 ### The starting bonus and the handicap (E10 increment 3)
 
 ADR-0017 points 1, 8, 9 and 10 (E10 decisions 54 to 61; the design note `epics/E10-design.md`
-§40 to §49; rules GAM-BON, GAM-HCP, GAM-DIF). The build tasks E10 T15a to T15c implement it.
+§40 to §49; rules GAM-BON, GAM-HCP, GAM-DIF). Built by E10 T15a to T15c (`PlayerView::handicap`
+and `bonus`; protocol v110: each player's handicap and drawn bonus) and audited by T17.
 
 - **The choices are the host's:** each player's bonus and handicap come from the setup (the
   shell, the server's lobby, the env), never from a command; no command changes them. A seat's

@@ -288,8 +288,11 @@ clock and the battles as the original's.
   "M5's fourth hand test"), its findings cut by the user into T12, **done** 2026-12-05 (the log's
   "M5 T12", design §5.53: a hero a walk reveals drawn at once, MCL-Q94 (a); the battle loaded
   once and its clips decoded ahead; the cursor after a battle reported; `cross-lane` in the
-  client lane's `h3-battle-client`, the common `h3-sdl`); then the user's call: a short fifth
-  hand test or M5 archived.
+  client lane's `h3-battle-client`, the common `h3-sdl`); the fifth hand test 2026-12-05 (the log's "M5 T12's kit", "M5's fifth
+  hand test": kit `m5e`; two findings reproduced here first, the user's rule since), cut by the
+  user into T13, **done** 2026-12-05 (the log's "M5 T13", design §5.54: the mouse shown after a
+  zone's fight's dissolve, a random monster's attack picture as what it became), MCL-Q97 to a
+  recording of the original (the queue); then M5's closure, without a sixth kit (the user).
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -411,7 +414,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the switches, Space, the closing and the music, **done** 2026-12-04: the log's "M7 T1b2b",
   design §7.13's "T1b2b"); T2 the town screen drawn and animated as recorded (cut by the user
   into T2a the view at the stills, **done** 2026-12-05: the log's "M7 T2a", design §7.14; T2b the
-  panel at the stills; T2c the sequences);
+  panel at the stills, **done** 2026-12-05: the log's "M7 T2b", design §7.15, MCL-Q302; T2c the
+  sequences);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -681,3 +685,9 @@ here.
   pieces in the drawing order (building, DEF, place, outline), generated once from the
   executable's tables and kept as source; kept beside the map's asset tables at T2a, read by
   `h3_map_view::town` (design §7.14).
+- The town screen's panel (M7 T2b, *provisional*; design §7.15): the layout
+  `clients/map/layouts/town.toml` (the panel's items in `h3_ui::ui`'s format, `creature_frame`);
+  `h3_map_view::garrison` (the bars' rules, shared with M6's army dialog; their places each
+  dialog's layout's); `town::panel`'s facts and `town::still`'s (the stills' facts the kept
+  items' numbers until T3 takes the engine's view); the town's name written as it is (MCL-Q302);
+  the stills drawn with the map's arrow cursor at the kept pointer.

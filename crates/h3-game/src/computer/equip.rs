@@ -47,7 +47,7 @@ use crate::{GameRuleset, GameState};
 use crate::facts::{self, SPIRIT_OF_OPPRESSION, stack_luck, wears};
 
 /// The positions of a slot the arrangement walks (the original's 17 positions 0 to 16: four misc
-/// positions, SoD's fifth, 18, never; the spell book's, 17, never).
+/// positions, SoD's fifth, 18, never, but without AI-QUIRK-1; the spell book's, 17, never).
 const PER_SLOT: usize = 4;
 
 /// The AI kinds of the equipped value's first best spell (the mask `0xF8000`): every kind but the
@@ -144,8 +144,10 @@ pub(super) fn equipped(v: &Valued<'_>, alliance: bool) -> i32 {
 
 /// The positions the arrangement walks, in order: the original's 0 to 16, which are each slot's
 /// positions in the engine's order but the spell book's slot (that of the core's first artifact
-/// with the `spell_book` effect) and a slot's positions past its fourth (SoD's fifth misc).
-fn walked(core: &Ruleset) -> Vec<Position> {
+/// with the `spell_book` effect) and with AI-QUIRK-1 (`slips`) a slot's positions past its fourth
+/// (SoD's fifth misc, 18: survey §5.5 #30, a slip; without the flag walked too, after the rest of
+/// its slot).
+fn walked(core: &Ruleset, slips: bool) -> Vec<Position> {
     let book = core
         .artifacts()
         .iter()
@@ -155,7 +157,7 @@ fn walked(core: &Ruleset) -> Vec<Position> {
     (0..slots.len())
         .filter(|&at| {
             let nth = slots[..at].iter().filter(|&&s| s == slots[at]).count();
-            Some(slots[at]) != book && nth < PER_SLOT
+            Some(slots[at]) != book && (nth < PER_SLOT || !slips)
         })
         .map(Position)
         .collect()
@@ -400,7 +402,7 @@ pub(super) fn received(
             record,
             weights: record.weights(rules),
             others: towns::alliance_worn(state, player, &[hero]),
-            positions: walked(core),
+            positions: walked(core, super::slips(rules)),
             most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
         };
         let mut arranged = Arranged {
@@ -454,7 +456,7 @@ pub(super) fn exchanged(ctx: &Ctx<'_>, (giver, receiver): (HeroId, HeroId)) -> V
                 record,
                 weights: record.weights(rules),
                 others: towns::alliance_worn(state, player, &[giver, receiver]),
-                positions: walked(core),
+                positions: walked(core, super::slips(rules)),
                 most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
             };
             let mut steps = Vec::new();

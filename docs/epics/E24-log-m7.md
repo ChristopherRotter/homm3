@@ -217,3 +217,27 @@ On `map-client/e24-m7-t2a` (from `master` after T1b2b's #1433). The view of ever
 - **Checked:** the unit tests (the tables, the pieces' frames, the clock, every kept still's
   pieces), fmt, clippy, `clients/scripts/check.sh`, `python3 -m unittest test_h3map`, the scoped
   verify with the originals.
+
+### M7 T2b — the town screen's panel drawn at the stills (2026-12-05)
+
+On `map-client/e24-m7-t2b` (from `master` after T2a's #1437). Every still exact whole.
+
+- **Cut at the start:** offered in two (the panel without the bars, then the bars, which M6
+  T1c's army dialog shares) or whole; the user took it whole, the bars built once as shared code
+  (the parallel plan: a shared part M7 needs first is asked of the user). At 11:00 the user asked
+  for the bars first, committed and pushed alone for M6 (no pull request yet): the branch's first
+  commit, `h3_map_view::garrison`.
+- **Built** (design §7.15): the layout `clients/map/layouts/town.toml`; `h3_map_view::garrison`;
+  `h3_map_view::town::panel`, `town::still`; `panels::resource_bar_of`; the keys
+  `map.town.income`, `map.town.growth`, `map.town.portal`, `map.garrison.count`; `h3-map-view
+  town` draws the whole screen (the view, the panel checked against the kept items, the resource
+  bar, the cursor); `h3map.py drawn` compares each town still's whole screen (`drawn_town`).
+  MCL-Q302 opened (the name's `%`).
+- **Recorded:** the 28 stills captured again (all `ok`); the panel's items as the original's in
+  all 28 at the first run; ours exact whole in all 28 once the map's arrow cursor was drawn at the
+  kept pointer (77 pixels in every still before); `drawn --record` for the 28 (each digest the
+  original's).
+- **Checked:** the unit tests (the bars, the panel's rules, every kept still's items, the still's
+  facts), fmt, clippy, `clients/scripts/check.sh`, `python3 -m unittest test_h3map`, the scoped
+  verify with the originals.
+

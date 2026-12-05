@@ -116,3 +116,46 @@ fn the_lower_bar_shows_its_portrait_or_nothing() {
         assert!(shown.frames.is_empty() && shown.texts.is_empty());
     }
 }
+
+#[test]
+fn the_selection_frames_are_the_place_s_or_split_s() {
+    // garrison_bar_draw's selection (E24 M6 T1c1, design-m6 §6.3).
+    let army = [[2, 7], [-1, 0], [2, 3], [4, 1], [-1, 0], [-1, 0], [2, 0]];
+    let ids = Bar::Lower.ids();
+    let frame = |shown: &Shown, slot: u16| !shown.state(ids.frames + slot).hidden;
+    let mut shown = Shown::default();
+    frames(
+        Bar::Lower,
+        Some(&army),
+        Selection::Place(Some(Place::Slot(2))),
+        &mut shown,
+    );
+    assert!((0..SLOTS).all(|s| frame(&shown, s) == (s == 2)));
+    assert!(hidden(&shown, ids.portrait_frame));
+    frames(
+        Bar::Lower,
+        Some(&army),
+        Selection::Place(Some(Place::Portrait)),
+        &mut shown,
+    );
+    assert!((0..SLOTS).all(|s| !frame(&shown, s)));
+    assert!(!hidden(&shown, ids.portrait_frame));
+    frames(Bar::Lower, Some(&army), Selection::Place(None), &mut shown);
+    assert!((0..SLOTS).all(|s| !frame(&shown, s)) && hidden(&shown, ids.portrait_frame));
+    // Split's mode: the empty slots (a count of 0 too) and the creature's but the place's.
+    let split = |place| Selection::Split { creature: 2, place };
+    frames(
+        Bar::Lower,
+        Some(&army),
+        split(Some(Place::Slot(0))),
+        &mut shown,
+    );
+    let on: alloc::vec::Vec<u16> = (0..SLOTS).filter(|&s| frame(&shown, s)).collect();
+    assert_eq!(on, [1, 2, 4, 5, 6]);
+    frames(Bar::Lower, Some(&army), split(None), &mut shown);
+    let on: alloc::vec::Vec<u16> = (0..SLOTS).filter(|&s| frame(&shown, s)).collect();
+    assert_eq!(on, [0, 1, 2, 4, 5, 6]);
+    // No army: every slot empty.
+    frames(Bar::Upper, None, split(None), &mut shown);
+    assert!((0..SLOTS).all(|s| !shown.state(Bar::Upper.ids().frames + s).hidden));
+}

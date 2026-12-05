@@ -163,6 +163,15 @@ fn rules() -> GameRuleset {
     rules_with(40)
 }
 
+/// [`rules`] without AI-QUIRK-1 (each slip's fixed side).
+fn fixed() -> GameRuleset {
+    rules_edited(
+        (40, 4),
+        |core, _| crate::computer::tests::without_slips(core),
+        |_| {},
+    )
+}
+
 /// Buildings by their slots.
 pub(in crate::computer) fn built(slots: &[u8]) -> BuildingsSetup {
     BuildingsSetup::Custom {
@@ -353,6 +362,42 @@ fn a_captures_value_is_the_fight_the_income_and_the_recruits() {
     // trunc(1.5 × 330) = 495.
     assert_eq!(value(10_000), r + 495 + 2_500_000);
     assert_eq!(value(9_999), r + 382 + 2_500_000);
+}
+
+// covers: CPU-TWN-002
+#[test]
+fn without_ai_quirk_1_a_capture_counts_a_weeks_growth_only_past_its_seventh_day() {
+    // Survey §5.5 #19: the arrival on the week's seventh day counts its growth with the flag (the
+    // test above), not without it; an arrival past it in both.
+    let weights = [tenths(1), tenths(25)];
+    let record = Record::default();
+    for (rules, seventh) in [(rules(), 495), (fixed(), 382)] {
+        let state = game(&rules, 0, |_| {});
+        let (mut on_map, details) = red(&state);
+        on_map.army = army(&[(0, 300)]);
+        on_map.movement = 1000;
+        on_map.max_movement = 1500;
+        let hero = (on_map, details);
+        let tile = state.adventure().map().town_entrance(T1).unwrap();
+        let fighter = Fighter {
+            on_map: &hero.0,
+            details: &hero.1,
+        };
+        let opponent = Opponent {
+            hero: None,
+            army: state.adventure().upper_bar(T1),
+            town: Some(T1),
+        };
+        let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+        let value = |cost| {
+            ask(&state, &rules, &hero, (&record, &weights), |a| {
+                capture_value(a, T1, (cost, tile))
+            })
+        };
+        // Day 1 and six more days: the seventh; seven more (10 500 / 1 500): the next week's first.
+        assert_eq!(value(10_000), r + seventh + 2_500_000);
+        assert_eq!(value(11_500), r + 495 + 2_500_000);
+    }
 }
 
 // covers: CPU-TWN-002

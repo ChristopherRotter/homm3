@@ -4,74 +4,82 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; increment 2 closed 2026-12-04 by T12's audit, its decisions 33 to 52 in `E10-archive.md` too; decisions 53 to 61 increment 3's so far, in the epic file, the next 62; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39, increment 3's §40 to §54). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start; **then E12's refinement** with the user (the map objects' long tail, E08's quests and leftovers: `docs/BACKLOG.md`, E08 decision 396). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-Increment 3 (the starting bonus and the handicap) is cut by T13b (decisions 54 to 61, ADV-Q67):
-design note `E10-design.md` §40 to §54 (its §53 the rounds and the exit criteria), the draft
-`docs/lanes/adventure/adr-drafts/0017-e10-increment-3.md`, applied to ADR-0017 by T14 (2026-12-04) and
-deleted. Each task's cut confirmed at its start.
+**F1 — `h3-map`'s play property: three failing seeds.** **Scope:**
+`tests::play::every_step_keeps_the_commands_invariants` fails on `master` for three random cases.
+Two say "garrison N taken from Some(PlayerId(k)) untold" (a garrison's owner changed with no
+`ObjectFlagged` event; RoE, sides 9 and 12, two levels, the steps ending in `Garrison`, `Bank`,
+`Join`, `Exchange` and `Meet` runs):
+`cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`,
+`cc 0748b66a114e7ee6a9ade9623377fd74e90c1b8a72f5b8db927665d45c121aaa`; in the third two event lists
+part after the turn start's `TownBuilt`:
+`cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf`. For each, find whether the
+engine (an event or an owner's change) or the property's model is wrong and fix that. Replay: the
+line in `crates/h3-map/proptest-regressions/tests/play.txt`, then `PROPTEST_CASES=1 cargo test -p
+h3-map --release --lib -- tests::play::every_step_keeps_the_commands_invariants`. **Inputs:** the
+inbox notes of 2026-12-04 (E31 T4d1b, with T15c's second case) and 2026-11-30 (PR #1247's CI),
+in `QUEUE-ARCHIVE.md`. **Acceptance:** the three lines committed and passing; an engine change
+with its rule's text and tests, the golden replays checked (skill `homm3-rerecord-replays` if a
+hash moves). **Depends on:** nothing. **Status:** ready.
 
-**E10 T17 — the audit** — increment 3's exit criteria (design note §53); the ADR as built
-(`shared/`); increment 3 closed and E10 with it (`E10-archive.md`, the README's row,
-`BACKLOG.md`). **Depends on:** T16 (done 2026-12-05: batch GAM-3 every row as read, survey
-`E10-bonus.md` §6.1). **Status:** next.
+**F2 — `h3-map`'s view property: the guild seeds.** **Scope:**
+`tests::view::a_viewer_learns_nothing_it_cannot_see` fails on five random cases (RoE plans) in
+which the viewer's own town's guild slots differ between its two games (`TownBuildingsView.guild`:
+the towns' stream's guild draws, TWN-GLD-002, differ with the other game's seed):
+`cc 26817efb2ac2e5aeb592a37bc6222fd549defadd17c97d7ffb659f3a19db1dd5`,
+`cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9`,
+`cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`,
+`cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`,
+`cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`. The note of 2026-12-02's
+fix: end the comparison where the viewer sees a drawn guild (as `unguilded` does after a build),
+or keep such towns out of `hygienic`'s plans; if the drawn slots are not what the viewer's
+town shows, the town lane's `h3_towns::shown_slots` against `town/view.rs` (its inbox). **Inputs:**
+the notes of 2026-12-02 (E10 T10a2a), 2026-12-01 (E31 T3a; E18 T1's CI with E14 T5d's), in
+`QUEUE-ARCHIVE.md`. **Acceptance:** the five lines committed to
+`crates/h3-map/proptest-regressions/tests/view.txt` and passing; the property still finds a leak
+(checked once by hand). **Depends on:** nothing. **Status:** ready.
+
+**F3 — `h3-adventure`'s reach property: one seed.** **Scope:** `reach::tests::the_query_and_move_hero_agree`
+failed on `master` abf981f: the query and `MoveHero` disagree on the points left (4 against 6);
+its line (with its shrink) is in the archived note of 2026-11-26 (E31 T2d, part (2)):
+`cc e480b42be147825b9fb4ae4b88c9da8b6be90c3eda90aa07202bec75b213dd99`. Find which side is right
+(ADV-MOV-*), fix it. **Acceptance:** the line committed to
+`crates/h3-adventure/proptest-regressions/reach/tests.txt` and passing; a change to the reach
+loop measured (skill `homm3-bench-regression`). **Depends on:** nothing. **Status:** ready.
+
+**F4 — MCL-Q88: a path to any reachable tile, with each step's day.** **Scope:** the user's choice
+at E24 M5 T8 (MCL-Q88): the engine answers, not a client's search. A query (or `GameQuery::Moves`
+widened) gives a path to any tile the hero can reach over the coming days, each step with the day
+it falls on (each day's points as the hero would have them: `day_maximum_of`, E31 T2d), from which
+play draws the original's green and red arrows (the destination kept for the next days). Design
+at its start with the user (a query's shape: ADR-0017; `h3-protocol` `cross-lane`, the server and
+map client lanes told); measured (the reach is a hot path). **Inputs:** the note of 2026-12-02
+(MCL-Q88), in `QUEUE-ARCHIVE.md`; `h3_adventure::Reach`, `reach_with`. **Acceptance:** the query
+with its rule and tests, its wire, the map client lane's inbox told. **Depends on:** F1 to F3
+(the reach property green first). **Status:** ready; its design confirmed at its start.
+
+**F5 — MCL-Q87: the walk as one command, streamed and cancellable.** **Scope:** the user's
+direction (MCL-Q87 (b)): a walk stays one command carrying a tick rate (the hero's walking
+speed); its steps are applied as they come due and streamed to the client (each step's points and
+reveal: MCL-Q39 (a), the inbox's note of 2026-11-19), and the player may cancel the remaining
+steps at any time. A design task first: where the walk in progress and the cancel live in the
+state and the replay (a replay the same game), the steps' order against the walk's finds, guards
+and battles, a headless game (the sim, the bots) keeping today's whole walk at once; with the
+server lane's streaming. An ADR-0017 amendment drafted, the user's checkpoint before the build;
+then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02 (MCL-Q87), in
+`QUEUE-ARCHIVE.md`. **Depends on:** F4. **Status:** ready; a design and a checkpoint first.
 
 ## Inbox
 
-- 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
-  AI-Q55; **for your review, nothing to do**): `state/pool.rs`' `ArtifactMarks::banned(index)`
-  (`pub(crate)`, none past the marks), read by the town lane's new `AdventureState::artifact_banned`
-  (the original computer's fixed side of its artifacts' mean, survey §5.5 #71, CPU-STA-008).
-- 2026-12-04 (the ai lane, E31 T4d1b; **a failing property case on `master`, yours to fix**): the
-  ai lane's scoped verify drew a case of `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants`
-  that fails on `master` 734b691 too (replayed there in release, 38 s): "garrison 15 taken from
-  Some(PlayerId(0)) untold" (`play.rs`:12248: a garrison's owner changed with no `ObjectFlagged`
-  event; RoE, side 9, two levels, `strict = false`, difficulty 4, three garrisons, the steps
-  ending in `Garrison`, `Bank`, `Join`, `Exchange` and `Meet` runs). To replay it, add to
-  `crates/h3-map/proptest-regressions/tests/play.txt`:
-  `cc ecc4da2527e6a4cba122d44cbb23b30bac5aad64e1f8f618474aef601c069fa6`. Not committed by the ai
-  lane (every run would fail until the fix). **A second case** (E10 T15c, 2026-12-05: drawn by
-  #1434's CI coverage job, the job re-run): "garrison 22 taken from Some(PlayerId(1)) untold"
-  (`play.rs`:12285; RoE, side 12, two levels):
-  `cc 0748b66a114e7ee6a9ade9623377fd74e90c1b8a72f5b8db927665d45c121aaa`.
-
-- 2026-12-04 (the ai lane, E31 T4d1a, `ai/e31-t4d1a`, `cross-lane` with the user's consent;
-  **in your paths, for your review; nothing to build**): `AdventureState::fortune(index)`
-  (`state/visitables.rs`), a Fountain of Fortune's luck this week, none for another object;
-  `visit_fortune` reads it, its tests in `state/tests/visitables.rs` assert it. The computer's
-  value without AI-QUIRK-1 reads it where its player knows the fountain (the fixed side of survey
-  §5.5 #3, as the original's code reads it); never shown to a player.
-- 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,
-  AI-Q52; **in your paths, for your review; nothing to do**): `quirk.computer.original_ai_slips`
-  (AI-QUIRK-1, registry position 80) is on in `base:faithful`, so its core ruleset hash moved
-  (`0x6b2b44bcc8ee8b09` → `0x00de211bfe1ede6e`): the 156 `base:faithful` replays of
-  `fixtures/replays/adventure/` were re-recorded from their commands and only `ruleset_hash`
-  moved (the seven `strict-fixed` ones are unchanged). Only `h3_game::computer` reads the flag.
-- 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
-  `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
-  of 2026-12-04 (one derivation per rule); **for your review**): in `h3-game`, the new public
-  module `facts` (`h3_game::hero_facts`, `HeroFacts`, `StackFacts`; GAM-HER-004, GAM-HER-005 in
-  `game.toml`) and the observation's `HeroInfo::facts` (an own hero's, for its owner only, derived
-  in `observe`'s `hero_infos` by `facts::own_facts`: each own hero's `derive_battle_hero` with its
-  battle bonuses on the map). `facts` also holds the map's stack morale and luck (`base_morale`,
-  `stack_morale`, `stack_luck`, `hero_morale_and_luck`, `alliance_worn`, `alliance_factions`,
-  `joined`, `wears`), moved from the computer's `armies.rs`, `equip.rs`, `artifacts.rs` and
-  `towns.rs` unchanged (the computer calls them). No state, hash or replay changes. Tests:
-  `tests/facts.rs` (with a battle's cross-check).
-- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane` with the user's consent (AI-Q52,
-  AI-Q53); **in your paths, for your review; nothing to build**): **ADV-STUB-9 lifted**.
-  `GameState::start_battle` (`state/battle.rs`, GAM-BAT-015) gives each side with a hero whose
-  player is not human the retreat test's facts (`h3_game::computer::retreat_facts`, CPU-ANS-011:
-  experience, the artifacts' worth on the record computed from the state, a Tavern town of the
-  hero's owner other than the battle's; `wanted` as before for every side) and marks it for the
-  leave question (`BattleSetup.leave_question`, BAT-Q65 (b)); battle state hashes of such battles
-  move (your golden replays did not: the duel's players are human). `tests/battles.rs`'
-  `expected_setup` adds them. The adventure env (`h3-sim`) answers a marked agent side's handed
-  Ballista turn itself (`Automatic { ask_no_more: true }`, AI-Q53); a recorder of env games takes
-  `AdventureEnv::step_journaled` (each command applied, the env's own answers too), as
-  `Replay::record_random` now does; `step_decoded` alone misses them. GAM-BAT-015 is in your
-  catalog `game.toml`.
-
+- 2026-12-05 (the adventure lane itself, E10 T17; **small, any time**): the scoped verify's
+  coverage gate reports 20 regions of the lane's crates as never executed (`h3-adventure`'s
+  `state/flags.rs` 59 and `state/rewards.rs` 652, `h3-game`'s `state/cast.rs` 161,
+  `town/capture.rs` 61 and `town/hire.rs` 464 (the town lane's modules), `h3-heroes`' `spells.rs`
+  325 and 339): only
+  `h3-protocol`'s tests execute them (measured with `cargo llvm-cov test -p h3-protocol`), so CI's
+  full coverage passes and every scoped run fails. A unit test in the owning crate for each makes
+  the scoped gate green again (the trap in `TRAPS.md` goes with it).
 - 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`, `cross-lane` with the user's consent (AI-Q52);
   **in your paths, for your review; one decision yours**): (1) `h3_game::default_answer`'s
   level-up (`legal.rs`) reads the hero's army counted (`h3_heroes::counted_worth`: 1 000 and 500
@@ -96,50 +104,6 @@ deleted. Each task's cut confirmed at its start.
   own (say `NothingWhy::Refused`, a protocol change). `engine::visits` shows the visited boxes
   once the event comes; the refusal needs its variant first.
 
-- 2026-12-02 (the adventure lane itself, E10 T10a2a; **a test to fix, not E10's**): `h3-map`'s
-  `a_viewer_learns_nothing_it_cannot_see` failed on a random case that fails the same on
-  `master` 88674e8's code: the two games (`unseen.seed` another seed) show the viewer other guild
-  slots of a town in a `check_same` (`view.rs` 802), the towns' stream's guild draws
-  (TWN-GLD-002) differing with the seed. The case is not committed (CI's random runs would turn
-  red): append `cc 26817efb2ac2e5aeb592a37bc6222fd549defadd17c97d7ffb659f3a19db1dd5` to
-  `crates/h3-map/proptest-regressions/tests/view.txt` to replay it, then end the comparison
-  where the viewer sees a drawn guild (as `unguilded` does after a build) or keep such towns
-  out of `hygienic`'s plans; the town lane's guild draws are not at fault.
-- 2026-12-02 (the rmg lane, E14 T7b, `rmg/e14-t7b`, `cross-lane` with the user's consent, E14
-  decision 32; **for your review on that pull request**): survey `docs/rules/surveys/E14-generator.md`
-  §3.3.3's gaps (1) to (6) of your writer are closed (your note of 2026-11-24 moved to
-  `QUEUE-ARCHIVE.md`). Nothing is added to `Map` or `Extras` and no pub signature changed: a new
-  `writer::Layout` (`writer/layout.rs`: the object list's order with given identifiers, the template
-  table, a Seer's Hut's reward, the banned artifacts as a set, given main towns, an unused colour's
-  allowed towns) written by `write_laid_out(map, extras, layout, format)`, whose default layout is
-  your writer's bytes (every earlier test unchanged); `Format::Ab`, `Codes::refuse` split into
-  `since_ab` and `since_sod` by the reader's version branches; towns, main towns and extra objects
-  in RoE. Two of your tests changed: `rewards.rs`' `roe_maps_hold_what_roe_can` now refuses a
-  Conflux (a Castle is RoE's); AB's new refusals (banned skills and spells, hero spells and
-  primary skills, misc 5, a town's alignment) keep the old messages. Record: `E14-log.md`'s
-  `## T7b`.
-- 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q88; **for your planning, the
-  user's choice; nothing blocks**): the original shows a path to any tile a hero can reach, the
-  steps past today's points in red (the destination kept for the next days). Play asks
-  `GameQuery::Moves` for today's reach only (`h3_adventure::Reach`: the tiles with points left),
-  so it draws no red path. The user chose the engine's answer over a client's own search: a
-  query (or `Moves` widened) giving a path to any reachable tile with the day each step falls on
-  (each day's points as the hero would have them), from which play draws the green and red
-  arrows.
-
-- 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q87; **for your planning; the
-  user's direction, nothing blocks**): the user's hand test found that a player cannot stop a
-  hero's walk mid-way (the original stops it after the current step at a key or a click and
-  reveals only the tiles walked): `MoveHero` applies the whole path before the client draws a
-  step. The user's direction (MCL-Q87 (b)): a walk stays **one command**, carrying a tick rate
-  (the hero's walking speed); its steps are applied as they come due and streamed to the client
-  (each step's points and reveal: MCL-Q39 (a), your inbox of 2026-11-19), and the player may
-  **cancel** the remaining steps at any time. For your design (with the server lane's streaming):
-  where the walk in progress and the cancel live in the state and the replay (a replay the same
-  game), the steps' order against the walk's finds, guards and battles, and a headless game (the
-  sim, the bots) keeping today's whole walk at once. Play meanwhile ignores input during a walk
-  (`MCL-STUB-24`).
-
 - 2026-12-02 (the rmg lane, E14's corpus tests' time; **yours, when CI's coverage job nears its
   60 minutes**): `h3_map`'s test binary is that job's largest, 1 168.8 s on `master` after E14 T6b
   (5591a0d) and 1 284.3 s on #1311, about 20 of the job's 46 to 56 minutes. Its last tests to end:
@@ -147,16 +111,6 @@ deleted. Each task's cut confirmed at its start.
   `tests::view::views_move_as_the_events_say` and `tests::play::the_plans_visit_the_bonus_visitables`
   (each binary's `finished in` and the tests' timestamps in the job's log). The rmg lane cut
   `h3_pack_rmg`'s (769 s on #1311) by stopping each test after the steps it checks.
-- 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a failing property case on `master`**):
-  `h3-map`'s `tests::view::a_viewer_learns_nothing_it_cannot_see` failed twice in T3a's scoped
-  verifies with random cases (an RoE plan, side 10, two levels; the panic at
-  `crates/h3-map/src/tests/view.rs:3413`, the viewer's `GameObservation` differing). T3a changes
-  only `h3_game::computer`, and the seed below fails again on its branch's unchanged `h3-map`
-  (master a39bc45's), so `master` has it (CI's runs pass on other cases). Not committed: adding
-  `cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9` to
-  `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
-  was lost with its log). E31 T3c's scoped verify (2026-12-02, `ai/e31-t3c`, `h3-map` unchanged
-  from master 1efb6f4) met it again: `cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`.
 - 2026-12-01 (the town lane, E09 T64, `town/e09-t64`; **for your quirks ledger, nothing to
   build**): batch TWN-7's TWN-7-9 (survey `E09-hero-buildings.md` §14.1) saw the original's Kingdom
   Overview dismiss a town visitor's **last stack**: the hero stays on the map with no army (the
@@ -188,28 +142,6 @@ deleted. Each task's cut confirmed at its start.
   does). The map client reads the map file's stack meanwhile, wrong after a battle the guards
   survived. Asked: the offer's view carries the first stack (creature, count word), additive on the
   wire (the server lane's projection after yours). No deadline; blocks nothing.
-- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **yours when you
-  choose: mark the game's battle sides**): `BattleSetup.leave_question` (per side, default off)
-  hands a side's automatic Ballista's turn (its hero without Artillery) to it: legal are
-  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender` (BAT-WAR-009). The game's setup
-  (`h3-game` `state/battle.rs`) leaves it off, as before. Marking a computer player's side (its
-  `human` false and a hero) makes the original's computer ask its retreat test there:
-  `h3_battle_ai::choose`/`choose_fair` answer it (BAT-AI-027), so `h3_sim::computer` and the
-  server's computer need nothing more; a human's side only once its client asks the question
-  (the client lane's CLT-Q63 (a)). It moves the battles of the game's replays where a computer
-  hero has a Ballista and no Artillery (re-record them; the AI lane's bot reports too).
-- 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
-  decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
-  docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`
-  (an RoE plan, side 6; shrinking stopped at 192). The two observations differ only in the
-  viewer's own town's `TownBuildingsView.guild` (level 1: `[37, 15, 53, 46, 0, 255]` against
-  `[3, 15, 27, 37, 53, 255]`): the guild's draw seems to depend on something the viewer does not
-  see, or the oracle's guild (`h3_towns::shown_slots`, the town lane's T47b) is out of step with
-  `h3_game`'s `town/view.rs`; the town lane may be the owner. Not added to
-  `proptest-regressions/tests/view.txt` (it would fail CI); the run's log: Actions run
-  46607828009, job `coverage`. **Again on `master`** (the rmg lane, E14 T5d): 9b74c2c's CI (#1270's
-  merge) failed its coverage job on it, `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`
-  (an RoE plan, side 11, viewer `PlayerId(1)`); Actions run 46622119720.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
@@ -220,16 +152,6 @@ deleted. Each task's cut confirmed at its start.
   the ledger; an ambiguous class is the user's. ERA's wording: its `CHANGELOG.md` (the `game bug
   fixes extended.dll` entries), on the PC in `original-data/wog/era-2.304/` (read for facts only,
   E35 decision 7). No deadline; before E35's increment 3.
-- 2026-11-30 (the battle lane, PR #1247's CI; **yours: a failing property case on `master`**):
-  `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants` failed in CI's coverage job by
-  chance: two event lists that should agree differ (`src/tests/play.rs:13989`; they part after
-  the turn start's `TownBuilt`). Replay: append
-  `cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf` to
-  `crates/h3-map/proptest-regressions/tests/play.txt`, then `PROPTEST_CASES=1 cargo test -p h3-map
-  --lib -- tests::play::every_step_keeps_the_commands_invariants`: fails in 18 s on `master`
-  08f95a6 (the PR changes no adventure file; CI run 46511196768, job 142174855077, has the minimal
-  input). Not added to the regressions file by the battle lane, so `master` stays green until you
-  take it.
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, the AI lane's
   note of 2026-11-24 (with you: the trigger), survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
@@ -279,22 +201,6 @@ deleted. Each task's cut confirmed at its start.
   so the client draws a hero as its own window last drew it, else facing right. Asked: the
   engine keeps each hero's facing and the view shows it where it shows the hero
   (`MapHero::facing`; its moves set it as the original's steps do). Recommended in MCL-Q58 (a).
-- 2026-11-26 (the AI lane, E31 T2d, `ai/e31-t2d`, `cross-lane` with the user's consent, AI-Q35;
-  **in your paths, and one failure for you to look at**): (1) `h3_adventure::AdventureState`
-  gained `reach_with(core, part, heroes, (hero, points))` (the reach with the caller's points in
-  the place of the hero's points left; `reach` calls it with them, so every search is as before)
-  and `day_maximum_of(core, part, heroes, hero)` (the day's maximum `start_turn` would set now):
-  the original's computer searches from every enemy hero with its maximum plus 800 at its turn's
-  start (`ai_enemy_reach_fold` 0x4280E0). `h3_game::GameState::day_income` is public (the
-  computer's means). The fold uses your human's reach until a computer query exists (AI-STUB-11:
-  `pathfinder_pass_through`'s modes from 3 go on past an object's tile and through the
-  teleporters; `E31-design.md` §3's first row). (2) Your property test
-  `reach::tests::the_query_and_move_hero_agree` failed on `master` (abf981f) with a new random
-  case: the query and `MoveHero` disagree on the points left (4 against 6, `reach/tests.rs:493` on
-  `master`). Not committed (it fails every lane's run); its line for
-  `crates/h3-adventure/proptest-regressions/reach/tests.txt`:
-  `cc e480b42be147825b9fb4ae4b88c9da8b6be90c3eda90aa07202bec75b213dd99 # shrinks to cells = [0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 20, 20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], width = 4, height = 7, start = (0, 7), others = [(2, 0)], creatures = [0], faithful = false, picks = [], key = false, (mode, level, both, free) = (1, 1, false, false), towns = []`
-
 - 2026-11-25 (the town lane, E09 T53, `town/e09-t53`, docs only; **for your planning, nothing to
   build now**): increment 6, the town's trades, is designed (design note `docs/epics/E09-design.md`
   Part H; drafts `docs/lanes/town/adr-drafts/*-increment-6.md`, accepted at `TWN-Q37`). Planned
@@ -311,13 +217,6 @@ deleted. Each task's cut confirmed at its start.
   The month's draw is the towns' stream's at the month's start's end (GAM-CAL-002). Whichever
   merges first takes each number; the second rebases and bumps again.
 
-- 2026-11-24 (the rmg lane, E14 T2a, `shared/e14-t2a`; **for your planning, nothing to do
-  now**): the kernel holds the C runtime's generator, `h3_kernel::rng::CrtRand` (KER-RNG-004,
-  ADR-0029 point 3: `new(seed)` is `srand`, `rand()`, `state()`), the same formula as
-  `h3_adventure::split::TileRand` (ADV-MON-009, ADV-QUIRK-6) and `h3_heroes::OriginalDraws`
-  (HER-LVL-002, ADV-QUIRK-9). Either may keep its own seeding and wrap a `CrtRand` (or become a
-  constructor over it) whenever you next touch them; the draws are bit-identical (both tests'
-  `srand(1)` vector is KER-RNG-004's), so no replay or version moves.
 - 2026-11-24 (the AI lane, E31 T1b, `ai/e31-t1b`, docs only; **for your decision and your
   planning, nothing to build now**): the original's computer player's rules on the map (survey
   `docs/rules/surveys/E31-computer-player.md` §3.6; E31 decision 2: you decide whether the engine
@@ -370,21 +269,6 @@ deleted. Each task's cut confirmed at its start.
   the original's income; (3) **MCL-STUB-4**, the seven days without a town (E10): when you build
   them, their warnings (GENRLTXT 7's box, the days left, the banishment) as events in the record,
   so the viewer shows them; until then a record shows none.
-
-- 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **the capture harness,
-  common: a change in behaviour**): `h3drive.Game.start` now refuses a start whose run
-  directory's free bytes modulo 4 GiB lie outside [5 MiB, 2 GiB) (the game's own disk check reads
-  the free space in signed 32 bits, and below the main menu's 5 MB floor it stops before the menu:
-  runs used to fail as "main_menu did not appear"). The message names the ballast file's size to
-  write; `H3_NO_DISK_CHECK=1` skips the check. `clients/capture/README.md`, "Traps", says it for
-  every lane.
-
-- 2026-11-21 (E08 T136; **for E10's elimination**): the market's transfer (ADV-MKT-004) refuses
-  only the actor and an index past the game's players (`h3-game`'s `state/market.rs`:
-  `answer_market`'s `Transfer`), and its view's `recipients` lists every other player, so "another
-  player still in the game" holds only while nobody leaves it. When E10 builds an elimination
-  (the original offers the colours whose defeat flag, game +0x1F636, is clear: survey
-  `E08-trades.md` §5), both leave an eliminated player out (a test of each, ADV-MKT-004's summary).
 
 - 2026-11-21 (the map-client lane, E24 M4 T5b2, MCL-Q48; **for a later task, nothing blocks**):
   a record does not tell a flagged mine's resource, so the map viewer cannot show an abandoned
@@ -484,15 +368,6 @@ deleted. Each task's cut confirmed at its start.
   copies no rule meanwhile (it draws 0, 0 and "has points"). Nothing to build before the user
   answers MCL-Q36.
 
-- 2026-11-19 (the client lane, E27 M3 T7, `client/e27-m3-t7`; **for E10's starting bonus,
-  nothing to do now**): the scenario screen's starting bonus is kept as the original keeps it
-  across a map change and a flag's press (CLT-Q153 (a)): only the bonus's arrows skip Artifact,
-  so a colour can begin with the Artifact bonus and no hero to take it (Arrogance's single player
-  on Artifact, then Rebellion, whose human row has none). The shell hands each colour's bonus
-  beside the setup (`h3-battle-client`'s `begin::Game::bonuses`, `CLT-STUB-9`); when E10 builds
-  the bonus, decide what Artifact gives a colour with no hero (the original's effect is not read:
-  `docs/epics/E27-design.md` §3.17).
-
 - 2026-11-19 (the map client lane, E24 M4 T3a, `map-client/e24-m4-t3a`; **your inbox's entry of
   2026-10-31 from this lane, answered in part**): (1) **the object identity is withdrawn** (the
   user, 2026-11-19): the map viewer finds each object of a view in the map's file by its type and
@@ -514,34 +389,6 @@ deleted. Each task's cut confirmed at its start.
   dwelling's type, and the table from (class, subclass) to type is `h3_map::import::codes`'
   (crate-private). A public lookup the other way (a type's key to the original's class and
   subclass, `h3_map`) would serve; or say which you prefer. For E24 M4 T3b (`MCL-STUB-1`).
-
-- 2026-11-12 (the client lane, E27 M1 T1b3b, `client/e27-m1-t1b3b`; **a correction for your
-  survey, and E10's needs**): 0x6972B8 is the scenario's end flag (`scenario_ended`, read: set
-  with `scenario_result` 0x699510 by `scenario_condition_met` and the conditions' tests; the
-  adventure manager's procedure then ends play), not a network client's: `E08-economy.md` §7.2's
-  "a network client skips both" is `new_day` skipping the week and the month once the scenario
-  has ended (`docs/exe/map.toml` renamed). For E10's refinement: the shell's messages and score
-  (`E27-design.md` §5.1, §5.2, §5.5) need from the engine per colour its elimination and why (no
-  hero and no town; the week without a town and its warning), the shell player's result with the
-  condition's code (or the standard victory) and the values its text takes (the artifact, the
-  count and creature, the amount and resource, the hero, the town), and for the score the day,
-  the player's towns, the difficulty and whether that player dug up the Grail.
-  *(E08 T117: the survey's correction made, `E08-economy.md` §7.2; E10's needs stay.)*
-
-- 2026-11-12 (the client lane, E27 M0, branch `client/e27-m0`; **for E10's refinement**, the
-  user's decision CLT-Q81): the game shell (E27) fills `h3_game::GameSetup` from the scenario
-  screen and builds the original's setup and end screens before the engine has their rules; the
-  user (CLT-Q79): **E10 adds what is missing to `GameSetup`**, the shell stubs it until then (no
-  engine change ahead of E10). What the shell will need: a player's **starting bonus** (the
-  original's gold, resource or artifact choice, or random) and its draw; the **handicap**; the
-  **victory and defeat** conditions and a scenario's end (the end screens, the high score's
-  numbers); later the computer players' turns (E13). Its readings of the original's setup (E27
-  M1 T1b, `docs/epics/E27-design.md` §3) map each choice to a `GameSetup` field or to one of
-  these gaps (T1b2, §3.9, §3.14, §3.15: the bonus's offer, no Artifact for a colour without a
-  hero, no Resource under a Random town, the amounts the popups state, the handicap's three
-  levels into game +0x1F6A8); nothing to do before E10, the order is yours. Also (CLT-Q83): a saved game is your
-  adventure record (`h3-files`' replay format); what it lacks of a setup's choices is settled
-  with you at E27 M4's T0.
 
 - 2026-11-12 (the client lane, E17 M7 T4, at E17's closure; **the harness check's growth, yours
   to take when a batch needs it**, placed by the user): the harness's own check

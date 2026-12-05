@@ -25,16 +25,16 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T1c1's (`map-client/e24-m6-t1c1`, `cross-lane`): it carries sub2's
-  T2b commit (their `h3_map_view::garrison`, merged in): it merges after sub2's T2b pull request
-  (merge `master` once that one merged). Watch it until it merges.
+- **Open pull requests:** T1c1's (`map-client/e24-m6-t1c1`, `cross-lane`; built on sub2's
+  `h3_map_view::garrison`, #1443 merged): watch it until it merges.
 
 ## Recent sessions
 
 - **2026-12-05, M6 T1c1** (the PC's originals staged first; the setup's baseline only the
   light gates, `master`'s Clients run green; Wine set up, the disk check's ballast kept by a
   watcher). T1c cut with the user after checking its overlap with M7 T2b (the bars: sub2's,
-  being built: worked around and merged in from their branch). Read `garrison_dialog_create`
+  being built: worked around, merged in from their branch, then `master` after #1443; the
+  selection's frames added to their module as their note asked). Read `garrison_dialog_create`
   whole and its hover and procedure; built `h3_map_view::army` and `h3-map-view army`; the
   harness's `army`; twenty-five recordings exact once ours was given the parked pointer's hover.
 

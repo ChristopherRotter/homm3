@@ -493,13 +493,13 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-33"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): in an own town, ai_victory_town_hold 0x525200 (on Normal or above, with two heroes or more, the town not threatened, the victory condition to capture this town, a garrison hero weaker than the visitor, the visitor not the player's strongest) ends the visitor's moves, exchanges with the garrison hero and, without one, takes the garrison's better stacks and empties the garrison (survey section 3.3, quirk candidate (a)); the engine has no victory or loss conditions until E10 increment 2"
+reason = "The original's computer player (E31 T3e): in an own town, ai_victory_town_hold 0x525200 (on Normal or above, with two heroes or more, the town not threatened, the victory condition to capture this town, a garrison hero weaker than the visitor, the visitor not the player's strongest) ends the visitor's moves, exchanges with the garrison hero and, without one, takes the garrison's better stacks and empties the garrison (survey section 3.3, quirk candidate (a)); the engine has no victory or loss conditions until E10 increment 2. The emptying is survey §5.5 #26, a slip of AI-QUIRK-1 (as read, issued as dismissals, AI-Q31): built with the hold, the garrison's other stacks kept without the flag (E31 T4d2)"
 epic   = "E10"
 
 [[stub]]
 id     = "AI-STUB-34"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value) are not ported until E09 increment 7 is closed (the town's upgrade command, TownCommand::Upgrade, is its T70; the visits' gains, TWN-ONC-001, since its T67a)"
+reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value without its gold test: survey §5.5 #31, a slip of AI-QUIRK-1 built with it, the 2 000 gold a skill costs tested too without the flag, E31 T4d2) are not ported until E09 increment 7 is closed (the town's upgrade command, TownCommand::Upgrade, is its T70; the visits' gains, TWN-ONC-001, since its T67a)"
 epic   = "E09"
 
 [[stub]]

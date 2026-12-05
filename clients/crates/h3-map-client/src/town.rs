@@ -1,23 +1,31 @@
-//! `town`: the town screen's view drawn at a still of the original's (E24 M7 T2a,
-//! `docs/epics/E24-design-m7.md` §7.1, §7.2), for the comparison with the recorded stills
-//! (`h3map.py drawn`, the runbook's "The town screen's stills"): a kept live part
-//! (`clients/map/town/kept/<id>.toml`) read for its town's faction, its buildings standing and
-//! ever built and its moment; the view loaded from the town tables (`<map>/town/base.toml`,
-//! `ab.toml`) and the archives' DEFs (`h3_map_view::town::View`), its pieces checked against the
-//! ones the original held (their order, places, shown flags, frame counts and counters before the
-//! still's step, the counters after it: a difference is a failure), and the still's step drawn on
-//! a black screen, the panel left undrawn (T2b's). *Provisional* (the agent's): the command's
-//! form.
+//! `town`: the town screen drawn at a still of the original's (E24 M7 T2a, T2b;
+//! `docs/epics/E24-design-m7.md` §7.1, §7.2, §7.6, §7.7, §7.15), for the comparison with the
+//! recorded stills (`h3map.py drawn`, the runbook's "The town screen's stills"): a kept live part
+//! (`clients/map/town/kept/<id>.toml`, `h3_map_view::town::still::Still`) and its still's town in
+//! its situation (the set beside `kept/`: `set.toml`, `situations/`). The view loaded from the
+//! town tables (`<map>/town/base.toml`, `ab.toml`) and the archives' DEFs
+//! (`h3_map_view::town::View`), its pieces checked against the ones the original held (their
+//! order, places, shown flags, frame counts and counters before the still's step, the counters
+//! after it); the panel (`h3_map_view::town::panel`, the layout `<map>/layouts/town.toml`) from
+//! the still's facts, its items checked against the original's (shown, disabled, a DEF's frame, a
+//! text); a difference is a failure. Then the still's step drawn, the panel over it and the
+//! resource bar (the adventure layout's), in the original's profile, and the map's arrow cursor
+//! at the still's pointer. *Provisional* (the agent's): the command's form.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_map_view::batch::{self, Batch};
-use h3_map_view::compose::compose;
+use h3_map_view::compose::{FORMAT, compose};
+use h3_map_view::panels;
 use h3_map_view::scene::{Draw, Scene};
-use h3_map_view::town::{Buildings, Table, View, step_index};
+use h3_map_view::situation::{Situation, TownSpec};
+use h3_map_view::town::panel::{self, TownLayout};
+use h3_map_view::town::still::Still;
+use h3_map_view::town::{Table, View, step_index};
 use h3_render::Bugs;
+use h3_ui::cursor::Cursor;
 use serde::Deserialize;
 
 use crate::files;
@@ -81,21 +89,63 @@ pub fn run(options: &Options) -> ExitCode {
     }
 }
 
-/// What the command reads of a kept live part (`h3map.py`'s `town_live`).
+/// A still of the set (`<map>/town/set.toml`): its situation and its town's anchor.
 #[derive(Debug, Deserialize)]
-struct Kept {
-    /// The still's moment, ms after the opening's click.
-    at: u32,
-    /// The town's faction.
-    faction: u8,
-    /// The buildings standing (+0x150) once the screen was open.
-    standing: Vec<u8>,
-    /// The buildings ever built (+0x158).
-    every_built: Vec<u8>,
-    /// The pieces before the still's step: [building, shown, frames, counter, x, y].
-    pieces: Vec<[i64; 6]>,
-    /// Their counters after it.
-    stepped: Vec<u32>,
+struct Entry {
+    id: String,
+    situation: String,
+    town: [u8; 2],
+}
+
+/// The set's file beside the stills' `kept/`.
+#[derive(Debug, Deserialize)]
+struct Set {
+    still: Vec<Entry>,
+}
+
+/// The still's town in its situation and the screen player's (Red's) towns: the set's entry of
+/// the kept part's name (`<set>/kept/<id>.toml`, the set `<set>/set.toml`), its situation
+/// (`<set>/situations/<situation>.toml`).
+fn situation_town(kept: &Path) -> Result<(TownSpec, usize), String> {
+    let set_dir = kept
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| format!("{}: not in a set's kept/", kept.display()))?;
+    let id = kept
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| format!("{}: no still's id", kept.display()))?;
+    let read =
+        |path: PathBuf| fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()));
+    let set: Set = toml::from_str(&read(set_dir.join("set.toml"))?).map_err(|e| e.to_string())?;
+    let entry = set
+        .still
+        .iter()
+        .find(|e| e.id == id)
+        .ok_or_else(|| format!("no still `{id}` in the set"))?;
+    let path = set_dir
+        .join("situations")
+        .join(format!("{}.toml", entry.situation));
+    let situation =
+        Situation::parse(&read(path.clone())?).map_err(|e| format!("{}: {e}", path.display()))?;
+    let red = situation
+        .towns
+        .iter()
+        .filter(|t| t.owner == Some(0))
+        .count();
+    let town = situation
+        .towns
+        .into_iter()
+        .find(|t| t.at == entry.town)
+        .ok_or_else(|| format!("{}: no town at {:?}", path.display(), entry.town))?;
+    Ok((town, red))
+}
+
+/// The town screen's layout (`<map>/layouts/town.toml`).
+fn load_town_layout(map: &Path) -> Result<TownLayout, String> {
+    let path = map.join("layouts/town.toml");
+    let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    TownLayout::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The town tables of `<map>/town`.
@@ -130,7 +180,8 @@ fn listed(view: &View) -> Vec<[i64; 6]> {
 fn draw(options: &Options) -> Result<(), String> {
     let path = &options.kept;
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let kept: Kept = toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let kept = Still::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let (town_spec, towns) = situation_town(path)?;
     let still = step_index(kept.at)
         .ok_or_else(|| format!("no frame step of the opening at {} ms", kept.at))?;
     let table = load_table(&options.map)?;
@@ -139,7 +190,10 @@ fn draw(options: &Options) -> Result<(), String> {
     let mut batch = Batch::default();
     let load = |batch: &mut Batch, name: &str| -> Result<(), String> {
         let name = name.to_ascii_uppercase();
-        if batch.sprite(&name).is_some() || batch.picture(&name).is_some() {
+        if batch.sprite(&name).is_some()
+            || batch.picture(&name).is_some()
+            || batch.font(&name).is_some()
+        {
             return Ok(());
         }
         let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
@@ -156,10 +210,7 @@ fn draw(options: &Options) -> Result<(), String> {
         let group = sprite.def.groups.iter().find(|g| g.id == 0)?;
         u32::try_from(group.frames.len()).ok()
     };
-    let town = Buildings {
-        standing: &kept.standing,
-        every_built: &kept.every_built,
-    };
+    let town = kept.buildings();
     let mut view = View::load(&table, kept.faction, town, &frames).map_err(|e| e.to_string())?;
     for _ in 0..still {
         view.step(town);
@@ -179,8 +230,34 @@ fn draw(options: &Options) -> Result<(), String> {
             kept.stepped
         ));
     }
+    let tables = files::load_tables(&options.map)?;
+    let layout = files::load_layout(&options.map)?;
+    let town_layout = load_town_layout(&options.map)?;
+    let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
+    let facts = kept.panel(&town_spec, towns, &tables.map)?;
+    let (dialog, shown) = panel::panel(&town_layout, &facts.facts(), &catalogue);
+    let differences = kept.differences(&dialog, &shown);
+    if !differences.is_empty() {
+        return Err(format!(
+            "the panel's items are not the original's:\n  {}",
+            differences.join("\n  ")
+        ));
+    }
+    let date = kept.date().ok_or("no date kept")?;
+    let bar = panels::resource_bar_of(
+        &layout,
+        0,
+        kept.resources().as_ref(),
+        date,
+        &catalogue,
+        Bugs::Original,
+    );
+    let draws = draws
+        .into_iter()
+        .chain(dialog.draws(&shown, &town_layout.player_palette))
+        .chain(layout.resource_bar.draws(&bar, &layout.player_palette));
     let scene = Scene {
-        draws: draws.into_iter().map(Draw::Dialog).collect(),
+        draws: draws.map(Draw::Dialog).collect(),
         view: None,
         cycles: Vec::new(),
         flags: String::new(),
@@ -189,7 +266,22 @@ fn draw(options: &Options) -> Result<(), String> {
     for name in batch::names(&scene) {
         load(&mut batch, &name)?;
     }
-    let screen = compose(&scene, &batch, SCREEN).map_err(|e| e.to_string())?;
+    let mut screen = compose(&scene, &batch, SCREEN).map_err(|e| e.to_string())?;
+    // The cursor over it: the map's arrow, as the town screen's opening leaves it, at the
+    // still's pointer.
+    let art = &layout.cursor;
+    load(&mut batch, &art.def)?;
+    let hot = art
+        .hot
+        .get(usize::try_from(art.arrow).unwrap_or(usize::MAX))
+        .copied()
+        .unwrap_or_default()
+        .map(|h| u32::try_from(h).unwrap_or(0));
+    let cursor = batch
+        .sprite(&art.def.to_ascii_uppercase())
+        .and_then(|s| Cursor::read(s, art.arrow, (hot[0], hot[1]), FORMAT))
+        .ok_or_else(|| format!("{}: no frame {}", art.def, art.arrow))?;
+    cursor.draw(&mut screen, kept.pointer[0], kept.pointer[1]);
     let out = &options.out;
     if let Some(dir) = out.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;

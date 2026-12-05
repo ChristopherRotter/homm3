@@ -25,8 +25,8 @@
 //!
 //! *Not built here (T1c2):* the moves (view with Dismiss, merge, move or swap, split, the hero
 //! screen), the right press's creature dialog, the OK's close. *Provisional* (the agent's): the
-//! selection's frames live here until M7 T2c moves them beside the bars' drawing
-//! (`map-client-sub2`'s inbox told); both bars are the hero's owner's (the owner tests of the
+//! hover's logic lives here until M7 T2c shares it with the town screen (`map-client-sub2`'s
+//! inbox told; the selection's frames are `garrison::frames`); both bars are the hero's owner's (the owner tests of the
 //! town's logic always pass here and are not built); the town's case of the hero's last stack
 //! (the town screen's) is not built.
 
@@ -41,7 +41,7 @@ use h3_ui::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown};
 use serde::Deserialize;
 
 use crate::creature::{self, Sources};
-use crate::garrison::{self, Bar, Facts, SLOTS};
+use crate::garrison::{self, Bar, Facts, Place, SLOTS, Selection};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its two titles and the
 /// garrison logic's status texts ([`Hints`]; the exchange's and the town's selects with them).
@@ -279,6 +279,20 @@ pub enum Answer {
     Ok,
 }
 
+/// An army's slots as the bars take them: [creature, count] each, [−1, 0] an empty one.
+fn slots(army: &[Option<Stack>]) -> Vec<[i32; 2]> {
+    army.iter()
+        .map(|s| {
+            s.as_ref().map_or([-1, 0], |s| {
+                [
+                    i32::from(s.creature),
+                    i32::try_from(s.count).unwrap_or(i32::MAX),
+                ]
+            })
+        })
+        .collect()
+}
+
 /// The dialog at [`PLACE`] laid out as the executable builds it (0x5CE830, then the title), its
 /// background in the colours of `player` (the viewing player's), its bars as
 /// `garrison::show` draws them with nothing selected (their counts by `texts`), Split disabled,
@@ -377,18 +391,6 @@ pub fn layout(layout: &ArmyLayout, army: &Army, player: u8, texts: &Catalogue) -
     shown.texts.insert(TITLE, army.title.clone());
     shown.texts.insert(STATUS, String::new());
     shown.states.entry(SPLIT).or_default().disabled = true;
-    let slots = |army: &[Option<Stack>]| -> Vec<[i32; 2]> {
-        army.iter()
-            .map(|s| {
-                s.as_ref().map_or([-1, 0], |s| {
-                    [
-                        i32::from(s.creature),
-                        i32::try_from(s.count).unwrap_or(i32::MAX),
-                    ]
-                })
-            })
-            .collect()
-    };
     let (up, down) = (slots(&army.upper), slots(&army.lower));
     let crest_picture = garrison::Picture::Crest(army.owner);
     let portrait = garrison::Picture::Portrait(army.portrait.clone());
@@ -550,34 +552,24 @@ impl Open {
         }
     }
 
-    /// The selection's frames (`garrison_bar_draw`'s, both bars): in the split mode every empty
+    /// The selection's frames, both bars' (`garrison::frames`): in the split mode every empty
     /// slot's and every slot of the selected creature's but the selected one's; else the
     /// selected slot's alone.
     fn frames(&mut self) {
-        let creature = self
-            .split
-            .then(|| self.selected.and_then(|s| self.army.stack(s)))
-            .flatten()
-            .map(|s| s.creature);
         let selected = self.selected;
+        let creature = selected
+            .and_then(|s| self.army.stack(s))
+            .map(|s| i32::from(s.creature));
         for bar in [Bar::Upper, Bar::Lower] {
-            let first = bar.ids().frames;
-            for slot in 0..SLOTS {
-                let at = (bar, u8::try_from(slot).unwrap_or(0));
-                let shown = match creature {
-                    Some(c) => {
-                        Some(at) != selected && self.army.stack(at).is_none_or(|s| s.creature == c)
-                    }
-                    None => Some(at) == selected,
-                };
-                self.window
-                    .message
-                    .shown
-                    .states
-                    .entry(first + slot)
-                    .or_default()
-                    .hidden = !shown;
-            }
+            let army = slots(self.army.bar(bar));
+            let place = selected
+                .filter(|s| s.0 == bar)
+                .map(|s| Place::Slot(u16::from(s.1)));
+            let selection = match creature.filter(|_| self.split) {
+                Some(creature) => Selection::Split { creature, place },
+                None => Selection::Place(place),
+            };
+            garrison::frames(bar, Some(&army), selection, &mut self.window.message.shown);
         }
     }
 

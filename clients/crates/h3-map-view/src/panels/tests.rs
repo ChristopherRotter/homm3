@@ -213,7 +213,7 @@ fn the_resource_bar_s_amounts_and_date_by_their_keys() {
     let layout = layout();
     let kingdom = Kingdom {
         resources: [0, 7, 123, -4, 99_999, 1_000_000, 2_147_483_647],
-        date: crate::live::Date {
+        date: Date {
             month: 12,
             week: 4,
             day: 7,
@@ -452,7 +452,7 @@ fn a_button_pressed_shows_its_click_frame() {
 fn covered(quests: bool, resources: Option<[i32; 7]>, started: bool) -> crate::live::Covered {
     crate::live::Covered {
         frame: 0,
-        date: crate::live::Date {
+        date: Date {
             month: 1,
             week: 2,
             day: 3,

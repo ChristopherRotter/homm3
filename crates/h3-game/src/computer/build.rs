@@ -29,7 +29,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{CreatureTypeId, FactionId, ResourceId, Ruleset};
+use h3_content::{CreatureTypeId, FactionId, ResourceId, Ruleset, SkillId};
 use h3_contracts::{FortLevel, PlayerId, TownId};
 use h3_kernel::arith::SignedX87;
 use h3_towns::{
@@ -81,7 +81,7 @@ const HORDE_2: u8 = 24;
 const UPGRADED_HORDE_2: u8 = 25;
 
 /// The Grail's building: never valued (0x42AEE0).
-const GRAIL: u8 = 26;
+pub(super) const GRAIL: u8 = 26;
 
 /// The creature levels: an upgraded index is its level's plus 7 (`town_creatures` 0x6747B4's 14).
 const LEVELS: usize = CREATURE_INDEXES / 2;
@@ -115,6 +115,10 @@ const NECROMANCER: u16 = 9;
 const COVER: i32 = 10;
 const TUNNEL: i32 = 5_000;
 const GARRISON_SHARE: i32 = 20;
+
+/// The Necromancy skill (the hero's +0xD5), whose heroes the Amplifier raises (TWN-NEC-001):
+/// AI-QUIRK-1's fixed side of survey §5.5 #24 (AI-Q56).
+const NECROMANCY: SkillId = SkillId::from_raw(12);
 
 /// The factions of the specials (the town's +0x4): the Rampart, the Tower, the Necropolis, the
 /// Stronghold and the Fortress.
@@ -321,7 +325,7 @@ fn add_times(cost: &mut [i32], unit: &[i32], times: i32) {
 // rule: CPU-TWN-008
 fn value(site: &Site<'_>, original: u8, building: BuildingId, cost: &mut [i32]) -> i32 {
     match original {
-        CITADEL | CASTLE => castle_value(site, cost),
+        CITADEL | CASTLE => castle_value(site, building, cost),
         FIRST_HALL..=LAST_HALL => hall_value(site, original),
         SILO
         | HORDE_1
@@ -353,19 +357,53 @@ fn value(site: &Site<'_>, original: u8, building: BuildingId, cost: &mut [i32]) 
 /// The Citadel's and the Castle's value (`ai_build_castle_value` 0x42B670): from the week's fifth
 /// day, for each of the fourteen indexes with a growth above 0, one of its creature (its AI value,
 /// its cost into `cost`): one creature, not the growth the fort level adds, the Citadel and the
-/// Castle alike (survey §5.5 #23, a slip ported as read). The upgrade-town condition's 5 000 000 is
-/// `AI-STUB-31`.
-fn castle_value(site: &Site<'_>, cost: &mut [i32]) -> i32 {
+/// Castle alike (survey §5.5 #23, a slip behind AI-QUIRK-1). Without the flag (the user's fixed
+/// side, AI-Q56) the creatures `building` adds a week ([`added_growth`]) times their AI value,
+/// their cost into `cost`. The upgrade-town condition's 5 000 000 is `AI-STUB-31`.
+fn castle_value(site: &Site<'_>, building: BuildingId, cost: &mut [i32]) -> i32 {
     // stub: AI-STUB-31
     if !site.growing() {
         return 0;
     }
+    let slips = super::slips(site.rules);
+    let added = (!slips).then(|| added_growth(site, building));
     (0..CREATURE_INDEXES)
-        .filter_map(|index| index_creature(site.record, index).filter(|_| site.growth(index) > 0))
-        .fold(0_i32, |value, creature| {
-            add_times(cost, &creature_costs(site.rules, creature), 1);
-            value.wrapping_add(ai(site.rules, creature))
+        .filter_map(|index| {
+            let creature = index_creature(site.record, index)?;
+            let n = added
+                .as_ref()
+                .map_or_else(|| i32::from(site.growth(index) > 0), |added| added[index]);
+            (n > 0).then_some((creature, n))
         })
+        .fold(0_i32, |value, (creature, n)| {
+            add_times(cost, &creature_costs(site.rules, creature), n);
+            value.wrapping_add(ai(site.rules, creature).wrapping_mul(n))
+        })
+}
+
+/// What `building` adds to each of `site`'s town's indexes a week (AI-QUIRK-1's fixed side of
+/// survey §5.5 #23, AI-Q56): the growth (TWN-GRO-001, 16 bits as [`Site::growth`]) with it ever
+/// built (`h3_towns::built_with`) less without, its requirements ever built in both.
+fn added_growth(site: &Site<'_>, building: BuildingId) -> [i32; CREATURE_INDEXES] {
+    let (core, part) = (site.rules.core(), site.rules.towns());
+    let (faction, forbidden) = (site.town.faction(), site.town.forbidden());
+    let requires = site
+        .record
+        .building(building)
+        .map_or(BuildingSet::EMPTY, |b| b.requires);
+    let without = Town::new(faction, site.town.built().union(requires), forbidden);
+    let built = h3_towns::built_with(&without, part, building).unwrap_or(without.built());
+    let with = Town::new(faction, built, forbidden);
+    let growth = |town: &Town, index| {
+        i32::from(short(h3_towns::growth(
+            town,
+            part,
+            core,
+            index,
+            &site.inputs,
+        )))
+    };
+    core::array::from_fn(|index| growth(&with, index).wrapping_sub(growth(&without, index)))
 }
 
 /// A hall's value (`ai_build_hall_value` 0x42B8B0): −1 under threat; else the gold weight times a
@@ -491,7 +529,8 @@ fn upgrade_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
 /// over 10 (double precision, truncated), its Mystic Pond (17) twice the mean weight; the Tower's
 /// Lookout Tower (21) 100; the Necropolis's Necromancy Amplifier (21) 1 000 per hero of the
 /// player's on the map of the Necromancer's class (9: not the Death Knights, survey §5.5 #24, a
-/// slip ported as read), its Cover of Darkness (17) 10; under threat the Stronghold's Escape Tunnel
+/// slip behind AI-QUIRK-1; without the flag, the user's fixed side (AI-Q56), per such hero with
+/// the Necromancy skill, whom the Amplifier raises), its Cover of Darkness (17) 10; under threat the Stronghold's Escape Tunnel
 /// (17) 5 000 with a garrison hero, the Fortress's Glyphs of Fear (21) and Blood Obelisk (22) the
 /// value of the town's upper bar (`army_value` of `town_garrison_army`) over 20 (toward zero);
 /// anything else 0 (the Mage Guilds, the Tavern, the Shipyard, the Fort, the Marketplace, the
@@ -521,8 +560,25 @@ fn special_value(site: &Site<'_>, original: u8) -> i32 {
                     .and_then(|details| core.hero_type(details.hero_type))
                     .map(|kind| kind.class.raw())
             };
+            let skilled = |hero| {
+                site.state.hero(hero).is_some_and(|details| {
+                    details
+                        .skills
+                        .iter()
+                        .any(|&(id, level)| id == NECROMANCY && level > 0)
+                })
+            };
+            let slips = super::slips(site.rules);
             let mine = adventure.heroes().iter().filter(|h| h.owner == site.player);
-            let necromancers = mine.filter(|h| class(h.id) == Some(NECROMANCER)).count();
+            let necromancers = mine
+                .filter(|h| {
+                    if slips {
+                        class(h.id) == Some(NECROMANCER)
+                    } else {
+                        skilled(h.id)
+                    }
+                })
+                .count();
             AMPLIFIER.wrapping_mul(i32::try_from(necromancers).unwrap_or(i32::MAX))
         }
         (NECROPOLIS, SPECIAL_17) => COVER,
@@ -562,9 +618,10 @@ impl<'p> Purse<'p> {
 /// when a resource costs more than the stock and has no income, the market must pay it (the
 /// purchase's balance, `trades::balance`, and the affordable count, `trades::affordable`, both
 /// true; neither trades), else −1; then the value times 1 000 (32 bits: the victory's 5 000 000
-/// wraps, survey §5.5 #22) over the cost's worth at the record's weights (`weighted_cost`,
-/// truncated at each step), an integer division toward zero; 0 where the original divides by 0
-/// (a free chain, none in the shipped data).
+/// wraps, survey §5.5 #22, a slip behind AI-QUIRK-1; without the flag in 64 bits, the quotient
+/// held to 32) over the cost's worth at the record's weights (`weighted_cost`, truncated at each
+/// step), an integer division toward zero; 0 where the original divides by 0 (a free chain, none
+/// in the shipped data).
 // rule: CPU-TWN-009
 pub(super) fn score(purse: &Purse<'_>, record: &Record, value: i32, cost: &[i32]) -> i32 {
     let lacks = cost
@@ -580,7 +637,17 @@ pub(super) fn score(purse: &Purse<'_>, record: &Record, value: i32, cost: &[i32]
         return -1;
     }
     let worth = weighted_cost(&purse.weights, cost);
-    value.wrapping_mul(SCALE).checked_div(worth).unwrap_or(0)
+    if super::slips(purse.who.1) {
+        return value.wrapping_mul(SCALE).checked_div(worth).unwrap_or(0);
+    }
+    (i64::from(value) * i64::from(SCALE))
+        .checked_div(worth.into())
+        .map_or(0, held)
+}
+
+/// A 64-bit value held to 32 bits.
+fn held(value: i64) -> i32 {
+    i32::try_from(value.clamp(i32::MIN.into(), i32::MAX.into())).unwrap_or_default()
 }
 
 /// The day's build ([`choice`]): the town, the record's building, its original id and its own

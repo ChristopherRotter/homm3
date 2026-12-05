@@ -1144,6 +1144,11 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     assert!(l.drawn().gone.contains(&OBJECT));
     assert_eq!(l.hero.map(|h| h.at), Some(east));
     assert!(l.idle());
+    // E24 M5 T13 (the fifth hand test, design §5.54): the mouse hidden by the Peasants' dissolve
+    // is shown again at its end, the walk having ended at the battle (it stayed hidden).
+    let dissolving = run_start(&start, &actions, ask.at + 500);
+    assert!(dissolving.dissolving.is_some() && !dissolving.cursor().shown);
+    assert!(l.cursor().shown);
     // Its experience reaching a level: the level's dialog after the dissolve, the visit's end
     // after its close.
     let mut leveled = start.clone();
