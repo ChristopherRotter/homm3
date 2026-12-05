@@ -2125,3 +2125,51 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (TRAPS, Ownership); every `computer/` line covered; the bench step's every ai and adventure
   workload within its gate (`computer-turns-towns-36` +0.77 %). CI's full verify on the pull
   request.
+
+## T4d3 — the planning's and the search's slips (2026-12-05, increment 4)
+
+- **The questions** (AI-Q57, the user present, two rounds): T4d3 whole over a proposed cut (the
+  planning's four in `computer/`, then the search's six in `h3_adventure::search` with the bench).
+  The fixed sides of #2 (the offset held at 0, the claim at 0xFFFF), #34 (the marks' own test),
+  #56 (every Whirlpool exit 500 lower) and #74 (the open list's worst dropped, the bound kept) the
+  user's; #58 nothing to build, the user's. The other five stated as their rules: #1 the 37
+  listed classes, #75 a new day's maximum less the step, #76 the node's points as the diagonal
+  window, #78 the searched hero's owner's keys, #79 a castable sea spell.
+- **Blind re-read** (Q30, the T4d1a practice; five neutral questions on #34, #56 and #58, the other
+  seven blind-confirmed at T2i and T2i0): all three agree with §5.5. 0x431160 adds building 6's
+  cost when the town's built mask lacks bit 6 (0x4312F7 to 0x431315) and never calls
+  `town_can_buy` (#34); 0x56A400 lowers a running term by 500 per Whirlpool exit (0x56A6AF,
+  0x56A6BC), the second cost the same for every exit (#56); `pathfinder_castle_gate` relaxes the
+  gate's node at no price (0x56AA7E), a Door leg is priced 300 or 200 by mastery (0x4B298B to
+  0x4B29A6) into the cost only, while the walk spends 100 for a gate (0x4304C2) and nothing for a
+  Door (0x430AB0 writes no points but at its casts' limit) (#58).
+- **Built** (each behind the flag; `h3_game::computer` reads `slips(rules)`, the search reads it
+  once into `Search::slips`): #1 `plan::reach::claimed(class, slips)` over `LISTED` (0x660540's
+  37 entries), with `number_of` parting the Dragon Utopia (25, a bank whose levels give
+  artifacts), the Ocean Bottle (59, a message that leaves) and a Trading Post (99, a market that
+  trades resources; AB's 221 read as it) from their merged classes (the agent's mapping; faithful's
+  claims unchanged: all three past 36 or below it as before); #2 `Planner::claims`' offset
+  `max(beyond − points, 0)` and the claim `saturating_add`; #34 `walk::boats::makes_boats` (the
+  marks' test, now shared) choosing the town in `purchase` and `create` (the walk buys where the
+  plan priced); in the search (`cross-lane`): #56 `teleport.rs`' `whirled` (cumulative or 500),
+  #74 `insert`'s `open.remove(0)`, #75 and #76 `expand.rs` (the window the source's points; a new
+  day's points the maximum less the price, the flight's re-price at the maximum's window, which
+  cannot change a price that the source's points could not pay), #78 `through.rs`' keys,
+  #79 `jumps.rs`' `sea_spell` filtering the levels by `cast.fly` and `cast.water_walk` (the
+  levels themselves stay as `pathfinder_run` sets them: they also price a hero already flying
+  today). Nothing to build: #58 (AI-STUB-22's and -25's reasons name it). `POLICY_VERSION` 16.
+- **Tests** (each slip both ways): `h3-adventure`'s search fixture now has the flag in `t:faithful`
+  (`rules_by`; `fixed()` without it), so its 41 tests stay the as-read side, and five
+  `without_ai_quirk_1_` tests: the open list (the front dropped, the start still the back), a new
+  day's 1 325 after a 175 step and a 16 × 2 strip's (15, 1) at cost 1 500 with 0 left (as read
+  1 541 and 59), the gate by blue's key in mode 3 and the guard by red's in mode 4, the three
+  Whirlpool exits at −570 each, the sea spell by castability. `h3-game`: `claimed` both ways over
+  every class and `number_of`'s three new parts; the colleague's claims at 201 and 200 with a
+  0xFFFF hold (the overlay's spent points); the walk's harbour fixtures now take the flag
+  (`harbour_rules(price, slips)`: they had tested #34's fixed side unseen) and the fixed purchase
+  test (−3 020 within the treasury, −200 000 without, the walk's Build where the price counted).
+- **The workload** `computer-turns-towns-36`: 25 221 438 140 Ir against `master`'s 25 578 801 720
+  (−1.40 %, `master`'s own +0.86 % on the file's baseline): `is_explored`, `Frame::load`,
+  `Pricing::step`, `read_ahead` equal to the instruction, so the same searches; `Search::run`
+  inlined into `computer_search_as` (9.33 G to 9.01 G), `insert` +49 M. `reach-xl-144` +0.00 %.
+  Not re-baselined.
