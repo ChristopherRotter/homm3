@@ -86,6 +86,7 @@ fn flagged(id: &str) -> Found {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         ask,
         flag: Some(FLAG),

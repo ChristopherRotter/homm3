@@ -642,6 +642,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         ask: Some(Question {
             hosted: Some(0),
@@ -748,6 +749,7 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         ask: None,
         flag: None,
@@ -816,6 +818,7 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
         found: None,
         taken: None,
         event: false,
+        lists: Lists::Kept,
         blocks: None,
         ask: None,
         flag: None,

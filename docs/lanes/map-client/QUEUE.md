@@ -42,20 +42,6 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M5's follow-ups, then M8. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M5 follow-up — a visit's end redrawn item by item
-
-- **Scope:** M5's review list's addition 7 (the user at M5's closure, 2026-12-05): after a visit's
-  box the timeline draws the visiting hero's slot, the buttons and the gain's status window and
-  bar, not the original's redraws (`visit_and_update` 0x4AAAA0: `hero_list_update` (−1, 1, 0),
-  `town_list_update`, the quest log's, cast's and sleep's buttons, `status_window_choose` (1, 1,
-  1), the resource bar), because the whole dialog's redraw (`Loop::draw_lists`) empties the hint
-  the original keeps (design §5.44). Read the three updates' draws, draw those items as they do
-  with the hint kept, and use them at a visit's end.
-- **Acceptance:** the eighteen T9c2 and T9c3 sequences and `h3map.py drawn` as recorded; a test
-  of a visit whose end changes another list item.
-- **Depends on:** nothing. **Status:** queued (the user, 2026-12-05); written in full and cut with
-  the user at its start.
-
 ### E24 M5 follow-up — the battle loaded without a freeze
 
 - **Scope:** M5's review list's addition 10 and the epic's decision "No freeze for loading

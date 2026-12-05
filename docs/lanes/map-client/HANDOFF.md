@@ -16,8 +16,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   root's `target/debug`). **Hand tests** (the user, 2026-12-05; `docs/08-work-process.md`,
   "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
   before another kit. **Next** (the queue; the order the user's): M5's follow-ups (a visit's end
-  redrawn item by item; the battle loaded without a freeze; MCL-Q97's recording of the original's
-  hot-seat hand-over: done 2026-12-05, nothing replayed, design §5.50), **M8 T0**.
+  as `visit_and_update` draws it: done 2026-12-05, design §5.55; the battle loaded without a
+  freeze; MCL-Q97's recording of the original's hot-seat hand-over: done 2026-12-05, nothing
+  replayed, design §5.50), **M8 T0**.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -31,8 +32,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording: nothing replayed).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q98**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): **#1450** (`map-client/e24-m5-visit-end`, a visit's end),
-  **#1452** (`map-client/e24-mcl-q97`, MCL-Q97 recorded): watch them until they merge.
+- **Open pull requests** (2026-12-05): **#1452** (`map-client/e24-mcl-q97`, MCL-Q97 recorded),
+  **#1453** (`map-client/e24-m5-battle-load`, the battle loaded off the loop): watch them until
+  they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).

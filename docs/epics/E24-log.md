@@ -5257,6 +5257,22 @@ additions numbered with the user's answers); the epic keeps M5's summary. Queued
 visit's end redrawn item by item, the battle loaded without a freeze, MCL-Q97's recording; then
 M8 T0. The README's E24 row (`shared/e24-m5-closure`): 5/7 M.
 
+### M5's follow-up — a visit's end as `visit_and_update` draws it (2026-12-05)
+
+M5's review list's addition 7 (design §5.55). The user away at the start ("finish them all"),
+then back: the cut confirmed as read. **Read:** `visit_and_update`'s two list updates with
+(−1, 1, 0) draw every item of the dialog and show nothing; the minimap, the quest log, the
+status window and the resource bar are shown, the hint on the screen kept. Seven handlers show
+the whole screen themselves (`hero_list_update` (−1, 1, 1)): the Fountain of Youth, the Oasis,
+the Rally Flag and the Watering Hole after a first visit's box, the Magic Spring and the Magic
+Well after theirs, the Stables' movement before theirs. **Built:** `finds::Lists` and
+`Find::lists`, `Found::lists` (paint's recorded and live finds), the whole screen before or after
+the box by it, `Loop::visit_redraws` at a find's first visit's end and at `Loop::visited`, the
+cannot-move-on test's whole screen (`Loop::cannot_move_on`). **Checks:** the `h3-map-view` tests
+(a new one: a visit's end with the town's item, the quest log and the hint changed in memory),
+`h3map.py drawn` (every situation and sequence the same: the eighteen T9c2 and T9c3 sequences
+among them), `check.sh` with the originals, the scoped verify.
+
 ### MCL-Q97 — the original's hot-seat hand-over recorded (2026-12-05)
 
 M5's follow-up (the lane queue; the user's cut confirmed at the start: one sequence, play
