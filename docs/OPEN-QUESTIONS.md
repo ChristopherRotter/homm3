@@ -896,6 +896,17 @@ battles hosted so far), the opening then varied as the original's, the tracks as
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
+#### MCL-Q200 — The map's creature dialog names a stack of one by the plural (E24 M6 T1b1, a recording)
+
+The map's creature dialog takes the creature record's plural (+0x18) for its name whatever the
+stack's count (`creature_dialog_create` 0x5F3D44; recorded at T1b1 part two, `army`: a lone
+Beholder shown "Beholders"), where the battle's names its stack by the count (the singular for
+one, E17 design §12). Built as the original's (`h3_map_view::creature::of`, in both profiles).
+Options: (a) the original's everywhere; (b) the client names the stack by its count as the
+battle's dialog does, the original's behind `--bugs original` for the comparisons. **Recommended
+(b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
+slip). Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

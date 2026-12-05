@@ -119,3 +119,29 @@ in play yet (no host until T1c and T3); the recordings are part two.
   hash moved** with `master`'s #1412 (E10 T15a, the setup's bonus and handicap; the game the same:
   128 commands, day 8): re-pinned to 0xcf678062f09a28e1, the window game run again with
   `h3play.py` (its replay the script's, every view's frames read back exact).
+
+### M6 T1b1, part two — the creature dialog recorded (2026-12-04)
+
+On `map-client/e24-m6-t1b1b` (the whole of part two in one, the user's choice at its start over a
+cut in two), no engine change.
+
+- **The situations** (`h3_map_view::situation`): a hero's worn artifacts (`worn`, [slot,
+  artifact], beside the spell book) and primary skills (`map_primary`) written in the map, so the
+  engine's start and the original's hold them alike.
+- **Ours** (`h3-map-view creature`, `h3_map_client::creature`): the situation's map begun by the
+  engine in-process (the repository's packs, Complete's, faithful), Red's facts observed, the
+  dialog opened as the hero screen opens it (modal, Dismiss for more than one stack; or held), at
+  most one input (the Dismiss clicked after its hover, or morale's or luck's description held),
+  drawn alone at the creature's group and frame given; its boxes printed.
+- **The harness** (`h3map.py creature`, the runbook's "The creature dialog"; `drawn` runs its
+  `--drawn`): Red's one hero's hero screen, the frozen clock, the slot clicked twice or held right,
+  the pointer parked off it, the frozen clock stepped after each input (TRAPS: the cursor), the
+  boxes and the creature's frame read; the pixels inside the boxes compared.
+- **Recorded:** eight recordings (`clients/map/creature/set.toml`), all 0 differing, each run
+  twice (`army` again after its Beholder became one). Design §6.1, "Recorded".
+- **Settled:** the name the record's plural for any count (0x5F3D44, MCL-Q200 asked: recommended
+  the count's form in the client's profile), built as the original's; the picture's DEF and the B
+  DEFs' frames as provisioned. `h3_map_view::creature`'s provisional mark lifted.
+- **Checked:** clients `check.sh`; the map's `h3map.py drawn` (no change but the new recordings);
+  `test_h3map` (the entries, the digests).
+

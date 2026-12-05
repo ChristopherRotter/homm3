@@ -1,0 +1,11 @@
+# The map's creature dialog of a stack among others (E24 M6 T1b1; design §6.1): Red's Lorelei
+# (an Overlord, Harpies her specialty) with Harpies, a Beholder and Troglodytes, so the Dismiss
+# (an army of more than one stack) and its question; a right click's held dialog, no button.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 10, map_army = [[72, 10], [74, 1], [70, 20]] },
+    { at = [30, 30], owner = 1, class = 0 },
+]
+bonus = "gold"
+view = [0, 0, 0]
