@@ -39,25 +39,8 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
 and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 run beside
 this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`, their
 tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue keeps
-M5's follow-ups, then M8. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+M8 (M5's follow-ups done 2026-12-05). Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
-
-### E24 M5 follow-up — the battle loaded without a freeze
-
-- **Scope:** M5's review list's addition 10 and the epic's decision "No freeze for loading
-  content" (the user at M5's closure, 2026-12-05: freezes for loading content are not
-  acceptable). Since T12b play loads the battle (`Ground::load_game`, about 120 ms here) and
-  decodes its clips (`Setup::library`, 33 to 62 ms) in the window's loop at the walk's or the
-  answer's reply, so the map stops just before the hero walks (design §5.53). Move that work off
-  the loop (a thread from the reply, its result taken at the switch, the black held only while
-  it is not done), measured; look for other loads in play's loop (a view's set-up at a
-  hand-over, the record read again) and list them.
-- **Acceptance:** the window's report shows no frame late by the load at the walk's reply (the
-  kit's game under Xvfb before and after; `--measure`); the battle's start as T12b's; the drawn
-  checks as recorded.
-- **Depends on:** nothing (the client lane's `h3-battle-client` touched: `cross-lane`, the user's
-  consent at the start). **Status:** queued (the user, 2026-12-05); written in full and cut with
-  the user at its start.
 
 ### E24 M8 T0 — M8 refined with the user
 

@@ -1851,6 +1851,22 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
 - **Acceptance:** the eighteen T9c2 and T9c3 sequences and `h3map.py drawn` as recorded; a test
   of a visit whose end changes another list item.
 - **Depends on:** nothing. **Status:** queued (the user, 2026-12-05); written in full and cut with
+
+## E24 M5's follow-up, the battle loaded without a freeze, as queued (done 2026-12-05; design §5.56)
+
+- **Scope:** M5's review list's addition 10 and the epic's decision "No freeze for loading
+  content" (the user at M5's closure, 2026-12-05: freezes for loading content are not
+  acceptable). Since T12b play loads the battle (`Ground::load_game`, about 120 ms here) and
+  decodes its clips (`Setup::library`, 33 to 62 ms) in the window's loop at the walk's or the
+  answer's reply, so the map stops just before the hero walks (design §5.53). Move that work off
+  the loop (a thread from the reply, its result taken at the switch, the black held only while
+  it is not done), measured; look for other loads in play's loop (a view's set-up at a
+  hand-over, the record read again) and list them.
+- **Acceptance:** the window's report shows no frame late by the load at the walk's reply (the
+  kit's game under Xvfb before and after; `--measure`); the battle's start as T12b's; the drawn
+  checks as recorded.
+- **Depends on:** nothing (the client lane's `h3-battle-client` touched: `cross-lane`, the user's
+  consent at the start). **Status:** queued (the user, 2026-12-05); written in full and cut with
   the user at its start.
 
 ## E24 MCL-Q97's recording, as queued (done 2026-12-05; design §5.50)
