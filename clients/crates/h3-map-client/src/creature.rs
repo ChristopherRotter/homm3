@@ -201,7 +201,8 @@ pub(crate) struct Begun {
     pub hero: u16,
 }
 
-/// The situation `path`'s map written (the shipped maps read from `install`), imported and begun
+/// The situation `path`'s map written (the shipped maps and, for objects given by their DEF, the
+/// game's templates read from `install`), imported and begun
 /// by the engine with the packs of `packs` (Complete's, faithful), Red's view observed.
 pub(crate) fn begin(
     path: &Path,
@@ -210,7 +211,15 @@ pub(crate) fn begin(
 ) -> Result<Begun, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let situation = Situation::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let bytes = h3_map::writer::gzip(&crate::situation::map_bytes(&situation, install, &[])?);
+    // Its objects by their DEF need the game's templates (E24 M6 T1c1: a mine, an event).
+    let templates = if situation.needs_templates() {
+        files::templates(&files::parse_archives(&files::read_archives(install)?)?)?
+    } else {
+        Vec::new()
+    };
+    let bytes = h3_map::writer::gzip(&crate::situation::map_bytes(
+        &situation, install, &templates,
+    )?);
     let ids = PACKS.map(String::from);
     let rules = h3_files::adventure::load_rules(packs, &ids, PROFILE)
         .map_err(|e| format!("{}: {e}", packs.display()))?;

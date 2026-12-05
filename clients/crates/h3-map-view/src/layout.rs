@@ -69,6 +69,9 @@ pub struct AdventureLayout {
     /// The split dialog's assets, fonts and bar (E24 M6 T1b2, design §6.2: `split_dialog_create`
     /// 0x449790).
     pub split: h3_ui::split::SplitLayout,
+    /// The army dialog's assets and fonts (E24 M6 T1c1, design §6.3: `garrison_dialog_create`
+    /// 0x5CE830, `army_full_dialog_create` 0x5D0B40).
+    pub army: crate::army::ArmyLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

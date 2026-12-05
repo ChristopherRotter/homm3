@@ -1,0 +1,29 @@
+# Ours of each army dialog recorded (h3map.py army --record): the digest of the pixels
+# inside its box (the cursor's square at a kept pointer masked); the original's dialog
+# corner the inputs' points are from and the pointer kept (`-`: parked).
+# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`.
+guards baec9d8b627d3ba4 125,102 -
+hover-background 77d34c03f537f509 125,102 399,298
+hover-empty b61def4f4781f12f 125,102 370,260
+hover-lower 633a53d5847bccbd 125,102 308,356
+hover-ok cbb023d879298f57 125,102 556,431
+hover-portrait 56c33cfc9527aeef 125,102 182,356
+hover-split d58a92a11575e8b2 125,102 245,432
+hover-upper 1b208bad8410d5b3 125,102 246,260
+hover-upper-one cf53e6a189281f59 125,102 246,260
+last-move aa6851557a25f9b2 125,102 432,260
+last-move-down 62c7c66daa3620ac 125,102 494,356
+room b461f931a14efa27 125,102 -
+room-one af71079e9ad6d041 125,102 -
+select e737ac9bc3c70490 125,102 -
+select-move 70a3f94e3ff2b1d3 125,102 556,356
+select-move-up 149ce84c9bfaed58 125,102 494,260
+select-split-hover 14c5859b672d6a69 125,102 245,432
+select-swap bfa90d76d411d9e8 125,102 370,356
+select-swap-up a9dd3944e58a7106 125,102 246,260
+select-upper 3a70d17c1a841725 125,102 -
+select-view 5d6e0c26317c6e35 125,102 308,356
+shift-hover a51035eec41ccfac 125,102 618,356
+split-mode 3651b23eb77a7650 125,102 -
+split-mode-hover 74876f7d0e2c9028 125,102 432,260
+split-mode-swap 80d5468400d93206 125,102 246,356
