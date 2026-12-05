@@ -206,6 +206,7 @@ backpack = ["The Grail"]
 [encounter.opponent.hero]
 type = "Crag Hack"
 specialty = "skill Offense"
+name = "TWN-8-6x"
 owner = "blue"
 at = [17, 40]
 primary = [5, 5, 1, 1]

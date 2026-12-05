@@ -2,7 +2,7 @@
 
 Map file: `E09-batch-8c.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
-**Stamp `50ec07c6`.** The map's description in the scenario list starts with "Stamp 50ec07c6.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
+**Stamp `ba057afe`.** The map's description in the scenario list starts with "Stamp ba057afe.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
 
 **Difficulty: Easy.** Choose it in the scenario list before you start.
 
@@ -40,7 +40,7 @@ Map file: `E09-batch-8c.h3m`. Fill in the blanks below and keep this file; an ag
 ## TWN-8-6 — A hero carrying the Grail defeated by a hero, then hired again from a tavern (T-40, TD-48) (T-40, TD-48, TWN-GRB-002, HER-ART-004)
 
 - Red hero **TWN-8-6** (Tyris, specialty creature Cavalier): attack 1, defense 1, power 1, knowledge 1; no skills; Centaurs Axe (right hand), The Grail (backpack); no spells; army 1 Peasant
-- Opponent: Blue hero **TWN-8-6** (Crag Hack, specialty skill Offense): attack 5, defense 5, power 1, knowledge 1; no skills; no artifacts; no spells; army 10 Archangel
+- Opponent: Blue hero **TWN-8-6x** (Crag Hack, specialty skill Offense): attack 5, defense 5, power 1, knowledge 1; no skills; no artifacts; no spells; army 10 Archangel
 
 1. Red's turn, day 1. Note TWN-8-6's worn artifacts, backpack and army; TWN-8-6x's (Blue's) worn artifacts and backpack.
 2. TWN-8-6 (16, 40) attacks TWN-8-6x east of it (17, 40) with auto combat and loses. Note the battle's winner, TWN-8-6's record (owner, worn artifacts, backpack, army), its pool state, TWN-8-6x's worn artifacts and backpack, the messages.
