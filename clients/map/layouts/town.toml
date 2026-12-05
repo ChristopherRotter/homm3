@@ -1,0 +1,257 @@
+# The town screen's layout at the native resolution (E24 M7 T2b; ADR-0020 point 3): the panel below
+# the view, the town dialog's items as `town_dialog_create` 0x5C34D0 adds them (their order the
+# drawing order; docs/epics/E24-design-m7.md §7.5 to §7.7, §7.15), in h3_ui::ui's format. The view
+# above it is the town tables' (`clients/map/town/base.toml`), the resource bar the adventure
+# layout's `[resource_bar]` (`resource_bar_create` 0x558BA0 on the dialog). Loader:
+# h3_map_view::town::panel (*provisional*, M7's review list). The ids are the original's: the
+# garrison bars' fixed ones (h3_map_view::garrison), the panel's 0x93 on.
+
+# The players' colours of the pictures shown in a player's (`PLAYERS.PAL`).
+player_palette = "PLAYERS.PAL"
+
+# What a creature's number adds to give its frame in cprsmall.def and twcrport.def (their blank and
+# their unknown first).
+creature_frame = 2
+
+[panel]
+place = [0, 0]
+
+# The view's area (0x93): the town's pieces take the mouse there.
+[[panel.items]]
+kind = "area"
+id = 147
+at = [0, 0]
+size = [800, 375]
+
+# The panel's picture (0x94), in the viewing player's colours (town_screen_load: subtype 0xD).
+[[panel.items]]
+kind = "picture"
+id = 148
+picture = "townscrn.pcx"
+at = [0, 374]
+size = [800, 226]
+
+# The upper bar's crest (0x64: crest58.def, the owner's frame), its portrait (0x7A: a picture item
+# of no picture until the bar gives it the hero's large portrait) and the portrait's selection
+# frame (0x7B: twcrport.def frame 1); the lower bar's portrait (0x7C) and its frame (0x7D).
+[[panel.items]]
+kind = "def"
+id = 100
+def = "crest58.def"
+at = [241, 387]
+size = [58, 64]
+
+[[panel.items]]
+kind = "picture"
+id = 122
+picture = ""
+at = [241, 387]
+size = [58, 64]
+
+[[panel.items]]
+kind = "def"
+id = 123
+def = "twcrport.def"
+frame = 1
+at = [241, 387]
+size = [58, 64]
+
+[[panel.items]]
+kind = "picture"
+id = 124
+picture = ""
+at = [241, 483]
+size = [58, 64]
+
+[[panel.items]]
+kind = "def"
+id = 125
+def = "twcrport.def"
+frame = 1
+at = [241, 483]
+size = [58, 64]
+
+# The town list's three slots (0x9B to 0x9D: ITPA.def), then its frame (0xA3: frame 1, at the
+# third slot until the list moves it to the shown town's).
+[[panel.items]]
+kind = "def"
+id = 155
+def = "ITPA.def"
+at = [744, 430]
+size = [48, 32]
+repeat = { count = [1, 3], step = [0, 32] }
+
+[[panel.items]]
+kind = "def"
+id = 163
+def = "ITPA.def"
+frame = 1
+at = [744, 494]
+size = [48, 32]
+
+# The town's picture (0x96: itpt.def), the hall's and the fort's icons (0x9E: itmtl.def, 0x9F:
+# itmcl.def) and the income (0xA0).
+[[panel.items]]
+kind = "def"
+id = 150
+def = "itpt.def"
+at = [15, 387]
+size = [58, 64]
+
+[[panel.items]]
+kind = "def"
+id = 158
+def = "itmtl.def"
+at = [80, 413]
+size = [38, 38]
+
+[[panel.items]]
+kind = "def"
+id = 159
+def = "itmcl.def"
+at = [122, 413]
+size = [38, 38]
+
+[[panel.items]]
+kind = "label"
+id = 160
+at = [163, 434]
+size = [64, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+
+# The creature panel's eight cells (0xA4 to 0xAB: cprsmall.def, at town_creature_panel_cells
+# 0x6436E0) and their growth texts (0xAC to 0xB3) 32 below: the original adds each cell's picture
+# then its text; none overlaps another, so the two loops here draw the same.
+[[panel.items]]
+kind = "def"
+id = 164
+def = "cprsmall.def"
+at = [22, 459]
+size = [32, 32]
+repeat = { count = [4, 2], step = [55, 48] }
+
+[[panel.items]]
+kind = "label"
+id = 172
+at = [22, 491]
+size = [32, 20]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+repeat = { count = [4, 2], step = [55, 48] }
+
+# The upper bar's slots (0x65 to 0x6B: twcrport.def), their counts (0x6C to 0x72: Verd10B.fnt) and
+# their selection frames (0x73 to 0x79: twcrport.def frame 1); the lower bar's (0x7E to 0x84, 0x85
+# to 0x8B, 0x8C to 0x92).
+[[panel.items]]
+kind = "def"
+id = 101
+def = "twcrport.def"
+at = [305, 387]
+size = [58, 64]
+repeat = { count = [7, 1], step = [62, 0] }
+
+[[panel.items]]
+kind = "label"
+id = 108
+at = [305, 436]
+size = [58, 20]
+font = "Verd10B.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 2
+repeat = { count = [7, 1], step = [62, 0] }
+
+[[panel.items]]
+kind = "def"
+id = 115
+def = "twcrport.def"
+frame = 1
+at = [305, 387]
+size = [58, 64]
+repeat = { count = [7, 1], step = [62, 0] }
+
+[[panel.items]]
+kind = "def"
+id = 126
+def = "twcrport.def"
+at = [305, 483]
+size = [58, 64]
+repeat = { count = [7, 1], step = [62, 0] }
+
+[[panel.items]]
+kind = "label"
+id = 133
+at = [305, 532]
+size = [58, 20]
+font = "Verd10B.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 2
+repeat = { count = [7, 1], step = [62, 0] }
+
+[[panel.items]]
+kind = "def"
+id = 140
+def = "twcrport.def"
+frame = 1
+at = [305, 483]
+size = [58, 64]
+repeat = { count = [7, 1], step = [62, 0] }
+
+# The town list's arrows (0x98: iam014.def, 0x99: iam015.def), Split (0x9A: tsbtns.def frames 0
+# and 1) and Exit (0x7800: tsbtns.def frames 4 and 5, Enter its key: the key table's).
+[[panel.items]]
+kind = "button"
+id = 152
+def = "iam014.def"
+at = [744, 414]
+size = [48, 16]
+
+[[panel.items]]
+kind = "button"
+id = 153
+def = "iam015.def"
+at = [744, 526]
+size = [48, 16]
+
+[[panel.items]]
+kind = "button"
+id = 154
+def = "tsbtns.def"
+at = [744, 382]
+size = [48, 30]
+
+[[panel.items]]
+kind = "button"
+id = 30720
+def = "tsbtns.def"
+at = [744, 544]
+size = [48, 30]
+frames = { normal = 4, pressed = 5, disabled = 2, selected = 3 }
+
+# The status bar (0x97: TStatBar.pcx under its text) and the town's name (0x95).
+[[panel.items]]
+kind = "text"
+id = 151
+picture = "TStatBar.pcx"
+at = [7, 555]
+size = [734, 19]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[panel.items]]
+kind = "label"
+id = 149
+at = [85, 387]
+size = [147, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 0

@@ -1,0 +1,16 @@
+# The map's army dialog (E24 M6 T1c1; docs/epics/E24-design-m6.md §6.3): Red's hero below its own
+# sawmill (anchor (6, 4), entrance (5, 4)) steps up onto it: the Leave Guards dialog, the mine
+# without guards. Twelve Pikemen, seven Archers and three Griffins in slots 0 to 2. Red's town
+# out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off in
+# the fog.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12], [2, 7], [4, 3]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVMsawg0.def", at = [6, 4], owner = 0 }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

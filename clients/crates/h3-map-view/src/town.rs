@@ -345,5 +345,8 @@ pub fn step_index(at: u32) -> Option<u32> {
     }
 }
 
+pub mod panel;
+pub mod still;
+
 #[cfg(test)]
 mod tests;

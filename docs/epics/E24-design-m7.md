@@ -533,3 +533,39 @@ Castle, Rampart; `castle-space`; `castle-exit`, `castle-return`, `castle-escape`
 - **Left:** the panel (T2b); the screen over time, the outlines, fades and boxes (T2c); the
   standing set from the engine's view in play (the display pieces, the companions, the ship:
   MCL-Q300) T3's.
+
+### 7.15 The town screen's panel drawn (M7 T2b, 2026-12-05)
+
+- **Read at the items' constructions** (`town_dialog_create` 0x5C34D0, every constructor's pushes;
+  `docs/exe/map.toml`'s entry): the texts' fonts, colours and alignments (the income `smalfont`
+  colour 1 alignment 5, a cell's growth `smalfont` 4 and 1 at the cell + (0, 32), 32 × 20, a
+  slot's count `Verd10B` 4 and 2 at the slot + (0, 49), 58 × 20, the status bar `TStatBar.pcx`
+  under `smalfont` 1 and 1, the name `medfont` 1 and 0), the buttons' frames (the arrows and
+  Split 0 and 1, Exit 4 and 5), the order (the drawing order: the view's area, the panel, the bars'
+  crest, portraits and their frames, the list's slots and frame, the picture, the icons, the
+  income, the cells with their texts, the bars' slots, counts and frames, the arrows, Split, Exit,
+  the status bar, the name). The list's messages (`town_screen_list_slot`, `_update`): a slot at
+  or past the count loses its state 2 alone (its frame 0 drawn: `ITPA.def`'s empty slot), the
+  frame its state 4 (hidden) before each update; the arrows disabled (0x1000) at the top and at
+  count − 3. A bar's count is `garrison_bar_draw`'s `%d` (0x5A9E26). The Portal's cell only with
+  a creature (`dungeon-all`: the Portal standing, no creature, no cell).
+- **Ours** (*provisional*, M7's review list): the layout `clients/map/layouts/town.toml` (its
+  `[panel]` in `h3_ui::ui`'s format; `creature_frame` 2); `h3_map_view::garrison` (the bars'
+  ids and rules, `garrison::show`: shared with M6's army dialog, which lays out its own places;
+  the selection's frames T2c's); `h3_map_view::town::panel` (`panel`: `Facts` to the dialog, its
+  list's frame moved to the shown town's slot, and the items' `Shown`; the keys `map.town.income`,
+  `map.town.growth`, `map.town.portal`, `map.garrison.count`); `town::still` (a kept live part
+  and its facts: the growths, the income, the Portal's creature, the other towns' pictures and
+  the resource bar the kept items' numbers, the name and the build of the day its situation's,
+  the hall, fort and picture by the map's tables' rules; `differences` against the kept items);
+  `panels::resource_bar_of` (the adventure screen's bar for given amounts and date). The name is
+  written as it is (MCL-Q302). `h3-map-view town <kept>` draws the whole screen: the view, the
+  panel (its items checked: a difference fails), the resource bar, and the map's arrow cursor
+  (`cradvntr.def` frame 0, as the opening leaves it: the sequences' timelines read type 1, frame
+  0 from 250 ms on) at the still's pointer.
+- **Compared:** the 28 stills captured again (all as recorded); ours' panel items as the
+  original's in all 28 (a unit test and the command), ours' whole screen exact in all 28 (`drawn`,
+  its view's mask gone: the one difference at the first draw was the cursor); `drawn.txt`
+  recorded (each the original's digest).
+- **Left:** the hover, the presses, the held boxes and a stack's selection (T2c); the facts from
+  the engine's view in play (T3: the growths and the Portal's creature are no view's facts yet).

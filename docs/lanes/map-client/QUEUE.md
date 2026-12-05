@@ -34,67 +34,44 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 2026-12-03 (`MCL-STUB-17` lifted at T9c3; the entry in `QUEUE-ARCHIVE.md`). The second hand test
 (2026-12-03) cut by the user into T10a to T10d, M5 archived after them and a short third hand
 test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed). The third hand
-test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them. **M6 and M7
-run beside this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`,
-their tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue
-keeps M5's rest, then M8. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them; the fourth
+(2026-12-04) into T12, the fifth (2026-12-05) into T13. **M5 closed** 2026-12-05 at T8 (the epic's M5
+and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 run beside
+this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`, their
+tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue keeps
+M5's follow-ups, then M8. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M5 T8 — M5's closure
+### E24 M5 follow-up — a visit's end redrawn item by item
 
-- **Scope:** fresh reviewers (one per area), their findings fixed or asked, M5's review list for
-  the user, the epic's M5 archived, a hand-test kit on the user's machine (`clients/out/win/`).
-  T7b's findings left (design §5.39): a hot seat's human whose last hero another human beat
-  (Blue's day 8 of `judgement-day.window.txt`) has its cover with no "Blue's turn." box, read and
-  fixed; `MCL-STUB-17` (the Idol's and the Camp's visits told nothing) and `-18` (a walk's
-  revealed objects the map file's) kept or lifted as the review decides.
-- **Acceptance:** the exit (the epic's M5); the user's checkpoint.
-- **Depends on:** T7b (done). **Status:** kept whole by the user at its start (2026-12-01), its
-  checkpoint after the client lane's "Begin calls play" (merged, #1298). The box, the six
-  reviewers and their fixes **done** 2026-12-02 (the log's "M5 T8", design §5.40; #1308). **The
-  checkpoint** 2026-12-02 (the log's "M5 T8's checkpoint"): the kit in the user's
-  `clients/out/win/` (`m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`); the
-  hand test's findings cut into T9a to T9c by the user; the review list read (the log). T9a
-  **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted); T9b **done**
-  2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted); T9c1 to T9c3 **done**
-  2026-12-03 (design §5.43 to §5.45: `MCL-STUB-17` lifted). The second kit **built** 2026-12-03
-  (the log's "M5 T9's kit": `m5b.cmd`, `m5b-notes.txt`, `m5b/` in the user's
-  `clients/out/win/`). **The second hand test** 2026-12-03 (the log's "M5's second hand test":
-  `m5b-notes.txt`, staged; MCL-Q89 (a) and MCL-Q91 confirmed, MCL-Q90 answered): its findings
-  cut by the user into T10a to T10d; T10b (the battle's cursor) and T10d (the mouse-over's
-  marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46), T10c and T10a
-  **done** 2026-12-03 (the log's "M5 T10c", "M5 T10a", design §5.47, §5.48). The third kit
-  **built** 2026-12-04 (the log's "M5 T10's kit": `m5c.cmd`, `m5c-notes.txt`, `m5c/`, attached to
-  the session's chat as `m5c-kit.zip`; T10c's coverage gap fixed in the same pull request).
-  **The third hand test** 2026-12-04 (the log's "M5's third hand test": `m5c-notes.txt`, staged):
-  its findings cut by the user into **T11a** (the battle after a cast: its cursor, the active
-  stack's shadow, the map's options after it), **T11b** (two humans meeting: play ended at Blue's
-  attack on Red; Blue's hero hidden in Red's view), **T11c** (the battle's start and sound in
-  play: the fade-in's freeze, the map's music in the battle, the buttons' clicks) and **T11d**
-  (the map's: the attack cursor beside a guard, the options' "Return to game" delay), in that
-  order; a fourth hand test after them, then M5 archived. T11a **done** 2026-12-04 (the log's
-  "M5 T11a", design §5.49: a hero's cast's turn goes on; `cross-lane`); T11b **done** 2026-12-04
-  (the log's "M5 T11b", design §5.50: the attacker in turn through a two humans' battle; the
-  engine's `HeroSighted`, protocol v104, and a view's start with it; another human's turn seen
-  live, not played again before the cover; `cross-lane`); T11c **done** 2026-12-04 (taken whole
-  by the user at its start, one pull request; the log's "M5 T11c", design §5.51: the battle's
-  tracks decoded ahead, a decoding settled before the hand-over, a regain keeps a pending track
-  (MCL-Q95), the panel buttons' press sample, the battle's sound in the report; `cross-lane`);
-  T11d **done** 2026-12-04 (taken whole by the user, one pull request; the log's "M5 T11d", design
-  §5.52: the guarded tiles in the engine's `Moves`, protocol v109, MCL-Q37 (a) for them; a hosted
-  dialog's close drawn at once; `cross-lane`). The fourth kit **built** 2026-12-04 (the log's
-  "M5 T11's kit": `m5d.cmd`, `m5d-notes.txt`, `m5d/` in the user's `clients\out\win\`, also
-  `m5d-kit.zip`). **The fourth hand test** 2026-12-04 (the log's "M5's fourth hand test"): its
-  findings cut by the user into **T12** (one pull request, `cross-lane`): **done** 2026-12-05 (the
-  log's "M5 T12", design §5.53: a hero a walk reveals drawn at once, MCL-Q94 (a); the battle
-  loaded once, its clips decoded ahead; the cursor after a battle reported and set again).
-  The fifth kit **built** 2026-12-05 (the log's "M5 T12's kit": `m5e`). **The fifth hand test**
-  2026-12-05 (the log's "M5's fifth hand test"): two findings reproduced here (the user's rule
-  since: `docs/08-work-process.md`, "Checkpoints"), cut by the user into **T13** (one pull request:
-  the cursor after a zone's fight, a random monster's attack picture), **done** 2026-12-05 (the
-  log's "M5 T13", design §5.54); the third, MCL-Q97, to a recording of the original (below).
-  **Next:** M5's closure after T13 merges, without a sixth kit (the user): the review list's
-  additions read with the user, M5 archived, the README's E24 row (`shared/`).
+- **Scope:** M5's review list's addition 7 (the user at M5's closure, 2026-12-05): after a visit's
+  box the timeline draws the visiting hero's slot, the buttons and the gain's status window and
+  bar, not the original's redraws (`visit_and_update` 0x4AAAA0: `hero_list_update` (−1, 1, 0),
+  `town_list_update`, the quest log's, cast's and sleep's buttons, `status_window_choose` (1, 1,
+  1), the resource bar), because the whole dialog's redraw (`Loop::draw_lists`) empties the hint
+  the original keeps (design §5.44). Read the three updates' draws, draw those items as they do
+  with the hint kept, and use them at a visit's end.
+- **Acceptance:** the eighteen T9c2 and T9c3 sequences and `h3map.py drawn` as recorded; a test
+  of a visit whose end changes another list item.
+- **Depends on:** nothing. **Status:** queued (the user, 2026-12-05); written in full and cut with
+  the user at its start.
+
+### E24 M5 follow-up — the battle loaded without a freeze
+
+- **Scope:** M5's review list's addition 10 and the epic's decision "No freeze for loading
+  content" (the user at M5's closure, 2026-12-05: freezes for loading content are not
+  acceptable). Since T12b play loads the battle (`Ground::load_game`, about 120 ms here) and
+  decodes its clips (`Setup::library`, 33 to 62 ms) in the window's loop at the walk's or the
+  answer's reply, so the map stops just before the hero walks (design §5.53). Move that work off
+  the loop (a thread from the reply, its result taken at the switch, the black held only while
+  it is not done), measured; look for other loads in play's loop (a view's set-up at a
+  hand-over, the record read again) and list them.
+- **Acceptance:** the window's report shows no frame late by the load at the walk's reply (the
+  kit's game under Xvfb before and after; `--measure`); the battle's start as T12b's; the drawn
+  checks as recorded.
+- **Depends on:** nothing (the client lane's `h3-battle-client` touched: `cross-lane`, the user's
+  consent at the start). **Status:** queued (the user, 2026-12-05); written in full and cut with
+  the user at its start.
 
 ### E24 MCL-Q97 — the original's hot-seat hand-over recorded
 
@@ -121,7 +98,8 @@ is that sub-lane's to take.
   play over the server's wire: the server browser, the login, the queue in the client's window;
   next in that lane) read first, the seam with E28 agreed with the user.
 - **Acceptance:** the epic's M8 section refined; its first tasks in this queue; the log's "M8 T0".
-- **Depends on:** M5 closed (T8). **Status:** waiting (M5's closure).
+- **Depends on:** M5 closed (T8, done 2026-12-05). **Status:** ready; its order among M5's
+  follow-ups above the user's; written in full and cut with the user at its start.
 
 ## Inbox
 

@@ -54,6 +54,7 @@
 
 extern crate alloc;
 
+pub mod army;
 pub mod art;
 pub mod asks;
 pub mod batch;
@@ -66,6 +67,7 @@ pub mod director;
 pub mod draw;
 pub mod engine;
 pub mod finds;
+pub mod garrison;
 pub mod hover;
 pub mod keys;
 pub mod layout;

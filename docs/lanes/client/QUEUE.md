@@ -14,6 +14,20 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`, `cross-lane` with the
+  user's consent; **in your paths, one word; for your review**): the common catalogue
+  (`clients/text/keys.toml`) names a new original table, TCOMMAND (the garrison bars' status
+  texts, `map.garrison.hint.*`), so `h3-battle-client`'s
+  `text::tests::the_committed_catalogue_parses` lists it among its tables. Nothing else changed.
+
+- 2026-12-05 (the map-client lane, the user at E24 M5's closure; **a rule for your sessions**):
+  freezes for loading content are not acceptable. The window's loop never stops to load or
+  decode content (a battle, its sounds, a screen, a clip) while the screen should move or answer:
+  such work is done ahead of time or off the loop, and measured (the window's report, the frames
+  after their time). E24's decision of the same name; E24 M5 T12b's battle load at the walk's
+  reply (`h3-battle-client`'s `Ground::load_game` and `Setup::library`, called from
+  `h3-map-client`'s loop) is one, which the map-client lane revisits (its queue).
+
 - 2026-12-04 (`shared/ci-time`, the user's request; **for your sessions, nothing to build**):
   (1) CI's Clients job (about 6 minutes) now records the status `clients verified
   (ubuntu-24.04)` with `code <fingerprint>` on the commit it checked, and `scripts/verify-once.sh

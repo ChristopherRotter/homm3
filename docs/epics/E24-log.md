@@ -5231,3 +5231,28 @@ On `map-client/e24-m5-t13`. Design §5.54.
   arrow at once and the move cursor over the map; `avwattak.def`'s frames 0 and 1 the Pikemen,
   10 and 11 the Royal Griffins. **Checks:** `check.sh` with the originals (every gate, coverage
   100 %), `h3map.py drawn` (56 situations and every sequence the same), the scoped verify, `check-lane`.
+
+### M5's closure (2026-12-05)
+
+T13 merged (#1442); the user's hand-test rule merged (#1436). No sixth kit (the user: T13's fixes
+verified in the sandbox). **The review list** (the archive's "M5's review list"): its items up to
+T8's read at T8's checkpoint; T11b's, T11c's and the closure's additions 1 to 10 (T9 to T12's
+*provisional* choices not listed at their tasks) accepted by the user, 7 to 10 after more
+context:
+- **7** (a visit's end redraws the visiting hero's slot, the buttons and the gain's status window
+  and bar, not the original's item-by-item updates, which keep the hint our whole redraw
+  empties): accepted, the redraw item by item queued.
+- **8** (the Magic Spring's and the Sirens' numbers without Intelligence and Learning): accepted:
+  those are Part A's, the recordings' situations only; play's numbers are the engine's
+  (`SetSpellPoints`, `GainExperience`).
+- **9** (a hero a walk reveals drawn from the walk's first step, facing right): accepted on the
+  condition that the engine's lanes know it rests on MCL-Q39 (a) and MCL-Q58 (a): notes in the
+  adventure and server lanes' inboxes.
+- **10** (the battle loaded and its clips decoded in the window's loop at the walk's reply):
+  accepted for now, to be revisited: **freezes for loading content are not acceptable** (the
+  user; the epic's decision "No freeze for loading content"; the client lane's inbox told).
+
+M5's section and review list moved to `E24-archive.md` (verbatim but the task line's end, the
+additions numbered with the user's answers); the epic keeps M5's summary. Queued after it: the
+visit's end redrawn item by item, the battle loaded without a freeze, MCL-Q97's recording; then
+M8 T0. The README's E24 row (`shared/e24-m5-closure`): 5/7 M.
