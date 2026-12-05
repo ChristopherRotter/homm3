@@ -31,12 +31,13 @@
 //!   v101), whose legal listing names each affordable upgrade with its target; nothing here sends
 //!   it.
 //!
-//! *Provisional* until T1b1's recordings, each the battle's behaviour: the name by the stack's
-//! count, the singular for exactly one; the creature's picture its battle DEF (the battle's asset
-//! tables); morale's and luck's frames the B DEFs' (CLT-Q36: the layout's `morale_frames` and
-//! `luck_frames`). *The host's:* the creature's steps (`h3_ui::stats::Steps`, as the battle's
-//! `Open` holds them) and the buttons disabled for a current player not human at this computer
-//! (0x5F47F0).
+//! - **Recorded** (T1b1 part two, `h3map.py creature`: eight recordings over the original's hero
+//!   screen, each exact): the name the plural for any count (the record's +0x18, 0x5F3D44; the
+//!   battle's by the count: MCL-Q200), the creature's picture its battle DEF (the battle's asset
+//!   tables), morale's and luck's frames the B DEFs' (CLT-Q36: the layout's `morale_frames` and
+//!   `luck_frames`), the descriptions' boxes, the Dismiss's question, the held dialog.
+//!   *The host's:* the creature's steps (`h3_ui::stats::Steps`, as the battle's `Open` holds them)
+//!   and the buttons disabled for a current player not human at this computer (0x5F47F0).
 
 use alloc::format;
 use alloc::string::String;
@@ -62,6 +63,9 @@ use h3_view::tables::Tables;
 
 /// The dialog's place on the hero screen (`hero_screen_proc` 0x4DDA3F: (119, 20)).
 pub const HERO_SCREEN: [i32; 2] = [119, 20];
+
+/// A count whose form is the plural (the name's fallback, [`of`]).
+const PLURAL: i64 = 2;
 
 /// The dismissal's question's key (GENRLTXT 13).
 pub const QUESTION: &str = "stats.dismiss";
@@ -326,10 +330,14 @@ pub fn of(
     let shots = i32::from(creature.shots);
     let health = i32::try_from(now.health).unwrap_or(i32::MAX);
     Some(Stats {
-        name: catalogue.text(
-            &format!("creature.{number}"),
-            &Args::new().count(i64::from(stack.count)),
-        ),
+        // The plural whatever the count (the record's +0x18, `creature_dialog_create` 0x5F3D44;
+        // the battle's by the count: MCL-Q200), the pack's own form for a count of many when it
+        // has no `_other`.
+        name: catalogue
+            .known(&format!("creature.{number}_other"), &Args::new())
+            .unwrap_or_else(|| {
+                catalogue.text(&format!("creature.{number}"), &Args::new().count(PLURAL))
+            }),
         def: entry.def.clone(),
         town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         count: stack.count,

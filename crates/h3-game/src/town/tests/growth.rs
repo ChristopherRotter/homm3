@@ -243,6 +243,24 @@ fn a_towns_inputs_are_its_owners_share_its_visitors_legion_and_its_owners_dwelli
     );
 }
 
+/// TWN-GRO-001: each of the owner's dwellings counts, two of the same first creature two: red
+/// flags the second hut too, so each of red's towns counts two at the imps' index.
+// covers: TWN-GRO-001
+#[test]
+fn an_owners_dwellings_of_one_creature_each_count() {
+    let rules = rules([1, 0, 0]);
+    let mut setup = setup(&rules);
+    let neutral_hut = (setup.map.objects.iter())
+        .position(|o| o.anchor == Pos::new(0, 2, 0))
+        .unwrap();
+    setup.map.objects[neutral_hut].owner = Some(RED);
+    let game = built(&rules, &setup);
+    let inputs = crate::town::growth::inputs(&game, &rules);
+    assert_eq!(inputs[0].dwellings[0], 2);
+    assert_eq!(inputs[1].dwellings[0], 0);
+    assert_eq!(inputs[2].dwellings[0], 2);
+}
+
 // covers: TWN-GRO-001, TWN-GRO-003, GAM-CAL-002
 #[test]
 fn every_town_grows_its_week_on_the_week_s_first_day_a_neutral_one_half() {

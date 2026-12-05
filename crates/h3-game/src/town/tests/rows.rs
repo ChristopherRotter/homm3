@@ -642,3 +642,31 @@ fn a_town_s_views_show_its_garrison_hero_s_army_and_its_mark() {
     assert_eq!(seen.garrison.army.as_deref(), Some(&[][..]));
     assert!(!seen.owner_facts.unwrap().garrison_hero);
 }
+
+/// GAM-END-001 with a garrison hero on the map: a player with no town and no hero is out at the
+/// check even while another player's hero stands in a town's garrison (the check reads every
+/// garrison hero's owner, as it reads the heroes on the map). Blue holds no town (T1 neutral) and
+/// no hero; red's hero enters T0's garrison, and that command's check defeats blue.
+// covers: GAM-END-001
+#[test]
+fn a_garrison_hero_keeps_only_its_own_player_in_the_game() {
+    let rules = rules();
+    let mut setup = setup(&rules);
+    setup.map.objects[1].owner = None;
+    setup.heroes.retain(|hero| hero.owner == RED);
+    let mut game = game(&rules, &setup, vec![]);
+    assert_eq!(game.defeated(BLUE), None);
+    let events = run(&rules, &mut game, RED, heroes(T0, TownHeroChange::Enter)).unwrap();
+    assert!(
+        game.adventure()
+            .heroes()
+            .iter()
+            .all(|hero| hero.owner != BLUE)
+    );
+    assert_eq!(game.adventure().town_heroes().len(), 1);
+    assert!(events.contains(&GameEvent::PlayerDefeated {
+        player: BLUE,
+        why: crate::DefeatReason::NoHeroNoTown,
+    }));
+    assert_eq!(game.defeated(RED), None);
+}

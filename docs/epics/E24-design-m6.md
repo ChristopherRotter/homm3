@@ -23,7 +23,8 @@ differs as follows.
   held (`dialog_show_held`), a left click runs it (`creature_dialog_run` 0x5F47F0).
 - **The frame:** `CrStkPU.pcx` (0, 0, 298 × 311) in the **viewing player's** colours
   (`viewing_player` 0x4CEA20, 0x5F3D04; the battle's: the controlling hero's owner's); the name
-  (203) at (20, 21, 258 × 19), the picture (0x5F5060).
+  (203) at (20, 21, 258 × 19): the creature record's **plural** (+0x18, 0x5F3D44) whatever the
+  count (the battle's by the count; MCL-Q200); the picture (0x5F5060).
 - **The numbers:** a copy of the creature's record goes through `hero_bonuses_to_stack` 0x4E6120
   when a hero is given (0x5F3E11); each line shows the record's own value and the copy's: attack
   (+0x54), defense (+0x58), shots (the copy's alone, a shooter's), damage (the copy's, with the
@@ -61,5 +62,16 @@ differs as follows.
   buttons are disabled for a current player not human at this computer (0x5F47F0).
 - **Ours (T1b1 part one):** the facts from the engine (`HeroInfo::facts`, GAM-HER-004, -005); the
   dialog `h3_ui::stats::Form::Map`; the builder `h3_map_view::creature` (`of`, `open`, the Dismiss
-  question); the hot seat's `facts` from `observe`. Provisional until the recordings: the name by
-  count, the picture's DEF, the B DEFs' frames on the map.
+  question); the hot seat's `facts` from `observe`.
+- **Recorded (T1b1 part two; the runbook's "The creature dialog"):** eight recordings over the
+  original's hero screen (`clients/map/creature/set.toml`), the host's pixels masked: a stack
+  alone (the ability text), one of three (the Dismiss; a lone Beholder: the plural), the Dismiss's
+  question (a yes/no box at (240, 204), 320 × 192), a right click's held dialog (neither button),
+  the specialty's creature with the map's primary skills and five artifacts (attack 6(11), speed
+  6(10), health 14(15)), a creature not the specialty's, and morale's and luck's descriptions held
+  (style 4 at (176, 108), 448 × 384); each **exact** (0 pixels) against ours from the engine's
+  facts (`h3-map-view creature`). Settled: the name the plural (MCL-Q200), the picture the battle's
+  DEF, morale's and luck's frames the B DEFs' (values 0, +1, +2 seen). On the hero screen the slot
+  is clicked twice (the first selects it); the status line keeps the hint of the item last
+  hovered (the Dismiss's under its question). The creature steps from group 2's frame 0 as the
+  loop runs (item 201: group +0x38, frame +0x34).

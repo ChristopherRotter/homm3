@@ -1,0 +1,66 @@
+# The map's creature dialog over the original's hero screen (E24 M6 T1b1 part two; design §6.1;
+# the runbook's "The creature dialog"): each a situation of this folder (Red's one hero), the
+# stack in `slot` of its army opened on its hero screen as `open` says (`left`: two clicks, the
+# modal dialog; `right`: held), then `press` (`dismiss`: its question; `morale`, `luck`: a right
+# press held on the picture, its description); `differing` the pixels inside the boxes ours draws
+# otherwise (recorded). drawn.txt holds ours' digests (`h3map.py creature --record`).
+
+[[dialog]]
+id = "one"
+situation = "creature-one"
+slot = 0
+differing = 0
+why = "A stack alone: no Dismiss, the ability text; the name by its count, the picture, morale's and luck's B DEFs."
+
+[[dialog]]
+id = "army"
+situation = "creature-army"
+slot = 1
+differing = 0
+why = "A stack of one among three: the name singular, the Dismiss on Box46x32.pcx, no ability text."
+
+[[dialog]]
+id = "dismiss"
+situation = "creature-army"
+slot = 0
+press = "dismiss"
+differing = 0
+why = "The Dismiss clicked: \"dismiss this army?\" (GENRLTXT 13), a yes/no box over the dialog."
+
+[[dialog]]
+id = "held"
+situation = "creature-army"
+slot = 2
+open = "right"
+differing = 0
+why = "A right click's dialog held: neither button, the ability text."
+
+[[dialog]]
+id = "artifacts"
+situation = "creature-artifacts"
+slot = 0
+differing = 0
+why = "The specialty's creature with the hero's attack and defense, speed and health artifacts."
+
+[[dialog]]
+id = "artifacts-other"
+situation = "creature-artifacts"
+slot = 1
+differing = 0
+why = "A creature not the specialty's: the artifacts alone."
+
+[[dialog]]
+id = "morale"
+situation = "creature-artifacts"
+slot = 0
+press = "morale"
+differing = 0
+why = "Morale's description held: the Badge and Lorelei's Leadership; two alignments cost nothing."
+
+[[dialog]]
+id = "luck"
+situation = "creature-artifacts"
+slot = 0
+press = "luck"
+differing = 0
+why = "Luck's description held: the Clover."

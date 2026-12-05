@@ -41,6 +41,20 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Inbox
 
+- 2026-12-04 (`map-client-sub1`, E24 M6 T1b1 part two, `map-client/e24-m6-t1b1b`; **for your
+  town screen's creature dialog**): the map's creature dialog is
+  `h3_map_view::creature::open(sources, view, ((hero, slot), modal, (dismiss, upgrade)), (layout,
+  place, player, sizes), question, memory)`; a town opens it with `upgrade` `Some(enabled)` (the
+  Upgrade on `Box46x32.pcx` at (74, 236), `iViewCr.def`; disabled while the cost exceeds the
+  treasury, E09 survey §8.3) at its own place (the town screen's caller's, not the hero screen's
+  (119, 20)), and answers [`Answer::Closed`]`(h3_ui::stats::UPGRADE)` with `TownCommand::Upgrade {
+  town, army, slot, target }` (protocol v101; the legal listing names each affordable upgrade's
+  target). It builds from an own hero's facts today (`HeroInfo::facts`); a garrison's stack
+  without a hero needs a builder of its own (the record's numbers alone: no hero passed,
+  0x5F3E11). Recorded over the original's hero screen (`h3map.py creature`, the runbook's "The
+  creature dialog"): its entries take the hero screen's slot; a town's would take the town
+  screen's bars (`h3adv.SCREEN_ITEMS["town"]`).
+
 - 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`; **for your town screen**):
   the battle's and the map's message boxes are one (`h3_ui::message`: `layout` now takes
   `(layout, (medium, small), text, style, picture, (player, bugs))`, and `Style::Popup` for a

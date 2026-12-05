@@ -1,0 +1,13 @@
+# The map's creature dialog with a hero's artifacts and specialty (E24 M6 T1b1; design §6.1):
+# Red's Lorelei (Harpies her specialty: their speed +1) with the map's primary skills, the Cape of
+# Velocity, the Necklace of Swiftness and the Ring of Vitality (speed, health), the Badge of
+# Courage and the Clover of Fortune (morale, luck), and an army of two alignments (Harpies and
+# Pikemen): the numbers with the hero's, morale's and luck's descriptions with their sources.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 10, map_army = [[72, 10], [0, 25]], map_primary = [5, 3, 1, 1], worn = [[1, 99], [2, 97], [6, 94], [9, 49], [10, 46]] },
+    { at = [30, 30], owner = 1, class = 0 },
+]
+bonus = "gold"
+view = [0, 0, 0]

@@ -19,6 +19,16 @@ the original data are not needed (the survey's addresses are in the map).
 
 ## Inbox
 
+- 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
+  `shared/ci-time`; **for your review, nothing to do**): three tests in `h3-game`'s town tests
+  that cover what only `h3-map`'s and `h3-sim`'s play tests covered so far, now that the coverage
+  gate runs only the logic crates' (and two packs') tests: `growth.rs`
+  `an_owners_dwellings_of_one_creature_each_count` (two owned huts of one creature),
+  `portal.rs` `a_build_beside_a_standing_portal_draws_nothing` (`at_build` with `had`), `rows.rs`
+  `a_garrison_hero_keeps_only_its_own_player_in_the_game` (GAM-END-001's check reading another
+  player's garrison hero). A logic region that only an adapter crate's tests reach now fails
+  coverage: cover it in the logic crates' tests.
+
 - 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
   AI-Q55; **for your review, nothing to do**): `town/merchants.rs` gains
   `AdventureState::artifact_banned(artifact)` (public: the scenario's bans as the merchants' marks
