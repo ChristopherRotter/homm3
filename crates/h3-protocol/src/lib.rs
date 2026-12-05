@@ -391,7 +391,11 @@ pub mod wire;
 /// v109 (E24 M5 T11d, the map-client lane's, `cross-lane`; MCL-Q37 (a) for the guarded tiles):
 /// `wire::game::Moves::guarded` names the reachable tiles a monster guards (ADV-MON-005) by their
 /// nodes, read with `Moves::guarded_tiles`: the original's cursor shows the attack over them.
-pub const PROTOCOL_VERSION: u32 = 109;
+/// v110 (E10 T15c, the adventure lane's, `cross-lane`; E10's increment 3's design note §46,
+/// §49): each player's handicap and drawn starting bonus, `wire::game::Player::handicap` and
+/// `bonus` (`wire::game::Handicap`, `StartBonus`; GAM-HCP-001, GAM-BON-001 to -004), public, as
+/// the original's in-play scenario information; set when the game is built, a fold keeps them.
+pub const PROTOCOL_VERSION: u32 = 110;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

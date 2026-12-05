@@ -25,6 +25,8 @@ fn a_player_observes_the_public_facts_and_the_map_as_it_sees_it() {
                 acting: true,
                 human: true,
                 defeated: None,
+                handicap: Handicap::None,
+                bonus: None,
             },
             PlayerView {
                 colour: 1,
@@ -32,6 +34,8 @@ fn a_player_observes_the_public_facts_and_the_map_as_it_sees_it() {
                 acting: false,
                 human: true,
                 defeated: None,
+                handicap: Handicap::None,
+                bonus: None,
             },
         ]
     );
