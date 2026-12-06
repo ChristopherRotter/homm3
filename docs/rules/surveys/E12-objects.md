@@ -339,6 +339,254 @@ end to end (1).
 
 ## 2. The information objects and the four information spells
 
+Read by the family (b) sub-agent (E12 T1, 2026-12-06). The path: the human player's visit
+(`visit_object` 0x4A84F0: class 15 case 13 at 0x4A8CAC, 27 case 20 at 0x4A8E8C, 37 case 29 at
+0x4A923A), the cast (`adventure_spell` 0x41C490, E08 T137a) and the readers of its fields (the
+popups, the world view); the computer's by pointer only (E31).
+
+### 2.1 Findings in short
+
+- **The Eye of the Magi (27)** is an entered object (not in the classes visited from beside,
+  `object_classes_not_entered` 0x63AA58; D-96) whose visit only shows a human a message: no mark,
+  no reveal; the computer's visit does nothing.
+- **The Hut of the Magi (37)**, at every visit by either player kind, reveals radius 10
+  (`reveal_disk`, ADV-FOG-002's shape) around **every Eye on the map, both levels** (no link by
+  subclass), for the visitor's team; no mark, so every visit repeats it.
+- **The Cover of Darkness (15)**, at every visit by either kind, hides radius 20 around its
+  entrance, on its level, from **every team but the visitor's** (the tiles become unexplored);
+  then every player's owned heroes, towns, mines, Lighthouses, dwellings, garrisons
+  and Shipyards re-reveal around themselves (`reveal_owned`). No mark, no owner, no day limit.
+  It is the Necropolis building's rule (TWN-COV-001, built) at a visit instead of each day.
+- **Visions (2)** sets the hero's day level to the cast's mastery (0 to 3, overwritten by a
+  later cast), cleared at the new day; a Rogue (143) in the army makes it 3 for as long as it
+  stays. Reach: the spell's effect for the level (1, 1, 2, 3) × Power (1 to 99), at least 3, same
+  level, dx² + dy² **strictly below** r². What it raises, by the viewer's **own** heroes:
+  a monster's popup at any level (the screen's selected hero only): the exact count and its answer
+  (fight, flee, join, join for the price); another hero's at level ≥ 2: the exact quick view; a
+  town's or garrison's at 3: the top level (TWN-VEW-003, ADV-GAR-006 already built for the Rogue).
+- **Disguise (4)** sets the day level likewise (no Rogue). The hero's quick view then shows every
+  stack as the army's most valuable type (AI value), the counts real (levels 0, 1) or 0
+  (Advanced); Expert: as the most valuable creature of the owner's starting faction, counts 0.
+  **No viewer test**: the owner's team sees it too (D-97). Until the new day.
+- **View Earth (3) and View Air (5)** open the world view once (a screen; the cost after it): the
+  symbols of unexplored objects of the kinds by mastery, **in their owners' colours**. Earth: piles;
+  Advanced + mines; Expert + the terrain. Air: artifacts (not Spell Scrolls); Advanced + heroes;
+  Expert + towns. **Nothing lasts**: no explored tile changes.
+- **The computer** never reads Visions or Disguise (every read of hero +0x10E and +0x129 is the
+  cast's, the record copies', the save's or a popup's); its map casts are the walk's (E31).
+
+### 2.2 The reading
+
+**The Hut** (case 37, read whole to 0x4A940B): a human's message (ADVEVENT 61); the hero stopped
+(`adventure_hero_stop`); for each level, column and row, a tile whose class (+0x1E) is 27 with
+the entrance bit (+0xD 0x10): `reveal_disk(x, y, level, current player, 10, 0)` (0x4A933B), then
+for a human only the view centred on it, the minimap and a 2 000 ms wait; the view restored. No
+tile word, no hero bit, no team mark written. `reveal_disk` sets the bits of the player's team
+(game +0x1F879): one explored layer per team, as E10 built it.
+
+**The Eye** (case 20, 0x4A8E8C): a human gets ADVEVENT 48; a computer goes to the no-visit case
+0x4AA7CE. Its class is not in 0x63AA58, so it is entered like every class without the flag
+(E08-objects §2.1; the harvested `object_not_entered` agrees).
+
+**The Cover** (`visit_hide_area` 0x4A14B0, read whole; args the tile, the packed position, the
+human flag): a human's ADVEVENT 31; a network game's message; `hide_disk(x, y, level, current
+player, 20)` at the visited position (0x4A1570); `reveal_owned` 0x4C7C50 (0x4A157B); the view
+redrawn. `hide_disk` (E09 T62) keeps only the bits of the player's team. `cover_of_darkness_hide`
+0x4C7BA0 is the **Necropolis building's** day (E09's TWN-COV-001), not this object's.
+`covered_view_redraw` 0x4CA5B0 and `covered_view_new_week` 0x4CA840 (the epic's inputs) are the
+screen's cover between turns (E24).
+
+**Visions.** The cast (0x41C551): +0x129 = the mastery, GENRLTXT 66 to a human, the cost.
+`hero_visions_level` 0x4E5DE0 and `hero_visions_reach` 0x4E5E10 (E09's readings) have four
+callers, all popups:
+- `hero_popup` 0x416590 (read to the quick view's call): the best level among the shown
+  player's heroes reaching the target's tile; the quick view's level 2 for the viewer's team,
+  that best ≥ 2 or the debug flag; else 1. `town_popup` 0x4167A0, `garrison_popup` 0x416F80: the
+  same best, the top level at 3 (E09, E08 T108a1).
+- `monster_popup` 0x417150 (read to 0x41733F): only the **screen player's selected hero**
+  (`game_screen_player` +4): in reach with a level ≠ −1 (or the debug flag), the answer by the
+  visit's thresholds (`monster_visit_decision` 0x4A7740's: the aggression against the power step
+  `monster_popup_power_step` 0x4A76C0 + Diplomacy + sympathy; join free at ≤ Diplomacy + sympathy
+  + 1, for gold at ≤ 2 × Diplomacy + sympathy + 1, flee unless it never flees or equals the sum),
+  the price the gold cost × the count; but **without the visit's Easy raise** of a human's
+  Diplomacy (0x4A787E: +1, at most 3; A-70). Else the ordinary popup (not read).
+
+**The quick view** (`hero_displayed_army` 0x52EAD0, read at its level and army parts; callers
+`hero_popup` and, at level 2 for the own heroes, the hero and town screens 0x4DE31C, 0x5D40A9,
+0x5D4126): level ≥ 2 adds the four primary skills, the spell points (+0x18), morale and luck;
+level ≥ 1 the army: Disguise (+0x10E) −1 or above 2 keeps the types, 0 to 2 takes the most
+valuable type (creature +0x40) of the stacks (0x52EF95: the empty-slot test compares the slot's
+index, not its type, A-71), 3 the most valuable creature (descending ids, first on a tie) whose
+faction is the owner's chosen faction (game +0x1F6B0; creatures 0 to 144, an RoE game 0 to 117
+with the elementals factionless); every non-empty slot shows that type; the count is 0 when
+Disguise ≥ 2; at level 2 the count as a number (thousands with `k` from 10 000), at level 1 its
+size word.
+
+**The world view** (`view_world_run` 0x5FBF90, read whole; args the spell, the mastery): six flags
+cleared, then View Earth sets `view_world_resources` 0x6AAB79, from Advanced
+`view_world_mines` 0x6AAB68, at Expert `view_world_terrain` 0x6AAB78; View Air
+`view_world_artifacts` 0x6AAC08, from Advanced `view_world_heroes` 0x6AAC30, at Expert
+`view_world_towns` 0x6AAC14 (the V key: none). `view_world_symbol` 0x5F80E0 (read whole): an
+entrance tile of class 5 or 65 to 69 (artifact), 34 or 70 (hero), 53 (mine; 220 loads as 53), 76
+or 79 (pile), 77 or 98 (town) is drawn when the viewer explored it (`tile_vision_word`) or its
+kind's flag is set; `view_world_symbol_draw` 0x5F73B0: the frame plus 19 × the owner (neutral the
+last block), never which hero, faction or amount. At Expert Earth `view_world_cell_draw` 0x5F82E0
+(one slice, 0x5F84C3) draws an unexplored cell's decoration; six sibling drawers test the flag
+(not read). The minimap is drawn once after with the mines, heroes and towns flags; no world view
+function calls `reveal_disk`.
+
+**The day.** `new_day` (E08 §4.3) sets +0x10E and +0x129 to −1 for every hero; nothing else but
+the casts writes them.
+
+**Not read:** the quick view's layout; `creature_quantity_word` of 0; the six terrain drawers;
+the ordinary monster popup; the network messages; Expert Disguise for a colour with no chosen
+faction; the hints of 15, 27, 37 (`object_popup_text`).
+
+### 2.3 The census
+
+Over the 160 shipped maps (the throwaway counter; §0's totals confirmed):
+
+| Version | Maps | Eyes / maps | Huts / maps | Covers / maps |
+|---|---|---|---|---|
+| RoE | 49 | 58 / 16 | 32 / 15 | 24 / 14 |
+| AB | 55 | 51 / 18 | 30 / 17 | 61 / 27 |
+| SoD | 56 | 64 / 12 | 44 / 12 | 20 / 9 |
+
+- **Every** Eye, Hut and Cover has subclass 0, no body, one visitable tile, one picture each
+  (`AVXeyem0`, `AVXhutm0`, `AVXcovr0`): VCMI's subclass link changes nothing shipped.
+- Eyes per Hut map: 1 to 11 (3 on 14 maps). **A Hut without an Eye:** `Titans Winter` (2 Huts:
+  their visit reveals nothing). **Eyes without a Hut:** `Noahs Ark` (7), `Treasure Hunt`,
+  `Vial of Life` (1 each). Underground: 31 Eyes, 20 Huts, 19 Covers; 12 Eyes lie on a level with
+  no Hut (the Hut crosses levels).
+- Covers by map size: S 11, M 15, L 16, XL 8 maps.
+- **The spells' sources** are E08-spells §1.3's: Spell Scrolls View Earth 5, View Air 10; Pandora's
+  Boxes and events Visions 7, Disguise 2, View Earth 2; one placed hero's Disguise; Ayden's View
+  Earth; each banned on 2 maps; besides the mage guilds. **Rogues:** 7 wandering stacks on 5 maps,
+  no placed hero's army.
+- The generator places none of the three (E14's survey names none).
+
+### 2.4 VCMI 1.7.5 and the wiki
+
+VCMI 1.7.5 (`CGMagi`, `config/objects/coverOfDarkness.json` with `Rewardable::Interface` and
+`CGameHandler::changeFogOfWar`, `config/spells/adventure.json`, `CGHeroInstance::hasVisions`,
+`CGameInfoCallback::getHeroInfo`/`getTownInfo`, `CGCreature::getPopupText`, `ViewWorldEffect`)
+and the wiki
+([Hut of the Magi](https://heroes.thelazy.net//index.php/Hut_of_the_Magi),
+[Eye of the Magi](http://heroes.thelazy.net/index.php/Eye_of_the_Magi),
+[List of adventure map objects](https://heroes.thelazy.net/index.php/List_of_adventure_map_objects),
+[Visions](https://heroes.thelazy.net/index.php/Visions),
+[Disguise](https://heroes.thelazy.net/index.php/Disguise),
+[View Earth](https://heroes.thelazy.net/index.php/View_Earth),
+[View Air](https://heroes.thelazy.net/index.php/View_air), retrieved 2026-12-06) **agree** on: the
+Hut's radius 10 around "all" Eyes, every visit; the Cover's radius 20 for "non-allied players",
+VCMI sparing what a player's own objects see (`reveal_owned`); Visions' radius (×1, ×2, ×3 Power,
+at least 3, strict), monsters with the join answer, heroes from Advanced, towns at Expert, the
+Rogue as Expert, one day; Disguise's levels (VCMI's code is the reading's; wiki "longest owned
+town"); the views' kinds, owners (`ObjectPosInfo`), unexplored only, no Spell Scrolls (wiki).
+
+**Differences:**
+- **D-96, the Eye entered or visited from beside.** Reading: entered (0x63AA58 lacks 27). VCMI:
+  `blockVisit` (visited from the neighbouring tile). Wiki: silent. Impact: whether a hero ends on
+  the Eye's tile (173 Eyes, 46 maps), a path's stop. Recommendation: the reading. Batch row
+  **MOB-1-3**: a hero ordered onto an Eye: on its tile after the message, or beside it.
+- **D-97, Disguise towards the owner's team.** Reading: no viewer test; an ally's level 2 view is
+  disguised (counts 0 from Advanced). VCMI: enemies only. Wiki: "from enemy players". Impact: team
+  games' knowledge of an ally's army (E10 shows it exact, `HeroStackSeen`). Recommendation: the
+  reading for allies; the owner keeps its true army (its own view, ADV-FOG-006). Batch row
+  **MOB-1-4**: hot seat, red and blue allied, red casts Disguise at Advanced; blue right-clicks
+  red's hero.
+- **Which heroes' Visions count** (not a dispute: VCMI simplifies): the original takes the best of
+  the viewer's own heroes for heroes, towns and garrisons, the selected hero for monsters; VCMI the
+  selected hero for all, and no garrison (`getTownInfo`: access only). E08 already built the
+  garrison's (ADV-GAR-006).
+- **A recast lowers** the level (overwritten; VCMI keeps the higher, `INDEPENDENT_MAX`): only a
+  recast on other ground differs. VCMI links a Hut to its subclass's Eyes: all are 0 (§2.3). The
+  reading kept for both.
+- **A-70** (quirk candidate): Visions' monster answer omits the visit's Easy raise of a human's
+  Diplomacy, so on Easy it may say "fight" or "for gold" where the visit offers to join (for less).
+  VCMI asks the visit's own function. Suggested class `fix-optional` (faithful on). Batch row
+  **MOB-1-5**: Easy, Diplomacy Basic, a monster at the boundary: the popup against the visit.
+- **A-71** (quirk candidate): Disguise's best-type loop does not skip an empty slot (it compares
+  the slot's index with −1); the value read (creature −1's, a static 12) is below every creature's
+  (Peasant 15), so the result never changes. Class `preserve` (no effect).
+
+### 2.5 The engine today
+
+- `h3-map` parses the three classes (no body); the import has no type for 15, 27 or 37
+  (`codes::object_type`): **blockers** today.
+- The explored layer: one `BitGrid` per team (`state.rs` `explored`, E10 T3a); `fog::reveal`
+  (ADV-FOG-002) and `fog::hide` (TWN-COV-001, the same disk); `AdventureState::hide_covered`
+  (`town/cover.rs`) hides for every team but the owner's, re-reveals by `reveal_all_owned` and
+  tells `TilesHidden` per team: the Cover object reuses it, the visitor's team kept. An
+  observatory's `Effect::Reveal` (`TilesRevealed`) is the Hut's, once per Eye.
+- The views: `observe.rs` shows another player's hero with no army (ADV-FOG-006: the right-click
+  view never built), a monster by creature and count word (`MonsterView`), a town and a garrison
+  at their levels with the Rogue's Visions (`h3-game` `town/view.rs` `visions`, `garrisons.rs`;
+  the town part's `TownParams::visions_factor` 3, `visions_min_radius` 3, `visions_creatures`);
+  reach changes not told (`TWN-STUB-13`).
+- The cast: `GameState::check_cast` refuses the four as `MapCastError::NotOnMap`
+  (`ADV-STUB-19`: `AdventureRuleset::adventure_spell` binds none); `DaySpells`
+  (`state/spells.rs`: fly, water walk, doors) has no Visions or Disguise level.
+- Stubs: `ADV-STUB-19`, `AI-STUB-10` (the Eye value 0), `AI-STUB-20` (the Hut's part),
+  `TWN-STUB-13`.
+
+### 2.6 For the cut
+
+**Rule ids proposed (`ADV-INF-*`):** 001 the Eye (entered, D-96; a message event); 002 the Hut
+(every Eye, both levels, radius 10, every visit, the visitor's team; `TilesRevealed`); 003 the
+Cover object (radius 20 on its level, every team but the visitor's, `reveal_all_owned`,
+`TilesHidden`; TWN-COV-001's code); 004 the Visions and Disguise day levels in `DaySpells` (the
+mastery, overwritten, cleared at the new day; the hash); 005 Visions' reach (the core's effect by
+level × Power, at least 3, strict; a Visions creature as level 3); 006 Visions' monster view
+(count and answer, A-70); 007 the hero quick view: level 1 to every viewer that sees the hero
+(types and count words), level 2 to the team and Visions ≥ 2 (exact, primary skills, spell points,
+morale, luck); 008 Disguise on that view (D-97); 009 Visions' top level of towns and garrisons by
+the cast (TWN-VEW-003, ADV-GAR-006 widened) and the reach changes told (lifts `TWN-STUB-13`);
+010 View Earth's and 011 View Air's world view (kinds by mastery, owners, unexplored only, a
+one-shot fact); 012 the import (15, 27, 37 typed; a map import version); 013 the Eye value and the
+Hut's object value (lift `AI-STUB-10`, `AI-STUB-20`'s Hut part: E12 exposes the Eyes' entrances
+and the Hut's class to `h3_game::computer`, whose vision circle exists, E31 T2h; the walk zeroes
+the value after a Hut, E31 §1.10).
+
+**ADR points touched:** ADR-0016 point 4 (three kinds, the Hut's map-wide target), point 5 (a
+visit hides: the fog's loss already allowed), point 6 (the views, the one-shot world view);
+ADR-0017 point 2 (viewers); ADR-0013 (the day's spell state with E08's); ADR-0015 point 4 (the
+import version).
+
+**Stubs lifted:** `ADV-STUB-19`, `AI-STUB-10` and `AI-STUB-20` (Hut, `cross-lane`, decision 7),
+`TWN-STUB-13` (with the town lane, `cross-lane`).
+
+**Security views** (`docs/06-security.md`, the adventure map): the Hut adds the disks to the
+visitor's team's layer (each tile's content, ADV-FOG-004), told as an observatory's; the Cover
+takes the disk from every other team's layer (the tiles' heroes and objects, the visitor's
+position), `TilesHidden` to each such team only; Visions gives the caster's owner, in reach until
+the new day (or while a Rogue stays): a monster's count, answer (a bound on its aggression and
+flee flag) and price; another team's hero's exact stacks, primary skills, spell points, morale and
+luck; a town's or garrison's counts, hall and income; Disguise changes every other viewer's
+stack types and counts (the owner's own view untouched); View Earth and Air tell the caster's
+owner once, of unexplored objects of the kinds: a pile's tile and resource, a mine's tile,
+resource and owner, an artifact's tile, a hero's tile and owner, a town's tile and owner, at
+Expert Earth the terrain; no explored layer changes.
+
+**Questions for the user:**
+1. D-96: (a) the Eye entered, the class table (recommended, MOB-1-3 to confirm); (b) VCMI's.
+2. D-97: (a) Disguise shown to the owner's allies too, the owner's own view true (recommended,
+   MOB-1-4); (b) enemies only (VCMI, the wiki).
+3. A-70: (a) `fix-optional`, faithful on (recommended); (b) always the visit's answer.
+4. Visions' monster view: (a) by any own hero in reach, as the other three popups (recommended:
+   the game has no selected hero; a player can select each); (b) a selected hero in the state.
+5. View Earth and Air: (a) a one-shot event to the caster's owner (recommended, the original's
+   screen); (b) a memory kept until the new day.
+6. Visions' data: (a) the town part's `visions_*` move to the core (the spell's effect; the least
+   radius and the creatures as adventure part data), a town part version with the town lane
+   (recommended); (b) the adventure reads the town part's.
+7. The hero quick view's level 1 (types and words to every viewer): (a) built in E12 with
+   Disguise (recommended: Disguise is meaningless without it); (b) later.
+
+**Size:** about 7 E08-style tasks: the import and the three kinds (1); the Eye and Hut values (1);
+the day levels and casts (1); the hero quick view with Disguise (2); Visions' other views and the
+reach told (1); the world view's event (1).
+
 ## 3. The Sign, the Sanctuary and every class left
 
 ## 4. The adventure inbox, sorted
