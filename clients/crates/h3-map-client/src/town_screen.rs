@@ -53,8 +53,9 @@ pub(crate) struct Kit<'a> {
     pub batch: Batch,
     /// The cursor's arrow and busy frames (`cradvntr.def`).
     cursors: [Cursor; 2],
-    /// A message box's cursor (`crdeflt.def`'s frame 0).
-    boxed: Cursor,
+    /// A message box's cursor (`crdeflt.def`'s frame 0) and the one the creature dialog leaves
+    /// (its frame 1: E24 M7 T3b, recorded; the hot spots 0x67FF50's, both (0, 0)).
+    boxed: [Cursor; 2],
 }
 
 impl<'a> Kit<'a> {
@@ -96,10 +97,13 @@ impl<'a> Kit<'a> {
         let hot = cursor_art
             .default_hot
             .map(|h| u32::try_from(h).unwrap_or(0));
-        let boxed = batch
-            .sprite(&cursor_art.default_def.to_ascii_uppercase())
-            .and_then(|s| Cursor::read(s, 0, (hot[0], hot[1]), FORMAT))
-            .ok_or_else(|| format!("{}: no frame 0", cursor_art.default_def))?;
+        let boxed_frame = |frame: u32| {
+            batch
+                .sprite(&cursor_art.default_def.to_ascii_uppercase())
+                .and_then(|s| Cursor::read(s, frame, (hot[0], hot[1]), FORMAT))
+                .ok_or_else(|| format!("{}: no frame {frame}", cursor_art.default_def))
+        };
+        let boxed = [boxed_frame(0)?, boxed_frame(1)?];
         Ok(Self {
             table,
             town,
@@ -222,7 +226,9 @@ impl<'a> Kit<'a> {
                 boxed
                     .iter()
                     .flat_map(|(dialog, state)| dialog.draws(state, &self.layout.player_palette)),
-            );
+            )
+            // The window over the screen (E24 M7 T3b: the split and creature dialogs, a notice).
+            .chain(screen.child_draws(&self.layout.player_palette));
         let scene = Scene {
             draws: draws.map(Draw::Dialog).collect(),
             view: None,
@@ -256,7 +262,7 @@ impl<'a> Kit<'a> {
             return None;
         }
         if screen.cursor.kind == sequence::DEFAULT {
-            return Some((&self.boxed, at));
+            return Some((&self.boxed[usize::from(screen.cursor.frame == 1)], at));
         }
         let frame = usize::from(screen.cursor.frame == sequence::BUSY);
         Some((&self.cursors[frame], at))

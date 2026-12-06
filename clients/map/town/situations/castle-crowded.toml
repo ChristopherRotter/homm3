@@ -1,0 +1,14 @@
+# E24 M7 T3b (design §7.22): `castle-bars` with eight creatures between the garrison and the
+# visitor, none shared: the visitor into the garrison refused (`army_absorb` frees no slot:
+# GENRLTXT 276).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], map_army = [[4, 3], [10, 1], [12, 1], [1, 2]] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 22], garrison = [
+    [0, 10], [2, 5], [6, 2], [8, 1]] }]
+# The start's bonus gold and the resources written, a second hero of Red's selected.
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

@@ -36,14 +36,15 @@ use h3_map_view::tables::ViewArt;
 use h3_map_view::town::dwelling::TownCreatures;
 use h3_map_view::town::panel;
 use h3_map_view::town::quick;
-use h3_map_view::town::sequence::{self, Input, Key, Opening, Screen, Timed, Town};
+use h3_map_view::town::sequence::{self, Ask, Input, Key, Opening, Screen, Timed, Town};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
 use h3_map_view::town::visit;
 use h3_map_view::town::visit::Visited;
 use h3_protocol::map::game::{command_to_engine, events, observe};
-use h3_protocol::wire::game::{GameCommand, TownCommand};
+use h3_protocol::wire::game::{GameCommand, GameObservation, TownCommand};
 use h3_render::Bugs;
+use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
 use serde::Deserialize;
 
@@ -151,6 +152,35 @@ struct Entry {
     /// events give them (`h3_map_view::town::visit::boxes`), here the recording's facts, by kind.
     #[serde(default)]
     visit: Vec<VisitEntry>,
+    /// The heroes' moves the original refused (E24 M7 T3b, design §7.22): in play the engine's
+    /// refusal gives the box, here the recording's, by its kind.
+    #[serde(default)]
+    refused: Vec<RefusedEntry>,
+}
+
+/// A heroes' move refused as `sequences.toml` writes it: the click's millisecond and its box's
+/// kind (`no-room` GENRLTXT 276, `heroes` 19 with the heroes' `count`, `empty` 20).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RefusedEntry {
+    at: u32,
+    #[serde(rename = "box")]
+    kind: String,
+    count: Option<i64>,
+}
+
+/// The text of the refusal's box `entry` writes.
+fn refused_text(entry: &RefusedEntry, texts: &Catalogue) -> Result<String, String> {
+    let [no_room, heroes, empty] = town_play::REFUSALS;
+    Ok(match entry.kind.as_str() {
+        "no-room" => texts.text(no_room, &Args::new()),
+        "heroes" => {
+            let count = entry.count.ok_or("the heroes' refusal without its count")?;
+            texts.text(heroes, &Args::new().number("count", count))
+        }
+        "empty" => texts.text(empty, &Args::new()),
+        other => return Err(format!("no refusal's box `{other}`")),
+    })
 }
 
 /// A visit's box as `sequences.toml` writes it: its kind (`vortex`, `stables`, `attack`,
@@ -268,55 +298,137 @@ fn stills(timelines: &Path, id: &str) -> Result<Vec<Still>, String> {
     Ok(stills)
 }
 
-/// Play's facts of a sequence's opening (E24 M7 T3a2, `--engine`; design §7.21): the situation
-/// `path` begun by the engine as the dialogs' are (`crate::creature::begin`), Red's
-/// `TownCommand::Open` of the town at `place` of its list played, the facts from Red's view after
-/// it as play builds them (`town_play::Facts::of`) and the visit's boxes from the events Red was
-/// told (`h3_map_view::town::visit::boxes`).
-fn engine_facts(
-    options: &Options,
-    path: &Path,
+/// A sequence's game begun by the engine (E24 M7 T3a2, `--engine`; design §7.21): the situation
+/// begun as the dialogs' are (`crate::creature::begin`), Red's `TownCommand::Open` of the town at
+/// `place` of its list played, the visit's boxes from the events Red was told
+/// (`h3_map_view::town::visit::boxes`); since E24 M7 T3b (§7.22) its moves played after it, the
+/// bars' windows laid out from its view (both modes) and, with `--engine`, each move's facts
+/// play's.
+struct Engine {
+    begun: crate::creature::Begun,
+    map: MapArt,
+    town: (h3_map_view::town::Table, panel::TownLayout),
     place: usize,
-    (layout, tables, texts): (&AdventureLayout, &ViewArt, &Catalogue),
-    battle: &h3_view::tables::Tables,
-) -> Result<(town_play::Facts, Vec<Visited>), String> {
-    let mut begun = crate::creature::begin(path, (&options.install, &options.packs), 0)?;
-    let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
-    let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
-    let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
-    let sources = town_play::Sources {
-        layout,
-        tables,
-        texts,
-        town: &town,
-        battle,
-        map: &map,
-        rules: &begun.rules,
-        picks: None,
-        bugs: Bugs::Original,
-    };
-    let opened = TownOpened::Listed(place);
-    let id = town_play::opened_town(&begun.view, opened, &sources)
-        .ok_or("no town of Red's at the opening's place")?;
-    let command = command_to_engine(GameCommand::Town {
-        command: TownCommand::Open { town: id },
+    visited: Vec<Visited>,
+}
+
+impl Engine {
+    /// The game of the situation `path` begun and Red's `Open` played.
+    fn begin(
+        options: &Options,
+        path: &Path,
+        place: usize,
+        given: (&AdventureLayout, &ViewArt, &Catalogue),
+        battle: &h3_view::tables::Tables,
+    ) -> Result<Self, String> {
+        let begun = crate::creature::begin(path, (&options.install, &options.packs), 0)?;
+        let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
+        let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
+        let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
+        let mut engine = Self {
+            begun,
+            map,
+            town,
+            place,
+            visited: Vec::new(),
+        };
+        let sources = engine.sources(given, battle);
+        let opened = TownOpened::Listed(place);
+        let id = town_play::opened_town(&engine.begun.view, opened, &sources)
+            .ok_or("no town of Red's at the opening's place")?;
+        let command = command_to_engine(GameCommand::Town {
+            command: TownCommand::Open { town: id },
+        })
+        .map_err(|e| format!("{e:?}"))?;
+        let mut told = Vec::new();
+        let begun = &mut engine.begun;
+        h3_game::apply(
+            &mut begun.state,
+            &begun.rules,
+            Actor::Player(RED),
+            command,
+            &mut told,
+        )
+        .map_err(|e| format!("the opening refused: {e:?}"))?;
+        let facts = engine.facts(given, battle)?;
+        let events = events(&told, Viewer::Player(RED));
+        engine.visited = visit::boxes(&events, facts.heroes, visit::stables(&engine.begun.rules));
+        Ok(engine)
+    }
+
+    /// Play's sources of the game.
+    fn sources<'a>(
+        &'a self,
+        (layout, tables, texts): (&'a AdventureLayout, &'a ViewArt, &'a Catalogue),
+        battle: &'a h3_view::tables::Tables,
+    ) -> town_play::Sources<'a> {
+        town_play::Sources {
+            layout,
+            tables,
+            texts,
+            town: &self.town,
+            battle,
+            map: &self.map,
+            rules: &self.begun.rules,
+            picks: None,
+            bugs: Bugs::Original,
+        }
+    }
+
+    /// Red's view now.
+    fn view(&self) -> GameObservation {
+        observe(&self.begun.state, &self.begun.rules, Viewer::Player(RED))
+    }
+
+    /// The facts of Red's view now as play builds them (`town_play::Facts::of`), the opened
+    /// town's place shown.
+    fn facts(
+        &self,
+        given: (&AdventureLayout, &ViewArt, &Catalogue),
+        battle: &h3_view::tables::Tables,
+    ) -> Result<town_play::Facts, String> {
+        let sources = self.sources(given, battle);
+        town_play::Facts::of(&self.view(), TownOpened::Listed(self.place), &sources, 0)
+    }
+
+    /// `command` played as Red's: the engine's refusal (its error's name), none when taken.
+    fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
+        let command = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+        let begun = &mut self.begun;
+        let mut told = Vec::new();
+        Ok(h3_game::apply(
+            &mut begun.state,
+            &begun.rules,
+            Actor::Player(RED),
+            command,
+            &mut told,
+        )
+        .err()
+        .map(|e| format!("{e:?}")))
+    }
+}
+
+/// Red, the screen player.
+const RED: PlayerId = PlayerId::new(0);
+
+/// The model's town of a town's `shown` facts and its `music` (their view and click map decoded
+/// by `kit`), the list's names `towns`.
+fn town_of<'f>(
+    kit: &mut Kit<'_>,
+    (shown, music): &'f (TownShown, String),
+    towns: &'f [String],
+) -> Result<Town<'f>, String> {
+    let (view, map) = kit.view(shown)?;
+    Ok(Town {
+        view,
+        buildings: shown.buildings(),
+        map,
+        place: shown.place,
+        facts: shown.hover(towns),
+        growths: &shown.growths,
+        pond: shown.pond,
+        music,
     })
-    .map_err(|e| format!("{e:?}"))?;
-    let red = PlayerId::new(0);
-    let mut told = Vec::new();
-    h3_game::apply(
-        &mut begun.state,
-        &begun.rules,
-        Actor::Player(red),
-        command,
-        &mut told,
-    )
-    .map_err(|e| format!("the opening refused: {e:?}"))?;
-    let view = observe(&begun.state, &begun.rules, Viewer::Player(red));
-    let facts = town_play::Facts::of(&view, opened, &sources, 0)?;
-    let events = events(&told, Viewer::Player(red));
-    let visited = visit::boxes(&events, facts.heroes, visit::stables(&begun.rules));
-    Ok((facts, visited))
 }
 
 /// The facts of `ours` that are not `kept`'s, by name.
@@ -432,12 +544,14 @@ fn replay(options: &Options) -> Result<String, String> {
             ))
         })
         .collect::<Result<Vec<TownShown>, String>>()?;
-    // With `--engine` (E24 M7 T3a2) play's facts in place of each kept town's, what differs told.
+    // With `--engine` (E24 M7 T3a2) play's facts in place of each kept town's, what differs told;
+    // since E24 M7 T3b (design §7.22) given as play gives them: the opening's, then a switch's
+    // town and each move's facts from the engine's view at the input.
     let mut notes = Vec::new();
-    let engine = if options.engine {
+    let given = (&layout, &tables.map, &texts);
+    let mut engine = if options.engine {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
-        let given = (&layout, &tables.map, &texts);
-        Some(engine_facts(
+        Some(Engine::begin(
             options,
             &situation_path,
             place,
@@ -447,33 +561,36 @@ fn replay(options: &Options) -> Result<String, String> {
     } else {
         None
     };
-    let kept = match &engine {
-        Some((facts, _)) => kept
-            .iter()
-            .map(|k| {
-                let ours = k
-                    .place
-                    .and_then(|p| facts.towns.get(p))
-                    .ok_or("a kept town not in play's list")?
-                    .clone();
-                let names = differing(&ours, k);
-                // Both written whole beside the frames, to compare by hand.
-                for (whose, facts) in [("play", &ours), ("kept", k)] {
-                    let path = options.out.join(format!("facts-{whose}-{:?}.txt", k.place));
-                    fs::write(&path, format!("{facts:#?}\n"))
-                        .map_err(|e| format!("{}: {e}", path.display()))?;
-                }
-                if !names.is_empty() {
-                    notes.push(format!(
-                        "place {:?}: play's {} not the kept",
-                        k.place,
-                        names.join(", ")
-                    ));
-                }
-                Ok(ours)
-            })
-            .collect::<Result<Vec<TownShown>, String>>()?,
-        None => kept,
+    // Play's town at `place` of `facts`, what differs from the kept town `n` told and both written
+    // whole beside the frames, to compare by hand.
+    let played = |facts: &town_play::Facts, place: Option<usize>, n: usize, notes: &mut Vec<String>| {
+        let ours = place
+            .and_then(|p| facts.towns.get(p))
+            .ok_or("a kept town not in play's list")?
+            .clone();
+        if let Some(k) = kept.get(n) {
+            let names = differing(&ours, k);
+            for (whose, facts) in [("play", &ours), ("kept", k)] {
+                let path = options.out.join(format!("facts-{whose}-{:?}-{n}.txt", k.place));
+                fs::write(&path, format!("{facts:#?}\n"))
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+            if !names.is_empty() {
+                notes.push(format!(
+                    "facts {n} (place {:?}): play's {} not the kept",
+                    k.place,
+                    names.join(", ")
+                ));
+            }
+        }
+        Ok::<_, String>(ours)
+    };
+    let opening = match &engine {
+        Some(engine) => {
+            let facts = engine.facts(given, &battle_tables)?;
+            (played(&facts, kept[0].place, 0, &mut notes)?, Some(facts.bar))
+        }
+        None => (kept[0].clone(), None),
     };
     let first = stills.first().ok_or("no live part kept")?;
     let date = first.date().ok_or("no date kept")?;
@@ -485,40 +602,37 @@ fn replay(options: &Options) -> Result<String, String> {
         &texts,
         Bugs::Original,
     );
-    let bar_draws = match &engine {
-        Some((facts, _)) => facts.bar.clone(),
-        None => layout
+    let bar_draws = opening.1.unwrap_or_else(|| {
+        layout
             .resource_bar
-            .draws(&resources, &layout.player_palette),
-    };
+            .draws(&resources, &layout.player_palette)
+    });
     let towns: Vec<String> = red
         .iter()
         .map(|t| t.name.clone().unwrap_or_default())
         .collect();
-    let (dialog, _) = panel::panel(&kit.town, &kept[0].panel.facts(), &texts);
+    let music = kit.music(opening.0.faction).to_owned();
+    // The facts the screen shows, one after another (E24 M7 T3b): the opening's, then with
+    // `--engine` each given; else the kept towns after the first, given at the opening.
+    let chain = town_play::Chain::new((opening.0, music));
+    let (dialog, _) = panel::panel(&kit.town, &chain.item.0.panel.facts(), &texts);
     let musics: Vec<String> = kept
         .iter()
         .map(|k| kit.music(k.faction).to_owned())
         .collect();
-    let mut shown_towns = Vec::new();
-    for (k, music) in kept.iter().zip(&musics) {
-        let (view, map) = kit.view(k)?;
-        shown_towns.push(Town {
-            view,
-            buildings: k.buildings(),
-            map,
-            place: k.place,
-            facts: k.hover(&towns),
-            growths: &k.growths,
-            pond: k.pond,
-            music,
-        });
+    let pairs: Vec<(TownShown, String)> = if engine.is_some() {
+        Vec::new()
+    } else {
+        kept.iter().cloned().zip(musics).skip(1).collect()
+    };
+    let mut after = Vec::new();
+    for pair in &pairs {
+        after.push(town_of(&mut kit, pair, &towns)?);
     }
-    let mut shown_towns = shown_towns.into_iter();
-    let town = shown_towns.next().ok_or("no live part kept")?;
+    let town = town_of(&mut kit, &chain.item, &towns)?;
     let mut screen = Screen::open(Opening {
         town,
-        after: shown_towns.collect(),
+        after,
         outlines: entry.outlines != Some(0),
         pointer: first.pointer,
         poll_ms: tables.map.poll_ms,
@@ -529,8 +643,11 @@ fn replay(options: &Options) -> Result<String, String> {
         music: entry.music,
         texts: &texts,
     });
+    let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
+        .chain(pairs.iter().map(|(k, _)| k))
+        .collect();
     let visit = match &engine {
-        Some((_, visited)) => visited.clone(),
+        Some(engine) => engine.visited.clone(),
         None => entry
             .visit
             .iter()
@@ -556,7 +673,85 @@ fn replay(options: &Options) -> Result<String, String> {
     let first_place = kept[0].place;
     let first_quick = kept[0].quick.clone();
     let quick = move |place: usize| (Some(place) == first_place).then(|| first_quick.clone());
+    // The windows' memory (the creature dialog's hover: the original's profile).
+    let mut memory = Memory::new(Bugs::Original);
     for t in 1..=entry.ms {
+        // What each input of the millisecond asks first (E24 M7 T3b, design §7.22), as play's host
+        // answers it: a switch's town and a move's facts the engine's (`--engine`), a refusal's
+        // box the engine's or the recording's, a window laid out from the engine's view.
+        for timed in inputs.iter().filter(|i| i.at == t) {
+            if let Some(engine) = &engine
+                && let Some(place) = screen.switch_place(timed.input)
+            {
+                let facts = engine.facts(given, &battle_tables)?;
+                let ours = played(&facts, Some(place), shown.len(), &mut notes)?;
+                let music = kit.music(ours.faction).to_owned();
+                let link = chain.push((ours, music));
+                shown.push(&link.item.0);
+                screen.give(town_of(&mut kit, &link.item, &towns)?);
+            }
+            let Some(ask) = screen.ask(timed.input) else {
+                continue;
+            };
+            if engine.is_none() && !matches!(ask, Ask::Hero(_)) {
+                let place = kept.first().and_then(|k| k.place).unwrap_or(0);
+                engine = Some(Engine::begin(
+                    options,
+                    &situation_path,
+                    place,
+                    given,
+                    &battle_tables,
+                )?);
+            }
+            let Some(engine) = engine.as_mut() else {
+                continue;
+            };
+            let view = engine.view();
+            let facts = engine.facts(given, &battle_tables)?;
+            let bars = town_play::Bars::of(&view, &facts, engine.place)
+                .ok_or("the opened town not in Red's list")?;
+            if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
+                let sources = h3_map_view::creature::Sources {
+                    manifest: &engine.begun.manifest,
+                    rules: &engine.begun.rules,
+                    tables: &battle_tables,
+                    catalogue: &texts,
+                };
+                let child = bars.child(
+                    &ask,
+                    &view,
+                    (&sources, 0, Bugs::Original),
+                    &mut kit,
+                    &mut memory,
+                )?;
+                screen.give_child(child);
+                continue;
+            }
+            let Some(command) = bars.command(&ask) else {
+                continue;
+            };
+            let refused = engine.apply(command)?;
+            if !options.engine {
+                if let Some(entry) = entry.refused.iter().find(|r| r.at == t) {
+                    screen.refuse(refused_text(entry, &texts)?);
+                }
+                continue;
+            }
+            // Play's: the engine's refusal's box, else its facts after the move.
+            if let Some(why) = &refused {
+                if let Some(text) = town_play::refusal(why, &view, &texts) {
+                    screen.refuse(text);
+                    continue;
+                }
+                notes.push(format!("at {t} ms the engine refused {ask:?}: {why}"));
+            }
+            let after = engine.facts(given, &battle_tables)?;
+            let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
+            let music = kit.music(ours.faction).to_owned();
+            let link = chain.push((ours, music));
+            shown.push(&link.item.0);
+            screen.give(town_of(&mut kit, &link.item, &towns)?);
+        }
         screen.play(&inputs, t).map_err(|e| e.to_string())?;
         if screen.closed.is_some() {
             break;
@@ -564,9 +759,9 @@ fn replay(options: &Options) -> Result<String, String> {
         if !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t)) {
             continue;
         }
-        let k = kept
+        let k = *shown
             .get(screen.taken())
-            .ok_or("the screen took more facts than were kept")?;
+            .ok_or("the screen took more facts than were given")?;
         let mut pixels = kit.compose(&screen, (k, &quick), &bar_draws, &mut last)?;
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
             cursor.draw(&mut pixels, cx, cy);

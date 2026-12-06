@@ -208,6 +208,9 @@ pub enum Whose {
     Hero(u16),
     /// The open army dialog's group.
     Group,
+    /// Town `0`'s own garrison (E24 M7 T3b, the town screen's upper bar without a garrison hero:
+    /// `creature_dialog` with no hero, its numbers the creature's own as the group's).
+    Garrison(u16),
 }
 
 /// A stack's place: whose army and its slot.
@@ -236,6 +239,7 @@ impl At {
         let army = match self.whose {
             Whose::Hero(hero) => ArmyRef::Hero { hero },
             Whose::Group => ArmyRef::Group {},
+            Whose::Garrison(town) => ArmyRef::Garrison { town },
         };
         ArmySlot {
             army,
@@ -259,6 +263,11 @@ pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStac
     match whose {
         Whose::Hero(hero) => own_army(view, hero),
         Whose::Group => group(view),
+        Whose::Garrison(town) => view
+            .towns
+            .iter()
+            .find(|t| t.town == town)
+            .and_then(|t| t.garrison.army.as_deref()),
     }
 }
 
@@ -406,7 +415,10 @@ pub fn of(
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
             (*now, &facts.morale_luck[..], alliance_worn(view))
         }
-        Whose::Group => (group_facts(sources, army, stack)?, &[][..], false),
+        // A town's garrison without a hero (E24 M7 T3b): no hero passed, as the group's.
+        Whose::Group | Whose::Garrison(_) => {
+            (group_facts(sources, army, stack)?, &[][..], false)
+        }
     };
     let handle = Handle::from_raw(stack.creature);
     let rules = sources.rules;

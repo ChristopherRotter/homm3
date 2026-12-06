@@ -65,6 +65,12 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-06, M7 T3b1** (*in progress*; T3b taken whole, then cut by the user at the map's
+  side into T3b1 and T3b2). #1484 (T3a2) found merged; the originals staged. Done: six sequences
+  recorded (round one; round two under way), the model (`town::sequence::bars`), the replay's
+  host (`town_frames.rs`'s `Engine`), play's (`town_play::Hosted::answer`), compiled. Next: round
+  two, `drawn` and `--engine` exact, tests, a played game, the docs (design §7.22).
+
 - **2026-12-06, M7 T3a2** (offered in two or three; taken whole by the user). #1479 (T3a1) found
   merged; the originals staged; `master` merged in (M8 T2b2). Built the entry and the boxes; six
   visit sequences recorded (exact at once) and again with fixed armies; `town-frames --engine`

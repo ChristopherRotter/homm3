@@ -14,7 +14,11 @@
 //! [`garrison::Hints`]), Space's swap and the switches (a list slot's press, Up and Down: the busy
 //! cursor, the old screen faded out and the new town's faded in, the late step), the new facts
 //! of each taken from [`Opening::after`] as play takes the engine's view, and the music asked for
-//! (`music` lines, with [`Opening::music`]). The bars' moves are refused as [`Unmodelled`].
+//! (`music` lines, with [`Opening::music`]). Since T3b (§7.22, `bars`) the bars' moves: the
+//! stacks' and the heroes' (a portrait's selection and its hover, `town_hero_hover`), each asked of
+//! the host first ([`Screen::ask`]: the engine's command, a window to lay out) and its facts after
+//! it taken as a switch's, a refusal's box ([`Screen::refuse`]), and M6's split and creature
+//! dialogs over the screen ([`Screen::give_child`]).
 //! *Provisional* (M7's review list): the inputs' and the lines' shapes.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -32,7 +36,13 @@ use super::growth::{self, Growth};
 use super::hover::{self, ClickMap, Facts, Under};
 use super::panel::{CELLS, LIST_SLOTS, id};
 use super::{Buildings, STEP_MS, View};
+use crate::army::Child;
 use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
+use h3_ui::stats::Memory;
+
+mod bars;
+
+pub use bars::{Ask, Heroes};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
 pub const LOAD: u32 = 150;
@@ -311,6 +321,20 @@ pub struct Screen<'a> {
     place: Option<usize>,
     /// The selected stack (the town manager's selected bar and slot), none.
     pub selected: Option<(Bar, u8)>,
+    /// The selected portrait's bar (the selected slot −1, E24 M7 T3b), none; never with a stack.
+    pub portrait: Option<Bar>,
+    /// The boxes the next heroes' moves are refused with, given by the host ([`Self::refuse`]).
+    refusals: VecDeque<String>,
+    /// The window over the screen (a split or creature dialog, a notice: E24 M7 T3b), none.
+    child: Option<Child>,
+    /// The window the host laid out for the next click that opens one ([`Self::give_child`]):
+    /// none not given, `Some(None)` given and not laid out.
+    child_next: Option<Option<Child>>,
+    /// The creature dialogs' hover's memory (`h3_ui::stats::Memory`, their profile).
+    memory: Memory,
+    /// The point of the click whose end waits (a window's close, a refusal's box): the hover
+    /// runs again there after it (`town_screen_proc` 0x5D420F, the click's message).
+    ending: Option<[i32; 2]>,
     /// Split's mode (+0x1C4).
     pub split: bool,
     /// The mode a left press on a bar's slot clicks in, as the last hover set it.
@@ -339,6 +363,7 @@ impl<'a> Screen<'a> {
         let top = opening.town.facts.top;
         let place = opening.town.place;
         let at = drawn_at(opening.bugs, pointer);
+        let memory = Memory::new(opening.bugs);
         let after = core::mem::take(&mut opening.after).into();
         let hints = Hints::town(opening.texts);
         let mut screen = Self {
@@ -358,6 +383,12 @@ impl<'a> Screen<'a> {
             top,
             place,
             selected: None,
+            portrait: None,
+            refusals: VecDeque::new(),
+            child: None,
+            child_next: None,
+            memory,
+            ending: None,
             split: false,
             mode: Mode::None,
             switch: None,
@@ -469,7 +500,8 @@ impl<'a> Screen<'a> {
             let place = self
                 .selected
                 .filter(|s| s.0 == bar)
-                .map(|s| Place::Slot(u16::from(s.1)));
+                .map(|s| Place::Slot(u16::from(s.1)))
+                .or_else(|| (self.portrait == Some(bar)).then_some(Place::Portrait));
             let selection = match creature.filter(|_| self.split) {
                 Some(creature) => Selection::Split { creature, place },
                 None => Selection::Place(place),
@@ -508,7 +540,11 @@ impl<'a> Screen<'a> {
             // play goes on after it, its time not lost).
             let mut refused = None;
             for timed in inputs.iter().filter(|i| i.at == t) {
-                if self.popup.is_none() && self.pressed.is_none() && self.switch.is_none() {
+                if self.popup.is_none()
+                    && self.pressed.is_none()
+                    && self.switch.is_none()
+                    && self.child.is_none()
+                {
                     self.step_due(t);
                 }
                 if let Err(why) = self.input(t, timed.input) {
@@ -519,8 +555,9 @@ impl<'a> Screen<'a> {
                     return Ok(());
                 }
             }
-            // A box or a button held runs its own loop: the town's procedure waits (design §7.17).
-            if self.popup.is_none() && self.pressed.is_none() {
+            // A box, a button held or a window over the screen runs its own loop: the town's
+            // procedure waits (design §7.17, §7.22).
+            if self.popup.is_none() && self.pressed.is_none() && self.child.is_none() {
                 self.clock(t);
             }
             if let Some(why) = refused {
@@ -708,6 +745,10 @@ impl<'a> Screen<'a> {
         if self.switch.is_some() {
             return Err(unmodelled("an input during a switch"));
         }
+        // A window over the screen takes every input (E24 M7 T3b).
+        if self.child.is_some() {
+            return self.child_input(t, input);
+        }
         match input {
             Input::Pointer(point) => {
                 self.pointer = point;
@@ -728,6 +769,9 @@ impl<'a> Screen<'a> {
                     }
                     Under::Item(item) if garrison::slot_of(item).is_some() => {
                         self.bar_click(t, item, point)?;
+                    }
+                    Under::Item(item) if bars::portrait_of(item).is_some() => {
+                        self.portrait_click(t, point)?;
                     }
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
                         self.slot_pressed(t, point)?;
@@ -848,26 +892,6 @@ impl<'a> Screen<'a> {
         Ok(())
     }
 
-    /// A left click on the bar slot whose selection frame is `item` (`town_screen_proc`'s press,
-    /// `town_garrison_click` 0x5D4C10 in the hover's mode): the select (mode 0: the stack
-    /// selected, its frame shown, Split enabled), then the hover again at `point`; a refusal or
-    /// nothing does nothing; the moves (modes 1 to 5) are T3's with the engine.
-    fn bar_click(&mut self, t: u32, item: u16, point: [i32; 2]) -> Result<(), Unmodelled> {
-        match self.mode {
-            Mode::Select => {
-                self.selected = garrison::slot_of(item);
-                self.changed(t);
-                self.hover(t, point);
-                Ok(())
-            }
-            Mode::None | Mode::Refused => Ok(()),
-            _ => Err(Unmodelled {
-                at: t,
-                what: String::from("a bar's move"),
-            }),
-        }
-    }
-
     /// A left press on a town list's slot at `point` (§7.8: at the press): the town there shown,
     /// unless it is the shown one; the list's top kept ([`Self::switch_target`]).
     fn slot_pressed(&mut self, t: u32, point: [i32; 2]) -> Result<(), Unmodelled> {
@@ -918,16 +942,9 @@ impl<'a> Screen<'a> {
         if facts.garrison.hero.is_none() || facts.visitor.hero.is_none() {
             return Ok(());
         }
-        let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
-            at: t,
-            what: String::from("Space without the facts after it"),
-        })?;
-        let town = &mut self.opening.town;
-        core::mem::swap(&mut next.view, &mut town.view);
-        core::mem::swap(&mut next.map, &mut town.map);
-        *town = next;
-        self.taken += 1;
+        self.take_after(t, "Space")?;
         self.selected = None;
+        self.portrait = None;
         if self.split {
             self.split = false;
             self.line("split", String::from("0"));
@@ -1111,6 +1128,12 @@ impl<'a> Screen<'a> {
             self.show(t, next);
             return;
         }
+        // A refused move's box (E24 M7 T3b): the click's end, then the hover at its point.
+        if let Some(point) = self.ending.take() {
+            self.end_click(t);
+            self.hover(t, point);
+            return;
+        }
         if !held {
             self.hover(t, self.pointer);
         }
@@ -1153,6 +1176,12 @@ impl<'a> Screen<'a> {
                 if let Some(target) = garrison::slot_of(item) {
                     let (status, mode) = self.bar_hover(target);
                     hovered.status = status;
+                    self.mode = mode;
+                } else if let Some(bar) = bars::portrait_of(item) {
+                    let (status, mode) = self.portrait_hover(bar);
+                    if status.is_some() {
+                        hovered.status = status;
+                    }
                     self.mode = mode;
                 } else if item == id::SPLIT {
                     let source = self.selected.and_then(|s| self.named(s));

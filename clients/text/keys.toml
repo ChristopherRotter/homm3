@@ -1130,6 +1130,21 @@ original = [{ at = "GENRLTXT:582" }]
 id = "map.town.visit.scholars"
 original = [{ at = "GENRLTXT:584" }]
 
+# The heroes' moves on the town screen refused (E24 M7 T3b; docs/epics/E24-design-m7.md §7.22):
+# `town_hero_in_click` 0x5D5150's GENRLTXT 276 (the garrison does not fit), `town_hero_out_click`
+# 0x5D5220's 19 with the owner's heroes on the map and 20 (an empty army), each an OK box.
+[[key]]
+id = "map.town.refused.no-room"
+original = [{ at = "GENRLTXT:276" }]
+
+[[key]]
+id = "map.town.refused.heroes"
+original = [{ at = "GENRLTXT:19", printf = ["count"] }]
+
+[[key]]
+id = "map.town.refused.empty"
+original = [{ at = "GENRLTXT:20" }]
+
 # The panel's (design §7.8): a list slot's town (TCOMMAND 4), Exit (TCOMMAND 8), the income
 # (GENRLTXT 256), a creature cell's (GENRLTXT 589 with the creature's singular:
 # `town_creature_panel` 0x5C5B40 sets it). Split's and the bars' texts are the garrison bars'

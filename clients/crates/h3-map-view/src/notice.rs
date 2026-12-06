@@ -70,11 +70,15 @@ pub enum Notice {
     /// of its buildings M7 T4 to T6's), shown over the town screen (`crate::town::sequence`'s
     /// `Screen::tell`).
     TownWindow,
+    /// The town screen's heroes' moves (E24 M7 T3b1: the visitor into the garrison, the garrison
+    /// hero out, their swap by the portraits or Space), shown over the town screen until play's
+    /// map learns them (T3b2, `MCL-STUB-203`).
+    TownHeroes,
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 19] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -93,11 +97,12 @@ pub const KEYS: [&str; 18] = [
     "map.stub.garrison",
     "map.stub.visit",
     "map.stub.town-window",
+    "map.stub.town-heroes",
 ];
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -116,6 +121,7 @@ impl Notice {
         Self::Garrison,
         Self::Visit,
         Self::TownWindow,
+        Self::TownHeroes,
     ];
 
     /// The screens without a decision (the module's documentation): their notices are laid out

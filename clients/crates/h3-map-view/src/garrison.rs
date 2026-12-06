@@ -180,6 +180,12 @@ pub enum Mode {
     Hero,
     /// The split dialog (5).
     Split,
+    /// The visitor into the garrison (7: `town_hero_in_click` 0x5D5150; E24 M7 T3b).
+    In,
+    /// The garrison hero out onto the entrance (8: `town_hero_out_click` 0x5D5220).
+    Out,
+    /// The two heroes swapped (9: `town_swap_heroes` 0x5BE450).
+    Swap,
 }
 
 /// A stack as the garrison logic names it.
@@ -341,6 +347,38 @@ impl Hints {
             None => (filled(&self.move_to, source.plural, ""), Mode::Move),
             Some(t) => (filled(&self.exchange, source.plural, t.plural), Mode::Move),
         }
+    }
+}
+
+impl Hints {
+    /// `town_hero_hover` 0x5C7250 (E24 M7 T3b, `docs/epics/E24-design-m7.md` §7.22: read whole;
+    /// the town screen's portraits with a portrait selected): the portrait of `selected` over
+    /// `target`'s, the heroes `garrison` (the upper bar's) and `visitor` (the lower's) by their
+    /// names. The same portrait views its hero (TCOMMAND 4, the mode 4); from the garrison hero
+    /// "Move %s" (TCOMMAND 6, the mode 8) without a visitor, else "Exchange %s with %s" (TCOMMAND
+    /// 7, the garrison hero first; the mode 9); from the visitor "Move %s" (the mode 7) without a
+    /// garrison hero, else the exchange with the visitor first. The owner tests (the visitor the
+    /// town's owner's, both heroes one owner's; else TCOMMAND 9 with no mode) hold for every
+    /// visitor play shows (the viewer's own, `super::town::played`): not built (*provisional*).
+    /// None for a selected portrait without its hero (the selection needs one).
+    #[must_use]
+    pub fn heroes(
+        &self,
+        (selected, target): (Bar, Bar),
+        (garrison, visitor): (Option<&str>, Option<&str>),
+    ) -> Option<(String, Mode)> {
+        let (own, other) = match selected {
+            Bar::Upper => (garrison?, visitor),
+            Bar::Lower => (visitor?, garrison),
+        };
+        if selected == target {
+            return Some((filled(&self.view, own, ""), Mode::Hero));
+        }
+        Some(match (selected, other) {
+            (Bar::Upper, None) => (filled(&self.move_to, own, ""), Mode::Out),
+            (Bar::Lower, None) => (filled(&self.move_to, own, ""), Mode::In),
+            (_, Some(other)) => (filled(&self.exchange, own, other), Mode::Swap),
+        })
     }
 }
 

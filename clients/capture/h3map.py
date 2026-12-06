@@ -469,6 +469,12 @@ def check_situation(situation_path, sit, sequence=False):
     if "reselect" in sit and not sit.get("select"):
         raise ValueError(f"{situation_path}: `reselect` without a `select`")
     for hero in sit.get("heroes", []):
+        # E24 M7 T3b: a hero that `enter`s a garrison is off the map after its walk: nothing is
+        # written into it or shown by its tile there.
+        if hero.get("enter") and (not hero.get("walk")
+                                  or set(hero) & (HERO_WRITES | {"facing", "path"})):
+            raise ValueError(f"{situation_path}: the hero at {hero['at']}: `enter` needs a `walk` "
+                             "and takes no writes, `facing` or `path`")
         if "diplomacy" in hero and any(s[0] == DIPLOMACY_SKILL for s in hero.get("secondary", [])):
             raise ValueError(f"{situation_path}: the hero at {hero['at']}: `diplomacy` and a "
                              "Diplomacy in its `secondary`")
@@ -603,10 +609,17 @@ def arrange(game, mem, sit):
     turn = []
     for hero in sit.get("heroes", []):
         x, y = hero["at"]
-        for target in hero.get("walk", []):
-            obs = h3adv.walk(game, mem, hero_at(mem, x, y)["name"], target)
+        walk = hero.get("walk", [])
+        for n, target in enumerate(walk):
+            # E24 M7 T3b (design-m7 §7.22): `enter` moves the hero into the town's garrison on
+            # the town screen its last step opens (its portrait, then the garrison's: the game's
+            # own move 7, `h3adv.hero_into_garrison`): a garrison hero no write makes.
+            actions = [{"hero_in": True}] if hero.get("enter") and n == len(walk) - 1 else None
+            obs = h3adv.walk(game, mem, hero_at(mem, x, y)["name"], target, actions=actions)
             if not obs["arrived"]:
                 raise RuntimeError(f"the hero from {(x, y)} did not arrive at {target}: {obs}")
+            if actions and not obs["town_screen"]:
+                raise RuntimeError(f"the hero from {(x, y)} entered no town at {target}: {obs}")
             x, y = target
         if "facing" in hero:
             turn.append((x, y, hero["facing"]))
@@ -725,7 +738,7 @@ def map_and_bonus(situation_path, sit, out):
 # heroes' that `stage` plays or writes after the first human's start box.
 STAGED_KEYS = {"select", "reselect", "choose", "visits", "status", "teams", "date", "resources",
                "hidden", "pointer"}
-STAGED_HERO_KEYS = {"walk", "path", "facing", *HERO_WRITES}
+STAGED_HERO_KEYS = {"walk", "path", "facing", "enter", *HERO_WRITES}
 
 
 def start_staged(sit):
@@ -3126,7 +3139,7 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # `visit` (E24 M7 T3a2): the visit's boxes ours shows at the opening (the recording's own come by
 # themselves: `town_visit_buildings` at `town_screen_init`'s end).
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music", "drawn", "visit"}
+                      "music", "drawn", "visit", "refused"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
