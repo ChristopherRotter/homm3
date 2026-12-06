@@ -1401,6 +1401,12 @@ pub struct Painter<'a> {
 }
 
 impl<'a> Painter<'a> {
+    /// The map's art (E24 M7 T3a: the town screen's facts read its objects' entrances and the
+    /// names it gives hero types).
+    pub(crate) const fn art(&self) -> &MapArt {
+        &self.art
+    }
+
     /// The map's drawing from its raw map, its live part at 0 read from `live` (the harness's,
     /// `render --live`'s format) or else the map's start with every tile explored but the
     /// `hidden` rectangles.

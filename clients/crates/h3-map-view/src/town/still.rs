@@ -18,9 +18,11 @@ use serde::Deserialize;
 use h3_game::GameRuleset;
 
 use super::Buildings;
+use super::dwelling::TownCreatures;
 use super::growth::{self, Growth};
 use super::panel::{CELLS, Facts, LIST_SLOTS, Level, List, id};
 use super::quick::QuickView;
+use super::shown::TownShown;
 use crate::garrison::{self, Picture};
 use crate::live::{Date, KingdomTown, Stack, TownName, TownStatus};
 use crate::situation::TownSpec;
@@ -106,19 +108,21 @@ const DISABLED: u16 = 0x8;
 /// The panel's facts a still gives, owned ([`PanelFacts::facts`] lends them).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PanelFacts {
-    name: String,
-    status: String,
-    picture: u32,
-    hall: u32,
-    fort: u32,
-    income: i32,
-    levels: Vec<Option<Level>>,
-    portal: Option<u32>,
-    frames: Vec<u32>,
-    top: usize,
-    place: Option<usize>,
-    garrison: (Picture, Option<Vec<[i32; 2]>>),
-    visitor: (Picture, Option<Vec<[i32; 2]>>),
+    pub(crate) name: String,
+    /// The screen player (E24 M7 T3a: play's; every still's Red).
+    pub(crate) viewer: u8,
+    pub(crate) status: String,
+    pub(crate) picture: u32,
+    pub(crate) hall: u32,
+    pub(crate) fort: u32,
+    pub(crate) income: i32,
+    pub(crate) levels: Vec<Option<Level>>,
+    pub(crate) portal: Option<u32>,
+    pub(crate) frames: Vec<u32>,
+    pub(crate) top: usize,
+    pub(crate) place: Option<usize>,
+    pub(crate) garrison: (Picture, Option<Vec<[i32; 2]>>),
+    pub(crate) visitor: (Picture, Option<Vec<[i32; 2]>>),
 }
 
 impl PanelFacts {
@@ -128,7 +132,7 @@ impl PanelFacts {
         Facts {
             name: &self.name,
             status: &self.status,
-            viewer: RED,
+            viewer: self.viewer,
             picture: self.picture,
             hall: self.hall,
             fort: self.fort,
@@ -202,6 +206,43 @@ impl Still {
         }
         cells.resize(usize::from(CELLS), None);
         cells
+    }
+
+    /// The town as the screen shows it (E24 M7 T3a, [`TownShown`]): its `panel` ([`Self::panel`]),
+    /// its `growths` ([`Self::growths`]) and `quick` view ([`Self::quick_view`]), the faction's
+    /// `creatures`, the garrison hero's and the visitor's `names`; the upper bar the garrison
+    /// hero's army, else the garrison.
+    #[must_use]
+    pub fn shown(
+        &self,
+        panel: PanelFacts,
+        (growths, quick): (Vec<Option<Growth>>, QuickView),
+        creatures: TownCreatures,
+        [garrison_hero, visitor]: [Option<String>; 2],
+    ) -> TownShown {
+        let upper = if self.garrison_hero >= 0 {
+            self.garrison_hero_army.clone()
+        } else {
+            self.garrison.clone()
+        };
+        TownShown {
+            faction: self.faction,
+            standing: self.standing.clone(),
+            every_built: self.every_built.clone(),
+            place: usize::try_from(self.place).ok(),
+            top: self.top,
+            pond: self.pond,
+            recruits: self.recruits.clone(),
+            cells: self.cells.iter().map(|&c| u32::try_from(c).ok()).collect(),
+            upper,
+            lower: (self.visitor >= 0).then(|| self.visitor_army.clone()),
+            garrison_hero,
+            visitor,
+            growths,
+            creatures,
+            quick,
+            panel,
+        }
     }
 
     /// The kept part in `text`.
@@ -360,6 +401,7 @@ impl Still {
         };
         Ok(PanelFacts {
             name,
+            viewer: RED,
             status,
             picture,
             hall: art.status.hall(mask),

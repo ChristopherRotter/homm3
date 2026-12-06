@@ -123,3 +123,109 @@ fn the_selected_hero_or_a_town_of_the_viewers_clicked_on_the_map() {
     assert!(l.boxed.is_none());
     assert!(l.reach_asked().is_some());
 }
+
+/// The host's facts with each screen's notice, the town screen hosted (E24 M7 T3a).
+fn towns() -> Hosted {
+    Hosted {
+        towns: true,
+        ..notices()
+    }
+}
+
+#[test]
+fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen() {
+    use crate::reach::{Closing, TownAsked, TownOpened};
+    use crate::replay::Replay;
+    let (start, _, _, _) = choosing("choose-lists");
+    let r = rules(Bugs::Original);
+    let mut play = start.clone();
+    play.live = true;
+    play.host = Some(towns());
+    let mut l = Loop::start(r.clone(), &play).unwrap();
+    // A town chosen, then its slot again: the town screen asked, no notice; asked again before
+    // the close, the first stays.
+    l.run(3, &[Action::Press([771, 228])]).unwrap();
+    l.run(4, &[Action::Press([771, 228])]).unwrap();
+    let asked = TownAsked {
+        at: 4,
+        opened: TownOpened::Listed(0),
+    };
+    assert_eq!(l.town_asked(), Some(asked));
+    assert!(l.boxed.is_none());
+    assert!(l.under_dialog(5));
+    l.run(5, &[Action::Press([771, 228])]).unwrap();
+    assert_eq!(l.town_asked(), Some(asked));
+    // Another millisecond's close leaves it; its own clears it, listed.
+    l.close_town(3, None);
+    assert_eq!(l.town_asked(), Some(asked));
+    let hero = l.heroes[0].at;
+    let closing = Closing {
+        at: 20,
+        point: [700, 300],
+        told: None,
+        select: Some([i32::from(hero.x), i32::from(hero.y), i32::from(hero.z)]),
+    };
+    l.close_town(4, Some(closing.clone()));
+    assert_eq!(l.town_asked(), None);
+    assert!(l.host.as_ref().unwrap().closed.contains(&4));
+    // Through the replay: the close's redraw chooses the hero standing on the tile given.
+    play.host = Some(Hosted {
+        closed: vec![4],
+        closes: vec![(4, closing.clone())],
+        ..towns()
+    });
+    let mut replay = Replay::new(r.clone(), &play, BTreeMap::new()).unwrap();
+    replay.give(3, Action::Press([771, 228]));
+    replay.give(4, Action::Press([771, 228]));
+    replay.close_town(5, None);
+    // Closed at 4 already: not asked again.
+    assert!(replay.at(10).is_ok());
+    assert_eq!(replay.town_asked(), None);
+    replay.close_town(4, Some(closing));
+    let shown = replay.at(30).unwrap();
+    assert_eq!(shown.drawn.kingdom.selected, Selected::Hero(0));
+    // A tile no hero stands on: the town stays selected; without a host's towns its notice.
+    let mut l = Loop::start(r.clone(), &play).unwrap();
+    l.run(3, &[Action::Press([771, 228])]).unwrap();
+    l.run(6, &[Action::Press([771, 228])]).unwrap();
+    l.close_town(
+        6,
+        Some(Closing {
+            at: 8,
+            point: [700, 300],
+            told: None,
+            select: Some([0, 0, 1]),
+        }),
+    );
+    l.run(8, &[]).unwrap();
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
+    play.host = Some(notices());
+    let mut l = Loop::start(r.clone(), &play).unwrap();
+    l.run(3, &[Action::Press([771, 228])]).unwrap();
+    l.run(4, &[Action::Press([771, 228])]).unwrap();
+    assert_eq!(l.town_asked(), None);
+    assert!(shows(&l, 4, Notice::Town));
+    // A loop without a host: a close changes nothing.
+    play.host = None;
+    let mut l = Loop::start(r, &play).unwrap();
+    l.close_town(4, None);
+    assert!(l.host.is_none() && l.town_asked().is_none());
+}
+
+#[test]
+fn a_town_of_the_viewers_clicked_on_the_map_asks_the_hosted_town_screen() {
+    use crate::reach::TownOpened;
+    let mut start = hovering_start(true);
+    start.host = Some(towns());
+    start.hero = None;
+    start.kingdom.selected = Selected::Town(0);
+    let r = rules(Bugs::Fixed);
+    let mut l = Loop::start(r, &start).unwrap();
+    l.run(1, &[Action::Click(on(2, 4))]).unwrap();
+    assert_eq!(l.town_asked(), None);
+    l.run(2, &[Action::Click(on(2, 2))]).unwrap();
+    let asked = l.town_asked().unwrap();
+    assert_eq!(asked.at, 2);
+    assert!(matches!(asked.opened, TownOpened::Map(_)));
+    assert!(l.boxed.is_none());
+}

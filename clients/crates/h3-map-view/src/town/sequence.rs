@@ -498,11 +498,17 @@ impl<'a> Screen<'a> {
                 self.cursor.at = at;
                 self.cursor_line(t);
             }
+            // An input refused ends the millisecond's inputs; its clock still runs (E24 M7 T3a:
+            // play goes on after it, its time not lost).
+            let mut refused = None;
             for timed in inputs.iter().filter(|i| i.at == t) {
                 if self.popup.is_none() && self.pressed.is_none() && self.switch.is_none() {
                     self.step_due(t);
                 }
-                self.input(t, timed.input)?;
+                if let Err(why) = self.input(t, timed.input) {
+                    refused = Some(why);
+                    break;
+                }
                 if self.closed.is_some() {
                     return Ok(());
                 }
@@ -511,8 +517,69 @@ impl<'a> Screen<'a> {
             if self.popup.is_none() && self.pressed.is_none() {
                 self.clock(t);
             }
+            if let Some(why) = refused {
+                return Err(why);
+            }
         }
         Ok(())
+    }
+
+    /// The place of the town list a switch by `input` now shows (§7.13, §7.19; E24 M7 T3a: play
+    /// gives that town's facts first, [`Self::give`]): a left press or click on another town's
+    /// slot, Up's release above the first town, Down's release below the last; none for any other
+    /// input, during a switch or under a box.
+    #[must_use]
+    pub fn switch_place(&self, input: Input) -> Option<usize> {
+        self.switch_target(input).map(|(place, _)| place)
+    }
+
+    /// The facts of the next change given (E24 M7 T3a: play's, by [`Self::switch_place`] from
+    /// the engine's view), after those not taken yet ([`Opening::after`]).
+    pub fn give(&mut self, town: Town<'a>) {
+        self.after.push_back(town);
+    }
+
+    /// The screen's millisecond: the last one played.
+    #[must_use]
+    pub const fn now(&self) -> u32 {
+        self.now
+    }
+
+    /// A box the host tells over the screen now (E24 M7 T3a, play's: the notice of a building's
+    /// window not built yet, `MCL-STUB-7`): an OK box of `text` centred (style 1), its OK by
+    /// Enter as the resource bar's; the procedure held until it goes.
+    pub fn tell(&mut self, text: String) {
+        let t = self.now;
+        self.show(t, Popup::centred(false, text));
+    }
+
+    /// The place and the list's top a switch by `input` shows ([`Self::switch_place`]).
+    fn switch_target(&self, input: Input) -> Option<(usize, usize)> {
+        if self.switch.is_some() || self.popup.is_some() {
+            return None;
+        }
+        let towns = self.opening.towns;
+        match input {
+            Input::Click(point) | Input::Press(point) => match self.under(point) {
+                Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
+                    // The slot's state 2 is taken away past the towns' count: the press finds no
+                    // slot there.
+                    let place = self.top + usize::from(item - id::SLOTS);
+                    (Some(place) != self.place).then_some((place, self.top))
+                }
+                _ => None,
+            },
+            Input::KeyUp(Key::Up) => {
+                let place = self.place.filter(|&p| p > 0)?;
+                Some((place - 1, self.top.saturating_sub(1)))
+            }
+            Input::KeyUp(Key::Down) => {
+                let place = self.place.filter(|&p| p + 1 < towns)?;
+                let below = self.top + usize::from(LIST_SLOTS) < towns;
+                Some((place + 1, self.top + usize::from(below)))
+            }
+            _ => None,
+        }
     }
 
     /// The load's draw at 150 (the music asked for), the fade's steps, the busy cursor's end at
@@ -633,7 +700,7 @@ impl<'a> Screen<'a> {
                         self.bar_click(t, item, point)?;
                     }
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
-                        self.slot_pressed(t, item)?;
+                        self.slot_pressed(t, point)?;
                     }
                     _ => return Err(unmodelled("a left click there")),
                 }
@@ -648,7 +715,7 @@ impl<'a> Screen<'a> {
                         self.changed(t);
                     }
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
-                        self.slot_pressed(t, item)?;
+                        self.slot_pressed(t, point)?;
                     }
                     Under::Item(item) if (AMOUNTS..=LAST_AREA).contains(&item) => {
                         let text = self.resource_help(item);
@@ -741,18 +808,9 @@ impl<'a> Screen<'a> {
             }
             // Up, Down and Space act at the key's release (§7.13, T1b2b).
             Input::KeyDown(_) => {}
-            Input::KeyUp(Key::Up) => {
-                if let Some(place) = self.place.filter(|&p| p > 0) {
-                    let top = self.top.saturating_sub(1);
-                    self.switch_to(t, place - 1, top)?;
-                }
-            }
-            Input::KeyUp(Key::Down) => {
-                let towns = self.opening.towns;
-                if let Some(place) = self.place.filter(|&p| p + 1 < towns) {
-                    let below = self.top + usize::from(LIST_SLOTS) < towns;
-                    let top = self.top + usize::from(below);
-                    self.switch_to(t, place + 1, top)?;
+            Input::KeyUp(Key::Up | Key::Down) => {
+                if let Some((place, top)) = self.switch_target(input) {
+                    self.switch_to(t, place, top)?;
                 }
             }
             Input::KeyUp(Key::Space) => self.swap(t)?,
@@ -780,15 +838,13 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// A left press on the town list's slot `item` (§7.8: at the press): the town at top + n
-    /// shown, unless it is the shown one; the list's top kept.
-    fn slot_pressed(&mut self, t: u32, item: u16) -> Result<(), Unmodelled> {
-        // The slot's state 2 is taken away past the towns' count: the press finds no slot there.
-        let place = self.top + usize::from(item - id::SLOTS);
-        if Some(place) == self.place {
-            return Ok(());
+    /// A left press on a town list's slot at `point` (§7.8: at the press): the town there shown,
+    /// unless it is the shown one; the list's top kept ([`Self::switch_target`]).
+    fn slot_pressed(&mut self, t: u32, point: [i32; 2]) -> Result<(), Unmodelled> {
+        match self.switch_target(Input::Press(point)) {
+            Some((place, top)) => self.switch_to(t, place, top),
+            None => Ok(()),
         }
-        self.switch_to(t, place, self.top)
     }
 
     /// A switch at `t` to the town at `place` of the list, its top `top` (§7.9, §7.13, §7.19): the

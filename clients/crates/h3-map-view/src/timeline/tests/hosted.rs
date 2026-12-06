@@ -804,6 +804,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         at: 2500,
         point: [400, 300],
         told: None,
+        select: None,
     };
     r.close_dialog(asked.at, Some(closing));
     r.add_answer(asked, &Answer::default(), &[]);

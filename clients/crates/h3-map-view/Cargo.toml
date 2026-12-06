@@ -17,6 +17,9 @@ h3-map.workspace = true
 # engine's types (`h3-adventure`), the map file's hash (`h3-kernel`); all pure, `no_std`.
 h3-protocol.workspace = true
 h3-game.workspace = true
+# The town part's derivations the town screen reads (E24 M7 T3a: the standing buildings, the
+# growths), pure and `no_std`.
+h3-towns.workspace = true
 h3-adventure.workspace = true
 h3-kernel.workspace = true
 # The compositor: the screen, its palettes and drawers, the PNG (E24 M1 T3b1).

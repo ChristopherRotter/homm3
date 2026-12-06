@@ -64,7 +64,7 @@ use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
     GameCommand, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos, SchoolChoice,
-    SkillOffer,
+    SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -79,6 +79,8 @@ use crate::files;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::recruit_play;
+use crate::town_play;
+use crate::town_screen::Kit;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -368,6 +370,15 @@ pub(crate) trait Session {
     /// The session's; none taken (each source but play's).
     fn manage(&mut self, _now: u64, _command: GameCommand) -> Result<Option<String>, String> {
         Err("no management is played here".into())
+    }
+    /// The viewer's town `command` (E24 M7 T3a: the town screen's opening, `TownCommand::Open`)
+    /// at the host's clock `now` (as [`Session::walk`]'s): why the game or the host refused it,
+    /// none when it took it.
+    ///
+    /// # Errors
+    /// The session's; none taken (each source but play's).
+    fn town(&mut self, _now: u64, _command: TownCommand) -> Result<Option<String>, String> {
+        Err("no town command is played here".into())
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
     /// M5 T6a: its first frame, which a switch fades in before the battle is handed over); none
@@ -1350,6 +1361,15 @@ pub(crate) fn window(
         }
         None => None,
     };
+    // The town screen's tables and layout in play (E24 M7 T3a, `crate::town_play`), read at the
+    // start: no freeze at its opening (its DEFs decoded as it opens).
+    let town_tables = match &session {
+        Some(_) => Some((
+            crate::town::load_table(&options.map)?,
+            crate::town::load_town_layout(&options.map)?,
+        )),
+        None => None,
+    };
     // The battles handed over so far (their places among the replay's, the walks', and among the
     // answers'), and a whole redraw after one; since E24 M4 T6 (R5-5) the mouse given again after
     // one, and (R5-9) how many came due and how many of them closed.
@@ -1399,6 +1419,8 @@ pub(crate) fn window(
             // under them as the graphics option says (E27 M5 T7, decision 116).
             dialogs: session.as_deref().is_some_and(|s| s.dialogs()),
             animated_under_dialogs: options.graphics.animated_map_under_dialogs,
+            // The town screen hosted (E24 M7 T3a, `crate::town_play`; `MCL-STUB-7` narrowed).
+            towns: town_tables.is_some(),
             ..Hosted::default()
         });
     }
@@ -2074,6 +2096,7 @@ pub(crate) fn window(
                 at: clock.ms(win.ticks_ns()),
                 point: mouse.unwrap_or(OFF),
                 told,
+                select: None,
             });
             let host = hosted(&mut start);
             host.closed.push(t);
@@ -2130,6 +2153,188 @@ pub(crate) fn window(
         }
         // The host's questions answered in the order of their milliseconds (E24 M5 T8, R2-5): a
         // run to the clock may ask several, each of the state before the first.
+        // The town screen asked (E24 M7 T3a, design §7.20; `MCL-STUB-7` narrowed): the selected
+        // town's slot or a town of the viewer's clicked on the map. Its `Open` through the session
+        // (`TownCommand::Open`: the visit's buildings, the learning), then the screen hosted over
+        // the map, still under it (`crate::town_play`, `crate::dialogs::host`), its facts the
+        // engine's view's; then told closed (the map drawn whole there, the visitor chosen), the
+        // map's track asked for again and the map faded in.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.town_asked()
+            && asked.at <= clock.ms(win.ticks_ns())
+            && let (Some(town_tables), Some((battle_tables, _))) = (&town_tables, &army_sources)
+        {
+            let t = asked.at;
+            let colour = s.colour();
+            let sources = town_play::Sources {
+                layout: &layout,
+                tables: &tables.map,
+                texts: &tables.texts,
+                town: town_tables,
+                battle: battle_tables,
+                map: painter.art(),
+                rules: s.rules(),
+                picks,
+                bugs: options.bugs,
+            };
+            let town = s
+                .view()
+                .and_then(|view| town_play::opened_town(&view, asked.opened, &sources));
+            let opened = match town {
+                Some(town) => {
+                    let command = TownCommand::Open { town };
+                    match s.town(host_ms(win), command)? {
+                        Some(why) => Err(format!("its opening refused: {why}")),
+                        None => s.view().ok_or_else(|| "no view".to_owned()),
+                    }
+                }
+                None => Err("no town of the viewer's opened".to_owned()),
+            };
+            let sources = town_play::Sources {
+                layout: &layout,
+                tables: &tables.map,
+                texts: &tables.texts,
+                town: town_tables,
+                battle: battle_tables,
+                map: painter.art(),
+                rules: s.rules(),
+                picks,
+                bugs: options.bugs,
+            };
+            let facts =
+                opened.and_then(|view| town_play::Facts::of(&view, asked.opened, &sources, colour));
+            let outlines = s.settings().is_none_or(|g| g.town_outlines);
+            let hosting = facts.and_then(|facts| {
+                let kit = Kit::new(
+                    town_tables.clone(),
+                    (&layout, &tables.map, &tables.texts),
+                    &archives,
+                )?;
+                Ok((facts, kit))
+            });
+            match hosting {
+                Ok((facts, kit)) => {
+                    let opened = town_play::Hosted::open(
+                        &facts,
+                        kit,
+                        (host_ms(win), mouse.unwrap_or(OFF)),
+                        (outlines, options.bugs),
+                    );
+                    match opened {
+                        Ok(mut dialog) => {
+                            // The map's track, asked for again after the close (*provisional*:
+                            // the map's own request at its return not read, §7.13).
+                            let map_track = audio
+                                .as_ref()
+                                .and_then(|(_, player)| player.playing().map(str::to_owned));
+                            let map = dialogs::Map {
+                                painter: &mut painter,
+                                replay: &mut replay,
+                                clock: &clock,
+                                frame: look.frame,
+                                hardware: look.hardware().then_some(&mut hw),
+                                bugs: options.bugs,
+                            };
+                            let mut serve = |replay: &mut Replay,
+                                             ms: u32,
+                                             first: Vec<sound::Cue>,
+                                             focus: &[bool]|
+                             -> Result<(), String> {
+                                dialogs::follow_focus(focus, &mut focused, |on| {
+                                    if let Some((library, player)) = &mut *audio {
+                                        player.focus(library, on, &mut lines);
+                                    }
+                                });
+                                let Some((library, player)) = &mut *audio else {
+                                    return Ok(());
+                                };
+                                for cue in first {
+                                    player.cue(library, ms, &cue, &mut lines);
+                                }
+                                for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                    player.cue(library, t, &cue, &mut lines);
+                                }
+                                player.service(library, &mut lines);
+                                Ok(())
+                            };
+                            let stop = stop_ns.map(|s| started.saturating_add(s));
+                            let run = dialogs::host(
+                                &mut *win,
+                                &mut dialog,
+                                map,
+                                mouse,
+                                stop,
+                                &mut serve,
+                            )?;
+                            lines.extend(
+                                dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
+                            );
+                            let place = dialog.place();
+                            drop(dialog);
+                            lines.push(format!(
+                                "{t} ms: the town screen hosted, {} frames shown, {}",
+                                run.frames,
+                                if run.closed.is_some() {
+                                    "closed"
+                                } else {
+                                    "not closed"
+                                }
+                            ));
+                            mouse = run.pointer.or(mouse);
+                            if run.quit {
+                                end = End::Quit;
+                                break 'run;
+                            }
+                            if let (Some(track), Some((library, player))) = (map_track, &mut *audio)
+                            {
+                                let ms = clock.ms(win.ticks_ns());
+                                player.cue(library, ms, &sound::Cue::Music(track), &mut lines);
+                            }
+                            let closing = Closing {
+                                at: clock.ms(win.ticks_ns()),
+                                point: mouse.unwrap_or(OFF),
+                                told: None,
+                                select: facts.visitor(place),
+                            };
+                            let host = hosted(&mut start);
+                            host.closed.push(t);
+                            host.closes.push((t, closing.clone()));
+                            replay.close_town(t, Some(closing.clone()));
+                            // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
+                            // 0, 4, 0: the screen left faded).
+                            let back = replay.at(closing.at).map_err(unplayable)?;
+                            let waited = fade_in(
+                                win,
+                                &mut painter,
+                                &back,
+                                look,
+                                (&mut maker, &mut texture),
+                            )?;
+                            if waited.contains(&Event::Quit) {
+                                end = End::Quit;
+                                break 'run;
+                            }
+                            mouse_again = true;
+                            maker.recycle(next.take());
+                            texture.held = None;
+                            hw = None;
+                            after_battle = true;
+                        }
+                        Err(why) => {
+                            lines.push(format!("{t} ms: the town screen did not open: {why}"));
+                            hosted(&mut start).closed.push(t);
+                            replay.close_town(t, None);
+                        }
+                    }
+                }
+                Err(why) => {
+                    lines.push(format!("{t} ms: the town screen did not open: {why}"));
+                    hosted(&mut start).closed.push(t);
+                    replay.close_town(t, None);
+                }
+            }
+            continue;
+        }
         let first = first_asked([
             (Asked::Reach, replay.reach_asked().map(|(t, _)| t)),
             (Asked::Walk, replay.walk_asked().map(|a| a.at)),
@@ -2359,6 +2564,7 @@ pub(crate) fn window(
                             at: clock.ms(win.ticks_ns()),
                             point: mouse.unwrap_or(OFF),
                             told: None,
+                            select: None,
                         };
                         let host = hosted(&mut start);
                         host.closed.push(t);
