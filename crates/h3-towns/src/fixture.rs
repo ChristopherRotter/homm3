@@ -358,6 +358,7 @@ pub(crate) fn smith_core() -> Ruleset {
             needs_skill: None,
             effects: vec![],
             parts: vec![],
+            grail: false,
         };
         pack.artifact_slots = ["t:ballista", "t:cart", "t:ring"]
             .map(|k| ArtifactSlotDef {
@@ -443,6 +444,7 @@ fn guild_heroes(pack: &mut ContentPack) {
         needs_skill: None,
         effects: vec![HeroEffect::SpellBook],
         parts: vec![],
+        grail: false,
     }];
     pack.hero_params = Some(HeroParamsDef {
         primary_min: [0, 0, 1, 1],

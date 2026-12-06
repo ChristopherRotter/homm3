@@ -50,6 +50,7 @@ fn artifact(k: &str, slot: Option<&str>) -> ArtifactDef {
         needs_skill: None,
         effects: vec![],
         parts: vec![],
+        grail: false,
     }
 }
 

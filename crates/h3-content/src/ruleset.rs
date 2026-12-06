@@ -32,7 +32,7 @@ use crate::switches::{self, CORE_SWITCHES, ResolvedSwitches};
 pub const MAX_ARMY_SLOTS: usize = 16;
 
 /// Version of the ruleset hash encoding. Bump when the encoding below changes.
-pub const RULESET_HASH_VERSION: u32 = 54;
+pub const RULESET_HASH_VERSION: u32 = 55;
 
 /// How an army is arranged at the start of a battle (BAT-SET-001): chosen per army in the
 /// original (hero or garrison setting) and passed in the battle setup.
@@ -629,6 +629,13 @@ impl Ruleset {
     /// Looks an artifact type up by its `pack:name` key.
     pub fn artifact_by_key(&self, key: &str) -> Option<ArtifactTypeId> {
         self.hero.artifacts.by_key(key)
+    }
+
+    /// The Grail (E09 T76; HER-ART-004): the one artifact a pack marks `grail`, which the dig
+    /// finds, the Grail's building takes and a battle's winner never captures; `None` when no
+    /// pack marks one.
+    pub fn grail_artifact(&self) -> Option<ArtifactTypeId> {
+        self.hero.grail_artifact()
     }
 
     /// The hero parameters, if a pack provides them (E04a T4a).

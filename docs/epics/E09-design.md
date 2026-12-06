@@ -4840,12 +4840,12 @@ each visitor the actor may send (its own at its own and its allies' gated towns;
 an ally's at its own); an ally's visitor is played by the command, not by the env (§154).
 
 **`TWN-QUIRK-29`** (T-35, decision 279): `fix-optional`, the flag `quirk.town.castle_gate_any_visitor`
-(the next registry position at merge, 82 today), `faithful` on (the visitor whoever owns it: an
+(`QuirkFlag(83)`, after F5's 82: E09 T76), `faithful` on (the visitor whoever owns it: an
 ally's hero visiting the actor's Inferno is sent to the actor's other gated towns), `strict-fixed`
 off (the actor's own visitor only, VCMI's). With the flag on the gate is the one service an own
 town gives an ally's visitor: E10 decision 24 serves such a visitor nothing (fixed, no flag),
-decision 279 keeps the original's gate optional. Added at T76 once row TWN-8-4 confirms T-35; until then
-the rule is the fixed one.
+decision 279 keeps the original's gate optional. Added at T76 (row TWN-8-4 confirmed T-35); read from
+T79.
 
 ### 146. The Obelisks (TWN-OBL-001; TD-42; `TWN-QUIRK-32`)
 

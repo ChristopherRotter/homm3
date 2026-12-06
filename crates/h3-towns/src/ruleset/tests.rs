@@ -138,6 +138,7 @@ fn core() -> Ruleset {
                 needs_skill: None,
                 effects: vec![],
                 parts: vec![],
+                grail: false,
             })
             .into(),
         hero_classes: vec![class("t:knight", "t:keep"), class("t:shaman", "t:wild")],

@@ -38,6 +38,7 @@ fn rules_of(classes: Vec<ArtifactClass>) -> GameRuleset {
                     needs_skill: None,
                     effects: vec![],
                     parts: vec![],
+                    grail: false,
                 });
             }
         },

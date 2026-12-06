@@ -78,6 +78,20 @@ are computed before the seam (03-domain). The seam must change once for E04a and
    battle's end (GAM-BAT-006; ADR-0017 point 11) and by the computer's estimate
    (`computer/fight.rs`), both `cross-lane` (T69); its term in Q-0005's single-precision sum: T69
    decides. No seam changes (`BattleOutcome` as today).
+   **From E09 increment 8** (TWN-GRB-002; E09 decisions 277, 287 call 11; CLT-Q40; TD-47; design
+   note `E09-design.md` §141 call 11, §150) the hero model's morale and luck take a derived input as
+   the Necromancy's towns part does: **each player's town bonuses**, `h3-game`'s largest `morale`
+   and largest `luck` amount over the ever-built sets of the player's towns (ADR-0028 point 2: the
+   Colossus' 2 morale, the Spirit Guardian's 2 luck; once however many towns, TD-47; a neutral town
+   gives nobody, an ally's nothing), for every hero of the player, anywhere: in battle through
+   `BattleBonuses` (point 15.1's input), each a morale or luck effect labelled
+   `EffectSource::Building { faction, index }` of the first such town in `TownId` order (point 3's
+   source), and in the views (`facts::hero_morale_and_luck`); the original's earlier exits (the
+   Hourglass of the Evil Hour, a no-luck flag) as the hero model's. The input is plain: the crate
+   knows no town, and nothing is an effect on the owner's heroes (as decision 249). Built at T83
+   (`cross-lane`); batch TWN-8's TWN-8-8 confirmed TD-47 (E09 T75: +2 morale and +2 luck with two
+   Castles and two Ramparts, once per hero, not per town). No seam changes (`EffectSource::Building`
+   exists, CLT-Q40).
 3. **Effects are data.** Artifacts, skill levels and specialties carry a closed `HeroEffect` enum in
    content (Tier 3, like `Ability`, ADR-0012); the translation resolves them into a closed
    `BattleEffect` enum in contracts. Its morale and luck kinds and alignment groups carry their
@@ -296,6 +310,19 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        (the original's `tavern_slot_replace` 0x4C86A0 and `hero_leave_game` 0x4D9EC0 do not; batch
        TWN-4's TWN-4-5, E09 T34: a dismissed hero drawn as a replacement came back with its Clover
        of Fortune still in the backpack).
+    6. **The Grail never captured** (E09 increment 8; HER-ART-004 amended; TD-48, E09 decisions 277,
+       280, 286; design note `E09-design.md` §151): `h3_heroes::next_capture` skips an artifact with
+       the core's `grail` flag (ADR-0028 point 5's core, call 4: the base pack's artifact 2) as it
+       skips the slots not carried, so a battle's winner never takes it (TD-48's first half,
+       confirmed by batch TWN-8's TWN-8-6, E09 T75: the winner took the Centaur's Axe and not the
+       Grail). **The Grail leaves the game with its defeated carrier:** the defeated hero's record
+       does not keep it (TWN-8-6: the record held no artifact after the battle and a re-hire
+       returned none; which function of the original clears it is read at T83), so nothing returns
+       it; T-40 does not arise and `TWN-QUIRK-34` is not used (by decision 286's own terms, E09
+       T75). Elsewhere it is any backpack artifact (14.1: only between backpacks; a meeting; the
+       Merchants' sale at 1 unit and the Altar's sacrifice, `TWN-QUIRK-30`, T-36 `faithful`,
+       decision 280; T-36 observed by batch TWN-8's TWN-8-7: the Grail offered at 1 of every
+       resource, sold for 1 gold); a map's hero may start with it. Built at T83 (`cross-lane`).
 15. **Rewards are `h3-heroes`' rules** (E08 increment 7; pure functions of the details, the
     ruleset and explicit inputs; the adventure reads them through these functions and returns the
     changes, the game applies them, point 12's pattern):
@@ -443,6 +470,18 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        a worn scroll's Dimension Door by a hero without a book, the book opening and listing it
        (E08 decision 404's row, D-79; VCMI 1.7.5 alike: `canCastThisSpell` counts a worn scroll);
        `ADV-STUB-21` withdrawn.
+    4. **Town Portal on the map** (E09 increment 8; TWN-TPT-001, -003; TD-38, E09 decisions 277, 287
+       call 1; design note `E09-design.md` §144; `ADV-STUB-20` lifted at T78): its mastery is 17.1's
+       on the hero's ground (`spell_masteries_on` with the ground's raise; TD-38 the original's),
+       its mana 17.2's `map_spell_cost` at that mastery (no armies' ±2; spent by `SetSpellPoints`),
+       who may cast 17.3's. **Its movement points** are the adventure part's binding of spell 9 per
+       mastery (None, Basic, Advanced, Expert: 300, 300, 300, 200; required and spent, the points
+       less them at least 0, the day's maximum untouched; ADR-0016), read at the mastery this point
+       derives: no derivation of `h3-heroes`. Batch TWN-8's TWN-8-3 confirmed the points and the
+       mana (E09 T75: 2 000 to 1 700 at None to Advanced, to 1 800 at Expert, the day's maximum
+       unchanged; 16 spell points without Earth Magic, 12 with it). The cast's gates, refusals,
+       destination and arrival are the adventure's and the game's (GAM-SPL-001's sixth behaviour;
+       ADR-0016, ADR-0017).
 
 ## Consequences
 
@@ -672,3 +711,10 @@ are computed before the seam (03-domain). The seam must change once for E04a and
   town's building visited once through `GainPrimary` and the Learning Stone's experience.
   Drafted in E09 T63 (design note `E09-design.md` Part I §123, §127, §130), accepted at
   `TWN-Q41`, with batch TWN-7's verdicts (E09 T64).
+- 2026-12-06 (E09 T76 `shared/`; E09 decisions 276 to 291; `TWN-Q43` to `TWN-Q45`): point 2
+  amended and points 14.6 and 17.4 added for E09 increment 8, travel and the Grail: each player's
+  town bonuses (the Colossus', the Spirit Guardian's) as a derived input of the hero model's morale
+  and luck, once however many towns (TD-47); the Grail never captured, leaving the game with its
+  defeated carrier (TD-48; T-40 does not arise); Town Portal's mastery, mana and movement points on
+  the map. Drafted in E09 T74 (design note `E09-design.md` Part J, §141 to §160), accepted at
+  `TWN-Q45`, with batch TWN-8's verdicts (E09 T75).

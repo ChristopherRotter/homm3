@@ -53,6 +53,7 @@ pub(in crate::computer) fn artifact(
         needs_skill: None,
         effects,
         parts: vec![],
+        grail: false,
     }
 }
 

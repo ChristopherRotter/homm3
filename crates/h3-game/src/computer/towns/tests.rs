@@ -72,6 +72,7 @@ pub(in crate::computer) fn rules_edited(
             needs_skill: None,
             effects: vec![],
             parts: vec![],
+            grail: false,
         });
     }
     core.artifacts[129].effects = vec![HeroEffectDef::AlignmentGroup {
