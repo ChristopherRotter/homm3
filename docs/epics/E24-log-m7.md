@@ -428,6 +428,8 @@ On `map-client/e24-m7-t3a2` (from `master` after T3a1's #1479; `master` merged i
   Wall of Knowledge box; Ashford's opening, its visitor's Stables box): 77 of 77 frames exact, 79
   of 79 changes the headless loop's after `Loop::under_dialog` held the map from the millisecond
   after the ask (the first run: one map frame behind); `town-list-three` still exact.
-- **Checked:** `cargo test -p h3-map-view -p h3-map-client` (Judgement Day's local-only test
-  fails on `master` too: not ours); `drawn` of the town's 24 sequences; the coverage; `check.sh
-  --no-coverage`; the scoped verify.
+- **Checked:** the client workspace's tests (`--no-fail-fast`: all but Judgement Day's local-only
+  test, which fails on `master` too: not ours); `drawn` of the town's 24 sequences (exact, ours
+  recorded); `played_town_sequences` (above); the coverage of `h3-map-view` and `h3-ui` (regions,
+  functions, lines 100 %); `check.sh --no-coverage` (fmt and clippy pass, its tests as above); the
+  scoped verify (no failing step).
