@@ -1,6 +1,6 @@
 //! Tests of the adventure spells' data (E08 T142a; increment 15's design note §3, ADV-SPL-001):
-//! the bindings of core spells to the five behaviours, their checks, `[params.spells]` and the
-//! part's hash.
+//! the bindings of core spells to the six behaviours (Town Portal's bound but not built, E09
+//! T77b), their checks, `[params.spells]` and the part's hash.
 
 use h3_content::{SpellCategory, SpellDef, SpellSchoolDef};
 
@@ -65,6 +65,7 @@ fn bind(spell: &str, effect: AdventureSpell) -> AdventureSpellDef {
 
 const SPELLS: SpellParams = SpellParams {
     door_points: [300, 300, 300, 200],
+    portal_points: [300, 300, 300, 200],
     target_range: [9, 8],
     boats_most: NonZeroU16::new(64).unwrap(),
 };
@@ -126,6 +127,15 @@ fn compiles_the_spells_bindings_and_their_parameters() {
             vec![],
             Some(SpellParams {
                 door_points: [300, 300, 300, 100],
+                portal_points: [300, 300, 300, 200],
+                ..SPELLS
+            }),
+        ),
+        with(
+            "t",
+            vec![],
+            Some(SpellParams {
+                portal_points: [300, 300, 300, 100],
                 ..SPELLS
             }),
         ),
@@ -136,6 +146,11 @@ fn compiles_the_spells_bindings_and_their_parameters() {
                 target_range: [9, 9],
                 ..SPELLS
             }),
+        ),
+        with(
+            "t",
+            vec![bind("t:wings", AdventureSpell::TownPortal)],
+            Some(SPELLS),
         ),
         with(
             "t",
@@ -191,11 +206,13 @@ fn each_binding_names_an_adventure_spell_of_the_closure_once() {
         AdventureSpell::SummonBoat,
         AdventureSpell::ScuttleBoat,
         AdventureSpell::DimensionDoor,
+        AdventureSpell::TownPortal,
     ] {
         assert_eq!(
             with("t", vec![bind("t:wade", effect)], None),
             Err(AdventureCompileError::InvalidParams(
-                "a bound Summon Boat, Scuttle Boat or Dimension Door needs [params.spells]"
+                "a bound Summon Boat, Scuttle Boat, Dimension Door or Town Portal needs \
+                 [params.spells]"
             ))
         );
     }
@@ -240,8 +257,44 @@ fn the_five_behaviours_have_their_keys_and_targets() {
     );
     for spell in AdventureSpell::ALL {
         assert_eq!(AdventureSpell::from_key(spell.key()), Some(spell));
+        assert!(spell.built());
     }
     assert_eq!(AdventureSpell::from_key("visions"), None);
     let targets = AdventureSpell::ALL.map(AdventureSpell::targets);
     assert_eq!(targets, [false, true, false, false, true]);
+    // The codes are the places in the original's order.
+    let codes = AdventureSpell::ALL.map(AdventureSpell::code);
+    assert_eq!(codes, [0, 1, 2, 3, 4]);
+}
+
+// covers: ADV-SPL-001, TWN-HBL-002
+#[test]
+fn town_portal_is_bound_with_its_points_but_not_castable_yet() {
+    // E09 T77b (the town epic's design note §142): the sixth behaviour, code 5, its key and its
+    // parameters; its cast comes with E09 T78 (`ADV-STUB-20`), so it is not among the built
+    // behaviours and the part answers none for its spell.
+    let portal = AdventureSpell::TownPortal;
+    assert_eq!(AdventureSpell::from_key("town_portal"), Some(portal));
+    assert_eq!((portal.key(), portal.code()), ("town_portal", 5));
+    assert!(!portal.built() && !portal.targets());
+    assert!(!AdventureSpell::ALL.contains(&portal));
+    let core = spell_core();
+    let id = |k: &str| core.spell_by_key(k).unwrap();
+    let part = with(
+        "t",
+        vec![bind("t:wings", AdventureSpell::Fly), bind("t:wade", portal)],
+        Some(SPELLS),
+    )
+    .unwrap();
+    assert_eq!(part.bound_spell(id("t:wade")), Some(portal));
+    assert_eq!(part.adventure_spell(id("t:wade")), None);
+    assert_eq!(part.bound_spell(id("t:wings")), Some(AdventureSpell::Fly));
+    assert_eq!(part.bound_spell(id("t:bolt")), None);
+    assert_eq!(
+        part.params().spells().map(|p| p.portal_points),
+        Some([300, 300, 300, 200])
+    );
+    // Its spell is no source of the casts: the listing's pre-test reads the castable spells.
+    assert_eq!(part.cast_sources().spells(), [id("t:wings")]);
+    assert!(part.target_sources().spells().is_empty());
 }

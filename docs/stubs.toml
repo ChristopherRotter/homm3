@@ -71,8 +71,8 @@ epic   = "E12"
 
 [[stub]]
 id     = "ADV-STUB-20"
-where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
-reason = "Town Portal (the original's adventure_spell case 9) has no binding in the adventure part, so its cast on the map is refused as not cast on the map (`MapCastError::NotOnMap`): it comes with the towns' spells, E09 increment 7 (increment 15's design note section 3), counting and listing the towns of the hero's team (E10 T3a, E10-design.md section 7; survey E10-teams.md section 6: hero_relocate_spell 0x41D360's lists by `AdventureState::allied`, the Castle Gate the owner's own Inferno towns only)"
+where  = "crates/h3-adventure/src/ruleset.rs::AdventureRuleset::adventure_spell"
+reason = "Town Portal (the original's adventure_spell case 9) is bound by the adventure part since v29 (E09 T77b: `AdventureSpell::TownPortal`, its points in `[params.spells]`) but its behaviour is not built: it is outside `AdventureSpell::ALL` (the env's cast codes), `AdventureSpell::built` is false, `AdventureRuleset::adventure_spell` answers none for its spell (so `GameState::check_cast` refuses it as not cast on the map, `MapCastError::NotOnMap`, and no listing or source names it), and the adventure's own `check_cast` refuses one handed to it (`CastError::NoPoints` standing in). E09 T78 builds it (the town epic's design note section 144: the refusals, the destination by mastery, the cost, the arrival; the env's sixth cast code, section 154), counting and listing the towns of the hero's team (E10 T3a, E10-design.md section 7; survey E10-teams.md section 6: hero_relocate_spell 0x41D360's lists by `AdventureState::allied`, the Castle Gate the owner's own Inferno towns only)"
 epic   = "E09"
 
 [[stub]]

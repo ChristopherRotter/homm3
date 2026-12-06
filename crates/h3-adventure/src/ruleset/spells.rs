@@ -5,7 +5,10 @@
 //! schools, its cost and effect column by mastery: Summon Boat's and Scuttle Boat's chance,
 //! Dimension Door's casts a day) is read through `h3_content`, never copied. A spell of the core's
 //! adventure category without a binding is not castable on the map (the four information spells
-//! until E12, `ADV-STUB-19`; Town Portal until E09 increment 7, `ADV-STUB-20`).
+//! until E12, `ADV-STUB-19`). Town Portal is bound since the part v29 (E09 T77b, the town epic's
+//! design note §142) with its points in `[params.spells]`, its behaviour built by E09 T78
+//! (`ADV-STUB-20`): until then the part answers no behaviour for it
+//! ([`super::AdventureRuleset::adventure_spell`]), so it is not castable.
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -18,7 +21,7 @@ use super::AdventureCompileError;
 use super::objects::Scope;
 
 /// What a spell cast on the adventure map does (ADV-SPL-003 to -009; increment 15's design note
-/// §10): the five behaviours the original's `adventure_spell` (0x41C490) switches on, bound to
+/// §10): the six behaviours the original's `adventure_spell` (0x41C490) switches on, bound to
 /// core spells by the packs' `[[spell]]` entries. In the original's spell order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AdventureSpell {
@@ -32,10 +35,18 @@ pub enum AdventureSpell {
     WaterWalk,
     /// Moves the caster to a tile in a window around it (ADV-SPL-007 to -009; spell 8).
     DimensionDoor,
+    /// Moves the caster onto the entrance of a town of its owner's team (TWN-TPT-001 to -003;
+    /// spell 9; the town epic's design note §144). Bound since the part v29 (E09 T77b); its
+    /// behaviour comes with E09 T78 (`ADV-STUB-20`): not in [`Self::ALL`] until then, and the part
+    /// answers no behaviour for its spell.
+    TownPortal,
 }
 
 impl AdventureSpell {
-    /// All five, in the original's order.
+    /// The five behaviours built, in the original's order: the env's cast codes (`h3-sim`) and
+    /// the part's answers. Town Portal's joins them with its cast (E09 T78; the town epic's
+    /// design note §154, the env's sixth code).
+    // stub: ADV-STUB-20
     pub const ALL: [Self; 5] = [
         Self::SummonBoat,
         Self::ScuttleBoat,
@@ -52,28 +63,41 @@ impl AdventureSpell {
             Self::Fly => "fly",
             Self::WaterWalk => "water_walk",
             Self::DimensionDoor => "dimension_door",
+            Self::TownPortal => "town_portal",
         }
     }
 
-    /// The behaviour of `key` in the packs, if it names one.
+    /// The behaviour of `key` in the packs, if it names one (Town Portal's too, bound before it is
+    /// built).
     pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|spell| spell.key() == key)
+        Self::ALL
+            .into_iter()
+            .chain([Self::TownPortal])
+            .find(|spell| spell.key() == key)
+    }
+
+    /// Whether the behaviour is built (E09 T77b): every one but Town Portal, whose cast comes
+    /// with E09 T78.
+    // stub: ADV-STUB-20
+    pub const fn built(self) -> bool {
+        !matches!(self, Self::TownPortal)
     }
 
     /// Whether a cast names a target tile (increment 15's design note §14): Scuttle Boat's boat
-    /// and Dimension Door's arrival; the other three act around the caster.
+    /// and Dimension Door's arrival; the other three act around the caster (Town Portal's target
+    /// by mastery comes with its cast, E09 T78).
     pub const fn targets(self) -> bool {
         matches!(self, Self::ScuttleBoat | Self::DimensionDoor)
     }
 
     /// Whether the behaviour reads `[params.spells]` (Summon Boat's most boats, the window of
-    /// Scuttle Boat and Dimension Door, the door's points).
+    /// Scuttle Boat and Dimension Door, the door's points, Town Portal's points).
     const fn needs_params(self) -> bool {
         !matches!(self, Self::Fly | Self::WaterWalk)
     }
 
-    /// Its place in the original's spell order, 0 to 4 (the hash's and the wire's code; [`Self::ALL`]'s
-    /// index).
+    /// Its place in the original's spell order, 0 to 5 (the hash's and the wire's code; [`Self::ALL`]'s
+    /// index, Town Portal's 5 after them).
     pub const fn code(self) -> u8 {
         match self {
             Self::SummonBoat => 0,
@@ -81,6 +105,7 @@ impl AdventureSpell {
             Self::Fly => 2,
             Self::WaterWalk => 3,
             Self::DimensionDoor => 4,
+            Self::TownPortal => 5,
         }
     }
 }
@@ -96,13 +121,18 @@ pub struct AdventureSpellDef {
 }
 
 /// The adventure spells' parameters (`[params.spells]`; increment 15's design note §3): required
-/// when the part binds Summon Boat, Scuttle Boat or Dimension Door.
+/// when the part binds Summon Boat, Scuttle Boat, Dimension Door or Town Portal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpellParams {
     /// The movement points a Dimension Door costs by mastery, 0 to 3 (ADV-SPL-009): the
     /// original's 300, 300, 300 and 200 (`adventure_spell_cast` 0x41D090; survey
     /// `E08-spells.md` §8.1).
     pub door_points: [u32; 4],
+    /// The movement points a Town Portal requires and costs by mastery, 0 to 3 (TWN-TPT-001,
+    /// TWN-TPT-003; E09 T77b, the town epic's design note §142): the original's 300, 300, 300 and
+    /// 200 (`hero_relocate_spell` 0x41D360; survey `E09-travel-grail.md` §2.1, §2.3). Read by
+    /// the cast from E09 T78.
+    pub portal_points: [u32; 4],
     /// The window of Dimension Door's and Scuttle Boat's targets around the caster, at most this
     /// many columns and rows away (ADV-SPL-004, ADV-SPL-008; D-76, A-54, decision 401): 9 and 8.
     /// Each from 1.
@@ -163,13 +193,14 @@ pub(super) fn check_spells(
 ) -> Result<(), AdventureCompileError> {
     if params.is_none() && bindings.values().any(|effect| effect.needs_params()) {
         return Err(AdventureCompileError::InvalidParams(
-            "a bound Summon Boat, Scuttle Boat or Dimension Door needs [params.spells]",
+            "a bound Summon Boat, Scuttle Boat, Dimension Door or Town Portal needs [params.spells]",
         ));
     }
     Ok(())
 }
 
-/// Hashes the bindings and the parameters (the part's hash v26).
+/// Hashes the bindings and the parameters (the part's hash v26; since v29 Town Portal's points
+/// after the door's).
 pub(super) fn hash_spells(
     h: &mut StateHasher,
     bindings: &[(SpellId, AdventureSpell)],
@@ -184,7 +215,7 @@ pub(super) fn hash_spells(
         None => h.write_u8(0),
         Some(params) => {
             h.write_u8(1);
-            for points in params.door_points {
+            for points in params.door_points.into_iter().chain(params.portal_points) {
                 h.write_u32(points);
             }
             for range in params.target_range {

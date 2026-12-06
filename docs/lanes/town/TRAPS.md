@@ -90,6 +90,16 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   early ("the game is over"): the headers' players and `endless` are not among those flags. The
   bots' records hold no town hash. The new value: a throwaway test printing
   `compile(&ORIGINAL_PACKS, "base:faithful")`'s `content_hash()` in `h3-pack-towns`.
+- **A new type in the base adventure pack, or an import version, moves every golden** (E09
+  T77b): the header's `adventure_ruleset_hash` and `[map]`'s `import_version` in all 169, and
+  the checkpoints and final hash of each game holding an AB or SoD type (their ids move by one;
+  48 files). Put the new type last in `packs/base`, then re-record from each file's own header: a
+  throwaway `#[ignore]` test in `h3-files`' `adventure` module (`parse_replay`,
+  `load_rules_setup` with the header's ranking and options, `read_map`, `import_map`,
+  `Replay::setup`, `Replay::record_commands` or `record_endless_commands`, the file's `players`
+  and map path kept, `replay_to_toml`; about 7 s in `fast-test`), with `original-data` a real
+  copy (`cp -al`), not a link (the map path "leads outside" the root); `git diff` must show hash
+  and version lines only. The bots' records' engine line moves with the part's hash.
 - **The scoped verify's clippy skips `h3-sim`** (E09 T27's CI: a one-element `for` in a town-map
   test): after a change there run `cargo clippy --workspace --all-targets -- -D warnings`.
 - **A hire dialog's creatures for the env come from `GameState::hire_stock`** (E09 T27): a new

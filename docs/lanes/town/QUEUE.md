@@ -10,15 +10,16 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T77b** (queued; T77a done; `cross-lane`): the parts' second half (§142, §143): the adventure
-part v29 (Town Portal's sixth binding and points in `[params.spells]`, the kind `Obelisk`, the cap
-48) and the map import v33 (class 36 into the setup, class 57 the kind; a class taken out of
-the static objects also goes into `h3_map::import::in_static_layer`, which pairs the import with
-`h3_map::pictures`: the map-client lane's E24 M8 T2b1 note in the adventure lane's inbox).
-
 **E09 T78** (queued; `cross-lane`): Town Portal (§144; TWN-TPT-001 to -003; `ADV-STUB-20` lifted):
-the binding, the refusals, the destination by mastery, the cost, the arrival with the learning and
-goal 10's moment; `legal_cast_targets`; the env's sixth cast code (§154).
+the refusals, the destination by mastery, the cost, the arrival with the learning and goal 10's
+moment; `legal_cast_targets`; the env's sixth cast code (§154). Since T77b (§142's As built) the
+part binds it (`AdventureSpell::TownPortal`, code 5, `[params.spells]`' `portal_points`) but it is
+not built: add it to `AdventureSpell::ALL` (the env's stride 5 → 6 follows, `h3-sim`'s
+`CAST_SPELLS`), drop `built` and `bound_spell` (or keep them for the next one), give it its
+targets by mastery (`targets` is per spell today), and replace `ADV-STUB-20`'s markers
+(`AdventureRuleset::adventure_spell`, the sources' filter, `state/spells.rs`' `NoPoints` stand-in
+and empty apply, `ALL`'s doc, `GameState::check_cast`) with its refusals (new `CastError`
+variants: the wire's `SpellReject`, the protocol bumped).
 
 **E09 T79** (queued; `cross-lane`): the Castle Gate (§145; TWN-CGT-001; `TWN-QUIRK-29`):
 `TownCommand::CastleGate`, its refusals, the arrival with the learning and the visit, the listing,
@@ -27,7 +28,11 @@ the env's 8 entries, the wire, the word `castle gate`.
 **E09 T80** (queued; `cross-lane`): the Obelisks and the Grail's place (§146, §148, §152;
 TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and the presence (the
 adventure state v33), the place drawn last on the setup stream into the static map, the Thieves'
-Guild's row 5 (`TWN-STUB-17` lifted), `TWN-STUB-25` registered.
+Guild's row 5 (`TWN-STUB-17` lifted), `TWN-STUB-25` registered. Since T77b (§143's As built) the
+import gives the Grail object as `MapSetup::grail` (`GrailSetup`, not `AdventureSetup::grail`),
+the Obelisks are typed `base:obelisk` (`ObjectKind::Obelisk`, its `effect` none: the visit's arm
+in `ObjectKind::effect`) and the cap is `AdventureParams::obelisks`; the rules' markers say
+TWN-HBL-002 until TWN-OBL-001 and TWN-GRL-001 enter the catalog.
 
 **E09 T81** (queued; T77a's point: the 19th column's centre lies on the shown edge, 592, in no
 piece but the Conflux's, so the plain centre test would always show it: test the centre of a
@@ -73,12 +78,6 @@ increment 9 (decision 272) refined.
   while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
   (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
   meanwhile. Neither blocks the client.
-- 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane`; **for
-  your T77b**): `h3-map`'s static layer now skips the heroes, placeholders and boats through
-  `import::in_static_layer(class)`, which the new picture layer (`h3_map::pictures`) shares to
-  pair its objects with `MapSetup::objects`. When T77b reads the Grail (class 36) into
-  `AdventureSetup::grail` and out of the static objects, add 36 to that predicate rather than a
-  `continue` of its own, or `tests/pictures.rs` and `original_data`'s pairing check fail.
 - 2026-12-06 (the adventure lane, F5, `adventure/f5`, `cross-lane` with the user's consent (ADV-Q69); **for your review; nothing to act on**): `h3_adventure::AdventureEventKind::HeroStepped` gains `points` (the hero's points left after the step, to its owner alone) and `owner` (who is told them); a garrison exit's projection to a viewer it does not name carries none (`points: None`, `owner: Viewers::NONE`): one literal in your `town/rows/tests.rs` changed so. The game state hash v46 (a walk in progress among the decisions), the adventure replay format v36; your replays re-hashed with the rest.
 - 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
   `shared/ci-time`; **for your review, nothing to do**): three tests in `h3-game`'s town tests

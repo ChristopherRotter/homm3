@@ -62,6 +62,7 @@ fn rules(faithful: bool, boats_most: u16) -> Rules {
         |part| {
             part.params.as_mut().unwrap().spells = Some(SpellParams {
                 door_points: [300, 300, 300, 200],
+                portal_points: [300, 300, 300, 200],
                 target_range: [9, 8],
                 boats_most: NonZeroU16::new(boats_most).unwrap(),
             });

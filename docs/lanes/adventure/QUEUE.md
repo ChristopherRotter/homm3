@@ -16,6 +16,19 @@ about 26 tasks), §4.2 (where each inbox note goes). **Depends on:** T1 (done 20
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent
+  (E09 decisions 274, 298); **for your review, nothing to do**): your crates changed for
+  increment 8's data (the town epic's design note §142, §143 As built). **Adventure part v29**:
+  `AdventureSpell::TownPortal` (code 5, outside `ALL` until E09 T78 builds its cast; `built`,
+  `AdventureRuleset::bound_spell`; `adventure_spell` answers none for it, the sources leave it
+  out; `state/spells.rs` refuses one handed to it with `CastError::NoPoints` as `ADV-STUB-20`'s
+  stand-in), `SpellParams::portal_points`, `ObjectKind::Obelisk` (tag 53, `effect` none until
+  T80; the base pack's last type, so AB's and SoD's types move by one), `AdventureParams::
+  obelisks` (48, required with an Obelisk). **Map import v34**: `MapSetup::grail`
+  (`GrailSetup`; the Grail no static object, `in_static_layer` names 36), class 57 typed. The 169
+  goldens re-recorded from their own commands (headers; 48 final hashes moved by the type ids, no
+  command rejected); the bots' records' engine line.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
   user's consent at M6 T0; **for your review, nothing to do**): the hero's facts in the view
   (MCL-Q61, Q65, Q66; design-m6 §6.5). **Game state hash v47**: the heroes' looks

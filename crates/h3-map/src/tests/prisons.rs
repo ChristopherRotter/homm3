@@ -265,6 +265,106 @@ fn the_grail_and_an_obelisk_read_back_with_their_bodies() {
     );
 }
 
+/// The Grail's and the Obelisk's templates as the installation's `Objects.txt` gives them.
+fn grail_and_obelisk() -> (w::ObjectTemplate, w::ObjectTemplate) {
+    let grail = w::ObjectTemplate::from_objects_txt(
+        "AVZgrail.def 011111111111111111111111111111111111111111111111 \
+         100000000000000000000000000000000000000000000000 011111111 000000001 36 0 4 0",
+    )
+    .unwrap();
+    let obelisk = w::ObjectTemplate::from_objects_txt(
+        "AvXOblG.def 011111111111111111111111111111111111111111111111 \
+         100000000000000000000000000000000000000000000000 111111111 000000001 57 0 0 0",
+    )
+    .unwrap();
+    (grail, obelisk)
+}
+
+// covers: TWN-HBL-002
+#[test]
+fn the_import_reads_the_grail_into_the_setup_and_types_the_obelisk() {
+    // E09 T77b (map import v34; the town epic's design note §143): the Grail object is no object
+    // of the static layer but the setup's Grail, its anchor and the low byte of its radius, the
+    // last in the file winning; the Obelisk is typed (its visit from E09 T80); a Grail without
+    // its body or an Obelisk past subclass 0 is refused.
+    let (grail, obelisk) = grail_and_obelisk();
+    for (format, rules, sod) in [
+        (w::Format::Sod, &*SOD, true),
+        (w::Format::RoE, &*ROE, false),
+    ] {
+        let mut map = prisons_map(0, sod);
+        for (x, template) in [(25, &grail), (28, &obelisk)] {
+            map.objects.push(w::MapObject::Plain(w::Plain {
+                tile: (x, 20),
+                template: template.clone(),
+            }));
+        }
+        let mut raw = read_back(&w::write_in(&map, format).unwrap());
+        let setup = import(&raw, rules).unwrap();
+        setup.validate(rules).unwrap();
+        assert_eq!(
+            setup.map.grail,
+            Some(h3_adventure::GrailSetup {
+                anchor: h3_adventure::Pos::new(25, 20, 0),
+                radius: 0,
+            }),
+            "{format:?}"
+        );
+        let part = rules.adventure();
+        let types: Vec<_> = setup.map.objects.iter().map(|o| o.object_type).collect();
+        assert_eq!(
+            types,
+            [
+                part.object_type_by_key("base:prison"),
+                part.object_type_by_key("base:market_of_time"),
+                part.object_type_by_key("base:obelisk"),
+            ],
+            "{format:?}"
+        );
+        assert!(types.iter().all(Option::is_some));
+        // The game builds; nothing lies on the Grail's tile.
+        let game = h3_game::GameState::new(rules, &setup, 1).unwrap();
+        let on_grail = game
+            .adventure()
+            .map()
+            .objects()
+            .iter()
+            .any(|o| (o.anchor.x, o.anchor.y) == (25, 20));
+        assert!(!on_grail, "{format:?}");
+        // A second Grail object, later in the file, wins; its radius's low byte is kept.
+        let (index, first) = (raw.objects.len(), raw.objects[3].clone());
+        assert_eq!(first.body, Body::Grail { radius: 0 });
+        let mut second = first.clone();
+        second.pos.x = 30;
+        second.body = Body::Grail { radius: 0x0105 };
+        raw.objects.push(second);
+        assert_eq!(
+            import(&raw, rules).unwrap().map.grail,
+            Some(h3_adventure::GrailSetup {
+                anchor: h3_adventure::Pos::new(30, 20, 0),
+                radius: 5,
+            })
+        );
+        // One without the Grail's body (a subclass from 1000) is refused, as an Obelisk past 0.
+        let mut wrong = raw.clone();
+        wrong.objects[index].body = Body::None;
+        assert_eq!(
+            import(&wrong, rules).err(),
+            Some(import::ImportError::Subclass(index))
+        );
+        let mut wrong = raw.clone();
+        let mut template = template_of(&wrong, 4).clone();
+        assert_eq!((template.class, template.subclass), (57, 0));
+        template.subclass = 1;
+        wrong.objects[4].template = u32::try_from(wrong.templates.len()).unwrap();
+        wrong.templates.push(template);
+        assert_eq!(
+            import(&wrong, rules).err(),
+            Some(import::ImportError::Subclass(4))
+        );
+    }
+}
+
 // covers: ADV-PRI-001, ADV-OBJ-008
 #[test]
 fn the_import_types_both_objects_and_reads_the_prisoner_s_body_as_a_placed_hero_s() {

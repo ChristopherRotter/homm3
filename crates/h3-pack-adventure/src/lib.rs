@@ -30,6 +30,9 @@
 //!                                  # times 2 / 3 truncated (ADV-SEA-004); 1 <= first <= second
 //! flag_radius = 3                  # E08 T83b1: the tiles within it of an owned object's
 //!                                  # entrance revealed to its owner (ADR-0016 point 5)
+//! obelisks = 48                    # E09 T77b (TWN-OBL-001): the most Obelisks a new game
+//!                                  # numbers (1 to 255); required when the part has an
+//!                                  # `obelisk` type
 //!
 //! [params.battle]                  # optional (E08 T19a, GAM-BAT-001): a battle on the map is
 //! underground = "subterranean"     # fought on this terrain underground, else on a coast tile
@@ -87,9 +90,10 @@
 //! handicaps = [85, 70]             # a handicap keeps, Mild's then Severe's, each 1 to 100
 //!
 //! [params.spells]                  # E08 T142a (increment 15's design note §3): required when
-//! door_points = [300, 300, 300, 200] # the part binds summon_boat, scuttle_boat or
-//! target_range = [9, 8]            # dimension_door; the door's movement points by mastery
-//! boats_most = 64                  # (ADV-SPL-009), the window of the door's and Scuttle Boat's
+//! door_points = [300, 300, 300, 200] # the part binds summon_boat, scuttle_boat,
+//! portal_points = [300, 300, 300, 200] # dimension_door or town_portal; the door's movement
+//! target_range = [9, 8]            # points by mastery (ADV-SPL-009), Town Portal's (E09 T77b,
+//! boats_most = 64                  # TWN-TPT-001), the window of the door's and Scuttle Boat's
 //!                                  # targets (dx, dy from 1; ADV-SPL-004, -008), the most boats
 //!                                  # in use at which Summon Boat makes one (ADV-SPL-003)
 //!
@@ -114,9 +118,10 @@
 //! name = "Clear river"
 //!
 //! [[spell]]                        # E08 T142a (ADV-SPL-001): a core spell of the adventure
-//! spell = "fly"                    # category acts on the map as one of the five effects
+//! spell = "fly"                    # category acts on the map as one of the six effects
 //! effect = "fly"                   # (summon_boat, scuttle_boat, fly, water_walk,
-//!                                  # dimension_door); each spell and each effect once
+//!                                  # dimension_door, town_portal: bound since E09 T77b, cast
+//!                                  # from E09 T78); each spell and each effect once
 //!
 //! [[terrain_walker]]               # E08 T40 (ADV-MOV-003): an army with a stack of the creature
 //! creature = "nomad"               # counts the terrain as the other for every price of a step
@@ -162,7 +167,8 @@
 //! #                                # { give = {...} }, "drawn", "stays", "lost"; question = true;
 //! #                                # bonus = { morale = -3, luck = 0, mark = 0 }; leaves = true
 //! # message = { leaves = true }    # E08 T72: the Ocean Bottle (leaves: false if left out)
-//! # sea_ground = {}                # E08 T72: also hole = {}, no parameters
+//! # sea_ground = {}                # E08 T72: also hole = {}, no parameters; E09 T77b:
+//!                                  # obelisk = {} (entered; needs [params]' obelisks)
 //! # E08 T83a, increment 9's kinds; the ownable four need visit = "enter":
 //! # mine = { resource = "gold", daily = 1000, battle_terrain = "subterranean" } # terrain
 //! #                                # optional: a battle on the entrance is fought on it
@@ -429,6 +435,7 @@ enum EffectDto {
     Fly,
     WaterWalk,
     DimensionDoor,
+    TownPortal,
 }
 
 impl From<EffectDto> for AdventureSpell {
@@ -439,6 +446,7 @@ impl From<EffectDto> for AdventureSpell {
             EffectDto::Fly => Self::Fly,
             EffectDto::WaterWalk => Self::WaterWalk,
             EffectDto::DimensionDoor => Self::DimensionDoor,
+            EffectDto::TownPortal => Self::TownPortal,
         }
     }
 }
@@ -447,6 +455,7 @@ impl From<EffectDto> for AdventureSpell {
 #[serde(deny_unknown_fields)]
 struct SpellParamsDto {
     door_points: [u32; 4],
+    portal_points: [u32; 4],
     target_range: [u8; 2],
     boats_most: NonZeroU16,
 }
@@ -526,6 +535,8 @@ struct ParamsDto {
     spells: Option<SpellParamsDto>,
     #[serde(default)]
     start: Option<StartParamsDto>,
+    #[serde(default)]
+    obelisks: Option<NonZeroU8>,
 }
 
 #[derive(Deserialize)]
@@ -688,6 +699,7 @@ struct ObjectTypeDto {
     den_of_thieves: Option<EmptyDto>,
     prison: Option<EmptyDto>,
     empty: Option<EmptyDto>,
+    obelisk: Option<EmptyDto>,
     market: Option<MarketDto>,
     altar: Option<AltarDto>,
     hill_fort: Option<HillFortDto>,
@@ -1373,6 +1385,7 @@ fn object_type(pack: &str, t: ObjectTypeDto) -> Result<ObjectTypeDef, AdventureP
     );
     kinds.extend(t.sea_ground.map(|_| ObjectKindDef::SeaGround));
     kinds.extend(t.hole.map(|_| ObjectKindDef::Hole));
+    kinds.extend(t.obelisk.map(|_| ObjectKindDef::Obelisk));
     let terrain = |t: Option<String>| t.map(|t| reference(pack, &t)).transpose();
     if let Some(m) = t.mine {
         kinds.push(ObjectKindDef::Mine {
@@ -1834,10 +1847,12 @@ pub fn parse_adventure(
                     market,
                     spells: p.spells.map(|s| SpellParams {
                         door_points: s.door_points,
+                        portal_points: s.portal_points,
                         target_range: s.target_range,
                         boats_most: s.boats_most,
                     }),
                     start,
+                    obelisks: p.obelisks,
                 })
             })
             .transpose()?,

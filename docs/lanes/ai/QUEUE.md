@@ -32,6 +32,15 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent;
+  **for your review; nothing to do now**): `computer/objects.rs`' `Class::of` values the new
+  `ObjectKind::Obelisk` (class 57, typed by the map import v34) as `Class::Other`, under your
+  AI-STUB-20 (its value stays yours). `AdventureSpell::TownPortal` exists (code 5) but stays
+  outside `AdventureSpell::ALL` until E09 T78 builds its cast, so `h3-sim`'s `CAST_SPELLS` and the
+  action encoding are unchanged now; at T78 the stride goes 5 → 6 (the town epic's design note
+  §154, the encoding v28). The bots' records regenerated: the engine line's adventure part hash
+  alone.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
   user's consent; **for your review, nothing to do**): `h3-cli`'s `src/ai/census.rs` builds a
   `GameSetup`, which gained `hero_looks` (an empty list added); game state hash v47 (the bot

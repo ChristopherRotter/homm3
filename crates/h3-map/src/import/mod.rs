@@ -15,8 +15,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use h3_adventure::{
-    ArtifactInstance, BoatSetup, EventSetup, Guards, HeroReward, Holds, MapSetup, MonsterSetup,
-    ObjectSetup, Pos, PrimarySkill, RewardRecord, ScholarGift, TileMask, TileSetup,
+    ArtifactInstance, BoatSetup, EventSetup, GrailSetup, Guards, HeroReward, Holds, MapSetup,
+    MonsterSetup, ObjectSetup, Pos, PrimarySkill, RewardRecord, ScholarGift, TileMask, TileSetup,
 };
 use h3_adventure::{DWELLING_LEVELS, ObjectKind, Passage};
 use h3_content::{CreatureTypeId, FactionId, Formation, HeroTypeId, ResourceId, SkillId, SpellId};
@@ -127,7 +127,8 @@ pub enum ImportError {
     /// bound, `ADV-QUIRK-38`, not reproduced; since E08 T103b a monolith of class 43 to 45 past
     /// channel 7: A-39's, `ADV-QUIRK-41`; since E08 T123b a creature bank of class 16 past 6,
     /// which the original indexes its kinds' table by without a test; since E08 T132b a trade or
-    /// service of class 2, 7, 35, 99, 106, 213 or 221 past 0).
+    /// service of class 2, 7, 35, 99, 106, 213 or 221 past 0; since E09 T77b an Obelisk past 0
+    /// and a Grail object from subclass 1000, without the Grail's body).
     Subclass(usize),
     /// The hero object at this index belongs to a colour nobody plays.
     HeroOwner(usize),
@@ -489,12 +490,17 @@ fn static_layer(
     let mut unsupported = None;
     let mut placed = Vec::new();
     let mut boats = Vec::new();
+    let mut grail = None;
     let objects = objects(map)?;
     let towns = town_identifiers(&objects);
     for (index, object, template) in objects {
         if !in_static_layer(template.class) {
             if template.class == codes::BOAT {
                 boats.push(boat(index, (object, template))?);
+            } else if template.class == codes::GRAIL {
+                // rule: TWN-HBL-002
+                // E09 T77b: the last Grail object in the file wins (`grail_object_read`).
+                grail = Some(grail_of(index, object)?);
             }
             continue;
         }
@@ -531,16 +537,38 @@ fn static_layer(
         tiles,
         objects: placed,
         boats,
+        grail,
     };
     Ok((setup, unsupported))
 }
 
 /// Whether an object of this class is one of the static layer's objects (`MapSetup::objects`,
 /// [`import_map`]): every object but the heroes, the hero placeholders and the boats, which the
-/// setup places apart. The picture layer pairs its objects with them by this
-/// ([`crate::pictures`], E24 M8 T2b1).
+/// setup places apart, and since E09 T77b the Grail, the setup's Grail (`MapSetup::grail`). The
+/// picture layer pairs its objects with them by this ([`crate::pictures`], E24 M8 T2b1).
 pub(crate) fn in_static_layer(class: u32) -> bool {
-    !matches!(class, HERO | RANDOM_HERO | HERO_PLACEHOLDER | codes::BOAT)
+    !matches!(
+        class,
+        HERO | RANDOM_HERO | HERO_PLACEHOLDER | codes::BOAT | codes::GRAIL
+    )
+}
+
+/// The Grail object at `index` as the setup's Grail (TWN-GRL-001; E09 T77b, the town epic's
+/// design note §143): its anchor and the low byte of its body's radius, as the original's
+/// `grail_object_read` (0x5030B3) keeps them; one without the Grail's body (a subclass from
+/// 1000, outside the format's Grail) refused as a subclass its class does not define.
+fn grail_of(index: usize, object: &Object) -> Result<GrailSetup, ImportError> {
+    let Body::Grail { radius } = object.body else {
+        return Err(ImportError::Subclass(index));
+    };
+    Ok(GrailSetup {
+        anchor: Pos::new(
+            u16::from(object.pos.x),
+            u16::from(object.pos.y),
+            object.pos.z,
+        ),
+        radius: radius.to_le_bytes()[0],
+    })
 }
 
 /// An object with its footprint and, for a typed class, its object type and the amount the map

@@ -90,6 +90,11 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane`; **for your review,
+  nothing to do**): your E24 M8 T2b1 note acted on: `import::in_static_layer` names class 36 (the
+  Grail object goes into `MapSetup::grail`, `GrailSetup`, not into the static objects; one
+  without the Grail's body is refused), class 57 is typed `base:obelisk`; map import v34.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for M8, nothing to
   do**): protocol v114's `GameObservation::hero_looks` (a hero's own name and portrait: public,
   constant, a fold keeps it from the first observation, so a W read) replaces `MapArt::hero_names`

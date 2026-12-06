@@ -485,6 +485,8 @@ fn the_typed_classes_import_as_their_object_types() {
     // E08 T141a: the Prison (its prisoner a hero's body) and the Market of Time.
     cases.push((62, 0, "base:prison".into()));
     cases.push((50, 0, "base:market_of_time".into()));
+    // E09 T77b: the Obelisk.
+    cases.push((57, 0, "base:obelisk".into()));
     let part = SOD.adventure();
     for (class, subclass, key) in &cases {
         let body = match class {
@@ -532,7 +534,8 @@ fn the_typed_classes_import_as_their_object_types() {
     // (`dwellings.rs`; since E08 T103b increment 11's teleporters, since E08 T113b increment 12's
     // garrisons and bonus visitables, since E08 T123b increment 13's creature banks, since E09
     // T39a the map's Tavern and the Den of Thieves, since E08 T132b increment 14's six trade
-    // types and since E08 T141a the Prison and the Market of Time are among the cases).
+    // types, since E08 T141a the Prison and the Market of Time and since E09 T77b the Obelisk
+    // are among the cases).
     let typed = part
         .object_types()
         .iter()
