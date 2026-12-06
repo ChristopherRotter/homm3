@@ -199,6 +199,8 @@ pub(crate) struct Begun {
     pub manifest: h3_protocol::wire::game::GameManifest,
     /// Red's hero's id.
     pub hero: u16,
+    /// The map's file as written (gzipped; E24 M7 T3a2: its art, `MapArt::from_raw`).
+    pub bytes: Vec<u8>,
 }
 
 /// The engine's rules of the repository's packs at `packs` (Complete's, faithful: the recordings'
@@ -263,6 +265,7 @@ pub(crate) fn begin(
         view,
         manifest,
         hero,
+        bytes,
     })
 }
 

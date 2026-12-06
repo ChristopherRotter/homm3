@@ -130,6 +130,7 @@ fn stone() -> Found {
         fight: None,
         walk: None,
         levels: Vec::new(),
+        town: None,
     }
 }
 
@@ -177,6 +178,7 @@ fn chest(experience: i32) -> Found {
         fight: None,
         walk: None,
         levels: Vec::new(),
+        town: None,
     }
 }
 

@@ -16,6 +16,7 @@ fn the_options() {
         "m",
         "--packs",
         "p",
+        "--engine",
     ]))
     .unwrap();
     assert_eq!(
@@ -26,12 +27,34 @@ fn the_options() {
             map: "m".into(),
             packs: "p".into(),
             out: "o".into(),
+            engine: true,
         }
     );
     assert!(Options::parse(&args(&["--out", "o"])).is_err());
     assert!(Options::parse(&args(&["s"])).is_err());
     assert!(Options::parse(&args(&["s", "--out"])).is_err());
     assert!(Options::parse(&args(&["s", "--size", "2"])).is_err());
+}
+
+#[test]
+fn a_visits_boxes_by_kind() {
+    let entry = |text: &str| -> VisitEntry { toml::from_str(text).unwrap() };
+    for (kind, wanted) in [
+        ("vortex", Visited::Vortex),
+        ("stables", Visited::Stables),
+        ("attack", Visited::Primary(0)),
+        ("defense", Visited::Primary(1)),
+        ("power", Visited::Primary(2)),
+        ("knowledge", Visited::Primary(3)),
+    ] {
+        assert_eq!(visited(&entry(&format!("kind = \"{kind}\""))), Ok(wanted));
+    }
+    assert_eq!(
+        visited(&entry("kind = \"scholars\"\npoints = 1050")),
+        Ok(Visited::Scholars(1050))
+    );
+    assert!(visited(&entry("kind = \"scholars\"")).is_err());
+    assert!(visited(&entry("kind = \"tavern\"")).is_err());
 }
 
 #[test]

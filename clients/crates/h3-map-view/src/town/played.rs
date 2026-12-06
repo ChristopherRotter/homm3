@@ -23,18 +23,18 @@ use alloc::vec::Vec;
 
 use h3_content::FactionId;
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::{ArmyStack, GameObservation, Town};
+use h3_protocol::wire::game::{ArmyStack, GameObservation, MapHero, Town};
 use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
-use super::Buildings;
 use super::dwelling::TownCreatures;
 use super::growth::{self, FACTION_KEYS, Growth};
-use super::panel::{CELLS, Level};
+use super::panel::{CELLS, LIST_SLOTS, Level};
 use super::quick::{self, QuickView};
 use super::shown::TownShown;
 use super::still::PanelFacts;
+use super::{Buildings, Faction, Table};
 use crate::art::MapArt;
 use crate::engine::Creatures;
 use crate::garrison::Picture;
@@ -80,6 +80,9 @@ pub struct Sources<'a> {
     pub texts: &'a Catalogue,
     /// The client's picks' seed of the unnamed towns' names (`crate::picks::town_name`).
     pub picks: Option<u64>,
+    /// The town screen's tables (since E24 M7 T3a2: each faction's display pieces and its halls'
+    /// companions, standing once the screen is open).
+    pub town: &'a Table,
 }
 
 impl core::fmt::Debug for Sources<'_> {
@@ -218,6 +221,65 @@ fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     ids
 }
 
+/// `standing` and `every_built` with the pieces of the faction `view`'s screen: its display
+/// pieces standing as it opens, and each hall's companion standing and ever built once the hall
+/// was ever built (the original's `town_build` builds it with the hall); ascending, each once.
+fn opened(
+    mut standing: Vec<u8>,
+    mut every_built: Vec<u8>,
+    view: Option<&Faction>,
+) -> (Vec<u8>, Vec<u8>) {
+    if let Some(view) = view {
+        let companions: Vec<u8> = (view.companions.iter())
+            .filter(|[hall, _]| every_built.contains(hall))
+            .map(|[_, piece]| *piece)
+            .collect();
+        standing.extend(view.display.iter().chain(&companions));
+        every_built.extend(&companions);
+        for set in [&mut standing, &mut every_built] {
+            set.sort_unstable();
+            set.dedup();
+        }
+    }
+    (standing, every_built)
+}
+
+/// The viewer's hero on the town `listed`'s entrance (its visitor), none.
+fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
+    let viewer = observation.adventure.viewer;
+    listed.entrance.and_then(|[x, y, level]| {
+        observation.adventure.heroes.iter().find(|h| {
+            h.owner == viewer
+                && [
+                    i32::from(h.pos.x),
+                    i32::from(h.pos.y),
+                    i32::from(h.pos.level),
+                ] == [x, y, level]
+        })
+    })
+}
+
+/// The town list's top as the screen opens on the town at `place` of a list of `count` towns
+/// (design §7.9: the dialog's +0x4C set once at its creation, the place less one kept within 0
+/// and the count less the three slots; E24 M7 T3a2, found by `town-frames --engine`: play's was
+/// 0).
+#[must_use]
+pub fn top(place: usize, count: usize) -> usize {
+    place
+        .saturating_sub(1)
+        .min(count.saturating_sub(usize::from(LIST_SLOTS)))
+}
+
+/// The ids of the town `listed`'s garrison hero and its visitor (E24 M7 T3a2: the visit's boxes'
+/// heroes in order, [`super::visit::boxes`]), each none without one.
+#[must_use]
+pub fn heroes(observation: &GameObservation, listed: &Listed) -> [Option<u16>; 2] {
+    let garrison = (observation.adventure.garrison_heroes.iter())
+        .find(|g| g.town == listed.town)
+        .map(|g| g.id);
+    [garrison, visitor(observation, listed).map(|h| h.id)]
+}
+
 /// The town at `place` of the screen player's `list` as its screen shows it in play, the list's top
 /// `top` (the module's documentation).
 ///
@@ -253,8 +315,15 @@ pub fn of(
         .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
     let built = set_of(shown.built.0);
     let engine_town = h3_towns::Town::new(faction_id, built, set_of(shown.forbidden.0));
-    let standing = originals(engine_town.standing(record), record);
-    let every_built = originals(built, record);
+    // The screen's own pieces standing once it is open (E24 M7 T3a2, found by `town-frames
+    // --engine`: the original's `town_screen_pieces` 0x5C33F0 display pieces and the halls'
+    // companions, `hall_companions`, ever built with their hall, which no record of the
+    // engine's holds).
+    let (standing, every_built) = opened(
+        originals(engine_town.standing(record), record),
+        originals(built, record),
+        sources.town.faction(faction),
+    );
     let buildings = Buildings {
         standing: &standing,
         every_built: &every_built,
@@ -356,16 +425,7 @@ pub fn of(
             (crest, army(stacks, sources.creatures), None)
         }
     };
-    let visitor = listed.entrance.and_then(|[x, y, level]| {
-        observation.adventure.heroes.iter().find(|h| {
-            h.owner == viewer
-                && [
-                    i32::from(h.pos.x),
-                    i32::from(h.pos.y),
-                    i32::from(h.pos.level),
-                ] == [x, y, level]
-        })
-    });
+    let visitor = visitor(observation, listed);
     let (lower_picture, lower, visitor_name) = match visitor {
         Some(h) => {
             let (name, portrait) = hero(observation, h.id, sources)?;
@@ -374,7 +434,8 @@ pub fn of(
         }
         None => (Picture::None, None, None),
     };
-    let pond = shown.pond.map_or([0, 0], |a| {
+    // No draw: the original's [0, -1] (every kept live part's; E24 M7 T3a2, `town-frames --engine`).
+    let pond = shown.pond.map_or([0, -1], |a| {
         [
             i32::try_from(a.amount).unwrap_or(i32::MAX),
             i32::from(a.resource),
