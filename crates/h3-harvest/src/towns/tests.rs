@@ -3,7 +3,8 @@
 //! (Alpha ids 100 to 113, Beta 114 to 127, Gamma 128 to 141, Gamma's in `ab`).
 
 use h3_formats::exe::towns::{
-    BuildingEntry, FactionTowns, GarrisonLevel, HordeRecord, TRANSFORMER_CREATURES, TownData,
+    BuildingEntry, FactionPuzzle, FactionTowns, GarrisonLevel, HordeRecord, TRANSFORMER_CREATURES,
+    TownData,
 };
 
 use super::*;
@@ -49,7 +50,17 @@ role = [
   { faction = "Beta", building = 21, roles = { treasury = 10, pond = true }, sources = ["s"] },
   { faction = "Gamma", building = 21, roles = { cover = 20, necromancy = 1000 }, sources = ["s"] },
   { faction = "Gamma", building = 26, roles = { visit_experience = 1000, necromancy = 2000 }, sources = ["s"] },
+  { faction = "Alpha", building = 21, roles = { castle_gate = true }, sources = ["s"] },
+  { faction = "Alpha", building = 26, roles = { owner_morale = 2 }, sources = ["s"] },
+  { faction = "Beta", building = 26, roles = { owner_luck = 2 }, sources = ["s"] },
 ]
+
+[towns.puzzle]
+sources = ["s"]
+tile = 32
+view = [592, 544]
+origin = [8, 8]
+grail = [9, 8]
 
 [towns.pond]
 sources = ["s"]
@@ -210,6 +221,23 @@ fn faction(f: usize) -> FactionTowns {
             },
         ],
         silo: vec![1, 0, 1, 0, 0, 0, 0],
+        // The puzzle (E09 T77a): eight columns of 74 by six rows of 90 from the screen's (8, 8),
+        // uncovered in steps of 5 (Beta's reversed); Gamma's code in capitals, as the Conflux's.
+        puzzle: FactionPuzzle {
+            code: String::from(["Al", "Be", "Ga"][f]),
+            order: (0..48)
+                .map(|i: u8| {
+                    if f == 1 {
+                        47 - (5 * i) % 48
+                    } else {
+                        (5 * i) % 48
+                    }
+                })
+                .collect(),
+            positions: (0..48)
+                .map(|p: u16| [8 + 74 * (p % 8), 8 + 90 * (p / 8)])
+                .collect(),
+        },
     }
 }
 
@@ -403,7 +431,8 @@ fn harvests_the_town_files_that_compile() {
          boat_type = 1\nuniversity_skills = [\"skill_14\", \"skill_2\"]\n\
          university_price = { gold = 2000 }\ntransformer_into = \"unit_101\"\n\
          transformer_dragons_into = \"unit_113\"\n\
-         pond_resources = [\"gems\", \"mercury\"]\npond_amount = [1, 4]\n\n"
+         pond_resources = [\"gems\", \"mercury\"]\npond_amount = [1, 4]\n\
+         puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }\n\n"
     ));
     // The Transformer's dragons (E09 T56), each in its own pack's file, after the Visions.
     assert!(base.contains(
@@ -435,6 +464,21 @@ fn harvests_the_town_files_that_compile() {
         base.matches("  original_id = ").count(),
         base.matches("[[town.building]]").count()
     );
+    // Increment 8's roles (E09 T77a), last in the format's order.
+    assert!(base.contains("  transformer = true\n  castle_gate = true\n"));
+    assert!(base.contains("  lighthouse = true\n  owner_morale = 2\n"));
+    assert!(base.contains("  owner_luck = 2\n"));
+    // Each record's puzzle (E09 T77a): the executable's order, the positions less the view's
+    // origin with the pictures' sizes (Gamma's by its code in lower case), four a line.
+    assert!(base.contains(
+        "\n  [town.puzzle]\n  order = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 2, 7, 12, "
+    ));
+    assert!(base.contains("\n  [town.puzzle]\n  order = [47, 42, 37, "));
+    assert!(ab.contains(
+        "  pieces = [\n    [0, 0, 74, 90], [74, 0, 74, 90], [148, 0, 74, 90], [222, 0, 74, 90],\n"
+    ));
+    assert!(ab.contains("[444, 450, 74, 90], [518, 450, 74, 90],\n  ]\n\n  [[town.building]]"));
+    assert_eq!(base.matches("[town.puzzle]").count(), 2);
     // The guild weights (E09 T46): each record's column of the hero spells in `SPTRAITS.TXT`'s
     // order, a 0 left out (Zap's in Beta's, Bolt's, SoD's own, in every one), Gamma's by prefix.
     assert!(base.contains("\n  [town.guild]\n  look = 16\n  zap = 16\n  mine = 16\n\n"));
@@ -764,6 +808,19 @@ fn gapfill_town_errors() {
     assert!(e.contains("`horde` is not a role it may give"), "{e}");
     let e = bad("roles = { luck = 2 }", "roles = { speed = 2 }");
     assert!(e.contains("`speed` is not a role it may give"), "{e}");
+    // A puzzle's picture missing, a piece left of or above the view (E09 T77a).
+    let e = error(|i| i.puzzle_pictures.retain(|name, _| name != "puzbe07.pcx"));
+    assert!(e.contains("Beta: no picture puzbe07.pcx"), "{e}");
+    let e = error(|i| i.town_tables.factions[2].puzzle.positions[3][0] = 7);
+    assert!(
+        e.contains("Gamma: piece 3 lies above or left of the view"),
+        "{e}"
+    );
+    let e = error(|i| i.town_tables.factions[0].puzzle.positions[0][1] = 0);
+    assert!(
+        e.contains("Alpha: piece 0 lies above or left of the view"),
+        "{e}"
+    );
     let e = bad(
         "building = 21, roles = { luck = 2 }",
         "building = 26, roles = { grail = true }",
@@ -857,4 +914,23 @@ fn helpers() {
     assert_eq!(inline(&v["a"]), "{ b = [1, \"c\"] }");
     assert!(check(&[], &[]).unwrap_err().contains("no core pack `base`"));
     assert_eq!(crate::gapfill::TownMoat::Absent.word(), "absent");
+    // A picture's header (E09 T77a): its size, width and height; a palette's byte or three
+    // bytes a pixel.
+    let header = |size: u32, w: u32, h: u32| {
+        [size, w, h, 0]
+            .iter()
+            .flat_map(|n| n.to_le_bytes())
+            .collect::<Vec<u8>>()
+    };
+    assert_eq!(picture_size(&header(6, 2, 3)), Ok([2, 3]));
+    assert_eq!(picture_size(&header(18, 2, 3)), Ok([2, 3]));
+    assert!(picture_size(&header(7, 2, 3)).is_err());
+    assert!(picture_size(&header(0, 0, 3)).is_err());
+    assert!(picture_size(&header(0, 2, 0)).is_err());
+    assert!(picture_size(&header(65_536, 65_536, 1)).is_err());
+    assert!(picture_size(&header(65_536, 1, 65_536)).is_err());
+    assert_eq!(
+        picture_size(&[0; 11]),
+        Err("a picture's header is short".into())
+    );
 }

@@ -11,7 +11,10 @@
 # role and two selling the war machine `bolt_thrower_kit`; since E09 T66 the Mystic Pond's
 # parameters, a building of each of increment 7's roles but `visit_experience` (one visit role a
 # record), the Grail's Necromancy beside the Amplifier's, and the original ids of the buildings
-# that mirror the original's (the common ones, and the Tower's 17, 21, 22 and 23).
+# that mirror the original's (the common ones, and the Tower's 17, 21, 22 and 23); since E09 T77a
+# the puzzle's parameters (the original's), the record's puzzle (48 pieces in a grid of eight
+# columns by six rows, uncovered in steps of 5), the Lookout's Castle Gate, the Grail's owner
+# morale and the Pond's owner luck.
 
 [town_params]
 gold = "coin"
@@ -45,6 +48,7 @@ transformer_into = "shade"         # the original's Skeleton
 transformer_dragons_into = "wisp"  # the original's Bone Dragon
 pond_resources = ["shard", "coin"] # TWN-HBL-001 (E09 T66); the original's four rare resources
 pond_amount = [2, 3]               # the original's 1 to 4
+puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] } # TWN-HBL-002 (E09 T77a)
 
 [town_transformer]                 # TWN-TRD-001 (E09 T56): the original's dragons and hydras
 dragons = ["drake", "brute"]
@@ -65,6 +69,24 @@ creatures = [["spearman"], ["synthetic:brute"]]
   farsight = 100
   ward = 70
   "synthetic:fury" = 30
+
+  [town.puzzle]                    # TWN-HBL-002 (E09 T77a): eight columns of 74 by six rows of 90
+  order = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 4, 9, 14, 19,
+    24, 29, 34, 39, 44, 1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 3, 8, 13, 18, 23, 28, 33, 38, 43]
+  pieces = [
+    [0, 0, 74, 90], [74, 0, 74, 90], [148, 0, 74, 90], [222, 0, 74, 90],
+    [296, 0, 74, 90], [370, 0, 74, 90], [444, 0, 74, 90], [518, 0, 74, 90],
+    [0, 90, 74, 90], [74, 90, 74, 90], [148, 90, 74, 90], [222, 90, 74, 90],
+    [296, 90, 74, 90], [370, 90, 74, 90], [444, 90, 74, 90], [518, 90, 74, 90],
+    [0, 180, 74, 90], [74, 180, 74, 90], [148, 180, 74, 90], [222, 180, 74, 90],
+    [296, 180, 74, 90], [370, 180, 74, 90], [444, 180, 74, 90], [518, 180, 74, 90],
+    [0, 270, 74, 90], [74, 270, 74, 90], [148, 270, 74, 90], [222, 270, 74, 90],
+    [296, 270, 74, 90], [370, 270, 74, 90], [444, 270, 74, 90], [518, 270, 74, 90],
+    [0, 360, 74, 90], [74, 360, 74, 90], [148, 360, 74, 90], [222, 360, 74, 90],
+    [296, 360, 74, 90], [370, 360, 74, 90], [444, 360, 74, 90], [518, 360, 74, 90],
+    [0, 450, 74, 90], [74, 450, 74, 90], [148, 450, 74, 90], [222, 450, 74, 90],
+    [296, 450, 74, 90], [370, 450, 74, 90], [444, 450, 74, 90], [518, 450, 74, 90],
+  ]
 
   [[town.building]]
   key = "village_hall"
@@ -149,6 +171,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   grail = true
   aurora = true                    # E09 T46: as the Conflux's Aurora Borealis
   necromancy = 500                 # E09 T66: as the Necropolis's Soul Prison (2 000)
+  owner_morale = 2                 # E09 T77a: as the Castle's Colossus
   luck = 2
   escape_tunnel = true
   defender = { attack = 2, mana = 150 }
@@ -179,6 +202,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   cost = { coin = 1000, shard = 5 }
   reveal = 20
   portal = true
+  castle_gate = true               # E09 T77a: as the Inferno's 22
 
   # A horde superseding its level's dwelling, and its upgrade: forbidden with it, built once the
   # horde and the level-2 dwelling are both ever built (the original's upgraded horde waits for
@@ -324,6 +348,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   name = "Pond"
   cost = { coin = 2000, shard = 2 }
   pond = true
+  owner_luck = 1                   # E09 T77a: the Rampart's Spirit Guardian's 2
 
   [[town.building]]
   key = "cover"
