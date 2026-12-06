@@ -834,7 +834,16 @@ Dispositions: **E12** (the family or "new"), **user** (a question below), **owne
 | 44 | 10-20, E08 T24a2b1 | levels at load: prisoners, random heroes, map-wide experience | archive | built E08 T141a, E09 T37b (GAM-SET-002); a banned skill D-18's (ADV-Q15) |
 | 45 | 10-20, E08 T22b | a computer's side always fights loose | user | a computer-only rule beside `ADV-QUIRK-8` (Q2) |
 
-**Counts:** E12 8 (§2 1, §3 1, MOB-1 1, new 5: two fixes #7, #27; a ledger task #11, #15, #32 with Q1's row); user 20 (Q1 1, Q2 4, Q3 15); owner 3; archive 10; §5 4.
+**Two notes came after the sort** (merged from `master` cb730cd, 2026-12-06, at the inbox's top;
+numbered on, so the numbers above stay 951a1d8's order):
+
+| # | Date, from | The note | Disposition | Reason |
+|---|---|---|---|---|
+| 46 | 12-06, map-client (E24 M8 T2b1) | `h3_map::pictures` beside the import; a class taken out of the static objects goes into `import::in_static_layer` | E12: §3 | ADV-OBJ-012's class rule keeps that predicate in step (the pairing tests, `original_data`'s check) |
+| 47 | 12-06, town (E09 T76) | core ruleset hash v55, pack format v54, `QuirkFlag(83)`; our replays re-recorded | archive | informational; the lane HANDOFF's versions follow it |
+
+**Counts** (47 notes): E12 9 (§2 1, §3 2, MOB-1 1, new 5: two fixes #7, #27; a ledger task #11,
+#15, #32 with Q1's row); user 20 (Q1 1, Q2 4, Q3 15); owner 3; archive 11; §5 4.
 
 ### 4.1 Questions for the user
 
