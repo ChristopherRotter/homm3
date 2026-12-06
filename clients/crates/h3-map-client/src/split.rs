@@ -298,6 +298,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         view,
         manifest,
         hero,
+        ..
     } = begin(
         &options.file,
         (&options.install, &options.packs),
