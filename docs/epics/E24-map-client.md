@@ -286,7 +286,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   bars' heroes; cut by the user 2026-12-06 into T3a the screen read-only (cut again by the user at
   its partial end: T3a1 the two map entries, the switch, the closing and the music, **done**
   2026-12-06: the log's "M7 T3a1", design §7.20, MCL-Q303, Q304; T3a2 a hero's entry, the visit's
-  boxes, play's frames against the recordings) and T3b the bars' moves); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
+  boxes, play's frames against the recordings, taken whole, **done** 2026-12-06: the log's "M7
+  T3a2", design §7.21, MCL-STUB-201) and T3b the bars' moves); T4 the hall and its builds; T5 the
+  fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).

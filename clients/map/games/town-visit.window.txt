@@ -1,23 +1,26 @@
 # E24 M7 T3a2 (design-m7 §7.21): the visit's boxes in play, on the town set's `visit-play`
-# situation (Red's Castle Ashford with its visitor, Red's Tower Coldpeak with Red's hero beside
-# its entrance, selected): write its map with `h3-map-view situation
+# situation (Red's Castle Ashford with its visitor, Red's Tower Coldpeak with Red's hero below
+# its entrance; Ashford's visitor selected at the start): write its map with `h3-map-view situation
 # map/town/situations/visit-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
 # clients/map/games/town-visit.window.txt --map <m>.gz`.
-# The selected hero walks east onto Coldpeak's entrance: the town screen hosted at the walk's end
+# The selected hero walks north onto Coldpeak's entrance: the town screen hosted at the walk's end
 # with no `Open`, the visit's Wall of Knowledge box (GENRLTXT 582) after the fade in; Enter closes
 # it, Escape the screen. Then Ashford chosen in the town list and its slot again: `town open 0`,
-# its visitor's Stables box (581); Enter, then Exit. Points at scale 1: the selected hero at the
-# view's middle (304, 280), the entrance a tile east (336, 280), the town list's slot i at
+# its visitor's Stables box (581); Enter, then Exit. Points at scale 1: the hero list's slot i at
+# (641, 228 + 32 i), the selected hero at the view's middle (304, 280), the entrance a tile north (304, 248), the town list's slot i at
 # (771, 228 + 32 i), Exit (760, 555).
 
 # the cover's box ("Red's turn.")
 wait 3
 key Return
 wait 3
+# Coldpeak's hero chosen (the hero list's second slot): the view centred on it
+click 641 260
+wait 1.5
 # the entrance clicked: its path, then the walk
-click 336 280
+click 304 248
 wait 1
-click 336 280
+click 304 248
 wait 3
 shot entry-box
 key Return

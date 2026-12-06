@@ -2313,6 +2313,13 @@ pub(crate) fn window(
                             host.closed.push(t);
                             host.closes.push((t, closing.clone()));
                             replay.close_town(t, Some(closing.clone()));
+                            // An opening's level-ups (E24 M7 T3a2: the Academy's experience at an
+                            // `Open`) no view asks yet: the engine's default taken at the close (a
+                            // hero's entry's come with its find, after the screen).
+                            // stub: MCL-STUB-201 (level-ups not over the town screen)
+                            if !matches!(asked.opened, TownOpened::Entered(_)) {
+                                close_levels(s, t, &mut lines)?;
+                            }
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
                             // 0, 4, 0: the screen left faded).
                             let back = replay.at(closing.at).map_err(unplayable)?;

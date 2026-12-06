@@ -400,3 +400,30 @@ T3a there: T3a1 this, T3a2 the rest (a hero's entry, the visit's boxes, play's f
   frames compared with the original's recordings. Also seen (not ours, in the lane's inbox):
   `master`'s F5 (#1473) moved Judgement Day's local-only script test.
 
+
+### M7 T3a2 — a hero's entry, the visit's boxes, play against the recordings (2026-12-06)
+
+On `map-client/e24-m7-t3a2` (from `master` after T3a1's #1479; `master` merged in after M8 T2b2's
+#1478). Offered in two (the code, then the recordings) or three; the user took it whole.
+
+- **Read** (design §7.21): `town_visit_buildings`' 585 and 586 (types 0x1F and 0x20, subtype 1),
+  every box style 1 centred; the Vortex's box to the town's owner, the rest to the hero's.
+- **Built** (design §7.21): `town::visit` (`Visited`, `boxes`, `stables`, `KEYS`; the catalogue's
+  `map.town.visit.*`, GENRLTXT 580 to 586), `played::heroes`, `Screen::visit` and
+  `Picture::Of`; `Found::town`, `TownOpened::Entered`, `Loop::entered`, `Loop::found_done`;
+  `laid_live` the town before its level-ups; `Session::last_events`, `HotSeat::last_events`;
+  `Hosted::open` with the boxes; `town-frames`' `visit` and `--engine`;
+  `h3map.played_town_sequences`; `MCL-STUB-7` narrowed, `MCL-STUB-201` (level-ups not over the
+  town screen; an opening's the engine's default at the close).
+- **Recorded:** six situations `<faction>-visit` and their sequences (580 to 586, the garrison
+  hero's before the visitor's); each exact at once; recorded twice, the second run `ok`.
+- **Play against the recordings** (`town-frames --engine`): play's facts drawn with the
+  recordings' inputs. Found and fixed in play: the display pieces and the halls' companions, the
+  list's top at the opening, the Pond's none. Then every sequence whose facts an engine's map can
+  hold is exact with play's facts (`castle-heroes`' cannot: the harness writes its heroes); the
+  boxes from the engine's events are the original's in all six.
+- **Played:** `map/games/town-visit.window.txt` on `visit-play` (a hero's walk into Coldpeak, its
+  Wall of Knowledge box; Ashford's opening, its visitor's Stables box).
+- **Checked:** `cargo test -p h3-map-view -p h3-map-client` (Judgement Day's local-only test
+  fails on `master` too: not ours); `drawn` of the town's 24 sequences; the coverage; `check.sh
+  --no-coverage`; the scoped verify.

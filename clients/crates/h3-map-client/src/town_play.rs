@@ -116,8 +116,9 @@ impl Facts {
         let list = played::list(view, &played);
         let place = place_of(view, &list, opened, sources.map)
             .ok_or("the town opened is not in the viewer's list")?;
+        let top = played::top(place, list.len());
         let towns = (0..list.len())
-            .map(|p| played::of(view, (&list, p, 0), &played))
+            .map(|p| played::of(view, (&list, p, top), &played))
             .collect::<Result<Vec<_>, _>>()?;
         let names = list.iter().map(|l| l.name.clone()).collect();
         let musics = towns

@@ -228,9 +228,14 @@ fn a_games_towns_as_the_screen_shows_them() {
     assert_eq!(dungeon.every_built, [7, 8, 9, 10, 11, 12, 13]);
     assert_eq!(dungeon.cells, [None; 8]);
     assert_eq!(dungeon.panel.facts().income, 4000);
-    // The Rampart (E24 M7 T3a2): its Village Hall's companion piece (23) standing, never built.
+    // The list's top at the opening (E24 M7 T3a2): the place less one, within 0 and count − 3.
+    assert_eq!(
+        [(0, 3), (1, 3), (2, 3), (4, 5), (3, 5), (1, 2), (0, 0)].map(|(p, c)| played::top(p, c)),
+        [0, 0, 0, 2, 2, 0, 0]
+    );
+    // The Rampart (E24 M7 T3a2): its Village Hall's companion piece (23) standing and built.
     let rampart = played::of(&o, (&list, 2, 0), &sources).unwrap();
-    assert!(rampart.standing.contains(&23) && !rampart.every_built.contains(&23));
+    assert!(rampart.standing.contains(&23) && rampart.every_built.contains(&23));
 }
 
 #[test]

@@ -1511,15 +1511,19 @@ fn laid_live(
         .iter()
         .find(|(walk, _)| *walk == visit.walk)
         .and_then(|(_, decision)| live(visit, decision, (class, word), hero));
+    // Since E24 M7 T3a2 a town's screen before its level-ups (the Academy of Battle Scholars'
+    // experience: they open after the screen, the find's `levels`; *provisional*, the original
+    // shows its dialog over the town screen after GENRLTXT 584).
+    // stub: MCL-STUB-201 (level-ups not over the town screen)
     asked
         .or_else(|| fighting(visit, class))
         .or_else(|| told(visit, class, hero))
+        .or_else(|| (class[0] == TOWN).then_some(Told::Notice(Notice::Town)))
         .or_else(|| {
             (!visit.levels.is_empty()).then(|| Told::Levels {
                 gain: gain(&visit.events),
             })
         })
-        .or_else(|| (class[0] == TOWN).then_some(Told::Notice(Notice::Town)))
         .or_else(|| {
             let gain = gain(&visit.events);
             (gain != Gain::default()).then_some(Told::Levels { gain })

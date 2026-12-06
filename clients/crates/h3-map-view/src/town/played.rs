@@ -28,13 +28,13 @@ use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
-use super::{Buildings, Faction, Table};
 use super::dwelling::TownCreatures;
 use super::growth::{self, FACTION_KEYS, Growth};
-use super::panel::{CELLS, Level};
+use super::panel::{CELLS, LIST_SLOTS, Level};
 use super::quick::{self, QuickView};
 use super::shown::TownShown;
 use super::still::PanelFacts;
+use super::{Buildings, Faction, Table};
 use crate::art::MapArt;
 use crate::engine::Creatures;
 use crate::garrison::Picture;
@@ -221,22 +221,27 @@ fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     ids
 }
 
-/// `standing` with the pieces the screen of the faction `view` builds standing as it opens: its
-/// display pieces, and each hall's companion once the hall was ever built (`every_built`);
-/// ascending, each once.
-fn opened(mut standing: Vec<u8>, every_built: &[u8], view: Option<&Faction>) -> Vec<u8> {
+/// `standing` and `every_built` with the pieces of the faction `view`'s screen: its display
+/// pieces standing as it opens, and each hall's companion standing and ever built once the hall
+/// was ever built (the original's `town_build` builds it with the hall); ascending, each once.
+fn opened(
+    mut standing: Vec<u8>,
+    mut every_built: Vec<u8>,
+    view: Option<&Faction>,
+) -> (Vec<u8>, Vec<u8>) {
     if let Some(view) = view {
-        standing.extend(&view.display);
-        let companions = view.companions.iter();
-        standing.extend(
-            companions
-                .filter(|[hall, _]| every_built.contains(hall))
-                .map(|[_, piece]| *piece),
-        );
-        standing.sort_unstable();
-        standing.dedup();
+        let companions: Vec<u8> = (view.companions.iter())
+            .filter(|[hall, _]| every_built.contains(hall))
+            .map(|[_, piece]| *piece)
+            .collect();
+        standing.extend(view.display.iter().chain(&companions));
+        every_built.extend(&companions);
+        for set in [&mut standing, &mut every_built] {
+            set.sort_unstable();
+            set.dedup();
+        }
     }
-    standing
+    (standing, every_built)
 }
 
 /// The viewer's hero on the town `listed`'s entrance (its visitor), none.
@@ -251,6 +256,17 @@ fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o 
                 i32::from(h.pos.level),
             ] == [x, y, level]
     })
+}
+
+/// The town list's top as the screen opens on the town at `place` of a list of `count` towns
+/// (design §7.9: the dialog's +0x4C set once at its creation, the place less one kept within 0
+/// and the count less the three slots; E24 M7 T3a2, found by `town-frames --engine`: play's was
+/// 0).
+#[must_use]
+pub fn top(place: usize, count: usize) -> usize {
+    place
+        .saturating_sub(1)
+        .min(count.saturating_sub(usize::from(LIST_SLOTS)))
 }
 
 /// The ids of the town `listed`'s garrison hero and its visitor (E24 M7 T3a2: the visit's boxes'
@@ -298,13 +314,13 @@ pub fn of(
         .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
     let built = set_of(shown.built.0);
     let engine_town = h3_towns::Town::new(faction_id, built, set_of(shown.forbidden.0));
-    let every_built = originals(built, record);
     // The screen's own pieces standing once it is open (E24 M7 T3a2, found by `town-frames
     // --engine`: the original's `town_screen_pieces` 0x5C33F0 display pieces and the halls'
-    // companions, `hall_companions`, which no record of the engine's holds).
-    let standing = opened(
+    // companions, `hall_companions`, ever built with their hall, which no record of the
+    // engine's holds).
+    let (standing, every_built) = opened(
         originals(engine_town.standing(record), record),
-        &every_built,
+        originals(built, record),
         sources.town.faction(faction),
     );
     let buildings = Buildings {

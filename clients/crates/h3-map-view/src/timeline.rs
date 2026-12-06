@@ -3096,7 +3096,9 @@ impl Loop {
     /// ([`Loop::idle_message`]).
     fn under_dialog(&self, t: u32) -> bool {
         self.dialog_asked.is_some()
-            || self.town_asked.is_some()
+            // From the millisecond after its ask, as a run again's close (E24 M7 T3a2: a hero's
+            // entry asks it inside its walk's end, whose idle step at that millisecond runs).
+            || self.town_asked.is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
