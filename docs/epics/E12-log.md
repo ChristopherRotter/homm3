@@ -103,3 +103,18 @@ fields keep "replay header mismatch". The server's `record` test expected the ol
 twice: updated with the user's consent (`cross-lane`), the server lane told. (3) `h3-files`' two
 "format v4" doc comments now name no version (the module's docs hold the history). The client
 lane told (its `save::load` may call `play`; point (4) waits for T5's checkpoint).
+
+### T4a, the ledger rows (2026-12-06, `adventure/e12-t4`, stacked on T3)
+
+**The cut** (the user, asked once T4's WOG-Q5 part showed five readings and a likely `shared/`
+flag pull request): T4a now, the rows needing no reading; T4b next, the five SoD bugs ERA fixes,
+with ERA's changelog facts copied into its `QUEUE.md` entry (the PC needed no more).
+
+**Done:** `ADV-QUIRK-73` (T-33: the Kingdom Overview's Dismiss of a visitor's last stack, observed
+by batch TWN-7's row TWN-7-9; `exploit-fix`, a hero without an army breaking the engine's invariant,
+fixed by construction by ADV-ARM-004's `LastStack`); `ADV-QUIRK-74` (MCL-Q203, decision 26: the
+original refuses a War Machine Factory's machine to a hero with 64 artifacts in its backpack;
+harmless, not reproduced; a regression test in `factory.rs`); GAM-BAT-003 and ADV-VIS-008
+`verified` with batch TWN-4's rows (TWN-4-3, -4; TWN-4-7) as observation sources; the rules list
+their quirks. E18's counts line was already in `TRAPS.md` (T2). The inbox's E09 T77b note
+(informational) went to `QUEUE-ARCHIVE.md` with T3's commit; MCL-Q204 stays for the user.

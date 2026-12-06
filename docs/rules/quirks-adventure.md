@@ -899,3 +899,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: on in `faithful` (not attacked), off in `strict-fixed` (attacked at the stop)
 - Regression test: F5's stop tests (`crates/h3-game`), both ways
 - Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67)
+
+### ADV-QUIRK-73 — The Kingdom Overview dismisses a visitor's last stack
+- Class: exploit-fix (no flag: a hero with no army breaks the engine's invariant that every hero on the map holds a stack; fixed in every profile; E12 decision 30, the town lane's candidate T-33)
+- Context / rules affected: adventure, ADV-ARM-004 (dismissing a stack); the town's screens (ADR-0028), which reach the army commands
+- Original behavior: the Kingdom Overview's Dismiss removes a town visitor's last stack, and the hero stays on the map with no army, where the hero screen and the town screen's creature dialog offer no Dismiss for a hero's single stack.
+- Intended/expected behavior: a hero's last stack is never dismissed (`ArmyCommandError::LastStack`), whichever screen asks; a client's Kingdom Overview has no command that reaches it.
+- Impact: a hero without an army, a state no other rule of the game expects (a battle with an empty side, a hero that cannot be met); fixed by construction.
+- Community status: not documented.
+- Sources: observation, batch TWN-7 row TWN-7-9 (survey `E09-hero-buildings.md` §14.1: the overview's Dismiss of a visitor's last stack left the hero on the map with no army; the town screen's creature dialog offered no Dismiss for a single stack).
+- Flag: none (fixed by construction)
+- Defaults: the engine's rule in every profile
+- Regression test: `crates/h3-adventure/src/army/tests.rs`, `the_group_has_no_protected_stack` (a hero's last stack refused, `LastStack`)
+- Decided by / date: E12 decision 30 (the agent's call at T2, 2026-12-06: a ledger row, fixed by construction); recorded by E12 T4a
+
+### ADV-QUIRK-74 — A war machine refused for a full backpack
+- Class: harmless, not reproduced (no flag; E12 decision 26, the user at ADV-Q70, MCL-Q203 (a))
+- Context / rules affected: adventure, ADV-WMF-001 (the War Machine Factory), ADV-HIR-002 (the hire dialog); HER-CHG-002 (a machine's position)
+- Original behavior: `recruit_dialog_proc`'s Recruit (0x550B2E to 0x550B71) adds a war machine's amount to the hero's backpack count (`hero_backpack_count` 0x4D90C0) and, above 64, shows GENRLTXT 327 ("not enough room in your backpack") and buys nothing, though the machine then goes into its own position (`hero_give_artifact`), never the backpack.
+- Intended/expected behavior: the engine buys it: the purchase needs only the machine's free position (`HireError::NoRoom` for a taken one).
+- Impact: none in play: the backpack is untouched; a hero with 64 artifacts in its backpack buys a machine the original refuses. No recording reaches 64.
+- Community status: not documented.
+- Sources: code reading (the map-client sub-lane 1, E24 M6 T2b, MCL-Q203 in `docs/OPEN-QUESTIONS.md`).
+- Flag: none (not reproduced)
+- Defaults: the engine's rule in every profile
+- Regression test: `crates/h3-adventure/src/state/tests/factory.rs`, `a_machine_is_bought_alone_as_its_artifact_and_refused_in_order` (a backpack of 64 artifacts, the Ballista bought)
+- Decided by / date: the user 2026-12-06 (E12 decision 26, ADV-Q70); recorded by E12 T4a

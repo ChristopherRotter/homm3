@@ -280,4 +280,9 @@ fn a_machine_is_bought_alone_as_its_artifact_and_refused_in_order() {
     let wheel = details(&rules, &["t:wheel"], &[]);
     assert_eq!(check(&state, &wheel, cart, 1), Err(HireError::NoRoom));
     assert_eq!(check(&state, &[], cart, 1), Err(HireError::NoSource));
+    // A backpack of 64 artifacts refuses no machine, which goes to its own position
+    // (ADV-QUIRK-74, E12 decision 26: the original refuses it).
+    let full = details(&rules, &[], &["t:wheel"; 64]);
+    assert!(full.iter().any(|d| d.backpack.len() == 64));
+    assert_eq!(check(&state, &full, ballista, 1).unwrap().machine(), Some((HERO, art)));
 }
