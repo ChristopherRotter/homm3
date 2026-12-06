@@ -996,6 +996,41 @@ is, the original's conversion behind `--bugs original` for the comparisons (`h3_
 MCL-Q8, Q12). **Recommended (a)** (a conversion's output depends on the stack's bytes: nothing to
 compare it against); for M7's review list. Blocks nothing.
 
+#### MCL-Q303 — The growths' map inputs are not in the view (E24 M7 T3a, a fact)
+
+The town screen's cells show each dwelling's week of growth and its growth box the parts of it
+(`E24-design-m7.md` §7.17, §7.20). In play the client reads them from the engine's own
+`h3_towns::growth` with the town's buildings, but three of its inputs are the game's
+(`h3_game`'s `GrowthInputs`): the owner's share of the Statue of Legion (its heroes'
+`owner_town_growth`), the town's heroes' Legion pieces, the owner's dwellings on the map
+(the original's +0x118). The view tells none of them, and the client cannot derive them without
+a rule of its own (M5's "facts first"). Options: (a) the engine's view tells them (a field of
+`TownBuildings` or `TownOwnerFacts` for the owner: each index's week of growth, or the inputs;
+the town lane's, with the server lane's wire, `cross-lane`); (b) the client sums the visible
+heroes' artifacts and the owned dwellings itself (a client rule: refused); (c) none of them (the
+growth of a town without a Statue, a Legion's piece or an owned dwelling exact, the others
+short). **Built (c)** meanwhile (`town::played`, `stub: MCL-Q303`). **Recommended (a)**, the week's
+growth by index (what the original's cells show, `town_dwelling_growth`) plus the three parts for
+the growth box; a note in the town lane's inbox. Blocks nothing.
+
+#### MCL-Q304 — A switch learns but visits nothing (E24 M7 T3a, a reading)
+
+A switch of the town screen (a list slot's press, Up, Down: `town_screen_proc` 0x5D4319,
+0x5D4996, 0x5D4A45) loads the new town (`town_screen_pieces`, `town_screen_load` with 1) and
+calls neither `town_visit_buildings` 0x5BD8E0 (the Mana Vortex, the Stables, the buildings
+visited once: only `town_screen_init`'s end, the opening's) nor `town_heroes_learn_spells`
+directly; but `town_screen_load` builds the bars (`town_screen_bars` 0x5C6E10), which with a
+visitor and a Mage Guild ever built teaches the town's heroes its spells (0x5C7007). So a switch
+runs the learning without the visit. The engine's `TownCommand::Open` runs both (E09 design
+§90), so play cannot send it at a switch without giving a Vortex or a Stables' bonus the
+original does not give there; the learning a switch runs changes nothing the town screen shows
+and finds a hero to teach only after a gain while it stands in a town (a level-up's Wisdom, a
+book), which nothing in the town screen's own reach gives. Options: (a) a switch sends nothing
+(the learning waits for the next trigger: TD-27's rule); (b) a switch sends `Open` (a Vortex or a
+Stables' week bonus the original gives only at an opening); (c) the engine gets a learning
+without the visit (`TownCommand::Open { visit: false }` or a command of its own: the town lane's,
+`cross-lane`). **Built (a)** meanwhile. **Recommended (c)**, (a) until it exists. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

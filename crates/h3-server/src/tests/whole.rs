@@ -1310,9 +1310,12 @@ async fn two_clients_play_a_whole_game_through_a_restart_and_a_battle_against_th
     for (client, (player, token)) in [(a, (0, &t0)), (b, (1, &t1))] {
         client.close().await;
         let mut client = greeted(&running).await;
-        let (_, view) = rejoined(&mut client, game, (player, token)).await;
+        let (_, mut view) = rejoined(&mut client, game, (player, token)).await;
         let viewer = h3_game::Viewer::Player(PlayerId::new(player));
         let expected = h3_protocol::map::game::observe(reopened.state(), &loaded.rules, viewer);
+        // E24 M8 T2b2: the offer's games tell the map's pictures (the engine's view holds none).
+        let pictures = std::mem::take(&mut view.adventure.pictures);
+        assert!(!pictures.tiles.is_empty() && !pictures.templates.is_empty());
         assert_eq!(view, expected, "player {player}'s view");
         client
             .send(&ClientMessage::FetchRecord { seq: 9 })

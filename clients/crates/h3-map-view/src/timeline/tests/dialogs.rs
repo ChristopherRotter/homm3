@@ -32,6 +32,7 @@ fn closing(at: u32, point: [i32; 2]) -> Closing {
         at,
         point,
         told: None,
+        select: None,
     }
 }
 
@@ -253,6 +254,7 @@ fn a_close_s_box_shows_over_its_redraw_and_its_ok_looks_at_the_mouse_again() {
     assert_ne!(before.drawn.hint, Hint::Empty);
     let told = Closing {
         told: Some(Arc::clone(&laid)),
+        select: None,
         ..closing(400, monster)
     };
     r.close_dialog(200, Some(told));

@@ -260,6 +260,18 @@ pub trait Dialog {
         Vec::new()
     }
 
+    /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
+    /// frame 1). The arrow by default.
+    fn busy(&self) -> bool {
+        false
+    }
+
+    /// The music track it asks for since it was last asked (E24 M7 T3a: the town screen's
+    /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
+    fn music(&mut self) -> Option<String> {
+        None
+    }
+
     /// How it closed; none while it shows.
     fn closed(&self) -> Option<Closed>;
 }
@@ -401,6 +413,16 @@ pub(crate) const fn arrow(at: [i32; 2], boxed: bool) -> Cursor {
     }
 }
 
+/// The arrow of [`arrow`], or the adventure cursor's busy frame for a dialog that is `busy`
+/// (E24 M7 T3a: the town screen's load).
+const fn pointer(at: [i32; 2], boxed: bool, busy: bool) -> Cursor {
+    let arrow = arrow(at, boxed);
+    Cursor {
+        frame: if busy && !boxed { 1 } else { 0 },
+        ..arrow
+    }
+}
+
 /// Where the arrow is drawn for the mouse at `at` in the profile `bugs` (E27 M5 T2b2): there, or
 /// (the original's drawing bug, E17 design §9.9, 0x50CE04) its x rounded down to even, as the
 /// map's own cursor (`h3_map_view::timeline::Rules::drawn_at`).
@@ -522,7 +544,7 @@ pub(crate) fn host(
         if let Some(set) = hardware.as_deref_mut() {
             let want = Cursor {
                 shown: !dialog.hides_cursor(),
-                ..arrow([0, 0], dialog.boxed())
+                ..pointer([0, 0], dialog.boxed(), dialog.busy())
             };
             crate::window::hardware(win, painter, set, Some(want))?;
         }
@@ -530,7 +552,7 @@ pub(crate) fn host(
         if again || shown != Some(change.t) || dialog.changed() {
             let cursor = mouse
                 .filter(|_| !hardware_on && !dialog.hides_cursor())
-                .map(|at| arrow(drawn_at(at, bugs), dialog.boxed()));
+                .map(|at| pointer(drawn_at(at, bugs), dialog.boxed(), dialog.busy()));
             compose(painter, &change, dialog, cursor, &mut xrgb)?;
             win.present_part(&xrgb, None)?;
             run.frames += 1;
@@ -555,7 +577,9 @@ pub(crate) fn host(
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
-        let pressed: Vec<Cue> = dialog.sounds().into_iter().map(Cue::Effect).collect();
+        let pressed: Vec<Cue> = (dialog.sounds().into_iter().map(Cue::Effect))
+            .chain(dialog.music().map(Cue::Music))
+            .collect();
         if !pressed.is_empty() {
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();

@@ -283,7 +283,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   log's "M7 T2c2b", design §7.18, MCL-STUB-200 lifted; T2c3 a selection, Split, the switches and
   Space, taken whole by the user, **done** 2026-12-05: the log's "M7 T2c3", design §7.19);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
-  bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
+  bars' heroes; cut by the user 2026-12-06 into T3a the screen read-only (cut again by the user at
+  its partial end: T3a1 the two map entries, the switch, the closing and the music, **done**
+  2026-12-06: the log's "M7 T3a1", design §7.20, MCL-Q303, Q304; T3a2 a hero's entry, the visit's
+  boxes, play's frames against the recordings) and T3b the bars' moves); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -352,7 +355,8 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   seam in code, `h3_map_client::host`'s `Host` and `Local`, the seats' turn and battle read from
   their frames; the log's "M8 T1b"). T2b cut by the user (2026-12-06): the ADR's `shared/` pull
   request (#1474), **T2b1 done** 2026-12-06 (`h3_map::pictures`, the picture layer beside the
-  import, `cross-lane`; the log's "M8 T2b1"), T2b2 (the wire), T2b3 (the view).
+  import, `cross-lane`; the log's "M8 T2b1"), **T2b2 done** 2026-12-06 (the pictures over the
+  wire, protocol v113, `cross-lane`; the log's "M8 T2b2"), T2b3 (the view) next.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -503,6 +507,16 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   frame step first (0x5D33B1), the closing's step unseen; the `music` lines (the town tables'
   `music`); `split` and `music` compared; the harness's live parts after each change
   (`<id>-live-<n>.toml`).
+- The town screen in play (M7 T3a1, *provisional*; design §7.20): `town::shown::TownShown` (the
+  facts the drawing and the model read, a still's or the view's), `town::played` (the list in the
+  view's order, the heroes' portraits their types', MCL-Q303's inputs none), `h3-map-view`'s new
+  dependency `h3-towns` (the engine's derivations); `town_screen::Kit` shared with
+  `town-frames`; `town_play` hosted as a `dialogs::Dialog` (`busy`, `music` new; the left press
+  taken at the release as a click but on the arrows, the slots and the resource bar; a press over
+  an OK box its OK; no right button in play; the inputs during the loads dropped; the map's track
+  asked again after the close); the timeline's `town_asked` and `close_town`
+  (`Closing::select`); `Notice::TownWindow`'s text (the client's words); no `Open` at a switch
+  (MCL-Q304 (a)).
 
 **M8's** (queued for its closure, T9):
 

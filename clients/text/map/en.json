@@ -3,6 +3,7 @@
     "stub": {
       "hero": "{Hero}\n\nThe hero screen is not available yet.",
       "town": "{Town}\n\nThe town screen is not available yet.",
+      "town-window": "{Town}\n\nThis building's window is not available yet.",
       "book": "{Spell Book}\n\nThe spell book is not available yet.",
       "kingdom": "{Kingdom Overview}\n\nThe kingdom overview is not available yet.",
       "quests": "{Quest Log}\n\nThe quest log is not available yet.",

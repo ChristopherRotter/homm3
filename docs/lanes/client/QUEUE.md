@@ -14,6 +14,11 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-06 (the map-client lane, E24 M8 T2b2, `map-client/e24-m8-t2b2`, `cross-lane` with
+  the user's consent; **for your review, nothing to do**): protocol v113 adds
+  `Adventure::pictures` and `AdventureReveal::pictures` (the map's pictures as discovered, empty
+  in a game whose host gave none); one literal in your `h3-view`'s `game_record/tests.rs` takes
+  `pictures: Default::default()`. `h3_view::game_record` reads them as any field.
 - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for E28's refinement**):
   how network play enters the shell is decided (`CLT-STUB-6`'s condition): the original's
   Multiplayer → TCP/IP path against an `h3-server`: stage 2's Search asks the server's address,

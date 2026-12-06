@@ -4535,6 +4535,7 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: vec![seen],
                 areas: vec![RevealedArea {
@@ -4637,6 +4638,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: Vec::new(),
                 areas: Vec::new(),
@@ -4781,6 +4783,7 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: vec![seen],
                 areas: vec![area(&hidden[0])],
@@ -4884,6 +4887,7 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: vec![seen],
                 areas: vec![RevealedArea {
@@ -5007,6 +5011,7 @@ fn a_record_s_boats() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: Vec::new(),
                 areas: Vec::new(),

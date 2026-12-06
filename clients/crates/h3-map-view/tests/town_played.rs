@@ -1,0 +1,380 @@
+//! `h3_map_view::town::played` (E24 M7 T3a; `docs/epics/E24-design-m7.md` §7.20): the town
+//! screen's facts from the engine's view of a game on a situation's map (the repository's packs,
+//! the committed tables; no installation), the view altered where a game's start has none of a
+//! case (a garrison hero, a Portal's creature, a Pond's draw, an upgraded dwelling). Integration
+//! tests alone (the coverage gate counts the library's two builds apart).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::OnceLock;
+
+use h3_contracts::PlayerId;
+use h3_game::{GameRuleset, GameState, Viewer};
+use h3_map::Limits;
+use h3_map::writer::{self, ObjectTemplate};
+use h3_map_view::art::MapArt;
+use h3_map_view::engine::Creatures;
+use h3_map_view::situation::Situation;
+use h3_map_view::tables::{self, ViewArt};
+use h3_map_view::town::played::{self, Sources};
+use h3_protocol::map::game::observe;
+use h3_protocol::wire::game::GameObservation;
+use h3_ui::text::Catalogue;
+use h3_ui::text::pack::Pack;
+use h3_view::tables::Tables;
+
+/// The game's templates: three factions' towns, a hero's.
+const LINES: [&str; 4] = [
+    "AVCcasx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0",
+    "AVCramx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 1 1 0",
+    "AVCdunx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 5 1 0",
+    "AVTrndm0.def 011111111111111111111111111111111111111111111111 100000000000000000000000000000000000000000000000 111111111 000000001 76 0 5 0",
+];
+
+/// Red's Castle named by the map with a garrison, its Dungeon unnamed; Red's heroes, Blue's.
+const MAP: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [12, 12], class = 5, name = "Quillon", map_army = [[28, 20]] },
+    { at = [8, 10], class = 1, map_army = [[0, 15], [139, 5]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [
+    { at = [16, 8], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor", garrison = [[0, 50]] },
+    { at = [24, 20], faction = 5, owner = 0, buildings = "capitol" },
+    { at = [30, 10], faction = 1, buildings = "village" },
+]
+select = { town = [16, 8] }
+view = [0, 0, 0]
+"#;
+
+fn rules() -> &'static GameRuleset {
+    static RULES: OnceLock<GameRuleset> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packs");
+        let ids = ["base", "ab", "sod"].map(String::from);
+        h3_files::adventure::load_rules(&packs, &ids, "base:faithful").unwrap()
+    })
+}
+
+/// The battle's committed asset tables, Complete's.
+fn battle() -> &'static Tables {
+    static TABLES: OnceLock<Tables> = OnceLock::new();
+    TABLES.get_or_init(|| {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let files: Vec<_> = ["base", "ab", "sod"]
+            .iter()
+            .map(|id| {
+                let text = std::fs::read_to_string(dir.join(format!("{id}.toml"))).unwrap();
+                h3_view::tables::parse(&text).unwrap()
+            })
+            .collect();
+        h3_view::tables::load(&files, "sod").unwrap()
+    })
+}
+
+/// The map's committed view tables.
+fn art() -> &'static ViewArt {
+    static ART: OnceLock<ViewArt> = OnceLock::new();
+    ART.get_or_init(|| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
+        let text = std::fs::read_to_string(path).unwrap();
+        tables::load(&[tables::parse(&text).unwrap()], "base")
+            .unwrap()
+            .map
+    })
+}
+
+fn texts() -> Catalogue {
+    let json = r#"{ "hero.8": "Rion", "town-name.40": "Unnamed" }"#;
+    Catalogue {
+        packs: vec![Pack::from_json("en", json).unwrap()],
+    }
+}
+
+/// A game on the map: its art and Red's first observation.
+fn game() -> (MapArt, GameObservation) {
+    let templates: Vec<ObjectTemplate> = LINES
+        .iter()
+        .map(|l| ObjectTemplate::from_objects_txt(l).unwrap())
+        .collect();
+    let (map, extras) = Situation::parse(MAP)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let rules = rules();
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules).unwrap();
+    let state = GameState::new(rules, &setup, 7).unwrap();
+    (
+        MapArt::from_raw(&raw).unwrap(),
+        observe(&state, rules, Viewer::Player(PlayerId::new(0))),
+    )
+}
+
+/// The sources of the game's map art `map`.
+fn sources<'a>(map: &'a MapArt, creatures: &'a Creatures, texts: &'a Catalogue) -> Sources<'a> {
+    Sources {
+        rules: rules(),
+        art: art(),
+        map,
+        tables: battle(),
+        creatures,
+        texts,
+        picks: None,
+    }
+}
+
+/// The index in `faction`'s town record of the building of the original id `original`.
+fn bit(faction: u16, original: u8) -> u64 {
+    let record = rules()
+        .towns()
+        .town(h3_content::FactionId::from_raw(faction))
+        .unwrap();
+    let at = record
+        .buildings
+        .iter()
+        .position(|b| b.original_id == Some(original))
+        .unwrap();
+    1 << at
+}
+
+fn handle(key: &str) -> u16 {
+    rules().core().creature_by_key(key).unwrap().raw()
+}
+
+#[test]
+fn a_games_towns_as_the_screen_shows_them() {
+    let (map, o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    // The list: Red's towns in the view's order, the map's name or the client's draw, the
+    // entrance two tiles left of the anchor, the list's pictures (a fort's, the Dungeon's castle).
+    let list = played::list(&o, &sources);
+    let named: Vec<(u16, &str, Option<[i32; 3]>, u32)> = list
+        .iter()
+        .map(|l| (l.town, l.name.as_str(), l.entrance, l.frame))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (0, "Brightmoor", Some([14, 8, 0]), 2),
+            (1, "town-name.80", Some([22, 20, 0]), 12)
+        ]
+    );
+    // The Castle: the engine's buildings by their original ids (the Tavern, the Fort, the Village
+    // Hall, two dwellings), the cells' creatures and the week's growths, the garrison by slot under
+    // Red's crest, no visitor.
+    let castle = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(castle.faction, 0);
+    assert_eq!(castle.standing, [5, 7, 10, 30, 31]);
+    assert_eq!(castle.every_built, castle.standing);
+    assert_eq!((castle.place, castle.top), (Some(0), 0));
+    assert_eq!(&castle.cells[..3], [Some(0), Some(2), None]);
+    assert_eq!(castle.upper[0], [0, 50]);
+    assert_eq!(
+        (castle.lower.as_ref(), castle.visitor.as_ref()),
+        (None, None)
+    );
+    let facts = castle.panel.facts();
+    assert_eq!(
+        (facts.name, facts.income, facts.viewer),
+        ("Brightmoor", 500, 0)
+    );
+    let growths: Vec<(u32, i32)> = facts
+        .levels
+        .iter()
+        .flatten()
+        .map(|l| (l.creature, l.growth))
+        .collect();
+    assert_eq!(growths, [(0, 14), (2, 9)]);
+    assert_eq!(castle.growths[0].unwrap().total, 14);
+    assert_eq!(facts.list.frames, [2, 12]);
+    assert!(castle.quick.status.silo.is_empty());
+    assert!(!castle.quick.status.garrison);
+    // The hover's facts lent.
+    let names = ["Brightmoor".to_owned(), "Other".to_owned()];
+    let hover = castle.hover(&names);
+    assert_eq!(
+        (hover.faction, hover.garrison.hero, hover.visitor.army),
+        (0, None, None)
+    );
+    assert_eq!(castle.buildings().standing, castle.standing);
+    // The Dungeon: a Castle and a Capitol standing (the Fort, the Citadel and the halls
+    // superseded), no dwelling.
+    let dungeon = played::of(&o, (&list, 1, 0), &sources).unwrap();
+    assert_eq!(dungeon.standing, [9, 13]);
+    assert_eq!(dungeon.every_built, [7, 8, 9, 10, 11, 12, 13]);
+    assert_eq!(dungeon.cells, [None; 8]);
+    assert_eq!(dungeon.panel.facts().income, 4000);
+}
+
+#[test]
+fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
+    let (map, mut o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    // The Castle's Halberdiers' dwelling (37) and its Resource Silo (15) built.
+    let castle = &mut o.towns[0];
+    let faction = castle.faction;
+    let shown = castle.buildings.as_mut().unwrap();
+    shown.built.0 |= bit(faction, 37) | bit(faction, 15);
+    shown.pond = Some(h3_protocol::wire::game::Amount {
+        resource: 2,
+        amount: 4,
+    });
+    castle.owner_facts = None;
+    // Red's first hero in its garrison, its second on the entrance.
+    let red: Vec<usize> = (0..o.adventure.heroes.len())
+        .filter(|&i| o.adventure.heroes[i].owner == 0)
+        .collect();
+    let first = o.adventure.heroes[red[0]].clone();
+    o.adventure
+        .garrison_heroes
+        .push(h3_protocol::wire::game::GarrisonHero {
+            town: 0,
+            id: first.id,
+            own: first.own.clone().unwrap(),
+        });
+    let visitor = &mut o.adventure.heroes[red[1]];
+    (visitor.pos.x, visitor.pos.y, visitor.pos.level) = (14, 8, 0);
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(&town.cells[..2], [Some(1), Some(2)]);
+    assert_eq!(town.pond, [4, 2]);
+    assert_eq!(town.panel.facts().income, 0);
+    assert!(!town.quick.status.silo.is_empty());
+    assert!(town.quick.status.garrison);
+    assert_eq!(town.garrison_hero.as_deref(), Some("Quillon"));
+    assert_eq!(town.upper[0], [28, 20]);
+    assert_eq!(town.visitor.as_deref(), Some("Rion"));
+    assert_eq!(town.lower.as_ref().unwrap()[..2], [[0, 15], [139, 5]]);
+    // The Dungeon's Portal of Summoning (22) standing with a creature: a cell of its own, "+0".
+    let dungeon = &mut o.towns[1];
+    let faction = dungeon.faction;
+    let shown = dungeon.buildings.as_mut().unwrap();
+    shown.built.0 |= bit(faction, 22);
+    shown.portal = Some(h3_protocol::wire::game::Summoned {
+        creature: handle("base:troglodyte"),
+        count: 3,
+    });
+    let town = played::of(&o, (&list, 1, 0), &sources).unwrap();
+    assert_eq!(town.cells[0], Some(70));
+    assert_eq!(town.panel.facts().portal, Some(70));
+    assert_eq!(town.growths[0].unwrap().total, 0);
+}
+
+#[test]
+fn what_the_facts_refuse() {
+    let (map, o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    let refused =
+        |o: &GameObservation, place| played::of(o, (&list, place, 0), &sources).unwrap_err();
+    assert_eq!(refused(&o, 2), "no town at the list's place 2");
+    let mut gone = o.clone();
+    gone.towns.remove(0);
+    assert_eq!(refused(&gone, 0), "town 0: not in the view");
+    let mut hidden = o.clone();
+    hidden.towns[0].buildings = None;
+    assert_eq!(refused(&hidden, 0), "town 0: its buildings not shown");
+    let mut odd = o.clone();
+    odd.towns[0].faction = 999;
+    assert_eq!(
+        refused(&odd, 0),
+        "town 0: its faction is no town's of the rules"
+    );
+    // A garrison hero the view does not hold, one of no type, one past the portraits.
+    let mut heroes = o.clone();
+    let own = heroes.adventure.heroes[0].own.clone().unwrap();
+    heroes
+        .adventure
+        .garrison_heroes
+        .push(h3_protocol::wire::game::GarrisonHero {
+            town: 0,
+            id: 999,
+            own,
+        });
+    assert_eq!(refused(&heroes, 0), "hero 999: not in the view");
+    let id = heroes.heroes[0].id;
+    heroes.adventure.garrison_heroes[0].id = id;
+    heroes.heroes[0].hero_type = 300;
+    assert_eq!(refused(&heroes, 0), format!("hero {id}: no type"));
+    heroes.heroes[0].hero_type = 250;
+    assert_eq!(
+        refused(&heroes, 0),
+        format!("hero {id}'s portrait is past the tables'")
+    );
+    // A visitor the view holds no hero of.
+    let mut stranger = o.clone();
+    let red = stranger
+        .adventure
+        .heroes
+        .iter()
+        .position(|h| h.owner == 0)
+        .unwrap();
+    let id = stranger.adventure.heroes[red].id;
+    let at = &mut stranger.adventure.heroes[red].pos;
+    (at.x, at.y, at.level) = (14, 8, 0);
+    stranger.heroes.retain(|h| h.id != id);
+    assert_eq!(refused(&stranger, 0), format!("hero {id}: not in the view"));
+    // A town whose anchor holds no town of the map's file: no entrance, so no visitor.
+    let mut moved = o.clone();
+    moved.towns[0].anchor.x = 3;
+    assert_eq!(played::list(&moved, &sources)[0].entrance, None);
+    assert!(format!("{sources:?}").starts_with("Sources"));
+}
+
+#[test]
+fn a_kept_stills_town_as_the_screen_shows_it() {
+    use h3_map_view::town::dwelling::TownCreatures;
+    use h3_map_view::town::quick::QuickView;
+    use h3_map_view::town::still::Still;
+    // castle-heroes: a garrison hero (its army the upper bar's) and a visitor.
+    let heroes = Still::parse(include_str!("../../../map/town/kept/castle-heroes.toml")).unwrap();
+    let plain = Still::parse(include_str!("../../../map/town/kept/castle-few.toml")).unwrap();
+    // A panel's facts (the engine's Castle's: only carried through here).
+    let (map, o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    let p = played::of(&o, (&list, 0, 0), &sources).unwrap().panel;
+    let quick = |p: &h3_map_view::town::still::PanelFacts| QuickView {
+        status: h3_map_view::live::TownStatus {
+            name: h3_map_view::live::TownName::Own(p.facts().name.to_owned()),
+            buildings: 0,
+            garrison: false,
+            army: [None; 7],
+            silo: Vec::new(),
+            income: 0,
+        },
+        picture: 0,
+        owner: 0,
+    };
+    let names = [Some("G".to_owned()), Some("V".to_owned())];
+    let shown = heroes.shown(
+        p.clone(),
+        (vec![None; 8], quick(&p)),
+        TownCreatures::default(),
+        names.clone(),
+    );
+    assert_eq!(shown.upper, heroes.garrison_hero_army);
+    assert_eq!(shown.lower.as_ref(), Some(&heroes.visitor_army));
+    assert_eq!(shown.garrison_hero.as_deref(), Some("G"));
+    assert_eq!(shown.place, usize::try_from(heroes.place).ok());
+    let shown = plain.shown(
+        p.clone(),
+        (vec![None; 8], quick(&p)),
+        TownCreatures::default(),
+        [None, None],
+    );
+    assert_eq!(shown.upper, plain.garrison);
+    assert_eq!(shown.lower, None);
+}

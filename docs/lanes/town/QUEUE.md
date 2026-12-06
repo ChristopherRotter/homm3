@@ -55,6 +55,18 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub2`, E24 M7 T3a, `map-client/e24-m7-t3a`; **a fact the town screen
+  needs, MCL-Q303 and MCL-Q304 in `docs/OPEN-QUESTIONS.md`**): (1) the town screen's cells show
+  each dwelling's week of growth and its growth box the parts; the client reads them with
+  `h3_towns::growth` from the view's buildings, but `GrowthInputs` (the Statue of Legion's
+  share, the town's heroes' Legion pieces, the owner's dwellings on the map) are no view's fact:
+  MCL-Q303 recommends the owner's view telling the week's growth by index plus those three parts
+  (`TownBuildings` or `TownOwnerFacts`, `cross-lane` with the server lane's wire); the client
+  shows them as none meanwhile. (2) The original's town screen switch (a list slot, Up, Down)
+  teaches the town's heroes the guild's spells (`town_screen_bars` 0x5C7007) but visits nothing,
+  while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
+  (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
+  meanwhile. Neither blocks the client.
 - 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane`; **for
   your T77b**): `h3-map`'s static layer now skips the heroes, placeholders and boats through
   `import::in_static_layer(class)`, which the new picture layer (`h3_map::pictures`) shares to
