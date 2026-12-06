@@ -783,6 +783,109 @@ outside scenery" (1).
 
 ## 4. The adventure inbox, sorted
 
+Sorted 2026-12-06 (decision 1 (e)): `docs/lanes/adventure/QUEUE.md` at `master` 951a1d8, `## Inbox` to the end, 41 836 bytes, 45 notes, numbered here in its order (newest first).
+Dispositions: **E12** (the family or "new"), **user** (a question below), **owner** (another lane's), **archive** (done, superseded or informational), **§5** (decision 8: measured there).
+
+| # | Date, from | The note | Disposition | Reason |
+|---|---|---|---|---|
+| 1 | 12-05, town (E09 T75) | the writer's Grail and Obelisk bodies for batch TWN-8 | archive | merged (`writer.rs`: `GRAIL_OBJECT`, `OBELISK_OBJECT`); "nothing to do" |
+| 2 | 12-05, map-client-sub1 (M6 T2b) | a war machine bought with 64 artifacts in the backpack; the original refuses | user | MCL-Q203 open, a quirk's class (Q1) |
+| 3 | 12-05, map-client (M8 T2a) | ADR-0020's amendment accepted: the map's pictures beside the import, built `cross-lane` | owner: map-client | in its queue (M8 T2b); we review its pull request |
+| 4 | 12-05, map-client (M8 T0) | M8 announced: pictures from the host, a hostile map refused whole | archive | superseded by #3 (the draft accepted) |
+| 5 | 12-05, town (E09 T74) | E09 increment 8's map side `cross-lane` in our crates (part v29, import v33) | owner: town | T77b to T83 in its epic; it asks whether we cross: answered at T2 (below) |
+| 6 | 12-05, map-client (M5 closure) | a hero brought into sight drawn by MCL-Q39's and -Q58's stopgap | archive | Q39 (a) built by F5 (`HeroStepped::points`, the walk stepped); Q58 is #21 |
+| 7 | 12-05, adventure (E10 T17) | 20 regions only `h3-protocol`'s tests execute: the scoped coverage fails | E12: new | still open (`TRAPS.md`'s trap); a fix first; `town/capture.rs`, `town/hire.rs` the town lane's |
+| 8 | 12-03, ai (E31 T4b) | the level-up's army counted (info); an ally's meeting: the computer's exchange | user | (2) is `AI-STUB-39`, a computer-only rule (Q2) |
+| 9 | 12-03, map-client (M5 T9c1) | visited boxes and the Library's refusal need an event | user | MCL-Q42 open (Q3) |
+| 10 | 12-02, rmg | `h3_map`'s tests about 20 of the coverage job's 46 to 56 minutes | §5 | decision 8 |
+| 11 | 12-01, town (E09 T64) | the Kingdom Overview dismisses a visitor's last stack (T-33) | E12: new | fixed by construction (ADV-ARM-004); no ledger row (grep): the ledger task |
+| 12 | 12-01, shared (E18 T6) | the counts audit's adventure rows; O4, an unknown class refused | E12: §3 | O4 (CT-44, -59, -60) is ADV-OBJ-012; the other rows beside the base game (Q60 (4)) |
+| 13 | 12-01, map-client (M5 T6e2) | a bank's win names its strongest guard | user | MCL-Q85 open (Q3) |
+| 14 | 12-01, map-client (M5 T6e1) | a guarded artifact's question names its first stack | user | MCL-Q84 open (Q3) |
+| 15 | 12-01, wog (E35 T1f) | five SoD adventure bugs ERA fixes: checked, flagged or in the ledger | E12: new | WOG-Q5 (2): "now", before E35 increment 3; no ledger row (grep) |
+| 16 | 11-30, battle | the user: quick battles a faithful quirk; the defender's split E31's | owner: ai | in the ai lane's inbox already; nothing of ours |
+| 17 | 11-30, battle | the writer's tile pictures beyond dirt, grass and water | archive | done: every terrain's interior pictures since E08 T10a (`Terrain::interior_view`) |
+| 18 | 11-30, ai (E31 T2j) | the computer's fog, a flyer's guard at the walk's end, the free Door | user | `AI-STUB-24`, `-25` (epic E08, closed) wait on it (Q2) |
+| 19 | 11-27, map-client (M5 T4c) | the facts audit: MCL-Q61, -62, -63, -65, -69 | user | Q61, Q65 M6 T3's `cross-lane`; Q62's Sign and Seer texts E12; rest Q3 |
+| 20 | 11-26, map-client (M5 T4b) | a mark-only visit, an object's own text, an added artifact's place | user | MCL-Q59 open; `SRV-STUB-4`, `-7` (Q3) |
+| 21 | 11-26, map-client (M5 T3b) | a hero's facing in the state and the view | user | MCL-Q58 open (Q3) |
+| 22 | 11-25, town (E09 T53) | increment 6's `cross-lane` plans in our paths (T57 to T59b) | archive | done: E09 increment 6 closed 2026-12-01 |
+| 23 | 11-24, ai (E31 T1b) | the computer's rows 3 to 7 and 9; a team's meeting; two loader crashes | user | rows Q2; the meeting D-82; the crashes ADV-QST-012's (not yet in §1.6) |
+| 24 | 11-24, map-client (M5 T0) | the engine the only authority: Pandora's record, a mine's production, texts | user | Q54, Q55 answered (a), unbuilt (`SRV-STUB-10`); Q53 built (Q3) |
+| 25 | 11-23, map-client (M4 T6) | a hero into sight, a mine's production, the seven days' warnings | archive | Q53 built (M5 T11b); the seven days E10 T4's (`DaysLeft`, told); Q55 is #24 |
+| 26 | 11-21, map-client (M4 T5b2) | an abandoned mine's resource at its flag | user | MCL-Q48 open (Q3) |
+| 27 | 11-21, client (E27 M4 T6) | a `Replay` returning the state; a wording; two comments; humans after a load | E12: new | all open (grep; `HandOver` only clears a flag); (4) a seam: its checkpoint |
+| 28 | 11-21, map-client (M4 T4c2) | another player's hero taking an object from beside | user | MCL-Q46 open (Q3) |
+| 29 | 11-20, map-client (M4 T4c) | other players' points; a step seen by one end | user | MCL-Q43, -Q44 open (Q3) |
+| 30 | 11-20, map-client (M4 T4b1) | a choice's and an offer's parts; a once-per-hero refusal | user | MCL-Q41, -Q42 open; `SRV-STUB-5` (Q3) |
+| 31 | 11-19, map-client (M4 T4a1) | each step's points; the week's name; the seven days | user | Q39 (a) built (F5), the seven days (E10); MCL-Q40 open (Q3) |
+| 32 | 11-19, town (E09 T41) | the services renumbered; GAM-BAT-003, ADV-VIS-008 played by TWN-4 | E12: new | both still `implemented`: `verified` in the ledger task; (1) informational |
+| 33 | 11-19, map-client (M4 T3b2) | the cursor's facts, a bank's guards; no Seer or Guard in the views | user | MCL-Q37 open (Q3); the quests typed by §1 (ADV-QST-012) |
+| 34 | 11-19, map-client (M4 T3b1) | a hero's morale, luck and "can move" in its view | user | morale, luck MCL-Q65 (M6 T3); "can move" MCL-Q36 open (Q3) |
+| 35 | 11-19, map-client (M4 T3a) | the identity withdrawn; a random artifact's, dwelling's drawn type; MCL-Q21 | archive | superseded by #3 (a random object's picture as it became); Q21 answered |
+| 36 | 11-12, client (E17 M7 T4) | the harness check's growth: offers, a guarded pile, level 1 | E12: MOB-1 | the user: "when a batch needs it"; MOB-1 is the lane's next |
+| 37 | 11-09, server (E16 M5 T3c2) | the fold's gaps `SRV-STUB-4` to `-11`, each an event field of ours | user | SRV-Q26, -Q27 decided; the stubs open (grep) (Q3) |
+| 38 | 11-09, E08 T104 | the gates' pairing 91.6 % of the XL build | §5 | decision 8 |
+| 39 | 11-06, town (E09 T8c2) | Visions' parameters in the town part; the popups | E12: §2 | ADV-INF-005, -009; §2.6 Q6 (the move to the core) |
+| 40 | 11-03, E08 T87 | the month's walk's tile test | §5 | decision 8 |
+| 41 | 10-23, E08 T42 | a flyer's or water walker's reach 1.9 times a walker's | §5 | decision 8 |
+| 42 | 10-22, battle (E23 T4c) | the neutral seat may call the battle AI | archive | built: `h3_sim::computer` plays an unowned side by `h3_battle_ai::choose` |
+| 43 | 10-22, ADV-Q20 | A-13: flights over the unexplored | archive | decided (ADV-Q63: `ADV-QUIRK-15` fix-optional), built E08 T142b; ADV-GAR-004 `verified` |
+| 44 | 10-20, E08 T24a2b1 | levels at load: prisoners, random heroes, map-wide experience | archive | built E08 T141a, E09 T37b (GAM-SET-002); a banned skill D-18's (ADV-Q15) |
+| 45 | 10-20, E08 T22b | a computer's side always fights loose | user | a computer-only rule beside `ADV-QUIRK-8` (Q2) |
+
+**Counts:** E12 8 (§2 1, §3 1, MOB-1 1, new 5: two fixes #7, #27; a ledger task #11, #15, #32 with Q1's row); user 20 (Q1 1, Q2 4, Q3 15); owner 3; archive 10; §5 4.
+
+### 4.1 Questions for the user
+
+1. **#2, MCL-Q203:** the engine sells a War Machine Factory's machine to a hero with 64 artifacts
+   in its backpack; the original refuses (GENRLTXT 327), though the machine takes its own
+   position. (a) the engine's rule, a ledger row (harmless: the backpack is untouched); (b) the
+   original's refusal (a `HireError` of its own); (c) (b) under `faithful` only. **Recommended
+   (a)**, as MCL-Q203: no recording reaches 64.
+2. **#8, #18, #23, #45, the original computer's own rules on the map** (E31 decision 2: the owning
+   lane decides each, keyed on `human`; the policy plays as a human meanwhile): the fog (row 9:
+   one step into the unexplored with a town, none without) and a flyer's guard met only at its
+   walk's end (`AI-STUB-24`); the free Dimension Door (row 4, `AI-STUB-25`); a boat from afar at
+   another's or an unowned Shipyard (row 3); the Castle Gate's jump and the Black Market's price
+   (rows 5, 7, with the town lane); the patrol radius kept (row 6, `AI-STUB-5`); the exchange with
+   an ally's hero (`AI-STUB-39`; a human gives gifts only, D-82); a computer's side always loose
+   (beside `ADV-QUIRK-8`); an explorer's 50 points (not read). (a) each copied as the original's,
+   a computer-only rule and a faithful configuration entry (as the user took E31 T1b's battle rows
+   1 and 2), built as one E12 increment after the families, rows 5 and 7 by the town lane,
+   `AI-STUB-24` and `-25` (epic E08, closed) re-pointed to E12; (b) decided row by row at T2,
+   built outside E12; (c) none copied: every player under the human's rules, each asymmetry a
+   ledger row, the stubs closed. **Recommended (a)**: E31's faithful port needs them, and they
+   are engine rules (E31 decision 2), not the behaviour E12 decision 1 leaves out.
+3. **#9, #13, #14, #19 to #21, #24, #26, #28 to #31, #33, #34, #37, the facts the map client asks
+   of the engine:** open with the user, MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48,
+   -Q58, -Q59, -Q62 (beyond E12's objects), -Q63, -Q69, -Q84, -Q85; answered (a) but unbuilt,
+   MCL-Q54 (Pandora's record) and -Q55 (a mine's production); the fold's `SRV-STUB-4` to `-11`.
+   (a) the map-client lane builds each `cross-lane` in our crates when its milestone needs it,
+   after its question's answer (as M5 T11b built MCL-Q53 and M6 T3 builds Q61, Q65, Q66), the
+   notes handed to its inbox as one list; E12 builds only its objects' facts (the Seer's and the
+   Sign's texts, the quests' views); (b) E12 takes them as one increment after the families, the
+   open questions asked at T2; (c) kept here for a later adventure task. **Recommended (a)**: the
+   client knows when it draws each fact, the user set that pattern at M6 T0, and E12 stays on the
+   map's objects; (c) keeps the queue over its aim.
+
+### 4.2 For T2
+
+- **To `QUEUE-ARCHIVE.md`** (verbatim): the ten archive notes (#1, #4, #6, #17, #22, #25, #35,
+  #42 to #44); #3 and #16 (their lanes hold them); #5 once answered; the E12 and §5 notes (#7,
+  #10 to #12, #15, #27, #32, #36, #38 to #41) once the cut places each in the epic; the user's
+  notes once answered (Q1 #2; Q2 four; Q3 fifteen).
+- **To other inboxes:** the town: the answer to #5 (E12's class refusal, 57 and 36 per §3.6 Q2;
+  our import versions after its v33, by merge order), #7's two modules if their tests go
+  `cross-lane`, Q2's rows 5 and 7 under (a); the map-client: under Q3 (a) one note listing the
+  ids (their details stay in `docs/OPEN-QUESTIONS.md`), and Q1's answer; the ai: Q2's answer
+  (`AI-STUB-5`, `-24`, `-25`, `-39`). #12's other rows: one line in the lane's `TRAPS.md` (a
+  change to a file a CT row names fixes the row; E18 §2). #23's two crashes (a 49th Seer's Hut
+  divides by zero; a creature quest's counts read without a length test) join ADV-QST-012.
+- **The queue after:** the header and T2's tasks (3.3 KB today) and the archive's pointer: about
+  4 to 6 KB with every note gone (the recommended answers), within the 15 KB aim; under Q3 (c)
+  the fifteen fact notes (13.1 KB) stay: about 18 KB, over it.
+
 ## 5. The performance notes, measured
 
 ## 6. Synthesis
