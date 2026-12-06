@@ -156,7 +156,7 @@ use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
     AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, Hosted, LevelAsked, Pick, Reach,
-    RevisitAsked, Stand, TownAsked, TownOpened, WalkAsked,
+    RevisitAsked, Stand, TownAfter, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -3124,11 +3124,20 @@ impl Loop {
         let Some((asked, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
             return Ok(());
         };
-        let (asked, point, told, select) =
-            (*asked, closing.point, closing.told.clone(), closing.select);
+        let (asked, point, told, select, after) = (
+            *asked,
+            closing.point,
+            closing.told.clone(),
+            closing.select,
+            closing.after.clone(),
+        );
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
+        // A town screen's moves (E24 M7 T3b2a), its close's whole update with them.
+        if let Some(after) = after {
+            self.town_after(t, &after);
+        }
         self.draw_lists();
         self.draw(t);
         // The town screen's visitor chosen (E24 M7 T3a, `town_screen_open`'s `hero_select`).
@@ -4931,13 +4940,119 @@ impl Loop {
         let by_facts = self.hover.as_ref().and_then(|hover| {
             let facts = hover.facts();
             let id = facts.hero_list.get(i)?.0;
-            facts
-                .heroes
-                .iter()
-                .position(|h| h.0 == id)
-                .filter(|&index| index < self.heroes.len())
+            // One standing on the map first (E24 M7 T3b2a: a hero out of a garrison again stands
+            // after the map's heroes), else the first of its record (a record's list, which the
+            // facts keep as it was after a hero lost).
+            self.standing_hero(id).or_else(|| {
+                facts
+                    .heroes
+                    .iter()
+                    .position(|h| h.0 == id)
+                    .filter(|&index| index < self.heroes.len())
+            })
         });
         by_facts.or_else(|| self.chosen_hero(i).map(|c| c.hero))
+    }
+
+    /// The map hero (its index among the map's heroes) of record index `id` standing on the map by
+    /// the mouse-over's facts: not one gone off it (E24 M7 T3b2a: a hero out of a garrison again
+    /// stands after the map's heroes, its old place left); none without the facts.
+    fn standing_hero(&self, id: u8) -> Option<usize> {
+        let facts = &self.hover.as_ref()?.facts().heroes;
+        (0..self.heroes.len())
+            .find(|i| !self.left.contains(i) && facts.get(*i).is_some_and(|h| h.0 == id))
+    }
+
+    /// A town screen's moves told at its close (E24 M7 T3b2a, design-m7 §7.23, *provisional*: read,
+    /// not recorded; [`TownAfter`]). The heroes gone into a garrison taken off the map and the
+    /// mouse-over (`hero_hide` 0x4D76E0), the selection cleared when it was one of them
+    /// (`town_visitor_to_garrison` 0x4B9FC0: the player's +0x4 −1, the manager's +0x1EC and
+    /// +0x20C 0, the hero no longer lifted); the heroes come out of one added after the map's heroes
+    /// as a reveal's ([`Loop::see`]: `hero_place` 0x4D7900 shows them on the entrance). The lists
+    /// as the engine's view has them after (`hero_place` appends; a hero gone closes the list up):
+    /// each slot's choice by its map hero with its status window, the path a choice of the same
+    /// map hero kept (none for one come out), the selected hero's slot where the list moved it, the
+    /// hero list's first slot kept (`hero_list_update` with −1); the towns' status windows. Then
+    /// the close's whole update (`manager_run` 0x4B0C70's `adventure_full_update` 0x417420 with 1,
+    /// 0): the status window built again, forced (`status_window_choose` with 1, 0, 0: the selected
+    /// hero's, else the selected town's, else the date's at its first frame with its sound), the
+    /// kind asked back to 0 after it (`status_window_set_kind` 0, −1) and the minimap; the caller
+    /// draws the lists and the view.
+    fn town_after(&mut self, t: u32, after: &TownAfter) {
+        for &id in &after.gone {
+            let Some(index) = self.standing_hero(id) else {
+                continue;
+            };
+            self.left.push(index);
+            if let Some(hover) = &mut self.hover {
+                Arc::make_mut(hover).leave(index);
+            }
+            if self.index == Some(index) {
+                self.hero = None;
+                self.index = None;
+                self.selected_id = None;
+                self.lifted = false;
+                self.path.clear();
+                self.kingdom.selected = Selected::None;
+            }
+        }
+        for seen in &after.came {
+            self.see(seen);
+        }
+        let indexes: Vec<(u8, Option<usize>)> = after
+            .heroes
+            .iter()
+            .map(|&(id, ..)| (id, self.standing_hero(id)))
+            .collect();
+        let before = core::mem::take(&mut self.chosen.heroes);
+        self.chosen.heroes = after
+            .heroes
+            .iter()
+            .zip(&indexes)
+            .map(|((_, _, status), &(_, index))| {
+                let hero = index?;
+                let path = before
+                    .iter()
+                    .flatten()
+                    .find(|c| c.hero == hero)
+                    .map(|c| c.path.clone())
+                    .unwrap_or_default();
+                Some(ChosenHero {
+                    hero,
+                    status: status.clone(),
+                    path,
+                })
+            })
+            .collect();
+        self.kingdom.heroes = after.heroes.iter().map(|&(_, row, _)| row).collect();
+        if let Selected::Hero(_) = self.kingdom.selected {
+            self.kingdom.selected = self
+                .index
+                .and_then(|index| indexes.iter().position(|&(_, i)| i == Some(index)))
+                .map_or(Selected::None, Selected::Hero);
+        }
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).relist(&indexes);
+        }
+        for (chosen, status) in self.chosen.towns.iter_mut().zip(&after.towns) {
+            if let (Some(chosen), Some(status)) = (chosen, status) {
+                chosen.status = status.clone();
+            }
+        }
+        self.kingdom.selection = match self.kingdom.selected {
+            Selected::Hero(i) => self.chosen_hero(i).map(|c| Status::Hero(c.status.clone())),
+            Selected::Town(i) => self
+                .chosen
+                .towns
+                .get(i)
+                .cloned()
+                .flatten()
+                .map(|c| Status::Town(c.status)),
+            Selected::None => None,
+        };
+        self.choose(t, true);
+        self.asked = 0;
+        self.draw_minimap();
     }
 
     /// A message box opened (`message_box` 0x4F6570; E17 design §7.19): the default cursor's frame 0

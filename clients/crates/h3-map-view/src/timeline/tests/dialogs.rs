@@ -33,6 +33,7 @@ fn closing(at: u32, point: [i32; 2]) -> Closing {
         point,
         told: None,
         select: None,
+        after: None,
     }
 }
 
