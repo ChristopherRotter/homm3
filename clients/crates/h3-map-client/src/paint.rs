@@ -2358,6 +2358,7 @@ impl<'a> Painter<'a> {
                                 fight: None,
                                 walk: None,
                                 levels: Vec::new(),
+                                town: None,
                             });
                             continue;
                         }
@@ -2425,6 +2426,7 @@ impl<'a> Painter<'a> {
                         fight: None,
                         walk: None,
                         levels: Vec::new(),
+                        town: None,
                     });
                 }
             }
@@ -2529,6 +2531,7 @@ impl<'a> Painter<'a> {
                     .filter_map(|&k| leveled.get(k))
                     .map(|l| self.record_level(l, open.is_some()))
                     .collect::<Result<Vec<_>, String>>()?,
+                town: None,
             };
             match told {
                 // A savage monster fought at once (E24 M4 T5b2, design §5.21): visited from
@@ -2781,9 +2784,12 @@ impl<'a> Painter<'a> {
                 // Live, a screen the visit opens with no decision (E24 M5 T4c, design §5.28: a
                 // hero's entry into a town): its notice, a box of its own.
                 // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
+                // Since E24 M7 T3a2 a town's the town screen where the host takes it (its object:
+                // `Found::town`), the notice else.
                 Visited::Notice(notice) => {
                     let said = Ask::Notice(notice).told(texts);
                     found.first = vec![(self.told(&said)?, Gain::default())];
+                    found.town = (notice == Notice::Town).then_some(o);
                 }
             }
             // What the visit tells the mouse-over of its object (E24 M5 T10d, `MCL-STUB-23`
@@ -3005,6 +3011,7 @@ impl<'a> Painter<'a> {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         }))
     }
 
@@ -3136,6 +3143,7 @@ impl<'a> Painter<'a> {
                 fight: None,
                 walk: None,
                 levels: Vec::new(),
+                town: None,
             }));
         }
         Ok(Some(Found {
@@ -3155,6 +3163,7 @@ impl<'a> Painter<'a> {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         }))
     }
 

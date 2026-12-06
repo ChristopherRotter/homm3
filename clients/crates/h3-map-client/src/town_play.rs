@@ -36,8 +36,9 @@ use h3_map_view::tables::ViewArt;
 use h3_map_view::town::hover::{self, Under};
 use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
 use h3_map_view::town::played::{self, Listed};
-use h3_map_view::town::sequence::{self, Input, Key, Opening, Screen, Timed, Town};
+use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town};
 use h3_map_view::town::shown::TownShown;
+use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::GameObservation;
 use h3_render::Bugs;
@@ -85,6 +86,8 @@ pub(crate) struct Facts {
     pub panel: Panel,
     pub bar: Vec<Draw>,
     pub place: usize,
+    /// The opened town's garrison hero and visitor (E24 M7 T3a2: the visit's boxes' heroes).
+    pub heroes: [Option<u16>; 2],
 }
 
 impl Facts {
@@ -108,12 +111,14 @@ impl Facts {
             creatures: &creatures,
             texts: sources.texts,
             picks: sources.picks,
+            town: &sources.town.0,
         };
         let list = played::list(view, &played);
         let place = place_of(view, &list, opened, sources.map)
             .ok_or("the town opened is not in the viewer's list")?;
+        let top = played::top(place, list.len());
         let towns = (0..list.len())
-            .map(|p| played::of(view, (&list, p, 0), &played))
+            .map(|p| played::of(view, (&list, p, top), &played))
             .collect::<Result<Vec<_>, _>>()?;
         let names = list.iter().map(|l| l.name.clone()).collect();
         let musics = towns
@@ -151,6 +156,7 @@ impl Facts {
         let bar = layout
             .resource_bar
             .draws(&resources, &layout.player_palette);
+        let heroes = played::heroes(view, &list[place]);
         Ok(Self {
             list,
             towns,
@@ -159,6 +165,7 @@ impl Facts {
             panel,
             bar,
             place,
+            heroes,
         })
     }
 
@@ -206,6 +213,7 @@ pub(crate) fn opened_town(
         creatures: &creatures,
         texts: sources.texts,
         picks: sources.picks,
+        town: &sources.town.0,
     };
     let list = played::list(view, &played);
     place_of(view, &list, opened, sources.map).and_then(|p| list.get(p).map(|l| l.town))
@@ -220,7 +228,7 @@ fn place_of(
 ) -> Option<usize> {
     match opened {
         TownOpened::Listed(i) => Some(i).filter(|&i| i < list.len()),
-        TownOpened::Map(object) => {
+        TownOpened::Map(object) | TownOpened::Entered(object) => {
             let anchor = map.objects.get(object).map(|o| o.anchor)?;
             list.iter().position(|l| {
                 view.towns.iter().any(|t| {
@@ -231,6 +239,20 @@ fn place_of(
             })
         }
     }
+}
+
+/// The visit's boxes `visited` as the screen shows them: each its text through `texts` and its
+/// picture (`h3_map_view::town::visit`).
+pub(crate) fn boxes(visited: &[Visited], texts: &Catalogue) -> Vec<(String, Option<Picture>)> {
+    visited
+        .iter()
+        .map(|v| {
+            let picture = v
+                .picture()
+                .map(|(kind, subtype)| Picture::Of(kind, subtype));
+            (texts.text(v.key(), &Args::new()), picture)
+        })
+        .collect()
 }
 
 /// The town screen hosted over play's map.
@@ -258,7 +280,8 @@ pub(crate) struct Hosted<'f> {
 
 impl<'f> Hosted<'f> {
     /// The screen of the facts' town opened at the host's `now` (ms), the mouse at `pointer`,
-    /// drawn from `kit`, with Town Outlines `outlines` and the profile `bugs`.
+    /// drawn from `kit`, with Town Outlines `outlines` and the profile `bugs`; since E24 M7 T3a2
+    /// the visit's boxes `visited` after the load's fade in ([`Screen::visit`]).
     ///
     /// # Errors
     /// The town's view does not load.
@@ -267,9 +290,10 @@ impl<'f> Hosted<'f> {
         mut kit: Kit<'f>,
         (now, pointer): (u64, [i32; 2]),
         (outlines, bugs): (bool, Bugs),
+        visited: &[Visited],
     ) -> Result<Self, String> {
         let town = facts.town(&mut kit, facts.place)?;
-        let screen = Screen::open(Opening {
+        let mut screen = Screen::open(Opening {
             town,
             after: Vec::new(),
             outlines,
@@ -282,10 +306,14 @@ impl<'f> Hosted<'f> {
             music: true,
             texts: kit.texts,
         });
-        let lines = vec![format!(
+        let mut lines = vec![format!(
             "the town screen opened: {} (place {})",
             facts.names[facts.place], facts.place
         )];
+        if !visited.is_empty() {
+            lines.push(format!("the visit's boxes: {visited:?}"));
+        }
+        screen.visit(boxes(visited, kit.texts));
         Ok(Self {
             facts,
             kit,
