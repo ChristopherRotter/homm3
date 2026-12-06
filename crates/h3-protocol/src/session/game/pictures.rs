@@ -23,6 +23,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_game::GameState;
+use h3_kernel::order::sort_by_unique_key;
 
 use crate::wire::game::fold::{pack_pictures, revealed};
 use crate::wire::game::{
@@ -241,17 +242,13 @@ impl<'r> Painter<'r> {
             .filter(|&i| !matches!(view.tile(i), None | Some(Tile::Hidden {})))
             .map(|i| Some(self.pictures.tiles[i]));
         let (palette, tiles) = pack_pictures(shown);
-        let objects = (0..self.anchors.len())
-            .filter(|&i| bit(&told.objects, i))
-            .filter_map(|i| self.picture(told, i))
-            .collect();
+        let told_objects = (0..self.anchors.len()).filter(|&i| bit(&told.objects, i));
         view.pictures = Pictures {
             palette,
             tiles,
             templates: self.templates(told, 0),
-            objects,
+            objects: self.placed(told, told_objects),
         };
-        sort(&mut view.pictures.objects);
     }
 
     /// A reveal's pictures: the tiles newly shown, the objects newly seen and their new
@@ -285,12 +282,8 @@ impl<'r> Painter<'r> {
             palette,
             tiles,
             templates: self.templates(told, from),
-            objects: objects
-                .into_iter()
-                .filter_map(|i| self.picture(told, i))
-                .collect(),
+            objects: self.placed(told, objects.into_iter()),
         };
-        sort(&mut reveal.pictures.objects);
     }
 
     /// Notes the scenery covering tile `i` that the viewer was not told yet.
@@ -344,7 +337,7 @@ impl<'r> Painter<'r> {
             });
             (a.level, a.y, a.x, self.types.get(at).copied().flatten(), i)
         };
-        seen.sort_by_key(key);
+        let _ = sort_by_unique_key(&mut seen, key);
         let mut objects = Vec::with_capacity(seen.len());
         for object in seen {
             let at = usize::try_from(object).unwrap_or(usize::MAX);
@@ -370,6 +363,17 @@ impl<'r> Painter<'r> {
             .collect()
     }
 
+    /// The pictures of the static objects `objects` as the viewer was told them, in their place
+    /// order ([`ObjectPicture::place`], each object's index the tie-breaker: two alike on one
+    /// anchor).
+    fn placed(&self, told: &Told, objects: impl Iterator<Item = usize>) -> Vec<ObjectPicture> {
+        let mut placed: Vec<(ObjectPicture, usize)> = objects
+            .filter_map(|i| self.picture(told, i).map(|picture| (picture, i)))
+            .collect();
+        let _ = sort_by_unique_key(&mut placed, |&(picture, i)| (picture.place(), i));
+        placed.into_iter().map(|(picture, _)| picture).collect()
+    }
+
     /// The picture of static object `i` as the viewer was told it (every one told has a template
     /// it was told).
     fn picture(&self, told: &Told, i: usize) -> Option<ObjectPicture> {
@@ -381,9 +385,4 @@ impl<'r> Painter<'r> {
             ObjectPicture(a.x, a.y, a.level, object_type, number)
         })
     }
-}
-
-/// Puts `objects` in their place order ([`ObjectPicture::place`]).
-fn sort(objects: &mut [ObjectPicture]) {
-    objects.sort_by_key(ObjectPicture::place);
 }

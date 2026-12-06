@@ -708,8 +708,8 @@ impl<'r> GameSession<'r> {
         options: GameOptions,
         endless: bool,
     ) -> Result<Self, GameSetupError> {
-        let session = Self::build(rules, setup, seed, manifest, options)?;
-        Ok(if endless { session.endless() } else { session })
+        Self::build(rules, setup, seed, manifest, options)
+            .map(|session| if endless { session.endless() } else { session })
     }
 
     /// Starts the game [`Self::prepare`] built, as [`GameSession::start`] does.

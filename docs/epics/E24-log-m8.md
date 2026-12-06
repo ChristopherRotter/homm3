@@ -174,7 +174,7 @@ adventure lane's `h3_map::pictures`): the accepted draft's point 4, ADR-0018 poi
   sends: no sight rule of its own) or its anchor is (a third of the shipped maps' scenery has no
   masks: kelp, deltas, craters; the anchor a provisional choice). Told objects and templates stay
   told: a fresh snapshot lists all, a spectator's copy of a player's view shows the player's
-  (`show`). An object added in play and a random object's drawn picture stay the clients' tables'.
+  (`show`). The objects sorted through `h3_kernel::order` (each one's index the tie-breaker). An object added in play and a random object's drawn picture stay the clients' tables'.
 - **The server:** an offer reads its map's pictures at load (`whole::map_pictures`, an event's and
   the Grail's untold: `h3_map::pictures::TemplatePicture::shown`, added to T2b1's layer); its
   games get them at creation and at a restart's reopen (`GameRestoreError::Pictures` if they do
@@ -194,9 +194,9 @@ adventure lane's `h3_map::pictures`): the accepted draft's point 4, ADR-0018 poi
   halve their 138 to 172 KB on a shipped XL map); the objects as arrays; scenery told from its
   anchor's tile too; the spectator shown the player's pictures without telling new ones; the
   snapshot bound 640 KiB.
-- **Tests:** `tests/game_pictures.rs`: five golden replays (the duel's scenery, the sea's, the
-  towns', the Grail's, a Cover of Darkness's) through a pictured session with 24 KiB records: 298
-  fresh snapshots each equal to its player's folded view's pictures; every picture the map's own
+- **Tests:** `tests/game_pictures.rs`: six golden replays (the duel's scenery, the sea's, the
+  towns', the Grail's, a Cover of Darkness's, a `strict-fixed` game's fringe without objects)
+  through a pictured session with 24 KiB records: about 300 fresh snapshots each equal to its player's folded view's pictures; every picture the map's own
   (a shown tile's record, a template at its anchor, never an event's or the Grail's, each map
   template told at most once, every told one used, the objects in place); the refusals and their
   texts; a view without pictures; a late spectator shown each player's pictures as told. The wire

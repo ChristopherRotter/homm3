@@ -229,18 +229,19 @@ fn play(name: &str, record_bytes: usize, met: &mut Met) {
     }
 }
 
-// covers: the session's pictures (E24 M8 T2b2)
 #[test]
 fn the_pictures_fold_to_every_fresh_snapshot_and_are_the_maps() {
     let mut met = Met::default();
-    // The duel's map (its scenery), the sea's, the towns', the Grail's (its object never told) and a
-    // Cover of Darkness's hide (tiles hidden again lose their pictures).
+    // The duel's map (its scenery), the sea's, the towns', the Grail's (its object never told), a
+    // Cover of Darkness's hide (tiles hidden again lose their pictures) and a strict game's.
     for name in [
         "duel-s3560-d28",
         "sea-s103-d28",
         "towns-s173-d21",
         "goal-grail-s1",
         "town-heroes-cover-s1",
+        // Under `strict-fixed` the fringe shows no objects: a shown tile that is not `Seen`.
+        "duel-s5-strict-d7",
     ] {
         play(name, 24 << 10, &mut met);
     }
