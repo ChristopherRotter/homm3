@@ -77,7 +77,6 @@ increment 9 (decision 272) refined.
   while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
   (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
   meanwhile. Neither blocks the client.
-
 - 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane`; **for
   your T77b**): `h3-map`'s static layer now skips the heroes, placeholders and boats through
   `import::in_static_layer(class)`, which the new picture layer (`h3_map::pictures`) shares to

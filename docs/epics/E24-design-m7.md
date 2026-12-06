@@ -869,6 +869,14 @@ moves, Space's second press).
   Ashford selected; a town clicked on the map opens Briarwood, a building's click its notice
   (Enter closes it), Up switches to Ashford, Escape closes. One command each run (`town open 0`
   or `1`), every frame read back exact, every change the headless loop's.
+- **Read for the boxes** (`town_visit_buildings` 0x5BD8E0's seven `message_box` calls, each
+  only for a human here): style 1 (an OK box), centred (x, y −1); the Mana Vortex's GENRLTXT 580
+  (0x5BD98D) and the Stables' 581 (0x5BDA2D) with no picture; the Wall of Knowledge's 582
+  (0x5BDAE2) a picture of type 0x22 subtype 1, the Order of Fire's 583 (0x5BDB97) type 0x21
+  subtype 1, the Academy of Battle Scholars' 584 (0x5BDC46) type 0x11 (experience) with the
+  points, the Hall of Valhalla's 585 (0x5BDD03) and the Cage of Warlords' 586 (0x5BDDE4) not
+  read yet (by the pattern the primary skills' 0x1F and 0x20); shown after the load's fade in
+  (`town_screen_init`'s end, 0x5C65C5), the garrison hero's before the visitor's.
 - **Left** (T3a's remainder): a hero's entry into a town (its find's notice in
   `engine::visits`' `laid_live`, `Told::Notice(Notice::Town)`: the screen hosted at the walk's
   end with no `Open`, the visit's events' boxes); the boxes the opening's and the entry's events
