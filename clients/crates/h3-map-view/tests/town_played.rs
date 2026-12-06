@@ -16,6 +16,7 @@ use h3_map_view::art::MapArt;
 use h3_map_view::engine::Creatures;
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, ViewArt};
+use h3_map_view::town::Table;
 use h3_map_view::town::played::{self, Sources};
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::GameObservation;
@@ -31,7 +32,8 @@ const LINES: [&str; 4] = [
     "AVTrndm0.def 011111111111111111111111111111111111111111111111 100000000000000000000000000000000000000000000000 111111111 000000001 76 0 5 0",
 ];
 
-/// Red's Castle named by the map with a garrison, its Dungeon unnamed; Red's heroes, Blue's.
+/// Red's Castle named by the map with a garrison, its Dungeon unnamed, its Rampart with a Village
+/// Hall; Red's heroes, Blue's.
 const MAP: &str = r#"
 size = 36
 terrain = "grass"
@@ -43,7 +45,7 @@ heroes = [
 towns = [
     { at = [16, 8], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor", garrison = [[0, 50]] },
     { at = [24, 20], faction = 5, owner = 0, buildings = "capitol" },
-    { at = [30, 10], faction = 1, buildings = "village" },
+    { at = [30, 10], faction = 1, owner = 0, buildings = "village" },
 ]
 select = { town = [16, 8] }
 view = [0, 0, 0]
@@ -124,7 +126,20 @@ fn sources<'a>(map: &'a MapArt, creatures: &'a Creatures, texts: &'a Catalogue) 
         creatures,
         texts,
         picks: None,
+        town: town_table(),
     }
+}
+
+/// The town screen's tables of the repository (its factions' display pieces and companions).
+fn town_table() -> &'static Table {
+    static TABLE: OnceLock<Table> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        Table::parse(&[
+            include_str!("../../../map/town/base.toml"),
+            include_str!("../../../map/town/ab.toml"),
+        ])
+        .unwrap()
+    })
 }
 
 /// The index in `faction`'s town record of the building of the original id `original`.
@@ -162,7 +177,8 @@ fn a_games_towns_as_the_screen_shows_them() {
         named,
         [
             (0, "Brightmoor", Some([14, 8, 0]), 2),
-            (1, "town-name.80", Some([22, 20, 0]), 12)
+            (1, "town-name.80", Some([22, 20, 0]), 12),
+            (2, "town-name.16", Some([28, 10, 0]), 22)
         ]
     );
     // The Castle: the engine's buildings by their original ids (the Tavern, the Fort, the Village
@@ -170,8 +186,9 @@ fn a_games_towns_as_the_screen_shows_them() {
     // Red's crest, no visitor.
     let castle = played::of(&o, (&list, 0, 0), &sources).unwrap();
     assert_eq!(castle.faction, 0);
-    assert_eq!(castle.standing, [5, 7, 10, 30, 31]);
-    assert_eq!(castle.every_built, castle.standing);
+    // Since E24 M7 T3a2 the Castle's display piece (23) standing too, never built.
+    assert_eq!(castle.standing, [5, 7, 10, 23, 30, 31]);
+    assert_eq!(castle.every_built, [5, 7, 10, 30, 31]);
     assert_eq!((castle.place, castle.top), (Some(0), 0));
     assert_eq!(&castle.cells[..3], [Some(0), Some(2), None]);
     assert_eq!(castle.upper[0], [0, 50]);
@@ -192,8 +209,9 @@ fn a_games_towns_as_the_screen_shows_them() {
         .collect();
     assert_eq!(growths, [(0, 14), (2, 9)]);
     assert_eq!(castle.growths[0].unwrap().total, 14);
-    assert_eq!(facts.list.frames, [2, 12]);
+    assert_eq!(facts.list.frames, [2, 12, 22]);
     assert!(castle.quick.status.silo.is_empty());
+    assert_eq!(castle.pond, [0, -1]);
     assert!(!castle.quick.status.garrison);
     // The hover's facts lent.
     let names = ["Brightmoor".to_owned(), "Other".to_owned()];
@@ -210,6 +228,9 @@ fn a_games_towns_as_the_screen_shows_them() {
     assert_eq!(dungeon.every_built, [7, 8, 9, 10, 11, 12, 13]);
     assert_eq!(dungeon.cells, [None; 8]);
     assert_eq!(dungeon.panel.facts().income, 4000);
+    // The Rampart (E24 M7 T3a2): its Village Hall's companion piece (23) standing, never built.
+    let rampart = played::of(&o, (&list, 2, 0), &sources).unwrap();
+    assert!(rampart.standing.contains(&23) && !rampart.every_built.contains(&23));
 }
 
 #[test]
@@ -252,6 +273,12 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
         played::heroes(&o, &list[0]),
         [Some(first.id), Some(visitor)]
     );
+    // The engine's Stables object type: the town's Stables' week mark (E24 M7 T3a2).
+    let stables = h3_map_view::town::visit::stables(rules()).unwrap();
+    assert!(matches!(
+        rules().adventure().object_types()[usize::from(stables)].kind,
+        h3_adventure::ObjectKind::Stables { .. }
+    ));
     let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
     assert_eq!(&town.cells[..2], [Some(1), Some(2)]);
     assert_eq!(town.pond, [4, 2]);
@@ -286,7 +313,7 @@ fn what_the_facts_refuse() {
     let list = played::list(&o, &sources);
     let refused =
         |o: &GameObservation, place| played::of(o, (&list, place, 0), &sources).unwrap_err();
-    assert_eq!(refused(&o, 2), "no town at the list's place 2");
+    assert_eq!(refused(&o, 3), "no town at the list's place 3");
     let mut gone = o.clone();
     gone.towns.remove(0);
     assert_eq!(refused(&gone, 0), "town 0: not in the view");

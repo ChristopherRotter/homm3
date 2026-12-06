@@ -2225,7 +2225,7 @@ pub(crate) fn window(
             });
             match hosting {
                 Ok((facts, kit)) => {
-                    let visited = visit::boxes(&events, facts.heroes);
+                    let visited = visit::boxes(&events, facts.heroes, visit::stables(s.rules()));
                     let opened = town_play::Hosted::open(
                         &facts,
                         kit,

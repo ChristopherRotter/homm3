@@ -10,11 +10,14 @@
 //!
 //! [`boxes`] reads them from the engine's events of the visit (the opening's `TownCommand::Open`,
 //! a hero's entry's walk): the Vortex's `SetSpellPoints`, the Stables' week mark taken
-//! (`TimedMarkChanged` of the Stables' object type: the engine tells it at the command's end, so
-//! the events' order is not the boxes'), the building's `GainPrimary` or `GainExperience`.
+//! (`TimedMarkChanged` of the engine's Stables object type, [`stables`]: the engine tells it at the
+//! command's end, so the events' order is not the boxes'), the building's `GainPrimary` or
+//! `GainExperience`.
 
 use alloc::vec::Vec;
 
+use h3_adventure::ObjectKind;
+use h3_game::GameRuleset;
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange};
 
 /// The string catalogue's keys of the visit's boxes (`clients/text/keys.toml`), in
@@ -29,9 +32,6 @@ pub const KEYS: [&str; 7] = [
     "map.town.visit.scholars",
 ];
 
-/// The Stables' object type (the map's class 94): the town's Stables give its week mark
-/// (`give_town_stables`, the hero's +0x105 bit 1 in the original).
-const STABLES: u16 = 94;
 /// The experience's picture type (`message_box_picture`'s 17).
 const EXPERIENCE: u32 = 17;
 /// Attack's picture type; Defense's, Spell Power's and Knowledge's follow (31 to 34).
@@ -77,12 +77,25 @@ impl Visited {
     }
 }
 
-/// The boxes `events` tell of the visit of the heroes `heroes` (the garrison hero's id, then the
-/// visitor's, each none without one), in the original's order: each hero's Vortex, Stables and
-/// building visited once. A hero's own boxes alone are told it (the events name its owner: the
-/// view's), so another player's hero shows none (*provisional*: the original's "human here").
+/// The engine's object type of the Stables in `rules` (the first of its kind, as the town's
+/// Stables take it: `h3_adventure`'s `town_stables`), whose week mark the town's Stables give (the
+/// hero's +0x105 bit 1 in the original); none in rules without one.
 #[must_use]
-pub fn boxes(events: &[GameEvent], heroes: [Option<u16>; 2]) -> Vec<Visited> {
+pub fn stables(rules: &GameRuleset) -> Option<u16> {
+    let types = rules.adventure().object_types();
+    types
+        .iter()
+        .position(|t| matches!(t.kind, ObjectKind::Stables { .. }))
+        .and_then(|index| u16::try_from(index).ok())
+}
+
+/// The boxes `events` tell of the visit of the heroes `heroes` (the garrison hero's id, then the
+/// visitor's, each none without one), in the original's order: each hero's Vortex, Stables (the
+/// week mark of the object type `stables`, [`stables`]) and building visited once. A hero's own
+/// boxes alone are told it (the events name its owner: the view's), so another player's hero shows
+/// none (*provisional*: the original's "human here").
+#[must_use]
+pub fn boxes(events: &[GameEvent], heroes: [Option<u16>; 2], stables: Option<u16>) -> Vec<Visited> {
     let mut out = Vec::new();
     for hero in heroes.into_iter().flatten() {
         let changes = || {
@@ -104,10 +117,10 @@ pub fn boxes(events: &[GameEvent], heroes: [Option<u16>; 2]) -> Vec<Visited> {
                 GameEvent::Adventure {
                     event: AdventureEvent::TimedMarkChanged {
                         hero: marked,
-                        object_type: STABLES,
+                        object_type,
                         held: true,
                     },
-                } if *marked == hero
+                } if *marked == hero && Some(*object_type) == stables
             )
         });
         if stables {

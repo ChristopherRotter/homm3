@@ -111,6 +111,7 @@ impl Facts {
             creatures: &creatures,
             texts: sources.texts,
             picks: sources.picks,
+            town: &sources.town.0,
         };
         let list = played::list(view, &played);
         let place = place_of(view, &list, opened, sources.map)
@@ -211,6 +212,7 @@ pub(crate) fn opened_town(
         creatures: &creatures,
         texts: sources.texts,
         picks: sources.picks,
+        town: &sources.town.0,
     };
     let list = played::list(view, &played);
     place_of(view, &list, opened, sources.map).and_then(|p| list.get(p).map(|l| l.town))

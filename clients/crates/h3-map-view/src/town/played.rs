@@ -28,7 +28,7 @@ use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
-use super::Buildings;
+use super::{Buildings, Faction, Table};
 use super::dwelling::TownCreatures;
 use super::growth::{self, FACTION_KEYS, Growth};
 use super::panel::{CELLS, Level};
@@ -80,6 +80,9 @@ pub struct Sources<'a> {
     pub texts: &'a Catalogue,
     /// The client's picks' seed of the unnamed towns' names (`crate::picks::town_name`).
     pub picks: Option<u64>,
+    /// The town screen's tables (since E24 M7 T3a2: each faction's display pieces and its halls'
+    /// companions, standing once the screen is open).
+    pub town: &'a Table,
 }
 
 impl core::fmt::Debug for Sources<'_> {
@@ -218,6 +221,24 @@ fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     ids
 }
 
+/// `standing` with the pieces the screen of the faction `view` builds standing as it opens: its
+/// display pieces, and each hall's companion once the hall was ever built (`every_built`);
+/// ascending, each once.
+fn opened(mut standing: Vec<u8>, every_built: &[u8], view: Option<&Faction>) -> Vec<u8> {
+    if let Some(view) = view {
+        standing.extend(&view.display);
+        let companions = view.companions.iter();
+        standing.extend(
+            companions
+                .filter(|[hall, _]| every_built.contains(hall))
+                .map(|[_, piece]| *piece),
+        );
+        standing.sort_unstable();
+        standing.dedup();
+    }
+    standing
+}
+
 /// The viewer's hero on the town `listed`'s entrance (its visitor), none.
 fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
     let viewer = observation.adventure.viewer;
@@ -277,8 +298,15 @@ pub fn of(
         .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
     let built = set_of(shown.built.0);
     let engine_town = h3_towns::Town::new(faction_id, built, set_of(shown.forbidden.0));
-    let standing = originals(engine_town.standing(record), record);
     let every_built = originals(built, record);
+    // The screen's own pieces standing once it is open (E24 M7 T3a2, found by `town-frames
+    // --engine`: the original's `town_screen_pieces` 0x5C33F0 display pieces and the halls'
+    // companions, `hall_companions`, which no record of the engine's holds).
+    let standing = opened(
+        originals(engine_town.standing(record), record),
+        &every_built,
+        sources.town.faction(faction),
+    );
     let buildings = Buildings {
         standing: &standing,
         every_built: &every_built,
@@ -389,7 +417,8 @@ pub fn of(
         }
         None => (Picture::None, None, None),
     };
-    let pond = shown.pond.map_or([0, 0], |a| {
+    // No draw: the original's [0, -1] (every kept live part's; E24 M7 T3a2, `town-frames --engine`).
+    let pond = shown.pond.map_or([0, -1], |a| {
         [
             i32::try_from(a.amount).unwrap_or(i32::MAX),
             i32::from(a.resource),

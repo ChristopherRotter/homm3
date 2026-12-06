@@ -5,6 +5,9 @@ use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange};
 
 use super::{KEYS, Visited, boxes};
 
+/// The engine's Stables object type in these tests (its id in the rules: `super::stables`).
+const STABLES: u16 = 40;
+
 fn changed(hero: u16, change: HeroChange) -> GameEvent {
     GameEvent::HeroChanged {
         player: 0,
@@ -54,11 +57,11 @@ fn the_garrison_heroes_boxes_come_before_the_visitors_each_in_branch_order() {
                 primary: [0, 0, 0, 1],
             },
         ),
-        marked(7, 94, true),
-        marked(3, 94, true),
+        marked(7, STABLES, true),
+        marked(3, STABLES, true),
     ];
     assert_eq!(
-        boxes(&events, [Some(3), Some(7)]),
+        boxes(&events, [Some(3), Some(7)], Some(STABLES)),
         vec![
             Visited::Vortex,
             Visited::Stables,
@@ -67,9 +70,14 @@ fn the_garrison_heroes_boxes_come_before_the_visitors_each_in_branch_order() {
             Visited::Scholars(1000),
         ]
     );
+    // Rules without the Stables: their marks tell none.
+    assert_eq!(
+        boxes(&events, [Some(3), None], None),
+        vec![Visited::Vortex, Visited::Primary(3)]
+    );
     // The visitor alone, with no garrison hero.
     assert_eq!(
-        boxes(&events, [None, Some(7)]),
+        boxes(&events, [None, Some(7)], Some(STABLES)),
         vec![Visited::Stables, Visited::Scholars(1000)]
     );
 }
@@ -79,18 +87,18 @@ fn other_events_and_other_heroes_tell_no_box() {
     let events = [
         // Another hero's, another object's mark, a mark lost, a learning, no skill raised.
         changed(4, HeroChange::SetSpellPoints { points: 10 }),
-        marked(3, 95, true),
-        marked(3, 94, false),
+        marked(3, STABLES + 1, true),
+        marked(3, STABLES, false),
         changed(3, HeroChange::LearnSpell { spell: 1 }),
         changed(3, HeroChange::GainPrimary { primary: [0; 4] }),
         GameEvent::Adventure {
             event: AdventureEvent::TimedMarkChanged {
                 hero: 4,
-                object_type: 94,
+                object_type: STABLES,
                 held: true,
             },
         },
     ];
-    assert_eq!(boxes(&events, [Some(3), None]), Vec::new());
-    assert_eq!(boxes(&events, [None, None]), Vec::new());
+    assert_eq!(boxes(&events, [Some(3), None], Some(STABLES)), Vec::new());
+    assert_eq!(boxes(&events, [None, None], Some(STABLES)), Vec::new());
 }
