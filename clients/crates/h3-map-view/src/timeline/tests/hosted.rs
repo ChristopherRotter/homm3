@@ -16,7 +16,7 @@ use crate::levels::{self, LevelUp, Offer};
 use crate::live::{HeroStatus, KingdomHero, Status};
 use crate::reach::{
     AnswerAsked, AnswerKey, Closing, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand,
-    WalkAsked,
+    TownAfter, WalkAsked,
 };
 use crate::replay::Replay;
 use crate::timeline::Sighted;
@@ -929,6 +929,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         point: [400, 300],
         told: None,
         select: None,
+        after: None,
     };
     r.close_dialog(asked.at, Some(closing));
     r.add_answer(asked, &Answer::default(), &[]);
@@ -1060,6 +1061,7 @@ fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visi
         point: [700, 300],
         told: None,
         select: None,
+        after: None,
     };
     l.close_town(asked.at, Some(closing.clone()));
     for t in 901..=950 {
@@ -1102,6 +1104,7 @@ fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
         point: [700, 300],
         told: None,
         select: None,
+        after: None,
     };
     l.host = Some(Arc::new(Hosted {
         towns: true,
@@ -1261,4 +1264,276 @@ fn a_message_during_the_engine_s_walk_waits_for_its_end() {
             );
         }
     }
+}
+
+/// A hero's status window with `count` creatures of type 0 in its first slot.
+fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
+    let mut army = [None; 7];
+    army[0] = Some(Stack { creature: 0, count });
+    HeroStatus {
+        hero,
+        own_name,
+        skills: [0; 4],
+        morale: 0,
+        luck: 0,
+        army,
+        mana: None,
+    }
+}
+
+/// Red's town's status window with `count` creatures of type 1 in its garrison's first slot.
+fn town_status(count: i32) -> crate::live::TownStatus {
+    let mut army = [None; 7];
+    army[0] = Some(Stack { creature: 1, count });
+    crate::live::TownStatus {
+        name: crate::live::TownName::Record(5),
+        buildings: 0,
+        garrison: false,
+        army,
+        silo: Vec::new(),
+        income: 500,
+    }
+}
+
+/// `hovering`'s live start (E24 M7 T3b2a) with the mouse-over's three heroes among the loop's: Red's
+/// A (record 16, at (4, 3), its path one arrow) and B (20, at (7, 3), its own name) in Red's list
+/// with A selected, Blue's C (32, at (3, 2)); Red's town chosen at (3, 2).
+fn town_start() -> Start {
+    let mut start = hovering_start(true);
+    start.heroes = [(4, 3), (7, 3), (3, 2)]
+        .map(|(x, y)| Hero {
+            at: at(x, y),
+            facing: Direction::South,
+        })
+        .to_vec();
+    start.index = Some(0);
+    start.hero = Some(start.heroes[0]);
+    let path = vec![Arrow {
+        at: at(5, 3),
+        arrow: 1,
+    }];
+    start.chosen = Chosen {
+        heroes: vec![
+            Some(ChosenHero {
+                hero: 0,
+                status: hero_status(16, false, 10),
+                path: path.clone(),
+            }),
+            Some(ChosenHero {
+                hero: 1,
+                status: hero_status(20, true, 20),
+                path: Vec::new(),
+            }),
+        ],
+        towns: vec![Some(ChosenTown {
+            at: at(3, 2),
+            status: town_status(30),
+        })],
+    };
+    start.kingdom.status = Some(Status::Hero(hero_status(16, false, 10)));
+    start.path = path;
+    start
+}
+
+/// `start`'s loop with its town screen asked at 10 and closed at 20 with `after`, its visitor's
+/// tile `select`, run to the close.
+fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loop {
+    let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
+    let closing = Closing {
+        at: 20,
+        point: PARK,
+        told: None,
+        select,
+        after: Some(Arc::new(after)),
+    };
+    l.host = Some(Arc::new(Hosted {
+        towns: true,
+        closed: vec![10],
+        closes: vec![(10, closing)],
+        ..Hosted::default()
+    }));
+    for t in 1..=20 {
+        l.run(t, &[]).unwrap();
+    }
+    l
+}
+
+fn row(points: i32) -> KingdomHero {
+    KingdomHero {
+        points,
+        ..KingdomHero::default()
+    }
+}
+
+#[test]
+fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
+    // E24 M7 T3b2a (design-m7 §7.23): the selected visitor A gone into the garrison: off the map,
+    // the mouse-over and the list, none selected (the date's window built), B's slot the first
+    // with its army after and its path; the town's window the screen's after. A record index
+    // that stands nowhere is passed over.
+    let start = town_start();
+    let after = TownAfter {
+        gone: vec![16, 99],
+        came: Vec::new(),
+        heroes: vec![(20, row(700), hero_status(20, true, 25))],
+        towns: vec![Some(town_status(5))],
+    };
+    let l = town_closed(&start, after, None);
+    assert_eq!(l.left, [0]);
+    assert_eq!((l.index, l.hero, l.lifted), (None, None, false));
+    assert!(l.path.is_empty());
+    assert_eq!(l.kingdom.selected, Selected::None);
+    assert!(l.buttons.left);
+    assert_eq!(l.kingdom.heroes, [row(700)]);
+    assert_eq!(
+        l.chosen.heroes,
+        [Some(ChosenHero {
+            hero: 1,
+            status: hero_status(20, true, 25),
+            path: Vec::new(),
+        })]
+    );
+    assert_eq!(l.chosen.towns[0].as_ref().unwrap().status, town_status(5));
+    assert!(matches!(l.kingdom.status, Some(Status::Date(_))));
+    assert_eq!(l.asked, 0);
+    let hover = l.hover.as_ref().unwrap();
+    assert_eq!(hover.hero_at(at(4, 3)), None);
+    assert_eq!(hover.hero_at(at(7, 3)), Some(20));
+    assert_eq!(hover.facts().hero_list, [(20, 3, true)]);
+    let drawn = l.drawn();
+    assert_eq!(drawn.left, [0]);
+    assert_eq!(drawn.kingdom.heroes, [row(700)]);
+    assert_eq!(drawn.minimap.hero, None);
+}
+
+#[test]
+fn the_selected_hero_keeps_its_choice_where_the_list_moved_it() {
+    // E24 M7 T3b2a: B selected while the visitor A goes into the garrison: B's slot 0 now, its
+    // window the one after (its army), its path kept; the town's window as it was (none told).
+    let mut start = town_start();
+    start.index = Some(1);
+    start.hero = Some(start.heroes[1]);
+    start.kingdom.selected = Selected::Hero(1);
+    start.kingdom.status = Some(Status::Hero(hero_status(20, true, 20)));
+    let path = vec![Arrow {
+        at: at(7, 4),
+        arrow: 1,
+    }];
+    start.chosen.heroes[1]
+        .as_mut()
+        .unwrap()
+        .path
+        .clone_from(&path);
+    let after = TownAfter {
+        gone: vec![16],
+        came: Vec::new(),
+        heroes: vec![(20, row(700), hero_status(20, true, 25))],
+        towns: vec![None],
+    };
+    let l = town_closed(&start, after, None);
+    assert_eq!(l.kingdom.selected, Selected::Hero(0));
+    assert_eq!(l.index, Some(1));
+    assert_eq!(l.chosen.heroes[0].as_ref().unwrap().path, path);
+    assert_eq!(
+        l.kingdom.status,
+        Some(Status::Hero(hero_status(20, true, 25)))
+    );
+    assert_eq!(l.chosen.towns[0].as_ref().unwrap().status, town_status(30));
+}
+
+#[test]
+fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
+    // E24 M7 T3b2a: a swap at A's tile (the entrance): A gone, record 42 come out there, after
+    // the map's heroes (index 3) and at the list's end, chosen by the close's visitor (its window
+    // built, lifted), the mouse-over's hero there 42; a hero of the list no map hero is known for
+    // keeps its row, no choice, and its record index in the slot's hint.
+    let start = town_start();
+    let came = SeenHero {
+        hero: LiveHero {
+            at: at(4, 3),
+            class: 7,
+            owner: 0,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 42,
+        own_name: false,
+    };
+    let after = TownAfter {
+        gone: vec![16],
+        came: vec![came],
+        heroes: vec![
+            (20, row(700), hero_status(20, true, 20)),
+            (77, row(0), hero_status(77, false, 1)),
+            (42, row(1500), hero_status(42, false, 40)),
+        ],
+        towns: Vec::new(),
+    };
+    let l = town_closed(&start, after, Some([4, 3, 0]));
+    assert_eq!(l.heroes.len(), 4);
+    assert_eq!(l.heroes[3].at, at(4, 3));
+    assert_eq!(l.left, [0]);
+    assert_eq!(l.chosen.heroes.len(), 3);
+    assert_eq!(l.chosen.heroes[1], None);
+    assert_eq!(l.chosen.heroes[2].as_ref().unwrap().hero, 3);
+    assert_eq!(l.kingdom.selected, Selected::Hero(2));
+    assert_eq!((l.index, l.lifted, l.buttons.left), (Some(3), true, false));
+    assert_eq!(
+        l.kingdom.status,
+        Some(Status::Hero(hero_status(42, false, 40)))
+    );
+    let hover = l.hover.as_ref().unwrap();
+    assert_eq!(hover.hero_at(at(4, 3)), Some(42));
+    assert_eq!(
+        hover.facts().hero_list,
+        [(20, 3, true), (77, 0, false), (42, 7, false)]
+    );
+    assert_eq!(*l.drawn().seen, [came.hero]);
+}
+
+#[test]
+fn a_town_s_stacks_moves_alone_build_its_window_again() {
+    // E24 M7 T3b2a: Red's town selected (the town list's opening), no heroes' move: the lists as
+    // they were, the town's window built again with its garrison after, the selection kept.
+    let mut start = town_start();
+    start.index = None;
+    start.hero = None;
+    start.path = Vec::new();
+    start.kingdom.selected = Selected::Town(0);
+    start.kingdom.status = Some(Status::Town(town_status(30)));
+    let after = TownAfter {
+        gone: Vec::new(),
+        came: Vec::new(),
+        heroes: vec![
+            (16, row(0), hero_status(16, false, 10)),
+            (20, row(0), hero_status(20, true, 20)),
+        ],
+        towns: vec![Some(town_status(12))],
+    };
+    let l = town_closed(&start, after, None);
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
+    assert_eq!(l.kingdom.status, Some(Status::Town(town_status(12))));
+    assert_eq!(l.chosen.heroes[0].as_ref().unwrap().path.len(), 1);
+    assert!(l.left.is_empty());
+}
+
+#[test]
+fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
+    // E24 M7 T3b2a: a view with no mouse-over (none in play): no hero found by its record, so
+    // none taken off and no choice, the rows the view's; the next day's choice by the list's slot
+    // falls back to its choice.
+    let mut start = town_start();
+    start.hover = None;
+    let after = TownAfter {
+        gone: vec![16],
+        came: Vec::new(),
+        heroes: vec![(16, row(5), hero_status(16, false, 10))],
+        towns: Vec::new(),
+    };
+    let l = town_closed(&start, after, None);
+    assert!(l.left.is_empty());
+    assert_eq!(l.kingdom.heroes, [row(5)]);
+    assert_eq!(l.chosen.heroes, [None]);
+    assert_eq!(l.kingdom.selected, Selected::None);
+    assert_eq!(l.map_hero(0), None);
 }

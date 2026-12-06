@@ -341,7 +341,7 @@ epic   = "E24"
 # [[stub]]
 # id     = "MCL-STUB-203"
 # where  = "clients/crates/h3-map-client/src/town_play.rs::Hosted::answer"
-# reason = "A heroes' move on the town screen (the visitor into the garrison, the garrison hero out, their swap by the portraits or Space; E24 M7 T3b1, design-m7 section 7.22) shows its notice in play (`Notice::TownHeroes`) and moves no hero: play's map model (`h3_map_view::timeline`) learns no hero leaving or arriving outside a walk or a battle, so the map's heroes would be stale after the close. The model plays them (`town::sequence::bars`, the recordings `castle-enter`, `castle-refused`, `castle-swap`). Lifted by E24 M7 T3b2 (the map told of the move, the move played through `TownCommand::Heroes`)"
+# reason = "A heroes' move on the town screen (the visitor into the garrison, the garrison hero out, their swap by the portraits or Space; E24 M7 T3b1, design-m7 section 7.22) shows its notice in play (`Notice::TownHeroes`) and moves no hero: play's map model (`h3_map_view::timeline`) learns no hero leaving or arriving outside a walk or a battle, so the map's heroes would be stale after the close. The model plays them (`town::sequence::bars`, the recordings `castle-enter`, `castle-refused`, `castle-swap`). Since E24 M7 T3b2a the map's model takes them at the close (`h3_map_view::reach::TownAfter`, `Closing::after`; design-m7 section 7.23), which no host gives yet. Lifted by E24 M7 T3b2b (the move played through `TownCommand::Heroes`, the close's `TownAfter` from the engine's view)"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

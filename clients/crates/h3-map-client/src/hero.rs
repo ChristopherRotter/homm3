@@ -6,7 +6,10 @@
 //! as the situations' writer writes them), drawn alone on a black screen (the host's masked) in
 //! the original's profile: its box printed (`box <x> <y> <width> <height>`) and the facts it shows
 //! (`hero <id>`, `place <k>` in the list, `primary <four>`, `morale <m>`, `luck <l>`, `mana
-//! <points>/<most>`, `worn <p>:<frame> ...`, `backpack <frames> ...`, `dismiss <on|off>`).
+//! <points>/<most>`, `worn <p>:<frame> ...`, `backpack <frames> ...`, `dismiss <on|off>`). Since
+//! T3b2a the mouse moved over it first (`--input hover:<x>,<y>`, a point on the screen, in order:
+//! `h3_map_view::hero::Open::moved`), the status line's text printed after the facts (`status
+//! <text>`).
 //! *Provisional* (the agent's): the hero is on the map, not a town's visitor (the situations put
 //! none in a town).
 
@@ -39,17 +42,26 @@ pub struct Options {
     pub packs: PathBuf,
     /// The picture written.
     pub out: PathBuf,
+    /// The mouse's moves in order, each a point on the screen (`--input hover:<x>,<y>`).
+    pub inputs: Vec<[i32; 2]>,
+}
+
+/// An input's point (`hover:<x>,<y>`).
+fn hover(input: &str) -> Option<[i32; 2]> {
+    let (x, y) = input.strip_prefix("hover:")?.split_once(',')?;
+    Some([x.parse().ok()?, y.parse().ok()?])
 }
 
 impl Options {
-    /// Parses `<situation.toml> --out <png> [--hero <k>] [--install <dir>] [--map <dir>]
-    /// [--packs <dir>]`.
+    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input hover:<x>,<y>]...
+    /// [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut file, mut hero) = (None, 0);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
+        let mut inputs = Vec::new();
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
@@ -65,6 +77,9 @@ impl Options {
                         .parse()
                         .map_err(|_| format!("hero: `--hero {value}` is no number"))?;
                 }
+                "--input" => inputs.push(
+                    hover(value).ok_or_else(|| format!("hero: `--input {value}` is no input"))?,
+                ),
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
                 "--packs" => packs = Some(PathBuf::from(value)),
@@ -79,6 +94,7 @@ impl Options {
             map: map.unwrap_or_else(files::default_map),
             packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("hero: --out is required")?,
+            inputs,
         })
     }
 }
@@ -162,6 +178,12 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let [w, h] = hero::SIZE;
     let mut lines = vec![format!("box {x} {y} {w} {h}")];
     lines.extend(facts(&screen));
+    let mut open = hero::Open::new(window, screen);
+    for &point in &options.inputs {
+        open.moved(point, &catalogue);
+    }
+    lines.push(format!("status {}", open.status()));
+    let window = open.window;
     let bugs = Bugs::Original;
     let scene = Scene {
         draws: window
@@ -207,20 +229,25 @@ mod tests {
     #[test]
     fn the_options_parse() {
         let o = Options::parse(&args(
-            "s.toml --out o.png --hero 1 --install i --map m --packs p",
+            "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
+             --input hover:-3,4",
         ))
         .unwrap();
         assert_eq!(
-            (o.file, o.hero, o.install, o.map, o.packs, o.out),
+            (o.file, o.hero, o.install, o.map, o.packs, o.out, o.inputs),
             (
                 PathBuf::from("s.toml"),
                 1,
                 PathBuf::from("i"),
                 PathBuf::from("m"),
                 PathBuf::from("p"),
-                PathBuf::from("o.png")
+                PathBuf::from("o.png"),
+                vec![[100, 20], [-3, 4]]
             )
         );
+        for wrong in ["click:1,2", "hover:1", "hover:x,2", "hover:1,y"] {
+            assert!(Options::parse(&args(&format!("s.toml --out o.png --input {wrong}"))).is_err());
+        }
         assert!(Options::parse(&args("s.toml")).is_err());
         assert!(Options::parse(&args("--out o.png")).is_err());
         assert!(Options::parse(&args("s.toml --out")).is_err());

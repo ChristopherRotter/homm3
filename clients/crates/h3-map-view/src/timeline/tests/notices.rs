@@ -164,6 +164,7 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
         point: [700, 300],
         told: None,
         select: Some([i32::from(hero.x), i32::from(hero.y), i32::from(hero.z)]),
+        after: None,
     };
     l.close_town(4, Some(closing.clone()));
     assert_eq!(l.town_asked(), None);
@@ -195,6 +196,7 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
             point: [700, 300],
             told: None,
             select: Some([0, 0, 1]),
+            after: None,
         }),
     );
     l.run(8, &[]).unwrap();

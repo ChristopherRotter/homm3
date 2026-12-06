@@ -2304,7 +2304,13 @@ it shows printed: the run keeps them in `facts.txt`). `--record` and `--drawn` a
 dialog's. A recording takes about 50 seconds. A situation gives each hero its `experience` (a new
 game draws it) and the Catapult in `worn` (`[16, 3]`: MCL-Q204, the engine's heroes have none);
 a hero's `tight` is written into the original's record after the staging too (the original resets
-every placed hero to loose, ADV-QUIRK-8).
+every placed hero to loose, ADV-QUIRK-8). Since T3b2a (design §6.7) an entry's `inputs` move the
+mouse in order (`hover:<x>,<y>`, a point from the screen's corner (64, 7)), the frozen clock
+stepped 20 × 10 ms after each; then the pointer is parked off the screen again (the default, ours
+given the park's move too: the status line emptied) or, with `pointer = "keep"`, kept at the last
+point, the cursor's 48-pixel square masked from the comparison and the digest. Ours takes the same
+points (`--input hover:<x>,<y>` on the screen) and prints the status line's text (`status <text>`
+in `facts.txt`).
 
 ## The shell's screens
 

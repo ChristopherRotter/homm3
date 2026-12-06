@@ -213,7 +213,10 @@ today (`MCL-STUB-7`, narrowed per window).
   the facts in the engine's view, whole, **done** 2026-12-06 (protocol v114: the looks as a public
   table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn (cut at its
   start with the user: T3b1 the still, **done** 2026-12-06 (nine recordings exact; MCL-Q204, the
-  engine's heroes lack the Catapult), T3b2 the mouse), T3c its actions); T4 the meeting and a garrison's exchange; T5
+  engine's heroes lack the Catapult), T3b2 the mouse (cut at its start with the user: T3b2a the
+  status line, **done** 2026-12-06 (thirty-one recordings exact), T3b2b the boxes), T3b3 every
+  hero's Catapult in the engine (MCL-Q204 (a), the user's)), T3c its actions); T4 the meeting and
+  a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -294,7 +297,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   T3a2", design §7.21, MCL-STUB-201) and T3b the bars' moves (taken whole, cut by the user at
   the map's side: T3b1 the moves recorded, modelled and played, the heroes' a notice in play,
   **done** 2026-12-06: the log's "M7 T3b1", design §7.22, MCL-STUB-202, -203; T3b2 the map
-  learns the heroes' moves, then they play)); T4 the hall and its builds; T5 the
+  learns the heroes' moves, then they play, cut by the user at its start: T3b2a the map told at
+  the close, **done** 2026-12-06: the log's "M7 T3b2a", design §7.23; T3b2b the moves played));
+  T4 the hall and its builds; T5 the
   fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in

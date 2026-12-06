@@ -382,3 +382,29 @@ the view held every fact but the Catapult (MCL-Q204).
   agree with the original's on a map-given Angelic Alliance.
 - **Checked:** clients `check.sh --no-coverage` with the originals; `cargo llvm-cov` of
   `h3-map-view`; `h3map.py hero --drawn`; `test_h3map`; the scoped verify.
+
+### M6 T3b2a — the hero screen's status line (2026-12-06)
+
+On `map-client/e24-m6-t3b2a`. T3b2 cut by the user at its start into **T3b2a** (the status line)
+and **T3b2b** (the presses' boxes); MCL-Q204 answered (a) by the user: the engine's Catapult a
+task of its own, T3b3, before T3c. The HEROSCRN keys `cross-lane` by one word in the client
+lane's pinned table list (the user's consent; the client lane's inbox told).
+
+- **Read** (design §6.7; `docs/exe/map.toml`): `hero_screen_hover` 0x4DB660 whole, the top of
+  `hero_screen_proc` 0x4DD2D0 that calls it, `heroscrn_load` 0x5B97C0 (HeroScrn.txt's 33 records
+  at 0x6A8014), and how the window names a mouse move's item (`dialog_item_message` 0x5FE4F0 type
+  4: the flag 2 alone, neither hidden nor 0x1000-disabled tested).
+- **Ours:** `h3_map_view::hero::hint` and `hero::Open` (`moved`, `item_at` by `Dialog::item_at`,
+  `status`); `Screen` gained `class`, `names` (the stacks' singular names), `artifacts` (none at a
+  lock) and `knows_tactics` beside `tactics` (the flag); the keys `map.hero.hint.*` (contexts for
+  morale, luck, the formation and Tactics) and `map.hero.creatures` (GENRLTXT 44); `h3-map-view
+  hero --input hover:<x>,<y>` printing `status <text>`.
+- **The harness:** `h3map.py hero`'s `inputs` (`hover:<x>,<y>` from the screen's corner) and
+  `pointer` (`park`, `keep` with the cursor's square masked).
+- **Recorded:** thirty-one `hover-*` recordings exact, then all forty again. One differed first:
+  over the disabled Tactics of a hero without the skill the original says "Disable Tactics
+  formation", a new hero's flag being on in both games and the hover reading it alone (the
+  `Screen` kept it only with the skill: split into `knows_tactics` and `tactics`). The disabled
+  Dismiss, Tactics and Split take the hover, as the army dialog's Split (the trap made precise).
+- **Checked:** clients `check.sh` with the originals; `h3map.py drawn` for the hero screen; the
+  scoped verify.
