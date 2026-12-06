@@ -1651,6 +1651,7 @@ fn check_told(
                 level,
                 primary,
                 offers,
+                levels,
             } => {
                 prop_assert_eq!(player, viewer);
                 let view = LevelUpView {
@@ -1658,6 +1659,7 @@ fn check_told(
                     level,
                     primary,
                     offers,
+                    levels,
                 };
                 // E09 T67c: behind a shown decision it waits (a build's garrison hero's, then its
                 // visitor's; TWN-ONC-001), the closed level-up's next taking its place first.

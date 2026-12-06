@@ -109,7 +109,11 @@ pub use parse::parse;
 /// (`GameSetup::victory`, `loss`, GAM-VIC-001): a town by its entrance (a tile naming none
 /// refused), a hero by the placed hero on its tile, a monster by the wandering monster anchored
 /// on it (either `None` when the tile names none), a negative count or amount refused.
-pub const MAP_IMPORT_VERSION: u32 = 32;
+/// v33 (E24 M6 T3a, the map-client sub-lane's, `cross-lane`; GAM-HER-006): the heroes' looks
+/// (`HeroDetailsSetup::look`: a placed hero's and a prisoner's own name, an empty one none, and
+/// portrait from its body; `GameSetup::hero_looks`: SoD's disposed heroes' by type, a portrait
+/// `0xFF` none).
+pub const MAP_IMPORT_VERSION: u32 = 33;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

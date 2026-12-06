@@ -23,7 +23,7 @@ use h3_content::{CreatureTypeId, FactionId, Formation, HeroTypeId, ResourceId, S
 use h3_contracts::{ArmyStack, HeroSex, PlayerId, TownId};
 use h3_game::{
     DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameRuleset, GameSetup, HeroArmy,
-    HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup, PlayerStart, TimedEventSetup,
+    HeroArtifactsSetup, HeroDetailsSetup, HeroLook, PlayerSetup, PlayerStart, TimedEventSetup,
 };
 
 use crate::model::{
@@ -351,6 +351,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
     let events = timed_events(map, rules, &colours)?;
     let (allowed_heroes, hero_masks) = town::pool(map, rules)?;
     let custom_types = custom_types(map, rules)?;
+    let hero_looks = hero_looks(map, rules)?;
     let places = conditions::Places {
         towns: &towns,
         heroes: &heroes,
@@ -373,6 +374,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         hero_masks,
         prisoners,
         custom_types,
+        hero_looks,
         // rule: TWN-GRO-002
         roe: map.header.version == Version::RoE,
         victory,
@@ -1311,7 +1313,7 @@ fn hero(
 /// placed hero's (its type, army, formation and the customisations of its details over its type's
 /// map-wide entry; [`hero`]), without an owner or a tile: the original's `placed_heroes_setup`
 /// 0x4CAE10 sets up a prisoner's record as a placed hero's (survey `E08-spells.md` §2.1). Its
-/// name and portrait are the clients'.
+/// name and portrait are its body's (GAM-HER-006, E24 M6 T3a).
 fn prisoner(
     version: Version,
     rules: &GameRuleset,
@@ -1447,6 +1449,11 @@ fn details(
     };
     // rule: GAM-BAT-012
     let sex = hero_sex(body.sex).or_else(|| custom.and_then(|c| hero_sex(c.sex)));
+    // rule: GAM-HER-006
+    let look = HeroLook {
+        name: body.name.as_ref().and_then(town::own_name),
+        portrait: body.portrait,
+    };
     Ok(HeroDetailsSetup {
         experience,
         primary,
@@ -1454,8 +1461,37 @@ fn details(
         artifacts,
         spells,
         sex,
+        look,
     })
 }
+
+/// The disposed heroes' looks by hero type (SoD's header list; GAM-HER-006, E24 M6 T3a): each
+/// one's name (an empty one the type's) and portrait (`0xFF` the type's), in the map's order; a
+/// type the ruleset lacks left out, as the pool leaves it out ([`town::pool`]).
+///
+/// # Errors
+///
+/// [`ImportError::UnknownCode`]: a disposed hero's type past the format's.
+fn hero_looks(
+    map: &RawMap,
+    rules: &GameRuleset,
+) -> Result<Vec<(HeroTypeId, HeroLook)>, ImportError> {
+    // rule: GAM-HER-006
+    map.disposed_heroes
+        .iter()
+        .map(|hero| {
+            let look = HeroLook {
+                name: town::own_name(&hero.name),
+                portrait: Some(hero.portrait).filter(|&code| code != NO_PORTRAIT),
+            };
+            Ok(town::pool_type(rules, hero.hero_type)?.map(|t| (t, look)))
+        })
+        .filter_map(Result::transpose)
+        .collect()
+}
+
+/// A disposed hero's portrait code for its type's own (`docs/formats/h3m.md`).
+const NO_PORTRAIT: u8 = 0xFF;
 
 /// A hero's sex by the map's code (AB and SoD; E08 T54): 0 male, 1 female, any other (`0xFF`)
 /// the hero type's own.

@@ -10,7 +10,7 @@ use h3_adventure::{
 };
 use h3_content::{Formation, HeroEffect, ResourceId};
 use h3_contracts::{ArmyStack, HeroSex, PlayerId};
-use h3_game::{GameRuleset, HeroArmy, HeroDetailsSetup, PlayerSetup};
+use h3_game::{GameRuleset, HeroArmy, HeroDetailsSetup, HeroLook, PlayerSetup};
 use h3_pack_adventure::{ORIGINAL_PACKS, compile};
 use proptest::prelude::*;
 
@@ -19,8 +19,9 @@ use super::sample;
 use super::strategy::{raw_map, version};
 use crate::import::codes;
 use crate::model::{
-    Artifacts, Bits, Body, CustomHero, EventBody, HeroBody, Message, MonsterBody, MonsterTreasure,
-    Object, Player, Pos, RawMap, Rewards, Stack, Teams, Template, Text, Tile, Version,
+    Artifacts, Bits, Body, CustomHero, DisposedHero, EventBody, HeroBody, Message, MonsterBody,
+    MonsterTreasure, Object, Player, Pos, RawMap, Rewards, Stack, Teams, Template, Text, Tile,
+    Version,
 };
 use crate::{ImportError, Limits, Unsupported, import, import_map, parse};
 
@@ -1697,6 +1698,59 @@ fn a_placed_heros_sex_is_the_bodys_else_the_map_wide_entrys() {
     assert_eq!(sex(0xFF, Some(0)), Some(HeroSex::Male));
     // Any other code is the type's own.
     assert_eq!(sex(2, Some(0xFF)), None);
+}
+
+// covers: GAM-HER-006
+#[test]
+fn a_placed_heros_look_is_its_bodys_and_the_disposed_heroes_are_the_setups_looks() {
+    let look = |name: Option<&str>, portrait| HeroLook {
+        name: name.map(String::from),
+        portrait,
+    };
+    assert_eq!(customised(|_| {}).look, HeroLook::default());
+    // Its name decoded as Windows-1252 (0x80 the euro sign), its portrait as stored.
+    let own = customised(|m| {
+        let h = body(m);
+        h.name = Some(Text(b"Ser \x80ob".to_vec()));
+        h.portrait = Some(12);
+    });
+    assert_eq!(own.look, look(Some("Ser \u{20AC}ob"), Some(12)));
+    // An empty name is the type's.
+    let empty = customised(|m| body(m).name = Some(Text(Vec::new())));
+    assert_eq!(empty.look, HeroLook::default());
+    // SoD's disposed heroes by type, in the map's order: an empty name and a portrait 0xFF the
+    // type's; a type past the format's refused.
+    let core = SOD.core();
+    let id = |code: usize| core.hero_type_by_key(codes::HERO_TYPES[code]).unwrap();
+    let disposed = |hero_type, portrait, name: &[u8]| DisposedHero {
+        hero_type,
+        portrait,
+        name: Text(name.to_vec()),
+        players: 0xFF,
+    };
+    let mut m = map();
+    m.disposed_heroes = vec![
+        disposed(5, 0xFF, b"Gunnar"),
+        disposed(1, 7, b""),
+        disposed(2, 0xFF, b""),
+    ];
+    let setup = import(&m, &SOD).unwrap();
+    assert_eq!(
+        setup.hero_looks,
+        [
+            (id(5), look(Some("Gunnar"), None)),
+            (id(1), look(None, Some(7))),
+            (id(2), HeroLook::default()),
+        ]
+    );
+    m.disposed_heroes = vec![disposed(u8::MAX, 0, b"")];
+    assert!(matches!(
+        import(&m, &SOD),
+        Err(ImportError::UnknownCode {
+            what: "hero type",
+            ..
+        })
+    ));
 }
 
 #[test]

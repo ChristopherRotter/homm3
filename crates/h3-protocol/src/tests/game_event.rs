@@ -728,12 +728,14 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             level,
             primary,
             offers,
+            levels,
         } => GameEvent::LevelUpOpened {
             player: p(player),
             hero: id(hero),
             level,
             primary: primary_back(primary),
             offers: offers.map(Handle::from_raw),
+            levels,
         },
         G::LevelGained {
             player,
@@ -1341,6 +1343,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             level: 5,
             primary: EnginePrimary::Attack,
             offers: [Handle::from_raw(1), Handle::from_raw(2)],
+            levels: [2, 1],
         },
         GameEvent::ResourceLost {
             player: P0,

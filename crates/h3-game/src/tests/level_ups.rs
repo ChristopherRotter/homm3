@@ -7,7 +7,7 @@
 use h3_contracts::{Army, BattleOutcome, BattleResult, BattleSide, StackOrigin, StackRecord};
 use h3_heroes::{
     ArmyWorth, Choice, HeroChange, HeroDetails, LevelUp, Offers, OriginalDraws, apply_change,
-    draw_level_up, gained_experience, original_choice,
+    draw_level_up, gained_experience, offered_level, original_choice,
 };
 
 use super::decisions::{self, play};
@@ -126,8 +126,12 @@ fn levels(events: &[GameEvent]) -> Vec<GameEvent> {
         .collect()
 }
 
-/// The event that opens `level_up` of `hero` for `player`.
-fn opened(player: PlayerId, hero: HeroId, level_up: &LevelUp) -> GameEvent {
+/// The event that opens `level_up` of `hero` with `details` for `player`.
+fn opened(
+    player: PlayerId,
+    (hero, details): (HeroId, &HeroDetails),
+    level_up: &LevelUp,
+) -> GameEvent {
     let Offers::Two(first, second) = level_up.offers else {
         panic!("{level_up:?} has no two offers");
     };
@@ -137,6 +141,7 @@ fn opened(player: PlayerId, hero: HeroId, level_up: &LevelUp) -> GameEvent {
         level: level_up.level,
         primary: level_up.primary,
         offers: [first, second],
+        levels: [first, second].map(|skill| offered_level(details, skill)),
     }
 }
 
@@ -152,7 +157,7 @@ fn a_won_battle_opens_the_winners_level_up_which_its_answer_gives() {
     let drawn = draw_level_up(&details, rules.core(), &[], &mut stream).unwrap();
     assert_eq!(ended.stream(RED), stream);
     assert_eq!(ended.stream(BLUE), game.stream(BLUE));
-    let event = opened(RED, RED_HERO, &drawn);
+    let event = opened(RED, (RED_HERO, &details), &drawn);
     // After the battle's end and its experience, the last of the outcome.
     assert_eq!(levels(&events), [event]);
     assert_eq!(events.last(), Some(&event));
@@ -167,6 +172,7 @@ fn a_won_battle_opens_the_winners_level_up_which_its_answer_gives() {
         level: 2,
         primary: drawn.primary,
         offers: [first, second],
+        levels: [first, second].map(|skill| offered_level(&details, skill)),
     };
     assert_eq!(ended.level_up(RED), Some(view));
     assert_eq!((ended.level_up(BLUE), ended.decision(RED)), (None, None));
@@ -246,7 +252,10 @@ fn levels_come_one_at_a_time_each_drawn_after_the_previous_answer() {
     let mut details = experienced(&rules, &game, RED_HERO, 120);
     let mut stream = game.stream(RED);
     let second = draw_level_up(&details, rules.core(), &[], &mut stream).unwrap();
-    assert_eq!(levels(&events), [opened(RED, RED_HERO, &second)]);
+    assert_eq!(
+        levels(&events),
+        [opened(RED, (RED_HERO, &details), &second)]
+    );
     // Only the first level is drawn so far.
     assert_eq!(ended.stream(RED), stream);
     let mut state = ended;
@@ -261,7 +270,7 @@ fn levels_come_one_at_a_time_each_drawn_after_the_previous_answer() {
         primary: second.primary,
         skill: second.learned(Choice::Second),
     };
-    assert_eq!(events, [gained, opened(RED, RED_HERO, &third)]);
+    assert_eq!(events, [gained, opened(RED, (RED_HERO, &details), &third)]);
     assert_eq!(state.stream(RED), stream);
     play(&mut state, &rules, RED, FIRST).unwrap();
     apply_change(&mut details, rules.core(), third.change(Choice::First));
@@ -310,7 +319,7 @@ fn in_faithful_a_level_in_play_follows_the_heros_seed() {
     let details = experienced(&rules, &game, RED_HERO, 2);
     let mut draws = OriginalDraws::new(game.level_seed(RED_HERO), 2);
     let drawn = draw_level_up(&details, rules.core(), &[], &mut draws).unwrap();
-    assert_eq!(levels(&events), [opened(RED, RED_HERO, &drawn)]);
+    assert_eq!(levels(&events), [opened(RED, (RED_HERO, &details), &drawn)]);
     // The owner's stream is not drawn from.
     assert_eq!(ended.stream(RED), game.stream(RED));
 }
@@ -325,7 +334,10 @@ fn a_defender_that_wins_holds_the_game_until_it_answers_outside_its_turn() {
     let details = experienced(&rules, &game, BLUE_HERO, 2);
     let mut stream = game.stream(BLUE);
     let drawn = draw_level_up(&details, rules.core(), &[], &mut stream).unwrap();
-    assert_eq!(levels(&events), [opened(BLUE, BLUE_HERO, &drawn)]);
+    assert_eq!(
+        levels(&events),
+        [opened(BLUE, (BLUE_HERO, &details), &drawn)]
+    );
     assert_eq!(
         (ended.stream(RED), ended.stream(BLUE)),
         (game.stream(RED), stream)

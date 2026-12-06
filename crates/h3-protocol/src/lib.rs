@@ -405,7 +405,14 @@ pub mod wire;
 /// and `AdventureEvent::HeroStepped`'s `points` (the hero's points left after the step, its
 /// owner's alone; MCL-Q39 (a)). The walk's tick rate (the hero's walking speed) is the server's
 /// streaming's, not a field yet.
-pub const PROTOCOL_VERSION: u32 = 112;
+/// v113 (E24 M6 T3a, the map-client sub-lane's, `cross-lane`; MCL-Q61, Q65, Q66): the heroes'
+/// looks the map gives, `wire::game::GameObservation::hero_looks` (`HeroLooks`: the disposed
+/// heroes' names and portraits by type, each placed hero's and prisoner's own by id; public, the
+/// same in every observation, a fold keeps it; GAM-HER-006); an own hero's `HeroFacts::primary`
+/// (with its artifacts'), `morale`, `luck` (its own, unclamped) and `mana_max` (GAM-HER-004); each
+/// level-up offer's level, `LevelUp::levels` and `GameEvent::LevelUpOpened`'s `levels`
+/// (HER-LVL-005).
+pub const PROTOCOL_VERSION: u32 = 113;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

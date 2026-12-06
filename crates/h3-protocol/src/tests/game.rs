@@ -316,6 +316,10 @@ fn info_back(h: &HeroInfo) -> h3_game::HeroInfo {
 /// An own hero's facts back in the engine's types (v108).
 fn facts_back(f: &HeroFacts) -> h3_game::HeroFacts {
     h3_game::HeroFacts {
+        primary: f.primary,
+        morale: f.morale,
+        luck: f.luck,
+        mana_max: f.mana_max,
         morale_luck: f.morale_luck.iter().map(morale_luck_back).collect(),
         stacks: f
             .stacks
@@ -813,6 +817,7 @@ fn decision_back(d: &Decision) -> DecisionView {
             level: level_up.level,
             primary: primary_back(level_up.primary),
             offers: level_up.offers.map(Handle::from_raw),
+            levels: level_up.levels,
         }),
         Decision::Meeting { heroes } => DecisionView::Meeting {
             heroes: heroes.map(HeroId::new),
@@ -1369,6 +1374,7 @@ fn inverse_game(
         events_today: g.events_today.clone(),
         decision: g.decision.as_ref().map(decision_back),
         heroes: g.heroes.iter().map(info_back).collect(),
+        hero_looks: Arc::new(looks_back(&g.hero_looks)),
         hero_list: g.hero_list.iter().copied().map(HeroId::new).collect(),
         adventure: inverse(&g.adventure),
         towns: g.towns.iter().map(town_back).collect(),
@@ -1568,6 +1574,7 @@ fn every_decision() -> Vec<DecisionView> {
             level: 5,
             primary,
             offers: [Handle::from_raw(2), Handle::from_raw(14)],
+            levels: [1, 3],
         })
     }));
     out.push(DecisionView::Meeting {
@@ -1843,12 +1850,54 @@ fn every_decision() -> Vec<DecisionView> {
 }
 
 /// A whole observation with every optional part present, over the hand-built adventure map.
+/// The heroes' looks back in the engine's types (v113).
+fn looks_back(l: &HeroLooks) -> h3_game::HeroLooks {
+    let look = |l: &HeroLook| h3_game::HeroLook {
+        name: l.name.clone(),
+        portrait: l.portrait,
+    };
+    h3_game::HeroLooks {
+        types: l
+            .types
+            .iter()
+            .map(|t| (Handle::from_raw(t.hero_type), look(&t.look)))
+            .collect(),
+        heroes: l
+            .heroes
+            .iter()
+            .map(|h| (HeroId::new(h.hero), look(&h.look)))
+            .collect(),
+    }
+}
+
+/// The heroes' looks with every field present and absent (v113, GAM-HER-006).
+fn looks() -> h3_game::HeroLooks {
+    let look = |name: Option<&str>, portrait| h3_game::HeroLook {
+        name: name.map(std::string::String::from),
+        portrait,
+    };
+    h3_game::HeroLooks {
+        types: vec![
+            (Handle::from_raw(3), look(Some("Ser Pent"), Some(17))),
+            (Handle::from_raw(150), look(Some("Ölaf"), None)),
+        ],
+        heroes: vec![
+            (HeroId::new(4), look(None, Some(0))),
+            (HeroId::new(5), look(Some("Lord Haart II"), Some(155))),
+        ],
+    }
+}
+
 /// An own hero's facts with a morale and a luck change and cap of every source and side and two
 /// stacks (v108).
 fn facts() -> h3_game::HeroFacts {
     use h3_content::Affects as A;
     use h3_contracts::{BattleEffect as E, EffectSource as S};
     h3_game::HeroFacts {
+        primary: [0, 99, 1, 42],
+        morale: -128,
+        luck: 127,
+        mana_max: u16::MAX,
         morale_luck: vec![
             E::Morale {
                 amount: 1,
@@ -2062,6 +2111,9 @@ pub(super) fn every_game_part(
                 facts: None,
             },
         ],
+        // A disposed hero's name and portrait, one with a name alone, and two heroes' own: one a
+        // portrait alone (v113, GAM-HER-006).
+        hero_looks: Arc::new(looks()),
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).
         hero_list: vec![HeroId::new(5), HeroId::new(4)],
         adventure: every_part(),

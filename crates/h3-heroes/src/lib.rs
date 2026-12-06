@@ -82,7 +82,7 @@ pub use error::{ChangeError, CombineError, DetailsError, MoveError};
 pub use level::{
     experience_bound, experience_cap, experience_for, gained_under_limit, level_of, pending_levels,
 };
-pub use level_up::{Choice, Draws, LevelUp, Offers, OriginalDraws, draw_level_up};
+pub use level_up::{Choice, Draws, LevelUp, Offers, OriginalDraws, draw_level_up, offered_level};
 pub use movement::{
     Movement, free_boarding, land_points, movement, movement_speed, scouting_radius, sea_points,
     whirlpool_protection,

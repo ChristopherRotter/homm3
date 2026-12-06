@@ -9,6 +9,7 @@ use h3_heroes::{ArtifactInstance, DetailsError, HeroDetails, PrimarySkill, weari
 use h3_kernel::hash::hash_of;
 
 use super::*;
+use crate::{HeroLook, HeroLooks};
 
 const GUNNER: HeroTypeId = HeroTypeId::from_raw(3);
 const SAGE: HeroTypeId = HeroTypeId::from_raw(4);
@@ -122,6 +123,7 @@ fn the_setups_customisations_replace_the_defaults() {
             }),
             spells: Some(vec![]),
             sex: None,
+            look: HeroLook::default(),
         };
     });
     assert_eq!(custom.experience, 999);
@@ -196,6 +198,9 @@ fn the_store_is_in_the_hash_and_shared_by_forks() {
         |h| h.details.spells = Some(vec![SpellId::from_raw(0)]),
         |h| h.hero_type = Some(SAGE),
         |h| h.formation = Formation::Tight,
+        // The heroes' looks (v47, E24 M6 T3a).
+        |h| h.details.look.name = Some("Ser Bob".into()),
+        |h| h.details.look.portrait = Some(0),
     ];
     for (i, change) in changes.iter().enumerate() {
         let mut other = setup.clone();
@@ -205,6 +210,59 @@ fn the_store_is_in_the_hash_and_shared_by_forks() {
     }
     // The battle bonuses (v15, E08 T60a) left the details with E08 T115a: the hero on the map's
     // (the adventure state hash v23).
+}
+
+// covers: GAM-HER-006
+#[test]
+fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
+    let rules = rules();
+    let mut setup = setup();
+    let look = |name: Option<&str>, portrait| HeroLook {
+        name: name.map(std::string::String::from),
+        portrait,
+    };
+    // Blue's Sage named on its body, its portrait its disposed type's; the Gunner's type a name
+    // and a portrait, nothing of its own; an empty look of Orrin's type left out; a prisoner of
+    // the Gunner's type with a portrait of its own.
+    setup.heroes[1].hero_type = Some(SAGE);
+    setup.heroes[1].details.look = look(Some("Ser Bob"), None);
+    setup.hero_looks = vec![
+        (SAGE, look(Some("Sage"), Some(5))),
+        (ORRIN, HeroLook::default()),
+        (GUNNER, look(Some("Gunnar"), Some(77))),
+    ];
+    let mut held = held(GUNNER);
+    held.details.look = look(None, Some(9));
+    imprison(&rules, &mut setup, (2, 0), held);
+    let state = GameState::new(&rules, &setup, 3).unwrap();
+    let looks = state.hero_looks();
+    let prisoner = HeroId::new(2);
+    assert_eq!(
+        **looks,
+        HeroLooks {
+            types: vec![
+                (SAGE, look(Some("Sage"), Some(5))),
+                (GUNNER, look(Some("Gunnar"), Some(77))),
+            ],
+            heroes: vec![
+                (ONE, look(Some("Ser Bob"), None)),
+                (prisoner, look(None, Some(9))),
+            ],
+        }
+    );
+    assert_eq!(looks.of(ONE, SAGE), look(Some("Ser Bob"), Some(5)));
+    assert_eq!(looks.of(prisoner, GUNNER), look(Some("Gunnar"), Some(9)));
+    assert_eq!(looks.of(HeroId::new(0), ORRIN), HeroLook::default());
+    assert_eq!(
+        looks.of(HeroId::new(9), GUNNER),
+        look(Some("Gunnar"), Some(77))
+    );
+    // Public and shared: each viewer's observation holds the game's table itself.
+    for viewer in [RED, BLUE] {
+        let seen = observe(&state, &rules, Viewer::Player(viewer)).hero_looks;
+        assert!(Arc::ptr_eq(&seen, looks), "{viewer:?}");
+    }
+    assert!(HeroLooks::default().is_empty() && !looks.is_empty());
 }
 
 // covers: GAM-HER-001

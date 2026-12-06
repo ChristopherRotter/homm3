@@ -49,12 +49,16 @@ fn an_own_hero_s_facts_show_to_its_owner_alone() {
     let game = GameState::new(&rules, &setup(), 1).unwrap();
     let seen = observe(&game, &rules, Viewer::Player(RED)).heroes;
     let info = |id| seen.iter().find(|info| info.id == id).unwrap();
-    // Red's Orrin (Attack 1, Defense 1, no effect) with its nine Imps (2/3, 1-2, 4 hit points,
-    // speed 5): its own alignment's morale 1, no luck.
+    // Red's Orrin (each primary skill 1, no effect: 10 spell points at most) with its nine Imps
+    // (2/3, 1-2, 4 hit points, speed 5): its own alignment's morale 1, no luck; its own 0.
     let facts = info(RED_HERO).facts.as_ref().unwrap();
     assert_eq!(
         *facts,
         HeroFacts {
+            primary: [1, 1, 1, 1],
+            morale: 0,
+            luck: 0,
+            mana_max: 10,
             morale_luck: vec![],
             stacks: vec![StackFacts {
                 slot: 1,
@@ -119,8 +123,10 @@ fn the_facts_are_the_numbers_morale_and_luck_a_battle_starts_the_stacks_with() {
         },
     ];
     let facts = hero_facts(&rules, details, &hero, &army, false);
-    // Only the changes and caps, in their order.
+    // Only the changes and caps, in their order; the hero's own morale and luck those its own side
+    // feels (E24 M6 T3a).
     assert_eq!(facts.morale_luck, more[3..]);
+    assert_eq!((facts.morale, facts.luck), (2, 1));
     // The Gog: 4 + 1 + 5 % (rounded up 1), 4 + 1, 2-3, 13 + 3, 2 + 2; its army's alignments (the
     // Gog and the Imp, both neutral here: one) give 1, +2: morale 3, luck 1.
     let expected = [
@@ -182,6 +188,34 @@ fn the_facts_are_the_numbers_morale_and_luck_a_battle_starts_the_stacks_with() {
         })
         .collect();
     assert_eq!(started, expected);
+}
+
+// covers: GAM-HER-004
+#[test]
+fn the_facts_give_the_hero_s_primary_skills_and_its_most_spell_points() {
+    let rules = rules();
+    let game = GameState::new(&rules, &setup(), 1).unwrap();
+    // Its base skills raised and Expert Wits (+100 % spell points); its own morale and luck as its
+    // battle hero carries them, its luck cut to 3 only in a stack (E24 M6 T3a, MCL-Q65).
+    let mut details = game.hero(RED_HERO).unwrap().clone();
+    details.primary = [4, 0, 2, 7];
+    details.skills = vec![(rules.core().skill_by_key("t:wits").unwrap(), 3)];
+    let more = [
+        change(false, -5, Affects::Own),
+        change(true, 4, Affects::Own),
+    ];
+    let hero = red_battle_hero(&game, &rules, &more);
+    let army = &game.adventure().hero(RED_HERO).unwrap().army;
+    let facts = hero_facts(&rules, &details, &hero, army, false);
+    assert_eq!(facts.primary, [4, 0, 2, 7]);
+    assert_eq!(
+        facts.primary,
+        h3_heroes::primary_skills(&details, rules.core())
+    );
+    assert_eq!(facts.mana_max, 140);
+    assert_eq!(facts.mana_max, h3_heroes::max_mana(&details, rules.core()));
+    assert_eq!((facts.morale, facts.luck), (-5, 4));
+    assert!(facts.stacks.iter().all(|s| s.luck == 3));
 }
 
 // covers: GAM-HER-005

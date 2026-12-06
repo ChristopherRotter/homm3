@@ -749,6 +749,9 @@ pub enum GameEvent {
         primary: PrimarySkill,
         /// The offers, the dialog's left and right.
         offers: [SkillId; 2],
+        /// The level each offer brings the hero to, 1 Basic to 3 Expert (HER-LVL-005; E24 M6
+        /// T3a, MCL-Q66).
+        levels: [u8; 2],
     },
     /// A hero gained a level in play (GAM-DEC-002, GAM-BAT-008; E08 T30): at once with one offer
     /// or none, or after its decision's answer. Seen by the owner.
