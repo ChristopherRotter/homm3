@@ -4994,6 +4994,11 @@ impl Loop {
                 self.lifted = false;
                 self.path.clear();
                 self.kingdom.selected = Selected::None;
+                // Sleep and cast a spell stay drawn enabled with none selected, as after a hero
+                // that left the game ([`Buttons::left`]): nothing redraws them here, and an
+                // entry's visit end draws them by the hero taken before the visit
+                // (`visit_and_update` 0x4AAB35, 0x4AAB3E), owned still.
+                self.buttons.left = true;
             }
         }
         for seen in &after.came {
@@ -7412,6 +7417,8 @@ impl Loop {
     /// forgotten (0x418146: +0xEC 0, the row kept) and taken at once.
     fn choose_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         self.buttons.move_hero = false;
+        // Sleep and cast a spell drawn by the choice (`hero_select`'s button states).
+        self.buttons.left = false;
         self.path.clear();
         self.lifted = false;
         let hero = self.heroes.get(chosen.hero).copied();
@@ -7441,6 +7448,8 @@ impl Loop {
     /// (0x417A33, 0x417AF8); the mouse's move posted as after a hero's choice.
     fn choose_town(&mut self, t: u32, i: usize, chosen: ChosenTown) {
         self.lifted = false;
+        // Sleep and cast a spell drawn disabled by the choice (`town_select`'s button states).
+        self.buttons.left = false;
         self.hero = None;
         self.index = None;
         self.selected_id = None;

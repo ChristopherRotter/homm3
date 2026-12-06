@@ -1383,6 +1383,7 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
     assert_eq!((l.index, l.hero, l.lifted), (None, None, false));
     assert!(l.path.is_empty());
     assert_eq!(l.kingdom.selected, Selected::None);
+    assert!(l.buttons.left);
     assert_eq!(l.kingdom.heroes, [row(700)]);
     assert_eq!(
         l.chosen.heroes,
@@ -1476,7 +1477,7 @@ fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
     assert_eq!(l.chosen.heroes[1], None);
     assert_eq!(l.chosen.heroes[2].as_ref().unwrap().hero, 3);
     assert_eq!(l.kingdom.selected, Selected::Hero(2));
-    assert_eq!((l.index, l.lifted), (Some(3), true));
+    assert_eq!((l.index, l.lifted, l.buttons.left), (Some(3), true, false));
     assert_eq!(
         l.kingdom.status,
         Some(Status::Hero(hero_status(42, false, 40)))
