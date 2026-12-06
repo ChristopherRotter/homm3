@@ -8,6 +8,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, F5's `shared/f5-stop-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.stopped_flight_unguarded` (`STOPPED_FLIGHT_UNGUARDED`, `QuirkFlag(82)`, ADV-QUIRK-72: a flyer whose streamed walk is stopped on a guarded tile is not attacked) is on in `base:faithful`, so its core ruleset hash moved `0xc33936950aebe30c` → `0x6b6ea8860569c090`; your `tests/record.rs` pin moved with it. F5's walk itself comes in the adventure lane's `adventure/f5` (its own note there).
 - 2026-12-06 (the town lane, E09 T75, PR #1466, `cross-lane` with the user's consent, E09
   decision 294; **for your review, nothing to do**): every pull request that ran the full coverage failed at
   `crates/h3-protocol/src/wire/game/query.rs:147:58`, the `?` of `Route::tiles`' row
