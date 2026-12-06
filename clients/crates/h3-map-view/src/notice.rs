@@ -16,8 +16,10 @@
 //!   on) is a visit's notice ([`Notice::Visit`]), closed by the engine's default for it.
 //! - **A screen without a decision** ([`Notice::SCREENS`]): the hero screen (the selected hero's
 //!   portrait in the hero list, the hero clicked on the map), the town screen (the selected town's
-//!   picture, the town clicked on the map, a hero's entry into a town), the spell book (cast a
-//!   spell), the kingdom overview, the quest log and the adventure options: its OK closes it.
+//!   picture, the town clicked on the map, a hero's entry into a town; since E24 M7 T3a the
+//!   first two hosted in play where the host takes it, a building's window its own notice over
+//!   the town screen, [`Notice::TownWindow`]), the spell book (cast a spell), the kingdom
+//!   overview, the quest log and the adventure options: its OK closes it.
 
 use h3_protocol::wire::game::{
     AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
@@ -64,11 +66,15 @@ pub enum Notice {
     /// A visit's offer or choice the view does not ask on its object (E24 M5 T8, F3, R3-1:
     /// `crate::engine::visits::opened`'s last resort; never a decision's own, [`Notice::of`]).
     Visit,
+    /// A building's window on the town screen (E24 M7 T3a: the town screen played, the windows
+    /// of its buildings M7 T4 to T6's), shown over the town screen (`crate::town::sequence`'s
+    /// `Screen::tell`).
+    TownWindow,
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 17] = [
+pub const KEYS: [&str; 18] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -86,11 +92,12 @@ pub const KEYS: [&str; 17] = [
     "map.stub.army",
     "map.stub.garrison",
     "map.stub.visit",
+    "map.stub.town-window",
 ];
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -108,6 +115,7 @@ impl Notice {
         Self::Army,
         Self::Garrison,
         Self::Visit,
+        Self::TownWindow,
     ];
 
     /// The screens without a decision (the module's documentation): their notices are laid out
