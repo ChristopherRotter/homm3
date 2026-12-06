@@ -28,6 +28,7 @@ use alloc::vec::Vec;
 use core::iter;
 
 use crate::clock::ChatLine;
+use crate::finds::HeroShown;
 use crate::live::{Buttons, Stack};
 use crate::reach::{
     AnswerAsked, BattleAsked, Closing, Fought, LevelAsked, Reach, RevisitAsked, Stand, WalkAsked,
@@ -359,9 +360,10 @@ impl Replay {
     }
 
     /// The levels the engine opened after the level-up `asked`, given by the host (E24 M5 T4b,
-    /// [`Loop::add_level`]), the loop run again from before it.
-    pub fn add_level(&mut self, asked: &LevelAsked, next: &[LevelBox]) {
-        self.each(|l| l.add_level(asked, next));
+    /// [`Loop::add_level`]) with the hero's status after it (E24 M6 T3a), the loop run again
+    /// from before it.
+    pub fn add_level(&mut self, asked: &LevelAsked, next: &[LevelBox], shown: Option<HeroShown>) {
+        self.each(|l| l.add_level(asked, next, shown));
         self.again_from(asked.at.max(1));
     }
 

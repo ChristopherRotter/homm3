@@ -574,8 +574,9 @@ pub struct KingdomStatus {
 pub struct HeroStatus {
     /// Its type (the record's index, `HOTRAITS.TXT`'s order), which names it.
     pub hero: u8,
-    /// It has a name of its own, the map's ([`crate::art::MapArt::hero_names`]): its record's
-    /// name is not its type's.
+    /// It has a name of its own, the map's ([`crate::art::MapArt::hero_names`]; in play since E24
+    /// M6 T3a the view's looks', `crate::engine::hero_names`): its record's name is not its
+    /// type's.
     pub own_name: bool,
     /// Its attack, defense, power and knowledge as stored (i8 +0x476).
     pub skills: [i8; 4],

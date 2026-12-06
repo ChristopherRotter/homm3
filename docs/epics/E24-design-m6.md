@@ -471,3 +471,17 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   `levels`, computed when the level-up opens (the state hash leaves them out: the store's
   encoding holds the skills they follow from). `LevelGained` carries no level: the hero's
   details after it hold the skill's.
+- **Play reads them** (the facts audit's rule, design §5.29; *provisional*, the agent's): the
+  engine's tables (`h3_map_view::engine`) name a hero by `HeroLooks::of` (its id, `own_name`) and
+  draw its portrait by it (the kingdom's list, the army dialog, a level-up's dialog); the names'
+  text a by-type map of the view's looks (`engine::hero_names`: one hero of a type in a game),
+  which play's painter takes in place of the map file's (`paint::Played::names`). The status
+  window starts from `HeroFacts` (the totals, morale and luck held to -3..3; a hero without facts
+  its base and 0, `MCL-STUB-100`); after each host reply (a walk, Space's visit, an answer, a
+  level-up's answer, a battle's rest) the window reads the hero's facts through the host
+  (`Session::facts`, `HotSeat::facts`) into the reply's gain (`finds::Gain::shown`,
+  `reach::Hosted::shown`), which the timeline sets after its sums, or at the last level-up's
+  close when level-ups follow. An offer's level is `LevelUpOpened`'s, a `LevelGained`'s skill's
+  the folded details'. The tables' `artifact_skills` and `[map.level_up]`'s morale and luck stay
+  for the test tooling alone (situations, `Ask::of`, recordings, records played without a host);
+  `finds::max_mana` too (play never reaches it: a Magic Spring's facts are the record's).

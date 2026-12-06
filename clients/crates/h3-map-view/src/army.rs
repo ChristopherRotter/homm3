@@ -1110,8 +1110,8 @@ pub fn child(
 /// What the army dialog shows of the viewer's decision in `view` (`Decision::ArmyDialog`): its
 /// hero's army below and the group (a join's or a reward's, or a mine's guards) above by slot,
 /// each stack named by the catalogue, the hero's owner and its large portrait (`portraits` by
-/// its type: a map's own portrait is MCL-Q61's, T3), the title; none without such a decision or
-/// a stack the tables lack.
+/// its look's portrait, else by its type: E24 M6 T3a, MCL-Q61), the title; none without such a
+/// decision or a stack the tables lack.
 #[must_use]
 pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -> Option<Army> {
     let Some(Decision::ArmyDialog { hero, group, mine }) = &view.decision else {
@@ -1120,7 +1120,11 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
     let army = creature::own_army(view, *hero)?;
     let owner = view.adventure.heroes.iter().find(|h| h.id == *hero);
     let info = view.heroes.iter().find(|h| h.id == *hero);
-    let portrait = info.and_then(|h| portraits.get(usize::from(h.hero_type)));
+    // Its own portrait as the view's looks give it, else its type's (E24 M6 T3a, MCL-Q61).
+    let portrait = info.and_then(|h| {
+        let own = view.hero_looks.of(h.id, h.hero_type).portrait;
+        portraits.get(own.map_or(usize::from(h.hero_type), usize::from))
+    });
     let (owner, portrait) = owner.map(|h| h.owner).zip(portrait.cloned())?;
     let by_slot = |stacks: &[ArmyStack]| -> Option<Vec<Option<Stack>>> {
         (0..SLOTS)

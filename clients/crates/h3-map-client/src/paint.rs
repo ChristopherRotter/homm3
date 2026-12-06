@@ -149,6 +149,9 @@ pub struct Played {
     pub waits: bool,
     /// Since E24 M5 T6c: the battles the viewer defends.
     pub defended: Vec<engine::Defended>,
+    /// Since E24 M6 T3a (MCL-Q61): the heroes' own names by type as the view's looks give them
+    /// (`engine::hero_names`), play's in place of the map file's.
+    pub names: BTreeMap<u8, String>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -208,6 +211,7 @@ pub fn played_of(
         lists: game.lists,
         waits: game.waits,
         defended: game.defended,
+        names: game.names,
     })
 }
 
@@ -569,6 +573,8 @@ pub fn live_turns(
     let (bytes, raw) = read_map(map)?;
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label.clone())?;
+    // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
+    painter.art.hero_names.clone_from(&played.names);
     let turns: Option<Vec<Turn>> = played
         .table
         .get("turn")
@@ -602,6 +608,8 @@ pub fn live_walks(
     let (bytes, raw) = read_map(map)?;
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label)?;
+    // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
+    painter.art.hero_names.clone_from(&played.names);
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
     let open: Vec<(usize, Decision)> = open
         .iter()
@@ -977,6 +985,8 @@ fn played_start<'a>(
     let corner = ViewAt { x: 0, y: 0, z: 0 };
     let after = Some((played.label.as_str(), &played.table));
     let mut painter = Painter::new(assets, raw, None, after, corner, &[])?;
+    // The heroes' names the engine's view gives (E24 M6 T3a, MCL-Q61), not the map file's.
+    painter.art.hero_names.clone_from(&played.names);
     let label = played.label.clone();
     let hero = sequence::selected_hero(&painter.live);
     painter.selected = sequence::selected_in(&painter.live).ok();
@@ -2227,7 +2237,8 @@ impl<'a> Painter<'a> {
     }
 
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status
-    /// window's hero's, its own name the map's, else its type's; empty without one.
+    /// window's hero's, its own name the map's (since E24 M6 T3a in play and a record's the
+    /// view's looks', [`Played::names`]), else its type's; empty without one.
     fn hero_name(&self) -> String {
         let texts = &self.assets.tables.texts;
         match &self.live.kingdom.status {
@@ -2738,7 +2749,7 @@ impl<'a> Painter<'a> {
                     if let (Some(v), Some(yes)) = (visit, &mut question.yes)
                         && let Some(spoils) = engine::visits::spoils(v, [class, subclass])
                     {
-                        self.spoiled(yes, &spoils, (o, v.flag))?;
+                        self.spoiled(yes, &spoils, (o, v.flag), open.is_some())?;
                         spoiled = true;
                     }
                     // Pandora's Box's own text first, a box of its own (design §5.4's table:
@@ -2804,11 +2815,13 @@ impl<'a> Painter<'a> {
     /// artifact's box, what they give and the object taken with a pickup's sound; a scroll taken;
     /// a dwelling's flag (its hire the engine's next decision); Pandora's Box's rewards the
     /// question's own reply already, the Box taken with a pickup's sound (since E24 M5 T6e3).
+    /// An artifact's skills the tables' for a record alone (`live` false; E24 M6 T3a).
     fn spoiled(
         &mut self,
         yes: &mut Answer,
         spoils: &engine::visits::Spoils,
         (o, flag): (usize, Option<u8>),
+        live: bool,
     ) -> Result<(), String> {
         use engine::visits::Spoils;
         let assets = self.assets;
@@ -2824,7 +2837,12 @@ impl<'a> Painter<'a> {
             }
             Spoils::Find(find, gain) => {
                 let mut gain = *gain;
-                if let Find::Artifact { artifact } = find {
+                // A record's pickup with the tables' skills (the test tooling's); live, the
+                // engine's facts after the battle's rest (E24 M6 T3a, MCL-Q65: the window's
+                // `Gain::shown`).
+                if let Find::Artifact { artifact } = find
+                    && !live
+                {
                     for (skill, more) in gain.skills.iter_mut().zip(art.skills_of(*artifact)) {
                         *skill = skill.saturating_add(more);
                     }
@@ -2846,8 +2864,9 @@ impl<'a> Painter<'a> {
     }
 
     /// The name of the viewer's hero of type `hero` (E24 M4 T6, the reviewer's R2-3, R2-4: a
-    /// record's visit's hero, in Pandora's Box's boxes and its level-ups' dialogs): its own, the
-    /// map's, when the start's choice of it says so, else its type's; none known: the status
+    /// record's visit's hero, in Pandora's Box's boxes and its level-ups' dialogs): its own (the
+    /// map's; since E24 M6 T3a the view's looks', [`Played::names`]) when the start's choice of
+    /// it says so, else its type's; none known: the status
     /// window's hero's ([`Painter::hero_name`]).
     fn name_of(&self, hero: Option<u8>) -> String {
         let Some(hero) = hero else {
@@ -2873,7 +2892,7 @@ impl<'a> Painter<'a> {
     /// A record's level-up `leveled` laid out (E24 M4 T6, the reviewer's R2-3: any of the
     /// viewer's heroes'): [`Painter::lay_levels`] with the hero's name ([`Painter::name_of`]), its
     /// class's (the record's rules') and its large portrait (its slot's in the start's list, else
-    /// its type's: a hero hired since), the offer the record took.
+    /// its look's, else its type's: a hero hired since), the offer the record took.
     fn record_level(
         &mut self,
         leveled: &engine::Leveled,
@@ -2913,9 +2932,11 @@ impl<'a> Painter<'a> {
             .heroes
             .iter()
             .position(|c| c.as_ref().is_some_and(|c| c.status.hero == up.hero));
+        // The list's portrait, else its own as the view's looks give it, else its type's (E24 M6
+        // T3a, MCL-Q61: a hero hired since).
         let portrait = slot
             .and_then(|s| live.kingdom.heroes.get(s))
-            .map_or(up.hero, |h| h.portrait);
+            .map_or(leveled.portrait.unwrap_or(up.hero), |h| h.portrait);
         let portrait = self
             .assets
             .tables

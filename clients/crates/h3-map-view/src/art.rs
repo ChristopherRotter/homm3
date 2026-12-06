@@ -34,7 +34,9 @@ pub struct MapArt {
     pub objects: Vec<ObjectArt>,
     /// The names the map gives hero types of its own (E24 M3 T5b1, design §4.8: the status
     /// window), by hero type: a hero object's (the first named of the type), else a disposed
-    /// hero's (SoD's hero settings); *provisional*: the game's order between them not read.
+    /// hero's (SoD's hero settings); *provisional*: the game's order between them not read. The
+    /// test tooling's: play names heroes by the view's looks (E24 M6 T3a, MCL-Q61:
+    /// `crate::engine::hero_names`, which play's painter puts here in place of these).
     pub hero_names: BTreeMap<u8, String>,
     /// The names the map gives its towns, in its order of towns (the game's towns' order, the
     /// mouse-over's word of a town: E24 M4 T3b2), none for a town it leaves unnamed.
