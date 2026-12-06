@@ -122,8 +122,9 @@ impl AskArt {
 }
 
 /// The string catalogue's keys the questions show (`clients/text/keys.toml`); the names are the
-/// families `creature`, `artifact`, `bank`, `dwelling1` and (E24 M5 T6e1) `dwelling4`'s.
-pub const KEYS: [&str; 47] = [
+/// families `creature`, `artifact`, `bank`, `dwelling1`, (E24 M5 T6e1) `dwelling4`'s and (E24 M6
+/// T2b) `object`'s.
+pub const KEYS: [&str; 50] = [
     "map.ask.size.0",
     "map.ask.size.1",
     "map.ask.size.2",
@@ -153,6 +154,9 @@ pub const KEYS: [&str; 47] = [
     "map.ask.tomb-found",
     "map.ask.tomb-empty",
     "map.ask.hire",
+    "map.ask.hire-four",
+    "map.ask.hire-camp",
+    "map.ask.hire-factory",
     "map.ask.joined",
     "map.ask.none",
     "map.ask.no-room",
@@ -598,7 +602,35 @@ pub enum Ask {
     /// `MCL-STUB-7`; [`crate::notice`]): a box of style 1 in the client's own words, its OK the
     /// host's closing answer (no answer of the client's: [`Ask::yes`] none).
     Notice(Notice),
+    /// Live, a hire's question the view asks besides a dwelling's of class 17 ([`Ask::Hire`];
+    /// E24 M6 T2b, design §6.4, *provisional*: not recorded): its OK the host's accept, the hire
+    /// dialog the engine opens then play's (`crate::recruit`).
+    Recruit(Recruit),
 }
+
+/// Whose hire a [`Ask::Recruit`] asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Recruit {
+    /// A dwelling of class 20's (`visit_dwelling` 0x4A18B0: ADVEVENT 36, its name and its four
+    /// creatures' plurals).
+    Four {
+        /// The dwelling.
+        dwelling: u32,
+        /// Its creatures (original numbers).
+        creatures: [u16; 4],
+    },
+    /// A Refugee Camp's (`visit_refugee_camp` 0x4A4600: ADVEVENT 112, the object's name and its
+    /// creature's plural).
+    Camp {
+        /// Its creature (an original number).
+        creature: u16,
+    },
+    /// A War Machine Factory's (`visit_object`'s case 106, 0x4AA622: ADVEVENT 157).
+    Factory,
+}
+
+/// A Refugee Camp's class: its name's entry in the `object` family.
+const CAMP: u32 = 78;
 
 /// A monster's aggression in its `word` (bits 12 to 16, signed: −16 to 15).
 fn aggression(word: u32) -> i32 {
@@ -947,6 +979,28 @@ impl Ask {
                     .text("dwelling", &family(texts, "dwelling1", *dwelling))
                     .text("creature", &name(texts, joins.creature, 2));
                 alone(texts.text("map.ask.hire", &args))
+            }
+            Self::Recruit(Recruit::Four {
+                dwelling,
+                creatures,
+            }) => {
+                let mut args = Args::new().text("dwelling", &family(texts, "dwelling4", *dwelling));
+                for (slot, creature) in ["first", "second", "third", "fourth"]
+                    .into_iter()
+                    .zip(creatures)
+                {
+                    args = args.text(slot, &name(texts, *creature, 2));
+                }
+                alone(texts.text("map.ask.hire-four", &args))
+            }
+            Self::Recruit(Recruit::Camp { creature }) => {
+                let args = Args::new()
+                    .text("camp", &family(texts, "object", CAMP))
+                    .text("creature", &name(texts, *creature, 2));
+                alone(texts.text("map.ask.hire-camp", &args))
+            }
+            Self::Recruit(Recruit::Factory) => {
+                alone(texts.text("map.ask.hire-factory", &Args::new()))
             }
             Self::Monster { stack, offer, .. } => {
                 let plural = Args::new().text("creature", &name(texts, stack.creature, 2));

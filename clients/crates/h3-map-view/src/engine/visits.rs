@@ -82,8 +82,9 @@ use h3_protocol::wire::game::{
 };
 use h3_protocol::wire::{Outcome, Side};
 
+use super::creatures::NONE;
 use super::played::{Battled, Held, Visit};
-use crate::asks::{Ask, Offer as AskOffer, Reveal};
+use crate::asks::{Ask, Offer as AskOffer, Recruit, Reveal};
 use crate::finds::{Find, FindArt, Gain};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
@@ -137,6 +138,10 @@ const LIGHTHOUSE: u32 = 42;
 const DWELLING: u32 = 17;
 /// A dwelling's of several creatures.
 const DWELLINGS: u32 = 20;
+/// A Refugee Camp (E24 M6 T2b: its hire's question).
+const CAMP: u32 = 78;
+/// A War Machine Factory (E24 M6 T2b: its hire's question).
+const FACTORY: u32 = 106;
 /// A creature bank's (E24 M5 T6e1: the attack kinds, class 16 and Dragon Utopia's).
 const BANK: u32 = 16;
 /// Dragon Utopia's.
@@ -460,6 +465,32 @@ pub fn opened(
                 reveal: Reveal::None,
             }),
             (OfferKind::Pass {}, BORDER_GUARD) => Some(Ask::Pass),
+            // The hire's questions (E24 M6 T2b, design §6.4): their OK the engine's accept, the
+            // hire dialog the engine opens then play's (`crate::recruit`).
+            (OfferKind::Hire { creatures }, DWELLING) => Some(Ask::Hire {
+                dwelling: subclass,
+                joins: Stack {
+                    creature: creatures.first().copied().unwrap_or(NONE),
+                    count: 0,
+                },
+                free: false,
+                room: true,
+                flag: false,
+            }),
+            (OfferKind::Hire { creatures }, DWELLINGS) => {
+                let mut four = [NONE; 4];
+                for (slot, &creature) in four.iter_mut().zip(creatures) {
+                    *slot = creature;
+                }
+                Some(Ask::Recruit(Recruit::Four {
+                    dwelling: subclass,
+                    creatures: four,
+                }))
+            }
+            (OfferKind::Hire { creatures }, CAMP) => Some(Ask::Recruit(Recruit::Camp {
+                creature: creatures.first().copied().unwrap_or(NONE),
+            })),
+            (OfferKind::Hire { .. }, FACTORY) => Some(Ask::Recruit(Recruit::Factory)),
             (OfferKind::SearchPyramid {}, PYRAMID) => Some(Ask::Pyramid),
             // A monster's offers by their kind, whatever the class (E24 M5 T8, F3, R3-1).
             (OfferKind::Join {}, _) => Some(monster(AskOffer::Join)),

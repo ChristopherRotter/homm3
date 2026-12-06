@@ -1178,6 +1178,18 @@ fn the_status_windows_writes() {
         asked("teams = [0, 1, 0, 2, 3, 4, 5, 8]"),
         Err("the teams [0, 1, 0, 2, 3, 4, 5, 8]: one past 7".to_string())
     );
+    // E24 M6 T2b (design §6.4): the teams in the map only when asked, their count one past the
+    // highest.
+    let teams = |extra: &str| build("", "", &format!("{extra}\n")).unwrap().0.teams;
+    assert_eq!(teams("teams = [0, 0, 1, 2, 3, 4, 5, 6]"), None);
+    assert_eq!(
+        teams("teams = [0, 0, 1, 2, 3, 4, 5, 6]\nteams_in_map = true"),
+        Some(Teams {
+            count: 7,
+            of_player: [0, 0, 1, 2, 3, 4, 5, 6],
+        })
+    );
+    assert_eq!(teams("teams_in_map = true"), None);
     // E24 M3 T6a2a (design §4.11): the visit marks, each of an object given, once.
     let pond = "objects = [{ def = \"avccast0.def\", at = [5, 5] }]";
     assert_eq!(

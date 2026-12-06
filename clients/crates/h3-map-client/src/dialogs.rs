@@ -220,6 +220,12 @@ pub trait Dialog {
     /// Whether its drawing changed since it was last drawn.
     fn changed(&self) -> bool;
 
+    /// The lines it tells play's report since it was last asked (E24 M6 T2b: a hosted window's
+    /// moves and answers), taken. None by default.
+    fn report(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Drawn over `screen`: the map's frame, 800 × 600 in the game's pixel format, the cursor
     /// not in it (play draws the arrow over the dialog).
     ///

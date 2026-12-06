@@ -17,7 +17,8 @@
 //! - **G**, a seat's read the wire lacks (E24 M8 T3's list), named here with its stub until T3
 //!   gives it a wire: a decision's view ([`Host::decision`], `SRV-STUB-5`), a hero's facts
 //!   ([`Host::facts`], `MCL-STUB-100`), a seat's view after its battle's end ([`Told::Ended`],
-//!   `SRV-STUB-9`), Auto Combat ([`Host::auto`], MCL-Q98).
+//!   `SRV-STUB-9`), a hero's army after a hire's purchases ([`Host::army`], `SRV-STUB-9`), Auto
+//!   Combat ([`Host::auto`], MCL-Q98).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
 //!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
 //!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
@@ -46,8 +47,8 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    Decision, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery,
-    GameReject, HeroFacts, MapIdentity,
+    ArmyStack, Decision, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation,
+    GameQuery, GameReject, HeroFacts, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -194,6 +195,11 @@ pub trait Host {
     /// design §6.1; GAM-HER-004, GAM-HER-005), none for a hero not its own. The fold of the seat's
     /// frames keeps them as they were (stub: `MCL-STUB-100`).
     fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts>;
+
+    /// `player`'s own hero `hero`'s army as the engine projects it now (G: E24 M6 T2b, design-m6
+    /// §6.4: after a hire dialog's purchases), by slot; none for a hero not its own. The fold of
+    /// the seat's frames places no creatures joined (stub: `SRV-STUB-9`).
+    fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>>;
 
     /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (G: E24 M5 T6d; no wire
     /// for it, MCL-Q98): its command played as the player's with that number, its frames to
@@ -794,6 +800,16 @@ impl Host for Local<'_> {
             .into_iter()
             .find(|h| h.id == hero)
             .and_then(|h| h.facts)
+    }
+
+    fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {
+        observe(self.session.state(), self.rules, Viewer::Player(player))
+            .adventure
+            .heroes
+            .into_iter()
+            .find(|h| h.id == hero)
+            .and_then(|h| h.own)
+            .map(|own| own.army)
     }
 
     fn auto(

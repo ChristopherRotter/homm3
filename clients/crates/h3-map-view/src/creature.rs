@@ -39,6 +39,13 @@
 //!   `luck_frames`), the descriptions' boxes, the Dismiss's question, the held dialog.
 //!   *The host's:* the creature's steps (`h3_ui::stats::Steps`, as the battle's `Open` holds them)
 //!   and the buttons disabled for a current player not human at this computer (0x5F47F0).
+//!
+//! - **A creature type's** (E24 M6 T2b, design §6.4: `creature_type_dialog_create` 0x5F4210,
+//!   read; the recruit dialog's cards at [`TYPE_AT`]): [`of_type`] and [`open_type`], no stack:
+//!   the creature's own numbers twice, its plural, no count, no morale and luck, no Dismiss nor
+//!   Upgrade (`h3_ui::stats::Form::Type`); run modally with its OK or held by the right button.
+//!   The four elementals' neutral frame in a map of RoE (0x5F4421) is not built (*provisional*,
+//!   as the recruit dialog's cards: the view does not tell a map's kind).
 
 use alloc::format;
 use alloc::string::String;
@@ -65,6 +72,10 @@ use h3_view::tables::Tables;
 
 /// The dialog's place on the hero screen (`hero_screen_proc` 0x4DDA3F: (119, 20)).
 pub const HERO_SCREEN: [i32; 2] = [119, 20];
+
+/// A creature type's dialog's place over the recruit dialog (`recruit_dialog_proc` 0x550FB3:
+/// (119, 32)).
+pub const TYPE_AT: [i32; 2] = [119, 32];
 
 /// A count whose form is the plural (the name's fallback, [`of`]).
 const PLURAL: i64 = 2;
@@ -454,6 +465,80 @@ pub fn of(
         modal,
         form: Form::Map { dismiss, upgrade },
     })
+}
+
+/// What a creature type's dialog shows of creature `creature` (a content handle; E24 M6 T2b,
+/// `creature_type_dialog_create` 0x5F4210, read: the module's documentation): its own numbers
+/// as each line's two (the battle part's attack, defense, shots and health, the core's speed;
+/// its damage), its plural, no count, no morale and luck, its ability text; `modal` for a left
+/// click's (its OK), not for the right button's held one. None when the rules or the battle's
+/// asset tables lack it.
+#[must_use]
+pub fn of_type(sources: &Sources<'_>, creature: u16, modal: bool) -> Option<Stats> {
+    let handle = Handle::from_raw(creature);
+    let rules = sources.rules;
+    let key = sources.manifest.keys.creatures.get(usize::from(creature));
+    let ((info, battle), entry) = rules
+        .core()
+        .creature(handle)
+        .zip(rules.battle().creature(handle))
+        .zip(key.and_then(|k| sources.tables.creatures.get(k)))?;
+    let own = |v: i32| Pair { own: v, now: v };
+    let shots = i32::from(battle.shots);
+    let health = i32::try_from(battle.hit_points).unwrap_or(i32::MAX);
+    let number = entry.original;
+    Some(Stats {
+        name: plural(sources.catalogue, number),
+        def: entry.def.clone(),
+        town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
+        count: 0,
+        attack: own(i32::from(battle.attack)),
+        defense: own(i32::from(battle.defense)),
+        shots: info
+            .flags
+            .contains(CreatureFlag::Shooter)
+            .then_some(own(shots)),
+        damage: [battle.damage_min, battle.damage_max].map(i32::from),
+        health: own(health),
+        health_left: health,
+        speed: own(i32::from(info.speed)),
+        morale: 0,
+        luck: 0,
+        effects: Vec::new(),
+        account: Account::default(),
+        ability: Some(
+            sources
+                .catalogue
+                .text(&format!("creature-ability.{number}"), &Args::new()),
+        ),
+        cast: false,
+        modal,
+        form: Form::Type,
+    })
+}
+
+/// A creature type's dialog of `creature` ([`of_type`]; `modal` its OK) laid out with `layout`
+/// at `place` ([`TYPE_AT`] over the recruit dialog) in the colours of `player` (the viewing
+/// player's, 0x5F439D), its hints with the descriptions' pictures' sizes `sizes`, drawn and
+/// hinted in `memory`'s profile: the dialog its host drives (`h3_ui::stats::Modal`; held, the
+/// host shows it while the right button is). None as [`of_type`].
+#[must_use]
+pub fn open_type(
+    sources: &Sources<'_>,
+    (creature, modal): (u16, bool),
+    (layout, place, player, sizes): (&StatsLayout, [i32; 2], u8, [[i32; 2]; 2]),
+    memory: &mut Memory,
+) -> Option<Modal> {
+    let stats = of_type(sources, creature, modal)?;
+    let bugs = memory.bugs();
+    let texts = Texts::of(sources.catalogue);
+    let window = h3_ui::stats::layout(layout, &texts, &stats, (place, player), bugs);
+    let pictures: Described = [
+        (layout.morale_described.clone(), sizes[0]),
+        (layout.luck_described.clone(), sizes[1]),
+    ];
+    let hints = Hints::of(sources.catalogue, &stats, &pictures, bugs);
+    Some(Modal::new(window, hints, memory))
 }
 
 /// The facts of stack `stack` of the open army dialog's group `group` (E24 M6 T1c2; design

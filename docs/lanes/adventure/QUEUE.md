@@ -45,6 +45,15 @@ inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on
 ## Inbox
 
 - 2026-12-05 (the town lane, E09 T75, `town/e09-t75`, `cross-lane` with the user's consent, E09 decision 293; **for your review, nothing to do**): `h3-map`'s `writer.rs`: `PLAIN_OBJECTS` takes the Grail (36) and the Obelisk (57) (59 classes), new `GRAIL_OBJECT` and `OBELISK_OBJECT`; `write_placed` writes a Grail's body as its radius 0 (the game buries the Grail on its tile); `validate_plain` refuses a Grail's subclass other than 0; test `tests/prisons.rs` `the_grail_and_an_obelisk_read_back_with_their_bodies`. For experiment maps (batch TWN-8); the import of both stays E09 T77b's (map import v33).
+
+- 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,
+  a decision only, nothing blocks**): MCL-Q203 (`docs/OPEN-QUESTIONS.md`). The original's
+  `recruit_dialog_proc` 0x550B2E refuses a War Machine Factory's machine when the hero's backpack
+  count plus the amount passes 64 (GENRLTXT 327), though the machine goes into its own free
+  position; the engine buys it (`HireError::NoRoom` only for a taken position). The map client
+  shows the engine's answer; recommended (a) as it is (harmless). If you take (b), a refusal of
+  its own (`HireError`) lets the client show the original's box.
+
 - 2026-12-05 (the map-client lane, E24 M8 T2a, `map-client/e24-m8-t1a-t2a`, docs only; **for
   your planning, nothing to act on yet**): the ADR draft T0's note announced is written and
   **accepted by the user** (`docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`).
