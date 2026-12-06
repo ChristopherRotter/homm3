@@ -118,6 +118,14 @@ fn the_layer_holds_the_tiles_the_templates_and_the_static_objects() {
     };
     assert_eq!(p.objects, [at(0, 0), at(3, 3), at(6, 0)]);
     assert!(p.hero_names.is_empty());
+    assert!(p.templates.iter().all(TemplatePicture::shown));
+    for (class, shown) in [(26, false), (36, false), (25, true), (155, true)] {
+        let t = TemplatePicture {
+            class,
+            ..p.templates[0].clone()
+        };
+        assert_eq!(t.shown(), shown, "class {class}");
+    }
 }
 
 #[test]

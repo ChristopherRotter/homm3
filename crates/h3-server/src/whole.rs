@@ -69,9 +69,13 @@ use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameSetup, GameState};
 use h3_kernel::{Rng, StreamId};
 use h3_protocol::map::game::{manifest, map_offer};
-use h3_protocol::session::game::{Clock, GameEntry, GameOptions, GameSession, Spectators};
+use h3_protocol::session::game::{
+    Clock, GameEntry, GameOptions, GameRestoreError, GameSession, MapPictures, Spectators,
+};
 use h3_protocol::session::{Bot, ConnId, Outbound};
-use h3_protocol::wire::game::{Computer, MapGameInfo, MapIdentity, SeatedPlayer};
+use h3_protocol::wire::game::{
+    Computer, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
+};
 use h3_protocol::wire::{GoodbyeReason, Phase, WireU64};
 use h3_sim::adventure::replay::{MapRef, Replay, ReplayHeader};
 use tokio::sync::{mpsc, oneshot};
@@ -112,6 +116,9 @@ pub struct MapOffer {
     pub info: h3_protocol::wire::game::MapOffer,
     /// How its games are timed (E16 M5 T17).
     pub clock: Clock,
+    /// Its map's pictures, which its games tell their viewers as they discover the map (E24 M8
+    /// T2b2; ADR-0018 point 8): no client needs the map's file.
+    pub pictures: MapPictures,
     /// A test's seeds in place of the OS's (`config::MapOffer::seeds`, E16 M5 T13).
     #[cfg(test)]
     seeds: Option<(u64, u64)>,
@@ -154,6 +161,7 @@ impl MapOffer {
             player.human = true;
         }
         GameState::new(&rules, &setup, 0).map_err(|e| at(&format_args!("{e:?}")))?;
+        let pictures = map_pictures(&raw).map_err(|e| at(&e))?;
         let name = (config.name.clone()).unwrap_or_else(|| latin1(raw.header.name.as_bytes()));
         let identity = MapIdentity {
             content_hash: WireU64(map.content_hash),
@@ -177,10 +185,55 @@ impl MapOffer {
             map,
             info,
             clock,
+            pictures,
             #[cfg(test)]
             seeds: config.seeds,
         })
     }
+}
+
+/// A map's pictures as a game's session tells them (E24 M8 T2b2): `h3_map::pictures`' layer in
+/// the protocol's terms, an event's and the Grail's left untold
+/// (`h3_map::pictures::TemplatePicture::shown`). `h3-server record`'s games get them too.
+pub(crate) fn map_pictures(raw: &h3_map::RawMap) -> Result<MapPictures, h3_map::PicturesError> {
+    let layer = h3_map::pictures(raw)?;
+    let tiles = (layer.tiles.iter())
+        .map(|t| {
+            TilePicture([
+                t.terrain,
+                t.view,
+                t.river,
+                t.river_dir,
+                t.road,
+                t.road_dir,
+                t.flags,
+            ])
+        })
+        .collect();
+    let shown = |template: u32| {
+        usize::try_from(template)
+            .ok()
+            .and_then(|t| layer.templates.get(t))
+            .is_some_and(h3_map::pictures::TemplatePicture::shown)
+    };
+    let objects = (layer.objects.iter())
+        .map(|o| shown(o.template).then_some(o.template))
+        .collect();
+    let templates = (layer.templates.into_iter())
+        .map(|t| TemplatePicture {
+            def: t.def,
+            passable: t.passable,
+            visitable: t.visitable,
+            class: t.class,
+            subclass: t.subclass,
+            priority: t.priority,
+        })
+        .collect();
+    Ok(MapPictures {
+        tiles,
+        templates,
+        objects,
+    })
 }
 
 /// A map file's name as the lobby shows it: its bytes as Latin-1, control characters left out,
@@ -451,15 +504,22 @@ impl Prepared {
             .unwrap_or_default();
         let manifest = manifest(&offer.rules, offer.info.map);
         let token = |player: PlayerId| self.tokens[player.index()].clone();
-        let reopened = GameSession::reopen(
+        // Its pictures before the re-run, which tells the players into their records (E24 M8
+        // T2b2): `GameSession::reopen` with the offer's pictures.
+        let reopened = GameSession::new(
             &offer.rules,
             setup,
             self.seed,
             manifest,
             self.options,
             token,
-            &entries,
-        );
+        )
+        .map_err(GameRestoreError::Setup)
+        .and_then(|session| {
+            let pictured = session.pictured(&offer.pictures);
+            pictured.map_err(GameRestoreError::Pictures)
+        })
+        .and_then(|session| session.reopened(&entries));
         let mut session = match reopened {
             Ok(session) => session,
             Err(e) => {
@@ -786,8 +846,9 @@ impl Prepared {
             self.options,
             token,
         );
-        // `MapOffer::load` started this game already.
-        let Ok(session) = session else {
+        // `MapOffer::load` started this game already and read its pictures from its map.
+        let session = session.ok().and_then(|s| s.pictured(&offer.pictures).ok());
+        let Some(session) = session else {
             lock(registry).leave(game);
             return None;
         };
