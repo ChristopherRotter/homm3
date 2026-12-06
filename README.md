@@ -40,7 +40,7 @@ Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-lice
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-05.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-06.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -70,7 +70,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E11](docs/epics/E11-historical-rules.md) | Historical rules of RoE and AB | battle | `░░░░░░░░░░` planned | waits for the original media of the older editions |
 | [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `████░░░░░░` 3/7 I | I1–I3 closed (the reading of 255 functions and the survey; the module `h3_game::computer`: the values, the search, the planning and the walk, trace T-A's days 1 to 3 equal to the original's; the towns: the trades, the builds, the hires, the town visit, trace T-C's days 1 to 7 equal); I4 (the answers and the fights) next, to refine |
 | [E30](docs/epics/E30-custom-map-generator.md) | Custom map generator: maps made to configurable objectives (layout, then obstacles and objects, then games as the verdict) | rmg | `░░░░░░░░░░` 0/7 I | refined 2026-12-03 (I1: the objectives, the baseline, the lab, the ADR draft; I2–I7 sketched) |
-| [E12](docs/epics/E12-map-objects.md) | The map objects' long tail: quests, information objects, the Sign, the Sanctuary, everything left on the map | adventure | `░░░░░░░░░░` planned | refined 2026-12-05 (one survey, then the cut into increments); after the lane's F5 |
+| [E12](docs/epics/E12-map-objects.md) | The map objects' long tail: quests, information objects, the Sign, the Sanctuary, everything left on the map | adventure | `░░░░░░░░░░` 0/4 I | started 2026-12-06 (T1 the survey, T2 the cut with the user): I1 the class rule, the Sign and the Sanctuary refined; I2 the quests, I3 the information objects and the four spells, I4 the computer's map rules and the close sketched |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after E31 (E10 done) |
 | [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
 | [E18](docs/epics/E18-extensions.md) | HotA and WoG playable together: the extension shape (ranking, game options, switches, counts) | shared, then the owning lanes | `██████████` done | 2026-12-01 (ADR-0031; the counts' fixes in the lanes' inboxes) |

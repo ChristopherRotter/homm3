@@ -103,7 +103,8 @@ input that must not build a state no sequence of commands could build (`docs/06-
        import's other `Unsupported` cases, and draws nothing.
      - **The Grail and the Obelisks** (from E09 increment 8; TWN-HBL-002, TWN-GRL-001; E09 decisions
        283, 287 call 5; design note `E09-design.md` §141 call 5, §143): **class 36** (the Grail
-       object) is read into the setup (`AdventureSetup::grail`): its anchor and the low byte of the
+       object) is read into the setup (`MapSetup::grail`, the static map's input that reaches the
+       adventure as `AdventureSetup::map`; E09 T77b, TWN-Q48): its anchor and the low byte of the
        file's radius, **the last in the file winning** (survey `E09-travel-grail.md` §6); **no
        object is placed** (today an untyped footprint; batch TWN-8's TWN-8-5, E09 T75: the object
        leaves nothing on its tile, walkable). The import still draws nothing: the place is drawn at

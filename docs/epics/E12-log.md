@@ -43,3 +43,30 @@ visit is `visit_hide_area` 0x4A14B0 (§2).
 
 **Ids:** disputes D-95 to D-97 (next 98), quirk candidates A-68 to A-71 (next 72), batch MOB-1's
 rows 1 to 5 (next 6), ADV-Q70 (T2's questions, next 71). No code; no version moved.
+
+### T2, the cut (2026-12-06, `adventure/e12-t2`)
+
+**The cut of T2 itself:** none (docs only, one session; the runner's call, told to the user at the
+start). **Setup.** `master` 9cfd33e (#1481, T1, merged); the originals staged at the start (the
+four LODs, `Heroes3.exe` SHA-256 equal, `h3maped.exe`, the five DLLs, `maps.tar`, `extracted.tar`)
+for the increment's later tasks; the PC left during the session. No code, no verify beyond the
+docs checks.
+
+**The questions** (ADV-Q70, `AskUserQuestion`, five rounds of four, the survey's §6.4 in its
+order, each self-contained with the recommendation first): 16 as recommended; A-69 always fixed
+(against `fix-optional`); three answers of the user's own: D-97 a `fix-optional` quirk if
+MOB-1-4 confirms the reading; Visions' monster view a query naming the selected hero; the
+Sanctuary's ally a batch row (MOB-1-6, the owner test meanwhile). Decisions 10 to 29; decision 30
+the agent's calls.
+
+**The epic:** the four increments' table; increment 1's scope and tasks T3 to T11 (the small
+fixes and the ledger task first, needing no design; then the design note and drafts at ADV-Q71,
+the `shared/` task, three build tasks, batch MOB-1 with its six rows, the audit); increments 2 to
+4 sketched. Batch MOB-1 gains row 6 (next row 7).
+
+**The inbox** (48 notes: the survey's 47 and the map-client sub-lane 1's E24 M6 T3a note of
+2026-12-06, informational: game state hash v47, map import v33): every note left the queue,
+verbatim to `QUEUE-ARCHIVE.md` ("Inbox notes placed by E12 T2"), each with its place (the survey's
+§4 table and decision 30). Handed on: the town lane (E09 T74's question answered; the two coverage
+modules), the ai lane (decision 27; `AI-STUB-24`, `-25` re-pointed), the map-client lane
+(MCL-Q203's answer; decision 28's list of ids). The queue from 46.5 KB to about 9 KB.

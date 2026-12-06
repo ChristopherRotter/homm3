@@ -117,21 +117,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-#### ADV-Q70 — E12's cut (T2): the survey's twenty questions
-
-**Context.** E12 T1's survey (`docs/rules/surveys/E12-objects.md`, 2026-12-06) read every family of
-E12's scope: the quests (§1), the information objects and the four information spells (§2), the
-Sign, the Sanctuary and every class left (§3), the adventure inbox (§4, 45 notes) and the four
-performance notes (§5). Its §7 proposes four increments (the class rule with the Sign and the
-Sanctuary; the quests; the information objects; the computer's map rules and the close; about 26
-tasks), the smallest first. **Options and recommendations:** each of §6.4's twenty questions, with
-the recommended answer first: the cut's order and batch MOB-1's timing (rows 1 to 5: D-95, A-68,
-D-96, D-97, A-70); the quirk candidates A-68 (`exploit-fix`), A-69 and A-70 (`fix-optional`, faithful
-on); the disputes D-95, D-96, D-97 (the reading); Visions' and Disguise's views; the Sanctuary's
-owner test; the import's refusal of unknown classes (the Obelisk and the Grail listed blockers
-until E09 increment 8); the inbox's three user decisions (MCL-Q203; the original computer's own map
-rules; the map client's facts); the lifted reach's two fixes. **Blocked:** E12's increments (T2
-asks these with `AskUserQuestion` and writes E12's decisions from 10).
+(no open questions; next ADV-Q71, E12 increment 1's checkpoint at T5)
 
 ### Server lane (`SRV-Q<n>`)
 
