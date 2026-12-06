@@ -116,9 +116,9 @@ pub use recruit::{
 pub use ruleset::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, CreatureLevelDef,
     DefenderBonus, Dwelling, GarrisonRow, GarrisonWeekParams, Horde, MAX_CREATURE_LEVELS,
-    MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, Reveal, TownCompileError, TownDef,
-    TownOverride, TownPack, TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset,
-    VisitPrimary, WeekParams,
+    MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, Puzzle,
+    PuzzleParams, PuzzlePiece, Reveal, TownCompileError, TownDef, TownOverride, TownPack,
+    TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset, VisitPrimary, WeekParams,
 };
 pub use service::{
     BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, check_boat,
@@ -172,5 +172,6 @@ pub const TOWN_STATE_HASH_VERSION: u32 = 5;
 /// machine (TWN-TRD-001, design §102). v11 (E09 T66): the Mystic Pond's parameters, the roles
 /// `visit_primary`, `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover` and
 /// `necromancy` (TWN-HBL-001, design §122) and each building's original id (AI-Q46, E09
-/// decision 257).
-pub const TOWN_RULESET_HASH_VERSION: u32 = 11;
+/// decision 257). v12 (E09 T77a): the puzzle's parameters, each record's puzzle and the roles
+/// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142).
+pub const TOWN_RULESET_HASH_VERSION: u32 = 12;

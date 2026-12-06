@@ -481,6 +481,44 @@ fn the_hero_buildings_parse() {
 }
 
 #[test]
+fn the_travel_and_grail_parts_parse() {
+    // covers: TWN-HBL-002
+    // E09 T77a: the puzzle's parameters, the record's puzzle, increment 8's roles.
+    let part = compiled();
+    assert_eq!(
+        part.params().unwrap().puzzle,
+        PuzzleParams {
+            pieces: 48,
+            tile: 32,
+            view: [592, 544],
+            grail: [9, 8],
+        }
+    );
+    let record = vale(&part);
+    assert_eq!(record.puzzle.order.len(), 48);
+    assert_eq!(record.puzzle.order[..3], [0, 5, 10]);
+    assert_eq!(
+        record.puzzle.pieces[9],
+        PuzzlePiece {
+            x: 74,
+            y: 90,
+            width: 74,
+            height: 90,
+        }
+    );
+    let roles = |k: &str| building(record, k).roles;
+    assert!(roles("lookout").castle_gate && !roles("grail").castle_gate);
+    assert_eq!(
+        (roles("grail").owner_morale, roles("grail").owner_luck),
+        (Some(2), None)
+    );
+    assert_eq!(
+        (roles("pond").owner_morale, roles("pond").owner_luck),
+        (None, Some(1))
+    );
+}
+
+#[test]
 fn an_upgrade_and_a_parsed_pack_keep_what_they_say() {
     let manifest = h3_pack::parse_pack(h3_pack::SYNTHETIC_CORE)
         .unwrap()
@@ -556,6 +594,13 @@ fn the_parser_is_strict() {
         &VALE.replace("reveal = \"all\"", "reveal = \"some\"")
     ));
     assert!(syntax(&VALE.replace("reveal = 20", "reveal = 300")));
+    // The puzzle (E09 T77a): a record needs one, each rectangle four numbers, no other field.
+    assert!(syntax(&VALE.replace("[town.puzzle]", "[town.picture]")));
+    assert!(syntax(&VALE.replace("[0, 0, 74, 90]", "[0, 0, 74]")));
+    assert!(syntax(&VALE.replace("tile = 32,", "tile = 32, size = 1,")));
+    assert!(syntax(
+        &VALE.replace("castle_gate = true", "castle_gate = 1")
+    ));
     assert!(syntax(
         &VALE.replace("skill = \"power\"", "skill = \"speed\"")
     ));
@@ -891,6 +936,7 @@ fn the_original_packs_compile_with_every_faction() {
     assert!(building(conflux, "aurora_borealias").roles.grail);
     the_original_requirements_costs_and_shipyards(&sod, &core);
     the_original_growth_roles(&sod, &core);
+    the_original_travel_and_grail_parts(&roe, &sod, &core);
     // The growth's parameters (E09 T25a, design §38).
     assert_eq!(
         params.week,
@@ -1401,6 +1447,64 @@ fn the_original_hero_buildings(roe: &TownRuleset, sod: &TownRuleset, core: &Rule
             castle.building_by_key("lighthouse")
         )
     );
+}
+
+/// E09 T77a's harvest in the shipped packs (design §142; survey `E09-travel-grail.md` §5, §8.3):
+/// the Inferno's Castle Gate, the Colossus' morale and the Spirit Guardian's luck, nobody else's;
+/// the puzzle's parameters; every faction's puzzle, the Castle's first ranks the order's table's,
+/// every piece inside the shown view but five of the Conflux's, which reach 3 past its 592.
+fn the_original_travel_and_grail_parts(roe: &TownRuleset, sod: &TownRuleset, core: &Ruleset) {
+    // covers: TWN-HBL-002
+    let at = |role: fn(&BuildingRoles) -> Option<u8>| -> Vec<(String, String, u8)> {
+        sod.towns()
+            .iter()
+            .flat_map(|r| {
+                let faction = core.factions()[r.faction.index()].key.as_str().to_owned();
+                r.buildings.iter().filter_map(move |b| {
+                    role(&b.roles).map(|value| (faction.clone(), b.key.clone(), value))
+                })
+            })
+            .collect()
+    };
+    let one = |faction: &str, key: &str, value| vec![(faction.to_owned(), key.to_owned(), value)];
+    assert_eq!(
+        at(|r| r.castle_gate.then_some(1)),
+        one("base:inferno", "castle_gate", 1)
+    );
+    assert_eq!(at(|r| r.owner_morale), one("base:castle", "colossus", 2));
+    assert_eq!(
+        at(|r| r.owner_luck),
+        one("base:rampart", "spirit_guardian", 2)
+    );
+    let original = PuzzleParams {
+        pieces: 48,
+        tile: 32,
+        view: [592, 544],
+        grail: [9, 8],
+    };
+    assert_eq!(sod.params().unwrap().puzzle, original);
+    assert_eq!(roe.params().unwrap().puzzle, original);
+    assert!(roe.towns().iter().all(|r| r.puzzle.pieces.len() == 48));
+    let castle = sod
+        .town(core.faction_by_key("base:castle").unwrap())
+        .unwrap();
+    assert_eq!(castle.puzzle.order[..7], [2, 7, 47, 39, 4, 19, 45]);
+    assert_eq!(
+        castle.puzzle.pieces[0],
+        PuzzlePiece {
+            x: 0,
+            y: 0,
+            width: 178,
+            height: 179,
+        }
+    );
+    let conflux = core.faction_by_key("ab:conflux").unwrap();
+    for record in sod.towns() {
+        let right = record.puzzle.pieces.iter().map(|p| p.x + p.width);
+        let bottom = record.puzzle.pieces.iter().map(|p| p.y + p.height);
+        let wide = if record.faction == conflux { 595 } else { 592 };
+        assert_eq!((right.max(), bottom.max()), (Some(wide), Some(544)));
+    }
 }
 
 /// E09 T16b's harvest in the shipped packs (design §25): every closure inside its record, never

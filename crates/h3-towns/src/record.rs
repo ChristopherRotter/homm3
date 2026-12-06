@@ -317,6 +317,10 @@ mod tests {
             roe: true,
             tavern: vec![],
             guild: vec![],
+            puzzle: crate::Puzzle {
+                order: vec![],
+                pieces: vec![],
+            },
         }
     }
 

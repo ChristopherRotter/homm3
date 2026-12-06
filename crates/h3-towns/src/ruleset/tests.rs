@@ -240,6 +240,13 @@ fn params() -> TownParamsDef {
         transformer_dragons_into: key("t:archer"),
         pond_resources: vec![key("t:gold"), key("t:wood")],
         pond_amount: [1, 4],
+        // Two pieces in a view of two tiles by a tile and a half (E09 T77a).
+        puzzle: PuzzleParams {
+            pieces: 2,
+            tile: 32,
+            view: [64, 48],
+            grail: [1, 1],
+        },
     }
 }
 
@@ -416,6 +423,21 @@ fn town(faction: &str, creatures: &[(&str, Option<&str>)], moat: Moat) -> TownDe
         roe: true,
         tavern: vec![(key("t:knight"), 6), (key("t:shaman"), 5)],
         guild: vec![(key("t:bolt"), 60), (key("t:fly"), 40)],
+        // The second piece reaches the half-shown row's end (E09 T77a).
+        puzzle: Puzzle {
+            order: vec![1, 0],
+            pieces: vec![piece(0, 0, 32, 48), piece(32, 0, 32, 64)],
+        },
+    }
+}
+
+/// A puzzle piece's rectangle.
+fn piece(x: u16, y: u16, width: u16, height: u16) -> PuzzlePiece {
+    PuzzlePiece {
+        x,
+        y,
+        width,
+        height,
     }
 }
 
@@ -478,6 +500,12 @@ fn packs() -> Vec<TownPack> {
     });
     for b in keep.buildings.iter_mut().filter(|b| b.key == "silo") {
         b.roles.necromancy = Some(2000);
+        // Increment 8's roles (E09 T77a).
+        b.roles.castle_gate = true;
+        b.roles.owner_morale = Some(2);
+    }
+    for b in keep.buildings.iter_mut().filter(|b| b.key == "market") {
+        b.roles.owner_luck = Some(1);
     }
     let mut marsh = town(
         "u:marsh",
@@ -748,11 +776,11 @@ fn the_hash_is_pinned_and_follows_the_content() {
     let (_, again) = compiled();
     assert_eq!(part.content_hash(), again.content_hash());
     assert_eq!(part.content_hash(), hash_of(&part));
-    // The eleventh encoding (v11): pinned, so a change of what it covers bumps the version.
-    assert_eq!(part.content_hash(), 0x7cc2_3ead_5a57_2d98);
+    // The twelfth encoding (v12): pinned, so a change of what it covers bumps the version.
+    assert_eq!(part.content_hash(), 0x33f4_1b14_10b2_97e4);
     assert_eq!(
         TownRuleset::empty(&core).content_hash(),
-        0x14c1_8284_5e02_d06a
+        0x33ad_d7b0_76fc_020b
     );
     let mut changed = packs();
     changed[0].towns[0].buildings[2].name = "Hall".into();
@@ -937,6 +965,137 @@ fn the_hash_is_pinned_and_follows_the_content() {
         let other = TownRuleset::compile(&core, &changed).unwrap();
         assert_ne!(other.content_hash(), part.content_hash());
     }
+    // The twelfth (v12, E09 T77a): the puzzle's parameters, the records' puzzles, the roles
+    // `castle_gate`, `owner_morale` and `owner_luck`.
+    let changes: [fn(&mut Vec<TownPack>); 12] = [
+        |p| p[0].params.as_mut().unwrap().puzzle.tile = 33,
+        |p| p[0].params.as_mut().unwrap().puzzle.view = [64, 64],
+        |p| p[0].params.as_mut().unwrap().puzzle.grail = [0, 1],
+        |p| {
+            p[0].params.as_mut().unwrap().puzzle.pieces = 1;
+            for t in p.iter_mut().flat_map(|p| &mut p.towns) {
+                t.puzzle = Puzzle {
+                    order: vec![0],
+                    pieces: vec![piece(0, 0, 32, 32)],
+                };
+            }
+        },
+        |p| keep(p).puzzle.order.reverse(),
+        |p| keep(p).puzzle.pieces[0].x = 1,
+        |p| keep(p).puzzle.pieces[0].y = 1,
+        |p| keep(p).puzzle.pieces[0].width = 31,
+        |p| keep(p).puzzle.pieces[0].height = 47,
+        |p| keep_building(p, "silo").roles.castle_gate = false,
+        |p| keep_building(p, "silo").roles.owner_morale = Some(3),
+        |p| keep_building(p, "market").roles.owner_luck = None,
+    ];
+    for change in changes {
+        let mut changed = packs();
+        change(&mut changed);
+        let other = TownRuleset::compile(&core, &changed).unwrap();
+        assert_ne!(other.content_hash(), part.content_hash());
+    }
+}
+
+// covers: TWN-HBL-002
+#[test]
+fn the_travel_and_grail_parts_compile_as_given() {
+    let (core, part) = compiled();
+    let params = part.params().unwrap();
+    assert_eq!(
+        params.puzzle,
+        PuzzleParams {
+            pieces: 2,
+            tile: 32,
+            view: [64, 48],
+            grail: [1, 1],
+        }
+    );
+    // The view's tiles: each side in tiles, a tile shown in part counted.
+    assert_eq!(params.puzzle.tiles(), [2, 2]);
+    let original = PuzzleParams {
+        pieces: 48,
+        tile: 32,
+        view: [592, 544],
+        grail: [9, 8],
+    };
+    assert_eq!(original.tiles(), [19, 17]);
+    let record = part.town(core.faction_by_key("t:keep").unwrap()).unwrap();
+    assert_eq!(record.puzzle.order, [1, 0]);
+    assert_eq!(record.puzzle.pieces[1], piece(32, 0, 32, 64));
+    let roles = |k: &str| {
+        record
+            .building(record.building_by_key(k).unwrap())
+            .unwrap()
+            .roles
+    };
+    let (silo, market) = (roles("silo"), roles("market"));
+    assert!(silo.castle_gate && !market.castle_gate);
+    assert_eq!((silo.owner_morale, silo.owner_luck), (Some(2), None));
+    assert_eq!((market.owner_morale, market.owner_luck), (None, Some(1)));
+    // Not the siege's morale and luck.
+    assert_eq!((silo.morale, market.luck), (0, 0));
+    // Several buildings may give the owner's morale or luck: the largest is read.
+    let mut two = packs();
+    keep_building(&mut two, "school").roles.owner_morale = Some(3);
+    keep_building(&mut two, "school").roles.owner_luck = Some(3);
+    assert!(TownRuleset::compile(&core, &two).is_ok());
+}
+
+// covers: TWN-HBL-002
+#[test]
+fn the_travel_and_grail_parts_are_checked() {
+    use TownCompileError as E;
+    let param = |change: fn(&mut PuzzleParams)| {
+        refused(|p| change(&mut p[0].params.as_mut().unwrap().puzzle))
+    };
+    let pieces = E::InvalidParams("the puzzle's pieces are 1 to 64");
+    assert_eq!(param(|z| z.pieces = 0), pieces);
+    assert_eq!(param(|z| z.pieces = 65), pieces);
+    let sides = E::InvalidParams("the puzzle's tile and view are at least 1");
+    assert_eq!(param(|z| z.tile = 0), sides);
+    assert_eq!(param(|z| z.view = [0, 48]), sides);
+    assert_eq!(param(|z| z.view = [64, 0]), sides);
+    let grail = E::InvalidParams("the puzzle's Grail is not on a tile of the view");
+    assert_eq!(param(|z| z.grail = [2, 0]), grail);
+    assert_eq!(param(|z| z.grail = [0, 2]), grail);
+    // A record's order: a permutation of the pieces.
+    let order = town_error(
+        "t:keep",
+        "its puzzle's order is no permutation of the pieces",
+    );
+    let puzzle = |change: fn(&mut Puzzle)| refused(|p| change(&mut keep(p).puzzle));
+    assert_eq!(puzzle(|z| z.order = vec![1]), order);
+    assert_eq!(puzzle(|z| z.order = vec![1, 1]), order);
+    assert_eq!(puzzle(|z| z.order = vec![0, 2]), order);
+    assert_eq!(puzzle(|z| z.order.push(0)), order);
+    // Its rectangles: one a piece, none empty, each inside the view's tiles (64 by 64).
+    let inside = town_error(
+        "t:keep",
+        "its puzzle needs a rectangle a piece inside the view",
+    );
+    assert_eq!(puzzle(|z| z.pieces.truncate(1)), inside);
+    assert_eq!(puzzle(|z| z.pieces.push(piece(0, 0, 1, 1))), inside);
+    assert_eq!(puzzle(|z| z.pieces[0].width = 0), inside);
+    assert_eq!(puzzle(|z| z.pieces[0].height = 0), inside);
+    assert_eq!(puzzle(|z| z.pieces[1].x = 33), inside);
+    assert_eq!(puzzle(|z| z.pieces[1].y = 1), inside);
+    assert_eq!(
+        puzzle(|z| z.pieces[0] = piece(u16::MAX, 0, u16::MAX, 1)),
+        inside
+    );
+    // The roles' values and counts.
+    let silo =
+        |change: fn(&mut BuildingRoles)| refused(|p| change(&mut keep_building(p, "silo").roles));
+    let bonus = building_error("silo", "an owner's morale and luck are 1 to 3");
+    assert_eq!(silo(|r| r.owner_morale = Some(0)), bonus);
+    assert_eq!(silo(|r| r.owner_morale = Some(4)), bonus);
+    assert_eq!(silo(|r| r.owner_luck = Some(0)), bonus);
+    assert_eq!(silo(|r| r.owner_luck = Some(4)), bonus);
+    assert_eq!(
+        refused(|p| keep_building(p, "tavern").roles.castle_gate = true),
+        town_error("t:keep", "has more than one Castle Gate")
+    );
 }
 
 // covers: TWN-HBL-001

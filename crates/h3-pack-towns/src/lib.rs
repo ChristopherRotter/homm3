@@ -13,7 +13,9 @@
 //! the hire's price and the tavern weights since E09 T36; the guild weights, the roles `guild`,
 //! `library`, `aurora`, `mana_vortex` and the guild's parameters since E09 T46; the trades' roles,
 //! a building's `war_machine`, the trades' parameters and `[town_transformer]` since E09 T56;
-//! increment 7's roles, a building's `original_id` and the Mystic Pond's parameters since E09 T66)
+//! increment 7's roles, a building's `original_id` and the Mystic Pond's parameters since E09 T66;
+//! the roles `castle_gate`, `owner_morale` and `owner_luck`, the records' puzzles and the puzzle's
+//! parameters since E09 T77a)
 //!
 //! ```toml
 //! [town_params]                    # exactly one enabled pack gives them when any pack has a
@@ -68,6 +70,11 @@
 //!                                  # `pond` building draws from, in draw order, at least one,
 //!                                  # each once
 //! pond_amount = [1, 4]             # TWN-HBL-001: its amount's bounds, 1 <= least <= most
+//! puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }
+//!                                  # TWN-HBL-002 (E09 T77a): the puzzle map's pieces (1 to 64),
+//!                                  # a tile's side and the view's shown width and height (each
+//!                                  # >= 1; its tiles those it shows part of: 19 x 17), the
+//!                                  # Grail's tile in it from its origin, one of its tiles
 //!
 //! [town_visions]                   # optional, in any pack (E09 T8c2): creatures that give
 //! creatures = ["rogue"]            # their hero Visions at its expert level for the towns
@@ -96,6 +103,12 @@
 //!   [town.guild]                   # TWN-GLD-001 (E09 T46): core hero spell = its weight in the
 //!   magic_arrow = 30               # record's mage guild draw (1 to 10 000, a spell not given
 //!   haste = 25                     # 0), each spell once; no creature ability; no sum checked
+//!   [town.puzzle]                  # TWN-HBL-002 (E09 T77a): the faction's puzzle
+//!   order = [2, 7, 47, 39]         # the piece uncovered at each rank from 0, a permutation of
+//!                                  # the parameters' pieces
+//!   pieces = [[0, 0, 178, 179], [0, 22, 98, 169]] # by piece: left, top, width, height in the
+//!                                  # parameters' unit from the view's top-left, each >= 1 wide
+//!                                  # and high and inside the view's tiles
 //!   [[town.building]]              # every building of the faction, roles or not; at most 64
 //!   key = "town_hall"              # [a-z0-9_]+, unique within the record
 //!   name = "Town Hall"             # the name only (Q13)
@@ -162,6 +175,9 @@
 //! | `pond = true` | at most one building: the Mystic Pond's weekly draw (`pond_resources`, `pond_amount`; TWN-PND-001) | ever built |
 //! | `cover = radius` | at most one building, >= 1: the Cover of Darkness's daily hide (TWN-COV-001) | standing |
 //! | `necromancy = basis points` | 1 to 10 000, any number of buildings, summed: its owner's Necromancers raise more (the Necromancy Amplifier, the Soul Prison; TWN-NEC-001) | ever built |
+//! | `castle_gate = true` | at most one building: the Castle Gate (TWN-HBL-002, E09 T77a; the Inferno's 22) | standing (its source), ever built (a destination) |
+//! | `owner_morale = n` | 1 to 3, any number of buildings, the largest read: every hero of the town's owner (the Colossus; not the siege's `morale`) | ever built |
+//! | `owner_luck = n` | 1 to 3, as `owner_morale` (the Spirit Guardian; not the siege's `luck`) | ever built |
 //!
 //! Keys without a pack prefix name an entity of the file's own pack; core references (factions,
 //! creatures, resources, hero classes, spells, skills, artifacts) must lie in the pack's dependency closure.
@@ -175,8 +191,9 @@ use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_towns::{
     BuildingDef, BuildingRoles, CreatureLevelDef, DefenderBonus, Dwelling, GarrisonRow,
-    GarrisonWeekParams, Horde, Moat, PrimarySkill, Reveal, TownCompileError, TownDef, TownOverride,
-    TownPack, TownParamsDef, TownPatch, TownRuleset, VisitPrimary, WeekParams,
+    GarrisonWeekParams, Horde, Moat, PrimarySkill, Puzzle, PuzzleParams, PuzzlePiece, Reveal,
+    TownCompileError, TownDef, TownOverride, TownPack, TownParamsDef, TownPatch, TownRuleset,
+    VisitPrimary, WeekParams,
 };
 use serde::Deserialize;
 
@@ -293,6 +310,23 @@ struct ParamsDto {
     transformer_dragons_into: String,
     pond_resources: Vec<String>,
     pond_amount: [u8; 2],
+    puzzle: PuzzleParamsDto,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+struct PuzzleParamsDto {
+    pieces: u8,
+    tile: u16,
+    view: [u16; 2],
+    grail: [u8; 2],
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PuzzleDto {
+    order: Vec<u8>,
+    pieces: Vec<[u16; 4]>,
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -380,6 +414,7 @@ struct TownDto {
     tavern: BTreeMap<String, u8>,
     #[serde(default)]
     guild: BTreeMap<String, u16>,
+    puzzle: PuzzleDto,
     #[serde(default)]
     building: Vec<BuildingDto>,
 }
@@ -457,6 +492,10 @@ struct BuildingDto {
     pond: bool,
     cover: Option<u8>,
     necromancy: Option<u16>,
+    #[serde(default)]
+    castle_gate: bool,
+    owner_morale: Option<u8>,
+    owner_luck: Option<u8>,
     war_machine: Option<String>,
 }
 
@@ -620,6 +659,9 @@ fn building(pack: &str, b: BuildingDto) -> Result<BuildingDef, KeyError> {
             pond: b.pond,
             cover: b.cover,
             necromancy: b.necromancy,
+            castle_gate: b.castle_gate,
+            owner_morale: b.owner_morale,
+            owner_luck: b.owner_luck,
         },
         war_machine: b
             .war_machine
@@ -658,6 +700,20 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
         roe: t.roe,
         tavern: weights(pack, t.tavern)?,
         guild: weights(pack, t.guild)?,
+        puzzle: Puzzle {
+            order: t.puzzle.order,
+            pieces: t
+                .puzzle
+                .pieces
+                .into_iter()
+                .map(|[x, y, width, height]| PuzzlePiece {
+                    x,
+                    y,
+                    width,
+                    height,
+                })
+                .collect(),
+        },
     })
 }
 
@@ -714,6 +770,12 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
                 transformer_dragons_into: reference(pack, &p.transformer_dragons_into)?,
                 pond_resources: references(pack, &p.pond_resources)?,
                 pond_amount: p.pond_amount,
+                puzzle: PuzzleParams {
+                    pieces: p.puzzle.pieces,
+                    tile: p.puzzle.tile,
+                    view: p.puzzle.view,
+                    grail: p.puzzle.grail,
+                },
             })
         })
         .transpose()?;

@@ -5910,6 +5910,9 @@ to Conflux 8).
 | The level-2 dwelling | 0x5C0C60 | `cmp eax, 30` (`83 F8 1E`) after `random_between(1, 100)` in the standard set (`standard_dwelling_2_roll` 0x5C0C5B) |
 | `blacksmith_machine_creatures` | 0x642E90 | 1 a faction (E09 T56): the creature of the Blacksmith's war machine, 146, 147, 148, 148, 147, 146, 148, 147, 146 (Ballista 146, First Aid Tent 147, Ammo Cart 148); `blacksmith_war_machines` 0x6AA9F8, its artifacts, is in `.bss`, filled at start-up |
 | `skeleton_transformer_targets` | 0x6412FC | 145 (E09 T56): per creature 0 to 144 its target at the Skeleton Transformer, 68 (the Bone Dragon) for 26, 27, 82, 83, 110, 111 and 132 to 135, 56 (the Skeleton) for every other; 56 its own target, the only one |
+| `puzzle_faction_codes` | 0x681880 | 9 string addresses (E09 T77a): the code of a faction's puzzle pictures `puz%s%02d.pcx`, `cas` to `for`, then `Ele` |
+| `puzzle_piece_order` | 0x681F64 | 48 `i16` a faction (E09 T77a): the piece uncovered at each rank, a permutation of 0 to 47 for every faction |
+| `puzzle_piece_positions` | 0x6818A4 | 96 `i16` a faction (E09 T77a): the 48 pieces' lefts, then their tops, in screen pixels from the view's (8, 8); with the pictures' sizes each covers (8, 8) to (600, 552), the Conflux's to x 603 |
 
 **Layout facts.** The nine faction lists and the ten supersede lists each follow the one before
 without a gap (the common supersede list right after Conflux's faction list); the reader still

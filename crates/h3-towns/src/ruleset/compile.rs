@@ -18,8 +18,9 @@ use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, GarrisonRow,
-    MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, TownCompileError,
-    TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
+    MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
+    MAX_PUZZLE_PIECES, Puzzle, PuzzleParams, TownCompileError, TownDef, TownPack, TownParams,
+    TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -51,6 +52,8 @@ struct Entry {
     tavern: Vec<u8>,
     /// The guild weights by the core's spell index.
     guild: Vec<u16>,
+    /// The puzzle (checked against the parameters once they are known).
+    puzzle: Puzzle,
 }
 
 /// The pack being compiled: references resolve against the core within its dependency closure.
@@ -410,6 +413,7 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
     }
     let trades = trade_params(scope, def)?;
     let pond_resources = pond_resources(scope, def)?;
+    check_puzzle_params(&def.puzzle)?;
     Ok(TownParams {
         gold,
         hall_gold: def.hall_gold,
@@ -439,7 +443,70 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
         transformer_dragons: Vec::new(),
         pond_resources,
         pond_amount: def.pond_amount,
+        puzzle: def.puzzle,
     })
+}
+
+/// The puzzle map's parameters (TWN-HBL-002; E09 design §142): 1 to [`MAX_PUZZLE_PIECES`] pieces,
+/// a tile and the view's sides at least 1, the Grail on one of the view's tiles.
+// rule: TWN-HBL-002
+fn check_puzzle_params(p: &PuzzleParams) -> Result<()> {
+    if !(1..=MAX_PUZZLE_PIECES).contains(&p.pieces) {
+        return Err(TownCompileError::InvalidParams(
+            "the puzzle's pieces are 1 to 64",
+        ));
+    }
+    if p.tile == 0 || p.view.contains(&0) {
+        return Err(TownCompileError::InvalidParams(
+            "the puzzle's tile and view are at least 1",
+        ));
+    }
+    if p.grail
+        .iter()
+        .zip(p.tiles())
+        .any(|(&at, tiles)| u16::from(at) >= tiles)
+    {
+        return Err(TownCompileError::InvalidParams(
+            "the puzzle's Grail is not on a tile of the view",
+        ));
+    }
+    Ok(())
+}
+
+/// A record's puzzle against the parameters (TWN-HBL-002; E09 design §142): the order a
+/// permutation of the pieces, a rectangle a piece, each at least 1 wide and high and inside the
+/// view's tiles.
+// rule: TWN-HBL-002
+fn check_puzzle(params: &PuzzleParams, faction: &str, puzzle: &Puzzle) -> Result<()> {
+    let pieces = usize::from(params.pieces);
+    let mut seen = alloc::vec![false; pieces];
+    let permutation = puzzle.order.len() == pieces
+        && puzzle.order.iter().all(|&p| {
+            seen.get_mut(usize::from(p))
+                .is_some_and(|s| !core::mem::replace(s, true))
+        });
+    if !permutation {
+        return Err(invalid_town(
+            faction,
+            "its puzzle's order is no permutation of the pieces",
+        ));
+    }
+    let [columns, rows] = params
+        .tiles()
+        .map(|n| u32::from(n) * u32::from(params.tile));
+    let inside = |r: &super::PuzzlePiece| {
+        r.width > 0
+            && r.height > 0
+            && u32::from(r.x) + u32::from(r.width) <= columns
+            && u32::from(r.y) + u32::from(r.height) <= rows
+    };
+    if puzzle.pieces.len() != pieces || !puzzle.pieces.iter().all(inside) {
+        return Err(invalid_town(
+            faction,
+            "its puzzle needs a rectangle a piece inside the view",
+        ));
+    }
+    Ok(())
 }
 
 /// The Mystic Pond's parameters (TWN-HBL-001; E09 design §122): its resources of the core, at
@@ -644,6 +711,7 @@ fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<
         roe: def.roe,
         tavern,
         guild,
+        puzzle: def.puzzle.clone(),
     })
 }
 
@@ -702,6 +770,14 @@ fn check_building(
     }
     if !(-3..=3).contains(&roles.morale) || !(-3..=3).contains(&roles.luck) {
         return bad("morale and luck are -3 to 3");
+    }
+    // rule: TWN-HBL-002
+    if [roles.owner_morale, roles.owner_luck]
+        .iter()
+        .flatten()
+        .any(|n| !(1..=MAX_OWNER_BONUS).contains(n))
+    {
+        return bad("an owner's morale and luck are 1 to 3");
     }
     if roles
         .guild
@@ -950,7 +1026,8 @@ fn forbidden_cycle(forbidden: &[Option<BuildingId>], start: BuildingId) -> bool 
 /// one Aurora Borealis and one Mana Vortex (TWN-GLD-001); at most one Marketplace, Artifact
 /// Merchants, Freelancer's Guild, University and Transformer (TWN-TRD-001); at most one building
 /// visited once, Stables, Lighthouse, Treasury, Mystic Pond and Cover of Darkness (TWN-HBL-001;
-/// the Necromancy's buildings summed, any number).
+/// the Necromancy's buildings summed, any number); at most one Castle Gate (TWN-HBL-002; the
+/// owner's morale and luck any number, the largest read).
 fn check_roles(faction: &str, buildings: &[Building]) -> Result<()> {
     let count =
         |role: &dyn Fn(&BuildingRoles) -> bool| buildings.iter().filter(|b| role(&b.roles)).count();
@@ -1047,15 +1124,21 @@ fn check_roles(faction: &str, buildings: &[Building]) -> Result<()> {
              or Cover of Darkness",
         ));
     }
+    // rule: TWN-HBL-002
+    if count(&|r| r.castle_gate) > 1 {
+        return Err(invalid_town(faction, "has more than one Castle Gate"));
+    }
     Ok(())
 }
 
-/// The record with its demoted Capitol's building (the parameters' key, a hall-3 building) and
-/// its tavern weights, which must weigh something (the draw would have nothing to weigh).
+/// The record with its demoted Capitol's building (the parameters' key, a hall-3 building), its
+/// tavern weights, which must weigh something (the draw would have nothing to weigh), and its
+/// puzzle against the parameters'.
 fn finish(params: &TownParams, entry: Entry) -> Result<TownRecord> {
     if entry.tavern.iter().all(|&w| w == 0) {
         return Err(invalid_town(&entry.key, "the tavern weights sum to 0"));
     }
+    check_puzzle(&params.puzzle, &entry.key, &entry.puzzle)?;
     let capitol_demoted_to = entry
         .buildings
         .iter()
@@ -1079,5 +1162,6 @@ fn finish(params: &TownParams, entry: Entry) -> Result<TownRecord> {
         roe: entry.roe,
         tavern: entry.tavern,
         guild: entry.guild,
+        puzzle: entry.puzzle,
     })
 }

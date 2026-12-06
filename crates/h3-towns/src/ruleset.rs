@@ -42,6 +42,14 @@ pub const MAX_MERCHANTS_STOCK: usize = 8;
 /// share's cap, 10 000 (TWN-NEC-001; E09 design §130).
 pub const MAX_NECROMANCY_BASIS_POINTS: u16 = 10_000;
 
+/// The most pieces of a puzzle ([`PuzzleParams::pieces`]; TWN-HBL-002): the original's shown
+/// mask's two dwords (`puzzle_shown_mask` 0x6976E8; E09 design §142).
+pub const MAX_PUZZLE_PIECES: u8 = 64;
+
+/// The most a building's [`BuildingRoles::owner_morale`] or [`BuildingRoles::owner_luck`] gives
+/// (TWN-HBL-002): the top of the morale and luck scales (E09 design §142, §151).
+pub const MAX_OWNER_BONUS: u8 = 3;
+
 /// One pack's town definitions (its `towns.toml`), with the manifest of its core pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownPack {
@@ -172,6 +180,8 @@ pub struct TownParamsDef {
     /// The least and the most of the Pond's amount, `1 <= least <= most` (the original's 1 to 4,
     /// `new_day` 0x4C81A6).
     pub pond_amount: [u8; 2],
+    /// The puzzle map's pieces, view and Grail's place (TWN-HBL-002; E09 design §142).
+    pub puzzle: PuzzleParams,
 }
 
 /// The week's parameters (E09 design §38, §42): the chance of a creature's week and the bonus
@@ -240,6 +250,9 @@ pub struct TownDef {
     /// design §83: `SPTRAITS.TXT`'s town column of the faction), each spell once and 1 to 10 000;
     /// a spell not given weighs 0. No sum is checked (nothing reads it).
     pub guild: Vec<(ContentKey, u16)>,
+    /// The faction's puzzle (TWN-HBL-002; E09 design §142): the parameters' pieces, each inside
+    /// their view.
+    pub puzzle: Puzzle,
 }
 
 /// A level's creatures in a pack: the faction's creature of that level and its upgrade.
@@ -381,6 +394,17 @@ pub struct BuildingRoles {
     /// more (the Necromancy Amplifier's 1 000, the Soul Prison's 2 000; TWN-NEC-001): the only
     /// role of this increment several buildings of a record may have, summed; read ever built.
     pub necromancy: Option<u16>,
+    /// The Castle Gate (the Inferno's 22; TWN-HBL-002, E09 design §142, §145): the gate's source
+    /// while standing, a destination where ever built; at most one building of a record.
+    pub castle_gate: bool,
+    /// The morale every hero of the town's owner gains, 1 to [`MAX_OWNER_BONUS`] (the Castle's
+    /// Colossus, 26: 2; TWN-HBL-002, E09 design §142, §151): the game passes each player's largest
+    /// over its towns' ever-built sets to the hero model (E09 decision 297: not the siege's
+    /// [`BuildingRoles::morale`]); read ever built.
+    pub owner_morale: Option<u8>,
+    /// The luck every hero of the town's owner gains, as [`BuildingRoles::owner_morale`] (the
+    /// Rampart's Spirit Guardian, 26: 2); read ever built.
+    pub owner_luck: Option<u8>,
 }
 
 /// A building's primary skill gained once a hero ([`BuildingRoles::visit_primary`]).
@@ -398,6 +422,56 @@ impl BuildingRoles {
     pub fn visited_once(&self) -> bool {
         self.visit_primary.is_some() || self.visit_experience.is_some()
     }
+}
+
+/// The puzzle map's parameters (TWN-HBL-002; E09 design §142, §147): the pieces, the view and the
+/// Grail's place in it, in the unit of the pieces' rectangles (the original's pixels).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PuzzleParams {
+    /// The pieces of every record's puzzle, 1 to [`MAX_PUZZLE_PIECES`] (the original's 48,
+    /// `puzzle_pieces_draw` 0x52C6C0's ranks).
+    pub pieces: u8,
+    /// A tile's side, at least 1 (the original's 32).
+    pub tile: u16,
+    /// The view's shown width and height, each at least 1 (the original's 592 and 544 from the
+    /// screen's (8, 8): the rectangle `puzzle_map_show` 0x41A7F0 saves and dissolves, E09 T77a):
+    /// its tiles are those it shows part of ([`PuzzleParams::tiles`]).
+    pub view: [u16; 2],
+    /// The Grail's tile in the view from its origin, one of its tiles (the original's (9, 8),
+    /// `puzzle_origin` 0x4CEA70).
+    pub grail: [u8; 2],
+}
+
+impl PuzzleParams {
+    /// The view's columns and rows: its sides in tiles, a tile shown in part counted (the
+    /// original's 19 and 17, the last column half shown).
+    pub fn tiles(&self) -> [u16; 2] {
+        self.view.map(|side| side.div_ceil(self.tile.max(1)))
+    }
+}
+
+/// A piece's rectangle in the puzzle's view (TWN-HBL-002): from the view's top-left, in
+/// [`PuzzleParams::tile`]'s unit, inside the view's tiles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PuzzlePiece {
+    /// Its left.
+    pub x: u16,
+    /// Its top.
+    pub y: u16,
+    /// Its width, at least 1.
+    pub width: u16,
+    /// Its height, at least 1.
+    pub height: u16,
+}
+
+/// A record's puzzle (TWN-HBL-002; E09 design §142): the original's `puzzle_piece_order`
+/// 0x681F64 and `puzzle_piece_positions` 0x6818A4 with the pieces' pictures' sizes, harvested.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Puzzle {
+    /// The piece uncovered at each rank, from rank 0: a permutation of the parameters' pieces.
+    pub order: Vec<u8>,
+    /// Each piece's rectangle, by piece: the parameters' pieces.
+    pub pieces: Vec<PuzzlePiece>,
 }
 
 /// A dwelling's level and whether it is the upgraded one.
@@ -639,6 +713,8 @@ pub struct TownParams {
     pub pond_resources: Vec<ResourceId>,
     /// The least and the most of its amount, `1 <= least <= most` (TWN-HBL-001).
     pub pond_amount: [u8; 2],
+    /// The puzzle map's pieces, view and Grail's place (TWN-HBL-002).
+    pub puzzle: PuzzleParams,
 }
 
 /// A faction's compiled town record.
@@ -667,6 +743,8 @@ pub struct TownRecord {
     /// Per core spell (indexed by its [`SpellId`]) its weight in the record's mage guild draw
     /// (TWN-GLD-001); 0 for a spell the packs give none (every creature ability).
     pub guild: Vec<u16>,
+    /// The faction's puzzle (TWN-HBL-002): a player of the faction sees it.
+    pub puzzle: Puzzle,
 }
 
 impl TownRecord {
@@ -1255,7 +1333,8 @@ fn hash_option<T>(h: &mut StateHasher, value: Option<T>, write: impl FnOnce(&mut
 }
 
 impl CanonicalHash for TownRuleset {
-    /// Encoding v11 (E09 T66; v10, T56's, without the Mystic Pond's parameters, a building's
+    /// Encoding v12 (E09 T77a; v11, T66's, without the puzzle's parameters, the records' puzzles
+    /// and the roles `castle_gate`, `owner_morale` and `owner_luck`; v10, T56's, without the Mystic Pond's parameters, a building's
     /// original id and the roles `visit_primary`, `visit_experience`, `stables`, `lighthouse`,
     /// `treasury`, `pond`, `cover` and `necromancy`; v9, T46's, without the trades' parameters, the roles
     /// `marketplace`, `artifact_merchants`, `freelancers`, `university` and `transformer` and a
@@ -1278,7 +1357,8 @@ impl CanonicalHash for TownRuleset {
     /// each resource handle and amount), the boat's type, the University's skills (length, each
     /// handle), its price (length, each resource handle and amount), the Transformer's two
     /// targets' handles and its dragons (length, each handle), the Pond's resources (length, each
-    /// handle) and its amount's least and most); the records
+    /// handle) and its amount's least and most, the puzzle's pieces, tile, view's width and height
+    /// and the Grail's column and row); the records
     /// in faction order as
     /// their number and each one's faction handle, moat (0 absent, 1 harmless, 2 damaging),
     /// natural obstacles, the silo (length, each resource handle and amount), the creatures
@@ -1294,8 +1374,11 @@ impl CanonicalHash for TownRuleset {
     /// University, the Transformer, the visit's primary skill as an option of its index and
     /// amount, the visit's experience as an option, the Stables, the Lighthouse, the Treasury's
     /// percent as an option, the Pond, the Cover's radius as an option, the Necromancy's basis
-    /// points as an option), the war machine as an option of its handle), `roe`, the demoted Capitol's building, the tavern weights (length, each
-    /// weight by class index) and the guild weights (length, each weight by spell index). The
+    /// points as an option, the Castle Gate, the owner's morale and luck as options), the war
+    /// machine as an option of its handle), `roe`, the demoted Capitol's building, the tavern
+    /// weights (length, each weight by class index), the guild weights (length, each weight by
+    /// spell index) and the puzzle (the order's length and pieces, the rectangles' length and
+    /// each one's left, top, width and height). The
     /// core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(TOWN_RULESET_HASH_VERSION);
@@ -1362,6 +1445,11 @@ impl CanonicalHash for TownRuleset {
             h.write_len(p.pond_resources.len());
             p.pond_resources.iter().for_each(|r| r.hash_into(h));
             p.pond_amount.iter().for_each(|&n| h.write_u8(n));
+            let z = &p.puzzle;
+            h.write_u8(z.pieces);
+            h.write_u16(z.tile);
+            z.view.iter().for_each(|&n| h.write_u16(n));
+            z.grail.iter().for_each(|&n| h.write_u8(n));
         });
         h.write_len(self.towns.len());
         for t in &self.towns {
@@ -1402,6 +1490,14 @@ impl CanonicalHash for TownRuleset {
             t.tavern.iter().for_each(|&w| h.write_u8(w));
             h.write_len(t.guild.len());
             t.guild.iter().for_each(|&w| h.write_u16(w));
+            h.write_len(t.puzzle.order.len());
+            t.puzzle.order.iter().for_each(|&p| h.write_u8(p));
+            h.write_len(t.puzzle.pieces.len());
+            for r in &t.puzzle.pieces {
+                [r.x, r.y, r.width, r.height]
+                    .iter()
+                    .for_each(|&n| h.write_u16(n));
+            }
         }
     }
 }
@@ -1459,6 +1555,9 @@ fn hash_roles(h: &mut StateHasher, r: &BuildingRoles) {
     h.write_bool(r.pond);
     hash_option(h, r.cover, StateHasher::write_u8);
     hash_option(h, r.necromancy, StateHasher::write_u16);
+    h.write_bool(r.castle_gate);
+    hash_option(h, r.owner_morale, StateHasher::write_u8);
+    hash_option(h, r.owner_luck, StateHasher::write_u8);
 }
 
 #[cfg(test)]

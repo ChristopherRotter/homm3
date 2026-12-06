@@ -952,6 +952,9 @@ pub const KNOWN_BUILDS: &[KnownBuild] = &[KnownBuild {
         },
         blacksmith_machines: 0x0064_2E90,
         transformer_targets: 0x0064_12FC,
+        puzzle_codes: 0x0068_1880,
+        puzzle_order: 0x0068_1F64,
+        puzzle_positions: 0x0068_18A4,
     },
     bank_hexes_va: 0x0063_D0E0,
     rmg: RmgTables {

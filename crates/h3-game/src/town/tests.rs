@@ -268,6 +268,15 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
         roe: true,
         tavern: vec![(key("t:knight"), 1)],
         guild: vec![],
+        puzzle: h3_towns::Puzzle {
+            order: vec![0],
+            pieces: vec![h3_towns::PuzzlePiece {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            }],
+        },
     };
     let mut towns = vec![town.clone()];
     if elf {
@@ -319,6 +328,12 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
             transformer_dragons_into: key("t:gog"),
             pond_resources: vec![key("t:gold")],
             pond_amount: [1, 4],
+            puzzle: h3_towns::PuzzleParams {
+                pieces: 1,
+                tile: 32,
+                view: [32, 32],
+                grail: [0, 0],
+            },
         }),
         towns,
         ..TownPack::new(manifest())

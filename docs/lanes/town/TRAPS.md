@@ -82,6 +82,14 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   --no-fail-fast -p h3-protocol -p h3-server` (CI's test run stops at the first failing binary).
   A rehash too (E09 T68b): `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s checkpoint and
   final hash in its broken-replay cases and its record line.
+- **A change of the town part's hash moves only the goldens' `town_ruleset_hash` line** (E09
+  T77a): patch that header line in `fixtures/replays/adventure/` (169 files, one value) and run
+  `target/release/h3 adventure verify --root . fixtures/replays/adventure/*.toml
+  fixtures/replays/adventure/original/*.toml` (seconds; every checkpoint and final hash checked).
+  A re-record with `h3 adventure run`'s seed, profile and difficulty flags alone ends the games
+  early ("the game is over"): the headers' players and `endless` are not among those flags. The
+  bots' records hold no town hash. The new value: a throwaway test printing
+  `compile(&ORIGINAL_PACKS, "base:faithful")`'s `content_hash()` in `h3-pack-towns`.
 - **The scoped verify's clippy skips `h3-sim`** (E09 T27's CI: a one-element `for` in a town-map
   test): after a change there run `cargo clippy --workspace --all-targets -- -D warnings`.
 - **A hire dialog's creatures for the env come from `GameState::hire_stock`** (E09 T27): a new
