@@ -98,15 +98,32 @@ looks from the totals), and the looks as **a public table in the observation** (
 hash v47, map import v33; the adventure replays re-recorded; play reads them, the client's tables
 gone).
 
-#### E24 M6 T3b — the screen drawn and recorded as it opens
+#### E24 M6 T3b — the screen drawn and recorded as it opens (cut by the user at its start, 2026-12-06: T3b1, T3b2)
 
-- **Scope:** the screen drawn from the engine's view as it opens from the hero list's portrait
-  and a hero clicked on the map (`hero_screen_refresh` and `hero_screen_redraw_stats` read
-  whole): the portrait and name by the looks, the primary skills, morale and luck, experience and
-  spell points, specialty, the secondary skills, the army's bars (T1c's), the worn artifacts and
-  the backpack, the buttons' states; read, recorded and compared (the harness's `hero`).
+The user's choice at T3b's start: the still first (every item as the screen opens), then the
+mouse. The reading (`hero_screen_create` 0x4DE710, `hero_screen_refresh` 0x4E1A50 whole): design
+§6.6.
+
+##### E24 M6 T3b1 — the screen's still
+
+**Done** 2026-12-06 (the log's "M6 T3b1": nine recordings exact, the situations giving the
+Catapult and the experience; MCL-Q204, the engine's heroes lack the Catapult).
+
+##### E24 M6 T3b2 — the screen's mouse: the status line and the boxes
+
+- **Scope:** `hero_screen_proc` 0x4DD2D0's hover (the status line's text over each item:
+  `HeroScrn.txt`'s records, "View %s Info", "Select %s", "Exit Hero Screen", the formation's and
+  Tactics' texts, the kingdom's heroes, an empty slot; over nothing) and its presses that show a
+  box without changing the hero: a primary skill's, the specialty's, the experience's, the spell
+  points', morale's and luck's (with their reasons: `HeroFacts::morale_luck`, v108, as the
+  creature dialog's), a secondary skill's, a worn or carried artifact's description, the army's
+  creature dialog held by the right button (T1b1's); read, recorded (`h3map.py hero` with inputs,
+  as `army`'s) and compared. `HeroScrn.txt` is a new table: as a family (as T3b1's `hero-screen`
+  over JKTEXT) the client lane's pinned list stays as it is (TRAPS, "A new table in the common
+  catalogue").
 - **Acceptance:** its recordings exact; no client table for a fact it shows.
-- **Depends on:** T3a. **Status:** next.
+- **Depends on:** T3b1. **Status:** next (MCL-Q204 (a), the engine's Catapult, may come first:
+  the user's choice).
 
 #### E24 M6 T3c — the screen's actions and the screen in play
 
@@ -115,7 +132,7 @@ gone).
   hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
   start.
 - **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
-- **Depends on:** T3b. **Status:** waiting.
+- **Depends on:** T3b2. **Status:** waiting.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
