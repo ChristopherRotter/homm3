@@ -225,6 +225,40 @@ max = "ircbtns.def"
 recruit = "iBY6432.def"
 cancel = "iCN6432.def"
 
+[hero]
+picture = "heroscr4.pcx"
+picture_before = "heroscr3.pcx"
+name_font = "bigfont.fnt"
+level_font = "medfont.fnt"
+font = "smalfont.fnt"
+count_font = "Verd10B.fnt"
+font_palette = "game.pal"
+skills = "pskil42.def"
+primary_frames = [0, 1, 2, 5]
+experience_frame = 4
+mana_frame = 3
+slots = "twcrport.def"
+creature_frame = 2
+secondary = "secskill.def"
+artifacts = "artifact.def"
+lock = 145
+positions = [["base:head", 0]]
+morale = "imrlb.def"
+luck = "ilckb.def"
+specialty = "un44.def"
+crest = "crest58.def"
+list_frame = "hpsyyy.pcx"
+status = "HeroBar.pcx"
+split = "hsbtns9.def"
+quests = "hsbtns4.def"
+dismiss = "hsbtns2.def"
+exit = "hsbtns.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+loose = "hsbtns6.def"
+tight = "hsbtns7.def"
+tactics = "hsbtns8.def"
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]

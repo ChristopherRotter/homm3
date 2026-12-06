@@ -1167,3 +1167,62 @@ bar = { id = 559, at = [176, 279], size = [135, 16], def = "iGPCrDiv.def", track
 max = "ircbtns.def"
 recruit = "iBY6432.def"
 cancel = "iCN6432.def"
+
+# The hero screen (E24 M6 T3b1, docs/epics/E24-design-m6.md §6.6: `sub_4DE710`, the window
+# `hero_screen_show` 0x4E1800 builds, filled by `hero_screen_refresh` 0x4E1A50): its assets and
+# fonts; its items' places are the executable's (`h3_map_view::hero`). `positions`: each of the
+# 19 worn positions in the original's order (ArtSlots.txt: the screen's items 2 to 20) as the
+# rules' slot and its rank, as the map's import reads a hero's worn artifacts.
+[hero]
+picture = "heroscr4.pcx"
+picture_before = "heroscr3.pcx"
+name_font = "bigfont.fnt"
+level_font = "medfont.fnt"
+font = "smalfont.fnt"
+count_font = "Verd10B.fnt"
+font_palette = "game.pal"
+skills = "pskil42.def"
+primary_frames = [0, 1, 2, 5]
+experience_frame = 4
+mana_frame = 3
+slots = "twcrport.def"
+creature_frame = 2
+secondary = "secskill.def"
+artifacts = "artifact.def"
+lock = 145
+positions = [
+    ["base:head", 0],
+    ["base:shoulders", 0],
+    ["base:neck", 0],
+    ["base:right_hand", 0],
+    ["base:left_hand", 0],
+    ["base:torso", 0],
+    ["base:ring", 0],
+    ["base:ring", 1],
+    ["base:feet", 0],
+    ["base:misc", 0],
+    ["base:misc", 1],
+    ["base:misc", 2],
+    ["base:misc", 3],
+    ["base:war_machine_1", 0],
+    ["base:war_machine_2", 0],
+    ["base:war_machine_3", 0],
+    ["base:war_machine_4", 0],
+    ["base:spell_book", 0],
+    ["base:misc", 4],
+]
+morale = "imrlb.def"
+luck = "ilckb.def"
+specialty = "un44.def"
+crest = "crest58.def"
+list_frame = "hpsyyy.pcx"
+status = "HeroBar.pcx"
+split = "hsbtns9.def"
+quests = "hsbtns4.def"
+dismiss = "hsbtns2.def"
+exit = "hsbtns.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+loose = "hsbtns6.def"
+tight = "hsbtns7.def"
+tactics = "hsbtns8.def"

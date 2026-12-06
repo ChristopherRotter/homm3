@@ -960,6 +960,21 @@ pub struct HeroSpec {
     /// the harness's write after the load); none the type's.
     #[serde(default)]
     pub map_primary: Option<[u8; 4]>,
+    /// Its secondary skills as the map gives them, [skill, level 1 to 3] in the list's order
+    /// (E24 M6 T3b1: the hero screen's, the engine's start and the original's alike; `secondary`
+    /// is the harness's write after the load); empty the type's.
+    #[serde(default)]
+    pub map_secondary: Vec<[u8; 2]>,
+    /// Its backpack as the map gives it, the artifacts in order (E24 M6 T3b1); with it the map
+    /// gives the hero's artifacts whole, so the type's war machines and book stay off unless
+    /// [`Self::worn`] names them.
+    #[serde(default)]
+    pub backpack: Vec<u16>,
+    /// Its army in the tight formation as the map gives it (E24 M6 T3b1); the harness writes the
+    /// formation's bit into the original's hero too, which resets every placed hero to loose
+    /// (`ADV-QUIRK-8`, fixed in every profile: the engine keeps the map's).
+    #[serde(default)]
+    pub tight: bool,
 }
 
 /// An army as the writer takes it: [creature, count] by slot.
@@ -985,10 +1000,11 @@ impl HeroSpec {
         Ok(Some(army))
     }
 
-    /// Its worn artifacts (E24 M6 T1b1: [`Self::worn`]) and its spell book when it has spells
-    /// (E24 M4 T2d3: artifact 0 in slot 17); none for neither (the type's).
+    /// Its worn artifacts (E24 M6 T1b1: [`Self::worn`]), its spell book when it has spells
+    /// (E24 M4 T2d3: artifact 0 in slot 17) and its backpack (E24 M6 T3b1); none for none of
+    /// them (the type's).
     fn artifacts(&self) -> Result<Option<HeroArtifacts>, String> {
-        if self.spells.is_empty() && self.worn.is_empty() {
+        if self.spells.is_empty() && self.worn.is_empty() && self.backpack.is_empty() {
             return Ok(None);
         }
         let mut worn = [None; ARTIFACT_SLOTS];
@@ -1009,7 +1025,7 @@ impl HeroSpec {
         }
         Ok(Some(HeroArtifacts {
             worn,
-            backpack: Vec::new(),
+            backpack: self.backpack.clone(),
         }))
     }
 
@@ -1359,9 +1375,10 @@ impl Situation {
                 class: h.class,
                 name: h.name.clone(),
                 experience: h.experience,
-                skills: None,
+                skills: (!h.map_secondary.is_empty())
+                    .then(|| h.map_secondary.iter().map(|&[s, l]| (s, l)).collect()),
                 army: h.file_army()?,
-                tight_formation: false,
+                tight_formation: h.tight,
                 artifacts: h.artifacts()?,
                 spells: h.spell_bits()?,
                 primary: h.map_primary,

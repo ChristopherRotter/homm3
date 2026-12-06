@@ -933,6 +933,22 @@ box GENRLTXT 327 the client's then); (c) (b) behind the faithful profile alone. 
 (a)**: the test guards a backpack the purchase never uses, and no recording reaches 64 artifacts;
 noted in the adventure lane's inbox for its quirks ledger. Blocks nothing.
 
+#### MCL-Q204 — Every hero's Catapult is missing from the engine's heroes (E24 M6 T3b1, recordings)
+
+The hero screen draws position 16 (the fourth war machine's) from the engine's worn artifacts
+(design-m6 §6.6). In the original every hero wears the Catapult there: the type's own artifacts
+(`hero-knight`'s Orrin) and a map's customised artifacts without it (`hero-backpack`) alike (seven
+of T3b1's first recordings, 850 pixels each where the engine's hero showed nothing). The engine gives none
+(the base pack's `catapult` artifact is `pending: E08-E10`; a map's Catapult it keeps, so T3b1's
+situations give it in the map and match). It is a fact of the hero (the screen, the artifacts'
+moves that never move it, HER-ART-005, the Altar that keeps it), not the client's to draw.
+Options: (a) the engine gives every new hero the Catapult at its position (GAM-HER-001 amended,
+the adventure lane's, with a state hash bump and the replays re-recorded: `cross-lane` from this
+sub-lane with the user's consent, as T3a's facts); (b) the view or the client adds it (a fact the
+engine does not hold: refused by the facts audit's rule); (c) leave it, the screen showing the
+engine's hero. **Recommended (a)**, as a task of its own before T3c (the screen's moves meet the
+Catapult); until then the situations give it. Blocks nothing in T3b.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

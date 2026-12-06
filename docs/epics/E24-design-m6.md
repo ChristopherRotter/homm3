@@ -485,3 +485,80 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   the folded details'. The tables' `artifact_skills` and `[map.level_up]`'s morale and luck stay
   for the test tooling alone (situations, `Ask::of`, recordings, records played without a host);
   `finds::max_mana` too (play never reaches it: a Magic Spring's facts are the record's).
+
+## 6.6 The hero screen drawn as it opens (M6 T3b1, read 2026-12-06)
+
+The hero screen (`hero_screen_show` 0x4E1800) as it opens from the hero list's portrait or an own
+hero clicked on the map. Read whole at T3b1: its window `hero_screen_create` 0x4DE710 (11 KB; its
+138 items tabled by one reader sub-agent), `hero_screen_refresh` 0x4E1A50 with its four helpers
+(`hero_screen_list_slot` 0x4E1600, `hero_screen_army` 0x4D97F0, `hero_screen_worn` 0x4DAF90,
+`hero_screen_backpack` 0x4DB1F0), `hero_screen_redraw_stats` 0x4E16D0, and the labels' path
+(`dialog_static_texts_load` 0x5FF960 fills the table 0x68C710 from `jktext.txt`,
+`dialog_static_texts_set` 0x5FFA30 gives kind 6's to items 103 to 111). The procedure's hover and
+clicks (`hero_screen_proc` 0x4DD2D0) are T3b2's and T3c's.
+
+- **The window** at **(64, 7)**, 672 × 586, flags 0x12 (a shadow), vtable 0x63EAE8, kept in
+  0x698A78. Every place, size, font, colour, alignment and frame is a literal of the constructor;
+  its one branch is the map's kind: before SoD `heroscr3.pcx` and no fifth misc position (items 20
+  and 39), 136 items in place of 138. The items in order (`h3_map_view::hero::layout` builds them
+  so): the background (0), the name (1, `bigfont`, colour 7, centred), "Level %d %s" (140,
+  `medfont`), the portrait (45, 58 × 64), the labels 103 to 111 (the four primary skills' colour
+  7 centred, the rest colour 1 left), the primary skills' numbers (46 to 49), the army's pictures
+  (54 to 60, `twcrport.def`) and counts (61 to 67, `Verd10B.fnt`, right), the primary skills'
+  pictures (50 to 53, `pskil42.def` frames 0, 1, 2, 5), the army's selection frames (68 to 74,
+  frame 1), the secondary skills' pictures (79 to 86, `secskill.def`) with their lower lines (87
+  to 94: rows 300, **347**, 395, 443) and upper lines (95 to 102), the layer under each worn
+  position (21 to 39) then the positions themselves (2 to 20, `artifact.def`, the original's
+  order: head (444, 22), shoulders (503, 234), neck (444, 72), right hand (318, 61), left hand
+  (497, 176), torso (444, 123), right ring (366, 61), left ring (545, 176), feet (450, 287), misc
+  1 to 4 (318, 135; 334, 185; 350, 236; 366, 287), the four machines (499, 22; 545, 22; 545, 68;
+  545, 114), the book (545, 303), misc 5 (316, 287)), the backpack (40 to 44, x 338 + 46k, y
+  357), morale (116, `imrlb.def`) and luck (117, `ilckb.def`), the specialty (118, `un44.def`),
+  the experience's and spell points' pictures (119, 120: `pskil42.def` frames 4, 3), the crest
+  (141, `crest58.def`), the kingdom's heroes (130 to 137, 48 × 32 at (611, 87 + 54k)) and their
+  frame (138, `hpsyyy.pcx`), `HeroBar.pcx` (114) and the status line (115), the specialty's name
+  (139), the experience (112) and the spell points (113), then the buttons: Split (127,
+  `hsbtns9.def`), Quest Log (128, `hsbtns4.def`, Q), Dismiss (129, `hsbtns2.def`, D), Exit (30720,
+  `hsbtns.def`, Enter and Esc), the backpack's arrows (77, 78: `hsbtns3.def`, `hsbtns5.def`), Loose
+  (122, `hsbtns6.def`, L), Tight (124, `hsbtns7.def`, T), Tactics (126, `hsbtns8.def`, B).
+- **The refresh** (0x4E1A50): the background in the viewing player's colours; the name; the
+  level line by GENRLTXT 343 with the class's name (a Gem in campaign 15 "Sorceress", GENRLTXT 736:
+  no campaigns here); the kingdom's list (hidden on the view-only screen); every army selection
+  frame hidden; Dismiss (below); the large portrait; the stats' redraw; the specialty's frame (the
+  hero type) and HeroSpec's short name; the experience by `%d`; Loose or Tight selected by bit 0 of
+  +0x48; Tactics enabled when the hero knows Tactics, selected by bit 1; the spell points by
+  `%d/%d` with the most Knowledge × 10 × (1 + Intelligence's factor) (the engine's
+  `HeroFacts::mana_max`, HER-MAN-001); the crest the owner's colour; the army (a stack's frame its
+  creature + 2 and its count, an empty slot's picture and count hidden); the secondary skills in
+  the hero's order (frame 3 × the skill + the level + 2, the level's name above the skill's, the
+  places past them hidden); each worn position (its artifact's frame; an empty one hidden unless a
+  worn combination locks its slot: the slot's locks fill its highest-numbered empty positions,
+  frame 145); the backpack's first five, both arrows enabled only past five; Split disabled.
+  **The stats** (0x4E16D0): each primary skill shown 99 above 99, itself above 0, else 0 for
+  Attack and Defense and 1 for Power and Knowledge; morale and luck frame 3 plus the hero's own
+  held to −3..3 (the army's alignments do not count: `hero-extremes`' four towns and the undead
+  show 0 in both games).
+- **Dismiss** (0x4E1A56 to 0x4E1C2B): disabled for the scenario's lost hero
+  (`hero_mission_critical`: `Conditions::loss`), a town's visitor shown on its entrance, the
+  player's one hero with no town, the screen from the town or a tavern (`hero_screen_no_dismiss`)
+  and the view-only screen. Ours takes the first three (the visitor the host's to tell); the last
+  two are M7's and T3c's.
+- **The kingdom's heroes** (0x4E1600): the player's heroes from the list's top (the window's
+  +0x60, 0: at most eight heroes) in the hero list's order, each by its small portrait; the frame
+  over the shown hero's row (moved by 0x200/0x35). Ours: the viewer's heroes on the map in the
+  kingdom list's order (`engine::panels`': the view's `hero_list`, at a new game the types'
+  order), so both games number a situation's heroes alike.
+- **Ours** (*provisional*, the agent's): `h3_map_view::hero` (`of` from the engine's view: the
+  details, facts, army, formation and tactics, the looks, the rules' classes and artifact slots,
+  the catalogue's families `hero`, `hero-class`, `hero-specialty`, `secondary-skill`,
+  `skill-level` and the new `hero-screen` over JKTEXT's records 1 to 9; `layout` the items with the
+  refresh's states); the layout's `[hero]` names each of the 19 positions by the rules' slot and
+  rank (the import's own order, `h3_map::import::codes::WORN`), which the rules turn into the
+  engine's position (the engine numbers misc 5 before the machines and the book, ADR-0013 point
+  1); an artifact's frame its handle (the packs list the artifacts in the original's order).
+- **Recorded** (`h3map.py hero`, `clients/map/hero/set.toml`): the situations give each hero its
+  experience (a new game draws it: Orrin's 46 against the engine's 66) and **the Catapult at
+  position 16 in the map** (MCL-Q204: the original gives every hero one, a map's artifacts or
+  not; the engine's heroes have none); a tight hero is tight in the original by the harness's
+  write (`tight`: ADV-QUIRK-8, the original resets every placed hero to loose, fixed in every
+  profile). The pointer parked off the screen leaves the status line empty in both.
