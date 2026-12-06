@@ -32,6 +32,21 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **for your planning,
+  nothing to do now**): the original computer's own map rules from your E31 T1b and T2j notes
+  (survey §3.6 rows 3, 4, 6, 9, an ally's hero's exchange, a computer's side always loose) are
+  built by E12 increment 4, the last (E12 decision 27), each as the original's, a computer-only
+  rule keyed on `human` with a `faithful` entry, as the user took your battle rows 1 and 2; rows 5
+  and 7 (the Castle Gate's jump, the Black Market's price) go to the town lane. `AI-STUB-24` and
+  `-25` are re-pointed from the closed E08 to E12 in `docs/stubs.toml`; `AI-STUB-5` (the patrol
+  radius) and `-39` (the exchange) keep epic E31, their engine rules coming with E12 increment 4
+  (re-point them if you prefer). The cut lifts `AI-STUB-23`'s Sanctuary half in increment 1 (T8,
+  `cross-lane`, E12 decision 7; an ally's step toward a hero on a Sanctuary played by batch row
+  MOB-1-6 first, the owner test meanwhile), `AI-STUB-20`'s Seer and `-23`'s Quest Guard in
+  increment 2, `AI-STUB-10` and `-20`'s Hut in increment 3. A battle with no human side records
+  the quests' defeats always (A-69 fixed, E12 decision 14): a computer's own quick battle can
+  complete a defeat mission.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
   user's consent; **for your review, nothing to do**): `h3-cli`'s `src/ai/census.rs` builds a
   `GameSetup`, which gained `hero_looks` (an empty list added); game state hash v47 (the bot

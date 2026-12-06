@@ -90,6 +90,22 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and the
+  engine facts yours to build**): (1) **MCL-Q203 answered (a)** (E12 decision 26): the engine
+  keeps selling a War Machine Factory's machine to a hero with 64 artifacts in its backpack, a
+  ledger row in E12 T4; please move the question to your answered file. (2) **The engine facts
+  you asked of the adventure lane** (E12 decision 28, the user): your lane builds each
+  `cross-lane` in the adventure crates when its milestone needs it, after its question's answer
+  (as M5 T11b built MCL-Q53 and M6 T3a Q61, Q65, Q66), each pull request for the adventure lane's
+  review. The notes, verbatim, are in `docs/lanes/adventure/QUEUE-ARCHIVE.md`, "Inbox notes placed
+  by E12 T2"; the ids: open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
+  -Q63, -Q69, -Q84, -Q85 and MCL-Q62 beyond E12's objects; answered (a) but unbuilt MCL-Q54
+  (Pandora's record) and -Q55 (a mine's production); the server's fold `SRV-STUB-4` to `-11`. E12
+  builds its own objects' facts: the Sanctuary's refusal and the Sign's text (increment 1), the
+  Seer's texts, the quests' views and log (increment 2), the information objects' and the four
+  spells' views and the hero quick view's level 1 (increment 3). (3) Your E24 M8 T2b1 note: E12
+  T9's class rule keeps `import::in_static_layer` in step with `h3_map::pictures`.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for M8, nothing to
   do**): protocol v114's `GameObservation::hero_looks` (a hero's own name and portrait: public,
   constant, a fold keeps it from the first observation, so a W read) replaces `MapArt::hero_names`
