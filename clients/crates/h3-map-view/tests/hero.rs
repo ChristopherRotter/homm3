@@ -437,6 +437,10 @@ fn it_refuses_what_it_cannot_show() {
         }),
         None
     );
+    // A creature whose key the client's tables lack.
+    let mut unknown = manifest.clone();
+    unknown.keys.creatures[0] = "base:nobody".into();
+    assert_eq!(screen_of(&view, &unknown, ranger), None);
     // An owner the view's players lack.
     assert_eq!(
         with(&|v| {

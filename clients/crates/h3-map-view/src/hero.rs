@@ -340,12 +340,11 @@ fn engine_positions(sources: &Sources<'_>, positions: &[(String, u8)]) -> Option
         .iter()
         .map(|(key, rank)| {
             let slot = usize::from(core.artifact_slot_by_key(key)?.raw());
-            let first: usize = slots
-                .get(..slot)?
-                .iter()
-                .map(|s| usize::from(s.count))
-                .sum();
-            (*rank < slots.get(slot)?.count).then_some(first + usize::from(*rank))
+            let first: usize = slots.iter().take(slot).map(|s| usize::from(s.count)).sum();
+            slots
+                .get(slot)
+                .filter(|s| *rank < s.count)
+                .map(|_| first + usize::from(*rank))
         })
         .collect()
 }
