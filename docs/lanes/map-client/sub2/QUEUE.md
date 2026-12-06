@@ -50,6 +50,11 @@ done (the log's "M7 T3b1", design §7.22).
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3b2a; **for your harness, a failing check on
+  `master`**): `python3 -m unittest test_h3map` from `clients/capture/` fails
+  `TownSequences.test_every_sequence_passes_its_checks` on `master` (9890e4c) as on this branch:
+  `castle-visit`'s situation has no town still (`None != [20, 20]`). Nothing of M6's touches it.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
   screen, when you draw a hero's name or portrait**): protocol v114's
   `GameObservation::hero_looks` (`HeroLooks::of(hero, hero_type)`: the map's own name and

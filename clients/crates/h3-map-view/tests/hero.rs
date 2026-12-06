@@ -89,7 +89,11 @@ fn catalogue() -> Catalogue {
     let mut creatures = String::new();
     for n in 0..150 {
         let comma = if n == 0 { "" } else { ", " };
-        write!(creatures, r#"{comma}"{n}_one": "one {n}", "{n}_other": "many {n}""#).unwrap();
+        write!(
+            creatures,
+            r#"{comma}"{n}_one": "one {n}", "{n}_other": "many {n}""#
+        )
+        .unwrap();
     }
     let json = format!(
         r#"{{ {families} "creature": {{ {creatures} }},
@@ -675,10 +679,7 @@ fn the_status_line_names_each_item_as_the_hover_does() {
             [hero::LABELS + 5, hero::EXPERIENCE, hero::EXPERIENCE_ICON],
             "experience",
         ),
-        (
-            [hero::LABELS + 6, hero::MANA_TEXT, hero::MANA_ICON],
-            "mana",
-        ),
+        ([hero::LABELS + 6, hero::MANA_TEXT, hero::MANA_ICON], "mana"),
     ] {
         for id in ids {
             assert_eq!(hint(&screen, id), text, "item {id}");

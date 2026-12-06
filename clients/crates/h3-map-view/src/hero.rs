@@ -1022,7 +1022,10 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
         PORTRAIT => texts.text(HINT_PORTRAIT, &hero()),
         PRIMARY_ICONS..ARMY => texts.text(
             HINT_PRIMARY,
-            &Args::new().text("skill", &named(format!("primary-skill.{}", at(PRIMARY_ICONS)))),
+            &Args::new().text(
+                "skill",
+                &named(format!("primary-skill.{}", at(PRIMARY_ICONS))),
+            ),
         ),
         FRAMES..=LAST_FRAME => match screen.names.get(at(FRAMES)).cloned().flatten() {
             Some(name) => texts.text(HINT_SELECT, &Args::new().text("creature", &name)),
@@ -1046,18 +1049,8 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
         LUCK => context(HINT_LUCK, sign(screen.luck)),
         LOOSE => context(HINT_FORMATION, "loose"),
         TIGHT => context(HINT_FORMATION, "tight"),
-        TACTICS => context(
-            HINT_TACTICS,
-            if screen.tactics {
-                "on"
-            } else {
-                "off"
-            },
-        ),
-        SPLIT => texts.text(
-            HINT_SPLIT,
-            &Args::new().text("creature", &plain(CREATURES)),
-        ),
+        TACTICS => context(HINT_TACTICS, if screen.tactics { "on" } else { "off" }),
+        SPLIT => texts.text(HINT_SPLIT, &Args::new().text("creature", &plain(CREATURES))),
         QUESTS => plain(HINT_QUESTS),
         DISMISS => texts.text(HINT_DISMISS, &hero()),
         EXIT => plain(HINT_EXIT),

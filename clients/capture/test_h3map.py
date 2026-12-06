@@ -772,10 +772,21 @@ class HeroScreens(unittest.TestCase):
     def test_an_entry_s_refusals(self):
         base = 'id = "a"\nsituation = "s"\n'
         self.assertEqual(self.entries(f'[[screen]]\n{base}open = "list"\n')[0]["open"], "list")
-        for rest, why in [("other = 1\n", "unknown"), ('open = "town"\n', "`open`")]:
+        for rest, why in [("other = 1\n", "unknown"), ('open = "town"\n', "`open`"),
+                          ('inputs = ["click:1,2"]\n', "no input"),
+                          ('inputs = ["hover:1"]\n', "no input"),
+                          ('pointer = "away"\n', "`pointer`")]:
             with self.assertRaises(ValueError) as refused:
                 self.entries(f"[[screen]]\n{base}{rest}")
             self.assertIn(why, str(refused.exception))
+
+    def test_the_inputs_points_and_the_kept_pointer(self):
+        # E24 M6 T3b2a: a point from the screen's corner (64, 7); the pointer kept at the last.
+        self.assertEqual(h3map.hero_point("hover:10,20"), (74, 27))
+        kept = {"inputs": ["hover:1,2", "hover:10,20"], "pointer": "keep"}
+        self.assertEqual(h3map.hero_pointer(kept), (74, 27))
+        self.assertIsNone(h3map.hero_pointer({**kept, "pointer": "park"}))
+        self.assertIsNone(h3map.hero_pointer({"pointer": "keep"}))
 
     def test_the_digests_written_read_back(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):
