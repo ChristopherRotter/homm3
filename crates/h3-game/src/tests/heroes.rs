@@ -223,7 +223,8 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
     };
     // Blue's Sage named on its body, its portrait its disposed type's; the Gunner's type a name
     // and a portrait, nothing of its own; an empty look of Orrin's type left out; a prisoner of
-    // the Gunner's type with a portrait of its own.
+    // the Gunner's type with a portrait of its own; red's Orrin a portrait of its own alone.
+    setup.heroes[0].details.look = look(None, Some(3));
     setup.heroes[1].hero_type = Some(SAGE);
     setup.heroes[1].details.look = look(Some("Ser Bob"), None);
     setup.hero_looks = vec![
@@ -245,6 +246,7 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
                 (GUNNER, look(Some("Gunnar"), Some(77))),
             ],
             heroes: vec![
+                (HeroId::new(0), look(None, Some(3))),
                 (ONE, look(Some("Ser Bob"), None)),
                 (prisoner, look(None, Some(9))),
             ],
@@ -252,7 +254,8 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
     );
     assert_eq!(looks.of(ONE, SAGE), look(Some("Ser Bob"), Some(5)));
     assert_eq!(looks.of(prisoner, GUNNER), look(Some("Gunnar"), Some(9)));
-    assert_eq!(looks.of(HeroId::new(0), ORRIN), HeroLook::default());
+    assert_eq!(looks.of(HeroId::new(0), ORRIN), look(None, Some(3)));
+    assert_eq!(looks.of(HeroId::new(8), ORRIN), HeroLook::default());
     assert_eq!(
         looks.of(HeroId::new(9), GUNNER),
         look(Some("Gunnar"), Some(77))

@@ -1870,6 +1870,24 @@ fn looks_back(l: &HeroLooks) -> h3_game::HeroLooks {
     }
 }
 
+// covers: GAM-HER-006
+#[test]
+fn a_heros_look_on_the_wire_is_its_own_over_its_types() {
+    let looks = observation(&every_game_part(None, MonthKind::Normal)).hero_looks;
+    let look = |name: Option<&str>, portrait| HeroLook {
+        name: name.map(std::string::String::from),
+        portrait,
+    };
+    // Hero 5 of type 3: its own name and portrait; hero 4 of type 3: its own portrait over the
+    // type's name; hero 4 of type 150: the type's name alone; hero 6 of type 3: the type's; hero
+    // 6 of type 7: none.
+    assert_eq!(looks.of(5, 3), look(Some("Lord Haart II"), Some(155)));
+    assert_eq!(looks.of(4, 3), look(Some("Ser Pent"), Some(0)));
+    assert_eq!(looks.of(4, 150), look(Some("Ölaf"), Some(0)));
+    assert_eq!(looks.of(6, 3), look(Some("Ser Pent"), Some(17)));
+    assert_eq!(looks.of(6, 7), HeroLook::default());
+}
+
 /// The heroes' looks with every field present and absent (v113, GAM-HER-006).
 fn looks() -> h3_game::HeroLooks {
     let look = |name: Option<&str>, portrait| h3_game::HeroLook {
