@@ -1813,9 +1813,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     decision 280; T-36 observed by batch TWN-8's TWN-8-7, E09 T75: offered at 1 of every
     resource, sold for 1 gold, the stock unchanged). **The derived values** gain **the Colossus'
     and the Spirit Guardian's** (TWN-GRB-002; call 11; CLT-Q40): a player's morale bonus is the
-    largest `morale` amount over its towns' ever-built sets (2 with one or more Castles with 26:
+    largest `owner_morale` amount over its towns' ever-built sets (2 with one or more Castles with 26:
     once, TD-47, confirmed by batch TWN-8's TWN-8-8: +2 morale and +2 luck with two of each, once
-    per hero), its luck bonus the same with `luck`; a neutral town gives nobody, an ally's
+    per hero), its luck bonus the same with `owner_luck`; a neutral town gives nobody, an ally's
     nothing; passed to the hero model's morale and luck (ADR-0013 point 2) for every hero of the
     player, anywhere, labelled `EffectSource::Building { faction, index }` of the first such town
     in `TownId` order; the original's earlier exits (the Hourglass of the Evil Hour, a no-luck
