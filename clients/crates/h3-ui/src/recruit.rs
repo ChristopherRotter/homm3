@@ -31,7 +31,8 @@
 //!   end).
 //! - **A card pressed** (0x550F4D to 0x5511E3): another card than the one selected is selected,
 //!   the amount 0, the bar reset; the selected card's left press or any card's right press asks
-//!   the creature's dialog ([`Answer::Creature`], the host's: `sub_5F4210`, not built here).
+//!   the creature's dialog ([`Answer::Creature`], the host's: `creature_type_dialog_create`
+//!   0x5F4210, `crate::stats::Form::Type`).
 //! - **The bar** (0x54E800): its value the amount, then the selection. **The edit** sends 0x200/0xC
 //!   after every key it takes and at a press on it (as the split dialog's, design §6.2): its text
 //!   `atoi`'d, held to [0, most], the bar set to it, the selection. **Max** (532, 0x550E40): the
@@ -39,7 +40,9 @@
 //! - **The status line** over another item than the one the mouse was last over: Max's, Recruit's
 //!   and Cancel's hints (`Help.txt` 553 to 555, the pairs at 0x6A7558), else none.
 //! - **Recruit** (30722) and **Cancel** (30721) answer their host ([`Answer::Recruit`],
-//!   [`Answer::Cancel`]): the purchase, its no-room box and the close are the host's (T2b).
+//!   [`Answer::Cancel`]): the purchase, its no-room box and the close are the host's (E24 M6
+//!   T2b, the purchase read 0x550AF2 to 0x550E1B); after a purchase a dialog of several
+//!   creatures stays open, given what it shows again ([`Open::again`]).
 
 use alloc::format;
 use alloc::string::String;
@@ -418,8 +421,9 @@ pub enum Answer {
     Nothing,
     /// Something shown changed: draw it again.
     Changed,
-    /// Recruit clicked (30722): the card selected and the amount (0 when none was set: the
-    /// original's close with one card, 0x550B04).
+    /// Recruit clicked (30722): the card selected and the amount (never 0: Recruit is disabled
+    /// without one and takes no key then, recorded at E24 M6 T2b; the original's close of a
+    /// source of one creature with none, 0x550B04, is reached by nothing).
     Recruit {
         /// The card selected.
         card: usize,
@@ -428,8 +432,8 @@ pub enum Answer {
     },
     /// Cancel clicked (30721).
     Cancel,
-    /// A card's creature dialog asked (`sub_5F4210` at (119, 32)): the selected card's left press
-    /// (run modal) or any card's right press (held).
+    /// A card's creature dialog asked (`creature_type_dialog_create` 0x5F4210 at (119, 32)): the
+    /// selected card's left press (run modal) or any card's right press (held).
     Creature {
         /// The card.
         card: usize,
@@ -520,6 +524,23 @@ impl Open {
     #[must_use]
     pub const fn edit(&self) -> &Edit {
         &self.edit
+    }
+
+    /// The purchase made (E24 M6 T2b, `recruit_dialog_proc` 0x550C70 to 0x550CCD, a source of
+    /// several creatures): what `recruit` shows now (each card's count and the treasury after
+    /// it, the engine's), the amount 0, the bar at 0, Recruit disabled (by the amount), then the
+    /// selection of the card selected with its refresh (the bar reset to the most + 1 ticks).
+    /// The cards' pictures are kept (no new layout).
+    pub fn again(&mut self, recruit: &Recruit) {
+        for (card, now) in self.cards.iter_mut().zip(&recruit.cards) {
+            card.count = now.count;
+            card.cost = now.cost;
+        }
+        self.resources = recruit.resources;
+        self.amount = 0;
+        self.bar.set_value(0);
+        self.set_enabled(RECRUIT, false);
+        self.select(true);
     }
 
     /// Card `card`'s creature shown at `frame` of `group` (the procedure's idle tick, its host's:

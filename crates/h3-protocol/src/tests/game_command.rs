@@ -56,6 +56,11 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             anchor: at,
         }),
         GameCommand::Adventure(AdventureCommand::Revisit { hero }),
+        // F5 (v112): a walk streamed.
+        GameCommand::Adventure(AdventureCommand::Walk {
+            hero,
+            path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
+        }),
         GameCommand::Battle(h3_battle::Command::Wait),
         GameCommand::Battle(h3_battle::Command::Move { to: Hex(17) }),
     ];
@@ -123,6 +128,8 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         Answer::HillFort(HillFortAnswer::All),
         Answer::HillFort(HillFortAnswer::Leave),
         Answer::Close,
+        // F5 (v112): a walk's stop.
+        Answer::Stop,
     ];
     commands.extend(answers.map(GameCommand::Answer));
     let manage = [
@@ -259,6 +266,8 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             },
             // E10 T6a (v94): the host's hand-over.
             SystemCommand::HandOver { player },
+            // F5 (v112): the host's step of a walk.
+            SystemCommand::Step { player },
         ]
         .map(GameCommand::System),
     );
@@ -896,6 +905,30 @@ fn the_commands_json_is_serdes_default_form() {
         text(&path),
         r#"{"Adventure":{"command":{"MoveHero":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
     );
+    // F5 (v112): a walk, its stop and the host's step; no tick rate in the walk (the server's).
+    let walk = w::GameCommand::Adventure {
+        command: w::AdventureCommand::Walk {
+            hero: 1,
+            path: vec![at],
+        },
+    };
+    assert_eq!(
+        text(&walk),
+        r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
+    );
+    let stop = w::GameCommand::Answer {
+        answer: w::Answer::Stop {},
+    };
+    assert_eq!(text(&stop), r#"{"Answer":{"answer":{"Stop":{}}}}"#);
+    let step = w::GameCommand::System {
+        command: w::SystemCommand::Step { player: 2 },
+    };
+    assert_eq!(
+        text(&step),
+        r#"{"System":{"command":{"Step":{"player":2}}}}"#
+    );
+    let ticked = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[],"tick":2}}}}"#;
+    assert!(serde_json::from_str::<w::GameCommand>(ticked).is_err());
     assert_eq!(text(&w::GameCommand::EndTurn {}), r#"{"EndTurn":{}}"#);
     let yes = w::GameCommand::Answer {
         answer: w::Answer::Offer {

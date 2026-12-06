@@ -587,6 +587,8 @@ fn decision_view(d: &DecisionView) -> Decision {
         DecisionView::HillFort(view) => Decision::HillFort {
             fort: hill_fort(view),
         },
+        // F5 (v112).
+        DecisionView::Walk { hero } => Decision::Walk { hero: hero.raw() },
     }
 }
 

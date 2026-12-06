@@ -948,4 +948,5 @@ mod teleporters;
 mod towns;
 mod visitables;
 mod visits;
+mod walk;
 mod weekly;

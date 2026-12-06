@@ -14,7 +14,7 @@ use h3_adventure::{
     AdventureOutcome, AdventureState, AltarVisit, ArmyRef, ArmySlot, Choice, ChoiceKind, Drowned,
     Exchange, Garrison, HeroGains, HillFortVisit, HireDialog, HireSource, HireTarget, MarketPlace,
     MarketVisit, Meeting, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit, TavernVisit,
-    TownReveal, UniversityPlace, UniversityVisit, Weekday,
+    TownReveal, UniversityPlace, UniversityVisit, WalkPlan, Weekday,
 };
 use h3_content::{ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
@@ -58,6 +58,7 @@ mod market;
 mod prison;
 mod rests;
 pub(crate) mod score;
+mod walk;
 
 pub use battle::OpenBattle;
 #[cfg(test)]
@@ -102,7 +103,7 @@ struct PlayerState {
 /// (GAM-DEC-008); since E08 T114a2 a map garrison's exchange (GAM-DEC-009), during which its owner
 /// manages the hero's army and the garrison's; since E09 T39a a map Tavern (GAM-DEC-010); since
 /// E08 T133b a market (GAM-DEC-011); since E08 T134a an Altar of Sacrifice (GAM-DEC-012); since
-/// E08 T134b1 a Hill Fort (GAM-DEC-013).
+/// E08 T134b1 a Hill Fort (GAM-DEC-013); since F5 a walk in progress (GAM-DEC-014).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Decision {
     /// An offer, answered by its owner.
@@ -223,6 +224,17 @@ enum Decision {
         /// The visit: the hero and the Hill Fort.
         visit: HillFortVisit,
     },
+    /// A walk in progress (GAM-DEC-014; F5, ADR-0017 point 13, `state/walk.rs`): a `Walk`'s
+    /// plan after its first steps, which the host steps on (`SystemCommand::Step`, GAM-SYS-004)
+    /// and its owner may stop (`Answer::Stop`, its only answer). Shared by forks, as the list.
+    Walk {
+        /// The hero's owner, who may stop it.
+        owner: PlayerId,
+        /// The plan, made at the walk's command.
+        walk: Arc<WalkPlan>,
+        /// The steps taken (at least one, fewer than the plan's).
+        taken: usize,
+    },
 }
 
 /// What holds an army dialog's group (GAM-DEC-004 amended; E08 T84a): a join's (or a reward
@@ -280,7 +292,8 @@ impl Decision {
             | Self::Tavern { owner, .. }
             | Self::Market { owner, .. }
             | Self::Altar { owner, .. }
-            | Self::HillFort { owner, .. } => *owner == player,
+            | Self::HillFort { owner, .. }
+            | Self::Walk { owner, .. } => *owner == player,
             Self::Battle(battle) => battle.owners().contains(&Some(player)),
         }
     }
@@ -770,7 +783,7 @@ impl GameState {
     /// ([`Self::open_altar`]), alone; since E08 T134b1 a Hill Fort's
     /// ([`Self::open_hill_fort`]), alone; since E08 T141a a Prison's visit
     /// ([`Self::settle_prison`]: the prisoner freed, or the eight heroes, or the Prison emptied),
-    /// alone.
+    /// alone; since F5 a walk in progress ([`Self::open_walk`], GAM-DEC-014), alone.
     // rule: GAM-DEC-001, GAM-DEC-005, GAM-DEC-006, GAM-DEC-007, GAM-DEC-008, ADV-MON-006
     // rule: TWN-SIE-002, GAM-DEC-009, TWN-GRO-007, GAM-DEC-010, ADV-VIS-008, GAM-DEC-011
     // rule: GAM-DEC-012, GAM-DEC-013
@@ -915,6 +928,10 @@ impl GameState {
                 Some(ServiceVisit::Altar(visit)) => self.open_altar(player, visit, sink),
                 Some(ServiceVisit::HillFort(visit)) => self.open_hill_fort(player, visit, sink),
                 None => {}
+            }
+            // rule: GAM-DEC-014
+            if let Some(walk) = outcome.walk {
+                self.open_walk(player, walk, sink);
             }
         }
     }
@@ -1253,7 +1270,8 @@ impl GameState {
     /// closing it (GAM-DEC-010, E09 T39a), a market's trade, transfer, sale, purchase or leaving
     /// ([`Self::answer_market`], GAM-DEC-011, E08 T133b), an Altar's sacrifice or leaving
     /// ([`Self::answer_altar`], GAM-DEC-012, E08 T134a), a Hill Fort's upgrade, all or leaving
-    /// ([`Self::answer_hill_fort`], GAM-DEC-013, E08 T134b1).
+    /// ([`Self::answer_hill_fort`], GAM-DEC-013, E08 T134b1), a walk's stop ([`Self::stop_walk`],
+    /// GAM-DEC-014, F5).
     ///
     /// # Errors
     ///
@@ -1265,7 +1283,7 @@ impl GameState {
     /// T133b), `Altar` for an Altar's (E08 T134a), `HillFort` and `CannotPay` for a Hill Fort's
     /// (E08 T134b1); the state is then unchanged.
     // rule: GAM-DEC-001, GAM-DEC-002, GAM-DEC-003, GAM-DEC-004, GAM-DEC-005, GAM-DEC-006
-    // rule: GAM-DEC-008, GAM-DEC-010, GAM-DEC-011, GAM-DEC-012, GAM-DEC-013
+    // rule: GAM-DEC-008, GAM-DEC-010, GAM-DEC-011, GAM-DEC-012, GAM-DEC-013, GAM-DEC-014
     pub(crate) fn answer<S: Sink>(
         &mut self,
         rules: &GameRuleset,
@@ -1345,6 +1363,11 @@ impl GameState {
             // rule: GAM-DEC-013
             (Decision::HillFort { visit, .. }, Answer::HillFort(answer)) => {
                 self.answer_hill_fort(rules, (player, at), &visit, answer, sink)
+            }
+            // rule: GAM-DEC-014
+            (Decision::Walk { walk, taken, .. }, Answer::Stop) => {
+                self.stop_walk(rules, (player, at), (&walk, taken), sink);
+                Ok(())
             }
             _ => Err(GameCommandError::WrongAnswer),
         }
@@ -2452,6 +2475,13 @@ impl CanonicalHash for GameState {
                     h.write_len(visit.index);
                     visit.object_type.hash_into(h);
                     visit.anchor.hash_into(h);
+                }
+                // F5 (game state hash v46).
+                Decision::Walk { owner, walk, taken } => {
+                    h.write_u8(13);
+                    h.write_u8(owner.raw());
+                    h.write_len(*taken);
+                    walk.hash_into(h);
                 }
             }
         }

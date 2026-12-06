@@ -1,0 +1,17 @@
+# The map's recruit dialog (E24 M6 T2b; docs/epics/E24-design-m6.md §6.4): recruit-archers' with a
+# War Machine Factory (anchor (6, 4), entrance (5, 4)) in place of the tower: its question
+# (ADVEVENT 157), then its three machines, each 1 while the hero lacks it.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVGsieg0.def", at = [6, 4] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [16, 12] }
+reselect = [5, 5]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

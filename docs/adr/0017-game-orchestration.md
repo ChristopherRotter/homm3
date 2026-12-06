@@ -541,6 +541,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    by nothing, built from the settled victory and loss alone, so no latch reaches it), each player
    its own score once the game is won (`GameObservation::score`; the session adds the viewer's
    own to `GameOver` on the wire, protocol v100).
+   **F5** (MCL-Q87 (b), the user at F5's checkpoint, ADV-Q69; point 13): the system's closed
+   set gains **`Step { player }`** (GAM-SYS-004): the next step of the player's walk in progress,
+   its first open decision; the last step applies the walk's end and closes the decision. The
+   host's clock paces a streamed walk outside the state, each step a journaled command; refused
+   (`UnknownPlayer`, `NoDecision`, `BattleOpen`, `WrongAnswer`) unless the first decision is a
+   walk; not among any actor's legal commands.
 3. **Turn groups.** A day is a schedule: an ordered list of turn groups, each a set of players
    who act together. A group's turn starts with each context's start-of-turn step for its
    players and ends when each of them has ended its turn or left the game. After the last group
@@ -1152,6 +1158,15 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    decision. *As built (E10 T3b1, decision 20):* while the meeting is open the visitor's owner sees
    the ally's hero whole with its army, as the exchange screen's other hero (`MeetingPartSeen`),
    and the Scholar teaches an ally's hero as an own, each lesson told to its owner.
+   **F5** (GAM-DEC-014, ADV-MOV-013; point 13): **the walk in progress**, a `Walk`'s plan after
+   its first step, is a decision of the hero's owner (`Decision::Walk`: the plan, the steps
+   taken; game state hash v46), told to it alone (`WalkOpened`), answered **`Stop`**, also the
+   system's default answer (a turn's timeout stops a walk). It blocks its owner's `EndTurn` and
+   every other command as an offer does and holds no other player; its view is the hero alone
+   (`DecisionView::Walk`). The host's `SystemCommand::Step` takes each next step (point 2); after
+   the last, or at the stop, the decision closes (`DecisionClosed`, before the end's events) and
+   the end follows, which may open the next decision. While it is open the game's end is not
+   checked (GAM-END-006): a walk is one move's checks, after its end.
 7. **Simultaneous play is designed for, not built.** Built now: turn groups, streams per player,
    pending decisions. **Not decided** (deferred to the increment that builds it): the target
    that commands of the players of one group commute (any interleaving, the same state hash; a
@@ -1165,7 +1180,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    owner's commands write. E09's increment 2: a town's record is written by its **owner's**
    build, by the town events at its owner's turn start and by a capture (increment 1); its day's
    mark by a build, the day's start and a capture. Two players' commands can write one town only
-   through a capture.
+   through a capture. F5: a walk in progress (point 13) is written by its owner's `Walk` and `Stop`
+   and the host's `Step` for that owner only; its plan, made from the state at the `Walk`, holds
+   only while no other actor writes the state (sequential play), so simultaneous play must keep
+   other players' commands off the walker's plan or end the walk first.
 8. **`AdventureEnv`** (`crates/h3-sim/src/adventure/`; the lanes below) drives `h3-game`,
    not `h3-adventure`, so it sees turns, days and projections as a player does: reset (a map, a
    seed), step, mask, fork, state hash. Its action is a destination among the reachable tiles of
@@ -1866,6 +1884,53 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     it (the user): a flight up off the visitable tile of an object not visited from above lands
     where that tile allows a stop (`pathfinder_up_off_entrance` 0x4B2693 keeps the place;
     ADV-OBJ-004, ADV-MOV-009).
+13. **A walk streamed step by step and stopped by its player** (F5, MCL-Q87 (b); the user at
+    F5's checkpoint, 2026-12-06, ADV-Q69; the draft `docs/lanes/adventure/adr-drafts/0017-f5-walk.md`;
+    GAM-DEC-014, GAM-SYS-004, ADV-MOV-013). *As built (F5):*
+    1. **Two commands, one plan.** `MoveHero` stays the whole walk at once: the sim, the env (its
+       action and encoding), the bots, the computer player and every replay keep it.
+       `h3_adventure`'s `move_hero` is cut at its seam into the plan (`plan_move`: the checks and
+       where the move ends, an event, the compromise's cut, a visit, a guard, a boarding or a
+       landing, decided with nothing written or drawn), the step (`tell_step`: the tile, the
+       points, the reveal, the sightings, `HeroStepped`) and the end (`end_move`: the event, the
+       visit, the guard, the battle, the meeting, the boarding, the landing); `MoveHero` runs the
+       three at once. **`AdventureCommand::Walk { hero, path }`** is checked and planned as
+       `MoveHero` (the same errors and plan), takes the plan's first step at once and returns the
+       rest as the outcome's walk in progress (`h3_adventure::WalkPlan`: the path as given, each
+       step's points left and whether the hero may stand there, the end held without the part's
+       borrow); a plan of at most one step is the whole move, nothing held.
+    2. **The walk in progress is a pending decision of the hero's owner** (point 6): its only
+       answer `Answer::Stop`; it blocks the owner's other commands and holds no one else; other
+       players learn only the steps they see, never the rest of the path.
+    3. **The host takes each next step** (`SystemCommand::Step { player }`, point 2): the hero on
+       the step's tile with the points the plan left it there, told as `MoveHero`'s step; after the
+       last the decision closes and the plan's end follows (`walk_end`). The streaming, its tick
+       rate (the hero's walking speed) and the session's clock are the server lane's; the wire's
+       walk has no tick yet (protocol v112).
+    4. **The stop** (`Answer::Stop`, the player's and the system's default): the walk ends on the
+       hero's tile when it is a stop node; on a pass node (a flyer over water or an object, a
+       water walker on water) the plan's steps up to the next stop node are taken in the same
+       command (`walk_on`; the original reads the input only on a tile `hero_flight_tile_test`
+       accepts, 0x407F22 to 0x407F7E), and when that is the plan's last step the walk ends there
+       as a whole walk's. Short of it (`walk_stopped`) nothing is visited, a garrison of the team
+       is crossed without its exchange (D-59), the hero keeps its last step's points and the rest
+       of the path is dropped; the guard of the tile attacks only with `ADV-QUIRK-72` off.
+    5. **Each step tells its points** (MCL-Q39 (a)): `HeroStepped` gains the hero's points left
+       after the step, in both commands, to its owner alone (its `owner`; `None` in another
+       viewer's projection). A sink that keeps no events spares the move their record
+       (`h3_adventure::Sink::RECORDS`). Measured against `master`: the random-play workloads +0.04
+       to +0.05 %.
+    6. **A-67 is a quirk flag**: `ADV-QUIRK-72`, `quirk.adventure.stopped_flight_unguarded`
+       (`QuirkFlag(82)`, `fix-optional`, on in `faithful`): on, a flyer stopped on a guarded tile
+       is not attacked (the original's, VCMI's); off, the stop is the move's end and the guard
+       attacks, as the compromise's cut (E08 decision 407).
+    7. **Determinism and replay:** the plan is made once, at the `Walk`, from the state then; no
+       other actor writes the state while it is held (point 7's inventory), and the game's end is
+       not checked meanwhile, so `Walk` followed by every `Step` leaves the state `MoveHero` leaves
+       (the property `the_plans_moves_walk_and_stop_as_they_move`, h3-map). The adventure replay
+       format v36 journals `Walk`, each `Step` and `Stop` where they came (`walk`, `system for <p>
+       step`, `answer stop`). Not chosen: the walk applied whole and truncated at a stop; a flag on
+       `MoveHero` or a game-wide flag; a walk sent a tile at a time (MCL-Q87 (a)).
 
 ## Consequences
 
@@ -2345,3 +2410,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
 - 2026-12-05 (F4 `shared/`; MCL-Q88, the user at F4's checkpoint): point 12, a hero's route past
   today's reach (ADV-MOV-012, `ADV-QUIRK-71`, protocol v111), and a flight up off a closed top
   landing where the tile allows.
+- 2026-12-06 (F5 `shared/`; MCL-Q87 (b), the user at F5's checkpoint, ADV-Q69): point 13, a walk
+  streamed step by step and stopped by its player (`Walk`, `SystemCommand::Step`, `Answer::Stop`;
+  `ADV-QUIRK-72`; game state hash v46, adventure replay format v36, protocol v112); points 2, 6
+  and 7 as built.

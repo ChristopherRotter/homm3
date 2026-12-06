@@ -1210,6 +1210,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 hero: unknown,
                 from: None,
                 to: Some(a),
+                points: None,
             }),
             // Objects not in sight.
             adventure(AdventureEvent::ObjectRemoved {
@@ -1470,6 +1471,19 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         }],
     );
     assert_eq!(v.decision, Some(Decision::Meeting { heroes: [4, 5] }));
+    // F5 (v112): a walk in progress, its hero alone, closed after its last step or its stop.
+    fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
+    fold(&mut v, &[GameEvent::WalkOpened { player: 1, hero: 4 }]);
+    assert_eq!(v.decision, Some(Decision::Walk { hero: 4 }));
+    fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
+    assert_eq!(v.decision, None);
+    fold(
+        &mut v,
+        &[GameEvent::MeetingOpened {
+            player: 1,
+            heroes: [4, 5],
+        }],
+    );
     fold(
         &mut v,
         &[GameEvent::OfferAnswered {
@@ -2453,6 +2467,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             hero,
             from: Some(from),
             to: Some(to),
+            points: None,
         })
     };
     fold(
@@ -2463,6 +2478,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
                 hero: 6,
                 from: None,
                 to: Some(at(3, 3)),
+                points: None,
             }),
             sighted(12, None, at(4, 4)),
             // Told again (as no server does): replaced, not duplicated.
@@ -2501,6 +2517,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             hero: 6,
             from: Some(at(3, 4)),
             to: None,
+            points: None,
         })],
     );
     assert!(!v.adventure.heroes.iter().any(|h| h.id == 6));
@@ -2514,6 +2531,7 @@ fn the_fold_moves_the_heroes_and_the_boats() {
         hero,
         from: Some(at(0, 0)),
         to,
+        points: None,
     };
     fold(
         &mut v,

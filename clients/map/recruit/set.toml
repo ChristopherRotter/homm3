@@ -5,6 +5,10 @@
 # `type` characters; `key` a key's name), the frozen clock stepped after each; `pointer` "keep"
 # leaves it at the last spot (its cursor's square masked), else parked off the screen. `differing`
 # the pixels inside the box ours draws otherwise. drawn.txt holds ours' digests (`--record`).
+# Since T2b `rpress` and `rrelease` the right button, `ok` the OK of a box over the dialog; a
+# window over the dialog (a card's creature dialog, the no-room box) compared inside its box too;
+# `closed` an entry whose inputs close the dialog, compared by the hero's army and the treasury
+# after; `camp` the engine's Refugee Camp written into the original's game first.
 
 [[dialog]]
 id = "open"
@@ -149,3 +153,172 @@ situation = "recruit-poor"
 step = "up"
 differing = 0
 why = "Nothing in the treasury: the most 0, Max, Recruit and the bar disabled."
+
+# E24 M6 T2b: the purchase, the close, the creature dialog, the other sources.
+
+[[dialog]]
+id = "buy-one"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:max", "click:recruit"]
+closed = true
+why = "Max, then Recruit: the Archers bought, the dialog of one creature closed; the army and the treasury after."
+
+[[dialog]]
+id = "buy-enter"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:right", "key:enter"]
+closed = true
+why = "One by the bar's arrow, then Enter (Recruit's key): one Archer bought and paid."
+
+[[dialog]]
+id = "enter-none"
+situation = "recruit-archers"
+step = "up"
+inputs = ["key:enter"]
+differing = 0
+why = "Enter with no amount: whether the disabled Recruit takes its key (0x550B04 closes a source of one creature with none)."
+
+[[dialog]]
+id = "cancel"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:max", "click:cancel"]
+closed = true
+why = "Max, then Cancel: nothing bought."
+
+[[dialog]]
+id = "escape"
+situation = "recruit-archers"
+step = "up"
+inputs = ["click:max", "key:escape"]
+closed = true
+why = "Escape, Cancel's key: nothing bought."
+
+[[dialog]]
+id = "buy-some"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:card:1", "click:right", "click:right", "click:recruit"]
+differing = 0
+why = "Two of the second card's bought: the dialog of several stays open, the card selected, its count, the amount 0, the treasury after."
+
+[[dialog]]
+id = "buy-some-closed"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:card:1", "click:max", "click:recruit", "click:card:3", "click:right", "click:recruit", "key:escape"]
+closed = true
+why = "Two cards' purchases, then Escape: two stacks joined, both paid."
+
+[[dialog]]
+id = "no-room"
+situation = "recruit-full"
+step = "up"
+inputs = ["click:max", "click:recruit"]
+differing = 0
+why = "No room in the army: GENRLTXT 426 by the plural over the dialog, nothing bought."
+
+[[dialog]]
+id = "no-room-one"
+situation = "recruit-full"
+step = "up"
+inputs = ["click:right", "click:recruit"]
+differing = 0
+why = "No room for one: its singular."
+
+[[dialog]]
+id = "no-room-ok"
+situation = "recruit-full"
+step = "up"
+inputs = ["click:max", "click:recruit", "click:ok"]
+differing = 0
+why = "The box's OK: the dialog as it was, the amount kept."
+
+[[dialog]]
+id = "creature"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:card:0"]
+differing = 0
+why = "The selected card pressed: its creature type's dialog at (119, 32) over the dialog, its OK."
+
+[[dialog]]
+id = "creature-ok"
+situation = "recruit-golems"
+step = "up"
+inputs = ["click:card:0", "click:ok"]
+differing = 0
+why = "Its OK: the dialog again."
+
+[[dialog]]
+id = "creature-held"
+situation = "recruit-golems"
+step = "up"
+inputs = ["rpress:card:2"]
+differing = 0
+why = "Another card's right press: its creature type's dialog held, no OK, the card not selected."
+
+[[dialog]]
+id = "creature-released"
+situation = "recruit-golems"
+step = "up"
+inputs = ["rpress:card:2", "rrelease"]
+differing = 0
+why = "The right button released: the dialog again."
+
+[[dialog]]
+id = "angels-buy"
+situation = "recruit-angels"
+step = "up"
+inputs = ["click:max", "click:recruit"]
+closed = true
+why = "An Angel bought: its gem paid beside the gold."
+
+[[dialog]]
+id = "factory"
+situation = "recruit-factory"
+step = "up"
+differing = 0
+why = "A War Machine Factory's: three machines, a war machine's steps."
+
+[[dialog]]
+id = "factory-buy"
+situation = "recruit-factory"
+step = "up"
+inputs = ["click:max", "click:recruit"]
+differing = 0
+why = "The Ballista bought: the dialog of three stays open, its count 0, the most 0."
+
+[[dialog]]
+id = "factory-bought"
+situation = "recruit-factory"
+step = "up"
+inputs = ["click:max", "click:recruit", "key:escape"]
+closed = true
+why = "The Ballista bought, then Escape: paid, the army unchanged (the machine an artifact)."
+
+[[dialog]]
+id = "camp"
+situation = "recruit-camp"
+step = "up"
+camp = true
+differing = 0
+why = "A Refugee Camp's: its one creature, the engine's draw written into the original's."
+
+[[dialog]]
+id = "camp-buy"
+situation = "recruit-camp"
+step = "up"
+camp = true
+inputs = ["click:max", "click:recruit"]
+closed = true
+why = "The camp's creatures bought: the dialog of one creature closed."
+
+[[dialog]]
+id = "ally"
+situation = "recruit-ally"
+step = "up"
+differing = 0
+why = "An ally's dwelling: read-only, Max, Recruit and the bar disabled."

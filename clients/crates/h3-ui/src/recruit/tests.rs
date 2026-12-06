@@ -498,3 +498,27 @@ fn no_card_selects_nothing() {
     let open = opened(&r);
     assert_eq!(open.most(), 0);
 }
+
+#[test]
+fn a_purchase_shows_the_counts_and_the_treasury_again() {
+    // E24 M6 T2b (0x550C70 to 0x550CCD): the amount 0, the bar at 0, Recruit disabled, the card
+    // selected kept and selected again with its refresh; the cards' pictures kept.
+    let mut open = opened(&golems());
+    assert_eq!(open.press(at([139, 66])), Answer::Changed);
+    assert_eq!(click(&mut open, at([166, 329])), Answer::Changed);
+    assert_eq!(open.amount(), 5);
+    open.show(1, [2, 3]);
+    let mut after = golems();
+    after.cards[1].count = 0;
+    after.resources[GOLD] = 0;
+    open.again(&after);
+    assert_eq!((open.selected(), open.amount(), open.most()), (1, 0, 0));
+    assert_eq!(text(&open, AVAILABLE), "0");
+    assert_eq!(text(&open, AMOUNT), "0");
+    assert_eq!(open.bar().value(), 0);
+    assert!(disabled(&open, RECRUIT) && disabled(&open, MAX) && disabled(&open, BAR));
+    assert_eq!(open.window.message.shown.frames[&(CREATURES + 1)], 3);
+    // Another card than the one selected keeps its count.
+    assert_eq!(open.press(at([30, 66])), Answer::Changed);
+    assert_eq!(text(&open, AVAILABLE), "6");
+}

@@ -13,7 +13,8 @@ use super::*;
 use crate::command::{AdventureCommand, AdventureCommandError, AdventureEvent, AdventureEventKind};
 use crate::setup::ObjectSetup;
 use crate::testing::{
-    FLYING, PEASANT, WATER_WALKING, hero_at, hero_details, hero_rules, stream, world,
+    FLYING, PEASANT, WATER_WALKING, hero_at, hero_details, hero_rules, stream, walks_as_it_moved,
+    world,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -74,6 +75,17 @@ fn fly(
     if result.is_err() {
         assert!(events.is_empty(), "a rejected move emitted events");
         assert_eq!(*state, before, "a rejected move changed the state");
+    }
+    if let Ok(outcome) = &result {
+        let moved = (&*state, outcome, &events[..]);
+        let rules = (&rules.0, &rules.1, store);
+        walks_as_it_moved(
+            &before,
+            rules,
+            (RED, HeroId::new(1), Weekday::FIRST),
+            path,
+            moved,
+        );
     }
     result.map(|outcome| (outcome, events))
 }

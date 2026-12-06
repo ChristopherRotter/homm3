@@ -26,7 +26,7 @@ use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
     GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
     ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
-    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Terrain, TimedEvent, Town,
+    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Teams, Terrain, TimedEvent, Town,
     TownBuildings, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
@@ -120,6 +120,10 @@ pub struct Situation {
     /// maps have none, each player its own), each from 0 to 7.
     #[serde(default)]
     pub teams: Option<[u8; 8]>,
+    /// The map carries the teams too (E24 M6 T2b, design §6.4: an ally's dwelling, the engine's
+    /// teams the map's; its count one past the highest team), besides the harness's writing them.
+    #[serde(default)]
+    pub teams_in_map: bool,
     /// What the viewer knows of objects, which the harness writes into the game after the view
     /// is set (E24 M3 T6a2a, design §4.11): the hint over a map object of a class with visit
     /// marks shows them (the viewer takes them from the live part's `[hover]`, not from here).
@@ -1276,7 +1280,17 @@ impl Situation {
                 .iter()
                 .map(EventSpec::writer)
                 .collect::<Result<_, _>>()?,
-            teams: None,
+            teams: self
+                .teams
+                .filter(|_| self.teams_in_map)
+                .map(|of_player| Teams {
+                    count: of_player
+                        .iter()
+                        .copied()
+                        .max()
+                        .map_or(1, |m| m.saturating_add(1)),
+                    of_player,
+                }),
         };
         let quests = self.quests(&map.objects, &objects, first)?;
         let extras = Extras {

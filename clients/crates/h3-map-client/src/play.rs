@@ -690,9 +690,8 @@ impl window::Session for Viewed<'_, '_> {
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
-        let view = self.hot.seat(self.player)?.view.as_ref()?;
-        let hero = view.adventure.heroes.iter().find(|h| h.id == hero)?;
-        hero.own.as_ref().map(|own| own.army.clone())
+        // The engine's projection (E24 M6 T2b, SRV-STUB-9): the fold places no creatures joined.
+        self.hot.army(self.player, hero)
     }
 
     fn view(&self) -> Option<GameObservation> {

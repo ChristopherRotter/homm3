@@ -1393,3 +1393,43 @@ fn the_maps_dismiss_and_upgrade_close_the_dialog_with_their_ids() {
     let mut memory = Memory::new(Bugs::Original);
     assert!(!modal.hover(&mut memory, [119 + 19, 20 + 236]));
 }
+
+#[test]
+fn a_creature_type_s_dialog_has_no_count_morale_nor_luck() {
+    // E24 M6 T2b (`creature_type_dialog_create` 0x5F4210): the background, the name, the picture
+    // with no count, the map's lines, the OK when modal, the ability text and the status line
+    // last; no morale (219), no luck (220), no buttons but the OK.
+    let stats = Stats {
+        count: 0,
+        effects: Vec::new(),
+        form: Form::Type,
+        ..marksmen()
+    };
+    let m = layout(
+        &stats_layout(),
+        &texts(),
+        &stats,
+        ([119, 32], 3),
+        Bugs::Original,
+    );
+    let ids: Vec<u16> = m.dialog.items.iter().map(Item::id).collect();
+    assert!(!ids.contains(&MORALE) && !ids.contains(&LUCK) && !ids.contains(&COUNT));
+    assert!(!ids.contains(&DISMISS) && !ids.contains(&UPGRADE));
+    assert_eq!(ids.first(), Some(&200));
+    assert_eq!(ids.last(), Some(&STATUS));
+    assert!(ids.contains(&OK) && ids.contains(&ABILITY));
+    assert_eq!(m.dialog.place, [119, 32]);
+    // Held: no OK.
+    let held = Stats {
+        modal: false,
+        ..stats
+    };
+    let m = layout(
+        &stats_layout(),
+        &texts(),
+        &held,
+        ([119, 32], 3),
+        Bugs::Original,
+    );
+    assert!(!m.dialog.items.iter().any(|i| i.id() == OK));
+}

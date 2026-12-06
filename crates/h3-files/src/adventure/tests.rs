@@ -211,6 +211,16 @@ fn commands_round_trip_through_their_text() {
             "0 answer hill-fort leave",
         ),
         (PlayerId::new(0), answer(Answer::Close), "0 answer close"),
+        // Format v36 (F5, GAM-DEC-014): a walk's stop, and the walk.
+        (PlayerId::new(0), answer(Answer::Stop), "0 answer stop"),
+        (
+            PlayerId::new(5),
+            GameCommand::Adventure(AdventureCommand::Walk {
+                hero,
+                path: vec![Pos::new(3, 4, 0), Pos::new(4, 5, 1)],
+            }),
+            "5 walk 12 3,4,0 4,5,1",
+        ),
         (
             PlayerId::new(7),
             GameCommand::Adventure(AdventureCommand::MoveHero {
@@ -549,6 +559,8 @@ fn commands_round_trip_through_their_text() {
         ),
         // Format v33 (E10 T6a, GAM-END-008): the host's hand-over.
         (SystemCommand::HandOver { player }, "system for 1 hand-over"),
+        // Format v36 (F5, GAM-SYS-004): the host's step of a walk.
+        (SystemCommand::Step { player }, "system for 1 step"),
     ] {
         let command = GameCommand::System(command);
         assert_eq!(format_command(Actor::System, &command), text);
@@ -693,6 +705,11 @@ fn commands_round_trip_through_their_text() {
         "system for 1 battle",
         "system for 1 battle fly 3",
         "system for 1 hand-over now",
+        "system for 1 step now",
+        "0 walk",
+        "0 walk h1",
+        "0 walk 1 3,4",
+        "0 answer stop now",
         "0 army",
         "0 army jump 1:0",
         "0 army move 1:0",

@@ -120,6 +120,10 @@ pub enum Answer {
     /// Closes a meeting (GAM-DEC-003), an army dialog (GAM-DEC-004; increment 6's `Decline`) or,
     /// since E08 T114a2, a map garrison's exchange (GAM-DEC-009).
     Close,
+    /// Stops a walk in progress (GAM-DEC-014, ADV-MOV-013; F5, ADR-0017 point 13): it ends on the
+    /// hero's tile, or on the next tile the hero may stand on when it passes over water or an
+    /// object, visiting nothing; the system's default answer to a walk.
+    Stop,
 }
 
 /// An offer's answer (ADR-0017 point 6; GAM-DEC-001).
@@ -988,11 +992,23 @@ pub enum GameEvent {
         /// The Hill Fort's anchor.
         anchor: Pos,
     },
+    /// A walk in progress opened (GAM-DEC-014; F5, ADR-0017 point 13): `hero`'s `Walk` took its
+    /// first step and holds the rest, which the host steps (`SystemCommand::Step`) and its owner
+    /// may stop (`Answer::Stop`); its last step or the stop closes it (`DecisionClosed`, before
+    /// the walk's end's events). Seen by the owner alone: no other player learns the rest of the
+    /// path.
+    WalkOpened {
+        /// The hero's owner.
+        player: PlayerId,
+        /// The walking hero.
+        hero: HeroId,
+    },
     /// The player's meeting or army dialog closed (its `Close`; E08 T51b); since E08 T63a also
     /// its choice once answered (the answer's payment and effects follow) and its University
     /// left; since E08 T95b its hire dialog closed or a single creature's bought; since E09 T39a
     /// a map Tavern closed or its hire made; since E08 T133b a market left; since T134a an Altar,
-    /// since T134b1 a Hill Fort. Seen by the owner.
+    /// since T134b1 a Hill Fort; since F5 a walk in progress, after its last step or its stop.
+    /// Seen by the owner.
     DecisionClosed {
         /// Its owner.
         player: PlayerId,
@@ -1393,6 +1409,8 @@ impl Sink for alloc::vec::Vec<GameEvent> {
 pub(crate) struct AdventureSink<'a, S>(pub(crate) &'a mut S);
 
 impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
+    const RECORDS: bool = S::RECORDS;
+
     fn emit(&mut self, event: AdventureEvent) {
         self.0.emit(GameEvent::Adventure(event));
     }
@@ -1550,7 +1568,9 @@ fn run<S: Sink>(
                     object_type,
                     anchor,
                 } => Some(state.boat_price(rules, player, *object_type, *anchor)?),
-                AdventureCommand::MoveHero { .. } | AdventureCommand::Revisit { .. } => None,
+                AdventureCommand::MoveHero { .. }
+                | AdventureCommand::Walk { .. }
+                | AdventureCommand::Revisit { .. } => None,
             };
             // The acting player's stream (ADR-0017 point 4; E08 T105a1): a visit's draw, a
             // jump's exit, comes from it, after the whole command is checked. The day of the week

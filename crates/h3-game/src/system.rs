@@ -4,7 +4,8 @@
 //! [`crate::default_answer`] (a level-up past the game's hold too), a command to its battle side.
 //! Each is the player's own command checked and applied as the player's, refused unless it
 //! applies; no player issues one (`GameCommandError::SystemOnly`). Since E10 T6a the host also
-//! hands a human player's colour to the computer ([`SystemCommand::HandOver`], GAM-END-008). The
+//! hands a human player's colour to the computer ([`SystemCommand::HandOver`], GAM-END-008), and
+//! since F5 takes a walk's next step ([`SystemCommand::Step`], GAM-SYS-004). The
 //! host's policy (when a turn's time runs out, which battle command its computer plays, when a
 //! seat that leaves is handed over) stays outside the state.
 
@@ -40,6 +41,15 @@ pub enum SystemCommand {
         /// The battle command.
         command: h3_battle::Command,
     },
+    /// Takes the next step of `player`'s walk in progress, its first open decision (GAM-SYS-004;
+    /// F5, ADR-0017 points 2 and 13): the host's clock paces a streamed walk (the hero's walking
+    /// speed), each step a journaled command; the last step applies the walk's end and closes
+    /// the decision, which may open the next one (a battle, an offer, a meeting). Refused
+    /// without a walk as the first open decision. Not among any actor's legal commands.
+    Step {
+        /// The walking hero's owner.
+        player: PlayerId,
+    },
     /// Hands a human `player`'s colour to the computer (GAM-END-008; E10 T6a, increment 1's
     /// design note §14, decision 15): its `human` flag cleared, `PlayerHandedOver` told to every
     /// player, then the game's end checked, so that the last human handed over ends the game
@@ -59,21 +69,25 @@ impl SystemCommand {
             Self::EndTurn { player }
             | Self::Answer { player }
             | Self::Battle { player, .. }
+            | Self::Step { player }
             | Self::HandOver { player } => player,
         }
     }
 }
 
 /// Applies the system's `command` (GAM-SYS-001 to GAM-SYS-003): the player's own command, with
-/// the default answer for [`SystemCommand::Answer`]; the hand-over the game's own (GAM-END-008).
+/// the default answer for [`SystemCommand::Answer`]; the hand-over the game's own (GAM-END-008);
+/// since F5 a walk's next step (GAM-SYS-004).
 ///
 /// # Errors
 ///
 /// First, since E10 T4, `Defeated` for a defeated player (GAM-END-003; design note §11: it acts
 /// no more); then the player's command's errors; for an answer without a default
 /// `UnknownPlayer`, then `BattleOpen` when the first decision is a battle, else `NoDecision`; for
-/// a hand-over `UnknownPlayer`, then `NotHuman`. The state is then unchanged.
-// rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003, GAM-END-003, GAM-END-008
+/// a hand-over `UnknownPlayer`, then `NotHuman`; for a step `UnknownPlayer`, then `NoDecision`,
+/// then `BattleOpen` when the first decision is a battle, else `WrongAnswer` when it is not a
+/// walk. The state is then unchanged.
+// rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003, GAM-SYS-004, GAM-END-003, GAM-END-008
 pub(crate) fn run<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -100,6 +114,7 @@ pub(crate) fn run<S: Sink>(
         SystemCommand::Battle { player, command } => {
             state.battle_command(rules, player, command, sink)
         }
+        SystemCommand::Step { player } => state.step_walk(rules, player, sink),
         SystemCommand::HandOver { player } => state.hand_over(player, sink),
     }
 }

@@ -374,8 +374,66 @@ keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' cr
   Factory (four), a card selected and Max after it, Max then a card, Max by its button and by M,
   the bar's arrow and drag, typed digits (appended, held to the most, BackSpace, unfocused),
   the three hints, Angels (their gem beside the gold), and nothing in the treasury.
-- *Not in T2a (T2b):* the purchase (Recruit as the engine's `HireAnswer::Buy`, the no-room box,
-  the close with one card), the cards' creature dialog, the dialog in play in place of its
-  notice, the War Machine Factory's machines, a Refugee Camp's (the original draws its creature
-  at the map's start: the harness writes it into the original's game, or the engine's own is
-  read), an ally's read-only dialog (the engine's teams need the situation's map to carry them).
+- **The purchase** (T2b, read 0x550AF2 to 0x550E1B; Recruit, 30722): with an amount of 0 and one
+  creature (+0x60 −1) the dialog closes, nothing bought (0x550B04); **a war machine** (creature
+  flag 0x40) first adds the amount to the hero's backpack count (`hero_backpack_count` 0x4D90C0
+  with 1): above 64 GENRLTXT 327, nothing bought (MCL-Q203: the engine does not test it); then
+  per unit `hero_give_artifact` 0x4E3070 with the machine's artifact (146 → 4, 147 → 6, 148 → 5);
+  **another creature** `army_can_take` 0x44AC50 on the army (+0x98): none, a box of style 1 (an
+  OK), nothing bought, the dialog as it was: GENRLTXT 18 when +0x9C is set (a town's dwelling,
+  `recruit_dialog_init_town`), else GENRLTXT 426 printf'd with the creature's singular (record
+  +0x14) for an amount of 1 and its plural (+0x18) else (a creature past 150: empty); room:
+  `army_add_stack(army, type, amount, −1)`. Then the gold (+0x84 × amount, the current player's
+  +0xB4) and the other resource (+0x8C × amount at +0x9C + 4 × +0x88) paid, the count lowered
+  through its pointer (+0x54, i16), the amount 0, the bar at 0 (+0x58's vtable +0x38), Recruit
+  disabled (by the amount); **one creature, or a town's dialog (+0x48 98, set by
+  `recruit_dialog_init_town`; its +0x90 the dialog never reads), closes**; several stay open:
+  `recruit_dialog_select` of the card selected with its refresh, `status_window_choose` 0x415DE0
+  (1, 1, 1: the hero's army after), the window redrawn. Neither the treasury nor the count is
+  tested again (the selection's most bounds the amount). Max (532) the most; Close (30721) closes.
+- **A card's creature dialog** (`creature_type_dialog_create` 0x5F4210, read whole at T2b; the
+  Altar's, the Skeleton Transformer's and one more caller's too): at (119, 32), 298 × 311, flags 0x12,
+  the creature dialog's vtable and procedure; `CrStkPU.pcx` in the viewing player's colours; the
+  plural at (20, 21); `creature_dialog_picture` with the town (the four elementals 112 to 115
+  neutral in a map of RoE, game +0x1F698 0) and a count of 0 (none drawn); the attack, defense,
+  shots, damage (no hero), health and speed lines, each the record's value twice; **no morale and
+  luck**; its OK when modal; the ability text (record +0x1C) at (20, 232); the status bar at (7,
+  285). A left press on the selected card runs it modally (`creature_dialog_run` 0x5F47F0), a
+  right press holds it (`dialog_show_held` 0x530D30): the recruit dialog's procedure runs under
+  neither, so its cards stand.
+- **Recorded beside the reading (T2b):** Enter with no amount does nothing (`enter-none`: the
+  disabled Recruit takes no key, so 0x550B04's close is reached by nothing); the no-room box's
+  plural and singular as read.
+- **Ours (T2b):** `h3_ui::recruit::Open::again` (the purchase's refresh), `h3_ui::stats::Form::Type`
+  (the creature type's dialog); `h3_map_view::recruit::Open` runs the dialog with what shows over
+  it (`Child`: the creature type's dialog modal or held, `creature::open_type` at
+  `creature::TYPE_AT`; the no-room box, `no_room_box`), its answers the engine's
+  (`Answer::Command`: Recruit `HireAnswer::Buy` of the card's creature and the amount, Cancel and
+  Escape `Close`) and the view after them (`Open::after`: the engine's `HireReject::NoRoom` the
+  box, another refusal shown as it is, the hire still open the counts and the treasury again, the
+  hire closed closed: the engine closes a source of one creature after its purchase, as +0x60);
+  `h3-map-view recruit` plays them in-process (`answer closed`, `army hero`, `treasury`).
+- **In play** (`h3_map_client::recruit_play`, in place of the hire's notice, `MCL-STUB-7`
+  narrowed): the hire questions asked (a dwelling's `Ask::Hire`, ADVEVENT 35; a dwelling of class
+  20's ADVEVENT 36, a Refugee Camp's 112 and a War Machine Factory's 157, `asks::Recruit`; their
+  OK the engine's accept), then the engine's `Decision::Hire` hosted over the map
+  (`Question::window`), its answers the session's, the cards stepped by the host's clock
+  (`h3_ui::stats::Steps`, 100 ms, none while a window shows over it); closed, the hero's army and
+  the treasury's change the engine's after it (the purchases are no visit's events). The hire and
+  the army are read from the engine's projection (`Session::decision`, `Session::army`: the fold
+  of the seat's frames carries no hire, SRV-STUB-5, and places no creatures joined, SRV-STUB-9).
+  *Provisional:* the map under the dialog stands as it was (its resource bar and status window
+  drawn again at the close).
+- *The engine's other sources:* a War Machine Factory's three machines (their counts 1 while the
+  hero lacks each, the engine's stock), a Refugee Camp's creature (the engine's draw at the map's
+  start, written into the original's game by the harness: `camp = true`), an ally's dwelling
+  read-only (the teams in the situation's map, `teams_in_map`).
+- **Recorded (T2b; the runbook's "The recruit dialog"):** twenty-one recordings more, each exact
+  (0 pixels in the dialog's boxes, or the hero's army and the treasury after a close): a source
+  of one creature bought by Recruit and by Enter (closed), Enter with no amount (nothing), Cancel
+  and Escape, a Golem Factory's purchase (open again, the card kept, its count, the treasury) and
+  two purchases then Escape (two stacks joined, both paid), the no-room box by the plural, the
+  singular and its OK, a card's creature dialog modal, its OK, held and released, an Angel's gem
+  paid, the War Machine Factory (as it opens, the Ballista bought: open, its count 0; closed: the
+  army unchanged, the gold paid), a Refugee Camp (the engine's creature written into the
+  original's: open, bought), an ally's dwelling (read-only).

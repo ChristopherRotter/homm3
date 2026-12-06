@@ -55,6 +55,11 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     anchor: pos(*anchor),
                 },
                 EngineAdventure::Revisit { hero } => AdventureCommand::Revisit { hero: hero.raw() },
+                // F5 (v112).
+                EngineAdventure::Walk { hero, path } => AdventureCommand::Walk {
+                    hero: hero.raw(),
+                    path: path.iter().map(|&p| pos(p)).collect(),
+                },
             },
         },
         EngineCommand::Answer(a) => GameCommand::Answer { answer: answer(*a) },
@@ -147,6 +152,10 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                 },
                 // E10 T6a (v94).
                 EngineSystem::HandOver { player } => SystemCommand::HandOver {
+                    player: player.raw(),
+                },
+                // F5 (v112).
+                EngineSystem::Step { player } => SystemCommand::Step {
                     player: player.raw(),
                 },
             },
@@ -259,6 +268,8 @@ fn answer(a: EngineAnswer) -> Answer {
             },
         },
         EngineAnswer::Close => Answer::Close {},
+        // F5 (v112).
+        EngineAnswer::Stop => Answer::Stop {},
     }
 }
 
@@ -381,6 +392,11 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             AdventureCommand::Revisit { hero } => EngineAdventure::Revisit {
                 hero: HeroId::new(hero),
             },
+            // F5 (v112).
+            AdventureCommand::Walk { hero, path } => EngineAdventure::Walk {
+                hero: HeroId::new(hero),
+                path: path.into_iter().map(pos_to_engine).collect(),
+            },
         }),
         GameCommand::Answer { answer } => EngineCommand::Answer(answer_to_engine(answer)),
         GameCommand::Battle { command } => EngineCommand::Battle(battle_to_engine(command)),
@@ -473,6 +489,10 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             },
             // E10 T6a (v94).
             SystemCommand::HandOver { player } => EngineSystem::HandOver {
+                player: PlayerId::new(player),
+            },
+            // F5 (v112).
+            SystemCommand::Step { player } => EngineSystem::Step {
                 player: PlayerId::new(player),
             },
         }),
@@ -592,6 +612,8 @@ fn answer_to_engine(a: Answer) -> EngineAnswer {
             HillFortAnswer::Leave {} => EngineHillFort::Leave,
         }),
         Answer::Close {} => EngineAnswer::Close,
+        // F5 (v112).
+        Answer::Stop {} => EngineAnswer::Stop,
     }
 }
 
