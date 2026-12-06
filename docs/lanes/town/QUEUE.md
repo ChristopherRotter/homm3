@@ -55,6 +55,12 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent; **for your review, nothing to do**): `h3-map`'s `import/town.rs` gained
+  `own_name` (a hero's own name decoded as a town's, empty none) and `pool_type` became
+  `pub(super)`: the import's heroes' looks (GAM-HER-006, map import v33) read the disposed heroes
+  your pool reads.
+
 - 2026-12-06 (`map-client-sub2`, E24 M7 T3a, `map-client/e24-m7-t3a`; **a fact the town screen
   needs, MCL-Q303 and MCL-Q304 in `docs/OPEN-QUESTIONS.md`**): (1) the town screen's cells show
   each dwelling's week of growth and its growth box the parts; the client reads them with

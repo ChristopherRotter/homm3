@@ -101,6 +101,7 @@ pub enum GameEvent {
         level: u8,
         primary: PrimarySkill,
         offers: [u16; 2],
+        levels: [u8; 2],
     },
     LevelGained {
         player: u8,

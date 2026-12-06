@@ -263,6 +263,8 @@ pickups = [
     "pickup07.wav",
 ]
 killfade = "killfade.wav"
+# The artifacts' primary skills at a pickup: the test tooling's alone (situations, `Ask::of`,
+# records played without a host); play takes the engine's facts after it (E24 M6 T3a, MCL-Q65).
 artifact_skills = [
     [7, 2, 0, 0, 0], [8, 3, 0, 0, 0], [9, 4, 0, 0, 0], [10, 5, 0, 0, 0], [11, 6, 0, 0, 0],
     [12, 12, -3, 0, 0], [13, 0, 2, 0, 0], [14, 0, 3, 0, 0], [15, 0, 4, 0, 0], [16, 0, 5, 0, 0],
@@ -312,7 +314,9 @@ school_price = [6, 1000]
 # at 24 320; the engine's packs' `experience`, crates/h3-harvest/data/gapfill.toml), the sound
 # the dialog's build plays (nwherolv.82m, play_sound_async at 0x4DAA26) and the secondary skills
 # whose every level learned shows in the status window: Leadership's a morale point (6: +1, +2, +3
-# by level; recorded, level-up-twice's Advanced Leadership), Luck's a luck point (9).
+# by level; recorded, level-up-twice's Advanced Leadership), Luck's a luck point (9). The morale
+# and luck the test tooling's alone (recordings, records played without a host): play takes the
+# engine's facts after the answer (E24 M6 T3a, MCL-Q65).
 [map.level_up]
 experience = [0, 1000, 2000, 3200, 4600, 6200, 8000, 10000, 12200, 14700, 17500, 20600]
 sound = "nwherolv.wav"

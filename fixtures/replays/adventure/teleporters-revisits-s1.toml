@@ -12,8 +12,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xc64cd4900a235baa",
-    "0xd216731108553956",
+    "0xe20cd18b8f40fe2d",
+    "0xb3dfa3dcd0c491f5",
 ]
 
 [replay]
@@ -43,18 +43,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-teleporters-36.h3m"
 hash = "0x27ac37d3c2d89975"
-import_version = 32
+import_version = 33
 
 [result]
 day = 2
-final_hash = "0xc7523917f6c266b0"
+final_hash = "0xb6e6339d40a1f79b"
 
 [[players]]
 colour = 0

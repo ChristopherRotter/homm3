@@ -41,9 +41,24 @@ const ANGELS: [u16; 2] = [12, 13];
 /// The most a stack's luck counts, either way (`army_stack_luck` 0x44B3C0's clamp, ±3).
 const LUCK_RANGE: i32 = 3;
 
-/// A hero's facts for its owner (GAM-HER-004): what the creature dialog on the map shows.
+/// A hero's facts for its owner (GAM-HER-004): what the creature dialog on the map shows, and
+/// since E24 M6 T3a (MCL-Q65) what the hero screen and the status window show of the hero.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeroFacts {
+    /// Its primary skills as the map reads them, attack, defense, power and knowledge (HER-ADV-001:
+    /// the base values with its worn artifacts', between the ruleset's bounds;
+    /// [`h3_heroes::primary_skills`]): the original's +0x476 to +0x479, which the hero screen and
+    /// the status window show.
+    pub primary: [u8; 4],
+    /// Its own morale as `hero_morale` 0x4E39B0 computes it without its clamp (GAM-HER-005; the
+    /// status window and the hero screen draw it held to -3..3), saturated to `i8`.
+    pub morale: i8,
+    /// Its own luck as `hero_luck` 0x4E36C0 computes it without its clamp (GAM-HER-005),
+    /// saturated to `i8`.
+    pub luck: i8,
+    /// Its maximum spell points (HER-MAN-001, [`h3_heroes::max_mana`]): the hero screen's
+    /// "points / maximum".
+    pub mana_max: u16,
     /// Its morale and luck effects with their sources, as its battle hero carries them with its
     /// battle bonuses on the map (HER-BAT-003, HER-ADV-008: the `Morale`, `Luck`, `MoraleAtMost`
     /// and `LuckAtMost` effects, in their order): the right-click texts' lists.
@@ -82,7 +97,9 @@ pub struct StackFacts {
 /// creature's record), its morale ([`stack_morale`] of the army's base, [`base_morale`], plus the
 /// hero's own, [`hero_morale_and_luck`]; not clamped) and its luck ([`stack_luck`] of the hero's
 /// own): `army_stack_morale` 0x44B100 and `army_stack_luck` 0x44B3C0 as the dialog asks them, with
-/// no town and no special ground (E24 design §6.1).
+/// no town and no special ground (E24 design §6.1). Since E24 M6 T3a the hero's own: its primary
+/// skills as the map reads them, its own morale and luck ([`hero_morale_and_luck`]) and its most
+/// spell points.
 // rule: GAM-HER-004, GAM-HER-005
 pub fn hero_facts(
     rules: &GameRuleset,
@@ -132,7 +149,12 @@ pub fn hero_facts(
         })
         .copied()
         .collect();
+    let saturated = |value: i32| i8::try_from(value.clamp(-128, 127)).unwrap_or_default();
     HeroFacts {
+        primary: h3_heroes::primary_skills(details, rules.core()),
+        morale: saturated(morale),
+        luck: saturated(luck),
+        mana_max: h3_heroes::max_mana(details, rules.core()),
         morale_luck,
         stacks,
     }

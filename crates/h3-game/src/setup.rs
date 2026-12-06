@@ -20,6 +20,7 @@ use h3_heroes::{ArtifactInstance, DetailsError, HeroDetails, OfferLevels};
 use h3_kernel::Rng;
 use h3_towns::{Town, TownSetup, TownStatic};
 
+use crate::looks::HeroLook;
 use crate::town::{self, HeroPool, PlayerStart};
 use crate::{GameRuleset, GameState, Loss, Victory, conditions};
 
@@ -174,6 +175,10 @@ pub struct HeroDetailsSetup {
     /// The hero's sex (an AB or SoD map's; E08 T54); `None`: the hero type's own. Only a battle's
     /// viewers read it (GAM-BAT-012: the hero's picture).
     pub sex: Option<HeroSex>,
+    /// The hero's own name and portrait (a placed hero's or a prisoner's body, AB and SoD; E24 M6
+    /// T3a, GAM-HER-006); each `None`: the hero type's, or its disposed hero's
+    /// ([`GameSetup::hero_looks`]). Only viewers read it.
+    pub look: HeroLook,
 }
 
 impl HeroDetailsSetup {
@@ -190,6 +195,7 @@ impl HeroDetailsSetup {
             artifacts: self.artifacts.clone().or_else(|| entry.artifacts.clone()),
             spells: self.spells.clone().or_else(|| entry.spells.clone()),
             sex: self.sex.or(entry.sex),
+            look: self.look.over(&entry.look),
         }
     }
 }
@@ -267,6 +273,11 @@ pub struct GameSetup {
     /// (GAM-HER-001, TWN-SET-005). Each type must be the ruleset's and named once; the order does
     /// not matter.
     pub custom_types: Vec<(HeroTypeId, HeroDetailsSetup)>,
+    /// The map's disposed heroes' looks by hero type (SoD; E24 M6 T3a, GAM-HER-006), in the map's
+    /// order: each hero of such a type takes the look under its own
+    /// ([`HeroDetailsSetup::look`]), whenever it joins the game. Only viewers read them: an empty
+    /// look or a type no hero has is kept and never shown; a type's first entry counts.
+    pub hero_looks: Vec<(HeroTypeId, HeroLook)>,
     /// Whether the map is a Restoration of Erathia one (the h3m's format; E09 T26a2, design note
     /// `E09-design.md` §42): a creature's week then names only the town records' creatures that
     /// RoE has (TWN-GRO-002, [`h3_towns::TownRecord::roe`]). Read by nothing else.

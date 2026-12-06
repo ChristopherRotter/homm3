@@ -32,6 +32,7 @@ use crate::command::{
 };
 use crate::conditions::Conditions;
 use crate::end::{Defeat, Ended};
+use crate::looks::HeroLooks;
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
@@ -516,10 +517,26 @@ impl GameState {
         // Step 4 builds `MAX_TOWNS` towns at most (`town::build_towns`), so the store is never
         // refused here (the adventure refused a map with more, `SetupError::Towns`).
         let mut towns = Towns::new(towns).unwrap_or_default();
+        // rule: GAM-HER-006
+        // E24 M6 T3a: each hero's own look by id, the disposed heroes' by type, as the map gives.
+        let looks = HeroLooks {
+            types: setup
+                .hero_looks
+                .iter()
+                .filter(|(_, look)| !look.is_empty())
+                .cloned()
+                .collect(),
+            heroes: customs
+                .iter()
+                .zip(0..=u16::MAX)
+                .filter(|(custom, _)| !custom.look.is_empty())
+                .map(|(custom, index)| (HeroId::new(index), custom.look.clone()))
+                .collect(),
+        };
         let progression = Progression::new(
             setup.level_limit,
             &setup.banned_skills,
-            customs.iter().map(|custom| custom.sex).collect(),
+            (customs.iter().map(|custom| custom.sex).collect(), looks),
             &mut draws,
         );
         let shares = adventure.map().terrain_shares();
@@ -1991,6 +2008,13 @@ impl GameState {
             .map(|details| &**details)
     }
 
+    /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and
+    /// portrait by id, the disposed heroes' by type ([`HeroLooks::of`]).
+    #[must_use]
+    pub fn hero_looks(&self) -> &Arc<HeroLooks> {
+        self.progression.looks()
+    }
+
     /// The sex the map gave a hero (GAM-BAT-012, E08 T54), `None` for its type's own or a hero
     /// the game does not have.
     pub fn hero_sex(&self, hero: HeroId) -> Option<HeroSex> {
@@ -2149,7 +2173,7 @@ impl CanonicalHash for GameState {
     /// towns, each town's faction and ever-built and forbidden sets in `TownId` order, then each
     /// town's static part, its name and events); since v10 (E08 T29) the
     /// heroes' progression (the level limit, the banned skills, the level seeds, since v14 the
-    /// heroes' sexes: [`Progression`]'s encoding); the adventure
+    /// heroes' sexes, since v47 the heroes' looks: [`Progression`]'s encoding); the adventure
     /// state's hash. Since v43 (E10 T4) each player's defeat after its acting flag (0 for none,
     /// else 1, the day and the reason's tag: [`Defeat`]'s encoding) and its days without a town
     /// (0 for none, else 1 and the days), and the game's result after the players (0 for none,
@@ -2287,6 +2311,8 @@ impl CanonicalHash for GameState {
                     h.write_u16(view.hero.raw());
                     h.write_u8(view.level);
                     h.write_u8(view.primary as u8);
+                    // The offers' levels (E24 M6 T3a) follow from the hero's skills, which the
+                    // store of heroes' encoding holds: not repeated.
                     for skill in view.offers {
                         skill.hash_into(h);
                     }

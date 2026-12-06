@@ -67,7 +67,7 @@ use h3_game::{
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameObservation,
-    GameQuery, Moves, Pos as WirePos, TownCommand,
+    GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -692,6 +692,11 @@ impl window::Session for Viewed<'_, '_> {
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
         // The engine's projection (E24 M6 T2b, SRV-STUB-9): the fold places no creatures joined.
         self.hot.army(self.player, hero)
+    }
+
+    fn facts(&self, hero: u16) -> Option<HeroFacts> {
+        // The engine's projection (E24 M6 T3a, MCL-STUB-100): the fold keeps facts as they were.
+        self.hot.facts(self.player, hero)
     }
 
     fn view(&self) -> Option<GameObservation> {

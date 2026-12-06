@@ -24,7 +24,7 @@ use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, Manage, MapIdentity, ObjectRef, Pos,
+    GameObservation, HeroLook, Manage, MapIdentity, ObjectRef, OwnLook, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -163,6 +163,18 @@ fn it_shows_the_group_above_and_the_hero_s_army_below() {
         .unwrap()
         .hero_type;
     assert_eq!(shown.portrait, format!("portrait {hero_type}"));
+    // Its own portrait as the view's looks give it (E24 M6 T3a, MCL-Q61): the map's, not its
+    // type's.
+    let mut looked = view.clone();
+    looked.hero_looks.heroes.push(OwnLook {
+        hero: view.hero_list[0],
+        look: HeroLook {
+            name: None,
+            portrait: Some(150),
+        },
+    });
+    let own = army::of(&sources, &looked, &portraits()).unwrap();
+    assert_eq!(own.portrait, "portrait 150");
     let stack = |creature: u16, count: u32| {
         Some(Stack {
             creature,

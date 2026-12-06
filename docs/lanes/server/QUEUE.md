@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent at M6 T0; **for your review, nothing to do**): **protocol v114**:
+  `wire::game::GameObservation::hero_looks` (`HeroLooks`, `HeroLook`, `TypeLook`, `OwnLook`:
+  public, the same in every observation, a fold keeps it; GAM-HER-006), `HeroFacts::primary`,
+  `morale`, `luck`, `mana_max`, `LevelUp::levels` and `GameEvent::LevelUpOpened`'s `levels`;
+  the mapping and the fold, their tests (`tests/game.rs`' observation with every look's field set
+  and unset).
+
 - 2026-12-06 (the map-client lane, E24 M8 T2b2, `map-client/e24-m8-t2b2` on T2b1's
   `map-client/e24-m8-t2b1`, `cross-lane` with the user's consent; ADR-0018 points 8, 11, 12
   amended by #1474; **for your review, and two things yours to size**): protocol **v113**: the

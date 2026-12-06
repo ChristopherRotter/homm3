@@ -316,3 +316,40 @@ Camp's sources were there.
   engine's projection: the seat's fold carries neither, TRAPS); the headless check exact.
 - **Checked:** clients `check.sh` with the originals; `h3map.py drawn`; `test_h3map`.
 
+
+### M6 T3a — the hero's facts in the engine's view (2026-12-06)
+
+On `map-client/e24-m6-t3a`; `cross-lane` into the adventure, server, town, ai and client lanes'
+paths (the user's consent at M6 T0). One worker for the client's play.
+
+- **T3's cut** (the user, at its start): T3a the facts **whole** (over the agent's cut of the
+  totals and the offers' levels first, the looks next), T3b the screen drawn, T3c its actions;
+  then **the looks as a public table** in the observation (over a field of `HeroInfo` with a
+  fold's gap, and over an index on the events): `GameEvent` and `AdventureEventKind` are `Copy`,
+  so `HeroSighted` cannot bring a name.
+- **The engine** (design-m6 §6.5): `h3_game::looks` (`HeroLook`, `HeroLooks`, GAM-HER-006),
+  `HeroDetailsSetup::look`, `GameSetup::hero_looks`, kept in the progression (**game state hash
+  v47**), `GameObservation::hero_looks` (shared); the import's bodies' names and portraits and
+  SoD's disposed heroes' (**map import v33**); `HeroFacts::primary`, `morale`, `luck`, `mana_max`
+  (GAM-HER-004); `h3_heroes::offered_level`, `LevelUpView::levels`, `LevelUpOpened`'s `levels`
+  (HER-LVL-005); **protocol v114** (the wire's `HeroLooks`, its mapping and fold, their tests).
+  The 169 adventure replays re-recorded from their own commands (only hash and version lines
+  moved); the server's record tests' pinned hashes; the bot reports untouched (they record the
+  adventure part's hash).
+- **The client** (the worker; design-m6 §6.5's last bullet, *provisional*): play names a hero and
+  draws its portrait by the view's looks (the engine's tables, a by-type map of the names for the
+  painter), the status window from `HeroFacts` (read through the host after each reply), an
+  offer's level from the event; `artifact_skills`, `[map.level_up]`'s morale and luck and
+  `finds::max_mana` kept for the test tooling alone. Left: a hero's automatic level (one offer or
+  none) after a battle shows its new Leadership's morale only from the next view.
+- **Recorded:** `h3map.py engine`: `engine-start-town` and `engine-start-hover` exact (MCL-Q36's
+  157 pixels gone; `engine-start-owners` 35 pixels, its gold alone), their expectations in
+  `set.toml`; `drawn`: every situation, sequence and scripted game the same but `battle-won`,
+  `battle-mine`, `battle-retreat`, `battle-mine-retreat` (Mephala's Basic Leadership under the
+  battle's fades): captured again under Wine, their frames exact where MCL-Q36's 157, 151 and 124
+  pixels stood, the rest as recorded; their counts recorded, `drawn --record`. MCL-Q36 answered.
+  Judgement Day's pinned hash re-pinned to 0x8544bc6f2ae8484f (128 commands, day 8).
+- **Checked:** root: check-arch, check-rules, check-stubs, check-docs, check-exe-map, check-lane
+  `--cross-lane`, clippy, the changed crates' tests (`h3-heroes`, `h3-game`, `h3-map`,
+  `h3-protocol`, `h3-server`, `h3-sim`, `h3-files`, `h3-cli` with the golden replays); clients:
+  `check.sh` with the originals (all gates, coverage 100 %), `h3map.py drawn`.

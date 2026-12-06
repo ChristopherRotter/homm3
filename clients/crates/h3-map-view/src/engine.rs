@@ -49,6 +49,7 @@
 //!   wire's is the engine's handle, [`Loaded::creatures`] numbers it ([`Creatures`]) at each
 //!   reading (an army, a mine's guards, a random monster's picture, a week's creature, a visit's).
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
@@ -337,6 +338,32 @@ impl Loaded {
             _ => Err(Refused::NoStart),
         }
     }
+}
+
+/// The heroes' own names by type as `observation`'s looks give them (E24 M6 T3a, MCL-Q61,
+/// GAM-HER-006; *provisional*: by type, as the map art's names the status window, the mouse-over
+/// and the boxes read, one hero of a type in a game): each disposed hero's own name by its type
+/// (the first of a type), then each hero the view holds whose look names it (its own over its
+/// type's, `HeroLooks::of`); a type past a byte left out. Play's names in place of the map file's
+/// (`crate::art::MapArt::hero_names`, the test tooling's).
+#[must_use]
+pub fn hero_names(observation: &GameObservation) -> BTreeMap<u8, String> {
+    let looks = &observation.hero_looks;
+    let mut names = BTreeMap::new();
+    for typed in &looks.types {
+        if let (Ok(hero), Some(name)) = (u8::try_from(typed.hero_type), &typed.look.name) {
+            names.entry(hero).or_insert_with(|| name.clone());
+        }
+    }
+    for info in &observation.heroes {
+        if let (Ok(hero), Some(name)) = (
+            u8::try_from(info.hero_type),
+            looks.of(info.id, info.hero_type).name,
+        ) {
+            names.insert(hero, name);
+        }
+    }
+    names
 }
 
 /// A record's start as a live part's table.

@@ -32,6 +32,11 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent; **for your review, nothing to do**): `h3-cli`'s `src/ai/census.rs` builds a
+  `GameSetup`, which gained `hero_looks` (an empty list added); game state hash v47 (the bot
+  reports record the adventure part's hash, unchanged).
+
 - 2026-12-06 (the town lane, E09 T76, `shared/e09-t76`, `cross-lane` with the user's consent, E09 decision 295; **for your review; one item when you choose**): the core ruleset hash v55 and `quirk.town.castle_gate_any_visitor` (`QuirkFlag(83)`, on in `faithful`): both bots' records regenerated (only `engine.core`, now `d9bdf146153776a6`); the `ArtifactDef` literals of `h3-game`'s `computer` tests given `grail: false`. **Yours when you choose:** `Ruleset::grail_artifact()` names the Grail (the base pack's artifact 2) without its id, for any rule of yours that keys on it.
 - 2026-12-06 (the adventure lane, F5, `adventure/f5`, `cross-lane` with the user's consent (ADV-Q69); **for your review; nothing to act on**): `h3_game::Answer::Stop` (a walk in progress's stop, GAM-DEC-014) has no entry in the env (`answer_entry`'s arm: `None`; the env moves with `MoveHero` and holds no walk, the action encoding unchanged); `adventure/tests/hiring.rs`' literal of the replay format moved to 36 (`Walk`, `Step`, `Stop` journaled). `HeroStepped` gains `points` and `owner` (a dropping sink, the env's `NoopSink`, spares their record: `h3_adventure::Sink::RECORDS`). The game state hash v46. The random-play workloads moved +0.04 to +0.05 % against `master`.
 - 2026-12-06 (the adventure lane, F5's `shared/f5-stop-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.stopped_flight_unguarded` (`STOPPED_FLIGHT_UNGUARDED`, `QuirkFlag(82)`, ADV-QUIRK-72: a flyer whose streamed walk its player stops on a guarded tile is not attacked; read only by a stopped walk's end, never by `MoveHero` or the env) is on in `base:faithful`: its core ruleset hash moved `0xc33936950aebe30c` → `0x6b6ea8860569c090`; both bot reports regenerated (only their `engine` line moved).

@@ -1111,6 +1111,7 @@ pub(crate) fn setup() -> GameSetup {
         hero_masks: Vec::new(),
         prisoners: Vec::new(),
         custom_types: Vec::new(),
+        hero_looks: Vec::new(),
         roe: false,
         victory: Victory::Standard,
         loss: Loss::Standard,

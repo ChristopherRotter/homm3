@@ -16,6 +16,17 @@ about 26 tasks), §4.2 (where each inbox note goes). **Depends on:** T1 (done 20
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent at M6 T0; **for your review, nothing to do**): the hero's facts in the view
+  (MCL-Q61, Q65, Q66; design-m6 §6.5). **Game state hash v47**: the heroes' looks
+  (`h3_game::HeroLooks`, GAM-HER-006: SoD's disposed heroes' names and portraits by type, each
+  placed hero's and prisoner's own by id) in the progression after the sexes; **map import v33**:
+  `HeroDetailsSetup::look` (a body's name and portrait) and `GameSetup::hero_looks` (the disposed
+  heroes'); every adventure replay re-recorded (only hash and version lines moved). `HeroFacts`
+  gained `primary`, `morale`, `luck`, `mana_max` (GAM-HER-004); `h3_heroes::offered_level`,
+  `LevelUpView::levels` and `LevelUpOpened`'s `levels` (HER-LVL-005; not hashed: derived from the
+  skills). A new `GameSetup`/`HeroDetailsSetup` literal needs the fields.
+
 - 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane` with the
   user's consent; **for your review; one thing to keep in step**): `h3_map::pictures` (new module,
   `pub use` in `lib.rs`): `pictures(&RawMap)` gives the picture layer beside the import (tiles'

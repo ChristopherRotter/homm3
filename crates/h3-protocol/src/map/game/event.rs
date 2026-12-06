@@ -165,12 +165,14 @@ fn event(e: &EngineEvent) -> GameEvent {
             level,
             primary,
             offers,
+            levels,
         } => GameEvent::LevelUpOpened {
             player: player.raw(),
             hero: hero.raw(),
             level,
             primary: primary_skill(primary),
             offers: offers.map(Handle::raw),
+            levels,
         },
         EngineEvent::LevelGained {
             player,
