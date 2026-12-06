@@ -8,6 +8,7 @@
 # by `h3_map_view::town` since M7 T2a, beside the map's asset tables (`clients/map/assets/`).
 #
 # Per faction (`index` the game's faction 0 to 8): `background` the view's picture at (0, 0);
+# `music` the track its screen asks for at each load (`town_music_names` 0x6436BC, E24 M7 T2c3);
 # `display` the pieces the screen builds at every opening, always standing (none of them in the
 # faction's record); `companions` [hall, piece]: a piece standing once its hall was ever built;
 # `pieces` in the original's drawing order (later pieces draw over earlier ones and win the click
@@ -22,6 +23,7 @@ depends = []
 # castle
 index = 0
 background = "TBCsBack.pcx"
+music = "CstleTown"
 display = [23]
 pieces = [
     { building = 26, def = "TBCsholy", x = 456, y = 109, outline = "TOCsHoly" },
@@ -68,6 +70,7 @@ pieces = [
 # rampart
 index = 1
 background = "TBRmBack.pcx"
+music = "Rampart"
 companions = [[10, 23], [11, 27], [12, 28], [13, 29]]
 pieces = [
     { building = 7, def = "TBRmcstl", x = 79, y = 31, outline = "TOrcas1" },
@@ -118,6 +121,7 @@ pieces = [
 # tower
 index = 2
 background = "TBTwBack.pcx"
+music = "TowerTown"
 pieces = [
     { building = 7, def = "TBTwcstl", x = 304, y = 0, outline = "TOTCas1" },
     { building = 8, def = "TBTwcas2", x = 301, y = 0, outline = "TOtcas2" },
@@ -162,6 +166,7 @@ pieces = [
 # inferno
 index = 3
 background = "TBInBack.pcx"
+music = "InfernoTown"
 pieces = [
     { building = 26, def = "TBInholy", x = 24, y = 10, outline = "TOiholy" },
     { building = 10, def = "TBInhall", x = 0, y = 174, outline = "TOihal1" },
@@ -207,6 +212,7 @@ pieces = [
 # necropolis
 index = 4
 background = "TBNcBack.pcx"
+music = "necroTown"
 companions = [[10, 23], [11, 27], [12, 28], [13, 29]]
 pieces = [
     { building = 35, def = "TBNcdw_5", x = 0, y = 31, outline = "TONBkn1" },
@@ -257,6 +263,7 @@ pieces = [
 # dungeon
 index = 5
 background = "TBDnBack.pcx"
+music = "dungeon"
 pieces = [
     { building = 35, def = "TBDndw_5", x = 270, y = 253, outline = "TODman1" },
     { building = 42, def = "TBDnup_5", x = 270, y = 253, outline = "TODman2" },
@@ -301,6 +308,7 @@ pieces = [
 # stronghold
 index = 6
 background = "TBStBack.pcx"
+music = "StrongHold"
 display = [27]
 pieces = [
     { building = 34, def = "TBStdw_4", x = 137, y = 30, outline = "TOSRoc1" },
@@ -345,6 +353,7 @@ pieces = [
 # fortress
 index = 7
 background = "TBFrBack.pcx"
+music = "FortressTown"
 display = [23]
 pieces = [
     { building = 23, def = "TBFrext2", x = 372, y = 227, outline = "" },

@@ -1776,3 +1776,14 @@ fields = [
   { offset = 0x1C, name = "centre_x", type = "i32", summary = "the circumcentre of the triangle on its left (a Voronoi vertex), -1 until triangulation_finish and for a triangle without a zone corner", confidence = "read" },
   { offset = 0x20, name = "centre_y", type = "i32", summary = "its y", confidence = "read" },
 ]
+
+[[struct]]
+name = "town_gate_dialog"
+size = 0x7C
+summary = "The town list dialog of Town Portal and the Castle Gate (E09 T75, batch TWN-8a; town_gate_dialog_create 0x5C1AB0 writes the vtable 0x642E30 and the two fields below at 0x5C1B04; town_castle_gate 0x5D8480 allocates 0x7C bytes for it; the open one at 0x6AA608). The capture harness reads it while it is the topmost dialog (h3mem.Mem.town_gate)."
+refs = ["rules/surveys/E09-travel-grail.md §2", "rules/surveys/E09-travel-grail.md §3"]
+fields = [
+  { offset = 0x64, name = "towns", type = "vector<i32>", summary = "the game towns' indices listed, in the caller's order (town_gate_dialog_add 0x5C2400; begin +0x64, end +0x68); the OK writes the selected one into the window manager's +0x38", confidence = "read", refs = ["rules/surveys/E09-travel-grail.md §2"] },
+  { offset = 0x70, name = "scroll", type = "i32", summary = "the entry the first row shows; 0 at the start", confidence = "read", refs = ["rules/surveys/E09-travel-grail.md §2"] },
+  { offset = 0x74, name = "selected", type = "i32", summary = "the selected entry, -1 at the start; a click on a row (items 4 to 12) sets it to the scroll + the row and enables OK 0x7802 when the current player is human here (town_gate_dialog_proc 0x5C2840); observed under Wine (batch TWN-8a)", confidence = "read", refs = ["rules/surveys/E09-travel-grail.md §2"] },
+]

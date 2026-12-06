@@ -233,12 +233,13 @@ fn a_client_reads_a_route_and_refuses_a_malformed_one() {
         days: vec![0],
     };
     assert_eq!(off.tiles(), None);
-    // Off the top too (F4's region the CI's coverage met: a step north from row 0).
-    let above = Route {
+    // E09 T75 (`cross-lane`, the user): a step off the map's top, the row's overflow.
+    let up = Route {
+        origin: at(5, 0),
         steps: vec![0],
-        ..off
+        days: vec![0],
     };
-    assert_eq!(above.tiles(), None);
+    assert_eq!(up.tiles(), None);
 }
 
 #[test]

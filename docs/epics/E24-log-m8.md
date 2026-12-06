@@ -79,3 +79,34 @@ two**, T1a (the inventory) with T2's draft in one docs pull request, T1b (the se
 
 **Written:** design §8.2; MCL-Q98; the draft; the queue's T1b, T2b and T2c; notes in the server
 and adventure lanes' inboxes.
+
+### M8 T1b — the session's seam in code, no behaviour changed (2026-12-06)
+
+The user kept T1b whole at its start (asked: T1b1 with the ADR's `shared/` pull request, T1b
+whole, T1b1 alone, the ADR and T2b's first part). One pull request in this lane's crate.
+
+- **The host** (`h3_map_client::host`, design §8.2's "The seam as built"): the trait `Host` (W
+  `play` numbered by the seat or the host, `query`, `targets`, `manifest`; H `settle`, `elapse`,
+  `deadline`; G `decision`, `facts`, `auto`) whose output is `Told` (a decoded frame by player,
+  or a human's view after its battle's end, `SRV-STUB-9`); `Local`, the in-process host: the
+  session, its numbers, the battle AI's stream, the map's reference, each player's colour, human
+  and legal commands as its frames told them; `duels`, `sides`, `computers`, Auto Combat's
+  choices and `tried` moved there unchanged; its S methods `answer_default`, `drawn`,
+  `restarted`, `saved`, `replay`. `clock`, `TURN_MINUTES`, `UNLIMITED` moved there, re-exported
+  by `hot_seat`.
+- **The seats' side** (`HotSeat`, its methods as before): the host called through `Host` alone
+  (the S reads through `Local`'s own); `turn`, `held` and `held_over` read from the seats' views
+  (a seat's own `acting`, a level-up its open `decision`); the battle held from the battle's
+  frames (`Opening`: a `BattleStarted`'s messages held until the battle's `Snapshot` for the
+  seat's side follows; a second human's side joining by the battle's heroes and tile; `open`
+  until a `BattleEnded` for one of its humans); Auto Combat's question state kept with the
+  battle; a seat's record written from its header and its frames.
+- **Checked:** while built, a cross-check after every call compared the frame-read turn,
+  level-up, each seat's `acting` and the battle held (its humans by side, open) with the
+  engine's (`waiting_for`, `is_acting`, `battle`, `owners`): none differed over the crate's
+  tests (Judgement Day's scripted game to day 8 among them, its hash as pinned) and the window
+  game (`judgement-day.window.txt` under Xvfb, its replay's hash as kept); removed before the
+  commit. The tests now also compare each seat's record with the session's to the byte. `drawn`
+  the same; `check.sh` with the originals and the scoped verify as before.
+- **Sub-lanes:** a note in each one's inbox (the host's new module; a new engine read of a screen
+  goes into `Host` with its stub; merge `master` before a push).

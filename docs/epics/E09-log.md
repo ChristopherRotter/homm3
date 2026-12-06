@@ -8700,3 +8700,70 @@ coverage region in `h3-protocol`'s `wire/game/query.rs` from F4, the clients' cl
 --scope town --summary --with-original-data` ran the light gates only (no fingerprinted path
 changed): check-rules, check-stubs, check-docs and check-exe-map ok; `check-lane --base
 origin/master` and `doc-drift` ok. CI on the pull request is the record.
+
+### T75 — batch TWN-8: the specs, the harness's reads, the runs, the scoring (2026-12-05)
+
+Increment 8's second round (design §156, §158), kept whole at its start (the user, decision 292;
+three parts by set-up recommended). Branch `town/e09-t75`. Starting point: `master` at c6ef5d7
+(#1461; T74 merged at the session's start; the setup's light gates on CI's fingerprint). The
+user's computer was connected at the start: 57 files of `original-data/` staged (the four LODs,
+both executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`,
+`extracted.tar`, the 40 non-campaign MP3s). Sub-agents: parts a and b side by side (part b in a
+worktree with the harness's second instance), then part c in that worktree; the lead wrote the
+specs and the scoring.
+
+- **`cross-lane`** (the user, decision 293): `h3-map`'s writer takes the Grail (36, written with
+  its radius 0; a subclass other than 0 refused) and the Obelisk (57, no body) among
+  `PLAIN_OBJECTS` (`GRAIL_OBJECT`, `OBELISK_OBJECT`; test `tests/prisons.rs`
+  `the_grail_and_an_obelisk_read_back_with_their_bodies`); `h3-experiment` places them by picture
+  and a map town takes `level = 1` (tests `the_grail_and_an_obelisk_are_placed_by_their_pictures`
+  and the underground town in `a_map_town_belongs_to_its_owner_and_no_encounter`);
+  `docs/experiments/README.md`'s spec format. The battle and adventure lanes' inboxes told.
+- **The specs** `E09-batch-8a.toml` (stamp `4a32e48f`: rows 3, 4; teams Red and Blue, Tan the
+  enemy; nine towns, one underground, the writer putting it last in the game's order),
+  `-8b.toml` (`ccf09a8d`: rows 1, 2; five Obelisks, both players' main towns Castles), `-8c.toml`
+  (`ba057afe`: rows 5 to 8; the Grail object, no Obelisk; part c's worker named the opponent
+  `TWN-8-6x`, the harness telling heroes by name); their templates.
+- **The harness** (common; `clients/capture/README.md`, the reads table "since E09 T75" and the
+  sections on Town Portal's list and the Castle Gate, the Obelisks and the puzzle map, the dig and
+  the Grail): the town list as a screen (`gate`; a cast's `town`, the town screen's `gate =`),
+  `towns:list`, `screen:town`, `hero:travel`; the puzzle window read and closed (vtable 0x640600,
+  `puzzle = true`), `obelisks`, `game:factions`, `puzzle[:<part>]`, `puzzle_mask`,
+  `puzzle_bonus` (the shown mask two dwords, the order table 9 × 48 i16); `dig = true | "key"`,
+  `hole`, `tile_objects`, `shown:morale`, `shown:luck`, `held_artifact`, a tavern offer by name,
+  the find's boxes and a building's line named by their records; `test_h3adv.py` (142 tests with
+  the others); `docs/exe/map.toml` (`puzzle_dialog_vtable`, `key_dig`, `options_dig`, two
+  summaries) and `structs.toml` (`town_gate_dialog`).
+- **Run** twice each (the recipes `clients/capture/batches/E09-batch-8a.toml` to `-8c.toml`), the
+  filled templates in `experiments/results/` (`E09-batch-8a.md` to `-8c.md`, `-run2.md`): every
+  record the same in both runs but the drawn ones (8b's Grail, 8c's tavern offers, stock, gold).
+  Part c's recipe: a hot seat's battle of two humans has no auto combat (`battle = "attack"`);
+  part b's: a repeat visit by Space (the hero stands on the obelisk), Red stepping off before
+  Blue's turn.
+- **Scored** (survey `E09-travel-grail.md` §13.1): **TD-40** (the tie to the first in the town
+  order, Blue's; the other level's nearer town), **TD-43** (6, 14, 23, 34, 48 for n = 5), **TD-44**
+  (Red's and Blue's ranks differ on one faction; a model of the walk gives every recorded set),
+  **T-35** confirmed (Red's gate moved Blue's visitor; no cost; the Order of Fire at once), **T-39**
+  observed (57 after the Boots' swap), the dig's 248, 60 and 59 with the Hole and 0 points,
+  **TD-46**'s placed Grail without obelisks, **T-36** (1 unit of each resource, +1 gold), **TD-47**
+  (+2 morale and luck once with two of each). **TWN-8-6 did not confirm T-40**: the winner did not
+  take the Grail, but the loser's record held no artifact right after the battle and the re-hire
+  returned none: the Grail leaves the game with its defeated carrier (§8.4's "the record keeps it"
+  inferred and wrong); by decision 286's own terms the build follows the row, T-40 does not arise,
+  `TWN-QUIRK-34` unused (design §151, §155; T76's and T83's queue entries).
+- No version moved; no rule's status changed (increment 8's rules are written from T77 on). Ids:
+  decisions next 294; experiment batch next TWN-9; quirks `TWN-QUIRK-28` (`-28` to `-33` planned,
+  `-34` unused).
+
+**Verify:** the harness's unit tests (142, `test_h3adv` and the other `test_h3*`), `scripts/exe.py
+check`, the harness check batch (23 steps) on the merged harness; `cargo test -p h3-experiment`;
+`cargo xtask verify --scope town --summary --with-original-data`: every step passes but
+`check-lane` (the `cross-lane` change by design: `check-lane --cross-lane` ok) and coverage (20
+regions in files this branch does not touch: `h3-adventure`'s `state/flags.rs` and
+`state/rewards.rs`, `h3-game`'s `state/cast.rs`, `town/capture.rs` and `town/hire.rs`,
+`h3-heroes`' `spells.rs`, reached only by crates outside the town scope); `cargo check --workspace
+--all-targets`. CI on the pull request is the record.
+**CI** on #1466: every job green but coverage, twice at `h3-protocol`'s `wire/game/query.rs:147:58`
+(F4's `Route::tiles`, a step off the map's top never tested; outside the lane): decision 294 (the
+user) added the test to `tests/game_query.rs` `a_client_reads_a_route_and_refuses_a_malformed_one`
+(`cross-lane`); the server lane's inbox told. Decisions next 295.

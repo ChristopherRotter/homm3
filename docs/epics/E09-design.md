@@ -4958,7 +4958,10 @@ artifact moves; row TWN-8-5 recorded, not followed.
   skips (HER-ART-004, whose source reads the skip in the body positions' walk; the Grail, in the
   backpack only, rests on §8.4's reading of `capture_skips_grail` 0x46A150); the loser keeps it, its record too (`town::leave`), so **a re-hire returns
   it** with the hero, by whichever player hires it (`TWN-QUIRK-34`, T-40 `faithful`, decision 286;
-  row TWN-8-6 confirms, else the build follows the row).
+  row TWN-8-6 confirms, else the build follows the row). **T75: the row did not confirm** (survey
+  §13.1): the loser's record holds no artifact after the battle and the hire returns none, so the
+  build follows the row: **the Grail leaves the game with its defeated carrier**, T-40 does not
+  arise, `TWN-QUIRK-34` is not entered; T83 reads where the original clears the record.
 - **Sold and sacrificed** (`TWN-QUIRK-30`, T-36 `faithful`, decision 280): the Artifact Merchants
   take it at the minimum rate (its cost 0: 1 unit, TWN-MKT's sale as built; row TWN-8-7) and the
   Altar for nothing, as any backpack artifact; never in a stock (the merchants draw treasure,
@@ -5008,7 +5011,8 @@ fog's rules; a hero's Grail as any artifact; the Thieves' Guild's row 5; the hal
 - **Quirks:** `TWN-QUIRK-28` (T-34, fixed in every profile), `-29` (T-35, `fix-optional`, its flag
   once TWN-8-4 confirms), `-30` (T-36, `faithful`, once TWN-8-7 confirms), `-31` (T-37, fixed by
   construction), `-32` (T-38, fixed by construction), `-33` (T-39, fixed by construction), `-34`
-  (T-40, `faithful`, once TWN-8-6 confirms); each entered in `quirks-town.md` by the task that
+  (T-40, `faithful`, once TWN-8-6 confirms; T75: not confirmed, T-40 does not arise, `-34` unused,
+  §151); each entered in `quirks-town.md` by the task that
   builds it, with its regression test. T-41 none (decision 284 withholds the mark).
 - **Stubs:** lifted `ADV-STUB-20` (T78), `ADV-STUB-23` (T82), `TWN-STUB-2` and `TWN-STUB-17` (T83,
   T80); new `TWN-STUB-25` (the tavern's rumour of the Grail's direction, with the taverns' rumours;

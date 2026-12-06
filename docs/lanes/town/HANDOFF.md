@@ -17,11 +17,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `TWN-Q44`, `TWN-Q45`, decisions 282 to 291: the Grail's place static, the rest dynamic; the
   puzzle masked and view-local, **the Grail's exact place never disclosed**; T-39 fixed by
   construction, T-40 `faithful`; the cut T75 to T85, twelve exit criteria, the env's 24 entries).
-  **Next T75** (batch TWN-8; needs the original data and the client lane's harness; cut at its
-  start), then T76 (`shared/`: the drafts, the core's `grail` flag, T-35's flag). In the inbox: the
+  **T75** batch TWN-8 (survey §13.1: every row the reading's but TWN-8-6: a defeated carrier
+  loses the Grail, so T-40 does not arise by decision 286's terms; T-35 confirmed). **Next T76**
+  (`shared/`: the drafts with T75's verdicts, the core's `grail` flag, T-35's flag; its queue
+  entry lists the verdicts). In the inbox: the
   notes decision 275 keeps for increments 8 and 9. Waiting elsewhere: `TWN-STUB-8` (the battle
   lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T74's (`town/e09-t74`, docs only): watch it until it merges.
+- **Open pull requests:** T75's #1466 (`town/e09-t75`, `cross-lane`: `h3-map`'s writer and
+  `h3-experiment`, decision 293; the harness, the specs, the results): watch it until it merges.
+  Its CI failed twice on one region outside the lane, `h3-protocol`'s `wire/game/query.rs:147:58`
+  (F4's route decode, a step off the map's top never tested): covered in #1466 by one test
+  (`cross-lane`, decision 294; the server lane's inbox told).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -35,10 +41,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   protocol's (**v102**, the server lane's E16 M7 T1; v101 by T70) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73).
-- **Ids** (next): questions `TWN-Q46`; decisions 292; quirks `TWN-QUIRK-28` (`-28` to `-34`
-  planned for T-34 to T-40, entered by their build tasks; T-41 does not arise); stubs `TWN-STUB-25`
-  (planned, registered by T80); experiment batch `TWN-8` (T75); disputes `TD-49`; quirk
-  candidates `T-42`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
+- **Ids** (next): questions `TWN-Q46`; decisions 295; quirks `TWN-QUIRK-28` (`-28` to `-33`
+  planned for T-34 to T-39, entered by their build tasks; `-34` unused: T-40 and T-41 do not
+  arise); stubs `TWN-STUB-25` (planned, registered by T80); experiment batch `TWN-9`; disputes
+  `TD-49`; quirk candidates `T-42`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
   each round; the user confirms seams and ADRs; tokens first.
@@ -48,6 +54,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-05 — T75: batch TWN-8, its eight rows scored
+
+Baseline c6ef5d7 (#1461 merged; the setup's light gates on CI's fingerprint). 57 files staged from
+the PC at the start. Decision 292 (T75 whole, the user); decision 293 (`cross-lane`: the Grail and
+the Obelisks in `h3-map`'s writer and `h3-experiment`, a map town's `level`). Built: the specs
+`E09-batch-8a` to `-8c`, the harness's travel, puzzle and dig reads and actions, two runs each,
+the scoring (survey §13.1). Three worker sub-agents (a and b side by side, b in a worktree with
+the harness's second instance, then c); the lead merged their harness work (the runbook's and the
+tests' conflicts) and ran the harness check (23 steps).
 
 ### 2026-12-05 — T74: increment 8's design, its checkpoints TWN-Q44 and TWN-Q45
 
@@ -65,13 +81,3 @@ staged from the PC at the start; the PC went offline mid-session. Decision 276 (
 sub-agents two at a time): seven narrow jobs (three readings, VCMI, the wiki, two second looks),
 the census by the session. Built: the survey (§0 to §15), 35 address-map entries and six re-read,
 the Grail's and the obelisks' struct fields. Checkpoint `TWN-Q43` (decisions 277 to 281).
-
-### 2026-12-04 — T72: the audit; increment 7 closed; increment 8 refined
-
-Baseline 030bf47 (#1388 merged; the setup's light gates on CI's fingerprint). 63 files staged from
-the PC at the start. Decision 270 (T72 whole, sub-agents as needed). The twelve criteria of §139
-hold; criterion 2's gap (the mark through dismissal and re-hire, untested) closed by a test in
-`h3-game`'s `town/tests/visit.rs`. Increment 7 moved to the archive, the README's row in
-`shared/e09-t72`. Increment 8 refined (`TWN-Q42`, decisions 271 to 275), increment 9 sketched; eight
-inbox notes archived. One read-only sub-agent (increment 8's first look). Scoped verify with the
-original data on `master` d59db23: every step passes.

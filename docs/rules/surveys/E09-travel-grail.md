@@ -303,6 +303,8 @@ the building's name in "%s +2" (CLT-Q40's `EffectSource::Building`).
 - **Battle:** `battle_capture_artifacts` 0x46A070 skips the Grail with the spell book and the war
   machines (`capture_skips_grail` 0x46A150): **the winner never takes it**; the loser's record keeps
   it (`hero_leave_game` touches no artifact). Whether a later tavern hire returns it: not read (T-40).
+  **Observed otherwise** (E09 T75, batch TWN-8-6, §13.1): the loser's record holds no artifact right
+  after the battle and the hire returns none: the Grail leaves the game (the clearing not read).
   The catalog's capture rule names the Grail as not yet marked in the packs.
 - **The Artifact Merchants' sale** (`market_sell_artifact_proc` 0x5EDF60): no test of the artifact's
   id; the Grail's cost is 0, so its rate is the minimum, **1 unit** of the resource chosen. **The
@@ -449,7 +451,7 @@ such); (5) the Grail at least 9 tiles from the edges (the editor's limit; the dr
   (batch row TWN-8-5) and classify at T74 with the engine's model of the maximum.
 - **T-40 The Grail kept by a defeated hero's record.** A re-hire of that hero from a tavern may return
   the Grail (the tavern's hero records, E09 increment 4's `TWN-QUIRK-12`). Not read: batch row TWN-8-6,
-  classified at T74.
+  classified at T74. **Does not arise** (E09 T75, §13.1): the record is cleared, the Grail gone.
 - **T-41 The puzzle marks a dug Grail's spot.** Harmless (a view): `faithful` by default, no flag.
 
 ### 12.3 The agent's calls proposed (each for the checkpoint)
@@ -499,6 +501,77 @@ such); (5) the Grail at least 9 tiles from the edges (the editor's limit; the dr
 7. **TWN-8-7** the Grail sold at the Artifact Merchants (T-36): offered, for 1 unit.
 8. **TWN-8-8** two Castles with the Colossus: +2 morale once (TD-47).
 
+### 13.1 The results (E09 T75; the capture harness, both runs)
+
+The specs `experiments/specs/E09-batch-8a.toml` (stamp `4a32e48f`: rows 3, 4), `-8b.toml`
+(`ccf09a8d`: rows 1, 2) and `-8c.toml` (`ba057afe`: rows 5 to 8), played twice each on the
+capture harness (Complete 4.0 `Heroes3.exe` under Wine without HD, hot seat, Easy, 2026-12-05;
+`experiments/results/E09-batch-8a.md` to `-8c.md` and their `-run2.md`), every record the same in
+both runs unless said.
+
+- **TWN-8-3 (TD-40): the reading's.** The teams red 0, blue 0, tan 1; the game's town order
+  the map's objects' (TB 0, TR 1, S 2, I1 3, I2 4, B1 5, B2 6, TT 7, U 8: the writer puts the
+  underground's last). Without Earth Magic the tie at 32 went to **TB** (the first in order, Blue's:
+  not VCMI's TR); at Basic the nearer town on the other level, **U** (12, 24, 1): the level
+  ignored. No list, no message, no screen below Advanced. At Advanced the list **TR, S, I1, I2, B1,
+  B2** (TB and U held visitors), S chosen; at Expert **TR, I1, I2, B1, B2**, B2 (an ally's) chosen.
+  Each traveller its town's visitor. The points 2 000 of 2 000 to **1 700** (none, Basic,
+  Advanced) and **1 800** (Expert), the day's maximum unchanged; the spell points 50 to **34**
+  without Earth Magic and **38** at the three ranks.
+- **TWN-8-4 (T-35, TD-41, TD-32): the reading's.** Blue's hero in Red's I1 (Blue's screen): the
+  gate's list **B1** alone (Blue's own; B2 held TWN-8-3d; Red's I2 not listed), cancelled. Red's
+  day 2, I1 opened from Red's town list with Blue's hero its visitor: the list **I2** alone; chosen,
+  **Blue's hero went to I2** (62, 62), its visitor, I1's slot empty, the screen rebuilt for I2: **T-35
+  confirmed** (VCMI would refuse). No cost (1 800 of 2 000 before and after); I2's Order of Fire
+  at once: **power 1 to 2**, its message (GENRLTXT 583) the only one.
+- **TWN-8-1 (TD-43): the reading's.** Five obelisks numbered 0 to 4 by their entrances; both
+  factions Castle (game +0x1F6B0); the bonus byte 0. Red's puzzle before any visit 0 pieces, then
+  **6, 14, 23, 34, 48** after its first visits (advevent 96 and the puzzle each time): not VCMI's
+  9, 19, 28, 38, not the wiki's 13 at v = 2. The ranks **[0, 1, 2, 4, 5, 6]**, then [0, 1, 2, 4 to
+  12, 14, 15], [0 to 20, 22, 24], [0 to 32, 35], all 48: each set holds the one before, rank 0
+  first, 47 only at 48. The repeat visit: advevent 97, no puzzle, the marks unchanged. The Grail
+  drawn without an object (present; (18, 22) and (13, 23), new at each game: inside the box of
+  §6).
+- **TWN-8-2 (TD-44): the reading's.** Blue's marks its own (every obelisk Red's alone at Blue's
+  start; Blue's visits add Blue's bit): **6 and 14** pieces, the ranks **[0, 1, 3, 4, 5, 10]** and
+  [0, 1, 3 to 12, 14, 16], not Red's; the pieces through the Castle's one table (`puzzle_piece_order`
+  0x681F64, 9 × 48 i16): Red's six 2, 7, 47, 4, 19, 45, Blue's 2, 7, 39, 4, 19, 46. A model of
+  `puzzle_pieces_revealed`'s walk (§5; MSVC's `rand`, `random_between`, the seed colour × 424909 +
+  423869; a throwaway program, not committed) gives every recorded rank set of both colours
+  exactly.
+- **TWN-8-5 (T-39, TD-46, §7): the reading's.** The Grail object with radius 0 and no Obelisk:
+  **the Grail present on (30, 30)**, finder none; the object leaves nothing on its tile (walkable,
+  its class 0: the editor's mark only; the wiki's "no obelisks, no Grail" does not hold for a
+  placed Grail). TWN-8-5b, not moved, 2 600 of 2 600 points; the hero screen with the Boots taken
+  off: **2 600 points, the day's maximum 2 000**; its dig **GENRLTXT 57**, no Hole, nothing spent
+  (**T-39 observed**). Day 2: TWN-8-5a with 64 artifacts on the Grail's tile (2 000 of 2 000):
+  **248**, no Hole, its points kept, the Grail still present; TWN-8-5b (full points): **60, a Hole,
+  points 0**. Day 3: TWN-8-5 on the Grail's tile: **59** then the Grail's description, **the Grail
+  in its backpack**, a Hole (`AVLholg0` on grass), **points 0** (the maximum 2 000 kept), present
+  0, the finder **Red**.
+- **TWN-8-6 (T-40, TD-48): the reading's half, then not.** Blue won (a hot seat's battle of two
+  humans has no auto combat: both sides attacked); **Blue's hero took the Centaur's Axe and not the
+  Grail** (`capture_skips_grail`); but **the loser's record held nothing** right after the battle
+  (no worn artifact, an empty backpack, one Pikeman: its type's first starting stack, as
+  `hero_leave_game`'s draw gives; the type free), and hired again from C1's tavern (the pool
+  narrowed, Orrin hired first, TWN-8-6 the replacement offer; the other offer drawn, Vokial in
+  one run, Ingham in the other) **it came back without the Grail**.
+  **The Grail leaves the game with its defeated carrier** (the wiki's "lost with its hero"; VCMI's
+  erasure): §8.4's "the loser's record keeps it" was inferred, and wrong. Which function clears
+  the loser's artifacts after the capture is not read (not `battle_capture_artifacts`, which skips
+  the Grail without removing it, nor `hero_leave_game` as read at E09 T32; T83 reads it). **T-40
+  does not arise** (nothing to return; `TWN-Q46`).
+- **TWN-8-7 (T-36): the reading's.** At MT's Artifact Merchants (the sale's screen) **the Grail
+  offered at 1 of every resource**; sold for gold: **+1 gold**, the Grail gone, no message; the
+  stock unchanged (no Grail in it). The draws of the stock and the starting gold differ between
+  runs, nothing else.
+- **TWN-8-8 (TD-47): the reading's.** Both Red (two Castles with the Colossus, two Ramparts with
+  the Spirit Guardian) and Blue (one of each): **morale +2, luck +2** in the hero screen, each
+  window one building's line (BLDGSPEC 9, the Castle's 26; BLDGSPEC 20, the Rampart's) "+2": once
+  per hero, not per town (VCMI's +3 capped). The army's factions and its undead show no line there
+  (the spec's base of −1 assumed them: the hero's own morale holds no army part); the verdict
+  stands either way (+3 per town).
+
 ## 14. Not read
 
 The computer's paths beyond §10's pointers; how the computer passes the town list dialog; the town
@@ -526,4 +599,6 @@ each) after §0 to §14 were written; the epic's decisions 277 to 281:
 construction (the engine has no hero screen; row TWN-8-5 recorded, not followed); T-40 `faithful`
 (row TWN-8-6 confirms); T-41 does not arise (the puzzle never shows the Grail's mark, decision 284).
 The quirks are `TWN-QUIRK-28` (T-34) to `-34` (T-40), entered by their build tasks (design note
-`E09-design.md` §155).
+`E09-design.md` §155). **At T75** (batch TWN-8, §13.1): T-35, T-36 and T-39 observed; row TWN-8-6
+did not confirm T-40, so by decision 286's own terms the build follows the row (the Grail leaves
+the game with its defeated carrier) and `-34` is not used.

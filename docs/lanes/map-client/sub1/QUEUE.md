@@ -170,6 +170,17 @@ design §6.4.
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
+- 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
+  change; merge `master` before your next push**): the hot seat's host moved out of
+  `hot_seat.rs` into `h3_map_client::host` (design-m8 §8.2, "The seam as built"): the trait
+  `Host` (a seat's command or query in, decoded frames out; the reads the wire lacks named with
+  their stubs: `decision` SRV-STUB-5, `facts` MCL-STUB-100, `auto` MCL-Q98) and the in-process
+  `Local`. `HotSeat`'s methods are as before (`decision`, `facts`, `query`, `play`, `seat`,
+  `turn`, …); `hot_seat::{clock, TURN_MINUTES, UNLIMITED}` re-exported. `turn`, `held` and
+  `held_over` now read the seats' views, the battle held its frames. A screen that needs another
+  read of the engine adds it to `Host` (W, or G with its stub) and `HotSeat`, never a read of the
+  session's state in `hot_seat.rs`.
+
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
   your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the

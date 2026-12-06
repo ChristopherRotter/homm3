@@ -77,13 +77,16 @@ Refined with the user on 2026-12-04 (T72; `TWN-Q42`, asked after the audit with 
 289. **The twelve exit criteria of §159** (`TWN-Q45`; recommended). Not chosen: the census's checks left out of the closure.
 290. **The env's 24 entries** (`TWN-Q45`; recommended; §154): Town Portal the cast's sixth code (the stride 5 → 6 moving every later entry by 8), the Castle Gate one entry per hero slot with the destination in the tile head (an ally's visitor not the env's), the dig one per hero slot; the action encoding 27 → 28. Not chosen: Town Portal appended as a block of its own, no entry moving.
 291. **The five drafts and T74's twelve calls accepted** (`TWN-Q45`; recommended): with call 8's reading of decision 284, the puzzle's view tiles by their place in the view, never the map coordinates of its origin. Not chosen: the view with its origin's coordinates (the mark still withheld).
+292. **T75 whole** (the user at T75's start, `AskUserQuestion`; three parts by set-up recommended): batch TWN-8's eight rows in one task, as T64 (sub-agents two at a time: parts a and b side by side, then c). Not chosen: three parts by set-up (travel; the Obelisks and the puzzle; the Grail), each its own task; two halves (rows 1 to 4, rows 5 to 8).
+293. **`cross-lane` for the experiment maps** (the user at T75, `AskUserQuestion`; recommended): `h3-map`'s writer takes the Grail (36, written with its radius 0) and the Obelisk (57, no body) among its plain objects, `h3-experiment` places them by picture; with them (the agent's, the same kind, told in the pull request) a map town on the underground (`level`); the spec format's lines and tests. Not chosen: a pull request of its own first; no change.
+294. **CI's coverage gap outside the lane fixed in T75's pull request** (the user, `AskUserQuestion`; recommended): `h3-protocol`'s `tests/game_query.rs` covers `Route::tiles`' row overflow (F4's region `wire/game/query.rs:147:58`, which failed every pull request running the full coverage), `cross-lane`; the server lane's inbox told. Not chosen: the pull request red until the server or adventure lane adds it.
 
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
 - **T72** the audit of increment 7's exit criteria, its closure, this refinement. Done 2026-12-04 (decisions 270–275; `E09-log.md`).
 - **T73** the survey with its checkpoint (`TWN-Q43`; decision 273). Done 2026-12-04 (decisions 276–281; `E09-log.md`; survey `E09-travel-grail.md`).
 - **T74** the ADR amendment drafts, the design note's Part J, the cut and the exit criteria (decision 273). Done 2026-12-05 (decisions 282–291; `E09-log.md`; design note Part J, §141–§160).
-- **T75** batch TWN-8 (§156; its eight rows; TWN-8-4 gates `TWN-QUIRK-29`'s flag).
+- **T75** batch TWN-8 (§156; its eight rows; TWN-8-4 gates `TWN-QUIRK-29`'s flag). Done 2026-12-05 (decisions 292, 293; `E09-log.md`; survey §13.1: every row the reading's but TWN-8-6, whose Grail leaves the game with its defeated carrier, so T-40 does not arise by decision 286's terms; T-35 confirmed).
 - **T76** `shared/`: the five drafts applied with T75's verdicts, the core's `grail` flag, the glossary, the security lines, `TWN-QUIRK-29`'s flag.
 - **T77** the parts: T77a the town part v12 with the factions' puzzles; T77b the adventure part v29 and the import v33.
 - **T78** Town Portal; **T79** the Castle Gate (round 1, travel).

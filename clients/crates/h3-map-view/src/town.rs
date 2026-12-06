@@ -57,6 +57,9 @@ pub struct Faction {
     /// The view's picture, drawn at (0, 0) (`town_background_prefixes` 0x643040 with
     /// "%sBack.pcx").
     pub background: String,
+    /// The track its screen asks for at each load (`town_music_names` 0x6436BC, the MP3's name
+    /// without its extension; E24 M7 T2c3).
+    pub music: String,
     /// The pieces each opening of the screen builds (`town_screen_pieces` 0x5C33F0): always
     /// standing.
     #[serde(default)]

@@ -205,6 +205,8 @@ only Red's); the battle log's entries read as empty strings this way. Batches 4a
   there, of the town's faction, drawn at the new game unless the player picks one). Since E09
   T54 (batch TWN-6) a Conflux's `buildings` also name its `artifact merchants` (bit 10) and
   `magic university` (bit 18), the AB pack's slots (VCMI's table lists no Conflux building).
+  Since E09 T75 (batch TWN-8) a map town takes `level = 1` (on the underground, which
+  `[map.underground]` adds).
   `format` (E08 T56): `sod` (the default) or `roe`, the map in the RoE format (version `0x0E`,
   batch E7's row E7-7): no level limit, banned skills or artifacts, towns, hero spells or primary
   skills (its heroes take `defaults`, or since E08 T128 their own army, experience, skills and
@@ -386,7 +388,11 @@ only Red's); the battle log's entries read as empty strings this way. Batches 4a
   hero's and leaves the map's pool (the editor's maps), but it counts in no player's heroes. The
   Market of Time is `[[map.object]]`'s `AVXmktt0` (class 50, no body; `Objects.txt` has no line
   for it: the writer carries `Titans Winter`'s template), entered at `at`, blocking `at` and the
-  tile west of it. `ground` (`[encounter.hero]`, any hero): the special ground the hero stands on
+  tile west of it. **Increment 8's objects** (E09 T75, batch TWN-8; survey
+  `docs/rules/surveys/E09-travel-grail.md` §4, §6): `[[map.object]]` takes the Grail `AVZgrail`
+  (class 36; the writer gives it the radius 0: the game buries the Grail on `at` with no draw)
+  and the Obelisks `AvXOblB`, `AvXOblG`, … (class 57, no body; numbered at the new game by their
+  entrances, level, row and column), on either `level`. `ground` (`[encounter.hero]`, any hero): the special ground the hero stands on
   at the start ("cursed ground", "magic plains", "lucid pools", … or "none"), checked against the
   spec's `[[map.ground]]` pictures. `[[map.hidden]]` (`from`, `to`, `level`, `player`, the default
   red): tiles the player must not have explored at the start, checked against the original's
