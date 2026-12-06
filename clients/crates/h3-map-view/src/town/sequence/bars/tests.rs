@@ -283,6 +283,7 @@ fn the_stacks_moves_ask_the_engine_and_the_windows() {
         })
     );
     assert_eq!(screen.ask(Input::Click(id_point())), None);
+    assert_eq!(screen.ask(Input::Click([768, 397])), None);
     assert_eq!(screen.ask(Input::Pointer(slot(Bar::Upper, 1))), None);
     play(&mut screen, 400, Input::Click(slot(Bar::Upper, 1)));
     assert_eq!(screen.taken(), 1);
@@ -328,6 +329,10 @@ fn the_stacks_moves_ask_the_engine_and_the_windows() {
     assert_eq!(screen.ask(Input::Click(slot(Bar::Upper, 0))), None);
     play(&mut screen, 300, Input::Click(slot(Bar::Upper, 1)));
     assert_eq!(screen.selected, None);
+    // A move without the facts after it: not modelled.
+    play(&mut screen, 400, Input::Click(slot(Bar::Upper, 0)));
+    let moved = screen.play(&[timed(500, Input::Click(slot(Bar::Upper, 1)))], 500);
+    assert!(moved.is_err());
 }
 
 /// A point of the view (no item).
@@ -389,6 +394,7 @@ fn a_window_holds_the_screen_until_its_host_closes_it() {
     play(&mut screen, 604, Input::Release([110, 100]));
     play(&mut screen, 606, Input::RightPress([120, 100]));
     play(&mut screen, 608, Input::RightRelease([130, 100]));
+    play(&mut screen, 609, Input::KeyDown(Key::Return));
     assert_eq!(screen.pointer, [130, 100]);
     play(&mut screen, 610, Input::Pointer([162, 273]));
     assert_eq!(screen.pointer, [162, 273]);
