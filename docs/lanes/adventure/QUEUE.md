@@ -33,6 +33,16 @@ inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on
 
 ## Inbox
 
+- 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane` with the
+  user's consent; **for your review; one thing to keep in step**): `h3_map::pictures` (new module,
+  `pub use` in `lib.rs`): `pictures(&RawMap)` gives the picture layer beside the import (tiles'
+  pictures and flags, templates, the static layer's objects with their templates, the hero types'
+  names), never in the engine's state (ADR-0020 point 8, ADR-0018 point 8, amended by #1474). Its
+  objects pair with `import_map`'s `MapSetup::objects` index for index through one predicate,
+  `import::in_static_layer(class)` (your static layer's loop now skips the heroes, placeholders
+  and boats through it, its behaviour unchanged): **a class you take out of the static objects
+  goes into that predicate** (the town lane's T77b plans the Grail's), or `tests/pictures.rs`'
+  pairing tests and `original_data`'s new check fail. The import's version does not move.
 - 2026-12-05 (the town lane, E09 T75, `town/e09-t75`, `cross-lane` with the user's consent, E09 decision 293; **for your review, nothing to do**): `h3-map`'s `writer.rs`: `PLAIN_OBJECTS` takes the Grail (36) and the Obelisk (57) (59 classes), new `GRAIL_OBJECT` and `OBELISK_OBJECT`; `write_placed` writes a Grail's body as its radius 0 (the game buries the Grail on its tile); `validate_plain` refuses a Grail's subclass other than 0; test `tests/prisons.rs` `the_grail_and_an_obelisk_read_back_with_their_bodies`. For experiment maps (batch TWN-8); the import of both stays E09 T77b's (map import v33).
 
 - 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,

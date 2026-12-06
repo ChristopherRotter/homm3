@@ -42,7 +42,7 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b (T2b1 done 2026-12-06) and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T2b — the pictures over the wire (the accepted draft's points 4 and 5)
@@ -61,8 +61,11 @@ is that sub-lane's to take.
 - **Acceptance:** play's views (the hot seat's, the scripted games') drawn from the wire alone,
   no map file read in play, as today's (`drawn` the same); the protocol's wire form test; the
   log's "M8 T2b".
-- **Depends on:** nothing (T1b done). **Status:** ready; its cut (likely three
-  pull requests: the layer, the wire, the view) with the user at its start.
+- **Cut by the user** (2026-12-06): the ADR's `shared/` pull request (#1474, merges first);
+  **T2b1** the layer (`h3_map::pictures`, done 2026-12-06, the log's "M8 T2b1"); **T2b2** the
+  wire (the session keeps the layer, the snapshot and reveals carry it, the protocol bump, the
+  sizes measured on an XL map; this session, stacked on T2b1); **T2b3** the view from the frames
+  (next). **Status:** T2b2 in progress.
 
 ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
 
