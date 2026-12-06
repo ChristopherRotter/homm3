@@ -2,19 +2,18 @@
 //! 2026-12-05): the map's pictures a server, or the hot seat's in-process host, tells a viewer as
 //! it discovers the map ([`Pictures`] in a view's [`Adventure`], `h3_protocol`'s session since
 //! E24 M8 T2b2), read as [`MapArt::from_raw`] reads a map's file, so that play's view can be drawn
-//! without the file (T2b3b builds the view on it). Only what was told:
+//! without the file (T2b3b2 builds the view on it). Only what was told:
 //!
 //! - **The tiles** the view shows, each with its record in the file; a tile never shown (or hidden
 //!   again) is untold ([`ToldArt::told`]; its [`TileArt`] is [`UNTOLD`], which no view draws: a
 //!   hidden tile is the shroud's).
 //! - **The templates** by the viewer's numbers (the order it was told them, not the file's).
-//! - **The objects** of the map's static layer the viewer saw, in the view's order (the wire's
-//!   place order today; MCL-Q99 (a), the user 2026-12-06: the map's order among them, which the
-//!   draw lists need, comes over the wire with T2b3b), each with its type ([`ToldArt::types`],
-//!   none for scenery). No hero, boat, object added in play or random object's drawn picture:
+//! - **The objects** of the map's static layer the viewer saw, in the map's order among them
+//!   (the wire's since E24 M8 T2b3b1, protocol v115; MCL-Q99 (a), the user 2026-12-06: the draw
+//!   lists keep it at equal layers), each with its type ([`ToldArt::types`], none for scenery). No hero, boat, object added in play or random object's drawn picture:
 //!   those are the clients' tables', as from the file.
 //! - **No names** yet ([`MapArt::hero_names`] and [`MapArt::town_names`] empty): the hero types'
-//!   (`MCL-STUB-27`) and the towns' (the wire's `Town::name`) come with T2b3b and T2b3c.
+//!   (`MCL-STUB-27`) and the towns' (the wire's `Town::name`) come with T2b3b2 and T2b3c.
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
@@ -41,7 +40,7 @@ pub const UNTOLD: TileArt = TileArt {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToldArt {
     /// The art: the told tiles' pictures ([`UNTOLD`] for the others), the templates by the
-    /// viewer's numbers, the told objects in the view's order.
+    /// viewer's numbers, the told objects in the map's order among them.
     pub art: MapArt,
     /// Whether each tile's pictures were told, in tile order.
     pub told: Vec<bool>,

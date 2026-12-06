@@ -50,6 +50,10 @@
 //!   then closed in the same millisecond (`timeline::Action::BattleClosed`), as the record player
 //!   closes a record's. Since E24 M5 T8 (F5, R5-2) with the walked hero's army as the engine
 //!   projects it, which a plain cut's return shows ([`Hosted::armies`]).
+//!
+//! Since E24 M7 T3b2a (*provisional*; design-m7 §7.23) a town screen's close tells what its moves
+//! changed on the map ([`TownAfter`], [`Closing::after`]): the heroes gone into a garrison and
+//! come out of one, the kingdom's heroes and towns as the engine's view has them after.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;
@@ -60,9 +64,9 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
-use crate::live::{Arrow, Stack};
+use crate::live::{Arrow, HeroStatus, KingdomHero, Stack, TownStatus};
 use crate::notice::Notice;
-use crate::timeline::{self, Answer, LevelBox};
+use crate::timeline::{self, Answer, LevelBox, SeenHero};
 
 /// The selected hero standing between two of the engine's commands (E24 M5 T4a): its place among
 /// the map's heroes (`Start::heroes`), the engine's walks and the turns' starts the loop took.
@@ -205,6 +209,36 @@ pub struct Closing {
     /// The tile whose hero of the kingdom's is chosen after the redraw (E24 M7 T3a: the town
     /// screen's visitor, `town_screen_open` 0x5BE210's `hero_select`); none after any other close.
     pub select: Option<[i32; 3]>,
+    /// What a town screen's moves changed on the map (E24 M7 T3b2a), taken before the redraw;
+    /// none after any other close, or a town screen's whose facts the host does not give.
+    pub after: Option<Arc<TownAfter>>,
+}
+
+/// What a town screen's moves changed on the map, told at its close (E24 M7 T3b2a, design-m7
+/// §7.23, *provisional*: a struct of the agent's). Each heroes' move changes the map at once in the
+/// original: the visitor into the garrison (`town_visitor_to_garrison` 0x4B9FC0) and a swap's
+/// old visitor (`town_swap_heroes` 0x5BE450) leave the player's list (closed up; the selection
+/// cleared when it was the one) and are taken off the map (`hero_hide` 0x4D76E0); the garrison hero
+/// out (`town_garrison_to_visitor` 0x5BE390) and a swap's old garrison hero are put on the entrance
+/// and appended to the list (`hero_place` 0x4D7900). The screen's procedure draws none of it on
+/// the map: the screen's close does (`manager_run` 0x4B0C70's `adventure_full_update` 0x417420
+/// with 1, 0: both lists, the status window forced, the view and the minimap), so the loop takes
+/// the moves' sum at the close.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TownAfter {
+    /// The heroes gone into a garrison, by their records' indexes (their types: the mouse-over's
+    /// [`crate::hover::Facts::heroes`]): off the map and out of the hero list.
+    pub gone: Vec<u8>,
+    /// The heroes come out of a garrison onto its entrance, each added after the map's heroes as a
+    /// reveal's ([`SeenHero`]: its look, its record's index).
+    pub came: Vec<SeenHero>,
+    /// The kingdom's heroes after the moves, in the hero list's order (the engine's view's): each
+    /// one's record's index, its slot's row and its status window (its army after the screen's
+    /// stacks' moves).
+    pub heroes: Vec<(u8, KingdomHero, HeroStatus)>,
+    /// The kingdom's towns' status windows after the moves, by the town list's place (their
+    /// garrisons'); none: the choice's as it was.
+    pub towns: Vec<Option<TownStatus>>,
 }
 
 impl Hosted {

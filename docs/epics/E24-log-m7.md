@@ -473,3 +473,24 @@ arriving outside a walk or a battle): T3b1 this, T3b2 the heroes' moves in play.
   frames read back exact, 42 of 42 changes the headless loop's; the engine took the moves, the
   merge, the dismissal and the split); the client workspace's tests, `check.sh` and the scoped
   verify.
+
+### M7 T3b2a — the map told of the town screen's moves (2026-12-06)
+
+On `map-client/e24-m7-t3b2a` (from `master` after T3b1's #1491). The user cut T3b2 at its start
+(offered in two, the map's side first, or whole): T3b2a this, T3b2b the moves played. The original
+data staged from the user's machine at the start.
+
+- **Read** (design §7.23): `town_visitor_to_garrison` 0x4B9FC0's rest (its list's close-up, the
+  selection's clearing), `town_screen_open` 0x5BE210 whole again, `manager_run` 0x4B0C70's end
+  (`adventure_full_update` with 1, 0 after every town screen), the openings' callers after the
+  screen (`hero_move_loop`'s, `adventure_click`'s, `town_visit`'s and `visit_and_update`'s ends),
+  `hero_list_update`'s scroll with −1, `cast_button_state` and `sleep_button_state`.
+- **Built** (design §7.23): `reach::TownAfter` and `Closing::after`; `timeline::Loop::town_after`
+  from `dialog_gone`, `Loop::standing_hero` (and `map_hero` taking a standing hero first);
+  `hover::MapHero::off`, `Hover::leave`, `Hover::relist`; `Buttons::left` also after the
+  selected visitor's move into the garrison, a choice clearing it (`choose_hero`, `choose_town`).
+  Every `Closing` the client builds gives `after: None` until T3b2b's host.
+- **Checked:** `h3-map-view`'s tests (seven new: the visitor in, the selected hero's slot moved,
+  the garrison hero out chosen, a town's stacks alone, no mouse-over; the mouse-over's leave and
+  relist), the client workspace's `check.sh` (its coverage 100 %), the scoped verify. Nothing
+  recorded under Wine; no frames change (no host gives `after` yet).

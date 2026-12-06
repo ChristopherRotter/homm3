@@ -25,9 +25,7 @@ use crate::session::game::{
     GameOptions, GameOutbound, GameSession, MapPictures, PicturesError, Spectators,
 };
 use crate::session::{ConnId, Outbound};
-use crate::wire::game::{
-    Adventure, GameObservation, ObjectPicture, Pictures, TemplatePicture, Tile, TilePicture,
-};
+use crate::wire::game::{Adventure, GameObservation, Pictures, TemplatePicture, Tile, TilePicture};
 use crate::wire::{ClientMessage, ServerMessage};
 
 /// A map's pictures as a host gives them (the server's `whole::map_pictures`; a refactoring
@@ -86,6 +84,8 @@ struct Met {
     scenery: usize,
     snapshot_scenery: usize,
     hidden_again: usize,
+    /// A reveal's objects put before one the viewer held (E24 M8 T2b3b1: not only appended).
+    inserted: usize,
 }
 
 /// Checks that `pictures`, all a view `view` was told, are the map's: each shown tile's picture
@@ -142,9 +142,25 @@ fn the_map_s(view: &Adventure, m: &MapPictures, raw: &h3_map::RawMap, at: &str) 
         assert!(found, "{at}: {told:?} at {anchor:?} ({object_type:?})");
     }
     assert!(used.iter().all(|&u| u), "{at}: a template no object uses");
-    let mut sorted = pictures.objects.clone();
-    sorted.sort_by_key(ObjectPicture::place);
-    assert_eq!(sorted, pictures.objects, "{at}: the objects out of place");
+    // In the map's order among themselves (E24 M8 T2b3b1, MCL-Q99 (a)): each one an object of the
+    // file after the one before it, at its anchor with its template (the first such: two alike
+    // on one anchor either way).
+    let mut next = 0;
+    for object in &pictures.objects {
+        let (anchor, told) = (
+            object.anchor(),
+            &pictures.templates[object.template() as usize],
+        );
+        let found = (raw.objects.iter().enumerate().skip(next)).find(|(_, o)| {
+            (u16::from(o.pos.x), u16::from(o.pos.y), o.pos.z) == (anchor.x, anchor.y, anchor.level)
+                && &m.templates[o.template as usize] == told
+        });
+        let Some((index, _)) = found else {
+            panic!("{at}: {told:?} at {anchor:?} out of the map's order");
+        };
+        next = index + 1;
+    }
+    assert!(pictures.places.is_empty(), "{at}: a view's places");
 }
 
 /// Plays the golden replay `name` through a session given its map's pictures, each record cut
@@ -200,6 +216,13 @@ fn play(name: &str, record_bytes: usize, met: &mut Met) {
                     let before = view.adventure.clone();
                     view.reveal(&reveal);
                     let told = &reveal.adventure.pictures;
+                    let held = before.pictures.objects.len();
+                    met.inserted += (told.places.iter().enumerate())
+                        .filter(|&(k, &place)| (place as usize) < held + k)
+                        .count();
+                    // Each object told with its place, in the map's order (E24 M8 T2b3b1).
+                    assert_eq!(told.places.len(), told.objects.len(), "{at}: the places");
+                    assert!(told.places.is_sorted(), "{at}: the places' order");
                     met.reveals += 1;
                     met.tiles += told.tiles.len();
                     met.templates += told.templates.len();
@@ -256,12 +279,13 @@ fn the_pictures_fold_to_every_fresh_snapshot_and_are_the_maps() {
     ] {
         play(name, 24 << 10, &mut met);
     }
-    // Measured 298, 166, 3 668, 32, 74, 45 and 38 (2026-12-06).
+    // Measured 321, 186, 4 646, 48, 101, 64, 38, 1 and 154 (2026-12-06, E24 M8 T2b3b1).
     assert!(met.fresh > 200, "{met:?}");
     assert!(met.reveals > 100 && met.tiles > 2_000, "{met:?}");
     assert!(met.templates > 20 && met.typed > 50, "{met:?}");
     assert!(met.scenery > 30 && met.snapshot_scenery > 20, "{met:?}");
     assert!(met.hidden_again > 0, "{met:?}");
+    assert!(met.inserted > 0, "{met:?}");
 }
 
 #[test]

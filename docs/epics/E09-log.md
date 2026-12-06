@@ -8966,7 +8966,7 @@ code) on one branch, `town/e09-t78`, pushed without a pull request; T78b opens t
   `town::travel::portal_arrival` (new, the lane's path: the town at the hero's tile, its guild's
   learning, `Moment::Entered`; one closure, no untaken region). `Moment::Entered`'s doc.
 - **The wire** (`h3-protocol`, `cross-lane`): `SpellReject::NoTown`, `Occupied`,
-  `NotDestination`; v115; the rejections' round trip 190.
+  `NotDestination`; v116 (v115 the map-client lane's #1492, merged during the session); the rejections' round trip 190.
 - **The env** (`h3-sim`, `cross-lane`): `cast_command_entry` and `targeted_casts` keep the
   behaviours of `ALL` (`ADV-STUB-20`'s markers), so the env passes Town Portal over until T78b.
 - **The plans** (`h3-map`'s tests, `cross-lane`): `accepted_casts` probes every `untargeted`
@@ -8997,5 +8997,5 @@ code) on one branch, `town/e09-t78`, pushed without a pull request; T78b opens t
   and `h3-heroes`' `spells.rs`, which only `h3-protocol`'s tests reach; none of T78a's); clippy
   again over the scope with `h3-protocol` and `h3-sim` after a test's `unreachable!` was replaced;
   every bench workload inside its gate.
-- Versions: the protocol v115; no other (the part's hash unchanged: the bindings and the
+- Versions: the protocol v116; no other (the part's hash unchanged: the bindings and the
   parameters are T77b's). Ids: decisions next 301, questions `TWN-Q50`.

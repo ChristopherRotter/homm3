@@ -851,7 +851,7 @@ pub enum SpellReject {
     /// Scuttle Boat's target holds no empty boat it sinks (E08 T143a, v83).
     NoBoat {},
     /// Dimension Door with no movement points left (E08 T143b, v84); Town Portal with fewer than
-    /// its points at the mastery (E09 T78, v115).
+    /// its points at the mastery (E09 T78, v116).
     NoPoints {},
     /// Dimension Door cast today as often as the mastery allows (E08 T143b, v84).
     NoCastsLeft {},
@@ -860,12 +860,12 @@ pub enum SpellReject {
     /// Dimension Door's explored target is land from a boat or water from land
     /// (`ADV-QUIRK-55` off; E08 T143b, v84).
     WrongKind {},
-    /// Town Portal without a town of the hero owner's team (E09 T78, v115).
+    /// Town Portal without a town of the hero owner's team (E09 T78, v116).
     NoTown {},
-    /// Town Portal's destination has a hero on its entrance (E09 T78, v115).
+    /// Town Portal's destination has a hero on its entrance (E09 T78, v116).
     Occupied {},
     /// Town Portal's target from Advanced is not the entrance of a town of the hero owner's team
-    /// (E09 T78, v115).
+    /// (E09 T78, v116).
     NotDestination {},
 }
 

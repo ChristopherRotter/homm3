@@ -869,7 +869,7 @@ const fn cast_reject(error: MapCastError) -> CastReject {
                 CastError::NoCastsLeft => SpellReject::NoCastsLeft {},
                 CastError::NotFree => SpellReject::NotFree {},
                 CastError::WrongKind => SpellReject::WrongKind {},
-                // E09 T78 (v115).
+                // E09 T78 (v116).
                 CastError::NoTown => SpellReject::NoTown {},
                 CastError::Occupied => SpellReject::Occupied {},
                 CastError::NotDestination => SpellReject::NotDestination {},

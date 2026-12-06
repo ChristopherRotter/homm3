@@ -43,7 +43,11 @@ lane HANDOFF's (three sessions).
   modelled (`town::sequence::bars`: `Screen::ask`, `refuse`, the windows) and hosted
   (`town_play::{Bars, Over, Hosted}`: the stacks' moves and M6's creature and split dialogs
   through the session; the heroes' moves a notice, MCL-STUB-203; no upgrade, MCL-STUB-202); Space's
-  second press answered), **next T3b2** (the map learns the heroes' moves, then they play).
+  second press answered); **T3b2** (the map learns the heroes' moves, then they play) cut by the
+  user at its start: **T3b2a done** (design §7.23: the map's model told at the screen's close,
+  `reach::TownAfter`, `Closing::after`, `Loop::town_after`, `Hover::leave`, `relist`; no host
+  gives it yet), **next T3b2b** (the moves played through `TownCommand::Heroes`, the close's
+  `TownAfter` from the engine's view, a played window game; `MCL-STUB-203` lifted).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -55,8 +59,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T3b1's (`map-client/e24-m7-t3b`; T3a2's #1484 merged): watch it until
-  it merges.
+- **Open pull requests:** T3b2a's #1493 (`map-client/e24-m7-t3b2a`; T3b1's #1491 merged): watch it
+  until it merges.
 - **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
   screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
   ("The town screen's sequences"; about 125 ms a millisecond, the ten about 50 minutes a round:
@@ -71,6 +75,12 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-06, M7 T3b2a** (T3b2 cut by the user at its start: the map's side first). #1491
+  (T3b1) found merged; the originals staged from the user's machine (it left mid-session).
+  Read the map's side of the moves and of every opening's close (`manager_run`'s full update
+  after any town screen: no stale list); built the model's side with seven tests; `check.sh`
+  and the scoped verify. Nothing recorded; no frames change until T3b2b's host gives `after`.
+
 - **2026-12-06, M7 T3b1** (T3b taken whole, then cut by the user at the map's side into T3b1
   and T3b2). #1484 (T3a2) found merged; the originals staged. Six sequences recorded in two rounds
   (a VM restart mid-round: `--only` per id from a loop); all exact with the kept facts and with
@@ -82,8 +92,3 @@ lane HANDOFF's (three sessions).
   visit sequences recorded (exact at once) and again with fixed armies; `town-frames --engine`
   found three gaps in play's facts (fixed): every sequence an engine's map can hold exact with
   play's facts. Judgement Day's local-only test still fails on `master` (not ours).
-
-- **2026-12-06, M7 T3a1** (T3 cut in two by the user; T3a run by one worker, partial at a
-  clean seam, cut there by the user). #1469 (T2c3) found merged; the originals staged; built and
-  played (`town-list-three.window.txt`: 63 of 63 frames exact), `drawn` unchanged, coverage
-  100 %; `master` merged in thrice (F5, M8 T2b1, E09 T76). Nothing recorded under Wine.

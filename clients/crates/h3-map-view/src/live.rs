@@ -823,7 +823,9 @@ pub struct Buttons {
     /// Sleep and cast a spell drawn enabled with no hero selected (E24 M5 T1a, design §5.22): the
     /// selected hero left the game (`hero_leave_game` 0x4D9EC0 redraws neither) and nothing was
     /// chosen since (recorded, `battle-retreat` 810 to 1265; the town chosen at 1330 disables
-    /// them). Never in a still or a timeline line.
+    /// them); since E24 M7 T3b2a also the selected visitor gone into a town's garrison (read, not
+    /// recorded: `town_visitor_to_garrison` redraws neither), until the next choice. Never in a
+    /// still or a timeline line.
     pub left: bool,
 }
 

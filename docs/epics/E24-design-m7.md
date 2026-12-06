@@ -998,3 +998,53 @@ battle, so the heroes' moves in play wait for T3b2 (`MCL-STUB-203`, their notice
   merged, the creature dialog's Dismiss and its yes, a split onto an empty slot, each the
   engine's command and its view after it; the heroes' move's notice; 41 of 41 frames read back
   exact, 42 of 42 changes the headless loop's.
+
+### 7.23 The map told of the town screen's moves (M7 T3b2a, 2026-12-06)
+
+T3b2 cut by the user at its start (offered in two, the map's side first, or whole): T3b2a the
+map's model told of the moves at the screen's close, T3b2b the moves played in play
+(`TownCommand::Heroes`, `MCL-STUB-203` lifted, a played window game against the engine's view).
+
+- **Read** (the map's side of each move and of the close): `town_visitor_to_garrison` 0x4B9FC0's
+  rest (`army_absorb`: the garrison's army into the visitor's, all or nothing; the hero's place in
+  the player's list found by its own loop, `hero_hide`, the list closed up and its last entry −1,
+  the count less one; the player's selected hero +0x4 −1 when it was this one and, for the current
+  player, the manager's +0x1EC and +0x20C 0: no longer lifted); `town_garrison_to_visitor` and
+  `town_swap_heroes` (E09's: `hero_place` appends to the list and shows the hero on the entrance,
+  the swap's old visitor leaves as the move into the garrison does); none of the three draws the
+  map. The close: `manager_run` 0x4B0C70 ends with `adventure_full_update` 0x417420 with 1, 0
+  (both lists updated, `status_window_choose` with 1, 0, 0: forced; the view, the minimap; the
+  whole screen shown), `status_window_set_kind` (0, −1) and the fade in; then `town_screen_open`'s
+  `hero_select` of the visitor when it is the shown player's (lifted, centred, the lists, the
+  window). Every opening returns through it: the town list's selected slot and the selected town
+  clicked (`hero_move_loop`'s two openings 0x4081F3 and 0x4082F0, from `adventure_click`
+  0x4099A4 and `tile_click_path`: nothing after the screen), the hero's entry (`town_visit`, then
+  `visit_and_update`'s end: the
+  minimap, `hero_list_update` and `town_list_update` with −1, the cast and sleep buttons by the
+  hero taken before the visit, `status_window_choose` with 1, 1, 1). `hero_list_update` with −1
+  keeps the list's first slot (0x403306: no clamp), so a shorter list may end in empty slots.
+- **The model** (`h3_map_view::reach::TownAfter`, `Closing::after`; `timeline::Loop::town_after`
+  from `dialog_gone`, before the close's redraw): the heroes gone into a garrison and those come
+  out by their records' indexes, the kingdom's heroes after (each one's row and status window) and
+  the towns' status windows, as the engine's view gives them (the host's, T3b2b). A hero gone:
+  in the loop's `left` (off the view and the minimap), off the mouse-over (`Hover::leave`: its
+  tile hints as what lies under it, its place kept so the heroes after it keep theirs), the
+  selection cleared when it was the selected one (no longer lifted, its path cleared; Sleep and
+  Cast a Spell left drawn enabled with none selected, as after a hero's loss, `Buttons::left`,
+  until the next choice: an entry's visit end draws them by the hero taken before the visit, still
+  owned). A hero come out: after the map's heroes as a reveal's (`Loop::see`: its look, the
+  mouse-over's hero there). The list's choices by their map heroes (a record's index standing on
+  the map: `Loop::standing_hero`, a gone hero's old place passed over), each status window the
+  view's, the path of a choice of the same map hero kept (none for one come out), the selected
+  hero's slot where the list moved it; the mouse-over's hero list again (`Hover::relist`: the
+  slots' hints); the towns' windows; then the close's update: the status window built again,
+  forced, for the selection (the hero's, else the town's, else the date's at its first frame with
+  its sound), the kind asked back to 0, the minimap; the lists and the view drawn by the close as
+  before, then the visitor chosen (`Closing::select`: one come out is found on its tile). The
+  stacks' moves alone (T3b1's, already played) change only the windows: the town's garrison and
+  the visitor's army after the close. `Loop::map_hero` (the next day's choice by the facts' list)
+  takes a hero standing first.
+- *Provisional* (read, not recorded): the whole; the harness records the town screen, not the
+  map after its close. The original's level-up of an entry's hero after the screen
+  (`town_visit` 0x4AB3CB, the hero taken before the screen, wherever it went) stays with
+  `MCL-STUB-201`.

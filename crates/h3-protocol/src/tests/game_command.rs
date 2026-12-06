@@ -507,7 +507,7 @@ fn every_rejection() -> Vec<GameCommandError> {
             MapCastError::Adventure(CastError::NoCastsLeft),
             MapCastError::Adventure(CastError::NotFree),
             MapCastError::Adventure(CastError::WrongKind),
-            // E09 T78 (v115).
+            // E09 T78 (v116).
             MapCastError::Adventure(CastError::NoTown),
             MapCastError::Adventure(CastError::Occupied),
             MapCastError::Adventure(CastError::NotDestination),

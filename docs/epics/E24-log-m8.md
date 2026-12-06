@@ -232,3 +232,31 @@ answered (a) in the same cut: the wire's objects in the map's order among those 
   walk, a battle won, two humans' battle) and on Judgement Day's scripted game (day 8, with the
   installation); `views_are_the_engine_s` compares the views without their pictures.
 
+
+### M8 T2b3b1 — the wire's objects in the map's order (2026-12-06)
+
+T2b3b cut by the user at its start (2026-12-06): **T2b3b1** the wire's order (MCL-Q99 (a)),
+**T2b3b2** the live part on the told objects (cut again at its start). `cross-lane` with the
+user's consent (the server lane's `h3-protocol`; its inbox told).
+
+- **The wire** (protocol **v115**, *provisional*): `Pictures::objects` in the map's order among
+  those told (was their anchors' order, `ObjectPicture::place`, gone); a reveal's new
+  `Pictures::places`, each new object's place among all the viewer was told once it was told
+  these (from 0, ascending); empty in a view. Relative only: never an object's index in the map
+  (`docs/06-security.md`; the server lane's trap).
+- **The session** (`session::game::pictures`): a snapshot (and a spectator's copy, `show`) lists
+  the told objects by index; a reveal numbers its new templates in the map's order of their
+  objects (was their anchors'), and `ranks` counts the told objects below each new one in one
+  sweep over the told bits.
+- **The fold** (`Pictures::add`): each new object inserted at its place; one without a place or
+  with one past those held goes after them (a server's frame is trusted; no refusal).
+- **`ToldArt`**: its objects in the map's order now (no code change: it reads the folded view's
+  order).
+- **Tests:** `tests/game_pictures.rs` checks every snapshot's and folded view's objects as a
+  subsequence of the file's objects in order (each at its anchor with its template), a view's
+  `places` empty, each reveal's as many as its objects and ascending; over the six golden replays
+  154 objects went before one already held (321 fresh snapshots equal to their folded views).
+  `tests/wire.rs` pins `places`. The hot seat's `told_as_the_file` (five hot seat tests and
+  Judgement Day's scripted game, day 8) checks the seats' told objects in the file's order.
+- **For the review list:** a reveal's places as final positions (a client inserts in order); the
+  template numbers in the objects' map order.

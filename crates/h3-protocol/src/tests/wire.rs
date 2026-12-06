@@ -1224,7 +1224,7 @@ fn the_json_is_serdes_default_enum_form() {
             n: 10,
             reveal: nothing
         }),
-        r#"{"GameReveal":{"n":10,"reveal":{"adventure":{"viewer":1,"palette":[{"explored":true,"view":{"Hidden":{}}}],"areas":[{"corner":{"x":2,"y":1,"level":0},"width":2,"tiles":[1,0]}],"heroes":[],"objects":[],"boats":[],"towns":[],"pictures":{"palette":[],"tiles":[],"templates":[],"objects":[]}},"heroes":[],"towns":[],"garrisons":[],"lost":{"heroes":[],"objects":[],"boats":[],"towns":[],"garrisons":[]}}}}"#
+        r#"{"GameReveal":{"n":10,"reveal":{"adventure":{"viewer":1,"palette":[{"explored":true,"view":{"Hidden":{}}}],"areas":[{"corner":{"x":2,"y":1,"level":0},"width":2,"tiles":[1,0]}],"heroes":[],"objects":[],"boats":[],"towns":[],"pictures":{"palette":[],"tiles":[],"templates":[],"objects":[],"places":[]}},"heroes":[],"towns":[],"garrisons":[],"lost":{"heroes":[],"objects":[],"boats":[],"towns":[],"garrisons":[]}}}}"#
     );
     // E24 M8 T2b2 (v113): the map's pictures, a tile's as the file's 7-byte record.
     let pictures = game::Pictures {
@@ -1242,10 +1242,12 @@ fn the_json_is_serdes_default_enum_form() {
             game::ObjectPicture(4, 5, 1, None, 0),
             game::ObjectPicture(9, 5, 1, Some(17), 0),
         ],
+        // E24 M8 T2b3b1 (v115): in a reveal, where each object goes among all told.
+        places: vec![0, 2],
     };
     assert_eq!(
         serde_json::to_string(&pictures).unwrap(),
-        r#"{"palette":[[2,13,1,4,0,0,65]],"tiles":[1,0,1],"templates":[{"def":"AVLtree0.def","passable":[255,255,255,255,255,127],"visitable":[0,0,0,0,0,1],"class":155,"subclass":2,"priority":0}],"objects":[[4,5,1,null,0],[9,5,1,17,0]]}"#
+        r#"{"palette":[[2,13,1,4,0,0,65]],"tiles":[1,0,1],"templates":[{"def":"AVLtree0.def","passable":[255,255,255,255,255,127],"visitable":[0,0,0,0,0,1],"class":155,"subclass":2,"priority":0}],"objects":[[4,5,1,null,0],[9,5,1,17,0]],"places":[0,2]}"#
     );
     // E16 M5 T16 (v58): a clock's times are plain numbers (32 bits: far below 2^53).
     assert_eq!(

@@ -4865,7 +4865,7 @@ then `NotDestination` (from Advanced, a target that is no team town's entrance) 
 `bound_spell` gone, `adventure_spell` answers it. The game: `check_cast` compares the target with
 `targets_at` at the mastery on the ground; `legal_casts` skips a spell whose mastery names a
 target, `cast_targets` one whose does not; after the spell points `town::travel::portal_arrival`
-(the guild's learning, `Moment::Entered`). The wire v115 (`SpellReject::NoTown`, `Occupied`,
+(the guild's learning, `Moment::Entered`). The wire v116 (`SpellReject::NoTown`, `Occupied`,
 `NotDestination`). The env passes Town Portal over until T78b (`ADV-STUB-20`'s guard in
 `cast_command_entry` and `targeted_casts`). The plans' oracles probe it without a target and at
 every town's entrance; giving the plans' casters Town Portal is T84's (§156).

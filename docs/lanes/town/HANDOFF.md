@@ -11,7 +11,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `cross-lane` with the user's consent per task. T73 to T77b done (the survey, the design, batch TWN-8,
   `shared/`, the town part v12, the adventure part v29 and the map import v34; the epic's task
   list), **T78a** Town Portal's
-  cast (TWN-TPT-001 to -003; protocol v115; the env passes it over, `ADV-STUB-20`; decision 300).
+  cast (TWN-TPT-001 to -003; protocol v116; the env passes it over, `ADV-STUB-20`; decision 300).
   **Next T78b** (the env's sixth code) **on the same branch `town/e09-t78`**, which opens the one
   `cross-lane` pull request at its end (its queue entry); T81 has T77a's point on the half-shown
   column. **Increment 9** (decision 272): the
@@ -29,7 +29,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v47** since
   E24 M6 T3a, replay format **v36** since F5, map import **v34** and adventure part **v29** since
   T77b, adventure state hash **v32** since T68c), the env's action encoding (**v27** by T70; v28
-  at T78b) and the protocol's (**v114**, E24 M6 T3a; **v115** on `town/e09-t78`) are bumped
+  at T78b) and the protocol's (**v115**, E24 M8 T2b3b1; **v116** on `town/e09-t78`) are bumped
   `cross-lane`. Shared: core ruleset hash **v55** (T76; base `faithful`
   0xd9bdf146153776a6), pack format **v54** (T76), the quirk registry's 84 positions
   (`TWN-QUIRK-29`'s flag at 83).
@@ -52,7 +52,7 @@ Baseline 9890e4c (#1490 merged before the start; the setup's light gates green).
 from the PC at the start. `TWN-Q49`: T78 split, one branch and one pull request at T78b's end
 (decision 300); `cross-lane` consented. Built: `state/portal.rs` (the refusals, the destination by
 mastery, the arrival), `targets_at`, the game's target test, listing and `town::travel` (the
-learning, goal 10), protocol v115, the env's guard, the plans' oracles; TWN-TPT-001 to -003.
+learning, goal 10), protocol v116, the env's guard, the plans' oracles; TWN-TPT-001 to -003.
 Bench and scoped verify: the log's T78a entry. Pushed `town/e09-t78`, no pull request.
 
 ### 2026-12-06 — T77b: the adventure part v29 and the map import v34

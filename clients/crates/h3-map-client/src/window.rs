@@ -2115,6 +2115,7 @@ pub(crate) fn window(
                 point: mouse.unwrap_or(OFF),
                 told,
                 select: None,
+                after: None,
             });
             let host = hosted(&mut start);
             host.closed.push(t);
@@ -2337,6 +2338,7 @@ pub(crate) fn window(
                                 point: mouse.unwrap_or(OFF),
                                 told: None,
                                 select: visitor,
+                                after: None,
                             };
                             let host = hosted(&mut start);
                             host.closed.push(t);
@@ -2622,6 +2624,7 @@ pub(crate) fn window(
                             point: mouse.unwrap_or(OFF),
                             told: None,
                             select: None,
+                            after: None,
                         };
                         let host = hosted(&mut start);
                         host.closed.push(t);

@@ -1722,13 +1722,17 @@ impl Pictures {
         })
     }
 
-    /// Adds a reveal's templates (numbered on after these) and objects (each in its place).
+    /// Adds a reveal's templates (numbered on after these) and objects, each at its place
+    /// ([`Pictures::places`]: the map's order among them, E24 M8 T2b3b1); one without a place, or
+    /// with one past the objects held, after them.
     fn add(&mut self, revealed: &Self) {
         self.templates.extend(revealed.templates.iter().cloned());
+        let mut places = revealed.places.iter();
         for &object in &revealed.objects {
-            let at = self
-                .objects
-                .partition_point(|held| held.place() <= object.place());
+            let held = self.objects.len();
+            let at = places.next().map_or(held, |&place| {
+                usize::try_from(place).map_or(held, |place| place.min(held))
+            });
             self.objects.insert(at, object);
         }
     }

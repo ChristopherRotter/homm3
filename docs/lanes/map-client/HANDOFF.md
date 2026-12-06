@@ -20,8 +20,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
   point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1a**, **T2a**, **T1b**, **T2b1**, **T2b2** done (the log); **T2b3** cut by the user
   2026-12-06 (design §8.3): **T2b3a** done (the hot seat pictured, `h3_map_view::art::told::
-  ToldArt`; `cross-lane`), **Next:** T2b3b (the view built on the told art, the wire's objects in
-  the map's order first, MCL-Q99 (a); cut at its start), then T2b3c, then **T2c** (the queue).
+  ToldArt`; `cross-lane`); **T2b3b** cut by the user 2026-12-06: **T2b3b1** done (the wire's
+  objects in the map's order, protocol v115, `Pictures::places`; `cross-lane`), **Next:** T2b3b2
+  (the live part on the told objects; cut again at its start), then T2b3c, then **T2c** (the
+  queue).
   **Refactoring target** (the user, not
   E24): the `RawMap` → `MapPictures` conversion's three copies (`h3-server`, `h3_map_client::
   host`, the protocol's tests) in one place; for `BACKLOG.md` at the next `shared/` PR.
@@ -38,8 +40,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (M8 T0), Q99 (a) (T2b3's cut).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-27`. Next ids **MCL-Q100**, **MCL-STUB-28**.
-- **Open pull requests** (2026-12-06): T2b3a's #1487 (`map-client/e24-m8-t2b3a`,
-  `cross-lane`): watch it until it merges.
+- **Open pull requests** (2026-12-06): T2b3b1's (`map-client/e24-m8-t2b3b1`, `cross-lane`):
+  watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -65,6 +67,11 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-06, E24 M8 T2b3b1** (the user's cut of T2b3b: b1 now, b2 cut at its start; the
+  original data staged before the user's PC left). Protocol v115: the told objects' pictures in
+  the map's order, a reveal's `places` (relative only), the fold inserting there; checked over
+  six golden replays (154 insertions) and in the hot seat's `told_as_the_file`. Inbox: server.
+
 - **2026-12-06, E24 M8 T2b3a** (the user's cut of T2b3: a, b, c; MCL-Q99 (a); the conversion
   copied, not moved: the protocol is pure). The hot seat's session pictured as a server's; the
   session's pictures shared (`Arc`); `Adventure::tile_pictures`; `ToldArt` from a view's pictures,
@@ -77,10 +84,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   protocol v113 (`Pictures` in views and reveals, the session's per-viewer `Told`, scenery from
   `Seen` tiles, objects as arrays; the server's offers and records pictured; the snapshot bound
   640 KiB, 569 KB measured); `MCL-STUB-27` (hero names); inboxes: adventure, town, server, client.
-
-- **2026-12-06, E24 M8 T1b** (the user kept it whole at the start). The host behind a trait
-  (`host.rs`: `Host`, `Told`, `Local`; the G reads named with their stubs), `HotSeat` the seats'
-  side over it, its methods unchanged; `turn`, `held`, `held_over` and the battle held read from
-  the frames. A temporary cross-check against the engine's reads after every call (the tests,
-  Judgement Day's script and window game) found no difference, then removed; the records now
-  compared with the session's to the byte. Inbox notes to both sub-lanes.

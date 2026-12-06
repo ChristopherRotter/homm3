@@ -294,7 +294,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   T3a2", design §7.21, MCL-STUB-201) and T3b the bars' moves (taken whole, cut by the user at
   the map's side: T3b1 the moves recorded, modelled and played, the heroes' a notice in play,
   **done** 2026-12-06: the log's "M7 T3b1", design §7.22, MCL-STUB-202, -203; T3b2 the map
-  learns the heroes' moves, then they play)); T4 the hall and its builds; T5 the
+  learns the heroes' moves, then they play, cut by the user at its start: T3b2a the map told at
+  the close, **done** 2026-12-06: the log's "M7 T3b2a", design §7.23; T3b2b the moves played));
+  T4 the hall and its builds; T5 the
   fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
@@ -367,7 +369,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   import, `cross-lane`; the log's "M8 T2b1"), **T2b2 done** 2026-12-06 (the pictures over the
   wire, protocol v113, `cross-lane`; the log's "M8 T2b2"). T2b3 cut by the user (2026-12-06):
   **T2b3a done** 2026-12-06 (the hot seat pictured, `ToldArt` from a view's pictures,
-  `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) next, T2b3c.
+  `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) cut by the
+  user (2026-12-06): **T2b3b1 done** 2026-12-06 (the wire's map order, protocol v115,
+  `cross-lane`; the log's "M8 T2b3b1"), T2b3b2 (the live part on the told objects) next, T2b3c.
 
 ### The parallel plan (the user, 2026-12-04)
 
