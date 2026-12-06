@@ -419,7 +419,12 @@ pub mod wire;
 /// (with its artifacts'), `morale`, `luck` (its own, unclamped) and `mana_max` (GAM-HER-004); each
 /// level-up offer's level, `LevelUp::levels` and `GameEvent::LevelUpOpened`'s `levels`
 /// (HER-LVL-005).
-pub const PROTOCOL_VERSION: u32 = 114;
+/// v115 (E24 M8 T2b3b1, the map client lane's, `cross-lane`; MCL-Q99 (a)): the told objects'
+/// pictures in the map's order among themselves, `wire::game::Pictures::objects` (was their
+/// anchors' order), and a reveal's `Pictures::places`, where each object it tells goes among all
+/// the viewer was told (relative only, never an object's index in the map); the viewer's template
+/// numbers follow that order.
+pub const PROTOCOL_VERSION: u32 = 115;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
