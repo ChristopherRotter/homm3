@@ -13,8 +13,9 @@ lane HANDOFF's (three sessions).
   2026-12-04 at T0 with the user (the log's "M6 T0"); **T1 done** (the army's parts: T1a #1406,
   T1b1 #1416/#1427, T1b2 #1438, T1c1 #1446, T1c2 #1456); **T2 done** (the recruit dialog: T2a
   #1463, T2b #1470). **T3** (the hero screen) cut by the user 2026-12-06 into T3a (the facts,
-  whole), T3b (the screen drawn), T3c (its actions, in play): **T3a** in progress (below).
-  **Next: T3b.**
+  whole; the looks a public table), T3b (the screen drawn), T3c (its actions, in play): **T3a
+  done** 2026-12-06 (protocol v114, game state hash v47, map import v33; MCL-Q36, Q61, Q65, Q66
+  built). **Next: T3b** (the queue's entry; Wine and the originals staged as T3a's).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -23,18 +24,18 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none yet; T3a's branch `map-client/e24-m6-t3a` is pushed, its PR not
-  open.
+- **Open pull requests:** T3a's (`map-client/e24-m6-t3a`, `cross-lane`): watch it until it
+  merges.
 
 ## Recent sessions
 
-- **2026-12-06, M6 T3a** (in progress; the PC's originals staged first, CI green on `master`
-  standing for the setup's baseline after a VM restart). T3 cut with the user (T3a whole; the
-  looks a public table). Done and pushed: the engine's facts (`h3_game::looks`, `HeroFacts`'
-  totals, `offered_level`; protocol v113, hash v47, import v33), the 169 adventure replays
-  re-recorded, the server's pinned hashes, the root gates and the engine crates' tests, the docs
-  (GAM-HER-006, design-m6 §6.5, the inboxes). Left: the client's play reading them (a worker's
-  diff in `clients/`), `check.sh`, `drawn`, Judgement Day's hash, the log, the PR.
+- **2026-12-06, M6 T3a** (the PC's originals staged first; CI green on `master` standing for the
+  setup's baseline after a VM restart; Wine set up with a ballast for the disk check). T3 cut
+  with the user (T3a whole; the looks a public table: events are `Copy`). The engine's facts
+  (`h3_game::looks`, `HeroFacts`' totals, `offered_level`), the 169 adventure replays
+  re-recorded, the server's pinned hashes; a worker switched play to them (the client's tables
+  kept for the tooling alone); `engine-start-*` exact, four battle sequences captured again
+  (MCL-Q36's pixels gone); `master` merged (protocol v113 taken by #1478: ours v114).
 
 - **2026-12-05, M6 T2b** (the PC's originals staged first, the setup's baseline green; Wine set
   up). T2b taken whole (the user's choice). Read the purchase and `creature_type_dialog_create`;
