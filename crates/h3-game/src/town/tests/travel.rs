@@ -168,9 +168,7 @@ fn below_advanced_the_portal_takes_no_target_and_brings_the_hero_to_the_nearest_
     assert_eq!(taught(&events), [(RED, RED_HERO, slot)]);
     // No town visit: after the learning only the movement points' change, told after the
     // command (as Dimension Door's).
-    let [learned, moved] = &events[events.len() - 2..] else {
-        unreachable!()
-    };
+    let (learned, moved) = (&events[events.len() - 2], &events[events.len() - 1]);
     assert!(matches!(
         learned,
         GameEvent::HeroChanged {

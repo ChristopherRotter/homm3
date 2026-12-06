@@ -8991,5 +8991,11 @@ code) on one branch, `town/e09-t78`, pushed without a pull request; T78b opens t
   `random-play-spells-36` 6 038 843 826 → 6 040 215 616 (+0.02 %), `legal-heroes-36`
   109 407 838 → 109 698 146 (+0.27 %; Town Portal in the casts' sources); both inside the gate,
   no re-baseline.
+- **Verified locally** (`verify --scope town --with-original-data`, about 45 minutes): every step
+  but `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage (`master`'s
+  known 20 regions in `flags.rs`, `rewards.rs`, `cast.rs`' sort closure, `capture.rs`, `hire.rs`
+  and `h3-heroes`' `spells.rs`, which only `h3-protocol`'s tests reach; none of T78a's); clippy
+  again over the scope with `h3-protocol` and `h3-sim` after a test's `unreachable!` was replaced;
+  every bench workload inside its gate.
 - Versions: the protocol v115; no other (the part's hash unchanged: the bindings and the
   parameters are T77b's). Ids: decisions next 301, questions `TWN-Q50`.
