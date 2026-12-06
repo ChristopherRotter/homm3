@@ -469,6 +469,15 @@ pub fn harvest_artifacts(
             }
         }
     }
+    let grail = ga
+        .grail
+        .as_deref()
+        .map(|name| {
+            let id = id_of(name, "artifacts.grail")?;
+            artifact_ref(id, pack_of[id], "artifacts.grail")?;
+            Ok::<usize, String>(id)
+        })
+        .transpose()?;
     let mut pending: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
     for p in &ga.pending {
         for name in &p.artifacts {
@@ -553,6 +562,9 @@ pub fn harvest_artifacts(
         if let Some(c) = combo {
             let quoted: Vec<String> = c.iter().map(|p| quote(p)).collect();
             let _ = writeln!(text, "parts = [{}]", quoted.join(", "));
+        }
+        if grail == Some(id) {
+            let _ = writeln!(text, "grail = true");
         }
     }
     if let Some(name) = effects.keys().next().map(|&id| names[id]) {

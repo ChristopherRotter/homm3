@@ -31,6 +31,7 @@ fn artifact(k: &str, slot: Option<&str>, effects: Vec<HeroEffectDef>) -> Artifac
         needs_skill: None,
         effects,
         parts: Vec::new(),
+        grail: false,
     }
 }
 
@@ -58,6 +59,7 @@ fn pack() -> ContentPack {
     bow.needs_skill = Some(key("t:archery"));
     let mut grail = artifact("t:grail", None, vec![]);
     grail.cost = Vec::new();
+    grail.grail = true;
     // A forward reference: the combination is defined before its parts.
     let mut circle = artifact(
         "t:circle",
@@ -197,6 +199,9 @@ fn compiles_slots_artifacts_and_combinations() {
     assert_eq!(bow.needs_skill, r.skill_by_key("t:archery"));
     let grail = r.artifact(r.artifact_by_key("t:grail").unwrap()).unwrap();
     assert_eq!((grail.slot, grail.cost.len()), (None, 0));
+    // E09 T76 (HER-ART-004): the one artifact marked `grail`.
+    assert!(grail.grail && !bow.grail);
+    assert_eq!(r.grail_artifact(), r.artifact_by_key("t:grail"));
     assert!(r.artifact(Handle::from_raw(99)).is_none());
 }
 
@@ -406,7 +411,7 @@ fn references_are_resolved_in_the_closure() {
 
 #[test]
 fn invalid_artifacts_are_rejected() {
-    let cases: [Case; 13] = [
+    let cases: [Case; 14] = [
         (
             |p| p.artifact_slots[0].count = 0,
             invalid("artifact slot", "t:head", "count must be 1..=8"),
@@ -437,6 +442,14 @@ fn invalid_artifacts_are_rejected() {
                 "artifact",
                 "t:kit",
                 "war_machine must have flag war_machine",
+            ),
+        ),
+        (
+            |p| find(p, "t:bow").grail = true,
+            invalid(
+                "artifact",
+                "t:grail",
+                "a ruleset has at most one grail artifact",
             ),
         ),
         (

@@ -113,6 +113,9 @@ pub struct ArtifactType {
     /// Derived for a combination: the slots it locks besides its own, one position per entry
     /// (its parts' slots, minus one position of its own slot).
     pub locks: Vec<ArtifactSlotId>,
+    /// The Grail (E09 T76; HER-ART-004): the artifact the dig finds and the Grail's building
+    /// takes, never captured; at most one in a ruleset ([`crate::Ruleset::grail_artifact`]).
+    pub grail: bool,
 }
 
 impl ArtifactType {
@@ -205,6 +208,7 @@ impl HeroContent {
                 effects: self.effects(refs, &def.effects)?,
                 parts: distinct(refs, &def.parts, &self.artifacts.index, "artifact")?,
                 locks: Vec::new(),
+                grail: def.grail,
             };
             self.artifacts.items.push(artifact);
         }
@@ -339,6 +343,13 @@ impl HeroContent {
             if let Some(reason) = reason {
                 return Err(invalid("artifact", &a.key, reason));
             }
+            if a.grail && self.artifacts.items.iter().take(i).any(|b| b.grail) {
+                return Err(invalid(
+                    "artifact",
+                    &a.key,
+                    "a ruleset has at most one grail artifact",
+                ));
+            }
             for &p in &a.parts {
                 if part_of.insert(p.index(), i).is_some() {
                     let key = self.artifacts.get(p).map_or(&a.key, |q| &q.key);
@@ -353,6 +364,15 @@ impl HeroContent {
         Ok(())
     }
 
+    /// The Grail artifact, if a pack marks one (`validate_artifacts` keeps it to one).
+    pub(crate) fn grail_artifact(&self) -> Option<ArtifactTypeId> {
+        self.artifacts
+            .items
+            .iter()
+            .position(|a| a.grail)
+            .and_then(Handle::from_index)
+    }
+
     /// The combination `part` belongs to, if any.
     pub(crate) fn combination_of(&self, part: ArtifactTypeId) -> Option<ArtifactTypeId> {
         self.artifacts
@@ -363,7 +383,8 @@ impl HeroContent {
     }
 
     /// Slots (key, name, count, backpack flag); artifacts (key, name, class, cost, slot, war machine, needed
-    /// skill, effects, parts). Locks are derived from these and not hashed.
+    /// skill, effects, parts, the Grail's flag since v55). Locks are derived from these and not
+    /// hashed.
     pub(crate) fn hash_artifacts(&self, h: &mut StateHasher) {
         h.write_len(self.slots.items.len());
         for s in &self.slots.items {
@@ -387,6 +408,7 @@ impl HeroContent {
             a.needs_skill.hash_into(h);
             a.effects.hash_into(h);
             a.parts.hash_into(h);
+            h.write_bool(a.grail);
         }
     }
 }

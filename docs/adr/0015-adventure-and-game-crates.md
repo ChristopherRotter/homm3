@@ -101,6 +101,18 @@ input that must not build a state no sequence of commands could build (`docs/06-
        adventure's fallback holds (ADR-0016 point 3: another team's hero on a player's own
        town's entrance is no visitor). The refusal reads the map's records alone, as the
        import's other `Unsupported` cases, and draws nothing.
+     - **The Grail and the Obelisks** (from E09 increment 8; TWN-HBL-002, TWN-GRL-001; E09 decisions
+       283, 287 call 5; design note `E09-design.md` §141 call 5, §143): **class 36** (the Grail
+       object) is read into the setup (`AdventureSetup::grail`): its anchor and the low byte of the
+       file's radius, **the last in the file winning** (survey `E09-travel-grail.md` §6); **no
+       object is placed** (today an untyped footprint; batch TWN-8's TWN-8-5, E09 T75: the object
+       leaves nothing on its tile, walkable). The import still draws nothing: the place is drawn at
+       the new game, on the setup stream after its other draws (TWN-GRL-001, call 6; ADR-0017).
+       **Class 57** becomes the adventure part's kind **`Obelisk`** (today an untyped blocker; its
+       tiles as its template's; visited from its entrance, no owner; ADR-0016 point 4), numbered by
+       the game's new game, not by the import. The map import v33 (the adventure lane's,
+       `cross-lane`, T77b). The 160 shipped maps keep importing: the census's 21 Grail objects and
+       1 051 Obelisks on 127 maps (survey §1) are the original-data step's checks (T84).
      - **The allowed heroes** are the map's set, an RoE-format map's with the Conflux heroes when
        the ruleset has them (by the packs, E09 decision 14) and never the campaign heroes; SoD's
        disposed heroes give their colour masks.
@@ -141,6 +153,10 @@ input that must not build a state no sequence of commands could build (`docs/06-
 - E09's increment 7: the map import's version bumps (the refusal; the adventure lane's,
   `cross-lane`, T67b, the next at merge); the census (design note `E09-design.md` §136) keeps
   "no T-29 map" as a check of the original-data step, so no shipped map is refused.
+- E09's increment 8: the map import's version bumps (v33: classes 36 and 57; the adventure lane's,
+  `cross-lane`, T77b, the next at merge); the census (design note `E09-design.md` §156) checks the
+  Grail objects and their radii and the Obelisks per map in the original-data step (T84), so every
+  shipped map still imports.
 
 ## Amendment — R01, the content split (2026-10-13; proposed, for the user to confirm)
 
@@ -185,6 +201,8 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
 - E09's increment 7 (`TWN-Q39`, decision 240): VCMI's fix alone, such maps imported and the
   hero no visitor (recommended, not chosen); the engine's siege kept; the original's screen with
   owner tests; T-29 `fix-optional`.
+- E09's increment 8 (decision 287 call 5, settled at `TWN-Q45`): the Grail object kept as a map
+  object (today's untyped footprint) beside the setup's place.
 
 ## Revision history
 
@@ -208,3 +226,8 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   owned at the start by a player not of its team is `Unsupported` (T-29, `TWN-QUIRK-25`,
   decision 240; the adventure's visitor the fallback); the Consequences and Alternatives.
   Drafted in E09 T63 (design note `E09-design.md` Part I §132, §135), accepted at `TWN-Q41`.
+- 2026-12-06 (E09 T76 `shared/`; E09 decisions 276 to 291; `TWN-Q43` to `TWN-Q45`): point 4 amended
+  for E09 increment 8: the Grail object (class 36) read into the setup's place, no object placed,
+  the last in the file winning; the Obelisks (class 57) the adventure part's kind `Obelisk`; the map
+  import v33; the Consequences and Alternatives. Drafted in E09 T74 (design note `E09-design.md`
+  Part J, §141 to §160), accepted at `TWN-Q45`, with batch TWN-8's verdicts (E09 T75).

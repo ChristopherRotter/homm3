@@ -2677,6 +2677,10 @@ unused_sources = ["vcmi-artifacts", "wiki-artifact"]
 # the war machines (the Catapult included) and the spell book.
 no_backpack = ["war_machine_1", "war_machine_2", "war_machine_3", "war_machine_4", "spell_book"]
 no_backpack_sources = ["wiki-artifact", "vcmi-artifact-utils"]
+# The Grail (pack flag `grail`, E09 T76; HER-ART-004): the artifact the dig finds and the Grail's
+# building takes, never captured.
+grail = "The Grail"
+grail_sources = ["exe-grail-artifact", "wiki-artifact"]
 
 [[artifacts.war_machines]]
 artifact = "Ballista"
@@ -3309,8 +3313,8 @@ artifacts = ["Catapult"]
 # Well (Titan's Thunder's book left in E08 T45, `gives_spell_book`). The Legion's growth left it in
 # E09 T24 (`town_growth`, `owner_town_growth`): the five pieces and the Statue.
 [[artifacts.pending]]
-epic = "E08-E10"
-what = "adventure map: the Grail"
+epic = "E09"
+what = "adventure map: the Grail (its dig, its building and its capture, E09 increment 8)"
 artifacts = ["The Grail"]
 
 # What spells do in battle beyond what the executable's flag word gives (E04b T2a; pack format
@@ -3973,6 +3977,13 @@ kind = "original-data"
 ref = "Heroes3.exe code reading (docs/rules/surveys/E09-towns.md 16.6, 5.3, 8.3, 11.1, 12.3): the halls are the Village Hall (10) to the Capitol (13), the forts the Fort (7), the Citadel (8) and the Castle (9); the Tavern (5) and a Castle's Brotherhood of the Sword (22) count for the Tavern's views; the Resource Silo (15) pays the silo's table and the Grail building (26) the Grail's gold in every faction; a Tower's Lookout Tower (21) reveals radius 20 at a capture, its Grail every tile"
 url = "docs/rules/surveys/E09-towns.md"
 retrieved = "2026-11-03"
+
+[[source]]
+id = "exe-grail-artifact"
+kind = "original-data"
+ref = "Heroes3.exe code reading (docs/rules/surveys/E09-travel-grail.md 0, 7, 8.1, 8.4): the Grail is artifact 2; hero_dig 0x40EC90 gives it to the backpack at the Grail's place (dig_grail_give 0x40F0D7), town_grail_build 0x5D30D0 takes it from a hero of the town for building 26, battle_capture_artifacts 0x46A070 skips it"
+url = "docs/rules/surveys/E09-travel-grail.md"
+retrieved = "2026-12-04"
 
 # Roles (h3-pack-towns' fields but `dwelling`, which the dwellings' ids 30 to 43 give): of every
 # faction whose list holds the building without `faction` (since E09 T46: the Mage Guilds 3 to 5

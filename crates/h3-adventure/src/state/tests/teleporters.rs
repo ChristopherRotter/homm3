@@ -55,6 +55,7 @@ pub(super) fn teleporter_rules() -> Rules {
                 needs_skill: None,
                 effects: vec![HeroEffect::WhirlpoolProtection],
                 parts: vec![],
+                grail: false,
             }];
         },
         |part| {
