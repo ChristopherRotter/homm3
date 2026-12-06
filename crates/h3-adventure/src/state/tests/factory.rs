@@ -284,5 +284,8 @@ fn a_machine_is_bought_alone_as_its_artifact_and_refused_in_order() {
     // (ADV-QUIRK-74, E12 decision 26: the original refuses it).
     let full = details(&rules, &[], &["t:wheel"; 64]);
     assert!(full.iter().any(|d| d.backpack.len() == 64));
-    assert_eq!(check(&state, &full, ballista, 1).unwrap().machine(), Some((HERO, art)));
+    assert_eq!(
+        check(&state, &full, ballista, 1).unwrap().machine(),
+        Some((HERO, art))
+    );
 }
