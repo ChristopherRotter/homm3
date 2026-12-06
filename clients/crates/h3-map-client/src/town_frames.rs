@@ -32,12 +32,14 @@ use h3_map_view::town::quick;
 use h3_map_view::town::sequence::{self, Input, Key, Opening, Screen, Timed, Town};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
+use h3_map_view::town::visit::Visited;
 use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
 use serde::Deserialize;
 
 use crate::files;
 use crate::town::{load_table, load_town_layout};
+use crate::town_play;
 use crate::town_screen::Kit;
 
 /// The command's options.
@@ -127,6 +129,33 @@ struct Entry {
     /// The music asked for recorded (E24 M7 T1b2b; compared since T2c3).
     #[serde(default)]
     music: bool,
+    /// The visit's boxes the opening shows (E24 M7 T3a2, design §7.21): in play the engine's
+    /// events give them (`h3_map_view::town::visit::boxes`), here the recording's facts, by kind.
+    #[serde(default)]
+    visit: Vec<VisitEntry>,
+}
+
+/// A visit's box as `sequences.toml` writes it: its kind (`vortex`, `stables`, `attack`,
+/// `defense`, `power`, `knowledge`, `scholars`) and the Academy's experience `points`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VisitEntry {
+    kind: String,
+    points: Option<u32>,
+}
+
+/// The visit's box `entry` writes.
+fn visited(entry: &VisitEntry) -> Result<Visited, String> {
+    Ok(match entry.kind.as_str() {
+        "vortex" => Visited::Vortex,
+        "stables" => Visited::Stables,
+        "attack" => Visited::Primary(0),
+        "defense" => Visited::Primary(1),
+        "power" => Visited::Primary(2),
+        "knowledge" => Visited::Primary(3),
+        "scholars" => Visited::Scholars(entry.points.ok_or("the Academy's box without points")?),
+        other => return Err(format!("no visit's box `{other}`")),
+    })
 }
 
 /// The sequences' file.
@@ -354,6 +383,12 @@ fn replay(options: &Options) -> Result<String, String> {
         music: entry.music,
         texts: &texts,
     });
+    let visit = entry
+        .visit
+        .iter()
+        .map(visited)
+        .collect::<Result<Vec<_>, _>>()?;
+    screen.visit(town_play::boxes(&visit, &texts));
 
     let recorded_screens: BTreeSet<u32> = sequence::screens(&timeline)
         .into_iter()

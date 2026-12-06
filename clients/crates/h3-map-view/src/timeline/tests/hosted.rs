@@ -659,6 +659,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         fight: None,
         walk: Some(0),
         levels: Vec::new(),
+        town: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -780,6 +781,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         fight: None,
         walk: Some(0),
         levels: Vec::new(),
+        town: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -861,6 +863,7 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
             hosted: false,
             ..hosted_level()
         }],
+        town: None,
     }];
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -927,6 +930,7 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
         fight: None,
         walk: Some(crate::engine::REVISIT),
         levels: Vec::new(),
+        town: None,
     };
     let mut told = before.clone();
     told.add_revisit(&asked, Some(&found));

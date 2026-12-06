@@ -1254,6 +1254,11 @@ pub struct Found {
     /// the visit's handler calls `hero_level_up` as [`Start::level_ups`]' are; none for a
     /// recording's (the tables' thresholds).
     pub levels: Vec<LevelBox>,
+    /// Live, a hero's entry into a town of the viewer's (E24 M7 T3a2, design §7.21: its object,
+    /// the map's order): with a host that takes the town screen ([`Hosted::towns`]) the screen
+    /// asked of it at the walk's end ([`TownOpened::Entered`]) in place of [`Found::first`]'s
+    /// notice, the visit's end after its close.
+    pub town: Option<usize>,
 }
 
 impl Found {
@@ -1269,6 +1274,7 @@ impl Found {
             .filter_map(|a| a.fight.as_ref());
         self.fight.iter().chain(answers).map(|f| f.battle).collect()
     }
+    town: None,
 }
 
 /// A battle a visit begins (E24 M4 T5b2, design §5.21, *provisional*: a record's): a monster's
@@ -2176,6 +2182,9 @@ pub struct Loop {
     /// The town screen asked of the host (E24 M7 T3a: [`Hosted::towns`]); none since
     /// [`Loop::close_town`].
     town_asked: Option<TownAsked>,
+    /// A hero's entry's town screen (E24 M7 T3a2): its ask's millisecond and the find whose visit
+    /// ends at its close ([`Loop::dialog_gone`]).
+    entered: Option<(u32, usize)>,
     /// The message box open over the map (E24 M4 T1a), and the boxes waiting to open as it closes
     /// (E24 M4 T2a2: the days left's, then the week's).
     boxed: Option<Boxed>,
@@ -2832,6 +2841,7 @@ impl Loop {
             turns_asked: None,
             dialog_asked: None,
             town_asked: None,
+            entered: None,
             boxed: None,
             waiting: VecDeque::new(),
             finds: Arc::new(start.finds.clone()),
@@ -3104,12 +3114,13 @@ impl Loop {
     /// point, no mouse-over until the mouse moves. Since E27 M5 T7 (decision 116, B2) the close's
     /// box then opens over it (Save's GENRLTXT 351, `game_save_dialog` 0x41835A after the screen's
     /// close: [`Told::Hosted`]).
-    fn dialog_gone(&mut self, t: u32) {
+    fn dialog_gone(&mut self, t: u32) -> Result<(), Unplayable> {
         let closes = self.host.as_ref().map_or(&[][..], |h| h.closes.as_slice());
-        let Some((_, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
-            return;
+        let Some((asked, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
+            return Ok(());
         };
-        let (point, told, select) = (closing.point, closing.told.clone(), closing.select);
+        let (asked, point, told, select) =
+            (*asked, closing.point, closing.told.clone(), closing.select);
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
@@ -3133,6 +3144,16 @@ impl Loop {
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
         }
+        // A hero's entry's visit ended after its town screen (E24 M7 T3a2): its rest, as after a
+        // find's last box ([`Loop::found_done`]).
+        if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
+            self.entered = None;
+            let finds = Arc::clone(&self.finds);
+            if let Some(found) = finds.get(i) {
+                return self.found_done(t, i, found);
+            }
+        }
+        Ok(())
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
@@ -3344,7 +3365,7 @@ impl Loop {
         // The loop's turn and a walk's wait alike run the tick (0x4ED490: the poll, the palettes).
         self.tick(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
-        self.dialog_gone(t);
+        self.dialog_gone(t)?;
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {
@@ -5118,6 +5139,13 @@ impl Loop {
             self.open_box(Arc::clone(next), Told::Found(i, k + 1));
             return Ok(());
         }
+        self.found_done(t, i, found)
+    }
+
+    /// Find `i`'s (`found`'s) first visit after its first boxes (or since E24 M7 T3a2 a hero's
+    /// entry's town screen): its flag, marks, question, the object taken, its gain and level-ups,
+    /// then [`Loop::found_end`].
+    fn found_done(&mut self, t: u32, i: usize, found: &Found) -> Result<(), Unplayable> {
         // Its flag raised after its first boxes (E24 M4 T2d1: a mine's, a Lighthouse's), its
         // marks the mouse-over's (E24 M5 T10d).
         self.raise(found.flag);
@@ -5390,6 +5418,17 @@ impl Loop {
             self.step_objects(t);
             self.battle_stop(t);
             self.switch_out(t, i, fight.clone(), None);
+            return true;
+        }
+        // Live, a hero's entry into a town of the viewer's (E24 M7 T3a2, design §7.21): with a
+        // host that takes it the town screen asked (none where the host closed it already), its
+        // close the visit's end ([`Loop::dialog_gone`]).
+        if let (Some(object), Some(host)) = (found.town, self.host.as_ref().filter(|h| h.towns)) {
+            if !host.closed.contains(&t) {
+                let opened = TownOpened::Entered(object);
+                self.town_asked.get_or_insert(TownAsked { at: t, opened });
+            }
+            self.entered = Some((t, i));
             return true;
         }
         match found.first.first() {

@@ -23,7 +23,7 @@ use alloc::vec::Vec;
 
 use h3_content::FactionId;
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::{ArmyStack, GameObservation, Town};
+use h3_protocol::wire::game::{ArmyStack, GameObservation, MapHero, Town};
 use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
@@ -218,6 +218,30 @@ fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     ids
 }
 
+/// The viewer's hero on the town `listed`'s entrance (its visitor), none.
+fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
+    let viewer = observation.adventure.viewer;
+    let [x, y, level] = listed.entrance?;
+    observation.adventure.heroes.iter().find(|h| {
+        h.owner == viewer
+            && [
+                i32::from(h.pos.x),
+                i32::from(h.pos.y),
+                i32::from(h.pos.level),
+            ] == [x, y, level]
+    })
+}
+
+/// The ids of the town `listed`'s garrison hero and its visitor (E24 M7 T3a2: the visit's boxes'
+/// heroes in order, [`super::visit::boxes`]), each none without one.
+#[must_use]
+pub fn heroes(observation: &GameObservation, listed: &Listed) -> [Option<u16>; 2] {
+    let garrison = (observation.adventure.garrison_heroes.iter())
+        .find(|g| g.town == listed.town)
+        .map(|g| g.id);
+    [garrison, visitor(observation, listed).map(|h| h.id)]
+}
+
 /// The town at `place` of the screen player's `list` as its screen shows it in play, the list's top
 /// `top` (the module's documentation).
 ///
@@ -339,7 +363,6 @@ pub fn of(
             built: town.built_today,
         })
         .saturating_sub(art.status.town_list);
-    let viewer = observation.adventure.viewer;
     let garrison_hero = observation
         .adventure
         .garrison_heroes
@@ -356,16 +379,7 @@ pub fn of(
             (crest, army(stacks, sources.creatures), None)
         }
     };
-    let visitor = listed.entrance.and_then(|[x, y, level]| {
-        observation.adventure.heroes.iter().find(|h| {
-            h.owner == viewer
-                && [
-                    i32::from(h.pos.x),
-                    i32::from(h.pos.y),
-                    i32::from(h.pos.level),
-                ] == [x, y, level]
-        })
-    });
+    let visitor = visitor(observation, listed);
     let (lower_picture, lower, visitor_name) = match visitor {
         Some(h) => {
             let (name, portrait) = hero(observation, h.id, sources)?;

@@ -303,6 +303,9 @@ pub enum TownOpened {
     /// A town of the viewer's clicked on the map while a town is selected (its object, the
     /// map's order).
     Map(usize),
+    /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
+    /// buildings and the learning, so no `Open` is sent.
+    Entered(usize),
 }
 
 /// The town screen asked of the host (E24 M7 T3a, `crate::timeline::Loop::town_asked`): its

@@ -241,8 +241,17 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
             id: first.id,
             own: first.own.clone().unwrap(),
         });
+    // The visit's heroes (E24 M7 T3a2): the garrison hero alone, no visitor yet; the Dungeon none.
+    assert_eq!(played::heroes(&o, &list[0]), [Some(first.id), None]);
+    assert_eq!(played::heroes(&o, &list[1]), [None, None]);
     let visitor = &mut o.adventure.heroes[red[1]];
     (visitor.pos.x, visitor.pos.y, visitor.pos.level) = (14, 8, 0);
+    let visitor = visitor.id;
+    // The visit's heroes: the garrison hero's id, then the visitor's.
+    assert_eq!(
+        played::heroes(&o, &list[0]),
+        [Some(first.id), Some(visitor)]
+    );
     let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
     assert_eq!(&town.cells[..2], [Some(1), Some(2)]);
     assert_eq!(town.pond, [4, 2]);

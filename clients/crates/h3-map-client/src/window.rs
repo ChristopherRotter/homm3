@@ -53,7 +53,8 @@ use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
 use h3_map_view::notice::{self, Notice};
-use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach};
+use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach, TownOpened};
+use h3_map_view::town::visit;
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
@@ -63,7 +64,7 @@ use h3_map_view::timeline::{
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    GameCommand, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos, SchoolChoice,
+    GameCommand, GameEvent, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos, SchoolChoice,
     SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
@@ -379,6 +380,12 @@ pub(crate) trait Session {
     /// The session's; none taken (each source but play's).
     fn town(&mut self, _now: u64, _command: TownCommand) -> Result<Option<String>, String> {
         Err("no town command is played here".into())
+    }
+    /// The events the viewer was told of its last command, in order (E24 M7 T3a2: the town
+    /// screen's visit's boxes, an `Open`'s or a hero's entry's walk's); none (each source but
+    /// play's).
+    fn last_events(&self) -> Vec<GameEvent> {
+        Vec::new()
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
     /// M5 T6a: its first frame, which a switch fades in before the battle is handed over); none
@@ -2180,16 +2187,20 @@ pub(crate) fn window(
             let town = s
                 .view()
                 .and_then(|view| town_play::opened_town(&view, asked.opened, &sources));
-            let opened = match town {
-                Some(town) => {
+            // A hero's entry sends no `Open` (E24 M7 T3a2): its walk's visit ran the buildings and
+            // the learning; its walk's events are the visit's boxes', as an `Open`'s are.
+            let opened = match (town, asked.opened) {
+                (Some(_), TownOpened::Entered(_)) => s.view().ok_or_else(|| "no view".to_owned()),
+                (Some(town), _) => {
                     let command = TownCommand::Open { town };
                     match s.town(host_ms(win), command)? {
                         Some(why) => Err(format!("its opening refused: {why}")),
                         None => s.view().ok_or_else(|| "no view".to_owned()),
                     }
                 }
-                None => Err("no town of the viewer's opened".to_owned()),
+                (None, _) => Err("no town of the viewer's opened".to_owned()),
             };
+            let events = s.last_events();
             let sources = town_play::Sources {
                 layout: &layout,
                 tables: &tables.map,
@@ -2214,11 +2225,13 @@ pub(crate) fn window(
             });
             match hosting {
                 Ok((facts, kit)) => {
+                    let visited = visit::boxes(&events, facts.heroes);
                     let opened = town_play::Hosted::open(
                         &facts,
                         kit,
                         (host_ms(win), mouse.unwrap_or(OFF)),
                         (outlines, options.bugs),
+                        &visited,
                     );
                     match opened {
                         Ok(mut dialog) => {

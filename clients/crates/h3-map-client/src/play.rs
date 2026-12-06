@@ -66,8 +66,8 @@ use h3_game::{
 };
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameObservation,
-    GameQuery, Moves, Pos as WirePos, TownCommand,
+    AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameEvent,
+    GameObservation, GameQuery, Moves, Pos as WirePos, TownCommand,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -704,6 +704,10 @@ impl window::Session for Viewed<'_, '_> {
 
     fn town(&mut self, now: u64, command: TownCommand) -> Result<Option<String>, String> {
         self.command(now, GameCommand::Town { command })
+    }
+
+    fn last_events(&self) -> Vec<GameEvent> {
+        self.hot.last_events(self.player)
     }
 
     fn opening(&mut self) -> Option<GameSeat> {

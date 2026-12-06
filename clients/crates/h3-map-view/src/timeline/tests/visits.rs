@@ -63,7 +63,9 @@ fn told(walk: usize, text: &str, gain: Gain) -> Found {
         fight: None,
         walk: Some(walk),
         levels: Vec::new(),
+        town: None,
     }
+    town: None,
 }
 
 /// `n` of wood.
