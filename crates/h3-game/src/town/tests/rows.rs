@@ -422,6 +422,7 @@ fn rules_purse() -> GameRuleset {
                 amount: 500,
             }],
             parts: vec![],
+            grail: false,
         });
     };
     super::growth::rules_with([1, 0, 0], purse, |_| {})

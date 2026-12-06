@@ -755,10 +755,12 @@ needs_skill = "marksmanship"       # optional: the effects apply only while the 
 war_machine = "bolt_thrower"       # optional: the war machine (flag war_machine) it places in battle
 effects = [{ kind = "ranged_damage", bp = 500 }]   # hero effects, no *_specialty kinds
 parts = ["a", "b"]                 # a combination's parts (2..=16, distinct)
+grail = true                       # optional (default false; pack format v54, E09 T76): the Grail, which the dig finds and the Grail's building takes, never captured (HER-ART-004)
 ```
 
-The compiler checks after all packs: effect lists as above; a war-machine artifact has a slot
-and is neither a combination nor a part; a combination's parts have slots, are not combinations
+The compiler checks after all packs: effect lists as above; at most one artifact is the Grail
+(`Ruleset::grail_artifact`; the base pack's artifact 2, from the gap-fill); a war-machine
+artifact has a slot and is neither a combination nor a part; a combination's parts have slots, are not combinations
 themselves and belong to no other combination, its own slot is one of its parts' slots, and the
 slots have enough positions for all parts. A combination **locks** one position of every part's
 slot except one of its own (`ArtifactType::locks`, derived: Angelic Alliance in the right hand

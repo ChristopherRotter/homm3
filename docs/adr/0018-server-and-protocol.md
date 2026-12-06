@@ -76,6 +76,16 @@ from inputs to outputs, with sockets, clock and files outside.
    the server's archive and downloads it without a game; a game whose host closed it to spectators
    is archived unlisted, for the operator. *Amended 2026-10-12 (E16 M3 T5; the user's SRV-Q17,
    ADR-0019 point 2):* so is a game one of whose seated accounts opted out of the listing.
+   *Amended 2026-12-05 (E24 M8 T2; the user, from the map client lane's draft
+   `docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`):* a whole game's map is
+   revealed to each viewer as it discovers it, every game's alike (the server's offers too): its
+   pictures (ADR-0020 point 8) with a tile when the viewer first sees it, an object's template
+   with the first object it sees that uses it, each template told once; nothing of a tile or an
+   object it has not seen. No client gets the map's file while the game runs. After the game's
+   end a host's custom map is served on request to whoever may fetch the game's replay; a shipped
+   map (known to the server by a committed table of the shipped maps' names and content hashes)
+   never is: the replay names it, and a client resolves it from its own installation by its hash.
+   The host's own client knows its whole map, as the original's host does.
 9. **Bounds, all configured:** frame size, messages per second per connection, one command in
    flight per seat, connections in total and per address, idle timeout. Decoder and session core
    are property-tested on arbitrary input and on mutated valid messages (*amended 2026-10-11*,
@@ -87,11 +97,24 @@ from inputs to outputs, with sockets, clock and files outside.
     server never trusts a client-computed value.
 11. **The server adds no rules.** It loads packs and scenarios as the CLI does and calls `apply`,
     `legal_commands`, `observe` and `project`; rules, rewards and encodings stay where they are.
+    *Amended 2026-12-05 (E24 M8 T2; the user):* besides its `[[map]]` offers (tests, ranked
+    play), the server loads a whole game's map from the game's host: the bytes of a map file of
+    the host's own or of a random map its generator wrote, uploaded before the game is created in
+    pieces within the frame bound, the whole within the server's configured bound (by default
+    `h3_map::Limits`), parsed and imported under a ruleset the server's configuration allows for
+    hosts' maps (none named: hosts' maps refused). The upload is untrusted input: any refusal (a
+    bound, the parse, the import, the ruleset's check, a setup the map cannot start) refuses it
+    whole, with no game and nothing stored or journaled. The map's identity is its content hash
+    and the import's version, as an offer's. A game from a host's map is never ranked.
 12. **Journal, restore, integrity.** Every accepted command is appended to the game's journal and
     synced before it is acknowledged; the journal (header, seed, setup, commands, a state hash
     every N commands) is the replay in progress. Restart and resume re-run it (exact by ADR-0003);
     a journal whose engine or content identity changed ends the game void. A result counts only
     after a fresh re-run matched every recorded hash; a shadow instance is an option.
+    *Amended 2026-12-05 (E24 M8 T2; the user):* a host's map is stored under its content hash in
+    the server's data folder, deleted with the game's journal under the operator's retention; the
+    journal names the map by that hash (a journal format bump), restart, resume and verification
+    read it there, and a game whose stored map is missing or differs ends void.
 
 ## Consequences
 
@@ -121,3 +144,9 @@ different content diverge). Serializing live state (a second format, when the jo
   consequences and alternatives follow.
 - 2026-11-09: points 5 and 7 amended (E16 M5 T0; the user, SRV-Q25): the whole game's types
   mapped exhaustively as the battle's; a game's viewers are its players.
+- 2026-12-05: points 8, 11 and 12 amended (E24 M8 T2: the map client lane's draft
+  `docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`, accepted by the user with
+  its three questions answered; folded in 2026-12-06): a whole game's map from its host, uploaded
+  as untrusted input and kept with its game; its pictures revealed to each viewer as discovered;
+  after the end a custom map served with the replay, a shipped one resolved by its hash. The
+  draft keeps the context and the alternatives weighed.
