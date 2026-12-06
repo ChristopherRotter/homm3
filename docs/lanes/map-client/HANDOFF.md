@@ -21,8 +21,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   server first (T2's ADR), the wire's gaps this lane's in `cross-lane` PRs. MCL-Q97 (b) built
   (another human's moves played after a hand-over's cover, design §5.50). T1 cut in two by the
   user: **T1a** (the session's reads listed, design §8.2) and **T2a** (the draft
-  `adr-drafts/0020-amendment-map-from-host.md`, **accepted** by the user 2026-12-05) done.
-  **Next** (the queue): **T1b** (the seam in code), **T2b** (the pictures over the wire), **T2c**
+  `adr-drafts/0020-amendment-map-from-host.md`, **accepted** by the user 2026-12-05) done;
+  **T1b** (the seam in code, kept whole by the user) done 2026-12-06: `h3_map_client::host`
+  (`Host`, the in-process `Local`), the seats' turn and battle read from their frames (design
+  §8.2, "The seam as built"). **Next** (the queue): **T2b** (the pictures over the wire), **T2c**
   (the host's map on the server), each cut with the user at its start; the draft's `shared/`
   pull request before T2b's first build merges.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -38,8 +40,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording, then changed to (b) by the user at M8 T0; MCL-Q98 Auto Combat over the wire, blocks T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q99**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-05): M8 T1a and T2a's (`map-client/e24-m8-t1a-t2a`, docs
-  only): watch it until it merges.
+- **Open pull requests** (2026-12-06): M8 T1b's (`map-client/e24-m8-t1b`): watch it until it
+  merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -65,6 +67,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-06, E24 M8 T1b** (the user kept it whole at the start). The host behind a trait
+  (`host.rs`: `Host`, `Told`, `Local`; the G reads named with their stubs), `HotSeat` the seats'
+  side over it, its methods unchanged; `turn`, `held`, `held_over` and the battle held read from
+  the frames. A temporary cross-check against the engine's reads after every call (the tests,
+  Judgement Day's script and window game) found no difference, then removed; the records now
+  compared with the session's to the byte. Inbox notes to both sub-lanes.
+
 - **2026-12-05, E24 M8 T1a and T2a** (the user's cut at the start: T1 in two, T1a and T2's
   draft now, both docs). The session's reads listed by kind (design §8.2; MCL-Q98 Auto Combat
   over the wire, new); the ADR draft (a whole game's map from its host, its pictures over the
@@ -79,10 +88,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   for a human): tests; `check.sh` with the originals; `drawn` the same (the scripted ones too;
   sub2's eight town frames not drawn yet); the window game's replay as kept (128 commands,
   0xcf678062f09a28e1).
-
-- **2026-12-05, E24 M5's three follow-ups** (the user away at the start: "finish them all";
-  back later, the three cuts confirmed). A visit's end as `visit_and_update` draws it (#1450:
-  the lists drawn unshown, seven handlers' own whole screens; `drawn` all the same); the battle
-  loaded on a thread of its own (#1453: measured under Xvfb on the window game, the load's
-  frames 40 to 52 ms late before, 14 to 28 after; the other loads listed); MCL-Q97 recorded
-  under Wine (#1452: the original replays nothing; answered (a)). Next: M8 T0 with the user.
