@@ -19,19 +19,22 @@ both at its visit's end (§89), so it sends none. The original's opening runs
 the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
 map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
 
-#### E24 M7 T3b — the bars in play
+#### E24 M7 T3b — the bars in play (offered in two, three or whole; taken whole by the user, then cut at the map's side, 2026-12-06: T3b1, T3b2)
 
-- **Scope:** the heroes' moves (`TownCommand::Heroes`: Space, a portrait's click, `town_garrison_
-  click`'s modes 7 to 9, with their refusals' boxes, TWN-ROW-002 to -004) and the creature moves
-  (modes 1 to 5, shared with M6's army dialog: the engine's `Move`, `Split`, `Dismiss` on
-  `ArmyRef::Garrison` and the garrison hero's army through `Session::manage`; M6's split and
-  creature dialogs hosted over the town screen, its Upgrade T6's: the inbox's M6 T1b1b, T1b2,
-  T1c2 notes); the screen's facts again from the engine's view after each move; Space's second
-  press (§7.13's open point: a game's own garrison hero swapped twice, both fields read);
-  `MCL-STUB-7` narrowed to the windows not built yet.
-- **Acceptance:** the Definition of Done; `drawn` unchanged; the moves and Space twice recorded
-  and exact; play's moves the engine's.
-- **Depends on:** T3a2 (done 2026-12-06: the log's "M7 T3a2", design §7.21). **Status:** next.
+The cut's finding: play's map model (`h3_map_view::timeline`) learns no hero leaving or arriving
+outside a walk or a battle, so a heroes' move on the town screen would leave the map's heroes stale
+after its close. T3b1 (the moves recorded, modelled and played, the heroes' a notice in play) is
+done (the log's "M7 T3b1", design §7.22).
+
+#### E24 M7 T3b2 — the map learns the town screen's heroes' moves
+
+- **Scope:** play's map model told of a heroes' move on the town screen (the visitor into the
+  garrison: off the map and out of the hero list; the garrison hero out onto the entrance; the
+  swap), the heroes' moves played in play (`MCL-STUB-203` lifted), the map's heroes' armies after
+  the screen's moves (as after M6's army dialog).
+- **Acceptance:** the Definition of Done; a played window game's heroes' moves the engine's, the
+  map after the close as the engine's view.
+- **Depends on:** T3b1 (done). **Status:** next.
 
 ### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
 

@@ -1,0 +1,72 @@
+# E24 M7 T3b1 (design-m7 §7.22): the bars' moves in play, on the town set's `castle-bars`
+# situation (Red's Castle Ashford with its own garrison and a visitor of Red's on its entrance):
+# write its map with `h3-map-view situation map/town/situations/castle-bars.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/town-bars.window.txt --map <m>.gz`.
+# Ashford chosen in the town list and its slot again: the town screen (`town open 0`). The
+# garrison's Pikemen moved onto an empty slot, merged with the other Pikemen; the Archers' creature
+# dialog, its Dismiss and its yes (Enter): dismissed; the Swordsmen split onto an empty slot (Split,
+# the split dialog's right arrow twice, its OK); each the engine's command, its facts after it the
+# engine's view. Then the visitor's portrait and the garrison's crest: the heroes' move's notice
+# (MCL-STUB-203), Enter; Exit. Points at scale 1: the town list's slot 0 (771, 228), the upper bar's
+# slot i (334 + 62 i, 419), the portraits (270, 419) and (270, 515), Split (768, 397), the
+# creature dialog's Dismiss (162, 273), the split dialog's right arrow (447, 222) and OK
+# (229, 299), Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot opened
+# the Pikemen onto the empty second slot, then merged into the fourth
+click 334 419
+wait 0.5
+click 396 419
+wait 0.5
+click 396 419
+wait 0.5
+click 520 419
+wait 0.5
+shot moved
+# the Archers' creature dialog, its Dismiss, its yes
+click 458 419
+wait 0.5
+click 458 419
+wait 1
+shot creature
+click 162 273
+wait 0.5
+key Return
+wait 1
+shot dismissed
+# the Swordsmen split onto the empty first slot: two to it
+click 706 419
+wait 0.5
+click 768 397
+wait 0.5
+click 334 419
+wait 1
+shot split
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 229 299
+wait 1
+shot splitted
+# the visitor into the garrison: the notice
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+shot notice
+key Return
+wait 1
+click 760 555
+wait 1.5
+shot back
+quit

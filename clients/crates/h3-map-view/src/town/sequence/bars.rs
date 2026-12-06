@@ -1,0 +1,426 @@
+//! The bars' moves on the town screen (E24 M7 T3b, `docs/epics/E24-design-m7.md` §7.22):
+//! `town_garrison_click` 0x5D4C10's modes in the hover's mode, read whole (E09 T21, T62; M6 T1c2;
+//! T3b the heroes'), each asked of the host before it is played ([`Screen::ask`]):
+//!
+//! - **A portrait** (the crest's 100, the upper portrait's 122 and its frame 123, the lower's 124
+//!   and 125): with nothing or a stack selected its select (mode 0: "Select %s (in garrison)",
+//!   "(visiting)"; "Empty" with no hero, no mode), with a portrait selected `town_hero_hover`
+//!   0x5C7250 (`garrison::Hints::heroes`: the hero screen 4, the visitor in 7, the garrison hero
+//!   out 8, the swap 9). A portrait's select replaces a stack's and disables Split (0x5D4CA2).
+//! - **The moves** (a stack's merge 2 and move or swap 3, the heroes' 7, 8, 9; Space's 9): the
+//!   host's command, then its facts after it taken as a switch's (the view kept) or, for the
+//!   heroes', a refusal's OK box (GENRLTXT 276, 19, 20: `town_hero_in_click` 0x5D5150 and
+//!   `town_hero_out_click` 0x5D5220, `message_box` style 1 centred) given by the host
+//!   ([`Screen::refuse`]); then the click's end (0x5D509F: nothing selected, the split mode off,
+//!   both bars drawn again, Split disabled) and the hover again at the click's point
+//!   (`town_screen_proc` 0x5D420F, the click's message): a box's at its close.
+//! - **The windows** (the creature dialog of mode 1 at (119, 20) with its Dismiss for a bar
+//!   without a hero or an army of more than one stack, 0x5D4D28; the split dialog of mode 5 at
+//!   (177, 20), the split mode off at its opening): the host's to lay out, draw and drive (M6's
+//!   `crate::creature`, `crate::split`; [`Window`]), the screen marking it shown with the town's
+//!   procedure held (no frame step) and the mouse's point kept; the command it answers (the
+//!   split's OK, the dismissal's yes) asked of the host as a move's, its facts after given; its
+//!   close ([`Screen::window_closed`]) the click's end, its question's box ([`Screen::window_asks`])
+//!   the box's cursor, the creature dialog's idle tick (`h3_ui::stats::STEP_MS`, 0x5F4FFE: the
+//!   frames' deadline `frame_deadline` 0x698998, shared, set 100 ms on at its opening and moved on
+//!   by its ticks: recorded, `castle-dismiss`'s `600 due 700`; its creature's steps not drawn,
+//!   *provisional*), the cursor the creature dialog sets ([`Screen::window_cursor`]:
+//!   `crdeflt.def`'s frame 1 over an item, 0 elsewhere, `h3_ui::stats::Modal::cursor`) kept after
+//!   it (recorded: `castle-dismiss`).
+//! - **The hero screen** (mode 4): not built (M6 T3): asked of the host, which shows its notice
+//!   in play; refused as [`Unmodelled`] in a sequence.
+//!
+//! The owner tests are the hovers' (every bar the screen player's here, *provisional*).
+
+use alloc::format;
+use alloc::string::String;
+
+use h3_protocol::wire::game::GameCommand;
+
+use super::{Cursor, DEFAULT, Input, Key, Popup, Screen, Unmodelled, drawn_at};
+use crate::garrison::{Bar, Mode};
+use crate::town::hover::Under;
+
+/// The upper bar's crest (`crest58.def`), shown without a garrison hero.
+const CREST: u16 = 0x64;
+
+/// The heroes' moves (`TownCommand::Heroes`: TWN-ROW-002 to -004).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Heroes {
+    /// The visitor into the garrison (mode 7, `Enter`).
+    Enter,
+    /// The garrison hero out onto the entrance (mode 8, `Leave`).
+    Leave,
+    /// The two swapped (mode 9 and Space, `Swap`).
+    Swap,
+}
+
+/// What an input asks of the host before the screen plays it (E24 M7 T3b): the engine's command
+/// whose facts after it the host gives ([`Screen::give`]; a heroes' refusal [`Screen::refuse`]),
+/// a window the host lays out and drives ([`Window`]), the hero screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Ask {
+    /// A stack moved onto a slot (modes 2 and 3: merged, moved or swapped; the engine's `Move`).
+    Move {
+        /// The selected stack's bar and slot.
+        from: (Bar, u8),
+        /// The target's.
+        to: (Bar, u8),
+    },
+    /// The heroes' move.
+    Heroes(Heroes),
+    /// The split dialog of the selected stack onto the target (mode 5).
+    Split {
+        /// The selected stack's bar and slot.
+        from: (Bar, u8),
+        /// The target's.
+        to: (Bar, u8),
+    },
+    /// The creature dialog of a stack (mode 1), its Dismiss offered or not.
+    View {
+        /// The stack's bar and slot.
+        at: (Bar, u8),
+        /// The Dismiss offered.
+        dismiss: bool,
+    },
+    /// The hero screen of the bar's hero (mode 4).
+    Hero(Bar),
+    /// A window's command (the split dialog's OK, the creature dialog's dismissal).
+    Command(GameCommand),
+}
+
+/// A window over the screen, the host's (E24 M7 T3b): M6's dialogs a click opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Window {
+    /// The creature dialog (mode 1).
+    Creature,
+    /// The split dialog (mode 5).
+    Split,
+}
+
+/// The bar whose portrait (or the upper's crest) is item `id`, if one is (`town_screen_hover`'s
+/// switch 0x5C7977: 100 and 122 to 123 the upper, 124 to 125 the lower).
+#[must_use]
+pub(super) fn portrait_of(id: u16) -> Option<Bar> {
+    let (upper, lower) = (Bar::Upper.ids(), Bar::Lower.ids());
+    if id == CREST || id == upper.portrait || id == upper.portrait_frame {
+        Some(Bar::Upper)
+    } else if id == lower.portrait || id == lower.portrait_frame {
+        Some(Bar::Lower)
+    } else {
+        None
+    }
+}
+
+impl Screen<'_> {
+    /// What playing `input` now asks of the host first (the module's documentation): a window's
+    /// command it would answer; a click's move, window or hero screen in the mode its hover at
+    /// the click's point sets; Space's swap with both heroes; none for anything else.
+    #[must_use]
+    pub fn ask(&self, input: Input) -> Option<Ask> {
+        if self.window.is_some() || self.popup.is_some() || self.switch.is_some() {
+            return None;
+        }
+        match input {
+            Input::Click(point) => self.ask_click(point),
+            Input::KeyUp(Key::Space) => self.both().then_some(Ask::Heroes(Heroes::Swap)),
+            _ => None,
+        }
+    }
+
+    /// A click's ask at `point` (`town_garrison_click` in the mode its hover sets there).
+    fn ask_click(&self, point: [i32; 2]) -> Option<Ask> {
+        let Under::Item(item) = self.under(point) else {
+            return None;
+        };
+        if let Some(target) = crate::garrison::slot_of(item) {
+            let selected = self.selected?;
+            return match self.bar_hover(target).1 {
+                Mode::Merge | Mode::Move => Some(Ask::Move {
+                    from: selected,
+                    to: target,
+                }),
+                Mode::Split => Some(Ask::Split {
+                    from: selected,
+                    to: target,
+                }),
+                Mode::View => Some(Ask::View {
+                    at: target,
+                    dismiss: self.dismissed(target.0),
+                }),
+                _ => None,
+            };
+        }
+        let bar = portrait_of(item)?;
+        match self.portrait_hover(bar).1 {
+            Mode::Hero => Some(Ask::Hero(bar)),
+            Mode::In => Some(Ask::Heroes(Heroes::Enter)),
+            Mode::Out => Some(Ask::Heroes(Heroes::Leave)),
+            Mode::Swap => Some(Ask::Heroes(Heroes::Swap)),
+            _ => None,
+        }
+    }
+
+    /// Whether the creature dialog of a stack of `bar` offers its Dismiss (the town screen's flag
+    /// 0, 0x5D4D28): a bar without a hero (the town's own garrison), or an army of more than one
+    /// stack.
+    fn dismissed(&self, bar: Bar) -> bool {
+        let facts = &self.opening.town.facts;
+        let side = match bar {
+            Bar::Upper => facts.garrison,
+            Bar::Lower => facts.visitor,
+        };
+        let stacks = side
+            .army
+            .unwrap_or_default()
+            .iter()
+            .filter(|[creature, _]| *creature >= 0)
+            .count();
+        side.hero.is_none() || stacks > 1
+    }
+
+    /// Whether both heroes stand (Space's test, 0x5D4A7F).
+    fn both(&self) -> bool {
+        let facts = &self.opening.town.facts;
+        facts.garrison.hero.is_some() && facts.visitor.hero.is_some()
+    }
+
+    /// The next heroes' move refused with an OK box of `text` (E24 M7 T3b: the host's, from the
+    /// engine's refusal in play, from the sequence in a recording): no facts taken for it.
+    pub fn refuse(&mut self, text: String) {
+        self.refusals.push_back(text);
+    }
+
+    /// The window over the screen, if one shows.
+    #[must_use]
+    pub const fn window(&self) -> Option<Window> {
+        self.window
+    }
+
+    /// The window's question at `t` shown (`on`: the creature dialog's Dismiss's, a message box:
+    /// the box's cursor, `message_box`'s) or gone (the window the topmost again, the cursor before
+    /// the box restored: the host's [`Self::window_cursor`]).
+    pub fn window_asks(&mut self, t: u32, on: bool) {
+        if on {
+            self.line("top", String::from("message"));
+            self.box_cursor(t, 0);
+        } else {
+            self.line("top", String::from("creature"));
+            self.changed(t);
+        }
+    }
+
+    /// The default cursor's frame the window set at `t` (the creature dialog's, `mouse_set_cursor`
+    /// with the type 0: kept after it closes).
+    pub fn window_cursor(&mut self, t: u32, frame: u32) {
+        if (self.cursor.kind, self.cursor.frame) != (DEFAULT, frame) {
+            self.box_cursor(t, frame);
+        }
+    }
+
+    /// The window changed at `t` (its draw the host's): the screen drawn again.
+    pub fn window_changed(&mut self, t: u32) {
+        self.changed(t);
+    }
+
+    /// The window closed at `t` (the screen's millisecond now), its command taken (`took`: its
+    /// facts after given, [`Screen::give`]) or not: the town the topmost again (the cursor as the
+    /// window left it), the click's end, the hover again (`town_screen_proc` 0x5D420F with its
+    /// message: after the creature dialog at the click's point, after the split dialog at no item,
+    /// the status bar emptied: recorded, `castle-dismiss`, `castle-split-bars`; the message the
+    /// split dialog's last, *provisional*, not read), then the frame steps due (the town's
+    /// procedure runs again at once).
+    ///
+    /// # Errors
+    /// Its command taken without the facts after it.
+    pub fn window_closed(&mut self, t: u32, took: bool) -> Result<(), Unmodelled> {
+        let Some(window) = self.window else {
+            return Ok(());
+        };
+        if took {
+            self.take_after(t, "a window's command")?;
+        }
+        self.window = None;
+        self.line("top", String::from("town"));
+        self.end_click(t);
+        match (window, self.ending.take()) {
+            (Window::Creature, Some(point)) => self.hover(t, point),
+            _ => {
+                self.mode = Mode::None;
+                self.hover_none(t);
+            }
+        }
+        self.step_due(t);
+        Ok(())
+    }
+
+    /// The hover over the portrait of `bar` (`town_screen_hover`'s cases 0x5C797E, 0x5C7A65): with
+    /// a portrait selected `town_hero_hover` (none without the selected portrait's hero); else the
+    /// select of its hero (mode 0; the text the panel's, `hover::item_text`) or nothing without
+    /// one. The text none: the panel's.
+    pub(super) fn portrait_hover(&self, bar: Bar) -> (Option<String>, Mode) {
+        let facts = &self.opening.town.facts;
+        if let Some(selected) = self.portrait {
+            let heroes = (facts.garrison.hero, facts.visitor.hero);
+            return match self.hints.heroes((selected, bar), heroes) {
+                Some((text, mode)) => (Some(text), mode),
+                None => (None, Mode::None),
+            };
+        }
+        let hero = match bar {
+            Bar::Upper => facts.garrison.hero,
+            Bar::Lower => facts.visitor.hero,
+        };
+        (
+            None,
+            if hero.is_some() {
+                Mode::Select
+            } else {
+                Mode::None
+            },
+        )
+    }
+
+    /// A left click on a bar slot in the hover's mode: the select (the stack selected, a portrait
+    /// unselected, its frame shown, Split enabled), then the hover again at `point`; a move
+    /// ([`Self::moved`]); a window ([`Self::open_window`]); a refusal or nothing does nothing.
+    pub(super) fn bar_click(
+        &mut self,
+        t: u32,
+        item: u16,
+        point: [i32; 2],
+    ) -> Result<(), Unmodelled> {
+        match self.mode {
+            Mode::Select => {
+                self.selected = crate::garrison::slot_of(item);
+                self.portrait = None;
+                self.changed(t);
+                self.hover(t, point);
+                Ok(())
+            }
+            Mode::Merge | Mode::Move => self.moved(t, point, false),
+            Mode::View | Mode::Split => {
+                self.open_window(t, point);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// A left click on a portrait in the hover's mode: its select (the portrait selected, a stack
+    /// unselected, Split disabled), then the hover again; the heroes' moves ([`Self::moved`]);
+    /// the hero screen not modelled; nothing else.
+    pub(super) fn portrait_click(
+        &mut self,
+        t: u32,
+        item: u16,
+        point: [i32; 2],
+    ) -> Result<(), Unmodelled> {
+        match self.mode {
+            Mode::Select => {
+                self.portrait = portrait_of(item);
+                self.selected = None;
+                self.changed(t);
+                self.hover(t, point);
+                Ok(())
+            }
+            Mode::In | Mode::Out | Mode::Swap => self.moved(t, point, true),
+            Mode::Hero => Err(Unmodelled {
+                at: t,
+                what: String::from("the hero screen"),
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    /// A move at `t` clicked at `point` (the heroes' when `heroes`): refused with the host's box
+    /// (a heroes' move only: the click's end at its close), else the facts after it taken, the
+    /// click's end and the hover again at the click's point.
+    fn moved(&mut self, t: u32, point: [i32; 2], heroes: bool) -> Result<(), Unmodelled> {
+        if heroes && let Some(text) = self.refusals.pop_front() {
+            self.ending = Some(point);
+            self.show(t, Popup::centred(false, text));
+            return Ok(());
+        }
+        self.take_after(t, "a bar's move")?;
+        self.end_click(t);
+        self.hover(t, point);
+        Ok(())
+    }
+
+    /// The facts after a change at `t` taken from the host's ([`Screen::give`]), the screen's view
+    /// and click map kept (a move's or Space's: the same town).
+    pub(super) fn take_after(&mut self, t: u32, what: &str) -> Result<(), Unmodelled> {
+        let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
+            at: t,
+            what: format!("{what} without the facts after it"),
+        })?;
+        let town = &mut self.opening.town;
+        core::mem::swap(&mut next.view, &mut town.view);
+        core::mem::swap(&mut next.map, &mut town.map);
+        *town = next;
+        self.taken += 1;
+        Ok(())
+    }
+
+    /// The click's end at `t` (0x5D509F): nothing selected, the split mode off, both bars drawn
+    /// again (their frames by [`Self::over`]), Split disabled.
+    pub(super) fn end_click(&mut self, t: u32) {
+        self.selected = None;
+        self.portrait = None;
+        if self.split {
+            self.split = false;
+            self.line("split", String::from("0"));
+        }
+        self.changed(t);
+    }
+
+    /// The window a click at `point` in mode 1 or 5 opens at `t` (the host's to lay out: it asked
+    /// it first, [`Ask::View`], [`Ask::Split`]): shown, the town's procedure held; the split
+    /// dialog with the split mode off.
+    fn open_window(&mut self, t: u32, point: [i32; 2]) {
+        let window = if self.mode == Mode::Split {
+            // The split mode is on (the town's only way to mode 5: Shift is the army dialog's).
+            self.split = false;
+            self.line("split", String::from("0"));
+            Window::Split
+        } else {
+            Window::Creature
+        };
+        self.window = Some(window);
+        self.ending = Some(point);
+        // The creature dialog's idle tick takes the frames' deadline (its period on from now).
+        if window == Window::Creature {
+            self.deadline = t + h3_ui::stats::STEP_MS;
+            self.line("due", format!("{}", self.deadline));
+        }
+        let kind = match window {
+            Window::Creature => "creature",
+            Window::Split => "split",
+        };
+        self.line("top", String::from(kind));
+        self.changed(t);
+    }
+
+    /// The creature dialog's idle ticks due by `t` (its procedure's, 0x5F4FFE): the frames'
+    /// deadline moved on by its period, or by the lateness when that is more (as the town's).
+    pub(super) fn window_tick(&mut self, t: u32) {
+        while t >= self.deadline {
+            self.deadline += (t - self.deadline).max(h3_ui::stats::STEP_MS);
+            self.line("due", format!("{}", self.deadline));
+        }
+    }
+
+    /// The mouse's cursor at `t` the default type's (`crdeflt.def`) frame `frame`.
+    fn box_cursor(&mut self, t: u32, frame: u32) {
+        self.cursor = Cursor {
+            kind: DEFAULT,
+            frame,
+            at: drawn_at(self.opening.bugs, self.pointer),
+        };
+        self.cursor_line(t);
+    }
+}
+
+#[cfg(test)]
+mod tests;

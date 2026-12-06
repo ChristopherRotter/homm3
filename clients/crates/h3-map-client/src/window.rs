@@ -2180,7 +2180,8 @@ pub(crate) fn window(
         if let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.town_asked()
             && asked.at <= clock.ms(win.ticks_ns())
-            && let (Some(town_tables), Some((battle_tables, _))) = (&town_tables, &army_sources)
+            && let (Some(town_tables), Some((battle_tables, manifest))) =
+                (&town_tables, &army_sources)
         {
             let t = asked.at;
             let colour = s.colour();
@@ -2237,9 +2238,26 @@ pub(crate) fn window(
             match hosting {
                 Ok((facts, kit)) => {
                     let visited = visit::boxes(&events, facts.heroes, visit::stables(s.rules()));
+                    // E24 M7 T3b: the facts after each move kept beside the opening's, the map's
+                    // art lent to them while the painter draws the map under the screen.
+                    let chain = town_play::Chain::new(facts);
+                    let art = painter.art().clone();
+                    let fixed = town_play::Fixed {
+                        layout: &layout,
+                        tables: &tables.map,
+                        texts: &tables.texts,
+                        town: town_tables,
+                        battle: battle_tables,
+                        map: &art,
+                        manifest,
+                        picks,
+                        bugs: options.bugs,
+                        colour,
+                    };
                     let opened = town_play::Hosted::open(
-                        &facts,
+                        &chain,
                         kit,
+                        (&mut *s, fixed),
                         (host_ms(win), mouse.unwrap_or(OFF)),
                         (outlines, options.bugs),
                         &visited,
@@ -2293,7 +2311,7 @@ pub(crate) fn window(
                             lines.extend(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
-                            let place = dialog.place();
+                            let visitor = dialog.visitor();
                             drop(dialog);
                             lines.push(format!(
                                 "{t} ms: the town screen hosted, {} frames shown, {}",
@@ -2318,7 +2336,7 @@ pub(crate) fn window(
                                 at: clock.ms(win.ticks_ns()),
                                 point: mouse.unwrap_or(OFF),
                                 told: None,
-                                select: facts.visitor(place),
+                                select: visitor,
                             };
                             let host = hosted(&mut start);
                             host.closed.push(t);

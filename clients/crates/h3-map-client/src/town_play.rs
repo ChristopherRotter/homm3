@@ -24,31 +24,46 @@
 //!
 //! An adapter: it decodes the archives' parts.
 
+use std::cell::OnceCell;
+
 use h3_game::GameRuleset;
+use h3_map_view::army::{self, Child};
 use h3_map_view::art::MapArt;
+use h3_map_view::creature::{self as creature_dialog, At, Whose};
 use h3_map_view::engine::Creatures;
+use h3_map_view::garrison::Bar;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::notice::Notice;
 use h3_map_view::panels;
 use h3_map_view::reach::TownOpened;
+use h3_map_view::split::{self, Shared};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::hover::{self, Under};
 use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
 use h3_map_view::town::played::{self, Listed};
 use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town};
+use h3_map_view::town::sequence::{Ask, Heroes};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::wire::game::{
+    ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameObservation, Manage, TownCommand,
+    TownHeroChange,
+};
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key as SdlKey};
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message;
+use h3_ui::split::Answer as SplitAnswer;
+use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog as Panel, Draw};
 
 use crate::dialogs::{Closed, Dialog, Input as Given};
 use crate::town_screen::Kit;
+use crate::window::Session;
 
 /// The map's fade out at the opening (§7.13): ½ from here…
 const MAP_HALF: u32 = 50;
@@ -255,9 +270,443 @@ pub(crate) fn boxes(visited: &[Visited], texts: &Catalogue) -> Vec<(String, Opti
         .collect()
 }
 
+/// Facts kept for a screen's whole life, one link after another (E24 M7 T3b): each move's set
+/// once and lent as long as the first, so the screen's towns may borrow the facts after a move.
+pub(crate) struct Chain<T> {
+    /// This link's facts.
+    pub item: T,
+    next: OnceCell<Box<Chain<T>>>,
+}
+
+impl<T> Chain<T> {
+    /// The chain of `item` alone.
+    pub fn new(item: T) -> Self {
+        Self {
+            item,
+            next: OnceCell::new(),
+        }
+    }
+
+    /// The last link.
+    pub fn last(&self) -> &Self {
+        let mut link = self;
+        while let Some(next) = link.next.get() {
+            link = next;
+        }
+        link
+    }
+
+    /// `item` linked after the last link: the new last.
+    pub fn push(&self, item: T) -> &Self {
+        self.last().next.get_or_init(|| Box::new(Self::new(item)))
+    }
+}
+
+/// The shown town's bars as the engine names them (E24 M7 T3b, design §7.22): the town and its
+/// garrison hero and visitor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Bars {
+    /// The town.
+    pub town: u16,
+    /// Its garrison hero and its visitor (the viewer's), by id.
+    pub heroes: [Option<u16>; 2],
+}
+
+impl Bars {
+    /// The bars of the town at `place` of `facts`' list in the view `view`.
+    pub fn of(view: &GameObservation, facts: &Facts, place: usize) -> Option<Self> {
+        let listed = facts.list.get(place)?;
+        Some(Self {
+            town: listed.town,
+            heroes: played::heroes(view, listed),
+        })
+    }
+
+    /// The army of `bar`: the garrison hero's or the town's own garrison above, the visitor's
+    /// below (none without one).
+    fn army(self, bar: Bar) -> Option<ArmyRef> {
+        match bar {
+            Bar::Upper => Some(
+                self.heroes[0].map_or(ArmyRef::Garrison { town: self.town }, |hero| {
+                    ArmyRef::Hero { hero }
+                }),
+            ),
+            Bar::Lower => self.heroes[1].map(|hero| ArmyRef::Hero { hero }),
+        }
+    }
+
+    /// The army of `bar` as the creature and split dialogs name it.
+    fn whose(self, bar: Bar) -> Option<Whose> {
+        match bar {
+            Bar::Upper => Some(self.heroes[0].map_or(Whose::Garrison(self.town), Whose::Hero)),
+            Bar::Lower => self.heroes[1].map(Whose::Hero),
+        }
+    }
+
+    /// The engine's command `ask` sends: a stack's move (`ArmyCommand::Move` between the bars'
+    /// armies), the heroes' (`TownCommand::Heroes`), a window's own; none for a window to lay
+    /// out or the hero screen.
+    pub fn command(self, ask: &Ask) -> Option<GameCommand> {
+        let slot = |(bar, slot): (Bar, u8)| self.army(bar).map(|army| ArmySlot { army, slot });
+        match ask {
+            Ask::Move { from, to } => Some(GameCommand::Manage {
+                manage: Manage::Army {
+                    command: ArmyCommand::Move {
+                        from: slot(*from)?,
+                        to: slot(*to)?,
+                    },
+                },
+            }),
+            Ask::Heroes(heroes) => Some(GameCommand::Town {
+                command: TownCommand::Heroes {
+                    town: self.town,
+                    change: match heroes {
+                        Heroes::Enter => TownHeroChange::Enter {},
+                        Heroes::Leave => TownHeroChange::Leave {},
+                        Heroes::Swap => TownHeroChange::Swap {},
+                    },
+                },
+            }),
+            Ask::Command(command) => Some(command.clone()),
+            Ask::Split { .. } | Ask::View { .. } | Ask::Hero(_) => None,
+        }
+    }
+
+    /// The window `ask` opens (the creature dialog of mode 1 at (119, 20), its Upgrade not built:
+    /// `MCL-STUB-202`; the split dialog of mode 5 with the town's flags, 0x5D4F3D: a side kept
+    /// unless it is the upper bar without a garrison hero) laid out from the view `view` with the
+    /// game's `sources` in the colours of `player`, its parts decoded by `kit`; none when it does
+    /// not lay out, or for another ask.
+    ///
+    /// # Errors
+    /// A part does not decode.
+    pub fn child(
+        self,
+        ask: &Ask,
+        view: &GameObservation,
+        (sources, player, bugs): (&creature_dialog::Sources<'_>, u8, Bugs),
+        kit: &mut Kit<'_>,
+        memory: &mut Memory,
+    ) -> Result<Option<Child>, String> {
+        let layout = kit.layout;
+        match *ask {
+            Ask::View {
+                at: (bar, slot),
+                dismiss,
+            } => {
+                let Some(whose) = self.whose(bar) else {
+                    return Ok(None);
+                };
+                let described = [&layout.stats.morale_described, &layout.stats.luck_described];
+                for name in described {
+                    kit.load(name)?;
+                }
+                let sizes = described.map(|d| {
+                    kit.batch
+                        .sprite(&d.to_ascii_uppercase())
+                        .map_or([0, 0], |s| {
+                            [s.def.width, s.def.height]
+                                .map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+                        })
+                });
+                let font = |name: &str| {
+                    kit.batch
+                        .font(&name.to_ascii_uppercase())
+                        .ok_or_else(|| format!("{name}: not decoded"))
+                };
+                let fonts = (
+                    font(&layout.message.font)?,
+                    font(&layout.message.caption_font)?,
+                );
+                let question = creature_dialog::question(
+                    &layout.message,
+                    fonts,
+                    sources.catalogue,
+                    (player, bugs),
+                );
+                // stub: MCL-STUB-202 (the creature dialog's Upgrade over the town screen)
+                let open = creature_dialog::open(
+                    sources,
+                    view,
+                    (At { whose, slot }, true, (dismiss, None)),
+                    (&layout.stats, army::CREATURE_AT, player, sizes),
+                    question,
+                    memory,
+                );
+                Ok(open.map(Child::Creature))
+            }
+            Ask::Split { from, to } => {
+                let (Some(source), Some(target)) = (self.whose(from.0), self.whose(to.0)) else {
+                    return Ok(None);
+                };
+                let keep = |bar: Bar| bar == Bar::Lower || self.heroes[0].is_some();
+                let shared = Shared {
+                    from: At {
+                        whose: source,
+                        slot: from.1,
+                    },
+                    to: At {
+                        whose: target,
+                        slot: to.1,
+                    },
+                    keep: [keep(from.0), keep(to.0)],
+                };
+                Ok(split::open(sources, view, shared, (&layout.split, player)).map(Child::Split))
+            }
+            _ => Ok(None),
+        }
+    }
+}
+
+/// A window over the town screen (E24 M7 T3b, design §7.22: M6's creature dialog, its question,
+/// or split dialog), the host's to drive and draw (the model marks it, `Screen::window`).
+pub(crate) struct Over {
+    /// The dialog.
+    pub child: Child,
+}
+
+/// What an input did to the window over the screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Done {
+    /// Nothing shown changed.
+    Nothing,
+    /// It changed.
+    Changed,
+    /// It closed with no command (the OK, Cancel, its counts as before).
+    Closed,
+    /// It closed with the engine's command.
+    Command(GameCommand),
+}
+
+impl Over {
+    /// `input` given to the window (its hover remembering in `memory`): the mouse's moves its
+    /// hover, a click its press then its release, Enter and Escape its keys; a right button
+    /// nothing (its held descriptions: `MCL-STUB-101`'s case).
+    pub fn step(&mut self, memory: &mut Memory, input: Input) -> Done {
+        // A click moves the mouse there first (its hover, the cursor it sets).
+        if let Input::Click(point) = input {
+            let moved = self.step_child(memory, Input::Pointer(point));
+            let clicked = self.step_child(memory, input);
+            return match (moved, clicked) {
+                (Done::Changed, Done::Nothing) => Done::Changed,
+                (_, clicked) => clicked,
+            };
+        }
+        self.step_child(memory, input)
+    }
+
+    /// The default cursor's frame the creature dialog set, none before it set one (or for the
+    /// split dialog, which sets none).
+    pub fn cursor(&self) -> Option<u32> {
+        match &self.child {
+            Child::Creature(open) => open.modal.cursor,
+            _ => None,
+        }
+    }
+
+    /// Whether the creature dialog asks its question.
+    fn asks(&self) -> bool {
+        matches!(&self.child, Child::Creature(open) if open.asked.is_some())
+    }
+
+    fn step_child(&mut self, memory: &mut Memory, input: Input) -> Done {
+        let key = |k: Key| match k {
+            Key::Return => Some((Scan::plain(RETURN), message::Key::Ok, "Return")),
+            Key::Escape => Some((Scan::plain(ESCAPE), message::Key::Cancel, "Escape")),
+            _ => None,
+        };
+        let creature = |answer: creature_dialog::Answer| match answer {
+            creature_dialog::Answer::Nothing => Done::Nothing,
+            creature_dialog::Answer::Changed => Done::Changed,
+            // The Upgrade's close is T6's (MCL-STUB-202: no Upgrade offered here).
+            creature_dialog::Answer::Closed(_) => Done::Closed,
+            creature_dialog::Answer::Dismissed(command) => Done::Command(command),
+        };
+        let split = |open: &split::Open, answer: SplitAnswer| match answer {
+            SplitAnswer::Nothing => Done::Nothing,
+            SplitAnswer::Changed => Done::Changed,
+            SplitAnswer::Ok(after) => open.command(after).map_or(Done::Closed, Done::Command),
+            SplitAnswer::Cancel => Done::Closed,
+        };
+        let either = |a: Done, b: Done| match (a, b) {
+            (Done::Nothing, b) => b,
+            (Done::Changed, Done::Nothing) => Done::Changed,
+            (_, b) => b,
+        };
+        match (&mut self.child, input) {
+            (Child::Creature(open), Input::Pointer(point)) => {
+                let button = open.moved(point) != creature_dialog::Answer::Nothing;
+                if open.hover(memory, point) || button {
+                    Done::Changed
+                } else {
+                    Done::Nothing
+                }
+            }
+            (Child::Creature(open), Input::Click(point)) => match creature(open.press(point)) {
+                pressed @ (Done::Closed | Done::Command(_)) => pressed,
+                pressed => either(pressed, creature(open.release())),
+            },
+            (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
+            (Child::Creature(open), Input::Release(_)) => creature(open.release()),
+            (Child::Creature(open), Input::KeyDown(k)) => {
+                key(k).map_or(Done::Nothing, |(_, k, by)| creature(open.key(k, by)))
+            }
+            (Child::Creature(open), Input::KeyUp(k)) => {
+                key(k).map_or(Done::Nothing, |(.., by)| creature(open.key_up(by)))
+            }
+            (Child::Split(open), Input::Pointer(point)) => {
+                let button = open.dialog.moved(point) != SplitAnswer::Nothing;
+                if open.dialog.hover(point) || button {
+                    Done::Changed
+                } else {
+                    Done::Nothing
+                }
+            }
+            (Child::Split(open), Input::Click(point)) => {
+                let answer = open.dialog.press(point);
+                match split(open, answer) {
+                    pressed @ (Done::Closed | Done::Command(_)) => pressed,
+                    pressed => {
+                        let answer = open.dialog.release();
+                        either(pressed, split(open, answer))
+                    }
+                }
+            }
+            (Child::Split(open), Input::Press(point)) => {
+                let answer = open.dialog.press(point);
+                split(open, answer)
+            }
+            (Child::Split(open), Input::Release(_)) => {
+                let answer = open.dialog.release();
+                split(open, answer)
+            }
+            (Child::Split(open), Input::KeyDown(k)) => match key(k) {
+                Some((scan, _, by)) => {
+                    let answer = open.dialog.key(scan, by);
+                    split(open, answer)
+                }
+                None => Done::Nothing,
+            },
+            (Child::Split(open), Input::KeyUp(k)) => match key(k) {
+                Some((.., by)) => {
+                    let answer = open.dialog.key_up(by);
+                    split(open, answer)
+                }
+                None => Done::Nothing,
+            },
+            _ => Done::Nothing,
+        }
+    }
+
+    /// Its draws in the colours of `players` (`PLAYERS.PAL`): the creature dialog and its
+    /// question, the split dialog.
+    pub fn draws(&self, players: &str) -> Vec<Draw> {
+        let boxed = |m: &message::MessageBox| m.dialog.draws(&m.shown, players);
+        match &self.child {
+            Child::Creature(open) | Child::Held(open) => {
+                let mut draws = boxed(&open.modal.open.message);
+                if let Some(asked) = &open.asked {
+                    draws.extend(boxed(&asked.message));
+                }
+                draws
+            }
+            Child::Split(open) => open.dialog.draws(players),
+            Child::Notice(open) => boxed(&open.message),
+        }
+    }
+}
+
+/// What the window over the screen did with an input, for its host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Driven {
+    /// It still shows.
+    Shows,
+    /// It closed with no command: the host tells the screen (`Screen::window_closed`).
+    Closed,
+    /// It closed with the engine's command: the host sends it, gives the facts after it, then
+    /// tells the screen.
+    Command(GameCommand),
+}
+
+/// `input` at the screen's millisecond `t` given to the window `over` over `screen` (E24 M7 T3b,
+/// design §7.22; its hover remembering in `memory`): the cursor it sets, its question shown or
+/// gone (the cursor before the box restored) and its change told to the screen; its close.
+pub(crate) fn drive(
+    over: &mut Over,
+    screen: &mut Screen<'_>,
+    memory: &mut Memory,
+    (t, input): (u32, Input),
+) -> Driven {
+    let (cursor, asked) = (over.cursor(), over.asks());
+    let done = over.step(memory, input);
+    if over.cursor() != cursor
+        && let Some(frame) = over.cursor()
+    {
+        screen.window_cursor(t, frame);
+    }
+    let asks = over.asks();
+    if asks && !asked {
+        screen.window_asks(t, true);
+    }
+    let closing = matches!(done, Done::Closed | Done::Command(_));
+    if asked && !asks {
+        if !closing {
+            screen.window_asks(t, false);
+        }
+        if let Some(frame) = over.cursor() {
+            screen.window_cursor(t, frame);
+        }
+    }
+    match done {
+        Done::Nothing => Driven::Shows,
+        Done::Changed => {
+            screen.window_changed(t);
+            Driven::Shows
+        }
+        Done::Closed => Driven::Closed,
+        Done::Command(command) => Driven::Command(command),
+    }
+}
+
+/// The text of the box a heroes' move the engine refused with `why` shows (E24 M7 T3b, design
+/// §7.22: `town_hero_in_click`'s GENRLTXT 276, `town_hero_out_click`'s 19 with the owner's heroes
+/// on the map, here the viewer's list in `view`, and 20), by its error's name (play's session
+/// tells a refusal by its name, *provisional*); none for another refusal.
+pub(crate) fn refusal(why: &str, view: &GameObservation, texts: &Catalogue) -> Option<String> {
+    let [no_room, heroes, empty] = REFUSALS;
+    if why.contains("ArmiesDoNotFit") {
+        Some(texts.text(no_room, &Args::new()))
+    } else if why.contains("TooManyHeroes") {
+        let count = i64::try_from(view.hero_list.len()).unwrap_or(i64::MAX);
+        Some(texts.text(heroes, &Args::new().number("count", count)))
+    } else if why.contains("EmptyArmy") {
+        Some(texts.text(empty, &Args::new()))
+    } else {
+        None
+    }
+}
+
+/// The string catalogue's keys of the heroes' refusals' boxes (`clients/text/keys.toml`).
+pub(crate) const REFUSALS: [&str; 3] = [
+    "map.town.refused.no-room",
+    "map.town.refused.heroes",
+    "map.town.refused.empty",
+];
+
 /// The town screen hosted over play's map.
-pub(crate) struct Hosted<'f> {
+pub(crate) struct Hosted<'f, 's> {
+    /// The facts of the opening, then of each move after it (E24 M7 T3b).
+    chain: &'f Chain<Facts>,
+    /// The last of them.
     facts: &'f Facts,
+    /// The session the moves go through (E24 M7 T3b) and what its sources do not hold.
+    s: &'s mut dyn Session,
+    fixed: Fixed<'f>,
+    /// The windows' memory (the creature dialog's hover).
+    memory: Memory,
+    /// The window over the screen (E24 M7 T3b), and the one laid out for the click that asked it.
+    over: Option<Over>,
+    pending: Option<Option<Child>>,
     kit: Kit<'f>,
     screen: Screen<'f>,
     /// The host's millisecond of the opening (the model's 0).
@@ -278,7 +727,39 @@ pub(crate) struct Hosted<'f> {
     lines: Vec<String>,
 }
 
-impl<'f> Hosted<'f> {
+/// What play's town screen lays its moves' facts and windows out with besides the session's rules
+/// (E24 M7 T3b): play's sources but the rules, the game's manifest, the viewer's colour.
+pub(crate) struct Fixed<'f> {
+    pub layout: &'f AdventureLayout,
+    pub tables: &'f ViewArt,
+    pub texts: &'f Catalogue,
+    pub town: &'f (Table, TownLayout),
+    pub battle: &'f h3_view::tables::Tables,
+    pub map: &'f MapArt,
+    pub manifest: &'f h3_protocol::wire::game::GameManifest,
+    pub picks: Option<u64>,
+    pub bugs: Bugs,
+    pub colour: u8,
+}
+
+impl<'f> Fixed<'f> {
+    /// Play's sources with `rules`.
+    fn sources<'a>(&'a self, rules: &'a GameRuleset) -> Sources<'a> {
+        Sources {
+            layout: self.layout,
+            tables: self.tables,
+            texts: self.texts,
+            town: self.town,
+            battle: self.battle,
+            map: self.map,
+            rules,
+            picks: self.picks,
+            bugs: self.bugs,
+        }
+    }
+}
+
+impl<'f, 's> Hosted<'f, 's> {
     /// The screen of the facts' town opened at the host's `now` (ms), the mouse at `pointer`,
     /// drawn from `kit`, with Town Outlines `outlines` and the profile `bugs`; since E24 M7 T3a2
     /// the visit's boxes `visited` after the load's fade in ([`Screen::visit`]).
@@ -286,12 +767,14 @@ impl<'f> Hosted<'f> {
     /// # Errors
     /// The town's view does not load.
     pub fn open(
-        facts: &'f Facts,
+        chain: &'f Chain<Facts>,
         mut kit: Kit<'f>,
+        (s, fixed): (&'s mut dyn Session, Fixed<'f>),
         (now, pointer): (u64, [i32; 2]),
         (outlines, bugs): (bool, Bugs),
         visited: &[Visited],
     ) -> Result<Self, String> {
+        let facts = &chain.item;
         let town = facts.town(&mut kit, facts.place)?;
         let mut screen = Screen::open(Opening {
             town,
@@ -315,7 +798,13 @@ impl<'f> Hosted<'f> {
         }
         screen.visit(boxes(visited, kit.texts));
         Ok(Self {
+            chain,
             facts,
+            s,
+            fixed,
+            memory: Memory::new(bugs),
+            over: None,
+            pending: None,
             kit,
             screen,
             began: now,
@@ -336,27 +825,46 @@ impl<'f> Hosted<'f> {
     }
 
     /// The model played to `t` with `input` there (none: its time alone): a switch's town given
-    /// first, the music asked for kept, a refusal told; its close kept.
-    fn play(&mut self, t: u32, input: Option<Input>) {
+    /// first, since E24 M7 T3b what the input asks answered (a move through the session at the
+    /// host's `now`, [`Self::answer`]; an input a notice takes dropped), the music asked for kept,
+    /// a refusal told; its close kept.
+    fn play(&mut self, t: u32, input: Option<Input>, now: u64) {
         if self.end.is_some() {
             return;
         }
         let at = t.max(self.screen.now() + u32::from(input.is_some()));
-        if let Some(input) = input {
+        // A window over the screen takes the input (E24 M7 T3b), the screen the mouse's point.
+        if let Some(given) = input
+            && self.over.is_some()
+        {
+            if let Err(why) = self.screen.play(&[Timed { at, input: given }], at) {
+                self.lines.push(why.to_string());
+            }
+            self.over_input(at, given, now);
+            self.read();
+            return;
+        }
+        let mut input = input;
+        if let Some(given) = input {
             if let Err(why) = self.screen.play(&[], at - 1) {
                 self.lines.push(why.to_string());
             }
-            if let Some(place) = self.screen.switch_place(input) {
-                match self.facts.town(&mut self.kit, place) {
-                    Ok(town) => {
-                        self.screen.give(town);
-                        self.lines.push(format!(
-                            "at {at} ms: switched to {} (place {place})",
-                            self.facts.names[place]
-                        ));
-                    }
-                    Err(why) => self.lines.push(format!("at {at} ms: {why}")),
+            if !self.answer(at, given, now) {
+                input = None;
+            }
+        }
+        if let Some(input) = input
+            && let Some(place) = self.screen.switch_place(input)
+        {
+            match self.facts.town(&mut self.kit, place) {
+                Ok(town) => {
+                    self.screen.give(town);
+                    self.lines.push(format!(
+                        "at {at} ms: switched to {} (place {place})",
+                        self.facts.names[place]
+                    ));
                 }
+                Err(why) => self.lines.push(format!("at {at} ms: {why}")),
             }
         }
         let inputs: Vec<Timed> = input.map(|input| Timed { at, input }).into_iter().collect();
@@ -374,6 +882,22 @@ impl<'f> Hosted<'f> {
                 self.lines.push(why.to_string());
             }
         }
+        // The window the click opened, as its ask laid it out (none: closed at once).
+        if self.screen.window().is_some() && self.over.is_none() {
+            match self.pending.take().flatten() {
+                Some(child) => self.over = Some(Over { child }),
+                None => {
+                    if let Err(why) = self.screen.window_closed(at, false) {
+                        self.lines.push(why.to_string());
+                    }
+                }
+            }
+        }
+        self.read();
+    }
+
+    /// The model's lines read since the last time: the music asked for kept, its close kept.
+    fn read(&mut self) {
         for (_, kind, value) in &self.screen.lines()[self.read..] {
             if kind == "music" {
                 self.music = value.split(' ').next().map(str::to_owned);
@@ -387,14 +911,146 @@ impl<'f> Hosted<'f> {
         }
     }
 
+    /// What `input` at the model's `at` asks answered before the screen plays it (E24 M7 T3b,
+    /// design §7.22; [`Screen::ask`]): a window laid out from the session's view; a stack's move
+    /// or a window's command sent through the session (`Session::manage`, a refusal told) and the
+    /// facts after it given from its view; the heroes' moves (T3b2: the map does not learn them
+    /// yet) and the hero screen (M6 T3) their notices over the screen, the input then dropped
+    /// (false).
+    fn answer(&mut self, at: u32, input: Input, now: u64) -> bool {
+        let Some(ask) = self.screen.ask(input) else {
+            return true;
+        };
+        let notice = match ask {
+            // stub: MCL-STUB-203 (the town screen's heroes' moves a notice in play)
+            Ask::Heroes(_) => Some(Notice::TownHeroes),
+            Ask::Hero(_) => Some(Notice::Hero),
+            _ => None,
+        };
+        if let Some(notice) = notice {
+            let text = self.kit.texts.text(notice.key(), &Args::new());
+            self.screen.tell(text);
+            self.lines.push(format!("at {at} ms: {ask:?}, its notice"));
+            return false;
+        }
+        let place = self.shown();
+        let Some(view) = self.s.view() else {
+            self.lines
+                .push(format!("at {at} ms: {ask:?}: the session gives no view"));
+            return false;
+        };
+        let Some(bars) = Bars::of(&view, self.facts, place) else {
+            self.lines
+                .push(format!("at {at} ms: {ask:?}: the town is not in the list"));
+            return false;
+        };
+        if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
+            let fixed = &self.fixed;
+            let sources = creature_dialog::Sources {
+                manifest: fixed.manifest,
+                rules: self.s.rules(),
+                tables: fixed.battle,
+                catalogue: fixed.texts,
+            };
+            let given = (&sources, fixed.colour, fixed.bugs);
+            match bars.child(&ask, &view, given, &mut self.kit, &mut self.memory) {
+                Ok(child) => {
+                    self.lines.push(format!(
+                        "at {at} ms: {ask:?}{}",
+                        if child.is_some() {
+                            ""
+                        } else {
+                            ": not laid out"
+                        }
+                    ));
+                    self.pending = Some(child);
+                }
+                Err(why) => {
+                    self.lines.push(format!("at {at} ms: {ask:?}: {why}"));
+                    self.pending = Some(None);
+                }
+            }
+            return true;
+        }
+        let Some(command) = bars.command(&ask) else {
+            return false;
+        };
+        self.sent(at, command, now);
+        true
+    }
+
+    /// `input` at the model's `at` given to the window over the screen (E24 M7 T3b): its command
+    /// sent through the session and the facts after it given, then its close told.
+    fn over_input(&mut self, at: u32, input: Input, now: u64) {
+        let Some(over) = self.over.as_mut() else {
+            return;
+        };
+        let took = match drive(over, &mut self.screen, &mut self.memory, (at, input)) {
+            Driven::Shows => return,
+            Driven::Closed => false,
+            Driven::Command(command) => {
+                self.sent(at, command, now);
+                true
+            }
+        };
+        self.over = None;
+        if let Err(why) = self.screen.window_closed(at, took) {
+            self.lines.push(why.to_string());
+        }
+    }
+
+    /// `command` at the model's `at` sent through the session at the host's `now` (a refusal
+    /// told), the facts after it given to the screen from the session's view as it is (a
+    /// refusal's too: the screen takes them).
+    fn sent(&mut self, at: u32, command: GameCommand, now: u64) {
+        let place = self.shown();
+        match self.s.manage(now, command.clone()) {
+            Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+            Ok(Some(why)) => self
+                .lines
+                .push(format!("at {at} ms: {command:?} refused: {why}")),
+            Err(why) => self.lines.push(format!(
+                "at {at} ms: {command:?}: the session's error: {why}"
+            )),
+        }
+        // The facts after it, the engine's view as it is (a refusal's too: the screen takes them).
+        let after = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned());
+        let after = after.and_then(|view| {
+            let sources = self.fixed.sources(self.s.rules());
+            Facts::of(
+                &view,
+                TownOpened::Listed(place),
+                &sources,
+                self.fixed.colour,
+            )
+        });
+        match after {
+            Ok(facts) => {
+                let link = self.chain.push(facts);
+                self.facts = &link.item;
+                match self.facts.town(&mut self.kit, place) {
+                    Ok(town) => self.screen.give(town),
+                    Err(why) => self.lines.push(format!("at {at} ms: {why}")),
+                }
+            }
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the facts after it: {why}")),
+        }
+    }
+
+    /// The tile of the visitor of the town shown last (the newest facts'), for the close's
+    /// selection.
+    pub fn visitor(&self) -> Option<[i32; 3]> {
+        self.facts.visitor(self.shown())
+    }
+
     /// The place of the town the panel shows.
     fn shown(&self) -> usize {
         self.screen.list().1.unwrap_or(self.facts.place)
-    }
-
-    /// The place of the town shown last (its visitor chosen after the close).
-    pub fn place(&self) -> usize {
-        self.shown()
     }
 
     /// The fade the host's frame takes at the model's `t`: the map's at the opening, the town's at
@@ -417,8 +1073,16 @@ impl<'f> Hosted<'f> {
     /// The model's input of the window's event, the press kept for its release.
     fn input_of(&mut self, event: Event) -> Option<Input> {
         let boxed = self.screen.popup.as_ref().is_some_and(|p| !p.held);
+        // A window over the screen takes the button's press and release as they come (E24 M7 T3b:
+        // the split dialog's bar is dragged); its edits take no typing here (*provisional*).
+        let child = self.over.is_some();
         match event {
             Event::Pointer(Some((x, y))) => Some(Input::Pointer([x, y])),
+            Event::Click { down, at: (x, y) } if child => Some(if down {
+                Input::Press([x, y])
+            } else {
+                Input::Release([x, y])
+            }),
             Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
             Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
             Event::Click {
@@ -476,7 +1140,7 @@ fn key_of(key: SdlKey) -> Option<Key> {
     }
 }
 
-impl Dialog for Hosted<'_> {
+impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Given, now: u64) {
         let t = self.ms(now);
         let Given::Event(event, _) = *input else {
@@ -485,18 +1149,18 @@ impl Dialog for Hosted<'_> {
         // The load's inputs flushed, a switch's and the closing's dropped (§7.9).
         if t < sequence::SHOWN || self.screen.switching() || self.end.is_some() {
             if let Event::Pointer(Some((x, y))) = event {
-                self.play(t.max(1), Some(Input::Pointer([x, y])));
+                self.play(t.max(1), Some(Input::Pointer([x, y])), now);
             }
             return;
         }
         if let Some(given) = self.input_of(event) {
-            self.play(t, Some(given));
+            self.play(t, Some(given), now);
         }
     }
 
     fn tick(&mut self, now: u64) {
         let t = self.ms(now);
-        self.play(t, None);
+        self.play(t, None, now);
         if self.end.is_some_and(|end| t >= end + CLOSE_END) {
             self.closed = true;
         }
@@ -535,9 +1199,16 @@ impl Dialog for Hosted<'_> {
                 let towns = &self.facts.towns;
                 let quick = |place: usize| towns.get(place).map(|t| t.quick.clone());
                 let mut kept = self.last.take();
-                let pixels =
-                    self.kit
-                        .compose(&self.screen, (shown, &quick), &self.facts.bar, &mut kept)?;
+                let window = self
+                    .over
+                    .as_ref()
+                    .map_or_else(Vec::new, |o| o.draws(&self.kit.layout.player_palette));
+                let pixels = self.kit.compose(
+                    &self.screen,
+                    (shown, &quick),
+                    (&self.facts.bar, &window),
+                    &mut kept,
+                )?;
                 self.last = kept;
                 *screen = pixels;
             }

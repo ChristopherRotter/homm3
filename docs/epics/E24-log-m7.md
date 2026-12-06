@@ -433,3 +433,43 @@ On `map-client/e24-m7-t3a2` (from `master` after T3a1's #1479; `master` merged i
   recorded); `played_town_sequences` (above); the coverage of `h3-map-view` and `h3-ui` (regions,
   functions, lines 100 %); `check.sh --no-coverage` (fmt and clippy pass, its tests as above); the
   scoped verify (no failing step).
+
+### M7 T3b1 — the bars' moves recorded, modelled and played (2026-12-06)
+
+On `map-client/e24-m7-t3b` (from `master` after T3a2's #1484). Offered in two, three or whole; the
+user took it whole, then cut it at the map's side (play's map model learns no hero leaving or
+arriving outside a walk or a battle): T3b1 this, T3b2 the heroes' moves in play.
+
+- **Read** (design §7.22): `town_garrison_click` 0x5D4C10 whole with its common end 0x5D509F and
+  the portrait's select (0x5D4CA2); `town_hero_hover` 0x5C7250's modes 4, 7, 8, 9 and their
+  TCOMMAND texts; `town_hero_in_click`, `town_hero_out_click` and their boxes (GENRLTXT 276, 19,
+  20); `town_swap_heroes`; Space only with both heroes (0x5D4A7F); the hover again after a click
+  (0x5D420F); the creature dialog's place, Dismiss and morale with a town.
+- **Built** (design §7.22): `town::sequence::bars` (`Screen::ask`, `Ask`, `Heroes`, `Window`,
+  `refuse`, `window_asks`, `window_cursor`, `window_changed`, `window_closed`; the creature
+  dialog's idle tick), `garrison::Hints::heroes` and `Mode::{In, Out, Swap}`,
+  `creature::Whose::Garrison` (`ArmyRef::Garrison`, the town's own garrison's morale through
+  `h3_towns::siege`); `town_play::{Bars, Over, Chain, Fixed, Hosted}` and `refusal`;
+  `town_frames`' engine lazily begun at the first ask, the windows composed over the screen;
+  `Notice::TownHeroes`; the catalogue's `map.town.refused.*` and `map.stub.town-heroes`;
+  `MCL-STUB-7` narrowed, `MCL-STUB-202` (no upgrade in the creature dialog over the town),
+  `MCL-STUB-203` (the heroes' moves a notice in play).
+- **Recorded:** the harness's `enter` (a hero's last walk step into the garrison) and a sequence's
+  `refused`; situations `castle-bars`, `castle-crowded`, `castle-pair`; six sequences in two
+  rounds (`castle-stacks`, `castle-enter`, `castle-refused`, `castle-swap`, `castle-split-bars`,
+  `castle-dismiss`), each live part kept per change. Space's second press swaps back
+  (`castle-swap`): §7.13's open point answered.
+- **Found and fixed on the way:** the windows' driving moved from the model to the client (in the
+  model they ran in both of coverage's builds); the model takes the pointer from the windows'
+  inputs (the cursor's point); the creature dialog's idle tick moves the frames' deadline
+  (`castle-dismiss`' counters); the town's own garrison's morale (Tavern, Brotherhood) and the
+  Alliance's join in its creature dialog; Split's frames kept under the split dialog, the status
+  bar empty after its close; a window kept when its facts fail.
+- **Checked:** the six sequences exact with the kept facts and with play's (`--engine`; all but
+  `castle-swap`, whose garrison hero walked in during the staging); `played_town_sequences`:
+  `castle-heroes`' and `castle-visit`'s sequences still not playable with play's facts (the
+  harness's garrison heroes), as on `master`; `drawn` of the town's 30 sequences (24 as before,
+  the six new exact, ours recorded); `map/games/town-bars.window.txt` on `castle-bars` (41 of 41
+  frames read back exact, 42 of 42 changes the headless loop's; the engine took the moves, the
+  merge, the dismissal and the split); the client workspace's tests, `check.sh` and the scoped
+  verify.

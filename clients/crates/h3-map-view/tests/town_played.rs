@@ -10,16 +10,18 @@ use std::sync::OnceLock;
 
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
-use h3_map::Limits;
 use h3_map::writer::{self, ObjectTemplate};
+use h3_map::{Limits, MAP_IMPORT_VERSION};
 use h3_map_view::art::MapArt;
+use h3_map_view::creature::{self, At, Whose};
 use h3_map_view::engine::Creatures;
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, ViewArt};
 use h3_map_view::town::Table;
 use h3_map_view::town::played::{self, Sources};
-use h3_protocol::map::game::observe;
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::map::game::{manifest, observe};
+use h3_protocol::wire::WireU64;
+use h3_protocol::wire::game::{ArmyRef, ArmySlot, GameObservation, MapIdentity};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::Tables;
@@ -426,4 +428,54 @@ fn a_kept_stills_town_as_the_screen_shows_it() {
     );
     assert_eq!(shown.upper, plain.garrison);
     assert_eq!(shown.lower, None);
+}
+
+/// A town's own garrison in the creature dialog (E24 M7 T3b, design-m7 §7.22: the town screen's
+/// upper bar without a garrison hero): its stack from the town's garrison in the view, the
+/// creature's own numbers as a group's; its slot the engine's `ArmyRef::Garrison`; another
+/// town's none.
+#[test]
+fn a_towns_own_garrison_shows_in_the_creature_dialog() {
+    let (_, view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let town = view
+        .towns
+        .iter()
+        .find(|t| t.garrison.army.as_ref().is_some_and(|a| !a.is_empty()))
+        .unwrap()
+        .town;
+    let at = At {
+        whose: Whose::Garrison(town),
+        slot: 0,
+    };
+    let stats = creature::of(&sources, &view, at, true, (true, None)).unwrap();
+    assert_eq!(stats.count, 50);
+    assert_eq!(
+        at.slot(),
+        ArmySlot {
+            army: ArmyRef::Garrison { town },
+            slot: 0
+        }
+    );
+    let elsewhere = At {
+        whose: Whose::Garrison(999),
+        slot: 0,
+    };
+    assert!(creature::of(&sources, &view, elsewhere, true, (true, None)).is_none());
+    // A creature the rules do not hold: none.
+    let mut unknown = view.clone();
+    let garrison = unknown.towns.iter_mut().find(|t| t.town == town).unwrap();
+    garrison.garrison.army.as_mut().unwrap()[0].creature = u16::MAX;
+    assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
 }

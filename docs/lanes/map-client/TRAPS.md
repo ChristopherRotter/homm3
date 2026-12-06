@@ -148,7 +148,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   hero with a `walk` onto a town's entrance takes the town's boxes (the Stables' mark, the building
   visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
-  an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts.
+  an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
+  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s).
+- **A window over the town screen shares its frame deadline** (E24 M7 T3b1, design-m7 §7.22):
+  the creature dialog's idle tick (100 ms) moves the town's `frame_deadline` (0x698998) while it
+  is shown (set 100 ms on at its opening), so the town's `due` lines go on at the window's ticks
+  and its first step after the close comes from them (`castle-dismiss`' counters). A window with
+  its own tick (the recruit dialog, the hall's) is checked against a recording's `due` lines
+  before its model is trusted.
 - **The wire's `object_type` is the rules' id** (E24 M7 T3a2): an event's object type
   (`TimedMarkChanged`, `NothingGained`) is the engine's `ObjectTypeId`, an index into the rules'
   object types, never the map's class (the Stables' 94): take it from the rules
@@ -228,6 +235,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `tests/army_open.rs`, `tests/army.rs`), keep a generic `impl Into<…>` parameter off a function
   with branches (each instantiation counted: `creature::of` takes `At`), and run `cargo llvm-cov
   clean --workspace` before a coverage run of your own (else a stale build's counts come in).
+  A window over a screen whose model the unit tests drive (M6's dialogs over the town screen,
+  T3b1) is driven by the client (`h3_map_client::town_play::Over`), the model only marking it
+  shown (`town::sequence::Window`): driven in the model it ran in both builds.
 - **The original's screens are local** (M4 T2a2): a sequence's frame check compares the viewer
   with the screens under `clients/out/map-frames/<id>/`, never in git, so a fresh sandbox records
   each sequence again first (`frames … --only <id>`, one id per run), then checks with `frames

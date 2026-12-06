@@ -1,0 +1,17 @@
+# E24 M7 T3b (design §7.22): `castle-few`'s town with its own garrison and a hero of Red's on its
+# entrance from the map's start (a visitor that has not visited: `castle-visit`'s), both armies in
+# the map (the engine's game holds them too): the stacks' moves in and between the bars, the
+# visitor into the garrison and out again, the split dialog and the creature dialog's Dismiss.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], map_army = [[4, 3], [2, 6]] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 22], garrison = [
+    [0, 10], [-1, 0], [2, 5], [0, 4], [-1, 0], [-1, 0], [6, 2]] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

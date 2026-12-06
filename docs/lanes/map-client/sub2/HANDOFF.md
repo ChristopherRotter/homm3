@@ -38,19 +38,25 @@ lane HANDOFF's (three sessions).
   hero's entry hosted with no `Open`, the visit's boxes GENRLTXT 580 to 586 from the engine's
   events, six `<faction>-visit` sequences recorded and exact, `town-frames --engine` (play's facts
   against the recordings: the display pieces, the list's top and the Pond's none fixed in play);
-  MCL-STUB-201), **next T3b** (the bars' moves, Space's second press).
+  MCL-STUB-201); T3b taken whole, then cut by the user at the map's side: **T3b1 done** (design
+  §7.22: the bars' moves read, recorded (six sequences, the harness's `enter` and `refused`),
+  modelled (`town::sequence::bars`: `Screen::ask`, `refuse`, the windows) and hosted
+  (`town_play::{Bars, Over, Hosted}`: the stacks' moves and M6's creature and split dialogs
+  through the session; the heroes' moves a notice, MCL-STUB-203; no upgrade, MCL-STUB-202); Space's
+  second press answered), **next T3b2** (the map learns the heroes' moves, then they play).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q305**, **MCL-STUB-202**
-  (open: MCL-STUB-201, a visit's level-ups not over the town screen).
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q305**, **MCL-STUB-204**
+  (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
+  upgrade over it; -203, the heroes' moves a notice in play).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T3a2's #1484 (`map-client/e24-m7-t3a2`; T3a1's #1479 merged): watch it
-  until it merges.
+- **Open pull requests:** T3b1's (`map-client/e24-m7-t3b`; T3a2's #1484 merged): watch it until
+  it merges.
 - **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
   screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
   ("The town screen's sequences"; about 125 ms a millisecond, the ten about 50 minutes a round:
@@ -65,6 +71,12 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-06, M7 T3b1** (T3b taken whole, then cut by the user at the map's side into T3b1
+  and T3b2). #1484 (T3a2) found merged; the originals staged. Six sequences recorded in two rounds
+  (a VM restart mid-round: `--only` per id from a loop); all exact with the kept facts and with
+  play's but `castle-swap` (a staged garrison hero); the windows' driving moved to the client
+  (coverage's two builds); `town-bars.window.txt` played (41 of 41 exact).
+
 - **2026-12-06, M7 T3a2** (offered in two or three; taken whole by the user). #1479 (T3a1) found
   merged; the originals staged; `master` merged in (M8 T2b2). Built the entry and the boxes; six
   visit sequences recorded (exact at once) and again with fixed armies; `town-frames --engine`
@@ -75,10 +87,3 @@ lane HANDOFF's (three sessions).
   clean seam, cut there by the user). #1469 (T2c3) found merged; the originals staged; built and
   played (`town-list-three.window.txt`: 63 of 63 frames exact), `drawn` unchanged, coverage
   100 %; `master` merged in thrice (F5, M8 T2b1, E09 T76). Nothing recorded under Wine.
-
-- **2026-12-05, M7 T2c3** (offered in two, taken whole by the user). #1462 (T2c2b) found merged;
-  the originals staged; the harness keeps a live part after each change; the six sequences
-  captured again (the key switches twice: their first parts kept at the key's millisecond); the
-  logic shared, the model and `town-frames` built; the bars exact at once, the switches after
-  three rounds (the status and cursor not drawn at the input, the step first, the list's top
-  before its place); `master` merged in (M6 T2a).

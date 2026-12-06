@@ -10,13 +10,13 @@ use crate::town::hover::{Side, Zone};
 use crate::town::panel::TownLayout;
 use crate::town::{Faction, PieceArt, Table};
 
-fn panel() -> Dialog {
+pub(super) fn panel() -> Dialog {
     TownLayout::parse(include_str!("../../../../../map/layouts/town.toml"))
         .unwrap()
         .panel
 }
 
-fn bar() -> Dialog {
+pub(super) fn bar() -> Dialog {
     let text = include_str!("../../../../../map/layouts/adventure.toml");
     AdventureLayout::parse(text).unwrap().resource_bar
 }
@@ -33,7 +33,7 @@ fn texts() -> Catalogue {
 
 /// A view of the Castle (9: four frames, its zone every pixel of 4 × 2 at (10, 20)) and the
 /// Capitol (13: one frame, no outline).
-fn view(standing: &[u8]) -> View {
+pub(super) fn view(standing: &[u8]) -> View {
     let pieces = [(9, "TOCsCas3"), (13, "")].map(|(building, outline)| PieceArt {
         building,
         def: format!("d{building}"),
@@ -67,7 +67,7 @@ static NO_CREATURES: TownCreatures = TownCreatures {
     hordes: Vec::new(),
 };
 
-fn zone(_: &str) -> Option<Zone<'static>> {
+pub(super) fn zone(_: &str) -> Option<Zone<'static>> {
     Some(Zone {
         width: 4,
         height: 2,
@@ -76,7 +76,7 @@ fn zone(_: &str) -> Option<Zone<'static>> {
 }
 
 /// The screen opened with Town Outlines `outlines` and a town of `standing`.
-fn opened<'a>(
+pub(super) fn opened<'a>(
     standing: &'a [u8],
     outlines: bool,
     (panel, bar, texts): (&'a Dialog, &'a Dialog, &'a Catalogue),
@@ -99,7 +99,7 @@ fn opened<'a>(
 }
 
 /// The town of `view` and `map` with the buildings `standing`, no army, no list.
-fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a> {
+pub(super) fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a> {
     Town {
         view,
         buildings: Buildings {
@@ -130,7 +130,7 @@ fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a> {
     }
 }
 
-fn at(screen: &Screen<'_>, t: u32) -> Vec<String> {
+pub(super) fn at(screen: &Screen<'_>, t: u32) -> Vec<String> {
     screen
         .lines()
         .iter()
@@ -416,7 +416,7 @@ fn listed<'a>(
     Screen::open(opening)
 }
 
-fn timed(at: u32, input: Input) -> Timed {
+pub(super) fn timed(at: u32, input: Input) -> Timed {
     Timed { at, input }
 }
 
@@ -784,7 +784,7 @@ fn a_dwellings_popup_and_its_hover_naming_its_creature() {
 }
 
 /// The texts of the bars, Split and a switch (E24 M7 T2c3).
-fn bar_texts() -> Catalogue {
+pub(super) fn bar_texts() -> Catalogue {
     let json = concat!(
         r#"{ "map.garrison.hint.select-garrison": "Select {{creature}} (in garrison)", "#,
         r#""map.garrison.hint.select-visiting": "Select {{creature}} (visiting)", "#,
@@ -806,12 +806,14 @@ fn bar_texts() -> Catalogue {
 }
 
 /// The garrison hero's army (`castle-heroes`): Griffins, then Swordsmen in the fourth slot.
-static GARRISON: [[i32; 2]; 7] = [[4, 3], [-1, 0], [-1, 0], [6, 2], [-1, 0], [-1, 0], [-1, 0]];
+pub(super) static GARRISON: [[i32; 2]; 7] =
+    [[4, 3], [-1, 0], [-1, 0], [6, 2], [-1, 0], [-1, 0], [-1, 0]];
 /// The visitor's: Pikemen, then Griffins in the third slot.
-static VISITOR: [[i32; 2]; 7] = [[0, 10], [-1, 0], [4, 5], [-1, 0], [-1, 0], [-1, 0], [-1, 0]];
+pub(super) static VISITOR: [[i32; 2]; 7] =
+    [[0, 10], [-1, 0], [4, 5], [-1, 0], [-1, 0], [-1, 0], [-1, 0]];
 
 /// The screen of a town with a garrison hero and a visitor of armies `upper` and `lower`.
-fn heroes<'a>(
+pub(super) fn heroes<'a>(
     (upper, lower): (Side<'a>, Side<'a>),
     after: Vec<Town<'a>>,
     (panel, bar, texts): (&'a Dialog, &'a Dialog, &'a Catalogue),
@@ -823,14 +825,14 @@ fn heroes<'a>(
     Screen::open(opening)
 }
 
-fn side<'a>(hero: &'a str, army: &'a [[i32; 2]]) -> Side<'a> {
+pub(super) fn side<'a>(hero: &'a str, army: &'a [[i32; 2]]) -> Side<'a> {
     Side {
         hero: Some(hero),
         army: Some(army),
     }
 }
 
-fn state(shown: &Shown, id: u16) -> bool {
+pub(super) fn state(shown: &Shown, id: u16) -> bool {
     !shown.state(id).hidden
 }
 
@@ -896,18 +898,15 @@ fn a_stack_selected_its_moves_named_then_splits_mode() {
     let lower: Vec<bool> = (0x8C..0x93).map(|id| state(&shown, id)).collect();
     assert_eq!(upper, [false, true, true, false, true, true, true]);
     assert_eq!(lower, [false, true, true, true, true, true, true]);
-    // In the mode an empty slot splits into it; its click is a move, T3's.
+    // In the mode an empty slot splits into it; its click opens the split dialog (E24 M7 T3b).
     assert_eq!(
         status(&mut screen, 900, Input::Pointer([396, 515])),
         "Split army"
     );
-    let err = screen
+    screen
         .play(&[timed(1000, Input::Click([396, 515]))], 1000)
-        .unwrap_err();
-    assert_eq!(
-        err.to_string(),
-        "at 1000 ms: a bar's move is not modelled yet"
-    );
+        .unwrap();
+    assert_eq!(screen.window(), Some(Window::Split));
 }
 
 #[test]

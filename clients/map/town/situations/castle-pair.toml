@@ -1,0 +1,19 @@
+# E24 M7 T3b (design §7.22): the game's own garrison hero and a visitor: a hero of Red's walks
+# onto `castle-few`'s entrance and goes into the garrison on the town screen that opens
+# (`enter`: its portrait, then the garrison's), then a second walks onto the entrance (its visit
+# had at the staging). Space twice with both fields the game's (§7.13's open point).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 23], walk = [[18, 20]], enter = true, map_army = [[4, 3], [2, 6]] },
+    { at = [18, 24], walk = [[18, 20]], map_army = [[10, 1], [0, 8]] },
+    { at = [5, 8] },
+    { at = [33, 5], owner = 1 },
+]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 22] }]
+# The start's bonus gold and the resources written, a second hero of Red's selected.
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

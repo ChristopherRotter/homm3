@@ -889,6 +889,12 @@ pub struct HeroSpec {
     /// the human player's; a hero boards a boat by walking onto it, design §2.8).
     #[serde(default)]
     pub walk: Vec<[u8; 2]>,
+    /// The harness moves it into the town's garrison on the town screen its walk's last step
+    /// opens (E24 M7 T3b, `docs/epics/E24-design-m7.md` §7.22: its portrait, then the
+    /// garrison's; the game's own move, so the town's garrison hero is no write): with a walk,
+    /// no writes, facing or path (the hero is off the map after it).
+    #[serde(default)]
+    pub enter: bool,
     /// Where the harness turns it before the still, after its walk (0–7, the hero record's +0x47;
     /// design §2.8): a new game faces every hero right (2).
     #[serde(default)]

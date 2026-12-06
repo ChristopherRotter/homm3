@@ -2139,6 +2139,18 @@ play's that are not the kept live part's (both written whole beside the frames,
 `facts-play-<place>.txt` and `facts-kept-<place>.txt`). A situation whose heroes the harness
 writes (`garrison_hero`, a walked visitor) has facts no engine's map holds.
 
+Since E24 M7 T3b1 (design §7.22) a situation's hero with a `walk` onto a town's entrance may take
+`enter = true`: its last step goes on into the town's garrison (the game's own garrison hero, no
+write; `walk` alone, no hero writes, facing or path). A sequence's `refused` lists the refusal's
+boxes ours shows for a heroes' move (`at` the click's millisecond, `box` one of `no-room`
+GENRLTXT 276, `heroes` 19, `empty` 20; play takes the engine's error). The bars' moves are asked
+of the replay's host, which plays each in an engine game of the situation (begun at the first ask,
+or at the opening with `--engine`; the creature and split dialogs laid out from its view and
+driven over the screen as in play): with the kept facts a move's facts after it are the live part
+kept after it and a refusal's box the sequence's `refused`; with `--engine` they are play's (Red's
+view after the command, the box from the engine's error). A situation whose garrison hero walked
+in during the staging (`castle-pair`) has facts no engine's map holds either.
+
 **The creature dialog** (E24 M6 T1b1 part two, `map-client-sub1`; `docs/epics/E24-design-m6.md`
 §6.1): from `clients/`, after `cargo build --release -p h3-map-client`,
 

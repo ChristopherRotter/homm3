@@ -420,3 +420,107 @@ inputs = [
     { at = 500, keydown = "Return" },
     { at = 550, keyup = "Return" },
 ]
+
+# E24 M7 T3b (design §7.22): the bars' moves, each recorded with the game's own heroes. The
+# upper bar's slots at (334 + 62 i, 419), the lower's at y 515, the portraits (the crest's) at
+# x 270; Split (768, 397).
+[[sequence]]
+id = "castle-stacks"
+situation = "castle-bars"
+town = [20, 20]
+ms = 3800
+why = "The stacks' moves (modes 3, 2): within the garrison onto an empty slot, a merge and a swap; the visitor's stack merged into the garrison, a garrison's into the visitor's empty slot and back; the visitor's last stack refused."
+inputs = [
+    { at = 400, click = [334, 419] },
+    { at = 600, click = [396, 419] },
+    { at = 900, click = [396, 419] },
+    { at = 1100, click = [520, 419] },
+    { at = 1400, click = [458, 419] },
+    { at = 1600, click = [706, 419] },
+    { at = 1900, click = [396, 515] },
+    { at = 2100, click = [706, 419] },
+    { at = 2400, click = [458, 419] },
+    { at = 2600, click = [396, 515] },
+    { at = 2900, click = [334, 515] },
+    { at = 3100, click = [334, 419] },
+    { at = 3400, click = [396, 515] },
+    { at = 3600, click = [396, 419] },
+    { at = 3700, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-enter"
+situation = "castle-bars"
+town = [20, 20]
+ms = 1600
+why = "The visitor's portrait selected, the garrison's crest clicked (mode 7: the garrison taken into its army, the hero the garrison hero); its portrait selected, the empty lower portrait clicked (mode 8: back on the entrance)."
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 419] },
+    { at = 900, click = [270, 419] },
+    { at = 1100, click = [270, 515] },
+    { at = 1400, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-refused"
+situation = "castle-crowded"
+town = [20, 20]
+ms = 1200
+why = "Mode 7 with eight creatures between the armies: GENRLTXT 276's box, closed by Enter."
+refused = [{ at = 600, box = "no-room" }]
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 419] },
+    { at = 900, keydown = "Return" },
+    { at = 950, keyup = "Return" },
+    { at = 1100, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-swap"
+situation = "castle-pair"
+town = [20, 20]
+ms = 1600
+every = [[400, 450], [800, 850]]
+why = "Space twice with the game's own garrison hero (both fields read: §7.13's open point), then the visitor's portrait selected and the garrison hero's clicked (mode 9)."
+inputs = [
+    { at = 400, keydown = "space" },
+    { at = 450, keyup = "space" },
+    { at = 800, keydown = "space" },
+    { at = 850, keyup = "space" },
+    { at = 1100, click = [270, 515] },
+    { at = 1300, click = [270, 419] },
+    { at = 1500, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-split-bars"
+situation = "castle-bars"
+town = [20, 20]
+ms = 1300
+why = "Mode 5: a stack selected, Split, an empty slot clicked: the split dialog over the town screen at (177, 20); its bar's right arrow twice, OK."
+inputs = [
+    { at = 400, click = [334, 419] },
+    { at = 600, click = [768, 397] },
+    { at = 800, click = [396, 419] },
+    { at = 900, click = [447, 222] },
+    { at = 1000, click = [447, 222] },
+    { at = 1100, click = [229, 299] },
+    { at = 1200, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-dismiss"
+situation = "castle-bars"
+town = [20, 20]
+ms = 900
+why = "Mode 1: the selected garrison stack clicked again, its creature dialog at (119, 20) with its Dismiss (no hero), the Dismiss's question answered by Enter: the stack dismissed (the dialog shown less than its 100 ms idle tick)."
+inputs = [
+    { at = 400, click = [706, 419] },
+    { at = 600, click = [706, 419] },
+    { at = 640, click = [162, 273] },
+    { at = 680, keydown = "Return" },
+    { at = 690, keyup = "Return" },
+    { at = 800, pointer = [233, 470] },
+]
