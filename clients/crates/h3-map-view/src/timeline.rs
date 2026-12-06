@@ -3120,7 +3120,9 @@ impl Loop {
             (0..self.chosen.heroes.len()).find(|&i| {
                 self.chosen_hero(i)
                     .and_then(|c| self.heroes.get(c.hero))
-                    .is_some_and(|h| [i32::from(h.at.x), i32::from(h.at.y), i32::from(h.at.z)] == tile)
+                    .is_some_and(|h| {
+                        [i32::from(h.at.x), i32::from(h.at.y), i32::from(h.at.z)] == tile
+                    })
             })
         });
         if let Some(i) = standing

@@ -311,6 +311,19 @@ fn what_the_facts_refuse() {
         refused(&heroes, 0),
         format!("hero {id}'s portrait is past the tables'")
     );
+    // A visitor the view holds no hero of.
+    let mut stranger = o.clone();
+    let red = stranger
+        .adventure
+        .heroes
+        .iter()
+        .position(|h| h.owner == 0)
+        .unwrap();
+    let id = stranger.adventure.heroes[red].id;
+    let at = &mut stranger.adventure.heroes[red].pos;
+    (at.x, at.y, at.level) = (14, 8, 0);
+    stranger.heroes.retain(|h| h.id != id);
+    assert_eq!(refused(&stranger, 0), format!("hero {id}: not in the view"));
     // A town whose anchor holds no town of the map's file: no entrance, so no visitor.
     let mut moved = o.clone();
     moved.towns[0].anchor.x = 3;

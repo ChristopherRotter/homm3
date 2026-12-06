@@ -119,8 +119,7 @@ impl Facts {
         let musics = towns
             .iter()
             .map(|t| {
-                (sources.town.0.faction(t.faction))
-                    .map_or_else(String::new, |f| f.music.clone())
+                (sources.town.0.faction(t.faction)).map_or_else(String::new, |f| f.music.clone())
             })
             .collect();
         let (panel, _) = panel::panel(&sources.town.1, &towns[place].panel.facts(), sources.texts);
@@ -394,7 +393,10 @@ impl<'f> Hosted<'f> {
             Event::Pointer(Some((x, y))) => Some(Input::Pointer([x, y])),
             Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
             Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
-            Event::Click { down: true, at: (x, y) } => {
+            Event::Click {
+                down: true,
+                at: (x, y),
+            } => {
                 let pressed = match hover::under(
                     &self.facts.panel,
                     &self.kit.layout.resource_bar,
@@ -415,7 +417,10 @@ impl<'f> Hosted<'f> {
                     None
                 }
             }
-            Event::Click { down: false, at: (x, y) } => match self.press.take() {
+            Event::Click {
+                down: false,
+                at: (x, y),
+            } => match self.press.take() {
                 Some(_) => Some(Input::Click([x, y])),
                 None => self.screen.pressed.map(|_| Input::Release([x, y])),
             },

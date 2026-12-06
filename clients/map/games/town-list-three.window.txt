@@ -1,0 +1,47 @@
+# E24 M7 T3a (design-m7 §7.20): the town screen in play, read-only, on the town set's `list-three`
+# situation (Red's Ashford, Briarwood, Coldpeak): write its map with `h3-map-view situation
+# map/town/situations/list-three.toml --out <m>.h3m`, gzip it (`gzip -c`: play reads a map as the
+# game keeps it), then `h3play.py run clients/map/games/town-list-three.window.txt --map <m>.gz`.
+# The selected town's slot opens Ashford (`town open 0`), Down switches to Briarwood, Exit closes
+# (Ashford still selected: no visitor); then Briarwood chosen and clicked on the map opens it
+# (`town open 1`), a building's click its window's notice (Enter closes it), Up switches to
+# Ashford, Escape closes. Points at scale 1: the town list's slot i at (771, 228 + 32 i), the
+# selected town's entrance at the view's middle (304, 280), Exit (760, 555). Two commands; every
+# frame read back exact, every change the headless loop's (2026-12-06).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+key Down
+wait 1
+shot town-switch
+click 760 555
+wait 1.5
+shot map-back
+# Briarwood chosen, then clicked on the map
+click 771 260
+wait 1
+click 304 280
+wait 1.5
+shot town-map
+move 258 261
+wait 0.5
+click 258 261
+wait 1
+shot notice
+key Return
+wait 1
+key Up
+wait 1
+shot town-up
+key Escape
+wait 1.5
+shot map-again
+quit

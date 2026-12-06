@@ -2258,8 +2258,14 @@ pub(crate) fn window(
                                 Ok(())
                             };
                             let stop = stop_ns.map(|s| started.saturating_add(s));
-                            let run =
-                                dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                            let run = dialogs::host(
+                                &mut *win,
+                                &mut dialog,
+                                map,
+                                mouse,
+                                stop,
+                                &mut serve,
+                            )?;
                             lines.extend(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
