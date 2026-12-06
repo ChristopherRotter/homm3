@@ -19,6 +19,7 @@
 //! for its later snapshots, so that a view folded with its reveals equals a fresh snapshot.
 
 use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::fmt;
 
@@ -85,8 +86,8 @@ impl fmt::Display for PicturesError {
 /// The session's reading of its game's pictures: the static objects by what finds them.
 // stub: MCL-STUB-27
 #[derive(Debug)]
-pub(super) struct Painter<'r> {
-    pictures: &'r MapPictures,
+pub(super) struct Painter {
+    pictures: Arc<MapPictures>,
     /// The map's sides and levels.
     width: usize,
     height: usize,
@@ -138,12 +139,15 @@ fn set(bits: &mut Vec<u64>, i: usize, on: bool) {
     };
 }
 
-impl<'r> Painter<'r> {
+impl Painter {
     /// The reading of `pictures` for the game `state` starts.
     ///
     /// # Errors
     /// [`PicturesError`]: the pictures are not of this game's map.
-    pub(super) fn new(pictures: &'r MapPictures, state: &GameState) -> Result<Self, PicturesError> {
+    pub(super) fn new(
+        pictures: Arc<MapPictures>,
+        state: &GameState,
+    ) -> Result<Self, PicturesError> {
         let map = state.adventure().map();
         let (width, height) = (usize::from(map.width()), usize::from(map.height()));
         let expected = width * height * usize::from(map.levels());
@@ -161,7 +165,7 @@ impl<'r> Painter<'r> {
             });
         }
         let mut painter = Self {
-            pictures,
+            pictures: Arc::clone(&pictures),
             width,
             height,
             anchors: Vec::with_capacity(objects.len()),

@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-06 (the map-client lane, E24 M8 T2b3a, `map-client/e24-m8-t2b3a`, `cross-lane` with
+  the user's consent; **changed in your crates, nothing to build**): `GameSession::pictured` takes
+  `Arc<MapPictures>` (the hot seat's host owns its session and cannot lend a borrow for the
+  rules' lifetime); `whole::MapOffer::pictures` is an `Arc`, each game a share; `record.rs` wraps
+  its own. New reader `Adventure::tile_pictures` (a view's packed tile pictures, tile by tile),
+  checked in `tests/game_pictures.rs`. `whole::map_pictures` is copied into
+  `h3_map_client::host` (and was in the protocol's tests already): the user marked the copies a
+  refactoring target after E24 (one place once a crate may read both `h3-map` and the pure
+  protocol). **Coming (T2b3b, MCL-Q99 (a), the user):** the wire's `Pictures::objects` in the
+  map's order among those told, relative only (a snapshot lists them so, a reveal's object says
+  where it goes among those already told), since the client's draw lists need the map's order at
+  equal layers; a protocol bump in a `cross-lane` pull request of this lane.
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
   user's consent at M6 T0; **for your review, nothing to do**): **protocol v114**:
   `wire::game::GameObservation::hero_looks` (`HeroLooks`, `HeroLook`, `TypeLook`, `OwnLook`:

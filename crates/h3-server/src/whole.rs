@@ -118,7 +118,7 @@ pub struct MapOffer {
     pub clock: Clock,
     /// Its map's pictures, which its games tell their viewers as they discover the map (E24 M8
     /// T2b2; ADR-0018 point 8): no client needs the map's file.
-    pub pictures: MapPictures,
+    pub pictures: Arc<MapPictures>,
     /// A test's seeds in place of the OS's (`config::MapOffer::seeds`, E16 M5 T13).
     #[cfg(test)]
     seeds: Option<(u64, u64)>,
@@ -161,7 +161,7 @@ impl MapOffer {
             player.human = true;
         }
         GameState::new(&rules, &setup, 0).map_err(|e| at(&format_args!("{e:?}")))?;
-        let pictures = map_pictures(&raw).map_err(|e| at(&e))?;
+        let pictures = Arc::new(map_pictures(&raw).map_err(|e| at(&e))?);
         let name = (config.name.clone()).unwrap_or_else(|| latin1(raw.header.name.as_bytes()));
         let identity = MapIdentity {
             content_hash: WireU64(map.content_hash),
@@ -195,6 +195,9 @@ impl MapOffer {
 /// A map's pictures as a game's session tells them (E24 M8 T2b2): `h3_map::pictures`' layer in
 /// the protocol's terms, an event's and the Grail's left untold
 /// (`h3_map::pictures::TemplatePicture::shown`). `h3-server record`'s games get them too.
+/// Refactoring target (the user, E24 M8 T2b3a; not in E24): the same conversion is copied in
+/// `h3-map-client`'s hot seat host and `h3-protocol`'s tests, as `h3-protocol` (pure) does not
+/// read `h3-map`; one place once a crate may read both.
 pub(crate) fn map_pictures(raw: &h3_map::RawMap) -> Result<MapPictures, h3_map::PicturesError> {
     let layer = h3_map::pictures(raw)?;
     let tiles = (layer.tiles.iter())
@@ -516,7 +519,7 @@ impl Prepared {
         )
         .map_err(GameRestoreError::Setup)
         .and_then(|session| {
-            let pictured = session.pictured(&offer.pictures);
+            let pictured = session.pictured(Arc::clone(&offer.pictures));
             pictured.map_err(GameRestoreError::Pictures)
         })
         .and_then(|session| session.reopened(&entries));
@@ -847,7 +850,9 @@ impl Prepared {
             token,
         );
         // `MapOffer::load` started this game already and read its pictures from its map.
-        let session = session.ok().and_then(|s| s.pictured(&offer.pictures).ok());
+        let session = session
+            .ok()
+            .and_then(|s| s.pictured(Arc::clone(&offer.pictures)).ok());
         let Some(session) = session else {
             lock(registry).leave(game);
             return None;
