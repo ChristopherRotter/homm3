@@ -132,6 +132,9 @@ proptest! {
                 dwelling_2_chance: exe::Immediate { va, opcode: &[0x83] },
                 blacksmith_machines: va.wrapping_add(20),
                 transformer_targets: va,
+                puzzle_codes: va.wrapping_add(24),
+                puzzle_order: va,
+                puzzle_positions: va.wrapping_add(2),
             };
             let _ = exe::towns::town_data_at(&image, &towns);
         }

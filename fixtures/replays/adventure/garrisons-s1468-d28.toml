@@ -421,22 +421,22 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x574b59a5a37c0f8a",
-    "0x20acb518af1c00ec",
-    "0xbc41c47e93df5a79",
-    "0x5982a1e26606fc0a",
-    "0xce4d5314513d4b75",
-    "0xa6b6c6cf9f4e01c1",
-    "0x08bd8e43a8461ede",
-    "0x0b37277782bc54a7",
-    "0x4d5aef5cc5c471c5",
-    "0x8c3c66d6eef4c22a",
-    "0xeacf4162cb9cb093",
-    "0xd2ac91a96c358bac",
-    "0x7a34f5262dc942c8",
-    "0x27ea4d84e6871764",
-    "0x849d70ce1ace7e64",
-    "0x000671021d25df7e",
+    "0x707dbeaec16391ef",
+    "0x6fe8d2ce5518ee8d",
+    "0x5f0f0fb6a710bf1a",
+    "0x1bfa725e518f9b75",
+    "0x302cf488f5c15852",
+    "0x6c707b1534aa3a02",
+    "0xca199e31d18b38d9",
+    "0x92451fdd2ac7688a",
+    "0x24a2466878586be0",
+    "0xa7302aca1fc3c11f",
+    "0x059e2e7fa6c6c722",
+    "0x9296fc5bda5b1821",
+    "0x87d71445f7f3eebd",
+    "0x31d0f940b1616415",
+    "0x9d9e442b4eb662db",
+    "0x19ef62a0f5e3f031",
 ]
 
 [replay]
@@ -462,23 +462,23 @@ packs = [
 profile = "base:faithful"
 ruleset_hash = "0xd9bdf146153776a6"
 adventure_ruleset_hash = "0xe6ece335094a261c"
-town_ruleset_hash = "0x6aa94436113460aa"
+town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 32
+import_version = 33
 
 [result]
 day = 29
-final_hash = "0xfe57286f02d297d8"
+final_hash = "0x482c8c7754953bab"
 
 [[players]]
 colour = 0

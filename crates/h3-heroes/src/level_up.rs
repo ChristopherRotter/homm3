@@ -124,6 +124,20 @@ impl LevelUp {
     }
 }
 
+/// The level an offer of `skill` brings `details`' hero to (HER-LVL-005, E24 M6 T3a: MCL-Q66):
+/// one above the level it knows the skill at, 1 (Basic) for a skill it does not know, as
+/// [`LevelUp::change`]'s `GainLevel` learns it; what the level-up dialog names under each offer
+/// (`hero_level_up` 0x4DAABD's `secskill.def` frame, 3 × the skill + the level + 2).
+#[must_use]
+pub fn offered_level(details: &HeroDetails, skill: SkillId) -> u8 {
+    // rule: HER-LVL-005
+    details
+        .skills
+        .iter()
+        .find(|&&(known, _)| known == skill)
+        .map_or(1, |&(_, level)| level.saturating_add(1))
+}
+
 /// The hero's next level-up (HER-LVL-001 to HER-LVL-004, `hero_level_up` 0x4DA720 for one
 /// level): drawn through `draws` (the primary skill, then the first offer, then the second; 1 to
 /// 3 numbers) with the map's `banned` skills. `None` when no level is pending

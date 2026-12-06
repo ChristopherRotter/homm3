@@ -14,7 +14,8 @@
 //!   faction's first (the client's: the engine draws none), and its faction; the viewer's towns
 //!   among them in its list's order (the panels': the view's, MCL-Q38).
 //! - **The heroes** in the view's order (the live part's `heroes`): each one's type and whether
-//!   the map names it; the viewer's in their types' order (the panels', `super::panels`).
+//!   the view's looks name it (since E24 M6 T3a, MCL-Q61: `GameObservation::hero_looks`, by its
+//!   id); the viewer's in their types' order (the panels', `super::panels`).
 //! - **The teams** the map's, each colour its own without them.
 //! - **Not in the record** (MCL-Q37, the engine lanes' inboxes): the selected hero's costs over
 //!   several days (the cursor's days; a `Moves` query gives today's and no record holds an
@@ -101,8 +102,9 @@ pub(super) fn table(
     let adventure = &observation.adventure;
     let viewer = adventure.viewer;
     let info = |id: u16| observation.heroes.iter().find(|h| h.id == id);
+    // Whether the view's looks name a hero (E24 M6 T3a, MCL-Q61: its own over its type's).
     let own_name =
-        |hero_type: u16| u8::try_from(hero_type).is_ok_and(|h| art.hero_names.contains_key(&h));
+        |id: u16, hero_type: u16| observation.hero_looks.of(id, hero_type).name.is_some();
     let class_of = |hero_type: u16| {
         rules
             .core()
@@ -131,7 +133,7 @@ pub(super) fn table(
         .iter()
         .map(|h| {
             let t = info(h.id).map_or(0, |i| i.hero_type);
-            row(&[i64::from(t), i64::from(own_name(t))])
+            row(&[i64::from(t), i64::from(own_name(h.id, t))])
         })
         .collect();
     // The viewer's heroes in their types' order (the panels' list); the first the selected one.
@@ -145,7 +147,7 @@ pub(super) fn table(
     mine.sort_by_key(|&(t, i, _)| (t, i));
     let hero_list: Vec<Value> = mine
         .iter()
-        .map(|&(t, _, _)| row(&[i64::from(t), class_of(t), i64::from(own_name(t))]))
+        .map(|&(t, _, h)| row(&[i64::from(t), class_of(t), i64::from(own_name(h.id, t))]))
         .collect();
     let selected = mine.first().map(|&(_, _, h)| h);
     let own = selected.and_then(|h| h.own.as_ref());

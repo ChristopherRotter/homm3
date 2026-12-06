@@ -28,7 +28,8 @@
 //! - **A level-up** ([`Leveled`]): a `LevelUpOpened` (two offers) or a `LevelGained` without one
 //!   (none or one), its dialog's facts as a recording's `[[level_up]]` gives them
 //!   ([`crate::levels::LevelUp`]: the hero's type, the level, the primary skill, each offer's
-//!   skill and the level it reaches by the hero's skills then) and the offer the record took.
+//!   skill and the level it reaches, since E24 M6 T3a the engine's, MCL-Q66) and the offer the
+//!   record took.
 //! - **Another player's turn** (E24 M4 T4c, design §5.16): its `TurnStarted` to its `TurnEnded`,
 //!   the steps of its heroes the record shows (a step the viewer sees, by its start or its end
 //!   tile or a neighbour of either explored: the engine's `seen_by` is the original's
@@ -47,7 +48,8 @@
 //! - **The viewer's commands** ([`Command`], E24 M4 T4c): each one echoed, in order, for a record
 //!   played without a recording (`crate::director`).
 
-use alloc::string::ToString;
+use alloc::collections::BTreeMap;
+use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -123,6 +125,10 @@ pub struct Played {
     pub between: Vec<(usize, OtherEnd)>,
     /// The battles the viewer defends (E24 M5 T6c, design §5.34), in order.
     pub defended: Vec<Defended>,
+    /// The heroes' own names by type as the view's looks give them at the record's end (E24 M6
+    /// T3a, MCL-Q61: [`super::hero_names`]), every hero sighted by then among them: play's names
+    /// in place of the map file's.
+    pub names: BTreeMap<u8, String>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -411,6 +417,28 @@ pub struct Leveled {
     pub chosen: Option<usize>,
     /// The hero type's class in the record's rules (0 for a type they do not hold).
     pub class: u8,
+    /// The hero's own portrait as the view's looks give it (E24 M6 T3a, MCL-Q61); none: its
+    /// type's.
+    pub portrait: Option<u8>,
+}
+
+impl Leveled {
+    /// Hero `hero`'s level-up `up` with the offer `chosen`, its class in `rules` and its own
+    /// portrait by `observation`'s looks.
+    fn of(
+        up: LevelUp,
+        chosen: Option<usize>,
+        (observation, rules, hero): (&GameObservation, &GameRuleset, u16),
+    ) -> Self {
+        let class = class_of(rules, up.hero);
+        let portrait = observation.hero_looks.of(hero, u16::from(up.hero)).portrait;
+        Self {
+            up,
+            chosen,
+            class,
+            portrait,
+        }
+    }
 }
 
 /// A walk being read: its tiles, the points it left and the tiles explored before it.
@@ -694,15 +722,6 @@ pub fn played(
                     ended
                 };
                 for event in events {
-                    let leveled = levels.len();
-                    level(&mut levels, &mut pending, (&observation, rules), event);
-                    if levels.len() > leveled {
-                        if let Some(visit) = owner.and_then(|k| visits.get_mut(k)) {
-                            visit.levels.push(leveled);
-                        } else if let Some(battle) = defence.and_then(|k| defended.get_mut(k)) {
-                            battle.levels.push(leveled);
-                        }
-                    }
                     match event {
                         GameEvent::ArmyDialogOpened { .. } => army = owner.is_some(),
                         GameEvent::DecisionClosed { .. } => army = false,
@@ -718,6 +737,17 @@ pub fn played(
                         _ => {}
                     }
                     observation.fold(event);
+                    // A level-up's facts with the event folded (E24 M6 T3a, MCL-Q66: a
+                    // `LevelGained`'s skill at the level the hero's details hold after it).
+                    let leveled = levels.len();
+                    level(&mut levels, &mut pending, (&observation, rules), event);
+                    if levels.len() > leveled {
+                        if let Some(visit) = owner.and_then(|k| visits.get_mut(k)) {
+                            visit.levels.push(leveled);
+                        } else if let Some(battle) = defence.and_then(|k| defended.get_mut(k)) {
+                            battle.levels.push(leveled);
+                        }
+                    }
                     if let (Some(o), GameEvent::Adventure { event }) = (&mut other, event) {
                         let seen = Seen {
                             known: &known,
@@ -865,8 +895,7 @@ pub fn played(
                 let mut sighted = super::sighted(objects, art, numbers, seen, &before);
                 // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)).
                 let revealed = &reveal.adventure.heroes;
-                sighted.heroes =
-                    seen_heroes(revealed, &observation, &mut sighted_ids, (art, rules));
+                sighted.heroes = seen_heroes(revealed, &observation, &mut sighted_ids, rules);
                 if let Some((tiles, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                     tiles.extend(explored_since(&observation, art, &before));
                     shown.add(core::mem::take(&mut sighted));
@@ -955,6 +984,7 @@ pub fn played(
         slots,
         between,
         defended,
+        names: super::hero_names(&observation),
     })
 }
 
@@ -1274,34 +1304,31 @@ fn held(observation: &GameObservation, hero: u16, creatures: &Creatures) -> (Opt
     (hero_type, held)
 }
 
-/// A level-up's facts folded into `levels` before `event` is (E24 M4 T4b1): a `LevelUpOpened`'s
+/// A level-up's facts folded into `levels` with `event` (E24 M4 T4b1): a `LevelUpOpened`'s
 /// dialog with its two offers, `pending` until its `LevelGained` gives the offer taken; a
-/// `LevelGained` without one a dialog with none or its one offer, taken. Each offer's level the
-/// one it reaches by the hero's skills in `observation`; a hero `observation` holds no details of
-/// gives none.
+/// `LevelGained` without one a dialog with none or its one offer, taken. Since E24 M6 T3a
+/// (MCL-Q66) each offer's level the engine's: a `LevelUpOpened`'s `levels`, a `LevelGained`'s
+/// skill's the hero's details in `observation` (the view with `event` folded) hold after it; a
+/// hero `observation` holds no details of gives none.
 fn level(
     levels: &mut Vec<Leveled>,
     pending: &mut Option<usize>,
     (observation, rules): (&GameObservation, &GameRuleset),
     event: &GameEvent,
 ) {
-    let class = |up: &LevelUp| class_of(rules, up.hero);
     match *event {
         GameEvent::LevelUpOpened {
             hero,
             level,
             primary,
             offers,
+            levels: reached,
             ..
         } => {
+            let offers = [(offers[0], reached[0]), (offers[1], reached[1])];
             if let Some(up) = level_up(observation, hero, level, primary, &offers) {
                 *pending = Some(levels.len());
-                let class = class(&up);
-                levels.push(Leveled {
-                    up,
-                    chosen: None,
-                    class,
-                });
+                levels.push(Leveled::of(up, None, (observation, rules, hero)));
             }
         }
         GameEvent::LevelGained {
@@ -1316,11 +1343,21 @@ fn level(
                     skill.and_then(|s| open.up.offers.iter().position(|o| u16::from(o.skill) == s));
                 return;
             }
-            let offers: Vec<u16> = skill.into_iter().collect();
+            // The skill learned at the level the hero's details hold after it (the fold's).
+            let details = observation
+                .heroes
+                .iter()
+                .find(|i| i.id == hero)
+                .and_then(|i| i.details.as_ref());
+            let learned = |skill: u16| {
+                details
+                    .and_then(|d| d.skills.iter().find(|s| s.skill == skill))
+                    .map_or(1, |s| s.level)
+            };
+            let offers: Vec<(u16, u8)> = skill.into_iter().map(|s| (s, learned(s))).collect();
             if let Some(up) = level_up(observation, hero, level, primary, &offers) {
                 let chosen = skill.map(|_| 0);
-                let class = class(&up);
-                levels.push(Leveled { up, chosen, class });
+                levels.push(Leveled::of(up, chosen, (observation, rules, hero)));
             }
         }
         _ => {}
@@ -1346,24 +1383,21 @@ pub fn leveled(
     rules: &GameRuleset,
     up: &h3_protocol::wire::game::LevelUp,
 ) -> Option<Leveled> {
-    let up = level_up(observation, up.hero, up.level, up.primary, &up.offers)?;
-    let class = class_of(rules, up.hero);
-    Some(Leveled {
-        up,
-        chosen: None,
-        class,
-    })
+    let offers = [(up.offers[0], up.levels[0]), (up.offers[1], up.levels[1])];
+    let hero = up.hero;
+    let up = level_up(observation, hero, up.level, up.primary, &offers)?;
+    Some(Leveled::of(up, None, (observation, rules, hero)))
 }
 
 /// The dialog's facts of hero `hero`'s level `level` (its type, the primary skill raised, each of
-/// `offers` with the level it reaches by the hero's skills in `observation`); none for a hero
-/// without details there or an offer past the skills' bytes.
+/// `offers` with the level it reaches, the engine's: E24 M6 T3a, MCL-Q66, HER-LVL-005); none for
+/// a hero without details in `observation` or an offer past the skills' bytes.
 fn level_up(
     observation: &GameObservation,
     hero: u16,
     level: u8,
     primary: PrimarySkill,
-    offers: &[u16],
+    offers: &[(u16, u8)],
 ) -> Option<LevelUp> {
     let details = observation
         .heroes
@@ -1372,15 +1406,10 @@ fn level_up(
         .and_then(|i| i.details.as_ref())?;
     let offers = offers
         .iter()
-        .map(|&skill| {
-            let had = details
-                .skills
-                .iter()
-                .find(|s| s.skill == skill)
-                .map_or(0, |s| s.level);
+        .map(|&(skill, level)| {
             Some(Offer {
                 skill: u8::try_from(skill).ok()?,
-                level: had.saturating_add(1),
+                level,
             })
         })
         .collect::<Option<Vec<_>>>()?;
@@ -1609,13 +1638,13 @@ fn explored_since(observation: &GameObservation, art: &MapArt, before: &[WireU64
 /// T12a, MCL-Q94 (a)): each not among `known` (the record's start's and those sighted before,
 /// which it joins), drawn as a start draws a hero it never saw turn (its type's class, its owner's
 /// colour, its boat under its owner's flag, facing right), with the mouse-over's facts (its type,
-/// whether the map names it); one whose type `observation` (the view with the reveal folded)
-/// does not hold, or off the map's range, left out.
+/// whether the view's looks name it: since E24 M6 T3a, MCL-Q61); one whose type `observation`
+/// (the view with the reveal folded) does not hold, or off the map's range, left out.
 fn seen_heroes(
     revealed: &[MapHero],
     observation: &GameObservation,
     known: &mut Vec<u16>,
-    (art, rules): (&MapArt, &GameRuleset),
+    rules: &GameRuleset,
 ) -> Vec<SeenHero> {
     let mut seen = Vec::new();
     for hero in revealed {
@@ -1647,7 +1676,7 @@ fn seen_heroes(
                 }),
             },
             id,
-            own_name: art.hero_names.contains_key(&id),
+            own_name: observation.hero_looks.of(hero.id, hero_type).name.is_some(),
         });
     }
     seen

@@ -1111,6 +1111,7 @@ pub(crate) fn setup() -> GameSetup {
         hero_masks: Vec::new(),
         prisoners: Vec::new(),
         custom_types: Vec::new(),
+        hero_looks: Vec::new(),
         roe: false,
         victory: Victory::Standard,
         loss: Loss::Standard,
@@ -1523,6 +1524,12 @@ fn a_town_needs_its_siege() {
             transformer_dragons_into: key("t:gog"),
             pond_resources: vec![key("t:gold")],
             pond_amount: [1, 4],
+            puzzle: h3_towns::PuzzleParams {
+                pieces: 1,
+                tile: 32,
+                view: [32, 32],
+                grail: [0, 0],
+            },
         }),
         towns: vec![TownDef {
             faction: key("t:town"),
@@ -1543,6 +1550,15 @@ fn a_town_needs_its_siege() {
             roe: true,
             tavern: vec![(key("t:knight"), 1)],
             guild: vec![],
+            puzzle: h3_towns::Puzzle {
+                order: vec![0],
+                pieces: vec![h3_towns::PuzzlePiece {
+                    x: 0,
+                    y: 0,
+                    width: 32,
+                    height: 32,
+                }],
+            },
         }],
         ..TownPack::new(manifest())
     };

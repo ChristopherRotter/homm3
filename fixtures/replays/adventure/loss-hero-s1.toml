@@ -26,23 +26,23 @@ packs = [
 profile = "base:faithful"
 ruleset_hash = "0xd9bdf146153776a6"
 adventure_ruleset_hash = "0xe6ece335094a261c"
-town_ruleset_hash = "0x6aa94436113460aa"
+town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-loss-hero-36.h3m"
 hash = "0x9739f133515f8ab0"
-import_version = 32
+import_version = 33
 
 [result]
 day = 1
-final_hash = "0x4a1d51fcc80a4843"
+final_hash = "0xd0657e0821c332ce"
 
 [[players]]
 colour = 0

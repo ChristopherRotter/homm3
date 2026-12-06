@@ -45,15 +45,15 @@ use crate::wire::game::{
     ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat, DefeatReason,
     EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
     GarrisonStack, Goal, GoalKind, Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking,
-    GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HillFortRow, HillFortState,
-    HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
+    GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HillFortRow,
+    HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
     KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot, MapGarrison, MapHero,
     MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
-    OfferKind, OfferLevels, OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot,
+    OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot,
     RevealedArea, RevealedView, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
     StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen, UniversityVisit, Victory, VisitBonus,
-    Week,
+    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
+    VisitBonus, Week,
 };
 
 mod command;
@@ -139,6 +139,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         events_today,
         decision,
         heroes,
+        hero_looks,
         hero_list,
         adventure,
         towns,
@@ -182,6 +183,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         events_today: events_today.clone(),
         decision: decision.as_ref().map(decision_view),
         heroes: heroes.iter().map(hero_info).collect(),
+        hero_looks: looks_wire(hero_looks),
         hero_list: hero_list.iter().map(|hero| hero.raw()).collect(),
         adventure: adventure_view(adventure),
         towns: towns.iter().map(town).collect(),
@@ -519,12 +521,14 @@ fn decision_view(d: &DecisionView) -> Decision {
             level,
             primary,
             offers,
+            levels,
         }) => Decision::LevelUp {
             level_up: LevelUp {
                 hero: hero.raw(),
                 level: *level,
                 primary: primary_skill(*primary),
                 offers: offers.map(Handle::raw),
+                levels: *levels,
             },
         },
         DecisionView::Meeting { heroes } => Decision::Meeting {
@@ -836,6 +840,32 @@ fn hire(h: &HireView) -> Hire {
     }
 }
 
+/// The heroes' looks on the wire (protocol v114, E24 M6 T3a; GAM-HER-006).
+fn looks_wire(looks: &h3_game::HeroLooks) -> HeroLooks {
+    let look = |l: &h3_game::HeroLook| HeroLook {
+        name: l.name.clone(),
+        portrait: l.portrait,
+    };
+    HeroLooks {
+        types: looks
+            .types
+            .iter()
+            .map(|(hero_type, l)| TypeLook {
+                hero_type: hero_type.raw(),
+                look: look(l),
+            })
+            .collect(),
+        heroes: looks
+            .heroes
+            .iter()
+            .map(|(hero, l)| OwnLook {
+                hero: hero.raw(),
+                look: look(l),
+            })
+            .collect(),
+    }
+}
+
 /// What a viewer knows of a hero on the wire.
 fn hero_info(h: &EngineInfo) -> HeroInfo {
     let EngineInfo {
@@ -856,9 +886,13 @@ fn hero_info(h: &EngineInfo) -> HeroInfo {
     }
 }
 
-/// An own hero's facts on the wire (protocol v108, E24 M6 T1b1).
+/// An own hero's facts on the wire (protocol v108, E24 M6 T1b1; the hero's own since v114).
 fn hero_facts(f: &EngineFacts) -> HeroFacts {
     HeroFacts {
+        primary: f.primary,
+        morale: f.morale,
+        luck: f.luck,
+        mana_max: f.mana_max,
         morale_luck: f
             .morale_luck
             .iter()

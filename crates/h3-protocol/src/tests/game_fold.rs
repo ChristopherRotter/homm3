@@ -1499,6 +1499,7 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         level: 7,
         primary: PrimarySkill::Power,
         offers: [7, 99],
+        levels: [3, 1],
     };
     fold(
         &mut v,
@@ -1509,6 +1510,7 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
                 level: 7,
                 primary: PrimarySkill::Power,
                 offers: [7, 99],
+                levels: [3, 1],
             },
             // Another hero's level: the dialog stays open.
             GameEvent::LevelGained {

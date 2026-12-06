@@ -2,7 +2,7 @@
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
 # --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
-# (128 commands, day 8, final hash 0xcf678062f09a28e1); every view's frames read back exact.
+# (128 commands, day 8, final hash 0x8544bc6f2ae8484f); every view's frames read back exact.
 # Since E24 M5 T9c2 an Enter closes each box T9c1 made play show on its path (the two Idols of
 # Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2.
 #

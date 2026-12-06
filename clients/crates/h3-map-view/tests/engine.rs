@@ -27,8 +27,8 @@ use h3_protocol::RECORD_FORMAT_VERSION;
 use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::game::{
-    Amount, GameObservation, GameRecordHeader, GarrisonStack, Guards, Known, KnownObject,
-    MapIdentity, Object, ObjectRef, SkillLevel, VisitBonus,
+    Amount, GameObservation, GameRecordHeader, GarrisonStack, Guards, HeroLook, HeroLooks, Known,
+    KnownObject, MapIdentity, Object, ObjectRef, OwnLook, SkillLevel, TypeLook, VisitBonus,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::Value;
@@ -712,18 +712,21 @@ fn the_panels_of_a_start() {
     let treasury: Vec<i64> = o.treasury.iter().map(|&a| i64::from(a)).collect();
     assert_eq!(numbers(&kingdom["resources"]), treasury);
     assert_eq!(numbers(&kingdom["date"]), [1, 1, 1]);
-    // Rion's status window: its type, no name of the map's, its base skills, morale and luck 0
-    // (MCL-Q36), its army by slot (the map's Peasants, AB's 139, by their number: the import's
-    // handle 140, E24 M5 T4c).
+    // Rion's status window: its type, no name of the view's looks, its skills, morale and luck
+    // the engine's facts' (E24 M6 T3a, MCL-Q65), its army by slot (the map's Peasants, AB's 139,
+    // by their number: the import's handle 140, E24 M5 T4c).
     let status = table(&t["status"]);
     assert_eq!(status["kind"], Value::Integer(3));
     assert_eq!(status["hero"], Value::Integer(8));
     assert_eq!(status["own_name"], Value::Integer(0));
-    let primary = info(rion).details.unwrap().primary.map(i64::from);
-    assert_eq!(numbers(&status["skills"]), primary);
+    let facts = info(rion).facts.unwrap();
+    assert_eq!(numbers(&status["skills"]), facts.primary.map(i64::from));
     assert_eq!(
         (&status["morale"], &status["luck"]),
-        (&Value::Integer(0), &Value::Integer(0))
+        (
+            &Value::Integer(i64::from(facts.morale.clamp(-3, 3))),
+            &Value::Integer(i64::from(facts.luck.clamp(-3, 3)))
+        )
     );
     let army: Vec<Vec<i64>> = status["army"]
         .as_array()
@@ -821,6 +824,114 @@ fn a_hero_off_its_file_tile_shows_its_type_s_portrait() {
     assert_eq!(row[..3], [0, 0, 8]);
 }
 
+#[test]
+fn the_view_s_looks_name_and_portray_the_heroes() {
+    // E24 M6 T3a (MCL-Q61, GAM-HER-006): a hero's own name and portrait the view's looks', not
+    // the map file's: Astral (40) named by its body; Rion (8) given a disposed hero's name and
+    // portrait by its type (the first entry of a type counts; a type past a byte, or a look with
+    // no name, names none).
+    let g = panels_game(None);
+    let o = &g.observation;
+    let ids: Vec<u16> = o.adventure.heroes.iter().map(|h| h.id).collect();
+    let astral = ids[0];
+    let quillon = || (40, "Quillon".to_string());
+    assert_eq!(engine::hero_names(o), BTreeMap::from([quillon()]));
+    let look = |name: Option<&str>, portrait| HeroLook {
+        name: name.map(String::from),
+        portrait,
+    };
+    let mut o = o.clone();
+    for (hero_type, name, portrait) in [
+        (8, Some("Sir Rion"), Some(77)),
+        (8, Some("Not him"), None),
+        (300, Some("Nobody"), None),
+        (9, None, Some(3)),
+    ] {
+        o.hero_looks.types.push(TypeLook {
+            hero_type,
+            look: look(name, portrait),
+        });
+    }
+    assert_eq!(
+        engine::hero_names(&o),
+        BTreeMap::from([(8, "Sir Rion".to_string()), quillon()])
+    );
+    let start_looked = start(&g, &o).unwrap();
+    let t = &start_looked.table;
+    let portraits: Vec<i64> = t["kingdom"]["heroes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| numbers(r)[2])
+        .collect();
+    assert_eq!(portraits, [77, 40]);
+    assert_eq!(t["status"]["own_name"], Value::Integer(1));
+    let chosen = t["chosen"]["heroes"].as_array().unwrap();
+    let named = |c: &Value| c["status"]["own_name"].clone();
+    assert_eq!(
+        (named(&chosen[0]), named(&chosen[1])),
+        (Value::Integer(1), Value::Integer(1))
+    );
+    let flags = |t: &toml::Table, key: &str| -> Vec<i64> {
+        t["hover"][key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| *numbers(r).last().unwrap())
+            .collect()
+    };
+    assert_eq!(flags(t, "hero_list"), [1, 1]);
+    assert_eq!(flags(t, "hero_ids"), [1, 1]);
+    // Looks naming none: the map file's name counts no more (in play the view is the source);
+    // Astral's own portrait by its id, over its type's.
+    o.hero_looks = HeroLooks::default();
+    o.hero_looks.heroes.push(OwnLook {
+        hero: astral,
+        look: look(None, Some(12)),
+    });
+    assert!(engine::hero_names(&o).is_empty());
+    let plain = start(&g, &o).unwrap();
+    let t = &plain.table;
+    let chosen = t["chosen"]["heroes"].as_array().unwrap();
+    assert_eq!(named(&chosen[1]), Value::Integer(0));
+    assert_eq!(flags(t, "hero_list"), [0, 0]);
+    assert_eq!(
+        numbers(&t["kingdom"]["heroes"].as_array().unwrap()[1])[2],
+        12
+    );
+}
+
+#[test]
+fn the_status_window_shows_the_engine_s_facts() {
+    // E24 M6 T3a (MCL-Q65, MCL-Q36): a hero's primary skills with its artifacts', its morale and
+    // luck as the engine's facts give them, held to -3..3 as drawn (a skill past a byte held at
+    // 127); a hero the view holds no facts of (MCL-STUB-100: hired since its snapshot) its base
+    // skills, morale and luck 0.
+    let g = panels_game(None);
+    let mut o = g.observation.clone();
+    let rion = o.adventure.heroes[1].id;
+    let k = o.heroes.iter().position(|h| h.id == rion).unwrap();
+    let facts = o.heroes[k].facts.as_mut().unwrap();
+    facts.primary = [5, 6, 7, 200];
+    (facts.morale, facts.luck) = (5, -4);
+    let shown = start(&g, &o).unwrap();
+    let status = table(&shown.table["status"]);
+    assert_eq!(numbers(&status["skills"]), [5, 6, 7, 127]);
+    assert_eq!(
+        (&status["morale"], &status["luck"]),
+        (&Value::Integer(3), &Value::Integer(-3))
+    );
+    let base = o.heroes[k].details.as_ref().unwrap().primary.map(i64::from);
+    o.heroes[k].facts = None;
+    let unknown = start(&g, &o).unwrap();
+    let status = table(&unknown.table["status"]);
+    assert_eq!(numbers(&status["skills"]), base);
+    assert_eq!(
+        (&status["morale"], &status["luck"]),
+        (&Value::Integer(0), &Value::Integer(0))
+    );
+}
+
 /// Red's town with a garrison the situation gives (E24 M5 T6c, design §5.34: a siege's
 /// defenders), selected.
 const GARRISONED: &str = r#"
@@ -897,7 +1008,7 @@ fn what_differs_in_the_panels() {
         [
             "`kingdom.date` differs",
             "`status.army` differs",
-            "`status.morale` differs (MCL-Q36: the record has none)",
+            "`status.morale` differs",
             "`realm.halls` differs",
             "`chosen.heroes` 0: its tile or path differs",
             "`chosen.heroes` 1: its tile or path differs",
@@ -2239,12 +2350,16 @@ fn a_record_s_visits_and_level_ups() {
         resource: 6,
         amount: 500,
     };
+    // The levels the offers reach the engine's (E24 M6 T3a, MCL-Q66): read, not derived from
+    // the hero's skills (here one above what they would give).
+    let reached = [known.level + 2, 2];
     let opened = GameEvent::LevelUpOpened {
         player: 0,
         hero: red.id,
         level: 2,
         primary: PrimarySkill::Defense,
         offers: [known.skill, 20],
+        levels: reached,
     };
     let gained = |level, skill| GameEvent::LevelGained {
         player: 0,
@@ -2314,6 +2429,7 @@ fn a_record_s_visits_and_level_ups() {
                     level: 2,
                     primary: PrimarySkill::Attack,
                     offers: [1, 2],
+                    levels: [1, 1],
                 },
                 GameEvent::LevelUpOpened {
                     player: 0,
@@ -2321,6 +2437,7 @@ fn a_record_s_visits_and_level_ups() {
                     level: 6,
                     primary: PrimarySkill::Attack,
                     offers: [300, 2],
+                    levels: [1, 1],
                 },
                 // The other primary skills; another hero's step with no walk open.
                 GameEvent::LevelGained {
@@ -2409,7 +2526,8 @@ fn a_record_s_visits_and_level_ups() {
     assert_eq!(
         levels,
         [
-            (2, 1, vec![(skill, known.level + 1), (20, 1)], Some(1)),
+            (2, 1, vec![(skill, reached[0]), (20, reached[1])], Some(1)),
+            // A `LevelGained`'s one offer at the level the hero's details hold after it.
             (3, 3, vec![(skill, known.level + 1)], Some(0)),
             (4, 3, Vec::new(), None),
             (5, 3, Vec::new(), None),
@@ -2449,6 +2567,7 @@ fn a_record_s_visits_and_level_ups() {
         level: 2,
         primary: PrimarySkill::Defense,
         offers: [known.skill, 20],
+        levels: reached,
     };
     let leveled = engine::leveled(&g.observation, rules(), &decided).unwrap();
     assert_eq!(leveled.up, played.levels[0].up);
@@ -2886,6 +3005,7 @@ fn a_record_s_battles_the_viewer_defends() {
                     level: 2,
                     primary: PrimarySkill::Attack,
                     offers: [22, 0],
+                    levels: [1, 2],
                 },
             ]),
             accepted(GameCommand::Answer {
@@ -4146,6 +4266,25 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
         panic!("an artifact's find");
     };
     assert_eq!((gain.skills, *taken), ([2, 0, 0, 0], true));
+    // Live, none of the tables' (E24 M6 T3a, MCL-Q65): play's status takes the engine's facts
+    // after the pickup (`Gain::shown`, the window's).
+    let live = visits::lay(
+        &visits[9..10],
+        Some(&[]),
+        object_at,
+        &tables.map.finds,
+        |_| String::new(),
+    );
+    let [
+        Laid {
+            told: Told::Find { gain, .. },
+            ..
+        },
+    ] = &live[..]
+    else {
+        panic!("an artifact's find, live: {live:?}");
+    };
+    assert_eq!(gain.skills, [0; 4]);
 }
 
 #[test]
@@ -5896,6 +6035,7 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
             level: 2,
             primary: PrimarySkill::Attack,
             offers: [0, 1],
+            levels: [1, 1],
         },
     };
     assert_eq!(ask(&level, 101), None);
@@ -6616,6 +6756,7 @@ fn a_live_visit_s_guards_question() {
             level: 2,
             primary: h3_protocol::wire::game::PrimarySkill::Attack,
             offers: [0, 1],
+            levels: [1, 1],
         },
     };
     assert_eq!(engine::Creatures::new(rules()).decision(&level), level);

@@ -22,14 +22,15 @@ use h3_kernel::{CanonicalHash, Rng, StateHasher};
 use super::{Decision, GameState};
 use crate::GameRuleset;
 use crate::command::{GameEvent, Sink};
+use crate::looks::HeroLooks;
 use crate::observe::LevelUpView;
 
 /// The lowest and the highest level seed: the original's `random_between(1, 255)` (0x4BFEC2).
 const SEEDS: (u32, u32) = (1, 255);
 
 /// What a hero's levels read that never changes after the build (E08 T29), and since E08 T54 each
-/// hero's sex the map gave (GAM-BAT-012), which never changes either: kept once per game, so a
-/// fork shares it.
+/// hero's sex the map gave (GAM-BAT-012) and since E24 M6 T3a the heroes' looks (GAM-HER-006),
+/// which never change either: kept once per game, so a fork shares it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Progression {
     /// The scenario's level limit, 0 none (HER-EXP-003).
@@ -41,16 +42,18 @@ pub(crate) struct Progression {
     seeds: Vec<u8>,
     /// Each hero's sex the map gave, by id (`None`: its type's own; GAM-BAT-012).
     sexes: Vec<Option<HeroSex>>,
+    /// The heroes' looks the map gives (GAM-HER-006), shared with every observation.
+    looks: Arc<HeroLooks>,
 }
 
 impl Progression {
     /// The progression of a game whose scenario has `level_limit` and bans `banned` (in any order,
-    /// repeats allowed), with each hero's sex of `sexes` (by hero id) and its level seed drawn
-    /// from `draws` in hero id order (GAM-HER-002).
+    /// repeats allowed), with each hero's sex of `sexes` (by hero id), the heroes' `looks` and each
+    /// hero's level seed drawn from `draws` in hero id order (GAM-HER-002).
     pub(crate) fn new(
         level_limit: u8,
         banned: &[SkillId],
-        sexes: Box<[Option<HeroSex>]>,
+        (sexes, looks): (Box<[Option<HeroSex>]>, HeroLooks),
         draws: &mut Rng,
     ) -> Self {
         // rule: GAM-HER-002
@@ -67,6 +70,7 @@ impl Progression {
             banned: banned.into_iter().collect(),
             seeds,
             sexes: sexes.into_vec(),
+            looks: Arc::new(looks),
         }
     }
 
@@ -83,6 +87,11 @@ impl Progression {
     /// The sex the map gave `hero`, if any (GAM-BAT-012).
     pub(crate) fn sex(&self, hero: HeroId) -> Option<HeroSex> {
         self.sexes.get(usize::from(hero.raw())).copied().flatten()
+    }
+
+    /// The heroes' looks the map gives (GAM-HER-006).
+    pub(crate) const fn looks(&self) -> &Arc<HeroLooks> {
+        &self.looks
     }
 
     /// The scenario's level limit, 0 none.
@@ -160,7 +169,8 @@ impl Progression {
 impl CanonicalHash for Progression {
     /// The level limit; the banned skills (length, then each); the level seeds (length, then
     /// each); since game state hash v14 (E08 T54) the heroes' sexes (length, then each: 0 the
-    /// type's own, 1 male, 2 female).
+    /// type's own, 1 male, 2 female); since v47 (E24 M6 T3a) the heroes' looks ([`HeroLooks`]'
+    /// encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u8(self.level_limit);
         h.write_len(self.banned.len());
@@ -177,6 +187,7 @@ impl CanonicalHash for Progression {
                 Some(HeroSex::Female) => 2,
             });
         }
+        self.looks.hash_into(h);
     }
 }
 
@@ -194,6 +205,7 @@ pub(super) fn open_level_up<S: Sink>(
         level: view.level,
         primary: view.primary,
         offers: view.offers,
+        levels: view.levels,
     });
     Decision::LevelUp {
         owner,
@@ -276,11 +288,19 @@ impl GameState {
         let core = rules.core();
         while let Some(level_up) = self.draw_level(core, hero, owner) {
             if let Offers::Two(first, second) = level_up.offers {
+                // rule: HER-LVL-005
+                let levels = self
+                    .heroes
+                    .get(usize::from(hero.raw()))
+                    .map_or([1; 2], |d| {
+                        [first, second].map(|skill| h3_heroes::offered_level(d, skill))
+                    });
                 let view = LevelUpView {
                     hero,
                     level: level_up.level,
                     primary: level_up.primary,
                     offers: [first, second],
+                    levels,
                 };
                 return Some((view, level_up.offered));
             }

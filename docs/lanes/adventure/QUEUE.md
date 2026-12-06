@@ -4,34 +4,28 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (all done: F1 to F4 2026-12-05, the play property's model, the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26, the route, MCL-Q88; F5 2026-12-06, the walk streamed and stopped, MCL-Q87, ADV-Q69; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9): its T1 and T2 below (its decision 2: after F5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T1 — the survey of every family, whole** (E12 decisions 1, 4, 5, 8). **Scope:** one survey,
-`docs/rules/surveys/E12-objects.md` (§0 the refinement's census, in the epic file), of every family
-of E12's scope: (a) the quests (83, 215: the nine missions, the rewards, the deadlines, the guard's
-passage, the quest log's facts, the Seer's reward through the army dialog 0x573C80, RoE's and AB's
-forms, the generator's `Body::Seer`); (b) the Eye and the Hut of the Magi, the Cover of Darkness
-and the four information spells (`ADV-STUB-19`); (c) the Sign, the Sanctuary and every class left
-(each typed, scenery or refused: E18's O4, CT-44, CT-59, CT-60; the generated maps' extras);
-(d) the adventure inbox sorted note by note (a rule for E12, a decision for the user, the owner's,
-or the archive, each with its reason); (e) the four performance notes measured (decision 8:
-`homm3-bench-regression`, a baseline of `master` each). For each family the code reading of
-`Heroes3.exe` (functions, sizes, addresses into `docs/exe/map.toml`), the wiki and VCMI 1.7.5
-compared, the census, the disputes `D-<n>`, the quirk candidates `A-<n>`, the ADR points touched,
-the stubs lifted (`AI-STUB-10`, `-20`, `-23`: `cross-lane`, decision 7), the questions for the
-cut; then a proposed cut into increments (order, sizes, the batches only the disputes need:
-decision 6). **How:** not cut into tasks (decision 5): each family to one narrow sub-agent with a
-concise brief (its addresses, its files, the questions) that writes its section and answers in a
-short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done
-(2026-12-06). **Status:** ready.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (all done: F1 to F4 2026-12-05, the play property's model, the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26, the route, MCL-Q88; F5 2026-12-06, the walk streamed and stopped, MCL-Q87, ADV-Q69; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9); **its T1 done** (2026-12-06: the survey `docs/rules/surveys/E12-objects.md`, `E12-log.md`); its T2 below. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T2 — the cut** (E12 decision 4). **Scope:** the survey's questions asked with the user
 (`AskUserQuestion`), the increments, their order and their batches decided (E12 decisions from
 10), the epic file's increments written, the first increment's drafts and design note queued; the
-inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on:** T1.
-**Status:** after T1.
+inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Inputs:** the survey's §6.4
+(twenty questions, ADV-Q70 in `docs/OPEN-QUESTIONS.md`), §7 (the proposed cut: four increments,
+about 26 tasks), §4.2 (where each inbox note goes). **Depends on:** T1 (done 2026-12-06).
+**Status:** ready.
 
 ## Inbox
+
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent at M6 T0; **for your review, nothing to do**): the hero's facts in the view
+  (MCL-Q61, Q65, Q66; design-m6 §6.5). **Game state hash v47**: the heroes' looks
+  (`h3_game::HeroLooks`, GAM-HER-006: SoD's disposed heroes' names and portraits by type, each
+  placed hero's and prisoner's own by id) in the progression after the sexes; **map import v33**:
+  `HeroDetailsSetup::look` (a body's name and portrait) and `GameSetup::hero_looks` (the disposed
+  heroes'); every adventure replay re-recorded (only hash and version lines moved). `HeroFacts`
+  gained `primary`, `morale`, `luck`, `mana_max` (GAM-HER-004); `h3_heroes::offered_level`,
+  `LevelUpView::levels` and `LevelUpOpened`'s `levels` (HER-LVL-005; not hashed: derived from the
+  skills). A new `GameSetup`/`HeroDetailsSetup` literal needs the fields.
 
 - 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane` with the
   user's consent; **for your review; one thing to keep in step**): `h3_map::pictures` (new module,

@@ -140,7 +140,7 @@ use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
 use crate::clock::{Chat, ChatLine, ClockArt, Warning};
-use crate::finds::{FindArt, Gain, Lists, pickup};
+use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
 use crate::layout::{AdventureLayout, DIRECTIONS};
 use crate::levels::{self, LevelArt};
@@ -2247,6 +2247,9 @@ pub struct Loop {
     /// the level-ups due (E24 M4 T6, the reviewer's R2-3: [`Found::levels`]).
     leveling: Option<usize>,
     due_levels: VecDeque<LevelBox>,
+    /// Play's status after a reply whose level-ups follow its gain (E24 M6 T3a, [`Gain::shown`]):
+    /// taken at the last level-up's close, not before their dialogs.
+    shown_due: Option<HeroShown>,
     /// A guards' battle's rest waiting for the winner's level-ups (E24 M5 T6e2, design §5.37,
     /// [`After::Rest`]): the battle and the answer that began it, its fight taken.
     rest: Option<(u32, Box<Answer>)>,
@@ -2870,6 +2873,7 @@ impl Loop {
             level_ups: Arc::new(start.level_ups.clone()),
             leveling: None,
             due_levels: VecDeque::new(),
+            shown_due: None,
             rest: None,
             boats: start.boats.clone(),
             water: Arc::clone(&start.water),
@@ -3231,11 +3235,14 @@ impl Loop {
     }
 
     /// The levels the engine opened after the level-up `asked` (E24 M5 T4b: the host played its
-    /// offer), shown after it; the question cleared.
-    pub fn add_level(&mut self, asked: &LevelAsked, next: &[LevelBox]) {
+    /// offer), shown after it, and since E24 M6 T3a the hero's status after it as the engine's
+    /// facts give it (`shown`, [`Hosted::shown`]); the question cleared.
+    pub fn add_level(&mut self, asked: &LevelAsked, next: &[LevelBox], shown: Option<HeroShown>) {
         if let Some(host) = &mut self.host {
             let key = (asked.hero, asked.level);
-            Arc::make_mut(host).levels.push((key, next.to_vec()));
+            let host = Arc::make_mut(host);
+            host.levels.push((key, next.to_vec()));
+            host.shown.extend(shown.map(|shown| (key, shown)));
         }
         self.level_asked = None;
     }
@@ -5245,12 +5252,18 @@ impl Loop {
         let Some(open) = due.pop_front() else {
             return Ok(Some(after));
         };
+        // Play's status after the reply that opened them (E24 M6 T3a), unless an answer's
+        // later.
+        let raised = Gain {
+            shown: self.shown_due.take(),
+            ..Gain::default()
+        };
         self.open_level(
             t,
             Leveling {
                 open,
                 rest: due,
-                raised: Gain::default(),
+                raised,
                 after,
                 hero: None,
             },
@@ -5303,6 +5316,11 @@ impl Loop {
             match host.leveled(hero, level) {
                 Some(next) => {
                     leveling.rest.extend(next.iter().cloned());
+                    // The engine's facts after the answer (E24 M6 T3a, MCL-Q65): the status the
+                    // last level-up's close shows.
+                    if let Some(shown) = host.shown_after(hero, level) {
+                        leveling.raised.shown = Some(shown);
+                    }
                     self.answers_taken += 1;
                 }
                 None => {
@@ -5322,7 +5340,9 @@ impl Loop {
         }
         let learned = chosen.and_then(|n| leveling.open.offers.get(n));
         let art = &self.rules.level_up;
-        if let Some(offer) = learned {
+        // The tables' Leadership and Luck a recording's and a record's alone: play takes the
+        // engine's facts after the answer (E24 M6 T3a, MCL-Q65: `raised.shown`).
+        if let Some(offer) = learned.filter(|_| self.host.is_none()) {
             if art.morale == Some(offer.skill) {
                 raised.morale = raised.morale.map(|m| m.saturating_add(1));
             }
@@ -5729,6 +5749,7 @@ impl Loop {
     fn visiting(&mut self, i: usize) {
         self.leveling = Some(i);
         self.due_levels.clear();
+        self.shown_due = None;
     }
 
     /// A key's step onto a pile or an artifact (E24 M4 T2a2 part B, design §5.3; recorded,
@@ -6658,7 +6679,10 @@ impl Loop {
     /// creatures (each the slot of its kind, else the first empty one; none with no room; since
     /// E24 M5 T4c play's slots as the record tells them, [`Gain::slotted`]), its spell points in
     /// the kingdom's list, the window shown drawn; since E24 M4 T2c its experience, which nothing
-    /// shows (its levels: [`Loop::levels_due`]).
+    /// shows (its levels: [`Loop::levels_due`]). Since E24 M6 T3a (MCL-Q65, *provisional*) play's
+    /// [`Gain::shown`] sets the hero's primary skills, morale and luck after the sums (the
+    /// engine's facts after the reply: an artifact's, a Leadership's), or with level-ups due after
+    /// the gain waits for the last one's close ([`Loop::shown_due`]).
     fn gain(&mut self, gain: Gain) {
         // A record's visit's level-ups due with its experience (E24 M4 T6, the reviewer's R2-3:
         // the record's, any hero's).
@@ -6692,7 +6716,14 @@ impl Loop {
         }
         let morale = gain.morale[usize::from(self.kingdom.date.day == 7)];
         let army = gain.army.iter().flatten().count() > 0 || gain.emptied != 0;
-        if gain.skills == [0; 4] && morale == 0 && gain.luck == 0 && !army {
+        let shown = match gain.shown {
+            Some(shown) if !self.due_levels.is_empty() => {
+                self.shown_due = Some(shown);
+                None
+            }
+            shown => shown,
+        };
+        if gain.skills == [0; 4] && morale == 0 && gain.luck == 0 && !army && shown.is_none() {
             return;
         }
         let raise = |hero: &mut HeroStatus| {
@@ -6701,6 +6732,11 @@ impl Loop {
             }
             hero.morale = hero.morale.saturating_add(morale).clamp(-3, 3);
             hero.luck = hero.luck.saturating_add(gain.luck).clamp(-3, 3);
+            if let Some(shown) = shown {
+                hero.skills = shown.skills;
+                hero.morale = shown.morale;
+                hero.luck = shown.luck;
+            }
             if gain.slotted {
                 // Play's: each slot's stack as the record tells it (E24 M5 T4c), an emptied one
                 // emptied (E24 M6 T1c2).

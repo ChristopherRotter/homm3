@@ -21,6 +21,22 @@ impl Payload {
         va
     }
 
+    fn shorts(&mut self, values: &[i16]) -> u32 {
+        let va = self.va();
+        for v in values {
+            self.bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        va
+    }
+
+    /// A NUL-terminated string.
+    fn text(&mut self, text: &str) -> u32 {
+        let va = self.va();
+        self.bytes.extend_from_slice(text.as_bytes());
+        self.bytes.push(0);
+        va
+    }
+
     /// A list: each entry's ids and −1, then −100.
     fn list(&mut self, entries: &[&[i32]]) -> u32 {
         let mut words = Vec::new();
@@ -79,6 +95,12 @@ fn fixture() -> Fixture {
         .map(|c| if c == 3 { 9 } else { 2 })
         .collect();
     let transformer_targets = p.ints(&targets);
+    let codes = [p.text("aa"), p.text("Bb")];
+    let puzzle_codes = p.ints(&codes.map(|va| i32::try_from(va).unwrap()));
+    let order: Vec<i16> = (0..48).chain((0..48).rev()).collect();
+    let puzzle_order = p.shorts(&order);
+    let positions: Vec<i16> = (0..96).chain((0..96).map(|i| 600 - i)).collect();
+    let puzzle_positions = p.shorts(&positions);
     let code = p.va();
     p.bytes.extend_from_slice(&[0x83, 0xF8, 30]);
     Fixture {
@@ -99,7 +121,25 @@ fn fixture() -> Fixture {
             },
             blacksmith_machines,
             transformer_targets,
+            puzzle_codes,
+            puzzle_order,
+            puzzle_positions,
         },
+    }
+}
+
+/// The fixture's puzzle of a faction: its code; the order 0 to 47, then reversed; the lefts 0 to
+/// 47 and the tops 48 to 95, then 600 less those.
+fn puzzle_of(f: usize) -> FactionPuzzle {
+    let at = |i: u16| if f == 0 { i } else { 600 - i };
+    FactionPuzzle {
+        code: String::from(["aa", "Bb"][f]),
+        order: if f == 0 {
+            (0..48).collect()
+        } else {
+            (0..48).rev().collect()
+        },
+        positions: (0..48).map(|i| [at(i), at(48 + i)]).collect(),
     }
 }
 
@@ -151,6 +191,7 @@ fn reads_the_town_tables_from_a_synthetic_image() {
                         none
                     ],
                     silo: vec![1, 0, 1, 0, 0, 0, 0],
+                    puzzle: puzzle_of(0),
                 },
                 FactionTowns {
                     buildings: vec![entry(7, &[]), entry(30, &[7])],
@@ -170,6 +211,7 @@ fn reads_the_town_tables_from_a_synthetic_image() {
                         none
                     ],
                     silo: vec![0, 0, 0, 0, 1, 0, 0],
+                    puzzle: puzzle_of(1),
                 },
             ],
             common_supersedes: vec![entry(1, &[0]), entry(37, &[30])],
@@ -248,6 +290,21 @@ fn malformed_values_are_refused() {
         set(t.garrison[0], 0, 101),
         out("neutral garrison chance", 101)
     );
+    // A puzzle's piece id outside 0 to 47 or negative, a negative position (E09 T77a).
+    let short = |va: u32, index: usize, v: i16| {
+        let mut b = f.bytes.clone();
+        let o = at(va) + 2 * index;
+        b[o..o + 2].copy_from_slice(&v.to_le_bytes());
+        read(&b, &t).unwrap_err()
+    };
+    assert_eq!(short(t.puzzle_order, 3, 48), out("puzzle order", 48));
+    assert_eq!(short(t.puzzle_order, 50, -1), out("puzzle order", 1));
+    assert_eq!(
+        short(t.puzzle_positions, 95, -2),
+        out("puzzle positions", 2)
+    );
+    // A code's address that maps nowhere.
+    assert_eq!(set(t.puzzle_codes, 1, 0x10), out("string address", 0x10));
     // The instruction: another opcode, a chance above 100.
     let mut b = f.bytes.clone();
     b[at(t.dwelling_2_chance.va)] = 0x3D;
@@ -322,6 +379,22 @@ fn malformed_lists_and_tables_are_refused() {
         },
         TownTables {
             supersede_lists: &[],
+            ..t
+        },
+        TownTables {
+            puzzle_codes: 0x10,
+            ..t
+        },
+        TownTables {
+            puzzle_codes: end - 4,
+            ..t
+        },
+        TownTables {
+            puzzle_order: 0x10,
+            ..t
+        },
+        TownTables {
+            puzzle_positions: end - 2,
             ..t
         },
         TownTables {

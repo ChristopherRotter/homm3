@@ -59,6 +59,7 @@ use h3_map::model::Pos;
 use h3_protocol::wire::game::{Moves, Pos as WirePos};
 use h3_ui::message::MessageBox;
 
+use crate::finds::HeroShown;
 use crate::live::{Arrow, Stack};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox};
@@ -140,6 +141,11 @@ pub struct Hosted {
     /// The level-ups answered (E24 M5 T4b): the levels the engine opened after each, by its hero
     /// (its place among the map's heroes) and level.
     pub levels: Vec<((usize, u8), Vec<LevelBox>)>,
+    /// The hero's status after each level-up answered (E24 M6 T3a, MCL-Q65, *provisional*): its
+    /// primary skills, morale and luck as the engine's facts give them after the answer, by the
+    /// hero and level as [`Hosted::levels`]; the status window takes them at the visit's last
+    /// level-up's close (a Leadership's morale, a Luck's luck: no client table in play).
+    pub shown: Vec<((usize, u8), HeroShown)>,
     /// Space's revisits given (E24 M5 T4b), by their stands: the find each tells (its place among
     /// the loop's finds), none where the engine refused it or it tells nothing.
     pub revisits: Vec<(Stand, Option<usize>)>,
@@ -267,6 +273,15 @@ impl Hosted {
             .iter()
             .find(|(key, _)| *key == (hero, level))
             .map(|(_, next)| next.as_slice())
+    }
+
+    /// Hero `hero`'s status after its level-up to `level` was answered (E24 M6 T3a), given.
+    #[must_use]
+    pub fn shown_after(&self, hero: usize, level: u8) -> Option<HeroShown> {
+        self.shown
+            .iter()
+            .find(|(key, _)| *key == (hero, level))
+            .map(|&(_, shown)| shown)
     }
 }
 

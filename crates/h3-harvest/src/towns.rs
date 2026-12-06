@@ -35,7 +35,14 @@
 //! `blacksmith_machine_creatures`, the creature's war machine artifact of the gap-fill's
 //! `[[artifacts.war_machines]]`, and the Stronghold's Ballista Yard's (the Castle's machine) from
 //! the gap-fill; the trades' parameters from the gap-fill; the Skeleton Transformer's two targets
-//! and each pack's `[town_transformer]` dragons from `skeleton_transformer_targets`.
+//! and each pack's `[town_transformer]` dragons from `skeleton_transformer_targets`. Since E09
+//! T66 (design §122): increment 7's roles and the Mystic Pond's parameters from the gap-fill,
+//! each building's `original_id`. Since E09 T77a (design §142): the roles `castle_gate`,
+//! `owner_morale` and `owner_luck` from the gap-fill; each record's `[town.puzzle]`, its order
+//! from `puzzle_piece_order` 0x681F64 and each piece's rectangle from `puzzle_piece_positions`
+//! 0x6818A4 (less the view's origin on the screen) with the size of its picture
+//! `puz%s%02d.pcx` (`puzzle_faction_codes` 0x681880's code); the puzzle's parameters from the
+//! gap-fill (the pieces the executable's table's).
 //!
 //! The files are compiled with `h3-pack-towns` on the harvested core files in every allowed
 //! combination before they are returned.
@@ -43,7 +50,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use h3_formats::exe::towns::{FactionTowns, HORDE_RECORDS, TOWN_CREATURES, TownData};
+use h3_formats::exe::towns::{
+    FactionTowns, HORDE_RECORDS, PUZZLE_PIECES, TOWN_CREATURES, TownData,
+};
 use h3_formats::text::TextTable;
 
 use crate::gapfill::{GapFill, TownSiege, Towns};
@@ -100,7 +109,7 @@ const LEVELS: u8 = 7;
 /// `Dwelling.txt`'s rows a faction.
 pub const DWELLING_ROWS: usize = 2 * LEVELS as usize;
 /// The role fields, in the order a building's record writes them (`h3-pack-towns`' table).
-const ROLES: [&str; 32] = [
+const ROLES: [&str; 35] = [
     "hall",
     "fort",
     "tavern",
@@ -133,6 +142,9 @@ const ROLES: [&str; 32] = [
     "pond",
     "cover",
     "necromancy",
+    "castle_gate",
+    "owner_morale",
+    "owner_luck",
 ];
 /// The packs' files, in load order, with their header's line.
 const PACKS: [(&str, &str); 3] = [
@@ -218,6 +230,8 @@ struct Ctx<'a> {
     guilds: Vec<heroes::SpellGuild>,
     /// The war machine artifacts' keys by their creature's id (E09 T56; the base pack's).
     machines: BTreeMap<u16, String>,
+    /// The puzzle pieces' pictures' width and height by lower-case name (E09 T77a).
+    pictures: &'a BTreeMap<String, [u16; 2]>,
     /// The secondary skills' keys in `SSTRAITS.TXT`'s order (E09 T56).
     skills: Vec<String>,
 }
@@ -398,6 +412,7 @@ pub fn harvest_towns(
         guilds,
         machines,
         skills,
+        pictures: &inputs.puzzle_pictures,
     };
     let mut texts: BTreeMap<&str, String> =
         PACKS.iter().map(|&(id, line)| (id, header(line))).collect();
@@ -406,6 +421,7 @@ pub fn harvest_towns(
     base.push_str(&params(&ctx)?);
     base.push_str(&trade_params(&ctx, &targets)?);
     base.push_str(&pond_params(&ctx)?);
+    base.push_str(&puzzle_params(&ctx));
     for (pack, text) in visions(&ctx)? {
         texts.entry(pack).or_default().push_str(&text);
     }
@@ -614,6 +630,72 @@ fn pond_params(ctx: &Ctx<'_>) -> Result<String, String> {
         resources.join(", "),
         p.amount[0],
         p.amount[1]
+    ))
+}
+
+/// A picture's width and height from its header (E09 T77a): the game's `.pcx` in an archive
+/// starts with its pixels' size, its width and its height (three `u32`), the pixels a byte each
+/// with a palette or three without; each side 1 to 65 535, the size one of the two.
+///
+/// # Errors
+/// A header too short or out of those bounds.
+pub fn picture_size(bytes: &[u8]) -> Result<[u16; 2], String> {
+    let header: Vec<u32> = bytes
+        .chunks_exact(4)
+        .take(3)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .collect();
+    let &[size, width, height] = header.as_slice() else {
+        return Err("a picture's header is short".into());
+    };
+    let pixels = u64::from(width) * u64::from(height);
+    match (u16::try_from(width), u16::try_from(height)) {
+        (Ok(w), Ok(h)) if w > 0 && h > 0 && [pixels, 3 * pixels].contains(&u64::from(size)) => {
+            Ok([w, h])
+        }
+        _ => Err(format!(
+            "a picture's header gives {width} x {height} with {size} bytes"
+        )),
+    }
+}
+
+/// The puzzle's `[town_params]` line (E09 T77a, design §142): the executable's pieces, the
+/// gap-fill's tile, view and Grail.
+fn puzzle_params(ctx: &Ctx<'_>) -> String {
+    let p = &ctx.spec.puzzle;
+    format!(
+        "puzzle = {{ pieces = {PUZZLE_PIECES}, tile = {}, view = [{}, {}], grail = [{}, {}] }}\n",
+        p.tile, p.view[0], p.view[1], p.grail[0], p.grail[1]
+    )
+}
+
+/// A record's puzzle (E09 T77a, design §142): `[town.puzzle]` with the executable's order and
+/// each piece's rectangle, its position less the gap-fill's view origin and its picture's size.
+fn puzzle(ctx: &Ctx<'_>, t: &FactionTowns) -> Result<String, String> {
+    let z = &t.puzzle;
+    let origin = ctx.spec.puzzle.origin;
+    let pieces = z
+        .positions
+        .iter()
+        .enumerate()
+        .map(|(p, &[x, y])| {
+            let name = format!("puz{}{p:02}.pcx", z.code.to_ascii_lowercase());
+            let [width, height] = *ctx
+                .pictures
+                .get(&name)
+                .ok_or_else(|| format!("no picture {name}"))?;
+            match (x.checked_sub(origin[0]), y.checked_sub(origin[1])) {
+                (Some(x), Some(y)) => Ok(format!("[{x}, {y}, {width}, {height}]")),
+                _ => Err(format!("piece {p} lies above or left of the view")),
+            }
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let order: Vec<String> = z.order.iter().map(u8::to_string).collect();
+    let rows: Vec<String> = pieces.chunks(4).map(|row| row.join(", ")).collect();
+    Ok(format!(
+        "\n  [town.puzzle]\n  order = [{}]\n  pieces = [\n    {},\n  ]\n",
+        order.join(", "),
+        rows.join(",\n    ")
     ))
 }
 
@@ -1042,6 +1124,7 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
     }
     out.push_str(&tavern(ctx, f, pack)?);
     out.push_str(&guild(ctx, f, pack)?);
+    out.push_str(&puzzle(ctx, t).map_err(err)?);
     // The buildings, by id.
     let key = |id: &u8| quote(&buildings[id].key);
     let mut given: BTreeSet<u8> = BTreeSet::new();

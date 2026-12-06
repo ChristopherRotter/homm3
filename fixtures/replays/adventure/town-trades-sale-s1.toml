@@ -9,14 +9,14 @@ commands = [
     "0 end-turn",
 ]
 checkpoints = [
-    "0x41212828bc59d0c6",
-    "0x51117b95b9a78bf9",
-    "0x6a3ebc2bec34d6bb",
-    "0xd74bbb3bd035f125",
-    "0xda150251ce993dea",
-    "0xbd2922d05175d44c",
-    "0x8e71598afb0d0e12",
-    "0x39dc2863bb2b3357",
+    "0x34bde5c87f77ca79",
+    "0xf512fdaa0958ab9a",
+    "0x174f966ca551fbd4",
+    "0xa47135ed4f656394",
+    "0x4d2be467891ee061",
+    "0x39a8fed35dbd5129",
+    "0x65d7a13bb14d77bf",
+    "0x2b102d6a335c7fca",
 ]
 
 [replay]
@@ -41,23 +41,23 @@ packs = [
 profile = "base:faithful"
 ruleset_hash = "0xd9bdf146153776a6"
 adventure_ruleset_hash = "0xe6ece335094a261c"
-town_ruleset_hash = "0x6aa94436113460aa"
+town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-trades-36.h3m"
 hash = "0x5e02d020056aa8d3"
-import_version = 32
+import_version = 33
 
 [result]
 day = 1
-final_hash = "0x39dc2863bb2b3357"
+final_hash = "0x2b102d6a335c7fca"
 
 [[players]]
 colour = 0

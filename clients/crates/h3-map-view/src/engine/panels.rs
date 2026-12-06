@@ -5,13 +5,16 @@
 //!
 //! - **The heroes** are the viewer's on the map, in their types' order: the original's new game
 //!   lists a player's heroes so (every capture's, `hero_list`), the later hires appended (M4 T4).
-//!   Each one's portrait the map's (its file's hero at its tile) or its type's, its points and
-//!   mana the view's. The first selected, else the first town (the original's start).
-//! - **Not in the record** (MCL-Q36, the engine lanes' inboxes): a hero's morale and luck as the
-//!   status window shows them (`H3Hero::GetMoraleBonus` 0x4E39B0, `GetLuckBonus` 0x4E36C0), shown
-//!   0. No rule is copied into the client for them (the user, 2026-11-19). Whether a hero can
-//!   still move (`hero_can_move` 0x4E5F30) is its points left: the engine drops a step's points
-//!   below the cheapest step to 0 as the original does (E24 M5 T9b, design §5.42).
+//!   Each one's portrait its look's (since E24 M6 T3a, MCL-Q61: the view's `hero_looks`) or its
+//!   type's, its points and mana the view's. The first selected, else the first town (the
+//!   original's start).
+//! - **The status window's facts** (since E24 M6 T3a, MCL-Q65, MCL-Q36): a hero's primary skills
+//!   with its artifacts', its morale and luck (`H3Hero::GetMoraleBonus` 0x4E39B0, `GetLuckBonus`
+//!   0x4E36C0) as the engine's facts give them to the owner (`HeroInfo::facts`), held to −3..3 as
+//!   drawn; no rule copied into the client (the user, 2026-11-19). Its name and portrait the
+//!   view's looks' (MCL-Q61, `GameObservation::hero_looks`). Whether a hero can still move
+//!   (`hero_can_move` 0x4E5F30) is its points left: the engine drops a step's points below the
+//!   cheapest step to 0 as the original does (E24 M5 T9b, design §5.42).
 //! - **The towns** are the viewer's in the view's order (one a player in the comparisons so far:
 //!   a shipped map's with several, T3b2's). A town's name the map's own, else its faction's first
 //!   (the client's: the engine draws none, as the original's new game does); the status window's
@@ -29,13 +32,13 @@ use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
 use h3_map::RawMap;
-use h3_map::model::{Body, HeroBody};
-use h3_protocol::wire::game::{ArmyStack, GameObservation, HeroInfo, MapHero, Town};
+use h3_protocol::wire::game::{ArmyStack, GameObservation, HeroInfo, HeroLooks, MapHero, Town};
 use toml::{Table, Value};
 
 use super::{Creatures, int, row};
 use crate::art::MapArt;
-use crate::live::{HERO_CLASS, TOWN_CLASS};
+use crate::finds::HeroShown;
+use crate::live::TOWN_CLASS;
 use crate::picks::town_name;
 
 /// A random town's class: its template's entrance is a town's.
@@ -86,9 +89,10 @@ pub(super) fn insert(
         .collect();
     heroes.sort_by_key(|&(i, hero, info)| (listed(observation, hero.id), info.hero_type, i));
     let towns = viewer_towns(observation);
+    let looks = &observation.hero_looks;
     let hero_status: Vec<Table> = heroes
         .iter()
-        .map(|&(_, hero, info)| hero_status(hero, info, art, creatures))
+        .map(|&(_, hero, info)| hero_status(hero, info, looks, creatures))
         .collect();
     let town_status: Vec<Table> = towns
         .iter()
@@ -106,7 +110,7 @@ pub(super) fn insert(
                 // points below the cheapest step to 0 (ADV-MOV-006) the original's (0x481182),
                 // so these are `hero_can_move`'s (E24 M5 T9b, design §5.42).
                 i64::from(points > 0),
-                portrait(raw, art, hero, info),
+                portrait(looks, info),
                 i64::from(points),
                 i64::from(mana),
             ])
@@ -226,27 +230,12 @@ pub(super) fn viewer_towns(observation: &GameObservation) -> Vec<&Town> {
         .collect()
 }
 
-/// The map file's hero (its body) standing on `hero`'s tile.
-fn file_hero<'a>(raw: &'a RawMap, art: &MapArt, hero: &MapHero) -> Option<&'a HeroBody> {
-    let p = hero.pos;
-    let on = |i: usize| {
-        objects::template(art, i).is_some_and(|t| t.class == HERO_CLASS)
-            && art.objects.get(i).is_some_and(|o| o.anchor.z == p.level)
-            && objects::entrance(art, i) == Some((i32::from(p.x), i32::from(p.y)))
-    };
-    raw.objects
-        .iter()
-        .enumerate()
-        .find_map(|(i, o)| match &o.body {
-            Body::Hero(body) if on(i) => Some(&**body),
-            _ => None,
-        })
-}
-
-/// A hero's portrait: its file's own, else its type's.
-fn portrait(raw: &RawMap, art: &MapArt, hero: &MapHero, info: &HeroInfo) -> i64 {
-    file_hero(raw, art, hero)
-        .and_then(|body| body.portrait)
+/// A hero's portrait: its own as the view's looks give it (E24 M6 T3a, MCL-Q61: the map's body's
+/// over a disposed hero's, GAM-HER-006), else its type's.
+fn portrait(looks: &HeroLooks, info: &HeroInfo) -> i64 {
+    looks
+        .of(info.id, info.hero_type)
+        .portrait
         .map_or_else(|| i64::from(info.hero_type), i64::from)
 }
 
@@ -268,22 +257,34 @@ fn army(stacks: &[ArmyStack], creatures: &Creatures) -> Value {
     )
 }
 
-/// A hero's status window (`live::HeroStatus`): its type, whether the map names it, its base
-/// primary skills, its army (by `creatures`' numbers); its morale and luck 0 (MCL-Q36).
-fn hero_status(hero: &MapHero, info: &HeroInfo, art: &MapArt, creatures: &Creatures) -> Table {
+/// A hero's status window (`live::HeroStatus`): its type, whether the view's looks name it (E24
+/// M6 T3a, MCL-Q61), its army (by `creatures`' numbers), and since E24 M6 T3a (MCL-Q65, MCL-Q36)
+/// its primary skills, morale and luck as the engine's facts give them (`HeroFacts`: the skills
+/// with its artifacts', the morale and luck held to −3..3 as the window draws them). A hero the
+/// view holds no facts of (one hired or freed since the view's snapshot, `MCL-STUB-100`): its
+/// base skills, morale and luck 0.
+fn hero_status(hero: &MapHero, info: &HeroInfo, looks: &HeroLooks, creatures: &Creatures) -> Table {
     let mut t = Table::new();
     t.insert("kind".into(), Value::Integer(HERO));
     t.insert("hero".into(), Value::Integer(i64::from(info.hero_type)));
-    let own_name = u8::try_from(info.hero_type).is_ok_and(|h| art.hero_names.contains_key(&h));
+    let own_name = looks.of(info.id, info.hero_type).name.is_some();
     t.insert("own_name".into(), Value::Integer(i64::from(own_name)));
-    let skills = info
-        .details
-        .as_ref()
-        .map_or([0; 4], |d| d.primary.map(i64::from));
+    let (skills, morale, luck) = match (&info.facts, &info.details) {
+        (Some(facts), _) => {
+            let shown = HeroShown::of(facts);
+            (shown.skills.map(i64::from), shown.morale, shown.luck)
+        }
+        (None, details) => (
+            details
+                .as_ref()
+                .map_or([0; 4], |d| d.primary.map(i64::from)),
+            0,
+            0,
+        ),
+    };
     t.insert("skills".into(), row(&skills));
-    // stub: MCL-Q36 (a hero's morale and luck as the status window shows them)
-    t.insert("morale".into(), Value::Integer(0));
-    t.insert("luck".into(), Value::Integer(0));
+    t.insert("morale".into(), Value::Integer(i64::from(morale)));
+    t.insert("luck".into(), Value::Integer(i64::from(luck)));
     let stacks = hero.own.as_ref().map_or(&[][..], |o| &o.army);
     t.insert("army".into(), army(stacks, creatures));
     t
@@ -391,9 +392,10 @@ fn realm(observation: &GameObservation, raw: &RawMap, towns: &[&Town]) -> Table 
 
 /// What differs between the panels' keys of two live parts' tables (`ours` the engine's start,
 /// `theirs` a capture's), appended to `found`: the kingdom key by key, the status window and the
-/// kingdom's window (a town's buildings by the hall and fort its window draws; a hero's morale
-/// and luck named with MCL-Q36), and, when `theirs` holds one, what choosing each hero and town
-/// shows (a hero by its tile, its status and path; a town by its tile and status).
+/// kingdom's window (a town's buildings by the hall and fort its window draws; since E24 M6 T3a a
+/// hero's morale and luck the engine's facts', no longer named with MCL-Q36), and, when `theirs`
+/// holds one, what choosing each hero and town shows (a hero by its tile, its status and path; a
+/// town by its tile and status).
 pub(super) fn differences(ours: &Table, theirs: &Table, found: &mut Vec<String>) {
     let kingdom = |t: &Table| t.get("kingdom").and_then(Value::as_table).cloned();
     match (kingdom(ours), kingdom(theirs)) {
@@ -502,12 +504,7 @@ fn status_differences(
             x == y
         };
         if !same {
-            let gap = if key == "morale" || key == "luck" {
-                " (MCL-Q36: the record has none)"
-            } else {
-                ""
-            };
-            found.push(format!("`{name}.{key}` differs{gap}"));
+            found.push(format!("`{name}.{key}` differs"));
         }
     }
 }

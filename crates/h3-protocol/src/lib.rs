@@ -412,7 +412,14 @@ pub mod wire;
 /// the viewer's count), the file's objects told (`ObjectPicture`: a typed one's by its type and
 /// anchor, scenery's alone); a session gives them when its host gave it the map's
 /// (`session::game::MapPictures`, `GameSession::pictured`).
-pub const PROTOCOL_VERSION: u32 = 113;
+/// v114 (E24 M6 T3a, the map-client sub-lane's, `cross-lane`; MCL-Q61, Q65, Q66): the heroes'
+/// looks the map gives, `wire::game::GameObservation::hero_looks` (`HeroLooks`: the disposed
+/// heroes' names and portraits by type, each placed hero's and prisoner's own by id; public, the
+/// same in every observation, a fold keeps it; GAM-HER-006); an own hero's `HeroFacts::primary`
+/// (with its artifacts'), `morale`, `luck` (its own, unclamped) and `mana_max` (GAM-HER-004); each
+/// level-up offer's level, `LevelUp::levels` and `GameEvent::LevelUpOpened`'s `levels`
+/// (HER-LVL-005).
+pub const PROTOCOL_VERSION: u32 = 114;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

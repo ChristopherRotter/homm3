@@ -47,6 +47,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_map::model::Rewards;
+use h3_protocol::wire::game::HeroFacts;
 use h3_ui::text::{Args, Catalogue};
 use serde::Deserialize;
 
@@ -98,8 +99,10 @@ pub struct FindArt {
     /// T2b2 part A2, `crate::asks::Fade`).
     pub killfade: String,
     /// The artifacts' primary skills, each `[artifact, attack, defense, power, knowledge]` (the
-    /// packs' `primary_skills` effects; *provisional*: the engine's in time, an artifact picked
-    /// up taken as worn): what the hero's window shows at a pickup's end.
+    /// packs' `primary_skills` effects; an artifact picked up taken as worn): what the hero's
+    /// window shows at a pickup's end in the test tooling alone (a situation's find, `Ask::of`,
+    /// a record played without a host). Play takes the engine's facts after the pickup instead
+    /// (E24 M6 T3a, MCL-Q65: [`Gain::shown`]).
     pub artifact_skills: Vec<[i32; 5]>,
     /// Each resource's mine's daily income, in the resource bar's order (`mine_daily_income`
     /// 0x678288: 2, 1, 2, 1, 1, 1, 1 000; E24 M4 T2d1): a mine's box shows it as its picture's
@@ -643,6 +646,39 @@ pub struct Gain {
     /// record's `StackChanged` with no stack; play's army dialog's moves, the hero's army as the
     /// engine projects it after its close).
     pub emptied: u8,
+    /// Play's (E24 M6 T3a, MCL-Q65; *provisional*): the hero's primary skills, morale and luck as
+    /// the engine's facts give them after the reply that told this gain (the host's
+    /// `HeroFacts`, `MCL-STUB-100`: no event carries them), which the status window takes in
+    /// place of its own sums once the reply's gains and level-ups are shown
+    /// (`crate::timeline::Loop`); none: a record's or a recording's, whose sums stand.
+    pub shown: Option<HeroShown>,
+}
+
+/// A hero's primary skills, morale and luck as its status window draws them (E24 M6 T3a,
+/// MCL-Q65): play's, from the engine's facts ([`HeroShown::of`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HeroShown {
+    /// Attack, defense, power and knowledge.
+    pub skills: [i8; 4],
+    /// The morale, −3 to 3.
+    pub morale: i8,
+    /// The luck, −3 to 3.
+    pub luck: i8,
+}
+
+impl HeroShown {
+    /// The window's of a hero's facts (`HeroFacts`: its primary skills with its artifacts', its
+    /// own morale and luck unclamped): the skills as stored (a byte past 127 held there), the
+    /// morale and luck held to −3..3 as the status window and the hero screen draw them
+    /// (`H3Hero::GetMoraleBonus` 0x4E39B0, `GetLuckBonus` 0x4E36C0's clamp).
+    #[must_use]
+    pub fn of(facts: &HeroFacts) -> Self {
+        Self {
+            skills: facts.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX)),
+            morale: facts.morale.clamp(-3, 3),
+            luck: facts.luck.clamp(-3, 3),
+        }
+    }
 }
 
 /// A box's text and pictures (type and subtype each).
