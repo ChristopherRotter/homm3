@@ -1078,7 +1078,11 @@ fn the_harvested_flags_of_e09_increment_8() {
     ] {
         for (profile, on) in [("base:faithful", true), ("base:strict-fixed", false)] {
             let r = compile(packs, profile).unwrap();
-            assert_eq!(r.quirks().is_enabled(CASTLE_GATE_ANY_VISITOR), on, "{profile}");
+            assert_eq!(
+                r.quirks().is_enabled(CASTLE_GATE_ANY_VISITOR),
+                on,
+                "{profile}"
+            );
             let grail = r.grail_artifact().unwrap();
             assert_eq!(grail.index(), 2);
             assert_eq!(r.artifact_by_key("base:the_grail"), Some(grail));
