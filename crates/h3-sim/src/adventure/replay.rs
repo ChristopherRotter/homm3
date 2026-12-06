@@ -347,8 +347,8 @@ impl fmt::Display for ReplayError {
             // E12 T3 (E27 M4 T6's point 2): the map and the players' choices are no header
             // fields, so each has a wording of its own.
             Self::Incompatible("players") => f.write_str(
-                "the replay's players do not fit the map: a colour the map has no player of, \
-                 or one chosen twice",
+                "replay choices mismatch: players (a colour the map has no player of, or one \
+                 chosen twice)",
             ),
             Self::Incompatible(field @ ("map.hash" | "map.import_version")) => {
                 write!(f, "replay map mismatch: {field}")
@@ -817,8 +817,8 @@ mod tests {
         );
         assert_eq!(
             text("players"),
-            "the replay's players do not fit the map: a colour the map has no player of, or \
-             one chosen twice"
+            "replay choices mismatch: players (a colour the map has no player of, or one chosen \
+             twice)"
         );
     }
 }

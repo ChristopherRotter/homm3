@@ -97,7 +97,8 @@ checkpoint, the final hash, the final day); `verify` checks the header, the map,
 players' choices, then plays (its order unchanged). The model's own tests are inline in
 `replay.rs` (the adventure lane's; `tests.rs` beside it is the ai lane's), with their own small
 game on the duel map. (2) `ReplayError::Incompatible`'s wording: `map.hash` and
-`map.import_version` print "replay map mismatch: …", `players` its own sentence; the header's
+`map.import_version` print "replay map mismatch: …", `players` "replay choices mismatch: players
+(…)" (the client's save test reads "mismatch: players": CI's first run caught a sentence without it); the header's
 fields keep "replay header mismatch". The server's `record` test expected the old text for the map
 twice: updated with the user's consent (`cross-lane`), the server lane told. (3) `h3-files`' two
 "format v4" doc comments now name no version (the module's docs hold the history). The client

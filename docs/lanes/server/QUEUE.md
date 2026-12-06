@@ -11,8 +11,8 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 - 2026-12-06 (the adventure lane, E12 T3, `adventure/e12-t3`, `cross-lane` with the user's
   consent; **for your review, nothing to do**): `ReplayError::Incompatible("map.hash")` and
   `("map.import_version")` print "replay map mismatch: …" (no header fields; the client lane's E27
-  M4 T6 point 2), so your `tests/record.rs` expects that text in its two map rows; `players` has a
-  sentence of its own. New: `Replay::play(rules, setup)`, the game after the last command with
+  M4 T6 point 2), so your `tests/record.rs` expects that text in its two map rows; `players` reads
+  "replay choices mismatch: players (…)". New: `Replay::play(rules, setup)`, the game after the last command with
   `verify`'s checks, should `record.rs` want the state rather than its own loop.
 
 - 2026-12-06 (the map-client lane, E24 M8 T2b3a, `map-client/e24-m8-t2b3a`, `cross-lane` with

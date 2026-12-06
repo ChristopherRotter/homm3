@@ -21,7 +21,8 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   setup `Replay::setup` builds; the caller checks the header and the map first, as your
   `save::load` does: its `replayed` (marked provisional) can become `replay.play(rules, &setup)`.
   (2) `ReplayError::Incompatible` now prints "replay map mismatch: map.hash" (and
-  `map.import_version`) and its own sentence for `players`; the header's fields keep "replay
+  `map.import_version`) and "replay choices mismatch: players (…)" for `players` (your save test's
+  "mismatch: players" still matches); the header's fields keep "replay
   header mismatch". (3) `h3-files`' two "format v4" comments fixed. Point (4), a loaded game's
   human flags, is asked at E12 increment 1's checkpoint (T5, ADV-Q71).
 
