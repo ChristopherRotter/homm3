@@ -98,7 +98,7 @@ looks from the totals), and the looks as **a public table in the observation** (
 hash v47, map import v33; the adventure replays re-recorded; play reads them, the client's tables
 gone).
 
-#### E24 M6 T3b — the screen drawn and recorded as it opens (cut by the user at its start, 2026-12-06: T3b1, T3b2)
+#### E24 M6 T3b — the screen drawn and recorded as it opens (cut by the user at its start, 2026-12-06: T3b1, T3b2; T3b3 added by the user's answer to MCL-Q204)
 
 The user's choice at T3b's start: the still first (every item as the screen opens), then the
 mouse. The reading (`hero_screen_create` 0x4DE710, `hero_screen_refresh` 0x4E1A50 whole): design
@@ -109,21 +109,35 @@ mouse. The reading (`hero_screen_create` 0x4DE710, `hero_screen_refresh` 0x4E1A5
 **Done** 2026-12-06 (the log's "M6 T3b1": nine recordings exact, the situations giving the
 Catapult and the experience; MCL-Q204, the engine's heroes lack the Catapult).
 
-##### E24 M6 T3b2 — the screen's mouse: the status line and the boxes
+##### E24 M6 T3b2 — the screen's mouse (cut by the user at its start, 2026-12-06: T3b2a, T3b2b)
 
-- **Scope:** `hero_screen_proc` 0x4DD2D0's hover (the status line's text over each item:
-  `HeroScrn.txt`'s records, "View %s Info", "Select %s", "Exit Hero Screen", the formation's and
-  Tactics' texts, the kingdom's heroes, an empty slot; over nothing) and its presses that show a
-  box without changing the hero: a primary skill's, the specialty's, the experience's, the spell
-  points', morale's and luck's (with their reasons: `HeroFacts::morale_luck`, v108, as the
-  creature dialog's), a secondary skill's, a worn or carried artifact's description, the army's
-  creature dialog held by the right button (T1b1's); read, recorded (`h3map.py hero` with inputs,
-  as `army`'s) and compared. `HeroScrn.txt` is a new table: as a family (as T3b1's `hero-screen`
-  over JKTEXT) the client lane's pinned list stays as it is (TRAPS, "A new table in the common
-  catalogue").
+The user's choice at T3b2's start: the status line first, then the boxes.
+
+###### E24 M6 T3b2a — the status line
+
+**Done** 2026-12-06 (the log's "M6 T3b2a": `hero_screen_hover` 0x4DB660 read whole, design §6.7;
+`hero::hint` and `hero::Open`, keys `map.hero.hint.*` over HEROSCRN, `cross-lane` by one word in
+the client lane's test with the user's consent; thirty-one recordings exact).
+
+###### E24 M6 T3b2b — the boxes
+
+- **Scope:** `hero_screen_proc` 0x4DD2D0's presses that show a box without changing the hero: a
+  primary skill's, the specialty's, the experience's, the spell points', morale's and luck's
+  (with their reasons: `HeroFacts::morale_luck`, v108, as the creature dialog's), a secondary
+  skill's, a worn or carried artifact's description, the buttons' right-press texts
+  (HeroScrn.txt's 28 to 32, not read yet), the army's creature dialog held by the right button
+  (T1b1's); read, recorded (`h3map.py hero` with presses beside T3b2a's `hover`) and compared.
 - **Acceptance:** its recordings exact; no client table for a fact it shows.
-- **Depends on:** T3b1. **Status:** next (MCL-Q204 (a), the engine's Catapult, may come first:
-  the user's choice).
+- **Depends on:** T3b2a. **Status:** next.
+
+##### E24 M6 T3b3 — every hero's Catapult in the engine (MCL-Q204 (a); the user, 2026-12-06)
+
+- **Scope:** the engine gives every new hero the Catapult at its position (GAM-HER-001 amended,
+  the adventure lane's: `cross-lane` from this sub-lane with the user's consent, as T3a's facts),
+  a state hash bump, the replays re-recorded (`homm3-rerecord-replays`); the hero situations' `[16,
+  3]` then left out.
+- **Acceptance:** the hero screen's recordings exact without the situations' Catapult.
+- **Depends on:** T3b2b. **Status:** waiting (the user's choice: a task of its own before T3c).
 
 #### E24 M6 T3c — the screen's actions and the screen in play
 
@@ -132,7 +146,7 @@ Catapult and the experience; MCL-Q204, the engine's heroes lack the Catapult).
   hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
   start.
 - **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
-- **Depends on:** T3b2. **Status:** waiting.
+- **Depends on:** T3b3. **Status:** waiting.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 

@@ -14,6 +14,12 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3b2a, `map-client/e24-m6-t3b2a`, `cross-lane` with the
+  user's consent; **for your review, nothing to do**): one word in your `h3-battle-client`'s
+  `text::tests::the_committed_catalogue_parses`: `HEROSCRN` joins the pinned tables (the map
+  viewer's hero screen status texts, the common catalogue's keys `map.hero.hint.*`), as TCOMMAND
+  did at E24 M6 T1c1. The battle client loads the keys with the rest; nothing of yours shows them.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
   user's consent; **for your review, nothing to do**): protocol v114's
   `GameObservation::hero_looks` (the heroes' own names and portraits, public) and

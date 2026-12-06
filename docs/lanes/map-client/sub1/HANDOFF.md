@@ -15,10 +15,11 @@ lane HANDOFF's (three sessions).
   #1463, T2b #1470). **T3** (the hero screen) cut by the user 2026-12-06 into T3a (the facts,
   whole; the looks a public table), T3b (the screen drawn), T3c (its actions, in play): **T3a
   done** (#1483, protocol v114, game state hash v47, map import v33). **T3b** cut by the user
-  2026-12-06 into T3b1 (the still) and T3b2 (the mouse): **T3b1 done** 2026-12-06 (nine
-  recordings exact; MCL-Q204, the engine's heroes lack the Catapult: the situations give it).
-  **Next: T3b2** (the queue's entry; Wine and the originals staged as T3b1's), or MCL-Q204 (a)
-  first if the user takes it (the engine's Catapult, `cross-lane`).
+  2026-12-06 into T3b1 (the still) and T3b2 (the mouse): **T3b1 done** (#1489). **T3b2** cut by
+  the user into T3b2a (the status line) and T3b2b (the boxes): **T3b2a done** 2026-12-06
+  (thirty-one recordings exact; HEROSCRN's keys `cross-lane` by one word in the client lane's
+  test). MCL-Q204 answered (a): **T3b3**, the engine's Catapult, a task of its own after T3b2b
+  and before T3c. **Next: T3b2b** (the queue's entry; Wine and the originals staged as T3b1's).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -27,9 +28,16 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1489** (T3b1, `map-client/e24-m6-t3b1`): watch it until it merges.
+- **Open pull requests:** **#1496** (T3b2a, `map-client/e24-m6-t3b2a`, `cross-lane`): watch it
+  until it merges.
 
 ## Recent sessions
+
+- **2026-12-06, M6 T3b2a** (the PC's originals staged first; CI's fingerprint on `master` for the
+  setup's baseline; Wine set up, a ballast for the disk check). T3b2 cut with the user (the
+  status line, then the boxes), MCL-Q204 answered (a, T3b3 before T3c), HEROSCRN's keys consented
+  `cross-lane`. Read `hero_screen_hover` whole; built `hero::hint` and `hero::Open`, the harness's
+  hover inputs; thirty-one recordings exact after the Tactics flag was kept apart from the skill.
 
 - **2026-12-06, M6 T3b1** (the PC's originals staged first; CI's fingerprint on `master` for the
   setup's baseline; Wine set up, a ballast sized once the builds had moved the free space). T3b
@@ -45,10 +53,3 @@ lane HANDOFF's (three sessions).
   re-recorded, the server's pinned hashes; a worker switched play to them (the client's tables
   kept for the tooling alone); `engine-start-*` exact, four battle sequences captured again
   (MCL-Q36's pixels gone); `master` merged (protocol v113 taken by #1478: ours v114).
-
-- **2026-12-05, M6 T2b** (the PC's originals staged first, the setup's baseline green; Wine set
-  up). T2b taken whole (the user's choice). Read the purchase and `creature_type_dialog_create`;
-  built the dialog's answers as the engine's with its children (`h3_map_view::recruit::Open`), the
-  hire questions in play and the dialog hosted (`recruit_play`), the harness's `closed`, `camp`,
-  windows over the dialog; twenty-one recordings exact (the ally's after its situation got an
-  enemy: TRAPS); played in the window on the three sources. PR #1470.

@@ -76,6 +76,8 @@ fn catalogue() -> Catalogue {
         ("secondary-skill", 28),
         ("skill-level", 3),
         ("hero-screen", 9),
+        ("primary-skill", 4),
+        ("artifact", 145),
     ] {
         let mut entries = String::new();
         for n in 0..count {
@@ -84,16 +86,39 @@ fn catalogue() -> Catalogue {
         }
         write!(families, r#""{family}": {{ {entries} }}, "#).unwrap();
     }
+    let mut creatures = String::new();
+    for n in 0..150 {
+        let comma = if n == 0 { "" } else { ", " };
+        write!(
+            creatures,
+            r#"{comma}"{n}_one": "one {n}", "{n}_other": "many {n}""#
+        )
+        .unwrap();
+    }
     let json = format!(
-        r#"{{ {families}
+        r#"{{ {families} "creature": {{ {creatures} }},
         "map": {{ "hero": {{ "level": "level {{{{level}}}} {{{{class}}}}",
                             "number": "{{{{number}}}}",
-                            "mana": "{{{{mana}}}}/{{{{most}}}}" }} }} }}"#
+                            "mana": "{{{{mana}}}}/{{{{most}}}}",
+                            "creatures": "creatures",
+                            "hint": {HINTS} }} }} }}"#
     );
     Catalogue {
         packs: vec![Pack::from_json("en", &json).unwrap()],
     }
 }
+
+/// The status line's messages, each naming itself.
+const HINTS: &str = r#"{ "quests": "quests", "primary": "primary {{skill}}",
+    "morale_good": "morale good", "morale_neutral": "morale neutral", "morale_bad": "morale bad",
+    "luck_good": "luck good", "luck_neutral": "luck neutral", "luck_bad": "luck bad",
+    "experience": "experience", "select": "select {{creature}}", "empty": "empty",
+    "spells": "spells", "artifact": "artifact {{artifact}}",
+    "dismiss": "dismiss {{hero}} the {{class}}", "exit": "exit",
+    "skill": "skill {{level}} {{skill}}", "mana": "mana", "split": "split {{creature}}",
+    "formation_loose": "loose", "formation_tight": "tight",
+    "tactics_on": "tactics on", "tactics_off": "tactics off", "specialty": "specialty",
+    "portrait": "{{hero}} the {{class}}" }"#;
 
 fn game() -> (GameObservation, GameManifest) {
     let rules = rules();
@@ -175,6 +200,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     assert_eq!(shown.hero, ranger);
     assert_eq!(shown.owner, 0);
     assert_eq!(shown.name, format!("hero {ty}"));
+    assert_eq!(shown.class, format!("hero-class {class}"));
     assert_eq!(shown.level, format!("level 1 hero-class {class}"));
     assert_eq!(shown.portrait, format!("large {ty}"));
     // The Knight (type 0) is listed first at a new game: the types' order.
@@ -211,14 +237,19 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     assert_eq!(shown.army[0], Some((0, 12)));
     assert_eq!(shown.army[1], Some((2, 1)));
     assert_eq!(shown.army[2], None);
+    // Each stack's singular name, whatever its count.
+    assert_eq!(shown.names[0].as_deref(), Some("one 0"));
+    assert_eq!(shown.names[1].as_deref(), Some("one 2"));
+    assert_eq!(shown.names[2], None);
     // The helm at the head (0), the Catapult at the fourth machine's position (16).
     assert_eq!(shown.worn[0], Some(19));
     assert_eq!(shown.worn[16], Some(3));
     assert_eq!(shown.worn.iter().flatten().count(), 2);
+    assert_eq!(shown.artifacts, shown.worn);
     assert_eq!(shown.backpack, [7, 13, 19, 25, 31]);
     assert!(shown.more);
     assert!(shown.tight);
-    assert!(shown.tactics.is_some());
+    assert!(shown.knows_tactics && shown.tactics);
     assert!(shown.dismiss);
     // Its own name and portrait as the view's looks give them (GAM-HER-006).
     let mut looked = view.clone();
@@ -237,7 +268,11 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     assert_eq!(own.list[1], "small 3");
     // The Knight: no Tactics, the loose formation, the backpack's arrows off, first in the list.
     let first = screen_of(&view, &manifest, knight).unwrap();
-    assert_eq!((first.place, first.tactics, first.tight), (0, None, false));
+    // Its flag on all the same (a new hero's).
+    assert_eq!(
+        (first.place, first.knows_tactics, first.tactics, first.tight),
+        (0, false, true, false)
+    );
     assert!(!first.more);
 }
 
@@ -275,7 +310,10 @@ fn a_worn_combination_locks_the_highest_empty_positions_of_its_parts_slots() {
     assert_eq!(shown.worn[0], Some(19));
     for p in [2, 4, 5, 8] {
         assert_eq!(shown.worn[p], Some(lock), "position {p}");
+        // A locked position holds no artifact.
+        assert_eq!(shown.artifacts[p], None, "position {p}");
     }
+    assert_eq!(shown.artifacts[3], Some(u32::from(alliance)));
     // The rings, the misc positions and the other machines stay empty.
     for p in [1, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18] {
         assert_eq!(shown.worn[p], None, "position {p}");
@@ -498,13 +536,22 @@ fn a_screen() -> Screen {
     let mut army = [None; hero::SLOTS];
     army[0] = Some((0, 12));
     army[3] = Some((14, 2));
+    let mut names: [Option<String>; hero::SLOTS] = Default::default();
+    names[0] = Some("Pikeman".into());
+    names[3] = Some("Wood Elf".into());
     let mut worn = [None; hero::POSITIONS];
     worn[0] = Some(19);
     worn[18] = Some(74);
+    // A spell book at the book's position (17), a lock at the neck's (2).
+    let mut artifacts = worn;
+    worn[17] = Some(0);
+    artifacts[17] = Some(0);
+    worn[2] = Some(145);
     Screen {
         hero: 4,
         owner: 2,
         name: "Name".into(),
+        class: "Ranger".into(),
         level: "Level 3 Ranger".into(),
         portrait: "HPL016Rn.pcx".into(),
         list: vec!["one".into(), "two".into()],
@@ -522,11 +569,14 @@ fn a_screen() -> Screen {
             name: "Logistics".into(),
         }],
         army,
+        names,
         worn,
+        artifacts,
         backpack: vec![7, 13, 25],
         more: false,
         tight: true,
-        tactics: None,
+        knows_tactics: false,
+        tactics: true,
         dismiss: false,
     }
 }
@@ -579,7 +629,7 @@ fn the_items_are_the_executables_in_its_order_with_the_refresh_s_states() {
     assert!(matches!(frame, Some(Item::Picture(p)) if p.at == [611, 87 + 54]));
     // Before SoD: the other background, no fifth misc position (items 20 and 39).
     let mut other = a_screen();
-    (other.more, other.tight, other.tactics, other.dismiss) = (true, false, Some(true), true);
+    (other.more, other.tight, other.knows_tactics, other.dismiss) = (true, false, true, true);
     let before = hero::layout(&layout, &other, (0, false), &catalogue());
     let ids: Vec<u16> = before.dialog.items.iter().map(Item::id).collect();
     assert_eq!(ids.len(), 136);
@@ -591,4 +641,133 @@ fn the_items_are_the_executables_in_its_order_with_the_refresh_s_states() {
     assert!(!shown.state(LEFT).disabled && !shown.state(DISMISS).disabled);
     assert!(shown.state(LOOSE).selected && shown.state(TACTICS).selected);
     assert!(!shown.state(TACTICS).disabled);
+}
+
+#[test]
+fn the_status_line_names_each_item_as_the_hover_does() {
+    let texts = catalogue();
+    let mut screen = a_screen();
+    let hint = |screen: &Screen, id: u16| hero::hint(screen, Some(id), &texts);
+    assert_eq!(hero::hint(&screen, None, &texts), "");
+    // Worn: an artifact, the Spell Book, a locked position and an empty one.
+    assert_eq!(hint(&screen, WORN), "artifact artifact 19");
+    assert_eq!(hint(&screen, WORN + 17), "spells");
+    assert_eq!(hint(&screen, WORN + 2), "empty");
+    assert_eq!(hint(&screen, WORN + 1), "empty");
+    assert_eq!(hint(&screen, BACKPACK + 1), "artifact artifact 13");
+    assert_eq!(hint(&screen, BACKPACK + 3), "empty");
+    assert_eq!(hint(&screen, PORTRAIT), "Name the Ranger");
+    assert_eq!(
+        hint(&screen, hero::PRIMARY_ICONS + 2),
+        "primary primary-skill 2"
+    );
+    // The army with nothing selected: a stack's singular name, an empty slot's text.
+    assert_eq!(hint(&screen, FRAMES), "select Pikeman");
+    assert_eq!(hint(&screen, FRAMES + 1), "empty");
+    assert_eq!(hint(&screen, FRAMES + 3), "select Wood Elf");
+    // A secondary skill's three items; a place past the hero's skills nothing.
+    for id in [SKILLS, hero::SKILL_NAMES, hero::SKILL_LEVELS] {
+        assert_eq!(hint(&screen, id), "skill Basic Logistics");
+        assert_eq!(hint(&screen, id + 1), "");
+    }
+    for (ids, text) in [
+        (
+            [hero::LABELS + 4, hero::SPECIALTY_ICON, hero::SPECIALTY],
+            "specialty",
+        ),
+        (
+            [hero::LABELS + 5, hero::EXPERIENCE, hero::EXPERIENCE_ICON],
+            "experience",
+        ),
+        ([hero::LABELS + 6, hero::MANA_TEXT, hero::MANA_ICON], "mana"),
+    ] {
+        for id in ids {
+            assert_eq!(hint(&screen, id), text, "item {id}");
+        }
+    }
+    // Morale and luck by the sign of the value shown.
+    assert_eq!(
+        (hint(&screen, MORALE), hint(&screen, hero::LUCK)),
+        ("morale bad".into(), "luck good".into())
+    );
+    (screen.morale, screen.luck) = (0, -1);
+    assert_eq!(
+        (hint(&screen, MORALE), hint(&screen, hero::LUCK)),
+        ("morale neutral".into(), "luck bad".into())
+    );
+    (screen.morale, screen.luck) = (2, 0);
+    assert_eq!(
+        (hint(&screen, MORALE), hint(&screen, hero::LUCK)),
+        ("morale good".into(), "luck neutral".into())
+    );
+    // The buttons: Tactics by its flag.
+    assert_eq!(hint(&screen, LOOSE), "loose");
+    assert_eq!(hint(&screen, TIGHT), "tight");
+    // Tactics by its flag alone, the skill known or not.
+    assert_eq!(hint(&screen, TACTICS), "tactics on");
+    screen.tactics = false;
+    assert_eq!(hint(&screen, TACTICS), "tactics off");
+    screen.knows_tactics = true;
+    assert_eq!(hint(&screen, TACTICS), "tactics off");
+    assert_eq!(hint(&screen, SPLIT), "split creatures");
+    assert_eq!(hint(&screen, hero::QUESTS), "quests");
+    assert_eq!(hint(&screen, DISMISS), "dismiss Name the Ranger");
+    assert_eq!(hint(&screen, hero::EXIT), "exit");
+    // Any other item: nothing.
+    for id in [
+        hero::BACKGROUND,
+        hero::NAME,
+        hero::LEVEL_LINE,
+        hero::LABELS,
+        hero::LABELS + 7,
+        hero::LABELS + 8,
+        hero::PRIMARY,
+        ARMY,
+        COUNTS,
+        UNDER,
+        LEFT,
+        RIGHT,
+        LIST,
+        LIST_FRAME,
+        hero::CREST,
+        hero::STATUS,
+        hero::STATUS_BACK,
+    ] {
+        assert_eq!(hint(&screen, id), "", "item {id}");
+    }
+}
+
+#[test]
+fn a_mouse_move_over_another_item_writes_its_text() {
+    let texts = catalogue();
+    let screen = a_screen();
+    let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
+    let mut open = hero::Open::new(window, screen);
+    let [x, y] = hero::PLACE;
+    let at = |dx: i32, dy: i32| [x + dx, y + dy];
+    assert_eq!(open.status(), "");
+    // The first army slot: its hidden selection frame takes the mouse.
+    assert_eq!(open.item_at(at(20, 490)), Some(FRAMES));
+    assert!(open.moved(at(20, 490), &texts));
+    assert_eq!(open.status(), "select Pikeman");
+    // Over the same item again: nothing.
+    assert!(!open.moved(at(21, 491), &texts));
+    // An empty worn position (the shoulders', hidden) takes it too.
+    assert_eq!(open.item_at(at(510, 240)), Some(WORN + 1));
+    assert!(open.moved(at(510, 240), &texts));
+    assert_eq!(open.status(), "empty");
+    // The disabled Dismiss too.
+    assert_eq!(open.item_at(at(460, 440)), Some(DISMISS));
+    assert!(open.moved(at(460, 440), &texts));
+    assert_eq!(open.status(), "dismiss Name the Ranger");
+    // The background: nothing.
+    assert_eq!(open.item_at(at(300, 10)), Some(hero::BACKGROUND));
+    assert!(open.moved(at(300, 10), &texts));
+    assert_eq!(open.status(), "");
+    assert!(open.moved(at(20, 490), &texts));
+    // Off the screen: no item, nothing.
+    assert_eq!(open.item_at(at(-1, 0)), None);
+    assert!(open.moved(at(-1, 0), &texts));
+    assert_eq!(open.window.shown.texts[&hero::STATUS], "");
+    assert!(!open.moved(at(700, 0), &texts));
 }

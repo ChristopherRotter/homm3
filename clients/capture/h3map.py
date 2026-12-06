@@ -4933,7 +4933,25 @@ HERO_PARK = (790, 595)
 # How an entry opens the screen: a click on the hero on the map, or on its portrait in the hero
 # list once it is selected.
 HERO_OPENS = ("map", "list")
-HERO_KEY_NAMES = {"id", "situation", "hero", "open", "differing", "why"}
+HERO_KEY_NAMES = {"id", "situation", "hero", "open", "inputs", "pointer", "differing", "why"}
+# Since T3b2a an entry's inputs: `hover:<x>,<y>`, the mouse moved to a point from the box's corner.
+HERO_VERBS = ("hover",)
+
+
+def hero_point(step):
+    """An input's point on the screen (`hover:<x>,<y>`, from the screen's box's corner)."""
+    _, _, spot = step.partition(":")
+    x, y = (int(v) for v in spot.split(","))
+    return HERO_BOX[0] + x, HERO_BOX[1] + y
+
+
+def hero_pointer(entry):
+    """The pointer kept over the screen after `entry`'s inputs (`pointer = "keep"`: the last
+    input's point, the cursor's square masked), else None (parked off the screen)."""
+    inputs = entry.get("inputs", [])
+    if entry.get("pointer", "park") == "keep" and inputs:
+        return hero_point(inputs[-1])
+    return None
 
 
 def hero_entries(only=None):
@@ -4944,6 +4962,12 @@ def hero_entries(only=None):
         if extra or e.get("open", "map") not in HERO_OPENS:
             raise ValueError(f"{e['id']}: unknown keys {sorted(extra)} or `open` not one of "
                              f"{HERO_OPENS}")
+        for step in e.get("inputs", []):
+            verb, _, spot = step.partition(":")
+            if verb not in HERO_VERBS or len(spot.split(",")) != 2:
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
     if only:
         entries = [e for e in entries if e["id"] == only]
         if not entries:
@@ -4954,7 +4978,9 @@ def hero_entries(only=None):
 def hero_capture(entry, out):
     """One recording (E24 M6 T3b1): the situation staged (`stage`), Red's hero `hero` selected and
     its screen opened as the entry says, the clock frozen, the pointer parked off the screen and
-    the frozen clock stepped on; the screen dumped (`hero.xwd`). Returns the screen and the box."""
+    the frozen clock stepped on; since T3b2a each input given (the mouse moved to its point) and
+    the frozen clock stepped after it, then the pointer parked again unless it is kept; the screen
+    dumped (`hero.xwd`). Returns the screen and the box."""
     path = HERO / f"{entry['situation']}.toml"
     game, mem, _, _ = stage(path, out)
     try:
@@ -4975,6 +5001,14 @@ def hero_capture(entry, out):
         game.move(*HERO_PARK)
         creature_settle(game)
         box = list(mem.dialog()["box"])
+        if box != HERO_BOX:
+            raise RuntimeError(f"{entry['id']}: the screen's box {box}, not {HERO_BOX}")
+        for step in entry.get("inputs", []):
+            game.move(*hero_point(step))
+            creature_settle(game)
+        if entry.get("inputs") and hero_pointer(entry) is None:
+            game.move(*HERO_PARK)
+            creature_settle(game)
         cap = game.settled()
         game.dump(out / "hero.xwd")
         if not np.array_equal(h3drive.xwd565((out / "hero.xwd").read_bytes()), cap):
@@ -4986,9 +5020,16 @@ def hero_capture(entry, out):
 
 def hero_ours(entry, png):
     """Ours of `entry` (`h3-map-view hero`, from the engine's view) into `png`: its box and the
-    facts it printed."""
+    facts it printed. Since T3b2a its inputs given as points on the screen, the park's move after
+    them unless the pointer is kept (the hover over no item: TRAPS, "A parked pointer is an input
+    too")."""
     args = [str(HERO / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
             "--out", str(png)]
+    for step in entry.get("inputs", []):
+        x, y = hero_point(step)
+        args += ["--input", f"hover:{x},{y}"]
+    if entry.get("inputs") and hero_pointer(entry) is None:
+        args += ["--input", f"hover:{HERO_PARK[0]},{HERO_PARK[1]}"]
     done = run(MAP_VIEW, "hero", *args)
     lines = done.splitlines()
     box = next([int(v) for v in line.split()[1:]] for line in lines if line.startswith("box "))
@@ -5012,9 +5053,11 @@ def write_hero_digests(digests):
 
 
 def hero_digest_of(entry, out):
-    """Ours of `entry` drawn into `out` and its digest inside its box."""
+    """Ours of `entry` drawn into `out` and its digest inside its box (the cursor's square masked
+    where the pointer is kept)."""
     box, _ = hero_ours(entry, out / "ours.png")
-    return creature_digest(h3cap.png565(out / "ours.png"), [box])
+    return creature_digest(split_masked(h3cap.png565(out / "ours.png"), hero_pointer(entry)),
+                           [box])
 
 
 def drawn_hero(base, record):
@@ -5087,7 +5130,9 @@ def run_hero(rest):
             failed += 1
             print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
             continue
-        ours = h3cap.png565(out / "ours.png")
+        pointer = hero_pointer(e)
+        ours = split_masked(h3cap.png565(out / "ours.png"), pointer)
+        cap = split_masked(cap, pointer)
         np.save(out / "cap.npy", cap)
         x, y, w, h = box
         differ = cap[y:y + h, x:x + w] != ours[y:y + h, x:x + w]
