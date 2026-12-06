@@ -781,7 +781,9 @@ pub fn targeted_casts(
         (0..HERO_SLOTS).map_while(|slot| hero_in_slot(state, player, slot).map(|h| (slot, h)));
     for (slot, hero) in heroes {
         for &(spell, effect) in rules.adventure().spells() {
-            if effect.targets() {
+            // E09 T78a: Town Portal has no cast code before the env's sixth (E09 T78b).
+            // stub: ADV-STUB-20
+            if effect.targets() && AdventureSpell::ALL.contains(&effect) {
                 let targets = legal_cast_targets(state, rules, actor, (hero, spell));
                 if !targets.is_empty() {
                     casts.push((slot, effect, targets));
@@ -1690,8 +1692,9 @@ fn hero_slot(state: &GameState, player: PlayerId, hero: HeroId) -> Option<usize>
 }
 
 /// The cast entry of `player`'s hero `hero` casting `spell` (E08 T144a2): its slot's entry of the
-/// behaviour the adventure part binds to the spell; none for a spell the part does not bind or a
-/// hero without a slot ([`hero_slot`]).
+/// behaviour the adventure part binds to the spell; none for a spell the part does not bind, a
+/// behaviour without a cast code (Town Portal's until E09 T78b, `ADV-STUB-20`) or a hero without
+/// a slot ([`hero_slot`]).
 fn cast_command_entry(
     state: &GameState,
     rules: &GameRuleset,
@@ -1699,7 +1702,9 @@ fn cast_command_entry(
     hero: HeroId,
     spell: SpellId,
 ) -> Option<usize> {
-    let effect = rules.adventure().adventure_spell(spell);
+    // stub: ADV-STUB-20
+    let effect = (rules.adventure().adventure_spell(spell))
+        .filter(|effect| AdventureSpell::ALL.contains(effect));
     effect
         .zip(hero_slot(state, player, hero))
         .map(|(effect, slot)| cast_entry(slot, effect))

@@ -6,9 +6,8 @@
 //! Dimension Door's casts a day) is read through `h3_content`, never copied. A spell of the core's
 //! adventure category without a binding is not castable on the map (the four information spells
 //! until E12, `ADV-STUB-19`). Town Portal is bound since the part v29 (E09 T77b, the town epic's
-//! design note §142) with its points in `[params.spells]`, its behaviour built by E09 T78
-//! (`ADV-STUB-20`): until then the part answers no behaviour for it
-//! ([`super::AdventureRuleset::adventure_spell`]), so it is not castable.
+//! design note §142) with its points in `[params.spells]`, cast since E09 T78 (§144): without a
+//! target below Advanced, at a chosen town's entrance from Advanced ([`AdventureSpell::targets_at`]).
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -36,16 +35,20 @@ pub enum AdventureSpell {
     /// Moves the caster to a tile in a window around it (ADV-SPL-007 to -009; spell 8).
     DimensionDoor,
     /// Moves the caster onto the entrance of a town of its owner's team (TWN-TPT-001 to -003;
-    /// spell 9; the town epic's design note §144). Bound since the part v29 (E09 T77b); its
-    /// behaviour comes with E09 T78 (`ADV-STUB-20`): not in [`Self::ALL`] until then, and the part
-    /// answers no behaviour for its spell.
+    /// spell 9; the town epic's design note §144): bound since the part v29 (E09 T77b), cast since
+    /// E09 T78. Not in [`Self::ALL`] until the env's sixth code (E09 T78b, `ADV-STUB-20`).
     TownPortal,
 }
 
+/// The mastery from which Town Portal's destination is chosen (TWN-TPT-002; the town epic's design
+/// note §144): Advanced, the original's `hero_relocate_spell` 0x41D551 (mastery 2 and 3 open the
+/// towns' list; below, the nearest town). The behaviour's, not a parameter: the binding names the
+/// behaviour whole (increment 15's design note §3).
+pub const PORTAL_CHOSEN_FROM: u8 = 2;
+
 impl AdventureSpell {
-    /// The five behaviours built, in the original's order: the env's cast codes (`h3-sim`) and
-    /// the part's answers. Town Portal's joins them with its cast (E09 T78; the town epic's
-    /// design note §154, the env's sixth code).
+    /// The behaviours the env encodes, in the original's order: its cast codes (`h3-sim`). Town
+    /// Portal's joins them with the env's sixth code (E09 T78b; the town epic's design note §154).
     // stub: ADV-STUB-20
     pub const ALL: [Self; 5] = [
         Self::SummonBoat,
@@ -67,8 +70,8 @@ impl AdventureSpell {
         }
     }
 
-    /// The behaviour of `key` in the packs, if it names one (Town Portal's too, bound before it is
-    /// built).
+    /// The behaviour of `key` in the packs, if it names one (Town Portal's too, outside
+    /// [`Self::ALL`] until E09 T78b).
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
@@ -76,18 +79,32 @@ impl AdventureSpell {
             .find(|spell| spell.key() == key)
     }
 
-    /// Whether the behaviour is built (E09 T77b): every one but Town Portal, whose cast comes
-    /// with E09 T78.
-    // stub: ADV-STUB-20
-    pub const fn built(self) -> bool {
-        !matches!(self, Self::TownPortal)
+    /// Whether a cast may name a target tile at some mastery (increment 15's design note §14; the
+    /// town epic's §144): Scuttle Boat's boat, Dimension Door's arrival and, from Advanced, Town
+    /// Portal's town ([`Self::targets_at`]); the other three act around the caster.
+    pub const fn targets(self) -> bool {
+        matches!(
+            self,
+            Self::ScuttleBoat | Self::DimensionDoor | Self::TownPortal
+        )
     }
 
-    /// Whether a cast names a target tile (increment 15's design note §14): Scuttle Boat's boat
-    /// and Dimension Door's arrival; the other three act around the caster (Town Portal's target
-    /// by mastery comes with its cast, E09 T78).
-    pub const fn targets(self) -> bool {
-        matches!(self, Self::ScuttleBoat | Self::DimensionDoor)
+    /// Whether a cast may go without a target at some mastery: Summon Boat, Fly, Water Walk and,
+    /// below Advanced, Town Portal (E09 T78; [`Self::targets_at`]).
+    pub const fn untargeted(self) -> bool {
+        !matches!(self, Self::ScuttleBoat | Self::DimensionDoor)
+    }
+
+    /// Whether a cast at `mastery`, 0 (none) to 3 (Expert), names a target tile (GAM-SPL-001,
+    /// TWN-TPT-002; E09 T78): Scuttle Boat's and Dimension Door's always, Town Portal's from
+    /// [`PORTAL_CHOSEN_FROM`] (its town's entrance; below, the nearest town without one), the
+    /// other three's never.
+    pub const fn targets_at(self, mastery: u8) -> bool {
+        match self {
+            Self::ScuttleBoat | Self::DimensionDoor => true,
+            Self::TownPortal => mastery >= PORTAL_CHOSEN_FROM,
+            Self::SummonBoat | Self::Fly | Self::WaterWalk => false,
+        }
     }
 
     /// Whether the behaviour reads `[params.spells]` (Summon Boat's most boats, the window of
@@ -130,8 +147,7 @@ pub struct SpellParams {
     pub door_points: [u32; 4],
     /// The movement points a Town Portal requires and costs by mastery, 0 to 3 (TWN-TPT-001,
     /// TWN-TPT-003; E09 T77b, the town epic's design note §142): the original's 300, 300, 300 and
-    /// 200 (`hero_relocate_spell` 0x41D360; survey `E09-travel-grail.md` §2.1, §2.3). Read by
-    /// the cast from E09 T78.
+    /// 200 (`hero_relocate_spell` 0x41D360; survey `E09-travel-grail.md` §2.1, §2.3).
     pub portal_points: [u32; 4],
     /// The window of Dimension Door's and Scuttle Boat's targets around the caster, at most this
     /// many columns and rows away (ADV-SPL-004, ADV-SPL-008; D-76, A-54, decision 401): 9 and 8.

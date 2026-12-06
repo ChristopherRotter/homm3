@@ -419,7 +419,11 @@ pub mod wire;
 /// (with its artifacts'), `morale`, `luck` (its own, unclamped) and `mana_max` (GAM-HER-004); each
 /// level-up offer's level, `LevelUp::levels` and `GameEvent::LevelUpOpened`'s `levels`
 /// (HER-LVL-005).
-pub const PROTOCOL_VERSION: u32 = 114;
+/// v115 (E09 T78, the town lane's, `cross-lane`; the town epic's design note §144, §154): Town
+/// Portal cast (its arrival a teleporter's `HeroTeleported`, then the town's learning as
+/// `HeroChanged`); `SpellReject::NoTown`, `Occupied`, `NotDestination` (`NoPoints` Town Portal's
+/// points too); a cast's target from Advanced its town's entrance.
+pub const PROTOCOL_VERSION: u32 = 115;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
