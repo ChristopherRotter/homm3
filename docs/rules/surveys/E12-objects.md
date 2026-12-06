@@ -589,6 +589,198 @@ reach told (1); the world view's event (1).
 
 ## 3. The Sign, the Sanctuary and every class left
 
+Read by the family (c) sub-agent (E12 T1, 2026-12-06). The path: the human player's visit
+(`visit_object` 0x4A84F0: class 80 case 56 at 0x4A9D68, class 91 case 67 at 0x4A9FC0), the
+pathfinder's two Sanctuary tests (`pathfinder_expand` 0x4B2300 at 0x4B263F and 0x4B2842) and the
+class tables of `object_settings_init` (E08-objects §2.1, §2.3); the computer's by pointer (E31,
+`AI-STUB-23`). The census: every class of the 160 shipped maps against the import's table
+(`codes::object_type`) and the editor's object list (`H3bitmap/Objects.txt`).
+
+### 3.1 Findings in short
+
+- **The Sign (91)** is entered (neither in `object_classes_not_entered` 0x63AA58 nor in the
+  from-above list 0x63AB00): the hero steps onto its one tile (blocked and visitable), not from
+  the three tiles above. A human is shown the map's text; a Sign without one shows one of 25
+  default texts **chosen by its column, x mod 25** (`sign_default_texts` 0x696C74), not at
+  random. No mark, nothing given, never removed; the computer's visit does nothing. It is the
+  Ocean Bottle's code (E08-sea §8.5, ADV-PIK-017) without the removal; the Bottle is visited from
+  beside, the Sign entered.
+- **The Sanctuary (80)** is entered likewise (not from above). Every visit shows a human one fixed
+  message (ADVEVENT 114): no mark, no owner, no limit of days, no cost; the computer's visit does
+  nothing.
+- **Its protection is the passage's, not the visit's.** The pathfinder takes the tile of a hero
+  standing on a Sanctuary's entrance as flown over only, never a path's end, for every hero **of
+  another owner** (0x4B2842: the owners compared, not the teams): no battle, and no meeting of an
+  ally's hero either; the owner's own heroes meet it as anywhere. The human's path and the
+  computer's walk both come from the pathfinder, so no move reaches it; no other way to a battle
+  with a standing hero is known (monsters stand still; a teleporter's exit is no Sanctuary).
+- **The computer:** its threat runs (mode 3) take an empty Sanctuary's entrance as flown over too
+  (0x4B263F), so it rates no danger there; its hero on a Sanctuary does not step off when it
+  finds nothing (E31 §1.9); the object is worth 0 (E31 §2.1).
+- **Every class left:** the 160 maps hold 168 classes: the 119 the import types, 37 decorations
+  (the original's decoration flag 0x63A854: 114 to 161 and 165 to 211; the hole 124 is flagged and
+  typed, the random monsters 162 to 164 neither flagged nor untyped), the heroes 34 and 70, the
+  boat 8 and **exactly the nine untyped classes of §0** (none missed). The editor's list adds
+  only the hero placeholder 214 (no shipped map; refused today, E20). Unknown to every table:
+  0, 1, 3, 40 and from 232; none shipped.
+- **The import keeps an untyped class as a blocker** (its footprint, no type, never visited), not
+  dropped as CT-60 says; the reader reads an unknown class with no body (CT-59). Refusing unknown
+  classes refuses no shipped map once the nine are typed or listed.
+
+### 3.2 The reading
+
+**The Sign** (case 67, 0x4A9FC0 to 0x4AA077, read whole): a computer (the fourth argument false)
+or a record index of −1 goes to the no-visit case 0x4AA7CE; else the object's message record
+(E08-sea §8.5's loader: a has-text byte set when the text has a character, the text): the byte
+set, a message box with the text; clear, with `sign_default_texts[x mod 25]`, x the visited
+tile's column (the packed position's low 10 bits, 0x4AA02E). Then the visit returns: no tile,
+hero or team mark, no removal. The Bottle's case 0x4A9AFA is the same code followed by the
+pickups' tail, so E08's reading covers the Sign's; the differences are the removal and the side
+(59 is in 0x63AA58, 91 is not).
+
+**The Sanctuary** (case 56, 0x4A9D68 to 0x4A9DAF, read whole): a computer to 0x4AA7CE; a human
+gets a message box with ADVEVENT 114; return. Nothing else is written.
+
+**The passage** (`pathfinder_expand`, the two sites and their branches only). 0x4B2842, every
+mode (E31 T2i0's reading confirmed): a target tile of class 34 with the entrance bit; the hero
+found by the tile's word; its "on an object" byte (+0x10) set, the class beneath (+0xC) 80 and
+its owner (+0x22) not the searching hero's: a flight only, without bit 10, so no path ends there
+and a human's path does not pass it either (E08-hero-movement §3.1; E08-sea's D-46). The same
+owner: the ordinary hero step (the meeting). 0x4B263F, mode 3 only (`SearchMode::Threat`: the
+danger map, the threat fold): a tile of class 80 with the entrance bit, an empty Sanctuary (with
+a hero on it the tile's class is 34, the other test's), is a flight only, without bit 10.
+
+**Not read:** `hero_move_step`'s own test of a hero on a Sanctuary (the move follows the
+pathfinder's path); `load_object_body`'s default for a class it does not know; the hints
+(`object_popup_text`); the network messages; the computer's modes 4 and 5 beyond the two sites.
+
+### 3.3 The census
+
+Over the 160 shipped maps (the throwaway counter; §0's totals confirmed):
+
+| Version | Maps | Signs / maps | Without text | Sanctuaries / maps |
+|---|---|---|---|---|
+| RoE | 49 | 132 / 21 | 4 | 39 / 20 |
+| AB | 55 | 120 / 26 | 0 | 50 / 28 |
+| SoD | 56 | 76 / 19 | 0 | 38 / 23 |
+
+- Every Sign and Sanctuary has subclass 0 and one visitable tile. **Signs:** five pictures (220,
+  46, 35, 21, 6 objects), each one tile, blocked and visitable; 58 underground; **one on water**
+  (`Pandora's Box`, 134, 104, surface: reached by a boat as any entered object on water, E08-sea;
+  not read further). The 4 without text lie on `Realm of Chaos` and `Realm of ChaosA` (columns
+  mod 25: 16, 16, 20, 20).
+- **Sanctuaries:** one picture, two tiles blocked, the entrance the right one; 18 underground; per
+  map 1 (41 maps), 2 (10), 3 (14), 4 (6); no placed hero starts on one.
+
+**Every class**, by the import's treatment:
+
+| Kind | Classes shipped | Objects |
+|---|---|---|
+| typed (`codes::object_type`: every class it types) | 119 | 97 622 |
+| decoration flag, untyped (scenery) | 37 | 278 559 |
+| heroes (34, 70; the import's hero placements) | 2 | 284 |
+| boat (8, the map's boats) | 1 | 118 |
+| untyped, not scenery: §0's nine (15, 27, 36, 37, 57, 80, 83, 91, 215) | 9 | 2 290 |
+
+- **The editor's list** (SoD's `Objects.txt`, 1 326 templates): 166 classes beside its default
+  entry (class 0); every one is on a shipped map but 214. The maps add 34, 70 (the heroes'
+  pictures) and 50 (the Market of Time: one object on `Titans Winter`, a template of the map's
+  own). Every shipped (class, subclass) pair (heroes, monsters, artifacts not compared) is in
+  the list but 50/0: 574 shipped, 611 listed.
+- **Each untyped class's home:** 83, 215 (§1), 15, 27, 37 (§2), 80, 91 (here): E12; 57 and 36:
+  E09 increment 8 (the town lane); 214: E20 (refused); the 37 decorations: scenery; 0, 1, 3, 40
+  and from 232: to refuse (E18's O4).
+- **The generated maps:** the generator's object generators (`packs/sod/rmg.toml`, 74 classes)
+  hold three untyped classes, 57, 80 and 83 (no Sign, Eye, Hut, Cover, Grail or Quest Guard);
+  E14's corpus (`E14-generator.md` §3.3.3): 115 Seer's Huts on 18 maps, 278 Obelisks on 20 and
+  5 Sanctuaries, of 21, all blockers today (ADR-0029).
+
+### 3.4 VCMI 1.7.5 and the wiki
+
+VCMI 1.7.5 (`CGSignBottle::initObj` and `onHeroVisit`, `config/objects/generic.json` "sign" and
+"sanctuary", `CGObjectInstance::onHeroVisit`'s Sanctuary case,
+`PathfinderUtil::evaluateAccessibility`, `ObjectTemplate.cpp` `isOnVisitableFromTopList`) and the
+wiki ([Sign](https://heroes.thelazy.net/index.php/Sign),
+[Sanctuary](https://heroes.thelazy.net/index.php/Sanctuary), retrieved 2026-12-06) **agree** on:
+the Sign shows its text, gives nothing ("do not give any bonuses") and stays; it is entered
+(VCMI's `blockVisit` only for the Bottle) and not from above; the Sanctuary's visit is the one
+message (VCMI's text 114), free, with no limit ("remain there indefinitely"); a hero on it is not
+reached by another owner's hero (VCMI: blocked when the hero's owner is not the player; wiki:
+"cannot be attacked by enemy heroes", "visited by only one hero at a time").
+
+**Differences**, none a dispute (no new `D-`, `A-` or `MOB-1-` id):
+- **The text of a Sign without one:** by column (the reading), at random (VCMI's `randsign`, the
+  wiki): no rule reads a text; the client shows the original's (E08-sea §8.6's call for the
+  Bottle). 4 Signs shipped.
+- **An ally on a Sanctuary:** the reading and VCMI test the owner, so an ally's hero there is not
+  met (GAM-TEM-003's meeting refused); the wiki names only enemies. Kept as read.
+- No quirk candidate: the computer's empty visits change nothing (the Sign stays anyway, unlike
+  A-27's Bottle); the record index −1 never occurs (every Sign gets a record, E08-sea §8.5).
+
+### 3.5 The engine today
+
+- `h3-map` parses both (`Body::Sign(Text)` for 59 and 91; 80 without a body); `codes::object_type`
+  has no arm for 80 or 91: **blockers** (their tiles blocked, never visited, a step onto the
+  entrance `AdventureCommandError::Visit`); no hero can stand on a Sanctuary.
+- The Bottle's kind is built: `ObjectKind::Message { leaves }`, `Effect::Message`, the event
+  `MessageRead { hero, object_type, anchor }` to the visitor's owner (`state.rs`, `command.rs`);
+  its comment already names the Sign (`leaves` false).
+- The passage (`reach.rs`, `MoveHero`): a step toward another player's hero is a battle
+  (GAM-BAT-004), toward an own or an ally's a meeting (GAM-MET-001, GAM-TEM-003); no Sanctuary
+  test. The search (`search/expand.rs`) holds 0x4B263F and 0x4B2842 as comments under
+  `AI-STUB-23`; `computer/plan.rs` `step_off` names the Sanctuary under the same stub.
+- **An untyped or unknown class** is kept as a blocker without an error (`import/mod.rs` `typed`:
+  the `else` of `codes::object_type`, ADR-0016 point 4); 18 and 19 are refused (`DwellingClass`),
+  214 is `Unsupported::HeroPlaceholder`; the reader's `_ => Body::None` (`parse/objects.rs`)
+  reads no bytes. Of the 119 typed classes, 43 refuse an undefined subclass
+  (`ImportError::Subclass`), 54 and 5 check theirs as a creature or an artifact, and 74 take any
+  subclass, 63 (the Pyramid) among them: WoG's new objects are its subtypes in a 0x33 map (E35
+  W13), which would import as Pyramids. HotA's classes (format 0x20, refused by the reader today,
+  CT-44) and WoG's: E34's and E35's per-format tables, not read.
+
+### 3.6 For the cut
+
+**Rule ids proposed (`ADV-OBJ-*`):** 009 the Sign (91 → `base:sign`, subclass 0 only, entered, not
+from above, `Message { leaves: false }`; `MessageRead`; the empty text the client's, by column);
+010 the Sanctuary's visit (80 → `base:sanctuary`, likewise; a message event at every visit); 011
+the Sanctuary's passage: a step toward a hero standing on a Sanctuary's entrance, of another
+owner, is refused (no battle, no meeting) in `reach` and `MoveHero`; the computer's search the
+same in every mode, an empty entrance flown over in `Threat`, a hero there not stepping off
+(lifts `AI-STUB-23`'s Sanctuary half; the Quest Guard's half with §1's increment); 012 the
+import's class rule: each class typed, scenery by the original's decoration flag, a hero or a
+boat, else **refused** (a new `ImportError`, E18's O4; CT-60 amended: kept as a blocker, not
+dropped), 57 and 36 kept as listed blockers under an E09 stub until E09 increment 8 types them;
+a map import version.
+
+**ADR points touched:** ADR-0016 point 4 (two kinds; a class without a type a blocker only as
+scenery, any other refused), ADR-0015 point 4 (the refusal at the import, the import version),
+ADR-0029 (the generated Sanctuaries no longer blockers; its line's Obelisk stays E09's).
+
+**Stubs lifted:** `AI-STUB-23`'s Sanctuary half (`cross-lane`, decision 7). New: one for 57 and 36
+as listed blockers (E09), unless E09 increment 8 merges first.
+
+**Security views** (`docs/06-security.md`, the adventure map): the Sign's `MessageRead` to the
+visitor's owner (the text is the map's, public with it); the Sanctuary's refusal tells the mover
+nothing beyond the hero and the object it already sees on an explored tile (ADV-FOG); the import's
+refusal is the host's, before any player.
+
+**Questions for the user:**
+1. An ally on a Sanctuary: (a) the owner test, an ally not met (recommended: the reading and
+   VCMI); (b) the team test (an ally may meet).
+2. The E09 classes when the import starts refusing: (a) 57 and 36 listed blockers with a stub
+   to E09 increment 8 (recommended: E12 does not wait); (b) the refusal after E09 increment 8.
+3. Where the scenery list lives: (a) adventure part data harvested from 0x63A854, as the rmg
+   part's `object_decoration` (recommended: HotA and WoG differ per edition); (b) a constant
+   in the import's table.
+4. Unknown subclasses: (a) E12 refuses unknown classes; the (class, subclass) pairs with E18's
+   per-format object lists, E34 and E35 (recommended); (b) E12 also refuses the pairs SoD's
+   `Objects.txt` lacks now (every shipped pair is listed but 50/0, which would be added).
+
+**Size:** about 3 E08-style tasks: the Sign and the Sanctuary's visit with the import (1); the
+Sanctuary's passage in `reach`, `MoveHero`, the search and the step-off, `AI-STUB-23`'s half (1);
+the import's class rule with the scenery data and `original_data`'s gate "no untyped class
+outside scenery" (1).
+
 ## 4. The adventure inbox, sorted
 
 ## 5. The performance notes, measured
