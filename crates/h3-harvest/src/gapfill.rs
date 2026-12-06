@@ -948,6 +948,13 @@ pub struct Artifacts {
     pub no_backpack: Vec<String>,
     /// Source ids for `no_backpack`.
     pub no_backpack_sources: Vec<String>,
+    /// The Grail by name (E09 T76; HER-ART-004): the artifact the dig finds and the Grail's
+    /// building takes (pack flag `grail`).
+    #[serde(default)]
+    pub grail: Option<String>,
+    /// Source ids for `grail`.
+    #[serde(default)]
+    pub grail_sources: Vec<String>,
     /// Artifacts that place a war machine.
     #[serde(default)]
     pub war_machines: Vec<ArtifactWarMachine>,
@@ -1162,6 +1169,7 @@ impl GapFill {
                 .chain(&g.artifacts.ab_sources)
                 .chain(&g.artifacts.unused_sources)
                 .chain(&g.artifacts.no_backpack_sources)
+                .chain(&g.artifacts.grail_sources)
                 .chain(g.artifacts.war_machines.iter().flat_map(|w| &w.sources))
                 .chain(g.artifacts.combinations.iter().flat_map(|c| &c.sources))
                 .chain(g.artifacts.effects.iter().flat_map(|e| &e.sources))

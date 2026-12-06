@@ -361,6 +361,9 @@ pub struct ArtifactDef {
     pub effects: Vec<HeroEffectDef>,
     /// A combination's parts.
     pub parts: Vec<ContentKey>,
+    /// The Grail (pack format v54, E09 T76; HER-ART-004): the artifact the dig finds and the
+    /// Grail's building takes, never captured; at most one in a ruleset.
+    pub grail: bool,
 }
 
 /// Hero parameters (Tier 2, E04a T4a): the limits of a hero's details; since pack format v44

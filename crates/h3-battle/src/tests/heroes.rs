@@ -274,6 +274,7 @@ fn the_morale_and_luck_sources_are_kept_shown_and_hashed() {
                 needs_skill: None,
                 effects: vec![],
                 parts: vec![],
+                grail: false,
             });
         },
     );
