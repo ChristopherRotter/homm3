@@ -416,14 +416,18 @@ On `map-client/e24-m7-t3a2` (from `master` after T3a1's #1479; `master` merged i
   `h3map.played_town_sequences`; `MCL-STUB-7` narrowed, `MCL-STUB-201` (level-ups not over the
   town screen; an opening's the engine's default at the close).
 - **Recorded:** six situations `<faction>-visit` and their sequences (580 to 586, the garrison
-  hero's before the visitor's); each exact at once; recorded twice, the second run `ok`.
+  hero's before the visitor's); each exact at once; recorded again with the visitors' armies in
+  the map (`map_army`, so that play's facts can equal them) and the Castle's garrison hero's
+  written, twice, the second run `ok`.
 - **Play against the recordings** (`town-frames --engine`): play's facts drawn with the
   recordings' inputs. Found and fixed in play: the display pieces and the halls' companions, the
   list's top at the opening, the Pond's none. Then every sequence whose facts an engine's map can
   hold is exact with play's facts (`castle-heroes`' cannot: the harness writes its heroes); the
   boxes from the engine's events are the original's in all six.
 - **Played:** `map/games/town-visit.window.txt` on `visit-play` (a hero's walk into Coldpeak, its
-  Wall of Knowledge box; Ashford's opening, its visitor's Stables box).
+  Wall of Knowledge box; Ashford's opening, its visitor's Stables box): 77 of 77 frames exact, 79
+  of 79 changes the headless loop's after `Loop::under_dialog` held the map from the millisecond
+  after the ask (the first run: one map frame behind); `town-list-three` still exact.
 - **Checked:** `cargo test -p h3-map-view -p h3-map-client` (Judgement Day's local-only test
   fails on `master` too: not ours); `drawn` of the town's 24 sequences; the coverage; `check.sh
   --no-coverage`; the scoped verify.

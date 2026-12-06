@@ -913,14 +913,22 @@ Taken whole by the user at its start (offered in two or three).
   find's rest (its flag, marks, gain, level-ups, `found_end`) runs at the close
   (`Loop::found_done` from `dialog_gone`); a run again from the close given at the start does the
   same. The window sends no `Open`; the boxes come from the walk's events (`Session::last_events`,
-  `HotSeat::last_events`: the frames told since the viewer's last `GameAccepted`).
+  `HotSeat::last_events`: the frames told since the viewer's last `GameAccepted`). The town screen
+  asked holds the map from the millisecond after its ask (`Loop::under_dialog`), as a run again's
+  close does: the entry asks it inside its walk's end, whose idle step in that millisecond runs
+  in both (play's `--check` found the window one map frame behind the headless loop).
+- **Played** (`map/games/town-visit.window.txt` on `visit-play`): a hero's walk into Coldpeak, the
+  town screen with its Wall of Knowledge box (no `Open`), Escape; Ashford's opening with its
+  visitor's Stables box, Exit; 77 of 77 frames read back exact, 79 of 79 changes the headless
+  loop's; T3a1's `town-list-three` still exact.
 - **Level-ups** (`MCL-STUB-201`): the Academy's at a hero's entry open on the map after the close
   (the find's levels); an opening's take the engine's default at the close (`close_levels`). The
   original shows the level-up dialog over the town screen after 584.
 - **Recorded** (`map/town/situations/<faction>-visit.toml`, six sequences `<faction>-visit`): a
   hero of Red's on the town's entrance from the map's start (it has not visited: a visitor that
-  walked in during the staging took its boxes then), a fixed army; Castle's also a garrison hero
-  written (two Stables boxes, the garrison hero's first). Every kind exact at once (580 to 586,
+  walked in during the staging took its boxes then) with its army in the map (`map_army`: both
+  games read it); Castle's also a garrison hero written (two Stables boxes, the garrison hero's
+  first). Every kind exact at once (580 to 586,
   584 with 1 000 points); `visit` in `sequences.toml` gives ours the boxes (play takes the
   events').
 - **Play against the recordings** (`h3-map-view town-frames <id> --engine`,
