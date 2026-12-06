@@ -364,7 +364,8 @@ pub fn legal_moves(
 
 /// `actor`'s hero `hero`'s route to `to`, past today's reach (F4, MCL-Q88; ADV-MOV-012): the
 /// original's mouse search ([`h3_adventure::AdventureState::route`]), each step with the day it
-/// falls on, from which play draws the arrows (day 0 green, the rest red) and the cursor's days.
+/// falls on (counted from today's weekday, the week's end under `ADV-QUIRK-71` off), from which
+/// play draws the arrows (day 0 green, the rest red) and the cursor's days.
 /// Under [`legal_moves`]' conditions: `None` when the actor's turn is not running or it has an
 /// open decision, by `apply`'s own checks (GAM-DEC-001), or the hero is not the actor's; and when
 /// the search does not reach `to` as a place. A suggestion: `MoveHero` takes a day's steps and
@@ -382,7 +383,13 @@ pub fn legal_route(
     state.check_ready(player).ok()?;
     let adventure = state.adventure();
     adventure.hero(hero).filter(|h| h.owner == player)?;
-    adventure.route(rules.core(), rules.adventure(), state.heroes(), (hero, to))
+    adventure.route(
+        rules.core(),
+        rules.adventure(),
+        state.heroes(),
+        (hero, to),
+        state.weekday(rules),
+    )
 }
 
 /// Where `actor` may cast `spell`, Scuttle Boat or Dimension Door, by its hero `hero` now

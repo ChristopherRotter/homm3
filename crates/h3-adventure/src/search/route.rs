@@ -16,7 +16,8 @@ use super::{
     ComputerSearch, DIRECTION_MASK, NoAsks, SearchFog, SearchJumps, SearchMode, SearchNode,
     SearchStart,
 };
-use crate::ruleset::AdventureRuleset;
+use crate::movement::{day_maximum, details_of};
+use crate::ruleset::{AdventureRuleset, Weekday};
 use crate::setup::Pos;
 use crate::state::AdventureState;
 
@@ -42,9 +43,56 @@ pub struct RouteStep {
     pub direction: u8,
     /// The day it falls on, 0 today: the original's cursor count over its node (0x40E98F), 0
     /// while the path's cost up to it is within the hero's points left, else
-    /// `(cost − points − 1) / max + 1` with `max` the hero's day maximum. Not capped (the cursor's
+    /// `(cost − points − 1) / max + 1` with `max` the hero's day maximum as kept since its turn's
+    /// start (`ADV-QUIRK-71` on; without it [`DayMaxima`]'s count). Not capped (the cursor's
     /// frame caps it at 3).
     pub day: u32,
+}
+
+/// The day maxima a route's days are counted over (ADV-MOV-012; E12 T4b, ERA 2.200's two fixes
+/// of the count): `week` a day to the week's end, the `left` days after today, `after` a day
+/// past it. With `ADV-QUIRK-71` on the original's cursor (0x40E9A5): the hero's day maximum as
+/// kept since its turn's start (`+0x49`, refreshed in the original only when the hero screen
+/// closes), every day, no week's end; off, the hero's day maximum on its surface as it stands
+/// (its army, its details, its owner's Lighthouses and its week marks, the search's own new
+/// days') to the week's end, and after it without the week marks (the Stables' points end with
+/// the week, `new_day_week_events` 0x4C8780).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct DayMaxima {
+    /// A day's maximum to the week's end, at least 1.
+    pub(super) week: u32,
+    /// The days of the week after today.
+    pub(super) left: u32,
+    /// A day's maximum past the week's end, at least 1.
+    pub(super) after: u32,
+}
+
+impl DayMaxima {
+    /// The original's count: `kept` (at least 1) every day.
+    pub(super) const fn kept(kept: u32) -> Self {
+        Self {
+            week: kept,
+            left: u32::MAX,
+            after: kept,
+        }
+    }
+
+    /// The day of a step whose path from the hero costs `cost`, `points` left today: 0 within
+    /// them, else the days of `week` points the rest takes to the week's end, then those of
+    /// `after` points.
+    // rule: ADV-MOV-012
+    pub(super) const fn day(self, cost: u32, points: u32) -> u32 {
+        if cost <= points {
+            return 0;
+        }
+        let rest = cost - points;
+        let within = self.week.saturating_mul(self.left);
+        if rest <= within {
+            (rest - 1) / self.week + 1
+        } else {
+            self.left + (rest - within - 1) / self.after + 1
+        }
+    }
 }
 
 impl AdventureState {
@@ -57,8 +105,10 @@ impl AdventureState {
     /// them ([`FLIGHT_READS_HIDDEN`]: on, the original's human branch, [`SearchFog::Human`]; off,
     /// the compromise, [`SearchFog::Assumed`]). The path is `to`'s place node's chain back to the
     /// hero over each node's source, of the kind its [`super::marks::FROM_PLACE`] says
-    /// (`pathfinder_build_path` 0x56A0D0). None when `to` is the hero's tile or off the map. A
-    /// query: nothing written, nothing drawn; `MoveHero` checks every step it is given.
+    /// (`pathfinder_build_path` 0x56A0D0). None when `to` is the hero's tile or off the map. Each
+    /// step's day by [`DayMaxima`] (`ADV-QUIRK-71`), `weekday` today's (the game's calendar,
+    /// GAM-CAL-002). A query: nothing written, nothing drawn; `MoveHero` checks every step it is
+    /// given.
     // rule: ADV-MOV-012
     pub fn route(
         &self,
@@ -66,8 +116,14 @@ impl AdventureState {
         part: &AdventureRuleset,
         heroes: &[Arc<HeroDetails>],
         (hero, to): (HeroId, Pos),
+        weekday: Weekday,
     ) -> Option<Route> {
         let (found, (origin, points, max)) = self.mouse_search(core, part, heroes, (hero, to))?;
+        let maxima = if core.quirks().is_enabled(ROUTE_SLIPS) {
+            DayMaxima::kept(max)
+        } else {
+            self.day_maxima(core, part, heroes, hero, weekday)?
+        };
         // The chain from the destination's place back to the start, the one node whose source is
         // its own tile, each node's source of the kind its `FROM_PLACE` says: every step costs
         // more than nothing in mode 0, so the chain never returns to a node.
@@ -87,14 +143,35 @@ impl AdventureState {
                     RouteStep {
                         pos: node.pos,
                         direction: ((node.marks & DIRECTION_MASK) >> DIRECTION_SHIFT) as u8,
-                        day: if cost <= points {
-                            0
-                        } else {
-                            (cost - points - 1) / max + 1
-                        },
+                        day: maxima.day(cost, points),
                     }
                 })
                 .collect(),
+        })
+    }
+
+    /// [`DayMaxima`] without `ADV-QUIRK-71` for `hero` (on the map) on `weekday`: its day's maximum
+    /// on its surface as it stands ([`Self::day_maximum_of`]) to the week's end, the part's
+    /// calendar's days after `weekday`, and the maximum without its week marks after it.
+    // rule: ADV-MOV-012
+    fn day_maxima(
+        &self,
+        core: &Ruleset,
+        part: &AdventureRuleset,
+        heroes: &[Arc<HeroDetails>],
+        hero: HeroId,
+        weekday: Weekday,
+    ) -> Option<DayMaxima> {
+        let on = self.hero(hero)?;
+        let lighthouses = self.lighthouse_points(part, on.owner);
+        let details = details_of(heroes, hero);
+        let week = self.day_maximum_of(core, part, heroes, hero)?;
+        let after = day_maximum(core, part, details, on, (lighthouses, 0));
+        let days = part.params().calendar().week_days.get();
+        Some(DayMaxima {
+            week: week.max(1),
+            left: u32::from(days.saturating_sub(weekday.get())),
+            after: after.max(1),
         })
     }
 

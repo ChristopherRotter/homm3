@@ -933,7 +933,7 @@ fn a_scholar_gives_its_gift_or_its_fallback_and_leaves() {
     assert!(other.is_removed(0));
 }
 
-// covers: ADV-TCH-007, ADV-VIS-006
+// covers: ADV-TCH-007, ADV-VIS-006, ADV-BON-009
 #[test]
 fn a_university_opens_over_its_skills_at_its_price() {
     let rules = rules(true);
@@ -958,10 +958,14 @@ fn a_university_opens_over_its_skills_at_its_price() {
             price: vec![(GOLD, 2000)],
         })
     );
+    let seen = s.observe(&rules.0, &rules.1, RED);
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known[0].known,
+        seen.known[0].known,
         Known::Skills(vec![PATHFINDING, LOGISTICS])
     );
+    // The team's kind mark at every visit, whoever the player (`ADV-QUIRK-75`: the original's
+    // only after a human's dialog).
+    assert_eq!(seen.kinds, [university]);
     assert_eq!(Resolved::Nothing.skills(), &[][..]);
     assert_eq!(Resolved::Skills(vec![LOGISTICS]).artifact(), None);
 }

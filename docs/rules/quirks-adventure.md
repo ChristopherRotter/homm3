@@ -877,15 +877,15 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 ### ADV-QUIRK-71 — The mouse search's slips
 - Class: **fix-optional** (the user, 2026-12-05, F4's checkpoint: one flag for the route's slips)
 - Context / rules affected: adventure, ADV-MOV-012 (a hero's route to a tile, past today's reach; F4, MCL-Q88)
-- Original behavior: the path the original shows to a clicked tile is `pathfinder_run` 0x56B440's mode 0 (`movement_calculations_mouse` 0x4194A0), whose loop has four slips: it stops once the destination's node is first reached, so its path is not always the cheapest (0x56BC7E; E24 design §4.10, MCL-Q19); its open list, at 500 entries, drops its best entry before an insert, so a large search loses nodes it would expand next (0x4B1DE7; survey `E31-computer-player.md` §1.11, #74); a step a node's points do not pay starts a new day with the whole maximum and is not taken off it (0x4B252A, #75); the diagonal exception reads the run's start points less the cost, negative past the first day, so it never applies there (#76).
-- Intended/expected behavior: the cheapest route (the destination taken when its node is expanded), no cap on the open list, the new day's first step charged, the exception read from the node's points.
-- Impact: the path shown (and its days) only: a route is a query, `MoveHero` checks each step it is given; no command, hash or replay reads it.
-- Community status: not documented.
-- Sources: code reading (E31 T2i0's port of the search, #74 blind-confirmed; #75, #76 read there; the stop read at E24 M3 T6a1, the harness reading each tile's cost after a run to it).
-- Flag: `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`; registered by F4's `shared/f4-route-flag`, read by the route from F4)
-- Defaults: on in `faithful` (the original's path), off in `strict-fixed` (the cheapest)
-- Regression test: F4's route tests (`crates/h3-adventure`), both ways
-- Decided by / date: the user 2026-12-05 (F4's checkpoint)
+- Original behavior: the path the original shows to a clicked tile is `pathfinder_run` 0x56B440's mode 0 (`movement_calculations_mouse` 0x4194A0), whose loop has four slips: it stops once the destination's node is first reached, so its path is not always the cheapest (0x56BC7E; E24 design §4.10, MCL-Q19); its open list, at 500 entries, drops its best entry before an insert, so a large search loses nodes it would expand next (0x4B1DE7; survey `E31-computer-player.md` §1.11, #74); a step a node's points do not pay starts a new day with the whole maximum and is not taken off it (0x4B252A, #75); the diagonal exception reads the run's start points less the cost, negative past the first day, so it never applies there (#76). Since E12 T4b two more, in the cursor's count of each step's days (0x40E98F to 0x40E9A8: `(cost - points - 1) / +0x49 + 1`): it divides by the hero's day maximum as kept since its turn's start (`+0x49`, written at the turn's start, by the objects' gains and by the Admiral's Hat's boarding or landing; the original refreshes it otherwise only when the hero screen closes, `hero_screen_day_maximum` 0x4E1A33), stale after an army, artifact or skill change in the day, while the search's own new days use the maxima as they stand; and it counts every later day with the same maximum, the Stables' points included past the week's end, where `new_day_week_events` 0x4C8780 clears the Stables' mark.
+- Intended/expected behavior: the cheapest route (the destination taken when its node is expanded), no cap on the open list, the new day's first step charged, the exception read from the node's points; the days counted over the hero's day maximum on its surface as it stands (its army, details, owner's Lighthouses and week marks: the search's), to the week's end, and after it without the week marks (`DayMaxima`, E12 T4b).
+- Impact: the path shown (and its days) only: a route is a query, `MoveHero` checks each step it is given; no command, hash or replay reads it. The kept maximum itself is not this flag's and stays the original's in every profile: the hero's movement bar (`OwnHeroView`'s `max_movement`), the Admiral's Hat's conversion (ADV-SEA-002, ADV-SEA-003: the points it converts were given from it) and the dig's full-day test (E09 increment 8, `dig_full_day_test` 0x40ECE7: points left equal to it) read it; the engine has no hero screen, so it never refreshes it in the day (E12 decision 31).
+- Community status: the count's two slips fixed in ERA 2.200 (its `CHANGELOG.md`, `game bug fixes extended.dll`: the maximum movement points left stale in many places, several faults in the path length's computation, one wrong construction of the hero's route, the Stables' end now in the days of travel; which of the search's slips ERA's route fix meets is not read), and the Stables' in HotA 1.5.0 (its changelog, the Stables' and the Watering Place's, by E35 T1f's reading). The four slips of the search not documented.
+- Sources: code reading (E31 T2i0's port of the search, #74 blind-confirmed; #75, #76 read there; the stop read at E24 M3 T6a1, the harness reading each tile's cost after a run to it; the count's divisor 0x40E9A5 and the hero screen's refresh read at E12 T4b; `hero_max_movement` 0x4E4D90 at the turn's start, survey `E08-hero-movement.md` §1.4); ERA's and HotA's changelogs (facts only, E35 decision 7; WOG-Q5 (2) (a), (b)).
+- Flag: `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`; registered by F4's `shared/f4-route-flag`, read by the route from F4, by its day count from E12 T4b)
+- Defaults: on in `faithful` (the original's path and days), off in `strict-fixed` (the cheapest, its days anew); E35's two ERA profiles off (E35 increment 3)
+- Regression test: F4's route tests (`crates/h3-adventure`), both ways; the count: `crates/h3-adventure/src/search/tests.rs`, `a_route_counts_its_days_over_the_kept_maximum_or_the_day_s_own_without_adv_quirk_71`, `a_route_s_days_past_the_week_s_end_count_without_the_week_marks`
+- Decided by / date: the user 2026-12-05 (F4's checkpoint); the count's two slips the user 2026-12-06 (E12 decision 31, WOG-Q5 (2) (a), (b); E12 T4b)
 
 ### ADV-QUIRK-72 — A flyer stopped on a guarded tile is not attacked
 - Class: **fix-optional** (the user, 2026-12-06, F5's checkpoint, ADV-Q69: a quirk flag; A-67)
@@ -925,3 +925,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the engine's rule in every profile
 - Regression test: `crates/h3-adventure/src/state/tests/factory.rs`, `a_machine_is_bought_alone_as_its_artifact_and_refused_in_order` (a backpack of 64 artifacts, the Ballista bought)
 - Decided by / date: the user 2026-12-06 (E12 decision 26, ADV-Q70); recorded by E12 T4a
+
+### ADV-QUIRK-75 — A computer's University visit is not marked
+- Class: harmless, not reproduced (no flag; E12 decision 32, the user at T4b, WOG-Q5 (2) (c))
+- Context / rules affected: adventure, ADV-TCH-007 (the University), ADV-BON-009 (the kind marks), ADV-VIS-006 (what a visit tells)
+- Original behavior: `visit_object`'s case 104 sets the team's kind mark of the University (game `+0x4E35C`, the hint's "visited") only on a human's visit, after its dialog (0x4AA586 to 0x4AA5C6); a computer's visit (and a remote turn's, `0x691209`) calls `ai_university` 0x524ED0 alone (0x4AA5E7) and marks nothing, so a computer's allies never see its Universities as visited.
+- Intended/expected behavior: every visit sets the visitor's team's kind mark (`visit_university`, the mark at the visit that opens the dialog, E08 T115b).
+- Impact: hint data only: no gain, price or offer reads the kind mark; a human ally of a computer player sees a University it visited as visited.
+- Community status: fixed in ERA 2.172 (its `CHANGELOG.md`, `game bug fixes extended.dll`: the players' University visits registered; a later release fixes the visited University's right-click hint).
+- Sources: code reading (`visit_object` 0x4AA4DE to 0x4AA5FC, E12 T4b; E10 T3b2's reading of the mark); ERA's changelog (facts only, E35 decision 7).
+- Flag: none (not reproduced)
+- Defaults: the engine's rule in every profile
+- Regression test: `crates/h3-adventure/src/state/tests/rewards.rs`, `a_university_opens_over_its_skills_at_its_price` (the team's kind mark set at the visit; the adventure has no player kind, so every visit alike)
+- Decided by / date: the user 2026-12-06 (E12 decision 32); recorded by E12 T4b
+
+### ADV-QUIRK-76 — Uland starts with Advanced Wisdom
+- Class: **fix-optional** (a data quirk; E12 decision 33, the user at T4b, WOG-Q5 (2) (e))
+- Context / rules affected: content (a hero's starting skills, the base pack's `uland`), GAM-HER-001 (a new hero's setup)
+- Original behavior: the executable's hero table gives Uland, a Druid with two starting skills, Advanced Wisdom and Basic Ballistics, where every other hero with two starting skills has both at Basic (the base pack: `skills = [{ skill = "wisdom", level = 2 }, { skill = "ballistics", level = 1 }]`).
+- Intended/expected behavior: Basic Wisdom and Basic Ballistics.
+- Impact: gameplay-altering (small): one hero's Wisdom one level higher from the start (level 4 spells learnable at once).
+- Community status: fixed in ERA 2.184 (its `CHANGELOG.md`, `game bug fixes extended.dll`) and in Horn of the Abyss (the hero wiki's Uland page shows his Wisdom as Basic in HotA and Advanced in SoD).
+- Sources: original-data (the executable's hero table, harvested into `packs/base/core.toml`); ERA's changelog (facts only, E35 decision 7); the user's look (HotA fixes it, 2026-12-06); wiki, Uland (https://heroes.shoutwiki.com/wiki/Uland, retrieved 2026-12-06).
+- Flag: `quirk.content.uland_advanced_wisdom`, a data quirk (ADR-0007, amendment E04b T8e: the base pack keeps the executable's level and a `[[hero_override]]` gated by the flag gives Basic, the harvester's gap-fill); **not registered yet: E12 T4c** (the core's registry position 85, a `shared/` pull request with the re-hash, `cross-lane` for the harvester; E12 decision 34)
+- Defaults: faithful = on (Advanced), strict-fixed = off (Basic); E35's two ERA profiles off (E35 increment 3)
+- Regression test: T4c's (`crates/h3-pack`, the data quirks fixed in strict-fixed)
+- Decided by / date: the user 2026-12-06 (E12 decisions 33, 34); recorded by E12 T4b, the flag built by T4c
