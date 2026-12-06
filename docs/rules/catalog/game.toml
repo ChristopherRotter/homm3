@@ -1012,7 +1012,7 @@ numeric  = "integer"
 id       = "GAM-BAT-003"
 title    = "A hero that loses, retreats or surrenders leaves the map"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "After a battle on the map, a hero stays only if its side won and has army survivors left; every other leaves the map: one that lost, retreated or surrendered, both after a draw, and a winner left with stacks created in the battle only (BAT-END-001: the opponent of a side that retreated or surrendered has then lost too). Its removal is told to its owner and to the players that see its tile (`HeroRemoved`); its details stay in the store of heroes (the heroes' pool and re-hiring are E09's). Since E08 T74b a hero in a boat takes its boat with it (ADV-SEA-006, `BoatRemoved`); a winner in a boat stays in it. E08 T19a. Since E09 T28b2 (the town lane's, `cross-lane`; town design section 54) a town's garrison hero that defended its siege, off the map, ends it in its town (`AdventureState::end_town_hero_battle`): a winner keeps its survivors there even when none of its own is left (the original's, survey E09-towns.md section 9.3; `TWN-QUIRK-11`), every other leaves the game, told to its owner alone at the entrance (TWN-SIE-001, TWN-CAP-003). Since E09 T38b1 (the town lane's, `cross-lane`; town design section 67) every hero that left leaves the game after the battle's whole outcome, the winner's levels included (TWN-TAV-006): the hero of the side that retreated or surrendered back into its owner's tavern, every other's type free with one creature, its spell points full; the adventure's end returns the heroes that left (`AdventureState::end_battle`)."
 numeric  = "integer"
 
@@ -1038,6 +1038,13 @@ numeric  = "integer"
   ref        = "experiments/results/E08-batch-8b.md (survey E08-sea.md §15; E08 T74b): E8-11, the beaten hero in a boat off the map, its boat's record freed; E8-12, a retreated hero in a boat likewise, the winner still in its boat"
   retrieved  = "2026-10-29"
   confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-4b.md and E09-batch-4b-run2.md, rows TWN-4-3 and TWN-4-4 (the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat; scored in survey E09-tavern.md section 14, both runs alike): a hero that retreated (TWN-4-3, TWN-4-3f), one that surrendered (TWN-4-4) and one beaten by 30 Black Dragons (TWN-4-4b) each left the map, owned by no one after"
+  retrieved  = "2026-11-16"
+  confidence = "high"
+  note       = "Confirms the retreat's, the surrender's and the loss's removal on land; marked verified by E12 T4a (the town lane's note of 2026-11-19)."
 
 [[rule]]
 id       = "GAM-BAT-004"
