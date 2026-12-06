@@ -1259,3 +1259,56 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
     screen.play(&none, 600).unwrap();
     assert_eq!(screen.taken(), 0);
 }
+
+#[test]
+fn play_gives_a_switchs_town_by_its_place_and_goes_on_after_a_refusal() {
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["A", "B", "C", "D", "E"].map(String::from);
+    let mut screen = listed_three(&[], (5, 2, Some(4)), (&p, &b, &t), &names);
+    screen.play(&[], 399).unwrap();
+    // The places a switch shows: a slot (another town's), Up's release, Down's none at the last.
+    assert_eq!(screen.switch_place(Input::Press([768, 446])), Some(2));
+    assert_eq!(screen.switch_place(Input::Click([768, 446])), Some(2));
+    assert_eq!(screen.switch_place(Input::Press([300, 300])), None);
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Up)), Some(3));
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
+    assert_eq!(screen.switch_place(Input::KeyDown(Key::Up)), None);
+    // The town given by its place, then the switch.
+    let view = view(&[9, 13]);
+    let map = ClickMap::build(&view, &zone).unwrap();
+    let mut next = town(view, map, &[9, 13]);
+    next.place = Some(3);
+    next.facts.towns = &names;
+    screen.give(next);
+    screen
+        .play(&[timed(400, Input::KeyUp(Key::Up))], 400)
+        .unwrap();
+    assert!(screen.switching());
+    // None during a switch.
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Up)), None);
+    screen.play(&[], 700).unwrap();
+    assert_eq!(
+        (screen.list(), screen.taken(), screen.now()),
+        ((1, Some(3)), 1, 700)
+    );
+    // A refused input keeps its millisecond's clock: the step due at 800 runs.
+    let err = screen
+        .play(&[timed(800, Input::Click([300, 300]))], 900)
+        .unwrap_err();
+    assert_eq!(err.at, 800);
+    assert_eq!(screen.now(), 800);
+    assert!(at(&screen, 800).iter().any(|l| l.starts_with("due ")));
+    screen.play(&[], 900).unwrap();
+    // A box told over the screen: none switches under it; Enter closes it.
+    screen.tell("told".into());
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Up)), None);
+    let popup = screen.popup.clone().unwrap();
+    assert!(!popup.held);
+    assert_eq!(message(&popup).0, "told");
+    let enter = [
+        timed(901, Input::KeyDown(Key::Return)),
+        timed(902, Input::KeyUp(Key::Return)),
+    ];
+    screen.play(&enter, 902).unwrap();
+    assert!(screen.popup.is_none());
+}

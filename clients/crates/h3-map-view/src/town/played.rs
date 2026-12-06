@@ -1,0 +1,439 @@
+//! A town's facts from the engine's view (E24 M7 T3a; `docs/epics/E24-design-m7.md` §7.20): the
+//! town screen in play reads the screen player's `GameObservation` (its towns' `TownBuildings`,
+//! `TownOwnerFacts` and garrisons, its heroes) and the engine's own `GameRuleset` (the town part:
+//! the buildings' original ids, what an ever-built building supersedes, the growths), never a
+//! client table, into the [`TownShown`] a recording's kept part gives too.
+//!
+//! - **The list** ([`list`]): the viewer's towns in the view's order (the map's town list's in
+//!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
+//! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
+//!   the standing ones the engine derives (`h3_towns::Town::standing`), each by its original id.
+//! - **The growths:** the engine's `h3_towns::growth` of each dwelling's index; the inputs the view
+//!   lacks (the Statue of Legion's share, the Legion's pieces, the owner's dwellings on the map:
+//!   `GrowthInputs`) none: **MCL-Q303**, built plainly meanwhile.
+//! - **The heroes:** the garrison hero the view's own garrison hero of the town, the visitor the
+//!   viewer's hero on the town's entrance; each named by the map or its type, its portrait its
+//!   type's (*provisional*: a map hero's portrait of its own not read here).
+//!
+//! *Provisional* (M7's review list): [`Sources`], the list's order.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use h3_content::FactionId;
+use h3_game::GameRuleset;
+use h3_protocol::wire::game::{ArmyStack, GameObservation, Town};
+use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
+use h3_ui::text::{Args, Catalogue};
+use h3_view::tables::Tables;
+
+use super::Buildings;
+use super::dwelling::TownCreatures;
+use super::growth::{self, FACTION_KEYS, Growth};
+use super::panel::{CELLS, Level};
+use super::quick::{self, QuickView};
+use super::shown::TownShown;
+use super::still::PanelFacts;
+use crate::art::MapArt;
+use crate::engine::Creatures;
+use crate::garrison::Picture;
+use crate::live::{KingdomTown, Stack, TownName, TownStatus};
+use crate::objects;
+use crate::picks::town_name;
+use crate::status::{hero_key, town_key};
+use crate::tables::ViewArt;
+
+/// The first level's dwelling (the original's id); the others follow, then their upgrades.
+const DWELLING: u8 = 30;
+/// The creature levels.
+const LEVELS: u8 = 7;
+/// The Fort (ever built: the list's picture a fort's).
+const FORT: u8 = 7;
+/// The Resource Silo.
+const SILO: u8 = 15;
+/// The Dungeon and its Portal of Summoning.
+const DUNGEON: u8 = 5;
+/// The Portal of Summoning.
+const PORTAL: u8 = 22;
+/// Gold's resource.
+const GOLD: u16 = 6;
+/// An army's slots.
+const SLOTS: u8 = 7;
+/// A town's class and a random town's (their templates' entrance is a town's).
+const TOWN_CLASSES: [u32; 2] = [98, 77];
+
+/// What play's town screen reads beside the engine's view.
+#[derive(Clone, Copy)]
+pub struct Sources<'a> {
+    /// The engine's rules (the game's).
+    pub rules: &'a GameRuleset,
+    /// The view's tables (the list's pictures, the portraits, the hall's and the fort's frames).
+    pub art: &'a ViewArt,
+    /// The map's art (its objects' entrances, the names it gives hero types).
+    pub map: &'a MapArt,
+    /// The battle's asset tables (the town's creatures' original numbers and DEFs).
+    pub tables: &'a Tables,
+    /// The creatures' original numbers by handle.
+    pub creatures: &'a Creatures,
+    /// The catalogue (the heroes' and the unnamed towns' names).
+    pub texts: &'a Catalogue,
+    /// The client's picks' seed of the unnamed towns' names (`crate::picks::town_name`).
+    pub picks: Option<u64>,
+}
+
+impl core::fmt::Debug for Sources<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Sources")
+            .field("picks", &self.picks)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A town of the screen player's list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    /// The town's id.
+    pub town: u16,
+    /// Its name.
+    pub name: String,
+    /// Its entrance [x, y, level], none where the map's file has no town object at its anchor.
+    pub entrance: Option<[i32; 3]>,
+    /// Its picture in the list (`town_list_frame` with 1: its faction, a fort, its build of the
+    /// day), the list's DEF's frame.
+    pub frame: u32,
+}
+
+/// The original's faction code of the faction handle `faction` (the packs' keys by the original's
+/// codes, [`FACTION_KEYS`]).
+fn code(rules: &GameRuleset, faction: u16) -> Option<u8> {
+    let at = FACTION_KEYS.iter().position(|key| {
+        rules
+            .core()
+            .faction_by_key(key)
+            .is_some_and(|f| f.raw() == faction)
+    })?;
+    u8::try_from(at).ok()
+}
+
+/// The screen player's towns in its list's order (the module's documentation), each with its name,
+/// entrance and picture.
+#[must_use]
+pub fn list(observation: &GameObservation, sources: &Sources<'_>) -> Vec<Listed> {
+    let viewer = observation.adventure.viewer;
+    // stub: MCL-Q38 (a shipped map's town list at a new game: not the map's order)
+    observation
+        .towns
+        .iter()
+        .filter(|t| t.owner == Some(viewer))
+        .map(|t| Listed {
+            town: t.town,
+            name: name(t, sources),
+            entrance: entrance(sources.map, t),
+            frame: sources.art.lists.towns.frame(KingdomTown {
+                faction: code(sources.rules, t.faction).unwrap_or(u8::MAX),
+                fort: t.fort > 0,
+                built: t.built_today,
+            }),
+        })
+        .collect()
+}
+
+/// A town's name: the map's own, else the client's draw of its faction's names.
+fn name(town: &Town, sources: &Sources<'_>) -> String {
+    town.name.clone().unwrap_or_else(|| {
+        let record = town_name(town.faction, town.town, sources.picks);
+        sources.texts.text(&town_key(record), &Args::new())
+    })
+}
+
+/// A town's entrance: its file's object at its anchor's visitable cell.
+fn entrance(map: &MapArt, town: &Town) -> Option<[i32; 3]> {
+    let a = town.anchor;
+    let index = (0..map.objects.len()).find(|&i| {
+        let o = &map.objects[i];
+        objects::template(map, i).is_some_and(|t| TOWN_CLASSES.contains(&t.class))
+            && (u16::from(o.anchor.x), u16::from(o.anchor.y), o.anchor.z) == (a.x, a.y, a.level)
+    })?;
+    objects::entrance(map, index).map(|(x, y)| [x, y, i32::from(a.level)])
+}
+
+/// A hero's name (the map's for its type, else the type's) and its portrait (its type's).
+fn hero(
+    observation: &GameObservation,
+    id: u16,
+    sources: &Sources<'_>,
+) -> Result<(String, Picture), String> {
+    let info = observation
+        .heroes
+        .iter()
+        .find(|h| h.id == id)
+        .ok_or_else(|| format!("hero {id}: not in the view"))?;
+    let kind = u8::try_from(info.hero_type).map_err(|_| format!("hero {id}: no type"))?;
+    let name = sources
+        .map
+        .hero_names
+        .get(&kind)
+        .cloned()
+        .unwrap_or_else(|| sources.texts.text(&hero_key(kind), &Args::new()));
+    let portrait = sources
+        .art
+        .status
+        .portraits
+        .get(usize::from(kind))
+        .ok_or_else(|| format!("hero {id}'s portrait is past the tables'"))?;
+    Ok((name, Picture::Portrait(portrait.clone())))
+}
+
+/// An army by slot as the bars read it, [creature, count] (the original's numbers), [−1, 0] an
+/// empty slot.
+fn army(stacks: &[ArmyStack], creatures: &Creatures) -> Vec<[i32; 2]> {
+    (0..SLOTS)
+        .map(|slot| {
+            stacks.iter().find(|s| s.slot == slot).map_or([-1, 0], |s| {
+                [
+                    i32::from(creatures.number(s.creature)),
+                    i32::try_from(s.count).unwrap_or(i32::MAX),
+                ]
+            })
+        })
+        .collect()
+}
+
+/// The set of `bits` (bit `i` the building `i`).
+fn set_of(bits: u64) -> BuildingSet {
+    (0..64)
+        .filter(|i| bits >> i & 1 == 1)
+        .filter_map(BuildingId::from_index)
+        .fold(BuildingSet::EMPTY, BuildingSet::with)
+}
+
+/// The original ids of `set`'s buildings of `record`, ascending.
+fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
+    let mut ids: Vec<u8> = set
+        .iter()
+        .filter_map(|id| record.building(id).and_then(|b| b.original_id))
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
+/// The town at `place` of the screen player's `list` as its screen shows it in play, the list's top
+/// `top` (the module's documentation).
+///
+/// # Errors
+/// The town is not in the view or not the viewer's (no buildings shown), its faction is not one of
+/// the rules' towns, a hero there is not in the view.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the town's facts one after another, as the still's"
+)]
+pub fn of(
+    observation: &GameObservation,
+    (list, place, top): (&[Listed], usize, usize),
+    sources: &Sources<'_>,
+) -> Result<TownShown, String> {
+    let listed = list
+        .get(place)
+        .ok_or_else(|| format!("no town at the list's place {place}"))?;
+    let id = listed.town;
+    let town = observation
+        .towns
+        .iter()
+        .find(|t| t.town == id)
+        .ok_or_else(|| format!("town {id}: not in the view"))?;
+    let shown = town
+        .buildings
+        .as_ref()
+        .ok_or_else(|| format!("town {id}: its buildings not shown"))?;
+    let rules = sources.rules;
+    let faction_id = FactionId::from_raw(town.faction);
+    let (faction, record) = code(rules, town.faction)
+        .zip(rules.towns().town(faction_id))
+        .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
+    let built = set_of(shown.built.0);
+    let engine_town = h3_towns::Town::new(faction_id, built, set_of(shown.forbidden.0));
+    let standing = originals(engine_town.standing(record), record);
+    let every_built = originals(built, record);
+    let buildings = Buildings {
+        standing: &standing,
+        every_built: &every_built,
+    };
+    let creatures = TownCreatures::of(rules, sources.tables, faction).unwrap_or_default();
+    // stub: MCL-Q303 (the growths' map inputs, `GrowthInputs`, not in the view: none)
+    let inputs = GrowthInputs {
+        owned: town.owner.is_some(),
+        ..GrowthInputs::NEUTRAL
+    };
+    let mut levels = Vec::new();
+    let mut cells = Vec::new();
+    let mut growths = Vec::new();
+    for level in 0..LEVELS {
+        if !every_built.contains(&(DWELLING + level)) {
+            levels.push(None);
+            continue;
+        }
+        let upgraded = every_built.contains(&(DWELLING + LEVELS + level));
+        let index = usize::from(level + if upgraded { LEVELS } else { 0 });
+        let creature = h3_towns::index_creature(record, index)
+            .map_or(u32::MAX, |c| u32::from(sources.creatures.number(c.raw())));
+        let total = i32::from(h3_towns::growth(
+            &engine_town,
+            rules.towns(),
+            rules.core(),
+            index,
+            &inputs,
+        ));
+        levels.push(Some(Level {
+            creature,
+            growth: total,
+        }));
+        cells.push(Some(creature));
+        growths.push(growth::of(
+            rules,
+            (faction, level, upgraded),
+            buildings,
+            (creature, total, 0),
+        ));
+    }
+    let portal = shown
+        .portal
+        .filter(|_| faction == DUNGEON && standing.contains(&PORTAL))
+        .map(|s| u32::from(sources.creatures.number(s.creature)));
+    if let Some(creature) = portal {
+        cells.push(Some(creature));
+        growths.push(Some(Growth {
+            creature,
+            level: LEVELS,
+            total: 0,
+            base: 0,
+            castle: None,
+            statue: 0,
+            legion: 0,
+            horde: None,
+            external: 0,
+            grail: false,
+        }));
+    }
+    cells.resize(usize::from(CELLS), None);
+    growths.resize(usize::from(CELLS), None);
+    let facts = town.owner_facts.as_ref();
+    let income = facts.map_or(0, |f| {
+        f.income
+            .iter()
+            .filter(|a| a.resource == GOLD)
+            .map(|a| i32::try_from(a.amount).unwrap_or(i32::MAX))
+            .sum()
+    });
+    let mask = standing
+        .iter()
+        .filter(|&&b| b < 64)
+        .fold(0u64, |m, &b| m | 1 << b);
+    let art = sources.art;
+    let picture = art
+        .lists
+        .towns
+        .frame(KingdomTown {
+            faction,
+            fort: every_built.contains(&FORT),
+            built: town.built_today,
+        })
+        .saturating_sub(art.status.town_list);
+    let viewer = observation.adventure.viewer;
+    let garrison_hero = observation
+        .adventure
+        .garrison_heroes
+        .iter()
+        .find(|g| g.town == id);
+    let (upper_picture, upper, garrison_name) = match garrison_hero {
+        Some(g) => {
+            let (name, portrait) = hero(observation, g.id, sources)?;
+            (portrait, army(&g.own.army, sources.creatures), Some(name))
+        }
+        None => {
+            let stacks = town.garrison.army.as_deref().unwrap_or(&[]);
+            let crest = town.owner.map_or(Picture::None, Picture::Crest);
+            (crest, army(stacks, sources.creatures), None)
+        }
+    };
+    let visitor = listed.entrance.and_then(|[x, y, level]| {
+        observation.adventure.heroes.iter().find(|h| {
+            h.owner == viewer
+                && [
+                    i32::from(h.pos.x),
+                    i32::from(h.pos.y),
+                    i32::from(h.pos.level),
+                ] == [x, y, level]
+        })
+    });
+    let (lower_picture, lower, visitor_name) = match visitor {
+        Some(h) => {
+            let (name, portrait) = hero(observation, h.id, sources)?;
+            let stacks = h.own.as_ref().map_or(&[][..], |o| &o.army);
+            (portrait, Some(army(stacks, sources.creatures)), Some(name))
+        }
+        None => (Picture::None, None, None),
+    };
+    let pond = shown.pond.map_or([0, 0], |a| {
+        [
+            i32::try_from(a.amount).unwrap_or(i32::MAX),
+            i32::from(a.resource),
+        ]
+    });
+    let panel = PanelFacts {
+        name: listed.name.clone(),
+        viewer,
+        status: String::new(),
+        picture,
+        hall: art.status.hall(mask),
+        fort: art.status.fort(mask),
+        income,
+        levels,
+        portal,
+        frames: list.iter().map(|l| l.frame).collect(),
+        top,
+        place: Some(place),
+        garrison: (upper_picture, Some(upper.clone())),
+        visitor: (lower_picture, lower.clone()),
+    };
+    let mut quick_army = [None; 7];
+    for (slot, &[creature, count]) in quick_army.iter_mut().zip(&upper) {
+        *slot = u16::try_from(creature)
+            .ok()
+            .map(|creature| Stack { creature, count });
+    }
+    let quick = QuickView {
+        status: TownStatus {
+            name: TownName::Own(listed.name.clone()),
+            buildings: mask,
+            garrison: garrison_hero.is_some(),
+            army: quick_army,
+            silo: if every_built.contains(&SILO) {
+                quick::silo(rules, faction)
+            } else {
+                Vec::new()
+            },
+            income,
+        },
+        picture,
+        owner: town.owner.unwrap_or(viewer),
+    };
+    Ok(TownShown {
+        faction,
+        place: Some(place),
+        top,
+        pond,
+        recruits: shown.available.iter().map(|&n| i32::from(n)).collect(),
+        cells,
+        upper,
+        lower,
+        garrison_hero: garrison_name,
+        visitor: visitor_name,
+        panel,
+        growths,
+        creatures,
+        quick,
+        standing,
+        every_built,
+    })
+}

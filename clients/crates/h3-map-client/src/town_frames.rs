@@ -22,40 +22,23 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use h3_assets::pcx::Pcx;
-use h3_map_view::batch::{self, Batch};
-use h3_map_view::compose::{FORMAT, compose};
-use h3_map_view::finds;
-use h3_map_view::layout::AdventureLayout;
 use h3_map_view::panels;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::situation::TownSpec;
 use h3_map_view::situation::{Situation, hero_type};
 use h3_map_view::status::hero_key;
-use h3_map_view::tables::ViewArt;
-use h3_map_view::town::describe;
-use h3_map_view::town::dwelling::{self, TownCreatures};
-use h3_map_view::town::growth::Growth;
-use h3_map_view::town::hover::{self, ClickMap, Side, Zone};
-use h3_map_view::town::panel::{self, TownLayout};
-use h3_map_view::town::quick::{self, QuickView};
-use h3_map_view::town::sequence::{
-    self, Input, Key, Opening, Picture as Shown, Popup, Screen, Shows, Timed, Town,
-};
-use h3_map_view::town::still::{PanelFacts, Still};
-use h3_map_view::town::{Table, View};
+use h3_map_view::town::dwelling::TownCreatures;
+use h3_map_view::town::panel;
+use h3_map_view::town::quick;
+use h3_map_view::town::sequence::{self, Input, Key, Opening, Screen, Timed, Town};
+use h3_map_view::town::shown::TownShown;
+use h3_map_view::town::still::Still;
 use h3_render::Bugs;
-use h3_ui::cursor::Cursor;
-use h3_ui::message::{self, MessageBox, Picture, Style};
 use h3_ui::text::{Args, Catalogue};
-use h3_ui::ui::{Dialog, State};
 use serde::Deserialize;
 
 use crate::files;
 use crate::town::{load_table, load_town_layout};
-
-/// The screen's size.
-const SCREEN: [u32; 2] = [800, 600];
+use crate::town_screen::Kit;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -219,45 +202,6 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// A kept live part's town and what ours reads of it (owned: the replay's [`Town`]s lend them).
-struct Kept {
-    still: Still,
-    facts: PanelFacts,
-    growths: Vec<Option<Growth>>,
-    creatures: TownCreatures,
-    cells: Vec<Option<u32>>,
-    garrison_hero: Option<String>,
-    visitor: Option<String>,
-}
-
-impl Kept {
-    /// The hover's facts of the town (the screen player's towns `towns`).
-    fn hover<'a>(&'a self, towns: &'a [String]) -> hover::Facts<'a> {
-        let still = &self.still;
-        let garrison_army = if still.garrison_hero >= 0 {
-            &still.garrison_hero_army
-        } else {
-            &still.garrison
-        };
-        hover::Facts {
-            faction: still.faction,
-            standing: &still.standing,
-            cells: &self.cells,
-            towns,
-            top: still.top,
-            garrison: Side {
-                hero: self.garrison_hero.as_deref(),
-                army: Some(garrison_army),
-            },
-            visitor: Side {
-                hero: self.visitor.as_deref(),
-                army: (still.visitor >= 0).then_some(&still.visitor_army[..]),
-            },
-            creatures: &self.creatures,
-        }
-    }
-}
-
 /// The sequence's kept live parts: at the opening's first frame step (`<id>-live.toml`), then
 /// after each change of the town or its heroes (`<id>-live-<n>.toml`, n from 2; E24 M7 T2c3).
 fn stills(timelines: &Path, id: &str) -> Result<Vec<Still>, String> {
@@ -314,68 +258,16 @@ fn replay(options: &Options) -> Result<String, String> {
         .find(|t| t.at == entry.town)
         .ok_or_else(|| format!("no town at {:?}", entry.town))?;
 
-    let table: Table = load_table(&options.map)?;
     let lods = files::read_archives(&options.install)?;
     let archives = files::parse_archives(&lods)?;
-    let mut batch = Batch::default();
-    let load = |batch: &mut Batch, name: &str| -> Result<(), String> {
-        let name = name.to_ascii_uppercase();
-        if batch.sprite(&name).is_some()
-            || batch.picture(&name).is_some()
-            || batch.font(&name).is_some()
-        {
-            return Ok(());
-        }
-        let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-        batch.add(&name, &data).map_err(|e| e.to_string())
-    };
-    let faction = |index: u8| {
-        table
-            .faction(index)
-            .ok_or_else(|| format!("no town table holds the faction {index}"))
-    };
-    for still in &stills {
-        for piece in &faction(still.faction)?.pieces {
-            load(&mut batch, &format!("{}.def", piece.def))?;
-        }
-    }
-    let views = {
-        let frames = |def: &str| {
-            let sprite = batch.sprite(&format!("{def}.def"))?;
-            let group = sprite.def.groups.iter().find(|g| g.id == 0)?;
-            u32::try_from(group.frames.len()).ok()
-        };
-        stills
-            .iter()
-            .map(|k| {
-                View::load(&table, k.faction, k.buildings(), &frames).map_err(|e| e.to_string())
-            })
-            .collect::<Result<Vec<_>, _>>()?
-    };
-    for piece in views
-        .iter()
-        .flat_map(|v| &v.pieces)
-        .filter(|p| p.shown && !p.outline.is_empty())
-    {
-        load(&mut batch, &hover::zone_name(&piece.outline))?;
-    }
-    let zones = |name: &str| match batch.picture(&name.to_ascii_uppercase())? {
-        Pcx::Indexed(image) => Some(Zone {
-            width: image.width,
-            height: image.height,
-            pixels: &image.pixels,
-        }),
-        Pcx::Rgb(_) => None,
-    };
-    let maps = views
-        .iter()
-        .map(|view| ClickMap::build(view, &zones))
-        .collect::<Result<Vec<_>, _>>()?;
-
     let tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
-    let town_layout = load_town_layout(&options.map)?;
     let texts = crate::texts::catalogue(&options.install, &options.map, &archives)?;
+    let mut kit = Kit::new(
+        (load_table(&options.map)?, load_town_layout(&options.map)?),
+        (&layout, &tables.map, &texts),
+        &archives,
+    )?;
     let rules = crate::creature::rules(&options.packs)?;
     // The town's creatures (a dwelling's popup and hover) by the battle's asset tables, the kept
     // town's quick view (E24 M7 T2c2b).
@@ -385,9 +277,10 @@ fn replay(options: &Options) -> Result<String, String> {
     )?;
     let names = hero_names(&situation, &texts);
     let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
-    // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list).
+    // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list), as the screen
+    // shows it (E24 M7 T3a: the facts play takes from the engine's view the same way).
     let kept = stills
-        .into_iter()
+        .iter()
         .enumerate()
         .map(|(n, still)| {
             let spec = if n == 0 {
@@ -398,28 +291,24 @@ fn replay(options: &Options) -> Result<String, String> {
                     .and_then(|place| red.get(place).copied())
                     .ok_or_else(|| format!("live part {}: its town is not Red's", n + 1))?
             };
-            let facts = still.panel(spec, &red, &tables.map)?;
-            Ok(Kept {
-                facts,
-                growths: still.growths(&rules),
-                creatures: TownCreatures::of(&rules, &battle_tables, still.faction)
-                    .unwrap_or_default(),
-                cells: still.cells.iter().map(|&c| u32::try_from(c).ok()).collect(),
-                garrison_hero: name_of(still.garrison_hero),
-                visitor: name_of(still.visitor),
-                still,
-            })
+            let creatures =
+                TownCreatures::of(&rules, &battle_tables, still.faction).unwrap_or_default();
+            let panel = still.panel(spec, &red, &tables.map)?;
+            let quick = still.quick_view(&panel, quick::silo(&rules, still.faction));
+            Ok(still.shown(
+                panel,
+                (still.growths(&rules), quick),
+                creatures,
+                [name_of(still.garrison_hero), name_of(still.visitor)],
+            ))
         })
-        .collect::<Result<Vec<_>, String>>()?;
-    let first = kept.first().ok_or("no live part kept")?;
-    let quick_view = first
-        .still
-        .quick_view(&first.facts, quick::silo(&rules, first.still.faction));
-    let date = first.still.date().ok_or("no date kept")?;
+        .collect::<Result<Vec<TownShown>, String>>()?;
+    let first = stills.first().ok_or("no live part kept")?;
+    let date = first.date().ok_or("no date kept")?;
     let resources = panels::resource_bar_of(
         &layout,
         0,
-        first.still.resources().as_ref(),
+        first.resources().as_ref(),
         date,
         &texts,
         Bugs::Original,
@@ -431,18 +320,23 @@ fn replay(options: &Options) -> Result<String, String> {
         .iter()
         .map(|t| t.name.clone().unwrap_or_default())
         .collect();
-    let (dialog, _) = panel::panel(&town_layout, &first.facts.facts(), &texts);
+    let (dialog, _) = panel::panel(&kit.town, &kept[0].panel.facts(), &texts);
+    let musics: Vec<String> = kept
+        .iter()
+        .map(|k| kit.music(k.faction).to_owned())
+        .collect();
     let mut shown_towns = Vec::new();
-    for ((k, view), map) in kept.iter().zip(views).zip(maps) {
+    for (k, music) in kept.iter().zip(&musics) {
+        let (view, map) = kit.view(k)?;
         shown_towns.push(Town {
             view,
-            buildings: k.still.buildings(),
+            buildings: k.buildings(),
             map,
-            place: usize::try_from(k.still.place).ok(),
+            place: k.place,
             facts: k.hover(&towns),
             growths: &k.growths,
-            pond: k.still.pond,
-            music: &faction(k.still.faction)?.music,
+            pond: k.pond,
+            music,
         });
     }
     let mut shown_towns = shown_towns.into_iter();
@@ -451,7 +345,7 @@ fn replay(options: &Options) -> Result<String, String> {
         town,
         after: shown_towns.collect(),
         outlines: entry.outlines != Some(0),
-        pointer: first.still.pointer,
+        pointer: first.pointer,
         poll_ms: tables.map.poll_ms,
         bugs: Bugs::Original,
         panel: &dialog,
@@ -460,45 +354,6 @@ fn replay(options: &Options) -> Result<String, String> {
         music: entry.music,
         texts: &texts,
     });
-
-    // The cursor's frames (`cradvntr.def`: the busy and the arrow) with their hot spots.
-    let cursor_art = &layout.cursor;
-    load(&mut batch, &cursor_art.def)?;
-    let cursor = |frame: u32| -> Result<Cursor, String> {
-        let hot = cursor_art
-            .hot
-            .get(usize::try_from(frame).unwrap_or(usize::MAX))
-            .copied()
-            .unwrap_or_default()
-            .map(|h| u32::try_from(h).unwrap_or(0));
-        batch
-            .sprite(&cursor_art.def.to_ascii_uppercase())
-            .and_then(|s| Cursor::read(s, frame, (hot[0], hot[1]), FORMAT))
-            .ok_or_else(|| format!("{}: no frame {frame}", cursor_art.def))
-    };
-    let cursors = [cursor(sequence::ARROW)?, cursor(sequence::BUSY)?];
-    // A box's cursor (`crdeflt.def`'s frame 0) and the boxes' fonts.
-    load(&mut batch, &cursor_art.default_def)?;
-    let hot = cursor_art
-        .default_hot
-        .map(|h| u32::try_from(h).unwrap_or(0));
-    let boxed_cursor = batch
-        .sprite(&cursor_art.default_def.to_ascii_uppercase())
-        .and_then(|s| Cursor::read(s, 0, (hot[0], hot[1]), FORMAT))
-        .ok_or_else(|| format!("{}: no frame 0", cursor_art.default_def))?;
-    for name in [
-        &layout.message.font,
-        &layout.message.caption_font,
-        &tables.map.finds.creatures,
-    ] {
-        load(&mut batch, name)?;
-    }
-    // A description box's picture: the factions' hall icons (its size the box's measure).
-    for k in &kept {
-        if let Some(icons) = town_layout.hall_icons.get(usize::from(k.still.faction)) {
-            load(&mut batch, icons)?;
-        }
-    }
 
     let recorded_screens: BTreeSet<u32> = sequence::screens(&timeline)
         .into_iter()
@@ -510,6 +365,10 @@ fn replay(options: &Options) -> Result<String, String> {
     let mut written = 0;
     // The last screen composed, without the cursor: a switch's fade out shows it (E24 M7 T2c3).
     let mut last: Option<h3_render::screen::Screen> = None;
+    // The quick view of the first kept town alone (no still keeps another's).
+    let first_place = kept[0].place;
+    let first_quick = kept[0].quick.clone();
+    let quick = move |place: usize| (Some(place) == first_place).then(|| first_quick.clone());
     for t in 1..=entry.ms {
         screen.play(&inputs, t).map_err(|e| e.to_string())?;
         if screen.closed.is_some() {
@@ -518,83 +377,13 @@ fn replay(options: &Options) -> Result<String, String> {
         if !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t)) {
             continue;
         }
-        let pixels = match (screen.fading_out(), &last) {
-            (Some(shift), Some(old)) => {
-                let mut pixels = old.clone();
-                h3_view::shell::start::faded(old, &mut pixels, shift);
-                pixels
-            }
-            _ => {
-                let k = kept
-                    .get(screen.taken())
-                    .ok_or("the screen took more facts than were kept")?;
-                // The panel of the town the screen shows, the list as it stands
-                // (`town_screen_list_update`), then the screen's state over it (the status bar's
-                // text, a pressed button, the bars' selection, a switch's arrows).
-                let mut now = k.facts.facts();
-                (now.list.top, now.list.place) = screen.list();
-                let (dialog, mut shown) = panel::panel(&town_layout, &now, &texts);
-                screen.over(&mut shown);
-                let boxed = match &screen.popup {
-                    Some(popup) => {
-                        let popups = Popups {
-                            layout: &layout,
-                            town: &town_layout,
-                            tables: &tables.map,
-                            texts: &texts,
-                            faction: k.still.faction,
-                            quick: (usize::try_from(first.still.place).ok(), &quick_view),
-                            creatures: &k.creatures,
-                            recruits: &k.still.recruits,
-                        };
-                        Some(popups.dialog(popup, &batch)?)
-                    }
-                    None => None,
-                };
-                let draws =
-                    screen
-                        .drawn
-                        .iter()
-                        .cloned()
-                        .chain(dialog.draws(&shown, &town_layout.player_palette))
-                        .chain(bar_draws.iter().cloned())
-                        .chain(boxed.iter().flat_map(|(dialog, shown)| {
-                            dialog.draws(shown, &layout.player_palette)
-                        }));
-                let scene = Scene {
-                    draws: draws.map(Draw::Dialog).collect(),
-                    view: None,
-                    cycles: Vec::new(),
-                    flags: String::new(),
-                    bugs: Bugs::Original,
-                };
-                for name in batch::names(&scene) {
-                    load(&mut batch, &name)?;
-                }
-                let mut pixels = compose(&scene, &batch, SCREEN).map_err(|e| e.to_string())?;
-                last = Some(pixels.clone());
-                // The fade in's steps with the mouse hidden (`window_manager_state`'s fade), the
-                // cursor over the screen once it is whole; none while a box is held
-                // (`popup_run_held` hides the mouse), a box's own over an OK box.
-                let [cx, cy] = screen.cursor.at;
-                match screen.fade() {
-                    Some(shift) if shift > 0 => {
-                        let from = pixels.clone();
-                        h3_view::shell::start::faded(&from, &mut pixels, shift);
-                    }
-                    // A switch hides the mouse from its input (E24 M7 T2c3).
-                    _ if screen.switching() || screen.popup.as_ref().is_some_and(|p| p.held) => {}
-                    _ if screen.cursor.kind == sequence::DEFAULT => {
-                        boxed_cursor.draw(&mut pixels, cx, cy);
-                    }
-                    _ => {
-                        let frame = usize::from(screen.cursor.frame == sequence::BUSY);
-                        cursors[frame].draw(&mut pixels, cx, cy);
-                    }
-                }
-                pixels
-            }
-        };
+        let k = kept
+            .get(screen.taken())
+            .ok_or("the screen took more facts than were kept")?;
+        let mut pixels = kit.compose(&screen, (k, &quick), &bar_draws, &mut last)?;
+        if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
+            cursor.draw(&mut pixels, cx, cy);
+        }
         let path = ours_dir.join(format!("t{t:05}.png"));
         fs::write(&path, h3_render::png::encode(&pixels))
             .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -616,140 +405,6 @@ fn replay(options: &Options) -> Result<String, String> {
         ));
     }
     Ok(format!("as recorded to {until} ms; {written} frames"))
-}
-
-/// What the popups are drawn from.
-struct Popups<'a> {
-    /// The map's layout (the message boxes').
-    layout: &'a AdventureLayout,
-    /// The town screen's (the quick view's and a dwelling's popup's, the hall icons).
-    town: &'a TownLayout,
-    /// The view's tables (the creatures' portraits, the status window's art).
-    tables: &'a ViewArt,
-    /// The catalogue.
-    texts: &'a Catalogue,
-    /// The town's faction.
-    faction: u8,
-    /// The kept town's place in the list and its quick view.
-    quick: (Option<usize>, &'a QuickView),
-    /// The town's creatures.
-    creatures: &'a TownCreatures,
-    /// Its creatures available, by index.
-    recruits: &'a [i32],
-}
-
-impl Popups<'_> {
-    /// The popup `popup` laid out: a message box (`message_box` 0x4F6570 of style 4 while held,
-    /// else 1; design §7.17, §7.18: its text, its picture with the DEF's size from `batch` (a
-    /// creature's portrait, `finds::picture`, or a building's hall icon captioned with its name),
-    /// framed in Red's colours, placed as its press asks, its OK pressed while Enter is down); the
-    /// kept town's quick view; a dwelling's popup of the town's creature with its count available.
-    fn dialog(&self, popup: &Popup, batch: &Batch) -> Result<(Dialog, h3_ui::ui::Shown), String> {
-        match &popup.shows {
-            Shows::Message { text, picture, at } => {
-                let boxed = self.message(popup, text, *picture, *at, batch)?;
-                Ok((boxed.dialog, boxed.shown))
-            }
-            Shows::Quick(place) => {
-                let (kept, quick) = self.quick;
-                if kept != Some(*place) {
-                    return Err(format!(
-                        "no quick view of the list's town {place}: no still keeps it"
-                    ));
-                }
-                let shown = quick::shown(&self.tables.status, quick, self.texts);
-                Ok((self.town.quick_view.clone(), shown))
-            }
-            Shows::Dwelling(index) => {
-                let creature = self
-                    .creatures
-                    .at(*index)
-                    .ok_or_else(|| format!("no creature at the index {index}"))?;
-                let available = self.recruits.get(usize::from(*index)).copied();
-                let available = available.ok_or("no creatures available kept")?;
-                Ok(dwelling::popup(
-                    &self.town.dwelling,
-                    creature,
-                    available,
-                    0,
-                    self.texts,
-                ))
-            }
-        }
-    }
-
-    /// The message box of `popup`.
-    fn message(
-        &self,
-        popup: &Popup,
-        text: &str,
-        picture: Option<Shown>,
-        at: [i32; 2],
-        batch: &Batch,
-    ) -> Result<MessageBox, String> {
-        let sized = |def: String, frame: u32, caption: String| -> Result<Picture, String> {
-            let sprite = batch
-                .sprite(&def.to_ascii_uppercase())
-                .ok_or_else(|| format!("{def}: not decoded"))?;
-            let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
-            Ok(Picture {
-                size: [side(sprite.def.width), side(sprite.def.height)],
-                def,
-                frame,
-                caption,
-            })
-        };
-        let picture = match picture {
-            Some(Shown::Creature(creature)) => {
-                let subtype = i32::try_from(creature).unwrap_or(i32::MAX);
-                let shown =
-                    finds::picture(&self.tables.finds, self.texts, finds::CREATURE, subtype)
-                        .ok_or("no creature's picture")?;
-                Some(sized(shown.def, shown.frame, shown.caption)?)
-            }
-            Some(Shown::Building(building)) => {
-                let def = self
-                    .town
-                    .hall_icons
-                    .get(usize::from(self.faction))
-                    .ok_or("no hall icons of the faction")?;
-                let name = describe::name(self.faction, building, self.texts);
-                Some(sized(def.clone(), u32::from(building), name)?)
-            }
-            None => None,
-        };
-        let layout = self.layout;
-        let font = |name: &str| {
-            batch
-                .font(&name.to_ascii_uppercase())
-                .ok_or_else(|| format!("{name}: not decoded"))
-        };
-        let fonts = (
-            font(&layout.message.font)?,
-            font(&layout.message.caption_font)?,
-        );
-        let style = if popup.held { Style::Popup } else { Style::Ok };
-        let mut boxed = message::layout(
-            &layout.message,
-            fonts,
-            text,
-            style,
-            picture.as_ref(),
-            (0, Bugs::Original),
-        );
-        boxed.place_at(at);
-        if popup.ok {
-            let state = boxed.shown.state(message::OK);
-            boxed.shown.states.insert(
-                message::OK,
-                State {
-                    pressed: true,
-                    ..state
-                },
-            );
-        }
-        Ok(boxed)
-    }
 }
 
 #[cfg(test)]

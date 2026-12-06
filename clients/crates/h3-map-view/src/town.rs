@@ -375,8 +375,10 @@ pub mod dwelling;
 pub mod growth;
 pub mod hover;
 pub mod panel;
+pub mod played;
 pub mod quick;
 pub mod sequence;
+pub mod shown;
 pub mod still;
 
 #[cfg(test)]

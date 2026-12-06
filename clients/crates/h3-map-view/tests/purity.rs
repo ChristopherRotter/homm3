@@ -20,7 +20,9 @@ use std::path::{Path, PathBuf};
 /// `h3-adventure` and `h3-kernel` a record's (E24 M4 T3a, `engine`); since E24 M6 T1b1 the
 /// creature dialog's (`creature`): the client lane's scene model `h3-view` (pure: the
 /// descriptions' sources both dialogs share, `h3_view::account`, and the battle's asset tables,
-/// the creatures' DEFs) and the engine's pure `h3-content` (the creatures' flags).
+/// the creatures' DEFs) and the engine's pure `h3-content` (the creatures' flags); since E24 M7
+/// T3a the engine's pure `h3-towns` (the town screen in play: the standing buildings and the
+/// growths as the town part derives them, `town::played`).
 const PURE: [(&str, &[&str]); 1] = [(
     "h3-map-view",
     &[
@@ -32,6 +34,7 @@ const PURE: [(&str, &[&str]); 1] = [(
         "h3-map",
         "h3-protocol",
         "h3-render",
+        "h3-towns",
         "h3-ui",
         "h3-view",
         "serde",
