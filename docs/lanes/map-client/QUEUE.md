@@ -42,25 +42,8 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b, T2b and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
-
-### E24 M8 T1b — the session's seam in code, no behaviour changed
-
-- **Scope:** T1 cut in two by the user at its start (2026-12-05): T1a (the inventory, design §8.2)
-  done; T1b puts the seam §8.2 plans under play's session (`h3_map_client::hot_seat::HotSeat`):
-  the client side keeps the seats (their frames folded, `since`, `leave`, `record`, `result`,
-  `turn` and `held` as reads of the seat's own) and the battle held for a seat; the host side an
-  in-process `Local` (the `GameSession`, its numbers, `settle`'s `duels`, `sides` and
-  `computers`, the clock, the journal's reads, Restart's and Save's) behind a trait a server's
-  connection answers in T4, the reads the wire lacks (`decision`, `facts`, a battle's end view,
-  Auto Combat) named in it with their stubs or MCL-Q98. The shape the agent's, *provisional*.
-  `HotSeat`'s methods stay, so play, the script, the window and M6's and M7's screens do not
-  change; the sub-lanes told in their queues (merge `master` before a push). No behaviour
-  changed: the tests, the scripted games and the drawn checks as before.
-- **Acceptance:** the seam in place; design §8.2's shape section brought up to date; the log's
-  "M8 T1b"; `check.sh` with the originals and the scoped verify unchanged.
-- **Depends on:** T1a (done). **Status:** ready; its cut confirmed with the user at its start.
 
 ### E24 M8 T2b — the pictures over the wire (the accepted draft's points 4 and 5)
 
@@ -78,7 +61,7 @@ is that sub-lane's to take.
 - **Acceptance:** play's views (the hot seat's, the scripted games') drawn from the wire alone,
   no map file read in play, as today's (`drawn` the same); the protocol's wire form test; the
   log's "M8 T2b".
-- **Depends on:** nothing (may run before or after T1b). **Status:** ready; its cut (likely three
+- **Depends on:** nothing (T1b done). **Status:** ready; its cut (likely three
   pull requests: the layer, the wire, the view) with the user at its start.
 
 ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)

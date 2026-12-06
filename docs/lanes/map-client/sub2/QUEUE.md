@@ -25,6 +25,17 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Inbox
 
+- 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
+  change; merge `master` before your next push**): the hot seat's host moved out of
+  `hot_seat.rs` into `h3_map_client::host` (design-m8 §8.2, "The seam as built"): the trait
+  `Host` (a seat's command or query in, decoded frames out; the reads the wire lacks named with
+  their stubs: `decision` SRV-STUB-5, `facts` MCL-STUB-100, `auto` MCL-Q98) and the in-process
+  `Local`. `HotSeat`'s methods are as before (`decision`, `facts`, `query`, `play`, `seat`,
+  `turn`, …); `hot_seat::{clock, TURN_MINUTES, UNLIMITED}` re-exported. `turn`, `held` and
+  `held_over` now read the seats' views, the battle held its frames. A screen that needs another
+  read of the engine adds it to `Host` (W, or G with its stub) and `HotSeat`, never a read of the
+  session's state in `hot_seat.rs`.
+
 - 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your town screen's
   recruitment and its Portal of Summoning**): the recruit dialog is built whole for a source the
   engine names (design-m6 §6.4): open it on the engine's `Decision::Hire` with
@@ -36,7 +47,8 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
   `Closed`); a card's creature dialog is `recruit::child(.., Opening::Creature { card, held })`
   (`creature_type_dialog_create` 0x5F4210, `h3_ui::stats::Form::Type`, also the Altar's and the
   Skeleton Transformer's). In play `h3_map_client::recruit_play` hosts it over the map (a
-  `dialogs::Dialog`): reuse it over the town screen. **The town's own rule to add on your side:**
+  `dialogs::Dialog`; the hire from `Session::decision`, SRV-STUB-5, the hero's army after it from
+  `Session::army`, `Host::army`, SRV-STUB-9): reuse it over the town screen. **The town's own rule to add on your side:**
   the original closes a town's dialog after any purchase, even of two creatures (the upgraded and
   the base one): `recruit_dialog_proc` 0x550CBB tests +0x48 == 98, which `recruit_dialog_init_town`
   0x551560 sets (not +0x90, which the dialog never reads), while the engine keeps a hire of two

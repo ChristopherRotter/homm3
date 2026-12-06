@@ -348,7 +348,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   T1 cut in two by the user (2026-12-05): **T1a done** 2026-12-05 (the inventory, design §8.2;
   MCL-Q98); **T2a done** 2026-12-05 (the ADR draft `adr-drafts/0020-amendment-map-from-host.md`,
   accepted by the user; its builds T2b, the pictures over the wire, and T2c, the host's map on the
-  server); the log's "M8 T1a and T2a".
+  server); the log's "M8 T1a and T2a". **T1b done** 2026-12-06 (kept whole by the user: the
+  seam in code, `h3_map_client::host`'s `Host` and `Local`, the seats' turn and battle read from
+  their frames; the log's "M8 T1b").
 
 ### The parallel plan (the user, 2026-12-04)
 
