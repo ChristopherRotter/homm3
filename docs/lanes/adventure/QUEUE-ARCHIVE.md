@@ -3738,7 +3738,7 @@ The property over the plans found the game's end check after a held walk's comma
 while a walk is in progress (GAM-END-006), so `Walk` and its steps leave `MoveHero`'s state.
 Measured against `master`: the four random-play workloads +0.04 to +0.05 % (`plan_move`,
 `run_plan`, `end_move` for `apply`'s and `check_step`'s inlined copy; the reach untouched). Tests:
-`state/tests/walk.rs` (6), every accepted move of the flight, sea, event and command tests walked
+`state/tests/walk.rs` (7), every accepted move of the flight, sea, event and command tests walked
 too (`testing::walks_as_it_moved`), `h3-game`'s `tests/walks.rs` (4), the property
 `the_plans_moves_walk_and_stop_as_they_move` (64 cases: 1 617 moves, 882 held, 734 stops short of
 the end, 315 going on over water or objects), the wire's round trips and fold, the replay words.
