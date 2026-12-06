@@ -647,6 +647,9 @@ pub struct MapHero {
     pub own_name: bool,
     /// It sails a boat.
     pub boat: bool,
+    /// Taken off the map (E24 M7 T3b2a: gone into a town's garrison, `hero_hide` 0x4D76E0): its
+    /// tile hints and points as what lies under it ([`Hover::leave`]).
+    pub off: bool,
 }
 
 /// The selected hero as the mouse-over reads it (the timeline's).
@@ -767,6 +770,7 @@ impl Hover {
                 class: h.class,
                 own_name,
                 boat: h.boat.is_some(),
+                off: false,
             })
             .collect();
         Some(Arc::new(Self {
@@ -926,8 +930,33 @@ impl Hover {
             class: hero.class,
             own_name,
             boat: hero.boat.is_some(),
+            off: false,
         });
         self.facts.heroes.push((id, own_name));
+    }
+
+    /// The map's hero `index` (the live part's order) taken off the map (E24 M7 T3b2a, design-m7
+    /// §7.23: gone into a town's garrison, `hero_hide` 0x4D76E0): its tile hints as what lies
+    /// under it from now; it keeps its place, so that the heroes after it keep theirs.
+    pub fn leave(&mut self, index: usize) {
+        if let Some(hero) = self.heroes.get_mut(index) {
+            hero.off = true;
+        }
+    }
+
+    /// The viewing player's hero list now `list` (E24 M7 T3b2a: after a town screen's heroes'
+    /// moves), each slot's record index and its map hero (the live part's order), whose class and
+    /// own name the slot's hint shows ([`Facts::hero_list`]); one no map hero is known for its
+    /// record index alone, class 0 (*provisional*: the engine's view lists the map's heroes).
+    pub fn relist(&mut self, list: &[(u8, Option<usize>)]) {
+        self.facts.hero_list = list
+            .iter()
+            .map(|&(id, index)| {
+                index
+                    .and_then(|i| self.heroes.get(i))
+                    .map_or((id, 0, false), |h| (h.id, h.class, h.own_name))
+            })
+            .collect();
     }
 
     /// The map's heroes on the tiles `at` gives them, in the live part's order (E24 M5 T8, R2-2:
@@ -955,9 +984,9 @@ impl Hover {
     pub fn current(&self, at: [i32; 3], selected: Option<Selection>) -> Option<Tile> {
         let base = self.base(at)?;
         let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == at;
-        let standing = |h: &&MapHero| match selected.filter(|s| s.id == h.id) {
+        let standing = |h: &&MapHero| match selected.filter(|s| s.id == h.id && !h.off) {
             Some(s) => !s.lifted && here(s.at),
-            None => here(h.at),
+            None => !h.off && here(h.at),
         };
         if let Some(hero) = self.heroes.iter().find(standing) {
             return Some(Tile {
@@ -1025,7 +1054,10 @@ impl Hover {
     /// The record index of the hero the live part has on `at`.
     #[must_use]
     pub fn hero_at(&self, at: Pos) -> Option<u8> {
-        self.heroes.iter().find(|h| h.at == at).map(|h| h.id)
+        self.heroes
+            .iter()
+            .find(|h| h.at == at && !h.off)
+            .map(|h| h.id)
     }
 
     /// The entrance tile of `tile`'s object (`tile_object_entrance` 0x4FCAA0): itself when it is
