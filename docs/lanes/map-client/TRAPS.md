@@ -130,6 +130,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in one run and at T+251 in the other (`CHANGED` by a line). `town-frames` reads the state only
   once the step is run (`town_overdue`, up to `TOWN_OVERDUE_SETTLES` rounds more); a harness of
   another screen with fades waits the same way for its own deadline.
+- **A timeline's items and `cursor` are memory, not the screen** (E24 M7 T2c3, design §7.19): at
+  a town switch's input the status bar's item reads "Town Screen" and the cursor the busy one,
+  but the original draws neither (the screen keeps the press's hover text, the mouse hidden to
+  the switch's end), and Up's new place is in `list` while the screen shows the old one until
+  the load. Model what the pixels show and let the numbers follow memory; when a sequence's
+  frames differ, crop both screens (`frames/t<ms>.npz` against ours' PNG) before guessing.
+  A live part kept at a switch's own millisecond mixes the old town's screen with the new town's
+  record: `town-frames` keeps them at a step whose screen shows the new town.
 - **A held box hides the mouse; a timeline's `cursor` does not say so** (E24 M7 T2c2a, design
   §7.17): from a right press's held box to its release the original's screens have no cursor,
   while the timeline's `cursor` line reads the mouse manager (`0 0 <x> <y>`, the box's type);

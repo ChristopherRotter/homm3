@@ -10,20 +10,18 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T75** (queued; T74 done): batch TWN-8 (design note `docs/epics/E09-design.md` §156, survey
-`docs/rules/surveys/E09-travel-grail.md` §13): the eight rows' specs `experiments/specs/
-E09-batch-8*.toml` and templates, the harness's reads (the puzzle's count and pieces, a hero's
-points, place and backpack, the morale), the recipes, the runs, the scoring. TWN-8-4 gates
-`TWN-QUIRK-29`'s flag (T76), TWN-8-6 and -7 the two `faithful` entries, TWN-8-1, -2, -3 and -8 check
-TD-43, -44, -40 and -47, TWN-8-5 is recorded for T-39 (decision 285). Needs the original data and
-the client lane's harness (`clients/capture/README.md`). Cut at its start.
-
-**E09 T76** (queued): `shared/` (`cross-lane`): the five drafts (`docs/lanes/town/adr-drafts/
+**E09 T76** (queued; T75 done): `shared/` (`cross-lane`): the five drafts (`docs/lanes/town/adr-drafts/
 *-increment-8.md`) applied with T75's verdicts; the core's artifact flag `grail` on artifact 2
 (`h3-content`; the core ruleset hash and the pack format); the glossary (the Obelisks' marks, the
 puzzle map, the Grail's place, the dig, the Hole, the Castle Gate); `docs/06-security.md`'s lines
 (the puzzle masked and view-local, the Grail's place never sent); `TWN-QUIRK-29`'s flag
-`quirk.town.castle_gate_any_visitor` once TWN-8-4 confirms T-35 (§145).
+`quirk.town.castle_gate_any_visitor` once TWN-8-4 confirms T-35 (§145). **T75's verdicts**
+(survey `E09-travel-grail.md` §13.1): every row the reading's but TWN-8-6: T-35 confirmed (the
+flag goes in), T-36 and T-39 observed, TD-40, -43, -44, -46, -47 the reading's; **TWN-8-6 did not
+confirm T-40**: the loser's record holds no artifact after the battle and a re-hire returns none,
+so by decision 286's terms the drafts' "a re-hire returns it" (0013's point 6, 0017's point 11,
+design §151) becomes the row's: **the Grail leaves the game with its defeated carrier**, no
+`TWN-QUIRK-34`.
 
 **E09 T77** (queued; `cross-lane`): the parts (§142, §143). T77a the town part v12 (roles
 `castle_gate`, `morale`, `luck`; each faction's puzzle, its order and rectangles harvested; the
@@ -53,8 +51,11 @@ lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finde
 entries, the word `dig`.
 
 **E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
--002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`, `-34`): the `grail` build's own test, the
+-002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the
 ban, the morale and luck input with `EffectSource::Building`, the capture's skip; the bench.
+T75: a defeated carrier loses the Grail (row TWN-8-6; no `TWN-QUIRK-34`): read first where the
+original clears the loser's record after `battle_capture_artifacts` (not that function, not
+`hero_leave_game` as read at T32); the hero screen's morale and luck held no army line (TWN-8-8).
 
 **E09 T84** (queued): the map of travel and the Grail, its scripted replays, the census of the 160
 maps (§156), the properties, the benchmarks, `--with-original-data`.

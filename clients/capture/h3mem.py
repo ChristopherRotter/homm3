@@ -462,6 +462,27 @@ SCENARIO_ENDED, SCENARIO_RESULT = 0x6972B8, 0x699510
 CONDITIONS, CONDITIONS_SIZE, GRAIL_PLACE = 0x1F89C, 0x70, 0x1F690
 GRAIL_FINDER, BY_CONQUEST = 0x69950C, 0x69951C
 HIGH_SCORES_POINTER, HIGH_SCORE_NEWEST, SCENARIO_SCORES, SCORE_SIZE = 0x6993CC, 0x67F1F4, 0x484, 100
+# E09 T75 (batch TWN-8b; survey E09-travel-grail.md §4, §5; read in the code): the Obelisks and
+# the puzzle map. The map's obelisks (game +0x4E3E8, i8, at most 48; setup_obelisk_index 0x4C19A7
+# numbers them by entrance, level, row, column, writing the index as the entrance tile's whole
+# word) and their marks (OBELISKS_VISITED + index, a u8 each, bit c the colour c; a first visit
+# or-s in the visitor's team, visit_obelisk_case 0x4A9872). The puzzle's uncovered ranks
+# (puzzle_shown_mask 0x6976E8: std::bitset<48>, two u32, rank r the bit r & 31 of the u32 r >> 5,
+# set = uncovered; puzzle_pieces_revealed 0x4BAF00 fills it at each view, puzzle_pieces_draw
+# 0x52C6C0 draws a covering piece for each clear rank); a rank's piece (puzzle_piece_order
+# 0x681F64: 9 factions x 48 i16, the piece at faction x 48 + rank; puzzle_pieces_draw); the puzzle
+# dialog (puzzle_dialog_construct 0x52C1E0: vtable 0x640600, its faction i32 +0x128, from the
+# viewing player's chosen faction game +0x1F6B0; its OK 30722, Enter); the player record's bonus
+# pieces (i8 +0x38, game +0x20B08 + 0x168 x colour in puzzle_pieces_revealed).
+OBELISK_COUNT, OBELISK_CLASS, OBELISK_LIMIT = 0x4E3E8, 57, 48
+PUZZLE_SHOWN_MASK, PUZZLE_PIECE_ORDER, PUZZLE_PIECES, PUZZLE_FACTIONS = 0x6976E8, 0x681F64, 48, 9
+PUZZLE_DIALOG, PUZZLE_FACTION, PUZZLE_BONUS = 0x640600, 0x128, 0x38
+# E09 T75 (batch TWN-8c; survey E09-travel-grail.md §6, §7): a tile's draw list (map_item +0xE,
+# structs.toml: its begin +0x12 and end +0x16, as remove_map_object 0x4AABB0 walks them; 4-byte
+# entries: the object's index u16, its cell dy x 16 + dx from the object's anchor, the cell's
+# layer 0-6) and the Hole's class (124: hero_dig 0x40EC90 places one with each dig that passes,
+# tile_diggable 0x4FCCF0 refuses a tile whose list holds one); the Grail object's class 36.
+TILE_DRAW_LIST, DRAW_ENTRY, DRAW_LIMIT, HOLE_CLASS, GRAIL_CLASS = 0x12, 4, 64, 124, 36
 
 
 def decode_conditions(raw):
@@ -535,6 +556,17 @@ SPELL_BOOK_VTABLE, MODAL_ANSWER = 0x641DCC, 0x38
 # day's Dimension Doors (i8 +0x10D), Fly's level (i32 +0x112, -1 not cast today), Water Walk's
 # (i32 +0x116).
 BOOK_PLACE_SPELLS, BOOK_PLACES = 0x7C, 12
+# E09 T75 (batch TWN-8a; survey docs/rules/surveys/E09-travel-grail.md §2, §3): the town list
+# dialog of Town Portal and the Castle Gate (town_gate_dialog_create 0x5C1AB0, its vtable
+# 0x642E30, the open one at 0x6AA608): the game towns' indices listed, an i32 vector from +0x64
+# to its end +0x68 (town_gate_dialog_add 0x5C2400, in the caller's order), the scroll (i32
+# +0x70, 0 at the start) and the selected entry (i32 +0x74, -1 at the start; a row's click sets
+# it to the scroll + the row, town_gate_dialog_proc 0x5C2840). Its rows are the items 4 to 12,
+# OK 0x7802 (disabled until a row is selected), cancel 0x7801; the choice (the town's index, -1
+# cancelled) goes into the window manager's +0x38 (MODAL_ANSWER).
+TOWN_GATE_VTABLE, TOWN_GATE_TOWNS, TOWN_GATE_SCROLL, TOWN_GATE_SELECTED = (
+    0x642E30, 0x64, 0x70, 0x74)
+TOWN_GATE_ROWS, TOWN_GATE_FIRST_ROW, TOWN_GATE_MAX = 9, 4, 256
 DOOR_TARGET_VTABLE, SCUTTLE_TARGET_VTABLE, VIEW_CELL, CAST_BUTTON = 0x63DB9C, 0x63DBD8, 0xEC, 8
 TARGET_VTABLES = {DOOR_TARGET_VTABLE: "door", SCUTTLE_TARGET_VTABLE: "scuttle"}
 DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
@@ -1119,6 +1151,50 @@ class Mem:
         byte +0x1F695 between them is left as it is: 0x7F on a map without a Grail)."""
         self.write_bytes(self.game() + GRAIL_PLACE, struct.pack("<2hB", x, y, level))
         self.write_bytes(self.game() + GRAIL_PLACE + 6, b"\x01")
+
+    def obelisks(self):
+        """E09 T75 (batch TWN-8b): the obelisks' count (game +0x4E3E8), the 48 mark bytes (+0x4E3E9)
+        and the map's Obelisks (class 57) in the map's order: [{anchor, tile (the entrance), index
+        (the entrance tile's word, setup_obelisk_index 0x4C19A7), hero}]. A hero standing on the
+        entrance (a visit ends there: observed, run 1) holds the tile: the index is then the word
+        of the object under it (tile_word; `hero` its index, else None)."""
+        game = self.game()
+        count = struct.unpack("<b", self.read(game + OBELISK_COUNT, 1))[0]
+        marks = list(self.read(game + OBELISKS_VISITED, OBELISK_LIMIT))
+        found = []
+        for o in self.objects():
+            if o["class"] == OBELISK_CLASS:
+                at = self.object_at(*o["anchor"])
+                word, hero = at["word"], None
+                if at.get("class") == HERO_OBJECT:
+                    under = self.tile_word(*at["tile"])
+                    word, hero = under["under_word"], under["hero"]
+                found.append({"anchor": o["anchor"], "tile": at["tile"], "index": word,
+                              "hero": hero})
+        return {"count": count, "marks": marks, "obelisks": found}
+
+    def puzzle_mask(self):
+        """E09 T75: the puzzle's uncovered ranks as puzzle_shown_mask 0x6976E8 holds them (the last
+        view's, of whichever colour; bits48), ascending."""
+        return bits48(self.read(PUZZLE_SHOWN_MASK, 8), 0)
+
+    def piece_order(self, faction):
+        """E09 T75: a faction's 48 pieces by rank (puzzle_piece_order 0x681F64; decode_piece_order)."""
+        return decode_piece_order(self.read(PUZZLE_PIECE_ORDER, 2 * PUZZLE_PIECES * PUZZLE_FACTIONS),
+                                  faction)
+
+    def puzzle_bonus(self, colour):
+        """E09 T75: the player record's bonus pieces (i8 +0x38; 48 after the typed code)."""
+        return struct.unpack("<b", self.read(self.game() + PLAYERS + PLAYER_SIZE * colour
+                                             + PUZZLE_BONUS, 1))[0]
+
+    def puzzle_dialog(self):
+        """E09 T75: the puzzle dialog when it is the topmost (vtable 0x640600): {at, faction (its
+        +0x128)}; None otherwise."""
+        shown = self.dialog()
+        if not shown or shown["vtable"] != PUZZLE_DIALOG:
+            return None
+        return {"at": shown["at"], "faction": self.i32(shown["at"] + PUZZLE_FACTION)}
 
     def newest_score(self):
         """The single scenarios' high score entry made this run (E10 T11): its row (high_score_newest
@@ -1922,6 +1998,22 @@ class Mem:
             return None
         return list(struct.unpack(f"<{BOOK_PLACES}i",
                                   self.read(shown["at"] + BOOK_PLACE_SPELLS, 4 * BOOK_PLACES)))
+
+    def town_gate(self):
+        """E09 T75 (batch TWN-8a): the town list dialog of Town Portal and the Castle Gate on top
+        (TOWN_GATE_VTABLE), None while another or none shows: `towns` (the game towns' indices
+        it lists, in order), `scroll` (the list's first row shown) and `selected` (the entry a
+        row's click selected, -1 none)."""
+        shown = self.dialog()
+        if shown is None or shown["vtable"] != TOWN_GATE_VTABLE:
+            return None
+        begin, end = struct.unpack("<2I", self.read(shown["at"] + TOWN_GATE_TOWNS, 8))
+        count = (end - begin) // 4 if begin else 0
+        if not 0 <= count <= TOWN_GATE_MAX or (begin and (end - begin) % 4):
+            raise RuntimeError(f"the town list's vector {begin:#x} to {end:#x} is no list")
+        scroll, selected = struct.unpack("<2i", self.read(shown["at"] + TOWN_GATE_SCROLL, 8))
+        return {"towns": list(struct.unpack(f"<{count}i", self.read(begin, 4 * count)))
+                if count else [], "scroll": scroll, "selected": selected}
 
     def target_dialog(self):
         """The kind of the adventure spell's target dialog on top (E08 T139a): `door`,
@@ -2824,6 +2916,34 @@ class Mem:
                         "class": kind, "subclass": sub})
         return out
 
+    def tile_draw_list(self, x, y, z=0):
+        """E09 T75 (batch TWN-8c): a tile's draw list (map_item +0x12 to +0x16; decode_draw_list),
+        bottom to top; at most DRAW_LIMIT entries read (a list longer than that is not a tile's)."""
+        game = self.game()
+        side = self.i32(game + MAP_SIDE)
+        if not (0 <= x < side and 0 <= y < side and 0 <= z < self.levels()):
+            raise ValueError(f"tile {(x, y, z)} is outside the map")
+        tile = self.u32(game + TILES) + TILE_SIZE * ((z * side + y) * side + x)
+        begin, end = struct.unpack("<II", self.read(tile + TILE_DRAW_LIST, 8))
+        if end < begin or (end - begin) > DRAW_ENTRY * DRAW_LIMIT:
+            raise RuntimeError(f"tile {(x, y, z)}: a draw list from {begin:#x} to {end:#x}")
+        return decode_draw_list(self.read(begin, end - begin) if end > begin else b"")
+
+    def tile_objects(self, x, y, z=0):
+        """E09 T75 (batch TWN-8c): the objects a tile's draw list holds, bottom to top (the Hole a
+        dig places, class 124; the Grail object, 36): [{object, anchor, cell (dx, dy), layer,
+        picture (the template's DEF), class, subclass}] (`objects`' fields by the entry's index)."""
+        objects = self.objects()
+        out = []
+        for entry in self.tile_draw_list(x, y, z):
+            found = objects[entry["object"]] if entry["object"] < len(objects) else {
+                "anchor": None, "picture": "", "class": -1, "subclass": -1}
+            out.append({"object": entry["object"], "anchor": found["anchor"],
+                        "cell": (entry["dx"], entry["dy"]), "layer": entry["layer"],
+                        "picture": found["picture"], "class": found["class"],
+                        "subclass": found["subclass"]})
+        return out
+
     def camp(self, x, y, z=0):
         """A Refugee Camp's two words on its entrance tile (E08 T90, E10-9; visit_refugee_camp
         0x4A4600: the tile's word +0x0 the count, its subclass +0x22 the creature): {tile, word,
@@ -3161,6 +3281,30 @@ def bits48(raw, at):
     low, high = struct.unpack_from("<2I", raw, at)
     word = low | (high & 0xFFFF) << 32
     return [b for b in range(48) if word >> b & 1]
+
+
+def decode_piece_order(raw, faction):
+    """E09 T75: the pieces of `faction` (0 to 8) by rank from puzzle_piece_order's bytes (`raw`: 9
+    factions x 48 i16, the piece at faction x 48 + rank: puzzle_pieces_draw 0x52C6C0)."""
+    if not 0 <= faction < PUZZLE_FACTIONS:
+        raise ValueError(f"faction {faction}: the puzzle's are 0 to {PUZZLE_FACTIONS - 1}")
+    return list(struct.unpack_from(f"<{PUZZLE_PIECES}h", raw, 2 * PUZZLE_PIECES * faction))
+
+
+def mark_colours(mark):
+    """E09 T75: the colours (0 to 7) whose bit an obelisk's mark byte holds, ascending."""
+    return [c for c in range(8) if mark >> c & 1]
+
+
+def decode_draw_list(raw):
+    """E09 T75 (batch TWN-8c): a tile's draw-list entries from their bytes (DRAW_ENTRY each, a
+    trailing part ignored), bottom to top: [{object (the map object's index), dx, dy (the cell
+    from the object's anchor: the byte's low and high nibble), layer}]."""
+    out = []
+    for at in range(0, len(raw) - len(raw) % DRAW_ENTRY, DRAW_ENTRY):
+        index, cell, layer = struct.unpack_from("<HBB", raw, at)
+        out.append({"object": index, "dx": cell & 0xF, "dy": cell >> 4, "layer": layer})
+    return out
 
 
 def with_bits48(raw, marks):

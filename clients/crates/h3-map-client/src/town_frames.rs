@@ -35,13 +35,14 @@ use h3_map_view::status::hero_key;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::describe;
 use h3_map_view::town::dwelling::{self, TownCreatures};
+use h3_map_view::town::growth::Growth;
 use h3_map_view::town::hover::{self, ClickMap, Side, Zone};
-use h3_map_view::town::panel::{self, TownLayout, id};
+use h3_map_view::town::panel::{self, TownLayout};
 use h3_map_view::town::quick::{self, QuickView};
 use h3_map_view::town::sequence::{
-    self, Input, Key, Opening, Picture as Shown, Popup, Screen, Shows, Timed,
+    self, Input, Key, Opening, Picture as Shown, Popup, Screen, Shows, Timed, Town,
 };
-use h3_map_view::town::still::Still;
+use h3_map_view::town::still::{PanelFacts, Still};
 use h3_map_view::town::{Table, View};
 use h3_render::Bugs;
 use h3_ui::cursor::Cursor;
@@ -140,6 +141,9 @@ struct Entry {
     #[serde(default)]
     inputs: Vec<InputEntry>,
     outlines: Option<u8>,
+    /// The music asked for recorded (E24 M7 T1b2b; compared since T2c3).
+    #[serde(default)]
+    music: bool,
 }
 
 /// The sequences' file.
@@ -215,6 +219,64 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// A kept live part's town and what ours reads of it (owned: the replay's [`Town`]s lend them).
+struct Kept {
+    still: Still,
+    facts: PanelFacts,
+    growths: Vec<Option<Growth>>,
+    creatures: TownCreatures,
+    cells: Vec<Option<u32>>,
+    garrison_hero: Option<String>,
+    visitor: Option<String>,
+}
+
+impl Kept {
+    /// The hover's facts of the town (the screen player's towns `towns`).
+    fn hover<'a>(&'a self, towns: &'a [String]) -> hover::Facts<'a> {
+        let still = &self.still;
+        let garrison_army = if still.garrison_hero >= 0 {
+            &still.garrison_hero_army
+        } else {
+            &still.garrison
+        };
+        hover::Facts {
+            faction: still.faction,
+            standing: &still.standing,
+            cells: &self.cells,
+            towns,
+            top: still.top,
+            garrison: Side {
+                hero: self.garrison_hero.as_deref(),
+                army: Some(garrison_army),
+            },
+            visitor: Side {
+                hero: self.visitor.as_deref(),
+                army: (still.visitor >= 0).then_some(&still.visitor_army[..]),
+            },
+            creatures: &self.creatures,
+        }
+    }
+}
+
+/// The sequence's kept live parts: at the opening's first frame step (`<id>-live.toml`), then
+/// after each change of the town or its heroes (`<id>-live-<n>.toml`, n from 2; E24 M7 T2c3).
+fn stills(timelines: &Path, id: &str) -> Result<Vec<Still>, String> {
+    let mut stills = Vec::new();
+    for n in 1.. {
+        let path = if n == 1 {
+            timelines.join(format!("{id}-live.toml"))
+        } else {
+            timelines.join(format!("{id}-live-{n}.toml"))
+        };
+        if n > 1 && !path.exists() {
+            break;
+        }
+        let still = Still::parse(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
+        stills.push(still);
+    }
+    Ok(stills)
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "the replay's set-up, one step after another"
@@ -234,9 +296,7 @@ fn replay(options: &Options) -> Result<String, String> {
         .map(input)
         .collect::<Result<Vec<_>, _>>()?;
     let timelines = set.join("timelines");
-    let live_path = timelines.join(format!("{}-live.toml", entry.id));
-    let kept =
-        Still::parse(&read(&live_path)?).map_err(|e| format!("{}: {e}", live_path.display()))?;
+    let stills = stills(&timelines, &entry.id)?;
     let timeline = read(&timelines.join(format!("{}.txt", entry.id)))?;
     let situation_path = set
         .join("situations")
@@ -269,22 +329,32 @@ fn replay(options: &Options) -> Result<String, String> {
         let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
         batch.add(&name, &data).map_err(|e| e.to_string())
     };
-    let art = table
-        .faction(kept.faction)
-        .ok_or_else(|| format!("no town table holds the faction {}", kept.faction))?;
-    for piece in &art.pieces {
-        load(&mut batch, &format!("{}.def", piece.def))?;
-    }
-    let frames = |def: &str| {
-        let sprite = batch.sprite(&format!("{def}.def"))?;
-        let group = sprite.def.groups.iter().find(|g| g.id == 0)?;
-        u32::try_from(group.frames.len()).ok()
+    let faction = |index: u8| {
+        table
+            .faction(index)
+            .ok_or_else(|| format!("no town table holds the faction {index}"))
     };
-    let town = kept.buildings();
-    let view = View::load(&table, kept.faction, town, &frames).map_err(|e| e.to_string())?;
-    for piece in view
-        .pieces
+    for still in &stills {
+        for piece in &faction(still.faction)?.pieces {
+            load(&mut batch, &format!("{}.def", piece.def))?;
+        }
+    }
+    let views = {
+        let frames = |def: &str| {
+            let sprite = batch.sprite(&format!("{def}.def"))?;
+            let group = sprite.def.groups.iter().find(|g| g.id == 0)?;
+            u32::try_from(group.frames.len()).ok()
+        };
+        stills
+            .iter()
+            .map(|k| {
+                View::load(&table, k.faction, k.buildings(), &frames).map_err(|e| e.to_string())
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    for piece in views
         .iter()
+        .flat_map(|v| &v.pieces)
         .filter(|p| p.shown && !p.outline.is_empty())
     {
         load(&mut batch, &hover::zone_name(&piece.outline))?;
@@ -297,29 +367,59 @@ fn replay(options: &Options) -> Result<String, String> {
         }),
         Pcx::Rgb(_) => None,
     };
-    let map = ClickMap::build(&view, &zones)?;
+    let maps = views
+        .iter()
+        .map(|view| ClickMap::build(view, &zones))
+        .collect::<Result<Vec<_>, _>>()?;
 
     let tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
     let town_layout = load_town_layout(&options.map)?;
     let texts = crate::texts::catalogue(&options.install, &options.map, &archives)?;
-    let facts = kept.panel(town_spec, &red, &tables.map)?;
-    let (dialog, _) = panel::panel(&town_layout, &facts.facts(), &texts);
     let rules = crate::creature::rules(&options.packs)?;
-    let growths = kept.growths(&rules);
     // The town's creatures (a dwelling's popup and hover) by the battle's asset tables, the kept
     // town's quick view (E24 M7 T2c2b).
     let battle_tables = h3_battle_client::assets::load(
         &options.map.join("../assets"),
         h3_battle_client::assets::ALL,
     )?;
-    let creatures = TownCreatures::of(&rules, &battle_tables, kept.faction).unwrap_or_default();
-    let quick_view = kept.quick_view(&facts, quick::silo(&rules, kept.faction));
-    let date = kept.date().ok_or("no date kept")?;
+    let names = hero_names(&situation, &texts);
+    let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
+    // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list).
+    let kept = stills
+        .into_iter()
+        .enumerate()
+        .map(|(n, still)| {
+            let spec = if n == 0 {
+                town_spec
+            } else {
+                usize::try_from(still.place)
+                    .ok()
+                    .and_then(|place| red.get(place).copied())
+                    .ok_or_else(|| format!("live part {}: its town is not Red's", n + 1))?
+            };
+            let facts = still.panel(spec, &red, &tables.map)?;
+            Ok(Kept {
+                facts,
+                growths: still.growths(&rules),
+                creatures: TownCreatures::of(&rules, &battle_tables, still.faction)
+                    .unwrap_or_default(),
+                cells: still.cells.iter().map(|&c| u32::try_from(c).ok()).collect(),
+                garrison_hero: name_of(still.garrison_hero),
+                visitor: name_of(still.visitor),
+                still,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let first = kept.first().ok_or("no live part kept")?;
+    let quick_view = first
+        .still
+        .quick_view(&first.facts, quick::silo(&rules, first.still.faction));
+    let date = first.still.date().ok_or("no date kept")?;
     let resources = panels::resource_bar_of(
         &layout,
         0,
-        kept.resources().as_ref(),
+        first.still.resources().as_ref(),
         date,
         &texts,
         Bugs::Original,
@@ -327,50 +427,37 @@ fn replay(options: &Options) -> Result<String, String> {
     let bar_draws = layout
         .resource_bar
         .draws(&resources, &layout.player_palette);
-    let names = hero_names(&situation, &texts);
-    let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
-    let (garrison_hero, visitor) = (name_of(kept.garrison_hero), name_of(kept.visitor));
     let towns: Vec<String> = red
         .iter()
         .map(|t| t.name.clone().unwrap_or_default())
         .collect();
-    let cells: Vec<Option<u32>> = kept.cells.iter().map(|&c| u32::try_from(c).ok()).collect();
-    let garrison_army = if kept.garrison_hero >= 0 {
-        &kept.garrison_hero_army
-    } else {
-        &kept.garrison
-    };
-    let hover_facts = hover::Facts {
-        faction: kept.faction,
-        standing: &kept.standing,
-        cells: &cells,
-        towns: &towns,
-        top: kept.top,
-        garrison: Side {
-            hero: garrison_hero.as_deref(),
-            army: Some(garrison_army),
-        },
-        visitor: Side {
-            hero: visitor.as_deref(),
-            army: (kept.visitor >= 0).then_some(&kept.visitor_army[..]),
-        },
-        creatures: &creatures,
-    };
+    let (dialog, _) = panel::panel(&town_layout, &first.facts.facts(), &texts);
+    let mut shown_towns = Vec::new();
+    for ((k, view), map) in kept.iter().zip(views).zip(maps) {
+        shown_towns.push(Town {
+            view,
+            buildings: k.still.buildings(),
+            map,
+            place: usize::try_from(k.still.place).ok(),
+            facts: k.hover(&towns),
+            growths: &k.growths,
+            pond: k.still.pond,
+            music: &faction(k.still.faction)?.music,
+        });
+    }
+    let mut shown_towns = shown_towns.into_iter();
+    let town = shown_towns.next().ok_or("no live part kept")?;
     let mut screen = Screen::open(Opening {
-        view,
         town,
-        map,
+        after: shown_towns.collect(),
         outlines: entry.outlines != Some(0),
-        pointer: kept.pointer,
+        pointer: first.still.pointer,
         poll_ms: tables.map.poll_ms,
         bugs: Bugs::Original,
         panel: &dialog,
         bar: &layout.resource_bar,
         towns: towns.len(),
-        place: usize::try_from(kept.place).ok(),
-        facts: hover_facts,
-        growths: &growths,
-        pond: kept.pond,
+        music: entry.music,
         texts: &texts,
     });
 
@@ -406,9 +493,11 @@ fn replay(options: &Options) -> Result<String, String> {
     ] {
         load(&mut batch, name)?;
     }
-    // A description box's picture: the faction's hall icons (its size the box's measure).
-    if let Some(icons) = town_layout.hall_icons.get(usize::from(kept.faction)) {
-        load(&mut batch, icons)?;
+    // A description box's picture: the factions' hall icons (its size the box's measure).
+    for k in &kept {
+        if let Some(icons) = town_layout.hall_icons.get(usize::from(k.still.faction)) {
+            load(&mut batch, icons)?;
+        }
     }
 
     let recorded_screens: BTreeSet<u32> = sequence::screens(&timeline)
@@ -419,6 +508,8 @@ fn replay(options: &Options) -> Result<String, String> {
     let ours_dir = options.out.join("ours");
     fs::create_dir_all(&ours_dir).map_err(|e| format!("{}: {e}", ours_dir.display()))?;
     let mut written = 0;
+    // The last screen composed, without the cursor: a switch's fade out shows it (E24 M7 T2c3).
+    let mut last: Option<h3_render::screen::Screen> = None;
     for t in 1..=entry.ms {
         screen.play(&inputs, t).map_err(|e| e.to_string())?;
         if screen.closed.is_some() {
@@ -427,85 +518,83 @@ fn replay(options: &Options) -> Result<String, String> {
         if !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t)) {
             continue;
         }
-        // The panel as the list's top now leaves it (`town_screen_list_update`).
-        let mut now = facts.facts();
-        now.list.top = screen.top;
-        let (dialog, mut shown) = panel::panel(&town_layout, &now, &texts);
-        shown.texts.insert(id::STATUS, screen.status.clone());
-        if let Some(item) = screen.pressed {
-            let state = shown.state(item);
-            shown.states.insert(
-                item,
-                State {
-                    pressed: true,
-                    ..state
-                },
-            );
-        }
-        if screen.exit_pressed {
-            let state = shown.state(id::EXIT);
-            shown.states.insert(
-                id::EXIT,
-                State {
-                    pressed: true,
-                    ..state
-                },
-            );
-        }
-        let boxed = match &screen.popup {
-            Some(popup) => {
-                let popups = Popups {
-                    layout: &layout,
-                    town: &town_layout,
-                    tables: &tables.map,
-                    texts: &texts,
-                    faction: kept.faction,
-                    quick: (usize::try_from(kept.place).ok(), &quick_view),
-                    creatures: &creatures,
-                    recruits: &kept.recruits,
-                };
-                Some(popups.dialog(popup, &batch)?)
+        let pixels = match (screen.fading_out(), &last) {
+            (Some(shift), Some(old)) => {
+                let mut pixels = old.clone();
+                h3_view::shell::start::faded(old, &mut pixels, shift);
+                pixels
             }
-            None => None,
-        };
-        let draws = screen
-            .drawn
-            .iter()
-            .cloned()
-            .chain(dialog.draws(&shown, &town_layout.player_palette))
-            .chain(bar_draws.iter().cloned())
-            .chain(
-                boxed
-                    .iter()
-                    .flat_map(|(dialog, shown)| dialog.draws(shown, &layout.player_palette)),
-            );
-        let scene = Scene {
-            draws: draws.map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: Bugs::Original,
-        };
-        for name in batch::names(&scene) {
-            load(&mut batch, &name)?;
-        }
-        let mut pixels = compose(&scene, &batch, SCREEN).map_err(|e| e.to_string())?;
-        // The fade in's steps with the mouse hidden (`window_manager_state`'s fade), the cursor
-        // over the screen once it is whole; none while a box is held (`popup_run_held` hides
-        // the mouse), a box's own over an OK box.
-        let [cx, cy] = screen.cursor.at;
-        match screen.fade() {
-            Some(shift) if shift > 0 => {
-                let from = pixels.clone();
-                h3_view::shell::start::faded(&from, &mut pixels, shift);
-            }
-            _ if screen.popup.as_ref().is_some_and(|p| p.held) => {}
-            _ if screen.cursor.kind == sequence::DEFAULT => boxed_cursor.draw(&mut pixels, cx, cy),
             _ => {
-                let frame = usize::from(screen.cursor.frame == sequence::BUSY);
-                cursors[frame].draw(&mut pixels, cx, cy);
+                let k = kept
+                    .get(screen.taken())
+                    .ok_or("the screen took more facts than were kept")?;
+                // The panel of the town the screen shows, the list as it stands
+                // (`town_screen_list_update`), then the screen's state over it (the status bar's
+                // text, a pressed button, the bars' selection, a switch's arrows).
+                let mut now = k.facts.facts();
+                (now.list.top, now.list.place) = screen.list();
+                let (dialog, mut shown) = panel::panel(&town_layout, &now, &texts);
+                screen.over(&mut shown);
+                let boxed = match &screen.popup {
+                    Some(popup) => {
+                        let popups = Popups {
+                            layout: &layout,
+                            town: &town_layout,
+                            tables: &tables.map,
+                            texts: &texts,
+                            faction: k.still.faction,
+                            quick: (usize::try_from(first.still.place).ok(), &quick_view),
+                            creatures: &k.creatures,
+                            recruits: &k.still.recruits,
+                        };
+                        Some(popups.dialog(popup, &batch)?)
+                    }
+                    None => None,
+                };
+                let draws =
+                    screen
+                        .drawn
+                        .iter()
+                        .cloned()
+                        .chain(dialog.draws(&shown, &town_layout.player_palette))
+                        .chain(bar_draws.iter().cloned())
+                        .chain(boxed.iter().flat_map(|(dialog, shown)| {
+                            dialog.draws(shown, &layout.player_palette)
+                        }));
+                let scene = Scene {
+                    draws: draws.map(Draw::Dialog).collect(),
+                    view: None,
+                    cycles: Vec::new(),
+                    flags: String::new(),
+                    bugs: Bugs::Original,
+                };
+                for name in batch::names(&scene) {
+                    load(&mut batch, &name)?;
+                }
+                let mut pixels = compose(&scene, &batch, SCREEN).map_err(|e| e.to_string())?;
+                last = Some(pixels.clone());
+                // The fade in's steps with the mouse hidden (`window_manager_state`'s fade), the
+                // cursor over the screen once it is whole; none while a box is held
+                // (`popup_run_held` hides the mouse), a box's own over an OK box.
+                let [cx, cy] = screen.cursor.at;
+                match screen.fade() {
+                    Some(shift) if shift > 0 => {
+                        let from = pixels.clone();
+                        h3_view::shell::start::faded(&from, &mut pixels, shift);
+                    }
+                    // A switch hides the mouse from its input (E24 M7 T2c3).
+                    _ if screen.switching() || screen.popup.as_ref().is_some_and(|p| p.held) => {}
+                    _ if screen.cursor.kind == sequence::DEFAULT => {
+                        boxed_cursor.draw(&mut pixels, cx, cy);
+                    }
+                    _ => {
+                        let frame = usize::from(screen.cursor.frame == sequence::BUSY);
+                        cursors[frame].draw(&mut pixels, cx, cy);
+                    }
+                }
+                pixels
             }
-        }
+        };
         let path = ours_dir.join(format!("t{t:05}.png"));
         fs::write(&path, h3_render::png::encode(&pixels))
             .map_err(|e| format!("{}: {e}", path.display()))?;

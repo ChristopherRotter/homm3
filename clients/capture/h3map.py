@@ -3274,6 +3274,20 @@ def changed_box(before, after):
     return [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
 
 
+def town_facts_key(mem):
+    """What a town sequence's live parts follow (E24 M7 T2c3): the shown town's index, its
+    garrison hero and visitor, the garrison's army and the heroes' armies (`town_live`'s)."""
+    index = mem.screen_town()
+    record = mem.town_record(index)
+
+    def hero_army(hero):
+        return mem.army_slots(mem.hero_record(hero) + h3mem.ARMY) if hero >= 0 else []
+
+    garrison_hero, visitor = record["garrison_hero"], record["visiting_hero"]
+    return (index, garrison_hero, visitor, record["army"], hero_army(garrison_hero),
+            hero_army(visitor))
+
+
 def town_sequence(entry, out, full=False):
     """One town sequence (E24 M7 T1b2a; design §7.13): the situation staged (`stage`), the map's
     objects' phases 0, Town Outlines written (`outlines`), the town selected with the clock
@@ -3291,7 +3305,9 @@ def town_sequence(entry, out, full=False):
     (T1b2b) the game run with `H3MUSIC` and each request xdd.dll logged from the click on
     (`town_music`, `<ms> music <name> <loops> <stop>`), the changed screens
     (`frames/t<ms>.npz`, local) and the live part at the first frame step after the opening
-    (`live.toml`, `town_live` with the pieces as that step drew them). Returns the timeline."""
+    (`live.toml`, `town_live` with the pieces as that step drew them); since E24 M7 T2c3 again at
+    the first frame step after each change of the town or its heroes (`town_facts_key`) whose
+    screen shows that town (`live-<n>.toml`, n from 2). Returns the timeline."""
     options, inputs = town_sequence_inputs(entry)
     every = town_every(entry)
     path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
@@ -3339,6 +3355,9 @@ def town_sequence(entry, out, full=False):
             asked = len(h3drive.music(game))
         np.savez_compressed(frames / "t00000.npz", pix=last)
         held, live, first_due, prior = set(), None, None, None
+        facts, kept = None, 1
+        for stale in out.glob("live-*.toml"):
+            stale.unlink()
         for i in range(1, entry["ms"] + 1):
             t = game.clock("step 1", settle_reads=500)
             if t != t0 + i:
@@ -3389,6 +3408,22 @@ def town_sequence(entry, out, full=False):
                                      f"the first frame step of the sequence {entry['id']} "
                                      "(h3map.py town-frames)")
                     (out / "live.toml").write_text(live)
+                    facts = town_facts_key(mem)
+                elif (live is not None and now["due"] != before.get("due")
+                      and now["top"][0] == "town" and town_facts_key(mem) != facts
+                      and prior is not None and prior["town"] == mem.screen_town()):
+                    # E24 M7 T2c3: the shown town or its heroes changed (a switch, Space): the
+                    # live part again at the first frame step after it, `live-<n>.toml` (n from
+                    # 2), the facts ours takes then as play takes the engine's view. A switch at
+                    # a step's millisecond (Up's and Down's release) changes the town after that
+                    # step: its part waits for a step with the new town's screen before it.
+                    facts = town_facts_key(mem)
+                    pix = game.settled() if pix is None else pix
+                    kept += 1
+                    (out / f"live-{kept}.toml").write_text(town_live(
+                        mem, sit, facts[0], prior, i, town_digest(pix),
+                        f"the frame step after the change {kept - 1} of the sequence "
+                        f"{entry['id']} (h3map.py town-frames)"))
             prior = mem.town_screen()
             before = {**before, **now}
             if "over" not in now:
@@ -3412,8 +3447,9 @@ def town_sequence(entry, out, full=False):
 def run_town_frames(rest):
     """`town-frames` (E24 M7 T1b2a): every sequence of clients/map/town/sequences.toml (or one,
     `--only`), each run once (a failure shown once more); its timeline against the one recorded
-    (`timelines/<id>.txt`: `ok`, `CHANGED`, `new`); the live part kept (`timelines/<id>-live.toml`)
-    when as recorded or new. `--full` dumps every millisecond's screen."""
+    (`timelines/<id>.txt`: `ok`, `CHANGED`, `new`); the live part kept (`timelines/<id>-live.toml`,
+    since E24 M7 T2c3 with those after each change, `<id>-live-<n>.toml`) when as recorded or new.
+    `--full` dumps every millisecond's screen."""
     only = rest[rest.index("--only") + 1] if "--only" in rest else None
     base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_TOWN_FRAMES
     entries = tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]
@@ -3451,6 +3487,11 @@ def run_town_frames(rest):
             continue
         TOWN_TIMELINES.mkdir(exist_ok=True)
         shutil.copy(out / "live.toml", TOWN_TIMELINES / f"{e['id']}-live.toml")
+        # E24 M7 T2c3: the live parts after each change of the town or its heroes.
+        for stale in TOWN_TIMELINES.glob(f"{e['id']}-live-*.toml"):
+            stale.unlink()
+        for later in sorted(out.glob("live-*.toml")):
+            shutil.copy(later, TOWN_TIMELINES / f"{e['id']}-{later.name}")
     return 1 if changed else 0
 
 

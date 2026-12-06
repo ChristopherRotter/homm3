@@ -1,0 +1,238 @@
+# E09 batch TWN-8, part c, played by the capture harness (E09 T75; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-8c.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold; Red's days 1 to 3, Blue's turns between them. Red's day 1: TWN-8-5's reads
+# at the start (the Grail, T_G's objects and access), TWN-8-5a's step onto T_G (30, 30), TWN-8-5b's
+# Boots of Speed taken off in its hero screen (a click on the worn Boots, one on the backpack's
+# first place; the screen closed by its close) and its dig; TWN-8-6's battle against Blue's
+# TWN-8-6x (not auto combat, as the spec says: a hot seat's battle of two humans stops it, README
+# "The conditions, the scenario's information and the score"; `attack` plays both sides, each
+# stack attacking the nearest enemy), the pool narrowed to its type, C1's tavern: a first hire,
+# the hired hero moved into the garrison (`hero_in`), the second hire (TWN-8-6, by name: the
+# offer whose hero it is); TWN-8-7's sale of the Grail at MT
+# (the Artifact Merchants' building 17 opens the trade window, Sell its screen 3: the Grail's
+# place, each resource's offer, the sale for gold); TWN-8-8's towns and its hero screen's morale and
+# luck (each picture's frame, then a right click: its window's lines). Blue's day 1: TWN-8-8b's.
+# Red's day 2: TWN-8-5a's dig on T_G, its step east, TWN-8-5b's dig, TWN-8-5's step onto T_G. Red's
+# day 3: TWN-8-5's dig.
+#
+# The reads (README, the reads table's E09 T75 rows; "The dig and the Grail"): `game:grail` (the
+# Grail's place, present, finder, conquest flag), `tile_objects:x,y` (the tile's draw list: each
+# object's class, DEF, anchor, cell and layer), `hole` and `hole:x,y` (a Hole, class 124, in the
+# draw list), `access:x0,y0:x1,y1` (the blocked and visitable bits), `tile:x,y`, a `dig` step's
+# `dig`, `dig:hole_before` and `messages` (GENRLTXT 57, 248, 61, 98, 60 by their records; the
+# find's two boxes GENRLTXT 59 with the artifact's name, then its ARTRAITS description),
+# `hero:points`, `hero:day_points` (+0x4D, +0x49: the day's maximum), `hero:equipment`,
+# `hero:backpack`, `hero:backpack_count`, `held_artifact` (the cursor's); `hero[<name>]:owner` (a
+# hero off the map too), `pool:<name>`, `pool`, `offers:red`, `winner`, `order`; `market:places`,
+# `market:pair`, `market:rate`, `gain`, `treasury:red`, `stock`; `town:x,y:built`; `shown:morale`
+# and `shown:luck` (the hero screen's pictures 116 and 117: the frame the value + 3) and
+# `popup:lines` (a right click's window, each line by its record; a building's `<name> +2` by its
+# BLDGSPEC record).
+
+spec = "experiments/specs/E09-batch-8c.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- Red's day 1: TWN-8-5 ----------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5"
+[step.record]
+"day 1 at the start: the Grail's place, whether the map has one, its finder; T_G's objects and blocked bit" = ["text:the Grail: ", "game:grail", "text:T_G's draw list: ", "tile_objects:30,30", "text:its access: ", "access:30,30:30,30", "text:its tile: ", "tile:30,30"]
+[step.note]
+"the game's version; the difficulty; the date; C1's entrance (10, 8): its draw list (the read's check)" = ["map_kind", "difficulty", "date", "tile_objects:10,8"]
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5a"
+walk = [30, 30]
+expect = { question = "none", battle = false }
+record = { "day 1: TWN-8-5a's tile after its step onto T_G" = ["text:tile: ", "hero:tile", "text:the path's mark: ", "mark", "text:points: ", "hero:points", "text:of the day's: ", "hero:day_points", "text:dialogs: ", "order", "text:T_G's draw list: ", "tile_objects:30,30"] }
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5b"
+screen = "hero"
+[[step.actions]]
+click = ["worn:Boots of Speed", "backpack:0"]
+record = { "day 1: TWN-8-5b before the hero screen (points, maximum); after taking the Boots off (points, maximum, worn, backpack); its dig: the message, a Hole, its points" = ["text:in the hero screen after the clicks: backpack: ", "hero:backpack", "text:shown: ", "shown:backpack", "text:worn: ", "hero:equipment", "text:the cursor holds: ", "held_artifact"] }
+[step.record]
+"+day 1: TWN-8-5b before the hero screen (points, maximum); after taking the Boots off (points, maximum, worn, backpack); its dig: the message, a Hole, its points" = ["text:before the hero screen: points: ", "before:hero:points", "text:maximum: ", "before:hero:day_points", "text:the screen closed: points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:worn: ", "hero:equipment", "text:backpack: ", "hero:backpack"]
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5b"
+dig = true
+expect = { dialogs = true, battle = false }
+record = { "+day 1: TWN-8-5b before the hero screen (points, maximum); after taking the Boots off (points, maximum, worn, backpack); its dig: the message, a Hole, its points" = ["text:the dig: ", "dig", "text:messages: ", "messages", "text:a Hole on its tile before: ", "dig:hole_before", "text:after: ", "hole", "text:points: ", "hero:points", "text:maximum: ", "hero:day_points"] }
+
+# --- Red's day 1: TWN-8-6 ----------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-6"
+hero = "TWN-8-6"
+record = { "before: TWN-8-6's worn artifacts, backpack, army; TWN-8-6x's worn artifacts and backpack" = ["text:TWN-8-6: worn: ", "hero:equipment", "text:backpack: ", "hero:backpack", "text:army: ", "hero:army", "text:TWN-8-6x: worn: ", "hero[TWN-8-6x]:equipment", "text:backpack: ", "hero[TWN-8-6x]:backpack", "text:pool: ", "pool:TWN-8-6"] }
+
+[[step]]
+encounter = "TWN-8-6"
+hero = "TWN-8-6"
+walk = [17, 40]
+battle = "attack"
+expect = { battle = true, dialogs = true }
+record = { "after the battle: the winner; TWN-8-6's record (owner, worn, backpack, army); its pool state; TWN-8-6x's worn and backpack; the messages" = ["text:winner: ", "winner", "text:TWN-8-6: owner: ", "hero[TWN-8-6]:owner", "text:worn: ", "hero[TWN-8-6]:equipment", "text:backpack: ", "hero[TWN-8-6]:backpack", "text:its count: ", "hero[TWN-8-6]:backpack_count", "text:army: ", "hero[TWN-8-6]:army", "text:pool: ", "pool:TWN-8-6", "text:TWN-8-6x: worn: ", "hero[TWN-8-6x]:equipment", "text:backpack: ", "hero[TWN-8-6x]:backpack", "text:the dialogs: ", "order", "text:messages: ", "messages"] }
+note = { "TWN-8-6's battle: the stacks at the start and the end" = ["stacks:start", "stacks:end"] }
+
+[[step]]
+encounter = "TWN-8-6"
+town = [10, 8]
+narrow_pool = ["TWN-8-6"]
+[[step.actions]]
+tavern = true
+record = { "the tavern: Red's offers; the first hire; the replacement offer" = ["text:Red's offers: ", "offers:red", "text:the pool narrowed: ", "pool", "text:TWN-8-6: ", "pool:TWN-8-6"] }
+[[step.actions]]
+click = ["offer:0"]
+[[step.actions]]
+click = ["recruit"]
+record = { "+the tavern: Red's offers; the first hire; the replacement offer" = ["text:hired from slot 0: ", "town:10,8:visitor", "text:the offers after: ", "offers:red"] }
+[[step.actions]]
+hero_in = true
+note = { "the first hire moved out of the visitor's place: C1's garrison hero, visitor" = ["town:10,8:garrison_hero", "town:10,8:visitor"] }
+[[step.actions]]
+tavern = true
+[[step.actions]]
+click = ["offer:TWN-8-6"]
+[[step.actions]]
+click = ["recruit"]
+record = { "TWN-8-6 hired again: its worn artifacts, backpack, army" = ["text:C1's visitor: ", "town:10,8:visitor", "text:worn: ", "hero[TWN-8-6]:equipment", "text:backpack: ", "hero[TWN-8-6]:backpack", "text:its count: ", "hero[TWN-8-6]:backpack_count", "text:army: ", "hero[TWN-8-6]:army", "text:owner: ", "hero[TWN-8-6]:owner", "text:the offers after: ", "offers:red", "text:pool: ", "pool:TWN-8-6"] }
+[step.note]
+"C1's visit: the messages; the order" = ["messages", "order"]
+
+# --- Red's day 1: TWN-8-7 ----------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-7"
+hero = "TWN-8-7"
+record = { "before: TWN-8-7's backpack; Red's resources; the Merchants' stock" = ["text:backpack: ", "hero:backpack", "text:Red: ", "treasury:red", "text:stock: ", "stock"] }
+
+[[step]]
+encounter = "TWN-8-7"
+hero = "TWN-8-7"
+walk = [10, 24]
+expect = { question = "none", battle = false }
+[[step.actions]]
+building = 17
+opens = "market"
+[[step.actions]]
+click = ["sell"]
+record = { "the sale: the Grail offered? its price per resource" = ["text:screen: ", "market:screen", "text:the backpack's places: ", "market:places"] }
+[[step.actions]]
+click = ["position:18", "want:wood"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:the pair: ", "market:pair", "text:wood: ", "market:rate"] }
+[[step.actions]]
+click = ["want:mercury"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:mercury: ", "market:rate"] }
+[[step.actions]]
+click = ["want:ore"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:ore: ", "market:rate"] }
+[[step.actions]]
+click = ["want:sulfur"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:sulfur: ", "market:rate"] }
+[[step.actions]]
+click = ["want:crystal"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:crystal: ", "market:rate"] }
+[[step.actions]]
+click = ["want:gems"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:gems: ", "market:rate"] }
+[[step.actions]]
+click = ["want:gold"]
+record = { "+the sale: the Grail offered? its price per resource" = ["text:gold: ", "market:rate", "text:most: ", "market:most", "text:buttons: ", "market:buttons"] }
+[[step.actions]]
+click = ["trade"]
+record = { "after selling for gold: TWN-8-7's backpack; Red's resources; the messages; the Merchants' stock" = ["text:gained: ", "gain", "text:backpack: ", "hero:backpack", "text:Red: ", "treasury:red", "text:the action's messages: ", "messages", "text:places: ", "market:places", "text:stock: ", "stock"] }
+[step.note]
+"TWN-8-7's visit: a town screen; how it closed; the messages; the windows" = ["text:town screen: ", "town_screen", "text:closed: ", "town_screen_closed", "text:messages: ", "messages", "text:windows: ", "order"]
+
+# --- Red's day 1: TWN-8-8 ----------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-8"
+hero = "TWN-8-8"
+screen = "hero"
+[[step.actions]]
+right = "morale"
+record = { "Red: C1, C2, R1, R2's buildings; TWN-8-8's morale and luck (and the lines shown)" = ["text:C1: ", "town:10,8:built", "text:C2: ", "town:22,8:built", "text:R1: ", "town:34,8:built", "text:R2: ", "town:46,8:built", "text:TWN-8-8's morale shown: ", "shown:morale", "text:its lines: ", "popup:lines"] }
+[[step.actions]]
+right = "luck"
+record = { "+Red: C1, C2, R1, R2's buildings; TWN-8-8's morale and luck (and the lines shown)" = ["text:luck shown: ", "shown:luck", "text:its lines: ", "popup:lines"] }
+
+[[step]]
+encounter = "TWN-8-8"
+end_turn = true
+
+# --- Blue's day 1: TWN-8-8b ---------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-8"
+hero = "TWN-8-8b"
+screen = "hero"
+[[step.actions]]
+right = "morale"
+record = { "Blue: BC, BR's buildings; TWN-8-8b's morale and luck (and the lines shown)" = ["text:BC: ", "town:34,52:built", "text:BR: ", "town:46,52:built", "text:TWN-8-8b's morale shown: ", "shown:morale", "text:its lines: ", "popup:lines"] }
+[[step.actions]]
+right = "luck"
+record = { "+Blue: BC, BR's buildings; TWN-8-8b's morale and luck (and the lines shown)" = ["text:luck shown: ", "shown:luck", "text:its lines: ", "popup:lines"] }
+
+[[step]]
+encounter = "TWN-8-8"
+end_turn = true
+
+# --- Red's day 2: TWN-8-5 ------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5a"
+dig = true
+expect = { dialogs = true, battle = false }
+record = { "day 2: TWN-8-5a on T_G: points and maximum; its dig: the message, a Hole, its points, its backpack's count, the Grail's place and flag" = ["text:tile: ", "before:hero:tile", "text:points: ", "before:hero:points", "text:maximum: ", "before:hero:day_points", "text:the dig: ", "dig", "text:messages: ", "messages", "text:a Hole before: ", "dig:hole_before", "text:after: ", "hole", "text:points: ", "hero:points", "text:backpack's count: ", "hero:backpack_count", "text:the Grail: ", "game:grail"] }
+note = { "the date at Red's day 2" = "date" }
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5a"
+walk = [31, 30]
+expect = { question = "none", battle = false }
+note = { "TWN-8-5a's step east off T_G: its tile; T_G's draw list after" = ["hero:tile", "tile_objects:30,30"] }
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5b"
+dig = true
+expect = { dialogs = true, battle = false }
+record = { "day 2: TWN-8-5b's dig (no swap): the message, a Hole, its points" = ["text:points: ", "before:hero:points", "text:maximum: ", "before:hero:day_points", "text:the dig: ", "dig", "text:messages: ", "messages", "text:a Hole before: ", "dig:hole_before", "text:after: ", "hole", "text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:its tile's draw list: ", "tile_objects:44,30"] }
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5"
+walk = [30, 30]
+expect = { question = "none", battle = false }
+note = { "TWN-8-5's step onto T_G (day 2): its tile; its points" = ["hero:tile", "hero:points"] }
+
+[[step]]
+encounter = "TWN-8-5"
+end_turn = true
+
+[[step]]
+encounter = "TWN-8-5"
+end_turn = true
+
+# --- Red's day 3: TWN-8-5 ------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-8-5"
+hero = "TWN-8-5"
+dig = true
+expect = { dialogs = true, battle = false }
+record = { "day 3: TWN-8-5's dig on T_G: the message, a Hole, its points and maximum, its backpack, the Grail's place, flag and finder" = ["text:tile: ", "before:hero:tile", "text:points: ", "before:hero:points", "text:maximum: ", "before:hero:day_points", "text:the dig: ", "dig", "text:messages: ", "messages", "text:pictures: ", "message_pictures", "text:a Hole before: ", "dig:hole_before", "text:after: ", "hole", "text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:backpack: ", "hero:backpack", "text:the Grail: ", "game:grail", "text:T_G's draw list: ", "tile_objects:30,30"] }
+note = { "the date at Red's day 3" = "date" }

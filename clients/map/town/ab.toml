@@ -22,6 +22,7 @@ depends = ["base"]
 # conflux
 index = 8
 background = "TBElBack.pcx"
+music = "ElemTown"
 display = [22]
 companions = [[10, 23], [11, 27], [12, 28], [13, 29]]
 pieces = [

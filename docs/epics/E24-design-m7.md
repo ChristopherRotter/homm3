@@ -753,3 +753,55 @@ T2c2b taken whole by the user at its start (offered in two by sequence): `castle
 - **Compared:** both sequences' numbers as recorded and every frame exact (28 and 14); the other
   ten drawn sequences and the 28 stills unchanged; `timelines/drawn.txt` recorded.
 - **Left:** T2c3 (a selection, Split, the switches, Space: six sequences).
+
+### 7.19 The town screen's selection, Split, Space and switches drawn (M7 T2c3, 2026-12-05)
+
+T2c3 taken whole by the user at its start (offered in two: the bars' two sequences, the four
+switches): `castle-split`, `castle-space`, `list-three-slot`, `list-three-keys`, `list-five-keys`,
+`list-pair-music`.
+
+- **Read:** `town_screen_proc` 0x5D3240's head: the frame step (0x5D33B1,
+  `town_screen_frame_step`) runs at every message the procedure gets, after the music's service
+  and the turn timer's test, **before** the message's dispatch. So an input at a due millisecond
+  steps first (`list-three-keys`' and `list-five-keys`' Up at 450 and 1050: `due 600` at the
+  key's release, then the new town's pieces at 0); a held box, a held button and a switch's
+  fades have their own loops. A closing message's step is not seen: the recording reads the
+  manager's numbers only while it holds its dialog, gone at that millisecond (`castle-return`).
+  The garrison logic with a town: `town_garrison_hover` 0x5C7400's last stack (E09 T21's) the
+  lower bar's, or the upper's with a garrison hero, its only stack with the target in the other
+  bar; `town_garrison_hover_other` 0x5C8080 with the flag 0 (TCOMMAND 12 above, 32 below).
+- **Seen in the recordings** (all six captured again, every timeline as recorded): at a switch's
+  input the status bar's item takes "Town Screen" (GENRLTXT 51) but **is not drawn again**: the
+  screen keeps the press's hover text ("View Ashford") and the mouse is hidden from the input to
+  the end (the busy cursor only in memory); Up and Down move the list's top first and draw the
+  slots again with the **old** place (its frame hidden once out of view) and the arrows unchanged,
+  the new place, the arrows and the panel at the load (+150, the hover's text under the mouse,
+  then emptied at +250). Space (`castle-space`): the kept town after it has the visitor as its
+  garrison hero and no visitor (the second Space then does nothing, §7.13's open point for T3).
+- **The harness** (the common capture harness): a town sequence keeps a live part again at the
+  first frame step after each change of the shown town or its heroes (`town_facts_key`: the
+  town's index, its garrison hero and visitor, their armies) whose screen shows that town (a
+  switch at a step's millisecond waits for the next step), as `timelines/<id>-live-<n>.toml`, n
+  from 2: the facts ours takes there, as play takes the engine's view.
+- **Ours** (*provisional*, M7's review list): the garrison logic's texts and modes moved from
+  M6's army dialog into `h3_map_view::garrison` (`Hints::army`, `Hints::town`, `Mode`, `Named`,
+  `slot_of`; the army dialog's behaviour unchanged, its tests as they were); `town::sequence`'s
+  `Town` (a town's view, buildings, click map, place, facts, growths, pond, music) and
+  `Opening::after` (each change's facts in order); the hover over a bar's slot by the shared
+  logic (the split argument the split mode; every bar the screen player's: the owner tests not
+  built), Split's text with the selected stack; a click in the mode Select selects (the hover
+  again), the moves refused (T3's with the engine); Split's click its mode (`split 1`); Space at
+  its release with both heroes: the next facts, the view kept, the selection ended; a switch (a
+  slot's left press, Up and Down at their release: the bounds of §7.8): the next facts (refused
+  unless their place is the target's), the new pieces at once, the old screen faded out from +50
+  (`Screen::fading_out`, the screen as it was at the input), the load at +150 (the view drawn,
+  the music asked for, the hover), the end at +250 (the cursor, the hover at −1, the late steps),
+  inputs during it refused; `Screen::over` writes the screen's state over the panel (the status,
+  the pressed buttons, the bars' frames and Split, a switch's arrows); the `music` lines with
+  `Opening::music` (the town tables' `music`, `town_music_names` 0x6436BC), `split` and `music`
+  compared; `town-frames` builds a `Town` from each kept live part (its spec by its place in Red's
+  list) and draws the panel of the facts the screen took.
+- **Compared:** the six sequences' numbers as recorded (the key switches after the harness's
+  fix and the step-first order), every frame exact (16, 10, 16, 36, 41, 23); the other twelve
+  sequences and the 28 stills unchanged; no `drawn = false` left; `timelines/drawn.txt` recorded.
+- **Left:** T3 (the town screen in play).

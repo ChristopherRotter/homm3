@@ -92,7 +92,7 @@ fn guards() -> Army {
 fn opened(army: Army) -> Open {
     let texts = texts();
     let window = layout(&the_layout(), &army, 0, &texts);
-    Open::new(window, army, Hints::of(&texts), Memory::new(Bugs::Fixed))
+    Open::new(window, army, Hints::army(&texts), Memory::new(Bugs::Fixed))
 }
 
 /// The centre of item `id` on the screen.

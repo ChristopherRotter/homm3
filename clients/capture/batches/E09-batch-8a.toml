@@ -1,0 +1,127 @@
+# E09 batch TWN-8, part a, played by the capture harness (E09 T75; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-8a.toml as steps, on Easy, hot seat, Red and Blue human and allied
+# (Tan the computer's), the starting bonus Gold. Red's day 1: the four Town Portal casts in turn
+# (TWN-8-3 without Earth Magic, -3b Basic, -3c Advanced choosing S from the list, -3d Expert
+# choosing Blue's B2), each followed by a read step with the next hero selected (a town's visitor
+# reads none while its hero is the selected one: README, "Towns"); End Turn. Blue's day 1:
+# TWN-8-4 walks into Red's I1, clicks the Castle Gate on the town screen and cancels its list;
+# End Turn (Tan plays). Red's day 2: I1 opened from Red's town list (TWN-8-4 its visitor), the
+# Castle Gate clicked, I2 chosen.
+#
+# The reads (README, "An experiment batch", the reads table's E09 T75 row): `towns:list` (every
+# town in the game's order: index, place, owner, visitor), `hero:travel` (tile with the level,
+# points, the day's maximum, spell points), `gate` and `gate:<part>` (a town list's record: what
+# opened, its entries in order, the town chosen, the OK's state after the row's click, the
+# screen's town before and after), `screen:town` (the town screen's town). The actions: a cast's
+# `town` (Town Portal's list: the entry chosen and OK clicked) and the town screen's `gate`
+# (the Castle Gate clicked, its list played: a town or "cancel"). The places name the towns.
+
+spec = "experiments/specs/E09-batch-8a.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[places]
+TB = [46, 34]
+TR = [54, 26]
+S = [12, 14]
+U = [12, 24, 1]
+I1 = [50, 50]
+I2 = [62, 62]
+B1 = [38, 62]
+B2 = [26, 62]
+TT = [66, 6]
+
+# --- TWN-8-3: Town Portal at each mastery, Red's day 1 ------------------------------------------
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3"
+[step.record]
+"day 1 at the start: the teams; each town's index, owner, level and visitor; the four heroes' tiles, movement points, day's maxima and spell points" = ["text:teams: ", "teams", "text:towns (index, place, owner, visitor): ", "towns:list", "text:TWN-8-3: ", "hero[TWN-8-3]:travel", "text:TWN-8-3b: ", "hero[TWN-8-3b]:travel", "text:TWN-8-3c: ", "hero[TWN-8-3c]:travel", "text:TWN-8-3d: ", "hero[TWN-8-3d]:travel"]
+[step.note]
+"the game's version; the difficulty; the date" = ["map_kind", "difficulty", "date"]
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3"
+cast = "Town Portal"
+record = { "TWN-8-3 (no Earth Magic, the tie): what opened; its tile and level, movement points, day's maximum and spell points after; TB's and TR's visitors" = ["cast", "text:the list: ", "gate", "text:messages: ", "messages", "text:after: ", "hero:travel"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3b"
+record = { "+TWN-8-3 (no Earth Magic, the tie): what opened; its tile and level, movement points, day's maximum and spell points after; TB's and TR's visitors" = ["text:TB's visitor (TWN-8-3b selected): ", "town:46,34:visitor", "text:TR's: ", "town:54,26:visitor"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3b"
+cast = "Town Portal"
+record = { "TWN-8-3b (Basic, the levels): what opened; its tile and level, movement points, day's maximum and spell points after; U's and S's visitors" = ["cast", "text:the list: ", "gate", "text:messages: ", "messages", "text:after: ", "hero:travel"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3c"
+record = { "+TWN-8-3b (Basic, the levels): what opened; its tile and level, movement points, day's maximum and spell points after; U's and S's visitors" = ["text:U's visitor (TWN-8-3c selected): ", "town:12,24,1:visitor", "text:S's: ", "town:12,14:visitor"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3c"
+cast = { spell = "Town Portal", town = "S" }
+record = { "TWN-8-3c (Advanced): the list's entries in order; after choosing S: its tile and level, movement points, day's maximum and spell points; S's visitor" = ["cast", "text:the list: ", "gate:list", "text:chosen: ", "gate:chosen", "text:OK after the row's click: ", "gate:ok", "text:messages: ", "messages", "text:after: ", "hero:travel"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3d"
+record = { "+TWN-8-3c (Advanced): the list's entries in order; after choosing S: its tile and level, movement points, day's maximum and spell points; S's visitor" = ["text:S's visitor (TWN-8-3d selected): ", "town:12,14:visitor"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3d"
+cast = { spell = "Town Portal", town = "B2" }
+record = { "TWN-8-3d (Expert): the list's entries in order; after choosing B2: its tile and level, movement points, day's maximum and spell points; B2's visitor" = ["cast", "text:the list: ", "gate:list", "text:chosen: ", "gate:chosen", "text:OK after the row's click: ", "gate:ok", "text:messages: ", "messages", "text:after: ", "hero:travel"] }
+
+[[step]]
+encounter = "TWN-8-3"
+hero = "TWN-8-3"
+record = { "+TWN-8-3d (Expert): the list's entries in order; after choosing B2: its tile and level, movement points, day's maximum and spell points; B2's visitor" = ["text:B2's visitor (TWN-8-3 selected): ", "town:26,62:visitor", "text:every town now: ", "towns:list"] }
+
+[[step]]
+encounter = "TWN-8-3"
+end_turn = true
+
+# --- TWN-8-4: the Castle Gate, Blue's day 1 and Red's day 2 ------------------------------------
+
+[[step]]
+encounter = "TWN-8-4"
+hero = "TWN-8-4"
+record = { "Blue's day 1 at the start: TWN-8-4's tile, movement points, day's maximum and primary skills" = ["text:the date: ", "date", "text:TWN-8-4: ", "hero:travel", "text:primary: ", "hero:primary"] }
+
+[[step]]
+encounter = "TWN-8-4"
+hero = "TWN-8-4"
+walk = [50, 50]
+expect = { battle = false }
+[[step.actions]]
+gate = "cancel"
+record = { "Blue in Red's I1: the gate's list (entries in order) or message; after closing: TWN-8-4's tile, movement points, primary skills; I1's visitor" = ["text:the screen: ", "screen:town", "text:its visitor: ", "town:50,50:visitor", "text:the gate: ", "gate", "text:the screen after: ", "screen:town", "text:messages: ", "messages"] }
+[step.record]
+"+Blue in Red's I1: the gate's list (entries in order) or message; after closing: TWN-8-4's tile, movement points, primary skills; I1's visitor" = ["text:after closing, TWN-8-4: ", "hero:travel", "text:primary: ", "hero:primary", "text:I1's visitor (TWN-8-4 selected): ", "town:50,50:visitor", "text:on I1's entrance: ", "town:50,50:standing", "text:the walk's messages: ", "messages"]
+
+[[step]]
+encounter = "TWN-8-4"
+end_turn = true
+note = { "Blue's End Turn: the messages up to Red's day 2" = "messages" }
+
+[[step]]
+encounter = "TWN-8-4"
+town = [50, 50]
+[[step.actions]]
+record = { "Red's day 2 in I1's screen: the screen's visitor; the gate's list (entries in order) or message" = ["text:the date: ", "date", "text:the screen: ", "screen:town", "text:its visitor: ", "town:50,50:visitor", "text:before the gate, TWN-8-4: ", "hero[TWN-8-4]:travel", "text:primary: ", "hero[TWN-8-4]:primary", "text:I2's visitor: ", "town:62,62:visitor"] }
+[[step.actions]]
+gate = "I2"
+[step.actions.record]
+"+Red's day 2 in I1's screen: the screen's visitor; the gate's list (entries in order) or message" = ["text:the gate: ", "gate:opened", "text:its list: ", "gate:list"]
+"after choosing I2: the screen's town; TWN-8-4's tile, movement points, day's maximum and primary skills; I1's and I2's visitors; the messages" = ["text:chosen: ", "gate:chosen", "text:OK after the row's click: ", "gate:ok", "text:the screen's town: ", "gate:screen", "text:now: ", "screen:town", "text:TWN-8-4: ", "hero[TWN-8-4]:travel", "text:primary: ", "hero[TWN-8-4]:primary", "text:I1's visitor: ", "town:50,50:visitor", "text:I2's visitor: ", "town:62,62:visitor", "text:messages: ", "message_numbers"]
+[step.record]
+"+after choosing I2: the screen's town; TWN-8-4's tile, movement points, day's maximum and primary skills; I1's and I2's visitors; the messages" = ["text:after the screen closed, TWN-8-4: ", "hero[TWN-8-4]:travel", "text:I1's visitor: ", "town:50,50:visitor", "text:I2's visitor: ", "town:62,62:visitor", "text:messages: ", "messages"]
