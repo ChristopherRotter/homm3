@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::string::{String, ToString};
+use std::sync::Arc;
 use std::vec::Vec;
 use std::{format, vec};
 
@@ -29,10 +30,11 @@ use crate::wire::game::{
 };
 use crate::wire::{ClientMessage, ServerMessage};
 
-/// A map's pictures as a host gives them (the server's `whole::map_pictures`).
-pub(super) fn map_pictures(raw: &h3_map::RawMap) -> MapPictures {
+/// A map's pictures as a host gives them (the server's `whole::map_pictures`; a refactoring
+/// target, E24 M8 T2b3a: one conversion once a crate may read both), shared as a host shares them.
+pub(super) fn map_pictures(raw: &h3_map::RawMap) -> Arc<MapPictures> {
     let layer = h3_map::pictures(raw).unwrap();
-    MapPictures {
+    Arc::new(MapPictures {
         tiles: (layer.tiles.iter())
             .map(|t| {
                 TilePicture([
@@ -63,7 +65,7 @@ pub(super) fn map_pictures(raw: &h3_map::RawMap) -> MapPictures {
                 priority: t.priority,
             })
             .collect(),
-    }
+    })
 }
 
 /// The golden replay `name`'s map file, read.
@@ -106,6 +108,15 @@ fn the_map_s(view: &Adventure, m: &MapPictures, raw: &h3_map::RawMap, at: &str) 
         told.next().is_none(),
         "{at}: more pictures than tiles shown"
     );
+    // A client's reading of them (E24 M8 T2b3a): every shown tile's own, none for a hidden one.
+    for (i, picture) in view.tile_pictures().into_iter().enumerate() {
+        let hidden = matches!(view.tile(i), Some(Tile::Hidden {}));
+        assert_eq!(
+            picture,
+            (!hidden).then_some(m.tiles[i]),
+            "{at}: tile {i} read"
+        );
+    }
     // Each of the map's templates told at most once (a map may hold two alike).
     let mut left: BTreeMap<String, usize> = BTreeMap::new();
     for t in &m.templates {
@@ -156,7 +167,7 @@ fn play(name: &str, record_bytes: usize, met: &mut Met) {
         replay.endless,
     )
     .unwrap();
-    let mut session = session.pictured(&pictures).unwrap().launch(&mut out);
+    let mut session = (session.pictured(Arc::clone(&pictures)).unwrap()).launch(&mut out);
     let players = session.state().players();
     let mut views: Vec<Option<GameObservation>> = vec![None; players];
     let mut check = |out: &[GameOutbound], at: &str, met: &mut Met| {
@@ -268,12 +279,15 @@ fn a_session_takes_only_its_maps_pictures_before_it_tells() {
         )
         .unwrap()
     };
-    let refused = |pictures: &MapPictures| prepared().pictured(pictures).err();
+    let refused = |pictures: &MapPictures| prepared().pictured(Arc::new(pictures.clone())).err();
     let mut out = Vec::new();
     let launched = prepared().launch(&mut out);
-    assert_eq!(launched.pictured(&good).err(), Some(PicturesError::Told));
+    assert_eq!(
+        launched.pictured(Arc::clone(&good)).err(),
+        Some(PicturesError::Told)
+    );
     let tiles = good.tiles.len();
-    let mut short = good.clone();
+    let mut short = (*good).clone();
     short.tiles.pop();
     assert_eq!(
         refused(&short),
@@ -283,7 +297,7 @@ fn a_session_takes_only_its_maps_pictures_before_it_tells() {
         })
     );
     let objects = good.objects.len();
-    let mut more = good.clone();
+    let mut more = (*good).clone();
     more.objects.push(None);
     assert_eq!(
         refused(&more),
@@ -292,7 +306,7 @@ fn a_session_takes_only_its_maps_pictures_before_it_tells() {
             expected: objects
         })
     );
-    let mut beyond = good.clone();
+    let mut beyond = (*good).clone();
     let at = beyond.objects.iter().position(Option::is_some).unwrap();
     beyond.objects[at] = Some(u32::try_from(good.templates.len()).unwrap());
     assert_eq!(refused(&beyond), Some(PicturesError::Template(at)));
@@ -343,7 +357,7 @@ fn a_late_spectator_is_shown_each_players_pictures_as_it_was_told_them() {
         ..OPTIONS
     };
     let session = GameSession::new(rules, &setup, 3, manifest(rules, MAP), watched, token);
-    let mut s = session.unwrap().pictured(&pictures).unwrap();
+    let mut s = session.unwrap().pictured(pictures).unwrap();
     let acting = s.state().turn_group()[0];
     let waiting = PlayerId::new(u8::from(acting.raw() == 0));
     let seats = [(ConnId(100), acting), (ConnId(101), waiting)];

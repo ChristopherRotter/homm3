@@ -34,6 +34,7 @@
 
 use std::ffi::OsStr;
 use std::path::Path;
+use std::sync::Arc;
 
 use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::live::Question;
@@ -44,11 +45,12 @@ use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
-    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
+    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession,
+    MapPictures, Spectators,
 };
 use h3_protocol::wire::game::{
     ArmyStack, Decision, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation,
-    GameQuery, GameReject, HeroFacts, MapIdentity,
+    GameQuery, GameReject, HeroFacts, MapIdentity, TemplatePicture, TilePicture,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -85,6 +87,57 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
         level_up_ms: None,
         battle: Allowance::DEFAULT,
+    })
+}
+
+/// The pictures of the map `raw` as the in-process host gives them to its session (E24 M8 T2b3a;
+/// ADR-0020 point 8 as amended: a hot seat's session tells its views the map's pictures as a
+/// server does): `h3_map::pictures`' layer in the protocol's terms, an event's and the Grail's
+/// objects left untold (`h3_map::pictures::TemplatePicture::shown`). The server's
+/// `whole::map_pictures` copied: a refactoring target (the user, E24 M8 T2b3a; not in E24), one
+/// conversion once a crate may read both `h3-map` and `h3-protocol` (the protocol is pure and
+/// reads no map file).
+///
+/// # Errors
+/// [`h3_map::PicturesError`]: the map has no picture layer.
+pub fn map_pictures(raw: &h3_map::RawMap) -> Result<MapPictures, h3_map::PicturesError> {
+    let layer = h3_map::pictures(raw)?;
+    let tiles = (layer.tiles.iter())
+        .map(|t| {
+            TilePicture([
+                t.terrain,
+                t.view,
+                t.river,
+                t.river_dir,
+                t.road,
+                t.road_dir,
+                t.flags,
+            ])
+        })
+        .collect();
+    let shown = |template: u32| {
+        usize::try_from(template)
+            .ok()
+            .and_then(|t| layer.templates.get(t))
+            .is_some_and(h3_map::pictures::TemplatePicture::shown)
+    };
+    let objects = (layer.objects.iter())
+        .map(|o| shown(o.template).then_some(o.template))
+        .collect();
+    let templates = (layer.templates.into_iter())
+        .map(|t| TemplatePicture {
+            def: t.def,
+            passable: t.passable,
+            visitable: t.visitable,
+            class: t.class,
+            subclass: t.subclass,
+            priority: t.priority,
+        })
+        .collect();
+    Ok(MapPictures {
+        tiles,
+        templates,
+        objects,
     })
 }
 
@@ -255,15 +308,17 @@ impl std::fmt::Debug for Local<'_> {
 
 impl<'r> Local<'r> {
     /// `game` started under `rules` (`GameSession::start`: every seat the host's, the whole game
-    /// one record, the turn's duration its clock), the map named by its bytes' hash; its frames to
-    /// `told`. A loaded game (E27 M5 T1a, decision 82: [`Game::played`] not empty) is restored
+    /// one record, the turn's duration its clock), the map named by its bytes' hash and its
+    /// pictures told to the views as they discover it (E24 M8 T2b3a, [`map_pictures`]); its frames
+    /// to `told`. A loaded game (E27 M5 T1a, decision 82: [`Game::played`] not empty) is restored
     /// instead (`GameSession::restore`: the game built as `start` builds it, its commands re-run
     /// through the engine, each as its actor's, then every player told the restored game afresh,
     /// its record beginning there). *Provisional* (E24 M5 T1a, an agent decision): a timed game's
     /// turn starts its whole time again at the load (the journal's elapsed time is not saved).
     ///
     /// # Errors
-    /// No player is human; the map file does not read; the turn's duration is none; the engine
+    /// No player is human; the map file does not read or has no pictures; the turn's duration is
+    /// none; the engine
     /// starts no game of the setup, or rejects a command played already (or the re-run differs);
     /// a frame does not read.
     pub fn start(
@@ -281,7 +336,11 @@ impl<'r> Local<'r> {
             .and_then(OsStr::to_str)
             .ok_or_else(|| failed(&"not a map file's name"))?;
         let root = file.parent().unwrap_or_else(|| Path::new("."));
-        let (_, map) = h3_files::adventure::read_map(root, name).map_err(|e| failed(&e))?;
+        let (bytes, map) = h3_files::adventure::read_map(root, name).map_err(|e| failed(&e))?;
+        // E24 M8 T2b3a: the session tells each view the map's pictures as it discovers the map,
+        // as a server's does (ADR-0020 point 8 as amended).
+        let raw = h3_map::read(&bytes, &h3_map::Limits::default()).map_err(|e| failed(&e))?;
+        let pictures = Arc::new(map_pictures(&raw).map_err(|e| failed(&e))?);
         let identity = MapIdentity {
             content_hash: WireU64(map.content_hash),
             import_version: map.import_version,
@@ -303,15 +362,18 @@ impl<'r> Local<'r> {
             .collect();
         let mut out = Vec::new();
         let manifest = manifest(rules, identity);
+        let (setup, seed) = (&game.setup, game.seed);
+        let prepared = GameSession::prepare(rules, setup, seed, manifest, options, false)
+            .map_err(|e| failed(&format_args!("the game does not start: {e}")))?
+            .pictured(pictures)
+            .map_err(|e| failed(&format_args!("the map's pictures: {e}")))?;
         let session = if game.played.is_empty() {
-            GameSession::start(rules, &game.setup, game.seed, manifest, options, &mut out)
-                .map_err(|e| failed(&format_args!("the game does not start: {e}")))?
+            prepared.launch(&mut out)
         } else {
             let entries: Vec<GameEntry> = (game.played.iter().cloned())
                 .map(|(actor, command)| GameEntry::Command(actor, command))
                 .collect();
-            let (setup, seed) = (&game.setup, game.seed);
-            GameSession::restore(rules, setup, seed, manifest, options, &entries, &mut out)
+            (prepared.restored(&entries, &mut out))
                 .map_err(|e| failed(&format_args!("the loaded game does not restore: {e:?}")))?
         };
         let mut local = Self {

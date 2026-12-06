@@ -387,6 +387,8 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
         let loaded = h3_map_view::engine::load(&text, &bytes, &rules).unwrap();
         assert_eq!(loaded.first().unwrap().viewer, k);
     }
+    // E24 M8 T2b3a: on day 8 each view's pictures as told, the shipped map's.
+    crate::hot_seat::tests::told_as_the_file(&hot, &map);
 }
 
 #[test]

@@ -164,6 +164,10 @@ pub enum ArtError {
     Name(usize),
     /// An object names a template the map does not have.
     Template(usize),
+    /// A view's map is not square (E24 M8 T2b3a: a map file's always is): its width, its height.
+    Sides(u16, u16),
+    /// A told object's anchor lies past the columns and rows a map file can name (E24 M8 T2b3a).
+    Anchor(usize),
 }
 
 impl fmt::Display for ArtError {
@@ -174,6 +178,8 @@ impl fmt::Display for ArtError {
             }
             Self::Name(t) => write!(f, "template {t}: its DEF's name is not printable ASCII"),
             Self::Template(o) => write!(f, "object {o}: no such template"),
+            Self::Sides(width, height) => write!(f, "the map is {width} wide and {height} high"),
+            Self::Anchor(o) => write!(f, "object {o}: its anchor lies past any map's edge"),
         }
     }
 }
@@ -322,6 +328,8 @@ fn tile(t: &model::Tile) -> TileArt {
         flags: t.flags,
     }
 }
+
+pub mod told;
 
 #[cfg(test)]
 pub(crate) mod tests;

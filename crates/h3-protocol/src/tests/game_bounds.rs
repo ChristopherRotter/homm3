@@ -219,7 +219,7 @@ fn the_games_frames_and_records_keep_their_bounds_on_the_xl_fixtures() {
         let pictures = super::game_pictures::map_pictures(&m);
         let mut session = GameSession::prepare(rules, &setup, seed, start, options, true)
             .unwrap()
-            .pictured(&pictures)
+            .pictured(pictures)
             .unwrap()
             .launch(&mut out);
         let mut views = vec![None; session.state().players()];
