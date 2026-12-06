@@ -2961,6 +2961,26 @@ original = [{ at = "GENRLTXT:426", printf = ["creature"] }]
 id = "map.recruit.no-room-garrison"
 original = [{ at = "GENRLTXT:18" }]
 
+# The hero screen (E24 M6 T3b1; docs/epics/E24-design-m6.md §6.6, `hero_screen_refresh`
+# 0x4E1A50): the level and class under the name ("%d" the level, "%s" the class's name,
+# GENRLTXT 343), the screen's numbers by the executable's `%d` (0x660A1C: the primary skills, the
+# experience, the army's counts) and the spell points by its `%d/%d` (0x679DC8: the points and
+# their most). Its labels are the `hero-screen` family's.
+[[key]]
+id = "map.hero.level"
+args = { level = "number", class = "text" }
+original = [{ at = "GENRLTXT:343", printf = ["level", "class"] }]
+
+[[key]]
+id = "map.hero.number"
+args = { number = "number" }
+original = [{ at = "EXE:0x660A1C", printf = ["number"] }]
+
+[[key]]
+id = "map.hero.mana"
+args = { mana = "number", most = "number" }
+original = [{ at = "EXE:0x679DC8", printf = ["mana", "most"] }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to
@@ -3826,6 +3846,19 @@ id = "primary-skill"
 table = "PRISKILL"
 first = 0
 count = 4
+column = 0
+optional = true
+
+# The hero screen's labels (JKTEXT.TXT's records 1 to 9, as `sub_5FF960` loads them into the
+# dialogs' static texts at 0x68C710 and `sub_5FFA30` gives them to the screen's items 103 to 111;
+# E24 M6 T3b1, docs/epics/E24-design-m6.md §6.6): the four primary skills, Specialty, Experience,
+# Spell Points, Quest Log's and Dismiss Hero's captions, `hero-screen.<n>`. Only the map viewer
+# lists it.
+[[family]]
+id = "hero-screen"
+table = "JKTEXT"
+first = 1
+count = 9
 column = 0
 optional = true
 

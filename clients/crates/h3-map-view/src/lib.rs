@@ -68,6 +68,7 @@ pub mod draw;
 pub mod engine;
 pub mod finds;
 pub mod garrison;
+pub mod hero;
 pub mod hover;
 pub mod keys;
 pub mod layout;

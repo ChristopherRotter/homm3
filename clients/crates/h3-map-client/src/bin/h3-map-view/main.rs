@@ -5,7 +5,7 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, creature, gate, play, records, recruit, render, sequences, situation, split, town,
+    army, creature, gate, hero, play, records, recruit, render, sequences, situation, split, town,
     town_frames, window,
 };
 
@@ -136,6 +136,10 @@ commands:
           recruit, cancel, amount, card:<i>, left, right, background, or <x>,<y>),
           type:<characters>, key:<backspace|home|end|enter|escape|m>. Open: alone on a black
           screen, the original's profile, its box and what it holds printed; an answer printed.
+  hero <situation.toml> --out <png> [--hero <k>] [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
+          situation's map begun with the repository's packs, as it opens: alone on a black
+          screen, the original's profile, its box and the facts it shows printed.
   situation <situation.toml> --out <map.h3m> [--install <dir>]
           writes a situation's map (clients/map/situations/; E24 M1 T3b2) with the adventure
           lane's writer, the shipped maps its copies name read from <dir>/Maps (a situation
@@ -237,6 +241,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "army" => match army::Options::parse(rest) {
             Ok(options) => army::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "hero" => match hero::Options::parse(rest) {
+            Ok(options) => hero::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

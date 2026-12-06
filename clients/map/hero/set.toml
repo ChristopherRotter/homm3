@@ -1,0 +1,63 @@
+# The map's hero screen as it opens (E24 M6 T3b1; design §6.6; the runbook's "The hero screen"):
+# each a situation of this folder, Red's hero `hero` (default 0) selected and its screen opened
+# by a click on it on the map (`open = "map"`, the default) or on its portrait in the hero list
+# (`"list"`), the clock frozen, the pointer parked off the screen; compared inside the screen's
+# box with ours from the engine's view (`h3-map-view hero`). `differing` the pixels inside the
+# box ours draws otherwise. drawn.txt holds ours' digests (`--record`).
+
+[[screen]]
+id = "map"
+situation = "hero-knight"
+differing = 0
+why = "A Knight as the map gives it, opened from the map: the type's artifacts and skills, Dismiss disabled (one hero, no town)."
+
+[[screen]]
+id = "list"
+situation = "hero-knight"
+open = "list"
+differing = 0
+why = "The same screen opened from the hero list's portrait."
+
+[[screen]]
+id = "artifacts"
+situation = "hero-artifacts"
+hero = 1
+differing = 0
+why = "Lorelei, the list's second (the types' order): every worn position but the book's filled, the war machines among them; the frame over her portrait, Dismiss enabled."
+
+[[screen]]
+id = "first"
+situation = "hero-artifacts"
+open = "list"
+differing = 0
+why = "The list's first hero's screen from the list: the frame over the top portrait, the second's below it."
+
+[[screen]]
+id = "skills"
+situation = "hero-skills"
+differing = 0
+why = "Eight secondary skills at the three levels, Tactics known and on, the tight formation."
+
+[[screen]]
+id = "backpack"
+situation = "hero-backpack"
+differing = 0
+why = "A backpack of seven: its first five shown, both arrows enabled; nothing worn."
+
+[[screen]]
+id = "magic"
+situation = "hero-magic"
+differing = 0
+why = "A Wizard with spells: the book worn, Intelligence's spell points, the experience below level 2."
+
+[[screen]]
+id = "extremes"
+situation = "hero-extremes"
+differing = 0
+why = "Attack above 99, Defense and Power 0, every army slot filled, morale at its lowest."
+
+[[screen]]
+id = "combination"
+situation = "hero-combination"
+differing = 0
+why = "The Angelic Alliance worn: a lock on each of its parts' other slots, beside a ring and a misc artifact."

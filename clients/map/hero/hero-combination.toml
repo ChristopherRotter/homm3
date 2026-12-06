@@ -1,0 +1,14 @@
+# The map's hero screen with a worn combination artifact (E24 M6 T3b1; design §6.6): Red's Knight
+# wearing the Angelic Alliance in the right hand, so its parts' other slots (head, neck, left hand,
+# torso, feet) each show a lock on their highest-numbered empty position; a ring and a misc
+# artifact beside it.
+# The Catapult given by the map at its position (16), as the original gives every hero one and the
+# engine's heroes lack it (MCL-Q204).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[16, 3], [3, 129], [6, 94], [9, 49]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

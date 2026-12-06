@@ -62,3 +62,12 @@ point (4) (a loaded game's human flags, a seam) asked at the checkpoint. **Input
   (`GrailSetup`; the Grail no static object, `in_static_layer` names 36), class 57 typed. The 169
   goldens re-recorded from their own commands (headers; 48 final hashes moved by the type ids, no
   command rejected); the bots' records' engine line.
+
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3b1, `map-client/e24-m6-t3b1`; **a question for the
+  user, nothing to do yet**): **MCL-Q204**, every hero's Catapult. The original gives every hero
+  the Catapult at position 16 (the type's artifacts or a map's customised ones alike: seven of the
+  hero screen's recordings showed it where the engine's hero wears nothing); the engine gives none
+  (the base pack's `catapult` is `pending: E08-E10`; a map's Catapult is kept). Recommended (a):
+  the engine gives each new hero its Catapult (GAM-HER-001 amended, a state hash bump), as a
+  `cross-lane` task of the sub-lane with the user's consent, before the hero screen's moves
+  (T3c). Until then the screen's situations give it in the map.

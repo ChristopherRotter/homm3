@@ -353,3 +353,32 @@ paths (the user's consent at M6 T0). One worker for the client's play.
   `--cross-lane`, clippy, the changed crates' tests (`h3-heroes`, `h3-game`, `h3-map`,
   `h3-protocol`, `h3-server`, `h3-sim`, `h3-files`, `h3-cli` with the golden replays); clients:
   `check.sh` with the originals (all gates, coverage 100 %), `h3map.py drawn`.
+
+### M6 T3b1 — the hero screen's still (2026-12-06)
+
+On `map-client/e24-m6-t3b1`. T3b cut by the user at its start into **T3b1** (the screen drawn as
+it opens, every item) and **T3b2** (the mouse: the status line and the boxes). No engine change:
+the view held every fact but the Catapult (MCL-Q204).
+
+- **Read** (design §6.6; `docs/exe/map.toml`): `hero_screen_create` 0x4DE710 whole (its 138 items
+  in a reader sub-agent's table), `hero_screen_refresh` 0x4E1A50 whole with `hero_screen_list_slot`
+  0x4E1600, `hero_screen_army` 0x4D97F0, `hero_screen_worn` 0x4DAF90 and `hero_screen_backpack`
+  0x4DB1F0 (a second reader's), `hero_screen_redraw_stats` 0x4E16D0, `hero_screen_show` 0x4E1800
+  to the refresh; the labels' path `dialog_static_texts_load` 0x5FF960 and `_set` 0x5FFA30 (the
+  table 0x68C710 from `jktext.txt`).
+- **Ours:** `h3_map_view::hero` (`of` from the view, `layout` with the refresh's states); the
+  layout's `[hero]` (its 19 positions by the rules' slot and rank); the keys `map.hero.level`,
+  `.number`, `.mana` and the family `hero-screen` (JKTEXT 1 to 9: a family, so the client lane's
+  pinned table list is unchanged); the families `hero-specialty` and `hero-screen` listed by the
+  map viewer; `h3-map-view hero` (`crate::hero`); the situation's `map_secondary`, `backpack` and
+  `tight`.
+- **The harness** (`h3map.py hero`, the runbook's "The hero screen"; `drawn` runs its `--drawn`):
+  the hero opened from the map or the list, the clock frozen, the pointer parked; a `tight` hero
+  written into the original's record (ADV-QUIRK-8).
+- **Recorded:** nine recordings (`clients/map/hero/set.toml`), each exact. Before: seven differed
+  by the Catapult alone (850 pixels: MCL-Q204, the situations now give it), and all by the
+  experience (a new game draws it: the situations give it); `skills` by its formation (the
+  original resets a map's tight hero, ADV-QUIRK-8: the harness's write). The combination's locks
+  agree with the original's on a map-given Angelic Alliance.
+- **Checked:** clients `check.sh --no-coverage` with the originals; `cargo llvm-cov` of
+  `h3-map-view`; `h3map.py hero --drawn`; `test_h3map`; the scoped verify.

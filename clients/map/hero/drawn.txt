@@ -1,0 +1,11 @@
+# Ours of each hero screen recorded (h3map.py hero --record): the digest of the
+# pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
+artifacts 93ba93cc4d3b2101
+backpack 4d29951823523bfa
+combination 989914ab79297567
+extremes 1d04f895b986a5c7
+first 1c461aa987ffdebc
+list fc69b77f6297b30d
+magic 55aaea4a634276bf
+map fc69b77f6297b30d
+skills 8c413b4a6ca125d2
