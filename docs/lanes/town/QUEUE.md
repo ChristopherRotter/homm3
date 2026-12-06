@@ -22,8 +22,10 @@ keep the entry tiled with a single 0 below Advanced; the action encoding 27 → 
 constants and their test); `h3-sim`'s cast tests (`SPELLS` six keys, the codes). Then: the bench
 (`random-play-spells-36`, `legal-heroes-36`), the bots' reports if the env moved, the scoped verify
 with original data, the inbox notes (the AI lane: the env; T78a's notes to the adventure and server
-lanes are written), the HANDOFF, the pull request labelled `cross-lane`. T78a's hand-over:
-`E09-log.md` "T78a", §144's As built.
+lanes are written), the HANDOFF, the pull request labelled `cross-lane`. Every version is the
+next at merge: T78a's protocol v115 became **v116** when `master`'s #1492 took v115 (merged into
+the branch at T78a's end); bump again if another lane takes it. T78a's hand-over: `E09-log.md`
+"T78a", §144's As built.
 
 **E09 T79** (queued; `cross-lane`): the Castle Gate (§145; TWN-CGT-001; `TWN-QUIRK-29`):
 `TownCommand::CastleGate`, its refusals, the arrival with the learning and the visit, the listing,
