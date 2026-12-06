@@ -250,7 +250,11 @@ fn a_refused_move_shows_its_box_and_ends_the_click_at_its_close() {
 fn the_stacks_moves_ask_the_engine_and_the_windows() {
     let (p, b, t) = (panel(), bar(), texts());
     let moved = [[-1, 0], [4, 3], [-1, 0], [6, 2], [-1, 0], [-1, 0], [-1, 0]];
-    let facts = vec![after(side("Valeska", &moved), side("Ryland", &VISITOR))];
+    let swapped = [[-1, 0], [6, 2], [-1, 0], [4, 3], [-1, 0], [-1, 0], [-1, 0]];
+    let facts = vec![
+        after(side("Valeska", &moved), side("Ryland", &VISITOR)),
+        after(side("Valeska", &swapped), side("Ryland", &VISITOR)),
+    ];
     let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
     let mut screen = heroes(bars, facts, (&p, &b, &t));
     play(&mut screen, 300, Input::Click(slot(Bar::Upper, 0)));
@@ -294,6 +298,17 @@ fn the_stacks_moves_ask_the_engine_and_the_windows() {
             to: (Bar::Upper, 0)
         })
     );
+    // Another creature in Split's mode: the swap, the mode off at the click's end.
+    assert_eq!(
+        screen.ask(Input::Click(slot(Bar::Upper, 3))),
+        Some(Ask::Move {
+            from: (Bar::Upper, 1),
+            to: (Bar::Upper, 3)
+        })
+    );
+    play(&mut screen, 600, Input::Click(slot(Bar::Upper, 3)));
+    assert_eq!(screen.taken(), 2);
+    assert!(at(&screen, 600).contains(&"split 0".to_string()));
     let alone = [[0, 1]];
     let bars = (side("Valeska", &GARRISON), side("Ryland", &alone));
     let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
@@ -370,6 +385,11 @@ fn a_window_holds_the_screen_until_its_host_closes_it() {
     // ticks moving the deadline on.
     assert_eq!(screen.ask(Input::Click(slot(Bar::Upper, 0))), None);
     play(&mut screen, 600, Input::Click([162, 273]));
+    play(&mut screen, 602, Input::Press([100, 100]));
+    play(&mut screen, 604, Input::Release([110, 100]));
+    play(&mut screen, 606, Input::RightPress([120, 100]));
+    play(&mut screen, 608, Input::RightRelease([130, 100]));
+    assert_eq!(screen.pointer, [130, 100]);
     play(&mut screen, 610, Input::Pointer([162, 273]));
     assert_eq!(screen.pointer, [162, 273]);
     assert_eq!(screen.counters(), counters);

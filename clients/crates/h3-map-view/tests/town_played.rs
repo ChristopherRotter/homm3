@@ -473,4 +473,9 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
         slot: 0,
     };
     assert!(creature::of(&sources, &view, elsewhere, true, (true, None)).is_none());
+    // A creature the rules do not hold: none.
+    let mut unknown = view.clone();
+    let garrison = unknown.towns.iter_mut().find(|t| t.town == town).unwrap();
+    garrison.garrison.army.as_mut().unwrap()[0].creature = u16::MAX;
+    assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
 }
