@@ -2166,6 +2166,30 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "TWN-HBL-002"
+title    = "Travel and the Grail's data: the roles castle_gate, owner_morale and owner_luck, the factions' puzzles, the puzzle's parameters"
+context  = "town"
+status   = "implemented"
+summary  = "Three building roles (E09 increment 8, design note section 142): castle_gate (a flag, at most one building of a record: the Inferno's Castle Gate, 22; read standing at the gate's source, ever built at a destination, TWN-CGT-001), owner_morale and owner_luck (1 to 3, any number of buildings, the largest read, ever built: the Castle's Colossus, 26, 2 morale, the Rampart's Spirit Guardian, 26, 2 luck, for every hero of the town's owner; named apart from the siege's morale and luck, E09 decision 297; read from TWN-GRB-002). Each faction's town record holds its puzzle ([town.puzzle]): the piece uncovered at each rank, a permutation of the parameters' pieces (the executable's puzzle_piece_order), and each piece's rectangle (left, top, width, height from the view's top-left: puzzle_piece_positions less the view's (8, 8) on the screen, with the piece picture's size), none empty and each inside the view's tiles. The parameters' puzzle: the pieces (48; 1 to 64), a tile's side (32) and the view's shown size (592 x 544: 19 x 17 tiles, the last column half shown), the Grail's tile in the view from its origin ((9, 8); one of its tiles). Town ruleset part v12 (E09 T77a): h3_towns' BuildingRoles, PuzzleParams, Puzzle, PuzzlePiece; h3-pack-towns' fields; harvested by h3-harvest from the executable's tables and pictures and the gap-fill (sources exe-town-travel, exe-puzzle). The rules that read them: TWN-CGT-001 (T79), TWN-PUZ-001, -002 (T81), TWN-GRB-002 (T83)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, T77a; survey E09-travel-grail.md sections 3, 5 and 8.3): town_castle_gate_click 0x5D3B6D and town_castle_gate 0x5D8480 (the Inferno's 22); hero_morale 0x4E39B0 and morale_colossus_test 0x4E3BBD, hero_luck 0x4E36C0 and luck_spirit_guardian_test 0x4E3936 (the Castle's and the Rampart's 26, 2 once); puzzle_faction_codes 0x681880, puzzle_piece_order 0x681F64 and puzzle_piece_positions 0x6818A4 (nine factions, 48 pieces each), the pictures puz%s%02d.pcx of H3bitmap.lod and H3ab_bmp.lod; puzzle_map_show 0x41A7F0 read whole (the view the screen's rectangle from (8, 8), 592 x 544, the adventure view in tiles of 32); puzzle_origin 0x4CEA70 (the Grail at (9, 8)); harvested by h3-harvest and checked by h3-pack-towns' original-packs test"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8b.md and E09-batch-8c.md with their run2 records, batch TWN-8 rows TWN-8-2 (two colours' first pieces through the Castle's one order table) and TWN-8-8 (the Colossus' +2 morale and the Spirit Guardian's +2 luck once per hero; E09 T75, survey E09-travel-grail.md section 13.1)"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 142; E09 decisions 281, 287 (calls 3, 4), 296 and 297; ADR-0028 point 5"
+  confidence = "high"
+
+[[rule]]
 id       = "TWN-MKT-001"
 title    = "The trader's count of Marketplaces"
 context  = "town"

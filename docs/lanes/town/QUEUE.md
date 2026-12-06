@@ -10,9 +10,7 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T77** (queued; T76 done; `cross-lane`): the parts (§142, §143). T77a the town part v12 (roles
-`castle_gate`, `morale`, `luck`; each faction's puzzle, its order and rectangles harvested; the
-view's size read from `puzzle_map_show` 0x41A7F0; the harvest `cross-lane`). T77b the adventure
+**E09 T77b** (queued; T77a done; `cross-lane`): the parts' second half (§142, §143): the adventure
 part v29 (Town Portal's sixth binding and points in `[params.spells]`, the kind `Obelisk`, the cap
 48) and the map import v33 (class 36 into the setup, class 57 the kind; a class taken out of
 the static objects also goes into `h3_map::import::in_static_layer`, which pairs the import with
@@ -31,7 +29,10 @@ TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and t
 adventure state v33), the place drawn last on the setup stream into the static map, the Thieves'
 Guild's row 5 (`TWN-STUB-17` lifted), `TWN-STUB-25` registered.
 
-**E09 T81** (queued): the puzzle (§147; TWN-PUZ-001, -002; `TWN-QUIRK-28`): the pinned count, the
+**E09 T81** (queued; T77a's point: the 19th column's centre lies on the shown edge, 592, in no
+piece but the Conflux's, so the plain centre test would always show it: test the centre of a
+tile's shown part, 584, or leave the column out; `E09-log.md` T77a): the puzzle (§147;
+TWN-PUZ-001, -002; `TWN-QUIRK-28`): the pinned count, the
 colours' walks, the view, the masked view-local projection (decision 284), the observation, the
 wire; the projection's cost measured.
 

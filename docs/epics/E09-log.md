@@ -8819,3 +8819,72 @@ and T76b, the flags and the re-hash, offered). Two sub-agents applied the drafts
   AI and server lanes told (their inboxes, in this branch).
 - No rule's status changed. Versions: the core ruleset hash v55, pack format v54, the quirk
   registry 84 positions; no lane version. Ids: decisions next 296.
+
+### T77a — the town part v12: increment 8's roles, the factions' puzzles, the puzzle's parameters (2026-12-06)
+
+One session, the user present at the start; branch `town/e09-t77a`, `cross-lane` (`h3-formats`,
+`h3-harvest`, its gap-fill and `packs/base`, `packs/ab` the battle lane's; the golden adventure
+replays and `h3-game`'s `tests/mod.rs` the adventure lane's), and `shared/e09-t77a` (#1480: three
+ADRs' role names, the view's size), merged first. Starting point: `master` at cb730cd (#1477;
+T76's #1476 merged). The user's computer was connected at the start: 63 files of
+`original-data/` staged (the skill's list). The setup's baseline died with a VM restart; CI's
+green run on `master`'s code (cd81d2d) stands for it. Decisions 296 (T77a whole) and 297 (the
+owner's roles' names), `TWN-Q46`.
+
+- **The reading** (`scripts/exe.py`, `puzzle_map_show` 0x41A7F0 read whole): the view is the
+  screen's rectangle from (8, 8), 592 × 544 (`screen_save_rect` and `screen_dissolve`'s pushes
+  0x41A8C7 to 0x41A8D3, 0x41AA00 to 0x41AA11), the adventure view drawn there from the puzzle's
+  origin (`adventure_view_draw` 0x40F3F0, tiles of 32: the Grail's mark at (column − x) × 32 +
+  (32 − w) / 2, 0x41A96E to 0x41A9A4): 19 columns, the last half shown, by 17 rows, as the
+  computer's 19 × 17 grid (`puzzle_map_compute`); the Grail at (9, 8), their middle.
+  `puzzle_piece_positions` holds screen pixels: every faction's pieces cover (8, 8) to (600, 552)
+  exactly, but the Conflux's 43 to 47 reach x 603, 3 past the shown width (inside the 19th
+  column's 608); both archives give the same sizes (`H3ab_bmp.lod` repeats `puzele*` and
+  `puznec09`), the first archive in the game's order winning as the masks'.
+- **`h3-towns`** (`ruleset.rs`, `compile.rs`): `BuildingRoles::castle_gate` (at most one a
+  record), `owner_morale` and `owner_luck` (`Option<u8>`, 1 to `MAX_OWNER_BONUS` 3, any number of
+  buildings, the largest read; decision 297); `PuzzleParams { pieces, tile, view, grail }`
+  (pieces 1 to `MAX_PUZZLE_PIECES` 64, the shown mask's two dwords; tile and view at least 1; the
+  Grail on one of `tiles()`, each side in tiles rounded up) in `TownParamsDef` and `TownParams`;
+  `Puzzle { order, pieces }` with `PuzzlePiece { x, y, width, height }` in `TownDef` and
+  `TownRecord`, checked against the parameters in `finish` (the order a permutation of the
+  pieces, a rectangle a piece, none empty, each inside the view's tiles, not only its shown
+  part: the Conflux's). The ruleset part's hash v12 (the params' puzzle after the Pond's, each
+  record's puzzle after its guild weights, the three roles after the Necromancy).
+  `TOWN_RULESET_HASH_VERSION` 12.
+- **`h3-pack-towns`**: `puzzle = { pieces, tile, view, grail }` in `[town_params]`,
+  `[town.puzzle]` (`order`, `pieces` as `[x, y, width, height]`) in each `[[town]]`, required;
+  the three building keys; the format doc's lines and the roles' table. The synthetic pack: the
+  original's parameters, a grid of 8 × 6 pieces of 74 × 90 uncovered in steps of 5, the Lookout's
+  Castle Gate, the Grail's owner morale 2, the Pond's owner luck 1. Each record's puzzle is its
+  `[[town]]`'s (ADR-0028 named `FactionDto`, the core's: the part's record holds it, as the shared
+  PR now says).
+- **`h3-formats`** (`exe::towns`): `TownTables::puzzle_codes` (0x681880, a string's address a
+  faction), `puzzle_order` (0x681F64, 48 `i16` a faction, each below 48) and `puzzle_positions`
+  (0x6818A4, 48 lefts then 48 tops a faction, none negative); `FactionTowns::puzzle`
+  (`FactionPuzzle { code, order, positions }`), `PUZZLE_PIECES` 48; the robustness property's
+  tables.
+- **`h3-harvest`**: `Inputs::puzzle_pictures` (every `puz*.pcx`'s width and height from its
+  header, `H3bitmap.lod` then `H3ab_bmp.lod`, `towns::picture_size`: size, width, height, a byte
+  or three a pixel); the gap-fill's `[towns.puzzle]` (tile 32, view 592 × 544, origin (8, 8),
+  Grail (9, 8); source `exe-puzzle`) and the roles' rows (the Inferno's 22 `castle_gate`, the
+  Castle's 26 `owner_morale = 2`, the Rampart's 26 `owner_luck = 2`; source `exe-town-travel`);
+  `puzzle_params`, `puzzle` (positions less the origin, four rectangles a line). `packs/base` and
+  `packs/ab` harvested again (`--check` clean).
+- **Tests**: `h3-towns` `the_travel_and_grail_parts_compile_as_given`,
+  `the_travel_and_grail_parts_are_checked` (every refusal), the hash's v12 changes, pinned
+  0x33f41b1410b297e4 (the empty part 0x33add7b076fc020b); `h3-pack-towns`
+  `the_travel_and_grail_parts_parse`, `the_original_travel_and_grail_parts` (one Castle Gate,
+  Colossus and Spirit Guardian; the Castle's first ranks 2, 7, 47, 39, 4, 19, 45; the right edges
+  592, the Conflux's 595), the parser's strictness; `h3-formats`' tables and refusals;
+  `h3-harvest`'s output, its errors (a missing picture, a piece above or left of the view) and
+  `picture_size`.
+- **The goldens**: the 169 adventure replays' `town_ruleset_hash` 0x6aa94436113460aa →
+  0xdef45c515bcabb29, the header patched and every replay verified against its checkpoints and
+  final hash (`h3 adventure verify --root .`, the three shipped maps' with the data staged); the
+  bots' records hold no town hash. No behaviour reads the new data yet (T78 to T83).
+- **For T81** (the masked view): the 19th column's centre lies on the shown edge (592 from the
+  view's left), outside every piece but the Conflux's; "a tile whose centre lies in no covered
+  piece" would show that column always. T81 takes the centre of a tile's shown part (584 for
+  the last column) or leaves the half-shown column out (the queue's T81 entry).
+- Versions: the town ruleset part v12; no other. Ids: decisions next 298, questions `TWN-Q47`.
