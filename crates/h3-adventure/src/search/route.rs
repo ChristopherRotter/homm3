@@ -19,7 +19,7 @@ use super::{
 use crate::movement::{day_maximum, details_of};
 use crate::ruleset::{AdventureRuleset, Weekday};
 use crate::setup::Pos;
-use crate::state::AdventureState;
+use crate::state::{AdventureState, HeroOnMap};
 
 /// The bound the mouse's run passes (0x41954D: 59 999), no node first reached at a cost above it.
 const BOUND: u32 = 59_999;
@@ -119,10 +119,12 @@ impl AdventureState {
         weekday: Weekday,
     ) -> Option<Route> {
         let (found, (origin, points, max)) = self.mouse_search(core, part, heroes, (hero, to))?;
-        let maxima = if core.quirks().is_enabled(ROUTE_SLIPS) {
-            DayMaxima::kept(max)
-        } else {
-            self.day_maxima(core, part, heroes, hero, weekday)?
+        // The hero is on the map: the search started from its tile.
+        let maxima = match self.hero(hero) {
+            Some(on) if !core.quirks().is_enabled(ROUTE_SLIPS) => {
+                self.day_maxima(core, part, heroes, on, weekday)
+            }
+            _ => DayMaxima::kept(max),
         };
         // The chain from the destination's place back to the start, the one node whose source is
         // its own tile, each node's source of the kind its `FROM_PLACE` says: every step costs
@@ -150,29 +152,30 @@ impl AdventureState {
         })
     }
 
-    /// [`DayMaxima`] without `ADV-QUIRK-71` for `hero` (on the map) on `weekday`: its day's maximum
-    /// on its surface as it stands ([`Self::day_maximum_of`]) to the week's end, the part's
-    /// calendar's days after `weekday`, and the maximum without its week marks after it.
+    /// [`DayMaxima`] without `ADV-QUIRK-71` for the hero `on` on `weekday`: its day's maximum on
+    /// its surface as it stands (as [`Self::day_maximum_of`]: its owner's Lighthouses, its week
+    /// marks) to the week's end, the part's calendar's days after `weekday`, and the maximum
+    /// without its week marks after it.
     // rule: ADV-MOV-012
     fn day_maxima(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
         heroes: &[Arc<HeroDetails>],
-        hero: HeroId,
+        on: &HeroOnMap,
         weekday: Weekday,
-    ) -> Option<DayMaxima> {
-        let on = self.hero(hero)?;
+    ) -> DayMaxima {
         let lighthouses = self.lighthouse_points(part, on.owner);
-        let details = details_of(heroes, hero);
-        let week = self.day_maximum_of(core, part, heroes, hero)?;
+        let details = details_of(heroes, on.id);
+        let marks = self.visit_marks(on.id).week_land_points(part);
+        let week = day_maximum(core, part, details, on, (lighthouses, marks));
         let after = day_maximum(core, part, details, on, (lighthouses, 0));
         let days = part.params().calendar().week_days.get();
-        Some(DayMaxima {
+        DayMaxima {
             week: week.max(1),
             left: u32::from(days.saturating_sub(weekday.get())),
             after: after.max(1),
-        })
+        }
     }
 
     /// The mouse's search of [`Self::route`] (mode [`SearchMode::Mouse`]) as it ends: every node it
