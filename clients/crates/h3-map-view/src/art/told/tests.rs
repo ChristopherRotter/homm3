@@ -61,6 +61,7 @@ fn told() -> Pictures {
             ObjectPicture(1, 1, 0, None, 0),
             ObjectPicture(1, 1, 0, Some(79), 1),
         ],
+        places: vec![],
     }
 }
 

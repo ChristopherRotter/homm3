@@ -505,11 +505,19 @@ pub struct Pictures {
     /// The templates the viewer was told, numbered by their place: in a reveal the ones new to
     /// it, numbered on after those it holds. Never one no object it was told uses.
     pub templates: Vec<TemplatePicture>,
-    /// The objects of the map's file the viewer was told the pictures of, in place order
-    /// ([`ObjectPicture::place`]): every object of the file's static layer it saw (a hero, a
-    /// boat, an object added in play and a random object's drawn picture are the clients' tables'),
-    /// kept once told. An event's and the Grail's never.
+    /// The objects of the map's file the viewer was told the pictures of, in the map's order
+    /// among themselves (E24 M8 T2b3b1, v115; MCL-Q99 (a): a tile's draw list keeps it at equal
+    /// layers; relative only, never an object's index in the file, `docs/06-security.md`): every
+    /// object of the file's static layer it saw (a hero, a boat, an object added in play and a
+    /// random object's drawn picture are the clients' tables'), kept once told. An event's and the
+    /// Grail's never. In a reveal the ones new to the viewer, in that order, each going where
+    /// [`Self::places`] says.
     pub objects: Vec<ObjectPicture>,
+    /// In a reveal: where each of [`Self::objects`] goes among all the objects the viewer was
+    /// told, once it was told these (its place there from 0; ascending, as the objects are in the
+    /// map's order). Empty in a view, whose objects are all in that order already (E24 M8
+    /// T2b3b1, v115).
+    pub places: Vec<u32>,
 }
 
 /// A tile's pictures as the map's file stores them (`docs/formats/h3m.md`, the 7-byte tile
@@ -567,12 +575,6 @@ impl ObjectPicture {
     /// Its template, by the viewer's number.
     pub const fn template(&self) -> u32 {
         self.4
-    }
-
-    /// Its place among [`Pictures::objects`]: its anchor's level, row and column, then its type
-    /// (scenery first) and template.
-    pub const fn place(&self) -> (u8, u16, u16, Option<u16>, u32) {
-        (self.2, self.1, self.0, self.3, self.4)
     }
 }
 
