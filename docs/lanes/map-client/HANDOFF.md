@@ -22,9 +22,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   2026-12-06 (design §8.3): **T2b3a** done (the hot seat pictured, `h3_map_view::art::told::
   ToldArt`; `cross-lane`), **Next:** T2b3b (the view built on the told art, the wire's objects in
   the map's order first, MCL-Q99 (a); cut at its start), then T2b3c, then **T2c** (the queue).
-  **Red on `master`** (2026-12-06): `judgement_day_s_game…` (installation only; CI skips it):
-  its pinned hash moved (an engine merge, E09 T76 or F5; the counts unchanged): TRAPS' "The
-  shipped game is pinned" routine, a small task of its own. **Refactoring target** (the user, not
+  **Refactoring target** (the user, not
   E24): the `RawMap` → `MapPictures` conversion's three copies (`h3-server`, `h3_map_client::
   host`, the protocol's tests) in one place; for `BACKLOG.md` at the next `shared/` PR.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -71,7 +69,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   copied, not moved: the protocol is pure). The hot seat's session pictured as a server's; the
   session's pictures shared (`Arc`); `Adventure::tile_pictures`; `ToldArt` from a view's pictures,
   checked against the map file in five hot seat tests and Judgement Day's; a battle's end keeps
-  the told pictures. Inbox: server. Found `judgement_day`'s hash moved on `master`.
+  the told pictures. Inbox: server.
 
 - **2026-12-06, E24 M8 T2b1 and T2b2** (the user's cut: the ADR's `shared/` PR, the layer and
   the wire now, both `cross-lane`). ADR-0020 point 8, ADR-0018 points 8, 11, 12 amended (#1474);
