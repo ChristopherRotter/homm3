@@ -266,6 +266,12 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
         assert!(Arc::ptr_eq(&seen, looks), "{viewer:?}");
     }
     assert!(HeroLooks::default().is_empty() && !looks.is_empty());
+    // The state hash covers the types' looks (v47): without the disposed heroes' it differs.
+    let mut bare = setup.clone();
+    bare.hero_looks.clear();
+    let bare = GameState::new(&rules, &bare, 3).unwrap();
+    assert_ne!(bare.state_hash(), state.state_hash());
+    assert_eq!(state.state_hash(), hash_of(&state));
 }
 
 // covers: GAM-HER-001
