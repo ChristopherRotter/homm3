@@ -1003,6 +1003,12 @@ Written by the runner from §1 to §5 (each family's "For the cut"); the questio
 offers, a guarded pile, the underground) if a row needs it. Each row decides its increment's
 rule: rows 1, 2 the quests', 3 to 5 the information objects'.
 
+**At T2** (E12 decisions 11 to 17, 22): the batch runs beside the build (T10), each rule built on
+its row's recommended side meanwhile; **row 6** added: an ally's hero steps toward a hero standing
+on a Sanctuary's entrance (the owner test as read and in VCMI: refused, no meeting; the team test:
+they meet), deciding ADV-OBJ-011 in increment 1. A-69 is always fixed (no row); D-97's row decides
+whether a `fix-optional` quirk exists (decision 16).
+
 ### 6.3 What the build touches
 
 - **ADRs:** ADR-0015 point 4 (the import: refusals, each increment's map import version);
