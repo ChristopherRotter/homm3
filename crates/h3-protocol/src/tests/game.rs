@@ -1880,8 +1880,9 @@ fn a_heros_look_on_the_wire_is_its_own_over_its_types() {
     };
     // Hero 5 of type 3: its own name and portrait; hero 4 of type 3: its own portrait over the
     // type's name; hero 4 of type 150: the type's name alone; hero 6 of type 3: the type's; hero
-    // 6 of type 7: none.
+    // 6 of type 7: none; hero 5 of type 7: its own alone.
     assert_eq!(looks.of(5, 3), look(Some("Lord Haart II"), Some(155)));
+    assert_eq!(looks.of(5, 7), look(Some("Lord Haart II"), Some(155)));
     assert_eq!(looks.of(4, 3), look(Some("Ser Pent"), Some(0)));
     assert_eq!(looks.of(4, 150), look(Some("Ölaf"), Some(0)));
     assert_eq!(looks.of(6, 3), look(Some("Ser Pent"), Some(17)));
