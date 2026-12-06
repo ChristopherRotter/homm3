@@ -27,7 +27,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1487** (T3b1, `map-client/e24-m6-t3b1`): watch it until it merges.
+- **Open pull requests:** **#1489** (T3b1, `map-client/e24-m6-t3b1`): watch it until it merges.
 
 ## Recent sessions
 
@@ -36,7 +36,7 @@ lane HANDOFF's (three sessions).
   cut with the user (the still, then the mouse). Two reader sub-agents tabled the window's 138
   items and the refresh; built `h3_map_view::hero` and `h3map.py hero`; nine recordings exact
   after the situations gave the experience and the Catapult (MCL-Q204) and the harness wrote a
-  tight hero's formation (ADV-QUIRK-8). PR #1487.
+  tight hero's formation (ADV-QUIRK-8). PR #1489.
 
 - **2026-12-06, M6 T3a** (the PC's originals staged first; CI green on `master` standing for the
   setup's baseline after a VM restart; Wine set up with a ballast for the disk check). T3 cut
