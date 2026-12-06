@@ -437,3 +437,37 @@ keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' cr
   paid, the War Machine Factory (as it opens, the Ballista bought: open, its count 0; closed: the
   army unchanged, the gold paid), a Refugee Camp (the engine's creature written into the
   original's: open, bought), an ally's dwelling (read-only).
+
+## 6.5 The hero's facts in the engine's view (M6 T3a, 2026-12-06)
+
+What the hero screen (T3b) and the status window show of a hero and the view lacked (MCL-Q61,
+Q65, Q66, answered (a) at T0; MCL-Q36's morale and luck with them), added to the engine's view in
+one `cross-lane` pull request at **protocol v113** (game state hash v47, map import v33). One
+derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properties").
+
+- **The looks** (GAM-HER-006; `h3_game::looks`): a hero's own name and portrait as the map gives
+  them. The original loads SoD's disposed heroes (header list: type, portrait `0xFF` the type's,
+  name empty the type's) onto the records by type, then each placed hero's or prisoner's body
+  (AB and SoD: a name and a portrait, each behind its own flag) over its record; the client's map
+  art read them so (design §5.29) and its recordings matched. The import fills
+  `HeroDetailsSetup::look` (a body's; an empty name none) and `GameSetup::hero_looks` (the
+  disposed heroes', by type); the build keeps `HeroLooks { types, heroes }` (the bodies' by hero
+  id, the empty ones left out) in the progression beside the heroes' sexes; `HeroLooks::of` gives
+  a hero's own over its type's, field by field. **Shape (the user's choice at T3a, over a field of
+  `HeroInfo` with a fold's gap and over an index on the events):** a public table in every
+  observation (`GameObservation::hero_looks`, shared, `Arc`), the same all game, which a fold
+  keeps from its first: `GameEvent` and `AdventureEventKind` are `Copy`, so `HeroSighted` cannot
+  bring a name. The table names a body's look by hero id, never by a drawn type (a random hero's
+  look is its body's).
+- **The totals** (GAM-HER-004 amended): `HeroFacts::primary` (`h3_heroes::primary_skills`: the
+  base with the worn artifacts', between the ruleset's bounds, the original's +0x476 to +0x479),
+  `morale` and `luck` (the hero's own, `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 without
+  their clamp, as `hero_morale_and_luck` already summed them for the stacks; saturated to `i8`; the
+  windows draw them held to -3..3) and `mana_max` (`h3_heroes::max_mana`, HER-MAN-001). Owner
+  only, derived by `observe` (`MCL-STUB-100`: a fold keeps them as they were). The Grail
+  structures' +2 stay out (`AI-STUB-17`, as the stacks').
+- **An offer's level** (HER-LVL-005): `h3_heroes::offered_level` (one above the known level, 1
+  for a new skill, as `GainLevel` learns it); `LevelUpView::levels` and `LevelUpOpened`'s
+  `levels`, computed when the level-up opens (the state hash leaves them out: the store's
+  encoding holds the skills they follow from). `LevelGained` carries no level: the hero's
+  details after it hold the skill's.

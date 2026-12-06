@@ -25,6 +25,13 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
+  screen, when you draw a hero's name or portrait**): protocol v113's
+  `GameObservation::hero_looks` (`HeroLooks::of(hero, hero_type)`: the map's own name and
+  portrait, none the type's) and an own hero's `HeroFacts::primary` (with its artifacts'),
+  `morale`, `luck` (its own, unclamped) and `mana_max`: no map text or client table for them in
+  play (design-m6 §6.5).
+
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of
   `hot_seat.rs` into `h3_map_client::host` (design-m8 §8.2, "The seam as built"): the trait

@@ -921,7 +921,7 @@ id       = "HER-LVL-005"
 title    = "The answer to a level-up is one atomic change"
 context  = "heroes"
 status   = "verified"
-summary  = "The answer to a level-up is HeroChange::GainLevel: one more level, the drawn primary skill + 1 (HER-LVL-001), the learned skill if any (a known one a level up, at most Expert; a new one at Basic after the others, at most eight) and the levels of the offers (HER-LVL-004). It is checked first (HER-CHG-001): a level must be pending (the experience's level above the details' level), the learned skill the ruleset's and learnable, the offers' levels at most the new level; whether the skill was one of the level's offers is the caller's check. E08 T27: `h3_heroes::{LevelUp::change, HeroChange::GainLevel}`; the game turns pending levels into decisions (GAM-DEC-002, E08 T30)."
+summary  = "The answer to a level-up is HeroChange::GainLevel: one more level, the drawn primary skill + 1 (HER-LVL-001), the learned skill if any (a known one a level up, at most Expert; a new one at Basic after the others, at most eight) and the levels of the offers (HER-LVL-004). It is checked first (HER-CHG-001): a level must be pending (the experience's level above the details' level), the learned skill the ruleset's and learnable, the offers' levels at most the new level; whether the skill was one of the level's offers is the caller's check. E08 T27: `h3_heroes::{LevelUp::change, HeroChange::GainLevel}`; the game turns pending levels into decisions (GAM-DEC-002, E08 T30). Since E24 M6 T3a (MCL-Q66) `h3_heroes::offered_level` gives the level an offer brings the hero to (one above its known level, 1 for a new skill), which the level-up's view and `LevelUpOpened` carry (`LevelUpView::levels`)."
 numeric  = "integer"
 
   [[rule.source]]

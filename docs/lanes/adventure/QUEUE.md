@@ -33,6 +33,17 @@ inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent at M6 T0; **for your review, nothing to do**): the hero's facts in the view
+  (MCL-Q61, Q65, Q66; design-m6 §6.5). **Game state hash v47**: the heroes' looks
+  (`h3_game::HeroLooks`, GAM-HER-006: SoD's disposed heroes' names and portraits by type, each
+  placed hero's and prisoner's own by id) in the progression after the sexes; **map import v33**:
+  `HeroDetailsSetup::look` (a body's name and portrait) and `GameSetup::hero_looks` (the disposed
+  heroes'); every adventure replay re-recorded (only hash and version lines moved). `HeroFacts`
+  gained `primary`, `morale`, `luck`, `mana_max` (GAM-HER-004); `h3_heroes::offered_level`,
+  `LevelUpView::levels` and `LevelUpOpened`'s `levels` (HER-LVL-005; not hashed: derived from the
+  skills). A new `GameSetup`/`HeroDetailsSetup` literal needs the fields.
+
 - 2026-12-05 (the town lane, E09 T75, `town/e09-t75`, `cross-lane` with the user's consent, E09 decision 293; **for your review, nothing to do**): `h3-map`'s `writer.rs`: `PLAIN_OBJECTS` takes the Grail (36) and the Obelisk (57) (59 classes), new `GRAIL_OBJECT` and `OBELISK_OBJECT`; `write_placed` writes a Grail's body as its radius 0 (the game buries the Grail on its tile); `validate_plain` refuses a Grail's subclass other than 0; test `tests/prisons.rs` `the_grail_and_an_obelisk_read_back_with_their_bodies`. For experiment maps (batch TWN-8); the import of both stays E09 T77b's (map import v33).
 
 - 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,
