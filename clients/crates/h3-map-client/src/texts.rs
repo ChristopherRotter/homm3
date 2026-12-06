@@ -40,7 +40,8 @@ use crate::files;
 /// sign's text and an artifact's pickup text (`skill-level.0`, `sign.5`, `artifact-event.7`,
 /// design §5.3); since E24 M4 T2d1 a mine's box when taken (`mine-event.0`, design §5.6); since
 /// E24 M6 T1b1 a creature's ability text (`creature-ability.13`, the creature dialog's,
-/// `docs/epics/E24-design-m6.md` §6.1).
+/// `docs/epics/E24-design-m6.md` §6.1); since E24 M6 T3b1 a hero type's specialty and the hero
+/// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6).
 pub const FAMILIES: [&str; 31] = [
     "hero",
     "town-name",
@@ -134,7 +135,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// [`town::growth::KEYS`], [`town::sequence::KEYS`]; since T2c2b the description box's and the
 /// dwelling's popup's, [`town::describe::KEYS`], [`town::dwelling::KEYS`]; since E24 M6 T2a the
 /// recruit dialog's, [`recruit::KEYS`]; since E24 M7 T3a2 the visit's boxes',
-/// [`town::visit::KEYS`]), each one it must hold, and its families' ([`FAMILIES`]) over as many
+/// [`town::visit::KEYS`]; since E24 M6 T3b1 the hero screen's, [`hero::KEYS`]), each one it must
+/// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
     let file: KeysFile = toml::from_str(text).map_err(|e| e.to_string())?;
@@ -390,8 +392,16 @@ mod tests {
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
                 .chain(recruit::KEYS)
+                .chain(hero::KEYS)
                 .collect();
-            ids.extend(["hero.0", "hero.1", "town-name.0"]);
+            // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids.
+            ids.extend([
+                "hero.0",
+                "hero.1",
+                "hero-specialty.0",
+                "hero-specialty.1",
+                "town-name.0",
+            ]);
             ids.sort_unstable();
             ids
         });

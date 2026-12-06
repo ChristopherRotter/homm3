@@ -387,10 +387,7 @@ fn it_refuses_what_it_cannot_show() {
         change(&mut changed);
         screen_of(&changed, &manifest, ranger)
     };
-    let hero = |v: &mut GameObservation| {
-        let i = v.heroes.iter().position(|h| h.id == ranger).unwrap();
-        i
-    };
+    let hero = |v: &mut GameObservation| v.heroes.iter().position(|h| h.id == ranger).unwrap();
     let map_hero = |v: &mut GameObservation| {
         v.adventure
             .heroes
