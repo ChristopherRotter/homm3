@@ -1,0 +1,389 @@
+//! The map's pictures a whole game's session tells its viewers (E24 M8 T2b2; ADR-0020 point 8
+//! and ADR-0018 point 8 as amended 2026-12-05, *provisional*): what the map's file fixes that a
+//! client draws, which the engine's state keeps none of. The host gives them with the game
+//! ([`MapPictures`], from `h3_map::pictures`); the session tells each viewer, in its views
+//! ([`Pictures`] in `Adventure` and `AdventureReveal`), what it discovers:
+//!
+//! - **A tile's pictures** with the tile when its view stops being hidden: a snapshot's for
+//!   every tile it shows, a reveal's for those newly shown; a tile hidden again (a Cover of
+//!   Darkness's hide) loses them with its view and takes them again when shown again.
+//! - **An object's picture** (its template) once the viewer sees it, kept told: a typed object of
+//!   the file's static layer when its view shows it (`Adventure::objects`, the engine's rule),
+//!   scenery (an object of the static layer no view ever shows: a tree, a mountain) when a tile
+//!   it covers is [`Tile::Seen`] (explored, or on the fringe under `ADV-QUIRK-1`: what a view
+//!   shows of objects there, ADV-FOG-004). An event's and the Grail's never (the host's
+//!   [`MapPictures::objects`] holds none for them).
+//! - **A template** with the first told object that uses it, numbered by the viewer's count.
+//!
+//! What a viewer was told is the session's per viewer ([`Told`]): its numbers and objects stay
+//! for its later snapshots, so that a view folded with its reveals equals a fresh snapshot.
+
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::vec::Vec;
+use core::fmt;
+
+use h3_game::GameState;
+
+use crate::wire::game::fold::{pack_pictures, revealed};
+use crate::wire::game::{
+    Adventure, AdventureReveal, ObjectPicture, Pictures, Pos, TemplatePicture, Tile, TilePicture,
+};
+
+/// A game's map's pictures as its host gives them to the session (`h3_map::pictures` in the
+/// protocol's terms: the server's offer's, the in-process host's map's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapPictures {
+    /// Each tile's pictures, in tile order (level, row, column): as many as the map's tiles.
+    pub tiles: Vec<TilePicture>,
+    /// The map's templates, in its order.
+    pub templates: Vec<TemplatePicture>,
+    /// The template of each object of the map's static layer (the engine's static objects, in
+    /// `h3_map::import_map`'s order), an index into [`Self::templates`]; none for an object
+    /// never told (an event's, the Grail's: `h3_map::pictures::TemplatePicture::shown`).
+    pub objects: Vec<Option<u32>>,
+}
+
+/// Why a game's session takes no pictures ([`super::GameSession::pictured`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PicturesError {
+    /// The session told its viewers something already: the pictures come before.
+    Told,
+    /// The tiles are not the map's: as many as found, the map's expected.
+    Tiles {
+        /// The pictures' count.
+        found: usize,
+        /// The map's tiles.
+        expected: usize,
+    },
+    /// The objects are not the map's static layer's: as many as found, the layer's expected.
+    Objects {
+        /// The pictures' count.
+        found: usize,
+        /// The static objects.
+        expected: usize,
+    },
+    /// The object at this index names a template the pictures do not hold.
+    Template(usize),
+}
+
+impl fmt::Display for PicturesError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Told => f.write_str("the session told its viewers already"),
+            Self::Tiles { found, expected } => {
+                write!(f, "{found} tiles' pictures for a map of {expected} tiles")
+            }
+            Self::Objects { found, expected } => {
+                write!(f, "{found} objects' pictures for {expected} static objects")
+            }
+            Self::Template(o) => write!(f, "object {o} names a template the pictures lack"),
+        }
+    }
+}
+
+/// The session's reading of its game's pictures: the static objects by what finds them.
+// stub: MCL-STUB-27
+#[derive(Debug)]
+pub(super) struct Painter<'r> {
+    pictures: &'r MapPictures,
+    /// The map's sides and levels.
+    width: usize,
+    height: usize,
+    /// Each static object's anchor on the wire and its type's handle (none: scenery).
+    anchors: Vec<Pos>,
+    types: Vec<Option<u16>>,
+    /// The typed static objects told by type and anchor (two alike special grounds may share
+    /// one), with their masks: how a view's object is found.
+    typed: BTreeMap<Place, Vec<Found>>,
+    /// The scenery told by each tile it covers, by tile index.
+    cover: BTreeMap<usize, Vec<u32>>,
+}
+
+/// A typed object's place: its type's handle, its anchor's level, row and column.
+type Place = (u16, u8, u16, u16);
+
+/// A static object found at a [`Place`]: its index, its blocked and visitable masks.
+type Found = (u32, u64, u64);
+
+/// What one viewer was told of the pictures.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct Told {
+    /// The tiles its view shows as it was last told them, a bit each in tile order.
+    shown: Vec<u64>,
+    /// By the map's template: its number for the viewer plus 1, 0 when not told.
+    numbers: Vec<u32>,
+    /// The templates told, by the map's index, in their numbers' order.
+    templates: Vec<u32>,
+    /// The static objects told, a bit each by index.
+    objects: Vec<u64>,
+}
+
+/// Whether bit `i` of `bits` is set.
+fn bit(bits: &[u64], i: usize) -> bool {
+    bits.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+}
+
+/// Sets bit `i` of `bits` to `on`, growing them as needed.
+fn set(bits: &mut Vec<u64>, i: usize, on: bool) {
+    let word = i / 64;
+    if bits.len() <= word {
+        bits.resize(word + 1, 0);
+    }
+    let mask = 1 << (i % 64);
+    bits[word] = if on {
+        bits[word] | mask
+    } else {
+        bits[word] & !mask
+    };
+}
+
+impl<'r> Painter<'r> {
+    /// The reading of `pictures` for the game `state` starts.
+    ///
+    /// # Errors
+    /// [`PicturesError`]: the pictures are not of this game's map.
+    pub(super) fn new(pictures: &'r MapPictures, state: &GameState) -> Result<Self, PicturesError> {
+        let map = state.adventure().map();
+        let (width, height) = (usize::from(map.width()), usize::from(map.height()));
+        let expected = width * height * usize::from(map.levels());
+        if pictures.tiles.len() != expected {
+            return Err(PicturesError::Tiles {
+                found: pictures.tiles.len(),
+                expected,
+            });
+        }
+        let objects = map.objects();
+        if pictures.objects.len() != objects.len() {
+            return Err(PicturesError::Objects {
+                found: pictures.objects.len(),
+                expected: objects.len(),
+            });
+        }
+        let mut painter = Self {
+            pictures,
+            width,
+            height,
+            anchors: Vec::with_capacity(objects.len()),
+            types: Vec::with_capacity(objects.len()),
+            typed: BTreeMap::new(),
+            cover: BTreeMap::new(),
+        };
+        for (i, (object, &template)) in objects.iter().zip(&pictures.objects).enumerate() {
+            let index = u32::try_from(i).unwrap_or(u32::MAX);
+            let a = object.anchor;
+            let object_type = object.object_type.map(|t| t.raw());
+            painter.anchors.push(Pos {
+                x: a.x,
+                y: a.y,
+                level: a.level,
+            });
+            painter.types.push(object_type);
+            let Some(template) = template else { continue };
+            if usize::try_from(template).map_or(true, |t| t >= pictures.templates.len()) {
+                return Err(PicturesError::Template(i));
+            }
+            match object_type {
+                Some(t) => painter
+                    .typed
+                    .entry((t, a.level, a.y, a.x))
+                    .or_default()
+                    .push((index, object.blocked.bits(), object.visitable.bits())),
+                None => {
+                    // Its masks' tiles and its anchor's: scenery without masks (kelp, a river's
+                    // delta, a crater: a third of the shipped maps' scenery) shows from there.
+                    let anchor = (a.x < map.width() && a.y < map.height())
+                        .then(|| painter.tile_index(a.x, a.y, a.level));
+                    let covered: BTreeSet<usize> = (object.tiles(map))
+                        .map(|pos| painter.tile_index(pos.x, pos.y, pos.level))
+                        .chain(anchor)
+                        .collect();
+                    for tile in covered {
+                        painter.cover.entry(tile).or_default().push(index);
+                    }
+                }
+            }
+        }
+        Ok(painter)
+    }
+
+    /// The index of the tile at column `x`, row `y` of `level`, in tile order.
+    fn tile_index(&self, x: u16, y: u16, level: u8) -> usize {
+        (usize::from(level) * self.height + usize::from(y)) * self.width + usize::from(x)
+    }
+
+    /// A snapshot's pictures: what `view` shows told to the viewer (`told`), then the view's
+    /// pictures set to all it was told.
+    pub(super) fn snapshot(&self, told: &mut Told, view: &mut Adventure) {
+        told.shown.clear();
+        let mut seen = Vec::new();
+        for i in 0..view.tiles.len() {
+            match view.tile(i) {
+                None | Some(Tile::Hidden {}) => {}
+                Some(tile) => {
+                    set(&mut told.shown, i, true);
+                    if matches!(tile, Tile::Seen { .. }) {
+                        self.scenery(i, told, &mut seen);
+                    }
+                }
+            }
+        }
+        for object in &view.objects {
+            self.typed(object, told, &mut seen);
+        }
+        self.number(told, seen);
+        self.show(told, view);
+    }
+
+    /// `view`'s pictures as `told` holds them, nothing told anew (a spectator's copy of a
+    /// player's view, E16 M5 T22b: the player's stream goes on from what it was told).
+    pub(super) fn show(&self, told: &Told, view: &mut Adventure) {
+        let shown = (0..view.tiles.len())
+            .filter(|&i| !matches!(view.tile(i), None | Some(Tile::Hidden {})))
+            .map(|i| Some(self.pictures.tiles[i]));
+        let (palette, tiles) = pack_pictures(shown);
+        let objects = (0..self.anchors.len())
+            .filter(|&i| bit(&told.objects, i))
+            .filter_map(|i| self.picture(told, i))
+            .collect();
+        view.pictures = Pictures {
+            palette,
+            tiles,
+            templates: self.templates(told, 0),
+            objects,
+        };
+        sort(&mut view.pictures.objects);
+    }
+
+    /// A reveal's pictures: the tiles newly shown, the objects newly seen and their new
+    /// templates, told to the viewer (`told`) and set in `reveal`.
+    pub(super) fn reveal(&self, told: &mut Told, reveal: &mut AdventureReveal) {
+        let mut newly = Vec::new();
+        let mut seen = Vec::new();
+        // The session's own reveal: every tile on the map.
+        for (pos, revealed) in revealed(&reveal.palette, &reveal.areas) {
+            let i = self.tile_index(pos.x, pos.y, pos.level);
+            match revealed.view {
+                Tile::Hidden {} => set(&mut told.shown, i, false),
+                view => {
+                    if !bit(&told.shown, i) {
+                        set(&mut told.shown, i, true);
+                        newly.push(self.pictures.tiles.get(i).copied());
+                    }
+                    if matches!(view, Tile::Seen { .. }) {
+                        self.scenery(i, told, &mut seen);
+                    }
+                }
+            }
+        }
+        for object in &reveal.objects {
+            self.typed(object, told, &mut seen);
+        }
+        let from = told.templates.len();
+        let objects = self.number(told, seen);
+        let (palette, tiles) = pack_pictures(newly);
+        reveal.pictures = Pictures {
+            palette,
+            tiles,
+            templates: self.templates(told, from),
+            objects: objects
+                .into_iter()
+                .filter_map(|i| self.picture(told, i))
+                .collect(),
+        };
+        sort(&mut reveal.pictures.objects);
+    }
+
+    /// Notes the scenery covering tile `i` that the viewer was not told yet.
+    fn scenery(&self, i: usize, told: &mut Told, seen: &mut Vec<u32>) {
+        for &object in self.cover.get(&i).into_iter().flatten() {
+            let at = usize::try_from(object).unwrap_or(usize::MAX);
+            if !bit(&told.objects, at) {
+                set(&mut told.objects, at, true);
+                seen.push(object);
+            }
+        }
+    }
+
+    /// Notes the typed static object `object` stands for, if the viewer was not told it yet: by
+    /// its type, anchor and masks (two alike special grounds on one anchor either way).
+    fn typed(&self, object: &crate::wire::game::Object, told: &mut Told, seen: &mut Vec<u32>) {
+        let key = (
+            object.object_type,
+            object.anchor.level,
+            object.anchor.y,
+            object.anchor.x,
+        );
+        let masks = (object.blocked.0, object.visitable.0);
+        // None for an object added in play: no picture of the file's.
+        let found = self.typed.get(&key).and_then(|found| {
+            (found.iter())
+                .find(|&&(_, b, v)| (b, v) == masks)
+                .or(found.first())
+        });
+        if let Some(&(index, ..)) = found {
+            let at = usize::try_from(index).unwrap_or(usize::MAX);
+            if !bit(&told.objects, at) {
+                set(&mut told.objects, at, true);
+                seen.push(index);
+            }
+        }
+    }
+
+    /// Numbers the templates of the objects newly told (`seen`) that the viewer holds no number
+    /// for, in the objects' place order; returns them in that order.
+    fn number(&self, told: &mut Told, mut seen: Vec<u32>) -> Vec<usize> {
+        if told.numbers.len() < self.pictures.templates.len() {
+            told.numbers.resize(self.pictures.templates.len(), 0);
+        }
+        let key = |&i: &u32| {
+            let at = usize::try_from(i).unwrap_or(usize::MAX);
+            let a = self.anchors.get(at).copied().unwrap_or(Pos {
+                x: u16::MAX,
+                y: u16::MAX,
+                level: u8::MAX,
+            });
+            (a.level, a.y, a.x, self.types.get(at).copied().flatten(), i)
+        };
+        seen.sort_by_key(key);
+        let mut objects = Vec::with_capacity(seen.len());
+        for object in seen {
+            let at = usize::try_from(object).unwrap_or(usize::MAX);
+            let template = self.pictures.objects.get(at).copied().flatten();
+            if let Some(t) = template.and_then(|t| usize::try_from(t).ok())
+                && told.numbers.get(t) == Some(&0)
+            {
+                told.templates.push(u32::try_from(t).unwrap_or(u32::MAX));
+                told.numbers[t] = u32::try_from(told.templates.len()).unwrap_or(u32::MAX);
+            }
+            objects.push(at);
+        }
+        objects
+    }
+
+    /// The templates the viewer was told from its number `from` on.
+    fn templates(&self, told: &Told, from: usize) -> Vec<TemplatePicture> {
+        (told.templates.iter().skip(from))
+            .filter_map(|&t| {
+                (self.pictures.templates).get(usize::try_from(t).unwrap_or(usize::MAX))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// The picture of static object `i` as the viewer was told it (every one told has a template
+    /// it was told).
+    fn picture(&self, told: &Told, i: usize) -> Option<ObjectPicture> {
+        let template = (self.pictures.objects.get(i).copied().flatten())
+            .and_then(|t| told.numbers.get(usize::try_from(t).unwrap_or(usize::MAX)))
+            .and_then(|n| n.checked_sub(1));
+        template.zip(self.anchors.get(i)).map(|(number, a)| {
+            let object_type = self.types.get(i).copied().flatten();
+            ObjectPicture(a.x, a.y, a.level, object_type, number)
+        })
+    }
+}
+
+/// Puts `objects` in their place order ([`ObjectPicture::place`]).
+fn sort(objects: &mut [ObjectPicture]) {
+    objects.sort_by_key(ObjectPicture::place);
+}

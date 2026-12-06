@@ -34,8 +34,8 @@ use super::{
     ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, GameEvent, GameObservation,
     GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange, HeroDetails, HeroInfo,
     HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart,
-    Monster, Object, ObjectRef, OfferLevels, OwnMapHero, Pos, PrimarySkill, RevealedArea,
-    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, Town, TownOwnerFacts,
+    Monster, Object, ObjectRef, OfferLevels, OwnMapHero, Pictures, Pos, PrimarySkill, RevealedArea,
+    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -1403,16 +1403,30 @@ impl Adventure {
             boats,
             // Their views are the game's part's.
             towns: _,
+            pictures,
         } = reveal;
         if !areas.is_empty() {
             let mut views: Vec<Tile> = (0..self.tiles.len())
                 .map(|i| self.tile(i).copied().unwrap_or(Tile::Hidden {}))
                 .collect();
+            // E24 M8 T2b2: each tile's picture as told; a tile newly shown takes the reveal's
+            // next, one hidden again loses its own.
+            let mut drawn = self.pictures.unpacked(&views);
+            let mut told = pictures.told();
             for (pos, &RevealedView { explored, view }) in revealed(palette, areas) {
                 // A tile off the map is no tile of the view.
-                let Some(held) = self.index(pos).and_then(|i| views.get_mut(i)) else {
+                let Some((held, picture)) = self
+                    .index(pos)
+                    .and_then(|i| views.get_mut(i).zip(drawn.get_mut(i)))
+                else {
                     continue;
                 };
+                let hidden = matches!(view, Tile::Hidden {});
+                if hidden {
+                    *picture = None;
+                } else if matches!(held, Tile::Hidden {}) {
+                    *picture = told.next().flatten();
+                }
                 *held = view;
                 let fringe = !explored && !matches!(view, Tile::Hidden {});
                 // In 64 bits: a hostile view's sides overflow a 32-bit `usize` (a wasm client).
@@ -1428,7 +1442,15 @@ impl Adventure {
                 }
             }
             (self.palette, self.tiles) = pack(&views);
+            (self.pictures.palette, self.pictures.tiles) = pack_pictures(
+                views
+                    .iter()
+                    .zip(drawn)
+                    .filter(|(view, _)| !matches!(view, Tile::Hidden {}))
+                    .map(|(_, picture)| picture),
+            );
         }
+        self.pictures.add(pictures);
         for hero in heroes {
             put(&mut self.heroes, hero.clone(), |hero| hero.id);
         }
@@ -1594,7 +1616,7 @@ impl Adventure {
 
 /// The tiles of a reveal's areas whose sight changed, each with its view: an index beyond the
 /// palette names none, a tile beyond the sides a position can hold is none.
-fn revealed<'a>(
+pub(crate) fn revealed<'a>(
     palette: &'a [RevealedView],
     areas: &'a [RevealedArea],
 ) -> impl Iterator<Item = (Pos, &'a RevealedView)> + 'a {
@@ -1631,6 +1653,71 @@ fn covers(anchor: Pos, mask: u64, pos: Pos) -> bool {
 }
 
 /// The tiles' views as a palette in first-use order and an index per tile ([`Adventure::tiles`]).
+/// The pictures of a view's shown tiles in tile order as [`Pictures`] packs them (E24 M8 T2b2):
+/// their distinct pictures in first use, each tile's place there from 1 (0 none), the trailing
+/// ones without a picture left out. The session packs a snapshot's so too.
+pub(crate) fn pack_pictures(
+    pictures: impl IntoIterator<Item = Option<TilePicture>>,
+) -> (Vec<TilePicture>, Vec<u32>) {
+    let mut index = BTreeMap::new();
+    let mut palette = Vec::new();
+    let mut tiles: Vec<u32> = pictures
+        .into_iter()
+        .map(|picture| {
+            picture.map_or(0, |picture| {
+                *index.entry(picture).or_insert_with(|| {
+                    palette.push(picture);
+                    // At most one per tile, which a map's `u16` sides and `u8` levels bound.
+                    u32::try_from(palette.len()).unwrap_or(u32::MAX)
+                })
+            })
+        })
+        .collect();
+    let told = tiles
+        .iter()
+        .rposition(|&n| n != 0)
+        .map_or(0, |last| last + 1);
+    tiles.truncate(told);
+    (palette, tiles)
+}
+
+impl Pictures {
+    /// Each tile's picture as these pictures tell it for a view whose tiles are `views`: the
+    /// shown tiles take [`Self::tiles`]' in tile order, past its end none.
+    fn unpacked(&self, views: &[Tile]) -> Vec<Option<TilePicture>> {
+        let mut told = self.told();
+        views
+            .iter()
+            .map(|view| {
+                if matches!(view, Tile::Hidden {}) {
+                    None
+                } else {
+                    told.next().flatten()
+                }
+            })
+            .collect()
+    }
+
+    /// [`Self::tiles`]' pictures in their order (an index past the palette is none).
+    fn told(&self) -> impl Iterator<Item = Option<TilePicture>> + '_ {
+        self.tiles.iter().map(|&n| {
+            let at = usize::try_from(n).ok().and_then(|n| n.checked_sub(1));
+            at.and_then(|at| self.palette.get(at)).copied()
+        })
+    }
+
+    /// Adds a reveal's templates (numbered on after these) and objects (each in its place).
+    fn add(&mut self, revealed: &Self) {
+        self.templates.extend(revealed.templates.iter().cloned());
+        for &object in &revealed.objects {
+            let at = self
+                .objects
+                .partition_point(|held| held.place() <= object.place());
+            self.objects.insert(at, object);
+        }
+    }
+}
+
 fn pack(tiles: &[Tile]) -> (Vec<Tile>, Vec<u32>) {
     let mut index = BTreeMap::new();
     let mut palette = Vec::new();

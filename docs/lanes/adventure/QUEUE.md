@@ -43,6 +43,8 @@ inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on
   and boats through it, its behaviour unchanged): **a class you take out of the static objects
   goes into that predicate** (the town lane's T77b plans the Grail's), or `tests/pictures.rs`'
   pairing tests and `original_data`'s new check fail. The import's version does not move.
+  T2b2 (`map-client/e24-m8-t2b2`) adds `TemplatePicture::shown` (an event's, class 26, and the
+  Grail's, 36, never told to a viewer).
 - 2026-12-05 (the town lane, E09 T75, `town/e09-t75`, `cross-lane` with the user's consent, E09 decision 293; **for your review, nothing to do**): `h3-map`'s `writer.rs`: `PLAIN_OBJECTS` takes the Grail (36) and the Obelisk (57) (59 classes), new `GRAIL_OBJECT` and `OBELISK_OBJECT`; `write_placed` writes a Grail's body as its radius 0 (the game buries the Grail on its tile); `validate_plain` refuses a Grail's subclass other than 0; test `tests/prisons.rs` `the_grail_and_an_obelisk_read_back_with_their_bodies`. For experiment maps (batch TWN-8); the import of both stays E09 T77b's (map import v33).
 
 - 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,

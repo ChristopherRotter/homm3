@@ -145,3 +145,61 @@ pull request: `shared/e24-m8-map-from-host` (#1474), ADR-0020 point 8 and ADR-00
   anchors); the same on the play tests' laid-out maps (property, 64 cases) and no panic on
   arbitrary raw maps (property). The original data: `original_data`'s check pairs every shipped
   map's layer with its static layer and notes the most templates on one map.
+
+### M8 T2b2 — the pictures over the wire (2026-12-06)
+
+Stacked on T2b1 (`map-client/e24-m8-t2b2`), `cross-lane` with the user's consent (the server
+lane's `h3-protocol` and `h3-server`, one test literal of the client lane's `h3-view`, the
+adventure lane's `h3_map::pictures`): the accepted draft's point 4, ADR-0018 point 8 as amended.
+
+- **The wire** (protocol **v113**, *provisional*): `wire::game::Pictures` in `Adventure::pictures`
+  (all the viewer was told) and `AdventureReveal::pictures` (what it is told now): `palette` and
+  `tiles` (the shown tiles' pictures, `TilePicture` the file's 7-byte record, in tile order, each
+  its place in the palette from 1, the trailing untold left out; in a reveal those of the tiles
+  newly shown, in the areas' order), `templates` (`TemplatePicture`, numbered by the viewer's
+  count, a reveal's on after its earlier ones), `objects` (`ObjectPicture`, on the wire the array
+  `[x, y, level, object_type, template]`: a typed object's picture with its type, drawn while the
+  view holds that object; scenery's without, drawn once told), in place order.
+- **The fold** (`wire::game::fold`): a tile newly shown takes the reveal's next picture, one hidden
+  again (a Cover of Darkness's hide) loses its own; the templates appended, the objects put in
+  their places; the pictures packed again as a snapshot packs them (`pack_pictures`), so a view
+  folded from its snapshot equals every fresh snapshot after.
+- **The session** (`session::game::pictures`): the host gives `MapPictures` (the tiles, the
+  templates, each static object's template, none for an event's or the Grail's) by
+  `GameSession::pictured` before it tells anything (`new`, then `reopened` for a restart;
+  in-process `prepare`, `pictured`, `launch`, or `restored`: these became public). Per viewer it
+  keeps what it told (`Told`: the shown tiles, its template numbers, the static objects told).
+  A typed static object is told when its view shows it (found by type, anchor and masks), scenery
+  when a tile it covers is `Seen` (the engine's rule for objects, ADV-FOG-004, from the views it
+  sends: no sight rule of its own) or its anchor is (a third of the shipped maps' scenery has no
+  masks: kelp, deltas, craters; the anchor a provisional choice). Told objects and templates stay
+  told: a fresh snapshot lists all, a spectator's copy of a player's view shows the player's
+  (`show`). An object added in play and a random object's drawn picture stay the clients' tables'.
+- **The server:** an offer reads its map's pictures at load (`whole::map_pictures`, an event's and
+  the Grail's untold: `h3_map::pictures::TemplatePicture::shown`, added to T2b1's layer); its
+  games get them at creation and at a restart's reopen (`GameRestoreError::Pictures` if they do
+  not fit); `h3-server record`'s games too.
+- **Not yet:** the map's names of hero types (`MCL-STUB-27`); the view built from the frames
+  (T2b3); `docs/06-security.md`'s line on pictures (a shared doc: T2c's `shared/` pull request).
+- **Sizes** (E16 M5 T7a1's measurement, `tests/game_bounds.rs`, the eight XL fixtures 28 days at
+  random with their pictures): the largest snapshot **569 KB** (was 431 KB): 134 KB of pictures
+  (the shown tiles' 89 KB, 2 322 objects' 38 KB, 52 templates' 6 KB); its bound raised from
+  512 KiB to **640 KiB** (*provisional*, the server lane's to size with part 2); a reveal at most
+  the snapshot it brings (526 KB at most), records within 2 MiB (2.10 MB at most), other frames
+  10 KB. As named fields the objects took 158 KB there (68 bytes each), hence the array. A whole
+  shipped two-level XL map's pictures (scratch, not kept): Myth and Legend 379 KB (tiles 153 KB,
+  1 615 pictures; 6 879 objects 131 KB; 548 templates 68 KB), The Mandate of Heaven 388 KB (tiles
+  172 KB; 4 466 objects 85 KB; 841 templates 104 KB), War of the Mighty 344 KB.
+- **For the review list:** the tiles' indices as JSON numbers (a fixed-width base-64 string would
+  halve their 138 to 172 KB on a shipped XL map); the objects as arrays; scenery told from its
+  anchor's tile too; the spectator shown the player's pictures without telling new ones; the
+  snapshot bound 640 KiB.
+- **Tests:** `tests/game_pictures.rs`: five golden replays (the duel's scenery, the sea's, the
+  towns', the Grail's, a Cover of Darkness's) through a pictured session with 24 KiB records: 298
+  fresh snapshots each equal to its player's folded view's pictures; every picture the map's own
+  (a shown tile's record, a template at its anchor, never an event's or the Grail's, each map
+  template told at most once, every told one used, the objects in place); the refusals and their
+  texts; a view without pictures; a late spectator shown each player's pictures as told. The wire
+  form pinned (`tests/wire.rs`). `tests/game_bounds.rs` with pictures, its reveal measured against
+  the view folded to. `h3-server`'s rejoin test strips the pictures before comparing with
+  `observe` and checks they are there.

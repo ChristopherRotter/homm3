@@ -352,7 +352,8 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   seam in code, `h3_map_client::host`'s `Host` and `Local`, the seats' turn and battle read from
   their frames; the log's "M8 T1b"). T2b cut by the user (2026-12-06): the ADR's `shared/` pull
   request (#1474), **T2b1 done** 2026-12-06 (`h3_map::pictures`, the picture layer beside the
-  import, `cross-lane`; the log's "M8 T2b1"), T2b2 (the wire), T2b3 (the view).
+  import, `cross-lane`; the log's "M8 T2b1"), **T2b2 done** 2026-12-06 (the pictures over the
+  wire, protocol v113, `cross-lane`; the log's "M8 T2b2"), T2b3 (the view) next.
 
 ### The parallel plan (the user, 2026-12-04)
 
