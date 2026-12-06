@@ -1211,7 +1211,10 @@ pub(crate) mod tests {
                     })
                     .map(|(index, _)| index);
                 let Some(index) = found else {
-                    panic!("{at}: {template:?} at {:?} out of the file's order", object.anchor);
+                    panic!(
+                        "{at}: {template:?} at {:?} out of the file's order",
+                        object.anchor
+                    );
                 };
                 next = index + 1;
             }

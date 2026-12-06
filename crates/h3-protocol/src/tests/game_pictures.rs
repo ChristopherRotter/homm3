@@ -25,9 +25,7 @@ use crate::session::game::{
     GameOptions, GameOutbound, GameSession, MapPictures, PicturesError, Spectators,
 };
 use crate::session::{ConnId, Outbound};
-use crate::wire::game::{
-    Adventure, GameObservation, Pictures, TemplatePicture, Tile, TilePicture,
-};
+use crate::wire::game::{Adventure, GameObservation, Pictures, TemplatePicture, Tile, TilePicture};
 use crate::wire::{ClientMessage, ServerMessage};
 
 /// A map's pictures as a host gives them (the server's `whole::map_pictures`; a refactoring
@@ -149,7 +147,10 @@ fn the_map_s(view: &Adventure, m: &MapPictures, raw: &h3_map::RawMap, at: &str) 
     // on one anchor either way).
     let mut next = 0;
     for object in &pictures.objects {
-        let (anchor, told) = (object.anchor(), &pictures.templates[object.template() as usize]);
+        let (anchor, told) = (
+            object.anchor(),
+            &pictures.templates[object.template() as usize],
+        );
         let found = (raw.objects.iter().enumerate().skip(next)).find(|(_, o)| {
             (u16::from(o.pos.x), u16::from(o.pos.y), o.pos.z) == (anchor.x, anchor.y, anchor.level)
                 && &m.templates[o.template as usize] == told

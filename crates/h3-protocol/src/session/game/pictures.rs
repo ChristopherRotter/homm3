@@ -153,7 +153,9 @@ fn ranks(told: &[u64], objects: &[usize]) -> Vec<u32> {
             below += told.get(word).map_or(0, |w| w.count_ones());
             word += 1;
         }
-        let lower = told.get(word).map_or(0, |w| (w & ((1 << (i % 64)) - 1)).count_ones());
+        let lower = told
+            .get(word)
+            .map_or(0, |w| (w & ((1 << (i % 64)) - 1)).count_ones());
         ranks.push(below + lower);
     }
     ranks
