@@ -26,15 +26,27 @@ outside a walk or a battle, so a heroes' move on the town screen would leave the
 after its close. T3b1 (the moves recorded, modelled and played, the heroes' a notice in play) is
 done (the log's "M7 T3b1", design §7.22).
 
-#### E24 M7 T3b2 — the map learns the town screen's heroes' moves
+#### E24 M7 T3b2 — the map learns the town screen's heroes' moves (offered in two, the map's side first, or whole; cut by the user at its start, 2026-12-06: T3b2a, T3b2b)
 
-- **Scope:** play's map model told of a heroes' move on the town screen (the visitor into the
-  garrison: off the map and out of the hero list; the garrison hero out onto the entrance; the
-  swap), the heroes' moves played in play (`MCL-STUB-203` lifted), the map's heroes' armies after
-  the screen's moves (as after M6's army dialog).
-- **Acceptance:** the Definition of Done; a played window game's heroes' moves the engine's, the
-  map after the close as the engine's view.
-- **Depends on:** T3b1 (done). **Status:** next.
+T3b2a (the map's model told of the moves at the screen's close, `reach::TownAfter`,
+`Closing::after`) is done (the log's "M7 T3b2a", design §7.23).
+
+#### E24 M7 T3b2b — the town screen's heroes' moves played
+
+- **Scope:** the heroes' moves played in play (`town_play::Hosted::answer`: `Ask::Heroes` through
+  `Bars::command`'s `TownCommand::Heroes` and the session, the refusals' boxes T3b1's;
+  `MCL-STUB-203` lifted, `Notice::TownHeroes` and its catalogue key gone where unused); the close's
+  `TownAfter` built from the session's views before the screen and after it (the heroes gone and
+  come by their ids, a come one's look and facing as the view's, the kingdom's heroes in the
+  engine's list order with their rows and status windows as `engine::panels` builds a turn's, the
+  towns' windows) into `Closing::after` for the replay and `start`'s `Hosted` (the lane's TRAPS: a
+  hosted screen's close is the start's too); the visitor's army after T3b1's stacks' moves in the
+  map's windows.
+- **Acceptance:** the Definition of Done; a played window game (`castle-pair` or `castle-bars`)
+  with each move (in, out, the swap by the portraits and Space) whose heroes' moves are the
+  engine's, the map after the close as the engine's view (the lists, the windows, the heroes on
+  the view, the mouse-over), every frame read back exact and every change the headless loop's.
+- **Depends on:** T3b2a (done). **Status:** next.
 
 ### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
 
