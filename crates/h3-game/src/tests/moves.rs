@@ -55,6 +55,9 @@ fn a_move_goes_to_the_adventure_in_the_players_turn() {
                     to: Some(to),
                     seen_from: both,
                     seen_to: both,
+                    // F5 (MCL-Q39 (a)): its points left after the step, to its owner alone.
+                    points: Some(hero.movement),
+                    owner: Viewers::NONE.with(RED),
                 },
                 seen_by: both,
             }),

@@ -312,6 +312,10 @@ impl Dialog for Hosted<'_, '_> {
         self.changed
     }
 
+    fn report(&mut self) -> Vec<String> {
+        self.lines.drain(..).collect()
+    }
+
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         for draw in self.open.draws(&self.fixed.layout.player_palette) {
             h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;

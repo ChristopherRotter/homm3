@@ -462,6 +462,31 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "ADV-MOV-013"
+title    = "A stopped walk ends only where the hero may stand, and leaves its end out"
+context  = "adventure"
+status   = "implemented"
+summary  = "A walk its player stops (F5, GAM-DEC-014) ends on a stop node, the engine's `Node::Stop`: the original reads the stop's input only on a tile `hero_flight_tile_test` accepts for a hero not in a boat that flies (the Fly spell's level or Angel Wings) or walks on water (the Water Walk spell's level or the Boots of Levitation): its boat state matches, no object blocks it, it is not the entrance of a class visited from the neighbouring tile; over water or an object the flight goes on to the next such tile; a walker and a sailor are read after every step. So the stop takes the walk's planned steps up to the next stop node in the same command (`AdventureState::walk_on`), or none when the hero stands on one. A stop short of the plan's last step leaves the walk's end out (`AdventureState::walk_stopped`): nothing is visited (the original's stopped walk returned no object, its walk visits the object the last step returned, 0x4080E9), a garrison of the team crossed is not exchanged with (D-59: visited only at the planned destination, step_garrison_pass 0x48154B), the hero keeps the points left after its last step, the rest of the path is dropped (`AdventureOutcome::dropped`), and the guard of the tile does not attack while ADV-QUIRK-72 is on (a flyer's guard is tested only at its planned destination, after_step_guard_check 0x480090, hero +0x35 to +0x3D; a walker's, a water walker's and a sailor's guard ends the walk, so only a flyer stands on a guarded tile short of its end); off, the stop is the move's end and the guard attacks, as the compromise's cut (E08 decision 407). A stop whose next stop node is the plan's last step is the walk's end as a whole walk's (the original ends the walk there before it reads the input). The client keeps the destination and builds the route again after a stop (ADR-0017 point 12)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (F5, docs/lanes/adventure/adr-drafts/0017-f5-walk.md): hero_move_loop 0x407B80, its input read 0x407F22 to 0x407F7E only for a hero not in a boat with fly_power (+0x112) or water_walk_power (+0x116) not -1 or the artifacts 72 and 90 when hero_flight_tile_test 0x4E5CE0 accepts its tile, 0x407FA7 to 0x407FFA the messages; hero_walk_end 0x47F7D0 and the visit of the returned object 0x4080E9; after_step_guard_check 0x480090 and the destination's fields +0x35 to +0x3D; step_garrison_pass 0x48154B"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "server/CGameHandler.cpp, CGameHandler::moveHero: a flyer's or a water walker's transit step ignores the guards and visits nothing, so a walk the player stops leaves a flyer on a guarded tile unattacked"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/CGameHandler.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADV-Q69 (the user at F5's checkpoint, 2026-12-06: the stop on a stop node, A-67 a quirk flag ADV-QUIRK-72, on in faithful); ADR-0017 point 13 as amended by F5"
+  confidence = "high"
+
+[[rule]]
 id       = "ADV-FOG-001"
 title    = "The scouting radius of a hero"
 context  = "adventure"

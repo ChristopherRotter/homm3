@@ -4,18 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 to F4 done 2026-12-05: the play property's model; the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26; the route, MCL-Q88; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9): F5 first, then E12's T1 and T2 below (its decision 2). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**F5 — MCL-Q87: the walk as one command, streamed and cancellable.** **Scope:** the user's
-direction (MCL-Q87 (b)): a walk stays one command carrying a tick rate (the hero's walking
-speed); its steps are applied as they come due and streamed to the client (each step's points and
-reveal: MCL-Q39 (a), the inbox's note of 2026-11-19), and the player may cancel the remaining
-steps at any time. A design task first: where the walk in progress and the cancel live in the
-state and the replay (a replay the same game), the steps' order against the walk's finds, guards
-and battles, a headless game (the sim, the bots) keeping today's whole walk at once; with the
-server lane's streaming. An ADR-0017 amendment drafted, the user's checkpoint before the build;
-then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02 (MCL-Q87), in
-`QUEUE-ARCHIVE.md`. **Depends on:** nothing (F4 done: the route's mode 0 of the search). **Status:** ready; a design and a checkpoint first.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (all done: F1 to F4 2026-12-05, the play property's model, the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26, the route, MCL-Q88; F5 2026-12-06, the walk streamed and stopped, MCL-Q87, ADV-Q69; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9): its T1 and T2 below (its decision 2: after F5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T1 — the survey of every family, whole** (E12 decisions 1, 4, 5, 8). **Scope:** one survey,
 `docs/rules/surveys/E12-objects.md` (§0 the refinement's census, in the epic file), of every family
@@ -33,8 +22,8 @@ the stubs lifted (`AI-STUB-10`, `-20`, `-23`: `cross-lane`, decision 7), the que
 cut; then a proposed cut into increments (order, sizes, the batches only the disputes need:
 decision 6). **How:** not cut into tasks (decision 5): each family to one narrow sub-agent with a
 concise brief (its addresses, its files, the questions) that writes its section and answers in a
-short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done.
-**Status:** ready after F5.
+short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done
+(2026-12-06). **Status:** ready.
 
 **E12 T2 — the cut** (E12 decision 4). **Scope:** the survey's questions asked with the user
 (`AskUserQuestion`), the increments, their order and their batches decided (E12 decisions from
@@ -45,6 +34,15 @@ inbox's notes moved as T1 sorted them (the queue to its 15 KB aim). **Depends on
 ## Inbox
 
 - 2026-12-05 (the town lane, E09 T75, `town/e09-t75`, `cross-lane` with the user's consent, E09 decision 293; **for your review, nothing to do**): `h3-map`'s `writer.rs`: `PLAIN_OBJECTS` takes the Grail (36) and the Obelisk (57) (59 classes), new `GRAIL_OBJECT` and `OBELISK_OBJECT`; `write_placed` writes a Grail's body as its radius 0 (the game buries the Grail on its tile); `validate_plain` refuses a Grail's subclass other than 0; test `tests/prisons.rs` `the_grail_and_an_obelisk_read_back_with_their_bodies`. For experiment maps (batch TWN-8); the import of both stays E09 T77b's (map import v33).
+
+- 2026-12-05 (`map-client-sub1`, E24 M6 T2b, `map-client/e24-m6-t2b`; **for your quirks ledger,
+  a decision only, nothing blocks**): MCL-Q203 (`docs/OPEN-QUESTIONS.md`). The original's
+  `recruit_dialog_proc` 0x550B2E refuses a War Machine Factory's machine when the hero's backpack
+  count plus the amount passes 64 (GENRLTXT 327), though the machine goes into its own free
+  position; the engine buys it (`HireError::NoRoom` only for a taken position). The map client
+  shows the engine's answer; recommended (a) as it is (harmless). If you take (b), a refusal of
+  its own (`HireError`) lets the client show the original's box.
+
 - 2026-12-05 (the map-client lane, E24 M8 T2a, `map-client/e24-m8-t1a-t2a`, docs only; **for
   your planning, nothing to act on yet**): the ADR draft T0's note announced is written and
   **accepted by the user** (`docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`).

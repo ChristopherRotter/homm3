@@ -956,6 +956,12 @@ pub enum Decision {
         /// The window.
         fort: HillFortWindow,
     },
+    /// A walk in progress (GAM-DEC-014; F5, v112), answered with its stop; the server steps it
+    /// on meanwhile.
+    Walk {
+        /// The walking hero.
+        hero: u16,
+    },
 }
 
 /// A Hill Fort's decision as its owner sees it (`h3_game::HillFortView`; E08 T134b1, v77): the

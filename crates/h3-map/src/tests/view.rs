@@ -1085,6 +1085,8 @@ fn check_garrison_moves(
                         to: Some(pos),
                         seen_from: Viewers::NONE,
                         seen_to: alone,
+                        points: None,
+                        owner: Viewers::NONE,
                     }
                 }
             }
@@ -1292,6 +1294,8 @@ enum Open {
     Altar(HeroId, h3_adventure::ObjectTypeId, TilePos),
     // E08 T134b1: a Hill Fort, named by the hero and the object.
     HillFort(HeroId, h3_adventure::ObjectTypeId, TilePos),
+    // F5: a walk in progress, named by its hero.
+    Walk(HeroId),
 }
 
 /// Whether one of `viewer`'s heroes on the map flies (E08 T142b): by its levels (the worn Angel
@@ -1397,6 +1401,7 @@ fn check_told(
         DecisionView::Market(view) => Open::Market(view.hero, view.place),
         DecisionView::Altar(view) => Open::Altar(view.hero, view.object_type, view.anchor),
         DecisionView::HillFort(view) => Open::HillFort(view.hero, view.object_type, view.anchor),
+        DecisionView::Walk { hero } => Open::Walk(*hero),
     };
     // E08 T51b: the group of the army dialog the viewer is told closed, whose stacks are lost.
     let mut lost: Vec<ArmyStack> = Vec::new();
@@ -2391,6 +2396,12 @@ fn check_told(
                 prop_assert!(decision.is_none());
                 decision = Some(Open::HillFort(hero, object_type, anchor));
             }
+            // F5: a walk in progress, its owner's alone (the plans never walk).
+            GameEvent::WalkOpened { player, hero } => {
+                prop_assert_eq!(player, viewer);
+                prop_assert!(decision.is_none());
+                decision = Some(Open::Walk(hero));
+            }
             // E08 T86b1: a Leave Guards dialog's close loses nothing: its group, which the viewer
             // was told stack by stack, is the mine's guards now.
             GameEvent::DecisionClosed { player } => {
@@ -2576,6 +2587,7 @@ fn check_told(
                         to,
                         seen_from,
                         seen_to,
+                        ..
                     }
                     | AdventureEventKind::HeroTeleported {
                         hero,
@@ -2588,6 +2600,16 @@ fn check_told(
             }) => {
                 let alone = Viewers::NONE.with(viewer);
                 prop_assert_eq!(seen_by, alone);
+                // F5 (MCL-Q39 (a)): a step's points to the hero's owner alone.
+                if let GameEvent::Adventure(AdventureEvent {
+                    kind: AdventureEventKind::HeroStepped { points, owner, .. },
+                    ..
+                }) = *event
+                {
+                    let own = own_view(before, hero).or(own_view(after, hero)).is_some();
+                    prop_assert_eq!(points.is_some(), own, "{:?}", event);
+                    prop_assert_eq!(owner, if own { alone } else { Viewers::NONE });
+                }
                 prop_assert_eq!(
                     (seen_from, seen_to),
                     (

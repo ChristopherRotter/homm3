@@ -775,18 +775,23 @@ impl AdventureEvent {
         let alone = Viewers::NONE.with(viewer);
         self.seen_by.contains(viewer).then(|| Self {
             kind: match self.kind {
+                // F5 (MCL-Q39 (a)): the points left after the step to the hero's owner alone.
                 AdventureEventKind::HeroStepped {
                     hero,
                     from,
                     to,
                     seen_from,
                     seen_to,
+                    points,
+                    owner,
                 } => AdventureEventKind::HeroStepped {
                     hero,
                     from: from.filter(|_| seen_from.contains(viewer)),
                     to: to.filter(|_| seen_to.contains(viewer)),
                     seen_from: seen_from.intersection(alone),
                     seen_to: seen_to.intersection(alone),
+                    points: points.filter(|_| owner.contains(viewer)),
+                    owner: owner.intersection(alone),
                 },
                 // A jump as a step's two ends (ADV-FOG-004; E08 T105a1): an end the viewer does
                 // not see is left out, so no viewer learns a hidden exit (A-41 not reproduced).
@@ -861,6 +866,8 @@ impl AdventureEvent {
                             to: Some(pos),
                             seen_from: Viewers::NONE,
                             seen_to: alone,
+                            points: None,
+                            owner: Viewers::NONE,
                         }
                     }
                 }

@@ -743,8 +743,8 @@ same record (the day's construction, the available creatures, the guild's spells
    bump if T78 to T82 merge in one series), each `cross-lane` (ADR-0017 points 8, 9); `h3-harvest`'s
    roles and puzzles (the battle lane's, `cross-lane`). `shared/` (E09 T76): the core's `grail` flag
    (the core ruleset hash and the pack format, the next at merge); `TWN-QUIRK-29`'s flag
-   `quirk.town.castle_gate_any_visitor` (`QuirkFlag(82)`, the registry's next position; `faithful`
-   on, `strict-fixed` off; the profiles' ruleset hashes move), added by E09 T76 once batch TWN-8's
+   `quirk.town.castle_gate_any_visitor` (`QuirkFlag(83)`, after F5's 82; `faithful` on,
+   `strict-fixed` off; the profiles' ruleset hashes move), added by E09 T76 once batch TWN-8's
    TWN-8-4 confirmed T-35 (E09 T75); no new stream (the Grail's draws last on the setup stream, call
    6). Each number is the next at merge, in merge order with the adventure lane's open work: the
    second to merge rebases and bumps again.

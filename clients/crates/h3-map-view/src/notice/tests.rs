@@ -111,8 +111,9 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
             decline,
         ),
         (
+            // Asked since E24 M6 T2b (`crate::engine::visits::opened`): no notice.
             offer(OfferKind::Hire { creatures: vec![0] }),
-            Some(Notice::Recruit),
+            None,
             decline,
         ),
         (
@@ -255,6 +256,8 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
                 answer: HillFortAnswer::Leave {},
             }),
         ),
+        // Protocol v112 (F5): a walk in progress, no notice, stopped.
+        (Decision::Walk { hero: 0 }, None, Some(Answer::Stop {})),
     ]);
     all
 }

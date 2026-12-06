@@ -93,8 +93,8 @@ use h3_game::GameSetup;
 use h3_map_view::engine::{GameRecord, Live};
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
-    AdventureEvent, Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation,
-    GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, Pos,
+    AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
+    GameObservation, GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, Pos,
 };
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -752,6 +752,13 @@ impl<'r> HotSeat<'r> {
     #[must_use]
     pub fn decision(&self, player: PlayerId) -> Option<Decision> {
         self.host.decision(player)
+    }
+
+    /// `player`'s own hero `hero`'s army as the engine projects it now (E24 M6 T2b: after a hire
+    /// dialog's purchases; [`Host::army`], `SRV-STUB-9`), by slot; none for a hero not its own.
+    #[must_use]
+    pub fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {
+        self.host.army(player, hero)
     }
 
     /// `player`'s own hero `hero`'s facts as the engine projects them now (E24 M6 T1b1;
@@ -2440,7 +2447,7 @@ pub(crate) mod tests {
         use h3_map_view::finds::Find;
         use h3_map_view::notice::Notice;
         use h3_map_view::timeline::AfterBattle;
-        use h3_protocol::wire::game::{Answer, Consent, SkillOffer};
+        use h3_protocol::wire::game::{Answer, Consent, Decision, OfferKind, SkillOffer};
         let rules = h3_battle_client::maps::rules().unwrap();
         let text = include_str!("../../../map/assets/base.toml");
         let tables =
@@ -2619,9 +2626,14 @@ pub(crate) mod tests {
                 _ => {}
             }
             if name == "dwelling" {
-                // Its hire next, the engine's open decision: a notice in play (MCL-STUB-7).
+                // Its hire's question next, the engine's open decision: asked in play since E24
+                // M6 T2b (no notice), its yes the hire dialog play hosts.
                 let hire = hot.decision(red).unwrap();
-                assert!(Notice::of(&hire).is_some(), "{hire:?}");
+                assert!(
+                    matches!(&hire, Decision::Offer { offer } if matches!(offer.kind, OfferKind::Hire { .. })),
+                    "{hire:?}"
+                );
+                assert!(Notice::of(&hire).is_none(), "{hire:?}");
             }
             if name == "pandora" {
                 let open = [(
@@ -2631,7 +2643,7 @@ pub(crate) mod tests {
                             hero: ours,
                             object_type: 0,
                             anchor: north,
-                            kind: h3_protocol::wire::game::OfferKind::OpenBox {},
+                            kind: OfferKind::OpenBox {},
                         },
                     },
                 )];

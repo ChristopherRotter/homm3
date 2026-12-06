@@ -1,0 +1,22 @@
+# The map's recruit dialog (E24 M6 T2b; docs/epics/E24-design-m6.md §6.4): recruit-archers' with
+# the tower Blue's and Blue Red's ally (the teams in the map, the engine's, and written into the
+# original's game): its question, then the dialog read-only (ADV-DWL-004: Max, Recruit and the bar
+# disabled whatever the treasury). Green's hero far off an enemy of both (the allies alone would
+# have won by conquest at the step's end).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12]] },
+    { at = [32, 32], owner = 1, class = 1 },
+    { at = [32, 2], owner = 2, class = 2 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVGcros0.def", at = [6, 4], owner = 1 }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [16, 12] }
+reselect = [5, 5]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true

@@ -50,6 +50,7 @@ mod start;
 mod state;
 mod system;
 mod visitables;
+mod walks;
 
 extern crate std;
 

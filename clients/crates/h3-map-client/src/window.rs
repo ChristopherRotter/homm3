@@ -63,7 +63,8 @@ use h3_map_view::timeline::{
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    GameCommand, GameObservation, MapIdentity, Moves, Pos as WirePos, SchoolChoice, SkillOffer,
+    GameCommand, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos, SchoolChoice,
+    SkillOffer,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -77,6 +78,7 @@ use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
+use crate::recruit_play;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -585,6 +587,25 @@ pub(crate) fn wire_answer(decision: &Decision, pick: Pick, notice: bool) -> Opti
             }
         },
         _ => None,
+    }
+}
+
+/// A window play hosts over the map in place of its notice (E24 M6 T1c2, T2b), with its hero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HostedWindow {
+    /// The army dialog (`crate::army_play`).
+    Army(u16),
+    /// The recruit dialog (`crate::recruit_play`).
+    Recruit(u16),
+}
+
+impl HostedWindow {
+    /// Its name in play's report.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Army(_) => "army",
+            Self::Recruit(_) => "recruit",
+        }
     }
 }
 
@@ -2211,19 +2232,34 @@ pub(crate) fn window(
             let walk = start.finds.get(key.find).and_then(|f| f.walk);
             let nth = usize::from(key.nth);
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
-            // The army dialog (E24 M6 T1c2, `crate::army_play`; `MCL-STUB-7` narrowed): asked at
-            // its opening in place of its notice (`Question::window`), hosted over the map, still
-            // under it, until its OK, each move the session's; then told closed as a hosted
-            // dialog (the map drawn whole there) and its `Close` answered as the notice's OK was.
-            let army_hero = match decision {
+            // The army dialog (E24 M6 T1c2, `crate::army_play`; `MCL-STUB-7` narrowed) and since
+            // E24 M6 T2b the recruit dialog (`crate::recruit_play`): asked at its opening in place
+            // of its notice (`Question::window`), hosted over the map, still under it, until it
+            // closes, each move or answer the session's; then told closed as a hosted dialog (the
+            // map drawn whole there) and the army dialog's `Close` answered as the notice's OK
+            // was (the recruit dialog's answers its own: the hire closed, nothing more).
+            let window = match decision {
                 Some((_, Decision::ArmyDialog { hero, .. }))
                     if matches!(s.decision(), Some(Decision::ArmyDialog { .. })) =>
                 {
-                    Some(*hero)
+                    Some(HostedWindow::Army(*hero))
+                }
+                Some((_, Decision::Hire { hire }))
+                    if matches!(s.decision(), Some(Decision::Hire { .. })) =>
+                {
+                    match hire.target {
+                        HireTarget::Hero { hero } => Some(HostedWindow::Recruit(hero)),
+                        _ => None,
+                    }
                 }
                 _ => None,
             };
-            if army_hero.is_some()
+            let army_hero = window.map(|w| match w {
+                HostedWindow::Army(hero) | HostedWindow::Recruit(hero) => hero,
+            });
+            let treasury_before = s.view().map(|v| v.treasury);
+            let mut answered = false;
+            if let Some(window) = window
                 && let Some((battle_tables, manifest)) = &army_sources
             {
                 let hero_notice = start.host.as_ref().and_then(|h| {
@@ -2231,18 +2267,38 @@ pub(crate) fn window(
                         .find(|(n, _)| *n == Notice::Hero)
                         .map(|(_, b)| Arc::clone(b))
                 });
-                let fixed = army_play::Fixed {
-                    layout: &layout,
-                    archives: &archives,
-                    tables: battle_tables,
-                    catalogue: &tables.texts,
-                    portraits: &tables.map.status.portraits,
-                    manifest,
-                    hero: hero_notice.as_deref(),
-                    player: s.colour(),
-                    bugs: options.bugs,
+                let player = s.colour();
+                let opened: Result<Box<dyn Dialog + '_>, String> = match window {
+                    HostedWindow::Army(_) => {
+                        let fixed = army_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            tables: battle_tables,
+                            catalogue: &tables.texts,
+                            portraits: &tables.map.status.portraits,
+                            manifest,
+                            hero: hero_notice.as_deref(),
+                            player,
+                            bugs: options.bugs,
+                        };
+                        army_play::Hosted::open(&mut *s, fixed)
+                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                    }
+                    HostedWindow::Recruit(_) => {
+                        let fixed = recruit_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            tables: battle_tables,
+                            catalogue: &tables.texts,
+                            manifest,
+                            player,
+                            bugs: options.bugs,
+                        };
+                        recruit_play::Hosted::open(&mut *s, fixed, host_ms(win))
+                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                    }
                 };
-                match army_play::Hosted::open(&mut *s, fixed) {
+                match opened {
                     Ok(mut dialog) => {
                         let map = dialogs::Map {
                             painter: &mut painter,
@@ -2280,11 +2336,13 @@ pub(crate) fn window(
                         };
                         let stop = stop_ns.map(|s| started.saturating_add(s));
                         let run =
-                            dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
-                        lines.extend(dialog.lines.drain(..).map(|l| format!("{t} ms: {l}")));
+                            dialogs::host(&mut *win, &mut *dialog, map, mouse, stop, &mut serve)?;
+                        lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
                         drop(dialog);
+                        answered = true;
                         lines.push(format!(
-                            "{t} ms: the army dialog hosted, {} frames shown, {}",
+                            "{t} ms: the {} dialog hosted, {} frames shown, {}",
+                            window.name(),
                             run.frames,
                             if run.closed.is_some() {
                                 "closed"
@@ -2312,9 +2370,17 @@ pub(crate) fn window(
                         hw = None;
                         after_battle = true;
                     }
-                    Err(why) => lines.push(format!("{t} ms: the army dialog did not open: {why}")),
+                    Err(why) => lines.push(format!(
+                        "{t} ms: the {} dialog did not open: {why}",
+                        window.name()
+                    )),
                 }
             }
+            // The recruit dialog's own answers closed the hire (its Cancel's close, a single
+            // creature's purchase): no closing answer after it.
+            answered = answered
+                && matches!(window, Some(HostedWindow::Recruit(_)))
+                && !matches!(s.decision(), Some(Decision::Hire { .. }));
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
             let at = start.finds.get(key.find).map(|f| f.at);
             let noticed = |d: &Decision| {
@@ -2332,6 +2398,7 @@ pub(crate) fn window(
             )]
             let answering = std::time::Instant::now();
             let refused = match answer {
+                _ if answered => None,
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
             };
@@ -2412,6 +2479,19 @@ pub(crate) fn window(
                 shown.gain.emptied = (0..7_u8)
                     .filter(|&k| army[usize::from(k)].is_none())
                     .fold(0, |mask, k| mask | (1 << k));
+            }
+            // The recruit dialog's purchases (E24 M6 T2b): the treasury's change as the engine
+            // projects it after the close (the purchases are no visit's events), the resource
+            // bar's order the handles'.
+            if matches!(window, Some(HostedWindow::Recruit(_)))
+                && let (Some(before), Some(after)) =
+                    (&treasury_before, s.view().map(|v| v.treasury))
+            {
+                for (slot, (b, a)) in
+                    (shown.gain.resources.iter_mut()).zip(before.iter().zip(&after))
+                {
+                    *slot = i32::try_from(i64::from(*a) - i64::from(*b)).unwrap_or(0);
+                }
             }
             // A battle the answer began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch at the box's close fades in.
@@ -3576,7 +3656,10 @@ mod tests {
                 }),
                 [accept, decline, decline],
             ),
-            (offer(OfferKind::Hire { creatures: vec![0] }), [decline; 3]),
+            (
+                offer(OfferKind::Hire { creatures: vec![0] }),
+                [accept, decline, decline],
+            ),
             (
                 choice(ChoiceKind::Chest {
                     gold,
@@ -3612,7 +3695,7 @@ mod tests {
             (
                 Decision::Hire {
                     hire: h3_protocol::wire::game::Hire {
-                        target: h3_protocol::wire::game::HireTarget::Hero { hero: 0 },
+                        target: HireTarget::Hero { hero: 0 },
                         source: h3_protocol::wire::game::HireSeen::Object {
                             object_type: 1,
                             anchor,

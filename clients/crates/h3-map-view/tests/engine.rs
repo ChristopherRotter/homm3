@@ -2161,6 +2161,7 @@ fn a_record_s_walks_short_of_their_paths() {
             hero: red,
             from: Some(from),
             to: Some(to),
+            points: None,
         },
     };
     let points = |movement| GameEvent::Adventure {
@@ -2345,6 +2346,7 @@ fn a_record_s_visits_and_level_ups() {
                             y: 30,
                             level: 0,
                         }),
+                        points: None,
                     },
                 },
             ]),
@@ -2594,7 +2596,12 @@ fn a_record_s_other_players_turns() {
     let pos = |x, y| Pos { x, y, level: 0 };
     let event = |event| GameEvent::Adventure { event };
     let step = |hero, from: Option<Pos>, to: Option<Pos>| {
-        event(AdventureEvent::HeroStepped { hero, from, to })
+        event(AdventureEvent::HeroStepped {
+            hero,
+            from,
+            to,
+            points: None,
+        })
     };
     let record = text(
         &g.header,
@@ -4964,6 +4971,7 @@ fn a_record_s_boats() {
             hero: red,
             from: None,
             to: Some(pos(x, y)),
+            points: None,
         })
     };
     let landed = |hero, facing| {
@@ -5078,6 +5086,7 @@ fn a_record_s_boats() {
                     hero: blue,
                     from: Some(pos(30, 30)),
                     to: Some(pos(31, 30)),
+                    points: None,
                 }),
                 built(23, 0),
             ]),
@@ -5089,6 +5098,7 @@ fn a_record_s_boats() {
                     hero: 99,
                     from: None,
                     to: Some(pos(32, 32)),
+                    points: None,
                 }),
                 adventure(AdventureEvent::Landed {
                     hero: 99,
@@ -5222,6 +5232,7 @@ fn a_record_s_battles() {
             hero: red,
             from: None,
             to: Some(pos(x, y)),
+            points: None,
         },
     };
     let started = |x, y| GameEvent::BattleStarted {
@@ -6010,6 +6021,99 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
 }
 
 #[test]
+fn a_hire_s_question_is_asked_on_its_sources() {
+    // E24 M6 T2b (design §6.4): a dwelling's (class 17) its ADVEVENT 35 by its first creature, a
+    // dwelling of class 20's ADVEVENT 36 by its four (none past its list), a Refugee Camp's
+    // (78) 112 by its creature, a War Machine Factory's (106) 157; each a question (style 2),
+    // its OK the host's accept (no reply of the client's).
+    use h3_map_view::asks::{Ask, Recruit};
+    use h3_map_view::engine::visits;
+    use h3_map_view::live::Stack;
+    use h3_protocol::wire::game::{Decision, Offer, OfferKind, Pos as WirePos};
+    use h3_ui::message::Style;
+    let hire = |creatures: Vec<u16>| Decision::Offer {
+        offer: Offer {
+            hero: 0,
+            object_type: 1,
+            anchor: WirePos {
+                x: 5,
+                y: 4,
+                level: 0,
+            },
+            kind: OfferKind::Hire { creatures },
+        },
+    };
+    let none = u16::MAX;
+    let cases = [
+        (
+            [17, 3],
+            hire(vec![8, 9]),
+            Ask::Hire {
+                dwelling: 3,
+                joins: Stack {
+                    creature: 8,
+                    count: 0,
+                },
+                free: false,
+                room: true,
+                flag: false,
+            },
+        ),
+        (
+            [17, 3],
+            hire(Vec::new()),
+            Ask::Hire {
+                dwelling: 3,
+                joins: Stack {
+                    creature: none,
+                    count: 0,
+                },
+                free: false,
+                room: true,
+                flag: false,
+            },
+        ),
+        (
+            [20, 1],
+            hire(vec![116, 117, 32, 33]),
+            Ask::Recruit(Recruit::Four {
+                dwelling: 1,
+                creatures: [116, 117, 32, 33],
+            }),
+        ),
+        (
+            [20, 0],
+            hire(vec![112]),
+            Ask::Recruit(Recruit::Four {
+                dwelling: 0,
+                creatures: [112, none, none, none],
+            }),
+        ),
+        (
+            [78, 0],
+            hire(vec![5]),
+            Ask::Recruit(Recruit::Camp { creature: 5 }),
+        ),
+        (
+            [78, 0],
+            hire(Vec::new()),
+            Ask::Recruit(Recruit::Camp { creature: none }),
+        ),
+        (
+            [106, 0],
+            hire(vec![146, 147, 148]),
+            Ask::Recruit(Recruit::Factory),
+        ),
+    ];
+    for (class, decision, asked) in cases {
+        let ask = visits::opened(&decision, class, None, "");
+        assert_eq!(ask.as_ref(), Some(&asked), "{class:?}");
+        assert!(asked.asks(), "{asked:?}");
+        assert_eq!(asked.style(), Style::OkCancel);
+    }
+}
+
+#[test]
 fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
     // E24 M5 T8 (F3, R3-1): no offer or choice the engine holds open is left unseen, whatever
     // the class the view gives its object (none, a pile's, a random monster's): a choice of a
@@ -6103,9 +6207,11 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
             }),
             Box::new(notice(Notice::Shipyard)),
         ),
+        // A hire's question asked on its sources alone since E24 M6 T2b (below), a visit's
+        // notice elsewhere.
         (
             offer(OfferKind::Hire { creatures: vec![0] }),
-            Box::new(notice(Notice::Recruit)),
+            Box::new(notice(Notice::Visit)),
         ),
         (
             offer(OfferKind::Guarded {
@@ -6464,8 +6570,27 @@ fn a_live_visit_s_guards_question() {
             ..
         })
     ));
-    // Every other decision numbered as the engine's.
+    // A hire's creatures numbered (E24 M6 T2b): the packs' handle 140 the original's 139.
+    let hire = offer(OfferKind::Hire {
+        creatures: vec![140, 140],
+    });
+    assert_eq!(
+        engine::Creatures::new(rules()).decision(&hire),
+        offer(OfferKind::Hire {
+            creatures: vec![139, 139]
+        })
+    );
+    // Every other decision numbered as the engine's, an offer's or another's.
     assert_eq!(engine::Creatures::new(rules()).decision(&fight), fight);
+    let level = Decision::LevelUp {
+        level_up: h3_protocol::wire::game::LevelUp {
+            hero: 0,
+            level: 2,
+            primary: h3_protocol::wire::game::PrimarySkill::Attack,
+            offers: [0, 1],
+        },
+    };
+    assert_eq!(engine::Creatures::new(rules()).decision(&level), level);
     // A mine's question live: open, every answer the host's; accepted, its OK kept and the
     // battle the answer began its OK's (no result until hosted).
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };

@@ -353,6 +353,11 @@ fn event(e: &EngineEvent) -> GameEvent {
             object_type: object_type.raw(),
             anchor: pos(anchor),
         },
+        // F5 (v112).
+        EngineEvent::WalkOpened { player, hero } => GameEvent::WalkOpened {
+            player: player.raw(),
+            hero: hero.raw(),
+        },
         EngineEvent::DecisionClosed { player } => GameEvent::DecisionClosed {
             player: player.raw(),
         },
@@ -594,10 +599,13 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             to,
             seen_from: _,
             seen_to: _,
+            points,
+            owner: _,
         } => AdventureEvent::HeroStepped {
             hero: hero.raw(),
             from: from.map(pos),
             to: to.map(pos),
+            points,
         },
         K::ObjectRemoved {
             object_type,

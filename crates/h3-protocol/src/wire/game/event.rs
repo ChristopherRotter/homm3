@@ -217,6 +217,11 @@ pub enum GameEvent {
         object_type: u16,
         anchor: Pos,
     },
+    /// F5 (v112).
+    WalkOpened {
+        player: u8,
+        hero: u16,
+    },
     DecisionClosed {
         player: u8,
     },
@@ -379,11 +384,13 @@ pub enum GameEvent {
 #[serde(deny_unknown_fields)]
 pub enum AdventureEvent {
     /// A step: the tile left and the tile entered, each `None` where the viewer does not see
-    /// the hero.
+    /// the hero; since v112 (F5, MCL-Q39 (a)) the hero's points left after it, its owner's alone
+    /// (`None` for another viewer).
     HeroStepped {
         hero: u16,
         from: Option<Pos>,
         to: Option<Pos>,
+        points: Option<u32>,
     },
     ObjectRemoved {
         object_type: u16,
