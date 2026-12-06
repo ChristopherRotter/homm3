@@ -888,6 +888,61 @@ Dispositions: **E12** (the family or "new"), **user** (a question below), **owne
 
 ## 5. The performance notes, measured
 
+Measured 2026-12-06 on `master` 951a1d8's code in the sandbox: `cargo xtask bench-check --workload <w>` (each inside its gate, the change against its baseline in brackets), `callgrind_annotate --inclusive=no|yes`; the query and landing counts from three more callgrind runs of the same `h3 adventure bench` commands with `--separate-callers` (the counted queries apart from the agent's identical listing). **Fix:** an E12 task whose gate is the workload's baseline re-set down; **close:** the note archived with these numbers.
+
+### 5.1 #38, the gates' pairing (E08 T104, decision 285; 11-09)
+
+Claim: `pair_gates` 91.6 % of `build-gates-xl-144` (898.7 M of 981.3 M Ir; two builds of 8 116 gates, about 17 M visits a build at 26 Ir).
+
+| Workload | Total Ir | `channels::build` (`pair_gates` inlined) self / incl. |
+|---|---|---|
+| build-gates-xl-144 | 981 516 379 (+0.03 %) | 877.2 M (89.4 %) / 898.7 M (91.6 %) |
+
+**Moved:** nothing (the inclusive count is the note's to the instruction; 27 ms a build here). The shipped maps hold 602 gates on 98 maps (`E08-teleporters.md` §0, about 6 a map): a few thousand Ir of a build's 41 M. **Levers:** (a) a compacted list of the unpaired entries drops the 16.5 M visits to paired entries of the 32.9 M (about 7 of the 53 Ir a paired and an unpaired visit cost together, estimated): about 15 % of the workload, more only if the tighter loop vectorizes (T104's two rewrites of the loop measured +27 % and +44 %); (b) design §18's row band: most of the pairing on this map (each partner straight below), a second structure, the walk order's tie kept. **Close:** the cost exists only on the crafted worst case; the workload stays its guard.
+
+### 5.2 #40, the month's walk's tile test (E08 T87, decision 230; 11-03)
+
+Claim: 12.7 M Ir a creature month's start (T86b2: the loop 49 %, `event_at` 15 %, the draws 13 %, `live` 7 %); test the tile from the static map's flags, without an event lookup per tile.
+
+| Workload | Total Ir (3 starts) | `start_month` self / incl. |
+|---|---|---|
+| month-start-xl-144 | 36 285 407 (±0) | 22.8 M (62.8 %) / 34.7 M (95.6 %) |
+
+Inside it: the draws 4.96 M (13.7 %), `Occupancy::live` 2.75 M (7.6 %), the 608 monsters' `add_object` 2.58 M (7.1 %) and viewers 1.63 M (4.5 %). **Moved:** F5 (951a1d8) inlined `event_at`, whose bit per tile (`events_at`, T62b2) is already the static test: −5.7 % on `master` before it; 12.1 M a start (0.7 ms here). Almost every land tile is free on this map (about 38 000 draws a start of 39 000 land tiles), so flags skip little: the lever is the loop's own 183 Ir a tile, half of it at best, about 30 % of the workload; the draws, adds and views (25 %) are the rule's. **Close:** 12.1 M Ir once a creature month (4 months of 10) costs what about 80 walker queries do (§5.3).
+
+### 5.3 #41, a flyer's or water walker's reach (E08 T42, T75a, T75b; 10-23)
+
+Claim: a lifted query 279 k Ir against a walker's 148 k (1.9 times); the duel's play +56 % a step; `expand_layered` 52 % of the sea's play; a boat's query 2.29 M Ir, 8.7 % in `Search::landed` (`day_points` at every landing).
+
+| Workload | Total Ir | Lever self / incl. |
+|---|---|---|
+| reach-xl-144 | 449 320 838 (+1.01 %) | the walkers' search, for comparison |
+| reach-lifted-xl-144 | 1 146 223 475 (−0.19 %) | `expand_layered` 290.9 M / 1 035.4 M (90.3 %); `passage` in it 609.3 M (53.2 %) |
+| random-play-duel-36 | 1 388 798 151 (+0.02 %) | `expand_layered` 270.0 M / 898.1 M (64.7 %) |
+| random-play-sea-36 | 2 971 080 320 (+0.78 %) | `expand_layered` 452.8 M / 1 561.0 M (52.5 %); `day_points` 30.8 M (1.0 %) |
+| reach-sea-xl-144 | 5 342 558 874 (+0.65 %) | `landed` 61.2 M / 443.2 M (8.3 %); `day_points` 382.0 M (7.2 %) |
+
+**Moved:** T142b's faithful flight over the unexplored (+43 % nodes) widened the gap: a lifted query 394.2 k Ir against a walker's 154.5 k (2.55 times; 2 908 queries each), from 1.31 times the nodes (268 661 pops against 204 531) at 1.94 times the Ir a node (4 266 against 2 197): the walker's loop tests its steps inline, the layered loop asks the generic `AdventureState::passage` (about 290 Ir a call) at each of its eight steps. A boat's query 2.47 M (2 160 queries); `day_points` runs 99 216 times, 46 a query, 3 850 Ir each. The duel's +56 % a step was not re-measured (it needs the duel without its lifted heroes). **Levers:** (a) the landing's points once a query (a `OnceCell` in `Search`, the week's land points with them): −374 M, **−7.0 %** of reach-sea-xl-144, −1.0 % of random-play-sea-36; (b) the layered step's common case (an explored free land tile; plain water for a flight) inline as the walker's, `passage` for the rest, the ties' order kept: not measured; at 1.5 times a walker's node, about −20 % of reach-lifted-xl-144, −15 % of random-play-duel-36, −12 % of random-play-sea-36. **Fix** both: (a) one small task; (b) the largest single cost of random play with a flyer, the RL's hot path: one tuning task (AGENTS.md's loop rule), the replays unchanged (the same reach and paths).
+
+### 5.4 #10, `h3_map`'s tests in CI's coverage job (the rmg lane; 12-02)
+
+Claim: `h3_map`'s binary the coverage job's largest, 1 168.8 to 1 284.3 s of its 46 to 56 minutes; ours when the job nears its 60.
+
+| `master` run, job | Duration | `h3_map`'s tests |
+|---|---|---|
+| 47443452385 (1d3d636, 12-04, the last whose coverage ran them), coverage 145449463785 | 48.7 min, the step 2 882.0 s | 1 335.0 s instrumented: 46 % of the step |
+| 47635795526 (951a1d8), coverage 146038816096 | 14.3 min, the step 822.7 s | not run |
+| the same run, gates 146038816070 | 12.6 min, `test` 656.7 s | 70.9 s uninstrumented (278 tests): 11 % of `test` |
+
+**Moved:** `shared` b69cf87 (#1430, 12-05) gives coverage only the logic crates and the `coverage_tests` adapters (`xtask/src/coverage.rs`' `covered_packages`); `h3-map`, an adapter, runs in `gates`' `test-rest` (`docs/05-testing.md`, "Each code state once"). Coverage's largest is now `h3_pack_rmg`'s 349.1 s (42 % of the step, the rmg lane's). **Close:** the job takes 14 of its 60 minutes and the binary is out of it; no lever left to us.
+
+### 5.5 For the cut
+
+- #38: closed with §5.1's numbers; to the archive; `build-gates-xl-144` stays the guard.
+- #40: closed with §5.2's numbers; to the archive.
+- #41: (a) one task beside any reach task: `Search::landed`'s points once a query, reach-sea-xl-144 re-set down (−7 %); (b) one tuning task after the families: reach-lifted-xl-144, random-play-duel-36 and random-play-sea-36 re-set down.
+- #10: closed: nothing to build; to the archive.
+
 ## 6. Synthesis
 
 ## 7. The proposed cut
