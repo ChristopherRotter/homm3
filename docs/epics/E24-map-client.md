@@ -289,7 +289,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   its partial end: T3a1 the two map entries, the switch, the closing and the music, **done**
   2026-12-06: the log's "M7 T3a1", design §7.20, MCL-Q303, Q304; T3a2 a hero's entry, the visit's
   boxes, play's frames against the recordings, taken whole, **done** 2026-12-06: the log's "M7
-  T3a2", design §7.21, MCL-STUB-201) and T3b the bars' moves); T4 the hall and its builds; T5 the
+  T3a2", design §7.21, MCL-STUB-201) and T3b the bars' moves (taken whole, cut by the user at
+  the map's side: T3b1 the moves recorded, modelled and played, the heroes' a notice in play,
+  **done** 2026-12-06: the log's "M7 T3b1", design §7.22, MCL-STUB-202, -203; T3b2 the map
+  learns the heroes' moves, then they play)); T4 the hall and its builds; T5 the
   fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in

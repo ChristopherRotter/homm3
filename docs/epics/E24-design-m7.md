@@ -507,6 +507,8 @@ Castle, Rampart; `castle-space`; `castle-exit`, `castle-return`, `castle-escape`
   the first swap one of them reads −1 here; the situation writes its garrison hero into the
   town's record by hand (`castle-heroes`), so this may be the staging's. Open for T3, which plays
   the bars' heroes with the engine: a game's own garrison hero swapped twice, both fields read.
+  **Answered** (T3b1, §7.22): a game's own garrison hero swaps back at the second press
+  (`castle-swap`); the "nothing" was the staging's.
 
 ### 7.14 The town screen's view drawn (M7 T2a, 2026-12-05)
 
@@ -944,3 +946,55 @@ Taken whole by the user at its start (offered in two or three).
   Then every sequence whose facts the engine's map can hold is exact with play's facts (the
   opening, the switches, the closing, the hovers, the boxes); those of `castle-heroes` cannot be
   (its garrison hero and walked visitor are the harness's writes).
+
+### 7.22 The bars' moves recorded, modelled and played (M7 T3b1, 2026-12-06)
+
+Taken whole by the user at its start (offered in two, three or whole), then cut at the map's side:
+play's map model (`h3_map_view::timeline`) learns no hero leaving or arriving outside a walk or a
+battle, so the heroes' moves in play wait for T3b2 (`MCL-STUB-203`, their notice).
+
+- **Read** (confirmed in the executable): `town_garrison_click` 0x5D4C10 whole, its common end
+  0x5D509F (nothing selected, the split mode off, both bars drawn again, Split disabled); a
+  portrait's select (mode 0) replaces a stack's and disables Split (0x5D4CA2);
+  `town_hero_hover` 0x5C7250's modes with a portrait selected: 4 the hero screen ("View %s",
+  TCOMMAND 4), 7 the visitor in and 8 the garrison hero out ("Move %s", 6), 9 the swap
+  ("Exchange %s with %s", 7); `town_hero_in_click` 0x5D5150 (GENRLTXT 276, the armies do not
+  fit) and `town_hero_out_click` 0x5D5220 (19 with the heroes' count, 20 an empty army), each an
+  OK box style 1 centred; `town_swap_heroes`; Space (0x5D4A7F) only with both heroes;
+  `town_screen_proc` hovers again after a click with the click's message (0x5D420F): after a
+  box, at its close. The creature dialog of a bar opens at (119, 20) with its Dismiss for a bar
+  without a hero or an army of more than one stack (0x5D4D28); its morale with a town
+  (`stack_base_morale`): the town's own garrison's from the town's buildings (TWN-SIE-003:
+  `h3_towns::siege`'s morale), the Alliance's join.
+- **The model** (`h3_map_view::town::sequence::bars`): `Screen::ask` names each move before it
+  is played (`Ask`: a stack's `Move`, `Heroes(Enter | Leave | Swap)`, `Split`, `View` with its
+  Dismiss, the hero screen, a window's command); the host answers with the facts after it (taken
+  as a switch's, the view kept) or `refuse` (the refusal's box, the click's end at its close).
+  The windows (`Window::Creature`, `Window::Split`) are the host's to lay out, draw and drive;
+  the screen holds its procedure under them (no frame step), keeps the mouse's point, and takes
+  the window's cursor (`crdeflt.def` frame 1 over an item) and its close (`window_closed`: the
+  click's end, the hover again; the split's close leaves the status bar empty, *provisional*:
+  recorded, not read). The creature dialog's idle tick (`h3_ui::stats::STEP_MS`) moves the
+  frames' deadline (`frame_deadline` 0x698998, shared: set 100 ms on at the opening; recorded,
+  `castle-dismiss`'s `600 due 700`).
+- **The host** (`h3_map_client::town_play`): `Bars` turns an ask into the engine's command
+  (`ArmyRef::Garrison` and the hero's army, TWN-ROW-001; `TownCommand::Heroes`), its refusals
+  the original's boxes by the engine's error (`ArmiesDoNotFit` 276, `TooManyHeroes` 19,
+  `EmptyArmy` 20); `Over` drives M6's creature and split dialogs over the screen (in the client:
+  in the model they would run in both of coverage's builds); `Hosted` sends the command through
+  the session and gives the facts from the view after it (`Chain`: each move's facts at a fixed
+  address). The creature dialog over the town offers no upgrade yet (`MCL-STUB-202`).
+- **Recorded** (`map/town/situations/castle-bars.toml`, `castle-crowded.toml`,
+  `castle-pair.toml`; six sequences `castle-stacks`, `castle-enter`, `castle-refused`,
+  `castle-swap`, `castle-split-bars`, `castle-dismiss`): the harness's `enter` (a hero's last walk
+  step into the town's garrison, the game's own hero, no write), a sequence's `refused` (the
+  refusal's box ours shows: play takes the engine's error). Space's second press swaps back
+  (`castle-swap`): §7.13's open point answered (the earlier "nothing" was the harness's written
+  garrison hero). All six exact with the kept facts; with play's (`--engine`) all but
+  `castle-swap` (its garrison hero walked in during the staging: no engine map holds it).
+  `castle-heroes`' and `castle-visit`'s sequences still cannot be played with play's facts (the
+  harness's garrison heroes): `played_town_sequences` reports them failed, as on `master`.
+- **Played** (`map/games/town-bars.window.txt` on `castle-bars`): the garrison's stack moved and
+  merged, the creature dialog's Dismiss and its yes, a split onto an empty slot, each the
+  engine's command and its view after it; the heroes' move's notice; 41 of 41 frames read back
+  exact, 42 of 42 changes the headless loop's.

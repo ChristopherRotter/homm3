@@ -75,7 +75,7 @@ fn town_hero_hover_names_each_move() {
     let t = texts();
     let hints = Hints::town(&t);
     let both = (Some("Valeska"), Some("Ryland"));
-    let heroes = |pair, held| hints.heroes(pair, held).map(|(text, mode)| (text, mode));
+    let heroes = |pair, held| hints.heroes(pair, held);
     assert_eq!(
         heroes((Bar::Upper, Bar::Upper), both),
         Some(("View Valeska".to_string(), Mode::Hero))

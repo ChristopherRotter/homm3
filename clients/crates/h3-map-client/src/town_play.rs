@@ -853,18 +853,18 @@ impl<'f, 's> Hosted<'f, 's> {
                 input = None;
             }
         }
-        if let Some(input) = input {
-            if let Some(place) = self.screen.switch_place(input) {
-                match self.facts.town(&mut self.kit, place) {
-                    Ok(town) => {
-                        self.screen.give(town);
-                        self.lines.push(format!(
-                            "at {at} ms: switched to {} (place {place})",
-                            self.facts.names[place]
-                        ));
-                    }
-                    Err(why) => self.lines.push(format!("at {at} ms: {why}")),
+        if let Some(input) = input
+            && let Some(place) = self.screen.switch_place(input)
+        {
+            match self.facts.town(&mut self.kit, place) {
+                Ok(town) => {
+                    self.screen.give(town);
+                    self.lines.push(format!(
+                        "at {at} ms: switched to {} (place {place})",
+                        self.facts.names[place]
+                    ));
                 }
+                Err(why) => self.lines.push(format!("at {at} ms: {why}")),
             }
         }
         let inputs: Vec<Timed> = input.map(|input| Timed { at, input }).into_iter().collect();
