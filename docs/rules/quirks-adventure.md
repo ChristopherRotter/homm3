@@ -886,3 +886,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: on in `faithful` (the original's path), off in `strict-fixed` (the cheapest)
 - Regression test: F4's route tests (`crates/h3-adventure`), both ways
 - Decided by / date: the user 2026-12-05 (F4's checkpoint)
+
+### ADV-QUIRK-72 — A flyer stopped on a guarded tile is not attacked
+- Class: **fix-optional** (the user, 2026-12-06, F5's checkpoint, ADV-Q69: a quirk flag; A-67)
+- Context / rules affected: adventure and game, ADV-MOV-013 (a walk stopped by its player; F5, MCL-Q87), GAM-DEC-014 (the walk in progress and its stop), ADV-MON-006 (a guard's visit)
+- Original behavior: a walk's step tests its tile's guard (`after_step_guard_check` 0x480090): a walker or a sailor on any guarded tile is attacked at once, so a walk crosses no guarded tile before its last step; a flyer is tested only at its move's destination, the planned path's last tile (the hero's +0x35 to +0x3D), so a flyer whose player stops its walk (any key-down, mouse or control message read on a tile `hero_flight_tile_test` 0x4E5CE0 accepts: `hero_move_loop` 0x407B80, 0x407F22 to 0x407FFA) on a guarded tile stands there unattacked, and the guard attacks only when a later move ends next to it or a later walk steps on.
+- Intended/expected behavior: the stop is the move's end, so the guard of the tile it stops on attacks, as at the compromise's cut over the unexplored (E08 decision 407: `AdventureOutcome::dropped`'s stop).
+- Impact: a flyer may be parked beside a monster between days without a battle, and a stop is a way past a guard's attack that the planned destination would meet.
+- Community status: not documented as such; VCMI 1.7.5's `CGameHandler::moveHero` lets a flyer's transit step (its client sends a path a tile at a time) ignore the guards and visit nothing, so a walk the player stops leaves the flyer on the guarded tile unattacked there too.
+- Sources: code reading (F5, `docs/lanes/adventure/adr-drafts/0017-f5-walk.md`, "The original": 0x407F22 to 0x407F7E read for F5, 0x480090 and the destination's fields), VCMI 1.7.5 (`server/CGameHandler.cpp`, `moveHero`'s transit steps). No dispute.
+- Flag: `quirk.adventure.stopped_flight_unguarded` (`STOPPED_FLIGHT_UNGUARDED`, `QuirkFlag(82)`; registered by F5's `shared/f5-stop-flag`, read by a stopped walk's end from F5)
+- Defaults: on in `faithful` (not attacked), off in `strict-fixed` (attacked at the stop)
+- Regression test: F5's stop tests (`crates/h3-game`), both ways
+- Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67)
