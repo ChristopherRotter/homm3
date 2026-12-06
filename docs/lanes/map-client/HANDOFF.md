@@ -17,15 +17,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
   before another kit. **M8** (live play against the server) refined with the user at T0
   (2026-12-05; the epic's M8 section, design `E24-design-m8.md`, log `E24-log-m8.md`): the
-  entry the original's TCP/IP path against a server, the map the host's, its pictures from the
-  server first (T2's ADR), the wire's gaps this lane's in `cross-lane` PRs. MCL-Q97 (b) built
-  (another human's moves played after a hand-over's cover, design §5.50). T1 cut in two by the
-  user: **T1a** (design §8.2) and **T2a** (the draft `adr-drafts/0020-amendment-map-from-host.md`,
-  accepted, folded into the ADRs by #1474) done; **T1b** done (`h3_map_client::host`: `Host`,
-  `Local`; design §8.2, "The seam as built"). **T2b** cut by the user 2026-12-06: **T2b1** done
-  (`h3_map::pictures`, the layer beside the import), **T2b2** done (the pictures over the wire,
-  protocol v113; both `cross-lane`); **Next:** T2b3 (the view from the frames, the hot seat
-  pictured; the queue), then **T2c** (the host's map on the server), each cut at its start.
+  entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
+  point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1a**, **T2a**, **T1b**, **T2b1**, **T2b2** done (the log); **T2b3** cut by the user
+  2026-12-06 (design §8.3): **T2b3a** done (the hot seat pictured, `h3_map_view::art::told::
+  ToldArt`; `cross-lane`), **Next:** T2b3b (the view built on the told art, the wire's objects in
+  the map's order first, MCL-Q99 (a); cut at its start), then T2b3c, then **T2c** (the queue).
+  **Red on `master`** (2026-12-06): `judgement_day_s_game…` (installation only; CI skips it):
+  its pinned hash moved (an engine merge, E09 T76 or F5; the counts unchanged): TRAPS' "The
+  shipped game is pinned" routine, a small task of its own. **Refactoring target** (the user, not
+  E24): the `RawMap` → `MapPictures` conversion's three copies (`h3-server`, `h3_map_client::
+  host`, the protocol's tests) in one place; for `BACKLOG.md` at the next `shared/` PR.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -33,14 +34,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88, Q92, Q93, Q95, Q96, Q98 (none blocks but Q98 T6; MCL-Q37 partly answered at T11d: the guarded tiles in play; MCL-Q94 answered at T12; Q61, Q65, Q66 answered at M6 T0, built by `map-client-sub1`;
-  MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
-  visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
-  computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit, MCL-Q95 a regain and a pending track, MCL-Q96 every battle's opening alike; MCL-Q97 answered by a recording, then changed to (b) by the user at M8 T0; MCL-Q98 Auto Combat over the wire, blocks T6).
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88,
+  Q92, Q93, Q95, Q96, Q98 (none blocks but Q98, Auto Combat over the wire: T6); MCL-Q87 and Q88
+  asked of the engine lanes. Answered lately: Q61, Q65, Q66 (M6 T0, sub1's), Q94 (T12), Q97 (b)
+  (M8 T0), Q99 (a) (T2b3's cut).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-27`. Next ids **MCL-Q99**, **MCL-STUB-28**.
-- **Open pull requests** (2026-12-06): T2b2's `map-client/e24-m8-t2b2` (`cross-lane`; the ADR's
-  #1474 and T2b1's #1475 merged): watch it until it merges.
+  `-27`. Next ids **MCL-Q100**, **MCL-STUB-28**.
+- **Open pull requests** (2026-12-06): T2b3a's `map-client/e24-m8-t2b3a` (`cross-lane`):
+  watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -66,6 +67,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-06, E24 M8 T2b3a** (the user's cut of T2b3: a, b, c; MCL-Q99 (a); the conversion
+  copied, not moved: the protocol is pure). The hot seat's session pictured as a server's; the
+  session's pictures shared (`Arc`); `Adventure::tile_pictures`; `ToldArt` from a view's pictures,
+  checked against the map file in five hot seat tests and Judgement Day's; a battle's end keeps
+  the told pictures. Inbox: server. Found `judgement_day`'s hash moved on `master`.
+
 - **2026-12-06, E24 M8 T2b1 and T2b2** (the user's cut: the ADR's `shared/` PR, the layer and
   the wire now, both `cross-lane`). ADR-0020 point 8, ADR-0018 points 8, 11, 12 amended (#1474);
   `h3_map::pictures` (paired with the import through `in_static_layer`; the 160 shipped maps);
@@ -79,10 +86,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   the frames. A temporary cross-check against the engine's reads after every call (the tests,
   Judgement Day's script and window game) found no difference, then removed; the records now
   compared with the session's to the byte. Inbox notes to both sub-lanes.
-
-- **2026-12-05, E24 M8 T1a and T2a** (the user's cut at the start: T1 in two, T1a and T2's
-  draft now, both docs). The session's reads listed by kind (design §8.2; MCL-Q98 Auto Combat
-  over the wire, new); the ADR draft (a whole game's map from its host, its pictures over the
-  wire) written and accepted, its three questions answered (the stored map's reach in the user's
-  own words: a custom map served on request, a shipped one resolved from the client's install);
-  the queue's T1b, T2b, T2c; inbox notes to the server and adventure lanes.
