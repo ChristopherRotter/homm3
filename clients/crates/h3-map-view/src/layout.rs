@@ -75,6 +75,9 @@ pub struct AdventureLayout {
     /// The recruit dialog's assets, fonts and bar (E24 M6 T2a, design §6.4: the hire dialog's
     /// window 0x54E850).
     pub recruit: h3_ui::recruit::RecruitLayout,
+    /// The hero screen's assets and fonts (E24 M6 T3b1, design §6.6: `sub_4DE710`, the window
+    /// `hero_screen_show` 0x4E1800 builds).
+    pub hero: crate::hero::HeroLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

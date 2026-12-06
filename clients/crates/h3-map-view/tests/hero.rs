@@ -1,0 +1,593 @@
+//! `h3_map_view::hero` (E24 M6 T3b1, `docs/epics/E24-design-m6.md` §6.6): what the hero screen
+//! shows of an own hero in the engine's view, on a game the engine builds on a writer's map with
+//! the repository's packs and the committed asset tables (no original data, an invented pack),
+//! and its items as the executable builds them with what the refresh gives them. Integration
+//! tests, not the module's own: its code is then measured in one build of the library alone (the
+//! coverage gate counts the library's test build and the one these link apart).
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::path::Path;
+use std::sync::OnceLock;
+
+use h3_contracts::PlayerId;
+use h3_game::{GameRuleset, GameState, Viewer};
+use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
+use h3_map_view::creature::Sources;
+use h3_map_view::engine;
+use h3_map_view::hero::{
+    self, ARMY, BACKPACK, COUNTS, DISMISS, FRAMES, HeroLayout, LEFT, LIST, LIST_FRAME, LOOSE,
+    MORALE, PORTRAIT, Portraits, RIGHT, SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT, UNDER, WORN,
+};
+use h3_protocol::map::game::{manifest, observe};
+use h3_protocol::wire::WireU64;
+use h3_protocol::wire::game::{
+    ArmyStack, Artifact, GameManifest, GameObservation, HeroLook, Loss, MapIdentity, OwnLook,
+};
+use h3_ui::text::Catalogue;
+use h3_ui::text::pack::Pack;
+use h3_ui::ui::Item;
+use h3_view::tables::{self, Tables};
+
+/// Red's Ranger with its army, two skills (Tactics among them), the tight formation, a helm, the
+/// Catapult and a backpack of six; Red's Knight beside it; Blue's in sight.
+const MAP: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, experience = 300, map_army = [[0, 12], [2, 1]], map_secondary = [[19, 2], [7, 1]], tight = true, worn = [[0, 19], [16, 3]], backpack = [7, 13, 19, 25, 31, 37] },
+    { at = [12, 10], class = 0, experience = 100, map_army = [[0, 3]] },
+    { at = [14, 12], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#;
+
+fn rules() -> &'static GameRuleset {
+    static RULES: OnceLock<GameRuleset> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packs");
+        let ids = ["base", "ab", "sod"].map(String::from);
+        h3_files::adventure::load_rules(&packs, &ids, "base:faithful").unwrap()
+    })
+}
+
+fn tables() -> &'static Tables {
+    static TABLES: OnceLock<Tables> = OnceLock::new();
+    TABLES.get_or_init(|| {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let files: Vec<_> = ["base", "ab", "sod"]
+            .iter()
+            .map(|id| {
+                let text = std::fs::read_to_string(dir.join(format!("{id}.toml"))).unwrap();
+                tables::parse(&text).unwrap()
+            })
+            .collect();
+        tables::load(&files, "sod").unwrap()
+    })
+}
+
+/// An invented pack: the families' entries by their numbers, the screen's keys.
+fn catalogue() -> Catalogue {
+    let mut families = String::new();
+    for (family, count) in [
+        ("hero", 160),
+        ("hero-class", 18),
+        ("hero-specialty", 160),
+        ("secondary-skill", 28),
+        ("skill-level", 3),
+        ("hero-screen", 9),
+    ] {
+        let mut entries = String::new();
+        for n in 0..count {
+            let comma = if n == 0 { "" } else { ", " };
+            write!(entries, r#"{comma}"{n}": "{family} {n}""#).unwrap();
+        }
+        write!(families, r#""{family}": {{ {entries} }}, "#).unwrap();
+    }
+    let json = format!(
+        r#"{{ {families}
+        "map": {{ "hero": {{ "level": "level {{{{level}}}} {{{{class}}}}",
+                            "number": "{{{{number}}}}",
+                            "mana": "{{{{mana}}}}/{{{{most}}}}" }} }} }}"#
+    );
+    Catalogue {
+        packs: vec![Pack::from_json("en", &json).unwrap()],
+    }
+}
+
+fn game() -> (GameObservation, GameManifest) {
+    let rules = rules();
+    let (map, extras) = h3_map_view::situation::Situation::parse(MAP)
+        .unwrap()
+        .build(&BTreeMap::new(), &[])
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules).unwrap();
+    let state = GameState::new(rules, &setup, 7).unwrap();
+    let identity = MapIdentity {
+        content_hash: WireU64(engine::content_hash(&bytes)),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    (
+        observe(&state, rules, Viewer::Player(PlayerId::new(0))),
+        manifest(rules, identity),
+    )
+}
+
+/// The layout's `[hero]` (the positions the original's order by slot and rank).
+fn the_layout() -> HeroLayout {
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/layouts/adventure.toml"),
+    )
+    .unwrap();
+    let table: toml::Table = toml::from_str(&text).unwrap();
+    table["hero"].clone().try_into().unwrap()
+}
+
+fn portraits() -> (Vec<String>, Vec<String>) {
+    (
+        (0..10_000).map(|n| format!("large {n}")).collect(),
+        (0..10_000).map(|n| format!("small {n}")).collect(),
+    )
+}
+
+/// The hero standing at `(x, y)`.
+fn at(view: &GameObservation, x: u16, y: u16) -> u16 {
+    view.adventure
+        .heroes
+        .iter()
+        .find(|h| (h.pos.x, h.pos.y) == (x, y))
+        .unwrap()
+        .id
+}
+
+fn screen_of(view: &GameObservation, manifest: &GameManifest, hero: u16) -> Option<Screen> {
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, small) = portraits();
+    let portraits = Portraits {
+        large: &large,
+        small: &small,
+    };
+    hero::of(&sources, view, hero, (&the_layout(), portraits, false))
+}
+
+#[test]
+fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
+    let (view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let knight = at(&view, 12, 10);
+    let shown = screen_of(&view, &manifest, ranger).unwrap();
+    let info = view.heroes.iter().find(|h| h.id == ranger).unwrap();
+    let ty = info.hero_type;
+    let class = rules()
+        .core()
+        .hero_type(h3_kernel::Handle::from_raw(ty))
+        .unwrap()
+        .class
+        .index();
+    assert_eq!(shown.hero, ranger);
+    assert_eq!(shown.owner, 0);
+    assert_eq!(shown.name, format!("hero {ty}"));
+    assert_eq!(shown.level, format!("level 1 hero-class {class}"));
+    assert_eq!(shown.portrait, format!("large {ty}"));
+    // The Knight (type 0) is listed first at a new game: the types' order.
+    let knight_type = view
+        .heroes
+        .iter()
+        .find(|h| h.id == knight)
+        .unwrap()
+        .hero_type;
+    assert_eq!(
+        shown.list,
+        [format!("small {knight_type}"), format!("small {ty}")]
+    );
+    assert_eq!(shown.place, 1);
+    assert_eq!(shown.experience, 300);
+    assert_eq!(shown.specialty, u32::from(ty));
+    assert_eq!(shown.specialty_name, format!("hero-specialty {ty}"));
+    // Tactics (19) at Advanced, Wisdom (7) at Basic.
+    assert_eq!(
+        shown.skills,
+        [
+            Skill {
+                frame: 3 * 19 + 2 + 2,
+                level: "skill-level 1".into(),
+                name: "secondary-skill 19".into()
+            },
+            Skill {
+                frame: 3 * 7 + 1 + 2,
+                level: "skill-level 0".into(),
+                name: "secondary-skill 7".into()
+            },
+        ]
+    );
+    assert_eq!(shown.army[0], Some((0, 12)));
+    assert_eq!(shown.army[1], Some((2, 1)));
+    assert_eq!(shown.army[2], None);
+    // The helm at the head (0), the Catapult at the fourth machine's position (16).
+    assert_eq!(shown.worn[0], Some(19));
+    assert_eq!(shown.worn[16], Some(3));
+    assert_eq!(shown.worn.iter().flatten().count(), 2);
+    assert_eq!(shown.backpack, [7, 13, 19, 25, 31]);
+    assert!(shown.more);
+    assert!(shown.tight);
+    assert!(shown.tactics.is_some());
+    assert!(shown.dismiss);
+    // Its own name and portrait as the view's looks give them (GAM-HER-006).
+    let mut looked = view.clone();
+    looked.hero_looks.heroes.push(OwnLook {
+        hero: ranger,
+        look: HeroLook {
+            name: Some("Own".into()),
+            portrait: Some(3),
+        },
+    });
+    let own = screen_of(&looked, &manifest, ranger).unwrap();
+    assert_eq!(
+        (own.name.as_str(), own.portrait.as_str()),
+        ("Own", "large 3")
+    );
+    assert_eq!(own.list[1], "small 3");
+    // The Knight: no Tactics, the loose formation, the backpack's arrows off, first in the list.
+    let first = screen_of(&view, &manifest, knight).unwrap();
+    assert_eq!((first.place, first.tactics, first.tight), (0, None, false));
+    assert!(!first.more);
+}
+
+#[test]
+fn the_primary_skills_morale_and_luck_show_within_their_bounds() {
+    let (mut view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let info = view.heroes.iter_mut().find(|h| h.id == ranger).unwrap();
+    let facts = info.facts.as_mut().unwrap();
+    (facts.primary, facts.morale, facts.luck) = ([0, 0, 0, 0], -5, 4);
+    let low = screen_of(&view, &manifest, ranger).unwrap();
+    assert_eq!((low.primary, low.morale, low.luck), ([0, 0, 1, 1], -3, 3));
+    let info = view.heroes.iter_mut().find(|h| h.id == ranger).unwrap();
+    info.facts.as_mut().unwrap().primary = [200, 99, 5, 100];
+    let high = screen_of(&view, &manifest, ranger).unwrap();
+    assert_eq!(high.primary, [99, 99, 5, 99]);
+}
+
+#[test]
+fn a_worn_combination_locks_the_highest_empty_positions_of_its_parts_slots() {
+    let (mut view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let core = rules().core();
+    // The Angelic Alliance in the right hand (engine position 3): its parts' other slots (head,
+    // neck, left hand, torso, feet) each lock one position; the helm already holds the head.
+    let alliance = core.artifact_by_key("sod:angelic_alliance").unwrap().raw();
+    let info = view.heroes.iter_mut().find(|h| h.id == ranger).unwrap();
+    info.details.as_mut().unwrap().worn[3] = Some(Artifact {
+        artifact: alliance,
+        spell: None,
+    });
+    let shown = screen_of(&view, &manifest, ranger).unwrap();
+    let lock = the_layout().lock;
+    assert_eq!(shown.worn[3], Some(u32::from(alliance)));
+    assert_eq!(shown.worn[0], Some(19));
+    for p in [2, 4, 5, 8] {
+        assert_eq!(shown.worn[p], Some(lock), "position {p}");
+    }
+    // The rings, the misc positions and the other machines stay empty.
+    for p in [1, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18] {
+        assert_eq!(shown.worn[p], None, "position {p}");
+    }
+}
+
+#[test]
+fn dismiss_is_off_for_the_critical_hero_a_visitor_and_the_last_hero_without_a_town() {
+    let (mut view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let knight = at(&view, 12, 10);
+    let ty = view
+        .heroes
+        .iter()
+        .find(|h| h.id == ranger)
+        .unwrap()
+        .hero_type;
+    view.conditions.loss = Loss::Hero {
+        hero_type: Some(ty),
+    };
+    assert!(!screen_of(&view, &manifest, ranger).unwrap().dismiss);
+    assert!(screen_of(&view, &manifest, knight).unwrap().dismiss);
+    view.conditions.loss = Loss::Hero { hero_type: None };
+    assert!(screen_of(&view, &manifest, ranger).unwrap().dismiss);
+    // A town's visitor (the host's to tell).
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, small) = portraits();
+    let portraits = Portraits {
+        large: &large,
+        small: &small,
+    };
+    let visiting = hero::of(&sources, &view, ranger, (&the_layout(), portraits, true)).unwrap();
+    assert!(!visiting.dismiss);
+    // The player's one hero with no town; with a town again on.
+    view.adventure.heroes.retain(|h| h.id != knight);
+    let alone = screen_of(&view, &manifest, ranger).unwrap();
+    assert!(!alone.dismiss);
+    assert_eq!(alone.list.len(), 1);
+    // A town of another game's made Red's (the map has none: the view's own shape is enough).
+    let mut town = blank_town();
+    town.owner = Some(view.adventure.viewer);
+    view.towns.push(town);
+    assert!(screen_of(&view, &manifest, ranger).unwrap().dismiss);
+}
+
+/// A town of the view's shape, taken from a game whose map has one.
+fn blank_town() -> h3_protocol::wire::game::Town {
+    let rules = rules();
+    let text = r#"
+size = 36
+terrain = "grass"
+towns = [{ at = [5, 5], faction = 0, owner = 1, buildings = "fort" }]
+heroes = [{ at = [10, 10], class = 0 }, { at = [30, 30], owner = 1, class = 9 }]
+view = [0, 0, 0]
+"#;
+    // The castle's template (the original's `Objects.txt` line, as `tests/engine.rs`' own).
+    let castle = "AVCcasx0.def 000001110000011110001111111111111111111111111111 \
+                  001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0";
+    let templates = [writer::ObjectTemplate::from_objects_txt(castle).unwrap()];
+    let (map, extras) = h3_map_view::situation::Situation::parse(text)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules).unwrap();
+    let state = GameState::new(rules, &setup, 7).unwrap();
+    let view = observe(&state, rules, Viewer::Player(PlayerId::new(1)));
+    view.towns.into_iter().next().unwrap()
+}
+
+#[test]
+fn the_kingdom_lists_the_heroes_the_view_lists_first() {
+    let (mut view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let knight = at(&view, 12, 10);
+    // The Ranger listed first, the Knight the list lacks after it.
+    view.hero_list = vec![ranger];
+    let shown = screen_of(&view, &manifest, ranger).unwrap();
+    assert_eq!(shown.place, 0);
+    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, 1);
+    // A map hero the view's infos lack is not listed.
+    view.heroes.retain(|h| h.id != knight);
+    assert_eq!(screen_of(&view, &manifest, ranger).unwrap().list.len(), 1);
+    assert_eq!(screen_of(&view, &manifest, knight), None);
+}
+
+#[test]
+fn it_refuses_what_it_cannot_show() {
+    let (view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let blue = view
+        .adventure
+        .heroes
+        .iter()
+        .find(|h| h.owner != view.adventure.viewer)
+        .unwrap()
+        .id;
+    assert_eq!(screen_of(&view, &manifest, blue), None);
+    assert_eq!(screen_of(&view, &manifest, 999), None);
+    let with = |change: &dyn Fn(&mut GameObservation)| {
+        let mut changed = view.clone();
+        change(&mut changed);
+        screen_of(&changed, &manifest, ranger)
+    };
+    let hero = |v: &mut GameObservation| {
+        let i = v.heroes.iter().position(|h| h.id == ranger).unwrap();
+        i
+    };
+    let map_hero = |v: &mut GameObservation| {
+        v.adventure
+            .heroes
+            .iter()
+            .position(|h| h.id == ranger)
+            .unwrap()
+    };
+    assert_eq!(
+        with(&|v| {
+            let i = map_hero(v);
+            v.adventure.heroes[i].own = None;
+        }),
+        None
+    );
+    assert_eq!(
+        with(&|v| {
+            let i = hero(v);
+            v.heroes[i].details = None;
+        }),
+        None
+    );
+    assert_eq!(
+        with(&|v| {
+            let i = hero(v);
+            v.heroes[i].facts = None;
+        }),
+        None
+    );
+    // A stack the tables lack, a slot past the army's.
+    assert_eq!(
+        with(&|v| {
+            let i = map_hero(v);
+            let own = v.adventure.heroes[i].own.as_mut().unwrap();
+            own.army.push(ArmyStack {
+                slot: 4,
+                creature: 9999,
+                count: 1,
+            });
+        }),
+        None
+    );
+    assert_eq!(
+        with(&|v| {
+            let i = map_hero(v);
+            let own = v.adventure.heroes[i].own.as_mut().unwrap();
+            own.army[0].slot = 9;
+        }),
+        None
+    );
+    // An owner the view's players lack.
+    assert_eq!(
+        with(&|v| {
+            for h in &mut v.adventure.heroes {
+                if h.owner == v.adventure.viewer {
+                    h.owner = 7;
+                }
+            }
+            v.adventure.viewer = 7;
+        }),
+        None
+    );
+    // A hero type the rules lack, though its portraits exist (the tables are long enough).
+    assert_eq!(
+        with(&|v| {
+            let i = hero(v);
+            v.heroes[i].hero_type = 9999;
+        }),
+        None
+    );
+    // A portrait the tables lack: the list's and the large one.
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, small) = portraits();
+    let layout = the_layout();
+    for (l, s) in [(&large[..], &[][..]), (&[][..], &small[..])] {
+        let portraits = Portraits { large: l, small: s };
+        assert_eq!(
+            hero::of(&sources, &view, ranger, (&layout, portraits, false)),
+            None
+        );
+    }
+    // A position whose slot the rules lack, or whose rank is past the slot's count.
+    let portraits = Portraits {
+        large: &large,
+        small: &small,
+    };
+    for position in [("base:nowhere", 0), ("base:head", 1)] {
+        let mut wrong = layout.clone();
+        wrong.positions[0] = (position.0.into(), position.1);
+        assert_eq!(
+            hero::of(&sources, &view, ranger, (&wrong, portraits, false)),
+            None
+        );
+    }
+}
+
+/// A screen of our own: three stacks, two skills, two worn, three in the backpack.
+fn a_screen() -> Screen {
+    let mut army = [None; hero::SLOTS];
+    army[0] = Some((0, 12));
+    army[3] = Some((14, 2));
+    let mut worn = [None; hero::POSITIONS];
+    worn[0] = Some(19);
+    worn[18] = Some(74);
+    Screen {
+        hero: 4,
+        owner: 2,
+        name: "Name".into(),
+        level: "Level 3 Ranger".into(),
+        portrait: "HPL016Rn.pcx".into(),
+        list: vec!["one".into(), "two".into()],
+        place: 1,
+        primary: [1, 2, 3, 4],
+        morale: -3,
+        luck: 2,
+        specialty: 16,
+        specialty_name: "Elves".into(),
+        experience: 1234,
+        mana: [5, 20],
+        skills: vec![Skill {
+            frame: 9,
+            level: "Basic".into(),
+            name: "Logistics".into(),
+        }],
+        army,
+        worn,
+        backpack: vec![7, 13, 25],
+        more: false,
+        tight: true,
+        tactics: None,
+        dismiss: false,
+    }
+}
+
+#[test]
+fn the_items_are_the_executables_in_its_order_with_the_refresh_s_states() {
+    let screen = a_screen();
+    let layout = the_layout();
+    let box_ = hero::layout(&layout, &screen, (3, true), &catalogue());
+    let ids: Vec<u16> = box_.dialog.items.iter().map(Item::id).collect();
+    assert_eq!(ids.len(), 138);
+    assert_eq!(&ids[..4], [0, 1, 140, 45]);
+    assert_eq!(ids.last(), Some(&TACTICS));
+    assert_eq!(box_.dialog.place, hero::PLACE);
+    assert_eq!(box_.dialog.shadow, Some(hero::SIZE));
+    let shown = &box_.shown;
+    assert_eq!(shown.players[&0], 3);
+    assert_eq!(shown.texts[&hero::NAME], "Name");
+    assert_eq!(shown.texts[&hero::LABELS], "hero-screen 0");
+    assert_eq!(shown.texts[&hero::PRIMARY], "1");
+    assert_eq!(shown.texts[&hero::MANA_TEXT], "5/20");
+    assert_eq!(shown.texts[&hero::EXPERIENCE], "1234");
+    assert_eq!(shown.pictures[&PORTRAIT], "HPL016Rn.pcx");
+    assert_eq!(shown.pictures[&LIST], "one");
+    assert_eq!(shown.pictures[&(LIST + 1)], "two");
+    assert!(shown.state(LIST + 2).hidden && shown.state(LIST + 7).hidden);
+    assert_eq!(shown.frames[&MORALE], 0);
+    assert_eq!(shown.frames[&hero::LUCK], 5);
+    assert_eq!(shown.frames[&hero::CREST], 2);
+    assert_eq!(shown.frames[&hero::SPECIALTY_ICON], 16);
+    assert_eq!(shown.frames[&ARMY], 2);
+    assert_eq!(shown.texts[&COUNTS], "12");
+    assert_eq!(shown.frames[&(ARMY + 3)], 16);
+    assert!(shown.state(ARMY + 1).hidden && shown.state(COUNTS + 1).hidden);
+    assert!((0..7).all(|s| shown.state(FRAMES + s).hidden));
+    assert_eq!(shown.frames[&SKILLS], 9);
+    assert!(shown.state(SKILLS + 1).hidden);
+    assert_eq!(shown.frames[&WORN], 19);
+    assert_eq!(shown.frames[&(WORN + 18)], 74);
+    assert!(shown.state(WORN + 1).hidden);
+    assert!((0..19).all(|p| shown.state(UNDER + p).hidden));
+    assert_eq!(shown.frames[&BACKPACK], 7);
+    assert!(shown.state(BACKPACK + 3).hidden);
+    assert!(shown.state(LEFT).disabled && shown.state(RIGHT).disabled);
+    assert!(shown.state(SPLIT).disabled && shown.state(DISMISS).disabled);
+    assert!(shown.state(TIGHT).selected && !shown.state(LOOSE).selected);
+    assert!(shown.state(TACTICS).disabled && !shown.state(TACTICS).selected);
+    // The list's frame over the shown hero's row.
+    let frame = box_.dialog.items.iter().find(|i| i.id() == LIST_FRAME);
+    assert!(matches!(frame, Some(Item::Picture(p)) if p.at == [611, 87 + 54]));
+    // Before SoD: the other background, no fifth misc position (items 20 and 39).
+    let mut other = a_screen();
+    (other.more, other.tight, other.tactics, other.dismiss) = (true, false, Some(true), true);
+    let before = hero::layout(&layout, &other, (0, false), &catalogue());
+    let ids: Vec<u16> = before.dialog.items.iter().map(Item::id).collect();
+    assert_eq!(ids.len(), 136);
+    assert!(!ids.contains(&(WORN + 18)) && !ids.contains(&(UNDER + 18)));
+    assert!(
+        matches!(&before.dialog.items[0], Item::Picture(p) if p.picture == layout.picture_before)
+    );
+    let shown = &before.shown;
+    assert!(!shown.state(LEFT).disabled && !shown.state(DISMISS).disabled);
+    assert!(shown.state(LOOSE).selected && shown.state(TACTICS).selected);
+    assert!(!shown.state(TACTICS).disabled);
+}

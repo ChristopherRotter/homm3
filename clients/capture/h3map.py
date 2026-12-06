@@ -159,6 +159,16 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       the box the same and the differing pixels the entry's `differing`. `ok`, `CHANGED`, `new`;
       `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
       without Wine (`drawn` runs it too). <dir> defaults to clients/out/recruit.
+  h3map.py hero [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's hero screen as it opens (E24 M6 T3b1; clients/map/hero/set.toml; the runbook's
+      "The hero screen"): each recording's situation staged, Red's hero `hero` (default 0)
+      selected and its hero screen opened by a click on it on the map (`open = "map"`) or on its
+      portrait in the hero list (`"list"`), the clock frozen, the pointer parked off the screen;
+      the screen dumped and compared, inside the screen's box, with ours from the engine's view
+      (`h3-map-view hero`): the box the same and the differing pixels the entry's `differing`
+      (`ok`, `CHANGED`, `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares
+      ours alone with them, without Wine (`drawn` runs it too). <dir> defaults to
+      clients/out/hero.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -204,7 +214,8 @@ MASKS = {name: [tuple(r) for r in rects]
 # The towns' own names the staged situation gives (E24 M4 T3b1; `stage` sets them).
 OWN_TOWN_NAMES = set()
 # What `lists` writes into a situation's hero's record (E24 M3 T4a, T5b1).
-HERO_WRITES = {"points", "mana", "skills", "morale", "luck", "army", "diplomacy", "secondary"}
+HERO_WRITES = {"points", "mana", "skills", "morale", "luck", "army", "diplomacy", "secondary",
+               "tight"}
 # Diplomacy's index among the secondary skills (SSTRAITS.TXT's fifth: `h3mem.DIPLOMACY`'s byte).
 DIPLOMACY_SKILL = 4
 # The status window's kinds the viewer draws (E24 M3 T5b1: a hero's and a town's, design §4.8;
@@ -531,6 +542,12 @@ def lists(game, mem, sit):
             # F5-6: seven empty slots were written while the parser saw nothing written).
             if hero.get("army"):
                 mem.write_army(mem.hero_record(index) + h3mem.ARMY, hero["army"])
+            # The map's tight formation (E24 M6 T3b1): the original resets every placed hero to
+            # loose (ADV-QUIRK-8, fixed in every profile: the engine keeps the map's), so its bit
+            # (+0x48 bit 0) is written to hold the engine's.
+            if hero.get("tight"):
+                flags = mem.hero_record(index) + h3mem.FLAGS
+                mem.write_bytes(flags, bytes([mem.read(flags, 1)[0] | 1]))
             # A level-up's offers (E24 M4 T2c, design §5.5): its secondary skills as given. First:
             # it clears every level, Diplomacy's too (E24 M4 T6, the reviewer's R6-5).
             if "secondary" in hero:
@@ -2424,6 +2441,9 @@ def run_drawn(rest):
         rc_failed, rc_broken = drawn_recruit(base / "recruit", record)
         failed += rc_failed
         broken += rc_broken
+        he_failed, he_broken = drawn_hero(base / "hero", record)
+        failed += he_failed
+        broken += he_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -4846,6 +4866,196 @@ def run_recruit(rest):
     return 1 if failed else 0
 
 
+# The map's hero screen as it opens (E24 M6 T3b1, `map-client-sub1`; docs/epics/E24-design-m6.md
+# §6.6; the runbook's "The hero screen"): its recordings' list and situations, the digests of
+# ours, the captures' folder (local).
+HERO = CLIENTS / "map/hero"
+OUT_HERO = CLIENTS / "out/hero"
+# The screen's box (`sub_4DE710`'s window: (64, 7), 672 x 586).
+HERO_BOX = [64, 7, 672, 586]
+# The pointer parked off the screen's box: no item hovered, no cursor over what is compared.
+HERO_PARK = (790, 595)
+# How an entry opens the screen: a click on the hero on the map, or on its portrait in the hero
+# list once it is selected.
+HERO_OPENS = ("map", "list")
+HERO_KEY_NAMES = {"id", "situation", "hero", "open", "differing", "why"}
+
+
+def hero_entries(only=None):
+    """The recordings of clients/map/hero/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((HERO / "set.toml").read_text())["screen"]
+    for e in entries:
+        extra = set(e) - HERO_KEY_NAMES
+        if extra or e.get("open", "map") not in HERO_OPENS:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)} or `open` not one of "
+                             f"{HERO_OPENS}")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no hero screen `{only}` in clients/map/hero/set.toml")
+    return entries
+
+
+def hero_capture(entry, out):
+    """One recording (E24 M6 T3b1): the situation staged (`stage`), Red's hero `hero` selected and
+    its screen opened as the entry says, the clock frozen, the pointer parked off the screen and
+    the frozen clock stepped on; the screen dumped (`hero.xwd`). Returns the screen and the box."""
+    path = HERO / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    try:
+        player = mem.player(mem.current_player())
+        index = player["heroes"][entry.get("hero", 0)]
+        name = mem.hero(index)["name"]
+        if entry.get("open", "map") == "map":
+            h3adv.open_hero_screen(game, mem, name)
+        else:
+            h3adv.select(game, mem, name)
+            x, y, step, rows = h3adv.HERO_LIST
+            row = mem.player(mem.current_player())["heroes"].index(index)
+            if row >= rows:
+                raise ValueError(f"{entry['id']}: the hero's row {row} past the list's {rows}")
+            game.click(x, y + step * row, 0.5)
+            game.wait("hero_screen", 10)
+        game.clock("freeze")
+        game.move(*HERO_PARK)
+        creature_settle(game)
+        box = list(mem.dialog()["box"])
+        cap = game.settled()
+        game.dump(out / "hero.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "hero.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        game.stop()
+    return cap, box
+
+
+def hero_ours(entry, png):
+    """Ours of `entry` (`h3-map-view hero`, from the engine's view) into `png`: its box and the
+    facts it printed."""
+    args = [str(HERO / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
+            "--out", str(png)]
+    done = run(MAP_VIEW, "hero", *args)
+    lines = done.splitlines()
+    box = next([int(v) for v in line.split()[1:]] for line in lines if line.startswith("box "))
+    return box, [line for line in lines if not line.startswith("box ")]
+
+
+def hero_drawn_digests():
+    path = HERO / "drawn.txt"
+    if not path.exists():
+        return {}
+    lines = [line.split() for line in path.read_text().splitlines()
+             if line and not line.startswith("#")]
+    return {ident: digest for ident, digest in lines}
+
+
+def write_hero_digests(digests):
+    lines = ["# Ours of each hero screen recorded (h3map.py hero --record): the digest of the",
+             "# pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`."]
+    lines += [f"{i} {d}" for i, d in sorted(digests.items())]
+    (HERO / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def hero_digest_of(entry, out):
+    """Ours of `entry` drawn into `out` and its digest inside its box."""
+    box, _ = hero_ours(entry, out / "ours.png")
+    return creature_digest(h3cap.png565(out / "ours.png"), [box])
+
+
+def drawn_hero(base, record):
+    """`drawn` over the hero screen's recordings (E24 M6 T3b1): each drawn by ours, its digest
+    against the one kept (`same`, `CHANGED`, or not recorded); with `record` the digests written
+    again. Returns the count not the same and the count not drawn."""
+    digests = hero_drawn_digests()
+    failed = broken = 0
+    for e in hero_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"hero {e['id']}: not recorded (`hero --only {e['id']} --record`)", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            digest = hero_digest_of(e, out)
+        except (RuntimeError, OSError) as err:
+            print(f"hero {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        verdict = "same" if digest == kept else "CHANGED"
+        failed += verdict != "same"
+        print(f"hero {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = digest
+    if record and not broken:
+        write_hero_digests(digests)
+    return failed, broken
+
+
+def run_hero(rest):
+    """`hero` (E24 M6 T3b1): every recording of clients/map/hero/set.toml (or one) shown in the
+    original and drawn by ours; the boxes the same, the differing pixels inside the box against
+    the entry's `differing`; with `--record` ours' digests written (drawn.txt). With `--drawn`
+    ours alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_HERO
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = hero_drawn_digests()
+    failed = 0
+    for e in hero_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`hero --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict = "same" if hero_digest_of(e, out) == kept else "CHANGED"
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, box = hero_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            ours_box, facts = hero_ours(e, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        np.save(out / "cap.npy", cap)
+        x, y, w, h = box
+        differ = cap[y:y + h, x:x + w] != ours[y:y + h, x:x + w]
+        n = int(differ.sum())
+        same_box = ours_box == box
+        recorded = e.get("differing")
+        verdict = ("new" if recorded is None else
+                   "ok" if n == recorded and same_box else "CHANGED")
+        failed += verdict != "ok"
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({x + xs.min()}, {y + ys.min()}) to ({x + xs.max()}, {y + ys.max()})"
+        (out / "facts.txt").write_text("\n".join(facts) + "\n")
+        print(f"{e['id']}: {n} differing{where}, box {box}"
+              f"{'' if same_box else f' (ours {ours_box})'}: {verdict}", flush=True)
+        if record and same_box:
+            digests[e["id"]] = creature_digest(ours, [box])
+    if record:
+        write_hero_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -4872,6 +5082,8 @@ def main(args):
         return run_army(args[1:])
     if args[:1] == ["recruit"]:
         return run_recruit(args[1:])
+    if args[:1] == ["hero"]:
+        return run_hero(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

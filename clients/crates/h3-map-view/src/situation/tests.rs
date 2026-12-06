@@ -911,6 +911,39 @@ fn names_and_armies_in_the_map_and_the_engine_s_staging() {
         _ => None,
     });
     assert_eq!(only.unwrap().worn[17], None);
+    // E24 M6 T3b1: the secondary skills, the backpack alone and the tight formation in the map;
+    // none of them, the type's.
+    let (map, _) = build(
+        ", map_secondary = [[19, 3], [7, 1]], backpack = [7, 13], tight = true",
+        "",
+    )
+    .unwrap();
+    let hero = map
+        .objects
+        .iter()
+        .find_map(|o| match o {
+            MapObject::Hero(h) if h.tile == (4, 4) => Some(h),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(hero.skills.as_deref(), Some(&[(19, 3), (7, 1)][..]));
+    let artifacts = hero.artifacts.as_ref().unwrap();
+    assert_eq!(artifacts.backpack, [7, 13]);
+    assert!(artifacts.worn.iter().all(Option::is_none));
+    assert!(hero.tight_formation);
+    let (map, _) = build("", "").unwrap();
+    let plain = map
+        .objects
+        .iter()
+        .find_map(|o| match o {
+            MapObject::Hero(h) if h.tile == (4, 4) => Some(h),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(
+        (plain.skills.as_ref(), plain.tight_formation),
+        (None, false)
+    );
     for (hero, rest, error) in [
         (", worn = [[19, 7]]", "", "past 18 or given twice"),
         (", worn = [[2, 7], [2, 8]]", "", "past 18 or given twice"),

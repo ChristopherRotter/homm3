@@ -19,8 +19,8 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, clock, creature, finds, garrison, hover, levels, notice, panels, recruit, split,
-    status, town, turn,
+    army, asks, clock, creature, finds, garrison, hero, hover, levels, notice, panels, recruit,
+    split, status, town, turn,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -41,7 +41,7 @@ use crate::files;
 /// design §5.3); since E24 M4 T2d1 a mine's box when taken (`mine-event.0`, design §5.6); since
 /// E24 M6 T1b1 a creature's ability text (`creature-ability.13`, the creature dialog's,
 /// `docs/epics/E24-design-m6.md` §6.1).
-pub const FAMILIES: [&str; 29] = [
+pub const FAMILIES: [&str; 31] = [
     "hero",
     "town-name",
     "map-hint",
@@ -71,6 +71,8 @@ pub const FAMILIES: [&str; 29] = [
     "artifact-event",
     "mine-event",
     "creature-ability",
+    "hero-specialty",
+    "hero-screen",
 ];
 
 /// The committed key catalogue (`clients/text/keys.toml`).
@@ -174,6 +176,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(garrison::KEYS)
         .chain(army::KEYS)
         .chain(recruit::KEYS)
+        .chain(hero::KEYS)
     {
         let key = all
             .keys

@@ -425,6 +425,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A dialog's hover skips disabled items** (M6 T2a, the recruit dialog): the item the window manager reports under the mouse is the one that takes it, so the disabled Recruit shows no hint (the status line empty over it); use `Dialog::item_taking`, not `item_at`, for a hover's item where a button can be disabled. And a disabled scroll bar is drawn darkened (`dialog_item_darken`), a disabled button only by its frame 2.
 - **A situation's `resources` need a hero chosen back** (M6 T2a): the harness writes them before a selection that redraws the bar and refuses the turn start's own hero (`select = { hero }` of Red's one hero fails): select a town and `reselect` the hero. Since T2a `creature::begin` starts the engine at the difficulty whose human start the `resources` are (Normal's `[20, 10, 20, 10, 10, 10, 20000]`, Impossible's zeros), so a dialog that shows the treasury agrees; other values leave the engine at Normal.
 - **A hosted window reads the engine's projection, not the seat's fold** (M6 T2b): the fold of a seat's frames carries no window's facts (SRV-STUB-5: a hire's creatures and costs, a market's, a University's) and places no creatures joined (SRV-STUB-9), so a window hosted in play reads its decision through `Session::decision` and the hero's army through `Session::army` (the `Host` seam's G reads, `Host::decision` and `Host::army`; in-process `observe`); `Session::view` alone shows no hire open (`recruit_play::hire_view` sets its decision).
+- **A hero screen's situation gives the experience and the Catapult** (M6 T3b1): a new game draws
+  each hero's starting experience (the original's Orrin 46, the engine's 66) and the original
+  gives every hero the Catapult at position 16, a map's artifacts or not, while the engine gives
+  none (MCL-Q204): a situation for the hero screen gives `experience` and `worn = [[16, 3], …]`. A
+  `tight` hero is tight in the original only by the harness's write after the staging (the
+  original resets every placed hero to loose, ADV-QUIRK-8). Its heroes are numbered in the hero
+  list's order (`--hero`, the harness's `hero`): the types' order at a new game, not the file's.
 - **A situation with teams needs an enemy** (M6 T2b, `recruit-ally`): with `teams_in_map` the engine reads the teams from the map, and when every other player is the human's ally the engine ends the game by conquest at the first command's end (`LastTownLost`, `GameOver`), so no decision opens: give a third colour a hero of another team.
 - **Driving the window under Xvfb** (M2 T4b1): `xdotool click --window <id>` sends a synthetic
   event that SDL ignores; move the pointer with `mousemove --window` and click with a plain

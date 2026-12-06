@@ -752,6 +752,39 @@ class CreatureDialogs(unittest.TestCase):
             self.assertEqual(h3map.creature_drawn_digests(), kept)
 
 
+class HeroScreens(unittest.TestCase):
+    """E24 M6 T3b1: the hero screen's recordings, their entries checked and drawn.txt read back
+    as written."""
+
+    def entries(self, text):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):
+            (Path(tmp) / "set.toml").write_text(text)
+            return h3map.hero_entries()
+
+    def test_the_kept_set_reads(self):
+        entries = h3map.hero_entries()
+        ids = [e["id"] for e in entries]
+        self.assertIn("map", ids)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(e.get("differing") == 0 for e in entries))
+        self.assertEqual(set(h3map.hero_drawn_digests()), set(ids))
+
+    def test_an_entry_s_refusals(self):
+        base = 'id = "a"\nsituation = "s"\n'
+        self.assertEqual(self.entries(f'[[screen]]\n{base}open = "list"\n')[0]["open"], "list")
+        for rest, why in [("other = 1\n", "unknown"), ('open = "town"\n', "`open`")]:
+            with self.assertRaises(ValueError) as refused:
+                self.entries(f"[[screen]]\n{base}{rest}")
+            self.assertIn(why, str(refused.exception))
+
+    def test_the_digests_written_read_back(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):
+            self.assertEqual(h3map.hero_drawn_digests(), {})
+            kept = {"b": "00ff", "a": "abcd"}
+            h3map.write_hero_digests(kept)
+            self.assertEqual(h3map.hero_drawn_digests(), kept)
+
+
 class SplitDialogs(unittest.TestCase):
     """E24 M6 T1b2: the split dialog's recordings, their entries checked, the inputs' points for
     ours, the cursor's mask and drawn.txt read back as written."""

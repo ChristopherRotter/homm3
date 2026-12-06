@@ -211,7 +211,9 @@ today (`MCL-STUB-7`, narrowed per window).
   play and the War Machine Factory, **done** 2026-12-05 (twenty-one recordings more exact, the
   hire questions asked in play, MCL-Q203)); T3 the hero screen (cut at its start with the user: T3a
   the facts in the engine's view, whole, **done** 2026-12-06 (protocol v114: the looks as a public
-  table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn, T3c its actions); T4 the meeting and a garrison's exchange; T5
+  table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn (cut at its
+  start with the user: T3b1 the still, **done** 2026-12-06 (nine recordings exact; MCL-Q204, the
+  engine's heroes lack the Catapult), T3b2 the mouse), T3c its actions); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
