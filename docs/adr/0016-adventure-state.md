@@ -217,8 +217,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      TWN-OBL-001; design note `E09-design.md` Part J §143, §146, §148, §149): **the Grail's
      place** (its tile and level, or none; `StaticMap::grail`) is static: drawn once at the new
      game (ADR-0017 points 1 and 4) and written into the static map **before it is shared**,
-     never after; the import's Grail object is read into the setup (`AdventureSetup::grail`;
-     point 4). **The obelisks' numbering** is the static map's too: at the new game the
+     never after; the import's Grail object is read into the setup (`MapSetup::grail`, in
+     `AdventureSetup::map`; E09 T77b; point 4). **The obelisks' numbering** is the static map's too: at the new game the
      `Obelisk` objects by their entrance tile (level, then row, then column), the first
      `obelisks` (48) each its index, **the count n** the number numbered, never recounted.
      **Dynamic, in the adventure state hash, shared until written:** the Grail's **presence**
