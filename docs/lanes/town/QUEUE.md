@@ -65,6 +65,12 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane`; **for
+  your T77b**): `h3-map`'s static layer now skips the heroes, placeholders and boats through
+  `import::in_static_layer(class)`, which the new picture layer (`h3_map::pictures`) shares to
+  pair its objects with `MapSetup::objects`. When T77b reads the Grail (class 36) into
+  `AdventureSetup::grail` and out of the static objects, add 36 to that predicate rather than a
+  `continue` of its own, or `tests/pictures.rs` and `original_data`'s pairing check fail.
 - 2026-12-06 (the adventure lane, F5, `adventure/f5`, `cross-lane` with the user's consent (ADV-Q69); **for your review; nothing to act on**): `h3_adventure::AdventureEventKind::HeroStepped` gains `points` (the hero's points left after the step, to its owner alone) and `owner` (who is told them); a garrison exit's projection to a viewer it does not name carries none (`points: None`, `owner: Viewers::NONE`): one literal in your `town/rows/tests.rs` changed so. The game state hash v46 (a walk in progress among the decisions), the adventure replay format v36; your replays re-hashed with the rest.
 - 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
   `shared/ci-time`; **for your review, nothing to do**): three tests in `h3-game`'s town tests

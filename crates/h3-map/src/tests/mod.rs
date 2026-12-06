@@ -4,7 +4,8 @@
 //! what a viewer may learn there in `view.rs` (E08 T8b2b); the writer's reward objects and RoE
 //! maps read back and imported in `rewards.rs` (E08 T56); its sea objects in `sea.rs` (E08 T67);
 //! its teleporters in `teleporters.rs` (E08 T99a); its garrisons and bonus visitables in
-//! `garrisons_bonuses.rs` (E08 T109a); its creature banks in `banks.rs` (E08 T119).
+//! `garrisons_bonuses.rs` (E08 T109a); its creature banks in `banks.rs` (E08 T119); the picture layer in `pictures.rs` (E24 M8
+//! T2b1).
 
 mod banks;
 mod banks_map;
@@ -29,6 +30,7 @@ mod gates_map;
 mod goals_map;
 mod guild_map;
 mod import;
+mod pictures;
 mod play;
 mod prisons;
 mod rewards;
