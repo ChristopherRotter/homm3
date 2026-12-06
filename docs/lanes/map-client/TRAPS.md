@@ -144,6 +144,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   an OK box draws its default cursor. Draw none over a held box, or every frame of it differs.
   And `drawn_town_sequences(..., True)` piped into `head` dies of the closed pipe before it
   writes `timelines/drawn.txt`: send its output to a file.
+- **A visitor that walked in has had its visit** (E24 M7 T3a2, design-m7 §7.21): a situation's
+  hero with a `walk` onto a town's entrance takes the town's boxes (the Stables' mark, the building
+  visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
+  the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
+  an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts.
+- **The wire's `object_type` is the rules' id** (E24 M7 T3a2): an event's object type
+  (`TimedMarkChanged`, `NothingGained`) is the engine's `ObjectTypeId`, an index into the rules'
+  object types, never the map's class (the Stables' 94): take it from the rules
+  (`town::visit::stables`).
 - **A button held stops the map** (M3 T6b1, design §4.13): from the press to the release only the
   tick runs (the palettes step in memory, no redraw, no edge scroll, no hint); the release's
   millisecond redraws. A list's redraw (a choice, an arrow, Next Hero, a lift that centres, a walk

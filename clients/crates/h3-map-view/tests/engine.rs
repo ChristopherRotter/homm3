@@ -6636,6 +6636,29 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     };
     assert_eq!(*kept, Kept::default());
     assert!(town(None).is_empty());
+    // Since E24 M7 T3a2 a town entered with level-ups (the Academy's): its notice first, the
+    // levels kept for after it.
+    let leveled = visits::lay(
+        &[engine::Visit {
+            levels: vec![0],
+            ..visit(0, Vec::new())
+        }],
+        Some(&[]),
+        |v| Some(placed(v, 2, [98, 1], false)),
+        &tables.map.finds,
+        |_| String::new(),
+    );
+    let [
+        Laid {
+            told: Told::Notice(Notice::Town),
+            levels,
+            ..
+        },
+    ] = &leveled[..]
+    else {
+        panic!("the town's notice before its levels");
+    };
+    assert_eq!(levels, &[0]);
 }
 
 #[test]

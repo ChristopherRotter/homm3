@@ -877,10 +877,70 @@ moves, Space's second press).
   points, the Hall of Valhalla's 585 (0x5BDD03) and the Cage of Warlords' 586 (0x5BDDE4) not
   read yet (by the pattern the primary skills' 0x1F and 0x20); shown after the load's fade in
   (`town_screen_init`'s end, 0x5C65C5), the garrison hero's before the visitor's.
-- **Left** (T3a2, the user's cut at T3a's partial end): a hero's entry into a town (its find's notice in
+- **Left** (T3a2, the user's cut at T3a's partial end; built at T3a2, §7.21): a hero's entry into a town (its find's notice in
   `engine::visits`' `laid_live`, `Told::Notice(Notice::Town)`: the screen hosted at the walk's
   end with no `Open`, the visit's events' boxes); the boxes the opening's and the entry's events
   tell (the Vortex's GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586:
   `town_visit_buildings`' message boxes read, then recorded once each kind); play's frames
   compared with the original's recordings where the town and the inputs are the same (the
   opening, a switch, the closing).
+
+### 7.21 A hero's entry, the visit's boxes, play against the recordings (M7 T3a2, 2026-12-06)
+
+Taken whole by the user at its start (offered in two or three).
+
+- **Read** (`town_visit_buildings` 0x5BD8E0, confirmed): the Hall of Valhalla's GENRLTXT 585
+  (0x5BDD03) picture type 0x1F subtype 1, the Cage of Warlords' 586 (0x5BDDE4) 0x20 subtype 1;
+  every call style 1, x and y −1. The Mana Vortex's box goes to the town's owner when human here
+  (0x5BD95D), shown before the points are set; the Stables' (0x5BD9FD) and the buildings' to the
+  hero's owner (+0x22). `docs/exe/map.toml` held both since E09 T62.
+- **The boxes** (`h3_map_view::town::visit`: `Visited`, `boxes`, `stables`, `KEYS`): from the
+  engine's events of the visit, the garrison hero's then the visitor's (`played::heroes`), each
+  hero's Vortex (`SetSpellPoints`), Stables (`TimedMarkChanged` held of the engine's Stables
+  object type: the wire's `object_type` is the rules' id, `visit::stables`, never the map's 94;
+  told at the command's end, so the order is the branches', not the events'), building visited
+  once (`GainPrimary`: Attack 585, Defense 586, Spell Power 583, Knowledge 582, pictures 31 to 34
+  subtype 1; `GainExperience`: 584, picture 17 with the points). A hero's own boxes only (the
+  events go to its owner: *provisional*, the original's "human here").
+- **The model** (`Screen::visit`): the boxes queued; the first at the fade in's end (250), before
+  the first frame step; Enter's release closes each and shows the next at once (no procedure
+  between); after the last the cursor back, the hover again and the steps due at that millisecond
+  (two: the deadline at 150 moved to the release, then due again). `Picture::Of(kind, subtype)`
+  drawn by `finds::picture` (`pskill.def`'s frame and caption).
+- **A hero's entry** (`Found::town`, `TownOpened::Entered`): live, a walk's visit of a town of the
+  viewer's lays out the town screen's notice before its level-ups (`laid_live`); with a host that
+  takes the town screen the timeline asks it at the walk's end (`Loop::entered`, no box), and the
+  find's rest (its flag, marks, gain, level-ups, `found_end`) runs at the close
+  (`Loop::found_done` from `dialog_gone`); a run again from the close given at the start does the
+  same. The window sends no `Open`; the boxes come from the walk's events (`Session::last_events`,
+  `HotSeat::last_events`: the frames told since the viewer's last `GameAccepted`). The town screen
+  asked holds the map from the millisecond after its ask (`Loop::under_dialog`), as a run again's
+  close does: the entry asks it inside its walk's end, whose idle step in that millisecond runs
+  in both (play's `--check` found the window one map frame behind the headless loop).
+- **Played** (`map/games/town-visit.window.txt` on `visit-play`): a hero's walk into Coldpeak, the
+  town screen with its Wall of Knowledge box (no `Open`), Escape; Ashford's opening with its
+  visitor's Stables box, Exit; 77 of 77 frames read back exact, 79 of 79 changes the headless
+  loop's; T3a1's `town-list-three` still exact.
+- **Level-ups** (`MCL-STUB-201`): the Academy's at a hero's entry open on the map after the close
+  (the find's levels); an opening's take the engine's default at the close (`close_levels`). The
+  original shows the level-up dialog over the town screen after 584.
+- **Recorded** (`map/town/situations/<faction>-visit.toml`, six sequences `<faction>-visit`): a
+  hero of Red's on the town's entrance from the map's start (it has not visited: a visitor that
+  walked in during the staging took its boxes then) with its army in the map (`map_army`: both
+  games read it); Castle's also a garrison hero written (two Stables boxes, the garrison hero's
+  first). Every kind exact at once (580 to 586,
+  584 with 1 000 points); `visit` in `sequences.toml` gives ours the boxes (play takes the
+  events').
+- **Play against the recordings** (`h3-map-view town-frames <id> --engine`,
+  `h3map.played_town_sequences`): ours with play's facts (the situation begun by the engine,
+  Red's `Open` played, `town_play::Facts::of` on Red's view) and play's boxes (the `Open`'s
+  events), the recording's inputs, every frame against the recorded screen; the facts that differ
+  from the kept live part named. Found and fixed: the screen's display pieces and the halls'
+  companions (the town table's `display`, `companions`: the original's `town_screen_pieces` and
+  `hall_companions`, no engine record holds them) missing from play's `standing` and
+  `every_built` (the Castle's, Fortress's and Stronghold's display pieces, a Rampart's,
+  Necropolis' and Conflux's companions); the list's top at the opening (`played::top`: the place
+  less one within 0 and count − 3; play's was 0); the Pond's none (`[0, -1]`, play's `[0, 0]`).
+  Then every sequence whose facts the engine's map can hold is exact with play's facts (the
+  opening, the switches, the closing, the hovers, the boxes); those of `castle-heroes` cannot be
+  (its garrison hero and walked visitor are the harness's writes).

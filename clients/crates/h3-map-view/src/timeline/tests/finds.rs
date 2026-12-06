@@ -93,6 +93,7 @@ fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
         fight: None,
         walk: None,
         levels: Vec::new(),
+        town: None,
     }];
     (start, actions, ms, timeline)
 }
@@ -479,6 +480,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         },
         "find-artifact" => Found {
             marked: None,
@@ -499,6 +501,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         },
         _ => Found {
             marked: None,
@@ -542,6 +545,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         },
     };
     start.finds = vec![found];

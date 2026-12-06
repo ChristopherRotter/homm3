@@ -133,8 +133,9 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// T1c1 the army dialog's, [`army::KEYS`]; since E24 M7 T2c2a the town screen's boxes',
 /// [`town::growth::KEYS`], [`town::sequence::KEYS`]; since T2c2b the description box's and the
 /// dwelling's popup's, [`town::describe::KEYS`], [`town::dwelling::KEYS`]; since E24 M6 T2a the
-/// recruit dialog's, [`recruit::KEYS`]), each one it must hold, and its families' ([`FAMILIES`])
-/// over as many ids as `ids` gives each.
+/// recruit dialog's, [`recruit::KEYS`]; since E24 M7 T3a2 the visit's boxes',
+/// [`town::visit::KEYS`]), each one it must hold, and its families' ([`FAMILIES`]) over as many
+/// ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
     let file: KeysFile = toml::from_str(text).map_err(|e| e.to_string())?;
     // The other families' entries are the battle client's asset tables: none here.
@@ -173,6 +174,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::sequence::KEYS)
         .chain(town::describe::KEYS)
         .chain(town::dwelling::KEYS)
+        .chain(town::visit::KEYS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
         .chain(recruit::KEYS)
@@ -384,6 +386,7 @@ mod tests {
                 .chain(town::sequence::KEYS)
                 .chain(town::describe::KEYS)
                 .chain(town::dwelling::KEYS)
+                .chain(town::visit::KEYS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
                 .chain(recruit::KEYS)

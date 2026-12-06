@@ -3091,6 +3091,46 @@ def drawn_town_sequences(base, only, record):
     return failed, broken
 
 
+def played_town_sequences(base, only):
+    """Play's facts against the original's recordings (E24 M7 T3a2; the runbook's "The town
+    screen's sequences"): each sequence (`only` one, else every one) replayed by ours with play's
+    facts and the visit's boxes taken from an engine game of its situation (`h3-map-view
+    town-frames <id> --engine`: Red's `Open` played, the facts from Red's view after it as play
+    builds them, the boxes from the events Red was told), its inputs the recording's; each frame
+    against the recorded screen in effect then, as `drawn_town_sequences` compares ours. The
+    report names the facts of play's that are not the kept live part's. Returns the count not
+    exact."""
+    entries = tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]
+    failed = 0
+    for e in entries:
+        ident = e["id"]
+        if only is not None and ident != only:
+            continue
+        out = base / ident
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        try:
+            said = run(MAP_VIEW, "town-frames", ident, "--engine", "--out", out)
+        except (RuntimeError, OSError) as err:
+            print(f"town-frames {ident} --engine: the viewer failed ({last_lines(err)})",
+                  flush=True)
+            failed += 1
+            continue
+        timeline = (TOWN_TIMELINES / f"{ident}.txt").read_text().splitlines()
+        screens = [(int(p[0]), p[6]) for p in (line.split() for line in timeline)
+                   if len(p) == 7 and p[1] == "screen"]
+        frames = sorted((out / "ours").glob("t*.png"))
+        wrong = [int(f.stem[1:]) for f in frames
+                 if town_digest(h3cap.png565(f)) != town_screen_at(screens, int(f.stem[1:]))]
+        verdict = (f"{len(frames)} screens exact" if not wrong else
+                   f"{len(wrong)} of {len(frames)} screens not the original's: {wrong[:8]}")
+        failed += bool(wrong)
+        notes = said.strip().split("; ", 2)[2:] if isinstance(said, str) else []
+        print(f"town-frames {ident} --engine: {verdict}" + "".join(f"; {n}" for n in notes),
+              flush=True)
+    return failed
+
+
 # The town screen's sequences (E24 M7 T1b2a; docs/epics/E24-design-m7.md §7.13; the runbook's
 # "The town screen's sequences"): their list (`sequences.toml` beside the stills'), the timelines
 # and live parts kept, the captures' folder (local: the screens, never in git).
@@ -3103,8 +3143,10 @@ TOWN_INPUTS = ("pointer", "click", "press", "release", "rpress", "rrelease", "ke
 # The keys it may press (design §7.8: the town list's Up and Down, Space, Exit's Enter and
 # Escape), xdotool's names.
 TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
+# `visit` (E24 M7 T3a2): the visit's boxes ours shows at the opening (the recording's own come by
+# themselves: `town_visit_buildings` at `town_screen_init`'s end).
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music", "drawn"}
+                      "music", "drawn", "visit"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the

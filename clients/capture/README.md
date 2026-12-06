@@ -2126,6 +2126,19 @@ and with `map/town/timelines/drawn.txt` (`same`, `CHANGED`, `new`; `drawn --reco
 None, False)"` from `capture/`. A sequence not exact is ours to fix; capture it again (`town-frames
 --only <id>`) only to see the original's pixels (`out/town-frames/<id>/frames/t<ms>.npz`).
 
+Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
+the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
+`defense`, `power`, `knowledge`, `scholars` with its `points`; the recording's own come by
+themselves), and **play's facts are compared with the recordings**: `python3 -c "import h3map;
+h3map.played_town_sequences(h3map.CLIENTS / 'out/played/town-frames', None)"` (an id for `None`:
+that sequence alone; seconds, no Wine) replays each by ours with `--engine`
+(`h3-map-view town-frames <id> --engine --out <dir>`: the situation begun by the engine, Red's
+`Open` played, the facts from Red's view as play builds them and the boxes from its events, the
+recording's inputs) and compares every frame with the recorded screen; it names the facts of
+play's that are not the kept live part's (both written whole beside the frames,
+`facts-play-<place>.txt` and `facts-kept-<place>.txt`). A situation whose heroes the harness
+writes (`garrison_hero`, a walked visitor) has facts no engine's map holds.
+
 **The creature dialog** (E24 M6 T1b1 part two, `map-client-sub1`; `docs/epics/E24-design-m6.md`
 §6.1): from `clients/`, after `cargo build --release -p h3-map-client`,
 
