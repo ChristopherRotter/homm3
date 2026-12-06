@@ -1471,6 +1471,19 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         }],
     );
     assert_eq!(v.decision, Some(Decision::Meeting { heroes: [4, 5] }));
+    // F5 (v112): a walk in progress, its hero alone, closed after its last step or its stop.
+    fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
+    fold(&mut v, &[GameEvent::WalkOpened { player: 1, hero: 4 }]);
+    assert_eq!(v.decision, Some(Decision::Walk { hero: 4 }));
+    fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
+    assert_eq!(v.decision, None);
+    fold(
+        &mut v,
+        &[GameEvent::MeetingOpened {
+            player: 1,
+            heroes: [4, 5],
+        }],
+    );
     fold(
         &mut v,
         &[GameEvent::OfferAnswered {

@@ -17,7 +17,7 @@ use crate::command::{AdventureCommand, AdventureCommandError, AdventureEvent, Ad
 use crate::setup::{ObjectSetup, Pos, TileMask};
 use crate::testing::{
     FLYING, HOLE, PEASANT, ROCK, SEA, WATER_WALKING, WINDS, coasted, hero_at, hero_details,
-    hero_skills, lying, movement_rules_with, sea_skills, started, stream, world,
+    hero_skills, lying, movement_rules_with, sea_skills, started, stream, walks_as_it_moved, world,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -121,6 +121,11 @@ fn sail(
     if result.is_err() {
         assert!(events.is_empty(), "a rejected move emitted events");
         assert_eq!(*state, before, "a rejected move changed the state");
+    }
+    if let Ok(outcome) = &result {
+        let moved = (&*state, outcome, &events[..]);
+        let rules = (&rules.0, &rules.1, store);
+        walks_as_it_moved(&before, rules, (RED, HERO, Weekday::FIRST), path, moved);
     }
     assert!(state.check_boats(&rules.1));
     result.map(|outcome| (outcome, events))

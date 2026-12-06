@@ -4,6 +4,7 @@
 extern crate std;
 
 use std::string::ToString;
+use std::sync::Arc;
 use std::vec;
 use std::vec::Vec;
 
@@ -16,12 +17,14 @@ use h3_content::{
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::{HeroDetails, OfferLevels};
+use h3_kernel::hash::hash_of;
 use h3_kernel::{Rng, StreamId};
 
+use crate::command::{AdventureCommand, AdventureEvent, AdventureOutcome};
 use crate::ruleset::{
     AdventurePack, AdventureParamsDef, AdventureRuleset, BattleTerrainsDef, CalendarParams,
     MonsterParamsDef, ObjectKindDef, ObjectTypeDef, ObjectTypeId, Passage, PickupDef, RiverDef,
-    RoadDef, RoadId, StartingResourcesDef, TerrainMovementDef, TerrainWalkerDef, Visit,
+    RoadDef, RoadId, StartingResourcesDef, TerrainMovementDef, TerrainWalkerDef, Visit, Weekday,
 };
 use crate::setup::{
     AdventureSetup, BoatSetup, HeroSetup, MapSetup, MonsterSetup, ObjectSetup, Pos, TileMask,
@@ -38,6 +41,50 @@ pub(crate) fn draws() -> Rng {
 /// game passes the acting player's (ADR-0017 point 4, E08 T105a1).
 pub(crate) fn stream() -> Rng {
     Rng::for_stream(0, StreamId::player(0))
+}
+
+/// F5 (GAM-DEC-014, GAM-SYS-004): `path` of `player`'s `hero` walked from `before` instead of
+/// moved with the fresh [`stream`] on `weekday`: `Walk`, then each next step of its plan and its
+/// end, leaves the state, the events and the outcome that `MoveHero` left (`moved`); a held walk's
+/// plan is hashed. The move helpers call it after an accepted move, so every scenario they play
+/// checks the cut of `move_hero` into the plan, the step and the end.
+pub(crate) fn walks_as_it_moved(
+    before: &AdventureState,
+    (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+    (player, hero, weekday): (PlayerId, HeroId, Weekday),
+    path: &[Pos],
+    (after, outcome, events): (&AdventureState, &AdventureOutcome, &[AdventureEvent]),
+) {
+    let mut state = before.clone();
+    let (mut walked, mut draws) = (Vec::new(), stream());
+    let command = AdventureCommand::Walk {
+        hero,
+        path: path.to_vec(),
+    };
+    let turn = (player, weekday, &mut draws);
+    let first = state.apply(core, part, heroes, turn, &command, &mut walked);
+    let first = first.expect("a move's path walks");
+    let end = match first.walk.clone() {
+        None => first,
+        Some(walk) => {
+            let held = AdventureOutcome {
+                walk: Some(Arc::clone(&walk)),
+                ..AdventureOutcome::default()
+            };
+            assert_eq!(first, held);
+            assert!(walk.len() > 1 && !walk.is_empty() && walk.stands_after(0));
+            assert_eq!((walk.hero(), walk.path()), (hero, path));
+            let _ = hash_of(&*walk);
+            for step in 1..walk.len() {
+                state.walk_step((core, part, heroes), player, &walk, step, &mut walked);
+            }
+            let turn = (weekday, &mut draws);
+            state.walk_end((core, part, heroes), player, &walk, turn, &mut walked)
+        }
+    };
+    assert_eq!(&end, outcome);
+    assert_eq!(walked, events);
+    assert!(state == *after, "the walk left another state than the move");
 }
 
 pub(crate) fn key(text: &str) -> ContentKey {
@@ -482,6 +529,8 @@ pub(crate) fn movement_rules_with(
         "quirk.adventure.door_failure_charged",
         // F4 (ADV-QUIRK-71).
         "quirk.adventure.route_slips",
+        // F5 (ADV-QUIRK-72).
+        "quirk.adventure.stopped_flight_unguarded",
     ];
     let core = ContentPack {
         terrains: ["t:grass", "t:sand", "t:swamp", "t:sea", "t:rock"]

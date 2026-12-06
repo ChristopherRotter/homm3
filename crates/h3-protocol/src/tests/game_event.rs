@@ -1514,6 +1514,8 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: at,
         },
+        // F5 (v112).
+        GameEvent::WalkOpened { player: P0, hero },
         GameEvent::ChoiceOpened {
             player: P0,
             hero,
@@ -2281,8 +2283,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
-    // `PlayerHandedOver`).
-    assert_eq!(distinct.len(), 62, "{distinct:?}");
+    // `PlayerHandedOver`; F5: `WalkOpened`).
+    assert_eq!(distinct.len(), 63, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

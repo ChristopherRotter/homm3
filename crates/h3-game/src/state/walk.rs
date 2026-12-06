@@ -46,6 +46,16 @@ impl GameState {
         }
     }
 
+    /// Whether a walk is in progress (GAM-DEC-014): the game's end is not checked meanwhile
+    /// (`check_end`).
+    pub(super) fn walk_open(&self) -> bool {
+        self.decisions
+            .as_deref()
+            .unwrap_or_default()
+            .iter()
+            .any(|decision| matches!(decision, Decision::Walk { .. }))
+    }
+
     /// `SystemCommand::Step` (GAM-SYS-004): the next step of `player`'s walk in progress
     /// (`h3_adventure::AdventureState::walk_step`); after its last the decision closes, told to
     /// the owner (`DecisionClosed`), and the walk's end follows (`walk_end`: the visit, the guard,

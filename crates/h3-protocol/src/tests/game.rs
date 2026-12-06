@@ -1837,6 +1837,8 @@ fn every_decision() -> Vec<DecisionView> {
         all: Vec::new(),
         all_state: h3_game::HillFortState::NoUpgrade,
     }));
+    // F5 (v112): a walk in progress.
+    out.push(DecisionView::Walk { hero });
     out
 }
 

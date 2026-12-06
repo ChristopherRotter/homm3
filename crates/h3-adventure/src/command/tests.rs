@@ -20,7 +20,7 @@ use crate::setup::SetupError;
 use crate::state::AdventureState;
 use crate::testing::{
     CHART, FIRE, GNOLL, GUARD, MAX_STACK, OPEN_CHART, PEASANT, PIKEMAN, TOWER, WOLF, WOOD_PILE,
-    draws, hero_at, movement_rules, stream, world, world_state,
+    draws, hero_at, movement_rules, stream, walks_as_it_moved, world, world_state,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -42,6 +42,7 @@ fn move_hero(
         hero: HeroId::new(hero),
         path: path.to_vec(),
     };
+    let before = state.clone();
     let result = state.apply(
         &rules.0,
         &rules.1,
@@ -54,6 +55,12 @@ fn move_hero(
         result.is_ok() || events.is_empty(),
         "a rejected move emitted events"
     );
+    if let Ok(outcome) = &result {
+        // F5: the same path walked leaves the same.
+        let moved = (&*state, outcome, &events[..]);
+        let walked = (player, HeroId::new(hero), crate::Weekday::FIRST);
+        walks_as_it_moved(&before, (&rules.0, &rules.1, &[]), walked, path, moved);
+    }
     result.map(|_| events)
 }
 

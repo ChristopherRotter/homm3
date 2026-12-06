@@ -83,6 +83,8 @@ mod casts;
 /// towns' layer, drawn apart from [`plan`], and their cover test.
 mod services;
 mod trades;
+/// The walk streamed and stopped in the plans (F5): every move walked too, and stopped.
+mod walks;
 pub(super) use casts::{spell_plan, spell_steps};
 pub(super) use services::{boat_offsets as town_boat_offsets, service_plan};
 pub(super) use trades::{trade_plan, trade_steps};
