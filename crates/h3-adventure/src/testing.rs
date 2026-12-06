@@ -346,6 +346,7 @@ pub(crate) fn rules() -> (Ruleset, AdventureRuleset) {
             market: None,
             spells: None,
             start: None,
+            obelisks: None,
         }),
         starting_resources: starting_resources(),
         ..AdventurePack::new(manifest("t", &[]))
@@ -644,6 +645,7 @@ pub(crate) fn movement_rules_with(
             market: None,
             spells: None,
             start: None,
+            obelisks: None,
         }),
         starting_resources: starting_resources(),
         ..AdventurePack::new(manifest("t", &[]))
@@ -779,6 +781,7 @@ pub(crate) fn world(rows: &[&str], levels: u8, heroes: Vec<HeroSetup>) -> Advent
             tiles,
             objects,
             boats,
+            grail: None,
         },
         heroes,
         difficulty: 0,

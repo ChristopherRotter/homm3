@@ -117,7 +117,11 @@ pub use pictures::{Pictures, PicturesError, pictures};
 /// (`HeroDetailsSetup::look`: a placed hero's and a prisoner's own name, an empty one none, and
 /// portrait from its body; `GameSetup::hero_looks`: SoD's disposed heroes' by type, a portrait
 /// `0xFF` none).
-pub const MAP_IMPORT_VERSION: u32 = 33;
+/// v34 (E09 T77b, the town epic's design note §143, `cross-lane`): the Grail (class 36) no object
+/// but the setup's Grail (`MapSetup::grail`: its anchor and the low byte of its radius, the last
+/// in the file winning; one from subclass 1000 refused), the Obelisks (class 57) typed (the type
+/// `obelisk`, a subclass past 0 refused).
+pub const MAP_IMPORT_VERSION: u32 = 34;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

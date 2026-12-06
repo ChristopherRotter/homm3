@@ -453,6 +453,11 @@ pub enum ObjectKind {
     /// §2; the Market of Time, the original's class 50): a step onto its entrance ends the move
     /// there at the step's price, as every entrance's, and nothing happens: no mark, no event.
     Empty,
+    /// An Obelisk (TWN-OBL-001; E09 T77b, the town epic's design note §142, §146; the original's
+    /// class 57): entered (on neither of the original's class lists), owned by nobody, no
+    /// parameter (the cap is the parameters' `obelisks`). Its numbering and its visit, which
+    /// marks the visitor's team, come with E09 T80; until then it is typed and not visited.
+    Obelisk,
 }
 
 /// How long a hero holds a timed mark (E08 T115a; increment 12's design note §12.4): the
@@ -737,11 +742,14 @@ impl ObjectKind {
             // E08 T141a (increment 15's design note §1, §2).
             Self::Prison => Some(Effect::Prison),
             Self::Empty => Some(Effect::Empty),
+            // E09 T77b: the Obelisk is typed; its visit comes with E09 T80 (the town epic's
+            // design note §146).
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
-            | Self::RandomDwelling => None,
+            | Self::RandomDwelling
+            | Self::Obelisk => None,
         }
     }
 
@@ -1154,6 +1162,8 @@ pub enum ObjectKindDef {
     Prison,
     /// [`ObjectKind::Empty`] (E08 T141a): its type entered.
     Empty,
+    /// [`ObjectKind::Obelisk`] (E09 T77b): its type entered.
+    Obelisk,
 }
 
 /// An object type as a pack defines it.
@@ -1388,6 +1398,12 @@ pub(super) fn compile_object_types(
         if matches!(kind, ObjectKind::Empty) && def.visit != Visit::Enter {
             return Err(invalid("an empty object is not entered"));
         }
+        // An Obelisk is entered (class 57 is on neither of the original's lists; survey
+        // `E09-travel-grail.md` §4, the town epic's design note §146).
+        // rule: TWN-HBL-002
+        if matches!(kind, ObjectKind::Obelisk) && def.visit != Visit::Enter {
+            return Err(invalid("an obelisk is not entered"));
+        }
         tables.types.push(ObjectType {
             key: def.key.clone(),
             name: def.name.clone(),
@@ -1398,6 +1414,24 @@ pub(super) fn compile_object_types(
         });
     }
     Ok(())
+}
+
+/// Checks that an Obelisk has its cap (E09 T77b; TWN-OBL-001): a part with a type of kind
+/// [`ObjectKind::Obelisk`] needs the parameters' `obelisks`.
+pub(super) fn check_obelisks(
+    types: &[ObjectType],
+    cap: Option<u8>,
+) -> Result<(), AdventureCompileError> {
+    match types
+        .iter()
+        .find(|ty| matches!(ty.kind, ObjectKind::Obelisk))
+    {
+        Some(ty) if cap.is_none() => Err(AdventureCompileError::InvalidObjectType {
+            key: String::from(ty.key.as_str()),
+            reason: "an obelisk without the parameters' obelisks",
+        }),
+        _ => Ok(()),
+    }
 }
 
 /// Checks, once every pack is in, that each [`Pickup::OneOf`] names resource pickups only, that
@@ -2000,6 +2034,7 @@ fn compile_kind(
         ObjectKindDef::HillFort(def) => compile_hill_fort(def).map(ObjectKind::HillFort),
         ObjectKindDef::Prison => Ok(ObjectKind::Prison),
         ObjectKindDef::Empty => Ok(ObjectKind::Empty),
+        ObjectKindDef::Obelisk => Ok(ObjectKind::Obelisk),
         ObjectKindDef::WarMachineFactory(def) => {
             compile_factory(scope, def)?.map(ObjectKind::WarMachineFactory)
         }
@@ -2408,6 +2443,7 @@ impl CanonicalHash for ObjectType {
             }
             ObjectKind::Prison => h.write_u8(51),
             ObjectKind::Empty => h.write_u8(52),
+            ObjectKind::Obelisk => h.write_u8(53),
         }
     }
 }

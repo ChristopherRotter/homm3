@@ -72,6 +72,11 @@ sea_ground = [2, 3]
 # batch E9's E9-4 and E9-6 observed both; VCMI 1.7.5 initFogOfWar reveals radius 3 around each
 # owned object at the start.
 flag_radius = 3
+# TWN-OBL-001 (E09 T77b; the town epic's design note sections 142 and 146): a new game numbers at
+# most 48 Obelisks, by their entrance tiles, level, then row, then column (setup_obelisk_index
+# 0x4C19A7 stops counting at 48, the puzzle's pieces; survey E09-travel-grail.md section 4: no
+# shipped map has more than 25). Read by the numbering from E09 T80.
+obelisks = 48
 
 # GAM-BAT-001 (E08 T19a): where a battle on the map is fought, by the defender's tile, in the
 # original's order (survey E04c-battlefields.md section 4, code 0x4FCE20, installation.md
@@ -185,6 +190,10 @@ creatures = [30, 45, 50, 65, 70, 85, 90, 100, 100, 100]
 # boat with 64 in use (create_boat 0x4BB250, GENRLTXT 336).
 [params.spells]
 door_points = [300, 300, 300, 200]
+# TWN-TPT-001, TWN-TPT-003 (E09 T77b; the town epic's design note section 142): Town Portal requires
+# and costs 300 movement points at None to Advanced and 200 at Expert (hero_relocate_spell
+# 0x41D360; survey E09-travel-grail.md sections 2.1 and 2.3). Read by its cast from E09 T78.
+portal_points = [300, 300, 300, 200]
 target_range = [9, 8]
 boats_most = 64
 
@@ -2355,6 +2364,19 @@ visit = "enter"
 from_above = false
 war_machine_factory = { machines = ["ballista", "first_aid_tent", "ammo_cart"] }
 
+# TWN-OBL-001 (E09 T77b; the town epic's design note sections 142 and 146): the Obelisk (class 57),
+# entered (on neither object_classes_not_entered 0x63AA58 nor object_classes_from_above 0x63AB00),
+# owned by nobody; the cap is [params]' obelisks. Its numbering and its visit (visit_obelisk_case
+# 0x4A9872: the visitor's team's marks; survey E09-travel-grail.md section 4) come with E09 T80;
+# until then it is typed and not visited. Last among the base pack's types, so that the others
+# keep their handles.
+[[object_type]]
+id = "obelisk"
+name = "Obelisk"
+visit = "enter"
+from_above = false
+obelisk = {}
+
 # ADV-DWL-005 (E08 T93a, increment 10's design note section 2): what a random dwelling of level n
 # of the faction becomes. The original derives it (random_dwellings_resolve 0x502B60 steps 3 and
 # 4; survey E08-dwellings.md section 3.2): town_creatures 0x6747B4[faction x 14 + level], the
@@ -2434,9 +2456,10 @@ creatures = true
 
 # ADV-SPL-001 (E08 T142a; increment 15's design note section 3, survey E08-spells.md section 4.2):
 # the core spells that act on the adventure map, by the original's adventure_spell (0x41C490)
-# cases 0, 1, 6, 7 and 8. Visions, Disguise, View Earth and View Air (cases 2 to 5) wait for E12
-# (ADV-STUB-19), Town Portal (case 9) for E09 increment 7 (ADV-STUB-20): without an entry a spell
-# is not castable on the map.
+# cases 0, 1, 6, 7, 8 and, since E09 T77b, 9 (Town Portal, the town epic's design note section
+# 142: bound, its cast built by E09 T78, ADV-STUB-20, not castable until then). Visions,
+# Disguise, View Earth and View Air (cases 2 to 5) wait for E12 (ADV-STUB-19): without an entry
+# a spell is not castable on the map.
 [[spell]]
 spell = "summon_boat"
 effect = "summon_boat"
@@ -2456,3 +2479,7 @@ effect = "water_walk"
 [[spell]]
 spell = "dimension_door"
 effect = "dimension_door"
+
+[[spell]]
+spell = "town_portal"
+effect = "town_portal"

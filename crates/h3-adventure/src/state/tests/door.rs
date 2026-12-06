@@ -59,6 +59,7 @@ fn rules(faithful: bool) -> Rules {
         |part| {
             part.params.as_mut().unwrap().spells = Some(SpellParams {
                 door_points: [300, 300, 300, 200],
+                portal_points: [300, 300, 300, 200],
                 target_range: [9, 8],
                 boats_most: NonZeroU16::new(64).unwrap(),
             });
@@ -452,4 +453,39 @@ fn the_door_s_errors_explain_themselves() {
     for (error, text) in cases {
         assert_eq!(error.to_string(), text);
     }
+}
+
+// covers: ADV-SPL-001
+#[test]
+fn town_portal_is_refused_until_its_cast_is_built() {
+    // E09 T77b (the town epic's design note §142): the part binds Town Portal but answers no
+    // behaviour for its spell, so the game never hands one; handed one, the adventure refuses it
+    // (`NoPoints` stands in until E09 T78 builds its refusals, `ADV-STUB-20`), gives it no
+    // target, and its apply changes nothing.
+    let rules = rules(true);
+    let mut state = door_world(&rules);
+    let before = state.clone();
+    let portal = Cast {
+        spell: DOOR,
+        effect: AdventureSpell::TownPortal,
+        mastery: 3,
+        target: None,
+    };
+    assert_eq!(cast(&mut state, &rules, portal), Err(CastError::NoPoints));
+    let mut targets = Vec::new();
+    state.cast_targets((&rules.0, &rules.1), (RED, HERO), portal, |t| {
+        targets.push(t);
+    });
+    assert!(targets.is_empty());
+    let (store, mut draws, mut events) = (store(), Rng::from_seed(7), Vec::new());
+    let made = state.apply_cast(
+        (&rules.0, &rules.1, &store),
+        (RED, HERO),
+        portal,
+        &mut draws,
+        &mut events,
+    );
+    assert_eq!(made, Ok(()));
+    assert!(events.is_empty());
+    assert_eq!(state, before);
 }

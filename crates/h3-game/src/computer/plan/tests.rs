@@ -376,6 +376,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
     adventure.params.as_mut().unwrap().max_map_size = core::num::NonZeroU16::new(12).unwrap();
     adventure.params.as_mut().unwrap().spells = Some(SpellParams {
         door_points: [300, 300, 300, 200],
+        portal_points: [300, 300, 300, 200],
         target_range: [9, 8],
         boats_most: core::num::NonZeroU16::new(boats).unwrap(),
     });

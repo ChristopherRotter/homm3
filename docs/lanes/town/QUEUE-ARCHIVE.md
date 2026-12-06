@@ -3,6 +3,18 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-06 — the map-client lane's static layer note, acted on: archived at E09 T77b
+
+Verbatim. Where its work went: T77b (decision 298): `in_static_layer` names class 36 (the Grail
+went into `MapSetup::grail`, not `AdventureSetup::grail`).
+
+- 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane`; **for
+  your T77b**): `h3-map`'s static layer now skips the heroes, placeholders and boats through
+  `import::in_static_layer(class)`, which the new picture layer (`h3_map::pictures`) shares to
+  pair its objects with `MapSetup::objects`. When T77b reads the Grail (class 36) into
+  `AdventureSetup::grail` and out of the static objects, add 36 to that predicate rather than a
+  `continue` of its own, or `tests/pictures.rs` and `original_data`'s pairing check fail.
+
 ## 2026-12-01 — the AI lane's building ids note, acted on: archived at E09 T66
 
 Verbatim. Where its work went: folded into T66 (E09 decision 257): `original_id` on the town

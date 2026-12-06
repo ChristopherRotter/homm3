@@ -360,6 +360,8 @@ impl AdventureState {
     /// - **Dimension Door** (ADV-SPL-007, ADV-SPL-008): refused without movement points, with the
     ///   day's casts at the mastery's count, for a target outside the window, then for one not
     ///   free and (`ADV-QUIRK-55` off) one of the wrong kind ([`Self::check_door`]).
+    /// - **Town Portal** (bound since E09 T77b, built by E09 T78): refused ([`CastError::NoPoints`]
+    ///   stands in until its own refusals, `ADV-STUB-20`).
     ///
     /// # Errors
     ///
@@ -402,6 +404,11 @@ impl AdventureState {
             AdventureSpell::DimensionDoor => {
                 return self.check_door((core, part), (player, on), day.doors, cast);
             }
+            // The game never hands Town Portal before its cast is built (the part answers no
+            // behaviour for it); handed one, it is refused as without its points (E09 T78 builds
+            // its refusals, TWN-TPT-001).
+            // stub: ADV-STUB-20
+            AdventureSpell::TownPortal => return Err(CastError::NoPoints),
         };
         if core.quirks().is_enabled(SPELL_RECAST_REFUSED) {
             if level.is_some() || worn.is_some() {
@@ -458,6 +465,9 @@ impl AdventureState {
             }
             AdventureSpell::Fly => spells.fly = Some(cast.mastery),
             AdventureSpell::WaterWalk => spells.water_walk = Some(cast.mastery),
+            // [`Self::check_cast`] refuses Town Portal until E09 T78 builds its cast.
+            // stub: ADV-STUB-20
+            AdventureSpell::TownPortal => return Ok(()),
         }
         self.set_day_spells(hero, spells);
         Ok(())
