@@ -32,21 +32,21 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x4928eb9db9563847",
-    "0xd26d0daeef04d9d6",
-    "0x2b4ca35dddbde624",
-    "0x06b750c67943eec6",
-    "0x972184ea59edfb61",
-    "0x85e962dc7dfd0b05",
-    "0x01f170ac344f8a4a",
-    "0x89dc54dc16118628",
-    "0x1334db5f4beb6b31",
-    "0x1b3b838e5c6bb426",
-    "0x4303ba652df6091a",
-    "0xe38b9b0ee1f99c69",
-    "0xfac97c70dab71e68",
-    "0x03ccda678c4c4c0d",
-    "0x74f5aea6f7d7543f",
+    "0xcbff16e51381274e",
+    "0xe3a1bd17790b0a47",
+    "0x4a9c36abf107f023",
+    "0x3180ef59016ef761",
+    "0x4f1473503992b23e",
+    "0x99b7f471d5679c9e",
+    "0x21e3b9997aa89501",
+    "0xa26395a5416c90ef",
+    "0x59ac5b40e3ae9e76",
+    "0x234a549d90d0961d",
+    "0xce45998fc069b409",
+    "0xc276d8a35e7e6458",
+    "0x4dbec43e9182f955",
+    "0x70afdbb6c6ccaed0",
+    "0xa3d5f3a621ce2cb2",
 ]
 
 [replay]
@@ -76,18 +76,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 2
 
 [map]
 path = "fixtures/maps/e09-builds-36.h3m"
 hash = "0x36e954b6f38638d8"
-import_version = 32
+import_version = 33
 
 [result]
 day = 9
-final_hash = "0x5ba676776ff7f323"
+final_hash = "0xffd848db9ca5f8ee"
 
 [[players]]
 colour = 0

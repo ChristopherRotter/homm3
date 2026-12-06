@@ -28,18 +28,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-dwellings-36.h3m"
 hash = "0x50048c6e43246efb"
-import_version = 32
+import_version = 33
 
 [result]
 day = 1
-final_hash = "0xccc2d65b08bb10e8"
+final_hash = "0x83ffb3a7d578d52d"
 
 [[players]]
 colour = 0

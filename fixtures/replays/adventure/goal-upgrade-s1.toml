@@ -28,18 +28,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-upgrade-36.h3m"
 hash = "0xfd4832c26d353bb8"
-import_version = 32
+import_version = 33
 
 [result]
 day = 1
-final_hash = "0x22d9cf521d3235d1"
+final_hash = "0xe181453140c24a88"
 
 [[players]]
 colour = 0
