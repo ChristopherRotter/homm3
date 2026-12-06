@@ -50,6 +50,16 @@ point (4) (a loaded game's human flags, a seam) asked at the checkpoint. **Input
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
+  (E09 decision 300); **for your review, nothing to do**; the pull request opens with T78b):
+  Town Portal is cast (the town epic's design note §144 and its As built at T78a). In your crates:
+  `AdventureSpell::targets` and `untargeted` now mean "at some mastery", `targets_at(mastery)` the
+  cast's own (Town Portal's from Advanced, `PORTAL_CHOSEN_FROM`); `built` and
+  `AdventureRuleset::bound_spell` are gone; `CastError` gained `NoTown`, `Occupied`,
+  `NotDestination` (`NoPoints` is Town Portal's too); the new module `state/portal.rs`;
+  `GameState::check_cast`, `legal_casts` and `cast_targets` read `targets_at`; `cast` calls the
+  town lane's `town::travel::portal_arrival` after the spell points. The plans' oracles
+  (`play.rs`' `accepted_casts`, `accepted_targets`; `view.rs`' `targets_hidden`) know Town Portal.
 - 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent
   (E09 decisions 274, 298); **for your review, nothing to do**): your crates changed for
   increment 8's data (the town epic's design note §142, §143 As built). **Adventure part v29**:

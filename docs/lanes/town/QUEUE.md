@@ -10,16 +10,20 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T78** (queued; `cross-lane`): Town Portal (§144; TWN-TPT-001 to -003; `ADV-STUB-20` lifted):
-the refusals, the destination by mastery, the cost, the arrival with the learning and goal 10's
-moment; `legal_cast_targets`; the env's sixth cast code (§154). Since T77b (§142's As built) the
-part binds it (`AdventureSpell::TownPortal`, code 5, `[params.spells]`' `portal_points`) but it is
-not built: add it to `AdventureSpell::ALL` (the env's stride 5 → 6 follows, `h3-sim`'s
-`CAST_SPELLS`), drop `built` and `bound_spell` (or keep them for the next one), give it its
-targets by mastery (`targets` is per spell today), and replace `ADV-STUB-20`'s markers
-(`AdventureRuleset::adventure_spell`, the sources' filter, `state/spells.rs`' `NoPoints` stand-in
-and empty apply, `ALL`'s doc, `GameState::check_cast`) with its refusals (new `CastError`
-variants: the wire's `SpellReject`, the protocol bumped).
+**E09 T78b** (queued; `cross-lane`; decision 300: on the branch `town/e09-t78`, which T78a
+pushed without a pull request; **check it out, merge `master`, open the one pull request at the
+end**): the env's sixth cast code (§154; `ADV-STUB-20` lifted). Add `AdventureSpell::TownPortal`
+to `AdventureSpell::ALL` (`h3-sim`'s `CAST_SPELLS` 5 → 6: every entry from `TOWN_MARKET` on moves
+by 8), remove the stub's guards in `h3-sim`'s `cast_command_entry` and `targeted_casts`, give
+the entry its tile by the mastery: the destination's entrance in the tile head from Advanced
+(`legal_cast_targets`), 0 below (the listed cast without a target): `tileless` and the decode
+(`effect.targets()` at action.rs' decode and mask) read `targets_at` of the hero's mastery, or
+keep the entry tiled with a single 0 below Advanced; the action encoding 27 → 28 (`python/`'s
+constants and their test); `h3-sim`'s cast tests (`SPELLS` six keys, the codes). Then: the bench
+(`random-play-spells-36`, `legal-heroes-36`), the bots' reports if the env moved, the scoped verify
+with original data, the inbox notes (the AI lane: the env; T78a's notes to the adventure and server
+lanes are written), the HANDOFF, the pull request labelled `cross-lane`. T78a's hand-over:
+`E09-log.md` "T78a", §144's As built.
 
 **E09 T79** (queued; `cross-lane`): the Castle Gate (§145; TWN-CGT-001; `TWN-QUIRK-29`):
 `TownCommand::CastleGate`, its refusals, the arrival with the learning and the visit, the listing,

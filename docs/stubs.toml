@@ -71,8 +71,8 @@ epic   = "E12"
 
 [[stub]]
 id     = "ADV-STUB-20"
-where  = "crates/h3-adventure/src/ruleset.rs::AdventureRuleset::adventure_spell"
-reason = "Town Portal (the original's adventure_spell case 9) is bound by the adventure part since v29 (E09 T77b: `AdventureSpell::TownPortal`, its points in `[params.spells]`) but its behaviour is not built: it is outside `AdventureSpell::ALL` (the env's cast codes), `AdventureSpell::built` is false, `AdventureRuleset::adventure_spell` answers none for its spell (so `GameState::check_cast` refuses it as not cast on the map, `MapCastError::NotOnMap`, and no listing or source names it), and the adventure's own `check_cast` refuses one handed to it (`CastError::NoPoints` standing in). E09 T78 builds it (the town epic's design note section 144: the refusals, the destination by mastery, the cost, the arrival; the env's sixth cast code, section 154), counting and listing the towns of the hero's team (E10 T3a, E10-design.md section 7; survey E10-teams.md section 6: hero_relocate_spell 0x41D360's lists by `AdventureState::allied`, the Castle Gate the owner's own Inferno towns only)"
+where  = "crates/h3-adventure/src/ruleset/spells.rs::AdventureSpell::ALL"
+reason = "Town Portal (the original's adventure_spell case 9) is cast since E09 T78a (TWN-TPT-001 to -003: the refusals, the destination by mastery, the cost, the arrival; listed by `legal_commands` below Advanced and by `legal_cast_targets` from Advanced) but has no cast code in the env: it stays outside `AdventureSpell::ALL` (`h3-sim`'s `CAST_SPELLS`, five), and the env's entries pass it over (`h3-sim`'s `cast_command_entry` and `targeted_casts` keep the behaviours of `ALL`), so a random agent never casts it. E09 T78b gives it the env's sixth code (the town epic's design note section 154, E09 decision 300: `ALL` six, the stride 5 to 6, every entry from `TOWN_MARKET` on moved by 8, the action encoding v28, `python/`'s constants) on the same branch, `town/e09-t78`, before its one pull request"
 epic   = "E09"
 
 [[stub]]

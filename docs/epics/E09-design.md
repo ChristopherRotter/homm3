@@ -4854,6 +4854,22 @@ At Advanced and Expert the cast is targeted: its destinations are the per-hero q
 `legal_cast_targets`' (ADR-0017 point 8), in town order; below, `legal_casts` lists the untargeted
 cast. The computer's casts are its policy's (`AI-STUB-22`).
 
+**As built at T78a** (decision 300; `E09-log.md`): the adventure's half in `state/portal.rs`
+(`check_portal`, `portal_ready`, `portal_destination`, `portal_targets`, `town_portal`; the team's
+towns those with an entrance, `StaticMap::town_entrance`, owned by an `allied` player); the
+refusals `CastError::NoPoints` (reused: Dimension Door's GENRLTXT 126 too), `NoTown`, `InBoat`,
+then `NotDestination` (from Advanced, a target that is no team town's entrance) and `Occupied`
+(a hero on the destination's entrance, both masteries); the arrival the door's `arrival`. The part:
+`AdventureSpell::targets_at(mastery)` (Town Portal's from `PORTAL_CHOSEN_FROM`, 2), `targets` and
+`untargeted` "at some mastery", so Town Portal is in both of the casts' sources; `built` and
+`bound_spell` gone, `adventure_spell` answers it. The game: `check_cast` compares the target with
+`targets_at` at the mastery on the ground; `legal_casts` skips a spell whose mastery names a
+target, `cast_targets` one whose does not; after the spell points `town::travel::portal_arrival`
+(the guild's learning, `Moment::Entered`). The wire v115 (`SpellReject::NoTown`, `Occupied`,
+`NotDestination`). The env passes Town Portal over until T78b (`ADV-STUB-20`'s guard in
+`cast_command_entry` and `targeted_casts`). The plans' oracles probe it without a target and at
+every town's entrance; giving the plans' casters Town Portal is T84's (§156).
+
 ### 145. The Castle Gate (TWN-CGT-001; TD-41; `TWN-QUIRK-29`)
 
 `TownCommand::CastleGate { town, target }` (call 2), at any time of the actor's turn with no

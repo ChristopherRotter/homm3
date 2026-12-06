@@ -8,21 +8,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   design notes Parts A to I). **Increment 8** (travel and the Grail: Town Portal, the Castle Gate,
   the Obelisks with the puzzle map, the Grail's place, the dig, the Grail's building; `TWN-Q42`
   to `TWN-Q45`, decisions 270 to 291, design note Part J §141 to §160) in rounds, the map side
-  `cross-lane` with the user's consent per task. **T73** the survey, **T74** the design, **T75**
-  batch TWN-8 (survey §13.1: the Grail leaves the game with its defeated carrier, T-40 does not
-  arise; T-35 confirmed), **T76** `shared/` (the ADRs amended, the drafts gone; the glossary, the
-  security section; the core's `grail` flag, `Ruleset::grail_artifact`; `TWN-QUIRK-29`'s flag at
-  `QuirkFlag(83)`; the goldens re-hashed), **T77a** the town part v12 (TWN-HBL-002: the roles
-  `castle_gate`, `owner_morale`, `owner_luck`, decision 297; each `[[town]]`'s puzzle; the
-  parameters' puzzle, the view 592 × 544, 19 × 17 tiles), **T77b** the adventure part v29 (Town
-  Portal bound, not castable until T78, `ADV-STUB-20`; the kind `Obelisk`, the cap 48) and the
-  map import v34 (`MapSetup::grail`, class 57 typed; decisions 298, 299). **Next T78** (Town Portal;
-  `cross-lane`; its queue entry has T77b's hand-over); T81 has T77a's point on the half-shown
+  `cross-lane` with the user's consent per task. T73 to T77b done (the survey, the design, batch TWN-8,
+  `shared/`, the town part v12, the adventure part v29 and the map import v34; the epic's task
+  list), **T78a** Town Portal's
+  cast (TWN-TPT-001 to -003; protocol v115; the env passes it over, `ADV-STUB-20`; decision 300).
+  **Next T78b** (the env's sixth code) **on the same branch `town/e09-t78`**, which opens the one
+  `cross-lane` pull request at its end (its queue entry); T81 has T77a's point on the half-shown
   column. **Increment 9** (decision 272): the
   inbox's other town rules, refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8`
   (the battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T77b's #1490 (`town/e09-t77b`, `cross-lane`; its `shared/e09-t77b`,
-  #1488, merged): watch it until it merges.
+- **Open pull requests:** none. **The branch `town/e09-t78`** (T78a, pushed, no pull request by
+  the user's word, decision 300): T78b continues it, merges `master`, opens the pull request.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -32,11 +28,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v12**: T77a; the goldens' town hash
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v47** since
   E24 M6 T3a, replay format **v36** since F5, map import **v34** and adventure part **v29** since
-  T77b, adventure state hash **v32** since T68c), the env's action encoding (**v27** by T70) and
-  the protocol's (**v114**, E24 M6 T3a) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base `faithful`
+  T77b, adventure state hash **v32** since T68c), the env's action encoding (**v27** by T70; v28
+  at T78b) and the protocol's (**v114**, E24 M6 T3a; **v115** on `town/e09-t78`) are bumped
+  `cross-lane`. Shared: core ruleset hash **v55** (T76; base `faithful`
   0xd9bdf146153776a6), pack format **v54** (T76), the quirk registry's 84 positions
   (`TWN-QUIRK-29`'s flag at 83).
-- **Ids** (next): questions `TWN-Q49`; decisions 300; quirks `TWN-QUIRK-28` (`-28` to `-33`
+- **Ids** (next): questions `TWN-Q50`; decisions 301; quirks `TWN-QUIRK-28` (`-28` to `-33`
   planned for T-34 to T-39, entered by their build tasks; `-34` unused); stubs `TWN-STUB-25`
   (planned, registered by T80); experiment batch `TWN-9`; disputes `TD-49`; quirk candidates
   `T-42`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but TWN-GLD-007.
@@ -48,6 +45,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-06 — T78a: Town Portal's cast
+
+Baseline 9890e4c (#1490 merged before the start; the setup's light gates green). 57 files staged
+from the PC at the start. `TWN-Q49`: T78 split, one branch and one pull request at T78b's end
+(decision 300); `cross-lane` consented. Built: `state/portal.rs` (the refusals, the destination by
+mastery, the arrival), `targets_at`, the game's target test, listing and `town::travel` (the
+learning, goal 10), protocol v115, the env's guard, the plans' oracles; TWN-TPT-001 to -003.
+Bench and scoped verify: the log's T78a entry. Pushed `town/e09-t78`, no pull request.
 
 ### 2026-12-06 — T77b: the adventure part v29 and the map import v34
 
@@ -67,11 +73,3 @@ Read `puzzle_map_show` whole (the view's rectangle). Built: `h3-towns`' roles, `
 `Puzzle`, the checks, hash v12; the pack format; `h3-formats`' puzzle tables and `h3-harvest`'s
 pictures, gap-fill and output (`cross-lane`); `packs/base`, `packs/ab` harvested; the 169
 replays' town hash patched and verified.
-
-### 2026-12-06 — T76: `shared/`, increment 8's ADRs and the core's flags
-
-Baseline f23aec5 (#1471; the setup's baseline lost to a VM restart, CI's runs on `master` stand).
-17 files staged from the PC at the start. Decision 295 (T76 whole, the user; the seam offered).
-Built: the five ADRs from the drafts with TWN-8's verdicts (two sub-agents), the glossary, the
-security section, the `grail` flag (core hash v55, pack format v54), `TWN-QUIRK-29`'s flag; the
-goldens re-hashed. `master` merged once (F5 took position 82): the flag renumbered, regenerated.

@@ -8,6 +8,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
+  (E09 decision 300); **changed in your crate, nothing to build**; the pull request opens with
+  T78b): protocol **v115**: `SpellReject::NoTown`, `Occupied`, `NotDestination` (Town Portal's
+  refusals; `NoPoints` its points too), mapped in `map/game/command.rs`, the rejections' round
+  trip 190. Town Portal is a `cast` (no new command or event: its arrival is `HeroTeleported`, its
+  learning `HeroChanged`); from Advanced its target is the town's entrance.
 - 2026-12-06 (the map-client lane, E24 M8 T2b3a, `map-client/e24-m8-t2b3a`, `cross-lane` with
   the user's consent; **changed in your crates, nothing to build**): `GameSession::pictured` takes
   `Arc<MapPictures>` (the hot seat's host owns its session and cannot lend a borrow for the

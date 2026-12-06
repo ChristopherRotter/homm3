@@ -8938,3 +8938,58 @@ seam (the map side now, Town Portal's binding and points moved to T78) was not c
   engine line's adventure hash.
 - Versions: the adventure part v29, the map import v34; no other. Ids: decisions next 300,
   questions `TWN-Q49`.
+
+### T78a — Town Portal's cast: the refusals, the destination, the cost, the arrival (2026-12-06)
+
+Baseline 9890e4c (#1490, T77b, merged before the start; the setup's light gates and the
+original-data step green, the engine's code verified on `master` by CI). 57 files staged from the
+PC at the start. Decision 300 (`TWN-Q49`): T78 split into T78a (this) and T78b (the env's sixth
+code) on one branch, `town/e09-t78`, pushed without a pull request; T78b opens the one
+`cross-lane` pull request at its end.
+
+- **The part** (`ruleset/spells.rs`): `AdventureSpell::targets` and `untargeted` "at some
+  mastery" (Town Portal both), `targets_at(mastery)` (Town Portal's from `PORTAL_CHOSEN_FROM`, 2,
+  the original's 0x41D551; exported); `built` and `AdventureRuleset::bound_spell` gone,
+  `adventure_spell` answers every binding; the casts' sources `untargeted`, the targets' `targets`.
+  `ALL` stays five (`ADV-STUB-20`, narrowed to the env).
+- **The adventure** (`state/portal.rs`, a module of its own as the lane's trap asks):
+  `team_towns` (the towns with an entrance owned by an `allied` player, in town order),
+  `portal_ready` (`NoPoints` below `portal_points` at the mastery, `NoTown`, `InBoat`, in that
+  order), `portal_destination` (from Advanced the target among the team's entrances, else
+  `NotDestination`; below, `min_by_key((dx² + dy², TownId))`, the level ignored; `Occupied` for a
+  hero on the entrance), `portal_targets` (the free entrances in town order), `town_portal` (the
+  teleporter's `arrival`, then the points less `portal_points`, at least 0). `CastError` gained
+  `NoTown`, `Occupied`, `NotDestination`; `check_cast`, `apply_cast` and `cast_targets` dispatch
+  to it. The stand-in test in `tests/door.rs` gone.
+- **The game** (`state/cast.rs`): the target test by `targets_at(mastery)`; `legal_casts` skips a
+  spell whose mastery names a target, `cast_targets` one whose does not; after the spell points
+  `town::travel::portal_arrival` (new, the lane's path: the town at the hero's tile, its guild's
+  learning, `Moment::Entered`; one closure, no untaken region). `Moment::Entered`'s doc.
+- **The wire** (`h3-protocol`, `cross-lane`): `SpellReject::NoTown`, `Occupied`,
+  `NotDestination`; v115; the rejections' round trip 190.
+- **The env** (`h3-sim`, `cross-lane`): `cast_command_entry` and `targeted_casts` keep the
+  behaviours of `ALL` (`ADV-STUB-20`'s markers), so the env passes Town Portal over until T78b.
+- **The plans** (`h3-map`'s tests, `cross-lane`): `accepted_casts` probes every `untargeted`
+  spell; `accepted_targets` probes Town Portal at every town's entrance (any owner, any level) in
+  town order; `view.rs`' `targets_hidden` leaves Town Portal out (its targets are its team's
+  towns). The plans' casters do not know Town Portal yet (T84, §156); a hero may learn it from a
+  guild.
+- **The catalog**: TWN-TPT-001 to -003 (`verified`: the reading, TWN-8-3's rows, VCMI's and the
+  wiki's disputes not followed); GAM-SPL-001 and ADV-SPL-001 amended. The base pack's comment.
+- **Tests**: `h3-adventure` `state/tests/portal.rs` (the refusals in order and free; the nearest
+  town with the level ignored, a later town strictly nearer, a tie, an enemy's and a neutral town
+  passed over, an ally's chosen; occupied below Advanced, the hero in its own town; from Advanced
+  the targets in town order, the refusals, the hero's refusals emptying the list; the arrival with
+  the reveal, the visitor, the points at none, Advanced and Expert, at least 0; the errors' texts),
+  `ruleset/tests/spells.rs` (the five's targets at every mastery; Town Portal's); `h3-game`
+  `town/tests/travel.rs` (below Advanced listed without a target and the target refused, the
+  arrival's events in order, the learning, no visit; from Advanced the query, an occupied ally's
+  town, the garrison hero no obstacle and learning after the visitor; Expert's 200 points; the
+  transport goal met by the arrival and not without the artifact); `h3-protocol` the three
+  rejections; `h3-pack-adventure` the base binding cast.
+- **Measured** after the first build against `master`'s worktree (callgrind, Ir):
+  `random-play-spells-36` 6 038 843 826 → 6 040 215 616 (+0.02 %), `legal-heroes-36`
+  109 407 838 → 109 698 146 (+0.27 %; Town Portal in the casts' sources); both inside the gate,
+  no re-baseline.
+- Versions: the protocol v115; no other (the part's hash unchanged: the bindings and the
+  parameters are T77b's). Ids: decisions next 301, questions `TWN-Q50`.
