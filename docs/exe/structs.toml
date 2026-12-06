@@ -351,6 +351,7 @@ fields = [
   { offset = 0x14, name = "under_word", type = "u32", summary = "that object's word (the tile's +0x0 it covers), read with it (0x40FD52)", confidence = "read", refs = ["epics/E24-design.md §2.9"] },
   { offset = 0x18, name = "spell_points", type = "i16", summary = "spell points (mana); a Familiars' channel may raise it above the maximum", confidence = "read", refs = ["installation.md §7.21"] },
   { offset = 0x1A, name = "id", type = "i32", summary = "the hero's type (H3API's id): the victory condition's hero is tested against it (0x41E61D)", confidence = "read", refs = ["installation.md §7.55"] },
+  { offset = 0x1E, name = "map_identifier", type = "u32", summary = "the identifier a quest of type 3 names: quest_hero_resolve 0x56E6F0 seeks the hero records for it (0x56E77B); presumably the map's identifier of a placed hero, its writer not read", confidence = "inferred", refs = ["rules/surveys/E12-objects.md §1"] },
   { offset = 0x22, name = "owner", type = "i8", summary = "the owner's colour, -1 none (heroes not on the map); observed in the running game (h3mem.py), not read", confidence = "inferred", refs = ["epics/E17-design.md §6.3"] },
   { offset = 0x23, name = "name", type = "char[13]", summary = "the hero's name (an experiment map's custom name: D3a, Wood 1); observed in the running game (h3mem.py), not read", confidence = "inferred", refs = ["epics/E17-design.md §6.3"] },
   { offset = 0x30, name = "class", type = "i32", summary = "the hero's class, 0-17: the level-up reads its record (hero_classes_pointer 0x67DCEC)", confidence = "read", refs = ["rules/surveys/E08-progression.md §2.3"] },
@@ -1110,6 +1111,34 @@ refs = ["epics/E24-design.md §1.6"]
 h3api = "H3Palette565"
 fields = [
   { offset = 0x1C, name = "colours", type = "u16[256]", summary = "its 256 colours in 5-6-5, the entries palette16_rotate 0x522950 rotates", confidence = "read", refs = ["epics/E24-design.md §1.6"] },
+]
+
+[[struct]]
+name = "quest"
+size = 0x60
+summary = "A Seer's or a Quest Guard's quest (quest_create 0x573240 on quest_init 0x56CB80; the sizes by type: 1, 2, 8, 9 0x44, 3 0x4C, 4 and 5 0x50, 6 0x60, 7 0x5C); the fields from +0x40 on depend on the type (E12 T1)."
+refs = ["rules/surveys/E12-objects.md §1"]
+fields = [
+  { offset = 0x0, name = "vtable", type = "ptr", summary = "quest_vtables 0x64174C + 0x3C x the type (1 to 9)", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x4, name = "seer", type = "u8", summary = "1 a Seer's, 0 a Quest Guard's (quest_init's argument): chooses the texts' table", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x8, name = "proposal_text", type = "string", summary = "the map's text for a first visit (quest_base_map_load 0x56CE50); +0x18 the progress text, +0x28 the completion text", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x38, name = "text_variant", type = "i32", summary = "crt_rand() % 3 at creation (quest_text_variant_draw 0x56CBC1): which of the texts' records", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x3C, name = "deadline", type = "i32", summary = "-1 none; expired when below the absolute day (quest_deadline_passed 0x56CCB0)", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x40, name = "data", type = "i32", summary = "type 1 the level; 2 four i8 primary skills; 3 the hero's map identifier; 4 the monster's; 7 the seven resources (i32, to +0x5B); 8 the hero type; 9 the colour; types 5 and 6 a vector's head (begin +0x44, end +0x48)", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x44, name = "data_44", type = "i32", summary = "type 3 the hero's type found (quest_hero_resolve 0x56E6F0, -1 none); type 4 the monster's packed position (quest_monster_resolve 0x56EF20; x and y 10 bits, level 4 bits; all ones none); type 5 the artifact ids' begin; type 6 the counts' begin", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x48, name = "data_48", type = "i32", summary = "type 3 a bit per colour that beat the hero (quest_hero_defeated 0x56E550); type 4 the monster's creature (its name); types 5 and 6 the vector's end", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x4C, name = "data_4c", type = "i32", summary = "type 4 the colour that beat the monster first, -1 none (quest_monster_defeated 0x56ED40)", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x50, name = "creature_types", type = "vector", summary = "type 6 the creature types (u32), begin +0x54, end +0x58, matched by index with the counts at +0x40", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+]
+
+[[struct]]
+name = "quest_guard_record"
+size = 0x5
+summary = "A Quest Guard's record (game +0x1FBE4, 5 bytes each, by the tile's word; quest_guard_record_init 0x572B50, quest_guard_load 0x5734E0; E12 T1)."
+refs = ["rules/surveys/E12-objects.md §1"]
+fields = [
+  { offset = 0x0, name = "quest", type = "ptr", summary = "the quest, 0 none; cleared at completion (quest_guard_visit 0x572B60, the guard then off the map)", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
+  { offset = 0x4, name = "visited", type = "u8", summary = "a bit per colour, set by every visit but an expired quest's: the proposal's test and the log's (quest_log_open 0x52E430)", confidence = "read", refs = ["rules/surveys/E12-objects.md §1"] },
 ]
 
 [[struct]]
