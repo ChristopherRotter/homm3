@@ -24,6 +24,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use h3_content::RulesetSetup;
 use h3_contracts::PlayerId;
@@ -136,7 +137,7 @@ pub fn record_replay(
         replay.endless,
     )
     .map_err(|e| failed(&ReplayError::Setup(e)))?
-    .pictured(&pictures)
+    .pictured(Arc::new(pictures))
     .map_err(|e| failed(&e))?
     .launch(&mut out);
     let players = session.state().players();

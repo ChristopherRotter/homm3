@@ -926,7 +926,7 @@ impl<'r> HotSeat<'r> {
     /// engine's projection again ([`Told::Ended`]: E24 M5 T6a, *provisional*; both, a battle of
     /// two, E24 M5 T6c), since `BattleEnded` carries no hero's survivors and the fold keeps the
     /// armies as they were (SRV-STUB-9): the view left at the turn's end then starts the next turn
-    /// right.
+    /// right; its map's pictures the seat's as told (the projection has none: E24 M8 T2b3a).
     ///
     /// # Errors
     /// A frame is not a player of the game's; it does not fold.
@@ -935,10 +935,16 @@ impl<'r> HotSeat<'r> {
         for told in told {
             let (to, message) = match told {
                 Told::Frame(to, message) => (to, message),
-                Told::Ended(player, view) => {
+                Told::Ended(player, mut view) => {
                     if let Some(at) = ended.iter().position(|&p| p == player) {
                         ended.swap_remove(at);
-                        self.seats[player.index()].view = Some(view);
+                        // The pictures as the seat was told them (E24 M8 T2b3a): the engine's
+                        // projection has none, the frames of the same call brought its tiles.
+                        let seat = &mut self.seats[player.index()];
+                        if let Some(told) = seat.view.take() {
+                            view.adventure.pictures = told.adventure.pictures;
+                        }
+                        seat.view = Some(view);
                     }
                     continue;
                 }
@@ -1051,7 +1057,7 @@ pub(crate) mod tests {
     use h3_battle_client::battle::Remote;
     use h3_map_view::engine;
     use h3_protocol::wire::Command;
-    use h3_protocol::wire::game::{AdventureCommand, Pos as WirePos};
+    use h3_protocol::wire::game::{AdventureCommand, Pictures, Pos as WirePos, Tile};
 
     use h3_protocol::wire::game::EndReason;
 
@@ -1165,6 +1171,44 @@ pub(crate) mod tests {
         }
     }
 
+    /// Each seat's view's art as its frames told it (E24 M8 T2b3a, `h3_map_view::art::told`)
+    /// against the map file `map`'s: the tiles it shows told and the file's, the hidden ones
+    /// untold; every told object one of the file's at its anchor with that template, never an
+    /// event's or the Grail's; every told template used.
+    pub(crate) fn told_as_the_file(hot: &HotSeat<'_>, map: &std::path::Path) {
+        use h3_map_view::art::MapArt;
+        use h3_map_view::art::told::ToldArt;
+        let (_, raw) = crate::paint::read_map(map).unwrap();
+        let file = MapArt::from_raw(&raw).unwrap();
+        for seat in hot.seats() {
+            let view = &seat.view.as_ref().unwrap().adventure;
+            let at = format!("colour {}", seat.colour);
+            let told = ToldArt::of(view).unwrap();
+            assert_eq!((told.art.size, told.art.levels), (file.size, file.levels));
+            for (i, (tile, &is)) in told.art.tiles.iter().zip(&told.told).enumerate() {
+                assert_eq!(
+                    is,
+                    !matches!(view.tile(i), Some(Tile::Hidden {})),
+                    "{at}: {i}"
+                );
+                if is {
+                    assert_eq!(tile, &file.tiles[i], "{at}: tile {i}");
+                }
+            }
+            assert!(told.told.contains(&true), "{at}: no tile told");
+            let mut used = vec![false; told.art.templates.len()];
+            for object in &told.art.objects {
+                let template = &told.art.templates[object.template];
+                used[object.template] = true;
+                assert!(!matches!(template.class, 26 | 36), "{at}: {template:?}");
+                let found = (file.objects.iter())
+                    .any(|f| f.anchor == object.anchor && file.templates[f.template] == *template);
+                assert!(found, "{at}: {template:?} at {:?}", object.anchor);
+            }
+            assert!(used.iter().all(|&u| u), "{at}: a template no object uses");
+        }
+    }
+
     /// Each seat's folded view against the engine's `observe` for its player, and its record
     /// since the start, read from its kept frames, the session's (E24 M5 T8, F1, R1-5).
     fn views_are_the_engine_s(hot: &HotSeat<'_>, rules: &GameRuleset) {
@@ -1176,10 +1220,12 @@ pub(crate) mod tests {
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
             // An own hero's facts are `observe`'s alone (protocol v108, `MCL-STUB-100`): the
-            // fold keeps them as they were.
+            // fold keeps them as they were; the map's pictures the session's alone (E24 M8
+            // T2b3a; [`told_as_the_file`] checks them).
             let unfacted = |view: &GameObservation| {
                 let mut view = view.clone();
                 view.heroes.iter_mut().for_each(|hero| hero.facts = None);
+                view.adventure.pictures = Pictures::default();
                 view
             };
             assert_eq!(
@@ -1247,6 +1293,8 @@ pub(crate) mod tests {
         assert_eq!(hot.seat(PlayerId::new(2)), None);
         // No clock runs: none is told, none to read.
         assert_eq!((hot.deadline(), hot.seat(red).unwrap().clock), (None, None));
+        // E24 M8 T2b3a: each view's pictures as told, the file's.
+        told_as_the_file(&hot, &file.0);
     }
 
     #[test]
@@ -1329,6 +1377,8 @@ pub(crate) mod tests {
         assert_eq!(hot.saved(&game).unwrap(), loaded);
         let mut again = HotSeat::start(&loaded, &rules).unwrap();
         assert_eq!(again.state().state_hash(), hot.state().state_hash());
+        // E24 M8 T2b3a: a loaded game's views are told the pictures afresh.
+        told_as_the_file(&again, &file.0);
         assert_eq!(again.turn(), Some(blue));
         assert_eq!(again.seat(blue).unwrap().name.as_deref(), Some("Bo"));
         views_are_the_engine_s(&again, &rules);
@@ -1404,6 +1454,7 @@ pub(crate) mod tests {
         assert!(hot.play(red, walk(vec![far])).unwrap().is_some());
         assert_eq!(hot.seat(red).unwrap().view.as_ref(), Some(&view));
         views_are_the_engine_s(&hot, &rules);
+        told_as_the_file(&hot, &file.0);
         // Blue's turn: Red's hero has no moves now.
         assert_eq!(hot.end_turn().unwrap(), Some(blue));
         assert!(moves(&hot, red, ours).is_none());
@@ -1689,6 +1740,9 @@ pub(crate) mod tests {
         assert_eq!(hot.decision(red), None);
         views_are_the_engine_s(&hot, &rules);
         assert_eq!(hot.returned(), Some(red));
+        // E24 M8 T2b3a: the view after the battle (the engine's projection) keeps the pictures
+        // it was told.
+        told_as_the_file(&hot, &file.0);
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
         assert!(hot.serve(&mut seat).is_err());
         // Red's End Turn: Blue's computer turn ended at once, Red's day 2.
@@ -2105,6 +2159,7 @@ pub(crate) mod tests {
         assert!(seat.over());
         // The views after it are the engine's; one hero lost, gone from both views.
         views_are_the_engine_s(&hot, &rules);
+        told_as_the_file(&hot, &file.0);
         let shown = |p: PlayerId| {
             let view = hot.seat(p).unwrap().view.as_ref().unwrap();
             let ids: Vec<u16> = view.adventure.heroes.iter().map(|h| h.id).collect();
