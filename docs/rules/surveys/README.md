@@ -62,6 +62,12 @@ The skill, artifact and battle surveys were compiled by sub-agents and reviewed 
 |---|---|
 | [E10-teams.md](E10-teams.md) | increment 1 (E10 T1a, whole, decision 8; done 2026-11-27): the census of the 160 maps' teams, starts without a town and conditions; elimination (no hero and no town; the seven days, their count-down at each own turn's end and their boxes), a defeated player's leftovers (`player_defeated` read whole), when the game checks (the 37 calls, the turn points), the verdict (the viewing human's team, no human left), after the end; a removed player (the network's drop); what allies share (the fog, the marks, the ownables, the meeting's gifts, the towns, Town Portal, the views); the engine's 22 `allied` sites; VCMI 1.7.5 and the wiki, D-80 to D-84, A-55 to A-57, batch GAM-1's plan, the interfaces' sketch, the ids, T1b's nine questions |
 
+## E12 (E12 T1, 2026-12-06; adventure lane)
+
+| File | Contents |
+|---|---|
+| [E12-objects.md](E12-objects.md) | E12's one survey (T1, whole, decision 5: a sub-agent per family): §0 the refinement's census; §1 the quests (the record per object, the nine checks and three takes, the Seer's visit and reward, the deadline, the Quest Guard, the defeat records, the log, RoE's and AB's forms, the generated Seer); §2 the Eye and the Hut of the Magi, the Cover of Darkness, Visions, Disguise, View Earth and View Air (the views); §3 the Sign, the Sanctuary, every class of the shipped and generated maps (the scenery flag, the import's refusal); §4 the adventure inbox sorted (45 notes); §5 the four performance notes measured; §6 the synthesis (D-95 to D-97, A-68 to A-71, batch MOB-1's plan, T2's twenty questions, ADV-Q70); §7 the proposed cut |
+
 ## E16 (E16 M5 T15, 2026-11-13; server lane)
 
 The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's path); the clock is the host's policy, so it feeds no catalog rule.

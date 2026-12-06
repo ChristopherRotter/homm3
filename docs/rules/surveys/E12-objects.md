@@ -2,10 +2,10 @@
 
 E12's one survey (E12 decisions 1, 4, 5, 8): every family of the epic's scope, read from
 `Heroes3.exe` (the Complete edition, SHA-256 `aac39e8c…`) with `scripts/exe.py`, compared with the
-wiki and VCMI 1.7.5, with a census of the 160 shipped maps (`h3_map::read`; the 160th file of
-`maps.tar` is `Tutorial.tut`) and of the generated maps where a family has one. Each family was read
-by one narrow sub-agent (decision 5); the runner wrote the synthesis (§6) and the proposed cut (§7)
-for T2. Addresses and names: `docs/exe/map.toml`; record layouts: `docs/exe/structs.toml`. Ids:
+wiki and VCMI 1.7.5, with a census of the 160 files of the installation's `Maps` (`h3_map::read`;
+159 scenarios and `Tutorial.tut`) and of the generated maps where a family has one. Each family was
+read by one narrow sub-agent (decision 5); the runner wrote the synthesis (§6) and the proposed cut
+(§7) for T2. Addresses and names: `docs/exe/map.toml`; record layouts: `docs/exe/structs.toml`. Ids:
 disputes from D-95, quirk candidates from A-68, batch rows `MOB-<n>-<m>` (decision 9).
 
 ## 0. The refinement's census (2026-12-05, `master` 9501ed8)
@@ -945,4 +945,129 @@ Claim: `h3_map`'s binary the coverage job's largest, 1 168.8 to 1 284.3 s of its
 
 ## 6. Synthesis
 
+Written by the runner from §1 to §5 (each family's "For the cut"); the questions are ADV-Q70
+(`docs/OPEN-QUESTIONS.md`), asked at T2.
+
+### 6.1 In short
+
+- **The quests (§1)** are per object, not per player: any player's hero that meets the mission at
+  a visit completes it for everyone, the price taken before the reward (a reward the hero cannot
+  take is lost). The deadline makes a Seer empty and a Quest Guard a wall (none shipped). Defeat
+  missions record the colour that beat the named monster or hero in a battle with a human side.
+  The reward is E08's one-part reward record, with its limits. About 8 tasks.
+- **The information objects and spells (§2):** the Hut of the Magi shows every Eye on the map
+  (radius 10, the visitor's team, every visit); the Eye itself only talks; the Cover of Darkness
+  hides radius 20 from every other team at every visit, the owned objects re-revealing (the
+  Necropolis building's rule, built). Visions and Disguise are day levels that change what the
+  popups and the hero quick view show; View Earth and View Air are a one-shot world view that
+  changes no explored tile. Mostly projection rules: every one is a `docs/06-security.md` view.
+  About 7 tasks, the hero quick view's level 1 (needed by Disguise) among them.
+- **The Sign, the Sanctuary, every class (§3):** both objects are entered and only talk; the
+  Sanctuary's protection is the passage's (another owner's hero never reaches a hero standing
+  on it, allies included). Exactly the nine classes of §0 are untyped (none missed); refusing
+  unknown classes refuses no shipped map; the scenery rule is the original's decoration flag
+  (114 to 161, 165 to 211); CT-60 is mis-described (kept as a blocker, not dropped); WoG's
+  class-63 objects would import as Pyramids today (E35's). About 3 tasks.
+- **The inbox (§4):** 45 notes: 8 for E12, 20 behind three user decisions, 3 to their owners, 10
+  to the archive, 4 performance notes (§5). With the recommended answers the queue drops to
+  about 5 KB.
+- **The performance notes (§5):** three closed with their numbers (the gates' pairing, a
+  crafted map's cost; the month's walk, little to gain; `h3_map`'s CI time, gone from the
+  coverage job since #1430); one to fix, the lifted reach (now 2.55 times a walker's query): the
+  landing's day points once a query (−7 % on `reach-sea-xl-144`, beside any reach task) and a
+  tuning task on the layered search (estimated −15 to −20 %).
+
+### 6.2 Disputes, quirk candidates and batch MOB-1
+
+| Id | Point | Sources | Recommended | Row |
+|---|---|---|---|---|
+| D-95 | an artifact mission met by a part inside an assembled combination | reading: not seen, not taken; VCMI: counted and disassembled; wiki silent | the reading | MOB-1-1 |
+| A-68 | a creatures mission takes the hero's last stack | reading; VCMI calls it an original bug | `exploit-fix`, VCMI's keep-one rule (the engine never leaves a hero armyless) | MOB-1-2 (the armyless hero after) |
+| A-69 | a battle with no human side records no defeat | reading; HotA fixed it; VCMI records | `fix-optional`, faithful on | — |
+| D-96 | the Eye of the Magi entered, not visited from beside | reading (the class table); VCMI from beside | the reading | MOB-1-3 |
+| D-97 | Disguise shown to the owner's allies too | reading (no viewer test); VCMI, wiki: enemies only | the reading | MOB-1-4 |
+| A-70 | Visions' monster answer ignores Easy's Diplomacy +1 that the visit gives | reading | `fix-optional`, faithful on | MOB-1-5 |
+| A-71 | Disguise's best-type loop does not skip an empty slot | reading; never changes the result | `preserve`, no flag | — |
+
+**Batch MOB-1** (decision 6: only the disputes): rows 1 to 5 above, on the capture harness
+(`docs/experiments/README.md`), with the harness check's growth the client lane offered (§4 #36:
+offers, a guarded pile, the underground) if a row needs it. Each row decides its increment's
+rule: rows 1, 2 the quests', 3 to 5 the information objects'.
+
+### 6.3 What the build touches
+
+- **ADRs:** ADR-0015 point 4 (the import: refusals, each increment's map import version);
+  ADR-0016 points 1 (per-object state: the quests, the colours' bits, the defeat records), 4
+  (the new kinds: entered, from beside, a guard until removed, a Hut's map-wide target; a class
+  without a type only as scenery), 5 (a visit that hides), 6 (the quest log, the views, the
+  one-shot world view); ADR-0017 points 2 (viewers), 6 (the quest's question and the army
+  dialog as pending decisions), 10 (the take and reward by outcome), 11 (the battle's result
+  feeds the defeat records); ADR-0013 (the day's spell levels); ADR-0029 (the generated
+  Sanctuaries and Seer's Huts no longer blockers).
+- **Stubs lifted:** `ADV-STUB-19`; `AI-STUB-10`, `-20` (the Seer's Hut, the Hut of the Magi),
+  `-23` (the Sanctuary, the Quest Guard), `cross-lane` (decision 7); `TWN-STUB-13` with the town
+  lane. New: one for the Obelisk and the Grail as listed blockers (E09 increment 8), unless it
+  merges first. `AI-STUB-24` and `-25` still name the closed E08 (§4 Q2).
+- **Security** (`docs/06-security.md`, the adventure map): the quest log and the visit's texts
+  the visitor's owner's; the Hut's and the Cover's disks into and out of a team's explored layer;
+  Visions' and Disguise's changes to what each viewer sees of another's heroes, monsters, towns
+  and garrisons; the world view's one-shot facts; the Sanctuary's refusal telling nothing new.
+- **Other lanes:** the town (the Visions data to the core, a town part version; `TWN-STUB-13`;
+  57 and 36's refusal; the coverage regions in its two modules), the ai (three stubs, §4 Q2's
+  rows), the map client (§4 Q3's facts; the Seer's and Sign's texts, the quest log, the quick
+  view), the server (each increment's protocol version for the new commands and events).
+
+### 6.4 The questions for T2 (ADV-Q70)
+
+The cut itself (§7), then the families' (each with the recommended answer first):
+
+1. The cut: the order and sizes of §7 (recommended), or the quests first.
+2. Batch MOB-1: beside the build, the engine on the recommended side meanwhile (recommended), or
+   before the increments that need it.
+3. §1.6 Q1, A-68: VCMI's keep-one rule always (`exploit-fix`); the original's; `fix-optional`.
+4. §1.6 Q2, D-95: the part must be loose; VCMI's disassembly.
+5. §1.6 Q3, A-69: `fix-optional`, faithful on; always fixed.
+6. §2.6 Q1, D-96: the Eye entered; VCMI's from beside.
+7. §2.6 Q2, D-97: Disguise to allies too; enemies only.
+8. §2.6 Q3, A-70: `fix-optional`, faithful on; always the visit's answer.
+9. §2.6 Q4, Visions' monster view: any own hero in reach; a selected hero in the state.
+10. §2.6 Q5, View Earth and Air: a one-shot event; a memory until the new day.
+11. §2.6 Q6, Visions' data: moved to the core with the town lane; read from the town part.
+12. §2.6 Q7, the hero quick view's level 1: in E12 with Disguise; later.
+13. §3.6 Q1, an ally on a Sanctuary: the owner test (not met); the team test.
+14. §3.6 Q2, the Obelisk and the Grail: listed blockers with a stub to E09; the refusal after E09
+    increment 8.
+15. §3.6 Q3, the scenery list: adventure part data from 0x63A854; a constant in the import.
+16. §3.6 Q4, unknown subclasses: classes now, pairs with E18's per-format lists; pairs now too.
+17. §4.1 Q1, MCL-Q203: the engine's rule and a ledger row; the original's refusal; under
+    `faithful` only.
+18. §4.1 Q2, the original computer's own map rules: one E12 increment, computer-only and
+    faithful; row by row at T2, built elsewhere; none.
+19. §4.1 Q3, the map client's facts: built by the map-client lane `cross-lane` when it needs them;
+    one E12 increment; kept here.
+20. §5.5 #41: (a) beside increment 1's reach task and (b) a tuning task at the end (recommended);
+    (b) closed with its numbers.
+
+Left to the increments' checkpoints, not T2: §4 #27 (4), humans changed after a load (a seam);
+which of §1.6's import refusals are refused or kept impossible (ADV-QST-012, with §4 #23's two
+loader crashes).
+
 ## 7. The proposed cut
+
+Four increments, each as E08's and E10's (decision 6: drafts and a design note, the user's
+acceptance, the build in rounds, an audit), the smallest first so the import's class rule, which
+every later increment extends, lands before the large families; sizes in E08-style tasks.
+
+| Increment | Scope | Tasks | Lifts | MOB-1 |
+|---|---|---|---|---|
+| 1. The class rule, the Sign and the Sanctuary | §3 (ADV-OBJ-009 to -012); §5 #41 (a) in the Sanctuary's passage task; §4's small fixes: #7 (the coverage regions, the town's two modules `cross-lane`), the ledger task (#11, #15, #32, MCL-Q203's row) | 5 | `AI-STUB-23` (Sanctuary) | — |
+| 2. The quests | §1 (ADV-QST-001 to -013, with #23's two loader crashes) | 8 | `AI-STUB-20` (Seer), `-23` (Quest Guard) | rows 1, 2 |
+| 3. The information objects and the four spells | §2 (ADV-INF-001 to -013), §4 #39 (Visions' data) | 7 | `ADV-STUB-19`, `AI-STUB-10`, `-20` (Hut), `TWN-STUB-13` | rows 3 to 5 |
+| 4. The computer's map rules and the close | §4 Q2's rows (if (a); rows 5 and 7 the town lane's), §5 #41 (b), the audit of E12's exit criteria | 6 | `AI-STUB-5`, `-24`, `-25`, `-39` (by Q2) | — |
+
+About 26 tasks. **Alternatives:** the quests first (the most objects: 265 Seer's Huts on 66 maps, 114 Quest
+Guards on 31, and every generated map's Seers), then increment 1's scope; or the information objects before the quests
+(ADV-STUB-19 has waited since E08). **Exit:** increment 3 or 4 meets exit criterion 1
+(`original_data`'s census shows no untyped class outside scenery but the listed 57 and 36, or none
+once E09 increment 8 merged). Each increment's design note goes to `E12-design.md`, its records to
+`E12-log.md`, its checkpoint question from ADV-Q71.
