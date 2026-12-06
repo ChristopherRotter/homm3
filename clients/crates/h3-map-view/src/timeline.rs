@@ -4979,14 +4979,13 @@ impl Loop {
     /// kind asked back to 0 after it (`status_window_set_kind` 0, −1) and the minimap; the caller
     /// draws the lists and the view.
     fn town_after(&mut self, t: u32, after: &TownAfter) {
-        for &id in &after.gone {
-            let Some(index) = self.standing_hero(id) else {
-                continue;
-            };
+        let gone: Vec<usize> = after
+            .gone
+            .iter()
+            .filter_map(|&id| self.standing_hero(id))
+            .collect();
+        for &index in &gone {
             self.left.push(index);
-            if let Some(hover) = &mut self.hover {
-                Arc::make_mut(hover).leave(index);
-            }
             if self.index == Some(index) {
                 self.hero = None;
                 self.index = None;
@@ -5036,8 +5035,14 @@ impl Loop {
                 .and_then(|index| indexes.iter().position(|&(_, i)| i == Some(index)))
                 .map_or(Selected::None, Selected::Hero);
         }
+        // The mouse-over's: the heroes gone off the map, the list's hints (none without its facts,
+        // which find no hero gone).
         if let Some(hover) = &mut self.hover {
-            Arc::make_mut(hover).relist(&indexes);
+            let hover = Arc::make_mut(hover);
+            for &index in &gone {
+                hover.leave(index);
+            }
+            hover.relist(&indexes);
         }
         for (chosen, status) in self.chosen.towns.iter_mut().zip(&after.towns) {
             if let (Some(chosen), Some(status)) = (chosen, status) {
