@@ -4,18 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (F1 to F4 done 2026-12-05: the play property's model; the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26; the route, MCL-Q88; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9): F5 first, then E12's T1 and T2 below (its decision 2). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**F5 — MCL-Q87: the walk as one command, streamed and cancellable.** **Scope:** the user's
-direction (MCL-Q87 (b)): a walk stays one command carrying a tick rate (the hero's walking
-speed); its steps are applied as they come due and streamed to the client (each step's points and
-reveal: MCL-Q39 (a), the inbox's note of 2026-11-19), and the player may cancel the remaining
-steps at any time. A design task first: where the walk in progress and the cancel live in the
-state and the replay (a replay the same game), the steps' order against the walk's finds, guards
-and battles, a headless game (the sim, the bots) keeping today's whole walk at once; with the
-server lane's streaming. An ADR-0017 amendment drafted, the user's checkpoint before the build;
-then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02 (MCL-Q87), in
-`QUEUE-ARCHIVE.md`. **Depends on:** nothing (F4 done: the route's mode 0 of the search). **Status:** in progress (2026-12-06): designed and accepted (ADV-Q69, `adr-drafts/0017-f5-walk.md`: a pending decision stepped by the host, `Walk` beside `MoveHero`, A-67 a quirk flag `ADV-QUIRK-72`); the build one task, on `adventure/f5` with the flag's `shared/f5-stop-flag` first.
+**E10 is done** (2026-12-05, T17: increments 1 to 3 closed; `docs/epics/E10-game-orchestration.md`, its decisions 8 to 64 and task lists in `E10-archive.md`, the records in `E10-log.md`, the design notes `E10-design.md` §1 to §54). **E08 is done** (2026-11-27, T145; `E08-log.md`, the chronicle of its rounds in `QUEUE-ARCHIVE.md`). **Next, the inbox's fixes** (the user at T17's start, E10 decision 64): F1 to F5 in order, each cut with the user at its start (all done: F1 to F4 2026-12-05, the play property's model, the view and reach properties' seeds fixed before, by E09 T68c and on 2026-11-26, the route, MCL-Q88; F5 2026-12-06, the walk streamed and stopped, MCL-Q87, ADV-Q69; `QUEUE-ARCHIVE.md`); **E12 refined** (2026-12-05, ADV-Q68: `docs/epics/E12-map-objects.md`, decisions 1 to 9): its T1 and T2 below (its decision 2: after F5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T1 — the survey of every family, whole** (E12 decisions 1, 4, 5, 8). **Scope:** one survey,
 `docs/rules/surveys/E12-objects.md` (§0 the refinement's census, in the epic file), of every family
@@ -33,8 +22,8 @@ the stubs lifted (`AI-STUB-10`, `-20`, `-23`: `cross-lane`, decision 7), the que
 cut; then a proposed cut into increments (order, sizes, the batches only the disputes need:
 decision 6). **How:** not cut into tasks (decision 5): each family to one narrow sub-agent with a
 concise brief (its addresses, its files, the questions) that writes its section and answers in a
-short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done.
-**Status:** ready after F5.
+short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done
+(2026-12-06). **Status:** ready.
 
 **E12 T2 — the cut** (E12 decision 4). **Scope:** the survey's questions asked with the user
 (`AskUserQuestion`), the increments, their order and their batches decided (E12 decisions from

@@ -128,7 +128,7 @@ impl Met {
     /// The meeting again, an object's effect read from its type in `part` (none if the part has
     /// no visit for it: never for a plan's own part).
     fn meets(self, part: &AdventureRuleset) -> Option<Meets<'_>> {
-        Some(match self {
+        match self {
             Self::Object {
                 object,
                 object_type,
@@ -136,19 +136,24 @@ impl Met {
                 mode,
                 pass,
                 from_above,
-            } => Meets::Object(StepVisit {
-                object,
-                object_type,
-                tile,
-                mode,
-                pass,
-                from_above,
-                effect: part.object_type(object_type)?.kind.effect()?,
-            }),
-            Self::Hero(index) => Meets::Hero(index),
-            Self::Board(boat) => Meets::Board(boat),
-            Self::Land(boat) => Meets::Land(boat),
-        })
+            } => part
+                .object_type(object_type)
+                .and_then(|ty| ty.kind.effect())
+                .map(|effect| {
+                    Meets::Object(StepVisit {
+                        object,
+                        object_type,
+                        tile,
+                        mode,
+                        pass,
+                        from_above,
+                        effect,
+                    })
+                }),
+            Self::Hero(index) => Some(Meets::Hero(index)),
+            Self::Board(boat) => Some(Meets::Board(boat)),
+            Self::Land(boat) => Some(Meets::Land(boat)),
+        }
     }
 
     /// Its tag and fields into the hash.

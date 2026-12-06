@@ -11,7 +11,9 @@ use h3_heroes::HeroDetails;
 
 use super::*;
 use crate::command::{AdventureCommand, AdventureCommandError, AdventureEvent, AdventureEventKind};
-use crate::testing::{FLYING, PEASANT, hero_at, hero_details, hero_rules, started, stream, world};
+use crate::testing::{
+    FLYING, PEASANT, hero_at, hero_details, hero_rules, started, stream, walks_as_it_moved, world,
+};
 
 const RED: PlayerId = PlayerId::new(0);
 const HERO: HeroId = HeroId::new(1);
@@ -296,4 +298,54 @@ fn a_stopped_walk_visits_nothing() {
         }
     );
     assert!(state.visit_at(&rules.1, RED, p(3, 0)).is_some());
+}
+
+/// `MoveHero` of red's hero 1 along `path` from `state`, then the same walked from it
+/// ([`walks_as_it_moved`]): the move's outcome.
+fn moved_and_walked(
+    state: &AdventureState,
+    rules: &Rules,
+    heroes: &[Arc<HeroDetails>],
+    path: &[Pos],
+) -> AdventureOutcome {
+    let mut moved = state.clone();
+    let mut events = Vec::new();
+    let command = AdventureCommand::MoveHero {
+        hero: HERO,
+        path: path.to_vec(),
+    };
+    let turn = (RED, Weekday::FIRST, &mut stream());
+    let outcome = moved
+        .apply(&rules.0, &rules.1, heroes, turn, &command, &mut events)
+        .unwrap();
+    let after = (&moved, &outcome, &events[..]);
+    let walked = (RED, HERO, Weekday::FIRST);
+    walks_as_it_moved(state, (&rules.0, &rules.1, heroes), walked, path, after);
+    outcome
+}
+
+// covers: GAM-DEC-014, ADV-SEA-002, GAM-BAT-004, GAM-MET-001
+#[test]
+fn a_walk_to_a_boat_or_a_hero_ends_as_the_move() {
+    // Two steps to the empty boat on (2, 0): boarded at the end. Two steps toward blue's hero on
+    // (3, 0) (a battle) and red's own on (3, 0) (a meeting), visited from (2, 0).
+    let rules = hero_rules(true);
+    let heroes = store(false);
+    let boat = state(&rules, &["ggb~"]);
+    let outcome = moved_and_walked(&boat, &rules, &heroes, &row(2));
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
+    for owner in [1, 0] {
+        let setup = world(
+            &["gggggg"],
+            1,
+            vec![
+                hero_at(1, 0, p(0, 0), &[PEASANT]),
+                hero_at(2, owner, p(3, 0), &[PEASANT]),
+            ],
+        );
+        let met = started(&rules, &setup).unwrap();
+        let outcome = moved_and_walked(&met, &rules, &heroes, &row(3));
+        assert_eq!(outcome.battle.is_some(), owner == 1);
+        assert_eq!(outcome.meeting.is_some(), owner == 0);
+    }
 }
