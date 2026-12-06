@@ -54,18 +54,18 @@ use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
 use h3_map_view::notice::{self, Notice};
 use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach, TownOpened};
-use h3_map_view::town::visit;
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, LevelBox, Rules, Start, Unplayable,
 };
+use h3_map_view::town::visit;
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    GameCommand, GameEvent, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos, SchoolChoice,
-    SkillOffer, TownCommand,
+    GameCommand, GameEvent, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos,
+    SchoolChoice, SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};

@@ -244,7 +244,9 @@ pub(crate) fn boxes(visited: &[Visited], texts: &Catalogue) -> Vec<(String, Opti
     visited
         .iter()
         .map(|v| {
-            let picture = v.picture().map(|(kind, subtype)| Picture::Of(kind, subtype));
+            let picture = v
+                .picture()
+                .map(|(kind, subtype)| Picture::Of(kind, subtype));
             (texts.text(v.key(), &Args::new()), picture)
         })
         .collect()

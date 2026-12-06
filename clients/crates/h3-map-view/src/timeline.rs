@@ -1274,7 +1274,6 @@ impl Found {
             .filter_map(|a| a.fight.as_ref());
         self.fight.iter().chain(answers).map(|f| f.battle).collect()
     }
-    town: None,
 }
 
 /// A battle a visit begins (E24 M4 T5b2, design §5.21, *provisional*: a record's): a monster's

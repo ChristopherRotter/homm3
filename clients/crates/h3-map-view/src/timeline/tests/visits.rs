@@ -65,7 +65,6 @@ fn told(walk: usize, text: &str, gain: Gain) -> Found {
         levels: Vec::new(),
         town: None,
     }
-    town: None,
 }
 
 /// `n` of wood.

@@ -48,7 +48,12 @@ fn the_garrison_heroes_boxes_come_before_the_visitors_each_in_branch_order() {
         // The visitor's building, then the Stables' marks told at the command's end.
         changed(7, HeroChange::GainExperience { amount: 1000 }),
         changed(3, HeroChange::SetSpellPoints { points: 40 }),
-        changed(3, HeroChange::GainPrimary { primary: [0, 0, 0, 1] }),
+        changed(
+            3,
+            HeroChange::GainPrimary {
+                primary: [0, 0, 0, 1],
+            },
+        ),
         marked(7, 94, true),
         marked(3, 94, true),
     ];

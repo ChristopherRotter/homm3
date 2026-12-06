@@ -363,6 +363,7 @@ pub fn of(
             built: town.built_today,
         })
         .saturating_sub(art.status.town_list);
+    let viewer = observation.adventure.viewer;
     let garrison_hero = observation
         .adventure
         .garrison_heroes
