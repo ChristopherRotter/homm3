@@ -6,13 +6,76 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T3 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T3 — the town screen in play (cut by the user at its start, 2026-12-06: T3a, T3b)
 
-- **T3** the town screen in play: the map's three entries with `TownCommand::Open` (its Vortex's
-  and learning's boxes), the town list's switch, Exit back to the map, the music and sounds, the
-  bars' heroes (`TownCommand::Heroes`) and moves (`town_garrison_click`'s modes 1 to 5, refused by
-  the replay since T2c3: the inbox's M6 T1c2 note; Space's second press, design §7.13); the
-  town's notice gone, `MCL-STUB-7` narrowed to the windows not built yet.
+Offered in two at the bars (or three, or whole); the user took two, T3a first. The facts found at
+the cut: the engine's view has what the screen shows but the growths' map inputs (`TownBuildings`:
+`built` by the faction's town record's index, `available`, `portal`, `pond`; `TownOwnerFacts`:
+hall, income; `Garrison::army` by slot for the owner's team; `GarrisonHero` with its `OwnMapHero`;
+the visitor the own hero on the entrance); `h3_game`'s `GrowthInputs` are no view's fact. The
+engine's `Open` runs the Vortex, then the learning (E09 design §90); a hero's entry already ran
+both at its visit's end (§89), so it sends none. The original's opening runs
+`town_visit_buildings` 0x5BD8E0 at `town_screen_init`'s end (0x5C65C5, after the load's fades):
+the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
+map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
+
+#### E24 M7 T3a — the town screen in play, read-only
+
+- **Scope:**
+  - **The town from the engine's view:** the screen's facts (beside `town::still::Still`, owned;
+    the kept parts' pipeline of `h3-map-client`'s `town_frames` shared, not copied) from the
+    screen player's `GameObservation`: the town's faction, standing set (the engine's `built`
+    through the town part as `h3_game` derives it, mapped to the original's building ids by the
+    faction's town record), hall, income, garrison by slot, its hero, the visitor and their
+    armies, the cells' creatures and counts, the Portal, the Pond; the list (the player's towns in
+    its order), the resource bar and the date (the kingdom's); the growths by `town::growth::of`
+    from the engine's ruleset (a map input it lacks: **MCL-Q303** with a note in the town lane's
+    inbox, built plainly meanwhile); a list slot's quick view of any town from the view; the ship
+    none (MCL-Q300 (c)).
+  - **The three entries** (`Notice::Town` today: `timeline`'s `town_slot` and `screen_at`,
+    `engine::visits`' `Told::Notice`): the town screen hosted in play's window as a battle is (the
+    map faded out, the screen's own clock, frames and cursor from `town::sequence::Screen` with
+    the window's inputs, the map still under it); the picture's and the map click's opening send
+    `TownCommand::Open` through the session (`HotSeat`/`Host`, never around it), a hero's entry
+    none; the boxes the opening's and the entry's events tell (the Vortex's, the Stables', the hero
+    buildings') shown where the original shows them (read; recorded once each kind T3a shows).
+  - **The switch** (a list slot, Up, Down): the target's facts from the engine's view (the model's
+    `Opening::after` given by place in play; the recordings' queue as it is); whether the
+    original's switch visits read first (if it does, its `Open` sent too).
+  - **Exit** (its click, Enter, Escape): the screen's closing (§7.9), the map back where it left
+    off (its redraw and fade in, `manager_run` 0x4B0C70), the visitor selected when the shown
+    player's (`town_screen_open` 0x5BE210's `hero_select`).
+  - **The music:** the faction's track at each load through play's audio player
+    (`Opening::music`), the map's track back after the closing.
+  - **Not in T3a:** the bars' moves (T3b: refused in play as in the model, told in play's report,
+    *provisional*); a building's left click keeps its window's notice (T4 to T6).
+- **Acceptance:** the Definition of Done (`docs/05-testing.md`); the 18 sequences and 28 stills
+  still exact (`h3map.py drawn`); play opens, switches and closes the town screen from each of
+  the three entries on a committed map (`h3play.py run`), every command the engine's, its frames
+  compared with the original's recordings where the town and the inputs are the same (the
+  opening, a switch, the closing); the boxes recorded and exact; `MCL-STUB-7` narrowed (the town
+  screen played, its buildings' windows noticed); design §7.20, the log's "M7 T3a", the epic's
+  line; coverage 100 % (`h3-map-view`, `h3-ui`), `clients/scripts/check.sh --no-coverage`, the
+  scoped verify with no failing step.
+- **Depends on:** T2 (done). **Status:** in progress (`map-client/e24-m7-t3a`,
+  2026-12-06T10:35Z).
+
+#### E24 M7 T3b — the bars in play
+
+- **Scope:** the heroes' moves (`TownCommand::Heroes`: Space, a portrait's click, `town_garrison_
+  click`'s modes 7 to 9, with their refusals' boxes, TWN-ROW-002 to -004) and the creature moves
+  (modes 1 to 5, shared with M6's army dialog: the engine's `Move`, `Split`, `Dismiss` on
+  `ArmyRef::Garrison` and the garrison hero's army through `Session::manage`; M6's split and
+  creature dialogs hosted over the town screen, its Upgrade T6's: the inbox's M6 T1b1b, T1b2,
+  T1c2 notes); the screen's facts again from the engine's view after each move; Space's second
+  press (§7.13's open point: a game's own garrison hero swapped twice, both fields read);
+  `MCL-STUB-7` narrowed to the windows not built yet.
+- **Acceptance:** the Definition of Done; `drawn` unchanged; the moves and Space twice recorded
+  and exact; play's moves the engine's.
+- **Depends on:** T3a. **Status:** waiting (T3a).
+
+### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
+
 - **T4** the hall and its builds (`TownCommand::Build` with `GameQuery::TownOffer`, the static
   facts from the engine's ruleset; the new building shown).
 - **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a

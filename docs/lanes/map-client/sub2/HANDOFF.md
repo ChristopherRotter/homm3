@@ -29,8 +29,9 @@ lane HANDOFF's (three sessions).
   (taken whole; design §7.19: the garrison logic shared with M6's army dialog, the selection,
   Split, Space and the switches; every message steps first; the harness's live parts after each
   change): **T2 done**, every one of the 18 sequences and 28 stills exact.
-  **Next: M7 T3** (the town screen in play; its cut with the user at its start). T3 takes §7.13's
-  open point (a second Space did nothing) and the bars' moves (refused by the replay).
+  **T3** cut by the user 2026-12-06 into T3a (the screen in play, read-only: the facts from the
+  engine's view, the three entries with `Open` and their boxes, the switch, Exit, the music) and
+  T3b (the bars' moves, Space's second press): **T3a in progress** (`map-client/e24-m7-t3a`).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -56,6 +57,9 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-06, M7 T3a** (in progress). #1469 (T2c3) found merged; the originals staged; T3 cut
+  by the user (two, T3a now), both written in full in `QUEUE.md`.
+
 - **2026-12-05, M7 T2c3** (offered in two, taken whole by the user). #1462 (T2c2b) found merged;
   the originals staged; the harness keeps a live part after each change; the six sequences
   captured again (the key switches twice: their first parts kept at the key's millisecond); the
@@ -68,9 +72,3 @@ lane HANDOFF's (three sessions).
   originals staged; the right presses, the description box, the quick view and the dwelling's
   popup read; built; both sequences captured again; the numbers as recorded at once, the frames
   exact after the new keys were listed and the descriptions made `raw`; MCL-STUB-200 lifted.
-
-- **2026-12-05, M7 T2c2a** (T2c2 offered in three by whole sequences; the user took two, T2c2a
-  now). #1449 (T2c1) found merged; the originals staged; the panel's presses, the box's placement
-  and the growth text read; the boxes, the scroll and the growth box built; both sequences
-  captured again for their frames (a held box hides the mouse); 42 frames exact at the first
-  comparison; the eighth cell's hover corrected.
