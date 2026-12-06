@@ -1,0 +1,394 @@
+//! The town screen drawn whole (E24 M7 T3a; `docs/epics/E24-design-m7.md` §7.20), shared by the
+//! recordings' replay (`town-frames`, [`crate::town_frames`]) and play's hosted town screen
+//! ([`crate::town_play`]): what both draw from ([`Kit`]: the town tables, the layouts, the
+//! catalogue, the archives' parts decoded as they are needed, the cursors), a town's view and click
+//! map from its facts ([`Kit::view`]), and a screen of `h3_map_view::town::sequence` composed over
+//! the facts of the town it shows ([`Kit::compose`]: the view's last draw, the panel with the
+//! screen's state over it, the resource bar, a box) with its cursor ([`Kit::cursor`]).
+//! *Provisional* (the agent's): the split between the kit and its callers.
+
+use h3_assets::pcx::Pcx;
+use h3_formats::lod::LodArchive;
+use h3_map_view::batch::{self, Batch};
+use h3_map_view::compose::{FORMAT, compose};
+use h3_map_view::finds;
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::tables::ViewArt;
+use h3_map_view::town::describe;
+use h3_map_view::town::dwelling;
+use h3_map_view::town::hover::{self, ClickMap, Zone};
+use h3_map_view::town::panel::{self, TownLayout};
+use h3_map_view::town::quick::{self, QuickView};
+use h3_map_view::town::sequence::{self, Picture as Shown, Popup, Screen, Shows};
+use h3_map_view::town::shown::TownShown;
+use h3_map_view::town::{Table, View};
+use h3_render::Bugs;
+use h3_render::screen::Screen as Pixels;
+use h3_ui::cursor::Cursor;
+use h3_ui::message::{self, MessageBox, Picture, Style};
+use h3_ui::text::Catalogue;
+use h3_ui::ui::{Dialog, State};
+
+use crate::files;
+
+/// The screen's size.
+pub(crate) const SCREEN: [u32; 2] = [800, 600];
+
+/// What the town screen is drawn from.
+pub(crate) struct Kit<'a> {
+    /// The town tables (`<map>/town`).
+    pub table: Table,
+    /// The town screen's layout (`<map>/layouts/town.toml`).
+    pub town: TownLayout,
+    /// The map's layout (the resource bar's, the message boxes', the cursors').
+    pub layout: &'a AdventureLayout,
+    /// The view's tables (the creatures' portraits, the status window's art).
+    pub tables: &'a ViewArt,
+    /// The catalogue.
+    pub texts: &'a Catalogue,
+    /// The archives the parts are decoded from.
+    archives: &'a [LodArchive<'a>],
+    /// The parts decoded so far.
+    pub batch: Batch,
+    /// The cursor's arrow and busy frames (`cradvntr.def`).
+    cursors: [Cursor; 2],
+    /// A message box's cursor (`crdeflt.def`'s frame 0).
+    boxed: Cursor,
+}
+
+impl<'a> Kit<'a> {
+    /// The kit of the map folder's town tables and layout, the map's `layout`, `tables` and
+    /// `texts`, decoding from `archives`: the cursors and the boxes' fonts decoded at once.
+    ///
+    /// # Errors
+    /// A table or a layout does not load, a part is in no archive or does not decode.
+    pub fn new(
+        (table, town): (Table, TownLayout),
+        (layout, tables, texts): (&'a AdventureLayout, &'a ViewArt, &'a Catalogue),
+        archives: &'a [LodArchive<'a>],
+    ) -> Result<Self, String> {
+        let mut batch = Batch::default();
+        let cursor_art = &layout.cursor;
+        let mut kit_load = |name: &str| load(&mut batch, archives, name);
+        kit_load(&cursor_art.def)?;
+        kit_load(&cursor_art.default_def)?;
+        for name in [
+            &layout.message.font,
+            &layout.message.caption_font,
+            &tables.finds.creatures,
+        ] {
+            kit_load(name)?;
+        }
+        let cursor = |frame: u32| -> Result<Cursor, String> {
+            let hot = cursor_art
+                .hot
+                .get(usize::try_from(frame).unwrap_or(usize::MAX))
+                .copied()
+                .unwrap_or_default()
+                .map(|h| u32::try_from(h).unwrap_or(0));
+            batch
+                .sprite(&cursor_art.def.to_ascii_uppercase())
+                .and_then(|s| Cursor::read(s, frame, (hot[0], hot[1]), FORMAT))
+                .ok_or_else(|| format!("{}: no frame {frame}", cursor_art.def))
+        };
+        let cursors = [cursor(sequence::ARROW)?, cursor(sequence::BUSY)?];
+        let hot = cursor_art
+            .default_hot
+            .map(|h| u32::try_from(h).unwrap_or(0));
+        let boxed = batch
+            .sprite(&cursor_art.default_def.to_ascii_uppercase())
+            .and_then(|s| Cursor::read(s, 0, (hot[0], hot[1]), FORMAT))
+            .ok_or_else(|| format!("{}: no frame 0", cursor_art.default_def))?;
+        Ok(Self {
+            table,
+            town,
+            layout,
+            tables,
+            texts,
+            archives,
+            batch,
+            cursors,
+            boxed,
+        })
+    }
+
+    /// The part `name` decoded, if it is not yet.
+    ///
+    /// # Errors
+    /// It is in no archive or does not decode.
+    pub fn load(&mut self, name: &str) -> Result<(), String> {
+        load(&mut self.batch, self.archives, name)
+    }
+
+    /// The view and the click map of a town of `faction` with `buildings` as loaded (its counters
+    /// 0): its pieces' DEFs, its outlines' zones and its faction's hall icons decoded first.
+    ///
+    /// # Errors
+    /// No town table holds the faction, a part does not load.
+    pub fn view(&mut self, shown: &TownShown) -> Result<(View, ClickMap), String> {
+        let faction = self
+            .table
+            .faction(shown.faction)
+            .ok_or_else(|| format!("no town table holds the faction {}", shown.faction))?;
+        let defs: Vec<String> = faction
+            .pieces
+            .iter()
+            .map(|p| format!("{}.def", p.def))
+            .collect();
+        for def in &defs {
+            self.load(def)?;
+        }
+        if let Some(icons) = self
+            .town
+            .hall_icons
+            .get(usize::from(shown.faction))
+            .cloned()
+        {
+            self.load(&icons)?;
+        }
+        let view = {
+            let frames = |def: &str| {
+                let sprite = self.batch.sprite(&format!("{def}.def"))?;
+                let group = sprite.def.groups.iter().find(|g| g.id == 0)?;
+                u32::try_from(group.frames.len()).ok()
+            };
+            View::load(&self.table, shown.faction, shown.buildings(), &frames)
+                .map_err(|e| e.to_string())?
+        };
+        for piece in view
+            .pieces
+            .iter()
+            .filter(|p| p.shown && !p.outline.is_empty())
+        {
+            self.load(&hover::zone_name(&piece.outline))?;
+        }
+        let zones = |name: &str| match self.batch.picture(&name.to_ascii_uppercase())? {
+            Pcx::Indexed(image) => Some(Zone {
+                width: image.width,
+                height: image.height,
+                pixels: &image.pixels,
+            }),
+            Pcx::Rgb(_) => None,
+        };
+        let map = ClickMap::build(&view, &zones)?;
+        Ok((view, map))
+    }
+
+    /// The faction's music (`town_music_names` 0x6436BC), empty for a faction the tables lack.
+    #[must_use]
+    pub fn music(&self, faction: u8) -> &str {
+        self.table.faction(faction).map_or("", |f| f.music.as_str())
+    }
+
+    /// `screen` composed over the facts of the town it shows (`shown`, its quick views by the
+    /// list's place `quick`), the resource bar's `bar` draws over the panel, without the cursor: a
+    /// switch's fade out the screen `last` composed before it faded; else the view's last draw, the
+    /// panel of the town (the list as the screen shows it) with the screen's state over it, the
+    /// resource bar, a box over them, the fade in. `last` is kept for the next call.
+    ///
+    /// # Errors
+    /// A part does not load, a popup's parts are not in the facts.
+    pub fn compose(
+        &mut self,
+        screen: &Screen<'_>,
+        (shown, quick): (&TownShown, &dyn Fn(usize) -> Option<QuickView>),
+        bar: &[h3_ui::ui::Draw],
+        last: &mut Option<Pixels>,
+    ) -> Result<Pixels, String> {
+        if let (Some(shift), Some(old)) = (screen.fading_out(), last.as_ref()) {
+            let mut pixels = old.clone();
+            h3_view::shell::start::faded(old, &mut pixels, shift);
+            return Ok(pixels);
+        }
+        // The panel of the town the screen shows, the list as it stands
+        // (`town_screen_list_update`), then the screen's state over it (the status bar's text, a
+        // pressed button, the bars' selection, a switch's arrows).
+        let mut now = shown.panel.facts();
+        (now.list.top, now.list.place) = screen.list();
+        let (dialog, mut state) = panel::panel(&self.town, &now, self.texts);
+        screen.over(&mut state);
+        let boxed = match &screen.popup {
+            Some(popup) => Some(self.popup(popup, shown, quick)?),
+            None => None,
+        };
+        let draws = screen
+            .drawn
+            .iter()
+            .cloned()
+            .chain(dialog.draws(&state, &self.town.player_palette))
+            .chain(bar.iter().cloned())
+            .chain(
+                boxed
+                    .iter()
+                    .flat_map(|(dialog, state)| dialog.draws(state, &self.layout.player_palette)),
+            );
+        let scene = Scene {
+            draws: draws.map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: Bugs::Original,
+        };
+        for name in batch::names(&scene) {
+            self.load(&name)?;
+        }
+        let mut pixels = compose(&scene, &self.batch, SCREEN).map_err(|e| e.to_string())?;
+        *last = Some(pixels.clone());
+        if let Some(shift) = screen.fade().filter(|&s| s > 0) {
+            let from = pixels.clone();
+            h3_view::shell::start::faded(&from, &mut pixels, shift);
+        }
+        Ok(pixels)
+    }
+
+    /// The cursor `screen` shows and where (its x as the original draws it): none during a fade,
+    /// a switch or a held box (`popup_run_held` hides the mouse); a message box's own over an OK
+    /// box; else the busy or the arrow frame of `cradvntr.def`.
+    #[must_use]
+    pub fn cursor(&self, screen: &Screen<'_>) -> Option<(&Cursor, [i32; 2])> {
+        let at = screen.cursor.at;
+        if screen.fade().is_some_and(|s| s > 0)
+            || screen.fading_out().is_some()
+            || screen.switching()
+            || screen.popup.as_ref().is_some_and(|p| p.held)
+        {
+            return None;
+        }
+        if screen.cursor.kind == sequence::DEFAULT {
+            return Some((&self.boxed, at));
+        }
+        let frame = usize::from(screen.cursor.frame == sequence::BUSY);
+        Some((&self.cursors[frame], at))
+    }
+
+    /// The popup `popup` laid out over the town of `shown` (a message box of style 4 while held,
+    /// else 1: its text, its picture with the DEF's size (a creature's portrait, `finds::picture`,
+    /// or a building's hall icon captioned with its name), framed in the viewer's colours, placed
+    /// as its press asks, its OK pressed while Enter is down; a town's quick view by its place
+    /// (`quick`); a dwelling's popup of the town's creature with its count available.
+    fn popup(
+        &mut self,
+        popup: &Popup,
+        shown: &TownShown,
+        quick: &dyn Fn(usize) -> Option<QuickView>,
+    ) -> Result<(Dialog, h3_ui::ui::Shown), String> {
+        match &popup.shows {
+            Shows::Message { text, picture, at } => {
+                let boxed = self.message(popup, text, (*picture, shown.faction), *at)?;
+                Ok((boxed.dialog, boxed.shown))
+            }
+            Shows::Quick(place) => {
+                let view = quick(*place)
+                    .ok_or_else(|| format!("no quick view of the list's town {place}"))?;
+                let state = quick::shown(&self.tables.status, &view, self.texts);
+                Ok((self.town.quick_view.clone(), state))
+            }
+            Shows::Dwelling(index) => {
+                let creature = shown
+                    .creatures
+                    .at(*index)
+                    .ok_or_else(|| format!("no creature at the index {index}"))?;
+                let available = shown.recruits.get(usize::from(*index)).copied();
+                let available = available.ok_or("no creatures available kept")?;
+                Ok(dwelling::popup(
+                    &self.town.dwelling,
+                    creature,
+                    available,
+                    0,
+                    self.texts,
+                ))
+            }
+        }
+    }
+
+    /// The message box of `popup`, its picture in the town of `faction`.
+    fn message(
+        &mut self,
+        popup: &Popup,
+        text: &str,
+        (picture, faction): (Option<Shown>, u8),
+        at: [i32; 2],
+    ) -> Result<MessageBox, String> {
+        let picture = match picture {
+            Some(Shown::Creature(creature)) => {
+                let subtype = i32::try_from(creature).unwrap_or(i32::MAX);
+                let shown =
+                    finds::picture(&self.tables.finds, self.texts, finds::CREATURE, subtype)
+                        .ok_or("no creature's picture")?;
+                Some(self.sized(shown.def, shown.frame, shown.caption)?)
+            }
+            Some(Shown::Building(building)) => {
+                let def = self
+                    .town
+                    .hall_icons
+                    .get(usize::from(faction))
+                    .ok_or("no hall icons of the faction")?
+                    .clone();
+                let name = describe::name(faction, building, self.texts);
+                Some(self.sized(def, u32::from(building), name)?)
+            }
+            None => None,
+        };
+        let layout = self.layout;
+        let font = |name: &str| {
+            self.batch
+                .font(&name.to_ascii_uppercase())
+                .ok_or_else(|| format!("{name}: not decoded"))
+        };
+        let fonts = (
+            font(&layout.message.font)?,
+            font(&layout.message.caption_font)?,
+        );
+        let style = if popup.held { Style::Popup } else { Style::Ok };
+        let mut boxed = message::layout(
+            &layout.message,
+            fonts,
+            text,
+            style,
+            picture.as_ref(),
+            (0, Bugs::Original),
+        );
+        boxed.place_at(at);
+        if popup.ok {
+            let state = boxed.shown.state(message::OK);
+            boxed.shown.states.insert(
+                message::OK,
+                State {
+                    pressed: true,
+                    ..state
+                },
+            );
+        }
+        Ok(boxed)
+    }
+
+    /// A box's picture `def` at `frame` captioned `caption`, its size the DEF's.
+    fn sized(&mut self, def: String, frame: u32, caption: String) -> Result<Picture, String> {
+        self.load(&def)?;
+        let sprite = self
+            .batch
+            .sprite(&def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{def}: not decoded"))?;
+        let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+        Ok(Picture {
+            size: [side(sprite.def.width), side(sprite.def.height)],
+            def,
+            frame,
+            caption,
+        })
+    }
+}
+
+/// The part `name` decoded into `batch` from `archives`, if it is not yet.
+fn load(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
+    let name = name.to_ascii_uppercase();
+    if batch.sprite(&name).is_some()
+        || batch.picture(&name).is_some()
+        || batch.font(&name).is_some()
+    {
+        return Ok(());
+    }
+    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
+    batch.add(&name, &data).map_err(|e| e.to_string())
+}

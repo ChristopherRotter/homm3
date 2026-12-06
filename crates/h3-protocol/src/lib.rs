@@ -405,7 +405,14 @@ pub mod wire;
 /// and `AdventureEvent::HeroStepped`'s `points` (the hero's points left after the step, its
 /// owner's alone; MCL-Q39 (a)). The walk's tick rate (the hero's walking speed) is the server's
 /// streaming's, not a field yet.
-pub const PROTOCOL_VERSION: u32 = 112;
+/// v113 (E24 M8 T2b2, the map client lane's, `cross-lane`; ADR-0020 point 8 and ADR-0018 point 8
+/// as amended): the map's pictures as discovered, `wire::game::Pictures` in `Adventure::pictures`
+/// (all a viewer was told) and `AdventureReveal::pictures` (what it is told now): the shown tiles'
+/// pictures (`TilePicture`, the file's tile record), the templates (`TemplatePicture`, numbered by
+/// the viewer's count), the file's objects told (`ObjectPicture`: a typed one's by its type and
+/// anchor, scenery's alone); a session gives them when its host gave it the map's
+/// (`session::game::MapPictures`, `GameSession::pictured`).
+pub const PROTOCOL_VERSION: u32 = 113;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -805,3 +805,82 @@ switches): `castle-split`, `castle-space`, `list-three-slot`, `list-three-keys`,
   fix and the step-first order), every frame exact (16, 10, 16, 36, 41, 23); the other twelve
   sequences and the 28 stills unchanged; no `drawn = false` left; `timelines/drawn.txt` recorded.
 - **Left:** T3 (the town screen in play).
+
+### 7.20 The town screen in play (M7 T3a1, 2026-12-06)
+
+T3 cut by the user at its start into T3a (the screen in play, read-only) and T3b (the bars'
+moves, Space's second press).
+
+- **Read:** a switch's three paths in `town_screen_proc` 0x5D3240 (a slot's press 0x5D4319, Up
+  0x5D4996, Down 0x5D4A45): the manager's town (+0x38) set, `busy_cursor_start`,
+  `town_screen_pieces`, `town_screen_load` with 1, the hover at −1, `busy_cursor_stop`; no
+  `town_visit_buildings` (the Vortex, the Stables, the buildings visited once: only
+  `town_screen_init`'s end, the opening's) and no direct learning, but `town_screen_load`'s
+  `town_screen_bars` 0x5C6E10 teaches with a visitor and a guild ever built (0x5C7007). A switch
+  learns and visits nothing: **MCL-Q304** (play sends no `Open` at a switch, (a) built).
+- **The facts** (`h3_map_view::town::shown::TownShown`, owned: what the model's `Town` and the
+  drawing read of a town; a kept still's by `Still::shown`, the engine's view's by
+  `town::played::of`): the list the viewer's towns in the view's order (MCL-Q38's stub), each
+  named by the map or the client's draw; the buildings the view's `built` by the faction's town
+  record, the standing ones `h3_towns::Town::standing` (the engine's derivation), each by its
+  original id; the cells the levels' creatures with a dwelling ever built (the upgrade's with its
+  dwelling ever built), then the Portal's; the week's growths `h3_towns::growth` with the inputs
+  the view lacks none (**MCL-Q303**); the growth boxes `town::growth::of`; the hall's and the
+  fort's icons, the income, the pictures, the Pond, the available creatures, the garrison (the
+  garrison hero's army, else the town's under the owner's crest), the visitor (the viewer's hero
+  on the entrance), the heroes' names (the map's for their type, else the type's) and portraits
+  (the type's, *provisional*), each town's quick view. `h3-map-view` depends on `h3-towns` (pure,
+  the purity allowlist).
+- **The model** (`town::sequence`): `Screen::switch_place` (the place a switch by an input shows)
+  and `Screen::give` (play gives that town's facts first, by place; the recordings' queue as it
+  was), `Screen::tell` (a box over the screen), `Screen::now`; a refused input keeps its
+  millisecond's clock (play goes on after it).
+- **The drawing shared** (`h3_map_client::town_screen::Kit`): the town tables and layout, the
+  catalogue, the archives' parts decoded as they are needed, the cursors; a town's view and click
+  map from its facts; a screen composed over the facts of the town it shows (the fade out's last
+  screen, the panel with the screen's state, the resource bar, a box, the fade in) and its cursor.
+  `town-frames` draws through it (every frame as before).
+- **The entries in play:** the timeline asks the host (`Hosted::towns`, `Loop::town_asked`,
+  `TownOpened::Listed` for the selected town's slot, `TownOpened::Map` for a town of the viewer's
+  clicked on the map while a town is selected) where it showed the notice; the window sends
+  `TownCommand::Open` through the session (`Session::town`), builds the facts from the view after
+  it and hosts the screen over the map (`h3_map_client::town_play::Hosted`, a `dialogs::Dialog`,
+  `dialogs::host`: the map still under it). A hero's entry keeps the town screen's notice (not
+  yet built: below).
+- **Hosted** (*provisional*): the map's frame faded out (½ at 50 ms, ¼ at 100) under the busy
+  cursor (`Dialog::busy`), the town's screen from the load (150) faded in to 250, the model's
+  clock the host's milliseconds since the opening; the inputs before 250 and during a switch or
+  the closing dropped (the original's load holds the procedure and flushes the input); the window's
+  left press on an arrow, a slot or the resource bar the model's press, any other press taken at
+  its release as a click (Exit, Split, a bar's slot); a press over an OK box its OK (Enter); the
+  keys Up, Down, Space, Enter, Escape. The window has no right button (`h3_sdl::Event`): the held
+  boxes are not reached in play. A left click on a building of the view: its window's notice over
+  the screen (`Notice::TownWindow`, `map.stub.town-window`; MCL-STUB-7 narrowed); any other input
+  the model refuses told in the report. A switch: the target's facts given by place (each town of
+  the list built from the view at the opening, its view and click map at the switch: their DEFs
+  decoded then, under the fade out). The music: each load's `music` line asked of play's player
+  (`Dialog::music`, `Cue::Music`); the map's track asked again after the close (the map's own
+  request at its return not read, *provisional*). The closing: the town faded out (½ at +50, ¼ at
+  +100), the host's close at +150; the timeline told (`close_town`: the map drawn whole there,
+  `Closing::select` choosing the visitor of the town shown last, `town_screen_open`'s
+  `hero_select`), the map faded in (play's `fade_in`: ¼, ½, whole by +250).
+- **Played** (`h3play.py run` on `list-three`'s map, `h3-map-view situation` gzipped): the
+  selected town's slot opens Ashford, Down switches to Briarwood, Exit closes, the map back with
+  Ashford selected; a town clicked on the map opens Briarwood, a building's click its notice
+  (Enter closes it), Up switches to Ashford, Escape closes. One command each run (`town open 0`
+  or `1`), every frame read back exact, every change the headless loop's.
+- **Read for the boxes** (`town_visit_buildings` 0x5BD8E0's seven `message_box` calls, each
+  only for a human here): style 1 (an OK box), centred (x, y −1); the Mana Vortex's GENRLTXT 580
+  (0x5BD98D) and the Stables' 581 (0x5BDA2D) with no picture; the Wall of Knowledge's 582
+  (0x5BDAE2) a picture of type 0x22 subtype 1, the Order of Fire's 583 (0x5BDB97) type 0x21
+  subtype 1, the Academy of Battle Scholars' 584 (0x5BDC46) type 0x11 (experience) with the
+  points, the Hall of Valhalla's 585 (0x5BDD03) and the Cage of Warlords' 586 (0x5BDDE4) not
+  read yet (by the pattern the primary skills' 0x1F and 0x20); shown after the load's fade in
+  (`town_screen_init`'s end, 0x5C65C5), the garrison hero's before the visitor's.
+- **Left** (T3a2, the user's cut at T3a's partial end): a hero's entry into a town (its find's notice in
+  `engine::visits`' `laid_live`, `Told::Notice(Notice::Town)`: the screen hosted at the walk's
+  end with no `Open`, the visit's events' boxes); the boxes the opening's and the entry's events
+  tell (the Vortex's GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586:
+  `town_visit_buildings`' message boxes read, then recorded once each kind); play's frames
+  compared with the original's recordings where the town and the inputs are the same (the
+  opening, a switch, the closing).
