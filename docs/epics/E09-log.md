@@ -8888,3 +8888,53 @@ owner's roles' names), `TWN-Q46`.
   piece" would show that column always. T81 takes the centre of a tile's shown part (584 for
   the last column) or leaves the half-shown column out (the queue's T81 entry).
 - Versions: the town ruleset part v12; no other. Ids: decisions next 298, questions `TWN-Q47`.
+
+### T77b — the adventure part v29 and the map import v34 (2026-12-06)
+
+One session, the user present at the start; branch `town/e09-t77b`, `cross-lane` (`h3-adventure`,
+`h3-pack-adventure`, `h3-map`, `h3-game`'s tests and `packs/base`'s adventure file, the golden
+adventure replays: the adventure lane's; `h3-game`'s `computer/objects.rs` and the bots' records:
+the AI lane's). Starting point: `master` at 9cfd33e (#1483; T77a's #1480 and #1482 merged). The
+user's computer was connected at the start and went offline mid-session: 57 files of
+`original-data/` staged (the skill's list). Decision 298 (T77b whole), `TWN-Q47`: the agent's
+seam (the map side now, Town Portal's binding and points moved to T78) was not chosen. Decision
+299 (`TWN-Q48`): the Grail object in `MapSetup::grail`, ADR-0015's and ADR-0016's lines fixed by
+`shared/e09-t77b` (#1488, docs only, merged first).
+
+- **Town Portal bound, not built** (`ruleset/spells.rs`): `AdventureSpell::TownPortal` (key
+  `town_portal`, code 5; `needs_params`, no target) outside `AdventureSpell::ALL`, which stays the
+  five built behaviours and the env's cast codes (`h3-sim`'s `CAST_SPELLS` unchanged until T78);
+  `from_key` finds it, `built` is false. `SpellParams::portal_points` (300, 300, 300, 200; hashed
+  after the door's), required by the binding as the door's points are. `AdventureRuleset::
+  adventure_spell` answers none for an unbuilt binding (`bound_spell` gives it); the casts' and
+  targets' sources take the built bindings only. So `GameState::check_cast` refuses Town Portal as
+  not on the map, as before, and no listing names it. The adventure's `check_cast` refuses one
+  handed to it with `CastError::NoPoints` (a stand-in, no wire change) and `apply_cast` does
+  nothing; `ADV-STUB-20`'s reason and markers say so (its `where` now `adventure_spell`). The
+  pack's `effect = "town_portal"`, the base pack's sixth `[[spell]]`.
+- **The Obelisk** (`ruleset/objects.rs`): `ObjectKind::Obelisk`, `ObjectKindDef::Obelisk` (tag 53,
+  no parameter), refused unless entered; `effect` none (the visit at T80: a step onto it refused
+  as an unbuilt visit's); `check_obelisks`: a part with an Obelisk needs `AdventureParamsDef::
+  obelisks` (`Option<NonZeroU8>`, `AdventureParams::obelisks`, hashed after the start's). The base
+  pack's `obelisk` type, entered, not from above, **last of base's types** (base's handles kept,
+  AB's and SoD's +1), and `obelisks = 48`. The computer values it as `Class::Other` (AI-STUB-20).
+- **The import v34** (`h3-map`): `codes::GRAIL` (36) in `in_static_layer`'s exclusions; the static
+  layer's loop reads a Grail object into `MapSetup::grail` (`GrailSetup { anchor, radius }`, the
+  radius's first byte, the last in the file winning; one without the Grail's body refused as
+  `ImportError::Subclass`); 57 typed `base:obelisk` by subclass (past 0 refused). The setup type
+  lives in `h3-adventure`'s `MapSetup`, not `AdventureSetup` (§143's As built).
+- **Tests**: `h3-adventure` `town_portal_is_bound_with_its_points_but_not_castable_yet`, the
+  bindings' hash and parameters' refusal with Town Portal, `the_obelisk_is_entered_with_its_cap_
+  and_not_visited_yet`, `the_obelisk_and_its_cap_are_in_the_hash`, `town_portal_is_refused_until_
+  its_cast_is_built` (the adventure's arms); `h3-pack-adventure` the base pack's six bindings and
+  `the_base_pack_types_the_obelisk_with_its_cap` (counts +1); `h3-map` `the_import_reads_the_
+  grail_into_the_setup_and_types_the_obelisk` (SoD and RoE, the last Grail winning with radius
+  0x105's 5, both refusals) and the typed classes' case list.
+- **The goldens**: all 169 re-recorded from their own commands and headers by a throwaway test
+  (the town lane's `TRAPS.md`): every header's `adventure_ruleset_hash` (0xe6ece335094a261c →
+  0xdf35822572317f99) and `import_version` (33 → 34); the checkpoints and final hashes of 48 games
+  holding AB or SoD types (their ids moved by one; the duel, sea, spells, garrisons and trades
+  fixtures, Adventures of Jared Haret); no command rejected. The bots' records regenerated: the
+  engine line's adventure hash.
+- Versions: the adventure part v29, the map import v34; no other. Ids: decisions next 300,
+  questions `TWN-Q49`.

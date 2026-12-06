@@ -834,6 +834,7 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
             market: None,
             spells: None,
             start: None,
+            obelisks: None,
         }),
         // Difficulty 0 starts with 3 000 gold for a human, 1 with 2 000 (E08 T13a).
         starting_resources: [3000, 2000]
@@ -1078,6 +1079,7 @@ pub(crate) fn setup() -> GameSetup {
             tiles,
             objects: vec![],
             boats: vec![],
+            grail: None,
         },
         heroes: vec![
             GameHeroSetup {

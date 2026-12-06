@@ -7,7 +7,7 @@ commands = [
     "1 move 5 13,17,0 12,16,0 12,15,0 13,14,0",
     "1 end-turn",
 ]
-checkpoints = ["0x2c978b3a2edd07d1"]
+checkpoints = ["0x0fcff2a55d64b0c9"]
 
 [replay]
 format = 36
@@ -30,7 +30,7 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0xd9bdf146153776a6"
-adventure_ruleset_hash = "0xe6ece335094a261c"
+adventure_ruleset_hash = "0xdf35822572317f99"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -43,11 +43,11 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 33
+import_version = 34
 
 [result]
 day = 2
-final_hash = "0x24e12e433170acc5"
+final_hash = "0x9825cc0166f83912"
 
 [[players]]
 colour = 0

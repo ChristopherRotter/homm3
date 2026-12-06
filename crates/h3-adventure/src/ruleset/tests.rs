@@ -110,6 +110,7 @@ fn params() -> AdventureParamsDef {
         market: None,
         spells: None,
         start: None,
+        obelisks: None,
     }
 }
 
@@ -1734,6 +1735,7 @@ mod banks;
 mod dwellings;
 mod economy;
 mod garrisons;
+mod obelisks;
 mod prisons;
 mod rewards;
 mod spells;

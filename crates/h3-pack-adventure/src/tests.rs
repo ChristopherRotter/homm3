@@ -397,10 +397,10 @@ fn the_base_pack_types_the_objects_of_increment_2() {
     // seventeen (two garrisons, the fifteen bonus visitables); E08 T123a: increment 13's eleven
     // creature banks; E09 T39a: the map's Tavern and the Den of Thieves; E08 T132a2: increment
     // 14's five (the Trading Post, the Black Market, the Altar, the Hill Fort, the factory); E08
-    // T141a: the Prison and the Market of Time.
+    // T141a: the Prison and the Market of Time; E09 T77b: the Obelisk.
     assert_eq!(
         part.object_types().len(),
-        7 + 1 + 1 + 3 + 2 + 8 + 8 + 9 + 2 + 31 + 5 + 13 + 64 + 1 + 11 + 17 + 11 + 2 + 5 + 2
+        7 + 1 + 1 + 3 + 2 + 8 + 8 + 9 + 2 + 31 + 5 + 13 + 64 + 1 + 11 + 17 + 11 + 2 + 5 + 2 + 1
     );
     // E09 T8a1: one type for the classes 77 and 98, ownable and entered, not from above; E09
     // T18a: the original's two boat offsets (town_buildings_setup 0x5C08C0).
@@ -1833,6 +1833,7 @@ fn parses_every_field() {
             market: None,
             spells: None,
             start: None,
+            obelisks: None,
         })
     );
     assert_eq!(
@@ -2955,9 +2956,53 @@ fn the_base_pack_types_the_prison_and_the_market_of_time() {
     assert_eq!(kind("enter", "empty = {}"), ObjectKindDef::Empty);
 }
 
+// covers: TWN-HBL-002
+#[test]
+fn the_base_pack_types_the_obelisk_with_its_cap() {
+    // E09 T77b (the town epic's design note §142, §146): base's Obelisk, entered, neither from
+    // above nor marked, the last of base's types (the others keep their handles); the cap 48 in
+    // `[params]`; ab and sod add none.
+    let obelisks = |part: &AdventureRuleset| {
+        part.object_types()
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.kind == ObjectKind::Obelisk)
+            .map(|(at, t)| {
+                (
+                    at,
+                    t.key.as_str().to_owned(),
+                    t.visit,
+                    t.from_above,
+                    t.kind_mark,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    let last = base.object_types().len() - 1;
+    let expected = vec![(last, "base:obelisk".to_owned(), Visit::Enter, false, false)];
+    assert_eq!(obelisks(&base), expected);
+    assert_eq!(obelisks(&sod), expected);
+    assert_eq!(
+        (base.params().obelisks(), sod.params().obelisks()),
+        (Some(48), Some(48))
+    );
+    let text = "[[object_type]]\nid = \"o\"\nname = \"O\"\nvisit = \"enter\"\nfrom_above = false\nobelisk = {}";
+    assert_eq!(
+        parse(text).unwrap().object_types.remove(0).kind,
+        ObjectKindDef::Obelisk
+    );
+    assert!(matches!(
+        parse(&format!("{text}\nlevel = 1")),
+        Err(AdventurePackError::Syntax(_))
+    ));
+}
+
 // E08 T142a (increment 15's design note §3): the base pack's five adventure spells and their
-// parameters; a binding's spell a key of the closure, its effect one of the five.
-// covers: ADV-SPL-001
+// parameters; a binding's spell a key of the closure, its effect one of the six (E09 T77b: Town
+// Portal bound, with its points).
+// covers: ADV-SPL-001, TWN-HBL-002
 #[test]
 fn the_base_pack_binds_the_adventure_spells() {
     let (core, part) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
@@ -2974,12 +3019,20 @@ fn the_base_pack_binds_the_adventure_spells() {
             ("base:fly", AdventureSpell::Fly),
             ("base:water_walk", AdventureSpell::WaterWalk),
             ("base:dimension_door", AdventureSpell::DimensionDoor),
+            ("base:town_portal", AdventureSpell::TownPortal),
         ]
+    );
+    // E09 T77b: Town Portal is bound, its cast built by E09 T78 (`ADV-STUB-20`).
+    let portal = core.spell_by_key("base:town_portal").unwrap();
+    assert_eq!(
+        (part.bound_spell(portal), part.adventure_spell(portal)),
+        (Some(AdventureSpell::TownPortal), None)
     );
     assert_eq!(
         part.params().spells(),
         Some(&SpellParams {
             door_points: [300, 300, 300, 200],
+            portal_points: [300, 300, 300, 200],
             target_range: [9, 8],
             boats_most: cost(64),
         })

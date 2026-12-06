@@ -47,8 +47,8 @@ pub use objects::{
 };
 pub(crate) use objects::{Effect, MAX_DWELLING_CREATURES};
 use objects::{
-    ObjectTables, Scope, check_object_types, compile_object_types, compile_random_dwelling,
-    derive_dwelling_guards, random_monsters,
+    ObjectTables, Scope, check_obelisks, check_object_types, compile_object_types,
+    compile_random_dwelling, derive_dwelling_guards, random_monsters,
 };
 pub(crate) use rewards::Resources;
 pub use rewards::{
@@ -220,6 +220,11 @@ pub struct AdventureParamsDef {
     /// The start's parameters (E10 T15a; increment 3's design note §45): the starting bonus's
     /// and the handicaps'; none: no bonus is given and no handicap cuts anything.
     pub start: Option<StartParamsDef>,
+    /// The most Obelisks a new game numbers (TWN-OBL-001; E09 T77b, the town epic's design note
+    /// §142, §146): the original's 48 (`setup_obelisk_index` 0x4C19A7, the puzzle's pieces;
+    /// survey `E09-travel-grail.md` §4). Required when the part has a type of kind
+    /// [`ObjectKindDef::Obelisk`]; read by the numbering from E09 T80.
+    pub obelisks: Option<NonZeroU8>,
 }
 
 /// The market's parameters in a pack (`[params.market]`; E08 T132a2, increment 14's design note
@@ -598,6 +603,7 @@ pub struct AdventureParams {
     market: Option<MarketParams>,
     spells: Option<SpellParams>,
     start: Option<StartParams>,
+    obelisks: Option<NonZeroU8>,
 }
 
 /// The compiled [`BattleTerrainsDef`].
@@ -745,6 +751,12 @@ impl AdventureParams {
     /// the starting bonus's and the handicaps' (GAM-BON-001 to -004, GAM-HCP-001).
     pub const fn start(&self) -> Option<&StartParams> {
         self.start.as_ref()
+    }
+
+    /// The most Obelisks a new game numbers, if the packs give it (TWN-OBL-001; E09 T77b): given
+    /// whenever the part has an Obelisk.
+    pub fn obelisks(&self) -> Option<u8> {
+        self.obelisks.map(NonZeroU8::get)
     }
 }
 
@@ -1070,6 +1082,7 @@ impl AdventureRuleset {
             &tables.altar_factions,
         )?;
         check_spells(&tables.spells, params.spells())?;
+        check_obelisks(&tables.objects.types, params.obelisks())?;
         let starting_resources = tables
             .starting_resources
             .ok_or(AdventureCompileError::MissingDifficulties)?;
@@ -1094,10 +1107,12 @@ impl AdventureRuleset {
             target_sources: SpellSources::default(),
             hash: 0,
         };
+        // The sources are the castable spells': a behaviour not built yet is bound but not cast
+        // (Town Portal until E09 T78).
         let bound = |targets: bool| -> Vec<SpellId> {
             part.spells
                 .iter()
-                .filter(|(_, effect)| effect.targets() == targets)
+                .filter(|(_, effect)| effect.built() && effect.targets() == targets)
                 .map(|&(spell, _)| spell)
                 .collect()
         };
@@ -1275,8 +1290,17 @@ impl AdventureRuleset {
     }
 
     /// What a cast of `spell` does on the map, if the part binds it (ADV-SPL-001; E08 T142a):
-    /// none for a spell of another category or an adventure spell without a binding.
+    /// none for a spell of another category or an adventure spell without a binding, and none
+    /// for a binding whose behaviour is not built yet (E09 T77b: Town Portal's until E09 T78; the
+    /// part keeps and hashes it, [`Self::bound_spell`]).
     pub fn adventure_spell(&self, spell: SpellId) -> Option<AdventureSpell> {
+        // stub: ADV-STUB-20
+        self.bound_spell(spell).filter(|effect| effect.built())
+    }
+
+    /// The behaviour the part binds to `spell`, built or not (E09 T77b): [`Self::adventure_spell`]
+    /// with Town Portal's binding before its cast is built.
+    pub fn bound_spell(&self, spell: SpellId) -> Option<AdventureSpell> {
         self.spells
             .iter()
             .find(|&&(id, _)| id == spell)
@@ -1481,6 +1505,14 @@ impl CanonicalHash for AdventureRuleset {
         for (faction, entry) in &self.bonus_resources {
             faction.hash_into(h);
             entry.hash_into(h);
+        }
+        // v29 (E09 T77b): the Obelisks' cap.
+        match self.params.obelisks() {
+            None => h.write_u8(0),
+            Some(cap) => {
+                h.write_u8(1);
+                h.write_u8(cap);
+            }
         }
     }
 }
@@ -1927,6 +1959,7 @@ fn validate_params(
             market,
             spells: def.spells,
             start,
+            obelisks: def.obelisks,
             months: def
                 .months
                 .zip(month_monster)

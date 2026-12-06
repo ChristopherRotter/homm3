@@ -104,9 +104,9 @@ pub use search::{
     SearchNode, SearchStart, SearchWindow,
 };
 pub use setup::{
-    AdventureSetup, ArmyError, Bans, BoatSetup, EventSetup, Guards, HeroSetup, Holds, MapSetup,
-    MonsterSetup, ObjectSetup, Pos, PrisonerSetup, RewardRecord, Scenery, Seat, SetupError,
-    StandError, TileMask, TileSetup,
+    AdventureSetup, ArmyError, Bans, BoatSetup, EventSetup, GrailSetup, Guards, HeroSetup, Holds,
+    MapSetup, MonsterSetup, ObjectSetup, Pos, PrisonerSetup, RewardRecord, Scenery, Seat,
+    SetupError, StandError, TileMask, TileSetup,
 };
 pub use split::{TileRand, split, split_with_second};
 
@@ -196,5 +196,8 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 32;
 /// `[params.spells]`. v27 (E10 T3b2, ADV-VIS-006): a find's `team`, whether what its visit
 /// teaches is its visitor's team's. v28 (E10 T15a, increment 3's design note §45): each
 /// difficulty row's computer factors (gold, quarter, sevenths), `[params.start]` and the bonus
-/// Resource by faction.
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 28;
+/// Resource by faction. v29 (E09 T77b, the town epic's design note §142): Town Portal's binding
+/// (code 5) and its points by mastery in `[params.spells]` after the door's, the Obelisk's kind
+/// (tag 53, no parameter) and the parameters' `obelisks` (0 for none, else 1 and the cap) after
+/// the start's.
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 29;

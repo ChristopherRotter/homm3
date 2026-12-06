@@ -310,6 +310,23 @@ pub struct MapSetup {
     /// The empty boats, in the map's order: their indexes (ADV-SEA-001, E08 T72). Boats are no
     /// objects (ADR-0016 point 1: they move); the state keeps them apart from the static map.
     pub boats: Vec<BoatSetup>,
+    /// The map's Grail object, if it has one (TWN-GRL-001; E09 T77b, the town epic's design note
+    /// §143): no object of the static map, the input of the Grail's place, which the new game
+    /// draws from E09 T80 (§148). None: the place is drawn round the map's centre, or there is
+    /// no Grail.
+    pub grail: Option<GrailSetup>,
+}
+
+/// The map's Grail object as the setup gives it (TWN-GRL-001; E09 T77b, the town epic's design
+/// note §143; the original's `grail_object_read` 0x5030B3): its anchor, the tile the Grail lies
+/// under with a radius of 0, and the low byte of the file's radius, the box of the place's
+/// candidates round it (§148).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GrailSetup {
+    /// The object's anchor.
+    pub anchor: Pos,
+    /// The low byte of the file's radius.
+    pub radius: u8,
 }
 
 /// An empty boat as the setup places it (ADV-SEA-001, E08 T72; ADR-0016 point 1): the map's boat

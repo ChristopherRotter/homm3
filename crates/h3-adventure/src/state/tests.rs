@@ -109,6 +109,7 @@ fn setup() -> AdventureSetup {
                 },
             ],
             boats: vec![],
+            grail: None,
         },
         heroes: vec![
             HeroSetup {

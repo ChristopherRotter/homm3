@@ -3994,8 +3994,11 @@ const HERO_CLASSES: [u32; 3] = [34, 70, 214];
 /// The boat's class: the setup lists boats apart (E08 T72).
 const BOAT: u32 = 8;
 
+/// The Grail object's class: the setup's Grail, no object (E09 T77b, map import v34).
+const GRAIL: u32 = 36;
+
 /// The map's objects the static layer places, in its order, with their classes: all but the
-/// heroes and (since E08 T93b, which needs the order) the boats.
+/// heroes, (since E08 T93b, which needs the order) the boats and (since E09 T77b) the Grail.
 fn placed(map: &RawMap) -> impl Iterator<Item = (&Object, u32)> {
     map.objects
         .iter()
@@ -4003,7 +4006,7 @@ fn placed(map: &RawMap) -> impl Iterator<Item = (&Object, u32)> {
             let template = map.templates.get(usize::try_from(o.template).ok()?)?;
             Some((o, template.class))
         })
-        .filter(|(_, class)| !HERO_CLASSES.contains(class) && *class != BOAT)
+        .filter(|(_, class)| !HERO_CLASSES.contains(class) && *class != BOAT && *class != GRAIL)
 }
 
 /// How many tiles of the static layer objects are visited from, and each one that is the

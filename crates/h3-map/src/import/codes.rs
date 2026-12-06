@@ -326,6 +326,12 @@ pub(crate) const EVENT: u32 = 26;
 /// subclass is its type, 0 to 2 (`AVXboat0` to `AVXboat2`).
 pub(crate) const BOAT: u32 = 8;
 
+/// The Grail's class (E09 T77b, TWN-GRL-001; the town epic's design note §143): no object of the
+/// static layer but the setup's Grail (`MapSetup::grail`), the anchor and the low byte of the
+/// body's radius (`grail_object_read` 0x5030B3), the last in the file winning. Its body is read
+/// below subclass 1000 (`docs/formats/h3m.md`); a class-36 object without one is refused.
+pub(crate) const GRAIL: u32 = 36;
+
 /// The boats' types: the subclasses the original's templates give (survey `E08-sea.md` §2).
 pub(crate) const BOAT_KINDS: u32 = 3;
 
@@ -618,6 +624,12 @@ pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static s
         99 | 221 => by_subclass(&["base:trading_post"]),
         106 => by_subclass(&["base:war_machine_factory"]),
         213 => by_subclass(&["ab:freelancers_guild"]),
+        // E09 T77b (the town epic's design note §143): the Obelisk, no body, at subclass 0, the
+        // only one `Objects.txt` lists (a subclass past 0 is one the class does not define); its
+        // visit comes with E09 T80. The Grail (class 36, [`GRAIL`]) is no object but the setup's
+        // Grail.
+        // rule: TWN-HBL-002
+        57 => by_subclass(&["base:obelisk"]),
         // rule: ADV-BON-001
         _ => match BONUS_VISITABLES.binary_search_by_key(&class, |&(c, _)| c) {
             Ok(i) => by_subclass(&[BONUS_VISITABLES[i].1]),

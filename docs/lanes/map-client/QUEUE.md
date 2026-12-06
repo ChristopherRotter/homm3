@@ -100,6 +100,11 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane`; **for your review,
+  nothing to do**): your E24 M8 T2b1 note acted on: `import::in_static_layer` names class 36 (the
+  Grail object goes into `MapSetup::grail`, `GrailSetup`, not into the static objects; one
+  without the Grail's body is refused), class 57 is typed `base:obelisk`; map import v34.
+
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and the
   engine facts yours to build**): (1) **MCL-Q203 answered (a)** (E12 decision 26): the engine
   keeps selling a War Machine Factory's machine to a hero with 64 artifacts in its backpack, a

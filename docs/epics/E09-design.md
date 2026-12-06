@@ -4791,6 +4791,20 @@ inferred"); **T-39 fixed by construction** (285); **T-40 `faithful`** (286).
   from the screen's (8, 8) (read whole), its tiles 19 × 17 (`PuzzleParams::tiles`, the last
   column half shown); the rectangles less (8, 8), checked inside the view's tiles (the Conflux's
   pieces 43 to 47 reach 595 of the shown 592).
+- **As built at T77b** (decision 298; `E09-log.md`): the adventure part v29. `AdventureSpell::
+  TownPortal` (key `town_portal`, code 5) is bound to the base pack's spell 9 with
+  `[params.spells]`' **`portal_points`** (300, 300, 300, 200, required by the binding as the
+  door's are) but **not built**: it stays outside `AdventureSpell::ALL` (the env's five cast codes,
+  so the env's stride moves only at T78, §154), `AdventureSpell::built` is false, and
+  `AdventureRuleset::adventure_spell` answers none for it (`bound_spell` gives the binding), so the
+  game refuses its cast as not on the map and no listing or source names it; the adventure's own
+  `check_cast` refuses one handed to it with `CastError::NoPoints` as a stand-in and its
+  `apply_cast` does nothing (`ADV-STUB-20`'s markers; T78 replaces them, no wire change now). The
+  kind **`Obelisk`** (tag 53, no parameter, entered: class 57 is on neither class list; its
+  `effect` none until T80, so a step onto it is refused as an unbuilt visit's, as before) is the
+  base pack's last type (`obelisk`), so base's other types keep their handles and AB's and SoD's
+  move by one; the parameters' **`obelisks`** (`AdventureParams::obelisks`, 48) is required with
+  an Obelisk. The computer values it as `Class::Other` (AI-STUB-20 stays the AI lane's).
 
 ### 143. The import (map import v33)
 
@@ -4799,6 +4813,17 @@ file's radius, the last in the file winning, §6), no object placed (today an un
 class 57 becomes the kind `Obelisk` (today an untyped blocker; its tiles as its template's). The
 160 shipped maps keep importing: the census's 21 Grail objects and 1 051 Obelisks on 127 maps
 (§1) are the original-data step's checks (T84).
+
+**As built at T77b** (decisions 298, 299; `E09-log.md`): **map import v34** (v33 was the
+map-client sub-lane's heroes' looks). The Grail goes into **`MapSetup::grail`** (`GrailSetup {
+anchor, radius }`), not `AdventureSetup` (the static map's input, carried into the game's and the
+adventure's setups with the map; four literals instead of about a hundred; ADR-0015 and -0016
+fixed by `shared/e09-t77b`, #1488): the anchor and the radius's
+first byte, the last Grail object in the file winning; a class-36 object without the Grail's body
+(a subclass from 1000, outside the format's Grail) refused as `ImportError::Subclass`. Class 36
+leaves the static layer through `import::in_static_layer` (the map-client lane's note), so the
+picture layer pairs as before. Class 57 is typed `base:obelisk` at subclass 0 (a subclass past 0
+refused, as the other subclass-0 classes). The new game reads none of it until T80 (§146, §148).
 
 ### 144. Town Portal (TWN-TPT-001 to -003; TD-37 to TD-40; `ADV-STUB-20` lifted)
 
