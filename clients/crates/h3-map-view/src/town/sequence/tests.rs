@@ -1312,3 +1312,64 @@ fn play_gives_a_switchs_town_by_its_place_and_goes_on_after_a_refusal() {
     screen.play(&enter, 902).unwrap();
     assert!(screen.popup.is_none());
 }
+
+#[test]
+fn the_visits_boxes_after_the_fade_in_one_after_another() {
+    // E24 M7 T3a2 (design §7.21): two boxes at the fade in's end (250), before the first frame
+    // step; Enter's release closes each and shows the next at once; after the last the cursor
+    // back, the hover run and the steps due.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    screen.visit(vec![
+        ("vortex".into(), None),
+        ("scholars".into(), Some(Picture::Of(17, 1000))),
+    ]);
+    screen.play(&[], 249).unwrap();
+    assert!(screen.popup.is_none());
+    screen.play(&[], 250).unwrap();
+    assert_eq!(
+        message(screen.popup.as_ref().unwrap()),
+        ("vortex".into(), None, [-1, -1])
+    );
+    assert_eq!(
+        at(&screen, 250),
+        ["cursor 1 0 232 470", "top message", "cursor 0 0 232 470"]
+    );
+    // Held: no step while the boxes show.
+    screen.play(&[], 400).unwrap();
+    assert!(at(&screen, 300).is_empty());
+    let enter = |at: u32| {
+        [
+            timed(at, Input::KeyDown(Key::Return)),
+            timed(at + 1, Input::KeyUp(Key::Return)),
+        ]
+    };
+    screen.play(&enter(401), 402).unwrap();
+    assert_eq!(
+        message(screen.popup.as_ref().unwrap()),
+        ("scholars".into(), Some(Picture::Of(17, 1000)), [-1, -1])
+    );
+    assert_eq!(
+        at(&screen, 402),
+        [
+            "top town",
+            "cursor 1 0 232 470",
+            "top message",
+            "cursor 0 0 232 470"
+        ]
+    );
+    screen.play(&enter(500), 502).unwrap();
+    assert!(screen.popup.is_none());
+    // The cursor back and the steps due at once (the deadline 150 passed: 501, then on).
+    assert_eq!(
+        at(&screen, 501),
+        [
+            "top town",
+            "cursor 1 0 232 470",
+            "due 501",
+            "counters 2 0",
+            "due 651",
+            "counters 3 0"
+        ]
+    );
+}

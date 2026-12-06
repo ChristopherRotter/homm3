@@ -34,19 +34,22 @@ lane HANDOFF's (three sessions).
   T3b (the bars' moves, Space's second press); T3a cut again by the user at its partial end:
   **T3a1 done** (design §7.20: the screen hosted in play from the town list's picture and the map
   click with `Open` through the session, the switch by place, Exit, the music; `TownShown`,
-  `town::played`, `town_screen::Kit`; MCL-Q303, Q304), **next T3a2** (a hero's entry, the visit's
-  boxes recorded, play's frames against the recordings), then T3b.
+  `town::played`, `town_screen::Kit`; MCL-Q303, Q304), **T3a2 done** (taken whole; design §7.21: a
+  hero's entry hosted with no `Open`, the visit's boxes GENRLTXT 580 to 586 from the engine's
+  events, six `<faction>-visit` sequences recorded and exact, `town-frames --engine` (play's facts
+  against the recordings: the display pieces, the list's top and the Pond's none fixed in play);
+  MCL-STUB-201), **next T3b** (the bars' moves, Space's second press).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q305**, **MCL-STUB-201**
-  (none open: MCL-STUB-200 lifted at T2c2b).
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q305**, **MCL-STUB-202**
+  (open: MCL-STUB-201, a visit's level-ups not over the town screen).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T3a1 one (`map-client/e24-m7-t3a`; T2c3's #1469 merged): watch it
+- **Open pull requests:** T3a2's #1484 (`map-client/e24-m7-t3a2`; T3a1's #1479 merged): watch it
   until it merges.
 - **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
   screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
@@ -54,12 +57,19 @@ lane HANDOFF's (three sessions).
   one `--only` per run from a loop). Needs `clients/capture/setup.sh`, `cargo build --release -p
   h3-map-client` and a ballast for the game's disk check (the lane's TRAPS). Ours: `h3-map-view
   town-frames <id>` and `h3map.py drawn` (since T2c1; `drawn_town_sequences` alone from Python
-  for the town's sequences without the map's sets).
+  for the town's sequences without the map's sets); play's facts against them: `town-frames <id>
+  --engine`, `h3map.played_town_sequences` (since T3a2; seconds, no Wine).
 - **Original data:** staged in the session's sandbox at T0 (the LODs, executables, sounds,
   videos, maps, the MP3s); a new sandbox stages them again (`docs/08-work-process.md`, "Cloud
   sandbox").
 
 ## Recent sessions
+
+- **2026-12-06, M7 T3a2** (offered in two or three; taken whole by the user). #1479 (T3a1) found
+  merged; the originals staged; `master` merged in (M8 T2b2). Built the entry and the boxes; six
+  visit sequences recorded (exact at once) and again with fixed armies; `town-frames --engine`
+  found three gaps in play's facts (fixed): every sequence an engine's map can hold exact with
+  play's facts. Judgement Day's local-only test still fails on `master` (not ours).
 
 - **2026-12-06, M7 T3a1** (T3 cut in two by the user; T3a run by one worker, partial at a
   clean seam, cut there by the user). #1469 (T2c3) found merged; the originals staged; built and
@@ -72,9 +82,3 @@ lane HANDOFF's (three sessions).
   logic shared, the model and `town-frames` built; the bars exact at once, the switches after
   three rounds (the status and cursor not drawn at the input, the step first, the list's top
   before its place); `master` merged in (M6 T2a).
-
-- **2026-12-05, M7 T2c2b** (offered in two by sequence; taken whole by the user). #1454 (T2c2a)
-  found merged and `master`'s Clients red (#1456's test without #1450's `lists`: #1458); the
-  originals staged; the right presses, the description box, the quick view and the dwelling's
-  popup read; built; both sequences captured again; the numbers as recorded at once, the frames
-  exact after the new keys were listed and the descriptions made `raw`; MCL-STUB-200 lifted.

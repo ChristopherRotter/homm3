@@ -380,6 +380,7 @@ pub mod quick;
 pub mod sequence;
 pub mod shown;
 pub mod still;
+pub mod visit;
 
 #[cfg(test)]
 mod tests;
