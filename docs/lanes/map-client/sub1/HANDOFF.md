@@ -24,7 +24,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T2b's (`map-client/e24-m6-t2b`): watch it until it merges.
+- **Open pull requests:** **#1470** (T2b, `map-client/e24-m6-t2b`): watch it until it merges.
 
 ## Recent sessions
 
@@ -33,7 +33,7 @@ lane HANDOFF's (three sessions).
   built the dialog's answers as the engine's with its children (`h3_map_view::recruit::Open`), the
   hire questions in play and the dialog hosted (`recruit_play`), the harness's `closed`, `camp`,
   windows over the dialog; twenty-one recordings exact (the ally's after its situation got an
-  enemy: TRAPS). PR opened at the end.
+  enemy: TRAPS); played in the window on the three sources. PR #1470.
 
 - **2026-12-05, M6 T2a** (the PC's originals staged first; `master`'s Clients build broken by
   #1456's test against #1450, sub2's #1458 merged in; Wine set up, the disk check's ballast sized
