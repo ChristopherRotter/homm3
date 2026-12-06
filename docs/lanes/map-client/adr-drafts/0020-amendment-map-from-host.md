@@ -1,9 +1,10 @@
 # ADR-0020 and ADR-0018 amendment (draft): a whole game's map from its host, its pictures over the wire
 
-- Status: Draft, decided by the user on 2026-12-05 (E24 M8 T2: the six points accepted, its
-  three questions answered, the first in the user's own words), from the user's decisions at E24
-  M8 T0 (the epic's M8 section; design `docs/epics/E24-design-m8.md` §8.1). Goes into ADR-0020
-  and ADR-0018 through a `shared/` pull request before T2's first build merges.
+- Status: Accepted by the user on 2026-12-05 (E24 M8 T2: the six points accepted, its three
+  questions answered, the first in the user's own words), from the user's decisions at E24 M8 T0
+  (the epic's M8 section; design `docs/epics/E24-design-m8.md` §8.1). **Folded into ADR-0020
+  point 8 and ADR-0018 points 8, 11 and 12** on 2026-12-06 (`shared/e24-m8-map-from-host`,
+  #1474): the ADRs bind; this draft keeps the context, the alternatives and the user's answers.
 - Amends: ADR-0020 point 8 (one input path: the view's art from the messages too); ADR-0018
   points 8 (what a stored map may reach), 11 (what the server loads) and 12 (the journal names a
   stored map). Lanes: the server lane's (the upload, the store, the wire's pictures), the

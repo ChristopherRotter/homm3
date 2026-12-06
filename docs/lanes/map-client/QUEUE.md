@@ -42,7 +42,7 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b (T2b1, T2b2 done 2026-12-06; T2b3 next) and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T2b — the pictures over the wire (the accepted draft's points 4 and 5)
@@ -61,8 +61,15 @@ is that sub-lane's to take.
 - **Acceptance:** play's views (the hot seat's, the scripted games') drawn from the wire alone,
   no map file read in play, as today's (`drawn` the same); the protocol's wire form test; the
   log's "M8 T2b".
-- **Depends on:** nothing (T1b done). **Status:** ready; its cut (likely three
-  pull requests: the layer, the wire, the view) with the user at its start.
+- **Cut by the user** (2026-12-06): the ADR's `shared/` pull request (#1474, merges first);
+  **T2b1** the layer (`h3_map::pictures`, done 2026-12-06, the log's "M8 T2b1"); **T2b2** the
+  wire (protocol v113, done 2026-12-06, the log's "M8 T2b2"); **T2b3** the view from the frames:
+  `h3_map_view::art`'s `MapArt` from a view's `Pictures` (the tiles, the templates by the view's
+  numbers, the typed objects' pictures by type and anchor, scenery), play's views drawn from
+  their frames with no map file read in play; the hot seat's in-process session given its map's
+  pictures (`GameSession::prepare`, `pictured`, `launch`; `restored` for a load); the hero types'
+  names (`MCL-STUB-27`: over the wire with T3, or read from the file until then). **Status:**
+  T2b3 next (this lane's crates alone); cut with the user at its start.
 
 ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
 
@@ -84,7 +91,7 @@ is that sub-lane's to take.
 ## Inbox
 
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for M8, nothing to
-  do**): protocol v113's `GameObservation::hero_looks` (a hero's own name and portrait: public,
+  do**): protocol v114's `GameObservation::hero_looks` (a hero's own name and portrait: public,
   constant, a fold keeps it from the first observation, so a W read) replaces `MapArt::hero_names`
   in play; the hero's totals ride in `HeroFacts` (still `Host::facts`' G read, `MCL-STUB-100`);
   `LevelUp::levels` and `LevelUpOpened`'s `levels` on the wire (design-m6 §6.5).
@@ -276,7 +283,11 @@ is that sub-lane's to take.
   plays_to_day_8_and_is_the_engine_s_replay` fails on `master` since #1330 (game state hash v44):
   the final hash is now `0x0aea_129a_99ff_5b5d` for the pinned `0x4848_a783_8135_40f6` (128
   commands, day 8 unchanged); CI skips it (no installation). Your TRAPS' "A game by hand": the
-  window file run again.
+  window file run again. *Again since the adventure lane's F5 (#1473, game state hash v46; seen
+  by sub2's M7 T3a1, 2026-12-06, on `master` too):* `0x3e1b_80f0_ef3b_d110` for the pinned
+  `0xcf67_8062_f09a_28e1` (128 commands, day 8), and `judgement-day.window.txt` stops at its line
+  251 (the Griffins' battle never starts): the window file adapted to the streamed walk, the hash
+  pinned again.
 
 - 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
   review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives

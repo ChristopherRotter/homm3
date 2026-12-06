@@ -82,6 +82,7 @@ pub(super) fn rules_with(
             needs_skill: None,
             effects: vec![effect],
             parts: vec![],
+            grail: false,
         });
     }
     // A month's creature has an adventure count (its monsters' draw); since E09 T26a2 the imps

@@ -2852,6 +2852,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
     v.adventure.fringe = vec![WireU64(0b010), WireU64(0)];
     let nothing = GameReveal {
         adventure: AdventureReveal {
+            pictures: Default::default(),
             viewer: v.viewer,
             palette: Vec::new(),
             areas: Vec::new(),
@@ -2923,6 +2924,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
     };
     v.reveal(&GameReveal {
         adventure: AdventureReveal {
+            pictures: Default::default(),
             viewer: v.viewer,
             // Neither now, explored now, on the fringe now; off the map.
             palette: vec![
@@ -3012,6 +3014,7 @@ fn a_view_of_the_largest_sides_folds_its_far_corner_without_a_panic() {
     let mut far = v.clone();
     far.reveal(&GameReveal {
         adventure: AdventureReveal {
+            pictures: Default::default(),
             viewer: v.viewer,
             palette: vec![RevealedView {
                 explored: true,
@@ -3074,6 +3077,7 @@ fn a_reveal_drops_what_the_viewer_lost() {
     let (hero, town) = (v.adventure.heroes[0].id, v.towns[1].town);
     v.reveal(&GameReveal {
         adventure: AdventureReveal {
+            pictures: Default::default(),
             viewer: v.viewer,
             palette: Vec::new(),
             areas: Vec::new(),

@@ -6,13 +6,59 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T3 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T3 — the town screen in play (cut by the user at its start, 2026-12-06: T3a, T3b)
 
-- **T3** the town screen in play: the map's three entries with `TownCommand::Open` (its Vortex's
-  and learning's boxes), the town list's switch, Exit back to the map, the music and sounds, the
-  bars' heroes (`TownCommand::Heroes`) and moves (`town_garrison_click`'s modes 1 to 5, refused by
-  the replay since T2c3: the inbox's M6 T1c2 note; Space's second press, design §7.13); the
-  town's notice gone, `MCL-STUB-7` narrowed to the windows not built yet.
+Offered in two at the bars (or three, or whole); the user took two, T3a first. The facts found at
+the cut: the engine's view has what the screen shows but the growths' map inputs (`TownBuildings`:
+`built` by the faction's town record's index, `available`, `portal`, `pond`; `TownOwnerFacts`:
+hall, income; `Garrison::army` by slot for the owner's team; `GarrisonHero` with its `OwnMapHero`;
+the visitor the own hero on the entrance); `h3_game`'s `GrowthInputs` are no view's fact. The
+engine's `Open` runs the Vortex, then the learning (E09 design §90); a hero's entry already ran
+both at its visit's end (§89), so it sends none. The original's opening runs
+`town_visit_buildings` 0x5BD8E0 at `town_screen_init`'s end (0x5C65C5, after the load's fades):
+the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
+map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
+
+#### E24 M7 T3a2 — a hero's entry, the visit's boxes, play against the recordings
+
+T3a's first worker stopped at a clean seam; the user cut T3a there (2026-12-06): **T3a1 done**
+(the log's "M7 T3a1", design §7.20: the facts from the engine's view, `TownShown`,
+`town_screen::Kit`, the picture's and the map click's opening with `Open`, the switch by place,
+the closing, the music; MCL-Q303, Q304). T3a2 is the rest of T3a's scope and acceptance:
+
+- **Scope:**
+  - **A hero's entry** into an own town (`engine::visits`' `laid_live`, its
+    `Told::Notice(Notice::Town)`): the town screen hosted at the walk's end, no `Open` (the visit
+    ran the Vortex and the learning, E09 design §89), as T3a1 hosts the others (`town_asked`,
+    `Closing::select`).
+  - **The visit's boxes** (design §7.20, "Read for the boxes"): the Vortex's GENRLTXT 580, the
+    Stables' 581, the hero buildings' 582 to 586 (585, 586 read first) from the opening's and the
+    entry's events, OK boxes centred after the load's fade in, the garrison hero's before the
+    visitor's; each kind T3a2 shows recorded once under Wine and exact.
+  - **Play against the recordings:** play's frames (`h3play.py run`) compared with the original's
+    where the town and the inputs are the same (the opening, a switch, the closing).
+- **Acceptance:** as T3a's (the Definition of Done; `drawn` unchanged; the three entries played,
+  every command the engine's; the boxes recorded and exact; `MCL-STUB-7` narrowed to the
+  buildings' windows; design §7.20 or §7.21, the log's "M7 T3a2"; coverage 100 %, `check.sh
+  --no-coverage`, the scoped verify).
+- **Depends on:** T3a1 (its pull request). **Status:** next.
+
+#### E24 M7 T3b — the bars in play
+
+- **Scope:** the heroes' moves (`TownCommand::Heroes`: Space, a portrait's click, `town_garrison_
+  click`'s modes 7 to 9, with their refusals' boxes, TWN-ROW-002 to -004) and the creature moves
+  (modes 1 to 5, shared with M6's army dialog: the engine's `Move`, `Split`, `Dismiss` on
+  `ArmyRef::Garrison` and the garrison hero's army through `Session::manage`; M6's split and
+  creature dialogs hosted over the town screen, its Upgrade T6's: the inbox's M6 T1b1b, T1b2,
+  T1c2 notes); the screen's facts again from the engine's view after each move; Space's second
+  press (§7.13's open point: a game's own garrison hero swapped twice, both fields read);
+  `MCL-STUB-7` narrowed to the windows not built yet.
+- **Acceptance:** the Definition of Done; `drawn` unchanged; the moves and Space twice recorded
+  and exact; play's moves the engine's.
+- **Depends on:** T3a2. **Status:** waiting (T3a2).
+
+### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
+
 - **T4** the hall and its builds (`TownCommand::Build` with `GameQuery::TownOffer`, the static
   facts from the engine's ruleset; the new building shown).
 - **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a
@@ -26,7 +72,7 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 ## Inbox
 
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
-  screen, when you draw a hero's name or portrait**): protocol v113's
+  screen, when you draw a hero's name or portrait**): protocol v114's
   `GameObservation::hero_looks` (`HeroLooks::of(hero, hero_type)`: the map's own name and
   portrait, none the type's) and an own hero's `HeroFacts::primary` (with its artifacts'),
   `morale`, `luck` (its own, unclamped) and `mana_max`: no map text or client table for them in

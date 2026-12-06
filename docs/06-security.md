@@ -412,6 +412,44 @@ gate checks that every change is told.
   (`HeroChanged`, `ResourceGained`, `ResourcePaid`, `StackChanged`, `TilesRevealed`), told to whom
   E08 tells them; `TilesHidden` is the one new event (ADR-0016 point 6).
 
+### Travel and the Grail (E09 increment 8)
+
+ADR-0028 points 2, 5, 6 and 9, ADR-0017 points 1, 2, 4 and 8 to 11, ADR-0016 points 1 and 3 to 6,
+ADR-0015 point 4, ADR-0013 points 2, 14.6 and 17.4 (E09 decisions 276 to 291; the design note
+`epics/E09-design.md` §141 to §160; rules TWN-TPT-001 to -003, TWN-CGT-001, TWN-OBL-001,
+TWN-PUZ-001, -002, TWN-GRL-001, TWN-DIG-001, TWN-GRB-001, -002, TWN-VEW-007). The build tasks E09
+T77 to T83 implement it, each with its view tests; the fold gate checks that every change is told.
+
+- **The Grail's place is never sent** (decision 284): the static map holds it server-side; no
+  view, observation, protocol message or record carries its tile or level, the owner's, an
+  ally's or a spectator's; the puzzle never draws its mark, even with every piece uncovered or
+  after the dig. A dig tells `Dug { hero, found }` to the viewers that see the tile and `found`
+  to the hero's team alone, so a failed dig tells others nothing of where the Grail is not.
+- **The puzzle is masked and view-local:** a projection built per viewer from its own team's
+  obelisk marks, never stored and never a draw (the state is the same whether or how often a
+  player looks; T-34 fixed). It carries the count, the uncovered pieces and only the view tiles
+  whose centre lies in no covered piece, each by its place in the view (terrain and the pictures
+  of the non-flat objects), never the view's origin in map coordinates; a tile off the map is
+  shown as nothing. The walk's and the view's generators are local ports seeded from the colour
+  and the Grail's tile, not the game's streams, and run only on the server.
+- **The obelisks' marks** are their team's: each player sees its own team's count (v of n) and
+  puzzle, never another team's; `ObeliskVisited` goes to the visitor's team alone.
+- **Travel's checks:** Town Portal's destination, mastery, points and mana are derived on the
+  server (the hero's ground, the adventure part's points); at Advanced and Expert the payload's
+  town is checked against the towns the rule allows, never trusted. `CastleGate { town, target }`:
+  the actor's turn checked by the game; `town` the actor's own or an ally's whose visitor is the
+  actor's (`NotOwner`), a standing gate (`NoGate`), a visitor (`NoVisitor`), with
+  `TWN-QUIRK-29`'s flag off the visitor the actor's own; `target` a town of the actor's own with
+  the gate ever built and no hero on its entrance (`Target`). The dig's refusals (`NotFullDay`,
+  `BackpackFull`, `Water`, `NotDiggable`) are tested whether or not the Grail lies there, so a
+  refusal tells nothing of the place. Each refusal is typed and changes nothing.
+- **The Grail's building** is offered and built only while a hero of the town carries the core's
+  `grail` artifact, taken from that hero by the build; the scenario's Grail ban is the town's
+  forbidden set, its owner's to see as any forbidden building.
+- **Events:** the moves (`HeroTeleported`), the learning, the visit's gains, the build, the
+  artifact moves and a dig's Hole are existing events told to whom E08 tells them;
+  `ObeliskVisited` and `Dug` are the new ones (ADR-0016 point 6).
+
 ### The teams and the game's end (E10 increment 1)
 
 ADR-0016 points 1, 4, 5 and 6, ADR-0017 points 1, 2, 3, 6 and 8, ADR-0028 point 6 (E10 decisions

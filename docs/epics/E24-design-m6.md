@@ -442,7 +442,7 @@ keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' cr
 
 What the hero screen (T3b) and the status window show of a hero and the view lacked (MCL-Q61,
 Q65, Q66, answered (a) at T0; MCL-Q36's morale and luck with them), added to the engine's view in
-one `cross-lane` pull request at **protocol v113** (game state hash v47, map import v33). One
+one `cross-lane` pull request at **protocol v114** (game state hash v47, map import v33). One
 derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properties").
 
 - **The looks** (GAM-HER-006; `h3_game::looks`): a hero's own name and portrait as the map gives

@@ -525,6 +525,7 @@ dependencies = [
  "h3-map",
  "h3-protocol",
  "h3-render",
+ "h3-towns",
  "h3-ui",
  "h3-view",
  "serde",

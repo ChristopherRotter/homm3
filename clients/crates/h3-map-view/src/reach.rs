@@ -176,8 +176,12 @@ pub struct Hosted {
     /// (`system_options_proc` runs `adventure_tick` alone); the edge scroll and the turn's expiry
     /// wait for the close either way.
     pub animated_under_dialogs: bool,
+    /// The host takes the town screen (E24 M7 T3a: play's window hosts it): the selected town's
+    /// slot and a town of the viewer's clicked on the map ask it
+    /// ([`crate::timeline::Loop::town_asked`]); not taken, the town screen's notice, as before.
+    pub towns: bool,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
-    /// none is asked again.
+    /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
     /// Each hosted dialog's close (E27 M5 T2b1, CLT-Q182 (b)), by the millisecond it was asked at
     /// (E27 M5 T7: a run again from before the close keeps the map still from the ask to it):
@@ -198,6 +202,9 @@ pub struct Closing {
     /// The box shown after the close's redraw (a plain box's OK, its close the hint at the
     /// mouse again: `crate::timeline::Loop::dialog_gone`).
     pub told: Option<Arc<MessageBox>>,
+    /// The tile whose hero of the kingdom's is chosen after the redraw (E24 M7 T3a: the town
+    /// screen's visitor, `town_screen_open` 0x5BE210's `hero_select`); none after any other close.
+    pub select: Option<[i32; 3]>,
 }
 
 impl Hosted {
@@ -301,6 +308,26 @@ pub struct AnswerKey {
     pub nth: u8,
     /// The button.
     pub pick: Pick,
+}
+
+/// What opened the town screen in play (E24 M7 T3a, design §7.20).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TownOpened {
+    /// The selected town's slot in the kingdom's town list (its place there).
+    Listed(usize),
+    /// A town of the viewer's clicked on the map while a town is selected (its object, the
+    /// map's order).
+    Map(usize),
+}
+
+/// The town screen asked of the host (E24 M7 T3a, `crate::timeline::Loop::town_asked`): its
+/// millisecond and what opened it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TownAsked {
+    /// The millisecond it was asked at.
+    pub at: u32,
+    /// What opened it.
+    pub opened: TownOpened,
 }
 
 /// A question's answer the loop lacks, asked of the host (E24 M5 T4b): the millisecond of the

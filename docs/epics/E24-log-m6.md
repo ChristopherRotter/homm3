@@ -332,7 +332,7 @@ paths (the user's consent at M6 T0). One worker for the client's play.
   v47**), `GameObservation::hero_looks` (shared); the import's bodies' names and portraits and
   SoD's disposed heroes' (**map import v33**); `HeroFacts::primary`, `morale`, `luck`, `mana_max`
   (GAM-HER-004); `h3_heroes::offered_level`, `LevelUpView::levels`, `LevelUpOpened`'s `levels`
-  (HER-LVL-005); **protocol v113** (the wire's `HeroLooks`, its mapping and fold, their tests).
+  (HER-LVL-005); **protocol v114** (the wire's `HeroLooks`, its mapping and fold, their tests).
   The 169 adventure replays re-recorded from their own commands (only hash and version lines
   moved); the server's record tests' pinned hashes; the bot reports untouched (they record the
   adventure part's hash).

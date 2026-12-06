@@ -54,6 +54,7 @@ fn rules() -> Rules {
                 needs_skill: None,
                 effects: vec![],
                 parts: vec![],
+                grail: false,
             };
             for (k, gold, slot) in MACHINES {
                 core.creatures.push(CreatureDef {

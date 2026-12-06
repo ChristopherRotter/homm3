@@ -9,7 +9,9 @@
 //!
 //! E08 T3: the reader ([`read`], [`parse`] into [`model::RawMap`]); T5a and T6a: the [`import`]
 //! into `h3_game::GameSetup`. E14 T7c: [`generated`], the map generation context's generated map
-//! to the writer (the rmg lane's).
+//! to the writer (the rmg lane's). E24 M8 T2b1: [`pictures`], the picture layer beside the
+//! import (what a client draws and the engine's state keeps none of; the map client lane's,
+//! ADR-0020 point 8 and ADR-0018 point 8 as amended).
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
@@ -21,6 +23,7 @@ mod import;
 mod limits;
 pub mod model;
 mod parse;
+pub mod pictures;
 pub mod writer;
 
 #[cfg(test)]
@@ -32,6 +35,7 @@ pub use import::{ImportError, Unsupported, import, import_map};
 pub use limits::Limits;
 pub use model::RawMap;
 pub use parse::parse;
+pub use pictures::{Pictures, PicturesError, pictures};
 
 /// Version of the import from a map file into the game's setup (ADR-0015, ADV-Q2): a replay names
 /// its map by content hash and path plus this version, and verifying it re-imports the map. Bump

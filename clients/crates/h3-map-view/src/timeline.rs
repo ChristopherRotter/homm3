@@ -156,7 +156,7 @@ use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
     AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, Hosted, LevelAsked, Pick, Reach,
-    RevisitAsked, Stand, WalkAsked,
+    RevisitAsked, Stand, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2173,6 +2173,9 @@ pub struct Loop {
     /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
     /// T1b, decision 79: [`Hosted::dialogs`]); none since [`Loop::close_dialog`].
     dialog_asked: Option<u32>,
+    /// The town screen asked of the host (E24 M7 T3a: [`Hosted::towns`]); none since
+    /// [`Loop::close_town`].
+    town_asked: Option<TownAsked>,
     /// The message box open over the map (E24 M4 T1a), and the boxes waiting to open as it closes
     /// (E24 M4 T2a2: the days left's, then the week's).
     boxed: Option<Boxed>,
@@ -2831,6 +2834,7 @@ impl Loop {
             next_turn: 0,
             turns_asked: None,
             dialog_asked: None,
+            town_asked: None,
             boxed: None,
             waiting: VecDeque::new(),
             finds: Arc::new(start.finds.clone()),
@@ -3058,6 +3062,28 @@ impl Loop {
         }
     }
 
+    /// The town screen asked of the host (E24 M7 T3a, design §7.20): in play with
+    /// [`Hosted::towns`], by the selected town's slot or a town of the viewer's clicked on the map;
+    /// the map under it runs the tick alone until [`Loop::close_town`].
+    #[must_use]
+    pub fn town_asked(&self) -> Option<TownAsked> {
+        self.town_asked
+    }
+
+    /// The town screen asked at `t` closed by the host (E24 M7 T3a): as a hosted dialog's close
+    /// ([`Loop::close_dialog`]: listed as closed, the screen drawn whole at the close, its
+    /// [`Closing::select`]'s hero chosen there), the question cleared.
+    pub fn close_town(&mut self, t: u32, closing: Option<Closing>) {
+        if let Some(host) = &mut self.host {
+            let host = Arc::make_mut(host);
+            host.closed.push(t);
+            host.closes.extend(closing.map(|c| (t, c)));
+        }
+        if self.town_asked.is_some_and(|a| a.at == t) {
+            self.town_asked = None;
+        }
+    }
+
     /// Whether a hosted dialog shows over the map at `t` (E27 M5 T7, decision 116, CLT-Q184): one
     /// asked and not closed yet, or (a run again) `t` after a closed one's ask and before its
     /// close ([`Hosted::closes`]). The original's `system_options_proc` (and Save's screen's
@@ -3065,6 +3091,7 @@ impl Loop {
     /// ([`Loop::idle_message`]).
     fn under_dialog(&self, t: u32) -> bool {
         self.dialog_asked.is_some()
+            || self.town_asked.is_some()
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -3086,12 +3113,27 @@ impl Loop {
         let Some((_, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
             return;
         };
-        let (point, told) = (closing.point, closing.told.clone());
+        let (point, told, select) = (closing.point, closing.told.clone(), closing.select);
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
         self.draw_lists();
         self.draw(t);
+        // The town screen's visitor chosen (E24 M7 T3a, `town_screen_open`'s `hero_select`).
+        let standing = select.and_then(|tile| {
+            (0..self.chosen.heroes.len()).find(|&i| {
+                self.chosen_hero(i)
+                    .and_then(|c| self.heroes.get(c.hero))
+                    .is_some_and(|h| {
+                        [i32::from(h.at.x), i32::from(h.at.y), i32::from(h.at.z)] == tile
+                    })
+            })
+        });
+        if let Some(i) = standing
+            && let Some(chosen) = self.chosen_hero(i).cloned()
+        {
+            self.choose_hero(t, i, chosen);
+        }
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
         }
@@ -7048,7 +7090,7 @@ impl Loop {
     fn town_slot(&mut self, t: u32, slot: usize, at: [i32; 2]) -> Result<(), Unplayable> {
         let i = self.kingdom.tops[1].saturating_add(slot);
         if self.kingdom.selected == Selected::Town(i) {
-            return self.screen(Unplayable::Panel(at), Notice::Town);
+            return self.town_screen(t, TownOpened::Listed(i), Unplayable::Panel(at));
         }
         let Some(chosen) = self.chosen.towns.get(i).cloned().flatten() else {
             return self.unbuilt(Unplayable::Panel(at));
@@ -7484,10 +7526,16 @@ impl Loop {
         let tile = self.rules.tile_at(self.view, at);
         // In play the selected hero's or town's screen clicked on the map: its notice (E24 M5 T4c).
         // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
-        if let Some(notice) = self.screen_at(tile)
-            && self.notice(notice)
-        {
-            return Ok(());
+        if let Some((notice, object)) = self.screen_at(tile) {
+            // Since E24 M7 T3a the town screen hosted where the host takes it.
+            if let (Notice::Town, Some(object)) = (notice, object)
+                && self.host.as_ref().is_some_and(|h| h.towns)
+            {
+                return self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at));
+            }
+            if self.notice(notice) {
+                return Ok(());
+            }
         }
         let pos = |a: &Arrow| [i32::from(a.at.x), i32::from(a.at.y), i32::from(a.at.z)];
         if self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
@@ -7529,17 +7577,35 @@ impl Loop {
     /// The screen a click on `tile` opens (E24 M5 T4c, *provisional*: `adventure_click` not read):
     /// the selected hero's on its tile (M6's hero screen), a town of the viewer's while a town is
     /// selected (M7's town screen); none else.
-    fn screen_at(&self, tile: [i32; 3]) -> Option<Notice> {
+    fn screen_at(&self, tile: [i32; 3]) -> Option<(Notice, Option<usize>)> {
         let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
         if self.hero.is_some_and(|h| here(h.at)) {
-            return Some(Notice::Hero);
+            return Some((Notice::Hero, None));
         }
         let town = self
             .hover
             .as_ref()
             .and_then(|h| h.base(tile))
-            .is_some_and(|t| t.class == TOWN_CLASS && t.owner == Some(self.player));
-        (town && matches!(self.kingdom.selected, Selected::Town(_))).then_some(Notice::Town)
+            .filter(|t| t.class == TOWN_CLASS && t.owner == Some(self.player))?;
+        matches!(self.kingdom.selected, Selected::Town(_)).then_some((Notice::Town, town.object))
+    }
+
+    /// The town screen opened at `t` by `opened` (E24 M7 T3a, design §7.20): with a host that
+    /// takes it ([`Hosted::towns`]) asked of it ([`Loop::town_asked`]) unless the host closed the
+    /// one asked at `t` already; else its notice ([`Loop::screen`], `why` refused in a recording).
+    fn town_screen(
+        &mut self,
+        t: u32,
+        opened: TownOpened,
+        why: Unplayable,
+    ) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.towns) else {
+            return self.screen(why, Notice::Town);
+        };
+        if !host.closed.contains(&t) {
+            self.town_asked.get_or_insert(TownAsked { at: t, opened });
+        }
+        Ok(())
     }
 
     /// Whether the path shown holds a green arrow, a step the hero pays today.

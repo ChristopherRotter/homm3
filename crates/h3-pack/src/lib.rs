@@ -406,6 +406,10 @@ struct ArtifactDto {
     effects: Vec<EffectDto>,
     #[serde(default)]
     parts: Vec<String>,
+    /// Pack format v54 (E09 T76): the Grail, the artifact the dig finds and the Grail's building
+    /// takes.
+    #[serde(default)]
+    grail: bool,
 }
 
 #[derive(Deserialize)]
@@ -1325,6 +1329,7 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
                 needs_skill: optional(a.needs_skill)?,
                 effects: effects(&pack_id, a.effects)?,
                 parts: references(&pack_id, &a.parts)?,
+                grail: a.grail,
             })
         })
         .collect::<Result<Vec<_>, PackError>>()?;

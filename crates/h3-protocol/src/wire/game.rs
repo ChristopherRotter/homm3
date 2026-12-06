@@ -27,7 +27,7 @@ use super::{MoraleLuck, WireU64};
 mod clock;
 mod command;
 mod event;
-mod fold;
+pub(crate) mod fold;
 mod lobby;
 mod manifest;
 mod query;
@@ -154,6 +154,9 @@ pub struct Adventure {
     /// Its own garrison heroes, by town (E09 T28a, v64): off the map, each with its town in place
     /// of a tile; another viewer sees none.
     pub garrison_heroes: Vec<GarrisonHero>,
+    /// The map's pictures it was told (E24 M8 T2b2, v113; ADR-0020 point 8, ADR-0018 point 8):
+    /// empty for a game whose host gave its session none.
+    pub pictures: Pictures,
 }
 
 /// A hero standing in its town's garrison as its owner sees it (E09 T28a, v64).
@@ -476,6 +479,101 @@ pub struct AdventureReveal {
     /// views are [`GameReveal::towns`]. Under `ADV-QUIRK-1` a town's object may have shown on the
     /// fringe before, so it is here and not in [`Self::objects`].
     pub towns: Vec<u16>,
+    /// The map's pictures it is told now (E24 M8 T2b2, v113): the pictures of the tiles it
+    /// newly sees, the templates and objects it was not told before ([`Pictures`]).
+    pub pictures: Pictures,
+}
+
+/// The pictures of a game's map a viewer is told as it discovers the map (E24 M8 T2b2, v113;
+/// ADR-0020 point 8 and ADR-0018 point 8 as amended 2026-12-05, *provisional*): what the map's
+/// file fixes that a client draws, which the engine's state keeps none of (`h3_map::pictures`).
+/// Nothing of a tile the viewer never saw or of an object it never saw. In
+/// [`Adventure::pictures`] all it was told; in [`AdventureReveal::pictures`] what it is told now,
+/// which a fold adds ([`GameObservation::reveal`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pictures {
+    /// The distinct tile pictures of [`Self::tiles`], in the order it first uses them.
+    pub palette: Vec<TilePicture>,
+    /// The tiles' pictures, each as its place in [`Self::palette`] from 1 (0: none told). In a
+    /// view: one for each tile it shows (every tile not [`Tile::Hidden`]), in tile order, the
+    /// trailing ones without a picture left out (none at all in a game without pictures). In a
+    /// reveal: one for each tile whose view was hidden and is not now, in the order of the
+    /// reveal's areas (tile order), the trailing ones without a picture left out. A tile hidden
+    /// again (a Cover of Darkness's hide) loses its picture with its view.
+    pub tiles: Vec<u32>,
+    /// The templates the viewer was told, numbered by their place: in a reveal the ones new to
+    /// it, numbered on after those it holds. Never one no object it was told uses.
+    pub templates: Vec<TemplatePicture>,
+    /// The objects of the map's file the viewer was told the pictures of, in place order
+    /// ([`ObjectPicture::place`]): every object of the file's static layer it saw (a hero, a
+    /// boat, an object added in play and a random object's drawn picture are the clients' tables'),
+    /// kept once told. An event's and the Grail's never.
+    pub objects: Vec<ObjectPicture>,
+}
+
+/// A tile's pictures as the map's file stores them (`docs/formats/h3m.md`, the 7-byte tile
+/// record): the terrain's code and picture, the river's code and picture, the road's code and
+/// picture, and the flags (the mirrors, bits 0 to 5; the coast, bit 6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct TilePicture(pub [u8; 7]);
+
+/// A template of the map's file as a client draws its objects (`docs/formats/h3m.md`,
+/// "Templates").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TemplatePicture {
+    /// Its DEF's name: printable ASCII.
+    pub def: String,
+    /// The passability mask as the file stores it (a set bit passable).
+    pub passable: [u8; 6],
+    /// The visitability mask as stored (a set bit visitable).
+    pub visitable: [u8; 6],
+    /// The object class.
+    pub class: u32,
+    /// The object subclass.
+    pub subclass: u32,
+    /// The drawing priority byte.
+    pub priority: u8,
+}
+
+/// An object of the map's file whose picture a viewer was told ([`Pictures::objects`]): on the
+/// wire the array `[x, y, level, object_type, template]` (a whole map's thousands of them: E24 M8
+/// T2b2 measured 68 bytes each as named fields on the XL fixture, about 16 so).
+///
+/// - `x`, `y`, `level`: its anchor, the template's bottom right tile ([`Self::anchor`]);
+/// - `object_type`: its type, for a typed object: its picture is drawn while the view holds an
+///   [`Adventure::objects`] entry of this type on this anchor; none for scenery (an object no
+///   entry ever stands for: a tree, a mountain), drawn once told;
+/// - `template`: its template, by the viewer's number ([`Pictures::templates`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObjectPicture(pub u16, pub u16, pub u8, pub Option<u16>, pub u32);
+
+impl ObjectPicture {
+    /// Its anchor.
+    pub const fn anchor(&self) -> Pos {
+        Pos {
+            x: self.0,
+            y: self.1,
+            level: self.2,
+        }
+    }
+
+    /// Its type; none for scenery.
+    pub const fn object_type(&self) -> Option<u16> {
+        self.3
+    }
+
+    /// Its template, by the viewer's number.
+    pub const fn template(&self) -> u32 {
+        self.4
+    }
+
+    /// Its place among [`Pictures::objects`]: its anchor's level, row and column, then its type
+    /// (scenery first) and template.
+    pub const fn place(&self) -> (u8, u16, u16, Option<u16>, u32) {
+        (self.2, self.1, self.0, self.3, self.4)
+    }
 }
 
 /// What a tile whose sight changed is now ([`AdventureReveal::palette`]).
@@ -537,7 +635,7 @@ pub struct GameObservation {
     /// The heroes the viewer sees on the adventure map, by id: each hero's type, and the details
     /// of its own only (GAM-HER-001); the army of each of its allies' (v91, GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
-    /// The heroes' looks the map gives (v113, GAM-HER-006; MCL-Q61): each placed hero's and
+    /// The heroes' looks the map gives (v114, GAM-HER-006; MCL-Q61): each placed hero's and
     /// prisoner's own name and portrait by hero id, the disposed heroes' by type; public map text,
     /// the same in every observation of a game, so a fold keeps it from its first (no event names
     /// a look: `h3_game::HeroLooks`).
@@ -1275,7 +1373,7 @@ pub struct LevelUp {
     pub primary: PrimarySkill,
     /// The offered skills' handles, the dialog's left and right.
     pub offers: [u16; 2],
-    /// The level each offer brings the hero to, 1 Basic to 3 Expert (v113, HER-LVL-005;
+    /// The level each offer brings the hero to, 1 Basic to 3 Expert (v114, HER-LVL-005;
     /// MCL-Q66): what the dialog names under it.
     pub levels: [u8; 2],
 }
@@ -1464,7 +1562,7 @@ pub struct HeroInfo {
     pub facts: Option<HeroFacts>,
 }
 
-/// A hero's look the map gives it (v113, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLook`): its own
+/// A hero's look the map gives it (v114, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLook`): its own
 /// name and portrait, each none for its hero type's own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1475,7 +1573,7 @@ pub struct HeroLook {
     pub portrait: Option<u8>,
 }
 
-/// A disposed hero's look, by its hero type (v113, GAM-HER-006).
+/// A disposed hero's look, by its hero type (v114, GAM-HER-006).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TypeLook {
@@ -1485,7 +1583,7 @@ pub struct TypeLook {
     pub look: HeroLook,
 }
 
-/// A hero's own look, by its id (v113, GAM-HER-006): a placed hero's or a prisoner's body's.
+/// A hero's own look, by its id (v114, GAM-HER-006): a placed hero's or a prisoner's body's.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OwnLook {
@@ -1495,7 +1593,7 @@ pub struct OwnLook {
     pub look: HeroLook,
 }
 
-/// The heroes' looks of a game (v113, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLooks`).
+/// The heroes' looks of a game (v114, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLooks`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeroLooks {
@@ -1528,19 +1626,19 @@ impl HeroLooks {
 }
 
 /// An own hero's facts (v108, GAM-HER-004, E24 M6 T1b1; `h3_game::HeroFacts`): what the creature
-/// dialog on the map shows of its army; since v113 (E24 M6 T3a, MCL-Q65) what the hero screen and
+/// dialog on the map shows of its army; since v114 (E24 M6 T3a, MCL-Q65) what the hero screen and
 /// the status window show of the hero.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeroFacts {
-    /// Its primary skills as the map reads them (v113, HER-ADV-001: the base with its worn
+    /// Its primary skills as the map reads them (v114, HER-ADV-001: the base with its worn
     /// artifacts', between the ruleset's bounds): attack, defense, power, knowledge.
     pub primary: [u8; 4],
-    /// Its own morale without the clamp (v113, GAM-HER-005), saturated to `i8`.
+    /// Its own morale without the clamp (v114, GAM-HER-005), saturated to `i8`.
     pub morale: i8,
-    /// Its own luck without the clamp (v113, GAM-HER-005), saturated to `i8`.
+    /// Its own luck without the clamp (v114, GAM-HER-005), saturated to `i8`.
     pub luck: i8,
-    /// Its maximum spell points (v113, HER-MAN-001).
+    /// Its maximum spell points (v114, HER-MAN-001).
     pub mana_max: u16,
     /// Its morale and luck effects with their sources, as its battle hero carries them with its
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click

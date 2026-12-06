@@ -4268,9 +4268,13 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
     assert_eq!((gain.skills, *taken), ([2, 0, 0, 0], true));
     // Live, none of the tables' (E24 M6 T3a, MCL-Q65): play's status takes the engine's facts
     // after the pickup (`Gain::shown`, the window's).
-    let live = visits::lay(&visits[9..10], Some(&[]), object_at, &tables.map.finds, |_| {
-        String::new()
-    });
+    let live = visits::lay(
+        &visits[9..10],
+        Some(&[]),
+        object_at,
+        &tables.map.finds,
+        |_| String::new(),
+    );
     let [
         Laid {
             told: Told::Find { gain, .. },
@@ -4670,6 +4674,7 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: vec![seen],
                 areas: vec![RevealedArea {
@@ -4772,6 +4777,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: Vec::new(),
                 areas: Vec::new(),
@@ -4916,6 +4922,7 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: vec![seen],
                 areas: vec![area(&hidden[0])],
@@ -5019,6 +5026,7 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: vec![seen],
                 areas: vec![RevealedArea {
@@ -5142,6 +5150,7 @@ fn a_record_s_boats() {
         n: 52,
         reveal: GameReveal {
             adventure: AdventureReveal {
+                pictures: Default::default(),
                 viewer: 0,
                 palette: Vec::new(),
                 areas: Vec::new(),

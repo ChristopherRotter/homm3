@@ -492,11 +492,10 @@ fn static_layer(
     let objects = objects(map)?;
     let towns = town_identifiers(&objects);
     for (index, object, template) in objects {
-        if matches!(template.class, HERO | RANDOM_HERO | HERO_PLACEHOLDER) {
-            continue;
-        }
-        if template.class == codes::BOAT {
-            boats.push(boat(index, (object, template))?);
+        if !in_static_layer(template.class) {
+            if template.class == codes::BOAT {
+                boats.push(boat(index, (object, template))?);
+            }
             continue;
         }
         let (setup, what) = typed(
@@ -534,6 +533,14 @@ fn static_layer(
         boats,
     };
     Ok((setup, unsupported))
+}
+
+/// Whether an object of this class is one of the static layer's objects (`MapSetup::objects`,
+/// [`import_map`]): every object but the heroes, the hero placeholders and the boats, which the
+/// setup places apart. The picture layer pairs its objects with them by this
+/// ([`crate::pictures`], E24 M8 T2b1).
+pub(crate) fn in_static_layer(class: u32) -> bool {
+    !matches!(class, HERO | RANDOM_HERO | HERO_PLACEHOLDER | codes::BOAT)
 }
 
 /// An object with its footprint and, for a typed class, its object type and the amount the map

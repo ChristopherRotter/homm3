@@ -94,7 +94,7 @@ looks from the totals), and the looks as **a public table in the observation** (
 
 #### E24 M6 T3a — the facts in the engine's view
 
-**Done** 2026-12-06 (the log's "M6 T3a": MCL-Q61, Q65, Q66 built at protocol v113, game state
+**Done** 2026-12-06 (the log's "M6 T3a": MCL-Q61, Q65, Q66 built at protocol v114, game state
 hash v47, map import v33; the adventure replays re-recorded; play reads them, the client's tables
 gone).
 

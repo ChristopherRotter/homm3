@@ -49,7 +49,7 @@ use crate::wire::game::{
     HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
     KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot, MapGarrison, MapHero,
     MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
-    OfferKind, OfferLevels, OwnLook, OwnMapHero, Player, Pos, PrimarySkill, ResourceLot,
+    OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot,
     RevealedArea, RevealedView, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
     StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
     TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
@@ -110,6 +110,8 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
             objects: objects(newly),
             boats: boats.iter().map(boat).collect(),
             towns: ids.iter().map(|&t| t.raw()).collect(),
+            // The session's (E24 M8 T2b2): the engine's state holds no pictures.
+            pictures: Pictures::default(),
         },
         heroes: heroes.iter().map(hero_info).collect(),
         towns: towns.iter().map(town).collect(),
@@ -838,7 +840,7 @@ fn hire(h: &HireView) -> Hire {
     }
 }
 
-/// The heroes' looks on the wire (protocol v113, E24 M6 T3a; GAM-HER-006).
+/// The heroes' looks on the wire (protocol v114, E24 M6 T3a; GAM-HER-006).
 fn looks_wire(looks: &h3_game::HeroLooks) -> HeroLooks {
     let look = |l: &h3_game::HeroLook| HeroLook {
         name: l.name.clone(),
@@ -884,7 +886,7 @@ fn hero_info(h: &EngineInfo) -> HeroInfo {
     }
 }
 
-/// An own hero's facts on the wire (protocol v108, E24 M6 T1b1; the hero's own since v113).
+/// An own hero's facts on the wire (protocol v108, E24 M6 T1b1; the hero's own since v114).
 fn hero_facts(f: &EngineFacts) -> HeroFacts {
     HeroFacts {
         primary: f.primary,
@@ -1199,6 +1201,8 @@ pub(crate) fn adventure_view(o: &AdventureObservation) -> Adventure {
                 own: own_map_hero(&g.own),
             })
             .collect(),
+        // The session's (E24 M8 T2b2): the engine's state holds no pictures.
+        pictures: Pictures::default(),
     }
 }
 

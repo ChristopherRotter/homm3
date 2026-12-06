@@ -10,24 +10,13 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T76** (queued; T75 done): `shared/` (`cross-lane`): the five drafts (`docs/lanes/town/adr-drafts/
-*-increment-8.md`) applied with T75's verdicts; the core's artifact flag `grail` on artifact 2
-(`h3-content`; the core ruleset hash and the pack format); the glossary (the Obelisks' marks, the
-puzzle map, the Grail's place, the dig, the Hole, the Castle Gate); `docs/06-security.md`'s lines
-(the puzzle masked and view-local, the Grail's place never sent); `TWN-QUIRK-29`'s flag
-`quirk.town.castle_gate_any_visitor` once TWN-8-4 confirms T-35 (§145). **T75's verdicts**
-(survey `E09-travel-grail.md` §13.1): every row the reading's but TWN-8-6: T-35 confirmed (the
-flag goes in), T-36 and T-39 observed, TD-40, -43, -44, -46, -47 the reading's; **TWN-8-6 did not
-confirm T-40**: the loser's record holds no artifact after the battle and a re-hire returns none,
-so by decision 286's terms the drafts' "a re-hire returns it" (0013's point 6, 0017's point 11,
-design §151) becomes the row's: **the Grail leaves the game with its defeated carrier**, no
-`TWN-QUIRK-34`.
-
-**E09 T77** (queued; `cross-lane`): the parts (§142, §143). T77a the town part v12 (roles
+**E09 T77** (queued; T76 done; `cross-lane`): the parts (§142, §143). T77a the town part v12 (roles
 `castle_gate`, `morale`, `luck`; each faction's puzzle, its order and rectangles harvested; the
 view's size read from `puzzle_map_show` 0x41A7F0; the harvest `cross-lane`). T77b the adventure
 part v29 (Town Portal's sixth binding and points in `[params.spells]`, the kind `Obelisk`, the cap
-48) and the map import v33 (class 36 into the setup, class 57 the kind).
+48) and the map import v33 (class 36 into the setup, class 57 the kind; a class taken out of
+the static objects also goes into `h3_map::import::in_static_layer`, which pairs the import with
+`h3_map::pictures`: the map-client lane's E24 M8 T2b1 note in the adventure lane's inbox).
 
 **E09 T78** (queued; `cross-lane`): Town Portal (§144; TWN-TPT-001 to -003; `ADV-STUB-20` lifted):
 the binding, the refusals, the destination by mastery, the cost, the arrival with the learning and
@@ -71,6 +60,24 @@ increment 9 (decision 272) refined.
   `pub(super)`: the import's heroes' looks (GAM-HER-006, map import v33) read the disposed heroes
   your pool reads.
 
+- 2026-12-06 (`map-client-sub2`, E24 M7 T3a, `map-client/e24-m7-t3a`; **a fact the town screen
+  needs, MCL-Q303 and MCL-Q304 in `docs/OPEN-QUESTIONS.md`**): (1) the town screen's cells show
+  each dwelling's week of growth and its growth box the parts; the client reads them with
+  `h3_towns::growth` from the view's buildings, but `GrowthInputs` (the Statue of Legion's
+  share, the town's heroes' Legion pieces, the owner's dwellings on the map) are no view's fact:
+  MCL-Q303 recommends the owner's view telling the week's growth by index plus those three parts
+  (`TownBuildings` or `TownOwnerFacts`, `cross-lane` with the server lane's wire); the client
+  shows them as none meanwhile. (2) The original's town screen switch (a list slot, Up, Down)
+  teaches the town's heroes the guild's spells (`town_screen_bars` 0x5C7007) but visits nothing,
+  while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
+  (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
+  meanwhile. Neither blocks the client.
+- 2026-12-06 (the map-client lane, E24 M8 T2b1, `map-client/e24-m8-t2b1`, `cross-lane`; **for
+  your T77b**): `h3-map`'s static layer now skips the heroes, placeholders and boats through
+  `import::in_static_layer(class)`, which the new picture layer (`h3_map::pictures`) shares to
+  pair its objects with `MapSetup::objects`. When T77b reads the Grail (class 36) into
+  `AdventureSetup::grail` and out of the static objects, add 36 to that predicate rather than a
+  `continue` of its own, or `tests/pictures.rs` and `original_data`'s pairing check fail.
 - 2026-12-06 (the adventure lane, F5, `adventure/f5`, `cross-lane` with the user's consent (ADV-Q69); **for your review; nothing to act on**): `h3_adventure::AdventureEventKind::HeroStepped` gains `points` (the hero's points left after the step, to its owner alone) and `owner` (who is told them); a garrison exit's projection to a viewer it does not name carries none (`points: None`, `owner: Viewers::NONE`): one literal in your `town/rows/tests.rs` changed so. The game state hash v46 (a walk in progress among the decisions), the adventure replay format v36; your replays re-hashed with the rest.
 - 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
   `shared/ci-time`; **for your review, nothing to do**): three tests in `h3-game`'s town tests

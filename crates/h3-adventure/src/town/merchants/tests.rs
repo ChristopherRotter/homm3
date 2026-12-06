@@ -59,6 +59,7 @@ fn rules() -> Rules {
                 needs_skill: None,
                 effects: vec![],
                 parts: vec![],
+                grail: false,
             };
             let (t, n) = (ArtifactClass::Treasure, ArtifactClass::Minor);
             core.artifacts = vec![

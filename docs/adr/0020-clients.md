@@ -1,7 +1,8 @@
 # ADR-0020: Clients: a Rust workspace, a software compositor, per-expansion asset tables, loading at checkpoints
 
 - Status: Accepted (user, 2026-10-12, the E17 M0 checkpoint; point 7 rewritten at the checkpoint:
-  loading at checkpoints, CLT-Q2)
+  loading at checkpoints, CLT-Q2; point 8 amended 2026-12-05, E24 M8 T2: the map's pictures from
+  the messages)
 - Date: 2026-10-12 (drafted in the E17 refinement the same day)
 - Deciders: user; client lane sessions (E17 refinement, M0)
 - Options and reasoning: [`docs/epics/E17-clients.md`](../epics/E17-clients.md); working detail:
@@ -63,7 +64,13 @@ loading as fast as the original's and the content configured per expansion, as t
    reader in `h3-formats` (CLT-Q2); until it exists, the adapter reads whole archives.
 8. **One input path.** The viewer plays `h3-protocol` messages: a record file and a live
    connection go through the same code. An engine replay becomes a record by running
-   `h3-protocol`'s session in-process.
+   `h3-protocol`'s session in-process. *Amended 2026-12-05 (E24 M8 T2; the user, from the map
+   client lane's draft `docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`):* the
+   map's static art too. A map view takes its pictures (each tile's terrain, river and road
+   pictures with their flags; each object's template) from the messages, a hot seat's too (its
+   in-process session gives them as a server does), so no client needs the map's file to play on
+   a server (ADR-0018 points 8, 11, 12). The original's recordings and the capture harness keep
+   reading their map files: a comparison with the original's memory needs its file.
 9. **Fidelity first.** The first iteration matches the original's native layout, resolution,
    timing and frame rate exactly. References are frames captured from a copy of the original game
    under `original-data/` (never from the installation), compared exactly after the conversion

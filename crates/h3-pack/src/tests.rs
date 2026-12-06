@@ -1066,6 +1066,31 @@ fn the_harvested_flag_of_e09_increment_7() {
 }
 
 #[test]
+fn the_harvested_flags_of_e09_increment_8() {
+    // E09 T76: T-35's flag (`TWN-QUIRK-29`, batch TWN-8's TWN-8-4), on in `faithful` and off in
+    // `strict-fixed` with every expansion; the Grail (HER-ART-004) the base pack's artifact 2,
+    // the one `grail` artifact of every closure.
+    use h3_content::CASTLE_GATE_ANY_VISITOR;
+    for packs in [
+        &[SOD_CORE, AB_CORE, BASE_CORE][..],
+        &[AB_CORE, BASE_CORE],
+        &[BASE_CORE],
+    ] {
+        for (profile, on) in [("base:faithful", true), ("base:strict-fixed", false)] {
+            let r = compile(packs, profile).unwrap();
+            assert_eq!(
+                r.quirks().is_enabled(CASTLE_GATE_ANY_VISITOR),
+                on,
+                "{profile}"
+            );
+            let grail = r.grail_artifact().unwrap();
+            assert_eq!(grail.index(), 2);
+            assert_eq!(r.artifact_by_key("base:the_grail"), Some(grail));
+        }
+    }
+}
+
+#[test]
 fn her_art_008_the_sod_combinations_cost_their_parts_sum() {
     // covers: HER-ART-008
     // E09 T55b (HER-ART-008; survey `E09-trades.md` §3.4): the twelve combinations name no cost in

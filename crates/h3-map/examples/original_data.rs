@@ -26,6 +26,8 @@
 //! T97b1 the typed dwellings entered from water. Since E08 T123b the creature banks (16 by
 //! subclass, 24, 25, 84, 85), each checked to import as its type, by version, level and entrance,
 //! their maps and the most on one map (checked against survey `E08-banks.md` §1).
+//! Since E24 M8 T2b1 each map's picture layer (`h3_map::pictures`; checked: its objects pair
+//! with the static layer's in order, at the same anchors) and the most templates on one map.
 //! Since E09 T7a1 the towns, the players' starts, the random heroes, the heroes moved onto a
 //! town's entrance (TWN-SET-010) and the pool's inputs of the maps that import; since E09 T7b1 the
 //! random heroes are drawn. Since E09 T8a1 the towns are typed (their owners at load and
@@ -810,6 +812,21 @@ fn check(
     }
     note(&map, peaks, name);
     let static_map = import_map(&map, rules).map_err(|e| format!("static layer: {e}"))?;
+    // E24 M8 T2b1: the picture layer, its objects paired with the static layer's in order.
+    let layer = h3_map::pictures(&map).map_err(|e| format!("pictures: {e}"))?;
+    let anchors = |p: &h3_map::pictures::ObjectPicture| {
+        (u16::from(p.anchor.x), u16::from(p.anchor.y), p.anchor.z)
+    };
+    if layer.objects.len() != static_map.objects.len()
+        || layer
+            .objects
+            .iter()
+            .zip(&static_map.objects)
+            .any(|(p, o)| anchors(p) != (o.anchor.x, o.anchor.y, o.anchor.level))
+    {
+        return Err("pictures: the objects do not pair with the static layer's".into());
+    }
+    peaks.note("templates", layer.templates.len(), name);
     // The static layer alone, in a game of the map's players without heroes: its objects'
     // contents are drawn as a game's are (E08 T12b); since E08 T83a its owners are those players;
     // since E09 T8a1 one town record per town (`GameSetupError::TownCount`), since E09 T7b2a of

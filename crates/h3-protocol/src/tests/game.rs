@@ -1850,7 +1850,7 @@ fn every_decision() -> Vec<DecisionView> {
 }
 
 /// A whole observation with every optional part present, over the hand-built adventure map.
-/// The heroes' looks back in the engine's types (v113).
+/// The heroes' looks back in the engine's types (v114).
 fn looks_back(l: &HeroLooks) -> h3_game::HeroLooks {
     let look = |l: &HeroLook| h3_game::HeroLook {
         name: l.name.clone(),
@@ -1889,7 +1889,7 @@ fn a_heros_look_on_the_wire_is_its_own_over_its_types() {
     assert_eq!(looks.of(6, 7), HeroLook::default());
 }
 
-/// The heroes' looks with every field present and absent (v113, GAM-HER-006).
+/// The heroes' looks with every field present and absent (v114, GAM-HER-006).
 fn looks() -> h3_game::HeroLooks {
     let look = |name: Option<&str>, portrait| h3_game::HeroLook {
         name: name.map(std::string::String::from),
@@ -2131,7 +2131,7 @@ pub(super) fn every_game_part(
             },
         ],
         // A disposed hero's name and portrait, one with a name alone, and two heroes' own: one a
-        // portrait alone (v113, GAM-HER-006).
+        // portrait alone (v114, GAM-HER-006).
         hero_looks: Arc::new(looks()),
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).
         hero_list: vec![HeroId::new(5), HeroId::new(4)],

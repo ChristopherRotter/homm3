@@ -428,6 +428,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
         Adventure, Conditions, GameObservation, HeroLooks, Loss, Month, Victory, Week,
     };
     let adventure = Adventure {
+        pictures: Default::default(),
         viewer: 0,
         width: 0,
         height: 0,
