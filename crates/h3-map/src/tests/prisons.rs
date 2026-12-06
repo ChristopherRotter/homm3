@@ -203,6 +203,68 @@ fn the_market_of_time_reads_back_without_a_body() {
     );
 }
 
+/// E09 T75 (batch TWN-8): the Grail reads back with its radius 0 (the game buries it on the
+/// object's tile) and an Obelisk with no body, on either level, in RoE and SoD; a Grail of another
+/// subclass is refused (1000 and above reads with no body).
+#[test]
+fn the_grail_and_an_obelisk_read_back_with_their_bodies() {
+    // `Objects.txt`'s lines (the installation's).
+    let grail = w::ObjectTemplate::from_objects_txt(
+        "AVZgrail.def 011111111111111111111111111111111111111111111111 \
+         100000000000000000000000000000000000000000000000 011111111 000000001 36 0 4 0",
+    )
+    .unwrap();
+    let obelisk = w::ObjectTemplate::from_objects_txt(
+        "AvXOblG.def 011111111111111111111111111111111111111111111111 \
+         100000000000000000000000000000000000000000000000 111111111 000000001 57 0 0 0",
+    )
+    .unwrap();
+    assert_eq!(
+        (grail.class, obelisk.class),
+        (w::GRAIL_OBJECT, w::OBELISK_OBJECT)
+    );
+    assert!(w::PLAIN_OBJECTS.contains(&w::GRAIL_OBJECT));
+    assert!(w::PLAIN_OBJECTS.contains(&w::OBELISK_OBJECT));
+    for (format, sod) in [(w::Format::Sod, true), (w::Format::RoE, false)] {
+        let mut map = prisons_map(0, sod);
+        map.objects.push(w::MapObject::Plain(w::Plain {
+            tile: (25, 20),
+            template: grail.clone(),
+        }));
+        map.objects.push(w::MapObject::Plain(w::Plain {
+            tile: (28, 20),
+            template: obelisk.clone(),
+        }));
+        let m = read_back(&w::write_in(&map, format).unwrap());
+        let found: Vec<_> = m
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| (o.pos.y, o.pos.z) == (20, 0))
+            .map(|(i, o)| (o.pos.x, template_of(&m, i).class, o.body.clone()))
+            .collect();
+        assert_eq!(
+            found,
+            [(25, 36, Body::Grail { radius: 0 }), (28, 57, Body::None)],
+            "{format:?}"
+        );
+    }
+    let mut map = prisons_map(0, true);
+    let mut wrong = grail;
+    wrong.subclass = 1000;
+    map.objects.push(w::MapObject::Plain(w::Plain {
+        tile: (25, 20),
+        template: wrong,
+    }));
+    assert_eq!(
+        w::write(&map),
+        Err(w::WriteError::OutOfRange {
+            what: "Grail subclass",
+            value: 1000
+        })
+    );
+}
+
 // covers: ADV-PRI-001, ADV-OBJ-008
 #[test]
 fn the_import_types_both_objects_and_reads_the_prisoner_s_body_as_a_placed_hero_s() {

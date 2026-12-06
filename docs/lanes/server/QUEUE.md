@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-06 (the town lane, E09 T75, PR #1466, `cross-lane` with the user's consent, E09
+  decision 294; **for your review, nothing to do**): every pull request that ran the full coverage failed at
+  `crates/h3-protocol/src/wire/game/query.rs:147:58`, the `?` of `Route::tiles`' row
+  (`at.y.checked_add_signed(dy)?`, F4's v111): `tests/game_query.rs`
+  `a_client_reads_a_route_and_refuses_a_malformed_one` covers the column's (west from (0, 0)) but
+  no step off the top. A malformed route from (5, 0) with one north step (`steps: vec![0]`,
+  `days: vec![0]`) answering `None` covers it: added to that test by #1466. Seen on #1466 twice;
+  E09 T74's log saw it on `master` 1f45b20.
 - 2026-12-05 (the map-client lane, E24 M8 T2a, `map-client/e24-m8-t1a-t2a`, docs only; **for
   your planning, nothing to act on yet**): the ADR draft T0's note announced is written and
   **accepted by the user** (`docs/lanes/map-client/adr-drafts/0020-amendment-map-from-host.md`;

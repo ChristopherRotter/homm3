@@ -856,6 +856,10 @@ pub struct MapTownSpec {
     /// a hero of the town's faction, drawn by the game unless the player picks one.
     #[serde(default)]
     pub generates_hero: bool,
+    /// The level (E09 T75, batch TWN-8's Town Portal to a town underground): 0 the surface (the
+    /// default), 1 the underground (`[map.underground]`).
+    #[serde(default)]
+    pub level: u8,
 }
 
 /// The underground level: its own terrain and rectangles; encounters and piles with `level = 1`
@@ -1659,6 +1663,12 @@ pub fn build_only(
     }
     for t in &spec.map.town {
         let [x, y] = t.entrance;
+        if t.level >= levels {
+            return Err(format!(
+                "the town at {:?} on level {}: no such level (`[map.underground]` adds level 1)",
+                t.entrance, t.level
+            ));
+        }
         let as_opponent = TownSpec {
             faction: t.faction.clone(),
             owner: t.owner.clone(),
@@ -1672,7 +1682,7 @@ pub fn build_only(
         if let Some(owner) = town.owner {
             towns_per_player[usize::from(owner)] += 1;
         }
-        objects.push((0, map_town(t, town, tables, &mut main_factions)?));
+        objects.push((t.level, map_town(t, town, tables, &mut main_factions)?));
     }
     for m in &spec.map.monster {
         if m.level >= levels {
@@ -3773,6 +3783,11 @@ mod tests {
                  010000000000000000000000000000000000000000000000 111111111 011111111 106 0 0 0",
                 "avxfgld.def 000111111111111111111111111111111111111111111111 \
                  010000000000000000000000000000000000000000000000 111111111 011111111 213 0 0 0",
+                // E09 T75: the Grail and an Obelisk (batch TWN-8).
+                "AVZgrail.def 011111111111111111111111111111111111111111111111 \
+                 100000000000000000000000000000000000000000000000 011111111 000000001 36 0 4 0",
+                "AvXOblG.def 011111111111111111111111111111111111111111111111 \
+                 100000000000000000000000000000000000000000000000 111111111 000000001 57 0 0 0",
             ]
             .map(|line| ObjectTemplate::from_objects_txt(line).expect("template"))
             .to_vec(),
@@ -4005,6 +4020,51 @@ mod tests {
             error.contains("red, blue, tan or neutral, not `pink`"),
             "{error}"
         );
+        // E09 T75 (batch TWN-8's Town Portal): a map town on the underground, which the map has.
+        let below = spec.replace(
+            "faction = \"stronghold\"",
+            "faction = \"stronghold\"\n        level = 1",
+        );
+        let error = build(&parse(&below).expect("spec"), &tables(), "t.h3m").expect_err("level");
+        assert!(
+            error.starts_with("the town at [24, 20] on level 1: no such level"),
+            "{error}"
+        );
+        let below = below.replace(
+            "[[map.town]]",
+            "[map.underground]\n        terrain = \"subterranean\"\n\n        [[map.town]]",
+        );
+        let (map, _) = build(&parse(&below).expect("spec"), &tables(), "t.h3m").expect("build");
+        let level = map.underground.expect("level 1");
+        assert!(
+            matches!(level.objects.last(), Some(MapObject::Town(t)) if t.tile == (26, 20)),
+            "{:?}",
+            level.objects.last()
+        );
+    }
+
+    /// E09 T75 (batch TWN-8): the Grail and an Obelisk placed by their pictures (any case, with
+    /// or without `.def`), the Obelisk on the underground; the writer gives the Grail its radius 0.
+    #[test]
+    fn the_grail_and_an_obelisk_are_placed_by_their_pictures() {
+        let spec = SIEGE.replace(
+            "[[encounter]]",
+            "[map.underground]\n        terrain = \"subterranean\"\n\n        \
+             [[map.object]]\n        picture = \"avzgrail\"\n        at = [20, 4]\n\n        \
+             [[map.object]]\n        picture = \"AvXOblG.def\"\n        at = [24, 4]\n        \
+             level = 1\n\n        [[encounter]]",
+        );
+        let (map, _) = build(&parse(&spec).expect("spec"), &tables(), "g.h3m").expect("build");
+        let plain = |o: &MapObject| match o {
+            MapObject::Plain(p) => Some((p.tile, p.template.class)),
+            _ => None,
+        };
+        let grail: Vec<_> = map.objects.iter().filter_map(plain).collect();
+        assert_eq!(grail, [((20, 4), 36)]);
+        let below = map.underground.as_ref().expect("level 1");
+        let obelisk: Vec<_> = below.objects.iter().filter_map(plain).collect();
+        assert_eq!(obelisk, [((24, 4), 57)]);
+        assert!(h3_map::writer::write(&map).is_ok());
     }
 
     /// E09 T44 (batch TWN-5): a map town's required and banned spells, a main town that

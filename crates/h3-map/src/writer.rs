@@ -343,13 +343,22 @@ pub const GROUND_OBJECTS: [u32; 12] = [21, 46, 222, 223, 224, 225, 226, 227, 228
 /// 13's creature banks ([`BANK_OBJECTS`]). Since E09 T34 increment 4's Tavern (95) and Den of
 /// Thieves (97; batch TWN-4, survey `docs/rules/surveys/E09-tavern.md` §3, §6: no body, subclass
 /// 0). Since E08 T128 increment 14's trades and services ([`TRADE_OBJECTS`]). Since E08 T138 the
-/// Market of Time ([`MARKET_OF_TIME_OBJECT`], subclass 0). On either level (a level's objects,
-/// [`Underground::objects`]).
-pub const PLAIN_OBJECTS: [u32; 57] = [
-    2, 7, 8, 11, 13, 14, 16, 22, 24, 25, 28, 29, 30, 31, 35, 38, 43, 44, 45, 48, 49, 50, 52, 55,
-    56, 63, 64, 78, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104, 105, 106, 107, 108,
-    109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
+/// Market of Time ([`MARKET_OF_TIME_OBJECT`], subclass 0). Since E09 T75 increment 8's Grail
+/// ([`GRAIL_OBJECT`], subclass 0, written with its radius 0) and Obelisk ([`OBELISK_OBJECT`], no
+/// body; batch TWN-8, survey `docs/rules/surveys/E09-travel-grail.md` §4, §6). On either level (a
+/// level's objects, [`Underground::objects`]).
+pub const PLAIN_OBJECTS: [u32; 59] = [
+    2, 7, 8, 11, 13, 14, 16, 22, 24, 25, 28, 29, 30, 31, 35, 36, 38, 43, 44, 45, 48, 49, 50, 52,
+    55, 56, 57, 63, 64, 78, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
 ];
+/// Object class of the Grail (E09 T75: batch TWN-8; survey `docs/rules/surveys/E09-travel-grail.md`
+/// §6), among [`PLAIN_OBJECTS`], subclass 0: the writer gives it the body's radius 0, so the game
+/// buries the Grail on the object's tile with no draw (`grail_place` 0x4C0870).
+pub const GRAIL_OBJECT: u32 = 36;
+/// Object class of the Obelisk (E09 T75: batch TWN-8; survey §4), among [`PLAIN_OBJECTS`], no body:
+/// the game numbers the obelisks at the new game by their entrances (level, row, column).
+pub const OBELISK_OBJECT: u32 = 57;
 /// Object classes of increment 14's trades and services (E08 T128: batch E14; survey
 /// `docs/rules/surveys/E08-trades.md` §1, increment 14's design note §7), among
 /// [`PLAIN_OBJECTS`], each subclass 0 with no body: the Altar of Sacrifice (2), the Black Market
@@ -1190,6 +1199,8 @@ fn write_placed(out: &mut Out, object: &MapObject, identifier: u32) -> Result<()
         MapObject::Hero(hero) => write_hero(out, hero, identifier)?,
         MapObject::Monster(monster) => write_monster(out, monster, identifier)?,
         MapObject::Pile(pile) => write_pile(out, pile)?,
+        // The Grail's radius 0 (E09 T75): the Grail lies on the object's tile.
+        MapObject::Plain(plain) if plain.template.class == GRAIL_OBJECT => out.u32(0),
         MapObject::Ground(_) | MapObject::Plain(_) => {} // no body
         MapObject::Town(town) => write_town(out, town, identifier),
         MapObject::AnyTown(town) => town::write_body(out, town, identifier)?,
@@ -1439,6 +1450,9 @@ fn validate_plain(plain: &Plain, codes: &Codes) -> Result<(), WriteError> {
         Err(out_of_range("creature bank subclass", template.subclass))
     } else if template.class == MARKET_OF_TIME_OBJECT && template.subclass != 0 {
         Err(out_of_range("Market of Time subclass", template.subclass))
+    } else if template.class == GRAIL_OBJECT && template.subclass != 0 {
+        // Subclass 1000 and above reads with no body (the reader's `Body::Grail`).
+        Err(out_of_range("Grail subclass", template.subclass))
     } else if AB_TRADE_OBJECTS.contains(&template.class) {
         codes.since_ab("an AB trade in an RoE map", template.class)
     } else {
