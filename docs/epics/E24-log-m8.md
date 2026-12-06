@@ -110,3 +110,38 @@ whole, T1b1 alone, the ADR and T2b's first part). One pull request in this lane'
   the same; `check.sh` with the originals and the scoped verify as before.
 - **Sub-lanes:** a note in each one's inbox (the host's new module; a new engine read of a screen
   goes into `Host` with its stub; merge `master` before a push).
+
+### M8 T2b1 — the picture layer out of `h3_map` (2026-12-06)
+
+The user cut T2b at its start: the ADR's `shared/` pull request, T2b1 (the layer) and T2b2 (the
+wire) this session, T2b3 (the view) next; both builds `cross-lane` with the user's consent
+(asked: the ADR alone, the ADR and the layer, the ADR, the layer and the wire). The ADR's
+pull request: `shared/e24-m8-map-from-host` (#1474), ADR-0020 point 8 and ADR-0018 points 8, 11,
+12 amended as the draft says, the draft's status line pointing to it.
+
+- **`h3_map::pictures`** (the adventure lane's crate, *provisional* in shape): `pictures(&RawMap)
+  -> Result<Pictures, PicturesError>`, what a map file fixes that a client draws or names and
+  the import keeps none of. `Pictures`: `size`, `levels`, `tiles` (the file's 7-byte records as
+  `model::Tile`, in tile order), `templates` (`TemplatePicture`: the DEF's name as printable
+  ASCII, both masks as stored, class, subclass, priority: what `h3_map_view::art::TemplateArt`
+  holds), `objects` (`ObjectPicture`: anchor and template, **the static layer's objects in the
+  import's order**, so `MapSetup::objects[i]` is `objects[i]`: the heroes, placeholders and boats
+  left out, as the import places them apart), `hero_names` (the names the map gives hero types,
+  as `MapArt::hero_names` takes them: a hero object's first, else a disposed hero's; kept as
+  bytes). Refusals: `Tiles` (a hand-built map only: the reader's always fill the levels),
+  `Name` (a DEF name empty or not printable ASCII: `MapArt::from_raw`'s), `Template`.
+- **Kept in step with the import:** `import::in_static_layer(class)` is the one predicate the
+  static layer's loop and the layer use (the loop's two skips folded into it, its behaviour
+  unchanged). A class a later import moves out of the static objects (the town lane's T77b: the
+  Grail, class 36) goes there, or the layer's objects stop pairing: the tests catch it.
+- **Not in the layer:** a hero's picture (its class's, the clients' tables), a boat's (its kind,
+  already the engine's), the objects added in play (their types), a random object's drawn
+  picture (the type it became is the wire's; the client's tables draw it, as today), the towns'
+  names (already the wire's `Town::name`). Which parts a viewer is told, and when (the fog, the
+  events' and other invisible objects' templates never), is T2b2's.
+- **Tests** (`h3-map`'s `tests/pictures.rs`): the layer of a map with every left-out class; the
+  hero types' names (first object, a disposed hero's, the empty ones skipped); each refusal and
+  its text; every committed fixture map's layer paired with its static layer (count, order,
+  anchors); the same on the play tests' laid-out maps (property, 64 cases) and no panic on
+  arbitrary raw maps (property). The original data: `original_data`'s check pairs every shipped
+  map's layer with its static layer and notes the most templates on one map.
