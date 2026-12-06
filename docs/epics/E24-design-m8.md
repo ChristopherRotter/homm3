@@ -157,8 +157,13 @@ the map's texts and names play still reads from the file.
   (`engine::panels`), the hero types' names (`MapArt::hero_names`, `MCL-STUB-27`), the towns'
   names (`MapArt::town_names`, the wire's `Town::name` holds them): T2b3c's, or T3's list.
 - **The draw order** (MCL-Q99, answered (a)): a tile's list at equal layers keeps the map's
-  order (§2.1), which the wire's place order loses; T2b3b's wire tells the told objects in the
-  map's order among themselves, relative only.
+  order (§2.1), which the wire's place order lost; since T2b3b1 (protocol v115) the wire tells
+  the told objects in the map's order among themselves, relative only: a snapshot lists them so,
+  a reveal's `Pictures::places` gives each new one's place among all the viewer was told after
+  it (ascending; the session counts the told objects below each, `session::game::pictures::
+  ranks`), the fold inserts it there; the viewer's template numbers follow that order. Never an
+  object's index in the map (`docs/06-security.md`): a viewer learns only how the objects it saw
+  are ordered.
 - **`h3_map_view::art::told::ToldArt`** (*provisional*): `ToldArt::of(&Adventure)` reads a view's
   pictures as `MapArt::from_raw` reads a file: the tiles by `Adventure::tile_pictures` (the
   protocol's reader of the packed pictures, added), an untold tile `UNTOLD` and `told` false; the

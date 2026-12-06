@@ -1047,3 +1047,34 @@ fn the_mouse_over_follows_the_view_s_changes() {
         (Some(16), None)
     );
 }
+
+#[test]
+fn a_hero_taken_off_the_map_shows_what_lies_under_it() {
+    // E24 M7 T3b2a (design-m7 §7.23): hero A gone into a garrison: its tile no hero's, selected
+    // or not; B still on its tile; a place past the map's heroes taken off changes nothing.
+    let (_, _, h) = fixture(false);
+    let mut h = Arc::unwrap_or_clone(h);
+    h.leave(0);
+    h.leave(9);
+    assert_eq!(h.hero_at(pos(4, 3)), None);
+    assert_eq!(h.current(at(4, 3), None).unwrap().class, 0);
+    assert_eq!(h.current(at(4, 3), a(false)).unwrap().class, 0);
+    assert_eq!(h.hero_at(pos(7, 3)), Some(20));
+    // A hero of A's record come out again onto its tile, after the map's heroes: its own.
+    h.see(&hero(4, 3, 0, 7), 16, false);
+    assert_eq!(h.hero_at(pos(4, 3)), Some(16));
+    assert_eq!(h.current(at(4, 3), a(false)).unwrap().hero, Some(16));
+}
+
+#[test]
+fn the_hero_list_given_again_takes_its_heroes_classes_and_names() {
+    // E24 M7 T3b2a: each slot's record index and map hero; one without a known map hero its
+    // record index alone, class 0.
+    let (_, _, h) = fixture(false);
+    let mut h = Arc::unwrap_or_clone(h);
+    h.relist(&[(20, Some(1)), (55, None), (16, Some(9))]);
+    assert_eq!(
+        h.facts().hero_list,
+        [(20, 3, true), (55, 0, false), (16, 0, false)]
+    );
+}
