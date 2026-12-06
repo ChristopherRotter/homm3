@@ -21,8 +21,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   column. **Increment 9** (decision 272): the
   inbox's other town rules, refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8`
   (the battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** T77b's #1488 (`shared/e09-t77b`: ADR-0015's and -0016's Grail field;
-  docs only; merges first) and `town/e09-t77b` (`cross-lane`): watch both until they merge.
+- **Open pull requests:** T77b's #1490 (`town/e09-t77b`, `cross-lane`; its `shared/e09-t77b`,
+  #1488, merged): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
