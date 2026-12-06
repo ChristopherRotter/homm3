@@ -228,13 +228,13 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
             "map",
             "hash = \"0x40320993e64e5b23\"",
             "hash = \"0x40320993e64e5b20\"",
-            "replay header mismatch: map.hash",
+            "replay map mismatch: map.hash",
         ),
         (
             "import",
             import.as_str(),
             older_import.as_str(),
-            "replay header mismatch: map.import_version",
+            "replay map mismatch: map.import_version",
         ),
         (
             "rules",

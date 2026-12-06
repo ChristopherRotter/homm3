@@ -1541,6 +1541,7 @@ context  = "adventure"
 status   = "verified"
 summary  = "Its owner dismisses a stack: it leaves the army, nothing given back. A hero's last stack is never dismissed; the group's always may be. E08 T50: `ArmyCommand::Dismiss`."
 numeric  = "integer"
+quirks   = ["ADV-QUIRK-73"]
 
   [[rule.source]]
   kind       = "original-data"
@@ -2263,7 +2264,7 @@ numeric  = "integer"
 id       = "ADV-VIS-008"
 title    = "The Den of Thieves: entered, the Thieves' Guild at everything"
 context  = "adventure"
-status   = "implemented"
+status   = "verified"
 summary  = "The Den of Thieves (`ObjectKind::DenOfThieves`, the original's class 97; E09 T39a, the town epic's design note section 74; the base pack's `base:den_of_thieves`, imported from class 97 since map import v26) has no owner, no mark, no parameter and no draw. It is entered (`Visit::Enter`: class 97 is on neither of the original's lists), not from above: a step onto its visitable tile visits it and ends the move there, every visit the same, a `Revisit` too (ADV-TEL-008). Its visit shows the visitor's owner the Thieves' Guild at everything (TWN-TAV-007 to -009), whatever its Taverns: the outcome's `thieves_guild` (E09 T39b2, design note sections 74 and 75), which the game tells that player alone as `ThievesGuildSeen` (the level, 5) and a `GuildPartSeen` per part (each shown row's places, then each player's best hero and creature), after the step, every visit alike; nothing is stored (a sink that keeps nothing is told nothing). A pack's Den type visited from a neighbour is refused."
 numeric  = "integer"
 
@@ -2283,6 +2284,13 @@ numeric  = "integer"
   kind       = "original-data"
   ref        = "The census of the 159 shipped maps (survey E09-tavern.md section 1): 227 Dens of Thieves on 107 maps, subclass 0, no body"
   confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-4c.md and E09-batch-4c-run2.md, row TWN-4-7 (the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat; scored in survey E09-tavern.md section 14, both runs alike): the Den of Thieves' visit showed the Thieves' Guild at everything, its message ADVEVENT 142"
+  retrieved  = "2026-11-16"
+  confidence = "high"
+  note       = "Marked verified by E12 T4a (the town lane's note of 2026-11-19)."
 
 [[rule]]
 id       = "ADV-RWD-001"
@@ -4662,6 +4670,7 @@ context  = "adventure"
 status   = "verified"
 summary  = "A War Machine Factory (the original's class 106) is entered, none from above, without a mark; its visit asks the hire question and its yes opens the hire dialog of its machines in order (the base pack's Ballista, First Aid Tent and Ammo Cart; never the Catapult), each at its creature's cost, one of each the hero lacks (a count of 1 while the hero lacks its artifact, else 0), bought as the machine's one artifact into its position. E08 T132a2: the kind (each machine a war machine creature with exactly one artifact in the core, at least one, distinct) and its checks. E08 T132b (map import v27, ADV-OBJ-002): class 106 imported as war_machine_factory at subclass 0 without a body. E08 T134b2 (E08 decision 388): the visit asks the hire question naming its machines in order (`OfferKind::Hire`, at every visit, by any player's hero; no mark, nothing free), its yes the hire dialog with the factory as its source (`HireSource::Object`, ADV-HIR-002); the stock is read for the dialog's hero (`AdventureState::hire_stock` takes the dialog): each machine 1 while the hero holds none of its artifact, worn or carried, else 0; a purchase is one machine (`check_hire`: a held one's count 0, so `Amount`; `NoRoom` when its artifact finds no position, `AdventureState::dialog_room`), its artifact given by the game into its position (`HirePurchase::machine`, `HeroChange::AddArtifact`, `HeroChanged`), no army change, the dialog of three open. *Agent's call:* the factory keeps no count (the original's three share one count of 4 000, lowered by each purchase, which no game reaches)."
 numeric  = "integer"
+quirks   = ["ADV-QUIRK-74"]
 
   [[rule.source]]
   kind       = "original-data"

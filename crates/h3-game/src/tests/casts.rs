@@ -912,4 +912,29 @@ fn the_casts_are_listed_last_or_queried_by_their_targets() {
     let raised = game(&rules, &["t:door"], 20, vec![plains]);
     assert!(listed_casts(&raised, &rules).contains(&at(0, 1)));
     assert!(listed_casts(&game(&rules, &["t:door"], 20, vec![]), &rules).is_empty());
+    // Two of red's heroes knowing Fly: each one's cast, in the heroes' list's order (E12 T3).
+    let mut two = setup();
+    let gate = spell(&rules, "t:gate");
+    let mut second = two.heroes[0].clone();
+    second.pos = Pos::new(0, 3, 0);
+    two.heroes.push(second);
+    for at in [0, 2] {
+        two.heroes[at].details.spells = Some(vec![gate]);
+    }
+    let mut both = GameState::new(&rules, &two, 7).unwrap();
+    let fliers = [HERO, HeroId::new(2)];
+    for hero in fliers {
+        let points = HeroChange::SetSpellPoints(30);
+        both.change_hero(rules.core(), hero, None, points, &mut NoopSink);
+    }
+    let casts: Vec<GameCommand> = legal_commands(&both, &rules, Actor::Player(RED))
+        .into_iter()
+        .filter(|command| matches!(command, GameCommand::Cast { .. }))
+        .collect();
+    let fly = |hero| GameCommand::Cast {
+        hero,
+        spell: gate,
+        target: None,
+    };
+    assert_eq!(casts, fliers.map(fly));
 }

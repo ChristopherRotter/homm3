@@ -1003,6 +1003,14 @@ fn a_find_gives_its_contents_once_and_turns_an_artifact_the_hero_cannot_receive(
         visit(&rules, &mut s, &store(full(hero()))),
         gains(&[(WOOD, 4)]).visited_by(HERO)
     );
+    // The Wagon's artifact received: its drawn resources are its turn's, not given beside it
+    // (E12 T3).
+    let mut s = one(&rules, "t:wagon", Holds::Nothing);
+    draw(&mut s, 0, Resolved::Artifact(RING), &[(WOOD, 4)]);
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        gives(&[add(RING)]).visited_by(HERO)
+    );
     let mut s = one(&rules, "t:corpse", Holds::Nothing);
     draw(&mut s, 0, Resolved::Nothing, &[]);
     assert_eq!(
