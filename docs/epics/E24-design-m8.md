@@ -107,15 +107,36 @@ own (`session.state()`, `observe` in-process, the journal, the manifest, `play`,
 | `replay` (`write_replay`) | `journal()`, `state_hash`, `day` | H | the server's (`FetchReplay` after the end; ADR-0018 point 8) |
 | `start`, the views' picks (`picks`) | the game's seed | H | the seed never reaches a client (ADR-0018 point 8): a client of a server picks from a seed of its own (T4, *provisional*: fixed by the game's number and the seat, so that a scripted game draws alike) |
 
-**What this gives the seam** (T1b's shape, the agent's, *provisional*): the client side keeps the
-seats (`Seat`, `fold`, `told`, `since`, `leave`, `record` from its frames, `result`, `turn` and
-`held` as W reads) and the battle held for a seat; the host side is an in-process `Local` (the
-session, its numbers, `settle`'s `duels`, `sides` and `computers`, the clock, the journal's reads,
-Restart's and Save's), behind a trait whose calls a server's connection answers in T4: a seat's
-command or query in, frames out; the G reads (`decision`, `facts`, a battle's end view, Auto
-Combat) named in it with their stubs, so that T3 replaces each by its wire. `HotSeat`'s methods
-stay as they are, so play, the script, the window and the sub-lanes' screens do not change; the S
-reads stay `HotSeat`'s, over `Local`.
+**The seam as built** (T1b, 2026-12-06, the agent's shape, *provisional*): `h3_map_client::host`
+holds the trait `Host` and the in-process host `Local`; `hot_seat::HotSeat` keeps the seats' side
+and calls the host through `Host` alone, its methods as before (play, the script, the window and
+the sub-lanes' screens unchanged).
+
+- **`Host`** (what a server's connection answers in T4): W `play` (a seat's command, numbered by
+  the seat or, without a number, by the host), `query`, `targets` (a battle seat's query;
+  `GameQuery::Battle` over the wire), `manifest` (a record's header's); H `settle` (the host's own
+  steps after a call: `duels`, `sides`, `computers`; a connection's gives what came since),
+  `elapse`, `deadline`; G `decision` (`SRV-STUB-5`), `facts` (`MCL-STUB-100`), `auto` (Auto
+  Combat's turn or answer, MCL-Q98). Its output is `Told`, in order: a decoded frame for a player
+  (decoding is the transport's), or (G, `SRV-STUB-9`) a human's view as the engine projects it
+  right after a call's frames that held a `BattleEnded` for it.
+- **`Local`** (H and S): the session, the numbers of its own commands, the battle AI's stream, the
+  map's reference; each player's colour, whether a human plays it and its legal commands as its
+  frames told them (its own steps and Auto Combat's refusals read them, as the seats' did); its
+  own S methods outside the trait: `answer_default` (another human's level-up), `drawn`,
+  `restarted`, `saved`, `replay`.
+- **The seats' side** (W, from the frames): each seat's fold; the turn, the level-up that holds the
+  game and another's held in the viewer's turn read from the seats' views (a seat's own player's
+  `acting`, its open `decision` a level-up); the battle held from the battle's own frames (a
+  `BattleStarted`'s messages held until the battle's `Snapshot` for the seat's side follows them,
+  `Opening`; a battle of two humans' other side joining by the `BattleStarted`'s heroes and tile;
+  open until a `BattleEnded` for one of its humans); Auto Combat's question state (`may_ask`,
+  `asked`); each seat's record from its header and its frames, the session's to the byte (the
+  tests compare them).
+- **Checked:** a cross-check during the build compared every frame-read turn, level-up, `acting`
+  and held battle with the engine's after each call of the crate's tests (Judgement Day's
+  scripted game among them) and of the window game (`judgement-day.window.txt` under Xvfb): none
+  differed; it was removed before the commit.
 
 **T3's list** (the wire's gaps): `SRV-STUB-5` (the decision views), `MCL-STUB-100` (a hero's
 facts), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other

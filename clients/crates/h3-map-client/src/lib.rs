@@ -7,7 +7,8 @@
 //!
 //! - **Play's entry** (E24 M5 T2b, the API agreed for the client lane): [`play::play`], the game the
 //!   shell began played in the shell's window with its sound lent, how play ended handed back;
-//!   since T3a hosted in-process with a seat per player ([`hot_seat`]); since E27 M5 T1b the
+//!   since T3a hosted in-process with a seat per player ([`hot_seat`]), since E24 M8 T1b over its
+//!   host apart ([`host`]: the calls a server's connection answers too); since E27 M5 T1b the
 //!   host's dialogs hosted over the running map (`dialogs`, its types re-exported by [`play`]).
 //! - **The commands:** [`gate`] (the map's real-asset gate), [`render`] (a still of the adventure
 //!   screen), [`sequences`] (the recorded sequences replayed), [`records`] (a whole game's record
@@ -33,6 +34,7 @@ pub mod creature;
 mod dialogs;
 mod files;
 pub mod gate;
+pub mod host;
 pub mod hot_seat;
 mod paint;
 pub mod play;
