@@ -505,6 +505,8 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.key(Scan::plain(0x32), "m"), Answer::Nothing);
     assert!(open.child_mut().is_some());
     assert!(open.moved(ok));
+    // Over the same item again, no button held: nothing.
+    assert!(!open.moved(ok));
     let _ = recruit::status(&open);
     // Its OK by Enter, then by a click.
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
@@ -526,6 +528,9 @@ fn its_windows_take_every_input_until_they_close() {
     let child = recruit::child(&mut open, &kit, held);
     assert!(matches!(child, Some(Child::Held(_))));
     open.give(child);
+    assert_eq!(open.boxes().len(), 2);
+    assert!(open.draws("player.pal").len() > open.dialog.draws("player.pal").len());
+    let _ = recruit::status(&open);
     assert!(!open.moved(second));
     assert_eq!(open.press(second), Answer::Nothing);
     assert_eq!(open.release(), Answer::Nothing);
