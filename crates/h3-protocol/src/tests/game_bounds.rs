@@ -1,14 +1,17 @@
 //! The whole game's frames and records on the XL fixtures (E16 M5 T7a1): each of the eight
-//! 144-tile fixture maps played 28 days at random through the session, every frame within its
+//! 144-tile fixture maps played 28 days at random through the session (given the map's pictures
+//! since E24 M8 T2b2), every frame within its
 //! bound and every record within its own. The bounds, provisional (part 2's network seats size the
 //! server's queue and records by them): a reveal at most the snapshot it brings its viewer's view
 //! to (its tiles packed as the snapshot's: E16 M5 T7a1 measured an unpacked whole map's reveal 60
-//! times its snapshot), a snapshot within [`SNAPSHOT`], every other frame within [`FRAME`]; a
+//! times its snapshot; since E24 M8 T2b2 with the pictures the viewer's view folded to), a
+//! snapshot within [`SNAPSHOT`], every other frame within [`FRAME`]; a
 //! record begins with a snapshot and holds at most [`RECORD`] bytes; a hero's moves answer before
 //! each of its moves within [`MOVES`] (E16 M5 T11).
 
 use std::format;
 use std::sync::Arc;
+use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::AdventureCommand::MoveHero;
@@ -22,12 +25,14 @@ use super::game::RULES;
 use crate::codec;
 use crate::map::game::{command, manifest, observe};
 use crate::session::game::{GameOptions, GameOutbound, GameSession};
-use crate::wire::game::{GameAnswer, GameQuery, MapIdentity};
+use crate::wire::game::{GameAnswer, GameObservation, GameQuery, MapIdentity};
 use crate::wire::{ServerMessage, WireU64};
 
 /// The most bytes of a snapshot on the fixtures: the largest measured is 431 KB, a fresh one of a
-/// player who saw a whole map's 2 523 objects (`e08-xl-144`); a starting one 150 KB.
-const SNAPSHOT: usize = 512 << 10;
+/// player who saw a whole map's 2 523 objects (`e08-xl-144`); a starting one 150 KB. With the
+/// map's pictures (E24 M8 T2b2, protocol v113; was 512 KiB) 569 KB: 134 KB of pictures, the
+/// shown tiles' 89 KB, 2 322 objects' 38 KB, 52 templates' 6 KB.
+const SNAPSHOT: usize = 640 << 10;
 
 /// The most bytes of any other frame on the fixtures: the largest measured is 22 KB, a command's
 /// events (`e08-xl-144`).
@@ -104,18 +109,36 @@ struct Largest {
     spent: (u32, u32, u32),
 }
 
-/// Checks the frames a call sent: a reveal against the snapshot its viewer's view now is, the
-/// others against their bounds.
-fn check(session: &GameSession<'_>, out: &[GameOutbound], at: &str, l: &mut Largest) {
+/// Checks the frames a call sent: a reveal against the snapshot its viewer's view now is (with
+/// the pictures its view folded to, E24 M8 T2b2: a fresh snapshot's), the others against their
+/// bounds.
+fn check(
+    session: &GameSession<'_>,
+    out: &[GameOutbound],
+    views: &mut [Option<GameObservation>],
+    at: &str,
+    l: &mut Largest,
+) {
     for GameOutbound { to, frame } in out {
         let len = frame.len();
+        let view = &mut views[to.index()];
         match codec::decode_server(frame.as_bytes(), usize::MAX).unwrap() {
-            ServerMessage::GameSnapshot { .. } => {
+            ServerMessage::GameSnapshot { observation, .. } => {
                 assert!(len <= SNAPSHOT, "{at}: a snapshot of {len} bytes");
                 l.snapshot = l.snapshot.max(len);
+                *view = Some(observation);
             }
-            ServerMessage::GameReveal { n, .. } => {
-                let observation = observe(session.state(), &RULES, Viewer::Player(*to));
+            ServerMessage::GameEvents { events, .. } => {
+                let view = view.as_mut().unwrap();
+                events.iter().for_each(|event| view.fold(event));
+                assert!(len <= FRAME, "{at}: a frame of {len} bytes: {frame:.200}");
+                l.other = l.other.max(len);
+            }
+            ServerMessage::GameReveal { n, reveal } => {
+                let view = view.as_mut().unwrap();
+                view.reveal(&reveal);
+                let mut observation = observe(session.state(), &RULES, Viewer::Player(*to));
+                observation.adventure.pictures = view.adventure.pictures.clone();
                 let snapshot = codec::encode_text(&ServerMessage::GameSnapshot { n, observation });
                 assert!(
                     len <= snapshot.len(),
@@ -192,9 +215,15 @@ fn the_games_frames_and_records_keep_their_bounds_on_the_xl_fixtures() {
         let start = manifest(rules, identity);
         // The fixtures' switch (E10 decision 26): the env's game endless (its own since E10 T6b),
         // and so is the session's.
-        let mut session =
-            GameSession::start_endless(rules, &setup, seed, start, options, &mut out).unwrap();
-        check(&session, &out, name, &mut l);
+        // E24 M8 T2b2: the map's pictures told as the players discover the map.
+        let pictures = super::game_pictures::map_pictures(&m);
+        let mut session = GameSession::prepare(rules, &setup, seed, start, options, true)
+            .unwrap()
+            .pictured(&pictures)
+            .unwrap()
+            .launch(&mut out);
+        let mut views = vec![None; session.state().players()];
+        check(&session, &out, &mut views, name, &mut l);
         let mut env = AdventureEnv::new(rules.clone(), Arc::new(setup), seed, 28)
             .unwrap()
             .endless();
@@ -223,7 +252,7 @@ fn the_games_frames_and_records_keep_their_bounds_on_the_xl_fixtures() {
             }
             .unwrap();
             let at = format!("{name} command {seq}");
-            check(&session, &out, &at, &mut l);
+            check(&session, &out, &mut views, &at, &mut l);
             let (turn, battle, system) = session.spent();
             l.spent = (
                 l.spent.0.max(turn),

@@ -123,22 +123,22 @@ pub fn record_replay(
     };
     // Every frame stays in the session's records; the host delivers none here.
     let mut out = Vec::new();
+    // E24 M8 T2b2: the map's pictures in the records, as a hosted game's (ADR-0018 point 8).
+    let pictures = crate::whole::map_pictures(&raw).map_err(|e| map_failed(&e))?;
     // The fixtures' switch (E10 T4, decision 26) as the replay recorded it: the E08 fixture maps'
     // golden replays are endless games.
-    let start = if replay.endless {
-        GameSession::start_endless
-    } else {
-        GameSession::start
-    };
-    let mut session = start(
+    let mut session = GameSession::prepare(
         &rules,
         &setup,
         replay.seed,
         manifest(&rules, identity),
         options,
-        &mut out,
+        replay.endless,
     )
-    .map_err(|e| failed(&ReplayError::Setup(e)))?;
+    .map_err(|e| failed(&ReplayError::Setup(e)))?
+    .pictured(&pictures)
+    .map_err(|e| failed(&e))?
+    .launch(&mut out);
     let players = session.state().players();
     let mut seqs = vec![0_u32; players];
     let mut checkpoints = replay.checkpoints.iter().enumerate();

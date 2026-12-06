@@ -192,6 +192,7 @@ use super::{
 
 mod bounds;
 mod clock;
+mod pictures;
 
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
@@ -203,6 +204,8 @@ use crate::wire::game::{
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
 pub use clock::{Allowance, Clock, ELAPSED_EVERY_MS};
+use pictures::Painter;
+pub use pictures::{MapPictures, PicturesError};
 
 /// A frame for a player: the host delivers it to the player's client.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -354,6 +357,8 @@ pub enum GameRestoreError {
         /// The entry's index.
         at: usize,
     },
+    /// The host's pictures are not of the game's map (E24 M8 T2b2, [`GameSession::pictured`]).
+    Pictures(PicturesError),
 }
 
 /// What a command told (E16 M5 T5c): its events and, for each battle it ended, each owner's last
@@ -397,6 +402,8 @@ struct Viewer {
     /// Its clock as it was last told it, with the host's clock then (E16 M5 T16; none before
     /// its first reading).
     clock: (GameClock, Option<u64>),
+    /// What it was told of the map's pictures (E24 M8 T2b2).
+    told: pictures::Told,
 }
 
 impl Viewer {
@@ -429,13 +436,15 @@ impl Viewer {
     fn refresh(
         &mut self,
         to: PlayerId,
-        state: &GameState,
-        rules: &GameRuleset,
+        (state, rules, painter): (&GameState, &GameRuleset, Option<&Painter<'_>>),
         out: &mut Vec<GameOutbound>,
     ) -> bool {
         let due = self.since > self.record.limit() / 2;
         if due {
-            let observation = map::game::observe(state, rules, EngineViewer::Player(to));
+            let mut observation = map::game::observe(state, rules, EngineViewer::Player(to));
+            if let Some(painter) = painter {
+                painter.snapshot(&mut self.told, &mut observation.adventure);
+            }
             self.post(to, |n| ServerMessage::GameSnapshot { n, observation }, out);
         }
         due
@@ -624,6 +633,9 @@ pub struct GameSession<'r> {
     /// How long a seat may stay away before its player is handed over (E16 M7 T3): the host's
     /// ([`Self::hand_over_after`]); none: never.
     grace: Option<u64>,
+    /// The map's pictures the viewers are told (E24 M8 T2b2, [`Self::pictured`]); none: the
+    /// host gave none.
+    painter: Option<Painter<'r>>,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -679,6 +691,49 @@ impl<'r> GameSession<'r> {
     fn launched(mut self, out: &mut Vec<GameOutbound>) -> Self {
         self.open_with(Self::opening, out);
         self
+    }
+
+    /// [`GameSession::start`] in two steps (E24 M8 T2b2): the game built in-process and nothing
+    /// sent yet, so that the host gives it what goes with its views ([`Self::pictured`]) before
+    /// [`Self::launch`] starts it; made endless when `endless` (as [`Self::start_endless`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::start`].
+    pub fn prepare(
+        rules: &'r GameRuleset,
+        setup: &GameSetup,
+        seed: u64,
+        manifest: GameManifest,
+        options: GameOptions,
+        endless: bool,
+    ) -> Result<Self, GameSetupError> {
+        Self::build(rules, setup, seed, manifest, options)
+            .map(|session| if endless { session.endless() } else { session })
+    }
+
+    /// Starts the game [`Self::prepare`] built, as [`GameSession::start`] does.
+    #[must_use]
+    pub fn launch(self, out: &mut Vec<GameOutbound>) -> Self {
+        self.launched(out)
+    }
+
+    /// The session with its map's pictures (E24 M8 T2b2; ADR-0020 point 8, ADR-0018 point 8):
+    /// each viewer is told them as it discovers the map ([`MapPictures`], the module
+    /// `pictures`). Given before the session tells anything: a game for connections before its
+    /// first join ([`Self::new`], [`Self::reopen`]), an in-process one before its launch
+    /// ([`Self::prepare`]).
+    ///
+    /// # Errors
+    ///
+    /// [`PicturesError`]: the session told its viewers already, or the pictures are not of its
+    /// game's map; the session is dropped then.
+    pub fn pictured(mut self, pictures: &'r MapPictures) -> Result<Self, PicturesError> {
+        if self.viewers.iter().any(|viewer| viewer.n != 0) {
+            return Err(PicturesError::Told);
+        }
+        self.painter = Some(Painter::new(pictures, &self.state)?);
+        Ok(self)
     }
 
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
@@ -744,8 +799,14 @@ impl<'r> GameSession<'r> {
             .restored(entries, out)
     }
 
-    /// The game just built with the journal's `entries` re-run, told afresh ([`Self::restore`]).
-    fn restored(
+    /// The game just built with the journal's `entries` re-run, told afresh ([`Self::restore`]):
+    /// public for an in-process host that gives a game [`Self::prepare`]d its pictures first
+    /// (E24 M8 T2b2).
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::restore`].
+    pub fn restored(
         mut self,
         entries: &[GameEntry],
         out: &mut Vec<GameOutbound>,
@@ -800,8 +861,13 @@ impl<'r> GameSession<'r> {
     }
 
     /// The game of connections just hosted with the journal's `entries` re-run
-    /// ([`Self::reopen`]).
-    fn reopened(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
+    /// ([`Self::reopen`]): public for a host that gives a game of [`Self::new`] its pictures
+    /// first (E24 M8 T2b2), since the re-run tells its players into their records.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::reopen`].
+    pub fn reopened(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
         self.rerun(entries)?;
         if self.started {
             self.open(&mut Vec::new());
@@ -925,6 +991,7 @@ impl<'r> GameSession<'r> {
             explored: None,
             since: 0,
             clock: (GameClock::default(), None),
+            told: pictures::Told::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, None);
@@ -958,6 +1025,7 @@ impl<'r> GameSession<'r> {
             watchers: Vec::new(),
             replay: Published::Not,
             grace: None,
+            painter: None,
         })
     }
 
@@ -1006,8 +1074,12 @@ impl<'r> GameSession<'r> {
 
     /// `player`'s `GameSnapshot` of the game as it stands: its view starts afresh from it.
     fn snapshot(&mut self, player: PlayerId, out: &mut Vec<GameOutbound>) {
-        let observation = map::game::observe(&self.state, self.rules, EngineViewer::Player(player));
+        let mut observation =
+            map::game::observe(&self.state, self.rules, EngineViewer::Player(player));
         let viewer = &mut self.viewers[player.index()];
+        if let Some(painter) = &self.painter {
+            painter.snapshot(&mut viewer.told, &mut observation.adventure);
+        }
         viewer.battle = own_battle(&self.state, player).map(BattleKey::of);
         viewer.explored = explored(&self.state, player);
         viewer.post(
@@ -1429,8 +1501,12 @@ impl<'r> GameSession<'r> {
         let (running, at) = (self.started && !self.paused, self.clock.at);
         for (player, viewer) in players().zip(&self.viewers) {
             let n = viewer.n;
-            let observation =
+            let mut observation =
                 map::game::observe(&self.state, self.rules, EngineViewer::Player(player));
+            // The player's pictures as it was told them: its stream goes on from them.
+            if let Some(painter) = &self.painter {
+                painter.show(&viewer.told, &mut observation.adventure);
+            }
             let mut messages = vec![ServerMessage::GameSnapshot { n, observation }];
             let clock = self.clock.view(&self.state, player, running);
             let now = at.unwrap_or_default();
@@ -1680,7 +1756,8 @@ impl<'r> GameSession<'r> {
     /// if there is one to tell (E16 M5 T16).
     fn refresh(&mut self, player: PlayerId, out: &mut Vec<GameOutbound>) {
         let viewer = &mut self.viewers[player.index()];
-        if viewer.refresh(player, &self.state, self.rules, out) {
+        let painter = self.painter.as_ref();
+        if viewer.refresh(player, (&self.state, self.rules, painter), out) {
             let clock = self
                 .clock
                 .view(&self.state, player, self.started && !self.paused);
@@ -2177,7 +2254,10 @@ impl<'r> GameSession<'r> {
             if let (Some(since), Some(now)) = (&viewer.explored, &now)
                 && since != now
             {
-                let reveal = map::game::reveal(&self.state, self.rules, engine_viewer, since);
+                let mut reveal = map::game::reveal(&self.state, self.rules, engine_viewer, since);
+                if let Some(painter) = &self.painter {
+                    painter.reveal(&mut viewer.told, &mut reveal.adventure);
+                }
                 viewer.post(player, |n| ServerMessage::GameReveal { n, reveal }, out);
             }
             viewer.explored = now;
@@ -2192,7 +2272,8 @@ impl<'r> GameSession<'r> {
                 viewer.post(player, |n| ServerMessage::Snapshot { n, observation }, out);
             }
             viewer.battle = key;
-            let fresh = viewer.refresh(player, &self.state, self.rules, out);
+            let painter = self.painter.as_ref();
+            let fresh = viewer.refresh(player, (&self.state, self.rules, painter), out);
             let clock = self
                 .clock
                 .view(&self.state, player, self.started && !self.paused);

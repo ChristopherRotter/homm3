@@ -61,6 +61,21 @@ pub struct TemplatePicture {
     pub priority: u8,
 }
 
+impl TemplatePicture {
+    /// Whether the original draws an object of this template on the map for a player: not an
+    /// event's (class 26, never shown) nor the Grail's (class 36, buried when the game starts).
+    /// A server tells a viewer no picture of the others (ADR-0018 point 8; E24 M8 T2b2).
+    #[must_use]
+    pub const fn shown(&self) -> bool {
+        !matches!(self.class, EVENT | GRAIL)
+    }
+}
+
+/// The event's class.
+const EVENT: u32 = 26;
+/// The Grail's class.
+const GRAIL: u32 = 36;
+
 /// An object of the static layer as a client draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ObjectPicture {
