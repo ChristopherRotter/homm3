@@ -1174,7 +1174,8 @@ pub(crate) mod tests {
     /// Each seat's view's art as its frames told it (E24 M8 T2b3a, `h3_map_view::art::told`)
     /// against the map file `map`'s: the tiles it shows told and the file's, the hidden ones
     /// untold; every told object one of the file's at its anchor with that template, never an
-    /// event's or the Grail's; every told template used.
+    /// event's or the Grail's, in the file's order among them (E24 M8 T2b3b1, MCL-Q99 (a): the
+    /// view folded from its snapshot and reveals); every told template used.
     pub(crate) fn told_as_the_file(hot: &HotSeat<'_>, map: &std::path::Path) {
         use h3_map_view::art::MapArt;
         use h3_map_view::art::told::ToldArt;
@@ -1197,13 +1198,22 @@ pub(crate) mod tests {
             }
             assert!(told.told.contains(&true), "{at}: no tile told");
             let mut used = vec![false; told.art.templates.len()];
+            // The first of the file's objects after the one before it (two alike on one anchor
+            // either way).
+            let mut next = 0;
             for object in &told.art.objects {
                 let template = &told.art.templates[object.template];
                 used[object.template] = true;
                 assert!(!matches!(template.class, 26 | 36), "{at}: {template:?}");
-                let found = (file.objects.iter())
-                    .any(|f| f.anchor == object.anchor && file.templates[f.template] == *template);
-                assert!(found, "{at}: {template:?} at {:?}", object.anchor);
+                let found = (file.objects.iter().enumerate().skip(next))
+                    .find(|(_, f)| {
+                        f.anchor == object.anchor && file.templates[f.template] == *template
+                    })
+                    .map(|(index, _)| index);
+                let Some(index) = found else {
+                    panic!("{at}: {template:?} at {:?} out of the file's order", object.anchor);
+                };
+                next = index + 1;
             }
             assert!(used.iter().all(|&u| u), "{at}: a template no object uses");
         }

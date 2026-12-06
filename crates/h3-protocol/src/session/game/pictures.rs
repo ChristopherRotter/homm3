@@ -14,6 +14,9 @@
 //!   shows of objects there, ADV-FOG-004). An event's and the Grail's never (the host's
 //!   [`MapPictures::objects`] holds none for them).
 //! - **A template** with the first told object that uses it, numbered by the viewer's count.
+//! - **The objects' order:** the map's among those told (E24 M8 T2b3b1, MCL-Q99 (a)): a
+//!   snapshot lists them so, a reveal says where each new one goes among all told
+//!   ([`Pictures::places`]); never an object's index in the map.
 //!
 //! What a viewer was told is the session's per viewer ([`Told`]): its numbers and objects stay
 //! for its later snapshots, so that a view folded with its reveals equals a fresh snapshot.
@@ -139,6 +142,23 @@ fn set(bits: &mut Vec<u64>, i: usize, on: bool) {
     };
 }
 
+/// The places of the static objects `objects` (their indexes, ascending) among those `told`
+/// holds (a bit each by index, theirs set): how many it holds before each, in the map's order
+/// (E24 M8 T2b3b1, MCL-Q99 (a); [`Pictures::places`]).
+fn ranks(told: &[u64], objects: &[usize]) -> Vec<u32> {
+    let mut ranks = Vec::with_capacity(objects.len());
+    let (mut word, mut below) = (0, 0_u32);
+    for &i in objects {
+        while word < i / 64 {
+            below += told.get(word).map_or(0, |w| w.count_ones());
+            word += 1;
+        }
+        let lower = told.get(word).map_or(0, |w| (w & ((1 << (i % 64)) - 1)).count_ones());
+        ranks.push(below + lower);
+    }
+    ranks
+}
+
 impl Painter {
     /// The reading of `pictures` for the game `state` starts.
     ///
@@ -246,12 +266,17 @@ impl Painter {
             .filter(|&i| !matches!(view.tile(i), None | Some(Tile::Hidden {})))
             .map(|i| Some(self.pictures.tiles[i]));
         let (palette, tiles) = pack_pictures(shown);
-        let told_objects = (0..self.anchors.len()).filter(|&i| bit(&told.objects, i));
+        // In the map's order (MCL-Q99 (a)).
+        let objects = (0..self.anchors.len())
+            .filter(|&i| bit(&told.objects, i))
+            .filter_map(|i| self.picture(told, i))
+            .collect();
         view.pictures = Pictures {
             palette,
             tiles,
             templates: self.templates(told, 0),
-            objects: self.placed(told, told_objects),
+            objects,
+            places: Vec::new(),
         };
     }
 
@@ -281,12 +306,17 @@ impl Painter {
         }
         let from = told.templates.len();
         let objects = self.number(told, seen);
+        let places = ranks(&told.objects, &objects);
+        let (objects, places) = (objects.into_iter().zip(places))
+            .filter_map(|(i, place)| self.picture(told, i).map(|picture| (picture, place)))
+            .unzip();
         let (palette, tiles) = pack_pictures(newly);
         reveal.pictures = Pictures {
             palette,
             tiles,
             templates: self.templates(told, from),
-            objects: self.placed(told, objects.into_iter()),
+            objects,
+            places,
         };
     }
 
@@ -327,21 +357,13 @@ impl Painter {
     }
 
     /// Numbers the templates of the objects newly told (`seen`) that the viewer holds no number
-    /// for, in the objects' place order; returns them in that order.
+    /// for, in the map's order of the objects (each told once: their indexes unique); returns
+    /// them in that order.
     fn number(&self, told: &mut Told, mut seen: Vec<u32>) -> Vec<usize> {
         if told.numbers.len() < self.pictures.templates.len() {
             told.numbers.resize(self.pictures.templates.len(), 0);
         }
-        let key = |&i: &u32| {
-            let at = usize::try_from(i).unwrap_or(usize::MAX);
-            let a = self.anchors.get(at).copied().unwrap_or(Pos {
-                x: u16::MAX,
-                y: u16::MAX,
-                level: u8::MAX,
-            });
-            (a.level, a.y, a.x, self.types.get(at).copied().flatten(), i)
-        };
-        let _ = sort_by_unique_key(&mut seen, key);
+        let _ = sort_by_unique_key(&mut seen, |&i| i);
         let mut objects = Vec::with_capacity(seen.len());
         for object in seen {
             let at = usize::try_from(object).unwrap_or(usize::MAX);
@@ -365,17 +387,6 @@ impl Painter {
             })
             .cloned()
             .collect()
-    }
-
-    /// The pictures of the static objects `objects` as the viewer was told them, in their place
-    /// order ([`ObjectPicture::place`], each object's index the tie-breaker: two alike on one
-    /// anchor).
-    fn placed(&self, told: &Told, objects: impl Iterator<Item = usize>) -> Vec<ObjectPicture> {
-        let mut placed: Vec<(ObjectPicture, usize)> = objects
-            .filter_map(|i| self.picture(told, i).map(|picture| (picture, i)))
-            .collect();
-        let _ = sort_by_unique_key(&mut placed, |&(picture, i)| (picture.place(), i));
-        placed.into_iter().map(|(picture, _)| picture).collect()
     }
 
     /// The picture of static object `i` as the viewer was told it (every one told has a template
