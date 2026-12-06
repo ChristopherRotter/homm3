@@ -243,6 +243,11 @@ fn the_map_spells_are_the_castable_ones_with_their_masteries_and_costs() {
             worn: wearing(&r, &[art(&r, "t:band"), scroll]),
             ..plain(&r, &[("t:wisdom", 1)])
         },
+        // The grants' pass (E12 T3): the tome's air school, the crown's level 1.
+        HeroDetails {
+            worn: wearing(&r, &[art(&r, "t:tome"), art(&r, "t:crown")]),
+            ..plain(&r, &[])
+        },
     ];
     for d in &heroes {
         for raise in [SchoolRaise::None, fiery, SchoolRaise::All] {
@@ -267,6 +272,11 @@ fn the_map_spells_are_the_castable_ones_with_their_masteries_and_costs() {
     let listed = map_spells(&heroes[2], &r, &asked, SchoolRaise::None);
     let order: Vec<SpellId> = listed.iter().map(|m| m.spell).collect();
     assert_eq!(order, [id("t:flame"), id("t:portal")]);
+    // The grants make every asked spell castable, none learned but the portal nor worn as a
+    // scroll: the tome's air ones (the storm, the bolt), the crown's level-1 flame.
+    let granted = map_spells(&heroes[3], &r, &asked, SchoolRaise::None);
+    let order: Vec<SpellId> = granted.iter().map(|m| m.spell).collect();
+    assert_eq!(order, asked);
     // Nothing castable among them; details no validation passes are not refused (the hot
     // path's: the store's are valid), and nothing panics.
     assert_eq!(

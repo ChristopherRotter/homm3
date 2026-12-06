@@ -70,3 +70,35 @@ verbatim to `QUEUE-ARCHIVE.md` ("Inbox notes placed by E12 T2"), each with its p
 §4 table and decision 30). Handed on: the town lane (E09 T74's question answered; the two coverage
 modules), the ai lane (decision 27; `AI-STUB-24`, `-25` re-pointed), the map-client lane
 (MCL-Q203's answer; decision 28's list of ids). The queue from 46.5 KB to about 9 KB.
+
+## Increment 1
+
+### T3, the small fixes (2026-12-06, `adventure/e12-t3`, `cross-lane`)
+
+**Setup.** `master` 9890e4c (#1490, the town lane's E09 T77b; #1485 and #1486, T2, merged; CI's
+run on it green, the setup's baseline only the light gates). The originals staged at the start
+(the four LODs, `Heroes3.exe`, `h3maped.exe`, the DLLs, both `.snd`, the videos, `maps.tar`,
+`extracted.tar`, the 40 MP3s, ERA's `CHANGELOG.md` for T4).
+
+**The coverage regions** (`cargo xtask verify --scope adventure --only coverage`, 74 s): the 20
+violations at the lines the trap named (none had moved); the lane's 13 regions each got a unit
+test in its own crate, leaving the town lane's 7 (`town/capture.rs` 61, `town/hire.rs` 464):
+
+| Region | What never ran in the lane's tests | The test |
+|---|---|---|
+| `h3-adventure` `state/flags.rs` 59 | a kind mark joining a type another player marked already | `a_kind_mark_is_its_teams_and_shows_in_its_observation_alone`: blue marks red's idol, told to blue alone |
+| `h3-adventure` `state/rewards.rs` 652 | the Wagon's artifact received (its drawn resources not given beside it) | `a_find_gives_its_contents_once_and_turns_an_artifact_the_hero_cannot_receive` |
+| `h3-game` `state/cast.rs` 161 | the casters' sort (two casters of one player) | `the_casts_are_listed_last_or_queried_by_their_targets`: two of red's heroes knowing Fly, in the list's order |
+| `h3-heroes` `spells.rs` 325, 339 | `map_spells` with a granting artifact | `the_map_spells_are_the_castable_ones_with_their_masteries_and_costs`: a fourth hero with the tome and the crown |
+
+**The client's points** (E27 M4 T6, `QUEUE-ARCHIVE.md`): (1) `Replay::play(rules, setup)` returns
+the game after the last command with `verify`'s checks in its order (the checkpoints' count, each
+checkpoint, the final hash, the final day); `verify` checks the header, the map, the count and the
+players' choices, then plays (its order unchanged). The model's own tests are inline in
+`replay.rs` (the adventure lane's; `tests.rs` beside it is the ai lane's), with their own small
+game on the duel map. (2) `ReplayError::Incompatible`'s wording: `map.hash` and
+`map.import_version` print "replay map mismatch: …", `players` its own sentence; the header's
+fields keep "replay header mismatch". The server's `record` test expected the old text for the map
+twice: updated with the user's consent (`cross-lane`), the server lane told. (3) `h3-files`' two
+"format v4" doc comments now name no version (the module's docs hold the history). The client
+lane told (its `save::load` may call `play`; point (4) waits for T5's checkpoint).

@@ -630,6 +630,20 @@ Epic: `docs/epics/E08-adventure-map.md`; done tasks in `E08-log.md`; the chronic
 
 ## Notices from other lanes and finished items, newest first
 
+*(Moved 2026-12-06, E12 T3: read; the versions in the lane HANDOFF.)*
+- 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent
+  (E09 decisions 274, 298); **for your review, nothing to do**): your crates changed for
+  increment 8's data (the town epic's design note §142, §143 As built). **Adventure part v29**:
+  `AdventureSpell::TownPortal` (code 5, outside `ALL` until E09 T78 builds its cast; `built`,
+  `AdventureRuleset::bound_spell`; `adventure_spell` answers none for it, the sources leave it
+  out; `state/spells.rs` refuses one handed to it with `CastError::NoPoints` as `ADV-STUB-20`'s
+  stand-in), `SpellParams::portal_points`, `ObjectKind::Obelisk` (tag 53, `effect` none until
+  T80; the base pack's last type, so AB's and SoD's types move by one), `AdventureParams::
+  obelisks` (48, required with an Obelisk). **Map import v34**: `MapSetup::grail`
+  (`GrailSetup`; the Grail no static object, `in_static_layer` names 36), class 57 typed. The 169
+  goldens re-recorded from their own commands (headers; 48 final hashes moved by the type ids, no
+  command rejected); the bots' records' engine line.
+
 - *(Moved 2026-12-02 by the rmg lane, E14 T7b: gaps (1) to (6) closed in `h3_map::writer`, `cross-lane`; the inbox holds the review note.)* 2026-11-24 (the rmg lane, E14 T1c3, `rmg/e14-t1c3`, RMG-Q2; **for your planning: needed before
   E14 increment 7**, which follows E14's increments 2 to 6; this replaces the rmg lane's T1c2 note):
   the user decided that E14 writes the original generator's maps through `h3_map::writer` with
