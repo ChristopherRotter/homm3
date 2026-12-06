@@ -374,11 +374,12 @@ T2a's #1463 and #1464). Six sequences exact; T2 done.
   switch, the music, the refusals), `cargo test` of the client crates, `cargo llvm-cov -p
   h3-map-view -p h3-ui`, `check.sh --no-coverage`, the scoped verify.
 
-### M7 T3a — the town screen in play, read-only (2026-12-06; partial)
+### M7 T3a1 — the town screen in play from the list and the map (2026-12-06)
 
 On `map-client/e24-m7-t3a` (from `master` after T2c3's #1469; `master` merged in after M8 T1b's
-#1471, M6 T2b's #1470 and the adventure lane's F5 #1473). Partial: the two map entries hosted,
-the switch and the closing in play; a hero's entry and the visit's boxes left.
+#1471, M6 T2b's #1470 and the adventure lane's F5 #1473). Done by one worker; it stopped
+at a clean seam (the two map entries hosted, the switch and the closing in play), and the user cut
+T3a there: T3a1 this, T3a2 the rest (a hero's entry, the visit's boxes, play's frames compared).
 
 - **Cut at the start:** offered in two at the bars (or three, or whole); the user took two, T3a
   (read-only) first.
@@ -395,6 +396,7 @@ the switch and the closing in play; a hero's entry and the visit's boxes left.
 - **Checked:** `drawn` of the town's 18 sequences and 28 stills (all exact, ours the same);
   `cargo test -p h3-map-view -p h3-map-client`; the coverage of `h3-map-view` and `h3-ui`;
   `check.sh --no-coverage`; the scoped verify.
-- **Left** (T3a's remainder, design §7.20): a hero's entry; the visit's boxes read and recorded;
-  play's frames compared with the original's recordings.
+- **Left** (T3a2, design §7.20): a hero's entry; the visit's boxes built and recorded; play's
+  frames compared with the original's recordings. Also seen (not ours, in the lane's inbox):
+  `master`'s F5 (#1473) moved Judgement Day's local-only script test.
 

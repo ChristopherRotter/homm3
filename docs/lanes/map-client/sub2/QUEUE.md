@@ -19,46 +19,29 @@ both at its visit's end (§89), so it sends none. The original's opening runs
 the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
 map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
 
-#### E24 M7 T3a — the town screen in play, read-only
+#### E24 M7 T3a2 — a hero's entry, the visit's boxes, play against the recordings
+
+T3a's first worker stopped at a clean seam; the user cut T3a there (2026-12-06): **T3a1 done**
+(the log's "M7 T3a1", design §7.20: the facts from the engine's view, `TownShown`,
+`town_screen::Kit`, the picture's and the map click's opening with `Open`, the switch by place,
+the closing, the music; MCL-Q303, Q304). T3a2 is the rest of T3a's scope and acceptance:
 
 - **Scope:**
-  - **The town from the engine's view:** the screen's facts (beside `town::still::Still`, owned;
-    the kept parts' pipeline of `h3-map-client`'s `town_frames` shared, not copied) from the
-    screen player's `GameObservation`: the town's faction, standing set (the engine's `built`
-    through the town part as `h3_game` derives it, mapped to the original's building ids by the
-    faction's town record), hall, income, garrison by slot, its hero, the visitor and their
-    armies, the cells' creatures and counts, the Portal, the Pond; the list (the player's towns in
-    its order), the resource bar and the date (the kingdom's); the growths by `town::growth::of`
-    from the engine's ruleset (a map input it lacks: **MCL-Q303** with a note in the town lane's
-    inbox, built plainly meanwhile); a list slot's quick view of any town from the view; the ship
-    none (MCL-Q300 (c)).
-  - **The three entries** (`Notice::Town` today: `timeline`'s `town_slot` and `screen_at`,
-    `engine::visits`' `Told::Notice`): the town screen hosted in play's window as a battle is (the
-    map faded out, the screen's own clock, frames and cursor from `town::sequence::Screen` with
-    the window's inputs, the map still under it); the picture's and the map click's opening send
-    `TownCommand::Open` through the session (`HotSeat`/`Host`, never around it), a hero's entry
-    none; the boxes the opening's and the entry's events tell (the Vortex's, the Stables', the hero
-    buildings') shown where the original shows them (read; recorded once each kind T3a shows).
-  - **The switch** (a list slot, Up, Down): the target's facts from the engine's view (the model's
-    `Opening::after` given by place in play; the recordings' queue as it is); whether the
-    original's switch visits read first (if it does, its `Open` sent too).
-  - **Exit** (its click, Enter, Escape): the screen's closing (§7.9), the map back where it left
-    off (its redraw and fade in, `manager_run` 0x4B0C70), the visitor selected when the shown
-    player's (`town_screen_open` 0x5BE210's `hero_select`).
-  - **The music:** the faction's track at each load through play's audio player
-    (`Opening::music`), the map's track back after the closing.
-  - **Not in T3a:** the bars' moves (T3b: refused in play as in the model, told in play's report,
-    *provisional*); a building's left click keeps its window's notice (T4 to T6).
-- **Acceptance:** the Definition of Done (`docs/05-testing.md`); the 18 sequences and 28 stills
-  still exact (`h3map.py drawn`); play opens, switches and closes the town screen from each of
-  the three entries on a committed map (`h3play.py run`), every command the engine's, its frames
-  compared with the original's recordings where the town and the inputs are the same (the
-  opening, a switch, the closing); the boxes recorded and exact; `MCL-STUB-7` narrowed (the town
-  screen played, its buildings' windows noticed); design §7.20, the log's "M7 T3a", the epic's
-  line; coverage 100 % (`h3-map-view`, `h3-ui`), `clients/scripts/check.sh --no-coverage`, the
-  scoped verify with no failing step.
-- **Depends on:** T2 (done). **Status:** in progress (`map-client/e24-m7-t3a`,
-  2026-12-06T10:35Z).
+  - **A hero's entry** into an own town (`engine::visits`' `laid_live`, its
+    `Told::Notice(Notice::Town)`): the town screen hosted at the walk's end, no `Open` (the visit
+    ran the Vortex and the learning, E09 design §89), as T3a1 hosts the others (`town_asked`,
+    `Closing::select`).
+  - **The visit's boxes** (design §7.20, "Read for the boxes"): the Vortex's GENRLTXT 580, the
+    Stables' 581, the hero buildings' 582 to 586 (585, 586 read first) from the opening's and the
+    entry's events, OK boxes centred after the load's fade in, the garrison hero's before the
+    visitor's; each kind T3a2 shows recorded once under Wine and exact.
+  - **Play against the recordings:** play's frames (`h3play.py run`) compared with the original's
+    where the town and the inputs are the same (the opening, a switch, the closing).
+- **Acceptance:** as T3a's (the Definition of Done; `drawn` unchanged; the three entries played,
+  every command the engine's; the boxes recorded and exact; `MCL-STUB-7` narrowed to the
+  buildings' windows; design §7.20 or §7.21, the log's "M7 T3a2"; coverage 100 %, `check.sh
+  --no-coverage`, the scoped verify).
+- **Depends on:** T3a1 (its pull request). **Status:** next.
 
 #### E24 M7 T3b — the bars in play
 
@@ -72,7 +55,7 @@ map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
   `MCL-STUB-7` narrowed to the windows not built yet.
 - **Acceptance:** the Definition of Done; `drawn` unchanged; the moves and Space twice recorded
   and exact; play's moves the engine's.
-- **Depends on:** T3a. **Status:** waiting (T3a).
+- **Depends on:** T3a2. **Status:** waiting (T3a2).
 
 ### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
 

@@ -273,7 +273,11 @@ is that sub-lane's to take.
   plays_to_day_8_and_is_the_engine_s_replay` fails on `master` since #1330 (game state hash v44):
   the final hash is now `0x0aea_129a_99ff_5b5d` for the pinned `0x4848_a783_8135_40f6` (128
   commands, day 8 unchanged); CI skips it (no installation). Your TRAPS' "A game by hand": the
-  window file run again.
+  window file run again. *Again since the adventure lane's F5 (#1473, game state hash v46; seen
+  by sub2's M7 T3a1, 2026-12-06, on `master` too):* `0x3e1b_80f0_ef3b_d110` for the pinned
+  `0xcf67_8062_f09a_28e1` (128 commands, day 8), and `judgement-day.window.txt` stops at its line
+  251 (the Griffins' battle never starts): the window file adapted to the streamed walk, the hash
+  pinned again.
 
 - 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
   review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives

@@ -806,7 +806,7 @@ switches): `castle-split`, `castle-space`, `list-three-slot`, `list-three-keys`,
   sequences and the 28 stills unchanged; no `drawn = false` left; `timelines/drawn.txt` recorded.
 - **Left:** T3 (the town screen in play).
 
-### 7.20 The town screen in play (M7 T3a, 2026-12-06; partial)
+### 7.20 The town screen in play (M7 T3a1, 2026-12-06)
 
 T3 cut by the user at its start into T3a (the screen in play, read-only) and T3b (the bars'
 moves, Space's second press).
@@ -877,7 +877,7 @@ moves, Space's second press).
   points, the Hall of Valhalla's 585 (0x5BDD03) and the Cage of Warlords' 586 (0x5BDDE4) not
   read yet (by the pattern the primary skills' 0x1F and 0x20); shown after the load's fade in
   (`town_screen_init`'s end, 0x5C65C5), the garrison hero's before the visitor's.
-- **Left** (T3a's remainder): a hero's entry into a town (its find's notice in
+- **Left** (T3a2, the user's cut at T3a's partial end): a hero's entry into a town (its find's notice in
   `engine::visits`' `laid_live`, `Told::Notice(Notice::Town)`: the screen hosted at the walk's
   end with no `Open`, the visit's events' boxes); the boxes the opening's and the entry's events
   tell (the Vortex's GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586:
