@@ -85,6 +85,9 @@ pub struct Inputs {
     pub artifact_tables: artifacts::Tables,
     /// The map generator's tables of both archives (E14 T2b).
     pub rmg: rmg::Tables,
+    /// The width and height of every puzzle piece's picture (`puz*.pcx`) by lower-case name, in
+    /// the game's search order, the first archive holding a name winning (E09 T77a).
+    pub puzzle_pictures: BTreeMap<String, [u16; 2]>,
 }
 
 impl Inputs {
@@ -147,6 +150,25 @@ impl Inputs {
                 .ok_or_else(|| format!("{archive}: no {name}"))?;
             TextTable::parse(&bytes).map_err(|e| format!("{archive}/{name}: {e}"))
         };
+        // The puzzle pieces' pictures' sizes (E09 T77a), as the masks below.
+        let mut puzzle_pictures = BTreeMap::new();
+        for (data, archive) in [(&sod, "H3bitmap.lod"), (&ab, "H3ab_bmp.lod")] {
+            let lod = LodArchive::parse(data).map_err(|e| format!("{archive}: {e}"))?;
+            for entry in lod.entries() {
+                let name = entry.name.to_ascii_lowercase();
+                if name.starts_with("puz")
+                    && name.ends_with(".pcx")
+                    && !puzzle_pictures.contains_key(&name)
+                {
+                    let bytes = lod
+                        .read(entry)
+                        .map_err(|e| format!("{archive}/{}: {e}", entry.name))?;
+                    let size = towns::picture_size(&bytes)
+                        .map_err(|e| format!("{archive}/{}: {e}", entry.name))?;
+                    puzzle_pictures.insert(name, size);
+                }
+            }
+        }
         // The `.msk` files of the sprite archives in the game's search order, the first archive
         // holding a name winning (E14 T4b).
         let mut masks = BTreeMap::new();
@@ -215,6 +237,7 @@ impl Inputs {
                 constants: rmg_constants,
                 masks,
             },
+            puzzle_pictures,
         })
     }
 }

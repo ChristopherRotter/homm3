@@ -140,7 +140,7 @@ use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
 use crate::clock::{Chat, ChatLine, ClockArt, Warning};
-use crate::finds::{FindArt, Gain, Lists, pickup};
+use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
 use crate::layout::{AdventureLayout, DIRECTIONS};
 use crate::levels::{self, LevelArt};
@@ -1254,6 +1254,11 @@ pub struct Found {
     /// the visit's handler calls `hero_level_up` as [`Start::level_ups`]' are; none for a
     /// recording's (the tables' thresholds).
     pub levels: Vec<LevelBox>,
+    /// Live, a hero's entry into a town of the viewer's (E24 M7 T3a2, design §7.21: its object,
+    /// the map's order): with a host that takes the town screen ([`Hosted::towns`]) the screen
+    /// asked of it at the walk's end ([`TownOpened::Entered`]) in place of [`Found::first`]'s
+    /// notice, the visit's end after its close.
+    pub town: Option<usize>,
 }
 
 impl Found {
@@ -2176,6 +2181,9 @@ pub struct Loop {
     /// The town screen asked of the host (E24 M7 T3a: [`Hosted::towns`]); none since
     /// [`Loop::close_town`].
     town_asked: Option<TownAsked>,
+    /// A hero's entry's town screen (E24 M7 T3a2): its ask's millisecond and the find whose visit
+    /// ends at its close ([`Loop::dialog_gone`]).
+    entered: Option<(u32, usize)>,
     /// The message box open over the map (E24 M4 T1a), and the boxes waiting to open as it closes
     /// (E24 M4 T2a2: the days left's, then the week's).
     boxed: Option<Boxed>,
@@ -2239,6 +2247,9 @@ pub struct Loop {
     /// the level-ups due (E24 M4 T6, the reviewer's R2-3: [`Found::levels`]).
     leveling: Option<usize>,
     due_levels: VecDeque<LevelBox>,
+    /// Play's status after a reply whose level-ups follow its gain (E24 M6 T3a, [`Gain::shown`]):
+    /// taken at the last level-up's close, not before their dialogs.
+    shown_due: Option<HeroShown>,
     /// A guards' battle's rest waiting for the winner's level-ups (E24 M5 T6e2, design §5.37,
     /// [`After::Rest`]): the battle and the answer that began it, its fight taken.
     rest: Option<(u32, Box<Answer>)>,
@@ -2832,6 +2843,7 @@ impl Loop {
             turns_asked: None,
             dialog_asked: None,
             town_asked: None,
+            entered: None,
             boxed: None,
             waiting: VecDeque::new(),
             finds: Arc::new(start.finds.clone()),
@@ -2861,6 +2873,7 @@ impl Loop {
             level_ups: Arc::new(start.level_ups.clone()),
             leveling: None,
             due_levels: VecDeque::new(),
+            shown_due: None,
             rest: None,
             boats: start.boats.clone(),
             water: Arc::clone(&start.water),
@@ -3087,7 +3100,9 @@ impl Loop {
     /// ([`Loop::idle_message`]).
     fn under_dialog(&self, t: u32) -> bool {
         self.dialog_asked.is_some()
-            || self.town_asked.is_some()
+            // From the millisecond after its ask, as a run again's close (E24 M7 T3a2: a hero's
+            // entry asks it inside its walk's end, whose idle step at that millisecond runs).
+            || self.town_asked.is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -3104,12 +3119,13 @@ impl Loop {
     /// point, no mouse-over until the mouse moves. Since E27 M5 T7 (decision 116, B2) the close's
     /// box then opens over it (Save's GENRLTXT 351, `game_save_dialog` 0x41835A after the screen's
     /// close: [`Told::Hosted`]).
-    fn dialog_gone(&mut self, t: u32) {
+    fn dialog_gone(&mut self, t: u32) -> Result<(), Unplayable> {
         let closes = self.host.as_ref().map_or(&[][..], |h| h.closes.as_slice());
-        let Some((_, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
-            return;
+        let Some((asked, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
+            return Ok(());
         };
-        let (point, told, select) = (closing.point, closing.told.clone(), closing.select);
+        let (asked, point, told, select) =
+            (*asked, closing.point, closing.told.clone(), closing.select);
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
@@ -3133,6 +3149,16 @@ impl Loop {
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
         }
+        // A hero's entry's visit ended after its town screen (E24 M7 T3a2): its rest, as after a
+        // find's last box ([`Loop::found_done`]).
+        if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
+            self.entered = None;
+            let finds = Arc::clone(&self.finds);
+            return finds
+                .get(i)
+                .map_or(Ok(()), |found| self.found_done(t, i, found));
+        }
+        Ok(())
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
@@ -3209,11 +3235,14 @@ impl Loop {
     }
 
     /// The levels the engine opened after the level-up `asked` (E24 M5 T4b: the host played its
-    /// offer), shown after it; the question cleared.
-    pub fn add_level(&mut self, asked: &LevelAsked, next: &[LevelBox]) {
+    /// offer), shown after it, and since E24 M6 T3a the hero's status after it as the engine's
+    /// facts give it (`shown`, [`Hosted::shown`]); the question cleared.
+    pub fn add_level(&mut self, asked: &LevelAsked, next: &[LevelBox], shown: Option<HeroShown>) {
         if let Some(host) = &mut self.host {
             let key = (asked.hero, asked.level);
-            Arc::make_mut(host).levels.push((key, next.to_vec()));
+            let host = Arc::make_mut(host);
+            host.levels.push((key, next.to_vec()));
+            host.shown.extend(shown.map(|shown| (key, shown)));
         }
         self.level_asked = None;
     }
@@ -3344,7 +3373,7 @@ impl Loop {
         // The loop's turn and a walk's wait alike run the tick (0x4ED490: the poll, the palettes).
         self.tick(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
-        self.dialog_gone(t);
+        self.dialog_gone(t)?;
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {
@@ -5118,6 +5147,13 @@ impl Loop {
             self.open_box(Arc::clone(next), Told::Found(i, k + 1));
             return Ok(());
         }
+        self.found_done(t, i, found)
+    }
+
+    /// Find `i`'s (`found`'s) first visit after its first boxes (or since E24 M7 T3a2 a hero's
+    /// entry's town screen): its flag, marks, question, the object taken, its gain and level-ups,
+    /// then [`Loop::found_end`].
+    fn found_done(&mut self, t: u32, i: usize, found: &Found) -> Result<(), Unplayable> {
         // Its flag raised after its first boxes (E24 M4 T2d1: a mine's, a Lighthouse's), its
         // marks the mouse-over's (E24 M5 T10d).
         self.raise(found.flag);
@@ -5216,12 +5252,18 @@ impl Loop {
         let Some(open) = due.pop_front() else {
             return Ok(Some(after));
         };
+        // Play's status after the reply that opened them (E24 M6 T3a), unless an answer's
+        // later.
+        let raised = Gain {
+            shown: self.shown_due.take(),
+            ..Gain::default()
+        };
         self.open_level(
             t,
             Leveling {
                 open,
                 rest: due,
-                raised: Gain::default(),
+                raised,
                 after,
                 hero: None,
             },
@@ -5274,6 +5316,11 @@ impl Loop {
             match host.leveled(hero, level) {
                 Some(next) => {
                     leveling.rest.extend(next.iter().cloned());
+                    // The engine's facts after the answer (E24 M6 T3a, MCL-Q65): the status the
+                    // last level-up's close shows.
+                    if let Some(shown) = host.shown_after(hero, level) {
+                        leveling.raised.shown = Some(shown);
+                    }
                     self.answers_taken += 1;
                 }
                 None => {
@@ -5293,7 +5340,9 @@ impl Loop {
         }
         let learned = chosen.and_then(|n| leveling.open.offers.get(n));
         let art = &self.rules.level_up;
-        if let Some(offer) = learned {
+        // The tables' Leadership and Luck a recording's and a record's alone: play takes the
+        // engine's facts after the answer (E24 M6 T3a, MCL-Q65: `raised.shown`).
+        if let Some(offer) = learned.filter(|_| self.host.is_none()) {
             if art.morale == Some(offer.skill) {
                 raised.morale = raised.morale.map(|m| m.saturating_add(1));
             }
@@ -5390,6 +5439,17 @@ impl Loop {
             self.step_objects(t);
             self.battle_stop(t);
             self.switch_out(t, i, fight.clone(), None);
+            return true;
+        }
+        // Live, a hero's entry into a town of the viewer's (E24 M7 T3a2, design §7.21): with a
+        // host that takes it the town screen asked (none where the host closed it already), its
+        // close the visit's end ([`Loop::dialog_gone`]).
+        if let (Some(object), Some(host)) = (found.town, self.host.as_ref().filter(|h| h.towns)) {
+            if !host.closed.contains(&t) {
+                let opened = TownOpened::Entered(object);
+                self.town_asked.get_or_insert(TownAsked { at: t, opened });
+            }
+            self.entered = Some((t, i));
             return true;
         }
         match found.first.first() {
@@ -5689,6 +5749,7 @@ impl Loop {
     fn visiting(&mut self, i: usize) {
         self.leveling = Some(i);
         self.due_levels.clear();
+        self.shown_due = None;
     }
 
     /// A key's step onto a pile or an artifact (E24 M4 T2a2 part B, design §5.3; recorded,
@@ -6618,7 +6679,10 @@ impl Loop {
     /// creatures (each the slot of its kind, else the first empty one; none with no room; since
     /// E24 M5 T4c play's slots as the record tells them, [`Gain::slotted`]), its spell points in
     /// the kingdom's list, the window shown drawn; since E24 M4 T2c its experience, which nothing
-    /// shows (its levels: [`Loop::levels_due`]).
+    /// shows (its levels: [`Loop::levels_due`]). Since E24 M6 T3a (MCL-Q65, *provisional*) play's
+    /// [`Gain::shown`] sets the hero's primary skills, morale and luck after the sums (the
+    /// engine's facts after the reply: an artifact's, a Leadership's), or with level-ups due after
+    /// the gain waits for the last one's close ([`Loop::shown_due`]).
     fn gain(&mut self, gain: Gain) {
         // A record's visit's level-ups due with its experience (E24 M4 T6, the reviewer's R2-3:
         // the record's, any hero's).
@@ -6652,7 +6716,14 @@ impl Loop {
         }
         let morale = gain.morale[usize::from(self.kingdom.date.day == 7)];
         let army = gain.army.iter().flatten().count() > 0 || gain.emptied != 0;
-        if gain.skills == [0; 4] && morale == 0 && gain.luck == 0 && !army {
+        let shown = match gain.shown {
+            Some(shown) if !self.due_levels.is_empty() => {
+                self.shown_due = Some(shown);
+                None
+            }
+            shown => shown,
+        };
+        if gain.skills == [0; 4] && morale == 0 && gain.luck == 0 && !army && shown.is_none() {
             return;
         }
         let raise = |hero: &mut HeroStatus| {
@@ -6661,6 +6732,11 @@ impl Loop {
             }
             hero.morale = hero.morale.saturating_add(morale).clamp(-3, 3);
             hero.luck = hero.luck.saturating_add(gain.luck).clamp(-3, 3);
+            if let Some(shown) = shown {
+                hero.skills = shown.skills;
+                hero.morale = shown.morale;
+                hero.luck = shown.luck;
+            }
             if gain.slotted {
                 // Play's: each slot's stack as the record tells it (E24 M5 T4c), an emptied one
                 // emptied (E24 M6 T1c2).

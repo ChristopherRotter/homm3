@@ -28,7 +28,8 @@ use crate::building::{BuildingId, BuildingSet};
 use crate::record::Town;
 use crate::ruleset::{
     Building, BuildingRoles, CreatureLevel, DefenderBonus, Dwelling, GarrisonRow,
-    GarrisonWeekParams, Horde, Reveal, TownParams, TownRecord, TownRuleset, WeekParams,
+    GarrisonWeekParams, Horde, Puzzle, PuzzleParams, PuzzlePiece, Reveal, TownParams, TownRecord,
+    TownRuleset, WeekParams,
 };
 use crate::setup::SlotSet;
 
@@ -725,6 +726,7 @@ fn keep() -> TownRecord {
         roe: true,
         tavern: Vec::new(),
         guild: Vec::new(),
+        puzzle: puzzle(),
     }
 }
 
@@ -754,6 +756,7 @@ fn marsh() -> TownRecord {
         roe: false,
         tavern: Vec::new(),
         guild: Vec::new(),
+        puzzle: puzzle(),
     }
 }
 
@@ -800,6 +803,25 @@ fn params() -> TownParams {
         transformer_dragons: Vec::new(),
         pond_resources: vec![WOOD, ORE],
         pond_amount: [1, 4],
+        puzzle: PuzzleParams {
+            pieces: 1,
+            tile: 32,
+            view: [32, 32],
+            grail: [0, 0],
+        },
+    }
+}
+
+/// A puzzle of the parameters' one piece, the whole view (E09 T77a).
+fn puzzle() -> Puzzle {
+    Puzzle {
+        order: vec![0],
+        pieces: vec![PuzzlePiece {
+            x: 0,
+            y: 0,
+            width: 32,
+            height: 32,
+        }],
     }
 }
 

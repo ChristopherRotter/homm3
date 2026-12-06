@@ -635,6 +635,11 @@ pub struct GameObservation {
     /// The heroes the viewer sees on the adventure map, by id: each hero's type, and the details
     /// of its own only (GAM-HER-001); the army of each of its allies' (v91, GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
+    /// The heroes' looks the map gives (v114, GAM-HER-006; MCL-Q61): each placed hero's and
+    /// prisoner's own name and portrait by hero id, the disposed heroes' by type; public map text,
+    /// the same in every observation of a game, so a fold keeps it from its first (no event names
+    /// a look: `h3_game::HeroLooks`).
+    pub hero_looks: HeroLooks,
     /// The viewer's list of heroes (GAM-HER-003; protocol v81, E08 T141a): its heroes on the map in
     /// the order they joined it, its garrison heroes not among them.
     pub hero_list: Vec<u16>,
@@ -1368,6 +1373,9 @@ pub struct LevelUp {
     pub primary: PrimarySkill,
     /// The offered skills' handles, the dialog's left and right.
     pub offers: [u16; 2],
+    /// The level each offer brings the hero to, 1 Basic to 3 Expert (v114, HER-LVL-005;
+    /// MCL-Q66): what the dialog names under it.
+    pub levels: [u8; 2],
 }
 
 /// A primary skill.
@@ -1554,11 +1562,84 @@ pub struct HeroInfo {
     pub facts: Option<HeroFacts>,
 }
 
+/// A hero's look the map gives it (v114, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLook`): its own
+/// name and portrait, each none for its hero type's own.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeroLook {
+    /// Its own name (the map's text decoded as Windows-1252).
+    pub name: Option<String>,
+    /// Its own portrait, the map's portrait code (the original's portrait number).
+    pub portrait: Option<u8>,
+}
+
+/// A disposed hero's look, by its hero type (v114, GAM-HER-006).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TypeLook {
+    /// The hero type's handle.
+    pub hero_type: u16,
+    /// Its look.
+    pub look: HeroLook,
+}
+
+/// A hero's own look, by its id (v114, GAM-HER-006): a placed hero's or a prisoner's body's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OwnLook {
+    /// The hero's id.
+    pub hero: u16,
+    /// Its look.
+    pub look: HeroLook,
+}
+
+/// The heroes' looks of a game (v114, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLooks`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeroLooks {
+    /// The map's disposed heroes' looks by type, in the map's order.
+    pub types: Vec<TypeLook>,
+    /// Each hero's own look by id, in id order.
+    pub heroes: Vec<OwnLook>,
+}
+
+impl HeroLooks {
+    /// The look of the hero `hero` of the type `hero_type` (GAM-HER-006): its own over its type's,
+    /// field by field; the first entry of a type or hero counts. None of either: the type's own.
+    #[must_use]
+    pub fn of(&self, hero: u16, hero_type: u16) -> HeroLook {
+        let own = self.heroes.iter().find(|l| l.hero == hero).map(|l| &l.look);
+        let by_type = self
+            .types
+            .iter()
+            .find(|l| l.hero_type == hero_type)
+            .map(|l| &l.look);
+        match (own, by_type) {
+            (Some(own), Some(by_type)) => HeroLook {
+                name: own.name.clone().or_else(|| by_type.name.clone()),
+                portrait: own.portrait.or(by_type.portrait),
+            },
+            (Some(look), None) | (None, Some(look)) => look.clone(),
+            (None, None) => HeroLook::default(),
+        }
+    }
+}
+
 /// An own hero's facts (v108, GAM-HER-004, E24 M6 T1b1; `h3_game::HeroFacts`): what the creature
-/// dialog on the map shows of its army.
+/// dialog on the map shows of its army; since v114 (E24 M6 T3a, MCL-Q65) what the hero screen and
+/// the status window show of the hero.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeroFacts {
+    /// Its primary skills as the map reads them (v114, HER-ADV-001: the base with its worn
+    /// artifacts', between the ruleset's bounds): attack, defense, power, knowledge.
+    pub primary: [u8; 4],
+    /// Its own morale without the clamp (v114, GAM-HER-005), saturated to `i8`.
+    pub morale: i8,
+    /// Its own luck without the clamp (v114, GAM-HER-005), saturated to `i8`.
+    pub luck: i8,
+    /// Its maximum spell points (v114, HER-MAN-001).
+    pub mana_max: u16,
     /// Its morale and luck effects with their sources, as its battle hero carries them with its
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
     /// texts' lists.

@@ -189,6 +189,9 @@ pub enum Picture {
     /// A building of the town (type 22 + faction: the faction's hall icons at the building's
     /// frame, its name as the caption, `message_box_picture` 0x4F4F12).
     Building(u8),
+    /// Another type of `message_box_picture` 0x4F4EB0 with its subtype (`crate::finds::picture`;
+    /// E24 M7 T3a2: the visit's boxes, a primary skill's or the experience, [`super::visit`]).
+    Of(u32, i32),
 }
 
 impl Popup {
@@ -300,6 +303,8 @@ pub struct Screen<'a> {
     pub pressed: Option<u16>,
     /// The box over the screen, none.
     pub popup: Option<Popup>,
+    /// The visit's boxes not shown yet (E24 M7 T3a2, [`Self::visit`]).
+    visit: VecDeque<Popup>,
     /// The town list's top (the dialog's +0x4C).
     pub top: usize,
     /// The shown town's place in it (0x6AAA50).
@@ -349,6 +354,7 @@ impl<'a> Screen<'a> {
             exit_pressed: false,
             pressed: None,
             popup: None,
+            visit: VecDeque::new(),
             top,
             place,
             selected: None,
@@ -533,6 +539,25 @@ impl<'a> Screen<'a> {
         self.switch_target(input).map(|(place, _)| place)
     }
 
+    /// The boxes of the visit of the town's buildings the opening shows (E24 M7 T3a2, design
+    /// §7.21; [`super::visit`]): `town_visit_buildings` 0x5BD8E0 at `town_screen_init`'s end
+    /// (0x5C65C5), after the load's fade in, one after another, each an OK box of its text and
+    /// picture centred (style 1); the town's procedure runs after the last.
+    pub fn visit(&mut self, boxes: Vec<(String, Option<Picture>)>) {
+        self.visit = boxes
+            .into_iter()
+            .map(|(text, picture)| Popup {
+                held: false,
+                shows: Shows::Message {
+                    text,
+                    picture,
+                    at: [-1, -1],
+                },
+                ok: false,
+            })
+            .collect();
+    }
+
     /// The facts of the next change given (E24 M7 T3a: play's, by [`Self::switch_place`] from
     /// the engine's view), after those not taken yet ([`Opening::after`]).
     pub fn give(&mut self, town: Town<'a>) {
@@ -615,6 +640,11 @@ impl<'a> Screen<'a> {
         if t == SHOWN {
             self.cursor.frame = ARROW;
             self.cursor_line(t);
+            // The visit's first box (E24 M7 T3a2), before the town's first frame step.
+            if let Some(first) = self.visit.pop_front() {
+                self.show(t, first);
+                return;
+            }
         }
         self.step_due(t);
     }
@@ -1074,6 +1104,12 @@ impl<'a> Screen<'a> {
             self.cursor_line(t);
         } else {
             self.changed(t);
+        }
+        // The visit's next box at once (E24 M7 T3a2: `town_visit_buildings`' next call, no
+        // procedure between).
+        if message && let Some(next) = self.visit.pop_front() {
+            self.show(t, next);
+            return;
         }
         if !held {
             self.hover(t, self.pointer);

@@ -137,6 +137,7 @@ fn question(id: &str) -> Found {
         fight: None,
         walk: None,
         levels: Vec::new(),
+        town: None,
     }
 }
 

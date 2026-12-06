@@ -2,7 +2,8 @@
 //! each faction's buildings with the buildings each requires, the supersede lists, the map's
 //! building slots, the creatures by level, the hordes, the Resource Silo, the neutral garrison and
 //! the standard set's level-2 dwelling chance; since E09 T56 the Blacksmith's war machine creature
-//! by faction and the Skeleton Transformer's target by creature. Read as the file holds them,
+//! by faction and the Skeleton Transformer's target by creature; since E09 T77a each faction's
+//! puzzle (its pictures' code, its order and its pieces' positions). Read as the file holds them,
 //! before start-up: what
 //! `building_tables_init` 0x4EB730 and `horde_table_init` 0x5BDF60 compute from them (the closed
 //! masks, the hordes' levels and upgrades) is the harvest's to derive.
@@ -30,6 +31,8 @@ pub const GARRISON_LEVELS: usize = 4;
 /// Creatures the Skeleton Transformer's table holds a target for: 0 to 144 (the war machines
 /// from 145 lie beyond it).
 pub const TRANSFORMER_CREATURES: usize = 145;
+/// Pieces of a faction's puzzle (`puzzle_pieces_draw` 0x52C6C0's ranks; E09 T77a).
+pub const PUZZLE_PIECES: usize = 48;
 
 /// Ends an entry of a building or supersede list.
 const ENTRY_END: i32 = -1;
@@ -74,6 +77,15 @@ pub struct TownTables {
     /// 0x6412FC): [`TRANSFORMER_CREATURES`] creature ids (`i32`), each creature's target (E09
     /// T56).
     pub transformer_targets: u32,
+    /// Virtual address of the puzzle's codes (`puzzle_faction_codes` 0x681880): a string's
+    /// address a faction, the code of its pieces' pictures `puz%s%02d.pcx` (E09 T77a).
+    pub puzzle_codes: u32,
+    /// Virtual address of the puzzle's order (`puzzle_piece_order` 0x681F64): [`PUZZLE_PIECES`]
+    /// piece ids (`i16`) a faction, the piece uncovered at each rank (E09 T77a).
+    pub puzzle_order: u32,
+    /// Virtual address of the pieces' positions (`puzzle_piece_positions` 0x6818A4): a faction's
+    /// [`PUZZLE_PIECES`] lefts (`i16`), then its tops, by piece, on the screen (E09 T77a).
+    pub puzzle_positions: u32,
 }
 
 /// One entry of a building or supersede list: a building and the ids listed after it, the
@@ -112,6 +124,20 @@ pub struct FactionTowns {
     pub hordes: Vec<HordeRecord>,
     /// The Resource Silo's [`SILO_RESOURCES`] amounts a day.
     pub silo: Vec<u32>,
+    /// Its puzzle (E09 T77a).
+    pub puzzle: FactionPuzzle,
+}
+
+/// A faction's puzzle as the file holds it (E09 T77a; the pictures' sizes are the archives').
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactionPuzzle {
+    /// The code of its pieces' pictures (`puz%s%02d.pcx`, the piece's id in two digits).
+    pub code: String,
+    /// The piece uncovered at each of the [`PUZZLE_PIECES`] ranks, from rank 0 (each below
+    /// [`PUZZLE_PIECES`]; whether they are a permutation is the reader's to check).
+    pub order: Vec<u8>,
+    /// Each piece's left and top on the screen, by piece.
+    pub positions: Vec<[u16; 2]>,
 }
 
 /// One level of a neutral town's drawn garrison.
@@ -202,6 +228,7 @@ pub fn town_data_at(image: &PeImage<'_>, t: &TownTables) -> Result<TownData, For
                     .into_iter()
                     .map(|n| amount(n, "town silo"))
                     .collect::<Result<_, _>>()?,
+                puzzle: puzzle(image, t, f)?,
             })
         })
         .collect::<Result<_, FormatError>>()?;
@@ -280,6 +307,57 @@ fn ints(
     (0..count)
         .map(|i| le::i32_at(image.data, base + 4 * i, what))
         .collect()
+}
+
+/// The `count` values (`i16`) of the `index`th row of a table.
+fn shorts(
+    image: &PeImage<'_>,
+    va: u32,
+    index: usize,
+    count: usize,
+    what: &'static str,
+) -> Result<Vec<i16>, FormatError> {
+    let base = offset(image, va, what)? + 2 * count * index;
+    (0..count)
+        .map(|i| {
+            le::u16_at(image.data, base + 2 * i, what).map(|v| i16::from_le_bytes(v.to_le_bytes()))
+        })
+        .collect()
+}
+
+/// A faction's puzzle (E09 T77a): its code's string, its order's piece ids (each below
+/// [`PUZZLE_PIECES`]) and its pieces' positions (none negative).
+fn puzzle(image: &PeImage<'_>, t: &TownTables, f: usize) -> Result<FactionPuzzle, FormatError> {
+    let what = "puzzle codes";
+    let code = le::u32_at(
+        image.data,
+        offset(image, t.puzzle_codes, what)? + 4 * f,
+        what,
+    )?;
+    let out = |what, v: i16| FormatError::OutOfRange {
+        what,
+        value: u64::from(v.unsigned_abs()),
+    };
+    let order = shorts(image, t.puzzle_order, f, PUZZLE_PIECES, "puzzle order")?
+        .into_iter()
+        .map(|p| {
+            u8::try_from(p)
+                .ok()
+                .filter(|&p| usize::from(p) < PUZZLE_PIECES)
+                .ok_or_else(|| out("puzzle order", p))
+        })
+        .collect::<Result<_, _>>()?;
+    let what = "puzzle positions";
+    let xy = shorts(image, t.puzzle_positions, f, 2 * PUZZLE_PIECES, what)?
+        .into_iter()
+        .map(|v| u16::try_from(v).map_err(|_| out(what, v)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let (x, y) = xy.split_at(PUZZLE_PIECES);
+    Ok(FactionPuzzle {
+        code: image.c_string(code)?,
+        order,
+        positions: x.iter().zip(y).map(|(&x, &y)| [x, y]).collect(),
+    })
 }
 
 /// A building or supersede list.

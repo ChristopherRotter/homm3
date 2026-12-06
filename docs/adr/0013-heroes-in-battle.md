@@ -80,8 +80,8 @@ are computed before the seam (03-domain). The seam must change once for E04a and
    decides. No seam changes (`BattleOutcome` as today).
    **From E09 increment 8** (TWN-GRB-002; E09 decisions 277, 287 call 11; CLT-Q40; TD-47; design
    note `E09-design.md` §141 call 11, §150) the hero model's morale and luck take a derived input as
-   the Necromancy's towns part does: **each player's town bonuses**, `h3-game`'s largest `morale`
-   and largest `luck` amount over the ever-built sets of the player's towns (ADR-0028 point 2: the
+   the Necromancy's towns part does: **each player's town bonuses**, `h3-game`'s largest
+   `owner_morale` and largest `owner_luck` amount over the ever-built sets of the player's towns (ADR-0028 point 2: the
    Colossus' 2 morale, the Spirit Guardian's 2 luck; once however many towns, TD-47; a neutral town
    gives nobody, an ally's nothing), for every hero of the player, anywhere: in battle through
    `BattleBonuses` (point 15.1's input), each a morale or luck effect labelled

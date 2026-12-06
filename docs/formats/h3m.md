@@ -364,9 +364,11 @@ content and draws nothing; it rejects what the current increment cannot represen
   `i / 8`; AB's one byte: `0xFF` none, `0xFE` the type's own, else that spell beside the type's).
   The validation (`h3_heroes::validate`) checks the rest, so a war machine in the backpack or a
   scroll without its spell fails it (no shipped map that imports has one). Until v8 an experience
-  of 1 000 or more was unsupported (E08 decision 22). Ignored: name, portrait, patrol (a computer
-  player's), biography; since v11 (E08 T54, GAM-BAT-012) the sex is kept (0 male, 1 female,
-  any other the type's; the body's over the entry's).
+  of 1 000 or more was unsupported (E08 decision 22). Ignored: patrol (a computer player's),
+  biography; since v11 (E08 T54, GAM-BAT-012) the sex is kept (0 male, 1 female, any other the
+  type's; the body's over the entry's); since v33 (E24 M6 T3a, GAM-HER-006) the name (an empty one
+  the type's, decoded as a town's name) and the portrait (`HeroDetailsSetup::look`), and SoD's
+  disposed heroes' names and portraits by type (`GameSetup::hero_looks`; `0xFF` the type's).
 
 The maps of the user's installation (`crates/h3-map/examples/original_data.rs`): until
 2026-10-18 the folder held 164, four of them the user's own (`experiment`, `Untitled` and edited

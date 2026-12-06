@@ -347,6 +347,14 @@ const CP1252_HIGH: [char; 32] = [
     '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
 ];
 
+/// A hero's own name as the map writes it (GAM-HER-006, E24 M6 T3a): decoded as a town's name
+/// ([`windows_1252`]), none when empty (the hero type's own).
+pub(super) fn own_name(text: &Text) -> Option<String> {
+    Some(text)
+        .filter(|t| !t.as_bytes().is_empty())
+        .map(windows_1252)
+}
+
 /// A stored text decoded as Windows-1252, the code page of the game's own maps (every byte one
 /// character).
 fn windows_1252(text: &Text) -> String {
@@ -442,7 +450,7 @@ pub(super) fn pool(map: &RawMap, rules: &GameRuleset) -> Result<Pool, ImportErro
 }
 
 /// The hero type of a format's code, `None` when the ruleset lacks it.
-fn pool_type(rules: &GameRuleset, code: u8) -> Result<Option<HeroTypeId>, ImportError> {
+pub(super) fn pool_type(rules: &GameRuleset, code: u8) -> Result<Option<HeroTypeId>, ImportError> {
     let key = codes::HERO_TYPES
         .get(usize::from(code))
         .ok_or(ImportError::UnknownCode {

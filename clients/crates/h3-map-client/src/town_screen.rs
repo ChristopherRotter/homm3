@@ -263,9 +263,10 @@ impl<'a> Kit<'a> {
     }
 
     /// The popup `popup` laid out over the town of `shown` (a message box of style 4 while held,
-    /// else 1: its text, its picture with the DEF's size (a creature's portrait, `finds::picture`,
-    /// or a building's hall icon captioned with its name), framed in the viewer's colours, placed
-    /// as its press asks, its OK pressed while Enter is down; a town's quick view by its place
+    /// else 1: its text, its picture with the DEF's size (a creature's portrait or since E24 M7
+    /// T3a2 another type's, `finds::picture`, or a building's hall icon captioned with its name),
+    /// framed in the viewer's colours, placed as its press asks, its OK pressed while Enter is
+    /// down; a town's quick view by its place
     /// (`quick`); a dwelling's popup of the town's creature with its count available.
     fn popup(
         &mut self,
@@ -316,6 +317,12 @@ impl<'a> Kit<'a> {
                 let shown =
                     finds::picture(&self.tables.finds, self.texts, finds::CREATURE, subtype)
                         .ok_or("no creature's picture")?;
+                Some(self.sized(shown.def, shown.frame, shown.caption)?)
+            }
+            // The visit's boxes' (E24 M7 T3a2): a primary skill's, the experience's.
+            Some(Shown::Of(kind, subtype)) => {
+                let shown = finds::picture(&self.tables.finds, self.texts, kind, subtype)
+                    .ok_or_else(|| format!("no picture of type {kind}"))?;
                 Some(self.sized(shown.def, shown.frame, shown.caption)?)
             }
             Some(Shown::Building(building)) => {

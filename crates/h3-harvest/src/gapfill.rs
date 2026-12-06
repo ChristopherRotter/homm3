@@ -81,6 +81,27 @@ pub struct Towns {
     pub trades: TownTrades,
     /// The Mystic Pond's parameters (E09 T66, design §122).
     pub pond: TownPond,
+    /// The puzzle's parameters (E09 T77a, design §142).
+    pub puzzle: TownPuzzle,
+}
+
+/// The puzzle map's parameters the code reading gives (E09 T77a, design §142; survey
+/// `E09-travel-grail.md` §5): a tile's side, the view's shown size and its origin on the screen
+/// (`puzzle_map_show` 0x41A7F0's saved and dissolved rectangle), the Grail's tile in the view
+/// (`puzzle_origin` 0x4CEA70).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownPuzzle {
+    /// Source ids.
+    pub sources: Vec<String>,
+    /// A tile's side in pixels.
+    pub tile: u16,
+    /// The view's shown width and height in pixels.
+    pub view: [u16; 2],
+    /// The view's top-left on the screen, which the pieces' positions count from.
+    pub origin: [u16; 2],
+    /// The Grail's column and row in the view from its origin.
+    pub grail: [u8; 2],
 }
 
 /// The Mystic Pond's draw (E09 T66, design §122; survey `E09-hero-buildings.md` §4.2): the
@@ -1208,6 +1229,7 @@ impl GapFill {
                         .chain(&t.mage_guild.sources)
                         .chain(&t.trades.sources)
                         .chain(&t.pond.sources)
+                        .chain(&t.puzzle.sources)
                         .chain(t.role.iter().flat_map(|r| &r.sources))
                 }));
         for r in refs {

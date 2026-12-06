@@ -4784,6 +4784,13 @@ inferred"); **T-39 fixed by construction** (285); **T-40 `faithful`** (286).
 - **The core** (`shared/`): the artifact flag **`grail`** (call 4) on the base pack's artifact 2;
   the core ruleset hash and the pack format the next at merge. Each value is tier-2 data of the
   reading, harvested or the harvest's gap-fill.
+- **As built at T77a** (decisions 296, 297; `E09-log.md`): the roles are **`owner_morale`** and
+  **`owner_luck`** (1 to 3, the largest read; `morale` and `luck` are the siege's); the puzzle is
+  each `[[town]]`'s `[town.puzzle]` (not the core's `FactionDto`); the parameters `puzzle =
+  { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }`, the view the shown rectangle
+  from the screen's (8, 8) (read whole), its tiles 19 × 17 (`PuzzleParams::tiles`, the last
+  column half shown); the rectangles less (8, 8), checked inside the view's tiles (the Conflux's
+  pieces 43 to 47 reach 595 of the shown 592).
 
 ### 143. The import (map import v33)
 

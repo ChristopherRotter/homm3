@@ -123,6 +123,7 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
                     level: 2,
                     primary: PrimarySkill::Attack,
                     offers: [0, 1],
+                    levels: [1, 1],
                 },
             },
             None,

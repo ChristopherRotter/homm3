@@ -10,9 +10,10 @@ use h3_ui::message::Style;
 
 use super::director::east_in_order;
 use super::turns::laid;
+use crate::finds::HeroShown;
 use crate::hover::frame;
 use crate::levels::{self, LevelUp, Offer};
-use crate::live::KingdomHero;
+use crate::live::{HeroStatus, KingdomHero, Status};
 use crate::reach::{
     AnswerAsked, AnswerKey, Closing, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand,
     WalkAsked,
@@ -560,7 +561,7 @@ fn a_loop_without_a_host_keeps_no_answer() {
         level: 2,
         offer: 0,
     };
-    l.add_level(&level, &[]);
+    l.add_level(&level, &[], None);
     let revisit = RevisitAsked {
         at: 1,
         stand: stand(0),
@@ -659,6 +660,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         fight: None,
         walk: Some(0),
         levels: Vec::new(),
+        town: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -715,10 +717,131 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
     };
     assert_eq!(level, want);
     // Given no level after it: closed, the visit over.
-    r.add_level(&level, &[]);
+    r.add_level(&level, &[], None);
     assert_eq!(r.level_asked(), None);
     assert!(r.at(1300).unwrap().drawn.message.is_none());
     assert_eq!(r.answer_asked(), None);
+}
+
+#[test]
+fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
+    // E24 M6 T3a (MCL-Q65, *provisional*): an answer whose experience opens a hosted level-up,
+    // its gain with the hero's status after it (`Gain::shown`): kept while the level-up is due,
+    // then the facts after the level-up's answer (a Luck's luck, the primary skill) at its close;
+    // no client table (the offer is Luck, whose luck the tables' `[map.level_up]` would add).
+    let mut start = walking_start(3, Vec::new());
+    start.live = true;
+    start.heroes = start.hero.into_iter().collect();
+    start.index = Some(0);
+    start.moves = Some(vec![east_walk()]);
+    start.host = Some(Hosted {
+        reaches: [(0, 0), (1, 0), (1, 1), (1, 2)]
+            .map(|(walks, answers)| {
+                let reach = if walks == 0 {
+                    east_reach()
+                } else {
+                    Arc::default()
+                };
+                (
+                    Stand {
+                        answers,
+                        ..stand(walks)
+                    },
+                    reach,
+                )
+            })
+            .to_vec(),
+        ..Hosted::default()
+    });
+    start.kingdom.heroes = vec![KingdomHero {
+        points: 1560,
+        ..KingdomHero::default()
+    }];
+    start.kingdom.selected = Selected::Hero(0);
+    start.kingdom.status = Some(Status::Hero(HeroStatus {
+        hero: 16,
+        own_name: false,
+        skills: [1; 4],
+        morale: 0,
+        luck: 0,
+        army: [None; 7],
+        mana: None,
+    }));
+    start.finds = vec![Found {
+        marked: None,
+        at: at(21, 17),
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: Some(Question {
+            window: false,
+            hosted: Some(0),
+            asked: laid("OPEN?", Style::OkCancel),
+            chooses: false,
+            yes: None,
+            no: None,
+            attacker: None,
+            second: None,
+        }),
+        flag: None,
+        fight: None,
+        walk: Some(0),
+        levels: Vec::new(),
+        town: None,
+    }];
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    let status = |r: &mut Replay, t| match &r.at(t).unwrap().drawn.kingdom.status {
+        Some(Status::Hero(h)) => (h.skills, h.morale, h.luck),
+        other => panic!("{other:?}"),
+    };
+    let click = Action::Click(tile(21, 17));
+    r.give(1, click);
+    r.give(2, click);
+    let enter = [Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)];
+    for action in enter {
+        r.give(1000, action);
+    }
+    r.at(1000).unwrap();
+    let asked = r.answer_asked().unwrap();
+    let after_answer = HeroShown {
+        skills: [4, 3, 2, 1],
+        morale: 1,
+        luck: 0,
+    };
+    let answer = Answer {
+        boxes: vec![(laid("FOUND.", Style::Ok), Gain::default())],
+        gain: Gain {
+            experience: 1000,
+            shown: Some(after_answer),
+            ..Gain::default()
+        },
+        ..Answer::default()
+    };
+    r.add_answer(asked, &answer, &[hosted_level()]);
+    for action in enter {
+        r.give(1100, action);
+    }
+    // The level-up's dialog open: the status as it was.
+    assert!(r.at(1100).unwrap().drawn.message.is_some());
+    assert_eq!(status(&mut r, 1100), ([1; 4], 0, 0));
+    for action in enter {
+        r.give(1200, action);
+    }
+    r.at(1200).unwrap();
+    let level = r.level_asked().unwrap();
+    let after_level = HeroShown {
+        skills: [4, 4, 2, 1],
+        morale: 1,
+        luck: 1,
+    };
+    r.add_level(&level, &[], Some(after_level));
+    assert!(r.at(1300).unwrap().drawn.message.is_none());
+    assert_eq!(status(&mut r, 1300), ([4, 4, 2, 1], 1, 1));
 }
 
 #[test]
@@ -780,6 +903,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         fight: None,
         walk: Some(0),
         levels: Vec::new(),
+        town: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -861,6 +985,7 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
             hosted: false,
             ..hosted_level()
         }],
+        town: None,
     }];
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -874,6 +999,140 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
         .unwrap();
     assert!(l.boxed.is_none());
     assert_eq!(l.level_asked(), None);
+}
+
+#[test]
+fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visit() {
+    // E24 M7 T3a2 (design §7.21): a live walk ending on a town of the viewer's entrance, with a
+    // host that takes the town screen: the screen asked at the walk's end in place of the notice
+    // (no box), the visit's end at the close; a run again from the close given at the start asks
+    // nothing and ends the visit there too; without the host's towns the notice shows.
+    use crate::reach::{Closing, TownAsked, TownOpened};
+    let mut start = walking_start(3, Vec::new());
+    start.live = true;
+    start.heroes = start.hero.into_iter().collect();
+    start.index = Some(0);
+    start.moves = Some(vec![east_walk()]);
+    let host = Hosted {
+        reaches: [0, 1].map(|walks| (stand(walks), east_reach())).to_vec(),
+        towns: true,
+        ..Hosted::default()
+    };
+    start.host = Some(host.clone());
+    start.kingdom.heroes = vec![KingdomHero {
+        points: 1560,
+        ..KingdomHero::default()
+    }];
+    start.kingdom.selected = Selected::Hero(0);
+    start.finds = vec![Found {
+        marked: None,
+        at: at(21, 17),
+        first: vec![(laid("TOWN.", Style::Ok), Gain::default())],
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: Some(0),
+        levels: Vec::new(),
+        town: Some(7),
+    }];
+    let walk = |l: &mut Loop| {
+        let click = Action::Click(tile(21, 17));
+        l.run(1, &[click]).unwrap();
+        l.run(2, &[click]).unwrap();
+        for t in 3..=900 {
+            l.run(t, &[]).unwrap();
+        }
+    };
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    walk(&mut l);
+    let asked = l.town_asked().unwrap();
+    assert_eq!(asked.opened, TownOpened::Entered(7));
+    assert!(l.boxed.is_none() && l.entered == Some((asked.at, 0)));
+    let closing = Closing {
+        at: 950,
+        point: [700, 300],
+        told: None,
+        select: None,
+    };
+    l.close_town(asked.at, Some(closing.clone()));
+    for t in 901..=950 {
+        l.run(t, &[]).unwrap();
+    }
+    assert!(l.entered.is_none() && l.boxed.is_none() && !l.under_dialog(951));
+    // Again with the close given at the start: nothing asked, the visit ended at the close.
+    start.host = Some(Hosted {
+        closed: vec![asked.at],
+        closes: vec![(asked.at, closing)],
+        ..host
+    });
+    let mut again = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    walk(&mut again);
+    assert_eq!(again.town_asked(), None::<TownAsked>);
+    assert_eq!(again.entered, Some((asked.at, 0)));
+    for t in 901..=950 {
+        again.run(t, &[]).unwrap();
+    }
+    assert!(again.entered.is_none());
+    // Without the host's towns: the notice's box at the walk's end.
+    start.host = Some(Hosted {
+        reaches: [0, 1].map(|walks| (stand(walks), east_reach())).to_vec(),
+        ..Hosted::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    walk(&mut l);
+    assert!(l.boxed.is_some() && l.town_asked().is_none() && l.entered.is_none());
+}
+
+#[test]
+fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
+    // E24 M7 T3a2: the find's rest after the town screen's close refuses as after its last box
+    // (a recording's level its facts lack, `Unplayable::LevelUp`).
+    use crate::reach::Closing;
+    let (start, _, _, _) = choosing("choose-lists");
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let closing = Closing {
+        at: 5,
+        point: [700, 300],
+        told: None,
+        select: None,
+    };
+    l.host = Some(Arc::new(Hosted {
+        towns: true,
+        closes: vec![(3, closing)],
+        ..Hosted::default()
+    }));
+    l.finds = Arc::new(vec![Found {
+        marked: None,
+        at: at(1, 1),
+        first: Vec::new(),
+        again: None,
+        gain: Gain {
+            experience: 5000,
+            ..Gain::default()
+        },
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: None,
+        levels: Vec::new(),
+        town: Some(7),
+    }]);
+    l.entered = Some((3, 0));
+    (l.experience, l.experienced) = (Some(0), l.index);
+    l.run(4, &[]).unwrap();
+    assert!(matches!(l.run(5, &[]), Err(Unplayable::LevelUp(_))));
 }
 
 #[test]
@@ -927,6 +1186,7 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
         fight: None,
         walk: Some(crate::engine::REVISIT),
         levels: Vec::new(),
+        town: None,
     };
     let mut told = before.clone();
     told.add_revisit(&asked, Some(&found));

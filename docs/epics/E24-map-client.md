@@ -209,7 +209,9 @@ today (`MCL-STUB-7`, narrowed per window).
   recruit dialog (cut at its start with the user: T2a the dialog read, drawn and recorded with
   its controls, **done** 2026-12-05 (eighteen recordings exact); T2b its purchase, the dialog in
   play and the War Machine Factory, **done** 2026-12-05 (twenty-one recordings more exact, the
-  hire questions asked in play, MCL-Q203)); T3 the hero screen (its facts first); T4 the meeting and a garrison's exchange; T5
+  hire questions asked in play, MCL-Q203)); T3 the hero screen (cut at its start with the user: T3a
+  the facts in the engine's view, whole, **done** 2026-12-06 (protocol v114: the looks as a public
+  table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn, T3c its actions); T4 the meeting and a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -286,7 +288,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   bars' heroes; cut by the user 2026-12-06 into T3a the screen read-only (cut again by the user at
   its partial end: T3a1 the two map entries, the switch, the closing and the music, **done**
   2026-12-06: the log's "M7 T3a1", design §7.20, MCL-Q303, Q304; T3a2 a hero's entry, the visit's
-  boxes, play's frames against the recordings) and T3b the bars' moves); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
+  boxes, play's frames against the recordings, taken whole, **done** 2026-12-06: the log's "M7
+  T3a2", design §7.21, MCL-STUB-201) and T3b the bars' moves); T4 the hall and its builds; T5 the
+  fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).

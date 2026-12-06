@@ -33,9 +33,9 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x6fc83d4e6179575a",
-    "0xd8d353a30621eb2f",
-    "0x65640a7497c4420c",
+    "0x335dff7c9a52030b",
+    "0x6a79a2f349acdafa",
+    "0x569363899893f111",
 ]
 
 [replay]
@@ -60,23 +60,23 @@ packs = [
 profile = "base:faithful"
 ruleset_hash = "0xd9bdf146153776a6"
 adventure_ruleset_hash = "0xe6ece335094a261c"
-town_ruleset_hash = "0x6aa94436113460aa"
+town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 46
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 10
 
 [map]
 path = "original-data/install/Maps/Pirates.h3m"
 hash = "0x9d4b4bba1b9e233f"
-import_version = 32
+import_version = 33
 
 [result]
 day = 7
-final_hash = "0x1c76652e6fac3e17"
+final_hash = "0x9ebffda08afdd234"
 
 [[players]]
 colour = 0

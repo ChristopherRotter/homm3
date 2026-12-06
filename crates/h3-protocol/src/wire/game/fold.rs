@@ -168,6 +168,7 @@ impl GameObservation {
                 level,
                 primary,
                 offers,
+                levels,
             } => {
                 self.decision = Some(Decision::LevelUp {
                     level_up: LevelUp {
@@ -175,6 +176,7 @@ impl GameObservation {
                         level,
                         primary,
                         offers,
+                        levels,
                     },
                 });
             }

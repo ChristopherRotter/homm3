@@ -341,3 +341,82 @@ inputs = [
     { at = 400, keydown = "Escape" },
     { at = 450, keyup = "Escape" },
 ]
+
+# The visit's boxes at the opening (E24 M7 T3a2, design §7.21): `town_visit_buildings`' OK boxes
+# after the load's fade in, each closed by Enter; `visit` the boxes ours shows (the engine's events
+# give them in play).
+[[sequence]]
+id = "castle-visit"
+situation = "castle-visit"
+town = [20, 20]
+ms = 1100
+why = "The opening's visit (E24 M7 T3a2, design §7.21): the garrison hero's Stables box (GENRLTXT 581) at the fade in's end, then the visitor's at the first's close; then the steps."
+visit = [{ kind = "stables" }, { kind = "stables" }]
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 550, keyup = "Return" },
+    { at = 800, keydown = "Return" },
+    { at = 850, keyup = "Return" },
+]
+
+[[sequence]]
+id = "tower-visit"
+situation = "tower-visit"
+town = [20, 20]
+ms = 900
+why = "The visitor's Wall of Knowledge box (GENRLTXT 582, +1 Knowledge's picture) at the fade in's end, Enter closes it."
+visit = [{ kind = "knowledge" }]
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 550, keyup = "Return" },
+]
+
+[[sequence]]
+id = "inferno-visit"
+situation = "inferno-visit"
+town = [20, 20]
+ms = 900
+why = "The visitor's Order of Fire box (GENRLTXT 583, +1 Spell Power's picture)."
+visit = [{ kind = "power" }]
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 550, keyup = "Return" },
+]
+
+[[sequence]]
+id = "dungeon-visit"
+situation = "dungeon-visit"
+town = [20, 20]
+ms = 1100
+why = "The visitor's Mana Vortex box (GENRLTXT 580), then its Academy of Battle Scholars box (584, the experience's picture with its points)."
+visit = [{ kind = "vortex" }, { kind = "scholars", points = 1000 }]
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 550, keyup = "Return" },
+    { at = 800, keydown = "Return" },
+    { at = 850, keyup = "Return" },
+]
+
+[[sequence]]
+id = "stronghold-visit"
+situation = "stronghold-visit"
+town = [20, 20]
+ms = 900
+why = "The visitor's Hall of Valhalla box (GENRLTXT 585, +1 Attack's picture)."
+visit = [{ kind = "attack" }]
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 550, keyup = "Return" },
+]
+
+[[sequence]]
+id = "fortress-visit"
+situation = "fortress-visit"
+town = [20, 20]
+ms = 900
+why = "The visitor's Cage of Warlords box (GENRLTXT 586, +1 Defense's picture)."
+visit = [{ kind = "defense" }]
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 550, keyup = "Return" },
+]

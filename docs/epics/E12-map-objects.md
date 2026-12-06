@@ -1,6 +1,6 @@
 # E12 — The map objects' long tail: quests, information objects and everything left on the map
 
-Status: **refined** (2026-12-05, the user, ADV-Q68). One survey of every family first (T1, whole, its families read by narrow sub-agents), then the cut into increments at one checkpoint (T2); the adventure lane takes F5 (MCL-Q87, `docs/lanes/adventure/QUEUE.md`) before T1 (decision 2). Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure.
+Status: **refined** (2026-12-05, the user, ADV-Q68); **T1 done** (2026-12-06: the survey `docs/rules/surveys/E12-objects.md`, its proposed cut §7, its questions ADV-Q70); **next T2, the cut** at one checkpoint (decision 4). Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure.
 
 ## Goal
 
@@ -48,11 +48,11 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 
 ## Increments
 
-Cut at T2 (decision 4), in the order and size the survey proposes and the user decides.
+Cut at T2 (decision 4), in the order and size the survey proposes (`E12-objects.md` §7: four increments, about 26 tasks) and the user decides.
 
 ## Tasks
 
-- **T1** the survey, whole (decisions 4, 5): in `QUEUE.md`.
+- **T1** the survey, whole (decisions 4, 5): **done** 2026-12-06 (`adventure/e12-t1`): `docs/rules/surveys/E12-objects.md` §0 to §7 (five families by five sub-agents, the synthesis and the proposed cut by the runner); D-95 to D-97, A-68 to A-71, batch MOB-1's rows 1 to 5, rule ids proposed `ADV-QST-001` to `-013`, `ADV-INF-001` to `-013`, `ADV-OBJ-009` to `-012`; ADV-Q70 for T2; no code. Record: `E12-log.md`.
 - **T2** the cut at the user's checkpoint: in `QUEUE.md`.
 
 ## Inputs

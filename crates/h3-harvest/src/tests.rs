@@ -124,6 +124,11 @@ pub(crate) fn inputs() -> Inputs {
         hero_tables: hero_tables(),
         artifact_tables: artifact_tables(),
         rmg: rmg::Tables::default(),
+        // The town fixture's puzzle pictures (E09 T77a): 48 of 74 x 90 for each of its three codes.
+        puzzle_pictures: ["al", "be", "ga"]
+            .iter()
+            .flat_map(|code| (0..48).map(move |p| (format!("puz{code}{p:02}.pcx"), [74, 90])))
+            .collect(),
     }
 }
 

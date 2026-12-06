@@ -72,10 +72,13 @@ pub struct LevelArt {
     pub sound: String,
     /// The secondary skill whose every level learned adds a morale point the status window
     /// shows (Leadership, 6: +1, +2, +3; recorded, `level-up-twice`'s Advanced Leadership at
-    /// 5260); none: the morale shown stays.
+    /// 5260); none: the morale shown stays. The test tooling's alone (a recording's, a record's
+    /// played without a host): play's status takes the engine's facts after the answer (E24 M6
+    /// T3a, MCL-Q65: `crate::finds::Gain::shown`).
     #[serde(default)]
     pub morale: Option<u8>,
-    /// The one whose every level adds a luck point (Luck, 9).
+    /// The one whose every level adds a luck point (Luck, 9; the test tooling's alone, as
+    /// [`LevelArt::morale`]).
     #[serde(default)]
     pub luck: Option<u8>,
 }

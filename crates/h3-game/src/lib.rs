@@ -54,6 +54,7 @@ mod end;
 pub mod facts;
 mod garrisons;
 mod legal;
+mod looks;
 mod manage;
 mod observe;
 mod ruleset;
@@ -149,6 +150,7 @@ pub use legal::{
     default_answer, hire_range, legal_cast_targets, legal_commands, legal_management, legal_moves,
     legal_route, legal_town_management, split_range,
 };
+pub use looks::{HeroLook, HeroLooks};
 pub use manage::{Manage, ManageError, MeetingPart};
 pub use observe::{
     AltarView, DecisionView, GameObservation, GameReveal, HeroInfo, HillFortRowView, HillFortState,
@@ -243,5 +245,7 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// after the Vortex flags. v46 (F5, ADR-0017 point 13): a walk in progress among the decisions
 /// (GAM-DEC-014: its tag 13, the owner, the steps taken, then the plan: the hero, its start, the
 /// path, each step's points and stop flag, the points at the end, the end's tag and fields;
-/// `h3_adventure::WalkPlan`'s encoding).
-pub const GAME_STATE_HASH_VERSION: u32 = 46;
+/// `h3_adventure::WalkPlan`'s encoding). v47 (E24 M6 T3a, the map-client sub-lane's,
+/// `cross-lane`; GAM-HER-006): the heroes' looks the map gives after the heroes' sexes in the
+/// progression's encoding (the disposed heroes' by type, each hero's own by id).
+pub const GAME_STATE_HASH_VERSION: u32 = 47;

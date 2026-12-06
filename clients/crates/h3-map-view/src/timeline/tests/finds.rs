@@ -7,6 +7,7 @@ use super::*;
 use h3_ui::message::{OK, Style, TEXT};
 
 use super::turns::{laid, started};
+use crate::finds::HeroShown;
 
 /// E24 M4 T2a2's finds: their situations, timelines and kept live parts.
 const FINDING: [(&str, &str, &str, &str); 9] = [
@@ -92,6 +93,7 @@ fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
         fight: None,
         walk: None,
         levels: Vec::new(),
+        town: None,
     }];
     (start, actions, ms, timeline)
 }
@@ -324,6 +326,50 @@ fn a_finds_gain_shows_at_its_box_close() {
 }
 
 #[test]
+fn play_s_gain_sets_the_engine_s_status_after_the_sums() {
+    // E24 M6 T3a (MCL-Q65, *provisional*): play's gain carries the hero's primary skills, morale
+    // and luck as the engine's facts give them after its reply (an artifact's skills: no client
+    // table), set after the sums, in the window kept as well; a gain of nothing else sets them
+    // too; with level-ups due after it, kept for the last one's close.
+    let (start, _, _, _) = finding("find-windmill");
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let hero = |l: &Loop| match &l.drawn().kingdom.status {
+        Some(Status::Hero(h)) => (h.skills, h.morale, h.luck),
+        other => panic!("{other:?}"),
+    };
+    let shown = HeroShown {
+        skills: [9, 8, 7, 6],
+        morale: -2,
+        luck: 3,
+    };
+    l.gain(Gain {
+        skills: [1, 0, 0, 0],
+        luck: -1,
+        shown: Some(shown),
+        ..Gain::default()
+    });
+    assert_eq!(hero(&l), ([9, 8, 7, 6], -2, 3));
+    let chosen = l.chosen.heroes[0].as_ref().unwrap();
+    assert_eq!(chosen.status.skills, [9, 8, 7, 6]);
+    let later = HeroShown {
+        skills: [1, 2, 3, 4],
+        ..HeroShown::default()
+    };
+    l.gain(Gain {
+        shown: Some(later),
+        ..Gain::default()
+    });
+    assert_eq!(hero(&l), ([1, 2, 3, 4], 0, 0));
+    l.due_levels.push_back(hosted::hosted_level());
+    l.gain(Gain {
+        shown: Some(shown),
+        ..Gain::default()
+    });
+    assert_eq!(hero(&l), ([1, 2, 3, 4], 0, 0));
+    assert_eq!(l.shown_due, Some(shown));
+}
+
+#[test]
 fn a_visits_end_shows_its_redraws_and_the_lists_where_its_handler_does() {
     // E24 M5's follow-up (design §5.55): `find-windmill`'s visit with the town list's item, the
     // quest log and the hint changed in memory before its box's close (1060). `visit_and_update`
@@ -434,6 +480,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         },
         "find-artifact" => Found {
             marked: None,
@@ -454,6 +501,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         },
         _ => Found {
             marked: None,
@@ -497,6 +545,7 @@ fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
             fight: None,
             walk: None,
             levels: Vec::new(),
+            town: None,
         },
     };
     start.finds = vec![found];

@@ -84,21 +84,38 @@ design §6.4.
 dialog hosted in play, `crate::recruit_play`; twenty-one recordings more exact: the War Machine
 Factory, a Refugee Camp, an ally's; MCL-Q203; sub2's inbox told).
 
-### E24 M6 T3 — the hero screen
+### E24 M6 T3 — the hero screen (cut by the user at its start, 2026-12-06: T3a, T3b, T3c)
 
-- **Scope:** first the facts (T0: MCL-Q61, Q65, Q66 answered (a)): the hero's own name and
-  portrait, the primary skills with the artifacts', morale and luck with their reasons, a level-up
-  offer's level added to the engine's view in `cross-lane` pull requests (the derivation in
-  `h3-heroes` where the engine keeps it, the wire in `h3-protocol`; the adventure and server lanes'
-  inboxes told), the client's tables for them removed; then the screen (`hero_screen_proc`
-  0x4DD2D0, `hero_screen_refresh` 0x4E1A50, `hero_screen_redraw_stats` 0x4E16D0) from the hero
-  list's portrait and a hero clicked on the map: drawn, then its actions (the army through T1's
-  parts, formation, tactics, the artifacts' moves and combinations, Dismiss with protocol v98's
-  refusal: the inbox's E10 T10b2 note). Read, recorded and compared. Likely cut in three at its
-  start (the facts, the screen drawn, its actions).
-- **Acceptance:** the hero screen in play in place of its notice; its recordings exact; no client
-  table for a fact it shows.
-- **Depends on:** T1. **Status:** next.
+The hero screen (`hero_screen_proc` 0x4DD2D0, `hero_screen_refresh` 0x4E1A50,
+`hero_screen_redraw_stats` 0x4E16D0) from the hero list's portrait and a hero clicked on the map.
+The user's choices at T3's start: three pieces, the facts **whole** in T3a (over a cut of the
+looks from the totals), and the looks as **a public table in the observation** (over a field of
+`HeroInfo` with a fold's gap and over an index on the events). The design: §6.5.
+
+#### E24 M6 T3a — the facts in the engine's view
+
+**Done** 2026-12-06 (the log's "M6 T3a": MCL-Q61, Q65, Q66 built at protocol v114, game state
+hash v47, map import v33; the adventure replays re-recorded; play reads them, the client's tables
+gone).
+
+#### E24 M6 T3b — the screen drawn and recorded as it opens
+
+- **Scope:** the screen drawn from the engine's view as it opens from the hero list's portrait
+  and a hero clicked on the map (`hero_screen_refresh` and `hero_screen_redraw_stats` read
+  whole): the portrait and name by the looks, the primary skills, morale and luck, experience and
+  spell points, specialty, the secondary skills, the army's bars (T1c's), the worn artifacts and
+  the backpack, the buttons' states; read, recorded and compared (the harness's `hero`).
+- **Acceptance:** its recordings exact; no client table for a fact it shows.
+- **Depends on:** T3a. **Status:** next.
+
+#### E24 M6 T3c — the screen's actions and the screen in play
+
+- **Scope:** the army through T1's parts, formation, tactics, the artifacts' moves and
+  combinations, Dismiss with protocol v98's refusal (the inbox's E10 T10b2 note), the screen
+  hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
+  start.
+- **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
+- **Depends on:** T3b. **Status:** waiting.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 

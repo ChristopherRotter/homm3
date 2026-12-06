@@ -616,7 +616,16 @@ fn a_level_is_checked_and_applied() {
         offered,
     };
     let none = OfferLevels::default();
-    // A new skill at Basic after the others; a known one a level up; the offers' levels set.
+    // A new skill at Basic after the others; a known one a level up; the offers' levels set. The
+    // levels the offers name (E24 M6 T3a, MCL-Q66) are the ones the answer learns.
+    let (leadership, tactics) = (s(&r, "leadership"), s(&r, "tactics"));
+    assert_eq!(offered_level(&d, wisdom), 1);
+    assert_eq!(offered_level(&d, tactics), 2);
+    assert_eq!(
+        offered_level(&d, leadership),
+        4,
+        "the dialog's level past Expert, never offered"
+    );
     let after = {
         let mut d = d.clone();
         apply_change(
@@ -642,7 +651,6 @@ fn a_level_is_checked_and_applied() {
             school: 0
         }
     );
-    let tactics = s(&r, "tactics");
     let mut again = after.clone();
     apply_change(&mut again, &r, gain(Some(tactics), none));
     assert_eq!(again.skills[1], (tactics, 2));

@@ -1097,6 +1097,39 @@ id = "map.town.recruit"
 args = { creature = "text" }
 original = [{ at = "TCOMMAND:21", printf = ["creature"] }]
 
+# The boxes of a hero's visit of the town's buildings (E24 M7 T3a2; docs/epics/E24-design-m7.md
+# §7.21: `town_visit_buildings` 0x5BD8E0's `message_box` calls, GENRLTXT 580 to 586, none with an
+# argument): the Mana Vortex's, the Stables', then the buildings visited once by the primary skill
+# they raise (the Hall of Valhalla's, the Cage of Warlords', the Order of Fire's, the Wall of
+# Knowledge's) and the Academy of Battle Scholars'.
+[[key]]
+id = "map.town.visit.vortex"
+original = [{ at = "GENRLTXT:580" }]
+
+[[key]]
+id = "map.town.visit.stables"
+original = [{ at = "GENRLTXT:581" }]
+
+[[key]]
+id = "map.town.visit.attack"
+original = [{ at = "GENRLTXT:585" }]
+
+[[key]]
+id = "map.town.visit.defense"
+original = [{ at = "GENRLTXT:586" }]
+
+[[key]]
+id = "map.town.visit.power"
+original = [{ at = "GENRLTXT:583" }]
+
+[[key]]
+id = "map.town.visit.knowledge"
+original = [{ at = "GENRLTXT:582" }]
+
+[[key]]
+id = "map.town.visit.scholars"
+original = [{ at = "GENRLTXT:584" }]
+
 # The panel's (design §7.8): a list slot's town (TCOMMAND 4), Exit (TCOMMAND 8), the income
 # (GENRLTXT 256), a creature cell's (GENRLTXT 589 with the creature's singular:
 # `town_creature_panel` 0x5C5B40 sets it). Split's and the bars' texts are the garrison bars'

@@ -798,6 +798,26 @@ impl<'r> HotSeat<'r> {
         self.host.deadline()
     }
 
+    /// The events `player` was told since its last command's acceptance (`GameAccepted`), in
+    /// order (E24 M7 T3a2: the town screen's visit's boxes, read from the frames as delivered);
+    /// none for a player outside the game.
+    #[must_use]
+    pub fn last_events(&self, player: PlayerId) -> Vec<GameEvent> {
+        let told = self.told.get(player.index()).map_or(&[][..], Vec::as_slice);
+        let accepted = told
+            .iter()
+            .rposition(|m| matches!(m, ServerMessage::GameAccepted { .. }));
+        let since = accepted.map_or(0, |at| at + 1);
+        told[since..]
+            .iter()
+            .filter_map(|m| match m {
+                ServerMessage::GameEvents { events, .. } => Some(events.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
     /// `player`'s record so far (E24 M8 T1b: its header and its frames as delivered, as
     /// `GameSession::record` writes it: the header line, then one line per message), none for a
     /// player outside the game.

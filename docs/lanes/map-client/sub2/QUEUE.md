@@ -19,30 +19,6 @@ both at its visit's end (§89), so it sends none. The original's opening runs
 the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
 map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
 
-#### E24 M7 T3a2 — a hero's entry, the visit's boxes, play against the recordings
-
-T3a's first worker stopped at a clean seam; the user cut T3a there (2026-12-06): **T3a1 done**
-(the log's "M7 T3a1", design §7.20: the facts from the engine's view, `TownShown`,
-`town_screen::Kit`, the picture's and the map click's opening with `Open`, the switch by place,
-the closing, the music; MCL-Q303, Q304). T3a2 is the rest of T3a's scope and acceptance:
-
-- **Scope:**
-  - **A hero's entry** into an own town (`engine::visits`' `laid_live`, its
-    `Told::Notice(Notice::Town)`): the town screen hosted at the walk's end, no `Open` (the visit
-    ran the Vortex and the learning, E09 design §89), as T3a1 hosts the others (`town_asked`,
-    `Closing::select`).
-  - **The visit's boxes** (design §7.20, "Read for the boxes"): the Vortex's GENRLTXT 580, the
-    Stables' 581, the hero buildings' 582 to 586 (585, 586 read first) from the opening's and the
-    entry's events, OK boxes centred after the load's fade in, the garrison hero's before the
-    visitor's; each kind T3a2 shows recorded once under Wine and exact.
-  - **Play against the recordings:** play's frames (`h3play.py run`) compared with the original's
-    where the town and the inputs are the same (the opening, a switch, the closing).
-- **Acceptance:** as T3a's (the Definition of Done; `drawn` unchanged; the three entries played,
-  every command the engine's; the boxes recorded and exact; `MCL-STUB-7` narrowed to the
-  buildings' windows; design §7.20 or §7.21, the log's "M7 T3a2"; coverage 100 %, `check.sh
-  --no-coverage`, the scoped verify).
-- **Depends on:** T3a1 (its pull request). **Status:** next.
-
 #### E24 M7 T3b — the bars in play
 
 - **Scope:** the heroes' moves (`TownCommand::Heroes`: Space, a portrait's click, `town_garrison_
@@ -55,7 +31,7 @@ the closing, the music; MCL-Q303, Q304). T3a2 is the rest of T3a's scope and acc
   `MCL-STUB-7` narrowed to the windows not built yet.
 - **Acceptance:** the Definition of Done; `drawn` unchanged; the moves and Space twice recorded
   and exact; play's moves the engine's.
-- **Depends on:** T3a2. **Status:** waiting (T3a2).
+- **Depends on:** T3a2 (done 2026-12-06: the log's "M7 T3a2", design §7.21). **Status:** next.
 
 ### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
 
@@ -70,6 +46,13 @@ the closing, the music; MCL-Q303, Q304). T3a2 is the rest of T3a's scope and acc
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
+  screen, when you draw a hero's name or portrait**): protocol v114's
+  `GameObservation::hero_looks` (`HeroLooks::of(hero, hero_type)`: the map's own name and
+  portrait, none the type's) and an own hero's `HeroFacts::primary` (with its artifacts'),
+  `morale`, `luck` (its own, unclamped) and `mana_max`: no map text or client table for them in
+  play (design-m6 §6.5).
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of

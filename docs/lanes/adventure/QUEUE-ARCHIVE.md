@@ -3788,3 +3788,24 @@ arm (`Answer::Stop` has no entry), the server's record pin.
   them, a crafted map can; E24 design §4.12); tell this lane which you refuse already. Nothing
   is needed before the server lane's whole-game record exists; increment 9's views (your T83b2b,
   T85) are read by the same task.
+
+## E12 T1 (moved 2026-12-06, done whole: `adventure/e12-t1`, docs only; the user at its start (no cut); the survey `docs/rules/surveys/E12-objects.md`, the record `docs/epics/E12-log.md`; T2 next)
+
+**E12 T1 — the survey of every family, whole** (E12 decisions 1, 4, 5, 8). **Scope:** one survey,
+`docs/rules/surveys/E12-objects.md` (§0 the refinement's census, in the epic file), of every family
+of E12's scope: (a) the quests (83, 215: the nine missions, the rewards, the deadlines, the guard's
+passage, the quest log's facts, the Seer's reward through the army dialog 0x573C80, RoE's and AB's
+forms, the generator's `Body::Seer`); (b) the Eye and the Hut of the Magi, the Cover of Darkness
+and the four information spells (`ADV-STUB-19`); (c) the Sign, the Sanctuary and every class left
+(each typed, scenery or refused: E18's O4, CT-44, CT-59, CT-60; the generated maps' extras);
+(d) the adventure inbox sorted note by note (a rule for E12, a decision for the user, the owner's,
+or the archive, each with its reason); (e) the four performance notes measured (decision 8:
+`homm3-bench-regression`, a baseline of `master` each). For each family the code reading of
+`Heroes3.exe` (functions, sizes, addresses into `docs/exe/map.toml`), the wiki and VCMI 1.7.5
+compared, the census, the disputes `D-<n>`, the quirk candidates `A-<n>`, the ADR points touched,
+the stubs lifted (`AI-STUB-10`, `-20`, `-23`: `cross-lane`, decision 7), the questions for the
+cut; then a proposed cut into increments (order, sizes, the batches only the disputes need:
+decision 6). **How:** not cut into tasks (decision 5): each family to one narrow sub-agent with a
+concise brief (its addresses, its files, the questions) that writes its section and answers in a
+short table; the runner writes the synthesis and the proposed cut. **Depends on:** F5 done
+(2026-12-06). **Status:** ready.

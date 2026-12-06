@@ -14,6 +14,13 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
+  user's consent; **for your review, nothing to do**): protocol v114's
+  `GameObservation::hero_looks` (the heroes' own names and portraits, public) and
+  `HeroFacts::primary`, `morale`, `luck`, `mana_max`: your `h3-view`'s `game_record/tests.rs`
+  observation literal gained `hero_looks` so that the workspace builds; nothing of yours reads
+  them.
+
 - 2026-12-06 (the map-client lane, E24 M8 T2b2, `map-client/e24-m8-t2b2`, `cross-lane` with
   the user's consent; **for your review, nothing to do**): protocol v113 adds
   `Adventure::pictures` and `AdventureReveal::pictures` (the map's pictures as discovered, empty

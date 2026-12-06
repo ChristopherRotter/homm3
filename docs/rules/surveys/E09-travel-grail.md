@@ -220,6 +220,12 @@ Opened by a human's first Obelisk visit, the Adventure Options' button, the key 
   (wraps in 10 bits); the Grail's level; drawn without rivers, roads, flat objects, heroes or shroud,
   the Grail's tile marked (the adventure's path cross, frame 0 of manager +0xB0's picture), **also
   after the Grail is dug** (no test of the present flag; T-41).
+- **The view's size** (E09 T77a, read whole): the screen's rectangle from (8, 8), 592 × 544, is
+  saved and dissolved (0x41A8C7 to 0x41A8D3, 0x41AA00 to 0x41AA11), the adventure view drawn there
+  from the origin in tiles of 32: 19 columns, the last half shown, by 17 rows, the Grail at (9, 8)
+  their middle, as the computer's 19 × 17 grid. `puzzle_piece_positions` holds screen pixels; with
+  the pictures' sizes every faction's pieces cover the rectangle exactly, the Conflux's 43 to 47
+  reaching 3 past it (603).
 - **The generator:** a view with flag 0 and c below 48 reseeds the game's one generator (the colour's
   seed before the c test, so with c = 0 too; the flag set or c = 48 not), and with obelisks again by
   the Grail's tile with two draws (T-34). The computer's target (`puzzle_map_compute` 0x52C9B0) does

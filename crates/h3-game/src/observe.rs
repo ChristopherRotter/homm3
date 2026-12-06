@@ -26,6 +26,7 @@ use crate::conditions::ConditionsView;
 use crate::end::{Defeat, GameResult, Score};
 use crate::facts::{HeroFacts, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
+use crate::looks::HeroLooks;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
 use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, WeekKind};
@@ -74,6 +75,11 @@ pub struct GameObservation {
     /// class), and the details of its own only (GAM-HER-001, E08 T18b; survey `E08-battles.md`
     /// §9); since E10 T3b2 the army of each of its allies' (GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
+    /// The heroes' looks the map gives (GAM-HER-006; E24 M6 T3a, MCL-Q61): each placed hero's and
+    /// prisoner's own name and portrait by hero id, the disposed heroes' by type
+    /// ([`HeroLooks::of`]); public map text, the same in every observation of the game, so that
+    /// a fold keeps it from its first (an event names no look). Shared, not copied.
+    pub hero_looks: Arc<HeroLooks>,
     /// The viewer's list of heroes (GAM-HER-003; E08 T141a, decision 413): its heroes on the map in
     /// the order they joined it, its towns' garrison heroes not among them
     /// ([`h3_adventure::AdventureState::hero_list`]); empty for a viewer without heroes on the map.
@@ -420,6 +426,10 @@ pub struct LevelUpView {
     pub primary: PrimarySkill,
     /// The offers, the dialog's left (`First`) and right (`Second`).
     pub offers: [SkillId; 2],
+    /// The level each offer brings the hero to (HER-LVL-005, E24 M6 T3a: MCL-Q66), 1 Basic to 3
+    /// Expert: what the dialog names under it. Derived from the hero's skills when the level-up
+    /// opens (the store's encoding holds them, so the state hash does not repeat these).
+    pub levels: [u8; 2],
 }
 
 /// What a viewer knows of a hero beyond the adventure map's view of it.
@@ -590,6 +600,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             &adventure.garrison_heroes,
         ),
         // rule: GAM-HER-003
+        // rule: GAM-HER-006
+        hero_looks: Arc::clone(state.hero_looks()),
         hero_list: state.adventure().hero_list(player),
         adventure,
         towns,

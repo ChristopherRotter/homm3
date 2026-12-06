@@ -50,21 +50,23 @@ use h3_map_view::asks::Ask;
 use h3_map_view::clock::ChatLine;
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
+use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
 use h3_map_view::notice::{self, Notice};
-use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach};
+use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach, TownOpened};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, LevelBox, Rules, Start, Unplayable,
 };
+use h3_map_view::town::visit;
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    GameCommand, GameObservation, HireTarget, MapIdentity, Moves, Pos as WirePos, SchoolChoice,
-    SkillOffer, TownCommand,
+    GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, MapIdentity, Moves,
+    Pos as WirePos, SchoolChoice, SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -362,6 +364,13 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The viewer's hero `hero`'s facts as the engine projects them now (E24 M6 T3a, MCL-Q65:
+    /// the status window's primary skills, morale and luck after a reply; `MCL-STUB-100`, no
+    /// event carries them); none for a hero not its own, or without a host (each source but
+    /// play's).
+    fn facts(&self, _hero: u16) -> Option<HeroFacts> {
+        None
+    }
     /// The viewer's management `command` (`GameCommand::Manage`, E24 M6 T1c2: the army dialog's
     /// moves) at the host's clock `now` (as [`Session::walk`]'s): why the game or the host
     /// refused it, none when it took it.
@@ -379,6 +388,12 @@ pub(crate) trait Session {
     /// The session's; none taken (each source but play's).
     fn town(&mut self, _now: u64, _command: TownCommand) -> Result<Option<String>, String> {
         Err("no town command is played here".into())
+    }
+    /// The events the viewer was told of its last command, in order (E24 M7 T3a2: the town
+    /// screen's visit's boxes, an `Open`'s or a hero's entry's walk's); none (each source but
+    /// play's).
+    fn last_events(&self) -> Vec<GameEvent> {
+        Vec::new()
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
     /// M5 T6a: its first frame, which a switch fades in before the battle is handed over); none
@@ -1388,6 +1403,9 @@ pub(crate) fn window(
     // The hero of the last walk asked (E24 M5 T6a): a battle's visitor, whose army the engine
     // projects after it.
     let mut fighter: Option<u16> = None;
+    // The hero of the last walk or Space's visit asked (E24 M6 T3a): whose status a reply's
+    // facts give (`Gain::shown`).
+    let mut visitor: Option<u16> = None;
     let mut mouse_again = false;
     let mut hosting = Hosting::default();
     let Setup {
@@ -2180,16 +2198,20 @@ pub(crate) fn window(
             let town = s
                 .view()
                 .and_then(|view| town_play::opened_town(&view, asked.opened, &sources));
-            let opened = match town {
-                Some(town) => {
+            // A hero's entry sends no `Open` (E24 M7 T3a2): its walk's visit ran the buildings and
+            // the learning; its walk's events are the visit's boxes', as an `Open`'s are.
+            let opened = match (town, asked.opened) {
+                (Some(_), TownOpened::Entered(_)) => s.view().ok_or_else(|| "no view".to_owned()),
+                (Some(town), _) => {
                     let command = TownCommand::Open { town };
                     match s.town(host_ms(win), command)? {
                         Some(why) => Err(format!("its opening refused: {why}")),
                         None => s.view().ok_or_else(|| "no view".to_owned()),
                     }
                 }
-                None => Err("no town of the viewer's opened".to_owned()),
+                (None, _) => Err("no town of the viewer's opened".to_owned()),
             };
+            let events = s.last_events();
             let sources = town_play::Sources {
                 layout: &layout,
                 tables: &tables.map,
@@ -2214,11 +2236,13 @@ pub(crate) fn window(
             });
             match hosting {
                 Ok((facts, kit)) => {
+                    let visited = visit::boxes(&events, facts.heroes, visit::stables(s.rules()));
                     let opened = town_play::Hosted::open(
                         &facts,
                         kit,
                         (host_ms(win), mouse.unwrap_or(OFF)),
                         (outlines, options.bugs),
+                        &visited,
                     );
                     match opened {
                         Ok(mut dialog) => {
@@ -2300,6 +2324,13 @@ pub(crate) fn window(
                             host.closed.push(t);
                             host.closes.push((t, closing.clone()));
                             replay.close_town(t, Some(closing.clone()));
+                            // An opening's level-ups (E24 M7 T3a2: the Academy's experience at an
+                            // `Open`) no view asks yet: the engine's default taken at the close (a
+                            // hero's entry's come with its find, after the screen).
+                            // stub: MCL-STUB-201 (level-ups not over the town screen)
+                            if !matches!(asked.opened, TownOpened::Entered(_)) {
+                                close_levels(s, t, &mut lines)?;
+                            }
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
                             // 0, 4, 0: the screen left faded).
                             let back = replay.at(closing.at).map_err(unplayable)?;
@@ -2355,6 +2386,7 @@ pub(crate) fn window(
                 .find(|&&(_, i)| i == asked.stand.hero)
                 .map(|&(id, _)| id);
             fighter = id;
+            visitor = id;
             let refused = match id {
                 Some(id) => s.walk(host_ms(win), id, asked.path())?,
                 None => Some("no hero of the view's there".to_owned()),
@@ -2397,9 +2429,16 @@ pub(crate) fn window(
                     "{t} ms: the session told no walk after the one taken"
                 ));
             }
+            // The walker's status after it as the engine's facts give it (E24 M6 T3a, MCL-Q65:
+            // an artifact's skills, no client table), shown where the find's gain is.
+            let status = status_of(s, visitor);
             let found: Vec<Found> = finds
                 .into_iter()
                 .filter(|f| f.walk.is_some_and(|w| w >= known))
+                .map(|mut f| {
+                    f.gain.shown = status;
+                    f
+                })
                 .collect();
             lines.push(format!(
                 "{t} ms: a walk of {} tiles, {} steps taken, its reply laid out in {} ms",
@@ -2699,6 +2738,12 @@ pub(crate) fn window(
                     *slot = i32::try_from(i64::from(*a) - i64::from(*b)).unwrap_or(0);
                 }
             }
+            // The visitor's status after the answer as the engine's facts give it (E24 M6 T3a,
+            // MCL-Q65), shown with the answer's gain; an answer that begins a battle's after the
+            // battle's rest (`fought_after`'s).
+            if shown.fight.is_none() {
+                shown.gain.shown = status_of(s, visitor);
+            }
             // A battle the answer began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch at the box's close fades in.
             if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
@@ -2778,10 +2823,11 @@ pub(crate) fn window(
             {
                 let mut asks_next = false;
                 if answered
-                    && let Some(answer) =
+                    && let Some(mut answer) =
                         fought_after(&mut painter, s, (&start, &mut opened), battle)?
                             .and_then(|f| f.answer)
                 {
+                    answer.gain.shown = status_of(s, visitor);
                     lines.push(format!(
                         "{t} ms: the battle's rest laid out after its level-ups"
                     ));
@@ -2791,10 +2837,18 @@ pub(crate) fn window(
                 }
                 close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
             }
-            hosted(&mut start)
-                .levels
-                .push(((asked.hero, asked.level), next.clone()));
-            replay.add_level(&asked, &next);
+            // The hero's status after the answer as the engine's facts give it (E24 M6 T3a,
+            // MCL-Q65: a Leadership's morale, a Luck's luck), shown at the last level-up's close.
+            let hero = ids
+                .iter()
+                .find(|&&(_, i)| i == asked.hero)
+                .map(|&(id, _)| id);
+            let status = status_of(s, hero);
+            let host = hosted(&mut start);
+            host.levels.push(((asked.hero, asked.level), next.clone()));
+            host.shown
+                .extend(status.map(|status| ((asked.hero, asked.level), status)));
+            replay.add_level(&asked, &next, status);
             renew = true;
             continue;
         }
@@ -2816,6 +2870,7 @@ pub(crate) fn window(
                 reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
             )]
             let revisiting = std::time::Instant::now();
+            visitor = id;
             let refused = match id {
                 Some(id) => s.revisit(host_ms(win), id)?,
                 None => Some("no hero of the view's there".to_owned()),
@@ -2840,8 +2895,16 @@ pub(crate) fn window(
                         (start.hover.as_deref(), &opened),
                         label,
                     )?;
-                    // Its visit's find, by its own key.
-                    let found = finds.into_iter().find(|f| f.walk == Some(key));
+                    // Its visit's find, by its own key, with the visitor's status after it (E24
+                    // M6 T3a).
+                    let status = status_of(s, visitor);
+                    let found = finds
+                        .into_iter()
+                        .find(|f| f.walk == Some(key))
+                        .map(|mut f| {
+                            f.gain.shown = status;
+                            f
+                        });
                     lines.push(format!(
                         "{t} ms: Space's visit taken, {}, in {} ms",
                         if found.is_some() {
@@ -3052,6 +3115,11 @@ pub(crate) fn window(
                 .map(|stacks| by_slot(&stacks, &creatures));
             if let Some(fought) = &mut fought {
                 fought.fight.army = army;
+                // The visitor's status after the battle's rest (E24 M6 T3a: a guarded artifact's
+                // skills), shown with the rest's gain.
+                if let Some(answer) = &mut fought.answer {
+                    answer.gain.shown = status_of(s, visitor);
+                }
             }
             let stacks: Vec<_> = army.iter().flatten().flatten().collect();
             lines.push(format!(
@@ -3415,6 +3483,15 @@ pub(crate) fn window(
 /// frame where it saw none (outside the window).
 fn mouse_after(pointer: Option<(i32, i32)>, frame: [u32; 2]) -> [i32; 2] {
     pointer.map_or(OFF, |(x, y)| [clamp(x, frame[0]), clamp(y, frame[1])])
+}
+
+/// The viewer's hero `hero`'s status as the engine's facts give it now (E24 M6 T3a, MCL-Q65,
+/// *provisional*: read after each reply the host gives, `Session::facts`; `MCL-STUB-100`, no
+/// event carries them): what the status window shows once the reply's gains and level-ups are
+/// shown (`Gain::shown`); none without a hero or its facts.
+fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
+    hero.and_then(|hero| s.facts(hero))
+        .map(|facts| HeroShown::of(&facts))
 }
 
 /// `stacks` by slot (E24 M5 T6a), each creature by the original's number (`creatures`: a wire
@@ -3935,6 +4012,7 @@ mod tests {
                 level: 2,
                 primary: PrimarySkill::Attack,
                 offers: [0, 1],
+                levels: [1, 1],
             },
         };
         assert!(!asks(&level));
@@ -3970,6 +4048,7 @@ mod tests {
                 level: 2,
                 primary: PrimarySkill::Attack,
                 offers: [0, 1],
+                levels: [1, 1],
             },
         };
         assert_eq!(unasked(Some(&level), false), None);

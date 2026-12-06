@@ -151,6 +151,7 @@ fn static_layer_validates(m: &RawMap, rules: &GameRuleset) {
         hero_masks: Vec::new(),
         prisoners: Vec::new(),
         custom_types: Vec::new(),
+        hero_looks: Vec::new(),
         roe: false,
         victory: h3_game::Victory::Standard,
         loss: h3_game::Loss::Standard,
