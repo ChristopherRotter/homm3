@@ -186,9 +186,17 @@ fn a_games_towns_as_the_screen_shows_them() {
     // Red's crest, no visitor.
     let castle = played::of(&o, (&list, 0, 0), &sources).unwrap();
     assert_eq!(castle.faction, 0);
-    // Since E24 M7 T3a2 the Castle's display piece (23) standing too, never built.
+    // Since E24 M7 T3a2 the Castle's display piece (23) standing too, never built; without the
+    // town screen's tables none.
     assert_eq!(castle.standing, [5, 7, 10, 23, 30, 31]);
     assert_eq!(castle.every_built, [5, 7, 10, 30, 31]);
+    let bare = Table::default();
+    let tableless = Sources {
+        town: &bare,
+        ..crate::sources(&map, &creatures, &texts)
+    };
+    let plain = played::of(&o, (&list, 0, 0), &tableless).unwrap();
+    assert_eq!(plain.standing, castle.every_built);
     assert_eq!((castle.place, castle.top), (Some(0), 0));
     assert_eq!(&castle.cells[..3], [Some(0), Some(2), None]);
     assert_eq!(castle.upper[0], [0, 50]);

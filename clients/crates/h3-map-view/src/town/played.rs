@@ -247,14 +247,15 @@ fn opened(
 /// The viewer's hero on the town `listed`'s entrance (its visitor), none.
 fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
     let viewer = observation.adventure.viewer;
-    let [x, y, level] = listed.entrance?;
-    observation.adventure.heroes.iter().find(|h| {
-        h.owner == viewer
-            && [
-                i32::from(h.pos.x),
-                i32::from(h.pos.y),
-                i32::from(h.pos.level),
-            ] == [x, y, level]
+    listed.entrance.and_then(|[x, y, level]| {
+        observation.adventure.heroes.iter().find(|h| {
+            h.owner == viewer
+                && [
+                    i32::from(h.pos.x),
+                    i32::from(h.pos.y),
+                    i32::from(h.pos.level),
+                ] == [x, y, level]
+        })
     })
 }
 

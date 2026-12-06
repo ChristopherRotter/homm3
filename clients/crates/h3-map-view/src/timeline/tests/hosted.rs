@@ -969,6 +969,51 @@ fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visi
 }
 
 #[test]
+fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
+    // E24 M7 T3a2: the find's rest after the town screen's close refuses as after its last box
+    // (a recording's level its facts lack, `Unplayable::LevelUp`).
+    use crate::reach::Closing;
+    let (start, _, _, _) = choosing("choose-lists");
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let closing = Closing {
+        at: 5,
+        point: [700, 300],
+        told: None,
+        select: None,
+    };
+    l.host = Some(Arc::new(Hosted {
+        towns: true,
+        closes: vec![(3, closing)],
+        ..Hosted::default()
+    }));
+    l.finds = Arc::new(vec![Found {
+        marked: None,
+        at: at(1, 1),
+        first: Vec::new(),
+        again: None,
+        gain: Gain {
+            experience: 5000,
+            ..Gain::default()
+        },
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: None,
+        levels: Vec::new(),
+        town: Some(7),
+    }]);
+    l.entered = Some((3, 0));
+    (l.experience, l.experienced) = (Some(0), l.index);
+    l.run(4, &[]).unwrap();
+    assert!(matches!(l.run(5, &[]), Err(Unplayable::LevelUp(_))));
+}
+
+#[test]
 fn space_on_an_entrance_asks_the_host_its_revisit() {
     // E24 M5 T4b (design §5.27): the hero on the monster's entrance (`hovering`'s (5, 4)), live
     // with a host: Space asks the engine's revisit; given its find, told (its box); given none,

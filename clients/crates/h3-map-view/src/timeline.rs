@@ -3150,9 +3150,9 @@ impl Loop {
         if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
             self.entered = None;
             let finds = Arc::clone(&self.finds);
-            if let Some(found) = finds.get(i) {
-                return self.found_done(t, i, found);
-            }
+            return finds
+                .get(i)
+                .map_or(Ok(()), |found| self.found_done(t, i, found));
         }
         Ok(())
     }
