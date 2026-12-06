@@ -277,7 +277,7 @@ same record (the day's construction, the available creatures, the guild's spells
      decision 283); the puzzle map is a projection for a viewer (ADR-0016 point 6) over point 5's
      tables, never a command or a draw (`TWN-QUIRK-28`, T-34 fixed in every profile, decision 278).
      A role is read on the standing buildings (`castle_gate` at the gate's source) or the ever-built
-     set (`castle_gate` at its destination, `morale`, `luck`). Its rules, each a pure function of
+     set (`castle_gate` at its destination, `owner_morale`, `owner_luck`). Its rules, each a pure function of
      `h3-towns` over the store, the part, the core and the game's inputs:
      - **The Castle Gate's town side** (TWN-CGT-001; §145, TD-41): a standing `castle_gate` building
        in the source (`NoGate`), the role ever built in the destination; the owners, the visitor and
@@ -301,9 +301,9 @@ same record (the day's construction, the available creatures, the guild's spells
        every other town has the `grail` buildings in its forbidden set for the whole game, whatever
        its owner.
      - **The morale and luck bonuses** (TWN-GRB-002; §150, call 11; CLT-Q40; TD-47): a player's
-       morale bonus the largest `morale` amount over the ever-built sets of the towns the game names
-       (the player's: the store knows no owners, as the Necromancy's towns part), its luck bonus the
-       same with `luck`; 2 with one or more Castles with 26, once (batch TWN-8's TWN-8-8 confirmed
+       morale bonus the largest `owner_morale` amount over the ever-built sets of the towns the game
+       names (the player's: the store knows no owners, as the Necromancy's towns part), its luck
+       bonus the same with `owner_luck`; 2 with one or more Castles with 26, once (batch TWN-8's TWN-8-8 confirmed
        TD-47, E09 T75: +2 morale and +2 luck with two Castles and two Ramparts, once per hero, not
        per town); a neutral town gives nobody, an ally's nothing. A derived per-player value, an
        input of the hero model's morale and luck (ADR-0013 point 2), never an effect on the owner's
@@ -448,16 +448,20 @@ same record (the day's construction, the available creatures, the guild's spells
    the Lighthouse's 500 (TWN-7-6), the Amplifier's 1 000 (TWN-7-8).
    **Increment 8** (TWN-HBL-002; E09 decisions 281, 287 calls 3, 4; design note `E09-design.md` §141
    calls 3, 4, §142) gives the town records' buildings **three roles**: **`castle_gate`** (a flag:
-   the Inferno's 22), **`morale`** and **`luck`** (an amount: the Castle's 26 the Colossus' 2
-   morale, the Rampart's 26 the Spirit Guardian's 2 luck); roles, not factions, as increment 7's
-   (the base pack places them). Each faction record gains **the puzzle** (`FactionDto`'s `puzzle`):
-   the 48 pieces' order (`puzzle_piece_order` 0x681F64, a permutation of 0..47 by rank) and
+   the Inferno's 22), **`owner_morale`** and **`owner_luck`** (an amount: the Castle's 26 the
+   Colossus' 2 morale, the Rampart's 26 the Spirit Guardian's 2 luck; named apart from the siege's
+   `morale` and `luck` of increment 1, E09 decision 297); roles, not factions, as increment 7's
+   (the base pack places them). Each faction record gains **the puzzle** (its `[[town]]`'s
+   `[town.puzzle]`): the 48 pieces' order (`puzzle_piece_order` 0x681F64, a permutation of 0..47 by rank) and
    rectangles (the positions `puzzle_piece_positions` 0x6818A4 with the pieces' pictures' sizes),
    for the nine factions (the base pack's eight, the Conflux's with AB); batch TWN-8's TWN-8-2
    confirmed the order's table (E09 T75: TD-44, two colours' first pieces through the Castle's one
    table). The compiler refuses a puzzle that is no permutation or a rectangle outside the view. The
-   parameters (`TownParamsDef`) gain **`puzzle`**: the pieces (48), the view's size (read at T77a
-   from `puzzle_map_show` 0x41A7F0) and the Grail's place in the view ((9, 8) from its origin). Town
+   parameters (`TownParamsDef`) gain **`puzzle`**: the pieces (48), a tile's side and the view's
+   shown size (32; 592 × 544 from the screen's (8, 8), read at E09 T77a from `puzzle_map_show`
+   0x41A7F0: 19 × 17 tiles, the last column half shown; a rectangle lies inside the view's tiles,
+   five of the Conflux's reaching 3 past the shown width) and the Grail's place in the view ((9,
+   8) from its origin). Town
    Portal's points, the `Obelisk` kind and the obelisks' cap (48) are the adventure part's (v29;
    ADR-0016); the `grail` role is the part's already. **The core** (`shared/`, E09 T76; call 4): the
    artifact flag **`grail`** on the base pack's artifact 2 names the artifact the dig finds, the
