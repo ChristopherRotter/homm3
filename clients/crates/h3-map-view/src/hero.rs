@@ -31,13 +31,17 @@
 //!   first five in its order, a place past them hidden; both arrows enabled only for more than
 //!   five.
 //! - **The buttons**: Loose or Tight selected by the formation; Tactics enabled for a hero who
-//!   knows Tactics, selected when its flag is on; Split disabled; Dismiss disabled for the
+//!   knows Tactics, then selected when its flag is on; Split disabled; Dismiss disabled for the
 //!   scenario's lost-hero (`hero_mission_critical` 0x5F2A40), a town's visitor on its entrance, or
 //!   the player's one hero with no town (the screen from the town or a tavern, and the view-only
 //!   screen, not built here); Quest Log and Exit enabled.
 //! - **The kingdom's heroes** at the right (`sub_4E1600`): up to eight small portraits in the hero
 //!   list's order, the frame `hpsyyy.pcx` over the shown hero's.
-//! - **The status line** (`HeroBar.pcx`) empty.
+//! - **The status line** (`HeroBar.pcx`) empty at the opening; at a mouse move over another item
+//!   than the last ([`Open::moved`], T3b2a: `hero_screen_proc` 0x4DD2D0 with `hero_screen_hover`
+//!   0x4DB660) that item's text ([`hint`]), the item the one that takes the mouse: the last
+//!   whose area holds it and which is not disabled, a hidden one too (`dialog_item_at`
+//!   0x5FF3E0).
 //!
 //! *Provisional* (the agent's): a hero on the map alone (a town's garrison hero, the town screen's
 //! M7, not built); the list the viewer's heroes on the map in the kingdom list's order
@@ -59,8 +63,32 @@ use serde::Deserialize;
 use crate::creature::Sources;
 
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
-/// `hero-class`, `hero-specialty`, `secondary-skill`, `skill-level`).
-pub const KEYS: [&str; 3] = [LEVEL, NUMBER, MANA];
+/// `hero-class`, `hero-specialty`, `secondary-skill`, `skill-level`, `primary-skill`,
+/// `artifact`, `creature`).
+pub const KEYS: [&str; 22] = [
+    LEVEL,
+    NUMBER,
+    MANA,
+    HINT_QUESTS,
+    HINT_PRIMARY,
+    HINT_MORALE,
+    HINT_LUCK,
+    HINT_EXPERIENCE,
+    HINT_SELECT,
+    HINT_EMPTY,
+    HINT_SPELLS,
+    HINT_ARTIFACT,
+    HINT_DISMISS,
+    HINT_EXIT,
+    HINT_SKILL,
+    HINT_MANA,
+    HINT_SPLIT,
+    CREATURES,
+    HINT_FORMATION,
+    HINT_TACTICS,
+    HINT_SPECIALTY,
+    HINT_PORTRAIT,
+];
 
 /// "Level %d %s" (GENRLTXT 343).
 const LEVEL: &str = "map.hero.level";
@@ -68,6 +96,28 @@ const LEVEL: &str = "map.hero.level";
 const NUMBER: &str = "map.hero.number";
 /// The executable's `%d/%d` (0x679DC8).
 const MANA: &str = "map.hero.mana";
+/// The status line's texts (HeroScrn.txt's records; design §6.7).
+const HINT_QUESTS: &str = "map.hero.hint.quests";
+const HINT_PRIMARY: &str = "map.hero.hint.primary";
+const HINT_MORALE: &str = "map.hero.hint.morale";
+const HINT_LUCK: &str = "map.hero.hint.luck";
+const HINT_EXPERIENCE: &str = "map.hero.hint.experience";
+const HINT_SELECT: &str = "map.hero.hint.select";
+const HINT_EMPTY: &str = "map.hero.hint.empty";
+const HINT_SPELLS: &str = "map.hero.hint.spells";
+const HINT_ARTIFACT: &str = "map.hero.hint.artifact";
+const HINT_DISMISS: &str = "map.hero.hint.dismiss";
+const HINT_EXIT: &str = "map.hero.hint.exit";
+const HINT_SKILL: &str = "map.hero.hint.skill";
+const HINT_MANA: &str = "map.hero.hint.mana";
+const HINT_SPLIT: &str = "map.hero.hint.split";
+/// GENRLTXT 44 ("creatures"), Split's argument.
+const CREATURES: &str = "map.hero.creatures";
+const HINT_FORMATION: &str = "map.hero.hint.formation";
+const HINT_TACTICS: &str = "map.hero.hint.tactics";
+const HINT_SPECIALTY: &str = "map.hero.hint.specialty";
+/// "%s the %s" (GENRLTXT 16).
+const HINT_PORTRAIT: &str = "map.hero.hint.portrait";
 
 /// The window's corner (0x4DE743).
 pub const PLACE: [i32; 2] = [64, 7];
@@ -279,6 +329,8 @@ pub struct Screen {
     pub owner: u8,
     /// Its name.
     pub name: String,
+    /// Its class's name.
+    pub class: String,
     /// Its level and class ("Level %d %s").
     pub level: String,
     /// Its large portrait.
@@ -305,17 +357,25 @@ pub struct Screen {
     pub skills: Vec<Skill>,
     /// The army by slot: the creature's original number and the count.
     pub army: [Option<(u16, u32)>; SLOTS],
+    /// Each stack's creature's singular name by slot (the creature table's +0x14).
+    pub names: [Option<String>; SLOTS],
     /// Each worn position's frame in the original's order (an artifact's number, or a lock's),
     /// none an empty position.
     pub worn: [Option<u32>; POSITIONS],
+    /// Each worn position's artifact's number in the original's order: none an empty position,
+    /// a locked one too (the original's hero holds none there: `sub_4DAF90` draws the lock).
+    pub artifacts: [Option<u32>; POSITIONS],
     /// The backpack's first artifacts' numbers shown, at most [`PLACES`].
     pub backpack: Vec<u32>,
     /// The backpack holds more than [`PLACES`]: both arrows enabled.
     pub more: bool,
     /// The tight formation.
     pub tight: bool,
-    /// The tactics flag of a hero who knows Tactics; none without the skill.
-    pub tactics: Option<bool>,
+    /// The hero knows Tactics: the button enabled.
+    pub knows_tactics: bool,
+    /// The tactics flag, whether the hero knows Tactics or not (a new hero's on): the button
+    /// selected by it when enabled, the hover's text by it alone.
+    pub tactics: bool,
     /// Dismiss enabled.
     pub dismiss: bool,
 }
@@ -351,12 +411,13 @@ fn engine_positions(sources: &Sources<'_>, positions: &[(String, u8)]) -> Option
 
 /// The worn positions' frames of `details` in the original's order: an artifact's number, or
 /// `lock` where a worn combination locks the position's slot (the slot's locks on its
-/// highest-numbered empty positions, `sub_4DAF90`); none for an empty position.
+/// highest-numbered empty positions, `sub_4DAF90`); none for an empty position. Beside them each
+/// position's artifact (none for an empty or a locked one).
 fn worn(
     sources: &Sources<'_>,
     details: &HeroDetails,
     (positions, lock): (&[(String, u8)], u32),
-) -> Option<[Option<u32>; POSITIONS]> {
+) -> Option<Worn> {
     let core = sources.rules.core();
     let engine = engine_positions(sources, positions)?;
     let mut shown = [None; POSITIONS];
@@ -370,6 +431,7 @@ fn worn(
             .map(|a| u32::from(a.artifact));
         kinds[p] = core.artifact_slot_by_key(&positions[p].0).map(|s| s.raw());
     }
+    let artifacts = shown;
     let mut locks: Vec<ArtifactSlotId> = details
         .worn
         .iter()
@@ -387,8 +449,11 @@ fn worn(
             shown[p] = Some(lock);
         }
     }
-    Some(shown)
+    Some((shown, artifacts))
 }
+
+/// The worn positions' frames and artifacts ([`worn`]).
+type Worn = ([Option<u32>; POSITIONS], [Option<u32>; POSITIONS]);
 
 /// Each primary skill as shown (0x4E16D0): 99 above 99, else itself above 0, else 0 for Attack
 /// and Defense and 1 for Power and Knowledge.
@@ -463,11 +528,12 @@ pub fn of(
     let name = look
         .name
         .unwrap_or_else(|| named(format!("hero.{hero_type}")));
+    let class = named(format!("hero-class.{class}"));
     let level = texts.text(
         LEVEL,
         &Args::new()
             .number("level", i64::from(details.level))
-            .text("class", &named(format!("hero-class.{class}"))),
+            .text("class", &class),
     );
     let skills = details
         .skills
@@ -480,6 +546,7 @@ pub fn of(
         })
         .collect();
     let mut army = [None; SLOTS];
+    let mut names: [Option<String>; SLOTS] = Default::default();
     for s in &own.army {
         let key = sources
             .manifest
@@ -488,7 +555,10 @@ pub fn of(
             .get(usize::from(s.creature))?;
         let number = sources.tables.creatures.get(key)?.original;
         *army.get_mut(usize::from(s.slot))? = Some((number, s.count));
+        names[usize::from(s.slot)] =
+            Some(texts.text(&format!("creature.{number}"), &Args::new().count(1)));
     }
+    let (worn, artifacts) = worn(sources, details, (&layout.positions, layout.lock))?;
     let tactics_skill = core.skill_by_key("base:tactics");
     let knows_tactics = details
         .skills
@@ -511,6 +581,7 @@ pub fn of(
         hero,
         owner: colour,
         name,
+        class,
         level,
         portrait: portraits.large.get(face(info.id, hero_type))?.clone(),
         list,
@@ -524,7 +595,9 @@ pub fn of(
         mana: [details.mana, facts.mana_max],
         skills,
         army,
-        worn: worn(sources, details, (&layout.positions, layout.lock))?,
+        names,
+        worn,
+        artifacts,
         backpack: details
             .backpack
             .iter()
@@ -533,7 +606,8 @@ pub fn of(
             .collect(),
         more: details.backpack.len() > PLACES,
         tight: own.formation == Formation::Tight,
-        tactics: knows_tactics.then_some(own.tactics),
+        knows_tactics,
+        tactics: own.tactics,
         dismiss: !(critical || visiting || alone),
     })
 }
@@ -821,8 +895,8 @@ fn shown(
     shown.states.insert(
         TACTICS,
         State {
-            disabled: screen.tactics.is_none(),
-            selected: screen.tactics == Some(true),
+            disabled: !screen.knows_tactics,
+            selected: screen.knows_tactics && screen.tactics,
             ..State::default()
         },
     );
@@ -892,4 +966,160 @@ fn shown(
     shown.states.entry(SPLIT).or_default().disabled = true;
     shown.texts.insert(STATUS, String::new());
     shown
+}
+
+/// The specialty's label (107).
+const SPECIALTY_LABEL: u16 = LABELS + 4;
+/// The experience's label (108).
+const EXPERIENCE_LABEL: u16 = LABELS + 5;
+/// The spell points' label (109).
+const MANA_LABEL: u16 = LABELS + 6;
+/// The last army slot's frame (74).
+const LAST_FRAME: u16 = FRAMES + 6;
+
+/// Morale's or luck's context by the sign of its shown value.
+const fn sign(value: i8) -> &'static str {
+    match value {
+        1.. => "good",
+        0 => "neutral",
+        _ => "bad",
+    }
+}
+
+/// The status line's text over item `id` of `screen` (`hero_screen_hover` 0x4DB660; design
+/// §6.7), none over no item: a worn position's or a backpack place's artifact ("View %s Info",
+/// the Spell Book's "View Spells", an empty or locked one's "Empty"), the portrait's name and
+/// class, a primary skill's picture, an army slot's "Select %s" with the creature's singular
+/// name (nothing selected: T3c's selection writes the moves' texts) or "Empty", a secondary
+/// skill's three items' level and name (a place past the hero's skills nothing), the specialty's,
+/// the experience's and the spell points' label, picture and text, morale's and luck's by the
+/// sign of the value shown, the buttons' (Tactics by its flag), Exit's; any other item nothing.
+#[must_use]
+pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
+    let plain = |key: &str| texts.text(key, &Args::new());
+    let context = |key: &str, context: &str| texts.text(key, &Args::new().context(context));
+    let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
+    let artifact = |artifact: Option<u32>| match artifact {
+        None => plain(HINT_EMPTY),
+        Some(0) => plain(HINT_SPELLS),
+        Some(n) => texts.text(
+            HINT_ARTIFACT,
+            &Args::new().text("artifact", &named(format!("artifact.{n}"))),
+        ),
+    };
+    let hero = || {
+        Args::new()
+            .text("hero", &screen.name)
+            .text("class", &screen.class)
+    };
+    let Some(id) = id else {
+        return String::new();
+    };
+    let at = |first: u16| usize::from(id - first);
+    match id {
+        WORN..UNDER => artifact(screen.artifacts.get(at(WORN)).copied().flatten()),
+        BACKPACK..PORTRAIT => artifact(screen.backpack.get(at(BACKPACK)).copied()),
+        PORTRAIT => texts.text(HINT_PORTRAIT, &hero()),
+        PRIMARY_ICONS..ARMY => texts.text(
+            HINT_PRIMARY,
+            &Args::new().text("skill", &named(format!("primary-skill.{}", at(PRIMARY_ICONS)))),
+        ),
+        FRAMES..=LAST_FRAME => match screen.names.get(at(FRAMES)).cloned().flatten() {
+            Some(name) => texts.text(HINT_SELECT, &Args::new().text("creature", &name)),
+            None => plain(HINT_EMPTY),
+        },
+        SKILLS..LABELS => {
+            let place = at(SKILLS) % SKILL_PLACES;
+            screen.skills.get(place).map_or_else(String::new, |skill| {
+                texts.text(
+                    HINT_SKILL,
+                    &Args::new()
+                        .text("level", &skill.level)
+                        .text("skill", &skill.name),
+                )
+            })
+        }
+        SPECIALTY_LABEL | SPECIALTY_ICON | SPECIALTY => plain(HINT_SPECIALTY),
+        EXPERIENCE_LABEL | EXPERIENCE | EXPERIENCE_ICON => plain(HINT_EXPERIENCE),
+        MANA_LABEL | MANA_TEXT | MANA_ICON => plain(HINT_MANA),
+        MORALE => context(HINT_MORALE, sign(screen.morale)),
+        LUCK => context(HINT_LUCK, sign(screen.luck)),
+        LOOSE => context(HINT_FORMATION, "loose"),
+        TIGHT => context(HINT_FORMATION, "tight"),
+        TACTICS => context(
+            HINT_TACTICS,
+            if screen.tactics {
+                "on"
+            } else {
+                "off"
+            },
+        ),
+        SPLIT => texts.text(
+            HINT_SPLIT,
+            &Args::new().text("creature", &plain(CREATURES)),
+        ),
+        QUESTS => plain(HINT_QUESTS),
+        DISMISS => texts.text(HINT_DISMISS, &hero()),
+        EXIT => plain(HINT_EXIT),
+        _ => String::new(),
+    }
+}
+
+/// The screen on the map (E24 M6 T3b2a): its window and what it shows, and the item under the
+/// mouse at the last move (the window manager's +0x3C, which `hero_screen_proc` 0x4DD2D0
+/// compares at each mouse move).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Open {
+    /// The laid-out screen ([`layout`]).
+    pub window: MessageBox,
+    /// What it shows ([`of`]).
+    pub screen: Screen,
+    last: Option<Option<u16>>,
+}
+
+impl Open {
+    /// The screen `window` showing `screen`, no mouse move yet.
+    #[must_use]
+    pub const fn new(window: MessageBox, screen: Screen) -> Self {
+        Self {
+            window,
+            screen,
+            last: None,
+        }
+    }
+
+    /// The item a mouse move at `point` on the screen names (`dialog_item_message` 0x5FE4F0's
+    /// type 4: the newest whose area holds it and whose state has the flag 2): the last in the
+    /// executable's order whose area holds it, a hidden one (the refresh's flag 4: an empty worn
+    /// position, an army slot's frame) and a disabled one (0x1000: Dismiss, Tactics, Split, the
+    /// backpack's arrows) too. The kingdom's rows past its heroes lose the flag 2
+    /// (`hero_screen_list_slot` 0x4E1600): the background under them shows the same nothing.
+    #[must_use]
+    pub fn item_at(&self, point: [i32; 2]) -> Option<u16> {
+        self.window.dialog.item_at(point).map(Item::id)
+    }
+
+    /// The mouse moved to `point`: over another item than at the last move, the status line
+    /// takes that item's [`hint`] (`hero_screen_hover` 0x4DB660, items 114 and 115 drawn again).
+    /// Whether it did.
+    pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
+        let now = self.item_at(point);
+        if self.last == Some(now) {
+            return false;
+        }
+        self.last = Some(now);
+        let text = hint(&self.screen, now, texts);
+        self.window.shown.texts.insert(STATUS, text);
+        true
+    }
+
+    /// The status line's text.
+    #[must_use]
+    pub fn status(&self) -> &str {
+        self.window
+            .shown
+            .texts
+            .get(&STATUS)
+            .map_or("", String::as_str)
+    }
 }

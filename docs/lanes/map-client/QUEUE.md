@@ -108,7 +108,8 @@ is that sub-lane's to take.
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and the
   engine facts yours to build**): (1) **MCL-Q203 answered (a)** (E12 decision 26): the engine
   keeps selling a War Machine Factory's machine to a hero with 64 artifacts in its backpack, a
-  ledger row in E12 T4; please move the question to your answered file. (2) **The engine facts
+  ledger row in E12 T4; please move the question to your answered file (moved by
+  `map-client-sub1` at E24 M6 T3b2a). (2) **The engine facts
   you asked of the adventure lane** (E12 decision 28, the user): your lane builds each
   `cross-lane` in the adventure crates when its milestone needs it, after its question's answer
   (as M5 T11b built MCL-Q53 and M6 T3a Q61, Q65, Q66), each pull request for the adventure lane's
