@@ -8767,3 +8767,55 @@ regions in files this branch does not touch: `h3-adventure`'s `state/flags.rs` a
 (F4's `Route::tiles`, a step off the map's top never tested; outside the lane): decision 294 (the
 user) added the test to `tests/game_query.rs` `a_client_reads_a_route_and_refuses_a_malformed_one`
 (`cross-lane`); the server lane's inbox told. Decisions next 295.
+
+### T76 — `shared/`: increment 8's drafts into the ADRs, the glossary, the security section, the core's `grail` flag, `TWN-QUIRK-29`'s flag (2026-12-06)
+
+One session, the user present at the start; branch `shared/e09-t76`, `cross-lane` (the ADRs, the
+glossary, `docs/06-security.md`, `h3-content` and `h3-pack` shared; the harvester, `packs/base`
+and the battle replays the battle lane's, the golden adventure replays the adventure lane's, the
+bots' records the AI lane's, one test literal the server lane's, the artifact definitions' test
+literals across the lanes' crates); this lane's docs in `town/e09-t76`. Starting point: `master`
+at f23aec5 (#1471; T75's #1466 merged; the user's own `master` was behind GitHub's, whose
+commits win). The user's computer was connected at the start: 17 files of `original-data/`
+staged (the four LODs, both executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`,
+`battle-videos.vid`, `maps.tar`, `extracted.tar`). The setup's baseline died with a VM restart
+mid-test; CI's runs on `master` stand for it. Decision 295 (T76 whole; the seam T76a, the docs,
+and T76b, the flags and the re-hash, offered). Two sub-agents applied the drafts side by side
+(0013, 0015 and 0028; 0016 and 0017); the lead the rest.
+
+- **The ADRs** (T74's five drafts, accepted at `TWN-Q45`, removed from `adr-drafts/`): ADR-0013
+  points 2, 14.6 and 17.4 (new); ADR-0015 point 4, its Consequences and Alternatives; ADR-0016
+  points 1 and 3 to 6, Consequences, Alternatives; ADR-0017 points 1, 2, 4 and 8 to 11,
+  Consequences, Alternatives; ADR-0028's header, points 2, 5, 6 and 9, Consequences,
+  Alternatives; each revision line and index row. Batch TWN-8's verdicts folded in, each block
+  citing its row (survey §13.1). TWN-8-6: the Grail leaves the game with its defeated carrier
+  (TD-48's first half confirmed, the winner never takes it; the loser's record keeps none, T83
+  reads where the original clears it), T-40 does not arise, no `TWN-QUIRK-34`; ADR-0028's
+  Alternatives name the kept-and-re-hired Grail as the option the row did not bear out. The
+  drafts' `*Why:*` lines folded into each block's citation; "82 today" made `QuirkFlag(83)`.
+- **The docs:** `docs/03-domain.md`'s Castle Gate, Obelisk and its marks, puzzle map, Grail's
+  place, dig, Hole and the Grail; `docs/06-security.md`'s section "Travel and the Grail (E09
+  increment 8)" (the place never sent, the puzzle masked and view-local, the marks the team's,
+  travel's and the dig's checks, the Grail's building, the events).
+- **The core's `grail` flag:** `ArtifactDef::grail` and `ArtifactType::grail` (the optional
+  `grail = true` of `[[artifact]]`, pack format v54, `packs/README.md`), at most one in a ruleset
+  (`validate_artifacts`), `Ruleset::grail_artifact`; hashed (the core ruleset hash v55). The
+  harvester marks it from the gap-fill (`[artifacts] grail = "The Grail"`, the source
+  `exe-grail-artifact`; the Grail's pending entry re-labelled E09): `packs/base`'s artifact 2.
+  Tests: `h3-content`'s artifact tests (the accessor, a second Grail refused), `h3-pack`'s
+  `the_harvested_flags_of_e09_increment_8`, `h3-harvest`'s `harvests_artifacts` and
+  `artifact_errors`; the 22 `ArtifactDef` literals of the tests given `grail: false`.
+- **The flag:** `quirk.town.castle_gate_any_visitor` (`QuirkFlag(83)`, `CASTLE_GATE_ANY_VISITOR`;
+  T-35, confirmed by TWN-8-4; read from T79, which enters `TWN-QUIRK-29` in the ledger), on in
+  `faithful`, off in `strict-fixed`, every expansion: the registry's 84 positions and its tests,
+  the harvester's two profiles and `packs/base/core.toml`'s lines. `master` merged once (#1472,
+  F5, took position 82 and re-recorded the goldens): the flag renumbered, every generated file
+  taken from `master` and regenerated on the merged tree.
+- **The goldens:** the core hash moves in every profile (v55): base `faithful`
+  0xd9bdf146153776a6, `strict-fixed` 0x7f7d965069b0299b, the synthetic pack's `faithful`
+  0x11dd7ffa181ca408. The 169 adventure replays re-recorded from their own commands (only
+  `ruleset_hash` moved, no checkpoint), the ten battle replays' header patched (`h3 verify` ok),
+  the bots' records (`engine.core` alone), `h3-server`'s record literal. The battle, adventure,
+  AI and server lanes told (their inboxes, in this branch).
+- No rule's status changed. Versions: the core ruleset hash v55, pack format v54, the quirk
+  registry 84 positions; no lane version. Ids: decisions next 296.

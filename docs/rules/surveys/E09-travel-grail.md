@@ -560,7 +560,7 @@ both runs unless said.
   erasure): §8.4's "the loser's record keeps it" was inferred, and wrong. Which function clears
   the loser's artifacts after the capture is not read (not `battle_capture_artifacts`, which skips
   the Grail without removing it, nor `hero_leave_game` as read at E09 T32; T83 reads it). **T-40
-  does not arise** (nothing to return; `TWN-Q46`).
+  does not arise** (nothing to return; by decision 286's own terms, no question).
 - **TWN-8-7 (T-36): the reading's.** At MT's Artifact Merchants (the sale's screen) **the Grail
   offered at 1 of every resource**; sold for gold: **+1 gold**, the Grail gone, no message; the
   stock unchanged (no Grail in it). The draws of the stock and the starting gold differ between
