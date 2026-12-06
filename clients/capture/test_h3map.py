@@ -207,6 +207,29 @@ class TownSequences(unittest.TestCase):
 
     BASE = {"id": "s", "situation": "castle-all", "town": [20, 20], "ms": 100}
 
+    def test_a_live_part_follows_the_town_and_its_heroes(self):
+        # E24 M7 T2c3: the shown town, its garrison hero and visitor, the armies.
+        class Mem:
+            def __init__(self, visitor):
+                self.visitor = visitor
+
+            def screen_town(self):
+                return 2
+
+            def town_record(self, index):
+                return {"garrison_hero": 5, "visiting_hero": self.visitor, "army": [[0, 1]]}
+
+            def hero_record(self, hero):
+                return 0x1000 * (hero + 1)
+
+            def army_slots(self, at):
+                return [[at // 0x1000, 1]]
+
+        key = h3map.town_facts_key(Mem(7))
+        self.assertEqual(key, (2, 5, 7, [[0, 1]], [[6, 1]], [[8, 1]]))
+        self.assertNotEqual(h3map.town_facts_key(Mem(-1)), key)
+        self.assertEqual(h3map.town_facts_key(Mem(-1))[5], [])
+
     def inputs(self, *items, **more):
         return h3map.town_sequence_inputs({**self.BASE, **more, "inputs": list(items)})
 

@@ -280,7 +280,7 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   cells with the list's scroll, **done** 2026-12-05: the log's "M7 T2c2a", design §7.17, and
   T2c2b the description boxes, the quick view and the dwelling's popup, **done** 2026-12-05: the
   log's "M7 T2c2b", design §7.18, MCL-STUB-200 lifted; T2c3 a selection, Split, the switches and
-  Space);
+  Space, taken whole by the user, **done** 2026-12-05: the log's "M7 T2c3", design §7.19);
   T3 the town screen in play (its three entries with `Open`, the town list, Exit, the music, the
   bars' heroes); T4 the hall and its builds; T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -486,6 +486,18 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   held popup's release; the press's −1); the hover names a dwelling's creature; the keys'
   descriptions `raw` (a key form's new `raw` in `h3-ui`'s catalogue); the kept part's `recruits`
   and `pond`.
+- The bars' selection, Space and the switches (M7 T2c3, *provisional*; design §7.19): the
+  garrison logic's texts and modes moved from M6's army dialog into `h3_map_view::garrison`
+  (`Hints::army` and `Hints::town`, `Mode`, `Named`, `slot_of`; the town's last stack E09 T21's,
+  every bar the screen player's: the owner tests not built); `town::sequence`'s `Town` and
+  `Opening::after` (each change's facts given ahead: the original's kept live parts now, the
+  engine's view at T3), the select and Split's mode (the moves refused until T3), Space by the
+  facts after it, the switches (the new town's pieces at the input, the list's slots drawn again
+  with the old place and arrows, the old screen faded out, the load at +150 with its hover's
+  text, the end at +250, inputs during it refused), `Screen::over`; every message running the due
+  frame step first (0x5D33B1), the closing's step unseen; the `music` lines (the town tables'
+  `music`); `split` and `music` compared; the harness's live parts after each change
+  (`<id>-live-<n>.toml`).
 
 **M8's** (queued for its closure, T9):
 

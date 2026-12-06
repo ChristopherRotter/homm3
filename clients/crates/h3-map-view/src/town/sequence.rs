@@ -9,11 +9,15 @@
 //! list's arrows' held box, a cell's growth box), the arrows' press and scroll, the frame steps
 //! stopped while a box or a button is held; since T2c2b (§7.18) the description boxes of the
 //! hall's and the fort's icons and of a building of the view ([`super::describe`]), a list slot's
-//! quick view ([`super::quick`]) and a dwelling's popup ([`super::dwelling`]); a selection, Split's
-//! mode, the switches and Space (T2c3) are refused as [`Unmodelled`].
+//! quick view ([`super::quick`]) and a dwelling's popup ([`super::dwelling`]); since T2c3 (§7.19)
+//! a stack's selection and Split's mode (the garrison logic shared with M6's army dialog,
+//! [`garrison::Hints`]), Space's swap and the switches (a list slot's press, Up and Down: the busy
+//! cursor, the old screen faded out and the new town's faded in, the late step), the new facts
+//! of each taken from [`Opening::after`] as play takes the engine's view, and the music asked for
+//! (`music` lines, with [`Opening::music`]). The bars' moves are refused as [`Unmodelled`].
 //! *Provisional* (M7's review list): the inputs' and the lines' shapes.
 
-use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -21,13 +25,14 @@ use core::fmt;
 
 use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
-use h3_ui::ui::{Dialog, Draw, Item};
+use h3_ui::ui::{Dialog, Draw, Item, Shown};
 
 use super::describe::{self, Press};
 use super::growth::{self, Growth};
 use super::hover::{self, ClickMap, Facts, Under};
 use super::panel::{CELLS, LIST_SLOTS, id};
 use super::{Buildings, STEP_MS, View};
+use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
 pub const LOAD: u32 = 150;
@@ -35,6 +40,10 @@ pub const LOAD: u32 = 150;
 const HALF: u32 = 200;
 /// The fade in's end and the procedure's first run: the busy cursor off, the first frame step.
 pub const SHOWN: u32 = 250;
+/// A switch's fade out (§7.13, T1b2b): the old screen at ½ this long after the switch's input…
+const OUT_HALF: u32 = 50;
+/// …and at ¼ from this, until the new town's load at [`LOAD`] after it.
+const OUT_QUARTER: u32 = 100;
 
 /// The cursor's DEF type in the timelines while a box is open (the mouse manager's type 0,
 /// `crdeflt.def`: `message_box` sets its frame 0, design §7.13).
@@ -203,15 +212,39 @@ impl Popup {
     }
 }
 
-/// What the screen's opening gives the model.
+/// A town as the screen shows it: its view and what its panel and boxes read (E24 M7 T2c3: the
+/// opening's, then each change's).
 #[derive(Debug)]
-pub struct Opening<'a> {
+pub struct Town<'a> {
     /// The town's view as loaded (its counters 0).
     pub view: View,
     /// The town's buildings.
-    pub town: Buildings<'a>,
+    pub buildings: Buildings<'a>,
     /// The click map of the view.
     pub map: ClickMap,
+    /// The town's place in the town list (`town_screen_list_place` 0x6AAA50), none for a town not
+    /// in it.
+    pub place: Option<usize>,
+    /// The hover's facts (their `top` the list's at the opening; the screen's own after it).
+    pub facts: Facts<'a>,
+    /// Each cell's growth box (the eighth's and a hidden one's none).
+    pub growths: &'a [Option<Growth>],
+    /// The Mystic Pond's draw of the week ([amount, resource]: the Rampart's Mystic Pond's and
+    /// Fountain of Fortune's description boxes).
+    pub pond: [i32; 2],
+    /// The faction's music (`town_music_names` 0x6436BC), asked for at each load.
+    pub music: &'a str,
+}
+
+/// What the screen's opening gives the model.
+#[derive(Debug)]
+pub struct Opening<'a> {
+    /// The town opened.
+    pub town: Town<'a>,
+    /// The facts after each change, in order (E24 M7 T2c3): a switch's new town, Space's heroes
+    /// swapped (its view the screen's own, kept). The engine's view in play; the original's kept
+    /// live parts in a recording.
+    pub after: Vec<Town<'a>>,
     /// The option Town Outlines.
     pub outlines: bool,
     /// The mouse's point at the opening.
@@ -227,24 +260,30 @@ pub struct Opening<'a> {
     pub bar: &'a Dialog,
     /// The screen player's towns' count.
     pub towns: usize,
-    /// The shown town's place in the town list (`town_screen_list_place` 0x6AAA50), none for a
-    /// town not in it.
-    pub place: Option<usize>,
-    /// The hover's facts (its `top` the list's at the opening).
-    pub facts: Facts<'a>,
-    /// Each cell's growth box (the eighth's and a hidden one's none).
-    pub growths: &'a [Option<Growth>],
-    /// The Mystic Pond's draw of the week ([amount, resource]: the Rampart's Mystic Pond's and
-    /// Fountain of Fortune's description boxes).
-    pub pond: [i32; 2],
+    /// Whether the music asked for is told (`music` lines: a sequence recorded with it).
+    pub music: bool,
     /// The string catalogue.
     pub texts: &'a Catalogue,
+}
+
+/// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
+/// list's top as the list's frame and its arrows show them until the new town's load.
+#[derive(Debug)]
+struct Switch {
+    at: u32,
+    shown: (usize, Option<usize>),
 }
 
 /// The town screen at a millisecond.
 #[derive(Debug)]
 pub struct Screen<'a> {
     opening: Opening<'a>,
+    /// The facts after each change not taken yet.
+    after: VecDeque<Town<'a>>,
+    /// How many of them the panel shows taken (0: the opening's town).
+    taken: usize,
+    /// The garrison logic's texts (the town's).
+    hints: Hints,
     /// Now, ms after the click.
     now: u32,
     /// The next frame step's time (`frame_deadline` 0x698998).
@@ -263,6 +302,16 @@ pub struct Screen<'a> {
     pub popup: Option<Popup>,
     /// The town list's top (the dialog's +0x4C).
     pub top: usize,
+    /// The shown town's place in it (0x6AAA50).
+    place: Option<usize>,
+    /// The selected stack (the town manager's selected bar and slot), none.
+    pub selected: Option<(Bar, u8)>,
+    /// Split's mode (+0x1C4).
+    pub split: bool,
+    /// The mode a left press on a bar's slot clicks in, as the last hover set it.
+    mode: Mode,
+    /// A switch under way.
+    switch: Option<Switch>,
     /// The mouse's point.
     pointer: [i32; 2],
     /// The cursor as drawn.
@@ -280,12 +329,18 @@ impl<'a> Screen<'a> {
     /// the deadline 150, no building hovered, the busy cursor at the mouse; the status bar empty
     /// (the opening's "Town Screen" is gone before the load's draw: design §7.16).
     #[must_use]
-    pub fn open(opening: Opening<'a>) -> Self {
+    pub fn open(mut opening: Opening<'a>) -> Self {
         let pointer = opening.pointer;
-        let top = opening.facts.top;
+        let top = opening.town.facts.top;
+        let place = opening.town.place;
         let at = drawn_at(opening.bugs, pointer);
+        let after = core::mem::take(&mut opening.after).into();
+        let hints = Hints::town(opening.texts);
         let mut screen = Self {
             opening,
+            after,
+            taken: 0,
+            hints,
             now: 0,
             deadline: LOAD,
             drawn: Vec::new(),
@@ -295,6 +350,11 @@ impl<'a> Screen<'a> {
             pressed: None,
             popup: None,
             top,
+            place,
+            selected: None,
+            split: false,
+            mode: Mode::None,
+            switch: None,
             pointer,
             cursor: Cursor {
                 kind: ADVENTURE,
@@ -310,8 +370,28 @@ impl<'a> Screen<'a> {
         screen.line("shown", screen.shown());
         screen.line("hovered", String::from("-1"));
         screen.list_line();
+        screen.line("split", String::from("0"));
         screen.cursor_line(0);
         screen
+    }
+
+    /// How many changes' facts ([`Opening::after`]) the panel shows taken: 0 the opening's town,
+    /// n the n-th's (a switch's new town from its load on).
+    #[must_use]
+    pub const fn taken(&self) -> usize {
+        self.taken
+    }
+
+    /// The town list as the panel shows it: its top and the shown town's place. During a switch
+    /// until the new town's load the place is the old one: Up and Down move the top first and
+    /// draw the slots again with the old place (its frame hidden once out of view:
+    /// `list-five-keys`), the new place drawn at the load (§7.19).
+    #[must_use]
+    pub fn list(&self) -> (usize, Option<usize>) {
+        match &self.switch {
+            Some(switch) if self.now < switch.at + LOAD => (self.top, switch.shown.1),
+            _ => (self.top, self.place),
+        }
     }
 
     /// The numbers recorded so far: (ms, kind, value).
@@ -330,19 +410,82 @@ impl<'a> Screen<'a> {
     /// channel), else 0; none before the load (the map's screen).
     #[must_use]
     pub fn fade(&self) -> Option<u8> {
-        match self.now {
-            t if t < LOAD => None,
-            t if t < HALF => Some(2),
-            t if t < SHOWN => Some(1),
-            _ => Some(0),
+        let since = match &self.switch {
+            Some(switch) => self.now - switch.at,
+            None if self.now < LOAD => return None,
+            None => self.now,
+        };
+        Some(match since {
+            t if t < LOAD => 0,
+            t if t < HALF => 2,
+            t if t < SHOWN => 1,
+            _ => 0,
+        })
+    }
+
+    /// Whether a switch is under way: the mouse hidden from its input to its end (§7.19).
+    #[must_use]
+    pub const fn switching(&self) -> bool {
+        self.switch.is_some()
+    }
+
+    /// A switch's fade out of the old screen (as it was at the switch's input, without the
+    /// cursor): its shift, 1 then 2, from [`OUT_HALF`] to the new town's load; none else.
+    #[must_use]
+    pub fn fading_out(&self) -> Option<u8> {
+        let switch = self.switch.as_ref()?;
+        match self.now - switch.at {
+            t if t < OUT_HALF => None,
+            t if t < OUT_QUARTER => Some(1),
+            t if t < LOAD => Some(2),
+            _ => None,
+        }
+    }
+
+    /// What the screen's state writes over the panel as a town's facts leave it
+    /// ([`super::panel::panel`] with the list as [`Self::list`] gives it), into `shown`: the status
+    /// bar's text; the town list's arrow held and Exit pressed; the selection's frames of both bars
+    /// (`garrison::frames` with the selected place, or in Split's mode the selected creature's) and
+    /// Split enabled with a stack selected; during a switch until the load the arrows by the old
+    /// top (only the slots were drawn again, §7.19).
+    pub fn over(&self, shown: &mut Shown) {
+        shown.texts.insert(id::STATUS, self.status.clone());
+        for item in self
+            .pressed
+            .into_iter()
+            .chain(self.exit_pressed.then_some(id::EXIT))
+        {
+            shown.states.entry(item).or_default().pressed = true;
+        }
+        let facts = &self.opening.town.facts;
+        let creature = self.selected.and_then(|s| self.stack(s)).map(|[c, _]| c);
+        for (bar, side) in [(Bar::Upper, facts.garrison), (Bar::Lower, facts.visitor)] {
+            let place = self
+                .selected
+                .filter(|s| s.0 == bar)
+                .map(|s| Place::Slot(u16::from(s.1)));
+            let selection = match creature.filter(|_| self.split) {
+                Some(creature) => Selection::Split { creature, place },
+                None => Selection::Place(place),
+            };
+            garrison::frames(bar, side.army, selection, shown);
+        }
+        if self.selected.is_some() {
+            shown.states.entry(id::SPLIT).or_default().disabled = false;
+        }
+        if let Some(switch) = self.switch.as_ref().filter(|s| self.now < s.at + LOAD) {
+            let top = switch.shown.0;
+            shown.states.entry(id::UP).or_default().disabled = top == 0;
+            let below = top + usize::from(LIST_SLOTS) < self.opening.towns;
+            shown.states.entry(id::DOWN).or_default().disabled = !below;
         }
     }
 
     /// Plays every millisecond up to `until` (inclusive), the `inputs` at theirs: the mouse poll
     /// first (it reads the mouse as it was before the millisecond's inputs), then the inputs in
-    /// order, each a message whose handling comes before the frame step it lets run (a key's
-    /// release that ends the screen at the deadline's millisecond leaves the step undone:
-    /// `castle-return`), then the clock. Stops at the screen's end.
+    /// order, each a message of the town's procedure, which runs the frame step due first
+    /// (`town_screen_proc` 0x5D33B1, at its head; not while a box, a held button or a switch has
+    /// the loop: §7.19), then the clock. Stops at the screen's end.
     ///
     /// # Errors
     /// An input the model does not play yet.
@@ -356,6 +499,9 @@ impl<'a> Screen<'a> {
                 self.cursor_line(t);
             }
             for timed in inputs.iter().filter(|i| i.at == t) {
+                if self.popup.is_none() && self.pressed.is_none() && self.switch.is_none() {
+                    self.step_due(t);
+                }
                 self.input(t, timed.input)?;
                 if self.closed.is_some() {
                     return Ok(());
@@ -369,13 +515,32 @@ impl<'a> Screen<'a> {
         Ok(())
     }
 
-    /// The load's draw at 150, the fade's steps, the busy cursor's end at 250 and the frame
-    /// steps from it (`town_screen_frame_step` 0x5D33B1: the deadline moved on by 150 ms, or by
-    /// the lateness when that is more).
+    /// The load's draw at 150 (the music asked for), the fade's steps, the busy cursor's end at
+    /// 250 and the frame steps from it (`town_screen_frame_step` 0x5D33B1: the deadline moved on
+    /// by 150 ms, or by the lateness when that is more); during a switch (§7.13, T1b2b) its fades,
+    /// the new town's load at its 150 and its end at its 250 (the busy cursor off, the hover at
+    /// −1: the status bar emptied), the frame steps held until then and the late ones run there.
     fn clock(&mut self, t: u32) {
+        if let Some(switch) = &self.switch {
+            let since = t - switch.at;
+            if since == OUT_HALF || since == OUT_QUARTER || since == HALF {
+                self.changed(t);
+            }
+            if since == LOAD {
+                self.loaded(t);
+            }
+            if since < SHOWN {
+                return;
+            }
+            self.switch = None;
+            self.cursor.frame = ARROW;
+            self.cursor_line(t);
+            self.hover_none(t);
+        }
         if t == LOAD {
             self.line("top", String::from("town"));
             self.draw_view();
+            self.music_line();
         }
         if t == HALF {
             self.changed(t);
@@ -384,6 +549,12 @@ impl<'a> Screen<'a> {
             self.cursor.frame = ARROW;
             self.cursor_line(t);
         }
+        self.step_due(t);
+    }
+
+    /// The frame steps due by `t` from the busy cursor's end on (`town_screen_frame_step`
+    /// 0x5D33B1: the deadline moved on by 150 ms, or by the lateness when that is more).
+    fn step_due(&mut self, t: u32) {
         while t >= SHOWN && t >= self.deadline {
             self.deadline += (t - self.deadline).max(STEP_MS);
             self.line("due", format!("{}", self.deadline));
@@ -391,10 +562,43 @@ impl<'a> Screen<'a> {
         }
     }
 
+    /// A switch's load at `t` (its input's 150): the new town's panel shown, its view drawn (its
+    /// pieces stepped), its music asked for, the hover's text under the mouse (§7.13: a slot's
+    /// "View %s", else empty).
+    fn loaded(&mut self, t: u32) {
+        self.taken += 1;
+        self.draw_view();
+        self.music_line();
+        self.hover(t, self.pointer);
+        self.changed(t);
+    }
+
+    /// The hover at no item (`town_screen_hover` with −1, a switch's end): nothing hovered, the
+    /// status bar emptied.
+    fn hover_none(&mut self, t: u32) {
+        if self.hovered.take().is_some() {
+            self.line("hovered", String::from("-1"));
+        }
+        if !self.status.is_empty() {
+            self.status.clear();
+            self.changed(t);
+        }
+    }
+
+    /// The town's music asked for (`play_music` with the faction's track, looping, the effects
+    /// stopped first: "<name> 0 1"), told when the opening says so.
+    fn music_line(&mut self) {
+        if self.opening.music {
+            let value = format!("{} 0 1", self.opening.town.music);
+            self.line("music", value);
+        }
+    }
+
     /// A draw of the view: its pieces stepped, the hovered building's outline with the option.
     fn draw_view(&mut self) {
         let outlined = self.hovered.filter(|_| self.opening.outlines);
-        self.drawn = self.opening.view.step_outlined(self.opening.town, outlined);
+        let town = &mut self.opening.town;
+        self.drawn = town.view.step_outlined(town.buildings, outlined);
         self.line("counters", self.counters());
     }
 
@@ -404,6 +608,9 @@ impl<'a> Screen<'a> {
             at: t,
             what: String::from(what),
         };
+        if self.switch.is_some() {
+            return Err(unmodelled("an input during a switch"));
+        }
         match input {
             Input::Pointer(point) => {
                 self.pointer = point;
@@ -412,10 +619,24 @@ impl<'a> Screen<'a> {
             Input::Click(point) => {
                 self.pointer = point;
                 self.hover(t, point);
-                if self.under(point) != Under::Item(id::EXIT) {
-                    return Err(unmodelled("a left click there"));
+                self.pressed_on(t);
+                match self.under(point) {
+                    Under::Item(id::EXIT) => self.close(t),
+                    // A disabled Split takes nothing; an enabled one's release the split mode.
+                    Under::Item(id::SPLIT) => {
+                        if self.selected.is_some() && !self.split {
+                            self.split = true;
+                            self.line("split", String::from("1"));
+                        }
+                    }
+                    Under::Item(item) if garrison::slot_of(item).is_some() => {
+                        self.bar_click(t, item, point)?;
+                    }
+                    Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
+                        self.slot_pressed(t, item)?;
+                    }
+                    _ => return Err(unmodelled("a left click there")),
                 }
-                self.close(t);
             }
             Input::Press(point) => {
                 self.pointer = point;
@@ -425,6 +646,9 @@ impl<'a> Screen<'a> {
                     Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
                         self.pressed = Some(item);
                         self.changed(t);
+                    }
+                    Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
+                        self.slot_pressed(t, item)?;
                     }
                     Under::Item(item) if (AMOUNTS..=LAST_AREA).contains(&item) => {
                         let text = self.resource_help(item);
@@ -512,8 +736,117 @@ impl<'a> Screen<'a> {
             Input::KeyDown(Key::Return | Key::Escape) | Input::KeyUp(Key::Return | Key::Escape) => {
                 return Err(unmodelled("Enter or Escape over a box"));
             }
-            Input::KeyDown(_) | Input::KeyUp(_) => return Err(unmodelled("Up, Down or Space")),
+            Input::KeyDown(_) | Input::KeyUp(_) if self.popup.is_some() => {
+                return Err(unmodelled("Up, Down or Space over a box"));
+            }
+            // Up, Down and Space act at the key's release (§7.13, T1b2b).
+            Input::KeyDown(_) => {}
+            Input::KeyUp(Key::Up) => {
+                if let Some(place) = self.place.filter(|&p| p > 0) {
+                    let top = self.top.saturating_sub(1);
+                    self.switch_to(t, place - 1, top)?;
+                }
+            }
+            Input::KeyUp(Key::Down) => {
+                let towns = self.opening.towns;
+                if let Some(place) = self.place.filter(|&p| p + 1 < towns) {
+                    let below = self.top + usize::from(LIST_SLOTS) < towns;
+                    let top = self.top + usize::from(below);
+                    self.switch_to(t, place + 1, top)?;
+                }
+            }
+            Input::KeyUp(Key::Space) => self.swap(t)?,
         }
+        Ok(())
+    }
+
+    /// A left click on the bar slot whose selection frame is `item` (`town_screen_proc`'s press,
+    /// `town_garrison_click` 0x5D4C10 in the hover's mode): the select (mode 0: the stack
+    /// selected, its frame shown, Split enabled), then the hover again at `point`; a refusal or
+    /// nothing does nothing; the moves (modes 1 to 5) are T3's with the engine.
+    fn bar_click(&mut self, t: u32, item: u16, point: [i32; 2]) -> Result<(), Unmodelled> {
+        match self.mode {
+            Mode::Select => {
+                self.selected = garrison::slot_of(item);
+                self.changed(t);
+                self.hover(t, point);
+                Ok(())
+            }
+            Mode::None | Mode::Refused => Ok(()),
+            _ => Err(Unmodelled {
+                at: t,
+                what: String::from("a bar's move"),
+            }),
+        }
+    }
+
+    /// A left press on the town list's slot `item` (§7.8: at the press): the town at top + n
+    /// shown, unless it is the shown one; the list's top kept.
+    fn slot_pressed(&mut self, t: u32, item: u16) -> Result<(), Unmodelled> {
+        // The slot's state 2 is taken away past the towns' count: the press finds no slot there.
+        let place = self.top + usize::from(item - id::SLOTS);
+        if Some(place) == self.place {
+            return Ok(());
+        }
+        self.switch_to(t, place, self.top)
+    }
+
+    /// A switch at `t` to the town at `place` of the list, its top `top` (§7.9, §7.13, §7.19): the
+    /// next facts ([`Opening::after`]) the new town's (refused when they are another place's), its
+    /// pieces loaded at once (their counters and shown flags), the list's place and top, the busy
+    /// cursor (the mouse hidden from now: [`Self::switching`]); the status bar's item takes "Town
+    /// Screen" (GENRLTXT 51) but is not drawn again before the load, so the screen keeps the
+    /// hover's text; then the fades and the load ([`Self::clock`]).
+    fn switch_to(&mut self, t: u32, place: usize, top: usize) -> Result<(), Unmodelled> {
+        let next = self
+            .after
+            .pop_front()
+            .filter(|next| next.place == Some(place))
+            .ok_or_else(|| Unmodelled {
+                at: t,
+                what: format!("a switch to the town {place} without its facts"),
+            })?;
+        // The new town the screen's at once (its panel shown from the load: [`Self::taken`]; the
+        // old view's last draw stays on the screen).
+        self.opening.town = next;
+        self.line("counters", self.counters());
+        self.line("shown", self.shown());
+        let before = (self.top, self.place);
+        (self.top, self.place) = (top, Some(place));
+        self.list_line();
+        self.cursor.frame = BUSY;
+        self.cursor_line(t);
+        self.switch = Some(Switch {
+            at: t,
+            shown: before,
+        });
+        Ok(())
+    }
+
+    /// Space's release at `t` (`town_garrison_click` with 9, `town_swap_heroes` 0x5BE450): with
+    /// both heroes standing the next facts ([`Opening::after`]) the town's with its heroes swapped
+    /// (the view kept), nothing selected, the split mode off; else nothing (§7.13: a second Space
+    /// did nothing in the recording, its open point T3's).
+    fn swap(&mut self, t: u32) -> Result<(), Unmodelled> {
+        let facts = &self.opening.town.facts;
+        if facts.garrison.hero.is_none() || facts.visitor.hero.is_none() {
+            return Ok(());
+        }
+        let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("Space without the facts after it"),
+        })?;
+        let town = &mut self.opening.town;
+        core::mem::swap(&mut next.view, &mut town.view);
+        core::mem::swap(&mut next.map, &mut town.map);
+        *town = next;
+        self.taken += 1;
+        self.selected = None;
+        if self.split {
+            self.split = false;
+            self.line("split", String::from("0"));
+        }
+        self.changed(t);
         Ok(())
     }
 
@@ -529,7 +862,7 @@ impl<'a> Screen<'a> {
     /// The hall's icon's building: the first of the Village Hall, the Town Hall and the City Hall
     /// standing, else the Capitol (0x5D43EB).
     fn hall(&self) -> u8 {
-        let standing = self.opening.town.standing;
+        let standing = self.opening.town.buildings.standing;
         [10, 11, 12]
             .into_iter()
             .find(|b| standing.contains(b))
@@ -539,7 +872,7 @@ impl<'a> Screen<'a> {
     /// The fort's icon's building: the first of the Fort, the Citadel and the Castle standing,
     /// none without (0x5D44C9: nothing shows).
     fn fort(&self) -> Option<u8> {
-        let standing = self.opening.town.standing;
+        let standing = self.opening.town.buildings.standing;
         [7, 8, 9].into_iter().find(|b| standing.contains(b))
     }
 
@@ -547,11 +880,11 @@ impl<'a> Screen<'a> {
     /// `message_box` style 4 centred, the building's picture).
     fn describe(&self, building: u8) -> Popup {
         let o = &self.opening;
-        let faction = o.facts.faction;
+        let faction = o.town.facts.faction;
         Popup {
             held: true,
             shows: Shows::Message {
-                text: describe::text(faction, building, o.pond, o.texts),
+                text: describe::text(faction, building, o.town.pond, o.texts),
                 picture: Some(Picture::Building(building)),
                 at: [-1, -1],
             },
@@ -563,9 +896,10 @@ impl<'a> Screen<'a> {
     /// box, a dwelling's popup of a creature the town has, or nothing.
     fn building_popup(&self, building: u8) -> Option<Popup> {
         let o = &self.opening;
-        match describe::press(o.facts.faction, building, &o.facts.creatures.hordes)? {
+        let facts = &o.town.facts;
+        match describe::press(facts.faction, building, &facts.creatures.hordes)? {
             Press::Describe(b) => Some(self.describe(b)),
-            Press::Dwelling(index) => o.facts.creatures.at(index).map(|_| Popup {
+            Press::Dwelling(index) => facts.creatures.at(index).map(|_| Popup {
                 held: true,
                 shows: Shows::Dwelling(index),
                 ok: false,
@@ -622,6 +956,7 @@ impl<'a> Screen<'a> {
         }
         let growth = self
             .opening
+            .town
             .growths
             .get(usize::from(cell))
             .copied()
@@ -634,7 +969,7 @@ impl<'a> Screen<'a> {
             .map_or([-1, -1], |([x, y], [w, _])| {
                 [panel.place[0] + x + w, panel.place[1] + y]
             });
-        let text = growth::text(&growth, self.opening.facts.faction, self.opening.texts);
+        let text = growth::text(&growth, self.opening.town.facts.faction, self.opening.texts);
         Some(Popup {
             held: true,
             shows: Shows::Message {
@@ -689,9 +1024,13 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// The screen ended at `t` (`town_screen_done`: the map's on top).
+    /// The screen ended at `t` (`town_screen_done`: the map's on top). What the closing message's
+    /// frame step did at `t` is not seen: the recording reads the town manager's numbers only
+    /// while it holds its dialog, gone at that millisecond (`castle-return`'s step at 450).
     fn close(&mut self, t: u32) {
         self.closed = Some(t);
+        self.lines
+            .retain(|(at, kind, _)| *at != t || !matches!(kind.as_str(), "due" | "counters"));
         self.line("top", String::from("map"));
     }
 
@@ -705,15 +1044,32 @@ impl<'a> Screen<'a> {
         )
     }
 
-    /// The hover at `point` (the move's message), the list's slots by its top now.
+    /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's
+    /// slot the garrison logic's text and mode ([`Self::bar_hover`]), over Split its text with the
+    /// selected stack.
     fn hover(&mut self, t: u32, point: [i32; 2]) {
         let under = self.under(point);
         let o = &self.opening;
         let facts = Facts {
             top: self.top,
-            ..o.facts
+            ..o.town.facts
         };
-        let hovered = hover::hover(under, &o.map, &facts, point, o.texts);
+        let mut hovered = hover::hover(under, &o.town.map, &facts, point, o.texts);
+        self.mode = Mode::None;
+        match under {
+            Under::Item(item) => {
+                if let Some(target) = garrison::slot_of(item) {
+                    let (status, mode) = self.bar_hover(target);
+                    hovered.status = status;
+                    self.mode = mode;
+                } else if item == id::SPLIT {
+                    let source = self.selected.and_then(|s| self.named(s));
+                    let named = source.as_ref().map(Self::lend);
+                    hovered.status = Some(self.hints.split(named.as_ref()));
+                }
+            }
+            Under::View | Under::Nothing => {}
+        }
         if hovered.building != self.hovered {
             self.hovered = hovered.building;
             let value = hovered.building.map_or(-1, i32::from);
@@ -727,6 +1083,82 @@ impl<'a> Screen<'a> {
         }
     }
 
+    /// The stack in `slot` of a bar ([creature, count]), none for an empty one or a bar without an
+    /// army.
+    fn stack(&self, (bar, slot): (Bar, u8)) -> Option<[i32; 2]> {
+        let facts = &self.opening.town.facts;
+        let side = match bar {
+            Bar::Upper => facts.garrison,
+            Bar::Lower => facts.visitor,
+        };
+        side.army?
+            .get(usize::from(slot))
+            .copied()
+            .filter(|&[creature, _]| creature >= 0)
+    }
+
+    /// The stack in `slot` with its names (its creature's singular and plural), none as
+    /// [`Self::stack`].
+    fn named(&self, slot: (Bar, u8)) -> Option<(i32, i64, String, String)> {
+        let [creature, count] = self.stack(slot)?;
+        // A stack's creature is not below 0: it has its names.
+        let (singular, plural) = hover::names(creature, self.opening.texts).unwrap_or_default();
+        Some((creature, i64::from(count), singular, plural))
+    }
+
+    /// A named stack lent as the garrison logic takes it.
+    fn lend((creature, count, singular, plural): &(i32, i64, String, String)) -> Named<'_> {
+        Named {
+            creature: *creature,
+            count: *count,
+            singular,
+            plural,
+        }
+    }
+
+    /// The garrison logic over the bar slot `target` (`town_screen_hover`: with a stack of the
+    /// current player's bar selected `town_garrison_hover` 0x5C7400, else
+    /// `town_garrison_hover_other` 0x5C8080; every bar the screen player's here, *provisional*):
+    /// its text (none on a bar without an army with nothing selected: the text stays) and mode.
+    /// The last stack (with a town, E09 T21's 0x5C7436): the selected bar's only stack with the
+    /// target in the other bar, the lower bar's or the upper's with a garrison hero; the split
+    /// argument the split mode.
+    fn bar_hover(&self, target: (Bar, u8)) -> (Option<String>, Mode) {
+        let facts = &self.opening.town.facts;
+        let held = self.named(target);
+        let held = held.as_ref().map(Self::lend);
+        let source = self.selected.and_then(|s| self.named(s).map(|n| (s, n)));
+        let Some((selected, source)) = source else {
+            let side = match target.0 {
+                Bar::Upper => facts.garrison,
+                Bar::Lower => facts.visitor,
+            };
+            if side.army.is_none() {
+                return (None, Mode::None);
+            }
+            let (text, mode) = self.hints.other(target.0, held.as_ref());
+            return (Some(text), mode);
+        };
+        let army = match selected.0 {
+            Bar::Upper => facts.garrison.army,
+            Bar::Lower => facts.visitor.army,
+        };
+        let stacks = army
+            .unwrap_or_default()
+            .iter()
+            .filter(|[creature, _]| *creature >= 0)
+            .count();
+        let kept = selected.0 == Bar::Lower || facts.garrison.hero.is_some();
+        let last = stacks == 1 && target.0 != selected.0 && kept;
+        let (text, mode) = self.hints.selected(
+            &Self::lend(&source),
+            (selected == target, held.as_ref()),
+            self.split,
+            last,
+        );
+        (Some(text), mode)
+    }
+
     /// A cursor line at `t` (the screen changed).
     fn cursor_line(&mut self, t: u32) {
         let [x, y] = self.cursor.at;
@@ -737,28 +1169,32 @@ impl<'a> Screen<'a> {
 
     /// The list's line: its top and the shown town's place (−1 none).
     fn list_line(&mut self) {
-        let place = self
-            .opening
-            .place
-            .and_then(|p| i64::try_from(p).ok())
-            .unwrap_or(-1);
+        let place = self.place.and_then(|p| i64::try_from(p).ok()).unwrap_or(-1);
         self.line("list", format!("{} {place}", self.top));
     }
 
     /// The pieces' counters as the timelines list them.
     fn counters(&self) -> String {
-        numbers(self.opening.view.pieces.iter().map(|p| p.counter))
+        numbers(self.opening.town.view.pieces.iter().map(|p| p.counter))
     }
 
     /// The pieces' shown flags as the timelines list them.
     fn shown(&self) -> String {
-        numbers(self.opening.view.pieces.iter().map(|p| u32::from(p.shown)))
+        numbers(
+            self.opening
+                .town
+                .view
+                .pieces
+                .iter()
+                .map(|p| u32::from(p.shown)),
+        )
     }
 
-    /// A line at now; a line from the load on changes the screen but `due`'s and `top`'s.
+    /// A line at now; a line from the load on changes the screen but `due`'s, `top`'s and
+    /// `music`'s.
     fn line(&mut self, kind: &str, value: String) {
         let t = self.now;
-        if t >= LOAD && kind != "due" && kind != "top" {
+        if t >= LOAD && !matches!(kind, "due" | "top" | "music") {
             self.changed(t);
         }
         self.lines.push((t, String::from(kind), value));
@@ -787,15 +1223,17 @@ fn numbers(values: impl Iterator<Item = u32>) -> String {
 }
 
 /// The kinds of a timeline's lines the model gives (the rest are the harness's alone).
-pub const KINDS: [&str; 8] = [
+pub const KINDS: [&str; 10] = [
     "due",
     "counters",
     "shown",
     "hovered",
     "list",
+    "split",
     "cursor",
     "top",
     "item 30720",
+    "music",
 ];
 
 /// A recorded timeline's lines of the [`KINDS`]: (ms, kind, value), in order.

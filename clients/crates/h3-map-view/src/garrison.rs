@@ -5,8 +5,11 @@
 //! (`garrison_dialog_create` 0x5CE830) builds its own on the same functions and ids, so the bars'
 //! rules live here, the places in each dialog's layout. A bar's selection ([`frames`]: the
 //! selected place's frame, or Split's mode's frames) was built first by M6 T1c1's army dialog
-//! (`map-client-sub1`), for the town screen's sequences too (M7 T2c). *Provisional* (M7's review
-//! list).
+//! (`map-client-sub1`), for the town screen's sequences too (M7 T2c). The town manager's garrison
+//! logic both dialogs run ([`Hints`]: what a press on a slot would do and the status text that
+//! says it, [`Mode`]; `town_garrison_hover_other` 0x5C8080 and `town_garrison_hover` 0x5C7400) was
+//! built in M6 T1c1's army dialog and moved here at M7 T2c3 (design-m7 §7.19), each dialog's own
+//! texts and last-stack rule its caller's. *Provisional* (M7's review list).
 
 use alloc::string::String;
 
@@ -151,6 +154,205 @@ pub fn show(bar: Bar, facts: Facts<'_>, creature_frame: u32, texts: &Catalogue, 
         }
         shown.states.insert(ids.frames + slot, HIDDEN);
     }
+}
+
+/// The marks a template holds where a name goes.
+const NAME: &str = "\u{1}";
+const OTHER: &str = "\u{2}";
+
+/// What a left press on a slot or the portrait does: the mode the hover set (the town
+/// manager's +0x19C).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// Nothing (−2: no slot hovered, an empty one with nothing selected).
+    None,
+    /// Refused (−1: a hero's last stack).
+    Refused,
+    /// The hovered stack selected (0).
+    Select,
+    /// The selected stack's creature dialog (1).
+    View,
+    /// The selected stack merged into the target (2).
+    Merge,
+    /// The selected stack moved to an empty target or swapped with it (3).
+    Move,
+    /// The hero screen (4: the portrait).
+    Hero,
+    /// The split dialog (5).
+    Split,
+}
+
+/// A stack as the garrison logic names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Named<'a> {
+    /// The creature's original number.
+    pub creature: i32,
+    /// How many.
+    pub count: i64,
+    /// Its singular (the record's +0x14).
+    pub singular: &'a str,
+    /// Its plural (+0x18).
+    pub plural: &'a str,
+}
+
+impl Named<'_> {
+    /// Its name for its count: the singular for 1, else the plural.
+    #[must_use]
+    pub const fn name(&self) -> &str {
+        if self.count == 1 {
+            self.singular
+        } else {
+            self.plural
+        }
+    }
+}
+
+/// The garrison logic's status texts as templates (TCOMMAND's records; design-m6 §6.3), the names
+/// marked: one set a dialog, its selects its own (`town_garrison_hover_other`'s flag).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hints {
+    /// A stack of the upper bar with nothing selected (the army dialog's 33, the town's 12).
+    select_upper: String,
+    /// One of the lower (the army dialog's 34, the town's 32).
+    select_lower: String,
+    /// An empty slot (11).
+    empty: String,
+    /// The selected slot (4).
+    view: String,
+    /// The same creature (2).
+    combine: String,
+    /// The same creature, a hero's last stack (1).
+    last_combine: String,
+    /// The same creature with the split mode or Shift (0), Split's with a stack selected.
+    split: String,
+    /// An empty slot with the split mode or Shift (3), Split's with nothing selected.
+    split_army: String,
+    /// An empty slot, a hero's last stack (5).
+    last_move: String,
+    /// An empty slot (6).
+    move_to: String,
+    /// Another creature (7).
+    exchange: String,
+}
+
+/// `template` with its names put in.
+fn filled(template: &str, name: &str, other: &str) -> String {
+    template.replace(NAME, name).replace(OTHER, other)
+}
+
+impl Hints {
+    /// The army dialog's texts from `catalogue` (its selects the discarded creatures' and the
+    /// hero's army's: the dialog's flag +0x6C, 1).
+    #[must_use]
+    pub fn army(catalogue: &Catalogue) -> Self {
+        Self::with(
+            catalogue,
+            "map.garrison.hint.select-discarded",
+            "map.garrison.hint.select-army",
+        )
+    }
+
+    /// The town screen's (the flag 0: "(in garrison)" above, "(visiting)" below).
+    #[must_use]
+    pub fn town(catalogue: &Catalogue) -> Self {
+        Self::with(
+            catalogue,
+            "map.garrison.hint.select-garrison",
+            "map.garrison.hint.select-visiting",
+        )
+    }
+
+    fn with(catalogue: &Catalogue, upper: &str, lower: &str) -> Self {
+        let plain = |key: &str| catalogue.text(key, &Args::new());
+        let named = |key: &str| catalogue.text(key, &Args::new().text("creature", NAME));
+        Self {
+            select_upper: named(upper),
+            select_lower: named(lower),
+            empty: plain("map.garrison.hint.empty"),
+            view: named("map.garrison.hint.view"),
+            combine: named("map.garrison.hint.combine"),
+            last_combine: plain("map.garrison.hint.last-combine"),
+            split: named("map.garrison.hint.split"),
+            split_army: plain("map.garrison.hint.split-army"),
+            last_move: plain("map.garrison.hint.last-move"),
+            move_to: named("map.garrison.hint.move"),
+            exchange: catalogue.text(
+                "map.garrison.hint.exchange",
+                &Args::new().text("creature", NAME).text("other", OTHER),
+            ),
+        }
+    }
+
+    /// Split's text (`garrison_dialog_hover`, `town_screen_hover`'s 0x9A): "Split %s army" with
+    /// the `selected` stack's plural, "Split army" with none.
+    #[must_use]
+    pub fn split(&self, selected: Option<&Named<'_>>) -> String {
+        selected.map_or_else(
+            || self.split_army.clone(),
+            |s| filled(&self.split, s.plural, ""),
+        )
+    }
+
+    /// `town_garrison_hover_other` 0x5C8080 (nothing selected) over a slot of `bar` holding
+    /// `stack`: its select with its name, the mode 0; an empty slot "Empty", the mode −2.
+    #[must_use]
+    pub fn other(&self, bar: Bar, stack: Option<&Named<'_>>) -> (String, Mode) {
+        match stack {
+            Some(s) => {
+                let template = match bar {
+                    Bar::Upper => &self.select_upper,
+                    Bar::Lower => &self.select_lower,
+                };
+                (filled(template, s.name(), ""), Mode::Select)
+            }
+            None => (self.empty.clone(), Mode::None),
+        }
+    }
+
+    /// `town_garrison_hover` 0x5C7400 (the stack `source` selected) over a target slot: the
+    /// selected slot itself (`same`) views it (TCOMMAND 4, the plural); a `target` stack of the
+    /// same creature splits with `split` (the split mode or Shift: 0, the singular), is refused
+    /// when `last` (the caller's rule of a hero's last stack moving to another bar: 1), else
+    /// merges (2, the singular); an empty target splits (3), is refused when `last` (5) or moves
+    /// (6, the plural); another creature swaps (7, both plurals). The owner tests the caller's.
+    #[must_use]
+    pub fn selected(
+        &self,
+        source: &Named<'_>,
+        (same, target): (bool, Option<&Named<'_>>),
+        split: bool,
+        last: bool,
+    ) -> (String, Mode) {
+        if same {
+            return (filled(&self.view, source.plural, ""), Mode::View);
+        }
+        match target {
+            Some(t) if t.creature == source.creature => {
+                if split {
+                    (filled(&self.split, source.singular, ""), Mode::Split)
+                } else if last {
+                    (self.last_combine.clone(), Mode::Refused)
+                } else {
+                    (filled(&self.combine, source.singular, ""), Mode::Merge)
+                }
+            }
+            None if split => (self.split_army.clone(), Mode::Split),
+            None if last => (self.last_move.clone(), Mode::Refused),
+            None => (filled(&self.move_to, source.plural, ""), Mode::Move),
+            Some(t) => (filled(&self.exchange, source.plural, t.plural), Mode::Move),
+        }
+    }
+}
+
+/// The slot whose selection frame is item `id`, if one is.
+#[must_use]
+pub fn slot_of(id: u16) -> Option<(Bar, u8)> {
+    [Bar::Upper, Bar::Lower].into_iter().find_map(|bar| {
+        let first = bar.ids().frames;
+        (first..first + SLOTS)
+            .contains(&id)
+            .then(|| (bar, u8::try_from(id - first).unwrap_or(0)))
+    })
 }
 
 #[cfg(test)]
