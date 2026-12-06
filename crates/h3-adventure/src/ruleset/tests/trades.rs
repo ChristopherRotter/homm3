@@ -34,6 +34,7 @@ fn artifact(k: &str, class: ArtifactClass, machine: Option<&str>) -> ArtifactDef
         needs_skill: None,
         effects: vec![],
         parts: vec![],
+        grail: false,
     }
 }
 

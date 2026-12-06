@@ -170,6 +170,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.edge_walk_chord",
     "quirk.computer.original_ai_slips",
     "quirk.adventure.route_slips",
+    "quirk.town.castle_gate_any_visitor",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -674,6 +675,14 @@ pub const ORIGINAL_COMPUTER_SLIPS: QuirkFlag = QuirkFlag(80);
 /// F4.
 pub const ROUTE_SLIPS: QuirkFlag = QuirkFlag(81);
 
+/// TWN-QUIRK-29 (T-35, E09 decision 279, registered at E09 T76; survey `E09-travel-grail.md` §3,
+/// §13.1, batch TWN-8's TWN-8-4; design note §145): the Castle Gate sends the actor's town's
+/// visitor whoever owns it (the original's screen player sends it with no owner test), so an
+/// ally's hero visiting the actor's Inferno goes to the actor's other gated towns. Off: the
+/// actor's own visitor only (VCMI's). Class `fix-optional`; read by the town's Castle Gate from
+/// E09 T79.
+pub const CASTLE_GATE_ANY_VISITOR: QuirkFlag = QuirkFlag(82);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -716,7 +725,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 82);
+        assert_eq!(REGISTRY.len(), 83);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -756,6 +765,7 @@ mod tests {
                 "quirk.rmg.edge_walk_chord",
                 "quirk.computer.original_ai_slips",
                 "quirk.adventure.route_slips",
+                "quirk.town.castle_gate_any_visitor",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -796,6 +806,7 @@ mod tests {
                 RMG_EDGE_WALK_CHORD,
                 ORIGINAL_COMPUTER_SLIPS,
                 ROUTE_SLIPS,
+                CASTLE_GATE_ANY_VISITOR,
             ]
             .map(Some)
         );
@@ -999,7 +1010,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 82);
+        assert_eq!(REGISTRY.len(), 83);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1013,7 +1024,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..82).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..83).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

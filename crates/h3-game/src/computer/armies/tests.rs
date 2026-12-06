@@ -84,6 +84,7 @@ fn rules_on(profile: &str) -> GameRuleset {
             needs_skill: None,
             effects: vec![],
             parts: vec![],
+            grail: false,
         });
     }
     pack.artifacts[129].effects = vec![

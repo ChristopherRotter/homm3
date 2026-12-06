@@ -63,6 +63,7 @@ fn rules() -> Rules {
                 needs_skill: None,
                 effects,
                 parts: vec![],
+                grail: false,
             };
             core.artifacts = vec![
                 artifact("t:ring", Some("t:finger"), vec![]),

@@ -651,6 +651,7 @@ fn invalid_entries_are_rejected() {
                         grant: SpellGrant::Spell(key("t:gaze")),
                     }],
                     parts: vec![],
+                    grail: false,
                 });
             },
             invalid(

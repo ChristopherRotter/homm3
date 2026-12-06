@@ -254,6 +254,60 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the town's object (decision 246). **The build** sets each player's towns' sea points after the
    towns' records exist (point 10), draws no Pond (the first week empty) and gives no building's
    visit (the Vortex's triggers, decision 239: the start teaches alone, TD-10).
+   **E09's increment 8** (travel and the Grail; E09 decisions 279, 283 to 287; design note
+   `E09-design.md` Part J §141 calls 1, 2, 4, 9, 10, §144 to §150) adds no contract type:
+   - **Town Portal is the map cast's sixth behaviour** (TWN-TPT-001 to -003; `ADV-STUB-20`
+     lifted; call 1): `GameCommand::Cast { hero, spell, target }`, the target the destination
+     town's entrance at Advanced and Expert, none below. The game's gates first, as every map
+     spell's (GAM-SPL-001: `SpellPoints` at the mastery, `Ground`, `AntiMagic`), the mastery the
+     hero model's on the hero's ground (ADR-0013 point 17; TD-38); then Town Portal's own
+     (ADR-0016 point 4). At Advanced and Expert the cast is targeted, its destinations listed by
+     point 8's per-hero target query (`legal_cast_targets`, in town order) as the door's and
+     Scuttle Boat's; below, `legal_casts` lists the untargeted cast (§144); the computer's casts
+     are its policy's (`AI-STUB-22`).
+   - **`TownCommand::CastleGate { town, target }`** (TWN-CGT-001; TD-41; call 2, as
+     `BuyWarMachine`): `town` the source, `target` the destination town; the hero is the source's
+     visitor, never named by the payload. At any time of the actor's turn with no decision open
+     (GAM-DEC-001; the turn checked by the caller), each refusal typed and changing nothing, in
+     order: `UnknownTown`; `NotOwner` (the actor's own town, or an ally's whose visitor is the
+     actor's: the trades' and the upgrade's rule); `NoGate` (a standing `castle_gate` building);
+     `NoVisitor`; with `TWN-QUIRK-29`'s flag off `NotOwner` for another player's visitor;
+     `Target` (a town of the **actor's own**, not an ally's, not `town`, with the role ever built
+     and no hero on its entrance). Listed per target for each visitor the actor may send (its own
+     at its own and its allies' gated towns; with the flag on, an ally's at its own; E10 decision
+     24's "served nothing" excepts the gate only with the flag on). **`TWN-QUIRK-29`** (T-35,
+     decision 279): `fix-optional`, `quirk.town.castle_gate_any_visitor`, `faithful` on (the
+     visitor whoever owns it), `strict-fixed` off (the actor's own visitor only, VCMI's); added at
+     T76, batch TWN-8's TWN-8-4 having confirmed T-35 and TD-41 (E09 T75: the owner's gate sent
+     an ally's visitor to the owner's other town; the list the actor's own towns alone).
+   - **`AdventureCommand::Dig { hero }`** (TWN-DIG-001; `ADV-STUB-23` lifted; call 9, as
+     `Revisit`): the hero's owner's in its turn with no decision open (GAM-DEC-001); the
+     adventure's refusals and Hole (ADR-0016 point 3), the game composing the find (point 10).
+   - **The Grail's building through `TownCommand::Build`** (TWN-GRB-001; TWN-BLD-001 amended;
+     call 10; `TownCommandError::Grail` lifted): the hall's offer and the command unchanged; after
+     `Built` and `Forbidden`, the `grail` role's own test, **a hero of the town carrying the
+     core's `grail` artifact** (the visitor, else the garrison hero; `NoGrail`), in place of the
+     requirements, the cost and the day's test; the owner's, as every build (E10 decision 17).
+
+   **The state.** The static map the Grail's place and the obelisks' numbering, the adventure
+   state the Grail's presence and the obelisks' marks (ADR-0016 point 1); `GameState::grail_finder`
+   as built (point 10); a town's record nothing (the town state hash stays v5). **The new game**
+   reads the import's Grail object into the setup, numbers the obelisks (ADR-0016 point 4) and
+   draws **the Grail's place** last (TWN-GRL-001; TD-46; point 4), written into the static map
+   before it is shared, in the original's order: a Grail object of radius 0 its tile, no test, no
+   draw; with no Grail object, no obelisk numbered → no Grail, else the centre (w/2, h/2) with
+   radius 127 on the level `random_between(1, levels) − 1` (one draw on two levels, none on one);
+   the candidates the diggable tiles (ADR-0016 point 4) of the square box of the radius round the
+   place (Chebyshev), clipped to columns 10..w−10 and rows 9..w−9 (the width for both, as the
+   original's), column outer, row inner, none on the level → the other level (at most the map's
+   levels passes); k uniform over them (no draw for one), the k-th; no candidate, no Grail
+   (`TWN-QUIRK-31`, T-37 fixed by construction: a one-level map's second pass reads no tiles).
+   Batch TWN-8 confirmed TD-46 (E09 T75: TWN-8-5's Grail object of radius 0 without obelisks
+   its tile, the object leaving nothing there; TWN-8-1's Grail drawn without an object, inside
+   the box). **The ban** (`TWN-STUB-2` lifted): under a Grail victory naming a town
+   (`Goal::Grail { town }` with a town; "any town" bans nothing), every other town has the
+   `grail` buildings in its forbidden set for the whole game, whatever its owner (increment 2's
+   set: no new field).
    **Increment 10** (dwellings and hiring; E08 decision 231) adds no command: a dwelling's or a
    Refugee Camp's visit is a step of `MoveHero` (both kinds are entered), and the free creatures
    and the purchases are answers (point 6). The setup gains nothing beyond ADR-0016's (the
@@ -291,10 +345,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    with no decision open. The game checks, in order, each refusal typed and changing nothing: the
    actor's hero on the map; the spell castable on the map (`h3_heroes::can_cast_on_map`: among
    the available spells, worn scrolls included, no book test, ADR-0013 point 17.3); one of the
-   adventure part's spells; a target exactly for Scuttle Boat and Dimension Door; the cost
-   (`map_spell_cost` at the mastery on the hero's tile's ground, the raise from the battle part)
-   against the spell points; the ground (the special ground's battlefield's highest spell level,
-   then an anti-magic garrison's tile); then the adventure's checks (ADR-0016 point 4). The cost
+   adventure part's spells; a target exactly for Scuttle Boat, Dimension Door and Town Portal at
+   Advanced and Expert; the cost (`map_spell_cost` at the mastery on the hero's tile's ground, the
+   raise from the battle part) against the spell points; the ground (the special ground's
+   battlefield's highest spell level, then an anti-magic garrison's tile); then the adventure's
+   checks (ADR-0016 point 4). The cost
    before the ground is the original's order (its book tests the points, then
    `hero_special_ground`; E08 decision 414): both refuse free, only the reported error differs. The adventure applies, the game sets the spell points less the cost (at
    least 0). Batch E15 saw the refusals change nothing (E08 T139a, survey `E08-spells.md` §18:
@@ -516,6 +571,19 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **The Thieves' Guild's best hero** (TWN-TAV-009 amended; E09 decision 236 (1)): the first of
    equals in `AdventureState::hero_list`'s order (the original's first strictly greater; today by
    id).
+   **E09's increment 8** (TWN-VEW-007; TWN-TAV-008 amended; E09 decision 284; design note
+   `E09-design.md` Part J §147, §150, §152, §153): the new events **`ObeliskVisited { obelisk,
+   first }`** (the visitor's team) and **`Dug { hero, found }`** (the viewers that see the tile,
+   `found` to the hero's team alone); Town Portal's and the Castle Gate's moves as
+   `HeroTeleported`, the learning, the visit's gains, the build, the artifact moves and the Hole's
+   addition as the existing events. The views: each player's obelisk count (v of n) and its
+   puzzle (ADR-0016 point 6); a Hole as an added object under the fog's rules; a hero's Grail as
+   any artifact; the hall's offer of a `grail` building when a hero of the town carries the Grail;
+   a hero's morale and luck with the bonuses (point 10, `facts::hero_morale_and_luck`); **the
+   Thieves' Guild's row 5** (`GuildRow::Obelisks`, `TWN-STUB-17` lifted): each player's team's
+   marks, a defeated player −1, ranked as the other rows, shown from 3 taverns. **Never the
+   Grail's place.** The tavern's rumour of its direction waits with the taverns' rumours
+   (`TWN-STUB-25`). Every viewer's changed view told; the fold gate maps the new events.
    From increment 12 the observation adds to each **map garrison** a viewer sees (by object: type
    and anchor) its army at the viewer's level, which the game derives as a town's garrison's (the
    owner's team, a hero with Visions at level 3 within reach of the entrance, else the viewer's
@@ -767,8 +835,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    water are draw-free. At the build, after the adventure's static map is built, a town whose
    faction has a building of role `shipyard` and whose object has no boat spot gets that building
    forbidden and, if the setup built it, unbuilt (TWN-SET-011; E09 decision 46; `TWN-STUB-2`'s
-   Shipyard half lifted; its Grail half stays with increment 6 and E10's victory conditions): a
-   write of the store before the first turn, after every draw, so no stream position moves.
+   Shipyard half lifted; its Grail half lifted by E09's increment 8 (the ban, point 1)): a write
+   of the store before the first turn, after every draw, so no stream position moves.
    **E09's increment 3** draws from **the towns' stream** (`StreamId::TOWNS`, a named kernel
    stream, E09 decision 75): at a new week its kind (one draw of four unless it is a month's
    first week, then the creature's), then each neutral town's garrison week (its odds; when it
@@ -829,6 +897,20 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    ADR-0028 point 2's draw; the stream's later draws move where a Pond stands, so the replays and
    plans with a Pond town re-record and re-seed (T68). Nothing else of the increment draws.
    Batch TWN-7's TWN-7-5 (E09 T64) saw no draw in week 1 and a new draw each week after.
+   **E09's increment 8** (TWN-GRL-001, TWN-PUZ-001, -002; E09 decision 278; calls 6, 7; design
+   note `E09-design.md` Part J §141, §147, §148, §154) draws **the Grail's place from the setup
+   stream, last** among the build's setup draws (after the Merchants'): the level's draw on two
+   levels, then the candidate's (point 1), so no earlier draw moves and a map without a Grail
+   keeps every golden's setup; the replays of a map that draws a Grail or numbers obelisks
+   re-record (T84). **The puzzle draws from no stream** (`TWN-QUIRK-28`, T-34 fixed in every
+   profile): the walk per colour (`set_random_seed(colour × 424909 + 423869)`, steps of
+   `random_between(1, 5)`) and the view's jitter (`set_random_seed(67843·x + 81901·y + 79451)` of
+   the Grail's tile, `random_between(−2, 2)` on x then y) are local ports of the C runtime's
+   generator inside the projection, never a stream and never state; the count a pinned table of
+   the original's f32 steps (n ≤ 48, v ≤ n), generated once by a test and kept as data in code.
+   The Hole's animation phase is a picture's, not drawn. Nothing else of the increment draws.
+   Batch TWN-8's TWN-8-2 (E09 T75) saw the walk so: a model of it with the C runtime's `rand`
+   gave every recorded rank set of both colours exactly.
    **Increment 10's setup placeholders**: in the static map's placement walk, in object order,
    each **random dwelling's faction** (uniform among its set) then **level** (uniform in its
    range), after E09's placeholders and **before every other existing one** (the drawn type's
@@ -1270,6 +1352,19 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    adds the Pond's line, a hero's marks (its towns visited) and the towns' sea points where the
    adventure's observation has their kin. The visit's gains need no entry (they follow the visit,
    the opening, the build and the hire).
+   **E09's increment 8** (`cross-lane`, the AI lane's paths, E09 decision 7; decision 290; design
+   note `E09-design.md` Part J §141 call 12, §147, §154) moves the action encoding 27 → **28**
+   (one bump if T78 to T82 merge in one series, else each the next at merge): **`CAST_SPELLS`
+   5 → 6**, Town Portal the cast's sixth code (8 entries; the core's spell order, so
+   `CAST_BASE + 6s + c`, every later entry shifting), the destination's entrance in the tile head
+   at Advanced and Expert, 0 below; **`CASTLE_GATE_BASE + slot`** (8): the slot's hero, the
+   source the town it visits, the destination's entrance in the tile head, legal where
+   `legal_commands` lists the command (an ally's visitor, the flag on, is the command's, not the
+   env's); **`DIG_BASE + slot`** (8, as `REVISIT_BASE`). The observation adds the obelisk count
+   and the puzzle's projection (the count, the uncovered pieces, the shown view tiles' terrain by
+   their place in the view), **never the Grail's place**, and the morale and luck bonuses where
+   the hero's are. The computer's Grail play stays E31's (`AI-STUB-15`, `-17`, `-20`, `-22`,
+   `-32`; told).
    **Increment 14's action encoding** (the next version at merge: v14 after E09's v12 and v13)
    appends 67 entries, each legal where `legal_commands` lists its answer, tile 0 alone: a market's
    trade of one lot per pair (42, given then wanted in the core's order), its sale of one lot for
@@ -1404,6 +1499,20 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    T65): `TWN-QUIRK-24`'s flag. Each number the next at merge, in merge order with the adventure
    lane's open work (E10 T6 and after; E10 T4, the game state hash v43, merged first): the second
    to merge rebases and bumps again.
+   **E09's increment 8** (design note `E09-design.md` Part J §154, §155, §157) bumps the adventure
+   state hash (v32 → v33: the presence, the marks; T80), the game state hash (the adventure's),
+   the adventure ruleset part (v29: Town Portal's binding, the kind `Obelisk`, the cap; T77b), the
+   map import (v33: classes 36 and 57; T77b), the adventure replay format (the next at merge, 35
+   today: the words `castle gate` and `dig`, Town Portal a `cast`; T79, T82; re-recorded where a
+   map draws a Grail or numbers obelisks, every golden's state hash moving with v33), the protocol
+   (the server lane's, the next at merge, 111 today: `CastleGate` and `Dig` with their errors,
+   Town Portal's cast errors, the two events, the puzzle's and the obelisks' views, the row) and
+   the env's action encoding (v28, point 8), each `cross-lane`; the town state hash stays v5 (the
+   ban is increment 2's forbidden set); the town's own versions (the town part v12) are ADR-0028
+   point 9's; `shared/` (T76): the core's `grail` flag (the core ruleset hash and the pack format)
+   and `TWN-QUIRK-29`'s flag (T-35 confirmed by batch TWN-8's TWN-8-4; the next registry position
+   at merge, 82 today). No new stream. Each number the next at merge, in merge order with the
+   adventure lane's open work: the second to merge rebases and bumps again.
    **Increment 12** bumps the game state hash (v28: the exchange, its rest, the battle bonuses
    leaving the details), the adventure state hash (v22), the adventure ruleset part (v20), the
    map import (v22) and the adventure replay format (v13: the map garrison's reference in a
@@ -1570,8 +1679,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
       stands, the learning (the original's bars rebuilt, `town_screen_bars` 0x5C7007);
     - **the opening** (`Open`) and **the book's purchase** (`BuySpellBook`), point 1;
     - **the start** (TD-10; lifts `TWN-STUB-6`), point 1.
-    Town Portal's and Castle Gate's arrivals (increment 8; E09 decision 197) and the computer's
-    re-visits and book purchases (E10, E13) are not built here. **The Vortex** (TWN-GLD-009) is
+    The computer's re-visits and book purchases (E10, E13) are not built here; Town Portal's and
+    the Castle Gate's arrivals are E09's increment 8's (below). **The Vortex** (TWN-GLD-009) is
     the town's part's check per hero in the order named, its flag cleared at the first that takes
     it. **The book's purchase**: the price paid, the book given (`HeroChange::AddArtifact` of the
     core's spell book, worn at its position), then the learning; no refusal after the checks.
@@ -1661,6 +1770,38 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     `computer/fight.rs`, `cross-lane`). **The Lookout's reveal at the
     build** (TWN-SGT-001): a build of a building with a `reveal` role reveals at once for the
     owner's team (`TownReveal`), told as the capture's.
+    **E09's increment 8: travel and the Grail** (TWN-TPT-003, TWN-CGT-001, TWN-DIG-001,
+    TWN-GRB-001, -002; TD-32 the original's, decision 239; TD-37, TD-41, TD-47; E09 decisions 280,
+    287 calls 4, 9 to 11; design note `E09-design.md` Part J §144, §145, §149 to §151). **Town
+    Portal's arrival:** after the adventure's move (ADR-0016 point 3), the spell points less the
+    mana at the mastery (no army modifier, `SetSpellPoints`), then the guild's learning
+    (`town::guild::learn`) for the visitor and the garrison hero, then goal 10's moment
+    (`Moment::Entered { town, hero }`); **no town visit** (no Stables, building visited once or
+    Vortex), no screen; batch TWN-8's TWN-8-3 saw the costs so (E09 T75: 300 points at none to
+    Advanced, 200 at Expert, the maximum unchanged; 16 spell points without Earth Magic, 12 with).
+    **The Castle Gate's**, free (no points, no mana, no minimum): the arrival, the learning for the
+    visitor and the garrison hero, then **the buildings' visit for the visitor alone**
+    (`town::buildings::visit`: the Vortex, the Stables, the building visited once, the learning;
+    TD-32's Castle Gate trigger); **no victory test** (TD-41); batch TWN-8's TWN-8-4 confirmed TD-32
+    and TD-41 (E09 T75: nothing spent, the destination's Order of Fire visited at once, its
+    message the only one). **The dig's find:** on the Grail's tile with the Grail present, the
+    core's `grail` artifact to the backpack (HER-CHG-002), goal 0's moment (`Moment::Artifact`)
+    and, for a **human** current player, `GameState::grail_finder` set (the score's +25, D-88);
+    batch TWN-8's TWN-8-5 saw it so (the Grail in the backpack, the finder Red). **The Grail's
+    take** (the build's test passed, point 1): the Grail taken from that hero, the building built
+    with the day's mark set (`town_build_effects`: no other build that day), `Built` and goal 4's
+    moment (`Moment::Built`, GAM-VIC-008). **The sale** stays point 6's (the Merchants buy the
+    Grail for 1 unit; the Altar for nothing; never in a stock: `TWN-QUIRK-30`, T-36 `faithful`,
+    decision 280; T-36 observed by batch TWN-8's TWN-8-7, E09 T75: offered at 1 of every
+    resource, sold for 1 gold, the stock unchanged). **The derived values** gain **the Colossus'
+    and the Spirit Guardian's** (TWN-GRB-002; call 11; CLT-Q40): a player's morale bonus is the
+    largest `morale` amount over its towns' ever-built sets (2 with one or more Castles with 26:
+    once, TD-47, confirmed by batch TWN-8's TWN-8-8: +2 morale and +2 luck with two of each, once
+    per hero), its luck bonus the same with `luck`; a neutral town gives nobody, an ally's
+    nothing; passed to the hero model's morale and luck (ADR-0013 point 2) for every hero of the
+    player, anywhere, labelled `EffectSource::Building { faction, index }` of the first such town
+    in `TownId` order; the original's earlier exits (the Hourglass of the Evil Hour, a no-luck
+    flag) as the hero model's.
     **Increment 12's outcomes:** the exchange is an outcome the game opens (or holds after a
     battle); a movement gain, the Sirens' losses and the Stables' upgrade, the battle bonuses and
     the timed marks are the adventure's own changes of the hero on the map and its army (E08
@@ -1807,6 +1948,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     player's own town's entrance is no visitor (ADR-0016 point 3): no service, gain, learning or
     siege; a step onto it is a field battle against it alone (GAM-BAT-004);
     `siege::defending_side` loses its TWN-SET-010 case.
+    **From E09 increment 8** (HER-ART-004 amended; TD-48; TWN-GRB-002; E09 decisions 286, 287
+    calls 4, 11; design note `E09-design.md` Part J §150, §151): **the Grail is never captured**:
+    `h3_heroes::next_capture` skips the core's `grail` artifact as the slots it skips
+    (`cross-lane`; no lane hard-codes the base pack's artifact 2). **The Grail leaves the game
+    with its defeated carrier:** the winner never takes it (the capture skips the `grail` flag;
+    TD-48's first half confirmed by batch TWN-8's TWN-8-6), and the defeated hero's record does
+    not keep it (TWN-8-6: the record held no artifact after the battle and a re-hire returned
+    none; which function of the original clears it is read at T83), so nothing returns it; T-40
+    does not arise and `TWN-QUIRK-34` is not used (by decision 286's own terms, E09 T75). **The
+    morale and luck input:** each side's `BattleBonuses` carry the owner's Colossus and Spirit
+    Guardian bonuses (point 10), read per battle hero (measured at T83).
     **Increment 10's battles** (GAM-BAT-001 amended): a dwelling's guards defend on its entrance
     as an army without a hero, unsplit and **unowned**, played by the neutral seat whoever owns
     the dwelling (D-51 as the original, E08 decision 238; an owned mine's guards stay their
@@ -1936,7 +2088,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   game's town module (the adventure lane's `state/day.rs`, `cross-lane`). Increment 3 gives the
   town events' creatures their recruits (`TWN-STUB-10` lifted) and a dwelling's first creatures
   at its build; increment 5 the heroes' visit after a build (the services, the guild's spells)
-  and the Tower's reveals; increment 6 the Grail's building.
+  and the Tower's reveals; E09's increment 8 the Grail's building.
 - Increment 10: one new decision kind and its answer, so the game state hash (v23) and the
   adventure replay format bump (E09's T5a2 took the replay format's v9 first, so increment 10's is
   v10; E09 bumps the game state hash too, the second to merge bumps again). The dialog's purchase
@@ -1983,6 +2135,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   `GameOver`.
 - E09's increment 7: each new day a Cover pass (a disc per Cover town, every player's re-reveal;
   measured at T69), each week a Pond draw moving the towns' stream (T68).
+- E09's increment 8: three new commands (a cast's sixth behaviour, two of their own) through the
+  env, the protocol and the replays; the setup's last draw (the Grail's), so the goldens' setups
+  stay and every state hash moves once (v33); the cast block's sixth code shifts the later entries
+  of the action encoding; the morale input read per battle hero (T83's bench). The env, the
+  server and the map client lanes are told at each task's start (§157).
 
 ## Alternatives considered
 
@@ -2104,6 +2261,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   rule calling it: more code, the same verdicts but a days' defeat's moment).
 - E09's increment 7 (`TWN-Q39`): VCMI's entering hero alone (decision 239); the Treasury and the
   Pond scaled by the handicap, rounded up, VCMI's (decision 244).
+- E09's increment 8 (`TWN-Q43` to `TWN-Q45`): Town Portal as a command or contract type of its
+  own (call 1); the Castle Gate naming its hero in the payload (call 2); the gate and the +2 by
+  faction rather than by role (call 3); the Grail by its id, not a core flag (call 4); the Grail's
+  draws among the setup's others, moving every golden (call 6); the puzzle drawn on a stream as
+  the original's one generator, each look moving it (T-34, decision 278).
 
 ## Revision history
 
@@ -2345,3 +2507,15 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
 - 2026-12-05 (F4 `shared/`; MCL-Q88, the user at F4's checkpoint): point 12, a hero's route past
   today's reach (ADV-MOV-012, `ADV-QUIRK-71`, protocol v111), and a flight up off a closed top
   landing where the tile allows.
+- 2026-12-06 (E09 T76 `shared/`; E09 decisions 276 to 291; `TWN-Q43` to `TWN-Q45`): points 1,
+  2, 4, 8, 9, 10 and 11 amended for E09 increment 8, travel and the Grail: Town Portal the map
+  cast's sixth behaviour, `TownCommand::CastleGate` (`TWN-QUIRK-29`, T-35), `AdventureCommand::Dig`
+  and the Grail's building through `Build`; the state, the new game's Grail and obelisks (TD-46),
+  the ban; `ObeliskVisited`, `Dug`, the puzzle and the Thieves' Guild's row 5 in the views; the
+  Grail's draws last on the setup stream, the puzzle's local generators; the env's encoding v28;
+  the versions; the arrivals, the gate's visit (TD-32, TD-41), the find, the take, the sale
+  (T-36) and the Colossus' and the Spirit Guardian's bonuses (TD-47); the Grail never captured
+  and lost with its defeated carrier (TD-48, T-40 not arising), the morale and luck input; the
+  increment 5 list's arrivals and increment 2's Grail half; the Consequences and Alternatives.
+  Drafted in E09 T74 (design note `E09-design.md` Part J, §141 to §160), accepted at
+  `TWN-Q45`, with batch TWN-8's verdicts (E09 T75).

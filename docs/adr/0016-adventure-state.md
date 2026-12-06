@@ -213,6 +213,20 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      new game, a build, a capture and a town's loss (ADR-0017 point 10), never read from the town
      store, in the adventure state hash (v32), shared until written; the adventure lane's fields
      (`cross-lane`, T67a, T68).
+   - **E09's increment 8** (travel and the Grail; E09 decisions 283, 287 calls 5, 6; TWN-GRL-001,
+     TWN-OBL-001; design note `E09-design.md` Part J §143, §146, §148, §149): **the Grail's
+     place** (its tile and level, or none; `StaticMap::grail`) is static: drawn once at the new
+     game (ADR-0017 points 1 and 4) and written into the static map **before it is shared**,
+     never after; the import's Grail object is read into the setup (`AdventureSetup::grail`;
+     point 4). **The obelisks' numbering** is the static map's too: at the new game the
+     `Obelisk` objects by their entrance tile (level, then row, then column), the first
+     `obelisks` (48) each its index, **the count n** the number numbered, never recounted.
+     **Dynamic, in the adventure state hash, shared until written:** the Grail's **presence**
+     (buried until dug) and **the obelisks' marks**, one byte of colours per numbered obelisk, a
+     bit per player, none until the first visit (the table's shape T80's). **A dug Hole** is an
+     object added in play as the month's monsters (`add_object`: a record after the static map's
+     objects, its tiles in the live presence layer). The adventure state hash v33 (the presence,
+     the marks; T80); the adventure lane's fields (`cross-lane`, T80, T82).
    - **E10's increment 1** (the teams and the game's end; E10 decisions 2, 10; design note
      `E10-design.md` §2, §3): the **teams** (a team per player, from the setup) are static: in
      the shared static part, hashed once; `AdventureState::allied(a, b)` reads them (a player
@@ -329,6 +343,29 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    note `E09-design.md` §121 call 3, §124): the town's visit sets it (ADR-0017 point 10) with the
    same lifetime and week points (`week_land_points`, `drop_timed_marks`); confirmed by batch
    TWN-7's TWN-7-3 (E09 T64: +400 at once and on the land days, none at sea, cleared on day 8).
+   **From E09's increment 8** (TWN-TPT-003, TWN-CGT-001, TWN-DIG-001; E09 decisions 285, 287
+   calls 1, 2, 9; design note `E09-design.md` Part J §144, §145, §149): **Town Portal's and the
+   Castle Gate's moves** put the hero on the destination town's entrance by the adventure's
+   **`arrival`** (increment 11's move without a step: `HeroTeleported`, no guard test, no visit
+   at the exit), so it is that town's **visitor** (above: a town of its team); Town Portal's
+   points less the binding's (point 4), at least 0, the gate's none; the day's maximum untouched
+   by either; the game composes the rest (the spell points, the learning, the gate's visit;
+   ADR-0017 point 10). **The dig**, **`AdventureCommand::Dig { hero }`** (as `Revisit`;
+   `ADV-STUB-23` lifted), the hero's owner's in its turn with no decision open; each refusal
+   typed, free and changing nothing, in the original's order: `NotFullDay` (the points left not
+   equal to the day's maximum), `BackpackFull` (the core's `HeroParams::backpack`, 64, whether or
+   not the Grail lies there), `Water` (a hero in a boat), `NotDiggable` (point 4); which context
+   checks the backpack is T82's, the order kept. Then **a Hole always** on the hero's tile (point
+   1), on the Grail's tile with the Grail present the presence cleared (the artifact and the
+   finder the game's, ADR-0017 point 10), **the points 0** found or not, the maximum unchanged;
+   one dig a hero a day follows from the test. **The day's maximum** moves only at the turn's
+   start and with the visits that raise it (the Stables and the like): **no artifact move**
+   changes the points or the maximum (`TWN-QUIRK-33`, T-39 fixed by construction, decision 285:
+   the engine has no hero screen), so a hero that has not moved digs after any artifact move.
+   Batch TWN-8's TWN-8-5 (E09 T75) confirmed the refusals and the Hole (a full backpack on the
+   Grail's tile refused, nothing spent, the Grail kept; a dig a Hole and the points 0, the
+   maximum kept) and observed T-39 (the Boots taken off: 2 600 points over a maximum of 2 000,
+   the dig refused), not followed.
    The army commands
    gain **one owner rule** for the armies they name (E08 decision 299, D-61): each army has a
    **bar owner**: a hero's army its
@@ -584,7 +621,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        never visited and is no battlefield; a boat's step from a tile it tops costs two thirds of
        the step's price, truncated (66, 93 diagonally), as does the drop's cheapest step from
        such a tile. **Holes** (124) lie on their picture's tiles, are never visited and only
-       forbid a landing there.
+       forbid a landing there. From E09's increment 8 (TWN-DIG-001; design note `E09-design.md`
+       Part J §149) a Hole is also **added by a dig** (point 1), of the same kind and rules as
+       the map's, on the digging hero's tile.
      - **A hero's passage in a boat** (the fourth mode beside walking, flying and water walking):
        water steps only, at water's price from the source tile (100, 141 diagonally, Favorable
        Winds as above), with neither roads, nor native terrain, nor Pathfinding; a diagonal step
@@ -786,6 +825,25 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      message, then all nine rows), which the game tells it (ADR-0017 point 2); the adventure holds
      nothing of it. The import maps class 97 to it (227 Dens on 107 shipped maps, survey §1); the
      writer writes it.
+   - **E09's kind `Obelisk`** (increment 8; class 57; TWN-OBL-001; TD-42; E09 decision 287 call 5;
+     design note `E09-design.md` Part J §142, §143, §146): visited from its entrance (an ordinary
+     visited object, its step's price), no owner, no draw; the import maps class 57 to it (today
+     an untyped blocker; its tiles its template's); the part's parameter **`obelisks`** (the cap,
+     48). **A visit:** when the visitor's player's bit is clear, the bits of **every player of the
+     visitor's team** are set (humans and computers alike) and `ObeliskVisited { obelisk, first:
+     true }` is told to the team; else `first: false`, nothing changes. A team's marks v: the
+     numbered obelisks with its player's bit. An Obelisk past the 48th is not numbered and its
+     visit is a repeat's (`TWN-QUIRK-32`, T-38 fixed by construction: no index read past the
+     table).
+   - **The Grail object** (class 36) is **no map object** (E09 decisions 283, 287 call 5; design
+     note `E09-design.md` Part J §143, §148): the import reads its anchor and its radius's low
+     byte into the setup, the last in the file winning, and places nothing (today an untyped
+     footprint).
+   - **Diggable** (TWN-DIG-001; design note `E09-design.md` Part J §148, §149): a tile neither
+     rock nor water, under no blocking object, no object's entrance and no Hole (the map's or a
+     dug one); no road or river test. The Grail's draw reads the same test at the new game
+     (TWN-GRL-001: the static map and the map's Holes; a hero or a boat judged by what lies
+     under it).
    - **Increment 10's kinds** (the import maps classes 17, 20, 78 and 216 to 218; every one
      entered, none visitable from above):
      - **Dwellings** (`dwelling`: one to four creatures in the original's order, its own
@@ -1082,7 +1140,22 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      command. Summon Boat's choice by `ADV-QUIRK-53` (the reading's order, or the straight
      distance on the hero's level), A-49 accepted, `ADV-QUIRK-54` (a re-cast) and `ADV-QUIRK-55` (the
      door's wrong target charged) fix-optional, the window's extra row fixed (`ADV-QUIRK-56`). No
-     spell book is needed for a cast on the map (ADR-0013 point 17.3).
+     spell book is needed for a cast on the map (ADR-0013 point 17.3). From E09's increment 8
+     (TWN-TPT-001, -002; E09 decision 287 call 1; TD-40; design note `E09-design.md` Part J
+     §142, §144; `ADV-STUB-20` lifted) the part binds **six** core spells; the sixth behaviour,
+     **`AdventureSpell::TownPortal`** (spell 9), has its **points per mastery** in
+     `[params.spells]` beside the door's (300, 300, 300, 200: required and spent). After the
+     game's gates (ADR-0017 point 1), in the original's order, each refusal typed, free and
+     changing nothing: the points below the binding's at the mastery; no town of the hero owner's
+     team; the hero in a boat; then the destination. **At Advanced and Expert** the target is the
+     entrance of a town of the hero owner's team (own or an ally's, never neutral) on which no
+     hero stands (a garrison hero no obstacle), else `Target`; **below Advanced** no target
+     (`Target` with one): the team's town whose entrance minimises dx² + dy² from the hero's
+     tile, **the level ignored**, the first in `TownId` order on a tie (TD-40), refused when a
+     hero stands on its entrance (no fallback). Then the arrival (point 3). Batch TWN-8's TWN-8-3
+     confirmed TD-40 (E09 T75: the tie to the first town in order, the nearer town on the other
+     level at Basic; at Advanced and Expert the list of the team's towns without a visitor, an
+     ally's chosen).
    - **The flight over the unexplored** (`ADV-QUIRK-15`, reclassified fix-optional, E08 decision
      399): on (`faithful`), the original's: an unexplored tile is passable only flying, never a
      stop, refused when truly rock. Off (`strict-fixed`), the compromise: an unexplored tile is
@@ -1179,6 +1252,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    building with a `reveal` role (the Lookout Tower's 20) reveals at once for the owner's team,
    E09's increment 1's town reveal (`TownReveal`; TWN-SGT-001), `reveal_owned` staying the new
    game's and `capture_town` the capture's.
+   **From E09's increment 8** (TWN-TPT-003, TWN-CGT-001; design note `E09-design.md` Part J
+   §144, §145, §153): Town Portal's and the Castle Gate's **arrival** reveals the tiles within the
+   hero's scouting radius of the destination's entrance for its team, as a jump's (increment 11)
+   and a door's (increment 15). A dug Hole is seen as an added object under the fog's rules
+   (point 6).
 6. **Information hiding.** `observe` and `project` take the viewer (ADR-0004 point 6). An
    event's visibility is resolved when it is emitted, with the state at hand: it carries the
    players who may see it (a move per step, since the fog changes during it), so `project`
@@ -1340,6 +1418,28 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    owner's, seen in its visit view as E08's marks; the towns' sea points are their player's. The
    protocol's fold and the server's projection follow; `docs/06-security.md` lists a team's lost
    tiles (E09 T65).
+   **From E09's increment 8** (TWN-PUZ-001, -002, TWN-VEW-007; E09 decisions 278, 284; calls 7, 8;
+   design note `E09-design.md` Part J §146, §147, §148, §153): **the Grail's place is in no
+   view**, a player's or a spectator's: no observation, projection, protocol message or event
+   carries it; it can only be inferred (decision 284). **The puzzle map** is a projection for a
+   viewer player, never a command and never a draw: the state is the same whether or not, and how
+   often, a player looks (`TWN-QUIRK-28`, T-34 fixed in every profile, decision 278; ADR-0017
+   point 4). It carries the count (the viewer's team's marks v of n, the pinned table), the
+   uncovered pieces (the first c ranks of the viewer's colour's walk, through the viewer's chosen
+   faction's order) and, for each **view tile whose centre lies in no covered piece's
+   rectangle**, its terrain and the pictures of the non-flat objects drawn there (no rivers,
+   roads, flat objects, heroes or shroud), **by its place in the view**: never the origin's map
+   coordinates and **never the Grail's tile** (no mark, even with every piece uncovered or after
+   the dig; T-41 does not arise); a view tile off the map shown as nothing; without obelisks, or
+   on a map without a Grail, the pieces and no map. The new events: **`ObeliskVisited {
+   obelisk, first }`** to the visitor's team; **`Dug { hero, found }`** to the viewers that see
+   the tile, `found` to the hero's team alone; the Hole's addition as an added object's. Each
+   player sees its own count and puzzle; the env's observation carries the same projection; the
+   protocol's fold and the server's projection follow; `docs/06-security.md` lists the puzzle
+   masked and the Grail's place never sent (T76). Batch TWN-8 confirmed the count and the order
+   (E09 T75): TWN-8-1 TD-43 (6, 14, 23, 34 and 48 pieces at v = 1 to 5 of n = 5, each set
+   holding the one before), TWN-8-2 TD-44 (each colour its own marks and walk, through the
+   faction's one table).
 
 ## Consequences
 
@@ -1441,6 +1541,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   server's projection, the env's observation and the AI's memory (E31) are told (T65, T69); the
   Cover's daily hide on a map-sized grid is measured at T69 (the bench). The adventure state hash
   moves once (v32).
+- E09's increment 8: the static map gains one value written before it is shared (the Grail's
+  place); the adventure state hash moves once (v33: the presence, the marks), so every golden's
+  state hash moves, while a map draws its Grail after the setup's other draws (ADR-0017 point 4)
+  and nothing else of its setup moves. The masked puzzle is built per viewer on request and at a
+  change of its marks, never per step (its cost measured with T81); the map client draws it
+  from the projection alone (E24).
 
 ## Alternatives considered
 
@@ -1557,6 +1663,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
 - E09's increment 7 (`TWN-Q39`, `TWN-Q40`): a separate cover layer over a fog that only grows
   (decision 247); VCMI's Cover, on day 1 too and re-revealing the hidden player's own objects
   only (decision 242); VCMI's T-29 fix alone, or the engine's siege kept (decision 240).
+- E09's increment 8 (`TWN-Q43`, `TWN-Q44`): the Grail's place in the adventure state, or the
+  presence and the marks in the static map (decision 283); the original's puzzle with its mark,
+  or unmasked (decision 284); the view sent with its map coordinates (call 8); the Grail object
+  kept as an untyped footprint (call 5); the original's hero screen moving the day's maximum at
+  an artifact move (T-39, decision 285).
 
 ## Revision history
 
@@ -1746,3 +1857,13 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   search; the team's knowledge and the player's own finds, the siege of an ally's visitor, the
   freed objects' order; the team's views of its heroes' armies and an ally's town's buildings
   while its visitor stays.
+- 2026-12-06 (E09 T76 `shared/`; E09 decisions 276 to 291; `TWN-Q43` to `TWN-Q45`): points 1,
+  3, 4, 5 and 6 amended for E09 increment 8, travel and the Grail: the Grail's place and the
+  obelisks' numbering in the static map, the presence and the marks in the state, a dug Hole an
+  added object; Town Portal's and the Castle Gate's arrival as the visitor, the dig and its
+  refusals, no artifact move changing the day's maximum (T-39, `TWN-QUIRK-33`); Town Portal the
+  sixth adventure spell (TD-40), a dig's Hole, the kind `Obelisk` (`TWN-QUIRK-32`), the Grail
+  object read into the setup, the diggable test; the arrival's reveal; the Grail's place in no
+  view, the masked puzzle, `ObeliskVisited` and `Dug`; the Consequences and Alternatives.
+  Drafted in E09 T74 (design note `E09-design.md` Part J, §141 to §160), accepted at
+  `TWN-Q45`, with batch TWN-8's verdicts (E09 T75).

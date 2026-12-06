@@ -87,6 +87,7 @@ pub(super) fn rules_with(
                 needs_skill: None,
                 effects: vec![],
                 parts: vec![],
+                grail: false,
             };
             core.artifacts = vec![
                 artifact("t:ring", ArtifactClass::Treasure),

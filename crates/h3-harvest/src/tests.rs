@@ -660,6 +660,8 @@ unused = ["Trace"]
 unused_sources = ["s"]
 no_backpack = ["war_machine_1", "spell_book"]
 no_backpack_sources = ["s"]
+grail = "Relic"
+grail_sources = ["s"]
 
 [[artifacts.war_machines]]
 artifact = "Kit"
@@ -1562,6 +1564,9 @@ fn harvests_artifacts() {
         .artifact(r.artifact_by_key("sod:circle").unwrap())
         .unwrap();
     assert_eq!(circle.locks.len(), 2);
+    // E09 T76: the gap-fill's Grail marked, the one `grail` artifact.
+    assert!(base.contains("name = \"Relic\"\nclass = \"special\"\ngrail = true\n"));
+    assert_eq!(r.grail_artifact(), r.artifact_by_key("base:relic"));
     // E08 T81b: a creature's ability outside battle, in the core file only, its resource `base`'s.
     let outside = "abilities_outside_battle = [{ kind = \"weekly_resource\", resource = \"base:crystal\", amount = 3 }]";
     assert!(ab.core.contains(outside) && !ab.battle.contains(outside));
@@ -1599,6 +1604,16 @@ fn artifact_errors() {
         "no_backpack = [\"war_machine_1\", \"spell_book\"]",
         "no_backpack = [\"tail\"]",
         "no_backpack names unknown slot kind `tail`",
+    );
+    gap_fails(
+        "grail = \"Relic\"",
+        "grail = \"Cup\"",
+        "artifacts.grail: unknown artifact `Cup`",
+    );
+    gap_fails(
+        "grail = \"Relic\"",
+        "grail = \"Trace\"",
+        "artifacts.grail: `Trace` is not harvested",
     );
     let row_of = |i: &mut Inputs, name: &str| {
         i.artifact_tables
