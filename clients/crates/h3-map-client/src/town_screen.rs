@@ -197,7 +197,7 @@ impl<'a> Kit<'a> {
         &mut self,
         screen: &Screen<'_>,
         (shown, quick): (&TownShown, &dyn Fn(usize) -> Option<QuickView>),
-        bar: &[h3_ui::ui::Draw],
+        (bar, window): (&[h3_ui::ui::Draw], &[h3_ui::ui::Draw]),
         last: &mut Option<Pixels>,
     ) -> Result<Pixels, String> {
         if let (Some(shift), Some(old)) = (screen.fading_out(), last.as_ref()) {
@@ -227,8 +227,8 @@ impl<'a> Kit<'a> {
                     .iter()
                     .flat_map(|(dialog, state)| dialog.draws(state, &self.layout.player_palette)),
             )
-            // The window over the screen (E24 M7 T3b: the split and creature dialogs, a notice).
-            .chain(screen.child_draws(&self.layout.player_palette));
+            // The window over the screen (E24 M7 T3b: the split and creature dialogs), the host's.
+            .chain(window.iter().cloned());
         let scene = Scene {
             draws: draws.map(Draw::Dialog).collect(),
             view: None,

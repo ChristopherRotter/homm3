@@ -548,6 +548,7 @@ fn replay(options: &Options) -> Result<String, String> {
     // since E24 M7 T3b (design §7.22) given as play gives them: the opening's, then a switch's
     // town and each move's facts from the engine's view at the input.
     let mut notes = Vec::new();
+    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let given = (&layout, &tables.map, &texts);
     let mut engine = if options.engine {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
@@ -563,32 +564,38 @@ fn replay(options: &Options) -> Result<String, String> {
     };
     // Play's town at `place` of `facts`, what differs from the kept town `n` told and both written
     // whole beside the frames, to compare by hand.
-    let played = |facts: &town_play::Facts, place: Option<usize>, n: usize, notes: &mut Vec<String>| {
-        let ours = place
-            .and_then(|p| facts.towns.get(p))
-            .ok_or("a kept town not in play's list")?
-            .clone();
-        if let Some(k) = kept.get(n) {
-            let names = differing(&ours, k);
-            for (whose, facts) in [("play", &ours), ("kept", k)] {
-                let path = options.out.join(format!("facts-{whose}-{:?}-{n}.txt", k.place));
-                fs::write(&path, format!("{facts:#?}\n"))
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
+    let played =
+        |facts: &town_play::Facts, place: Option<usize>, n: usize, notes: &mut Vec<String>| {
+            let ours = place
+                .and_then(|p| facts.towns.get(p))
+                .ok_or("a kept town not in play's list")?
+                .clone();
+            if let Some(k) = kept.get(n) {
+                let names = differing(&ours, k);
+                for (whose, facts) in [("play", &ours), ("kept", k)] {
+                    let path = options
+                        .out
+                        .join(format!("facts-{whose}-{:?}-{n}.txt", k.place));
+                    fs::write(&path, format!("{facts:#?}\n"))
+                        .map_err(|e| format!("{}: {e}", path.display()))?;
+                }
+                if !names.is_empty() {
+                    notes.push(format!(
+                        "facts {n} (place {:?}): play's {} not the kept",
+                        k.place,
+                        names.join(", ")
+                    ));
+                }
             }
-            if !names.is_empty() {
-                notes.push(format!(
-                    "facts {n} (place {:?}): play's {} not the kept",
-                    k.place,
-                    names.join(", ")
-                ));
-            }
-        }
-        Ok::<_, String>(ours)
-    };
+            Ok::<_, String>(ours)
+        };
     let opening = match &engine {
         Some(engine) => {
             let facts = engine.facts(given, &battle_tables)?;
-            (played(&facts, kept[0].place, 0, &mut notes)?, Some(facts.bar))
+            (
+                played(&facts, kept[0].place, 0, &mut notes)?,
+                Some(facts.bar),
+            )
         }
         None => (kept[0].clone(), None),
     };
@@ -673,86 +680,135 @@ fn replay(options: &Options) -> Result<String, String> {
     let first_place = kept[0].place;
     let first_quick = kept[0].quick.clone();
     let quick = move |place: usize| (Some(place) == first_place).then(|| first_quick.clone());
-    // The windows' memory (the creature dialog's hover: the original's profile).
+    // The windows' memory (the creature dialog's hover: the original's profile), the window over
+    // the screen and the one laid out for the click that asked it (E24 M7 T3b).
     let mut memory = Memory::new(Bugs::Original);
+    let mut over: Option<town_play::Over> = None;
+    let mut pending: Option<Option<h3_map_view::army::Child>> = None;
     for t in 1..=entry.ms {
-        // What each input of the millisecond asks first (E24 M7 T3b, design §7.22), as play's host
-        // answers it: a switch's town and a move's facts the engine's (`--engine`), a refusal's
-        // box the engine's or the recording's, a window laid out from the engine's view.
-        for timed in inputs.iter().filter(|i| i.at == t) {
-            if let Some(engine) = &engine
-                && let Some(place) = screen.switch_place(timed.input)
-            {
+        let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
+        // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
+        if over.is_some() {
+            // The screen keeps the mouse's point of each (its poll's cursor).
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            for timed in &here {
+                let Some(window) = over.as_mut() else {
+                    break;
+                };
+                let took =
+                    match town_play::drive(window, &mut screen, &mut memory, (t, timed.input)) {
+                        town_play::Driven::Shows => continue,
+                        town_play::Driven::Closed => false,
+                        town_play::Driven::Command(command) => {
+                            let engine = engine.as_mut().ok_or("a window without the engine")?;
+                            let refused = engine.apply(command)?;
+                            if options.engine {
+                                if let Some(why) = refused {
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the window's: {why}"
+                                    ));
+                                }
+                                let after = engine.facts(given, &battle_tables)?;
+                                let ours =
+                                    played(&after, Some(engine.place), shown.len(), &mut notes)?;
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                            }
+                            true
+                        }
+                    };
+                over = None;
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
+        } else {
+            // What each input of the millisecond asks first (design §7.22), as play's host
+            // answers it: a switch's town and a move's facts the engine's (`--engine`), a
+            // refusal's box the engine's or the recording's, a window laid out from the engine's
+            // view.
+            for timed in &here {
+                if let Some(engine) = &engine
+                    && let Some(place) = screen.switch_place(timed.input)
+                {
+                    let facts = engine.facts(given, &battle_tables)?;
+                    let ours = played(&facts, Some(place), shown.len(), &mut notes)?;
+                    let music = kit.music(ours.faction).to_owned();
+                    let link = chain.push((ours, music));
+                    shown.push(&link.item.0);
+                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                }
+                let Some(ask) = screen.ask(timed.input) else {
+                    continue;
+                };
+                if engine.is_none() && !matches!(ask, Ask::Hero(_)) {
+                    let place = kept.first().and_then(|k| k.place).unwrap_or(0);
+                    engine = Some(Engine::begin(
+                        options,
+                        &situation_path,
+                        place,
+                        given,
+                        &battle_tables,
+                    )?);
+                }
+                let Some(engine) = engine.as_mut() else {
+                    continue;
+                };
+                let view = engine.view();
                 let facts = engine.facts(given, &battle_tables)?;
-                let ours = played(&facts, Some(place), shown.len(), &mut notes)?;
+                let bars = town_play::Bars::of(&view, &facts, engine.place)
+                    .ok_or("the opened town not in Red's list")?;
+                if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
+                    let sources = h3_map_view::creature::Sources {
+                        manifest: &engine.begun.manifest,
+                        rules: &engine.begun.rules,
+                        tables: &battle_tables,
+                        catalogue: &texts,
+                    };
+                    let child = bars.child(
+                        &ask,
+                        &view,
+                        (&sources, 0, Bugs::Original),
+                        &mut kit,
+                        &mut memory,
+                    )?;
+                    pending = Some(child);
+                    continue;
+                }
+                let Some(command) = bars.command(&ask) else {
+                    continue;
+                };
+                let refused = engine.apply(command)?;
+                if !options.engine {
+                    if let Some(entry) = entry.refused.iter().find(|r| r.at == t) {
+                        screen.refuse(refused_text(entry, &texts)?);
+                    }
+                    continue;
+                }
+                // Play's: the engine's refusal's box, else its facts after the move.
+                if let Some(why) = &refused {
+                    if let Some(text) = town_play::refusal(why, &view, &texts) {
+                        screen.refuse(text);
+                        continue;
+                    }
+                    notes.push(format!("at {t} ms the engine refused {ask:?}: {why}"));
+                }
+                let after = engine.facts(given, &battle_tables)?;
+                let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
                 let music = kit.music(ours.faction).to_owned();
                 let link = chain.push((ours, music));
                 shown.push(&link.item.0);
                 screen.give(town_of(&mut kit, &link.item, &towns)?);
             }
-            let Some(ask) = screen.ask(timed.input) else {
-                continue;
-            };
-            if engine.is_none() && !matches!(ask, Ask::Hero(_)) {
-                let place = kept.first().and_then(|k| k.place).unwrap_or(0);
-                engine = Some(Engine::begin(
-                    options,
-                    &situation_path,
-                    place,
-                    given,
-                    &battle_tables,
-                )?);
-            }
-            let Some(engine) = engine.as_mut() else {
-                continue;
-            };
-            let view = engine.view();
-            let facts = engine.facts(given, &battle_tables)?;
-            let bars = town_play::Bars::of(&view, &facts, engine.place)
-                .ok_or("the opened town not in Red's list")?;
-            if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
-                let sources = h3_map_view::creature::Sources {
-                    manifest: &engine.begun.manifest,
-                    rules: &engine.begun.rules,
-                    tables: &battle_tables,
-                    catalogue: &texts,
-                };
-                let child = bars.child(
-                    &ask,
-                    &view,
-                    (&sources, 0, Bugs::Original),
-                    &mut kit,
-                    &mut memory,
-                )?;
-                screen.give_child(child);
-                continue;
-            }
-            let Some(command) = bars.command(&ask) else {
-                continue;
-            };
-            let refused = engine.apply(command)?;
-            if !options.engine {
-                if let Some(entry) = entry.refused.iter().find(|r| r.at == t) {
-                    screen.refuse(refused_text(entry, &texts)?);
+            screen.play(&inputs, t).map_err(|e| e.to_string())?;
+            // The window the click opened, as its ask laid it out (none: closed at once).
+            if screen.window().is_some() && over.is_none() {
+                match pending.take().flatten() {
+                    Some(child) => over = Some(town_play::Over { child }),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
-                continue;
             }
-            // Play's: the engine's refusal's box, else its facts after the move.
-            if let Some(why) = &refused {
-                if let Some(text) = town_play::refusal(why, &view, &texts) {
-                    screen.refuse(text);
-                    continue;
-                }
-                notes.push(format!("at {t} ms the engine refused {ask:?}: {why}"));
-            }
-            let after = engine.facts(given, &battle_tables)?;
-            let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
-            let music = kit.music(ours.faction).to_owned();
-            let link = chain.push((ours, music));
-            shown.push(&link.item.0);
-            screen.give(town_of(&mut kit, &link.item, &towns)?);
         }
-        screen.play(&inputs, t).map_err(|e| e.to_string())?;
         if screen.closed.is_some() {
             break;
         }
@@ -762,7 +818,10 @@ fn replay(options: &Options) -> Result<String, String> {
         let k = *shown
             .get(screen.taken())
             .ok_or("the screen took more facts than were given")?;
-        let mut pixels = kit.compose(&screen, (k, &quick), &bar_draws, &mut last)?;
+        let window = over
+            .as_ref()
+            .map_or_else(Vec::new, |o| o.draws(&layout.player_palette));
+        let mut pixels = kit.compose(&screen, (k, &quick), (&bar_draws, &window), &mut last)?;
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
             cursor.draw(&mut pixels, cx, cy);
         }

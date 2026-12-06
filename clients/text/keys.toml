@@ -1139,6 +1139,7 @@ original = [{ at = "GENRLTXT:276" }]
 
 [[key]]
 id = "map.town.refused.heroes"
+args = { count = "number" }
 original = [{ at = "GENRLTXT:19", printf = ["count"] }]
 
 [[key]]

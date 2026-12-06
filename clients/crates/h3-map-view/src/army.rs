@@ -448,10 +448,7 @@ pub struct Open {
 
 /// The split dialog `open`'s `answer` as the army dialog takes it: its OK's counts the engine's
 /// command (none when they are as before), its Cancel none; else (`Err`) its answer as it is.
-pub(crate) fn split_result(
-    open: &split::Open,
-    answer: SplitAnswer,
-) -> Result<Option<GameCommand>, Answer> {
+fn split_result(open: &split::Open, answer: SplitAnswer) -> Result<Option<GameCommand>, Answer> {
     match answer {
         SplitAnswer::Nothing => Err(Answer::Nothing),
         SplitAnswer::Changed => Err(Answer::Changed),

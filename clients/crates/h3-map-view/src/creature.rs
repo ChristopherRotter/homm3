@@ -52,7 +52,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
-use h3_content::{CreatureFlag, CreatureInfo};
+use h3_content::{CreatureFlag, CreatureInfo, FactionId};
 use h3_game::GameRuleset;
 use h3_game::facts::{ANGELIC_ALLIANCE, alliance_factions, base_morale, stack_luck, stack_morale};
 use h3_kernel::Handle;
@@ -415,9 +415,18 @@ pub fn of(
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
             (*now, &facts.morale_luck[..], alliance_worn(view))
         }
-        // A town's garrison without a hero (E24 M7 T3b): no hero passed, as the group's.
-        Whose::Group | Whose::Garrison(_) => {
-            (group_facts(sources, army, stack)?, &[][..], false)
+        Whose::Group => (group_facts(sources, army, stack, (&[], 0))?, &[][..], false),
+        // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
+        // Alliance (0x4C6DF5): the town's morale and the Alliance's factions joined.
+        Whose::Garrison(town) => {
+            let worn = alliance_worn(view);
+            let join: Vec<FactionId> = alliance_factions(sources.rules)
+                .into_iter()
+                .filter(|_| worn)
+                .collect();
+            let morale = town_morale(sources.rules, view, town);
+            let facts = group_facts(sources, army, stack, (&join, morale))?;
+            (facts, &[][..], worn)
         }
     };
     let handle = Handle::from_raw(stack.creature);
@@ -559,10 +568,15 @@ pub fn open_type(
 /// `stack_morale` of the group's base (`base_morale`, no faction joined), its luck `stack_luck` of
 /// none: the engine's derivations (`h3_game::facts`, GAM-HER-005), not a copy. None when the rules
 /// lack its creature.
+///
+/// Since E24 M7 T3b a town's own garrison too: `join` the factions its owner's Angelic Alliance
+/// joins, `town` the town's morale (`stack_base_morale` 0x44AE60 with the town: its standing
+/// buildings', [`town_morale`]) added to the base.
 fn group_facts(
     sources: &Sources<'_>,
     group: &[ArmyStack],
     stack: &ArmyStack,
+    (join, town): (&[FactionId], i32),
 ) -> Option<StackFacts> {
     let rules = sources.rules;
     let handle = Handle::from_raw(stack.creature);
@@ -570,8 +584,8 @@ fn group_facts(
     let base = base_morale(
         rules,
         group.iter().map(|s| Handle::from_raw(s.creature)),
-        &[],
-    );
+        join,
+    ) + town;
     let morale = stack_morale(rules, handle, base, false);
     Some(StackFacts {
         slot: stack.slot,
@@ -584,6 +598,27 @@ fn group_facts(
         morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
         luck: i8::try_from(stack_luck(rules, handle, 0)).unwrap_or_default(),
     })
+}
+
+/// The morale town `town` of `view` gives its own garrison's stacks (E24 M7 T3b, design-m7
+/// §7.22: `stack_base_morale` 0x44AE60 with the town, the Tavern's +1 standing and the Castle's
+/// Brotherhood of the Sword's +2, read): the engine's defender's morale of its buildings
+/// (`h3_towns::siege`, TWN-SIE-003), not a copy; 0 for a town whose buildings the view does not
+/// show.
+fn town_morale(rules: &GameRuleset, view: &GameObservation, town: u16) -> i32 {
+    view.towns
+        .iter()
+        .find(|t| t.town == town)
+        .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))
+        .map_or(0, |(faction, b)| {
+            let set = crate::town::played::set_of;
+            let town = h3_towns::Town::new(
+                FactionId::from_raw(faction),
+                set(b.built.0),
+                set(b.forbidden.0),
+            );
+            h3_towns::siege(&town, rules.towns()).morale()
+        })
 }
 
 /// The dismissal's question (GENRLTXT 13; `creature_dialog_proc` 0x5F4850) laid out as a yes/no

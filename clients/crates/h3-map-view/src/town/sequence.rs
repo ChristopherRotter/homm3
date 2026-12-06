@@ -18,7 +18,7 @@
 //! stacks' and the heroes' (a portrait's selection and its hover, `town_hero_hover`), each asked of
 //! the host first ([`Screen::ask`]: the engine's command, a window to lay out) and its facts after
 //! it taken as a switch's, a refusal's box ([`Screen::refuse`]), and M6's split and creature
-//! dialogs over the screen ([`Screen::give_child`]).
+//! dialogs over the screen, the host's ([`Window`]).
 //! *Provisional* (M7's review list): the inputs' and the lines' shapes.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -36,13 +36,11 @@ use super::growth::{self, Growth};
 use super::hover::{self, ClickMap, Facts, Under};
 use super::panel::{CELLS, LIST_SLOTS, id};
 use super::{Buildings, STEP_MS, View};
-use crate::army::Child;
 use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
-use h3_ui::stats::Memory;
 
 mod bars;
 
-pub use bars::{Ask, Heroes};
+pub use bars::{Ask, Heroes, Window};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
 pub const LOAD: u32 = 150;
@@ -325,13 +323,8 @@ pub struct Screen<'a> {
     pub portrait: Option<Bar>,
     /// The boxes the next heroes' moves are refused with, given by the host ([`Self::refuse`]).
     refusals: VecDeque<String>,
-    /// The window over the screen (a split or creature dialog, a notice: E24 M7 T3b), none.
-    child: Option<Child>,
-    /// The window the host laid out for the next click that opens one ([`Self::give_child`]):
-    /// none not given, `Some(None)` given and not laid out.
-    child_next: Option<Option<Child>>,
-    /// The creature dialogs' hover's memory (`h3_ui::stats::Memory`, their profile).
-    memory: Memory,
+    /// The window over the screen (a split or creature dialog: E24 M7 T3b), the host's.
+    window: Option<Window>,
     /// The point of the click whose end waits (a window's close, a refusal's box): the hover
     /// runs again there after it (`town_screen_proc` 0x5D420F, the click's message).
     ending: Option<[i32; 2]>,
@@ -363,7 +356,6 @@ impl<'a> Screen<'a> {
         let top = opening.town.facts.top;
         let place = opening.town.place;
         let at = drawn_at(opening.bugs, pointer);
-        let memory = Memory::new(opening.bugs);
         let after = core::mem::take(&mut opening.after).into();
         let hints = Hints::town(opening.texts);
         let mut screen = Self {
@@ -385,9 +377,7 @@ impl<'a> Screen<'a> {
             selected: None,
             portrait: None,
             refusals: VecDeque::new(),
-            child: None,
-            child_next: None,
-            memory,
+            window: None,
             ending: None,
             split: false,
             mode: Mode::None,
@@ -502,7 +492,10 @@ impl<'a> Screen<'a> {
                 .filter(|s| s.0 == bar)
                 .map(|s| Place::Slot(u16::from(s.1)))
                 .or_else(|| (self.portrait == Some(bar)).then_some(Place::Portrait));
-            let selection = match creature.filter(|_| self.split) {
+            // The split dialog over the screen leaves the split mode's frames drawn (E24 M7 T3b:
+            // the mode off in memory at its opening, the bars drawn again at the click's end).
+            let split = self.split || self.window == Some(Window::Split);
+            let selection = match creature.filter(|_| split) {
                 Some(creature) => Selection::Split { creature, place },
                 None => Selection::Place(place),
             };
@@ -543,7 +536,7 @@ impl<'a> Screen<'a> {
                 if self.popup.is_none()
                     && self.pressed.is_none()
                     && self.switch.is_none()
-                    && self.child.is_none()
+                    && self.window.is_none()
                 {
                     self.step_due(t);
                 }
@@ -556,9 +549,12 @@ impl<'a> Screen<'a> {
                 }
             }
             // A box, a button held or a window over the screen runs its own loop: the town's
-            // procedure waits (design §7.17, §7.22).
-            if self.popup.is_none() && self.pressed.is_none() && self.child.is_none() {
+            // procedure waits (design §7.17, §7.22); the creature dialog's idle tick moves the
+            // frames' deadline on.
+            if self.popup.is_none() && self.pressed.is_none() && self.window.is_none() {
                 self.clock(t);
+            } else if self.window == Some(Window::Creature) {
+                self.window_tick(t);
             }
             if let Some(why) = refused {
                 return Err(why);
@@ -745,9 +741,19 @@ impl<'a> Screen<'a> {
         if self.switch.is_some() {
             return Err(unmodelled("an input during a switch"));
         }
-        // A window over the screen takes every input (E24 M7 T3b).
-        if self.child.is_some() {
-            return self.child_input(t, input);
+        // A window over the screen takes every input, its host's, but the mouse's point (E24 M7
+        // T3b).
+        if self.window.is_some() {
+            if let Input::Pointer(point)
+            | Input::Click(point)
+            | Input::Press(point)
+            | Input::Release(point)
+            | Input::RightPress(point)
+            | Input::RightRelease(point) = input
+            {
+                self.pointer = point;
+            }
+            return Ok(());
         }
         match input {
             Input::Pointer(point) => {
@@ -771,7 +777,7 @@ impl<'a> Screen<'a> {
                         self.bar_click(t, item, point)?;
                     }
                     Under::Item(item) if bars::portrait_of(item).is_some() => {
-                        self.portrait_click(t, point)?;
+                        self.portrait_click(t, item, point)?;
                     }
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
                         self.slot_pressed(t, point)?;

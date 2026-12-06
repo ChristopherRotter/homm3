@@ -16,11 +16,17 @@
 //!   (`town_screen_proc` 0x5D420F, the click's message): a box's at its close.
 //! - **The windows** (the creature dialog of mode 1 at (119, 20) with its Dismiss for a bar
 //!   without a hero or an army of more than one stack, 0x5D4D28; the split dialog of mode 5 at
-//!   (177, 20), the split mode off at its opening): laid out by the host ([`Screen::give_child`]:
-//!   M6's `crate::creature`, `crate::split`), every input theirs until they close, the town's
-//!   procedure held (no frame step); a command they answer (the split's OK, the dismissal's yes)
-//!   asked of the host as a move's; their close the click's end. The creature dialog leaves the
-//!   mouse's cursor at `crdeflt.def`'s frame 1 (recorded: `castle-dismiss`).
+//!   (177, 20), the split mode off at its opening): the host's to lay out, draw and drive (M6's
+//!   `crate::creature`, `crate::split`; [`Window`]), the screen marking it shown with the town's
+//!   procedure held (no frame step) and the mouse's point kept; the command it answers (the
+//!   split's OK, the dismissal's yes) asked of the host as a move's, its facts after given; its
+//!   close ([`Screen::window_closed`]) the click's end, its question's box ([`Screen::window_asks`])
+//!   the box's cursor, the creature dialog's idle tick (`h3_ui::stats::STEP_MS`, 0x5F4FFE: the
+//!   frames' deadline `frame_deadline` 0x698998, shared, set 100 ms on at its opening and moved on
+//!   by its ticks: recorded, `castle-dismiss`'s `600 due 700`; its creature's steps not drawn,
+//!   *provisional*), the cursor the creature dialog sets ([`Screen::window_cursor`]:
+//!   `crdeflt.def`'s frame 1 over an item, 0 elsewhere, `h3_ui::stats::Modal::cursor`) kept after
+//!   it (recorded: `castle-dismiss`).
 //! - **The hero screen** (mode 4): not built (M6 T3): asked of the host, which shows its notice
 //!   in play; refused as [`Unmodelled`] in a sequence.
 //!
@@ -28,18 +34,10 @@
 
 use alloc::format;
 use alloc::string::String;
-use alloc::vec::Vec;
 
 use h3_protocol::wire::game::GameCommand;
-use h3_ui::edit::{ESCAPE, RETURN, Scan};
-use h3_ui::message::{self, Outcome};
-use h3_ui::split::Answer as SplitAnswer;
-use h3_ui::stats::Memory;
-use h3_ui::ui::Draw;
 
-use super::{ADVENTURE, ARROW, Cursor, DEFAULT, Input, Key, Popup, Screen, Unmodelled, drawn_at};
-use crate::army::{self, Child};
-use crate::creature;
+use super::{Cursor, DEFAULT, Input, Key, Popup, Screen, Unmodelled, drawn_at};
 use crate::garrison::{Bar, Mode};
 use crate::town::hover::Under;
 
@@ -59,7 +57,7 @@ pub enum Heroes {
 
 /// What an input asks of the host before the screen plays it (E24 M7 T3b): the engine's command
 /// whose facts after it the host gives ([`Screen::give`]; a heroes' refusal [`Screen::refuse`]),
-/// a window the host lays out ([`Screen::give_child`]), the hero screen.
+/// a window the host lays out and drives ([`Window`]), the hero screen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ask {
     /// A stack moved onto a slot (modes 2 and 3: merged, moved or swapped; the engine's `Move`).
@@ -91,17 +89,13 @@ pub enum Ask {
     Command(GameCommand),
 }
 
-/// What an input did to the window over the screen.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Done {
-    /// Nothing shown changed.
-    Nothing,
-    /// It changed.
-    Changed,
-    /// It closed with no command (the OK, Cancel, the question's no then the OK).
-    Closed,
-    /// It closed with the engine's command.
-    Command(GameCommand),
+/// A window over the screen, the host's (E24 M7 T3b): M6's dialogs a click opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Window {
+    /// The creature dialog (mode 1).
+    Creature,
+    /// The split dialog (mode 5).
+    Split,
 }
 
 /// The bar whose portrait (or the upper's crest) is item `id`, if one is (`town_screen_hover`'s
@@ -118,147 +112,13 @@ pub(super) fn portrait_of(id: u16) -> Option<Bar> {
     }
 }
 
-/// `input` given to the window `child` (its hover remembering in `memory`): the mouse's moves
-/// its hover, a click its press then its release, Enter and Escape its keys.
-fn child_step(child: &mut Child, memory: &mut Memory, input: Input) -> Done {
-    let key = |k: Key| match k {
-        Key::Return => Some((Scan::plain(RETURN), message::Key::Ok, "Return")),
-        Key::Escape => Some((Scan::plain(ESCAPE), message::Key::Cancel, "Escape")),
-        _ => None,
-    };
-    let creature = |answer: creature::Answer| match answer {
-        creature::Answer::Nothing => Done::Nothing,
-        creature::Answer::Changed => Done::Changed,
-        // The Upgrade's close is T6's (the notice of a window not built: none here).
-        creature::Answer::Closed(_) => Done::Closed,
-        creature::Answer::Dismissed(command) => Done::Command(command),
-    };
-    let split = |open: &crate::split::Open, answer: SplitAnswer| match army::split_result(open, answer)
-    {
-        Ok(Some(command)) => Done::Command(command),
-        Ok(None) => Done::Closed,
-        Err(army::Answer::Nothing) => Done::Nothing,
-        Err(_) => Done::Changed,
-    };
-    let outcome = |o: Outcome| match o {
-        Outcome::Nothing => Done::Nothing,
-        Outcome::Changed => Done::Changed,
-        Outcome::Closed(_) => Done::Closed,
-    };
-    let either = |a: Done, b: Done| match a {
-        Done::Nothing => b,
-        Done::Changed if b == Done::Nothing => Done::Changed,
-        Done::Changed => b,
-        done => done,
-    };
-    match (child, input) {
-        (Child::Creature(open), Input::Pointer(point)) => {
-            let button = open.moved(point) != creature::Answer::Nothing;
-            if open.hover(memory, point) || button {
-                Done::Changed
-            } else {
-                Done::Nothing
-            }
-        }
-        (Child::Creature(open), Input::Click(point)) => {
-            let pressed = creature(open.press(point));
-            match pressed {
-                Done::Closed | Done::Command(_) => pressed,
-                _ => either(pressed, creature(open.release())),
-            }
-        }
-        (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
-        (Child::Creature(open), Input::Release(_)) => creature(open.release()),
-        (Child::Creature(open), Input::KeyDown(k)) => match key(k) {
-            Some((_, k, by)) => creature(open.key(k, by)),
-            None => Done::Nothing,
-        },
-        (Child::Creature(open), Input::KeyUp(k)) => match key(k) {
-            Some((.., by)) => creature(open.key_up(by)),
-            None => Done::Nothing,
-        },
-        (Child::Split(open), Input::Pointer(point)) => {
-            let button = open.dialog.moved(point) != SplitAnswer::Nothing;
-            if open.dialog.hover(point) || button {
-                Done::Changed
-            } else {
-                Done::Nothing
-            }
-        }
-        (Child::Split(open), Input::Click(point)) => {
-            let answer = open.dialog.press(point);
-            let pressed = split(open, answer);
-            match pressed {
-                Done::Closed | Done::Command(_) => pressed,
-                _ => {
-                    let answer = open.dialog.release();
-                    either(pressed, split(open, answer))
-                }
-            }
-        }
-        (Child::Split(open), Input::Press(point)) => {
-            let answer = open.dialog.press(point);
-            split(open, answer)
-        }
-        (Child::Split(open), Input::Release(_)) => {
-            let answer = open.dialog.release();
-            split(open, answer)
-        }
-        (Child::Split(open), Input::KeyDown(k)) => match key(k) {
-            Some((scan, _, by)) => {
-                let answer = open.dialog.key(scan, by);
-                split(open, answer)
-            }
-            None => Done::Nothing,
-        },
-        (Child::Split(open), Input::KeyUp(k)) => match key(k) {
-            Some((.., by)) => {
-                let answer = open.dialog.key_up(by);
-                split(open, answer)
-            }
-            None => Done::Nothing,
-        },
-        (Child::Notice(open), Input::Pointer(point)) => outcome(open.moved(point)),
-        (Child::Notice(open), Input::Click(point)) => {
-            let pressed = outcome(open.press(point));
-            match pressed {
-                Done::Closed => pressed,
-                _ => either(pressed, outcome(open.release())),
-            }
-        }
-        (Child::Notice(open), Input::Press(point)) => outcome(open.press(point)),
-        (Child::Notice(open), Input::Release(_)) => outcome(open.release()),
-        (Child::Notice(open), Input::KeyDown(k)) => match key(k) {
-            Some((_, k, by)) => outcome(open.key(k, by)),
-            None => Done::Nothing,
-        },
-        (Child::Notice(open), Input::KeyUp(k)) => match key(k) {
-            Some((.., by)) => outcome(open.key_up(by)),
-            None => Done::Nothing,
-        },
-        (Child::Held(_), _) | (_, Input::RightPress(_) | Input::RightRelease(_)) => Done::Nothing,
-    }
-}
-
-/// Whether `child` asks its question (the creature dialog's Dismiss's: a message box).
-fn asks(child: Option<&Child>) -> bool {
-    matches!(child, Some(Child::Creature(open)) if open.asked.is_some())
-}
-
 impl Screen<'_> {
     /// What playing `input` now asks of the host first (the module's documentation): a window's
     /// command it would answer; a click's move, window or hero screen in the mode its hover at
     /// the click's point sets; Space's swap with both heroes; none for anything else.
     #[must_use]
     pub fn ask(&self, input: Input) -> Option<Ask> {
-        if let Some(child) = &self.child {
-            let (mut child, mut memory) = (child.clone(), self.memory);
-            return match child_step(&mut child, &mut memory, input) {
-                Done::Command(command) => Some(Ask::Command(command)),
-                _ => None,
-            };
-        }
-        if self.popup.is_some() || self.switch.is_some() {
+        if self.window.is_some() || self.popup.is_some() || self.switch.is_some() {
             return None;
         }
         match input {
@@ -331,44 +191,67 @@ impl Screen<'_> {
         self.refusals.push_back(text);
     }
 
-    /// The window the host laid out for the next click that opens one ([`Ask::View`],
-    /// [`Ask::Split`]); none when it could not lay it out (the click then ends at once).
-    pub fn give_child(&mut self, child: Option<Child>) {
-        self.child_next = Some(child);
-    }
-
     /// The window over the screen, if one shows.
     #[must_use]
-    pub const fn child(&self) -> Option<&Child> {
-        self.child.as_ref()
+    pub const fn window(&self) -> Option<Window> {
+        self.window
     }
 
-    /// The draws of the window over the screen in the colours of `players` (`PLAYERS.PAL`): the
-    /// creature dialog and its question, the split dialog, a notice.
-    #[must_use]
-    pub fn child_draws(&self, players: &str) -> Vec<Draw> {
-        let boxed = |m: &message::MessageBox| m.dialog.draws(&m.shown, players);
-        match &self.child {
-            Some(Child::Creature(open) | Child::Held(open)) => {
-                let mut draws = boxed(&open.modal.open.message);
-                if let Some(asked) = &open.asked {
-                    draws.extend(boxed(&asked.message));
-                }
-                draws
-            }
-            Some(Child::Split(open)) => open.dialog.draws(players),
-            Some(Child::Notice(open)) => boxed(&open.message),
-            None => Vec::new(),
+    /// The window's question at `t` shown (`on`: the creature dialog's Dismiss's, a message box:
+    /// the box's cursor, `message_box`'s) or gone (the window the topmost again, the cursor before
+    /// the box restored: the host's [`Self::window_cursor`]).
+    pub fn window_asks(&mut self, t: u32, on: bool) {
+        if on {
+            self.line("top", String::from("message"));
+            self.box_cursor(t, 0);
+        } else {
+            self.line("top", String::from("creature"));
+            self.changed(t);
         }
     }
 
-    /// A notice over the screen (play's: the hero screen's, M6 T3's), its OK closing it as a
-    /// window's.
-    pub fn notice(&mut self, open: message::Open) {
-        let t = self.now;
-        self.child = Some(Child::Notice(open));
-        self.line("top", String::from("message"));
-        self.box_cursor(t, 0);
+    /// The default cursor's frame the window set at `t` (the creature dialog's, `mouse_set_cursor`
+    /// with the type 0: kept after it closes).
+    pub fn window_cursor(&mut self, t: u32, frame: u32) {
+        if (self.cursor.kind, self.cursor.frame) != (DEFAULT, frame) {
+            self.box_cursor(t, frame);
+        }
+    }
+
+    /// The window changed at `t` (its draw the host's): the screen drawn again.
+    pub fn window_changed(&mut self, t: u32) {
+        self.changed(t);
+    }
+
+    /// The window closed at `t` (the screen's millisecond now), its command taken (`took`: its
+    /// facts after given, [`Screen::give`]) or not: the town the topmost again (the cursor as the
+    /// window left it), the click's end, the hover again (`town_screen_proc` 0x5D420F with its
+    /// message: after the creature dialog at the click's point, after the split dialog at no item,
+    /// the status bar emptied: recorded, `castle-dismiss`, `castle-split-bars`; the message the
+    /// split dialog's last, *provisional*, not read), then the frame steps due (the town's
+    /// procedure runs again at once).
+    ///
+    /// # Errors
+    /// Its command taken without the facts after it.
+    pub fn window_closed(&mut self, t: u32, took: bool) -> Result<(), Unmodelled> {
+        let Some(window) = self.window else {
+            return Ok(());
+        };
+        if took {
+            self.take_after(t, "a window's command")?;
+        }
+        self.window = None;
+        self.line("top", String::from("town"));
+        self.end_click(t);
+        match (window, self.ending.take()) {
+            (Window::Creature, Some(point)) => self.hover(t, point),
+            _ => {
+                self.mode = Mode::None;
+                self.hover_none(t);
+            }
+        }
+        self.step_due(t);
+        Ok(())
     }
 
     /// The hover over the portrait of `bar` (`town_screen_hover`'s cases 0x5C797E, 0x5C7A65): with
@@ -388,12 +271,19 @@ impl Screen<'_> {
             Bar::Upper => facts.garrison.hero,
             Bar::Lower => facts.visitor.hero,
         };
-        (None, if hero.is_some() { Mode::Select } else { Mode::None })
+        (
+            None,
+            if hero.is_some() {
+                Mode::Select
+            } else {
+                Mode::None
+            },
+        )
     }
 
     /// A left click on a bar slot in the hover's mode: the select (the stack selected, a portrait
     /// unselected, its frame shown, Split enabled), then the hover again at `point`; a move
-    /// ([`Self::moved`]); a window ([`Self::open_child`]); a refusal or nothing does nothing.
+    /// ([`Self::moved`]); a window ([`Self::open_window`]); a refusal or nothing does nothing.
     pub(super) fn bar_click(
         &mut self,
         t: u32,
@@ -409,7 +299,10 @@ impl Screen<'_> {
                 Ok(())
             }
             Mode::Merge | Mode::Move => self.moved(t, point, false),
-            Mode::View | Mode::Split => self.open_child(t, point),
+            Mode::View | Mode::Split => {
+                self.open_window(t, point);
+                Ok(())
+            }
             _ => Ok(()),
         }
     }
@@ -417,14 +310,15 @@ impl Screen<'_> {
     /// A left click on a portrait in the hover's mode: its select (the portrait selected, a stack
     /// unselected, Split disabled), then the hover again; the heroes' moves ([`Self::moved`]);
     /// the hero screen not modelled; nothing else.
-    pub(super) fn portrait_click(&mut self, t: u32, point: [i32; 2]) -> Result<(), Unmodelled> {
-        let Under::Item(item) = self.under(point) else {
-            return Ok(());
-        };
-        let bar = portrait_of(item);
+    pub(super) fn portrait_click(
+        &mut self,
+        t: u32,
+        item: u16,
+        point: [i32; 2],
+    ) -> Result<(), Unmodelled> {
         match self.mode {
             Mode::Select => {
-                self.portrait = bar;
+                self.portrait = portrait_of(item);
                 self.selected = None;
                 self.changed(t);
                 self.hover(t, point);
@@ -481,88 +375,40 @@ impl Screen<'_> {
         self.changed(t);
     }
 
-    /// The window a click at `point` in mode 1 or 5 opens at `t`, as the host laid it out
-    /// ([`Self::give_child`]): shown, the town's procedure held; the split dialog with the split
-    /// mode off. None laid out: the click's end at once.
-    fn open_child(&mut self, t: u32, point: [i32; 2]) -> Result<(), Unmodelled> {
-        let given = self.child_next.take().ok_or_else(|| Unmodelled {
-            at: t,
-            what: String::from("a bar's window not laid out by the host"),
-        })?;
-        let Some(child) = given else {
-            self.end_click(t);
-            self.hover(t, point);
-            return Ok(());
+    /// The window a click at `point` in mode 1 or 5 opens at `t` (the host's to lay out: it asked
+    /// it first, [`Ask::View`], [`Ask::Split`]): shown, the town's procedure held; the split
+    /// dialog with the split mode off.
+    fn open_window(&mut self, t: u32, point: [i32; 2]) {
+        let window = if self.mode == Mode::Split {
+            // The split mode is on (the town's only way to mode 5: Shift is the army dialog's).
+            self.split = false;
+            self.line("split", String::from("0"));
+            Window::Split
+        } else {
+            Window::Creature
         };
-        let kind = match &child {
-            Child::Split(_) => {
-                if self.split {
-                    self.split = false;
-                    self.line("split", String::from("0"));
-                }
-                "split"
-            }
-            Child::Creature(_) | Child::Held(_) => "creature",
-            Child::Notice(_) => "message",
-        };
-        self.child = Some(child);
+        self.window = Some(window);
         self.ending = Some(point);
+        // The creature dialog's idle tick takes the frames' deadline (its period on from now).
+        if window == Window::Creature {
+            self.deadline = t + h3_ui::stats::STEP_MS;
+            self.line("due", format!("{}", self.deadline));
+        }
+        let kind = match window {
+            Window::Creature => "creature",
+            Window::Split => "split",
+        };
         self.line("top", String::from(kind));
         self.changed(t);
-        Ok(())
     }
 
-    /// `input` at `t` given to the window over the screen: its question's box shown or gone (the
-    /// box's cursor, `message_box`'s), its command's facts taken; at its close the town the
-    /// topmost again, the click's end and the hover at the click's point; the creature dialog's
-    /// close leaves the mouse's cursor at `crdeflt.def`'s frame 1 (recorded, not read).
-    pub(super) fn child_input(&mut self, t: u32, input: Input) -> Result<(), Unmodelled> {
-        if let Input::Pointer(point) | Input::Click(point) | Input::Press(point) = input {
-            self.pointer = point;
+    /// The creature dialog's idle ticks due by `t` (its procedure's, 0x5F4FFE): the frames'
+    /// deadline moved on by its period, or by the lateness when that is more (as the town's).
+    pub(super) fn window_tick(&mut self, t: u32) {
+        while t >= self.deadline {
+            self.deadline += (t - self.deadline).max(h3_ui::stats::STEP_MS);
+            self.line("due", format!("{}", self.deadline));
         }
-        let asked = asks(self.child.as_ref());
-        let Some(child) = self.child.as_mut() else {
-            return Ok(());
-        };
-        let creature = matches!(child, Child::Creature(_));
-        let notice = matches!(child, Child::Notice(_));
-        let done = child_step(child, &mut self.memory, input);
-        match done {
-            Done::Nothing => return Ok(()),
-            Done::Changed => {
-                let now = asks(self.child.as_ref());
-                if now && !asked {
-                    self.line("top", String::from("message"));
-                    self.box_cursor(t, 0);
-                } else if asked && !now {
-                    self.line("top", String::from("creature"));
-                }
-                self.changed(t);
-                return Ok(());
-            }
-            Done::Command(_) => self.take_after(t, "a window's command")?,
-            Done::Closed => {}
-        }
-        self.child = None;
-        self.line("top", String::from("town"));
-        if creature {
-            self.box_cursor(t, 1);
-        }
-        if notice {
-            // Play's notice (the hero screen's): the town's cursor back, no click's end.
-            self.cursor = Cursor {
-                kind: ADVENTURE,
-                frame: ARROW,
-                at: drawn_at(self.opening.bugs, self.pointer),
-            };
-            self.cursor_line(t);
-            return Ok(());
-        }
-        self.end_click(t);
-        if let Some(point) = self.ending.take() {
-            self.hover(t, point);
-        }
-        Ok(())
     }
 
     /// The mouse's cursor at `t` the default type's (`crdeflt.def`) frame `frame`.
@@ -575,3 +421,6 @@ impl Screen<'_> {
         self.cursor_line(t);
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -204,7 +204,7 @@ fn army(stacks: &[ArmyStack], creatures: &Creatures) -> Vec<[i32; 2]> {
 }
 
 /// The set of `bits` (bit `i` the building `i`).
-fn set_of(bits: u64) -> BuildingSet {
+pub(crate) fn set_of(bits: u64) -> BuildingSet {
     (0..64)
         .filter(|i| bits >> i & 1 == 1)
         .filter_map(BuildingId::from_index)
