@@ -1042,7 +1042,7 @@ fn other_event(
     pending: &mut OtherEnd,
 ) {
     match event {
-        AdventureEvent::HeroStepped { hero, from, to } => {
+        AdventureEvent::HeroStepped { hero, from, to, .. } => {
             // stub: MCL-Q53 (c) (a hero the start does not show; its look told since v104)
             if !seen.known.contains(hero) {
                 return;

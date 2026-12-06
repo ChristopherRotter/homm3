@@ -191,6 +191,13 @@ pub enum DecisionView {
     /// A Hill Fort (GAM-DEC-013, ADV-HFT-001, -002; E08 T134b1, increment 14's design note §15),
     /// answered `HillFort`: a row's upgrade, all of them, or leaving it.
     HillFort(HillFortView),
+    /// A walk in progress (GAM-DEC-014; F5, ADR-0017 point 13), answered `Stop`: the host steps
+    /// it on meanwhile. The hero alone: the client keeps the path it sent, and the plan's end
+    /// (an event's stop, the compromise's cut) shows only as its steps come.
+    Walk {
+        /// The walking hero.
+        hero: HeroId,
+    },
 }
 
 /// A Hill Fort's decision as its owner sees it (ADV-HFT-002, GAM-DEC-013; E08 T134b1, increment
@@ -571,6 +578,10 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
                 Some(DecisionView::HillFort(
                     state.hill_fort_view(rules, player, visit),
                 ))
+            })
+            .or_else(|| {
+                let walk = state.walk(player)?;
+                Some(DecisionView::Walk { hero: walk.hero() })
             }),
         heroes: hero_infos(
             (state, rules),
@@ -830,6 +841,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::MarketOpened { player: owner, .. }
         | GameEvent::AltarOpened { player: owner, .. }
         | GameEvent::HillFortOpened { player: owner, .. }
+        | GameEvent::WalkOpened { player: owner, .. }
         | GameEvent::DecisionClosed { player: owner }
         | GameEvent::GroupLost { player: owner, .. }
         // rule: GAM-END-002

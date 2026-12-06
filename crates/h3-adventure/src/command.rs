@@ -42,6 +42,18 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, without the one it stands on.
         path: Vec<Pos>,
     },
+    /// `MoveHero` streamed (F5, ADV-MOV-013, GAM-DEC-014; MCL-Q87 (b), the ADR-0017 amendment):
+    /// the same checks, errors and plan as [`Self::MoveHero`]'s, the plan's first step taken at
+    /// once and the rest held as a walk in progress ([`AdventureOutcome::walk`]), which the game
+    /// holds as a decision of the hero's owner: the host takes each next step
+    /// ([`AdventureState::walk_step`]) and the owner may stop it ([`AdventureState::walk_on`]). A
+    /// walk whose plan ends at its first step is the whole move, nothing held.
+    Walk {
+        /// The hero.
+        hero: HeroId,
+        /// The tiles it steps onto, in order, without the one it stands on.
+        path: Vec<Pos>,
+    },
     /// Builds a boat at one of the player's or an ally's Shipyards without a visit (ADV-SHY-003,
     /// E08 T84b2; increment 9's design note §8; survey `E08-economy.md` §5.3: the original's
     /// click on an own Shipyard): an empty boat of the Shipyard's type on its boat tile, for the
@@ -282,6 +294,10 @@ pub struct Moments {
 /// (E08 T14b; a border guard's has none, T15a).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AdventureOutcome {
+    /// A walk in progress (F5, GAM-DEC-014; [`AdventureCommand::Walk`]): its first step taken,
+    /// the rest planned, which the game holds as a decision of the hero's owner. With it the
+    /// outcome holds nothing else.
+    pub walk: Option<Arc<crate::WalkPlan>>,
     /// Each resource gained with its amount, in the order the rule gives them (a campfire's
     /// resource, then its gold).
     pub gains: Vec<(ResourceId, u32)>,
@@ -1448,6 +1464,12 @@ pub enum AdventureEventKind {
         seen_from: Viewers,
         /// The players that see the hero on the tile it entered (likewise).
         seen_to: Viewers,
+        /// The hero's movement points left after the step (F5, MCL-Q39 (a)), told to its owner
+        /// alone: `None` in another viewer's projection.
+        points: Option<u32>,
+        /// The hero's owner, the one player told `points` (the viewer alone, or none, in a
+        /// projection).
+        owner: Viewers,
     },
     /// A hero came into the sight of players that did not see it (ADV-FOG-004, ADV-FOG-006; E24
     /// M5 T11b, SRV-Q26 (c)): what every viewer sees of it, as the observation shows it. Told just
@@ -2141,6 +2163,11 @@ fn missing<'a, T: PartialEq>(from: &'a [T], other: &'a [T]) -> impl Iterator<Ite
 
 /// Receiver of the adventure context's events.
 pub trait Sink {
+    /// Whether the sink keeps the events (F5): a sink that drops them (the game's `NoopSink`
+    /// through its adapter) spares a move the record of each step's points, which only
+    /// [`AdventureEventKind::HeroStepped`] tells.
+    const RECORDS: bool = true;
+
     /// Receives one event.
     fn emit(&mut self, event: AdventureEvent);
 }

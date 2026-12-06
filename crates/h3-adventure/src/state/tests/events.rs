@@ -17,7 +17,8 @@ use super::*;
 use crate::command::{AdventureCommand, AdventureCommandError, Defender, Moments};
 use crate::setup::{EventSetup, Guards, Holds, MonsterSetup, RewardRecord, Seat};
 use crate::testing::{
-    FLYING, MONSTER, PEASANT, PIKEMAN, hero_at, hero_details, started, stream, world,
+    FLYING, MONSTER, PEASANT, PIKEMAN, hero_at, hero_details, started, stream, walks_as_it_moved,
+    world,
 };
 
 /// Red's colour bit.
@@ -86,6 +87,7 @@ fn walk(
         hero: HERO,
         path: path.to_vec(),
     };
+    let before = state.clone();
     let outcome = state
         .apply(
             &rules.0,
@@ -96,6 +98,9 @@ fn walk(
             &mut events,
         )
         .unwrap();
+    let moved = (&*state, &outcome, &events[..]);
+    let walked = (&rules.0, &rules.1, heroes);
+    walks_as_it_moved(&before, walked, (RED, HERO, Weekday::FIRST), path, moved);
     (outcome, events)
 }
 

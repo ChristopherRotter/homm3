@@ -2161,6 +2161,7 @@ fn a_record_s_walks_short_of_their_paths() {
             hero: red,
             from: Some(from),
             to: Some(to),
+            points: None,
         },
     };
     let points = |movement| GameEvent::Adventure {
@@ -2345,6 +2346,7 @@ fn a_record_s_visits_and_level_ups() {
                             y: 30,
                             level: 0,
                         }),
+                        points: None,
                     },
                 },
             ]),
@@ -2594,7 +2596,12 @@ fn a_record_s_other_players_turns() {
     let pos = |x, y| Pos { x, y, level: 0 };
     let event = |event| GameEvent::Adventure { event };
     let step = |hero, from: Option<Pos>, to: Option<Pos>| {
-        event(AdventureEvent::HeroStepped { hero, from, to })
+        event(AdventureEvent::HeroStepped {
+            hero,
+            from,
+            to,
+            points: None,
+        })
     };
     let record = text(
         &g.header,
@@ -4964,6 +4971,7 @@ fn a_record_s_boats() {
             hero: red,
             from: None,
             to: Some(pos(x, y)),
+            points: None,
         })
     };
     let landed = |hero, facing| {
@@ -5078,6 +5086,7 @@ fn a_record_s_boats() {
                     hero: blue,
                     from: Some(pos(30, 30)),
                     to: Some(pos(31, 30)),
+                    points: None,
                 }),
                 built(23, 0),
             ]),
@@ -5089,6 +5098,7 @@ fn a_record_s_boats() {
                     hero: 99,
                     from: None,
                     to: Some(pos(32, 32)),
+                    points: None,
                 }),
                 adventure(AdventureEvent::Landed {
                     hero: 99,
@@ -5222,6 +5232,7 @@ fn a_record_s_battles() {
             hero: red,
             from: None,
             to: Some(pos(x, y)),
+            points: None,
         },
     };
     let started = |x, y| GameEvent::BattleStarted {

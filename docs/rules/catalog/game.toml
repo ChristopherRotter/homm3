@@ -867,6 +867,31 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "GAM-DEC-014"
+title    = "A walk in progress: its owner's decision, stepped by the host, stopped by its Stop"
+context  = "game"
+status   = "implemented"
+summary  = "A `Walk { hero, path }` (`h3_adventure::AdventureCommand::Walk`; F5, MCL-Q87 (b), ADR-0017 point 13) is checked and planned as `MoveHero` (the same errors, the same plan: ADV-MOV-003 to ADV-MOV-011), takes the plan's first step at once and holds the rest as the hero's owner's decision (`Decision::Walk`: the plan, the steps taken), told to the owner alone as `WalkOpened` (the hero); a plan of at most one step is the whole move, nothing held. While it is open its owner's only legal command is `Answer::Stop`, also the system's default answer (so a turn's timeout stops a walk); it blocks the owner's `EndTurn` and every other command as an offer does, and holds no other player (not a level-up's hold). The host takes each next step (`SystemCommand::Step`, GAM-SYS-004); after the last the decision closes (`DecisionClosed`) and the plan's end follows as `MoveHero`'s (the visit, the guard, the boarding, the landing, the meeting, the battle, an event's stop, the compromise's cut), which may open the next decision. `Stop` (ADV-MOV-013) ends it where the hero may stand: on its tile when it is a stop node, else after the planned steps up to the next one, taken in the same command; a stop whose next stop node is the plan's last step is the walk's end as a whole walk's; short of it nothing is visited, a garrison of the team is crossed without its exchange, and the guard of the tile attacks only with ADV-QUIRK-72 off; the decision closes before the end's events. Another player learns only the steps it sees (`HeroStepped`), never the rest of the path; the owner's view is the hero alone (`DecisionView::Walk`). No other actor writes the state while it is held, so `Walk` followed by every `Step` leaves the state `MoveHero` leaves (the property in h3-map's `play/walks.rs`). In the game state hash as its kind 13 (the owner, the steps taken, the plan; game state hash v46); the adventure replay format v36 journals `Walk`, each `Step` and `Stop` where they came; protocol v112."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (F5, docs/lanes/adventure/adr-drafts/0017-f5-walk.md): hero_move_loop 0x407B80 takes the path's steps one after the other (hero_move_step 0x4805E0) with no wait but the step's animation, ending after a step on a refused or unpaid step, an object returned (0x407EF9), an event fired (move_interrupted 0x69777C, 0x407F15) or a key-down, mouse-button or control message among the input it drains (kinds 1, 8, 0x20, 0x200: 0x407FA7 to 0x407FFA), the message consumed"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "server/CGameHandler.cpp, CGameHandler::moveHero: the client sends the path a tile at a time, each intermediate step a transit that visits nothing; the player's stop ends the sending"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/CGameHandler.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADV-Q69 (the user at F5's checkpoint, 2026-12-06: a pending decision of the owner stepped by the host, Walk beside an unchanged MoveHero, A-67 a quirk flag, the build one task); MCL-Q87 (b) (the user, 2026-12-02: the walk streamed and cancellable); ADR-0017 points 2, 6, 7 and 13 as amended by F5"
+  confidence = "high"
+
+[[rule]]
 id       = "GAM-BAT-001"
 title    = "A battle on the map: its sides, its setup, its seeds, a decision its players own"
 context  = "game"
@@ -1472,6 +1497,19 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "SRV-Q31 (the user, 2026-11-13: a battle does not stop the clock; at its end the server's computer plays the player's side for the rest of the battle; a side whose chess clock runs out is played by the computer); ADR-0017 point 2 as amended by E16 M5 T14"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-SYS-004"
+title    = "The system actor takes a walk's next step"
+context  = "game"
+status   = "implemented"
+summary  = "The trusted host takes the next step of a player's walk in progress, its first open decision (`SystemCommand::Step { player }`; F5, ADR-0017 points 2 and 13, GAM-DEC-014): the hero on the step's tile with the points the walk's plan left it there, the tiles around revealed and the step told as `MoveHero` tells it (`HeroSighted` to who newly sees the hero, `HeroStepped` with the points to the owner alone); after the walk's last step the decision closes and the plan's end follows. The host's clock paces the steps (the hero's walking speed, the session's), outside the state; each step is a journaled command, so a replay steps the walk where the host did. Not among any actor's legal commands. Refused for a defeated player, a player outside the game (`UnknownPlayer`), without an open decision (`NoDecision`), for a battle (`BattleOpen`) and for another decision (`WrongAnswer`); a refused one changes nothing."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADV-Q69 (the user at F5's checkpoint, 2026-12-06: each next step the host's SystemCommand::Step); ADR-0017 point 2 as amended by F5 (the host's clock outside the state, every step a journaled command)"
   confidence = "high"
 
 [[rule]]

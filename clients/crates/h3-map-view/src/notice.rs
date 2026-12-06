@@ -140,7 +140,10 @@ impl Notice {
                 OfferKind::Boat { .. } => Self::Shipyard,
                 _ => return None,
             },
-            Decision::LevelUp { .. } | Decision::Choice { .. } => return None,
+            // A walk in progress (protocol v112, F5) is the walk's own: no notice.
+            Decision::LevelUp { .. } | Decision::Choice { .. } | Decision::Walk { .. } => {
+                return None;
+            }
             Decision::Meeting { .. } => Self::Meeting,
             Decision::ArmyDialog { .. } => Self::Army,
             Decision::University { .. } => Self::University,
@@ -200,6 +203,8 @@ pub const fn closing(decision: &Decision) -> Option<Answer> {
         Decision::Offer { .. } => Answer::Offer {
             consent: Consent::Decline,
         },
+        // Protocol v112 (F5): a walk in progress stopped, the engine's default for it too.
+        Decision::Walk { .. } => Answer::Stop {},
     })
 }
 

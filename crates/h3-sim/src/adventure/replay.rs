@@ -76,9 +76,13 @@ use super::rollout::choose;
 /// T70): a stack of a town's army upgraded into the town's upgrade of its creature
 /// (`h3_towns::TownCommand::Upgrade` by its town, army, slot and target, TWN-UPG-001); version 35
 /// (E10 T15a, increment 3's design note §50): each player's starting bonus choice and handicap in
-/// its [`PlayerChoices`] (written only when set; an older replay reads none, E10 decision 58). A
-/// replay of another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 35;
+/// its [`PlayerChoices`] (written only when set; an older replay reads none, E10 decision 58);
+/// version 36 (F5, ADR-0017 point 13): a walk streamed and stopped, journaled where it came: the
+/// player's `Walk` (`h3_adventure::AdventureCommand::Walk` by its hero and path), the host's next
+/// step (`h3_game::SystemCommand::Step` by its player, GAM-SYS-004) and the player's stop
+/// (`h3_game::Answer::Stop`, GAM-DEC-014). A replay of another version is refused
+/// ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 36;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]

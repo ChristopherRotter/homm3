@@ -3710,6 +3710,43 @@ reports unchanged. Tests: six in `search/tests.rs` (the days, the first find bot
 pass-through, the fog both ways, the boat's new day), `h3-game`'s `a_route_is_asked_…`,
 `h3-protocol`'s golden routes (each today's walk accepted) and `Route::tiles`.
 
+## F5 (moved 2026-12-06, done whole: `adventure/f5` with `shared/f5-stop-flag`, `cross-lane`; the user at its checkpoint, ADV-Q69; E12 T1 next)
+
+**F5 — MCL-Q87: the walk as one command, streamed and cancellable.** **Scope:** the user's
+direction (MCL-Q87 (b)): a walk stays one command carrying a tick rate (the hero's walking
+speed); its steps are applied as they come due and streamed to the client (each step's points and
+reveal: MCL-Q39 (a), the inbox's note of 2026-11-19), and the player may cancel the remaining
+steps at any time. A design task first: where the walk in progress and the cancel live in the
+state and the replay (a replay the same game), the steps' order against the walk's finds, guards
+and battles, a headless game (the sim, the bots) keeping today's whole walk at once; with the
+server lane's streaming. An ADR-0017 amendment drafted, the user's checkpoint before the build;
+then the map client lane lifts `MCL-STUB-24`. **Inputs:** the note of 2026-12-02 (MCL-Q87), in
+`QUEUE-ARCHIVE.md`. **Depends on:** nothing (F4 done: the route's mode 0 of the search). **Status:** in progress (2026-12-06): designed and accepted (ADV-Q69, `adr-drafts/0017-f5-walk.md`: a pending decision stepped by the host, `Walk` beside `MoveHero`, A-67 a quirk flag `ADV-QUIRK-72`); the build one task, on `adventure/f5` with the flag's `shared/f5-stop-flag` first.
+
+**Done** (2026-12-06). The user at the checkpoint (ADV-Q69): a pending decision of the owner
+stepped by the host, `Walk` beside an unchanged `MoveHero`, A-67 a quirk flag, the build one task.
+Built as the draft says (`adr-drafts/0017-f5-walk.md`, folded into ADR-0017 as point 13 by
+`shared/f5-stop-flag`, which also registered `ADV-QUIRK-72`, `quirk.adventure.stopped_flight_unguarded`,
+`QuirkFlag(82)`: the base faithful core hash `0x6b6ea8860569c090`): `move_hero` cut into
+`plan_move`, `tell_step` and `end_move` (`state/walk.rs`: `Plan`, `PlanEnd`, the held `WalkPlan`
+with its end without the part's borrow); `AdventureCommand::Walk`, `SystemCommand::Step`,
+`Answer::Stop`, `GameEvent::WalkOpened`, `DecisionView::Walk`, `Decision::Walk` (game state hash
+v46); `HeroStepped`'s points to the owner (`h3_adventure::Sink::RECORDS` spares a dropping sink
+their record); the adventure replay format v36 (`walk`, `system for <p> step`, `answer stop`);
+protocol v112 (the server lane's mapping and tests, `cross-lane`; no tick field: the server's).
+The property over the plans found the game's end check after a held walk's commands: skipped
+while a walk is in progress (GAM-END-006), so `Walk` and its steps leave `MoveHero`'s state.
+Measured against `master`: the four random-play workloads +0.04 to +0.05 % (`plan_move`,
+`run_plan`, `end_move` for `apply`'s and `check_step`'s inlined copy; the reach untouched). Tests:
+`state/tests/walk.rs` (7), every accepted move of the flight, sea, event and command tests walked
+too (`testing::walks_as_it_moved`), `h3-game`'s `tests/walks.rs` (4), the property
+`the_plans_moves_walk_and_stop_as_they_move` (64 cases: 1 617 moves, 882 held, 734 stops short of
+the end, 315 going on over water or objects), the wire's round trips and fold, the replay words.
+169 golden replays re-recorded (only hash lines, the format and the hash version moved); the bot
+reports unchanged by the walk (the flag's shared pull request regenerated them). Cross-lane: the
+client workspace's three matches on the wire's types (`h3-map-view`), the ai lane's `answer_entry`
+arm (`Answer::Stop` has no entry), the server's record pin.
+
 ## Inbox notes subsumed (moved 2026-12-05, F1: the SRV-Q26 note's open points are `SRV-STUB-4` and the SRV-Q27 note's list; the map client's note of 2026-10-31 restated in full by its note of 2026-11-19)
 
 - 2026-11-09 (the server lane, E16 M5 T1, SRV-Q26; **the user's decision**, for the whole game on

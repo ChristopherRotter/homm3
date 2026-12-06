@@ -82,10 +82,12 @@ impl GameState {
     /// (`NoHeroNoTown`); heroes without a town set its days to 7 when they were not counting
     /// ([`GameEvent::LastTownLost`]) and defeat it at 0 (`DaysOut`); 1 to 7 change nothing.
     /// Idempotent: a second call changes nothing and tells nothing; none once the game is over
-    /// and none while a battle is open (the module's agent's call).
-    // rule: GAM-END-006, GAM-END-001, GAM-END-002
+    /// and none while a battle is open (the module's agent's call); since F5 none while a walk is
+    /// in progress (GAM-DEC-014: its steps are one move's, checked once after its end as
+    /// `MoveHero` is, so the streamed walk leaves the whole move's state).
+    // rule: GAM-END-006, GAM-END-001, GAM-END-002, GAM-DEC-014
     pub(crate) fn check_end<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S) {
-        if self.result.is_some() || self.battle_open() {
+        if self.result.is_some() || self.battle_open() || self.walk_open() {
             return;
         }
         for (index, raw) in (0..self.players.len()).zip(0..=u8::MAX) {

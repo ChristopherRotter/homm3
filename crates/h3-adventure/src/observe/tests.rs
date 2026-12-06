@@ -540,23 +540,27 @@ fn an_event_shows_to_its_viewers_naming_only_the_viewer() {
     let red = Viewers::NONE.with(RED);
     let blue = Viewers::NONE.with(BLUE);
     let both = red.union(blue);
-    let step = |from, to, seen_from, seen_to, seen_by| AdventureEvent {
-        kind: AdventureEventKind::HeroStepped {
-            hero: HeroId::new(1),
-            from,
-            to,
-            seen_from,
-            seen_to,
-        },
-        seen_by,
-    };
+    // F5 (MCL-Q39 (a)): the points left after the step to red, the hero's owner, alone.
+    let step =
+        |from, to, seen_from, seen_to, (seen_by, owner): (Viewers, Viewers)| AdventureEvent {
+            kind: AdventureEventKind::HeroStepped {
+                hero: HeroId::new(1),
+                from,
+                to,
+                seen_from,
+                seen_to,
+                points: (!owner.is_empty()).then_some(700),
+                owner,
+            },
+            seen_by,
+        };
     let (a, b) = (Some(p(0, 0)), Some(p(1, 0)));
-    let event = step(a, b, red, both, both);
+    let event = step(a, b, red, both, (both, red));
     assert_eq!(
         event.project(BLUE),
-        Some(step(None, b, Viewers::NONE, blue, blue))
+        Some(step(None, b, Viewers::NONE, blue, (blue, Viewers::NONE)))
     );
-    assert_eq!(event.project(RED), Some(step(a, b, red, red, red)));
+    assert_eq!(event.project(RED), Some(step(a, b, red, red, (red, red))));
     assert_eq!(event.project(PlayerId::new(2)), None);
     // The sets' algebra.
     assert_eq!(both.bits(), 0b11);

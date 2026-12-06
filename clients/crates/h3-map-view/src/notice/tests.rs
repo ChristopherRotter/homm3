@@ -256,6 +256,8 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
                 answer: HillFortAnswer::Leave {},
             }),
         ),
+        // Protocol v112 (F5): a walk in progress, no notice, stopped.
+        (Decision::Walk { hero: 0 }, None, Some(Answer::Stop {})),
     ]);
     all
 }

@@ -1060,6 +1060,8 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
                 to: Some(ENTRANCE),
                 seen_from: Viewers::NONE,
                 seen_to: blue,
+                points: None,
+                owner: Viewers::NONE,
             },
             AdventureEventKind::HeroRemoved {
                 hero: VISITOR,
