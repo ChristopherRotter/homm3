@@ -174,6 +174,7 @@
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -436,7 +437,7 @@ impl Viewer {
     fn refresh(
         &mut self,
         to: PlayerId,
-        (state, rules, painter): (&GameState, &GameRuleset, Option<&Painter<'_>>),
+        (state, rules, painter): (&GameState, &GameRuleset, Option<&Painter>),
         out: &mut Vec<GameOutbound>,
     ) -> bool {
         let due = self.since > self.record.limit() / 2;
@@ -635,7 +636,7 @@ pub struct GameSession<'r> {
     grace: Option<u64>,
     /// The map's pictures the viewers are told (E24 M8 T2b2, [`Self::pictured`]); none: the
     /// host gave none.
-    painter: Option<Painter<'r>>,
+    painter: Option<Painter>,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -722,13 +723,14 @@ impl<'r> GameSession<'r> {
     /// each viewer is told them as it discovers the map ([`MapPictures`], the module
     /// `pictures`). Given before the session tells anything: a game for connections before its
     /// first join ([`Self::new`], [`Self::reopen`]), an in-process one before its launch
-    /// ([`Self::prepare`]).
+    /// ([`Self::prepare`]). Shared with the host (E24 M8 T2b3a: a server's offer gives each of its
+    /// games the same; the hot seat's host keeps none of its own).
     ///
     /// # Errors
     ///
     /// [`PicturesError`]: the session told its viewers already, or the pictures are not of its
     /// game's map; the session is dropped then.
-    pub fn pictured(mut self, pictures: &'r MapPictures) -> Result<Self, PicturesError> {
+    pub fn pictured(mut self, pictures: Arc<MapPictures>) -> Result<Self, PicturesError> {
         if self.viewers.iter().any(|viewer| viewer.n != 0) {
             return Err(PicturesError::Told);
         }

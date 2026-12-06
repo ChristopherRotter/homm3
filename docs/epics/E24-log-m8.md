@@ -203,3 +203,32 @@ adventure lane's `h3_map::pictures`): the accepted draft's point 4, ADR-0018 poi
   form pinned (`tests/wire.rs`). `tests/game_bounds.rs` with pictures, its reveal measured against
   the view folded to. `h3-server`'s rejoin test strips the pictures before comparing with
   `observe` and checks they are there.
+
+### M8 T2b3a — the hot seat pictured, a view's art from its pictures (2026-12-06)
+
+The user cut T2b3 at its start (design §8.3): T2b3a now, T2b3b (the view built on the told art,
+cut again at its start), T2b3c (the texts and names still read from the file). MCL-Q99 asked and
+answered (a) in the same cut: the wire's objects in the map's order among those told, T2b3b's.
+`cross-lane` with the user's consent (the server lane's `h3-protocol` and `h3-server`).
+
+- **The protocol** (no wire change, no version bump): `GameSession::pictured` takes
+  `Arc<MapPictures>` (was `&'r MapPictures`); the server's offers hold theirs in an `Arc`, each
+  game a share; `Adventure::tile_pictures` reads a view's packed tile pictures, tile by tile
+  (none for a hidden tile), checked in `tests/game_pictures.rs` against the map's on six golden
+  replays.
+- **The conversion** from a map's file to `MapPictures` copied into `h3_map_client::host`
+  (`map_pictures`), the server's and the protocol tests' kept; each copy marked a refactoring
+  target (the user: not in E24; `h3-protocol` is pure and reads no `h3-map`, so moving it there
+  needs an `arch.toml` change).
+- **The hot seat** (`Local::start`): its session pictured as a server's is (`prepare`,
+  `pictured`, `launch`; `restored` for a load); a seat's view after its battle's end keeps its
+  told pictures (`Told::Ended`).
+- **`h3_map_view::art::told::ToldArt`** (*provisional*, design §8.3): a view's art from its
+  pictures; nothing draws from it yet (T2b3b).
+- **Tests:** `ToldArt`'s reading and refusals (`art/told/tests.rs`); `told_as_the_file` checks
+  each seat's told art against its map file's (the told tiles the file's, the hidden ones
+  untold, each told object one of the file's at its anchor with that template, never an event's
+  or the Grail's, every told template used) in five hot seat tests (two humans, a loaded game, a
+  walk, a battle won, two humans' battle) and on Judgement Day's scripted game (day 8, with the
+  installation); `views_are_the_engine_s` compares the views without their pictures.
+

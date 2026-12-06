@@ -1681,6 +1681,20 @@ pub(crate) fn pack_pictures(
     (palette, tiles)
 }
 
+impl Adventure {
+    /// Each tile's pictures as the view was told them (E24 M8 T2b3a: what a client draws), in
+    /// tile order: a shown tile's ([`Pictures::tiles`] in turn), none for a hidden one or one
+    /// past the told.
+    #[must_use]
+    pub fn tile_pictures(&self) -> Vec<Option<TilePicture>> {
+        let count = self.tiles.len();
+        let views: Vec<Tile> = (0..count)
+            .map(|i| self.tile(i).copied().unwrap_or(Tile::Hidden {}))
+            .collect();
+        self.pictures.unpacked(&views)
+    }
+}
+
 impl Pictures {
     /// Each tile's picture as these pictures tell it for a view whose tiles are `views`: the
     /// shown tiles take [`Self::tiles`]' in tile order, past its end none.

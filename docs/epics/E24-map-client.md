@@ -356,7 +356,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   their frames; the log's "M8 T1b"). T2b cut by the user (2026-12-06): the ADR's `shared/` pull
   request (#1474), **T2b1 done** 2026-12-06 (`h3_map::pictures`, the picture layer beside the
   import, `cross-lane`; the log's "M8 T2b1"), **T2b2 done** 2026-12-06 (the pictures over the
-  wire, protocol v113, `cross-lane`; the log's "M8 T2b2"), T2b3 (the view) next.
+  wire, protocol v113, `cross-lane`; the log's "M8 T2b2"). T2b3 cut by the user (2026-12-06):
+  **T2b3a done** 2026-12-06 (the hot seat pictured, `ToldArt` from a view's pictures,
+  `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) next, T2b3c.
 
 ### The parallel plan (the user, 2026-12-04)
 

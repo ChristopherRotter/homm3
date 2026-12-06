@@ -141,3 +141,38 @@ the sub-lanes' screens unchanged).
 **T3's list** (the wire's gaps): `SRV-STUB-5` (the decision views), `MCL-STUB-100` (a hero's
 facts), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
 gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures.
+
+### 8.3 A view's art as its frames told it (M8 T2b3a, 2026-12-06)
+
+T2b3 cut by the user at its start: **T2b3a** the hot seat pictured and the art read from a view's
+pictures (drawing unchanged), **T2b3b** the view built on them (cut again at its start), **T2b3c**
+the map's texts and names play still reads from the file.
+
+- **What play's view reads of the map file today** (the reason for the cut): everything the view
+  draws is indexed by the file's object list (`MapArt::objects`, the live part's `defs`,
+  `classes`, `owners`, `gone`, the draw lists, the panels' and the mouse-over's tables), and each
+  live start reads the file again (`paint::for_live`, `live_turns`, `live_walks`, `live_reply`:
+  `read_map`). Beyond the pictures: Pandora's text and a guarded object's message
+  (`paint::pandora_text`, `guards_ask`), a hero's portrait and name from its map body
+  (`engine::panels`), the hero types' names (`MapArt::hero_names`, `MCL-STUB-27`), the towns'
+  names (`MapArt::town_names`, the wire's `Town::name` holds them): T2b3c's, or T3's list.
+- **The draw order** (MCL-Q99, answered (a)): a tile's list at equal layers keeps the map's
+  order (§2.1), which the wire's place order loses; T2b3b's wire tells the told objects in the
+  map's order among themselves, relative only.
+- **`h3_map_view::art::told::ToldArt`** (*provisional*): `ToldArt::of(&Adventure)` reads a view's
+  pictures as `MapArt::from_raw` reads a file: the tiles by `Adventure::tile_pictures` (the
+  protocol's reader of the packed pictures, added), an untold tile `UNTOLD` and `told` false; the
+  templates by the viewer's numbers; the objects in the wire's order with their types (`types`,
+  none for scenery); no names. Refused: a map not square (`ArtError::Sides`), tiles that do not
+  fill the levels, a template's name, an object's template not told, an anchor past a `u8`
+  (`ArtError::Anchor`).
+- **The hot seat pictured:** `Local::start` gives its session the map's pictures
+  (`GameSession::prepare`, `pictured`, then `launch`, or `restored` for a load), as a server's
+  offer does; the conversion (`host::map_pictures`) is the server's copied (the user: a
+  refactoring target after E24, one place once a crate may read both `h3-map` and the pure
+  protocol). The session takes the pictures shared (`Arc<MapPictures>`): a hot seat's host owns
+  its session and cannot lend it a borrow for the rules' lifetime.
+- **A battle's end** (`Told::Ended`, `SRV-STUB-9`): the seat's view becomes the engine's
+  projection, which has no pictures; the seat keeps the pictures it was told (the frames of the
+  same call brought its tiles).
+
