@@ -58,8 +58,8 @@ use h3_protocol::wire::game::{Formation, GameObservation, HeroDetails, HeroInfo,
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
 use h3_ui::text::{Args, Catalogue};
-use h3_view::account::Kind;
 use h3_ui::ui::{Button, Def, Dialog, Frames, Item, Label, Picture, Shown, State};
+use h3_view::account::Kind;
 use serde::Deserialize;
 
 use crate::creature::{Sources, hero_list};
@@ -128,10 +128,6 @@ const HINT_PORTRAIT: &str = "map.hero.hint.portrait";
 const BOX_PRIMARY: &str = "map.hero.box.primary";
 const BOX_EXPERIENCE: &str = "map.hero.box.experience";
 const BOX_MANA: &str = "map.hero.box.mana";
-/// A primary skill's box's form by the skill.
-const PRIMARY_CONTEXTS: [&str; 4] = ["attack", "defense", "power", "knowledge"];
-/// A secondary skill's description's form by its level less 1.
-const MASTERY_CONTEXTS: [&str; 3] = ["basic", "advanced", "expert"];
 /// The top of a primary skill's, morale's and luck's box (`message_box` 0x4F6570's y 28 at
 /// 0x4D99E6, 0x4F34C4 and 0x4F3639; centred across).
 pub const BOX_TOP: i32 = 28;
@@ -609,7 +605,9 @@ pub fn of(
         .players
         .get(usize::from(map_hero.owner))
         .map(|p| p.colour)?;
-    let next_level = h3_heroes::experience_for(core.hero_params()?, details.level.saturating_add(1));
+    let next_level = core.hero_params().map_or(0, |params| {
+        h3_heroes::experience_for(params, details.level.saturating_add(1))
+    });
     Some(Screen {
         hero,
         owner: colour,
@@ -1156,13 +1154,19 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
     };
     match id {
         PRIMARY_ICONS..ARMY => {
-            let k = at(PRIMARY_ICONS);
-            let value = screen.primary.get(k)?;
+            let k = id - PRIMARY_ICONS;
+            let [attack, defense, power, knowledge] = screen.primary;
+            let (context, value) = match k {
+                0 => ("attack", attack),
+                1 => ("defense", defense),
+                2 => ("power", power),
+                _ => ("knowledge", knowledge),
+            };
             Some(Told {
-                text: texts.text(BOX_PRIMARY, &Args::new().context(PRIMARY_CONTEXTS.get(k)?)),
+                text: texts.text(BOX_PRIMARY, &Args::new().context(context)),
                 picture: Some((
-                    PICTURE_PRIMARY + u32::try_from(k).ok()?,
-                    i32::from(*value) | PRIMARY_COUNTED,
+                    PICTURE_PRIMARY + u32::from(k),
+                    i32::from(value) | PRIMARY_COUNTED,
                 )),
                 top: Some(BOX_TOP),
             })
@@ -1175,20 +1179,24 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
                 )
                 .unwrap_or_default(),
         ),
-        EXPERIENCE_LABEL | EXPERIENCE | EXPERIENCE_ICON => plain(texts.text(
-            BOX_EXPERIENCE,
-            &Args::new()
-                .number("level", i64::from(screen.level_number))
-                .number("next", i64::from(screen.next_level))
-                .number("experience", i64::from(screen.experience)),
-        )),
-        MANA_LABEL | MANA_TEXT | MANA_ICON => plain(texts.text(
-            BOX_MANA,
-            &Args::new()
-                .text("hero", &screen.name)
-                .number("mana", i64::from(screen.mana[0]))
-                .number("most", i64::from(screen.mana[1])),
-        )),
+        EXPERIENCE_LABEL | EXPERIENCE | EXPERIENCE_ICON => plain(
+            texts.text(
+                BOX_EXPERIENCE,
+                &Args::new()
+                    .number("level", i64::from(screen.level_number))
+                    .number("next", i64::from(screen.next_level))
+                    .number("experience", i64::from(screen.experience)),
+            ),
+        ),
+        MANA_LABEL | MANA_TEXT | MANA_ICON => plain(
+            texts.text(
+                BOX_MANA,
+                &Args::new()
+                    .text("hero", &screen.name)
+                    .number("mana", i64::from(screen.mana[0]))
+                    .number("most", i64::from(screen.mana[1])),
+            ),
+        ),
         MORALE => Some(Told {
             text: describe::hero_morale(texts, &screen.morale_list, i32::from(screen.morale)),
             picture: Some((by_sign(PICTURE_MORALE, screen.morale), 0)),
@@ -1201,7 +1209,12 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
         }),
         SKILLS..LABELS => {
             let skill = screen.skills.get(at(SKILLS) % SKILL_PLACES)?;
-            let mastery = MASTERY_CONTEXTS.get(usize::from(skill.mastery.checked_sub(1)?))?;
+            let mastery = match skill.mastery {
+                1 => "basic",
+                2 => "advanced",
+                3 => "expert",
+                _ => return None,
+            };
             Some(Told {
                 text: texts
                     .known(
@@ -1209,7 +1222,11 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
                         &Args::new().context(mastery),
                     )
                     .unwrap_or_default(),
-                picture: Some((PICTURE_SECONDARY, i32::try_from(skill.frame).ok()?)),
+                // 3 × the skill + the level + 2, the picture's frame too.
+                picture: Some((
+                    PICTURE_SECONDARY,
+                    3 * i32::from(skill.skill) + i32::from(skill.mastery) + 2,
+                )),
                 top: None,
             })
         }

@@ -882,19 +882,20 @@ fn a_press_shows_the_items_box() {
     assert_eq!(told(&screen, hero::LUCK), boxed("n|-clover-l1", 12));
     // A secondary skill's three items: its description at its level, its picture; a place past
     // the hero's skills nothing.
-    let skill = |text: &str| {
+    let skill = |text: &str, subtype| {
         Some(Told {
             text: text.into(),
-            picture: Some((20, 9)),
+            picture: Some((20, subtype)),
             top: None,
         })
     };
     for id in [SKILLS, hero::SKILL_NAMES, hero::SKILL_LEVELS] {
-        assert_eq!(told(&screen, id), skill("basic logistics"), "item {id}");
+        assert_eq!(told(&screen, id), skill("basic logistics", 9), "item {id}");
         assert_eq!(told(&screen, id + 1), None);
     }
+    // The picture 3 × the skill + the level + 2.
     screen.skills[0].mastery = 3;
-    assert_eq!(told(&screen, SKILLS), skill("expert logistics"));
+    assert_eq!(told(&screen, SKILLS), skill("expert logistics", 11));
     // A level the rules do not know: none.
     screen.skills[0].mastery = 0;
     assert_eq!(told(&screen, SKILLS), None);
