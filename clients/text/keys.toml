@@ -3519,10 +3519,10 @@ optional = true
 # A hero type's biography (HeroBios.txt's record per hero type, `hero_biographies` 0x6A66D8; E24 M6
 # T3b2b2, docs/epics/E24-design-m6.md §6.9): the hero screen's box of its portrait
 # (`hero_screen_proc` 0x4DD705) when the hero's name is its type's, shown as it is,
-# `hero-biography.<n>`. Only the map viewer lists it.
+# `hero-biography.<n>`. Only the map viewer lists it (its own list: the table's records, no asset
+# table's, so the battle client gives it no entries).
 [[family]]
 id = "hero-biography"
-list = "hero"
 table = "HEROBIOS"
 first = 0
 column = 0
