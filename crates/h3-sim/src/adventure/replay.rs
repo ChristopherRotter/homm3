@@ -80,9 +80,10 @@ use super::rollout::choose;
 /// version 36 (F5, ADR-0017 point 13): a walk streamed and stopped, journaled where it came: the
 /// player's `Walk` (`h3_adventure::AdventureCommand::Walk` by its hero and path), the host's next
 /// step (`h3_game::SystemCommand::Step` by its player, GAM-SYS-004) and the player's stop
-/// (`h3_game::Answer::Stop`, GAM-DEC-014). A replay of another version is refused
-/// ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 36;
+/// (`h3_game::Answer::Stop`, GAM-DEC-014); version 37 (E09 T79a): a town's visitor sent
+/// through its Castle Gate (`h3_towns::TownCommand::CastleGate` by its town and target,
+/// TWN-CGT-001). A replay of another version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 37;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]

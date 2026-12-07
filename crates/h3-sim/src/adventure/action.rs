@@ -1621,7 +1621,8 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
         // E08 T51a: the management commands have no entry (decision 99: the AI lane's call); a
         // town's build takes a tile ([`command_entry`]'s, E09 T19c1); the system's own commands
         // (E16 M5 T14) are the host's, never listed for a seat. A cast on the map (E08 T142a)
-        // takes its hero's slot ([`command_entry`]'s, E08 T144a2).
+        // takes its hero's slot ([`command_entry`]'s, E08 T144a2). The Castle Gate (E09 T79a,
+        // TWN-CGT-001) has none until its entries (E09 T79b): the env passes it over.
         GameCommand::Adventure(_)
         | GameCommand::Battle(_)
         | GameCommand::Manage(_)

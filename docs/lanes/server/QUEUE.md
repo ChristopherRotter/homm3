@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent
+  (E09 decision 301); **changed in your crate, nothing to build**; the pull request opens with
+  T79b): protocol **v117**: `TownCommand::CastleGate { town, target }` (the Castle Gate; the hero
+  the source's visitor, never named) and its refusals `TownReject::NoGate`, `Target`, mapped in
+  `map/game/command.rs`, the rejections' round trip 192. No new event: the move is
+  `HeroTeleported`, the learning and the visit's gains `HeroChanged`. Your journal writes it as
+  `town gate <town> <target>` (replay format v37).
 - 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
   (E09 decision 300); **changed in your crate, nothing to build**; the pull request opens with
   T78b): protocol **v116** (after the map-client lane's v115): `SpellReject::NoTown`, `Occupied`, `NotDestination` (Town Portal's

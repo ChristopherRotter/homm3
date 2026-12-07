@@ -57,4 +57,10 @@ increment 2's cut queued. **Depends on:** T6 to T10. **Status:** waits.
 
 ## Inbox
 
-(empty)
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
+  decision 301); **for your review, nothing to do**; the pull request opens with T79b): the
+  Castle Gate. In your paths: `state/jumps.rs`' `arrival` is `pub(crate)` (the gate's move,
+  `town/gate.rs`' `AdventureState::castle_gate`, the lane's); `h3-files`' word `town gate <town>
+  <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
+  `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
+  and one past them, `check_town_gate` reads a listed one.

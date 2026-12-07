@@ -4895,6 +4895,20 @@ town gives an ally's visitor: E10 decision 24 serves such a visitor nothing (fix
 decision 279 keeps the original's gate optional. Added at T76 (row TWN-8-4 confirmed T-35); read from
 T79.
 
+**As built at T79a** (decision 301; `E09-log.md`): `TownCommand::CastleGate { town, target }` with
+`TownCommandError::NoGate` and `Target`; the town part's tests `h3_towns::check_castle_gate` (a
+standing building of role `castle_gate`) and `castle_gate_built` (the role ever built), read from
+the record's derived service roles (`ServiceRoles::castle_gate`, unhashed: the part's hash did not
+move); the adventure's move `AdventureState::castle_gate` (`town/gate.rs`, the teleporter's
+`arrival`, now `pub(crate)`); the game's `town/gate.rs` (the refusals in §145's order: `access` for
+the owner or an ally's visit, the gate, `town_visitor`, the flag, `leads_to`) and
+`town::travel::gate_arrival` (the learning, `buildings::by` for the visitor alone, the visit's
+learning); the listing after a town's services, own towns and allies' visits alike
+(`gate::listed`, the destinations in `TownId` order); the plans' candidates (each town and one past
+them) and `check_town_gate`. The env passes the gate over (no entry until T79b). The wire
+`TownCommand::CastleGate`, `TownReject::NoGate`, `Target` (protocol v117); the replay word `town
+gate <town> <target>` (format v37, every golden's `format` line).
+
 ### 146. The Obelisks (TWN-OBL-001; TD-42; `TWN-QUIRK-32`)
 
 **The numbering:** at the new game the static map numbers the `Obelisk` objects by their entrance

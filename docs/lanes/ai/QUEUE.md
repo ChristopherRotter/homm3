@@ -32,6 +32,12 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
+  decision 301); **for your review, nothing to do yet**): `legal_commands` lists the Castle Gate
+  (`TownCommand::CastleGate`) after a town's services; your env passes it over (`tileless_entry`'s
+  `Town(_)`, a comment added) until E09 T79b gives it its eight entries (`CASTLE_GATE_BASE +
+  slot`, appended after `TOWN_UPGRADE`'s, the action encoding v29), which the town lane builds in
+  the same branch. The replay format v37 (`town gate`): your `hiring.rs` pin moved.
 - 2026-12-07 (the town lane, E09 T78a and T78b, `town/e09-t78`, one `cross-lane` pull request
   with the user's consent (E09 decision 300); **for your review: your env's layout moved**): Town
   Portal is cast (TWN-TPT-001 to -003), listed by `legal_commands` below Advanced (no target) and

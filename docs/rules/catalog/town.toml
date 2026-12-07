@@ -3013,3 +3013,42 @@ numeric  = "integer"
   ref        = "docs/epics/E09-design.md section 144; E09 decisions 239, 277 and 300; ADR-0016 point 3 (the visitor)"
   confidence = "high"
   note       = "Regression tests: crates/h3-adventure/src/state/tests/portal.rs (the arrival), crates/h3-game/src/town/tests/travel.rs (the learning, goal 10)."
+
+[[rule]]
+id       = "TWN-CGT-001"
+title    = "The Castle Gate"
+context  = "town"
+status   = "verified"
+summary  = "`TownCommand::CastleGate { town, target }` sends the source town's visitor (TWN-VIS-002; never named by the payload) through its gate, at any time of the actor's turn with no decision open (GAM-DEC-001), each refusal typed, free and changing nothing, in order: the town in the store (`UnknownTown`); the actor's own town, or an ally's whose visitor is the actor's hero (the trades' and the upgrade's access; `NotOwner`); a standing building of role castle_gate, the Inferno's Castle Gate (`NoGate`; `h3_towns::check_castle_gate`); a visitor (`NoVisitor`, GENRLTXT 127); with TWN-QUIRK-29's flag off the visitor the actor's own (`NotOwner`; on, an ally's visitor at the actor's own town goes too); target a town of the actor's own (not an ally's), not the source, with the role ever built (`h3_towns::castle_gate_built`) and no hero on its entrance, a garrison hero no obstacle (`Target`). Then, free (no movement points, no spell points, no minimum): the adventure's move onto the target's entrance as a teleporter's arrival (`AdventureState::castle_gate`: no guard, no visit at the exit, the reveal by the hero's scouting radius for its owner's team, `HeroTeleported`), so it is the target's visitor, its points and the day's maximum kept; then the target's heroes learn its guild's spells (TWN-GLD-005: the visitor, then the garrison hero) and its buildings are visited by the visitor alone (TD-32's Castle Gate trigger, decision 239: the Mana Vortex, the Stables, the building visited once, then the visit's learning); **no victory test** (TD-41). The legal listing offers, after a town's services, each destination in TownId order for the visitor the actor may send (its own at its own and its allies' gated towns; with the flag on an ally's at its own); the env passes it over until E09 T79b's entries. No new event. E09 T79a: h3_towns' check_castle_gate and castle_gate_built (the role's derived set), h3_adventure's town/gate.rs, h3_game's town/gate.rs and town::travel::gate_arrival; protocol v117 (TownCommand::CastleGate, TownReject::NoGate and Target); the replay word town gate <town> <target> (format v37)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md section 3): town_castle_gate 0x5D8480 (read whole: the screen town's visitor only, GENRLTXT 127; no owner test; the screen player's own towns in its town list's order, but the screen's, of the Inferno with building 22 ever built and no visitor; free; hero_relocate 0x41D930, the guild's spells for the visitor and the garrison hero, the screen rebuilt, then town_visit_buildings for the visitor; no victory test), town_castle_gate_click 0x5D3B6D (the Inferno's building 22 clicked on the town screen)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 row TWN-8-4 (E09 T75): from an ally's Inferno the list the screen player's own gated town alone; Red's gate sent Blue's visitor to Red's other gated Inferno (T-35), no cost (1 800 of 2 000 points before and after), the destination's Order of Fire at once (power 1 to 2), its message the only one (TD-32, TD-41)"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-41, T-35): the own towns, free, the destination's buildings for the visitor; a victory test at the arrival, the garrison hero not learning and the owner's visitor alone; not followed (the last as TWN-QUIRK-29's flag off)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Castle Gate (survey E09-travel-grail.md section 11.2): free, usable from an allied Inferno to the player's own"
+  url        = "https://heroes.thelazy.net/index.php/Castle_Gate"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 145; E09 decisions 239, 277 (TD-41 the original's), 279 (T-35 fix-optional) and 301; ADR-0017 point 6, ADR-0028 point 6, ADR-0016 point 3 (the visitor)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/service/tests.rs, crates/h3-adventure/src/town/gate/tests.rs, crates/h3-game/src/town/tests/gate.rs; the plans' oracle in h3-map's play.rs (check_town_gate)."

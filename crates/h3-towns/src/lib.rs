@@ -121,9 +121,9 @@ pub use ruleset::{
     TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset, VisitPrimary, WeekParams,
 };
 pub use service::{
-    BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, check_boat,
-    check_transformer, check_university, check_war_machine, serves_garrison, service_offers,
-    war_machine_buildings,
+    BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, castle_gate_built,
+    check_boat, check_castle_gate, check_transformer, check_university, check_war_machine,
+    serves_garrison, service_offers, war_machine_buildings,
 };
 pub use setup::{
     BuildingsSetup, BuiltTown, GarrisonCreature, GarrisonStack, SlotSet, TownEventSetup,
