@@ -26,7 +26,7 @@ packs = [
 ]
 profile = "base:strict-fixed"
 ruleset_hash = "0x0975aad5f0879eda"
-adventure_ruleset_hash = "0x820ff3bf96c03749"
+adventure_ruleset_hash = "0x80a23a50b07e86d8"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -43,7 +43,7 @@ import_version = 35
 
 [result]
 day = 1
-final_hash = "0x18f8f5997bcb7e2b"
+final_hash = "0x52774464d14c2955"
 
 [[players]]
 colour = 0

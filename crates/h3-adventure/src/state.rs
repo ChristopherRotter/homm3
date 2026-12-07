@@ -158,6 +158,7 @@ mod prisons;
 mod records;
 mod revisits;
 mod rewards;
+mod sanctuaries;
 mod shipyards;
 mod spells;
 mod visitables;
@@ -360,6 +361,9 @@ pub struct StaticMap {
     near_monsters: Vec<u64>,
     /// Whether any object is a monster ([`Self::any_monster`]). Follows from the objects too.
     any_monster: bool,
+    /// Whether any object is a Sanctuary ([`Self::any_sanctuary`]; E12 T8a). Follows from the
+    /// objects too.
+    any_sanctuary: bool,
     /// The map's terrain shares (ADV-MAP-002, E08 T29, T38b), counted once from the tiles, the
     /// objects placed on them and the part's costs: they follow from those, so the hash leaves
     /// them out.
@@ -491,6 +495,7 @@ impl StaticMap {
             coast,
             near_monsters: vec![0; setup.tiles.len().div_ceil(64)],
             any_monster: false,
+            any_sanctuary: false,
             shares: TerrainShares::default(),
             ownables: Vec::new(),
             towns: Vec::new(),
@@ -737,7 +742,8 @@ impl StaticMap {
     /// random dwellings resolved; since T94b each dwelling's week as it begins and each camp's
     /// levels; since E09 T8a1 the towns ([`Self::towns`]), since E09 T28a with their entrances;
     /// since E08 T115b the Fountains of Fortune ([`Self::fountains`]); since E08 T125a the coast
-    /// banks' water entrances ([`Self::coast_entrances`]).
+    /// banks' water entrances ([`Self::coast_entrances`]); since E12 T8a whether a Sanctuary is
+    /// among them ([`Self::any_sanctuary`]).
     fn list_economy(&mut self, core: &Ruleset, part: &AdventureRuleset) {
         for (index, object) in self.objects.iter().enumerate() {
             let kind = object
@@ -764,6 +770,7 @@ impl StaticMap {
             if matches!(kind, Some(ObjectKind::FountainOfFortune { .. })) {
                 self.fountains.push(index);
             }
+            self.any_sanctuary |= matches!(kind, Some(ObjectKind::Sanctuary));
             if kind
                 .and_then(ObjectKind::bank)
                 .is_some_and(|bank| bank.coast)
@@ -879,6 +886,13 @@ impl StaticMap {
     /// guarded, which the reachable-tiles query tests once (`bench-check`).
     pub(crate) const fn any_monster(&self) -> bool {
         self.any_monster
+    }
+
+    /// Whether a Sanctuary stands on the map (ADV-OBJ-011; E12 T8a, E12's increment 1 design note
+    /// §4): when none does, no hero is in refuge, which the walking search and a step meeting
+    /// another hero test once (`bench-check`).
+    pub(crate) const fn any_sanctuary(&self) -> bool {
+        self.any_sanctuary
     }
 
     /// Draws the objects' random contents (ADR-0016 point 4, ADR-0017 point 4) in the original's
@@ -2852,7 +2866,8 @@ impl AdventureState {
     /// map's Tavern (ADV-VIS-007: its visit, [`AdventureOutcome::tavern`], the game's tavern
     /// decision) and the Den of Thieves (ADV-VIS-008: entered; its Thieves' Guild from T39b).
     /// Since E08 T133a2 a market (ADV-MKT-001: entered, its window at every visit,
-    /// [`AdventureOutcome::service`]).
+    /// [`AdventureOutcome::service`]). Since E12 T7 the Sign and since E12 T8a the Sanctuary
+    /// (ADV-OBJ-009, ADV-OBJ-010): their message read by the visitor's owner, as the bottle's.
     // rule: ADV-PIK-001, ADV-PIK-003, ADV-OBJ-005, ADV-VIS-001, ADV-VIS-002, ADV-VIS-003, ADV-VIS-004
     // rule: ADV-VIS-005, ADV-PIK-004, ADV-PIK-017, ADV-DWL-004, ADV-RFG-001, ADV-BON-002
     // rule: ADV-BNK-003, ADV-VIS-007, ADV-VIS-008
@@ -3044,7 +3059,10 @@ impl AdventureState {
             Effect::Factory(factory) => outcome = self.ask_factory(hero, object, factory),
             Effect::PandoraBox => outcome = self.ask(hero, object, OfferKind::OpenBox),
             Effect::Pyramid => outcome = self.ask(hero, object, OfferKind::SearchPyramid),
-            Effect::Message(leaves) => {
+            // rule: ADV-PIK-017, ADV-OBJ-009, ADV-OBJ-010
+            // E12 T8a: a Sanctuary's visit tells its message as a Sign's (case 56, 0x4A9D68; E12's
+            // increment 1 design note §2), every visit, and nothing else.
+            Effect::Message(_) | Effect::Sanctuary => {
                 sink.emit(AdventureEvent {
                     kind: AdventureEventKind::MessageRead {
                         hero,
@@ -3053,7 +3071,7 @@ impl AdventureState {
                     },
                     seen_by: Viewers::NONE.with(player),
                 });
-                if leaves {
+                if matches!(visit.effect, Effect::Message(true)) {
                     self.take_object(core, object, sink);
                 }
             }
@@ -3471,8 +3489,11 @@ impl AdventureState {
         // on a town's entrance: the town's visit instead ([`Self::besieges`]; since E09 T8b2b the
         // siege against that visitor from the tile before, never a field battle; since T67b only
         // the town's visitor: a hero on the entrance of a town whose owner is not of its team is
-        // met as a hero); an ally's there is met (E10 T3b1).
-        // rule: GAM-BAT-004, GAM-MET-001, TWN-VIS-002, GAM-TEM-003
+        // met as a hero); an ally's there is met (E10 T3b1). Since E12 T8a another owner's hero
+        // on a Sanctuary's entrance is met by none: the step is refused as onto a blocked tile
+        // (the original's "a flight only", 0x4B2842; no error of its own, E12 decision 39), after
+        // the test from above (a Sanctuary is not visited from above) and before the siege's.
+        // rule: GAM-BAT-004, GAM-MET-001, TWN-VIS-002, GAM-TEM-003, ADV-OBJ-011
         if let Some(other) = self
             .heroes
             .iter()
@@ -3480,6 +3501,12 @@ impl AdventureState {
         {
             if closed() {
                 return Err(AdventureCommandError::FromAbove { step });
+            }
+            if self.refuge(part, player, &self.heroes[other]) {
+                return Err(AdventureCommandError::Blocked {
+                    step,
+                    error: StandError::Blocked,
+                });
             }
             let tile = self.live(pos, self.map.at(pos));
             if self.besieges(player, &self.heroes[other]) {
