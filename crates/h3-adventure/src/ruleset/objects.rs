@@ -458,6 +458,11 @@ pub enum ObjectKind {
     /// parameter (the cap is the parameters' `obelisks`). Its numbering and its visit, which
     /// marks the visitor's team, come with E09 T80; until then it is typed and not visited.
     Obelisk,
+    /// A Sanctuary (ADV-OBJ-010, ADV-OBJ-011; E12 T8a, E12's increment 1 design note §2 to §4;
+    /// the original's class 80): entered, not visited from above, owned by nobody, no parameter.
+    /// Every visit tells its visitor's owner its message (`Effect::Sanctuary`); a hero standing on
+    /// its entrance is met by no hero of another owner (`AdventureState::refuge`).
+    Sanctuary,
 }
 
 /// How long a hero holds a timed mark (E08 T115a; increment 12's design note §12.4): the
@@ -635,6 +640,10 @@ pub(crate) enum Effect<'k> {
     Prison,
     /// Nothing (an object entered and never visited, the Market of Time, ADV-OBJ-008; E08 T141a).
     Empty,
+    /// Its message read by the visitor's owner, as the Sign's (a Sanctuary, ADV-OBJ-010; E12 T8a,
+    /// E12's increment 1 design note §2: an effect of its own, so that the computer's search
+    /// tells its entrance apart).
+    Sanctuary,
 }
 
 impl ObjectKind {
@@ -742,6 +751,8 @@ impl ObjectKind {
             // E08 T141a (increment 15's design note §1, §2).
             Self::Prison => Some(Effect::Prison),
             Self::Empty => Some(Effect::Empty),
+            // E12 T8a (E12's increment 1 design note §2).
+            Self::Sanctuary => Some(Effect::Sanctuary),
             // E09 T77b: the Obelisk is typed; its visit comes with E09 T80 (the town epic's
             // design note §146).
             Self::Ground { .. }
@@ -1164,6 +1175,8 @@ pub enum ObjectKindDef {
     Empty,
     /// [`ObjectKind::Obelisk`] (E09 T77b): its type entered.
     Obelisk,
+    /// [`ObjectKind::Sanctuary`] (E12 T8a): its type entered and not visited from above.
+    Sanctuary,
 }
 
 /// An object type as a pack defines it.
@@ -1403,6 +1416,16 @@ pub(super) fn compile_object_types(
         // rule: TWN-HBL-002
         if matches!(kind, ObjectKind::Obelisk) && def.visit != Visit::Enter {
             return Err(invalid("an obelisk is not entered"));
+        }
+        // A Sanctuary is entered and not visited from above (class 80 is on neither
+        // `object_classes_not_entered` 0x63AA58 nor `object_classes_from_above` 0x63AB00; E12's
+        // increment 1 design note §2): its passage's refusal comes after the step's test from
+        // above (§4).
+        // rule: ADV-OBJ-010
+        if matches!(kind, ObjectKind::Sanctuary) && (def.visit != Visit::Enter || def.from_above) {
+            return Err(invalid(
+                "a sanctuary is not entered or is visited from above",
+            ));
         }
         tables.types.push(ObjectType {
             key: def.key.clone(),
@@ -2035,6 +2058,7 @@ fn compile_kind(
         ObjectKindDef::Prison => Ok(ObjectKind::Prison),
         ObjectKindDef::Empty => Ok(ObjectKind::Empty),
         ObjectKindDef::Obelisk => Ok(ObjectKind::Obelisk),
+        ObjectKindDef::Sanctuary => Ok(ObjectKind::Sanctuary),
         ObjectKindDef::WarMachineFactory(def) => {
             compile_factory(scope, def)?.map(ObjectKind::WarMachineFactory)
         }
@@ -2444,6 +2468,7 @@ impl CanonicalHash for ObjectType {
             ObjectKind::Prison => h.write_u8(51),
             ObjectKind::Empty => h.write_u8(52),
             ObjectKind::Obelisk => h.write_u8(53),
+            ObjectKind::Sanctuary => h.write_u8(54),
         }
     }
 }

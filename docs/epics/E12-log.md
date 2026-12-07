@@ -281,3 +281,52 @@ version symbolically and `army-dialog-s1`'s hashes did not move: untouched. The 
 told (`MessageRead` for 91, the text by type and anchor). A replay visiting a Sign and a Sanctuary
 comes with T8 (one walk for both, design note §13).
 
+
+### T8a, the Sanctuary's kind, visit and passage (2026-12-07, `adventure/e12-t8a`, `cross-lane`)
+
+T8 cut in three by the user at its start (E12 decision 41): class 80 typed last (T8c), after the
+computer's search (T8b), so that no map holds a Sanctuary before its whole rule is in (design
+note §15's hazard). **The kind** (ADV-OBJ-010, §2): `ObjectKind::Sanctuary` (tag 54, no
+parameter; adventure part v30), its type required entered and not from above (one refusal
+reason), `Effect::Sanctuary`, whose visit shares the message's arm (`MessageRead` to the visitor's
+owner, nothing taken); `base:sanctuary` (`sanctuary = {}`) last in `packs/base/adventure.toml`;
+the pack adapter's key; `StaticMap::any_sanctuary`, set in `list_economy`. **The passage**
+(ADV-OBJ-011, §3, §4): `state/sanctuaries.rs`, `AdventureState::sanctuary_at` (the tile's object,
+as `visit_at` reads it, of the kind) and `refuge` (out of line, the map's flag first, then the
+owner test); `check_step` refuses after the test from above and before the siege's (`Blocked`,
+`StandError::Blocked`; decision 39); `passage`'s land branch makes the hero no meeting for a
+refuge (a flight's pass, a water walk's `NoStop`). The computer's class match (`h3_game`'s
+`computer/objects.rs`, `cross-lane`) names the kind `Class::Other` (its value 0, §5); the
+search, the step-off and class 80 in `LISTED` are T8b's.
+
+**The walking reach, measured** (`homm3-bench-regression`, `master` 9b8d539 in `target/wt-master`,
+the same sandbox). The note's three-valued `occupied` was not tried: first cut a `#[cold]` pass
+before the loop closing the tiles (their points set to the most there are, so that no step
+improves them) and reopening them after: `reach-xl-144` 453 547 364 Ir against `master`'s
+449 304 266 (+0.94 %; +1.96 % against its baseline), `Reach::search` alone +4.18 M, everything
+else equal. Reopening in the callers (no `Vec` past the loop) and lending the search `&` with the
+points taken out: the same +4.18 M; the build without the pass: `master`'s to the instruction.
+Settled: `Reach::search` unchanged; the walk meets the tile as any other hero's (a visit: a
+destination, never queued, so never a passage) and the callers `AdventureState::reach` and
+`reach_with` clear it after the search (`Reach::without_refuges`, gated by the flag, its loop
+`#[cold]`; `via` reset too). As built: `reach-xl-144` 449 348 132 (+0.01 % against `master`,
+`Reach::search` 259 670 181 both), `reach-lifted-xl-144` 1 144 577 744 (−0.14 %; `passage`
+−0.4 %), `random-play-duel-36` 1 387 846 911 (−0.10 %). The trap in `TRAPS.md`.
+
+**Tests:** `state/tests/sanctuaries.rs` (the visit from beside and below, refused from the three
+tiles above, its blocked tile, a revisit, leaving any way but up; a walker refused from beside
+and below and through, `FromAbove` first from above, an ally refused (the owner test), an own
+hero met, a hero off it fought; a flight passing over and refused at its end, a water walk
+refused, an own hero met from a stop; the reach: no destination for a walker or a flyer, a
+flyer's path over it, an own hero and an empty Sanctuary destinations, the query repeatable,
+`refuge` by owner), `ruleset/tests/sanctuaries.rs` (the kind, its effect, the three refused
+settings, the hash), `h3-pack-adventure`'s base type (last; the Obelisk's and the Sign's places
+moved one), the type count; the reach's property places a Sanctuary under each of some heroes on
+plain land (the mover's, red's others', blue's; 2 000 cases).
+
+**Replays and reports:** the 169 adventure replays re-recorded from their own commands (a scratch
+script, as T7's): `adventure_ruleset_hash` in all, and where AB's and SoD's type ids moved after
+the new base type the checkpoints of 41 and 48 final hashes; all verify. The bot reports'
+`engine.adventure` lines (`80a23a50b07e86d8`, `cross-lane`); nothing else moved. The ai lane told
+(its inbox: its crate's match arm, the reports); the map-client lane is told at T8c, when a
+Sanctuary can stand on a map.

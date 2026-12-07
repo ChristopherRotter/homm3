@@ -169,7 +169,9 @@ impl AdventureState {
     ///   Ship's) neither (D-46, confirmed by batch E8c: a flight neither ends on nor passes over
     ///   it); a flight passes the rest, a water walk plain water (no object);
     /// - land: another hero is visited from a stop node (another player's in a battle,
-    ///   GAM-BAT-004; an own one in a meeting, GAM-MET-001, E08 T50) and a flight passes it; a
+    ///   GAM-BAT-004; an own one in a meeting, GAM-MET-001, E08 T50) and a flight passes it, but
+    ///   since E12 T8a another owner's on a Sanctuary's entrance is met by none (ADV-OBJ-011,
+    ///   [`Self::refuge`]: a flight passes it, a water walk never steps there); a
     ///   tile an object blocks a flight
     ///   passes; an object's visitable tile whose visit is not built a flight passes; a border
     ///   gate whose key the owner holds is a free tile (ADV-VIS-005), and so a garrison of the
@@ -182,7 +184,7 @@ impl AdventureState {
     /// class 85 (the Shipwreck), whose water tile a flight passes (0x4B26D6), is the bank kind
     /// marked `coast` since E08 T125a (ADV-STUB-12 lifted).
     // rule: ADV-MOV-007, ADV-MOV-008, ADV-MOV-009, ADV-MOV-010, ADV-OBJ-003, ADV-OBJ-004
-    // rule: ADV-SEA-002, ADV-PIK-018
+    // rule: ADV-SEA-002, ADV-PIK-018, ADV-OBJ-011
     pub(crate) fn passage<'p>(
         &self,
         part: &'p AdventureRuleset,
@@ -304,13 +306,12 @@ impl AdventureState {
             _ => return Err(blocked(StandError::Terrain)),
         }
         if let Some(other) = hero {
-            // A battle or a meeting, from a stop node only (GAM-BAT-004, GAM-MET-001).
-            return Self::visit_entry(
-                tile,
-                fly,
-                step,
-                (node == Node::Stop).then_some(Meets::Hero(other)),
-            );
+            // A battle or a meeting, from a stop node only (GAM-BAT-004, GAM-MET-001); none with
+            // another owner's hero on a Sanctuary's entrance (ADV-OBJ-011, E12 T8a): a flight's
+            // pass only, a water walk's step never (`NoStop`).
+            let met = (node == Node::Stop && !self.refuge(part, player, &self.heroes[other]))
+                .then_some(Meets::Hero(other));
+            return Self::visit_entry(tile, fly, step, met);
         }
         if !tile.visitable {
             return match (tile.blocked, fly) {

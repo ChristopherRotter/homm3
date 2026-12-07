@@ -168,7 +168,8 @@
 //! #                                # bonus = { morale = -3, luck = 0, mark = 0 }; leaves = true
 //! # message = { leaves = true }    # E08 T72: the Ocean Bottle (leaves: false if left out)
 //! # sea_ground = {}                # E08 T72: also hole = {}, no parameters; E09 T77b:
-//!                                  # obelisk = {} (entered; needs [params]' obelisks)
+//!                                  # obelisk = {} (entered; needs [params]' obelisks); E12
+//!                                  # T8a: sanctuary = {} (entered, not from above)
 //! # E08 T83a, increment 9's kinds; the ownable four need visit = "enter":
 //! # mine = { resource = "gold", daily = 1000, battle_terrain = "subterranean" } # terrain
 //! #                                # optional: a battle on the entrance is fought on it
@@ -700,6 +701,7 @@ struct ObjectTypeDto {
     prison: Option<EmptyDto>,
     empty: Option<EmptyDto>,
     obelisk: Option<EmptyDto>,
+    sanctuary: Option<EmptyDto>,
     market: Option<MarketDto>,
     altar: Option<AltarDto>,
     hill_fort: Option<HillFortDto>,
@@ -1386,6 +1388,7 @@ fn object_type(pack: &str, t: ObjectTypeDto) -> Result<ObjectTypeDef, AdventureP
     kinds.extend(t.sea_ground.map(|_| ObjectKindDef::SeaGround));
     kinds.extend(t.hole.map(|_| ObjectKindDef::Hole));
     kinds.extend(t.obelisk.map(|_| ObjectKindDef::Obelisk));
+    kinds.extend(t.sanctuary.map(|_| ObjectKindDef::Sanctuary));
     let terrain = |t: Option<String>| t.map(|t| reference(pack, &t)).transpose();
     if let Some(m) = t.mine {
         kinds.push(ObjectKindDef::Mine {

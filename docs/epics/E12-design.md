@@ -109,7 +109,11 @@ rare, so no hot loop pays for it.
   query beside `unmark_visitors` (cold, and only on a map whose part has a Sanctuary type in use:
   `map.any_sanctuary()`, the static map's flag, as `towns()` gates the visitors'); the loop's
   occupied branch then `continue`s on a closed tile. Measured with T8's first build
-  (`reach-xl-144`, `random-play-duel-36`; `homm3-bench-regression`).
+  (`reach-xl-144`, `random-play-duel-36`; `homm3-bench-regression`). *As built (T8a, agent's
+  call): `Reach::search` unchanged; the walk meets the tile as any other hero's, a visit (a
+  destination, never queued), and the query's callers clear it after the search
+  (`Reach::without_refuges`, gated by the flag): any pass before the loop moved the loop's code
+  +1.6 % (`TRAPS.md`).*
 - **The layered reach** (a flyer, a water walker) and the boat's search go through `passage`: no
   change of their own.
 - **The property** (`reach`'s: every reported path is one `MoveHero` accepts, every tile one step
@@ -328,6 +332,10 @@ the Sign needs nothing of the passage. Decision 29 (a) joins the small Sign task
 | 3 | **T9b** | §12 (a), decision 37: `SystemCommand::TakeOver` (GAM-END-009; the next protocol version, `cross-lane`) |
 | 4 | **T10** | Batch MOB-1, rows 1 to 6 (decision 11): T10a the maps and recipes (after T8: row 6 needs the Sanctuary in the writer's maps), T10b the run on the capture harness (needs the PC), each row's outcome to its increment; row 6 into ADV-OBJ-011 |
 | 5 | **T11** | The audit of §16; the ADRs and the security doc as built (`shared/`); the README's row; increment 1 to `E12-archive.md`; increment 2's cut |
+
+**T8 cut in three** (the user, E12 decision 41): T8a the engine's rule (§2 to §4), T8b the
+computer's search (§5), T8c class 80 typed with the replays, so that no map holds a Sanctuary
+before its whole rule is in.
 
 **`cross-lane`:** T8 in `h3_game::computer` (decision 7's consent) and the ai lane's catalog rows;
 T9b in `h3-protocol` (the user's consent with decision 37). **The inboxes:** the ai lane (T8: the search's
