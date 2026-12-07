@@ -344,7 +344,12 @@ fn loads_a_layout_and_places_its_tiles() {
     // A resource found's (E24 M4 T2a2 part B).
     assert_eq!(layout.status_found.items[0].id(), 2000);
     // The hero quick view's (E24 M6 T3b2b2): its repeats made copies.
-    let ids: Vec<u16> = layout.hero_quick_view.items.iter().map(|i| i.id()).collect();
+    let ids: Vec<u16> = layout
+        .hero_quick_view
+        .items
+        .iter()
+        .map(|i| i.id())
+        .collect();
     assert_eq!(ids, [2011, 2012, 2013]);
     let names: Vec<String> = layout.names().into_iter().collect();
     assert_eq!(
