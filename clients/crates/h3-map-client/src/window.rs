@@ -62,11 +62,10 @@ use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, LevelBox, Rules, Start, Unplayable,
 };
 use h3_map_view::town::visit;
-use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, MapIdentity, Moves,
-    Pos as WirePos, SchoolChoice, SkillOffer, TownCommand,
+    GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves, Pos as WirePos,
+    SchoolChoice, SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -235,8 +234,11 @@ pub(crate) enum Source<'a> {
 /// Turn played there, the session's clock read from the window's, and where the view was left
 /// once the turn passed from it.
 pub(crate) trait Session {
-    /// The map file the game was begun on.
+    /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
+    /// Where the view's finds read the map's own texts (E24 M8 T2b3b2, `MCL-STUB-28`: the host's
+    /// map file until the wire tells them, T2b3c).
+    fn bodies(&self) -> paint::Bodies<'_>;
     /// The game's rules.
     fn rules(&self) -> &GameRuleset;
     /// The viewer's colour.
@@ -1256,6 +1258,8 @@ pub(crate) fn window(
     let mut picks = None;
     // The game's first day's sound (E24 M5 T9b), played at the view's 0 after the start's cues.
     let mut first_day: Option<String> = None;
+    // The game's manifest in play (E24 M6 T1c2's army dialog's keys).
+    let mut manifest = None;
     let (setup, what) = match source {
         Source::Options => set_up(&assets, options)?,
         // A human's view in play (E24 M5 T3b): its record since it was last left, set up as a
@@ -1271,9 +1275,11 @@ pub(crate) fn window(
             let setting = std::time::Instant::now();
             let (record, live) = s.record()?;
             picks = live.picks;
+            // The game's manifest as its record names it (E24 M8 T2b3b2: no map file read).
+            manifest = Some(record.header.manifest.clone());
             first_day = s.first_day().then(|| tables.map.status.date.sound.clone());
             let (setup, heroes) =
-                paint::for_live(&assets, s.map(), (record, s.rules(), live), label)?;
+                paint::for_live(&assets, (record, s.rules(), live), s.bodies(), label)?;
             ids = heroes;
             // The warning's length from the installation (none: no warning's sound held), read
             // once a play (E24 M5 T8, F4, R4-7: play keeps it), a failure a line of play's
@@ -1358,23 +1364,15 @@ pub(crate) fn window(
     // The army dialog's sources in play (E24 M6 T1c2, `crate::army_play`): the battle's asset
     // tables (the creatures' DEFs and original numbers) and the game's manifest (its keys),
     // read at the start: no freeze at its opening.
-    let army_sources = match &session {
-        Some(s) => {
+    let army_sources = match (&session, manifest) {
+        (Some(_), Some(manifest)) => {
             let battle_tables = h3_battle_client::assets::load(
                 &options.map.join("../assets"),
                 h3_battle_client::assets::ALL,
             )?;
-            let bytes = fs::read(s.map()).map_err(|e| format!("{}: {e}", s.map().display()))?;
-            let identity = MapIdentity {
-                content_hash: WireU64(h3_map_view::engine::content_hash(&bytes)),
-                import_version: h3_map::MAP_IMPORT_VERSION,
-            };
-            Some((
-                battle_tables,
-                h3_protocol::map::game::manifest(s.rules(), identity),
-            ))
+            Some((battle_tables, manifest))
         }
-        None => None,
+        _ => None,
     };
     // The town screen's tables and layout in play (E24 M7 T3a, `crate::town_play`), read at the
     // start: no freeze at its opening (its DEFs decoded as it opens).
@@ -1969,13 +1967,7 @@ pub(crate) fn window(
             }
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
-            let turns = paint::live_turns(
-                &mut painter,
-                s.map(),
-                (record, s.rules(), live),
-                &ids,
-                label,
-            )?;
+            let turns = paint::live_turns(&mut painter, (record, s.rules(), live), &ids, label)?;
             // The record's turns known (a hot seat's opening or replay's cover made covered is
             // none of them).
             let known = start
@@ -1996,6 +1988,11 @@ pub(crate) fn window(
             }
             lines.push(format!("{t} ms: End Turn, the viewer's next turn in place"));
             start.turns.extend_from_slice(&added);
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             replay.add_turns(t, &added);
             renew = true;
             continue;
@@ -2438,9 +2435,9 @@ pub(crate) fn window(
             let (record, live) = s.record()?;
             let (moves, finds) = paint::live_walks(
                 &mut painter,
-                s.map(),
                 (record, s.rules(), live),
                 (start.hover.as_deref(), &opened),
+                s.bodies(),
                 label,
             )?;
             let added = moves.get(known..).unwrap_or_default();
@@ -2478,6 +2475,11 @@ pub(crate) fn window(
             }
             start.moves.get_or_insert_default().extend_from_slice(added);
             start.finds.extend_from_slice(&found);
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             replay.add_walks(t, added, &found);
             renew = true;
             continue;
@@ -2679,9 +2681,9 @@ pub(crate) fn window(
                     let (record, live) = s.record()?;
                     let (_, finds) = paint::live_walks(
                         &mut painter,
-                        s.map(),
                         (record, s.rules(), live),
                         (start.hover.as_deref(), &opened),
+                        s.bodies(),
                         label,
                     )?;
                     let found = finds
@@ -2702,7 +2704,6 @@ pub(crate) fn window(
                             let (record, live) = s.record()?;
                             paint::live_reply(
                                 &painter,
-                                s.map(),
                                 (record, s.rules(), live),
                                 (hover, w, nth),
                                 label,
@@ -2776,6 +2777,11 @@ pub(crate) fn window(
             if let Some(found) = start.finds.get_mut(key.find) {
                 found.levels.clone_from(&levels);
             }
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             replay.add_answer(asked, &shown, &levels);
             renew = true;
             continue;
@@ -2814,9 +2820,9 @@ pub(crate) fn window(
                     let (record, live) = s.record()?;
                     let (_, finds) = paint::live_walks(
                         &mut painter,
-                        s.map(),
                         (record, s.rules(), live),
                         (start.hover.as_deref(), &opened),
+                        s.bodies(),
                         label,
                     )?;
                     let next: Vec<LevelBox> = finds
@@ -2854,6 +2860,11 @@ pub(crate) fn window(
                     ));
                     asks_next = answer.then.is_some();
                     start.add_rest(battle, &answer);
+                    // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+                    if let Some(grown) = painter.grown()? {
+                        start.tell(&grown);
+                        replay.tell(&grown);
+                    }
                     replay.add_rest(battle, &answer);
                 }
                 close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
@@ -2869,6 +2880,11 @@ pub(crate) fn window(
             host.levels.push(((asked.hero, asked.level), next.clone()));
             host.shown
                 .extend(status.map(|status| ((asked.hero, asked.level), status)));
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             replay.add_level(&asked, &next, status);
             renew = true;
             continue;
@@ -2911,9 +2927,9 @@ pub(crate) fn window(
                     let (record, live) = s.record()?;
                     let (_, finds) = paint::live_walks(
                         &mut painter,
-                        s.map(),
                         (record, s.rules(), live),
                         (start.hover.as_deref(), &opened),
+                        s.bodies(),
                         label,
                     )?;
                     // Its visit's find, by its own key, with the visitor's status after it (E24
@@ -2943,6 +2959,11 @@ pub(crate) fn window(
                 start.finds.len() - 1
             });
             hosted(&mut start).revisits.push((asked.stand, told));
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             replay.add_revisit(&asked, found.as_ref());
             renew = true;
             continue;
@@ -3154,6 +3175,11 @@ pub(crate) fn window(
                 )
             ));
             start.add_battle(asked.battle, fought.as_ref(), army);
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             replay.add_battle(asked, fought.as_ref(), army);
             if asked.switch {
                 // Its last frame, which the switch's fade out fades.
@@ -3606,9 +3632,9 @@ fn fought_after(
     let (record, live) = s.record()?;
     let (_, finds) = paint::live_walks(
         painter,
-        s.map(),
         (record, s.rules(), live),
         (start.hover.as_deref(), opened),
+        s.bodies(),
         label.clone(),
     )?;
     let of = |f: Option<&Fight>| f.is_some_and(|f| f.battle == battle);
@@ -3643,7 +3669,6 @@ fn fought_after(
             let (record, live) = s.record()?;
             paint::live_reply(
                 painter,
-                s.map(),
                 (record, s.rules(), live),
                 (hover, w, usize::from(nth)),
                 label,

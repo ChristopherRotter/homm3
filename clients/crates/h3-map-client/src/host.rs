@@ -41,6 +41,7 @@ use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameSetup, Viewer};
 use h3_kernel::{Rng, StreamId};
+use h3_map::RawMap;
 use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::record::MAX_LINE;
@@ -100,7 +101,7 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
 ///
 /// # Errors
 /// [`h3_map::PicturesError`]: the map has no picture layer.
-pub fn map_pictures(raw: &h3_map::RawMap) -> Result<MapPictures, h3_map::PicturesError> {
+pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> {
     let layer = h3_map::pictures(raw)?;
     let tiles = (layer.tiles.iter())
         .map(|t| {
@@ -296,6 +297,9 @@ pub struct Local<'r> {
     /// The map file as the game's replay names it (E24 M5 T7a, [`Local::replay`]): its name, its
     /// bytes' hash, the import's version.
     map: MapRef,
+    /// The map file as read (E24 M8 T2b3b2: the host's; its views read its objects' own texts
+    /// from it until the wire tells them, `MCL-STUB-28`).
+    raw: RawMap,
 }
 
 impl std::fmt::Debug for Local<'_> {
@@ -383,9 +387,17 @@ impl<'r> Local<'r> {
             seq: 0,
             sides: Rng::for_stream(game.seed, StreamId::AGENT),
             map,
+            raw,
         };
         local.tell(out, told)?;
         Ok(local)
+    }
+
+    /// The map file the host began the game on, as read (E24 M8 T2b3b2: the host's own; its views
+    /// read their objects' own texts from it until the wire tells them, `MCL-STUB-28`).
+    #[must_use]
+    pub fn raw(&self) -> &RawMap {
+        &self.raw
     }
 
     /// Each player's start as the game `game` (the game this host started) drew it (S, H: E27 M5

@@ -439,7 +439,7 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
     let (record, live) = hot.since(blue, left.as_ref()).unwrap();
     let label = "Blue's day 8".to_owned();
     let (mut setup, _) =
-        crate::paint::for_live(&assets, &map, (record, &rules, live), label).unwrap();
+        crate::paint::for_live(&assets, (record, &rules, live), hot.bodies(), label).unwrap();
     assert!(setup.actions.is_empty(), "{:?}", setup.actions);
     let seated = crate::paint::Seated {
         names: hot
@@ -556,8 +556,8 @@ fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
     let (record, live) = hot.since(BLUE, left.as_ref()).unwrap();
     let (setup, _) = crate::paint::for_live(
         &assets,
-        &map,
         (record, &rules, live),
+        hot.bodies(),
         "Blue's day 2".to_owned(),
     )
     .unwrap();

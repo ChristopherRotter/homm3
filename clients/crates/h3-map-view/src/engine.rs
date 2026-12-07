@@ -70,7 +70,8 @@ use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_protocol::{PROTOCOL_VERSION, RECORD_FORMAT_VERSION};
 use toml::{Table, Value};
 
-use crate::art::MapArt;
+use crate::art::told::ToldArt;
+use crate::art::{ArtError, CELLS, MapArt};
 use crate::live::{BOAT_CLASS, Drawn, HERO_CLASS, TOWN_CLASS, built_at_start, owner};
 use crate::objects;
 use crate::record::Records;
@@ -157,6 +158,8 @@ pub enum Refused {
     Hero(u16),
     /// A player the view names that its players do not list: its number.
     Player(u8),
+    /// The pictures the view was told do not read (E24 M8 T2b3b2): why.
+    Told(ArtError),
 }
 
 impl fmt::Display for Refused {
@@ -192,6 +195,7 @@ impl fmt::Display for Refused {
             ),
             Self::Hero(id) => write!(f, "hero {id}'s type is not known"),
             Self::Player(player) => write!(f, "player {player} is not among the game's"),
+            Self::Told(why) => write!(f, "the view's pictures: {why}"),
         }
     }
 }
@@ -228,20 +232,50 @@ pub fn content_hash(bytes: &[u8]) -> u64 {
     h.finish()
 }
 
-/// A record checked against the map file it is drawn on: the record, the map read and the
-/// engine's setup of it.
+/// A record checked against the map file it is drawn on (the record, the map read and the
+/// engine's setup of it), or since E24 M8 T2b3b2 play's record, drawn from its frames alone.
 #[derive(Debug, Clone)]
 pub struct Loaded {
     /// The record.
     pub record: GameRecord,
-    /// The map, as its file holds it.
-    pub raw: RawMap,
-    /// The engine's import of it.
-    pub setup: GameSetup,
+    /// The map's file, read and imported: a record's file's (the test tooling's: [`load`],
+    /// [`check`]); none for play's view ([`live`]), whose objects are those its frames told
+    /// ([`ToldArt`]).
+    pub file: Option<MapFile>,
     /// A live start's facts (E24 M5 T3b, [`live`]); none for a record's file.
     pub live: Option<Live>,
     /// The original's number of each creature handle of the record's rules (E24 M5 T4c).
     pub creatures: Creatures,
+}
+
+/// A map file a record is drawn on: the map read and the engine's import of it.
+#[derive(Debug, Clone)]
+pub struct MapFile {
+    /// The map, as its file holds it.
+    pub raw: RawMap,
+    /// The engine's import of it.
+    pub setup: GameSetup,
+}
+
+/// The objects a record's view is drawn with (E24 M8 T2b3b2): its map file's (the test
+/// tooling's, `MapArt::from_raw` of [`Loaded::file`]'s map) or those its frames told it (play's).
+#[derive(Debug, Clone, Copy)]
+pub enum Art<'a> {
+    /// The map file's art.
+    File(&'a MapArt),
+    /// The art the view's frames told.
+    Told(&'a ToldArt),
+}
+
+impl<'a> Art<'a> {
+    /// The art drawn.
+    #[must_use]
+    pub const fn map(self) -> &'a MapArt {
+        match self {
+            Self::File(art) => art,
+            Self::Told(told) => &told.art,
+        }
+    }
 }
 
 /// A live start's facts the view lacks (E24 M5 T3b, *provisional*): each hero's facing as the
@@ -296,20 +330,41 @@ pub fn check(record: GameRecord, map: &[u8], rules: &GameRuleset) -> Result<Load
     let setup = h3_map::import(&raw, rules).map_err(|e| Refused::Import(e.to_string()))?;
     Ok(Loaded {
         record,
-        raw,
-        setup,
+        file: Some(MapFile { raw, setup }),
         live: None,
         creatures: Creatures::new(rules),
     })
 }
 
 /// The record `record` of a live start (E24 M5 T3b: the hot seat's host's, a human's record since
-/// it last left its view, beginning at a snapshot of that view), checked as [`check`] checks it,
-/// with the facts the host saw (`live`): its first message may come after the game's start.
+/// it last left its view, beginning at a snapshot of that view), with the facts the host saw
+/// (`live`): its first message may come after the game's start. Since E24 M8 T2b3b2 no map file
+/// is read: the view is drawn from its frames ([`ToldArt`]), the record's manifest checked
+/// against `rules` with the map it names.
+///
+/// # Errors
+/// [`Refused::Rules`]: the record's manifest is not the one the protocol makes of `rules` and its
+/// map.
+pub fn live(record: GameRecord, rules: &GameRuleset, live: Live) -> Result<Loaded, Refused> {
+    let manifest_of = manifest(rules, record.header.manifest.map);
+    if manifest_of != record.header.manifest {
+        return Err(Refused::Rules);
+    }
+    Ok(Loaded {
+        record,
+        file: None,
+        live: Some(live),
+        creatures: Creatures::new(rules),
+    })
+}
+
+/// The record `record` of a live start checked against the map file `map` as [`check`] checks it,
+/// with the facts the host saw (`live`): [`live`]'s on the map's file, for the test tooling (E24
+/// M8 T2b3b2: a test drawing play's record on its file, as the scripted games' checks do).
 ///
 /// # Errors
 /// As [`check`]'s.
-pub fn live(
+pub fn live_on_file(
     record: GameRecord,
     map: &[u8],
     rules: &GameRuleset,
@@ -338,6 +393,25 @@ impl Loaded {
             _ => Err(Refused::NoStart),
         }
     }
+}
+
+/// Each colour's team as the view's players give them (E24 M8 T2b3b2, GAM-TEM-004: the wire's,
+/// not the map file's codes): a player's the lowest colour of its team's players, a colour no
+/// player has its own (a map without teams each colour its own, as the file's gives them; only
+/// whether two colours share a team is read).
+pub(crate) fn teams(observation: &GameObservation) -> [u8; 8] {
+    let mut teams = [0, 1, 2, 3, 4, 5, 6, 7];
+    for player in &observation.players {
+        let first = (observation.players.iter())
+            .filter(|p| p.team == player.team)
+            .map(|p| p.colour)
+            .min()
+            .unwrap_or(player.colour);
+        if let Some(team) = teams.get_mut(usize::from(player.colour)) {
+            *team = first;
+        }
+    }
+    teams
 }
 
 /// The heroes' own names by type as `observation`'s looks give them (E24 M6 T3a, MCL-Q61,
@@ -375,29 +449,26 @@ pub struct Start {
     pub seen: Vec<bool>,
 }
 
-/// The live part of `loaded`'s first observation (the module's documentation), its map's art
-/// `art` (`MapArt::from_raw` of `loaded.raw`), the game's templates `templates` (`Objects.txt`:
+/// The live part of `loaded`'s first observation (the module's documentation), the objects it
+/// is drawn with `art` (a map file's, `MapArt::from_raw` of `loaded`'s file; since E24 M8 T2b3b2
+/// play's as its frames told them, [`ToldArt`]), the game's templates `templates` (`Objects.txt`:
 /// a random monster's picture), towns' pictures `town_art` (`[map.towns]`) and the classes the
 /// game loads the map's as `records` (`[map.records]`: the mouse-over's class rules read the
 /// game's, 219 a garrison's 33 and 220 a mine's 53, as the tiles' records do) under `rules`.
 ///
 /// # Errors
-/// [`Refused::NoStart`], [`Refused::Cut`]; [`Refused::Setup`] (`art` is not of `loaded`'s map);
-/// an object the file does not hold where the view shows it; a hero of no known type; a player
-/// the view does not list.
+/// [`Refused::NoStart`], [`Refused::Cut`]; [`Refused::Setup`] (`art` is not of `loaded`'s map,
+/// or a file's with no file loaded); an object the file does not hold where the view shows it; a
+/// hero of no known type; a player the view does not list.
 pub fn start(
     loaded: &Loaded,
-    art: &MapArt,
+    art: Art<'_>,
     templates: &[ObjectTemplate],
     town_art: &TownArt,
     records: &Records,
     rules: &GameRuleset,
 ) -> Result<Start, Refused> {
     let observation = loaded.first()?;
-    // An art of another map (its objects not the file's) would index past the file's below.
-    if art.objects.len() != loaded.raw.objects.len() {
-        return Err(Refused::Setup);
-    }
     let colour = |player: u8| {
         observation
             .players
@@ -405,74 +476,30 @@ pub fn start(
             .map(|p| i64::from(p.colour))
             .ok_or(Refused::Player(player))
     };
-    let count = art.objects.len();
-    let class = |index: usize| objects::template(art, index).map(|t| (t.class, t.subclass));
-    let kept = kept(art);
-    let entries = &loaded.setup.map.objects;
-    if kept.len() != entries.len() {
-        return Err(Refused::Setup);
-    }
-    let mut defs: Vec<Value> = Vec::with_capacity(count);
-    let mut drawn: Vec<(u32, u32)> = Vec::with_capacity(count);
-    for index in 0..count {
-        let (mut def, (c, s)) = objects::template(art, index)
-            .map_or((String::new(), (0, 0)), |t| {
-                (t.def.clone(), (t.class, t.subclass))
-            });
-        // A town the view does not show: its picture at a new game by the map's buildings, as
-        // the capture's (design §2.9; E24 M4 T3b2), the view's below for one it shows.
-        if let (TOWN_CLASS, Some(Body::Town(town))) =
-            (c, loaded.raw.objects.get(index).map(|o| &o.body))
-            && let Some(picture) = town_art.picture(s, built_at_start(&town.buildings))
-        {
-            def = picture.into();
+    let numbered = (rules, &loaded.creatures);
+    let shown = match (art, &loaded.file) {
+        (Art::File(art), Some(file)) => file_shown(
+            file,
+            art,
+            observation,
+            (numbered, templates, town_art),
+            &colour,
+        )?,
+        (Art::Told(told), _) => {
+            told_shown(told, observation, (numbered, templates, town_art), &colour)?
         }
-        defs.push(Value::String(def));
-        drawn.push((c, s));
-    }
-    let mut views: Vec<Option<&Object>> = vec![None; count];
-    let mut owners: Vec<Value> = loaded
-        .raw
-        .objects
-        .iter()
-        .map(|o| Value::Integer(owner(&o.body).map_or(-1, i64::from)))
-        .collect();
-    let mut seen = vec![false; count];
-    let mut taken = vec![false; entries.len()];
-    let shift = |id: Option<ObjectTypeId>| drawn_shift(rules, id);
-    for object in &observation.adventure.objects {
-        let k = find(entries, &taken, object, &shift).ok_or_else(|| {
-            let a = object.anchor;
-            Refused::Object(object.object_type, [a.x, a.y, u16::from(a.level)])
-        })?;
-        taken[k] = true;
-        let index = kept[k];
-        seen[index] = true;
-        views[index] = Some(object);
-        owners[index] = Value::Integer(object.owner.map_or(Ok(-1), colour)?);
-        let became = class(index)
-            .and_then(|(c, _)| became(c, object, (rules, &loaded.creatures), templates));
-        if let Some((def, c, s)) = became {
-            defs[index] = Value::String(def);
-            drawn[index] = (c, s);
-        }
-        // A town's picture by its faction and its view's fort and Capitol (E24 M4 T3b2); a
-        // random town a town of its faction, as the original's copy (design §2.9).
-        if let Some((def, faction)) = town_picture(observation, object, town_art) {
-            defs[index] = Value::String(def.into());
-            drawn[index] = (TOWN_CLASS, faction);
-        }
-    }
+        (Art::File(_), None) => return Err(Refused::Setup),
+    };
+    let art = art.map();
+    let Shown {
+        defs,
+        drawn,
+        owners,
+        views,
+        seen,
+        gone,
+    } = shown;
     let classes: Vec<Value> = drawn.iter().map(|&(c, s)| pair(c, s)).collect();
-    let bits = (
-        &observation.adventure.explored[..],
-        usize::from(observation.adventure.stride),
-    );
-    let gone: Vec<Value> = (0..entries.len())
-        .filter(|&k| !taken[k] && takeable(&entries[k]))
-        .filter(|&k| covers(&entries[k], bits, art))
-        .map(|k| Value::Integer(int(kept[k])))
-        .collect();
     let mut heroes = Vec::new();
     for hero in &observation.adventure.heroes {
         let class = observation
@@ -531,7 +558,7 @@ pub fn start(
     // The panels (E24 M4 T3b1, design §5.10).
     let picks = loaded.live.as_ref().and_then(|l| l.picks);
     let numbered = (rules, &loaded.creatures);
-    panels::insert(&mut table, observation, (&loaded.raw, picks), art, numbered);
+    panels::insert(&mut table, observation, picks, art, numbered);
     // The mouse-over's facts (E24 M4 T3b2, design §5.11).
     let sight = hover::Sight {
         creatures: &loaded.creatures,
@@ -541,9 +568,190 @@ pub fn start(
             .map(|&(c, s)| (records.game_class(c), s))
             .collect(),
     };
-    let facts = hover::table(observation, (&loaded.raw, picks), art, rules, &sight);
+    let facts = hover::table(observation, picks, art, rules, &sight);
     table.insert("hover".to_string(), Value::Table(facts));
     Ok(Start { table, seen })
+}
+
+/// What a view shows of a map's objects, one each by the art's index (E24 M8 T2b3b2: a file's
+/// objects or those its frames told), as [`start`]'s table gives them.
+struct Shown<'a> {
+    /// Each one's DEF.
+    defs: Vec<Value>,
+    /// Each one's class and subclass as drawn.
+    drawn: Vec<(u32, u32)>,
+    /// Each one's owner's colour, -1 for none.
+    owners: Vec<Value>,
+    /// The view's object each one is, where the view shows it.
+    views: Vec<Option<&'a Object>>,
+    /// Whether the view shows it.
+    seen: Vec<bool>,
+    /// The ones off the map (`live.toml`'s `gone`), by index in the map's order.
+    gone: Vec<Value>,
+}
+
+/// The rules and creature numbers, the game's templates and the towns' pictures a start draws a
+/// shown object's picture by.
+type Pictured<'a> = (
+    (&'a GameRuleset, &'a Creatures),
+    &'a [ObjectTemplate],
+    &'a TownArt,
+);
+
+/// What the view `observation` shows of the map file `file`'s objects (its art `art`): each by
+/// the import's entry it is ([`find`]: type, anchor and masks, or drawn when the game was built),
+/// an object the import kept that covers a tile the view explored and that it does not show gone
+/// ([`takeable`], [`covers`]); one it does not show drawn as the file has it (a town by its
+/// buildings at a new game's start, design §2.9), its owner the file's.
+///
+/// # Errors
+/// [`Refused::Setup`]: `art` is not the file's; [`Refused::Object`]: the view shows an object the
+/// file does not hold; [`Refused::Player`].
+fn file_shown<'a>(
+    file: &MapFile,
+    art: &MapArt,
+    observation: &'a GameObservation,
+    pictured: Pictured<'_>,
+    colour: &dyn Fn(u8) -> Result<i64, Refused>,
+) -> Result<Shown<'a>, Refused> {
+    let (numbered, _, town_art) = pictured;
+    // An art of another map (its objects not the file's) would index past the file's below.
+    if art.objects.len() != file.raw.objects.len() {
+        return Err(Refused::Setup);
+    }
+    let count = art.objects.len();
+    let class = |index: usize| objects::template(art, index).map(|t| t.class);
+    let kept = kept(art);
+    let entries = &file.setup.map.objects;
+    if kept.len() != entries.len() {
+        return Err(Refused::Setup);
+    }
+    let mut defs: Vec<Value> = Vec::with_capacity(count);
+    let mut drawn: Vec<(u32, u32)> = Vec::with_capacity(count);
+    for index in 0..count {
+        let (mut def, (c, s)) = objects::template(art, index)
+            .map_or((String::new(), (0, 0)), |t| {
+                (t.def.clone(), (t.class, t.subclass))
+            });
+        // A town the view does not show: its picture at a new game by the map's buildings, as
+        // the capture's (design §2.9; E24 M4 T3b2), the view's below for one it shows.
+        if let (TOWN_CLASS, Some(Body::Town(town))) =
+            (c, file.raw.objects.get(index).map(|o| &o.body))
+            && let Some(picture) = town_art.picture(s, built_at_start(&town.buildings))
+        {
+            def = picture.into();
+        }
+        defs.push(Value::String(def));
+        drawn.push((c, s));
+    }
+    let mut views: Vec<Option<&Object>> = vec![None; count];
+    let mut owners: Vec<Value> = (file.raw.objects.iter())
+        .map(|o| Value::Integer(owner(&o.body).map_or(-1, i64::from)))
+        .collect();
+    let mut seen = vec![false; count];
+    let mut taken = vec![false; entries.len()];
+    let shift = |id: Option<ObjectTypeId>| drawn_shift(numbered.0, id);
+    for object in &observation.adventure.objects {
+        let k = find(entries, &taken, object, &shift).ok_or_else(|| {
+            let a = object.anchor;
+            Refused::Object(object.object_type, [a.x, a.y, u16::from(a.level)])
+        })?;
+        taken[k] = true;
+        let index = kept[k];
+        seen[index] = true;
+        views[index] = Some(object);
+        owners[index] = Value::Integer(object.owner.map_or(Ok(-1), colour)?);
+        if let Some((def, c, s)) = drawn_as(observation, object, class(index), pictured) {
+            defs[index] = Value::String(def);
+            drawn[index] = (c, s);
+        }
+    }
+    let bits = (
+        &observation.adventure.explored[..],
+        usize::from(observation.adventure.stride),
+    );
+    let gone: Vec<Value> = (0..entries.len())
+        .filter(|&k| !taken[k] && takeable(&entries[k]))
+        .filter(|&k| covers(&entries[k], bits, art))
+        .map(|k| Value::Integer(int(kept[k])))
+        .collect();
+    Ok(Shown {
+        defs,
+        drawn,
+        owners,
+        views,
+        seen,
+        gone,
+    })
+}
+
+/// What the view `observation` shows of the objects its frames told it (`told`; E24 M8 T2b3b2,
+/// *provisional*): each of the view's objects the told one it is ([`ToldArt::find`]: its type and
+/// anchor, as the session tells them), drawn as the view shows it; a told typed object the view
+/// does not show gone (a view is told a typed object when it shows it, so it was taken since);
+/// scenery drawn as told; no owner but the view's.
+///
+/// # Errors
+/// [`Refused::Object`]: the view shows an object it was not told; [`Refused::Player`].
+fn told_shown<'a>(
+    told: &ToldArt,
+    observation: &'a GameObservation,
+    pictured: Pictured<'_>,
+    colour: &dyn Fn(u8) -> Result<i64, Refused>,
+) -> Result<Shown<'a>, Refused> {
+    let art = &told.art;
+    let count = art.objects.len();
+    let class = |index: usize| objects::template(art, index).map(|t| t.class);
+    let (mut defs, mut drawn): (Vec<Value>, Vec<(u32, u32)>) = (0..count)
+        .map(|index| {
+            objects::template(art, index).map_or((Value::String(String::new()), (0, 0)), |t| {
+                (Value::String(t.def.clone()), (t.class, t.subclass))
+            })
+        })
+        .unzip();
+    let mut views: Vec<Option<&Object>> = vec![None; count];
+    let mut owners = vec![Value::Integer(-1); count];
+    let mut seen = vec![false; count];
+    for object in &observation.adventure.objects {
+        let index = told.find(object, &seen).ok_or_else(|| {
+            let a = object.anchor;
+            Refused::Object(object.object_type, [a.x, a.y, u16::from(a.level)])
+        })?;
+        seen[index] = true;
+        views[index] = Some(object);
+        owners[index] = Value::Integer(object.owner.map_or(Ok(-1), colour)?);
+        if let Some((def, c, s)) = drawn_as(observation, object, class(index), pictured) {
+            defs[index] = Value::String(def);
+            drawn[index] = (c, s);
+        }
+    }
+    let gone = (art.in_order())
+        .filter(|&i| told.types.get(i).copied().flatten().is_some() && !seen[i])
+        .map(|i| Value::Integer(int(i)))
+        .collect();
+    Ok(Shown {
+        defs,
+        drawn,
+        owners,
+        views,
+        seen,
+        gone,
+    })
+}
+
+/// What the view's object `object`, of the art's class `class`, is drawn as where its picture is
+/// not its template's: a random one what it became ([`became`]), a town by its faction and its
+/// view's fort and Capitol ([`town_picture`]; a random town a town of its faction, as the
+/// original's copy, design §2.9): its DEF, class and subclass.
+fn drawn_as(
+    observation: &GameObservation,
+    object: &Object,
+    class: Option<u32>,
+    (numbered, templates, town_art): Pictured<'_>,
+) -> Option<(String, u32, u32)> {
+    let town = town_picture(observation, object, town_art)
+        .map(|(def, faction)| (String::from(def), TOWN_CLASS, faction));
+    town.or_else(|| class.and_then(|c| became(c, object, numbered, templates)))
 }
 
 /// The picture of the town `object` (its view among `observation`'s towns) by its faction and
@@ -690,6 +898,96 @@ pub(crate) fn sighted(
         }
     }
     sighted
+}
+
+/// What a reveal shows of the objects the view was told (E24 M8 T2b3b2, *provisional*: play's
+/// [`sighted`]): `told` the art with the reveal's objects told; of its typed objects that covered
+/// no tile the viewer had explored before (`before`) and cover one now (`observation`'s, the
+/// reveal folded in), those the view does not show are gone (a tile hidden again and shown again:
+/// its objects taken meanwhile); each object the reveal newly shows (`shown`) takes its owner's
+/// colour, a random one becomes what a start's becomes ([`became`]), a monster gives the
+/// mouse-over its word. Each by the told object it is ([`ToldArt::find`]); one not told, nothing.
+pub(crate) fn sighted_told(
+    told: &ToldArt,
+    (rules, creatures, templates): (&GameRuleset, &Creatures, &[ObjectTemplate]),
+    (observation, shown): (&GameObservation, &[Object]),
+    before: &[WireU64],
+) -> Sighted {
+    let art = &told.art;
+    let stride = usize::from(observation.adventure.stride);
+    let now = &observation.adventure.explored;
+    let mut sighted = Sighted::default();
+    let objects = &observation.adventure.objects;
+    let none = vec![false; art.objects.len()];
+    let mut in_view = vec![false; art.objects.len()];
+    for object in objects {
+        if let Some(i) = told.find(object, &none) {
+            in_view[i] = true;
+        }
+    }
+    for index in art.in_order() {
+        let typed = told.types.get(index).copied().flatten().is_some();
+        let newly =
+            told_covers(art, index, (now, stride)) && !told_covers(art, index, (before, stride));
+        if typed && newly && !in_view[index] {
+            sighted.gone.push(index);
+        }
+    }
+    for object in shown {
+        let Some(index) = told.find(object, &none) else {
+            continue;
+        };
+        let colour = object
+            .owner
+            .and_then(|p| observation.players.get(usize::from(p)))
+            .map(|p| p.colour);
+        if let Some(colour) = colour {
+            sighted.owners.push((index, colour));
+        }
+        let class = objects::template(art, index).map(|t| t.class);
+        let became = class.and_then(|c| became(c, object, (rules, creatures), templates));
+        let class = became.as_ref().map_or(class, |&(_, c, _)| Some(c));
+        if let Some((def, class, subclass)) = became {
+            let drawn = Drawn {
+                def,
+                own: None,
+                class,
+                subclass,
+            };
+            sighted.pictures.push((index, drawn));
+        }
+        if let (Some(MONSTER), Some(monster)) = (class, object.monster) {
+            let word = hover::first_count(monster.count_word);
+            sighted
+                .words
+                .push((index, u32::try_from(word).unwrap_or(u32::MAX)));
+        }
+    }
+    sighted
+}
+
+/// Whether a tile the told object `index` covers (its template's blocked and visitable cells, as
+/// [`covers`] takes an import's) is one the view's bits `explored` (`stride` words a row) hold.
+fn told_covers(art: &MapArt, index: usize, (explored, stride): (&[WireU64], usize)) -> bool {
+    let Some((object, template)) = art.objects.get(index).zip(objects::template(art, index)) else {
+        return false;
+    };
+    let bit = |(x, y): (usize, usize)| {
+        let row = usize::from(object.anchor.z) * art.size + y;
+        explored
+            .get(row * stride + x / 64)
+            .is_some_and(|w| w.0 >> (x % 64) & 1 == 1)
+    };
+    (0..CELLS.1)
+        .flat_map(|dy| (0..CELLS.0).map(move |dx| (dx, dy)))
+        .filter(|&(dx, dy)| !template.passable(dx, dy) || template.visitable(dx, dy))
+        .any(|(dx, dy)| {
+            let x = usize::from(object.anchor.x).checked_sub(usize::from(dx));
+            let y = usize::from(object.anchor.y).checked_sub(usize::from(dy));
+            x.zip(y)
+                .filter(|&(x, y)| x < art.size && y < art.size)
+                .is_some_and(bit)
+        })
 }
 
 /// How far right of its file's anchor a view may show an object of the type `id` that the game

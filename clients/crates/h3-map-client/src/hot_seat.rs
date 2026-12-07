@@ -416,6 +416,13 @@ impl<'r> HotSeat<'r> {
         Ok(hot)
     }
 
+    /// Where its views read their objects' own texts (E24 M8 T2b3b2, `MCL-STUB-28`): the host's
+    /// map file, by a told object's anchor and template.
+    #[must_use]
+    pub fn bodies(&self) -> crate::paint::Bodies<'_> {
+        crate::paint::Bodies::Placed(self.host.raw())
+    }
+
     /// The seats, by player.
     #[must_use]
     pub fn seats(&self) -> &[Seat] {
@@ -1634,9 +1641,9 @@ pub(crate) mod tests {
         assert!(observation.heroes.iter().any(|h| h.id == theirs));
         assert_eq!(observation.adventure.heroes.len(), 2);
         // Laid out: Blue's hero shown at the start, its walk on from there a known hero's.
-        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
-        let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        let loaded = engine::live_on_file(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+        let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
         assert!(played.shown.iter().any(|&(id, _)| id == theirs));
         let walked: Vec<_> = played.others.iter().flat_map(|o| &o.walks).collect();
         let [walk] = walked[..] else {
@@ -1655,8 +1662,8 @@ pub(crate) mod tests {
         // played again after Red's cover (MCL-Q97 (b), the user 2026-12-05; design §5.50).
         assert_eq!(hot.end_turn().unwrap(), Some(red));
         let (since, live) = hot.since(red, Some(&left)).unwrap();
-        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
-        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        let loaded = engine::live_on_file(since, &bytes, &rules, live).unwrap();
+        let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
         let walks = played.others.iter().flat_map(|o| &o.walks);
         assert!(walks.filter(|w| w.hero == theirs).count() == 1);
         assert!(played.shown.iter().any(|&(id, _)| id == theirs));
@@ -1695,13 +1702,13 @@ pub(crate) mod tests {
             whole.messages[whole.messages.len() - since.messages.len() + 1..],
             since.messages[1..]
         );
-        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
-        let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        let loaded = engine::live_on_file(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+        let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
         assert!(played.waits);
         assert_eq!(played.turns.len(), 1);
         let whole = engine::check(whole, &bytes, &rules).unwrap();
-        let all = engine::played(&whole, &art, &rules, &[]).unwrap();
+        let all = engine::played(&whole, engine::Art::File(&art), &rules, &[]).unwrap();
         assert_eq!(all.turns.last(), played.turns.first());
     }
 
@@ -2457,9 +2464,10 @@ pub(crate) mod tests {
             // Red's record laid out as the window lays it: the question answered by its OK, the
             // battle the OK began ended (won: 150 Marksmen).
             let (record, live) = hot.since(red, None).unwrap();
-            let loaded = engine::live(record, &bytes, &rules, live).unwrap();
-            let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-            let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+            let loaded = engine::live_on_file(record, &bytes, &rules, live).unwrap();
+            let art =
+                h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+            let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
             let open = [(0, numbered)];
             let laid = visits::lay(
                 &played.visits,
@@ -2632,9 +2640,10 @@ pub(crate) mod tests {
         };
         let laid_out = |hot: &HotSeat<'_>, red, bytes: &[u8]| {
             let (record, live) = hot.since(red, None).unwrap();
-            let loaded = engine::live(record, bytes, &rules, live).unwrap();
-            let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-            let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+            let loaded = engine::live_on_file(record, bytes, &rules, live).unwrap();
+            let art =
+                h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+            let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
             played.visits.into_iter().find(|v| v.walk == 0).unwrap()
         };
         for (name, object, template, class, rest) in kinds {

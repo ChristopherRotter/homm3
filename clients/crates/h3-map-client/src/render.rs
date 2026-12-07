@@ -252,7 +252,7 @@ fn render(options: &Options) -> Result<String, String> {
     }
     .map_err(|e| format!("{}: {e}", path.display()))?;
     let mut art = MapArt::from_raw(&raw).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut live = Live::at_start(&raw, &art, options.viewer, &tables.map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, options.viewer, &tables.map.towns);
     live.moment = Moment::at(options.at, tables.map.cycle_ms, tables.map.frame_ms);
     if let Some(cycles) = options.cycles {
         live.moment.cycles = cycles;
@@ -455,10 +455,15 @@ fn record_start(
 ) -> Result<engine::Start, String> {
     let failed = |why: &dyn std::fmt::Display| format!("{}: {why}", path.display());
     let (loaded, rules) = load_record(path, map, packs)?;
-    let art = MapArt::from_raw(&loaded.raw).map_err(|e| failed(&e))?;
+    let raw = loaded
+        .file
+        .as_ref()
+        .map(|f| &f.raw)
+        .ok_or_else(|| failed(&"no map file"))?;
+    let art = MapArt::from_raw(raw).map_err(|e| failed(&e))?;
     engine::start(
         &loaded,
-        &art,
+        engine::Art::File(&art),
         templates,
         &tables.map.towns,
         &tables.records,

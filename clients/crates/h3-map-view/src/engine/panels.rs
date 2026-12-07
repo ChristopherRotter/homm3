@@ -31,7 +31,6 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
-use h3_map::RawMap;
 use h3_protocol::wire::game::{ArmyStack, GameObservation, HeroInfo, HeroLooks, MapHero, Town};
 use toml::{Table, Value};
 
@@ -63,7 +62,8 @@ const HALLS: [u32; 4] = [10, 11, 12, 13];
 const FORTS: [u32; 3] = [7, 8, 9];
 
 /// The panels' keys of a live part's table (`kingdom`, `status`, `realm`, `chosen`), inserted into
-/// `table` for `observation` on the map `raw` (its art `art`) under `rules`. A chosen hero is
+/// `table` for `observation` (its art `art`; the players' teams the view's, E24 M8 T2b3b2) under
+/// `rules`. A chosen hero is
 /// named by its place among the view's map heroes, the order of the table's `heroes`; every one
 /// has its type (`super::start` refused the record otherwise). An unnamed town's name by the
 /// client's picks' seed `picks` (E24 M5 T4b, `crate::picks::town_name`; none: its faction's
@@ -71,7 +71,7 @@ const FORTS: [u32; 3] = [7, 8, 9];
 pub(super) fn insert(
     table: &mut Table,
     observation: &GameObservation,
-    (raw, picks): (&RawMap, Option<u64>),
+    picks: Option<u64>,
     art: &MapArt,
     (rules, creatures): (&GameRuleset, &Creatures),
 ) {
@@ -162,10 +162,7 @@ pub(super) fn insert(
     if let Some(status) = status {
         table.insert("status".into(), Value::Table(status));
     }
-    table.insert(
-        "realm".into(),
-        Value::Table(realm(observation, raw, &towns)),
-    );
+    table.insert("realm".into(), Value::Table(realm(observation, &towns)));
     let mut chosen = Table::new();
     chosen.insert(
         "heroes".into(),
@@ -347,7 +344,7 @@ fn town_entrance(art: &MapArt, town: &Town) -> Option<[i64; 3]> {
 
 /// The kingdom's window (`live::KingdomStatus`): the viewer's towns by their halls, the players
 /// in the game by the map's teams.
-fn realm(observation: &GameObservation, raw: &RawMap, towns: &[&Town]) -> Table {
+fn realm(observation: &GameObservation, towns: &[&Town]) -> Table {
     let mut halls = [0i64; 4];
     for town in towns {
         let hall = town
@@ -358,12 +355,8 @@ fn realm(observation: &GameObservation, raw: &RawMap, towns: &[&Town]) -> Table 
             *count += 1;
         }
     }
-    let team = |c: u8| {
-        raw.teams
-            .as_ref()
-            .and_then(|t| t.of_player.get(usize::from(c)))
-            .map_or(usize::from(c), |&code| usize::from(code))
-    };
+    let teams = super::teams(observation);
+    let team = |c: u8| teams.get(usize::from(c)).copied();
     let colours: Vec<u8> = observation.players.iter().map(|p| p.colour).collect();
     // The viewer is among the players (`super::start` refused the record otherwise).
     let viewer = colours
