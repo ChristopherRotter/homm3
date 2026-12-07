@@ -107,7 +107,8 @@ fn catalogue() -> Catalogue {
                             "box": {BOXES} }} }},
         "stats": {STATS},
         "hero-specialty-text": {{ "16": "elves' text" }},
-        "secondary-skill-text": {{ "2_basic": "basic logistics", "2_expert": "expert logistics" }} }}"#
+        "secondary-skill-text": {{ "2_basic": "basic logistics",
+            "2_advanced": "advanced logistics", "2_expert": "expert logistics" }} }}"#
     );
     Catalogue {
         packs: vec![Pack::from_json("en", &json).unwrap()],
@@ -894,6 +895,8 @@ fn a_press_shows_the_items_box() {
         assert_eq!(told(&screen, id + 1), None);
     }
     // The picture 3 × the skill + the level + 2.
+    screen.skills[0].mastery = 2;
+    assert_eq!(told(&screen, SKILLS), skill("advanced logistics", 10));
     screen.skills[0].mastery = 3;
     assert_eq!(told(&screen, SKILLS), skill("expert logistics", 11));
     // A level the rules do not know: none.
