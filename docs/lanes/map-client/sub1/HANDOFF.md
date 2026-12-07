@@ -30,7 +30,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#PR** (T3b2b1, `map-client/e24-m6-t3b2b1`): watch it until it
+- **Open pull requests:** **#1503** (T3b2b1, `map-client/e24-m6-t3b2b1`): watch it until it
   merges.
 
 ## Recent sessions
@@ -40,7 +40,7 @@ lane HANDOFF's (three sessions).
   Wine set up, a ballast for the disk check). T3b2b cut with the user (the hero's own boxes, then
   the things'). Read the press branch of `hero_screen_proc` and the hero's morale and luck boxes;
   built `hero::told` and `Open::press`, the harness's presses; twenty recordings exact at their
-  first run.
+  first run. PR #1503.
 
 - **2026-12-06, M6 T3b2a** (the PC's originals staged first; CI's fingerprint on `master` for the
   setup's baseline; Wine set up, a ballast for the disk check). T3b2 cut with the user (the
