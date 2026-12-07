@@ -4,6 +4,20 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-07, E12 T5: done whole, `adventure/e12-t5`, docs only; the user's checkpoint ADV-Q71, E12 decisions 36 to 40; the record `docs/epics/E12-log.md`; T6 and T7 next.)* **E12 T5 — increment 1's design note and drafts, at the user's checkpoint** (ADV-Q71; decisions
+6, 10, 22 to 25, 29). **Scope:** `E12-design.md` §1 onwards: the Sign's and the Sanctuary's kinds
+(entered, not from above, a message event at each visit); the Sanctuary's passage (the owner test
+meanwhile, MOB-1-6; `reach`, `MoveHero`, the computer's search in every mode; what the mover
+learns); the import's class rule (each class typed, scenery by the decoration data harvested from
+0x63A854 into the adventure part, a hero or a boat, the listed blockers 83, 215, 27, 37, 15 until
+their increments and 57, 36 under a new stub to E09 increment 8, else an `ImportError`; CT-60
+amended; `import::in_static_layer` with `h3_map::pictures`); decision 29 (a) in the passage task;
+the versions (map import, adventure part); the security lines; increment 1's exit criteria and
+rounds (T6 to T11 as sketched in the epic, re-cut if the note shows a better seam); the drafts
+`docs/lanes/adventure/adr-drafts/0015-`, `0016-`, `0029-e12-increment-1.md`; the client lane's
+point (4) (a loaded game's human flags, a seam) asked at the checkpoint. **Inputs:** survey §3,
+§5.3; E12 decisions 10 to 30. **Depends on:** nothing (T3, T4 may come first). **Status:** ready.
+
 *(Moved 2026-11-24, E08 T141b: done whole; the record in `E08-log.md`; T142 queued.)* **E08 T141b — the map spells' derivations in `h3-heroes`** (round 5; design note `E08-design.md`
 §5, §6; `adventure/e08-t141b`)
 
@@ -629,6 +643,16 @@ The text's increment 7 paragraph as it stood on 2026-10-28, before T65 closed th
 Epic: `docs/epics/E08-adventure-map.md`; done tasks in `E08-log.md`; the chronicle of the rounds T1 to T51b (cuts, pull requests, decisions) is in `QUEUE-ARCHIVE.md`. Increments 1 to 6 are closed (2026-10-12, -13, -20, -21, -23, -26; increment 6, army and hero management, by T53's audit). **Increment 7, rewards on the map**, refined with the user at T53 (ADV-Q26; decisions 121 to 123): T54 (the battle seam's facts) done; the survey and the ADR amendment drafts (T55a, T55b) done, each task's cut confirmed with the user at its start. T55a is cut in four (decision 125): all four done (survey `docs/rules/surveys/E08-rewards.md`; decisions 126 to 128 the cuts, its checkpoint ADV-Q28 decisions 129 to 136); T55b done (decision 137; its checkpoint ADV-Q29 decisions 138 to 141: the drafts accepted with typed answers, eight rounds with batch E7 first, design §19). T56 done (decision 142: whole, batch E7's maps and specs). Round 2: T57 done (decision 143: whole, the harness's reads, the recipes and the three runs), T58 done (decision 144: scored, A-23 withdrawn). T58b done (decision 144: `h3-map`'s view test's oracle; ADV-Q30, decision 145: A-25 a quirk with a flag). Round 3: T59 done (decision 146: whole, `shared/e08-t59`). Round 4: T60 in two (decision 147): T60a done (`adventure/e08-t60a`, the bonuses and the four changes), T60b done (`adventure/e08-t60b`, `grant` and the teachers). Round 5: T61 in two (decision 148): T61a done (`adventure/e08-t61a`, the import and the kinds), T61b done (`adventure/e08-t61b`, decision 149: whole, the bans, the draws and the state). Round 6: T62 in two (decision 150): T62a done (`adventure/e08-t62a`, the pickups, teachers and finds), T62b in two (decision 151: the rest stays in T63): T62b1 done (`adventure/e08-t62b1`, the record, the box and the Pyramid), T62b2 done (`adventure/e08-t62b2`, decision 152: whole, events and the move). Round 7: T63 in two (decision 153): T63a done (`adventure/e08-t63a`, `cross-lane`: the typed answers, the choices and the University, the env's purchase entries), T63b done (`adventure/e08-t63b`; decision 154, whole: the visit's rests, the guard's wait fixed, `ClearBonuses`, the event after the guard). Round 8: T64 in two (decision 155): T64a done (`adventure/e08-t64a`, the rewards map, its replays and benchmarks), T64b done (`adventure/e08-t64b`; decision 156, whole: the properties, the hidden-event property with a guard, decision 133's 144 × 144 maps and their forks); T65 below. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 ## Notices from other lanes and finished items, newest first
+
+*(Moved 2026-12-07, E12 T5: MCL-Q204 answered (a) by the user on 2026-12-06; the map-client sub-lane 1 builds every hero's Catapult as its T3b3, `cross-lane` in this lane's crates.)*
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3b1, `map-client/e24-m6-t3b1`; **a question for the
+  user, nothing to do yet**): **MCL-Q204**, every hero's Catapult. The original gives every hero
+  the Catapult at position 16 (the type's artifacts or a map's customised ones alike: seven of the
+  hero screen's recordings showed it where the engine's hero wears nothing); the engine gives none
+  (the base pack's `catapult` is `pending: E08-E10`; a map's Catapult is kept). Recommended (a):
+  the engine gives each new hero its Catapult (GAM-HER-001 amended, a state hash bump), as a
+  `cross-lane` task of the sub-lane with the user's consent, before the hero screen's moves
+  (T3c). Until then the screen's situations give it in the map.
 
 *(Moved 2026-12-06, E12 T3: read; the versions in the lane HANDOFF.)*
 - 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent
