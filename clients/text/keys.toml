@@ -3104,6 +3104,33 @@ id = "map.hero.hint.portrait"
 args = { hero = "text", class = "text" }
 original = [{ at = "GENRLTXT:16", printf = ["hero", "class"] }]
 
+# The hero screen's boxes of a press (E24 M6 T3b2b1; docs/epics/E24-design-m6.md §6.8,
+# `hero_screen_proc` 0x4DD2D0's presses): a primary skill's description (ARRAYTXT's records 2 to 5,
+# as `arraytxt_load` copies them to 0x6A7540, by the skill), the experience's (GENRLTXT 3: the
+# level, the next level's experience, the experience) and the spell points' (GENRLTXT 206: the
+# hero's name, its points, their most). The specialty's and a secondary skill's descriptions are
+# the families `hero-specialty-text` and `secondary-skill-text`, morale's and luck's boxes the
+# `stats.morale` and `stats.luck` keys.
+[[key]]
+id = "map.hero.box.primary"
+contexts = ["attack", "defense", "power", "knowledge"]
+original = [
+    { form = "attack", at = "ARRAYTXT:2" },
+    { form = "defense", at = "ARRAYTXT:3" },
+    { form = "power", at = "ARRAYTXT:4" },
+    { form = "knowledge", at = "ARRAYTXT:5" },
+]
+
+[[key]]
+id = "map.hero.box.experience"
+args = { level = "number", next = "number", experience = "number" }
+original = [{ at = "GENRLTXT:3", printf = ["level", "next", "experience"] }]
+
+[[key]]
+id = "map.hero.box.mana"
+args = { hero = "text", mana = "number", most = "number" }
+original = [{ at = "GENRLTXT:206", printf = ["hero", "mana", "most"] }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to
@@ -3443,6 +3470,19 @@ list = "hero"
 table = "HEROSPEC"
 first = 2
 column = 0
+
+# A hero type's specialty's description (HeroSpec.txt's third column, the specialty record's +0x24;
+# E24 M6 T3b2b1, docs/epics/E24-design-m6.md §6.8): the hero screen's box of its specialty
+# (`hero_screen_proc` 0x4DD792), shown as it is, `hero-specialty-text.<n>`. Only the map viewer
+# lists it.
+[[family]]
+id = "hero-specialty-text"
+list = "hero"
+table = "HEROSPEC"
+first = 2
+column = 2
+raw = true
+optional = true
 
 # A town's name (TownName.txt's records, 16 a faction in the factions' order; E24 M3 T5b1): a new
 # game names each town of a map without a name of its own by one of its faction's (the map viewer's
@@ -3953,6 +3993,19 @@ table = "SSTRAITS"
 first = 2
 column = 0
 optional = true
+
+# A secondary skill's description at a level (SSTRAITS.TXT's columns 1 to 3, the skill texts'
+# +0x4 to +0xC at 0x67DCF0; E24 M6 T3b2b1, docs/epics/E24-design-m6.md §6.8): the hero screen's
+# box of a skill (`hero_screen_proc` 0x4DE4FC), shown as it is, its form by the argument
+# `context`, `secondary-skill-text.<n>`. Only the map viewer lists it.
+[[family]]
+id = "secondary-skill-text"
+list = "secondary-skill"
+table = "SSTRAITS"
+first = 2
+raw = true
+optional = true
+contexts = { basic = 1, advanced = 2, expert = 3 }
 
 # A seer's name (SeerHut.txt's records 50 to 97).
 [[family]]

@@ -93,11 +93,11 @@ pub use ruleset::{
     MAX_DIFFICULTIES, MAX_GAIN, MAX_LAND_POINTS, MAX_MONSTER_COUNT, MAX_PICKUP_AMOUNT, MAX_PLAYERS,
     MAX_SEVENTHS, MAX_STOCK, MarkLifetime, Market, MarketParamsDef, MarketScreen, MonolithWay,
     MonsterParams, MonsterParamsDef, MonthParams, MonthParamsDef, ObjectKind, ObjectKindDef,
-    ObjectType, ObjectTypeDef, ObjectTypeId, OnceBonus, Passage, Pickup, PickupDef, Pyramid,
-    PyramidDef, RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef, RoadId, RoadKind,
-    SpellParams, StartParams, StartParamsDef, StartingResources, StartingResourcesDef,
-    TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef, Turn, TurnDef, Visit,
-    WarMachineFactory, WarMachineFactoryDef, Weekday,
+    ObjectType, ObjectTypeDef, ObjectTypeId, OnceBonus, PORTAL_CHOSEN_FROM, Passage, Pickup,
+    PickupDef, Pyramid, PyramidDef, RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef,
+    RoadId, RoadKind, SpellParams, StartParams, StartParamsDef, StartingResources,
+    StartingResourcesDef, TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef,
+    Turn, TurnDef, Visit, WarMachineFactory, WarMachineFactoryDef, Weekday,
 };
 pub use search::{
     ComputerSearch, NoAsks, Route, RouteStep, SearchAsks, SearchFog, SearchJumps, SearchMode,

@@ -626,3 +626,57 @@ selection's and the moves' texts T3c's.
   selection's; a hidden item (an empty worn position, an empty backpack place, an empty slot's
   frame) and a disabled one (Dismiss, Tactics, Split) take the hover; the kingdom's portrait, a
   skill's place past the count and the pointer parked off the screen empty the line.
+
+## 6.8 The hero screen's boxes of a press (M6 T3b2b1, read 2026-12-07)
+
+The presses of the hero screen (§6.6's window) that show a box without changing the hero, the
+hero's own items': read at T3b2b1, `hero_screen_proc` 0x4DD2D0's press branch (0x4DD3B4 to
+0x4DD5E3, its jump table 0x4DE63C) and its cases for the portrait, the primary skills, the
+specialty, the experience, the spell points, morale, luck and the secondary skills (0x4DD5EA to
+0x4DD95D, 0x4DE4FC to 0x4DE5D8), `hero_primary_skill_box` 0x4D9990 (the meeting screen's copy),
+`hero_morale_box` 0x4F32A0 and `hero_luck_box` 0x4F3540 whole, `message_box` 0x4F6570's
+arguments and `message_box_layout` 0x4F5D80's place (0x4F6072 to 0x4F60B8). The other presses'
+boxes (the portrait's biography, an artifact's description, the buttons' right-press texts, the
+army's creature dialog, the kingdom list's hero popup) are T3b2b2's; the moves T3c's.
+
+- **When**: a 0x200 message of subtype 12 (the left button pressed over an item) or 14 (the right
+  button, with its flag 0x200 in the message's +0xC: E17 design §12.3), by the item that takes the
+  press (the items asked newest first: `hero::Open::item_at`, as the hover's); with an artifact held
+  (`held_artifact` 0x698A88) none of these boxes. The left button's box is an OK box (style 1),
+  shown and run at the press; the right button's the same box without buttons (style 4) while the
+  button is held. Every 0x200 message sets the window manager's +0x3C to −1 (§6.7): the next mouse
+  move writes the status line again.
+- **The boxes** (`message_box`'s x −1 centres across; its y −1 centres down, any other y is kept
+  unless the box would reach the screen's last row):
+  - a primary skill's picture (50 to 53): ARRAYTXT 2 to 5 (`primary_skill_descriptions`
+    0x6A7540, by the skill) at **y 28**, one picture: type 31 + the skill (`pskill.def`), the
+    subtype the value shown (the stats' bounds: 99 above 99, else itself above 0, else 0 for
+    Attack and Defense and 1 for Power and Knowledge) | 0x10000, so its caption is
+    `count_name_format` with the value and the skill's name (PRISKILL);
+  - the specialty's label (107), picture (118) and name (139): HeroSpec's third column (the
+    specialty record's +0x24, copied as it is), centred, no picture;
+  - the experience's label (108), number (112) and picture (119): GENRLTXT 3 with the level, the
+    experience the next level needs (`experience_by_level` 0x679C88 to level 12, past it the steps
+    of × 1.2 truncated: HER-EXP-002) and the experience, centred, no picture;
+  - the spell points' label (109), text (113) and picture (120): GENRLTXT 206 with the hero's
+    name, its points and their most (Knowledge held to 1..99 × 10 × (1 + Intelligence's factor,
+    a specialist's grown by 5 % a level): `HeroFacts::mana_max`), centred, no picture;
+  - morale (116): `hero_morale_box`: ARRAYTXT 88 with 85, 86 or 87 by the sign of the hero's own
+    morale (`hero_morale` with its clamp), then the hero's list (`hero_morale_description`
+    0x4DC320) or, empty, line 108; at **y 28**, one picture: type 14, 15 or 16 by the sign
+    (`imrl82.def` frames 4, 3, 2), no caption. Luck (117): `hero_luck_box`, the same with 62, 59
+    to 61, `hero_luck_description` 0x4DCAC0, 77 and types 11 to 13 (`ilck82.def`);
+  - a secondary skill's picture (79 to 86), lower line (87 to 94) or upper line (95 to 102) of
+    place k below the hero's count (+0x101): the description at its level of the skill whose
+    order (+0xE5) is k + 1 (the skill texts at 0x67DCF0, SSTRAITS' columns 1 to 3, copied as they
+    are), centred, one picture: type 20 (`secsk82.def`), subtype 3 × the skill + the level + 2,
+    captioned by the level's name and the skill's; a place past the count none.
+- **Ours** (*provisional*, the agent's): `h3_map_view::hero::told` (the box of an item:
+  `Told`'s text, picture by type and subtype for `finds::picture`, top) and `hero::Open::press`;
+  `Screen` gained the level and the next level's experience (`h3_heroes::experience_for`, the
+  rules' table: a new dependency of `h3-map-view`), morale's and luck's lists (the creature
+  dialog's `hero_list` of `HeroFacts::morale_luck`) and each skill's number and level;
+  `h3_ui::stats::describe::hero_morale` and `hero_luck` (the hero's own boxes over the battle's
+  keys); the keys `map.hero.box.*` and the families `hero-specialty-text` and
+  `secondary-skill-text` (raw); `h3-map-view hero --input click:<x>,<y>` and
+  `rpress:<x>,<y>` (a press last, its box laid out over the screen and printed).

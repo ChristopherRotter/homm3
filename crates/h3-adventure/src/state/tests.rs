@@ -935,6 +935,7 @@ mod markets;
 mod mines;
 mod monsters;
 mod piles;
+mod portal;
 mod prisons;
 mod records;
 mod revisits;

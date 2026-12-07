@@ -6,52 +6,40 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T3 — the town screen in play (cut by the user at its start, 2026-12-06: T3a, T3b)
+### E24 M7 T4 — the hall and its builds (written in full 2026-12-07 at its start)
 
-Offered in two at the bars (or three, or whole); the user took two, T3a first. The facts found at
-the cut: the engine's view has what the screen shows but the growths' map inputs (`TownBuildings`:
-`built` by the faction's town record's index, `available`, `portal`, `pond`; `TownOwnerFacts`:
-hall, income; `Garrison::army` by slot for the owner's team; `GarrisonHero` with its `OwnMapHero`;
-the visitor the own hero on the entrance); `h3_game`'s `GrowthInputs` are no view's fact. The
-engine's `Open` runs the Vortex, then the learning (E09 design §90); a hero's entry already ran
-both at its visit's end (§89), so it sends none. The original's opening runs
-`town_visit_buildings` 0x5BD8E0 at `town_screen_init`'s end (0x5C65C5, after the load's fades):
-the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
-map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
+The hall from the town screen's hall building, the build dialog, the build through the engine
+and the new building shown (epic M7, decisions: the static facts from the engine's ruleset, the
+dynamic from the view and the hall's offer, faithful first). Four parts in the M7 order; each may
+be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code read, is done
+(design §7.25, the log's "M7 T4a"); next T4b.
 
-#### E24 M7 T3b — the bars in play (offered in two, three or whole; taken whole by the user, then cut at the map's side, 2026-12-06: T3b1, T3b2)
+- **T4b** recorded under Wine, twice (the harness: `h3adv`'s `hall` and `slot` actions; a new
+  `h3map.py hall` for its stills over the town screen's situations, `kept/` and their facts, as
+  `town`'s; the build's sequence in `sequences.toml` and `town-frames`): design §7.25's list
+  (each faction's hall once, a non-red viewer, the five slot looks, a town built today; the
+  hover's texts; the build dialog's stills: buildable, not paid, not now with one and several
+  missing (a wrap), each refusal, the cost counts, an ally's town, the popup, the hover over its
+  buttons; the sequences: the opening and Exit, Cancel, a build with the outlines on and off, a
+  Rampart hall, a Conflux hall, the Dungeon's Mage Guild 5 with the Vortex, a horde's upgrade).
+  Settles the title (GENRLTXT 593 against the hall's name) and the backgrounds by slot count.
+- **T4c** drawn exact: `h3_map_view::town::hall` (the dialog, its slots' looks and hover) and the
+  build dialog (its cost table, the requirements' hand wrap with the font's widths) from the
+  view (`TownBuildings::built`, `forbidden`, `built_today`), the engine's ruleset (the chains,
+  costs and requirements: the town part of `GameRuleset`) and the hall's `TownOffer` (`possible`,
+  `buildable`, `payable`); the refusals' facts (a Capitol elsewhere from the kingdom's towns'
+  halls, a Shipyard's water from the map, E09 §2.5), a fact neither has an `MCL-Q305` on with a
+  note in the town lane's inbox; the build's show as a town sequence (the dissolve, the flash,
+  the frame steps); `h3-map-view hall` and `town-frames` for them; every T4b recording exact.
+- **T4d** in play: the hall opened from the town screen in play, the offer read through
+  `Host`/`HotSeat` (`GameQuery::TownOffer`), Build as `TownCommand::Build` through the session,
+  the engine's `TownBuilt`/`TownChanged` shown (the show, the panel's icons and income, the
+  list), the map told at the close (§7.23: the town's picture after a fort or the Capitol), a
+  refusal's box; a play game `town-build.window.txt` read back exact; `MCL-STUB-7`'s notice for
+  the hall lifted.
 
-The cut's finding: play's map model (`h3_map_view::timeline`) learns no hero leaving or arriving
-outside a walk or a battle, so a heroes' move on the town screen would leave the map's heroes stale
-after its close. T3b1 (the moves recorded, modelled and played, the heroes' a notice in play) is
-done (the log's "M7 T3b1", design §7.22).
+### E24 M7 T5 to T8 (outline; each written in full and cut with the user at its start)
 
-#### E24 M7 T3b2 — the map learns the town screen's heroes' moves (offered in two, the map's side first, or whole; cut by the user at its start, 2026-12-06: T3b2a, T3b2b)
-
-T3b2a (the map's model told of the moves at the screen's close, `reach::TownAfter`,
-`Closing::after`) is done (the log's "M7 T3b2a", design §7.23).
-
-#### E24 M7 T3b2b — the town screen's heroes' moves played
-
-- **Scope:** the heroes' moves played in play (`town_play::Hosted::answer`: `Ask::Heroes` through
-  `Bars::command`'s `TownCommand::Heroes` and the session, the refusals' boxes T3b1's;
-  `MCL-STUB-203` lifted, `Notice::TownHeroes` and its catalogue key gone where unused); the close's
-  `TownAfter` built from the session's views before the screen and after it (the heroes gone and
-  come by their ids, a come one's look and facing as the view's, the kingdom's heroes in the
-  engine's list order with their rows and status windows as `engine::panels` builds a turn's, the
-  towns' windows) into `Closing::after` for the replay and `start`'s `Hosted` (the lane's TRAPS: a
-  hosted screen's close is the start's too); the visitor's army after T3b1's stacks' moves in the
-  map's windows.
-- **Acceptance:** the Definition of Done; a played window game (`castle-pair` or `castle-bars`)
-  with each move (in, out, the swap by the portraits and Space) whose heroes' moves are the
-  engine's, the map after the close as the engine's view (the lists, the windows, the heroes on
-  the view, the mouse-over), every frame read back exact and every change the headless loop's.
-- **Depends on:** T3b2a (done). **Status:** next.
-
-### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
-
-- **T4** the hall and its builds (`TownCommand::Build` with `GameQuery::TownOffer`, the static
-  facts from the engine's ruleset; the new building shown).
 - **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a
   dwelling's hire M6's recruit dialog (its notice until merged).
 - **T6** the town-only windows (the Blacksmith and the Ballista Yard, the Skeleton Transformer,
@@ -61,11 +49,6 @@ T3b2a (the map's model told of the moves at the screen's close, `reach::TownAfte
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
-
-- 2026-12-06 (`map-client-sub1`, E24 M6 T3b2a; **for your harness, a failing check on
-  `master`**): `python3 -m unittest test_h3map` from `clients/capture/` fails
-  `TownSequences.test_every_sequence_passes_its_checks` on `master` (9890e4c) as on this branch:
-  `castle-visit`'s situation has no town still (`None != [20, 20]`). Nothing of M6's touches it.
 
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
   screen, when you draw a hero's name or portrait**): protocol v114's

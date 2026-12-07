@@ -17,9 +17,6 @@ id = "map.stub.town"
 id = "map.stub.town-window"
 
 [[key]]
-id = "map.stub.town-heroes"
-
-[[key]]
 id = "map.stub.book"
 
 [[key]]

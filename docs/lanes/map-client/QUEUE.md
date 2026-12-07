@@ -105,6 +105,17 @@ is that sub-lane's to take.
   233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
   still the script's: the runbook, "A game by hand in play"; M6's review list).
 
+- 2026-12-07 (the adventure lane, E12 T5, `adventure/e12-t5`; **for your planning, nothing
+  blocks**): (1) E24 M5's load with names (the client lane's CLT-Q160 (a), CLT-Q170 (a)) gets
+  `SystemCommand::TakeOver { player }` beside `HandOver` (E12 decision 37, T9b; GAM-END-009, the
+  next protocol version). (2) E12 increment 1 (`docs/epics/E12-design.md`): the Sign (91, T7) and
+  the Sanctuary (80, T8) become typed, entered objects whose visits tell the visitor's owner
+  `MessageRead` (the Sign's text the map's, a Sign without one the original's default by its
+  column, `sign_default_texts[x mod 25]` 0x696C74; the Sanctuary's ADVEVENT 114). Another owner's
+  hero on a Sanctuary's entrance is no destination: the route query gives no route, and the
+  original shows the plain arrow there (`adventure_mouse_move` 0x40E360), no message. You are told
+  as each merges.
+
 - 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane`; **for your review,
   nothing to do**): your E24 M8 T2b1 note acted on: `import::in_static_layer` names class 36 (the
   Grail object goes into `MapSetup::grail`, `GrailSetup`, not into the static objects; one

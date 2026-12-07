@@ -105,8 +105,8 @@ pub(crate) enum Moment {
         index: u32,
     },
     /// A hero of the current player in a town: a visit's entry (an undefended capture's
-    /// included), tested only in the player's own town (`town_visit` 0x4AB0A7, 0x4AB22A); Town
-    /// Portal's arrival (0x41D905) marks it with E09's increment 7 (`ADV-STUB-20`): goal 10.
+    /// included), tested only in the player's own town (`town_visit` 0x4AB0A7, 0x4AB22A); since
+    /// E09 T78 Town Portal's arrival (0x41D905, `town::travel::portal_arrival`): goal 10.
     Entered {
         /// The town.
         town: TownId,

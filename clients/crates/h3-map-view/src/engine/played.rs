@@ -1685,7 +1685,7 @@ fn explored_since(observation: &GameObservation, art: &MapArt, before: &[WireU64
 /// colour, its boat under its owner's flag, facing right), with the mouse-over's facts (its type,
 /// whether the view's looks name it: since E24 M6 T3a, MCL-Q61); one whose type `observation`
 /// (the view with the reveal folded) does not hold, or off the map's range, left out.
-fn seen_heroes(
+pub(super) fn seen_heroes(
     revealed: &[MapHero],
     observation: &GameObservation,
     known: &mut Vec<u16>,

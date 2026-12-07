@@ -1,0 +1,79 @@
+# E24 M7 T3b2b (design-m7 §7.24): the town screen's heroes' moves in play, on the town set's
+# `castle-pair` situation's map (Red's Castle Ashford with an empty garrison, Red's Orrin three
+# tiles south of its entrance and a second hero of Red's behind him; the situation's walks and
+# `enter` are the harness's, not the map's): write it with `h3-map-view situation
+# map/town/situations/castle-pair.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/town-heroes.window.txt --map <m>.gz`. Orrin walks onto the entrance (his
+# entry: the town screen), goes into the garrison, out and in again by the portraits; Exit: off
+# the map and the hero list, none selected. The second hero walks in: swapped by the portraits,
+# back by Space, swapped again by Space; Exit: the second hero off the map, Orrin on the entrance
+# again (as he last stood), at the list's end and chosen; then Orrin walks two tiles south (the
+# engine's hero by the map's). Each move the engine's command, the map after each close the
+# engine's view. Points at scale 1: the view's middle (304, 280), the hero list's first slot
+# (641, 228), the portraits (270, 419) and (270, 515), Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Orrin onto Ashford's entrance (three tiles north): his entry, the town screen
+click 304 184
+wait 1
+click 304 184
+wait 4.5
+shot entered
+# the visitor into the garrison (his portrait, then the garrison's crest)
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+shot in
+# out again (his portrait above, then the empty one below)
+click 270 419
+wait 0.5
+click 270 515
+wait 1
+shot out
+# and in again
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+shot in-again
+# Exit: Orrin off the map and the hero list, none selected
+click 760 555
+wait 1.5
+shot back
+# the other hero below (the list's first slot now) onto the entrance, four tiles north: his entry
+click 641 228
+wait 1
+click 304 152
+wait 1
+click 304 152
+wait 5
+shot entered-two
+# the swap by the portraits (the visitor's, then the garrison hero's)
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+shot swapped
+# Space: back; Space: swapped again
+key space
+wait 1
+shot space
+key space
+wait 1
+shot space-again
+# Exit: the second hero off the map, Orrin on the entrance, chosen
+click 760 555
+wait 1.5
+shot back-two
+# Orrin, come out, walks two tiles south: the engine's hero by the map's
+click 304 344
+wait 1
+click 304 344
+wait 3.5
+shot walked
+quit
