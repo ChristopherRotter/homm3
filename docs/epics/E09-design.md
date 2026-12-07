@@ -4854,6 +4854,22 @@ At Advanced and Expert the cast is targeted: its destinations are the per-hero q
 `legal_cast_targets`' (ADR-0017 point 8), in town order; below, `legal_casts` lists the untargeted
 cast. The computer's casts are its policy's (`AI-STUB-22`).
 
+**As built at T78a** (decision 300; `E09-log.md`): the adventure's half in `state/portal.rs`
+(`check_portal`, `portal_ready`, `portal_destination`, `portal_targets`, `town_portal`; the team's
+towns those with an entrance, `StaticMap::town_entrance`, owned by an `allied` player); the
+refusals `CastError::NoPoints` (reused: Dimension Door's GENRLTXT 126 too), `NoTown`, `InBoat`,
+then `NotDestination` (from Advanced, a target that is no team town's entrance) and `Occupied`
+(a hero on the destination's entrance, both masteries); the arrival the door's `arrival`. The part:
+`AdventureSpell::targets_at(mastery)` (Town Portal's from `PORTAL_CHOSEN_FROM`, 2), `targets` and
+`untargeted` "at some mastery", so Town Portal is in both of the casts' sources; `built` and
+`bound_spell` gone, `adventure_spell` answers it. The game: `check_cast` compares the target with
+`targets_at` at the mastery on the ground; `legal_casts` skips a spell whose mastery names a
+target, `cast_targets` one whose does not; after the spell points `town::travel::portal_arrival`
+(the guild's learning, `Moment::Entered`). The wire v116 (`SpellReject::NoTown`, `Occupied`,
+`NotDestination`). The env passes Town Portal over until T78b (`ADV-STUB-20`'s guard in
+`cast_command_entry` and `targeted_casts`). The plans' oracles probe it without a target and at
+every town's entrance; giving the plans' casters Town Portal is T84's (§156).
+
 ### 145. The Castle Gate (TWN-CGT-001; TD-41; `TWN-QUIRK-29`)
 
 `TownCommand::CastleGate { town, target }` (call 2), at any time of the actor's turn with no
@@ -5033,6 +5049,16 @@ fog's rules; a hero's Grail as any artifact; the Thieves' Guild's row 5; the hal
   at merge (36 after today's 35); re-recorded where a map draws a Grail (the setup's draws after the
   Merchants' move nothing else, call 6) or numbers obelisks (the hash) — every golden's state hash
   moves with the adventure state hash v33.
+
+**As built at T78b** (decision 300; `E09-log.md`): `AdventureSpell::ALL` six (`ADV-STUB-20`
+lifted), `CAST_SPELLS` 6, every entry from `TOWN_MARKET` on moved by 8 (`TOWN_MARKET` 153,
+`ENTRY_COUNT` 209), the action encoding v28. Town Portal's entry is tiled (not `tileless`): from
+Advanced its mask is the hero's `legal_cast_targets`; below Advanced `tile_mask` sets 0 alone where
+`legal_commands` lists the cast without a target (the cast branch, for a behaviour both `targets`
+and `untargeted`); the decode reads tile 0 as no target unless tile 0 is one of the hero's targets
+(`targets_tile_0`), so no mastery query is needed in the env; the encode gives a cast without a
+target tile 0. `targeted_casts` and the random agent's draw include it; no `python/` constant names
+the adventure encoding.
 
 ### 155. The increment's ids, versions, quirks and stubs
 

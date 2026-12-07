@@ -7194,10 +7194,10 @@ fn accepted_builds(state: &GameState, rules: &GameRuleset, player: PlayerId) -> 
 
 /// The casts without a target `player` may make in `state` by `apply`'s checks alone
 /// (GAM-SPL-001; E08 T144a1, decision 422): for each of its heroes in its list (GAM-HER-003), each
-/// spell the adventure part binds without a target that the hero knows
-/// (`h3_heroes::available_spells`), in the part's order, kept where a probe of the cast is
-/// accepted, as `legal_commands` must list them. A spell the hero lacks is refused before
-/// anything else is read (`h3-game`'s tests).
+/// spell the adventure part binds cast without a target at some mastery (E09 T78: Town Portal's
+/// below Advanced too) that the hero knows (`h3_heroes::available_spells`), in the part's order,
+/// kept where a probe of the cast is accepted, as `legal_commands` must list them. A spell the
+/// hero lacks is refused before anything else is read (`h3-game`'s tests).
 fn accepted_casts(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<GameCommand> {
     let (adventure, part) = (state.adventure(), rules.adventure());
     let mut accepted = Vec::new();
@@ -7207,7 +7207,7 @@ fn accepted_casts(state: &GameState, rules: &GameRuleset, player: PlayerId) -> V
             .map(|d| h3_heroes::available_spells(d, rules.core()).unwrap_or_default())
             .unwrap_or_default();
         for &(spell, effect) in part.spells() {
-            if effect.targets() || !known.contains(&spell) {
+            if !effect.untargeted() || !known.contains(&spell) {
                 continue;
             }
             let command = GameCommand::Cast {
@@ -7229,7 +7229,8 @@ fn accepted_casts(state: &GameState, rules: &GameRuleset, player: PlayerId) -> V
 /// `state` by `apply`'s checks alone (GAM-SPL-001; E08 T144a1, decision 422): none when the hero
 /// does not know it (`h3_heroes::available_spells`), else each tile of the hero's level within
 /// the parameters' `target_range` in row order whose probe is accepted, as `legal_cast_targets`
-/// must give them.
+/// must give them; for Town Portal (E09 T78, TWN-TPT-002) each town's entrance on any level in
+/// town order instead, whoever owns it.
 fn accepted_targets(
     state: &GameState,
     rules: &GameRuleset,
@@ -7250,12 +7251,23 @@ fn accepted_targets(
         .params()
         .spells()
         .map_or([0, 0], |params| params.target_range);
-    (0..map.height())
-        .flat_map(|y| (0..map.width()).map(move |x| TilePos::new(x, y, on.pos.level)))
-        .filter(|t| {
-            t.x.abs_diff(on.pos.x) <= u16::from(columns)
-                && t.y.abs_diff(on.pos.y) <= u16::from(rows)
-        })
+    let tiles: Vec<TilePos> = if rules.adventure().adventure_spell(spell)
+        == Some(h3_adventure::AdventureSpell::TownPortal)
+    {
+        (0..map.towns().len())
+            .filter_map(|town| map.town_entrance(TownId::new(u16::try_from(town).unwrap())))
+            .collect()
+    } else {
+        (0..map.height())
+            .flat_map(|y| (0..map.width()).map(move |x| TilePos::new(x, y, on.pos.level)))
+            .filter(|t| {
+                t.x.abs_diff(on.pos.x) <= u16::from(columns)
+                    && t.y.abs_diff(on.pos.y) <= u16::from(rows)
+            })
+            .collect()
+    };
+    tiles
+        .into_iter()
         .filter(|&target| {
             let command = GameCommand::Cast {
                 hero,

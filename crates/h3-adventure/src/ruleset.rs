@@ -55,7 +55,7 @@ pub use rewards::{
     Chest, ChestDef, Find, FindContent, FindContentDef, FindDef, Gift, GiftDef, Gives, OnceBonus,
     Pyramid, PyramidDef, Turn, TurnDef,
 };
-pub use spells::{AdventureSpell, AdventureSpellDef, SpellParams};
+pub use spells::{AdventureSpell, AdventureSpellDef, PORTAL_CHOSEN_FROM, SpellParams};
 use spells::{Bindings, check_spells, compile_spells, hash_spells};
 pub use starting::{
     BonusResource, BonusResourceDef, MAX_DIFFICULTIES, MAX_SEVENTHS, StartParams, StartParamsDef,
@@ -1107,16 +1107,18 @@ impl AdventureRuleset {
             target_sources: SpellSources::default(),
             hash: 0,
         };
-        // The sources are the castable spells': a behaviour not built yet is bound but not cast
-        // (Town Portal until E09 T78).
-        let bound = |targets: bool| -> Vec<SpellId> {
+        // E09 T78: Town Portal is in both, without a target below Advanced and with one from it.
+        let bound = |of: fn(AdventureSpell) -> bool| -> Vec<SpellId> {
             part.spells
                 .iter()
-                .filter(|(_, effect)| effect.built() && effect.targets() == targets)
+                .filter(|&&(_, effect)| of(effect))
                 .map(|&(spell, _)| spell)
                 .collect()
         };
-        let (listed, queried) = (bound(false), bound(true));
+        let (listed, queried) = (
+            bound(AdventureSpell::untargeted),
+            bound(AdventureSpell::targets),
+        );
         part.cast_sources = SpellSources::new(core, &listed);
         part.target_sources = SpellSources::new(core, &queried);
         part.hash = hash_of(&part);
@@ -1277,30 +1279,23 @@ impl AdventureRuleset {
         &self.spells
     }
 
-    /// What may make the bound spells without a target available to a hero, in spell order (E08
-    /// T144a1: `h3_heroes::SpellSources`, the game's listing of the casts, decision 422).
+    /// What may make the bound spells cast without a target at some mastery available to a hero,
+    /// in spell order (E08 T144a1: `h3_heroes::SpellSources`, the game's listing of the casts,
+    /// decision 422; since E09 T78 Town Portal's, [`AdventureSpell::untargeted`]).
     pub fn cast_sources(&self) -> &SpellSources {
         &self.cast_sources
     }
 
-    /// What may make the bound spells with a target available to a hero, in spell order (E08
-    /// T144a2: Scuttle Boat's and Dimension Door's, the pre-test of the game's targets query).
+    /// What may make the bound spells cast with a target at some mastery available to a hero, in
+    /// spell order (E08 T144a2: Scuttle Boat's and Dimension Door's, the pre-test of the game's
+    /// targets query; since E09 T78 Town Portal's, [`AdventureSpell::targets`]).
     pub fn target_sources(&self) -> &SpellSources {
         &self.target_sources
     }
 
     /// What a cast of `spell` does on the map, if the part binds it (ADV-SPL-001; E08 T142a):
-    /// none for a spell of another category or an adventure spell without a binding, and none
-    /// for a binding whose behaviour is not built yet (E09 T77b: Town Portal's until E09 T78; the
-    /// part keeps and hashes it, [`Self::bound_spell`]).
+    /// none for a spell of another category or an adventure spell without a binding.
     pub fn adventure_spell(&self, spell: SpellId) -> Option<AdventureSpell> {
-        // stub: ADV-STUB-20
-        self.bound_spell(spell).filter(|effect| effect.built())
-    }
-
-    /// The behaviour the part binds to `spell`, built or not (E09 T77b): [`Self::adventure_spell`]
-    /// with Town Portal's binding before its cast is built.
-    pub fn bound_spell(&self, spell: SpellId) -> Option<AdventureSpell> {
         self.spells
             .iter()
             .find(|&&(id, _)| id == spell)

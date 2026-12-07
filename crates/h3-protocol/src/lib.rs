@@ -424,7 +424,11 @@ pub mod wire;
 /// anchors' order), and a reveal's `Pictures::places`, where each object it tells goes among all
 /// the viewer was told (relative only, never an object's index in the map); the viewer's template
 /// numbers follow that order.
-pub const PROTOCOL_VERSION: u32 = 115;
+/// v116 (E09 T78, the town lane's, `cross-lane`; the town epic's design note §144, §154): Town
+/// Portal cast (its arrival a teleporter's `HeroTeleported`, then the town's learning as
+/// `HeroChanged`); `SpellReject::NoTown`, `Occupied`, `NotDestination` (`NoPoints` Town Portal's
+/// points too); a cast's target from Advanced its town's entrance.
+pub const PROTOCOL_VERSION: u32 = 116;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

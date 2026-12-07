@@ -63,11 +63,13 @@ pub fn random_rollout(env: &mut AdventureEnv, agent_seed: u64, max_steps: u32) -
 /// were left out of the draw, decision 56), its recruitments and hero moves (E09 T27, T28a) and
 /// its hires (by its entrance and the slot, E09 T38a2, encoding v12) and its heroes' casts of
 /// Summon Boat, Fly and Water Walk (encoding v21, E08 T144a2; left out of the draw from T144a1 to
-/// it) and its market windows (by its entrance, E09 T58a2, encoding v22; their answers the
+/// it) and of Town Portal below Advanced (encoding v28, E09 T78b; from T78a to it a drawn one ended
+/// the turn) and its market windows (by its entrance, E09 T58a2, encoding v22; their answers the
 /// market's entries), or with an open decision its answers alone (`Decline`, and `Accept` while the offer
 /// stands; a level-up's `First` and `Second`, E08 T30), each at even odds with each hero's move
-/// (GAM-DEC-001, GAM-DEC-002; E08 T14b, T15a) and each hero's cast of Scuttle Boat or Dimension
-/// Door that has a target (E08 T144a2: the hero's query, [`action::targeted_casts`]), whose target
+/// (GAM-DEC-001, GAM-DEC-002; E08 T14b, T15a) and each hero's cast of Scuttle Boat, Dimension
+/// Door or, from Advanced, Town Portal (E09 T78b) that has a target (E08 T144a2: the hero's query,
+/// [`action::targeted_casts`]), whose target
 /// is then uniform among the queried ones, as a move's tile (the adventure lane's proposal to the
 /// AI lane, which chooses the bots' weights). `EndTurn` when the seat has
 /// no legal entry (the neutral seat while no battle waits for it). In the battle phase: the

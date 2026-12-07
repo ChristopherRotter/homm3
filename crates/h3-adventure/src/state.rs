@@ -153,6 +153,7 @@ mod occupancy;
 mod passage;
 mod piles;
 mod pool;
+mod portal;
 mod prisons;
 mod records;
 mod revisits;
