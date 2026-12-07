@@ -397,10 +397,10 @@ fn the_base_pack_types_the_objects_of_increment_2() {
     // seventeen (two garrisons, the fifteen bonus visitables); E08 T123a: increment 13's eleven
     // creature banks; E09 T39a: the map's Tavern and the Den of Thieves; E08 T132a2: increment
     // 14's five (the Trading Post, the Black Market, the Altar, the Hill Fort, the factory); E08
-    // T141a: the Prison and the Market of Time; E09 T77b: the Obelisk.
+    // T141a: the Prison and the Market of Time; E09 T77b: the Obelisk; E12 T7: the Sign.
     assert_eq!(
         part.object_types().len(),
-        7 + 1 + 1 + 3 + 2 + 8 + 8 + 9 + 2 + 31 + 5 + 13 + 64 + 1 + 11 + 17 + 11 + 2 + 5 + 2 + 1
+        7 + 1 + 1 + 3 + 2 + 8 + 8 + 9 + 2 + 31 + 5 + 13 + 64 + 1 + 11 + 17 + 11 + 2 + 5 + 2 + 1 + 1
     );
     // E09 T8a1: one type for the classes 77 and 98, ownable and entered, not from above; E09
     // T18a: the original's two boat offsets (town_buildings_setup 0x5C08C0).
@@ -2980,8 +2980,9 @@ fn the_base_pack_types_the_obelisk_with_its_cap() {
     };
     let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
     let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
-    let last = base.object_types().len() - 1;
-    let expected = vec![(last, "base:obelisk".to_owned(), Visit::Enter, false, false)];
+    // The Sign (E12 T7) after it.
+    let at = base.object_types().len() - 2;
+    let expected = vec![(at, "base:obelisk".to_owned(), Visit::Enter, false, false)];
     assert_eq!(obelisks(&base), expected);
     assert_eq!(obelisks(&sod), expected);
     assert_eq!(
@@ -2997,6 +2998,51 @@ fn the_base_pack_types_the_obelisk_with_its_cap() {
         parse(&format!("{text}\nlevel = 1")),
         Err(AdventurePackError::Syntax(_))
     ));
+}
+
+// covers: ADV-OBJ-009
+#[test]
+fn the_base_pack_types_the_sign_as_a_message_that_stays() {
+    // E12 T7 (E12's increment 1 design note §1): base's Sign, a message that stays, entered,
+    // neither from above nor marked, the last of base's types (the others keep their handles); ab
+    // and sod add none; the Ocean Bottle stays the other message.
+    let messages = |part: &AdventureRuleset| {
+        part.object_types()
+            .iter()
+            .filter(|t| matches!(t.kind, ObjectKind::Message { .. }))
+            .map(|t| {
+                (
+                    t.key.as_str().to_owned(),
+                    t.kind.clone(),
+                    t.visit,
+                    t.from_above,
+                    t.kind_mark,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    let expected = vec![
+        (
+            "base:ocean_bottle".to_owned(),
+            ObjectKind::Message { leaves: true },
+            Visit::Neighbour,
+            true,
+            false,
+        ),
+        (
+            "base:sign".to_owned(),
+            ObjectKind::Message { leaves: false },
+            Visit::Enter,
+            false,
+            false,
+        ),
+    ];
+    assert_eq!(messages(&base), expected);
+    assert_eq!(messages(&sod), expected);
+    let last = base.object_types().last().map(|t| t.key.as_str());
+    assert_eq!(last, Some("base:sign"));
 }
 
 // E08 T142a (increment 15's design note §3): the base pack's five adventure spells and their

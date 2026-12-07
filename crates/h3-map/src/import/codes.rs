@@ -572,6 +572,11 @@ pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static s
         // rule: ADV-PRI-001, ADV-OBJ-008
         62 => by_subclass(&["base:prison"]),
         50 => by_subclass(&["base:market_of_time"]),
+        // E12 T7 (E12's increment 1 design note §1): the Sign, at subclass 0 alone (every shipped
+        // Sign, the one `Objects.txt` lists; a subclass past 0 is one the class does not define).
+        // Its text, the map's, stays the map's (`Body::Sign`): no rule reads it.
+        // rule: ADV-OBJ-009
+        91 => by_subclass(&["base:sign"]),
         // E08 T93b (increment 10's design note §4): the dwellings by subclass, the Refugee Camp
         // and the random dwellings (216 to 218, a faction set and a level range the import
         // reads from the object's body; since E09 T11 one tied to a town holds its town).

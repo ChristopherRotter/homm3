@@ -52,6 +52,7 @@ use alloc::collections::BinaryHeap;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::cell::OnceCell;
 use core::cmp::Reverse;
 
 use h3_content::Ruleset;
@@ -131,11 +132,19 @@ impl Search<'_> {
 
     /// The points a landing keeps of `left`, the points after its drop (E08 T73b; ADV-SEA-003):
     /// the conversion to the land's maximum (`day_points` for the hero's army), as the move's.
+    /// The maximum is derived at the first landing a boat's search meets and kept in `land` for
+    /// the rest: nothing it reads changes during a query (E12 T7, E12 decision 29 (a); increment
+    /// 1's design note §11). The cell is the boat's search's own, so that [`Search`], which the
+    /// walking search reads, keeps its layout (`bench-check`: a field there cost `reach-xl-144`'s
+    /// `Reach::search` +3.9 %).
     #[cold]
-    fn landed(&self, left: u32) -> u32 {
-        let (core, details, _, army, visited) = self.surface;
-        let week = visited.week_land_points(self.part);
-        self.converted(left, day_points(core, self.part, details, army, week))
+    fn landed(&self, land: &OnceCell<u32>, left: u32) -> u32 {
+        let new = *land.get_or_init(|| {
+            let (core, details, _, army, visited) = self.surface;
+            let week = visited.week_land_points(self.part);
+            day_points(core, self.part, details, army, week)
+        });
+        self.converted(left, new)
     }
 
     /// [`converted_points`] of `points` from the hero's day's maximum to `new`, with its free
@@ -470,20 +479,21 @@ impl Reach {
     // rule: ADV-SEA-003, ADV-SEA-004, ADV-SEA-005, ADV-MON-006
     fn search_sail(&mut self, search: &Search<'_>, boat: u32, points: u32) {
         let mut queue = BinaryHeap::new();
-        self.expand_sail(search, &mut queue, boat, self.start, points);
+        let land = OnceCell::new();
+        self.expand_sail((search, &land), &mut queue, boat, self.start, points);
         while let Some((points, Reverse(slot))) = queue.pop() {
             if self.points[slot] != Some(points) {
                 continue;
             }
-            self.expand_sail(search, &mut queue, boat, slot, points);
+            self.expand_sail((search, &land), &mut queue, boat, slot, points);
         }
     }
 
     /// Relaxes the steps of a hero in the boat `boat` from `slot`, reached with `points` left, in
-    /// the eight directions ([`Self::search_sail`]).
+    /// the eight directions ([`Self::search_sail`]; `land`, the query's land points once met).
     fn expand_sail(
         &mut self,
-        search: &Search<'_>,
+        (search, land): (&Search<'_>, &OnceCell<u32>),
         queue: &mut BinaryHeap<(u32, Reverse<usize>)>,
         boat: u32,
         slot: usize,
@@ -509,7 +519,7 @@ impl Reach {
             };
             let left = pricing.left_by(mode, met, &entry.tile, left);
             let left = match met {
-                Some(Meets::Land(_)) => search.landed(left),
+                Some(Meets::Land(_)) => search.landed(land, left),
                 _ => left,
             };
             if self.improve((next, Node::Stop), left, dir as u8)

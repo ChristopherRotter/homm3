@@ -4,6 +4,15 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-07, E12 T7: done whole, `adventure/e12-t7`, `cross-lane` (the bot reports); the record `docs/epics/E12-log.md`; T8 next.)* **E12 T7 — the Sign and the landing's points** (ADV-OBJ-009; decision 29 (a); design note §1,
+§11). **Scope:** `base:sign` (`message = {}`) in `packs/base/adventure.toml`; class 91 at subclass
+0 in the import's table (map import v35); its visit's tests (entered, not from above, a
+`Revisit`, the one on water, a computer's hero); the writer's round trip; the rule's catalog row;
+`Search::landed`'s points once a query (a `OnceCell`), measured against `master` first
+(`homm3-bench-regression`: `reach-sea-xl-144` about −7 %, re-set down); the replays' headers
+(`homm3-rerecord-replays`); the map-client lane told (`MessageRead` for 91, the empty text by
+column). **Depends on:** nothing (T6 may come first). **Status:** ready.
+
 *(Moved 2026-12-07, E12 T6: done whole, `shared/e12-t6`, `cross-lane` (the drafts deleted); the record `docs/epics/E12-log.md`; T7 next.)* **E12 T6 — the drafts applied** (`shared/e12-t6`; decision 36). **Scope:** the three accepted
 drafts (`adr-drafts/0015-`, `0016-`, `0029-e12-increment-1.md`) into ADR-0015 point 4, ADR-0016
 point 4 and ADR-0029's consequences, each with its revision line, the drafts then deleted (the

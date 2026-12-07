@@ -28,7 +28,7 @@ fn p(x: u16, y: u16) -> Pos {
 }
 
 /// The pickup's tile, on water: beside the boat's (1, 1) and the shore's (2, 2).
-const AT: Pos = Pos::new(2, 1, 0);
+pub(super) const AT: Pos = Pos::new(2, 1, 0);
 
 /// Red's hero 1 at (0, 1) on the coast and an empty boat at (1, 1); blue's hero 2 at (6, 2), who
 /// sees the pickup's tile (its radius).
@@ -62,7 +62,7 @@ fn afloat(rules: &Rules, k: &str) -> AdventureState {
 }
 
 /// [`afloat`], red counting as human when `human`.
-fn afloat_as(rules: &Rules, k: &str, human: bool) -> AdventureState {
+pub(super) fn afloat_as(rules: &Rules, k: &str, human: bool) -> AdventureState {
     let mut state = seated(rules, k, p(0, 1), human);
     state.put_aboard(HERO, 0);
     let hero = &mut state.heroes[0];
@@ -72,7 +72,7 @@ fn afloat_as(rules: &Rules, k: &str, human: bool) -> AdventureState {
 
 /// Red's hero 1 moves along `path` with `heroes`: the outcome and the events, or the error (a
 /// rejected move leaves the state and emits nothing).
-fn step(
+pub(super) fn step(
     rules: &Rules,
     state: &mut AdventureState,
     heroes: &[Arc<HeroDetails>],
@@ -100,7 +100,7 @@ fn step(
 }
 
 /// The events but the steps.
-fn told(events: &[AdventureEvent]) -> Vec<AdventureEvent> {
+pub(super) fn told(events: &[AdventureEvent]) -> Vec<AdventureEvent> {
     events
         .iter()
         .filter(|e| !matches!(e.kind, AdventureEventKind::HeroStepped { .. }))
@@ -234,13 +234,7 @@ fn a_bottle_s_message_is_read_by_its_visitor_s_owner_alone_and_the_bottle_leaves
             .iter()
             .any(|e| matches!(e.kind, AdventureEventKind::MessageRead { .. }))
     );
-    // A message that stays (a sign's kind) is read at every visit.
-    let mut state = afloat(&rules, "t:sign");
-    for _ in 0..2 {
-        let (_, events) = step(&rules, &mut state, &[], &[AT]).unwrap();
-        assert_eq!(told(&events), vec![read("t:sign")]);
-    }
-    assert!(!state.is_removed(0));
+    // A message that stays, the Sign, is entered from the boat (`signs.rs`, E12 T7).
 }
 
 // covers: ADV-PIK-018, ADV-MOV-009

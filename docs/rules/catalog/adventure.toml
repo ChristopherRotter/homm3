@@ -4787,6 +4787,34 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "ADV-OBJ-009"
+title    = "The Sign: a message read at every visit, entered and not from above"
+context  = "adventure"
+status   = "implemented"
+summary  = "The Sign (the original's class 91, subclass 0 alone; E12 T7, E12's increment 1 design note section 1; the base pack's `base:sign`, the kind `Message` with `leaves` false, imported from class 91 since map import v35, a subclass past 0 refused) has no owner, no mark and no parameter, and never leaves the map. It is entered (class 91 is on neither of the original's lists), not from above: a step onto its entrance from beside or below ends the move there and visits it; every visit, a `Revisit` too (at no points), tells the visitor's owner alone `MessageRead` (its hero, the type and the anchor); nothing is given or kept. A computer player's hero reads it as a human's (the original shows a computer nothing and changes nothing: an event only, no quirk). The one shipped on water (Pandora's Box, (134, 104) on the surface) is entered from a boat as any entered object on water. Its text is the map's (`Body::Sign`, never imported), the client's to show; one without a text shows the original's default by its entrance's column (`sign_default_texts[x mod 25]`), the client's too."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 3.2; E12's increment 1 design note section 1): class 91 on neither object_classes_not_entered 0x63AA58 nor object_classes_from_above 0x63AB00; visit_object's case 67 at 0x4A9FC0 (read whole) shows the record's text or, without one, sign_default_texts 0x696C74 by x mod 25, only for a human, and keeps the object"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/MiscObjects.cpp CGSignBottle::initObj and onHeroVisit (the text shown, a random `randsign` text when it has none; the Sign stays, `blockVisit` only for the Bottle); config/objects/generic.json \"sign\"; ObjectTemplate.cpp isOnVisitableFromTopList"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/MiscObjects.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Sign: shows its text, gives no bonuses and stays"
+  url        = "https://heroes.thelazy.net/index.php/Sign"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+  note       = "Census (survey E12-objects.md section 3.3): 328 Signs on 66 shipped maps (132 RoE, 120 AB, 76 SoD), 58 underground, 4 without a text, one on water; checked by h3-map's original_data. Regression tests: crates/h3-map/src/tests/signs.rs, crates/h3-adventure/src/state/tests/signs.rs."
+
+[[rule]]
 id       = "ADV-SPL-001"
 title    = "The spells cast on the adventure map, their mastery and cost"
 context  = "adventure"
