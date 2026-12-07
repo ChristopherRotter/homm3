@@ -161,8 +161,11 @@ impl Record {
                             .resources()
                             .get(resource.index())
                             .map_or("", |r| r.key.as_str());
-                        let at = RESOURCE_KEYS.iter().position(|&k| k == key)?;
-                        Some((u8::try_from(at).ok()?, amount))
+                        RESOURCE_KEYS
+                            .iter()
+                            .position(|&k| k == key)
+                            .and_then(|at| u8::try_from(at).ok())
+                            .map(|at| (at, amount))
                     })
                     .collect();
                 cost.sort_unstable();
