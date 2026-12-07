@@ -323,118 +323,138 @@ why = "The portrait's text, then the pointer parked off the screen: emptied."
 id = "box-attack"
 situation = "hero-knight"
 inputs = ["click:53,132"]
+differing = 0
 why = "Attack's picture clicked: ARRAYTXT 2 in an OK box at y 28 with pskill.def's frame 0 captioned by the value shown and the name."
 
 [[screen]]
 id = "box-defense-held"
 situation = "hero-knight"
 inputs = ["rpress:123,132"]
+differing = 0
 why = "Defense's picture held by the right button: the same box without buttons (style 4) at y 28."
 
 [[screen]]
 id = "box-power"
 situation = "hero-magic"
 inputs = ["click:193,132"]
+differing = 0
 why = "Power's box, the map's Power of a Wizard."
 
 [[screen]]
 id = "box-knowledge-held"
 situation = "hero-magic"
 inputs = ["rpress:263,132"]
+differing = 0
 why = "Knowledge's box held."
 
 [[screen]]
 id = "box-power-zero"
 situation = "hero-extremes"
 inputs = ["rpress:193,132"]
+differing = 0
 why = "Power 0 shown 1: the caption by the value shown."
 
 [[screen]]
 id = "box-attack-capped"
 situation = "hero-extremes"
 inputs = ["click:53,132"]
+differing = 0
 why = "Attack above 99 shown 99: the caption by the value shown."
 
 [[screen]]
 id = "box-specialty"
 situation = "hero-knight"
 inputs = ["click:40,202"]
+differing = 0
 why = "The specialty's picture: HeroSpec's description alone, centred, no picture."
 
 [[screen]]
 id = "box-specialty-name-held"
 situation = "hero-magic"
 inputs = ["rpress:113,193"]
+differing = 0
 why = "The specialty's name held: the same box."
 
 [[screen]]
 id = "box-experience"
 situation = "hero-knight"
 inputs = ["click:40,250"]
+differing = 0
 why = "The experience's picture: GENRLTXT 3 with the level, the next level's experience and the experience."
 
 [[screen]]
 id = "box-experience-held"
 situation = "hero-extremes"
 inputs = ["rpress:113,261"]
+differing = 0
 why = "The experience's number held, another level."
 
 [[screen]]
 id = "box-mana"
 situation = "hero-magic"
 inputs = ["click:183,250"]
+differing = 0
 why = "The spell points' picture: GENRLTXT 206 with the name, the points and their most (Intelligence's)."
 
 [[screen]]
 id = "box-mana-held"
 situation = "hero-knight"
 inputs = ["rpress:183,250"]
+differing = 0
 why = "The spell points' picture held."
 
 [[screen]]
 id = "box-morale-good"
 situation = "hero-knight"
 inputs = ["click:204,206"]
+differing = 0
 why = "Good morale: the header, the hero's list, imrl82.def's frame 4, at y 28."
 
 [[screen]]
 id = "box-morale-neutral-held"
 situation = "hero-magic"
 inputs = ["rpress:204,206"]
+differing = 0
 why = "Neutral morale held: the empty list's line, frame 3."
 
 [[screen]]
 id = "box-luck-good"
 situation = "hero-skills"
 inputs = ["click:262,206"]
+differing = 0
 why = "Good luck: Basic Luck's line, ilck82.def's frame 4."
 
 [[screen]]
 id = "box-luck-neutral-held"
 situation = "hero-knight"
 inputs = ["rpress:262,206"]
+differing = 0
 why = "Neutral luck held: the empty list's line."
 
 [[screen]]
 id = "box-skill"
 situation = "hero-skills"
 inputs = ["click:40,298"]
+differing = 0
 why = "A secondary skill's picture: its description at Expert, secsk82.def's frame captioned by its level and name."
 
 [[screen]]
 id = "box-skill-name-held"
 situation = "hero-skills"
 inputs = ["rpress:256,356"]
+differing = 0
 why = "The fourth skill's lower line held: its description at its level."
 
 [[screen]]
 id = "box-skill-level-held"
 situation = "hero-magic"
 inputs = ["rpress:113,286"]
+differing = 0
 why = "The first skill's upper line held."
 
 [[screen]]
 id = "box-skill-past"
 situation = "hero-knight"
 inputs = ["click:183,394"]
+differing = 0
 why = "A place past the hero's skills clicked: no box."
