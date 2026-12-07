@@ -302,7 +302,7 @@ epic   = "E16"
 [[stub]]
 id     = "MCL-STUB-29"
 where  = "crates/h3-server/src/whole/host.rs::accept"
-reason = "The server accepts a host's map, creates a whole game of it and restores it from its stored file since E24 M8 T2c1 (registry::accept_host_map, create_host_map), but no message reaches them: the upload over the wire, the ruleset's choice and the game's creation from it are T2c2's (protocol v117). Until then only the server's tests call them (dead code outside tests, expected). Lifted by E24 M8 T2c2"
+reason = "The server accepts a host's map, creates a whole game of it and restores it from its stored file since E24 M8 T2c1 (registry::accept_host_map, create_host_map), but no message reaches them: the upload over the wire, the ruleset's choice and the game's creation from it are T2c2's (the next protocol version). Until then only the server's tests call them (dead code outside tests, expected). Lifted by E24 M8 T2c2"
 epic   = "E24"
 
 [[stub]]

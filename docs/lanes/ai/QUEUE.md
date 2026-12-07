@@ -41,13 +41,24 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-07 (the town lane, E09 T79a and T79b, `town/e09-t79`, one `cross-lane` pull request
+  with the user's consent (E09 decision 301); **for your review: your env's layout grew**):
+  `legal_commands` lists the Castle Gate (`TownCommand::CastleGate`, TWN-CGT-001) after a town's
+  services. `h3-sim`'s action encoding **v29**: its eight entries `CASTLE_GATE_BASE` (209) + the
+  hero slot, appended after `TOWN_UPGRADE`'s (`ENTRY_COUNT` 217, no entry moved): the slot's hero
+  sent from the town it visits (`visited_town`) to the town whose entrance is the tile in the tile
+  head, building 0; legal where a listed gate's source's visitor is the slot's hero
+  (`gate_entry`), its tile mask the listed destinations' entrances. An ally's visitor at the
+  player's own town (listed with `TWN-QUIRK-29`'s flag on, `faithful`) holds none of the player's
+  slots, so its gate has no action (design note §154): the random agent's draw of it ends the turn,
+  as any listed command without one. The replay format v37 (`town gate`): your `hiring.rs` pin
+  moved.
 - 2026-12-07 (the adventure lane, E12 T7, `adventure/e12-t7`, `cross-lane` with the user's
   consent; **for your review, nothing to do**): the base pack's Sign (`base:sign`, ADV-OBJ-009)
   moved the adventure part's hash: both bot reports' `engine.adventure` lines patched
   (`820ff3bf96c03749`, regenerated with `h3 ai eval`, nothing else moved). On a map with Signs
   (66 shipped maps, none of the generated or fixture maps) a hero on a Sign now lists `Revisit`
   and a Sign's entrance is a destination; the encodings are unchanged.
-
 - 2026-12-07 (the town lane, E09 T78a and T78b, `town/e09-t78`, one `cross-lane` pull request
   with the user's consent (E09 decision 300); **for your review: your env's layout moved**): Town
   Portal is cast (TWN-TPT-001 to -003), listed by `legal_commands` below Advanced (no target) and

@@ -1,10 +1,11 @@
 //! The travel to a town in the game (E09 T78; the town epic's design note §144): Town Portal's
 //! arrival (TWN-TPT-003), after the adventure relocated the hero onto the town's entrance and the
-//! game spent its spell points. The Castle Gate's arrival joins it with E09 T79 (§145).
+//! game spent its spell points; since E09 T79a the Castle Gate's (TWN-CGT-001, §145), after the
+//! adventure moved the source's visitor onto the destination's entrance.
 
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 
-use super::guild;
+use super::{buildings, guild};
 use crate::command::Sink;
 use crate::state::Moment;
 use crate::{GameRuleset, GameState};
@@ -32,4 +33,24 @@ pub(crate) fn portal_arrival<S: Sink>(
         guild::learn(state, rules, town, sink);
         state.moment(rules, Moment::Entered { town, hero }, player);
     });
+}
+
+/// The Castle Gate's arrival of `owner`'s hero `hero` at `town` in the game (TWN-CGT-001; design
+/// §145; survey `E09-travel-grail.md` §3, the original's `town_castle_gate` 0x5D8480 after
+/// `hero_relocate`): the town, whose visitor the hero now is, has its heroes learn its guild's
+/// spells ([`guild::learn`]: the visitor, then the garrison hero), then **its buildings' visit
+/// for the visitor alone** ([`buildings::by`]: the Mana Vortex, the Stables, the building visited
+/// once; TD-32's Castle Gate trigger, decision 239: the original's `town_visit_buildings` for the
+/// visitor, the destination's Order of Fire at once) with the visit's learning after it, as a
+/// visit's end ([`buildings::visit`]'s). **No victory test** (TD-41: no `Moment`).
+// rule: TWN-CGT-001, TWN-GLD-005, TWN-GLD-009, TWN-STB-001, TWN-ONC-001
+pub(crate) fn gate_arrival<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    (town, hero, owner): (TownId, HeroId, PlayerId),
+    sink: &mut S,
+) {
+    guild::learn(state, rules, town, sink);
+    buildings::by(state, rules, town, [None, Some((hero, owner))], sink);
+    guild::learn(state, rules, town, sink);
 }

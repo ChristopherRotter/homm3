@@ -46,6 +46,7 @@ pub(crate) mod cover;
 pub(crate) mod day;
 pub(crate) mod events;
 pub(crate) mod garrison;
+pub(crate) mod gate;
 pub(crate) mod growth;
 pub(crate) mod guild;
 pub(crate) mod heroes;

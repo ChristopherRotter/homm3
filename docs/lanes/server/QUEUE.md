@@ -17,8 +17,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   a resume and the end); the whole journal's **format 2** (`GameStart::map`; format 1 still read,
   an offer's game); `registry::accept_host_map`, `create_host_map`, `found_source` (a stored map
   read outside the lock); `Lobby::create_hosted`; `journal::replace_bytes`. No wire yet
-  (`MCL-STUB-29`, T2c2 adds protocol v117's upload); stored maps kept until T2c3's retention
+  (`MCL-STUB-29`, T2c2 adds the upload in the next protocol version); stored maps kept until T2c3's retention
   (`MCL-STUB-30`).
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent
+  (E09 decision 301); **changed in your crate, nothing to build**; the pull request opens with
+  T79b): protocol **v117**: `TownCommand::CastleGate { town, target }` (the Castle Gate; the hero
+  the source's visitor, never named) and its refusals `TownReject::NoGate`, `Target`, mapped in
+  `map/game/command.rs`, the rejections' round trip 192. No new event: the move is
+  `HeroTeleported`, the learning and the visit's gains `HeroChanged`. Your journal writes it as
+  `town gate <town> <target>` (replay format v37).
 - 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
   the user's consent; **changed in your crate, nothing to build**): the painter's
   `// stub: MCL-STUB-27` marker removed from `session::game::pictures` (lifted: the hero names

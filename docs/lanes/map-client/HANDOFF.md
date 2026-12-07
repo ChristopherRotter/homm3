@@ -22,7 +22,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (2026-12-05 to -07, each cut with the user: the epic's M8 section, the log; play's view drawn
   from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **T2c** (the host's map on the
   server) cut in three by the user (2026-12-07; the queue): **T2c1 done** (in-process, design
-  §8.6), **next T2c2** (the upload over the wire, protocol v117), then T2c3; then T3 (the wire's gaps, the objects'
+  §8.6), **next T2c2** (the upload over the wire, the next protocol version), then T2c3; then T3 (the wire's gaps, the objects'
   texts among them: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`).
   **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
   copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)

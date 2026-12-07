@@ -53,10 +53,11 @@ from a host's map stays T4's and T7's.
 
 #### T2c2 — the upload over the wire
 
-- **Scope:** protocol v117: the upload's opening (its size and the ruleset), its pieces within
-  `max_frame`, the game created from the finished upload; one upload per connection, its bound and
-  its time; the card or the lobby naming the rulesets for hosts' maps; the decoder's mutation
-  tests; `h3-server`'s test client uploading; a game created and played end to end.
+- **Scope:** the next protocol version (v117 is the town lane's Castle Gate): the upload's opening
+  (its size and the ruleset), its pieces within `max_frame`, the game created from the finished
+  upload; one upload per connection, its bound and its time; the card or the lobby naming the
+  rulesets for hosts' maps; the decoder's mutation tests; `h3-server`'s test client uploading; a
+  game created and played end to end.
 - **From T2c1** (design §8.6): the messages call `registry::accept_host_map` (off the async
   runtime: it parses and imports) and `create_host_map`, whose `expect(dead_code)` then go
   (`MCL-STUB-29` lifted); `host::Refused`'s kinds map to the wire's refusals. The rates bound an

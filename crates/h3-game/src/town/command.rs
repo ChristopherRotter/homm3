@@ -11,8 +11,8 @@ use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
 use super::view::Told;
 use super::{
-    Draws, boat, build, buildings, guild, hire, holds_capitol, lighthouse, market, portal, recruit,
-    rows, smith, transform, university, upgrade,
+    Draws, boat, build, buildings, gate, guild, hire, holds_capitol, lighthouse, market, portal,
+    recruit, rows, smith, transform, university, upgrade,
 };
 use crate::command::{AdventureSink, GameCommandError, GameEvent, Sink};
 use crate::state::Moment;
@@ -31,7 +31,9 @@ use crate::{GameRuleset, GameState};
 /// as its place (TWN-UNI-001; E09 T59b1, [`university::open`]); a transformation changes a stack
 /// of the town's armies at its Skeleton Transformer (TWN-TRF-001; E09 T59b2,
 /// [`transform::transform`]); an upgrade turns a stack of the town's armies into the town's
-/// upgrade of its creature (TWN-UPG-001; E09 T70, [`upgrade::upgrade`]); a build (TWN-BLD-001),
+/// upgrade of its creature (TWN-UPG-001; E09 T70, [`upgrade::upgrade`]); the Castle Gate sends
+/// the town's visitor to another town of the player's (TWN-CGT-001; E09 T79a, [`gate::gate`]); a
+/// build (TWN-BLD-001),
 /// checked in this order, each refusal changing nothing:
 ///
 /// 1. the town in the store of towns, else [`TownCommandError::UnknownTown`];
@@ -94,6 +96,9 @@ pub(crate) fn command<S: Sink>(
             target,
         } => {
             return upgrade::upgrade(state, rules, player, (town, army, slot, target), sink);
+        }
+        TownCommand::CastleGate { town, target } => {
+            return gate::gate(state, rules, player, (town, target), sink);
         }
     };
     let part = rules.towns();

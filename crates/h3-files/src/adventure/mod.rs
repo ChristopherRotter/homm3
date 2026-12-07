@@ -57,7 +57,8 @@
 //! town's visitor's army or of its upper bar's upgraded into the core creature, E09 T70; v35 the
 //! players' starting bonus and handicap, E10 T15a; v36 a walk streamed and stopped, F5: `<player>
 //! walk <hero> <x>,<y>,<level> …` (`MoveHero`'s first step at once, the rest a walk in progress),
-//! `system for <player> step` (the host's next step), `<player> answer stop`):
+//! `system for <player> step` (the host's next step), `<player> answer stop`; v37 `town gate
+//! <town> <target>`, a town's visitor sent through its Castle Gate to the target town, E09 T79a):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -98,7 +99,7 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 36
+//! format = 37
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -431,7 +432,7 @@ fn parse_hex64(s: &str) -> Result<u64> {
 /// map (format v26, E08 T142a) by its hero, its spell's index and its target, if any; a town's
 /// University (format v30, E09 T59b1) by its town and hero; a town's transformation (format v31,
 /// E09 T59b2) by its town, army and slot; the host's hand-over (format v33, E10 T6a) by `for`, its
-/// player and `hand-over`.
+/// player and `hand-over`; a town's Castle Gate (format v37, E09 T79a) by its town and target.
 pub fn format_command(actor: Actor, command: &GameCommand) -> String {
     let player = match actor {
         Actor::Player(player) => player.raw().to_string(),
@@ -542,6 +543,10 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
                 "{player} town upgrade {} {army} {slot} {target}",
                 town.raw()
             )
+        }
+        // Format v37 (E09 T79a).
+        GameCommand::Town(TownCommand::CastleGate { town, target }) => {
+            format!("{player} town gate {} {}", town.raw(), target.raw())
         }
         // Format v26 (E08 T142a).
         GameCommand::Cast {
@@ -1031,6 +1036,15 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
             let town = town.parse().map(TownId::new).map_err(|_| bad())?;
             let slot = slot.parse().map_err(|_| bad())?;
             GameCommand::Town(TownCommand::Hire { town, slot })
+        }
+        // Format v37 (E09 T79a): a town's visitor sent through its Castle Gate to a target town.
+        Some("town") if words.clone().next() == Some("gate") => {
+            let (_, Some(town), Some(target)) = (words.next(), words.next(), words.next()) else {
+                return Err(bad());
+            };
+            let town = town.parse().map(TownId::new).map_err(|_| bad())?;
+            let target = target.parse().map(TownId::new).map_err(|_| bad())?;
+            GameCommand::Town(TownCommand::CastleGate { town, target })
         }
         // Format v30 (E09 T59b1): a town's Magic University opened for its hero.
         Some("town") if words.clone().next() == Some("university") => {
