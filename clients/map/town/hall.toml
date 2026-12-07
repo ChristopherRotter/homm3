@@ -1,0 +1,207 @@
+# The hall's and a building's dialog's stills (E24 M7 T4b1; docs/epics/E24-design-m7.md §7.25,
+# §7.26; the runbook's "The hall's stills"): each a situation of situations/, the town anchored at
+# `town` (Red's) opened as a town still, then its hall at the frozen clock; `hovers` the hall's
+# points whose status texts the live part keeps; `slot` a building whose dialog opens (a left
+# click; `right`: a right press held, the popup) and `dialog_hovers` its points; `digest` the
+# screen's as last recorded (`h3map.py hall`), kept/hall-<id>.toml its live part.
+
+[[still]]
+id = "castle-few"
+situation = "castle-few"
+town = [20, 20]
+digest = "2aa16504f81de550"
+
+[[still]]
+id = "rampart-few"
+situation = "rampart-few"
+town = [20, 20]
+digest = "44edefefe295b9a3"
+
+[[still]]
+id = "tower-few"
+situation = "tower-few"
+town = [20, 20]
+digest = "d05b6fe0b9d3d882"
+
+[[still]]
+id = "inferno-few"
+situation = "inferno-few"
+town = [20, 20]
+digest = "da43785edbe4ad4e"
+
+[[still]]
+id = "necropolis-few"
+situation = "necropolis-few"
+town = [20, 20]
+digest = "9bda571c781f86b2"
+
+[[still]]
+id = "dungeon-few"
+situation = "dungeon-few"
+town = [20, 20]
+digest = "23237b2e5213c201"
+
+[[still]]
+id = "stronghold-few"
+situation = "stronghold-few"
+town = [20, 20]
+digest = "9dc2dabd0870f748"
+
+[[still]]
+id = "fortress-few"
+situation = "fortress-few"
+town = [20, 20]
+digest = "6803268851ecb9c4"
+
+[[still]]
+id = "conflux-few"
+situation = "conflux-few"
+town = [20, 20]
+digest = "09ff8626cc6d432f"
+
+[[still]]
+id = "castle-all"
+situation = "castle-all"
+town = [20, 20]
+digest = "937c4650ec0010b8"
+
+[[still]]
+id = "rampart-all"
+situation = "rampart-all"
+town = [20, 20]
+digest = "a6a5047dfcbbea6d"
+
+[[still]]
+id = "tower-all"
+situation = "tower-all"
+town = [20, 20]
+digest = "b8776da55b4a6413"
+
+[[still]]
+id = "inferno-all"
+situation = "inferno-all"
+town = [20, 20]
+digest = "e6cc993486eaaf5f"
+
+[[still]]
+id = "necropolis-all"
+situation = "necropolis-all"
+town = [20, 20]
+digest = "94333a0182609ed4"
+
+[[still]]
+id = "dungeon-all"
+situation = "dungeon-all"
+town = [20, 20]
+digest = "d0c36ad300c7ea0e"
+
+[[still]]
+id = "stronghold-all"
+situation = "stronghold-all"
+town = [20, 20]
+digest = "ce8e5e51c0ef2f66"
+
+[[still]]
+id = "fortress-all"
+situation = "fortress-all"
+town = [20, 20]
+digest = "bca6b8afcf0714c7"
+
+[[still]]
+id = "conflux-all"
+situation = "conflux-all"
+town = [20, 20]
+digest = "e83344a3f2b68636"
+
+[[still]]
+id = "castle-looks"
+situation = "castle-hall"
+town = [20, 20]
+digest = "8ba90bbdb2a9e1cd"
+hovers = [[109, 72], [303, 72], [497, 72], [691, 72], [206, 176], [400, 176], [594, 176], [303, 280], [497, 280], [303, 384], [33, 116], [109, 116], [177, 99], [772, 576], [100, 586], [400, 15], [400, 563], [790, 300]]
+
+[[still]]
+id = "castle-today"
+situation = "castle-today"
+town = [20, 20]
+digest = "2f9dd65eff0ba3c6"
+hovers = [[109, 72], [497, 72], [691, 72], [303, 384]]
+
+[[still]]
+id = "build-townhall"
+situation = "castle-few"
+town = [20, 20]
+digest = "b7b2717a709e9703"
+slot = 11
+
+[[still]]
+id = "build-tavern"
+situation = "castle-hall"
+town = [20, 20]
+digest = "fa5308331f7a099f"
+slot = 5
+dialog_hovers = [[279, 501], [524, 501], [400, 100]]
+
+[[still]]
+id = "build-fort"
+situation = "castle-hall"
+town = [20, 20]
+digest = "23d3e870e2ec0956"
+slot = 7
+
+[[still]]
+id = "build-guild"
+situation = "castle-hall"
+town = [20, 20]
+digest = "ba2672f0c88600e9"
+slot = 1
+
+[[still]]
+id = "build-guardhouse"
+situation = "castle-hall"
+town = [20, 20]
+digest = "b4f6df53d101682f"
+slot = 30
+
+[[still]]
+id = "build-capitol"
+situation = "castle-hall"
+town = [20, 20]
+digest = "df7b94fc3a736df8"
+slot = 13
+
+[[still]]
+id = "build-shipyard"
+situation = "castle-hall"
+town = [20, 20]
+digest = "d1efb4e6655b9909"
+slot = 6
+
+[[still]]
+id = "build-blacksmith"
+situation = "castle-hall"
+town = [20, 20]
+digest = "2f2e116c23f3a3fb"
+slot = 16
+
+[[still]]
+id = "build-portal"
+situation = "castle-few"
+town = [20, 20]
+digest = "c71d6114d4abbbe0"
+slot = 36
+
+[[still]]
+id = "build-cloud"
+situation = "tower-few"
+town = [20, 20]
+digest = "39778993147f8409"
+slot = 36
+
+[[still]]
+id = "build-popup"
+situation = "castle-hall"
+town = [20, 20]
+digest = "f1d57a40cf985ec0"
+slot = 5
+right = true

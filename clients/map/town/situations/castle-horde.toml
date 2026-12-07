@@ -1,0 +1,18 @@
+# E24 M7 T4b2 (design §7.25, §7.26): a Castle with the Griffin Tower and its Griffin Bastion
+# (the map's bits 28 and 30), the levels 1 and 2 dwellings, the Tavern and the Blacksmith, so that
+# its hall offers the upgraded Griffin Tower (39), whose build turns the Bastion into the upgraded
+# one (19: the piece the build's show brings in); plenty of resources. A hero of Red's and of
+# Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [5, 5] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [
+    6, 7, 22, 25, 28, 30] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 20, 20, 20, 20, 20, 20000]
+select = { hero = [5, 8] }

@@ -69,6 +69,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-07 (evening), M7 T4b — in progress** (taken whole by the user, offered as T4b1 the
+  stills and T4b2 the sequences): branch `map-client/e24-m7-t4b`. **Done:** `h3map.py hall`
+  (the hall's and a building's dialog's stills), situations `castle-hall`, `castle-today`,
+  `map/town/hall.toml`'s 31 stills recorded twice (all `ok`), their live parts in `kept/hall-*`.
+  **Next:** T4b2's sequences (situations `dungeon-guild`, `castle-horde` written; the hall's
+  click points to find; `town-frames` keeps the hall's and the dialog's items since T4b2), then
+  design §7.26, the docs, `check.sh`, the verify, the PR.
+
 - **2026-12-07, M7 T4a** (T4 written in full, T4a chosen by the user). #1501 (T3b2b) found
   merged; the originals staged from the user's machine at the start (it left soon after). Read
   the hall's and the build dialog's code whole and the build's show (design §7.25; six entries

@@ -1,0 +1,17 @@
+# E24 M7 T4b2 (design §7.25, §7.26): a Dungeon with Mage Guild 4 and the Mana Vortex standing
+# (the map's bit 18), the Tavern, the Blacksmith and the Marketplace, so that its hall offers
+# Mage Guild 5 (the build's show adds 10 to the Vortex's piece's counter); plenty of resources.
+# A hero of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [5, 5] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 5, owner = 0, buildings = "fort", name = "Deepmere", bits = [
+    6, 7, 8, 11, 12, 13, 14, 18] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 20, 20, 20, 20, 20, 20000]
+select = { hero = [5, 8] }
