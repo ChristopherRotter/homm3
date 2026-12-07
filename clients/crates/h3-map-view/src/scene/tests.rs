@@ -34,7 +34,7 @@ fn art_with(tiles: Vec<GivenTile>) -> (MapArt, Live) {
     let bytes = writer::write_with(&map(), &extras).unwrap();
     let raw = h3_map::parse(&bytes, &Limits::default()).unwrap();
     let art = MapArt::from_raw(&raw).unwrap();
-    let mut live = Live::at_start(&raw, &art, 0, &tables().map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, 0, &tables().map.towns);
     // The map's heroes are the heroes' tests' (below), which give their own.
     live.heroes.clear();
     (art, live)
@@ -726,7 +726,7 @@ fn art_with_objects(objects: Vec<AnyObject>) -> (MapArt, Live) {
     let bytes = writer::write_with(&map(), &extras).unwrap();
     let raw = h3_map::parse(&bytes, &Limits::default()).unwrap();
     let art = MapArt::from_raw(&raw).unwrap();
-    let mut live = Live::at_start(&raw, &art, 0, &tables().map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, 0, &tables().map.towns);
     // The map's heroes are the heroes' tests' (below), which give their own.
     live.heroes.clear();
     (art, live)
@@ -1500,7 +1500,7 @@ fn the_underground_is_drawn_as_the_surface() {
     let raw = h3_map::parse(&bytes, &Limits::default()).unwrap();
     let art = MapArt::from_raw(&raw).unwrap();
     assert_eq!(art.levels, 2);
-    let mut live = Live::at_start(&raw, &art, 0, &tables().map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, 0, &tables().map.towns);
     live.heroes = vec![
         LiveHero {
             at: Pos { x: 5, y: 5, z: 1 },
@@ -1996,7 +1996,7 @@ fn a_levels_index_gives_each_view_the_scenes_draws() {
     let bytes = writer::write_with(&two, &extras).unwrap();
     let raw = h3_map::parse(&bytes, &Limits::default()).unwrap();
     let art = MapArt::from_raw(&raw).unwrap();
-    let mut live = Live::at_start(&raw, &art, 0, &tables().map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, 0, &tables().map.towns);
     live.heroes.clear();
     let shapes = with_shape(&art, "tree.def", [0xff; 6], [0xff; 6], 2);
     let (t, l) = (tables(), layout());

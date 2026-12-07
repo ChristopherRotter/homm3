@@ -21,12 +21,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1a**, **T2a**, **T1b**, **T2b1**, **T2b2** done (the log); **T2b3** cut by the user
   2026-12-06 (design §8.3): **T2b3a** done (the hot seat pictured, `h3_map_view::art::told::
   ToldArt`; `cross-lane`); **T2b3b** cut by the user 2026-12-06: **T2b3b1** done (the wire's
-  objects in the map's order, protocol v115, `Pictures::places`; `cross-lane`), **Next:** T2b3b2
-  (the live part on the told objects; cut again at its start), then T2b3c, then **T2c** (the
-  queue).
-  **Refactoring target** (the user, not
-  E24): the `RawMap` → `MapPictures` conversion's three copies (`h3-server`, `h3_map_client::
-  host`, the protocol's tests) in one place; for `BACKLOG.md` at the next `shared/` PR.
+  objects in the map's order, protocol v115, `Pictures::places`; `cross-lane`), **T2b3b2** done
+  2026-12-07 (kept whole by the user: play's view on its told objects, no map file in the live
+  calls; design-m8 §8.4; `MCL-STUB-28`, the finds' texts from the host's file). **Next:** T2b3c
+  (cut with the user at its start), then **T2c** (the queue).
+  **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
+  copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
+  in one place; for `BACKLOG.md` at the next `shared/` PR.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -39,9 +40,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   asked of the engine lanes. Answered lately: Q61, Q65, Q66 (M6 T0, sub1's), Q94 (T12), Q97 (b)
   (M8 T0), Q99 (a) (T2b3's cut).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-27`. Next ids **MCL-Q100**, **MCL-STUB-28**.
-- **Open pull requests** (2026-12-06): T2b3b1's (`map-client/e24-m8-t2b3b1`, `cross-lane`):
-  watch it until it merges.
+  `-28`. Next ids **MCL-Q100**, **MCL-STUB-29**.
+- **Open pull requests** (2026-12-07): T2b3b2's #1508 (`map-client/e24-m8-t2b3b2`): watch it
+  until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -67,6 +68,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-07, E24 M8 T2b3b2** (kept whole by the user; the original data staged before the
+  user's PC left, `shell-videos.vid` not: its staging timed out). Play's art the told objects in
+  the order told (indexes for good, `MapArt::order` the map's), paired by the wire's type and
+  anchor, grown by reveals (`ToldArt::reveal`, `Painter::tell`, the replay's loops grafted); no
+  map file in the four live calls; teams the view's. `told_as_drawn` checks Judgement Day's
+  whole game against the file's; `drawn` the same. Not cross-lane.
+
 - **2026-12-06, E24 M8 T2b3b1** (the user's cut of T2b3b: b1 now, b2 cut at its start; the
   original data staged before the user's PC left). Protocol v115: the told objects' pictures in
   the map's order, a reveal's `places` (relative only), the fold inserting there; checked over
@@ -77,10 +85,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   session's pictures shared (`Arc`); `Adventure::tile_pictures`; `ToldArt` from a view's pictures,
   checked against the map file in five hot seat tests and Judgement Day's; a battle's end keeps
   the told pictures. Inbox: server.
-
-- **2026-12-06, E24 M8 T2b1 and T2b2** (the user's cut: the ADR's `shared/` PR, the layer and
-  the wire now, both `cross-lane`). ADR-0020 point 8, ADR-0018 points 8, 11, 12 amended (#1474);
-  `h3_map::pictures` (paired with the import through `in_static_layer`; the 160 shipped maps);
-  protocol v113 (`Pictures` in views and reveals, the session's per-viewer `Told`, scenery from
-  `Seen` tiles, objects as arrays; the server's offers and records pictured; the snapshot bound
-  640 KiB, 569 KB measured); `MCL-STUB-27` (hero names); inboxes: adventure, town, server, client.

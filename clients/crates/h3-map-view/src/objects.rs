@@ -257,12 +257,15 @@ impl DrawLists {
     pub fn build(art: &MapArt, live: &Live, shapes: &Shapes, z: u8) -> Result<Self, ObjectsError> {
         let size = art.size;
         let mut lists = vec![Vec::new(); size.saturating_mul(size)];
-        let mut placed: Vec<Option<Placed>> = Vec::with_capacity(art.objects.len());
-        for (index, object) in art.objects.iter().enumerate() {
+        let mut placed: Vec<Option<Placed>> = vec![None; art.objects.len()];
+        // In the map's order (a view's told objects too, E24 M8 T2b3b2).
+        let ordered = art
+            .in_order()
+            .filter_map(|i| art.objects.get(i).map(|o| (i, o)));
+        for (index, object) in ordered {
             let template = template(art, index);
             let drawn = template.filter(|t| object.anchor.z == z && !NO_ENTRIES.contains(&t.class));
             let Some(template) = drawn else {
-                placed.push(None);
                 continue;
             };
             let shape = shapes
@@ -291,7 +294,7 @@ impl DrawLists {
                     insert(list, entry, &new, &placed, size);
                 }
             }
-            placed.push(Some(new));
+            placed[index] = Some(new);
         }
         let fallen = |e: &Entry| live.objects.get(e.object).is_some_and(|o| !o.standing);
         for list in &mut lists {
@@ -366,7 +369,7 @@ pub fn flag_owner(art: &MapArt, live: &Live, index: usize, bugs: Bugs) -> Option
     if bugs == Bugs::Fixed || entrance(art, index).is_some() {
         return own(index);
     }
-    (0..art.objects.len())
+    art.in_order()
         .rev()
         .find(|&i| {
             art.objects.get(i).is_some_and(|o| o.anchor.z == 0) && entrance(art, i) == Some((0, 0))

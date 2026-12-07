@@ -4,22 +4,34 @@
 //! E24 M8 T2b2), read as [`MapArt::from_raw`] reads a map's file, so that play's view can be drawn
 //! without the file (T2b3b2 builds the view on it). Only what was told:
 //!
-//! - **The tiles** the view shows, each with its record in the file; a tile never shown (or hidden
-//!   again) is untold ([`ToldArt::told`]; its [`TileArt`] is [`UNTOLD`], which no view draws: a
-//!   hidden tile is the shroud's).
+//! - **The tiles** the view shows, each with its record in the file; a tile never shown (or, in
+//!   the first view, hidden again) is untold ([`ToldArt::told`]; its [`TileArt`] is [`UNTOLD`],
+//!   which no view draws: a hidden tile is the shroud's); once told, its pictures kept.
 //! - **The templates** by the viewer's numbers (the order it was told them, not the file's).
-//! - **The objects** of the map's static layer the viewer saw, in the map's order among them
-//!   (the wire's since E24 M8 T2b3b1, protocol v115; MCL-Q99 (a), the user 2026-12-06: the draw
+//! - **The objects** of the map's static layer the viewer saw, the first view's in the map's order
+//!   among them (the wire's since E24 M8 T2b3b1, protocol v115; MCL-Q99 (a), the user 2026-12-06: the draw
 //!   lists keep it at equal layers), each with its type ([`ToldArt::types`], none for scenery). No hero, boat, object added in play or random object's drawn picture:
 //!   those are the clients' tables', as from the file.
-//! - **No names** yet ([`MapArt::hero_names`] and [`MapArt::town_names`] empty): the hero types'
-//!   (`MCL-STUB-27`) and the towns' (the wire's `Town::name`) come with T2b3b2 and T2b3c.
+//! - **No names** ([`MapArt::hero_names`] and [`MapArt::town_names`] empty): play's hero names
+//!   are the view's looks' (E24 M6 T3a, MCL-Q61), its towns' the wire's `Town::name`; the hero
+//!   types' names the map gives come with T2b3c (`MCL-STUB-27`).
+//!
+//! Since E24 M8 T2b3b2 (*provisional*) the art grows as the view is told more: a reveal's objects
+//! ([`ToldArt::reveal`]) and a later snapshot's ([`ToldArt::view`]) go after those told before,
+//! each told object's index for good, [`MapArt::order`] keeping the map's order among them; a
+//! view's object is the told one of its type on its anchor ([`ToldArt::find`]).
 
 use alloc::collections::BTreeMap;
+use alloc::vec;
 use alloc::vec::Vec;
+use core::ops::Range;
 
+use h3_map::RawMap;
 use h3_map::model::{self, Pos};
-use h3_protocol::wire::game::{Adventure, Pictures, TilePicture};
+use h3_protocol::session::game::MapPictures;
+use h3_protocol::wire::game::{
+    Adventure, Object, ObjectPicture, Pictures, TemplatePicture, TilePicture,
+};
 
 use super::{ArtError, MapArt, ObjectArt, Piece, TemplateArt, TileArt, tile};
 
@@ -40,48 +52,139 @@ pub const UNTOLD: TileArt = TileArt {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToldArt {
     /// The art: the told tiles' pictures ([`UNTOLD`] for the others), the templates by the
-    /// viewer's numbers, the told objects in the map's order among them.
+    /// viewer's numbers, the told objects in the order they were told (since E24 M8 T2b3b2: each
+    /// one's index for good, [`MapArt::order`] the map's order among them).
     pub art: MapArt,
     /// Whether each tile's pictures were told, in tile order.
     pub told: Vec<bool>,
     /// Each object's type, by its index in the art's objects: none for scenery.
     pub types: Vec<Option<u16>>,
+    /// Each object as the wire told it, by its index (a later view's objects matched with them).
+    pictures: Vec<ObjectPicture>,
+    /// The typed objects by their type and anchor (level, row, column), each list by index.
+    typed: BTreeMap<(u16, u8, u16, u16), Vec<usize>>,
 }
 
 impl ToldArt {
     /// The art the view `view` was told ([`Adventure::pictures`], read by
-    /// [`Adventure::tile_pictures`]).
+    /// [`Adventure::tile_pictures`]): its objects in the map's order.
     ///
     /// # Errors
     /// [`ArtError`]: the map is not square; its tiles do not fill its levels; a template's name is
     /// not a name; an object's template was not told, or its anchor is past any map's edge.
     pub fn of(view: &Adventure) -> Result<Self, ArtError> {
-        if view.width != view.height {
+        let (size, levels, count) = sides(view)?;
+        let mut told = Self {
+            art: MapArt {
+                size,
+                levels,
+                tiles: vec![UNTOLD; count],
+                templates: Vec::new(),
+                objects: Vec::new(),
+                order: Vec::new(),
+                hero_names: BTreeMap::new(),
+                town_names: Vec::new(),
+            },
+            told: vec![false; count],
+            types: Vec::new(),
+            pictures: Vec::new(),
+            typed: BTreeMap::new(),
+        };
+        told.view(view)?;
+        Ok(told)
+    }
+
+    /// What the whole view `view` tells beyond this art (E24 M8 T2b3b2, *provisional*: a record's
+    /// later snapshot): its tiles' pictures, its templates past those held, and its objects these
+    /// do not hold, each after them with its place in the map's order (the view's objects are all
+    /// told in that order, those held among them); the new objects' indexes. A view told no
+    /// pictures (a battle's end's, the engine's projection: `SRV-STUB-9`) tells nothing.
+    ///
+    /// # Errors
+    /// As [`Self::of`]'s; [`ArtError::Told`]: the view's objects do not hold this art's in order.
+    pub fn view(&mut self, view: &Adventure) -> Result<Range<usize>, ArtError> {
+        let held = self.art.objects.len();
+        let p = &view.pictures;
+        if p.palette.is_empty() && p.templates.is_empty() && p.objects.is_empty() {
+            return Ok(held..held);
+        }
+        self.tiles(view)?;
+        let skip = self.art.templates.len().min(p.templates.len());
+        self.templates(&p.templates[skip..], skip)?;
+        let ours: Vec<usize> = self.art.in_order().collect();
+        let mut kept = ours.iter().peekable();
+        let mut order = Vec::with_capacity(p.objects.len().max(ours.len()));
+        for (i, &picture) in p.objects.iter().enumerate() {
+            match kept.peek() {
+                Some(&&o) if self.pictures.get(o) == Some(&picture) => {
+                    kept.next();
+                    order.push(o);
+                }
+                _ => order.push(self.object(i, picture)?),
+            }
+        }
+        if kept.next().is_some() {
+            return Err(ArtError::Told);
+        }
+        self.set_order(order);
+        Ok(held..self.art.objects.len())
+    }
+
+    /// What a reveal tells (E24 M8 T2b3b2, *provisional*): `revealed` its pictures (its templates
+    /// numbered on after those held, its objects each with its place among all the viewer was told,
+    /// [`Pictures::places`], as the protocol's fold puts them: one without a place or past those
+    /// held after them), `view` the view with it folded in (the tiles it shows); the new objects'
+    /// indexes, after those held. A tile told keeps its pictures (one hidden again is the shroud's).
+    ///
+    /// # Errors
+    /// As [`Self::of`]'s.
+    pub fn reveal(
+        &mut self,
+        revealed: &Pictures,
+        view: &Adventure,
+    ) -> Result<Range<usize>, ArtError> {
+        let held = self.art.objects.len();
+        self.tiles(view)?;
+        let numbered = self.art.templates.len();
+        self.templates(&revealed.templates, numbered)?;
+        let mut order: Vec<usize> = self.art.in_order().collect();
+        let mut places = revealed.places.iter();
+        for (i, &picture) in revealed.objects.iter().enumerate() {
+            let index = self.object(i, picture)?;
+            let at = places.next().map_or(order.len(), |&place| {
+                usize::try_from(place).map_or(order.len(), |place| place.min(order.len()))
+            });
+            order.insert(at, index);
+        }
+        self.set_order(order);
+        Ok(held..self.art.objects.len())
+    }
+
+    /// The pictures of the tiles `view` shows taken; the others' kept.
+    fn tiles(&mut self, view: &Adventure) -> Result<(), ArtError> {
+        let (size, levels, count) = sides(view)?;
+        if (size, levels) != (self.art.size, self.art.levels) || count != self.art.tiles.len() {
             return Err(ArtError::Sides(view.width, view.height));
         }
-        let (size, levels) = (usize::from(view.width), usize::from(view.levels));
-        let expected = size.saturating_mul(size).saturating_mul(levels);
-        if view.tiles.len() != expected {
-            return Err(ArtError::Tiles {
-                expected,
-                found: view.tiles.len(),
-            });
+        for (i, picture) in view.tile_pictures().into_iter().enumerate() {
+            if let (Some(TilePicture(t)), Some(art), Some(told)) =
+                (picture, self.art.tiles.get_mut(i), self.told.get_mut(i))
+            {
+                *art = tile(&record(t));
+                *told = true;
+            }
         }
-        let pictures: Vec<Option<TilePicture>> = view.tile_pictures();
-        let told = pictures.iter().map(Option::is_some).collect();
-        let tiles = (pictures.iter())
-            .map(|p| p.map_or(UNTOLD, |TilePicture(t)| tile(&record(t))))
-            .collect();
-        let Pictures {
-            templates, objects, ..
-        } = &view.pictures;
-        let mut art_templates = Vec::with_capacity(templates.len());
+        Ok(())
+    }
+
+    /// The templates `templates` added, the first numbered `first`.
+    fn templates(&mut self, templates: &[TemplatePicture], first: usize) -> Result<(), ArtError> {
         for (i, t) in templates.iter().enumerate() {
             let name = t.def.as_bytes();
             if name.is_empty() || !name.iter().all(u8::is_ascii_graphic) {
-                return Err(ArtError::Name(i));
+                return Err(ArtError::Name(first + i));
             }
-            art_templates.push(TemplateArt {
+            self.art.templates.push(TemplateArt {
                 def: t.def.clone(),
                 passable: t.passable,
                 visitable: t.visitable,
@@ -90,38 +193,124 @@ impl ToldArt {
                 priority: t.priority,
             });
         }
-        let mut art_objects = Vec::with_capacity(objects.len());
-        let mut types = Vec::with_capacity(objects.len());
-        for (i, o) in objects.iter().enumerate() {
-            let template = usize::try_from(o.template())
-                .ok()
-                .filter(|&t| t < art_templates.len())
-                .ok_or(ArtError::Template(i))?;
-            let a = o.anchor();
-            let (x, y) = (u8::try_from(a.x), u8::try_from(a.y));
-            let (Ok(x), Ok(y)) = (x, y) else {
-                return Err(ArtError::Anchor(i));
-            };
-            art_objects.push(ObjectArt {
-                anchor: Pos { x, y, z: a.level },
-                template,
-            });
-            types.push(o.object_type());
-        }
-        Ok(Self {
-            art: MapArt {
-                size,
-                levels,
-                tiles,
-                templates: art_templates,
-                objects: art_objects,
-                hero_names: BTreeMap::new(),
-                town_names: Vec::new(),
-            },
-            told,
-            types,
-        })
+        Ok(())
     }
+
+    /// The object `picture` (the `i`th told) added after those held: its index.
+    fn object(&mut self, i: usize, picture: ObjectPicture) -> Result<usize, ArtError> {
+        let template = usize::try_from(picture.template())
+            .ok()
+            .filter(|&t| t < self.art.templates.len())
+            .ok_or(ArtError::Template(i))?;
+        let a = picture.anchor();
+        let (Ok(x), Ok(y)) = (u8::try_from(a.x), u8::try_from(a.y)) else {
+            return Err(ArtError::Anchor(i));
+        };
+        let index = self.art.objects.len();
+        self.art.objects.push(ObjectArt {
+            anchor: Pos { x, y, z: a.level },
+            template,
+        });
+        if let Some(t) = picture.object_type() {
+            let key = (t, a.level, a.y, a.x);
+            self.typed.entry(key).or_default().push(index);
+        }
+        self.types.push(picture.object_type());
+        self.pictures.push(picture);
+        Ok(index)
+    }
+
+    /// The told object the view's object `object` is (E24 M8 T2b3b2, *provisional*): of its type
+    /// on its anchor, as the session tells a typed object (`h3_protocol`'s session: its type and
+    /// anchor, one of alike objects on one anchor either way), the first not `taken` by its index;
+    /// none for one not told (an object added in play has no picture of the file's).
+    #[must_use]
+    pub fn find(&self, object: &Object, taken: &[bool]) -> Option<usize> {
+        let a = object.anchor;
+        let key = (object.object_type, a.level, a.y, a.x);
+        let found = self.typed.get(&key)?;
+        found
+            .iter()
+            .copied()
+            .find(|&i| !taken.get(i).copied().unwrap_or(false))
+    }
+
+    /// The map's order `order` of the objects held: none kept where it is their indexes'.
+    fn set_order(&mut self, order: Vec<usize>) {
+        let own = order.iter().enumerate().all(|(i, &o)| i == o);
+        self.art.order = if own { Vec::new() } else { order };
+    }
+}
+
+/// A view's side, levels and tile count.
+///
+/// # Errors
+/// [`ArtError::Sides`]: the map is not square; [`ArtError::Tiles`]: its tiles do not fill its
+/// levels.
+fn sides(view: &Adventure) -> Result<(usize, usize, usize), ArtError> {
+    if view.width != view.height {
+        return Err(ArtError::Sides(view.width, view.height));
+    }
+    let (size, levels) = (usize::from(view.width), usize::from(view.levels));
+    let expected = size.saturating_mul(size).saturating_mul(levels);
+    if view.tiles.len() != expected {
+        return Err(ArtError::Tiles {
+            expected,
+            found: view.tiles.len(),
+        });
+    }
+    Ok((size, levels, expected))
+}
+
+/// The pictures of the map `raw` as the in-process host gives them to its session (E24 M8 T2b3a;
+/// ADR-0020 point 8 as amended: a hot seat's session tells its views the map's pictures as a
+/// server does): `h3_map::pictures`' layer in the protocol's terms, an event's and the Grail's
+/// objects left untold (`h3_map::pictures::TemplatePicture::shown`). The server's
+/// `whole::map_pictures` copied (the user, E24 M8 T2b3a: a refactoring target, not in E24); here
+/// since E24 M8 T2b3b2, where both `h3-map` and the protocol are read (the hot seat's host's and
+/// the tests').
+///
+/// # Errors
+/// [`h3_map::PicturesError`]: the map has no picture layer.
+pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> {
+    let layer = h3_map::pictures(raw)?;
+    let tiles = (layer.tiles.iter())
+        .map(|t| {
+            TilePicture([
+                t.terrain,
+                t.view,
+                t.river,
+                t.river_dir,
+                t.road,
+                t.road_dir,
+                t.flags,
+            ])
+        })
+        .collect();
+    let shown = |template: u32| {
+        usize::try_from(template)
+            .ok()
+            .and_then(|t| layer.templates.get(t))
+            .is_some_and(h3_map::pictures::TemplatePicture::shown)
+    };
+    let objects = (layer.objects.iter())
+        .map(|o| shown(o.template).then_some(o.template))
+        .collect();
+    let templates = (layer.templates.into_iter())
+        .map(|t| TemplatePicture {
+            def: t.def,
+            passable: t.passable,
+            visitable: t.visitable,
+            class: t.class,
+            subclass: t.subclass,
+            priority: t.priority,
+        })
+        .collect();
+    Ok(MapPictures {
+        tiles,
+        templates,
+        objects,
+    })
 }
 
 /// A told tile's record as the file stores it (`TilePicture`'s bytes in the record's order).

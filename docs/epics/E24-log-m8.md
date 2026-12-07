@@ -260,3 +260,52 @@ user's consent (the server lane's `h3-protocol`; its inbox told).
   Judgement Day's scripted game, day 8) checks the seats' told objects in the file's order.
 - **For the review list:** a reveal's places as final positions (a client inserts in order); the
   template numbers in the objects' map order.
+
+### M8 T2b3b2 — play's view on its told objects (2026-12-07)
+
+Kept whole by the user at its start (2026-12-07; the cut offered: the rule, the re-index, the
+file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane`). The design:
+`E24-design-m8.md` §8.4.
+
+- **`h3_map_view`:** `MapArt::order` and `in_order` (the draw lists and `objects::flag_owner`'s
+  last object walk it); `ToldArt::reveal`, `view`, `find` and the typed objects' index
+  (`ArtError::Told`); `engine::Loaded::file` (`MapFile`; none in play), `engine::live` without
+  the file (the manifest checked against the rules with the record's map), `live_on_file` for the
+  test tooling, `engine::Art` (`File`, `Told`) taken by `start` and `played`; `start` split into
+  `file_shown` and `told_shown` over one tail (`drawn_as`); `sighted_told` and `told_covers`;
+  `Played::told` (the art by the record's end); `engine::teams` (the view's players' teams, in
+  the panels' kingdom window and the mouse-over's facts, a record on its file too);
+  `Live::at_start(None, …)`; `Facts::tell`, `Hover::graft`, `Sound::retile` and `tiles`,
+  `timeline::Grown`, `Start::tell`, `Loop::tell`, `Replay::tell`.
+- **`h3_map_client`:** `paint::for_live`, `live_turns`, `live_walks`, `live_reply` take no map
+  path (`told_record`: the record and the art its first snapshot told); `played_of` takes an
+  `engine::Art`; `Drawing` and `Bodies` (`Indexed` a record's file, `Placed` the hot seat's
+  host's file by a told object's anchor and template, `MCL-STUB-28`); `Painter::of_told`, `on`,
+  `tell`, `grown`, `hover_of`, `sound_of`, `lists`, `at_0`; the finds' monster attack from the
+  art; `render::apply_live`'s town check on a file's start only; the host keeps its map file
+  (`Local::raw`, `HotSeat::bodies`, `window::Session::bodies`); the window grafts what was told
+  before each `replay.add_*`, and its army dialog's manifest is the record's.
+- **Tests:** `told_as_drawn` (Judgement Day's scripted game, both humans' whole records): every
+  told object is the file's (the map's order, anchor and template), its start's picture, class,
+  owner, mouse-over facts and contents its file object's, the start's `gone` and shown objects
+  and the rest of its table the file's, objects told after the start; every walk's and answer's
+  reveal shows the file's gone, pictures and words, its owners the file's or the map's own; the
+  turns' tables the same. `ToldArt`'s growth (`a_reveal_s_objects_go_after_those_told_each_at_its_place`,
+  `a_later_view_s_new_objects_go_after_those_told`, `a_view_s_object_is_the_told_one_of_its_type_on_its_anchor`,
+  `a_reveal_of_another_map_or_a_bad_template_is_refused`); in the view crate's own engine tests a
+  pictured session (`hosted_records`, the map's pictures by `art::told::map_pictures`, moved there
+  from `h3_map_client::host`): `play_s_view_drawn_from_its_frames_is_the_file_s` (a walk north
+  telling a pile, a random monster and Blue's sawmill), `play_s_view_refuses_what_its_frames_do_not_tell`,
+  `a_later_snapshot_and_a_reveal_tell_more_objects`, `bad_pictures_and_owners_in_play_s_frames_are_refused`;
+  `objects_told_later_are_grafted_on_the_tiles_not_explored`, `facts_told_more_objects_know_nothing_of_them`,
+  `what_play_is_told_later_is_grafted_on_the_start_and_each_loop`. `h3-map-view` 100 % covered.
+- **Checks:** `h3map.py drawn`: the 56 situations and every sequence (the scripted games among
+  them) the same. The window games on the release build: `town-bars`, `town-list-three` and
+  `town-visit` every frame read back exact (42, 63 and 75); `judgement-day.window.txt` out of step
+  at its line 251 on `master` too since M6 T2b (the recruit dialog where the file expects the
+  dwelling's notice: `master`'s and this build's frame the same at Blue's Ogre Fort; the inbox's
+  note for `map-client-sub1`), its frames checked exact up to there.
+- **For the review list:** the told objects' order of indexes (told order, the map's apart);
+  scenery drawn once told (the session's rule decides what a view sees at the shroud's edge); the
+  teams' values (a team's lowest colour, not the map's codes); the replay's loops grafted with the
+  start's grown records on the tiles they have not explored.
