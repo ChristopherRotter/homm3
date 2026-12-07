@@ -1055,6 +1055,19 @@ fn a_press_of_one_button_shows_the_things() {
     // The list: a listed hero's quick view by the right button; a row past them or the left none.
     screen.quick = (0..2).map(|_| quick()).collect();
     assert_eq!(press(&screen, LIST + 1, true), Some(Pressed::Quick(1)));
+    // What the quick view shows: the status window's hero's parts in the owner's colours.
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let art = h3_map_view::tables::parse(&text)
+        .unwrap()
+        .map
+        .unwrap()
+        .status;
+    let shown = hero::quick_view(&art, &screen.quick[1], &texts);
+    assert_eq!(shown.pictures[&2001], "large 4");
+    assert_eq!(shown.players[&2000], 0);
     assert_eq!(press(&screen, LIST + 2, true), None);
     assert_eq!(press(&screen, LIST, false), None);
     // The buttons' texts by the right button, a disabled one's too; the left none, Exit none.
