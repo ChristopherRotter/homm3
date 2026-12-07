@@ -20,9 +20,9 @@ use std::path::Path;
 use h3_game::Actor;
 use h3_kernel::hash::hash_of;
 use h3_protocol::session::game::{GameEntry, GameSession};
-use h3_sim::adventure::replay::{PlayerChoices, ReplayError};
+use h3_sim::adventure::replay::{PlayerChoices, ReplayError, map_content_hash};
 
-use super::MapOffer;
+use super::{MapOffer, host};
 use crate::archive;
 use crate::game::{Stores, os_u64};
 use crate::journal::whole as journal;
@@ -58,7 +58,7 @@ pub(super) fn finish(
     journal: Writer,
 ) -> Option<String> {
     let journal_path = journal.path().to_path_buf();
-    let unverified = match verify(offer, &journal_path, session) {
+    let unverified = match verify(offer, (&journal_path, data), session) {
         Ok(text) => {
             // Listed if its creator let spectators watch and no seat's account opted out (as a
             // battle's, E16 M3 T3; an account the log does not know cannot let it).
@@ -117,11 +117,12 @@ fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
     Ok(format!("{offer}-game{game}-{random:016x}.toml"))
 }
 
-/// Verifies the ended game `session` against its journal at `journal` (the module's text): the
-/// replay as the CLI's file.
+/// Verifies the ended game `session` against its journal at `journal` (the module's text), a
+/// host's map against its stored file in the data directory `data` (E24 M8 T2c1: missing or
+/// another, the game is void): the replay as the CLI's file.
 fn verify(
     offer: &MapOffer,
-    journal: &Path,
+    (journal, data): (&Path, &Path),
     session: &GameSession<'_>,
 ) -> Result<String, Unverified> {
     let rules = &offer.rules;
@@ -136,6 +137,15 @@ fn verify(
     }
     let read = journal::read(journal)
         .map_err(|e| Unverified::alike(format!("the journal does not read: {e}")))?;
+    if read.start.map.is_some() {
+        let hash = offer.map.content_hash;
+        let kept = fs::read(host::file(data, hash)).map(|bytes| map_content_hash(&bytes));
+        if kept.ok() != Some(hash) {
+            return Err(Unverified::alike(String::from(
+                "its stored map is missing or differs",
+            )));
+        }
+    }
     // The first line's replay holds the seed: its parser's errors stay out of the log.
     let mut replay =
         h3_files::adventure::parse_replay(&read.start.replay).map_err(|e| Unverified {

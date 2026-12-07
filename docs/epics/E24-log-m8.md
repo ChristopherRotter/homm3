@@ -338,3 +338,38 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (`art::told`'s module doc, `paint::Bodies`, `window::Session::bodies`).
 - **Checks:** `h3-map`'s picture tests, `h3-protocol` and `h3-server` built; the scoped verify and
   the clients' check (the PR's verify line). Not drawn again: no drawing changed.
+
+### M8 T2c1 — the server accepts a host's map, in-process (2026-12-07)
+
+- **The cut** (the user at T2c's start, 2026-12-07; offered: three parts with T2c1 now, two
+  (the server and the wire together, then the table and the fetch), or whole): **three parts**,
+  T2c1 this session. The table's copies (asked with the cut): a map shipped in byte-different
+  copies is listed once per copy; the check found Faeries' two (SoD's and the Complete edition's)
+  and the user's Complete and WoG copies of All for One and Ascension saved again by accident
+  (only the unused bytes of colours nobody plays differ; HotA's and SoD's are the 1999 bytes):
+  `original-data` set back to the shipped bytes on the user's PC (the user's answer), the
+  installations the user's to restore. The queue's T2c3 holds it.
+- **Built** (design §8.6; `cross-lane`: `h3-server`, `h3-protocol`'s lobby): `[[host_rules]]` and
+  `[limits] host_map_file_bytes`, `host_map_bytes`; `whole::MapOffer::build` (the offer's load
+  split: the file's pin, then the build from bytes) and `whole::host` (`HostRules`, compiled at
+  start; `accept` and its `Refused`; `store`, `stored`, the file's name); the whole journal's
+  format 2 (`GameStart::map`, format 1 still read); `Prepared::of_host` storing the map before the
+  journal; `registry::accept_host_map`, `create_host_map`, `found_source` (the restore's offer: a
+  `[[map]]` or a stored map, read outside the lock); the end's check of the stored file;
+  `Lobby::create_hosted`; `journal::replace_bytes`. Stubs `MCL-STUB-29` (no wire: T2c2) and
+  `MCL-STUB-30` (no retention: T2c3).
+- **Agent decisions** (change freely): the table's name `host_rules`; the offer's id the rules'
+  id; the store's layout; format 1 kept readable rather than voided by the bump (a running
+  offer's game survives the upgrade); a stored map read within `h3_map::Limits` at a restore, not
+  the upload's bounds (a lower bound set later does not void an accepted game); a refusal's kinds
+  (`NoSuchRules`, `TooLarge`, `Unreadable`, `Unimportable`, `CannotStart`), which T2c2 maps to the
+  wire's refusals.
+- **Tests** (`h3-server`'s `tests/host_map.rs`): the refusals with nothing written (no rules,
+  other rules, each bound, four hostile files, RoE's rules on an AB map, a difficulty the game
+  lacks); a game created by the registry from an accepted map (stored, then journaled by hash;
+  the replay's map the stored file; a second game sharing the file), started by two clients,
+  restored after a restart on a server that offers no map, a seat re-taken; a missing stored map,
+  another's bytes and rules gone each void it; the configuration's checks and bounds.
+  `h3-protocol`'s lobby test of `create_hosted` (its seat, limits, drain).
+- **Checks:** `h3-server` and `h3-protocol` tested and linted; the scoped verify (server); the
+  pull request's CI.

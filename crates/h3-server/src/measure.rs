@@ -409,6 +409,7 @@ fn measure(
         format: GAME_JOURNAL_FORMAT_VERSION,
         game,
         offer: offer.id.clone(),
+        map: None,
         origin: IpAddr::V4(Ipv4Addr::LOCALHOST),
         tokens: (0..players)
             .map(|i| token(PlayerId::new(u8::try_from(i).unwrap_or(u8::MAX))))

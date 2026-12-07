@@ -8,6 +8,17 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-07 (the map-client lane, E24 M8 T2c1, `map-client/e24-m8-t2c1`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): ADR-0018 points
+  11 and 12 as amended, the server's side in-process (`docs/epics/E24-design-m8.md` §8.6).
+  `[[host_rules]]` and `[limits] host_map_file_bytes`, `host_map_bytes` (`config`);
+  `whole::MapOffer::build` (an offer's load split in its pin and its build) and `whole::host`
+  (accept, refuse whole, store `<data>/maps/<hash>.h3m` before the journal, re-read at a restore,
+  a resume and the end); the whole journal's **format 2** (`GameStart::map`; format 1 still read,
+  an offer's game); `registry::accept_host_map`, `create_host_map`, `found_source` (a stored map
+  read outside the lock); `Lobby::create_hosted`; `journal::replace_bytes`. No wire yet
+  (`MCL-STUB-29`, T2c2 adds protocol v117's upload); stored maps kept until T2c3's retention
+  (`MCL-STUB-30`).
 - 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
   the user's consent; **changed in your crate, nothing to build**): the painter's
   `// stub: MCL-STUB-27` marker removed from `session::game::pictures` (lifted: the hero names

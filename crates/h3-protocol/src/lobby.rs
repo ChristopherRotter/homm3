@@ -217,6 +217,38 @@ impl<O: Ord> Lobby<O> {
         Ok((game, index))
     }
 
+    /// Creates a whole game of a host's map (E24 M8 T2c1; ADR-0018 point 11 as amended), whose
+    /// creator at `origin` takes `player`'s seat: as [`Lobby::create_map`], its offer `map` (the
+    /// host's rules' id and the host's map) not among the lobby's map offers. The game's id, or
+    /// why not. *Provisional*: what the lobby's list says of such a game is E24 M8 T4's and T7's.
+    pub fn create_hosted(
+        &mut self,
+        origin: O,
+        (map, player): (&MapOffer, u8),
+        spectators: bool,
+    ) -> Result<u32, Refusal> {
+        if self.draining {
+            return Err(Refusal::Draining);
+        }
+        if usize::from(player) >= map.players.len() {
+            return Err(Refusal::NoSuchSeat);
+        }
+        let game = self.next(&origin, true)?;
+        self.last = game;
+        let info = MapGameInfo {
+            game,
+            offer: map.id.clone(),
+            clock: map.clock,
+            phase: Phase::Waiting,
+            open: (0..=u8::MAX).take(map.players.len()).collect(),
+            seated: Vec::new(),
+            spectators,
+        };
+        let info = Listed::Map(info);
+        self.games.insert(game, Entry { origin, info });
+        Ok(game)
+    }
+
     /// Creates a game of `ladder`'s match (E16 M4 T2) from its pool's `offer`, as `origin` (the
     /// server's own): its id, or why not. A draining server or a full one is refused; the limit
     /// per origin does not apply (a match is no client's creation). Its seats belong to the two

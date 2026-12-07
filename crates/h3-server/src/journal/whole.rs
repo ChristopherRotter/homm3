@@ -11,6 +11,10 @@
 //! still, as T16's). A whole game's journal has its own format ([`GAME_JOURNAL_FORMAT_VERSION`]), beside the
 //! battle's.
 //!
+//! Format 2 (E24 M8 T2c1): the first line names a host's map by its content hash
+//! ([`GameStart::map`]), stored in `<data>/maps/` (`whole::host`); a journal of format 1 reads as
+//! an offer's game.
+//!
 //! Provisional (the 2a review list): the directory, the lines, the replay's map named by its
 //! file's name (its hash is what counts).
 
@@ -26,8 +30,9 @@ use serde::{Deserialize, Serialize};
 use super::{Writer, read_as};
 
 /// The version of a whole game's journal's format: bumped when its lines change (1 since E16 M5
-/// T9a).
-pub const GAME_JOURNAL_FORMAT_VERSION: u32 = 1;
+/// T9a; 2 since E24 M8 T2c1: the first line may name a host's stored map, [`GameStart::map`]). A
+/// journal of format 1 still reads: its game is an offer's.
+pub const GAME_JOURNAL_FORMAT_VERSION: u32 = 2;
 
 /// A whole game's journal's first line: the game as it started.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,8 +42,13 @@ pub(crate) struct GameStart {
     pub format: u32,
     /// The game's id.
     pub game: u32,
-    /// The map offer it was created from.
+    /// The map offer it was created from; a host's map's (E24 M8 T2c1): the `[[host_rules]]` it
+    /// plays under.
     pub offer: String,
+    /// A host's map (E24 M8 T2c1, format 2; ADR-0018 point 12 as amended): its content hash as
+    /// `0x` and 16 hex digits, the stored file `<data>/maps/<hash>.h3m`; none: the offer's map.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map: Option<String>,
     /// Where its creation came from (the lobby's limit per address).
     pub origin: IpAddr,
     /// The seats' tokens, by player.
@@ -239,7 +249,7 @@ pub(crate) struct GameRead {
 /// Reads the whole game's journal at `path`; why it cannot be read, otherwise.
 pub(crate) fn read(path: &Path) -> Result<GameRead, String> {
     let (start, entries, complete) =
-        read_as::<GameStart, _, _>(path, GAME_JOURNAL_FORMAT_VERSION, GameLine::entry)?;
+        read_as::<GameStart, _, _>(path, 1..=GAME_JOURNAL_FORMAT_VERSION, GameLine::entry)?;
     Ok(GameRead {
         start,
         entries,

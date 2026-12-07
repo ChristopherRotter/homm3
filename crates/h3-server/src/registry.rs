@@ -48,6 +48,7 @@ use tokio::time::Instant;
 use crate::archive::Archive;
 use crate::game::{self, Offer, Outbox, Prepared, Stores, ToGame};
 use crate::ladders::{Ladders, Pool};
+use crate::whole::host::{self, HostMap, HostRules};
 use crate::whole::{self, MapOffer};
 use crate::{Error, config, journal};
 
@@ -97,6 +98,10 @@ pub(crate) enum Hosted {
     },
 }
 
+/// What a registry's games are created from: the offers, the map offers (E16 M5 T9a) and the rules
+/// for hosts' maps (E24 M8 T2c1).
+pub(crate) type Offered = (Vec<Arc<Offer>>, Vec<Arc<MapOffer>>, Vec<Arc<HostRules>>);
+
 /// The lobby and the hosted games.
 #[derive(Debug)]
 pub(crate) struct Registry {
@@ -104,6 +109,8 @@ pub(crate) struct Registry {
     offers: Vec<Arc<Offer>>,
     /// The map offers (E16 M5 T9a).
     maps: Vec<Arc<MapOffer>>,
+    /// The rules hosts' maps may play on (E24 M8 T2c1), compiled at start.
+    hosts: Vec<Arc<HostRules>>,
     games: BTreeMap<u32, Hosted>,
     server: config::Server,
     /// The server's bounds: how many spectators each game takes (E16 M2 T4), the deadlines of
@@ -134,11 +141,11 @@ pub(crate) struct Registry {
 }
 
 impl Registry {
-    /// A registry of `offers` and of `maps` (E16 M5 T9a), and of the ladders' queues within
-    /// `limits`, and no games; its games' books are `stores` (their ids follow those handed out
-    /// before, E16 M4 T3b).
+    /// A registry of `offers`, of `maps` (E16 M5 T9a) and of the rules for hosts' maps `hosts`
+    /// (E24 M8 T2c1), and of the ladders' queues within `limits`, and no games; its games' books
+    /// are `stores` (their ids follow those handed out before, E16 M4 T3b).
     pub(crate) fn new(
-        (offers, maps): (Vec<Arc<Offer>>, Vec<Arc<MapOffer>>),
+        (offers, maps, hosts): Offered,
         limits: &config::Limits,
         server: config::Server,
         stores: Stores,
@@ -155,6 +162,7 @@ impl Registry {
             lobby,
             offers,
             maps,
+            hosts,
             games: BTreeMap::new(),
             server,
             limits: *limits,
@@ -488,11 +496,12 @@ impl Registry {
     /// T9b), as [`Registry::restorer`] a battle: a journal that no longer restores is void.
     fn restorer_map(&self, game: u32) -> impl FnOnce() -> Option<whole::Prepared> + Send + 'static {
         let path = journal::whole::dir(&self.server.data).join(format!("{game}.journal"));
-        let (maps, server, limits) = (self.maps.clone(), self.server.clone(), self.limits);
+        let (maps, hosts) = (self.maps.clone(), self.hosts.clone());
+        let (server, limits) = (self.server.clone(), self.limits);
         let stores = self.stores.clone();
         move || {
             let prepared = journal::whole::read(&path).and_then(|read| {
-                let offer = found_map(&maps, &read.start.offer)?;
+                let offer = found_source(&read.start, (&maps, &hosts), &server.data)?;
                 whole::Prepared::restored(offer, &path, read, (&server, &limits, stores), None)
             });
             let void = |why: String| journal::void(&server.data, &path, &game.to_string(), &why);
@@ -812,6 +821,68 @@ pub(crate) fn create_map(
     Ok((game, to_game))
 }
 
+/// Creates a whole game of the host's map `map` (E24 M8 T2c1; accepted by [`accept_host_map`])
+/// for a client at `origin`, whose creator takes `player`'s seat, as [`create_map`] an offer's:
+/// its thread stores the map before it creates its journal, which names the map by its content
+/// hash. The game's id and inbox, or why not. Called by tests only until T2c2's wire (stub:
+/// MCL-STUB-29).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
+    )
+)]
+pub(crate) fn create_host_map(
+    shared: &Shared,
+    origin: IpAddr,
+    (map, player, watchable): (HostMap, u8, bool),
+    (conn, to, login): (ConnId, Outbox, Option<String>),
+) -> Result<(u32, mpsc::Sender<ToGame>), Refusal> {
+    let mut registry = lock(shared);
+    let listed = watchable && registry.limits.spectators_per_game > 0;
+    let game = (registry.lobby).create_hosted(origin, (&map.offer.info, player), listed)?;
+    let (server, limits) = (registry.server.clone(), registry.limits);
+    let stores = registry.stores.clone();
+    let prepare = move || {
+        let host = (&server, &limits, stores);
+        let offer = Arc::clone(&map.offer);
+        match whole::Prepared::new(offer, game, (origin, watchable), host) {
+            Ok(prepared) => Some(prepared.of_host(&map)),
+            Err(e) => {
+                eprintln!("h3-server: game {game} not created: {e}");
+                None
+            }
+        }
+    };
+    let (to_game, inbox) = mpsc::channel(GAME_INBOX);
+    let join = ClientMessage::GameJoin {
+        game,
+        player,
+        token: None,
+    };
+    Opening {
+        conn,
+        to,
+        login,
+        join,
+    }
+    .first(&to_game);
+    if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
+        eprintln!("h3-server: game {game} not created: {e}");
+        registry.lobby.remove(game);
+        return Err(Refusal::TooManyGames);
+    }
+    registry.games.insert(
+        game,
+        Hosted::Live {
+            to: to_game.clone(),
+            bound: 1,
+        },
+    );
+    Ok((game, to_game))
+}
+
 /// Binds a connection that joins `player`'s seat of the whole game `game` with `token` (E16 M5
 /// T9a): the game's inbox, and the connection's `opening` back if its task is to pass it (a game
 /// that runs), or why not. A paused whole game is restored first (E16 M5 T9b, as a battle's
@@ -990,9 +1061,21 @@ pub(crate) async fn restore(shared: &Shared) -> Result<(), Error> {
             reach(read.start.game)?;
         }
         let prepared = read.and_then(|read| {
-            let registry = lock(shared);
-            let offer = found_map(&registry.maps, &read.start.offer)?;
-            let host = (&registry.server, &registry.limits, registry.stores.clone());
+            // A host's stored map is read outside the lock (E24 M8 T2c1).
+            let (maps, hosts, server, limits, stores) = {
+                let registry = lock(shared);
+                let (maps, hosts) = (registry.maps.clone(), registry.hosts.clone());
+                let stores = registry.stores.clone();
+                (
+                    maps,
+                    hosts,
+                    registry.server.clone(),
+                    registry.limits,
+                    stores,
+                )
+            };
+            let offer = found_source(&read.start, (&maps, &hosts), &server.data)?;
+            let host = (&server, &limits, stores);
             whole::Prepared::restored(offer, &path, read, host, Some((to, done)))
         });
         match prepared {
@@ -1038,6 +1121,47 @@ fn stem(path: &Path) -> String {
 fn found_map(maps: &[Arc<MapOffer>], id: &str) -> Result<Arc<MapOffer>, String> {
     let found = maps.iter().find(|m| m.id == id).cloned();
     found.ok_or_else(|| format!("the server offers no map `{id}` now"))
+}
+
+/// The offer the whole game's journal whose first line is `start` names (E24 M8 T2c1): one of
+/// `maps`, or a host's map stored in the data directory `data` under one of `hosts`
+/// (`host::stored`, a file read: never under the registry's lock).
+fn found_source(
+    start: &journal::whole::GameStart,
+    (maps, hosts): (&[Arc<MapOffer>], &[Arc<HostRules>]),
+    data: &Path,
+) -> Result<Arc<MapOffer>, String> {
+    match &start.map {
+        None => found_map(maps, &start.offer),
+        Some(hash) => host::stored(hosts, (&start.offer, hash), data).map(Arc::new),
+    }
+}
+
+/// Accepts the map file `bytes` a host provides under its `[[host_rules]]` `named` (E24 M8 T2c1;
+/// `host::accept`), the server's bounds and data directory taken under the lock, the map read
+/// outside it; or why not. Nothing is stored: the game created from it stores it
+/// ([`create_host_map`]).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
+    )
+)]
+pub(crate) fn accept_host_map(
+    shared: &Shared,
+    named: &str,
+    bytes: Vec<u8>,
+) -> Result<HostMap, host::Refused> {
+    let (hosts, limits, data) = {
+        let registry = lock(shared);
+        (
+            registry.hosts.clone(),
+            registry.limits,
+            registry.server.data.clone(),
+        )
+    };
+    host::accept(&hosts, named, bytes, (&limits, &data))
 }
 
 /// Sweeps the registry for abandoned games (E16 M2 T5a) and the ranked games' absent players (E16
@@ -1127,7 +1251,7 @@ mod tests {
         };
         let limits = config::Limits::default();
         (
-            Registry::new((vec![], vec![]), &limits, server, stores),
+            Registry::new((vec![], vec![], vec![]), &limits, server, stores),
             data,
         )
     }

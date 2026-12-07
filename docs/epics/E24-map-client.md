@@ -384,7 +384,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   view on its told objects, no map file in the live calls, design §8.4; the log's "M8 T2b3b2"),
   **T2b3c done** 2026-12-07 (the user's cut: the names now, `MCL-STUB-27` lifted, the hero looks
   holding them; the objects' texts to T3, MCL-Q62 (a) and Q84 (a), `MCL-STUB-28`; design §8.5;
-  the log's "M8 T2b3c"): **T2b done**. T2c next.
+  the log's "M8 T2b3c"): **T2b done**. T2c cut in three by the user (2026-12-07): **T2c1 done**
+  2026-12-07 (the server accepts, stores and journals a host's map in-process, `cross-lane`;
+  `MCL-STUB-29`, `-30`; design §8.6; the log's "M8 T2c1"), T2c2 (the upload over the wire) next,
+  then T2c3 (the shipped maps' table and the fetch).
 
 ### The parallel plan (the user, 2026-12-04)
 
