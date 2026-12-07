@@ -25,9 +25,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   2026-12-07 (kept whole by the user: play's view on its told objects, no map file in the live
   calls; design-m8 §8.4; `MCL-STUB-28`, the finds' texts from the host's file). **Next:** T2b3c
   (cut with the user at its start), then **T2c** (the queue).
-  **Refactoring target** (the user, not
-  E24): the `RawMap` → `MapPictures` conversion's three copies (`h3-server`, `h3_map_client::
-  host`, the protocol's tests) in one place; for `BACKLOG.md` at the next `shared/` PR.
+  **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
+  copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
+  in one place; for `BACKLOG.md` at the next `shared/` PR.
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by

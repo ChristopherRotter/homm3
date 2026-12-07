@@ -230,4 +230,6 @@ throughout.
   hero's or a town's tile, §3.11), always in its sight: the objects there are told, so play's
   sounds are the file's (no question).
 - **The test tooling keeps its files** (`engine::Loaded::file`, `engine::live_on_file`,
-  `Art::File`): records, sequences and situations draw on the map's file as before.
+  `Art::File`): records, sequences and situations draw on the map's file as before. The map's
+  pictures as a host gives them (`map_pictures`) moved from `h3_map_client::host` to
+  `h3_map_view::art::told`, where the view crate's tests host a pictured game too.

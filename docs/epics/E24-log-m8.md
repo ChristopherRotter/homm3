@@ -291,8 +291,14 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   and the rest of its table the file's, objects told after the start; every walk's and answer's
   reveal shows the file's gone, pictures and words, its owners the file's or the map's own; the
   turns' tables the same. `ToldArt`'s growth (`a_reveal_s_objects_go_after_those_told_each_at_its_place`,
-  `a_later_view_s_new_objects_go_after_those_told`, `a_view_s_object_is_the_told_one_of_its_type_on_its_anchor`).
-  976 tests of both crates pass.
+  `a_later_view_s_new_objects_go_after_those_told`, `a_view_s_object_is_the_told_one_of_its_type_on_its_anchor`,
+  `a_reveal_of_another_map_or_a_bad_template_is_refused`); in the view crate's own engine tests a
+  pictured session (`hosted_records`, the map's pictures by `art::told::map_pictures`, moved there
+  from `h3_map_client::host`): `play_s_view_drawn_from_its_frames_is_the_file_s` (a walk north
+  telling a pile, a random monster and Blue's sawmill), `play_s_view_refuses_what_its_frames_do_not_tell`,
+  `a_later_snapshot_and_a_reveal_tell_more_objects`, `bad_pictures_and_owners_in_play_s_frames_are_refused`;
+  `objects_told_later_are_grafted_on_the_tiles_not_explored`, `facts_told_more_objects_know_nothing_of_them`,
+  `what_play_is_told_later_is_grafted_on_the_start_and_each_loop`. `h3-map-view` 100 % covered.
 - **Checks:** `h3map.py drawn`: the 56 situations and every sequence (the scripted games among
   them) the same. The window games on the release build: `town-bars`, `town-list-three` and
   `town-visit` every frame read back exact (42, 63 and 75); `judgement-day.window.txt` out of step
