@@ -20,8 +20,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
   point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** and **T2b** done
   (2026-12-05 to -07, each cut with the user: the epic's M8 section, the log; play's view drawn
-  from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **Next: T2c** (the host's map on
-  the server; cut with the user at its start; the queue); then T3 (the wire's gaps, the objects'
+  from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **T2c** (the host's map on the
+  server) cut in three by the user (2026-12-07; the queue): **T2c1 in progress**, then T2c2, T2c3; then T3 (the wire's gaps, the objects'
   texts among them: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`).
   **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
   copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
@@ -66,6 +66,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-07, E24 M8 T2c1** (in progress; T2c cut in three by the user at its start, the SoD
+  maps' copies answered: the queue's T2c3). The original data staged before the user's PC left;
+  `original-data`'s All for One and Ascension set back to the shipped bytes on the user's PC (the
+  Complete install's were saved again by accident; the user restores the installs). Branch
+  `map-client/e24-m8-t2c1`: the server's side of a host's map (config, load, store, journal).
+
 - **2026-12-07, E24 M8 T2b3c** (the user's cut: names now, texts to T3; the session stops after
   it, T2c cut at its own start; the original data staged before the user's PC left).
   `h3_map::Pictures::hero_names` dropped (the hero looks hold every map name since v114;
@@ -78,8 +84,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   anchor, grown by reveals (`ToldArt::reveal`, `Painter::tell`, the replay's loops grafted); no
   map file in the four live calls; teams the view's. `told_as_drawn` checks Judgement Day's
   whole game against the file's; `drawn` the same. Not cross-lane.
-
-- **2026-12-06, E24 M8 T2b3b1** (the user's cut of T2b3b: b1 now, b2 cut at its start; the
-  original data staged before the user's PC left). Protocol v115: the told objects' pictures in
-  the map's order, a reveal's `places` (relative only), the fold inserting there; checked over
-  six golden replays (154 insertions) and in the hot seat's `told_as_the_file`. Inbox: server.
