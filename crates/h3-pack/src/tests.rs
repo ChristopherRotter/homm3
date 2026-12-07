@@ -1129,10 +1129,9 @@ fn the_hero_override_skills_parse() {
 
 #[test]
 fn ulands_wisdom_is_fixed_in_strict_fixed() {
-    // covers: ADV-QUIRK-76
-    // E12 T4c: the data quirk's flag, on in `faithful` and off in `strict-fixed` with every
-    // expansion; the base pack keeps the executable's Advanced Wisdom and its gated override
-    // gives Basic where the flag is off.
+    // ADV-QUIRK-76 (E12 T4c): the data quirk's flag, on in `faithful` and off in `strict-fixed`
+    // with every expansion; the base pack keeps the executable's Advanced Wisdom and its gated
+    // override gives Basic where the flag is off.
     use h3_content::ULAND_ADVANCED_WISDOM;
     for packs in [
         &[SOD_CORE, AB_CORE, BASE_CORE][..],

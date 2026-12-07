@@ -156,3 +156,43 @@ outside the flag); `ADV-QUIRK-75` (c); `ADV-QUIRK-76` (e) recorded with its plan
 ADV-MOV-012's summary and a source; `random_creature_by_level`'s callers and draw in
 `docs/exe/map.toml`. The wog lane's inbox: WOG-Q5 (2)'s answers; the town lane's: the dig reads
 the kept maximum. T4c queued (decision 34).
+
+### T4c, Uland's content flag (2026-12-07, `shared/e12-t4c`, `cross-lane`)
+
+**Start:** `master` 4f93858 (CI green on it; the setup's baseline the light gates, exit 0);
+stacked on T4b's `adventure/e12-t4b` for `ADV-QUIRK-76`'s row, rebased onto `master` once
+#1497 merged (6618762; its tree equal to T4b's head, the local verify stands). The user's computer connected at the start: the four LODs, both
+executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`,
+`extracted.tar` and the 40 non-campaign MP3s staged (`Heroes3.exe` SHA-256 equal). The user's
+consent: decision 34. No seam (a split would re-hash twice).
+
+**Built:** (1) the core's registry: `quirk.content.uland_advanced_wisdom`, `QuirkFlag(84)`
+(`ULAND_ADVANCED_WISDOM`; 85 positions), on in `faithful`, off in `strict-fixed`, every
+expansion. (2) `HeroPatch::skills` (`h3-content`), parsed from `[[hero_override]]`'s `skills`
+(`h3-pack`, pack format v55, `packs/README.md`), resolved in every profile and applied with the
+specialty where the gate lets it (`HeroContent::add_overrides`), recorded as the field `skills`
+(`overlap.rs`), validated with the hero; ADR-0007's point 4 names it. (3) The harvester's gap-fill
+kind `data_quirks.hero_skills` (`HeroSkillsFix`: flag, quirk, hero, the whole fixed list by skill
+name, sources; an unknown hero or skill refused), its entry (Uland: Wisdom 1, Ballistics 1;
+source `wiki-uland-wisdom`), the profiles' text; `packs/base/core.toml` re-harvested (the gated
+override after Uland, the two profiles). (4) The re-hash (no encoding change, the core hash
+version stays v55): base `faithful` `0xd9bdf146153776a6` → `0x6c66e4e8aa86d276`, `strict-fixed`
+`0x7f7d965069b0299b` → `0x0975aad5f0879eda`, the synthetic pack's `0x11dd7ffa181ca408`
+unchanged (its profiles name no new flag; the ten battle replays untouched). The 169 adventure
+replays' `ruleset_hash` patched; `spells-s188-strict-d28` re-recorded from its own commands (its
+strict game meets Uland: checkpoints 7 to 19 and the final hash moved, all 488 commands kept, the
+replay's listed features with them); `h3 adventure verify` passes all 169. Both bots' records:
+only `engine.core`. `h3-server`'s record pin. (5) Tests: `h3-content`'s
+`a_gated_skills_override_applies_only_where_the_profile_fixes_the_quirk` and
+`skills_overrides_are_checked_in_every_profile`, the registry's tests (85); `h3-pack`'s
+`the_hero_override_skills_parse` and `ulands_wisdom_is_fixed_in_strict_fixed` (covers
+ADV-QUIRK-76); `h3-harvest`'s `harvests_data_quirk_fixes` and `data_quirk_fixes_are_checked`.
+
+**Corrected on the way:** T4b's ledger row said every other hero with two starting skills has
+both at Basic; the packs say otherwise (Deemer: Basic Wisdom, Advanced Scouting; Adrienne: Expert
+Fire Magic). The row, the flag's comment and the gap-fill's source now rest the fix on ERA's and
+HotA's reading of Uland alone.
+
+**Docs:** `ADV-QUIRK-76`'s flag, test and decided lines current; ADR-0007's point 4 and its
+revision line; `packs/README.md`. The battle, town, ai and server lanes told (their inboxes).
+Versions: pack format v55, the quirk registry 85 positions; no lane version.

@@ -1389,7 +1389,7 @@ fn orrin_skills(packs: &[ContentPack], profile: &str) -> Vec<(SkillId, u8)> {
 
 #[test]
 fn a_gated_skills_override_applies_only_where_the_profile_fixes_the_quirk() {
-    // covers: ADV-QUIRK-76 (the override's shape; the harvested one: `h3-pack`'s data quirks)
+    // ADV-QUIRK-76: the override's shape (the harvested one: `h3-pack`'s data quirks).
     let packs = skills_override_packs();
     let r = compile_data(&packs, "t:faithful").unwrap();
     let skill = |k: &str| r.skill_by_key(k).unwrap();
