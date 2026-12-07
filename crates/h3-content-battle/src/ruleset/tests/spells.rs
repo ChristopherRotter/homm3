@@ -757,7 +757,7 @@ fn data_quirk_packs() -> [Pack; 2] {
     x.core.hero_overrides.push(HeroOverride {
         target: key("t:orrin"),
         fixes: Some("quirk.content.specialty".into()),
-        patch: HeroPatch { specialty: None },
+        patch: HeroPatch::default(),
     });
     [t, x]
 }

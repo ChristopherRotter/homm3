@@ -366,6 +366,37 @@ pub struct DataQuirks {
     /// Template zone ids a generator table gives as decimals (E14 T2b; RMG-QUIRK-22, 8XM8's).
     #[serde(default)]
     pub rmg_zone_ids: Vec<RmgZoneIdsFix>,
+    /// Heroes whose starting skill levels are not their kind's (E12 T4c; ADV-QUIRK-76, Uland's).
+    #[serde(default)]
+    pub hero_skills: Vec<HeroSkillsFix>,
+}
+
+/// A hero whose record gives a starting skill another level than every hero of its kind
+/// (ADV-QUIRK-76: Uland's Advanced Wisdom): the fixed list, for a hero override gated by the
+/// quirk's flag (`h3-harvest`'s `heroes`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeroSkillsFix {
+    /// The quirk's flag (`quirk.content.<name>`).
+    pub flag: String,
+    /// The quirk's id, for the override's comment.
+    pub quirk: String,
+    /// The hero, by name.
+    pub hero: String,
+    /// The fixed starting skills, in the record's order (the whole list).
+    pub skills: Vec<FixedSkill>,
+    /// Source ids.
+    pub sources: Vec<String>,
+}
+
+/// One starting skill of a [`HeroSkillsFix`].
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixedSkill {
+    /// The skill, by name (as in `SSTRAITS.TXT`).
+    pub skill: String,
+    /// Its level, 1 (Basic) to 3 (Expert).
+    pub level: u8,
 }
 
 /// A template of `rmg.txt` whose connection rows give their first zone as a decimal, which
@@ -1216,6 +1247,7 @@ impl GapFill {
                         .iter()
                         .flat_map(|f| &f.sources),
                 )
+                .chain(g.data_quirks.hero_skills.iter().flat_map(|f| &f.sources))
                 .chain(g.towns.iter().flat_map(|t| {
                     t.params
                         .sources

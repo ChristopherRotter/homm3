@@ -577,10 +577,19 @@ impl HeroContent {
                 .as_ref()
                 .map(|list| self.effects(refs, list))
                 .transpose()?;
-            if let (true, Some(hero), Some(list)) =
-                (apply, self.heroes.items.get_mut(id.index()), specialty)
-            {
-                hero.specialty = list;
+            let skills = o
+                .patch
+                .skills
+                .as_ref()
+                .map(|list| pairs(refs, list, &self.skills.index, "secondary skill"))
+                .transpose()?;
+            if let (true, Some(hero)) = (apply, self.heroes.items.get_mut(id.index())) {
+                if let Some(list) = specialty {
+                    hero.specialty = list;
+                }
+                if let Some(list) = skills {
+                    hero.skills = list;
+                }
             }
         }
         for o in &pack.hero_class_overrides {

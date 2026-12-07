@@ -1168,6 +1168,7 @@ fn data_quirk_packs() -> [ContentPack; 2] {
         fixes: Some("quirk.content.specialty".into()),
         patch: crate::HeroPatch {
             specialty: Some(vec![creature_stat("t:farmer")]),
+            skills: None,
         },
     });
     [t, x]
@@ -1365,6 +1366,86 @@ fn class_overrides_are_checked_in_every_profile() {
     ];
     for (change, err) in cases {
         let [t, mut x] = class_override_packs();
+        change(&mut x);
+        assert_eq!(compile_data(&[t, x], "t:faithful").unwrap_err(), err);
+    }
+}
+
+// ---- E12 T4c: a hero override's starting skills (Uland's Wisdom, ADV-QUIRK-76) ----
+
+/// [`data_quirk_packs`] whose hero override also sets Orrin's starting skills (Basic Tactics,
+/// Basic Archery for the fixture's Advanced).
+fn skills_override_packs() -> [ContentPack; 2] {
+    let [t, mut x] = data_quirk_packs();
+    x.hero_overrides[0].patch.skills = Some(vec![(key("t:tactics"), 1), (key("t:archery"), 1)]);
+    [t, x]
+}
+
+fn orrin_skills(packs: &[ContentPack], profile: &str) -> Vec<(SkillId, u8)> {
+    let r = compile_data(packs, profile).unwrap();
+    let orrin = r.hero_type_by_key("t:orrin").unwrap();
+    r.hero_type(orrin).unwrap().skills.clone()
+}
+
+#[test]
+fn a_gated_skills_override_applies_only_where_the_profile_fixes_the_quirk() {
+    // ADV-QUIRK-76: the override's shape (the harvested one: `h3-pack`'s data quirks).
+    let packs = skills_override_packs();
+    let r = compile_data(&packs, "t:faithful").unwrap();
+    let skill = |k: &str| r.skill_by_key(k).unwrap();
+    let (tactics, archery) = (skill("t:tactics"), skill("t:archery"));
+    assert_eq!(
+        orrin_skills(&packs, "t:faithful"),
+        [(tactics, 1), (archery, 2)]
+    );
+    assert_eq!(
+        orrin_skills(&packs, "t:fixed"),
+        [(tactics, 1), (archery, 1)]
+    );
+    // Ungated, it applies in every profile; a patch without skills keeps the hero's.
+    let [t, mut x] = skills_override_packs();
+    x.hero_overrides[0].fixes = None;
+    let both = [t.clone(), x.clone()];
+    assert_eq!(
+        orrin_skills(&both, "t:faithful"),
+        [(tactics, 1), (archery, 1)]
+    );
+    x.hero_overrides[0].patch.skills = None;
+    assert_eq!(
+        orrin_skills(&[t, x], "t:faithful"),
+        [(tactics, 1), (archery, 2)]
+    );
+}
+
+#[test]
+fn skills_overrides_are_checked_in_every_profile() {
+    let cases: Vec<Case> = vec![
+        // A patch that does not apply in `faithful` is still resolved there.
+        (
+            |x| x.hero_overrides[0].patch.skills = Some(vec![(key("t:nope"), 1)]),
+            CompileError::UnknownReference {
+                kind: "secondary skill",
+                key: "t:nope".into(),
+            },
+        ),
+        (
+            |x| {
+                x.hero_overrides[0].patch.skills =
+                    Some(vec![(key("t:archery"), 1), (key("t:archery"), 2)]);
+            },
+            CompileError::DuplicateKey("t:archery".into()),
+        ),
+        // An applied override's skills are validated with the hero.
+        (
+            |x| {
+                x.hero_overrides[0].fixes = None;
+                x.hero_overrides[0].patch.skills = Some(vec![(key("t:archery"), 4)]);
+            },
+            invalid("hero type", "t:orrin", "skill levels must be 1..=3"),
+        ),
+    ];
+    for (change, err) in cases {
+        let [t, mut x] = skills_override_packs();
         change(&mut x);
         assert_eq!(compile_data(&[t, x], "t:faithful").unwrap_err(), err);
     }

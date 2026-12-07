@@ -1091,6 +1091,75 @@ fn the_harvested_flags_of_e09_increment_8() {
 }
 
 #[test]
+fn the_hero_override_skills_parse() {
+    // E12 T4c (pack format v55): a hero override's starting skills, the whole list, with its
+    // gate; its keys are checked as a hero's.
+    let manifest = "[pack]\nid = \"x\"\nversion = \"1\"\n";
+    let o = "[[hero_override]]\ntarget = \"base:h\"\nfixes = \"quirk.content.q\"\n";
+    let pack = parse_pack(&format!(
+        "{manifest}{o}skills = [{{ skill = \"w\", level = 1 }}, {{ skill = \"base:b\", level = 1 }}]\n"
+    ))
+    .unwrap();
+    let patch = &pack.hero_overrides[0].patch;
+    assert_eq!(patch.specialty, None);
+    assert_eq!(
+        patch
+            .skills
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|(k, l)| (k.as_str(), *l))
+            .collect::<Vec<_>>(),
+        [("x:w", 1), ("base:b", 1)]
+    );
+    // Without `skills` the patch keeps the hero's; a bad key or field is refused.
+    let pack = parse_pack(&format!("{manifest}{o}")).unwrap();
+    assert_eq!(pack.hero_overrides[0].patch.skills, None);
+    assert!(matches!(
+        parse_pack(&format!(
+            "{manifest}{o}skills = [{{ skill = \"W\", level = 1 }}]\n"
+        )),
+        Err(PackError::Key(_))
+    ));
+    assert!(matches!(
+        parse_pack(&format!("{manifest}{o}skills = [{{ skill = \"w\" }}]\n")),
+        Err(PackError::Syntax(_))
+    ));
+}
+
+#[test]
+fn ulands_wisdom_is_fixed_in_strict_fixed() {
+    // ADV-QUIRK-76 (E12 T4c): the data quirk's flag, on in `faithful` and off in `strict-fixed`
+    // with every expansion; the base pack keeps the executable's Advanced Wisdom and its gated
+    // override gives Basic where the flag is off.
+    use h3_content::ULAND_ADVANCED_WISDOM;
+    for packs in [
+        &[SOD_CORE, AB_CORE, BASE_CORE][..],
+        &[AB_CORE, BASE_CORE],
+        &[BASE_CORE],
+    ] {
+        for (profile, on, wisdom) in [("base:faithful", true, 2), ("base:strict-fixed", false, 1)] {
+            let r = compile(packs, profile).unwrap();
+            assert_eq!(
+                r.quirks().is_enabled(ULAND_ADVANCED_WISDOM),
+                on,
+                "{profile}"
+            );
+            let skill = |k: &str| r.skill_by_key(k).unwrap();
+            let uland = r.hero_type_by_key("base:uland").unwrap();
+            assert_eq!(
+                r.hero_type(uland).unwrap().skills,
+                [
+                    (skill("base:wisdom"), wisdom),
+                    (skill("base:ballistics"), 1)
+                ],
+                "{profile}"
+            );
+        }
+    }
+}
+
+#[test]
 fn her_art_008_the_sod_combinations_cost_their_parts_sum() {
     // covers: HER-ART-008
     // E09 T55b (HER-ART-008; survey `E09-trades.md` §3.4): the twelve combinations name no cost in
