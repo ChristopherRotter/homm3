@@ -69,10 +69,11 @@ from h3drive import ROOT, Game
 MAP = ROOT / "experiments" / "out" / "E31-trace-a.h3m"
 SPEC = ROOT / "experiments" / "specs" / "E31-trace-a.toml"
 TARGET = ROOT / "target" / "e31-t2k"
-# The traces (E31 design §1): T-A (T2k) and T-C (T3g, the towns: Hard, seven days).
+# The traces (E31 design §1): T-A (T2k; seven days with its fights since T4e2) and T-C (T3g, the
+# towns: Hard, seven days).
 TRACES = {
     "a": {"name": "T-A", "task": "E31 T2k", "map": MAP, "spec": SPEC, "target": TARGET,
-          "difficulty": "normal", "days": 3},
+          "difficulty": "normal", "days": 7},
     "c": {"name": "T-C", "task": "E31 T3g",
           "map": ROOT / "experiments" / "out" / "E31-trace-c.h3m",
           "spec": ROOT / "experiments" / "specs" / "E31-trace-c.toml",
@@ -80,7 +81,7 @@ TRACES = {
 }
 HUMANS = ["Red", "Blue"]
 TAN = 2
-AI_HOOKS = 10  # xdd.c section 12's table
+AI_HOOKS = 11  # xdd.c section 12's table (the quick battle's since E31 T4e2)
 # superseded_buildings' first row, which building_cost 0x5C1080 reads as the Conflux's Grail
 # building's cost (past the last faction's rows of special_building_costs 0x6A82DC).
 SUPERSEDED_ROW = 0x6A8BB8
@@ -450,9 +451,10 @@ def attach_objects(turns, states):
                 turn["offers_before"] = states[t]["offers"]
 
 
-# The classes a visit takes off the map (the piles 79, the Treasure Chest 101): another object
-# leaves its class on its entrance tile, unless a hero stands there (class 34).
-TAKEN_CLASSES = (79, 101)
+# The classes a visit takes off the map (the piles 79, the Treasure Chest 101; since E31 T4e2 a
+# monster 54 beaten): another object leaves its class on its entrance tile, unless a hero stands
+# there (class 34).
+TAKEN_CLASSES = (54, 79, 101)
 
 
 def objects_now(state):
@@ -467,6 +469,18 @@ def objects_now(state):
 # -- the log ----------------------------------------------------------------------------------
 def unhex(text):
     return bytes.fromhex(text)
+
+
+def army_slots(raw):
+    """An army as the game keeps it (seven creature ids, then seven counts, i32 each: 56 bytes)
+    summed by creature, ascending: [[creature, count]] (E31 T4e2: a fight's guards, as `h3 ai
+    trace` prints them)."""
+    values = struct.unpack("<14i", raw[:56])
+    total = Counter()
+    for t, c in zip(values[:7], values[7:]):
+        if t >= 0 and c > 0:
+            total[t] += c
+    return [[t, total[t]] for t in sorted(total)]
 
 
 def candidate_of(raw):
@@ -492,7 +506,7 @@ def parse(text):
     """The H3AI log (xdd.c section 12) into the turns' records, in `h3 ai trace`'s structure:
     per computer turn its day, the start's records, the events (each hero's turn, its searches
     and walks, the town visits, the middle) and the end state."""
-    turns, turn, walks, player, draws = [], None, {}, None, []
+    turns, turn, walks, player, draws, battles = [], None, {}, None, [], {}
     for line in text.splitlines():
         parts = line.split()
         if not parts:
@@ -568,6 +582,22 @@ def parse(text):
                 "experience_after": hero["experience"], "army_before": army_of(before),
                 "army_after": army_of(hero), "plan_after": plan_of(hero),
                 "morale_after": hero["morale_bonus"], "luck_after": hero["luck_bonus"]})
+        elif event in ("battle", "battle-end"):
+            # E31 T4e2: a battle without a human side (ai_quick_battle): the attacker and the
+            # defending army before, the result and both after; one fight event at its end.
+            index = int(parts[2])
+            if event == "battle":
+                hero = h3mem.decode_hero(unhex(parts[4]), index)
+                battles[index] = (hero, army_slots(unhex(parts[5])) if len(parts) > 5 else [])
+                continue
+            hero = h3mem.decode_hero(unhex(parts[4]), index)
+            before, guards = battles.pop(index, (hero, []))
+            turn["events"].append({
+                "event": "fight", "hero": index, "at": None, "guards": guards,
+                "won": parts[3] == "1", "army_before": army_of(before),
+                "army_after": army_of(hero), "experience_before": before["experience"],
+                "experience_after": hero["experience"],
+                "guards_after": army_slots(unhex(parts[5])) if len(parts) > 5 else []})
         elif event == "hero-final":
             turn["end"]["heroes"].append(hero_point(h3mem.decode_hero(unhex(parts[3]),
                                                                       int(parts[2]))))
@@ -648,6 +678,14 @@ def walk_text(e):
                if e["experience_after"] != e["experience_before"] else ""))
 
 
+def fight_text(e):
+    guards = " ".join(f"{c}x{n}" for c, n in e["guards"])
+    army = " ".join(f"{c}x{n}" for _, c, n in e["army_after"])
+    return (f"{guards} {'won' if e['won'] else 'lost'}"
+            + (f" at {tile_text(e['at'])}" if e.get("at") else "")
+            + f", army after {army}, {e['experience_after'] - e['experience_before']:+} experience")
+
+
 def hero_text(h):
     army = " ".join(f"{c}x{n}" for _, c, n in h["army"])
     return (f"{tile_text(h['at'])} {h['points']} pts, plan {plan_text(h['plan'])}, "
@@ -662,7 +700,7 @@ def hero_turns(turn):
             groups.append((e, []))
         elif e["event"] == "middle":
             groups.append(({"event": "middle"}, []))
-        elif e["event"] in ("search", "walk", "town", "command") and groups:
+        elif e["event"] in ("search", "walk", "town", "command", "fight") and groups:
             groups[-1][1].append(e)
     return [g for g in groups if g[0]["event"] == "hero"]
 
@@ -797,6 +835,18 @@ def compare_turn(day, ours, theirs, notes):
                     and [s[1:] for s in a["army_after"]] == [s[1:] for s in b["army_after"]])
             t.add(f"{name}.w{j + 1}", "  walk: end, points after, the visit",
                   a and walk_text(a), b and walk_text(b), "equal" if same else "different")
+        # E31 T4e2: each fight (the original's quick battle, the engine's fought battle): the
+        # guards, the result, the army after and the experience gained.
+        fo, ft = [e for e in xs if e["event"] == "fight"], [e for e in ys if e["event"] == "fight"]
+        for j in range(max(len(fo), len(ft))):
+            a = fo[j] if j < len(fo) else None
+            b = ft[j] if j < len(ft) else None
+            key = lambda e: (e["guards"], e["won"], [s[1:] for s in e["army_after"]],
+                             e["experience_after"] - e["experience_before"])
+            t.add(f"{name}.f{j + 1}", "  fight: guards, won, army after, experience",
+                  a and fight_text(a), b and fight_text(b),
+                  "equal" if a is not None and b is not None and key(a) == key(b)
+                  else "different")
         town_o = [e for e in xs if e["event"] == "town"]
         commands = [e["text"] for e in ys if e["event"] == "command"]
         if town_o or commands:
@@ -974,6 +1024,48 @@ def loaded(path):
     return trace
 
 
+# The core packs whose `[[creature]]` tables number the engine's creatures in order (E31 T4e2);
+# their `# original id N` comments give the original's ids.
+CREATURE_PACKS = ("packs/base/core.toml", "packs/ab/core.toml")
+
+
+def original_creatures():
+    """The engine's creature ids to the original's (E31 T4e2): the core packs' `[[creature]]`
+    tables in order, base then ab (AB's creatures follow the base's 123, so a Peasant, the
+    original's 139, is the engine's 140)."""
+    out, engine = {}, 0
+    for pack in CREATURE_PACKS:
+        section = ""
+        for line in (ROOT / pack).read_text().splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                section = line
+            elif section == "[[creature]]" and line.startswith('id = "'):
+                comment = line.split("#", 1)[1] if "#" in line else ""
+                if comment.strip().startswith("original id "):
+                    out[engine] = int(comment.strip()[len("original id "):])
+                engine += 1
+    return out
+
+
+def as_original(turns, creatures):
+    """The engine's turns with their creature ids the original's: the armies of the heroes, the
+    walks and the fights, and the fights' guards (E31 T4e2)."""
+    to = lambda c: creatures.get(c, c)
+    army = lambda stacks: [[s[0], to(s[1]), s[2]] for s in stacks]
+    for turn in turns:
+        for e in turn["events"]:
+            if e["event"] == "hero":
+                e["hero"]["army"] = army(e["hero"]["army"])
+            if e["event"] in ("walk", "fight"):
+                e["army_before"], e["army_after"] = army(e["army_before"]), army(e["army_after"])
+            if e["event"] == "fight":
+                e["guards"] = sorted([to(c), n] for c, n in e["guards"])
+        for h in turn["end"]["heroes"]:
+            h["army"] = army(h["army"])
+    return turns
+
+
 def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
          diagnostic=None):
     """diff.md: the original's run `original` (and its agreement with `other`) against the
@@ -981,7 +1073,7 @@ def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
     same way after it (its rows' keys prefixed `x.`)."""
     ours = loaded(original)
     lines = read_lines(engine)
-    theirs = [l for l in lines if l.get("kind") == "turn"]
+    theirs = as_original([l for l in lines if l.get("kind") == "turn"], original_creatures())
     # E31 T3g: Tan's offers before each turn (the start's, then the turn before's end).
     before = next(([o["hero"] if o else -1 for o in tv["offers"]]
                    for tv in lines[0].get("taverns", []) if tv["colour"] == TAN), None)
