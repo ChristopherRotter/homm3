@@ -1,13 +1,13 @@
 # The map's hero screen with worn artifacts in most positions (E24 M6 T3b1; design §6.6): Red's
 # Lorelei (an Overlord) with the map's primary skills, a helm, a cape, a necklace, both hands, a
 # torso, both rings, boots, the five misc positions and the four war machines, and a second hero
-# of Red's (the Catapult given by the map, MCL-Q204), so Dismiss is enabled and the list shows
+# of Red's (the map's own artifacts, none worn: the Catapult alone, GAM-HER-001), so Dismiss is enabled and the list shows
 # two portraits.
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [10, 10], class = 10, experience = 440, map_army = [[72, 10], [70, 20]], map_primary = [5, 3, 1, 1], worn = [[0, 19], [1, 99], [2, 97], [3, 7], [4, 13], [5, 25], [6, 94], [7, 45], [8, 98], [9, 49], [10, 46], [11, 53], [12, 63], [13, 4], [14, 5], [15, 6], [16, 3], [18, 74]] },
-    { at = [12, 10], class = 0, experience = 440, map_army = [[0, 3]], worn = [[16, 3]] },
+    { at = [10, 10], class = 10, experience = 440, map_army = [[72, 10], [70, 20]], map_primary = [5, 3, 1, 1], worn = [[0, 19], [1, 99], [2, 97], [3, 7], [4, 13], [5, 25], [6, 94], [7, 45], [8, 98], [9, 49], [10, 46], [11, 53], [12, 63], [13, 4], [14, 5], [15, 6], [18, 74]] }
+    { at = [12, 10], class = 0, experience = 440, map_army = [[0, 3]], worn = [] }
     { at = [30, 30], owner = 1, class = 0 },
 ]
 bonus = "gold"

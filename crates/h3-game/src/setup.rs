@@ -889,9 +889,10 @@ const DEFAULT_EXPERIENCE: (u32, u32) = (40, 50);
 /// from the setup stream, or 0 with a custom experience, which the levels at load give later
 /// (GAM-SET-002, E08 T29); the class's primary skills; the hero type's secondary skills and
 /// spells; worn, the spell book when the type starts with one (the first artifact type with the
-/// `spell_book` effect, at its first position); then the artifact of each war machine its
-/// starting army gave (GAM-SET-001) at the first position that takes it, where one does (no worn
-/// artifact takes that slot); the maximum spell points (HER-MAN-001).
+/// `spell_book` effect, at its first position); then, custom artifacts or not, the artifact of
+/// each Catapult ([`catapults`], E24 M6 T3b3) and of each war machine its starting army gave
+/// (GAM-SET-001), each at the first position that takes it, where one does (no worn artifact
+/// takes that slot); the maximum spell points (HER-MAN-001).
 // rule: GAM-HER-001
 pub(crate) fn hero_details(
     core: &Ruleset,
@@ -941,9 +942,24 @@ pub(crate) fn hero_details(
         mana: 0,
         // None at a map's start (HER-ADV-008): a map holds no hero's bonuses.
     };
+    // E24 M6 T3b3 (MCL-Q204): every record's Catapult, a map's own artifacts' too (the original's
+    // `hero_reset` 0x4D896D puts artifact 3 at position 16 of every record, `load_hero_body`
+    // 0x502612 into a map body's position 16 whatever the map gives there).
+    wear_machines(&mut details, core, &catapults(core));
     wear_machines(&mut details, core, machines);
     details.mana = h3_heroes::max_mana(&details, core);
     details
+}
+
+/// The Catapults: every war machine of the ruleset with the `catapult` flag
+/// ([`h3_heroes::catapult`]), in id order. Every hero wears the artifact of each (GAM-HER-001,
+/// E24 M6 T3b3), as the original's every hero wears the Catapult; the battle sets the siege's up
+/// itself (BAT-SIE-009, HER-WAR-001).
+fn catapults(core: &Ruleset) -> Vec<CreatureTypeId> {
+    (0..core.creature_count())
+        .filter_map(CreatureTypeId::from_index)
+        .filter(|&machine| h3_heroes::catapult(core, machine))
+        .collect()
 }
 
 /// The artifact of each war machine in `machines` (a starting army's, GAM-SET-001) worn at the

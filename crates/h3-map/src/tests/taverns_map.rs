@@ -50,6 +50,8 @@ const BROTHERHOOD: u8 = 19;
 /// The Charm of Mana's code (`ARTRAITS.TXT`), in Valeska's backpack (T-14: a dismissed hero's
 /// artifacts come back with it).
 const CHARM_OF_MANA: u16 = 73;
+/// The Catapult (original id 3), which every hero wears (GAM-HER-001, E24 M6 T3b3).
+const CATAPULT: u16 = 3;
 
 /// The towns' positions by `TownId` (each entered two columns left of it): red's main Castle
 /// "Bastion" and blue's main Rampart "Glade".
@@ -642,7 +644,7 @@ fn a_dismissed_type_is_drawn_again() {
     let mut state = game(1);
     let valeska = type_of(&state, VALESKA);
     let held = artifacts(&state, VALESKA);
-    assert_eq!(held, [u32::from(CHARM_OF_MANA)]);
+    assert_eq!(held, [u32::from(CATAPULT), u32::from(CHARM_OF_MANA)]);
     let dismiss = Manage::Dismiss {
         hero: HeroId::new(VALESKA),
     };

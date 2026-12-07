@@ -911,6 +911,14 @@ fn names_and_armies_in_the_map_and_the_engine_s_staging() {
         _ => None,
     });
     assert_eq!(only.unwrap().worn[17], None);
+    // E24 M6 T3b3: given empty, the map's own artifacts with none worn (the type's off).
+    let (map, _) = build(", worn = []", "").unwrap();
+    let none = map.objects.iter().find_map(|o| match o {
+        MapObject::Hero(h) if h.tile == (4, 4) => h.artifacts.as_ref(),
+        _ => None,
+    });
+    let none = none.unwrap();
+    assert!(none.worn.iter().all(Option::is_none) && none.backpack.is_empty());
     // E24 M6 T3b1: the secondary skills, the backpack alone and the tight formation in the map;
     // none of them, the type's.
     let (map, _) = build(

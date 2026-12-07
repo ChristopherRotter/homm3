@@ -1,12 +1,13 @@
 # The map's hero screen with eight secondary skills (E24 M6 T3b1; design §6.6): Red's Ranger
 # with Tactics among them at Expert, so the Tactics button is enabled (its flag on: selected),
 # the army in the tight formation (Tight selected), and the levels Basic, Advanced and Expert.
-# The Catapult given by the map at its position (16), as the original gives every hero one and the
-# engine's heroes lack it (MCL-Q204).
+# Every hero wears the Catapult at its position (16) in both games, the engine's since E24 M6
+# T3b3 (MCL-Q204, GAM-HER-001); `worn = []` gives the map's own artifacts with none worn, so the
+# type's war machines stay off in both.
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [10, 10], class = 2, experience = 777, map_army = [[14, 4], [16, 2]], tight = true, map_secondary = [[19, 3], [7, 1], [2, 2], [27, 3], [9, 1], [6, 2], [22, 1], [0, 3]], worn = [[16, 3]] },
+    { at = [10, 10], class = 2, experience = 777, map_army = [[14, 4], [16, 2]], tight = true, map_secondary = [[19, 3], [7, 1], [2, 2], [27, 3], [9, 1], [6, 2], [22, 1], [0, 3]], worn = [] }
     { at = [30, 30], owner = 1, class = 9 },
 ]
 bonus = "gold"

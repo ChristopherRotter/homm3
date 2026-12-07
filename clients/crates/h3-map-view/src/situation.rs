@@ -959,9 +959,12 @@ pub struct HeroSpec {
     pub map_army: Vec<[u16; 2]>,
     /// Its worn artifacts as the map gives them, [slot, artifact] (`ArtSlots.txt`'s slots 0 to
     /// 18, each once; E24 M6 T1b1: the engine's facts and the original's start alike), beside the
-    /// spell book [`Self::spells`] wears; empty with no spells the type's.
+    /// spell book [`Self::spells`] wears; none with no spells and no backpack the type's. Given
+    /// empty (`worn = []`, E24 M6 T3b3), the map gives the hero's artifacts whole with none worn,
+    /// so the type's war machines and book stay off: both games then show the Catapult alone,
+    /// which every hero wears (GAM-HER-001).
     #[serde(default)]
-    pub worn: Vec<[u16; 2]>,
+    pub worn: Option<Vec<[u16; 2]>>,
     /// Its attack, defense, power and knowledge as the map gives them (E24 M6 T1b1; `skills` is
     /// the harness's write after the load); none the type's.
     #[serde(default)]
@@ -1006,18 +1009,18 @@ impl HeroSpec {
         Ok(Some(army))
     }
 
-    /// Its worn artifacts (E24 M6 T1b1: [`Self::worn`]), its spell book when it has spells
-    /// (E24 M4 T2d3: artifact 0 in slot 17) and its backpack (E24 M6 T3b1); none for none of
-    /// them (the type's).
+    /// Its worn artifacts (E24 M6 T1b1: [`Self::worn`], given even empty since T3b3), its spell
+    /// book when it has spells (E24 M4 T2d3: artifact 0 in slot 17) and its backpack (E24 M6
+    /// T3b1); none for none of them (the type's).
     fn artifacts(&self) -> Result<Option<HeroArtifacts>, String> {
-        if self.spells.is_empty() && self.worn.is_empty() && self.backpack.is_empty() {
+        if self.spells.is_empty() && self.worn.is_none() && self.backpack.is_empty() {
             return Ok(None);
         }
         let mut worn = [None; ARTIFACT_SLOTS];
         if !self.spells.is_empty() {
             worn[SPELL_BOOK_SLOT] = Some(SPELL_BOOK);
         }
-        for &[slot, artifact] in &self.worn {
+        for &[slot, artifact] in self.worn.iter().flatten() {
             let place = worn
                 .get_mut(usize::from(slot))
                 .filter(|p| p.is_none())

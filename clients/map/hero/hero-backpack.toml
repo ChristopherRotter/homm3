@@ -1,11 +1,12 @@
 # The map's hero screen with a backpack of seven artifacts (E24 M6 T3b1; design §6.6): its first
 # five shown, both arrows enabled; nothing worn (the map gives the hero's artifacts whole).
-# The Catapult given by the map at its position (16), as the original gives every hero one and the
-# engine's heroes lack it (MCL-Q204).
+# Every hero wears the Catapult at its position (16) in both games, the engine's since E24 M6
+# T3b3 (MCL-Q204, GAM-HER-001); `worn = []` gives the map's own artifacts with none worn, so the
+# type's war machines stay off in both.
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [10, 10], class = 4, experience = 120, map_army = [[42, 6]], backpack = [7, 13, 19, 25, 31, 37, 43], worn = [[16, 3]] },
+    { at = [10, 10], class = 4, experience = 120, map_army = [[42, 6]], backpack = [7, 13, 19, 25, 31, 37, 43] }
     { at = [30, 30], owner = 1, class = 9 },
 ]
 bonus = "gold"

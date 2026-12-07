@@ -557,9 +557,11 @@ clicks (`hero_screen_proc` 0x4DD2D0) are T3b2's and T3c's.
   engine's position (the engine numbers misc 5 before the machines and the book, ADR-0013 point
   1); an artifact's frame its handle (the packs list the artifacts in the original's order).
 - **Recorded** (`h3map.py hero`, `clients/map/hero/set.toml`): the situations give each hero its
-  experience (a new game draws it: Orrin's 46 against the engine's 66) and **the Catapult at
-  position 16 in the map** (MCL-Q204: the original gives every hero one, a map's artifacts or
-  not; the engine's heroes have none); a tight hero is tight in the original by the harness's
+  experience (a new game draws it: Orrin's 46 against the engine's 66) and, until T3b3, **the
+  Catapult at position 16 in the map** (MCL-Q204: the original gives every hero one, a map's
+  artifacts or not: `hero_reset` 0x4D896D writes artifact 3 at +0x1AD, `load_hero_body` 0x502612
+  into a map body's position 16; since T3b3 the engine's heroes wear it too, GAM-HER-001, and
+  `worn = []` keeps the type's war machines off); a tight hero is tight in the original by the harness's
   write (`tight`: ADV-QUIRK-8, the original resets every placed hero to loose, fixed in every
   profile). The pointer parked off the screen leaves the status line empty in both.
 
