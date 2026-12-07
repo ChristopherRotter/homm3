@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the T5 refinement's `ai/e31-t5` (docs only); #1504 and #1507 merged
+- **Open pull requests:** #1510 `ai/e31-t5` (T5, docs only; watch it until it merges); #1504 and #1507 merged
   2026-12-07. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v28 (E09 T78b, `cross-lane`), C ABI
@@ -79,7 +79,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   turn to day 7, 293 ms to day 28. The user (AI-Q60, two rounds): E10's stubs before the sweep;
   the server's seats by the ai lane `cross-lane` (handed-over and configured colours); the budget
   per map size at the checkpoint; T-B whole after E09's Grail; X2 dropped. The inbox's
-  informational notices moved to `QUEUE-ARCHIVE.md`. PR `ai/e31-t5` (docs only).
+  informational notices moved to `QUEUE-ARCHIVE.md`. PR #1510 (`ai/e31-t5`, docs only).
 
 ### 2026-12-07 — E31 T4e2: trace T-A to day 7 with its fights; increment 4 closed
 
