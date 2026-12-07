@@ -1087,3 +1087,178 @@ game; or the builder first; or whole).
   he walked in, at the list's end, chosen); Orrin walks two tiles south. Each move the engine's,
   every frame read back exact and every change the headless loop's. `town-bars.window.txt`'s
   last step is the visitor's move into the garrison now (its notice before).
+
+### 7.25 The hall and its builds read (M7 T4a, 2026-12-07)
+
+T4 written in full at its start (T4a the code read, T4b recorded, T4c drawn, T4d in play); T4a
+chosen by the user for this session. Read whole: `town_hall_run` 0x5D27B0, `hall_dialog_create`
+0x5C9BE0 (unnamed before), `hall_dialog_fill` 0x461190's drawing (E09 T12a read its chains and
+states), `hall_dialog_proc` 0x461AB0, `build_dialog_create` 0x5D55C0, `build_dialog_proc`
+0x5D6810, `build_dialog_run` 0x5D5F30, `build_dialog_requirements_text` 0x5D5BE0's text,
+`town_screen_show_build` 0x5D6A80 and `town_screen_build_flash` 0x5D6910; `town_grail_build`
+0x5D30D0 (E09's) and `town_build` 0x5BE930's return. The engine's side (the chains, the sets, the
+tests, the costs) is E09's (`rules/surveys/E09-construction.md` §1 and §2): what follows is the
+drawing and the input.
+
+- **The way in** (§7.8): a left press on the hall's building (10 to 13) on the town screen
+  (`town_screen_proc` 0x5D3568: right, its description box, §7.18) runs `town_grail_build`, which
+  ends in `town_hall_run` unless it built the Grail's building (not in M7). The panel's hall icon
+  opens nothing (§7.8).
+- **`town_hall_run`:** the hall dialog built (`hall_dialog_create` with the faction) and filled;
+  the town screen's resource bar deleted and the kingdom's variant built on the hall
+  (`resource_bar_create` with 1: `kresbar.pcx` at (7, 575), 738 × 22, in the viewer's colours;
+  the town screen's is `aresbar.pcx` at (3, 575)); the dialog drawn whole and the screen shown at
+  once (0, 0, 800, 600): **no fade, no sound**; run modal. At its end the dialog and its bar
+  deleted, the town screen's bar back, `town_screen_refresh`; a chosen building (the manager's
+  +0x1B8) shown and built (`town_screen_show_build`, below); the town list updated and the screen
+  refreshed again.
+- **The hall dialog** (800 × 600 at (0, 0); its items, ids in brackets):
+  - the background [0] **by the slot count, not the faction**: `TPTHBkCs.pcx` (16 slots: the
+    Castle), `TPTHBkRm.pcx` (17: the Rampart, the Fortress, the Conflux), `TPTHBkTw.pcx` (18: the
+    Tower, the Inferno, the Necropolis, the Dungeon, the Stronghold); the LOD's `TPTHBKDG`, `FR`,
+    `IN`, `NC` and `ST.pcx` are not used. In the **viewing player's** colours (the fill's 0x200/0xD
+    to item 0, as M6's split dialog, design-m6 §6.2).
+  - per slot k (the faction's `hall_slots` order, E09 §1.2): the picture [700 + k] of
+    `hallcstl`, `hallramp`, `halltowr`, `hallinfr`, `hallnecr`, `halldung`, `hallstrn`,
+    `hallfort` or `hallelem.def` at (x, y), 150 × 70, its frame the slot's building; the bar
+    [400 + k] `TPTHBar.def` at (x − 1, y + 71), 150 × 17; the name [600 + k] at (x, y + 71),
+    150 × 17, `smalfont.fnt`, colour 1, centred (align 1); the mark [800 + k] `TPTHChk.def` at
+    (x + 135, y + 54), 16 × 16. **x = 34 + 97 c** (column c 0 to 6) and **y = 37 + 104 r** (row r
+    0 to 4), from two local tables per faction; the rows (buildings by column, left to right):
+
+    | faction | row 0 | row 1 | row 2 | row 3 | row 4 |
+    |---|---|---|---|---|---|
+    | Castle | 10, 7, 5, 16 (c 0, 2, 4, 6) | 14, 0, 6 (1, 3, 5) | 21, 18 (2, 4) | 30 to 33 (0, 2, 4, 6) | 34 to 36 (1, 3, 5) |
+    | Rampart | as above | 14, 0, 17 (1, 3, 5) | 22, 24, 18 (1, 3, 5) | as above | as above |
+    | Tower | | 14, 0, 22, 23 (0, 2, 4, 6) | 17, 21, 18 (1, 3, 5) | | |
+    | Inferno | | 14, 0, 23, 21 | 22, 18, 24 | | |
+    | Necropolis | | 14, 0, 21, 6 | 17, 22, 18 | | |
+    | Dungeon | | 14, 0, 21, 22 | 17, 23, 18 | | |
+    | Stronghold | | 14, 0, 23, 17 | 21, 22, 18 | | |
+    | Fortress | | 14, 0, 6 (1, 3, 5) | 17, 21, 18 (1, 3, 5) | | |
+    | Conflux | | 14, 0, 6 (1, 3, 5) | 21, 17, 18 (1, 3, 5) | | |
+
+    (a slot shows its chain's next building, E09 §1.2: the hall 10 the Town Hall and on, the
+    Tavern 5 the Castle's Brotherhood, the horde its upgrade, …).
+  - the status bar: `TStatBar.pcx` [501] at (3, 555), 741 × 18, and its text [502] there
+    (`smalfont.fnt`, colour 1, centred), empty at the opening; the title [503]: **GENRLTXT 593**
+    ("Hall") at (0, 0, 800, 30), `bigfont.fnt`, colour 1, centred, never changed (VCMI: the hall
+    building's name; T4b looks); Exit 0x7800 `TPMage1.def` at (748, 556), 48 × 40, frames 0 and 1,
+    closing, its keys Enter and Escape.
+- **A slot's look** (`hall_dialog_fill`, once at the opening; the sets E09 §1.3's: ever built
+  +0x158, buildable now +0x1A8, empty for a town built today, paid +0x1A0 by the **current**
+  player's resources):
+
+  | state | the bar's frame | the mark |
+  |---|---|---|
+  | ever built | 0 | frame 0 |
+  | buildable now and paid | 1 | hidden (0x200/6 with 4) |
+  | buildable now, not paid | 2 | frame 2 |
+  | not buildable now, `town_build_possible` | 2 | frame 1 |
+  | not buildable now, never | 3 | frame 1 |
+
+  The never buildable ones (a forbidden building, a second Capitol, a Shipyard without water)
+  show the mark's frame 1 too.
+- **The hover** (`hall_dialog_proc`, message 4; the item under the mouse, nothing again for the
+  item last named, the town manager's +0x194), the status text (HallInfo.txt's lines, the
+  `hall_info_texts` 0x6A7428; `%s` the building's name):
+  - a slot (any of its picture, name or mark; its bar takes no hover): a town **built today**:
+    GENRLTXT 224 ("Cannot build.  Already built here this turn.") for **every** slot, built ones
+    too; else **standing** (+0x150, not the ever-built set the frame tests) HallInfo 4 ("%s is
+    already built"); else not buildable now: the Capitol (13) while the owner holds one HallInfo 0,
+    the Shipyard (6) without a boat spot HallInfo 1, never buildable HallInfo 2, else HallInfo 5
+    ("Cannot build %s"); else not paid HallInfo 6 ("Cannot afford %s"), else HallInfo 7 ("Build
+    %s");
+  - the resource bar's areas Help.txt's short texts (as the town screen's, §7.8); Exit HallInfo 8
+    ("Exit Hall"); every other item (the background, the title, the status bar, a bar) HallInfo 9
+    ("Hall Options");
+  - the text into [502], the status bar redrawn and (8, 556, 734, 18) shown.
+- **A press** (0x200/12 or 14; the right button by the message's +0xC bit 0x200): a slot opens its
+  building's dialog (`build_dialog_run`; left modal, right a held popup), its Build disabled unless
+  the building is not ever built, buildable now and paid; Build ends the hall. Exit's command
+  ends the hall. The resource bar: right a held box, left an OK box with Help's long text (§7.8).
+  Nothing else answers.
+- **The build dialog** (`build_dialog_create`; at (202, 40), 395 × 520, flags 0x12):
+  `TPuBuild.pcx` [1] (in the viewing player's colours); the building's picture [2]
+  (`town_hall_icon_defs` by the faction, the hall's DEFs above) at (124, 49), 150 × 70; the title
+  [3] GENRLTXT 596 ("Build %s") at (0, 20, 395, 30), `bigfont.fnt`, colour 7, centred; the
+  description [4] (`town_building_description` with no title, §7.18) at (32, 134, 332, 70),
+  `medfont.fnt`, colour 1, align 5; the requirements [5] at (32, 215, 332, 70), `smalfont.fnt`,
+  align 5; `StatBar.pcx` [6] at (7, 494), 381 × 19, and its text [7]; `Box64x30.pcx` [8] at (44,
+  445) under Build 0x7802 (`iBUY30.def` at (45, 446), 64 × 30, Enter) and [9] at (289, 445) under
+  Cancel 0x7801 (`iCancel.def` at (290, 446), Escape), both closing. **Build greyed** at the
+  creation when the town's owner is not the current player (E09 §13: an ally's visitor), and
+  (`build_dialog_run`) disabled (0x200/5 with 0x1000) by the hall's test.
+  - **The cost** (`building_cost_list`: the non-zero resources in order, n of them): each the
+    amount ("%d", `smalfont.fnt`, colour 1, centred) at (x, y + 40, 68, 20) and `Resource.def`'s
+    frame of the resource at (x + 18, y), the DEF's width × 32; (x, y) by n: one to four in a row
+    at y 340, x 164 | 124, 204 | 84, 164, 244 | 44, 124, 204, 284; five to seven in two rows at y
+    303 and 377: 84, 164, 244 over 124, 204 | 84, 164, 244 over 84, 164, 244 | 44, 124, 204, 284
+    over 84, 164, 244.
+  - **The requirements' text** (`build_dialog_requirements_text`): the Capitol while the owner
+    holds one HallInfo 0; the Shipyard without a boat spot HallInfo 1; never buildable HallInfo 2;
+    else the missing ones (E09 §1.4's set) in id order as GENRLTXT 53 ("Requires:"), a newline,
+    then the names joined by a comma and two spaces, wrapped by hand: after each comma and each
+    name, when the line from its start (`font_text_width_raw` 0x4B57D0, every glyph's three
+    spacings, the newline's too) is wider than the item (332), the character before the last name
+    becomes a newline and that name starts the line; nothing missing GENRLTXT 220 ("All
+    prerequisites for this building have been met.").
+  - **The hover** (`build_dialog_proc`): Build GENRLTXT 596 ("Build %s"), Cancel 597 ("Don't
+    build %s"), any other item empty, into [7].
+  - **The popup** (a right press): Build, Cancel and their boxes hidden (0x200/6 with 6), the
+    dialog held until the release (`popup_run_held`).
+  - **Build** (`build_dialog_run`): the town manager's +0x1B8 the building and the cost taken from
+    the current player's record; the dialog deleted, then the hall ends (its message 10).
+- **The build's show** (`town_screen_show_build`; nothing for a building ever built):
+  1. the view and every piece drawn, each stepping its frame (no click map), the view (0, 0, 800,
+     374) shown: the screen as it stood, one frame on;
+  2. `town_build_effects` (the build, the day's mark, the visits: E09 §4); the building shown is
+     its return (the one built, or the upgraded horde a dwelling's upgrade made of a base horde,
+     0x5BEA82); every piece's shown and hit flags by the standing set;
+  3. the new piece's rectangle saved, every piece drawn again (stepped, with the click map),
+     `buildtwn.82M` started, the rectangle **dissolved** from the old picture to the new in 8 steps
+     of 66 ms (`screen_dissolve`, E17's; with −1 33 ms). The Rampart's and the Necropolis' halls
+     11 to 13: the union of the hall's piece and its companion's (27, 28, 29), in steps of 33 ms;
+     the **Conflux's** companions are built too (`hall_companions`) but not in the union: its hall
+     alone dissolves (T4b looks). The Dungeon's Mage Guild 5 with the Mana Vortex standing first
+     adds 10 to the manager's piece 19's frame counter (the Vortex's frames 10 to 19, §7.2);
+  4. **the flash** (`town_screen_build_flash`): the new building made the hovered one (its outline
+     drawn, as a hovered building's, only with the outlines option on, §7.2), then 7 steps of
+     100 ms: the outline's palette entry 110 the game palette's 142 + i, every piece drawn
+     (stepped), the rectangle shown; the entry restored, every piece drawn (stepped) and shown;
+  5. `wait_for_sample` on the sound (at most 4 s); the hovered building none; Exit's state 0x4008
+     cleared; the panel's level creatures (+0x1CC: the upgraded one when its dwelling was ever
+     built); `town_screen_refresh` (the outline gone, §7.3's click map). Every draw here steps
+     the pieces' frames (ten in the show, one in each refresh around it), not §7.2's clock: T4b's
+     sequence counts them.
+  Then the hall's end (above): the list and the screen refreshed. Its other callers: the cheat's
+  build-all, the Shipyard's ship (T6), the Grail's building.
+- **VCMI 1.7.5 compared** (`CHallInterface`, `CBuildWindow`, `CBuildingRect`; the factions'
+  `hallSlots`, `hallBackground`):
+  - **Agrees:** every faction's rows and their chains; the box (picture, bar 1 px left and 71
+    below, the name's box); the bar's and the mark's frames for built, buildable, not paid and not
+    now; the hover's texts by state; Build at (45, 446); the build dialog's texts.
+  - **Differs:** the backgrounds by the faction (`TPTHBKIN`, `NC`, `DG`, `FR`; the executable's by
+    the slot count); the title the hall building's name (the executable's GENRLTXT 593); a never
+    buildable slot without a mark (the executable's frame 1); the mark at x + 134 (+135); a town
+    built today names "already built" for a built slot (the executable's GENRLTXT 224 for every
+    slot); the build dialog's picture at (125, 50) (124, 49), Cancel at y 445 (446), the text
+    boxes 1 px inside, a gold border for the boxes (`Box64x30.pcx`), the cost in a component box
+    (the executable's table by n); the build's show a 500 ms alpha fade and the border glowing
+    white to yellow (400 ms) and back (200 ms), drawn until 2 100 ms whatever the outlines option
+    (the executable's 8 × 66 ms dissolve, 7 × 100 ms palette flash with the option, the sound's
+    wait).
+- **What T4b records** (the harness: `h3adv`'s `hall` and `slot` actions, E09 T14b; `h3map.py`
+  gains `hall`, its stills over the town screen's situations, and the build's sequence in
+  `town-frames`):
+  - stills of the hall: each faction once (its grid, its DEF, its background: settles the title
+    and the backgrounds), a non-red viewer; the five slot looks (a forbidden building, a second
+    Capitol, a Shipyard without water among them); a town built today;
+  - the hover's texts: each state, built today on a built slot, Exit, the background, the
+    resource bar;
+  - stills of the build dialog: buildable, not paid, not now with one and with several missing
+    (a wrap), each refusal, every cost count 1 to 7 the factions' buildings give, an ally's town
+    (Build greyed); the popup by a right press; the hover over Build and Cancel;
+  - sequences: the opening and Exit (Enter, Escape) from the town screen; Cancel; a build from
+    Build's press to the screen after the flash, with the outlines on and off; a Rampart hall
+    (the union), a Conflux hall, the Dungeon's Mage Guild 5 with the Vortex, a horde's upgrade.

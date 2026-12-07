@@ -518,3 +518,22 @@ original data staged from the user's machine at the start (it left during the re
 - **Checked:** `h3-map-view`'s tests (three new: a sleeping hero kept, a returning hero's facing,
   the engine's views' `town_after` on a game), the client workspace's `check.sh`, the scoped
   verify. Nothing recorded under Wine.
+
+### M7 T4a — the hall and its builds read (2026-12-07)
+
+On `map-client/e24-m7-t4a` (from `master` after T3b2b's #1501). T4 written in full at its start
+(T4a the code read, T4b recorded, T4c drawn, T4d in play; the queue); T4a chosen by the user.
+The original data staged from the user's machine at the start; nothing recorded.
+
+- **Read** (design §7.25): `town_hall_run` 0x5D27B0, `hall_dialog_create` 0x5C9BE0 (named here:
+  the backgrounds by the slot count, the slots' grid from two local tables per faction, the
+  items), `hall_dialog_fill`'s drawing (the frames, the names, the bar's and the mark's frames by
+  the state), `hall_dialog_proc` whole (the hover's texts, the presses), `build_dialog_create`,
+  `build_dialog_proc` 0x5D6810 (named), `build_dialog_run` whole (the cost's table by count, the
+  popup, Build), the requirements' text and its hand wrap, `town_screen_show_build` whole and
+  `town_screen_build_flash` 0x5D6910 (named: 8 × 66 ms dissolve, 7 × 100 ms palette flash of the
+  outline, the sound's wait); `text_table_line` 0x5CC8D0, `font_text_width_raw` 0x4B57D0,
+  `hall_info_texts` 0x6A7428 named. VCMI 1.7.5 compared: the slots agree; the backgrounds, the
+  title, a never buildable slot's mark, the built-today hover and the show differ.
+- **Address map:** the six functions' and tables' entries above, five summaries completed.
+- **Checked:** `scripts/exe.py check`, the scoped verify. No code; no question opened.
