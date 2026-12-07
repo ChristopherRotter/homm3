@@ -315,6 +315,13 @@ epic   = "E24"
 # reason = "A right press over a window the army dialog opens takes nothing (E24 M6 T1c2, design section 6.3): the creature dialog it runs modally shows morale's and luck's descriptions held by the right button over the hero screen (E24 M6 T1b1, `h3-map-view creature --press morale`), but the army dialog routes no right press to it, so neither its host (`h3-map-view army`) nor play shows them there. Lifted when the army dialog lays out the description over its creature dialog (`h3_ui::stats::Modal::describe`, a popup message box held over both), as the hero screen will (M6 T3)"
 # epic   = "E24"
 
+# MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-102"
+# where  = "clients/crates/h3-map-view/src/hero.rs::of"
+# reason = "A map's own biography of a hero (the hero's +0x3D9 and +0x3DE; `h3_map`'s `biography`, read by the map parser) is not in the engine's view (E24 M6 T3b2b2, design section 6.9): the hero screen's portrait box shows the type's biography (HeroBios) when the hero's name is its type's, else the hero's name, as the original does without a biography of the map's. Lifted when the view's looks carry a map's biography (`HeroLook`, the adventure and server lanes), or when a recording needs one"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

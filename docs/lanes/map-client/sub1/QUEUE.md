@@ -131,20 +131,10 @@ right; `h3map.py hero`'s presses; twenty recordings exact).
 
 ###### E24 M6 T3b2b2 — the things' boxes
 
-- **Scope:** the presses of `hero_screen_proc` 0x4DD2D0 that show a box over the other items
-  (design §6.8's reading names their cases): the portrait's biography (0x4DD660: a map's own
-  biography, +0x3D9/+0x3DE, not in the engine's view; else the type's HeroBios record when the
-  hero's name is the type's, else **the hero's own name**: record it with a renamed hero), a worn
-  or carried artifact's description by the right button (0x4DDBCD, 0x4DE06B: the left button
-  picks it up, T3c's; `artifact_description_text` 0x4DB3E0 not read; the Spell Book's and the
-  Catapult's), the buttons' right-press texts (Quest Log's Help.txt record by `adventure_hints`
-  +0x24; Dismiss HeroScrn 28, Loose 29, Tight 30, Tactics 31, Split 32), the army's creature
-  dialog held by the right button (T1b1's held dialog; 0x4DD962), the kingdom list's hero popup
-  held by the right button (0x4DE2E0: `hero_displayed_army`, `dialog_show_held` at (420, 370));
-  read, recorded (`h3map.py hero`'s `click`/`rpress`) and compared.
-- **Acceptance:** its recordings exact; no client table for a fact it shows (a map's own
-  biography a stub if the view still lacks it).
-- **Depends on:** T3b2b1. **Status:** next.
+**Done** 2026-12-07, whole (the user's choice; the log's "M6 T3b2b2": design §6.9; the portrait's
+biography, an artifact's description and SoD's combination questions, the Catapult's box, the
+buttons' right-press texts, the army's creature dialog held, a listed hero's quick view
+(`hero_displayed_army` read whole); thirty recordings exact; MCL-STUB-102; sub2's inbox told).
 
 ##### E24 M6 T3b3 — every hero's Catapult in the engine (MCL-Q204 (a); the user, 2026-12-06)
 
@@ -153,7 +143,8 @@ right; `h3map.py hero`'s presses; twenty recordings exact).
   a state hash bump, the replays re-recorded (`homm3-rerecord-replays`); the hero situations' `[16,
   3]` then left out.
 - **Acceptance:** the hero screen's recordings exact without the situations' Catapult.
-- **Depends on:** T3b2b2. **Status:** waiting (the user's choice: a task of its own before T3c).
+- **Depends on:** T3b2b2 (done). **Status:** next (the user's choice: a task of its own before
+  T3c).
 
 #### E24 M6 T3c — the screen's actions and the screen in play
 

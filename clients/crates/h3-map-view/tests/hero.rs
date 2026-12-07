@@ -16,9 +16,9 @@ use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::creature::Sources;
 use h3_map_view::engine;
 use h3_map_view::hero::{
-    self, ARMY, BACKPACK, COUNTS, DISMISS, FRAMES, HeroLayout, LEFT, LIST, LIST_FRAME, LOOSE,
-    MORALE, PORTRAIT, Portraits, RIGHT, SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT, Told, UNDER,
-    WORN,
+    self, ARMY, Ask, BACKPACK, COUNTS, DISMISS, FRAMES, HeroLayout, LEFT, LIST, LIST_FRAME, LOOSE,
+    MORALE, PORTRAIT, Portraits, Pressed, RIGHT, SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT,
+    Told, UNDER, WORN,
 };
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
@@ -80,6 +80,7 @@ fn catalogue() -> Catalogue {
         ("hero-screen", 9),
         ("primary-skill", 4),
         ("artifact", 145),
+        ("spell", 70),
     ] {
         let mut entries = String::new();
         for n in 0..count {
@@ -107,6 +108,8 @@ fn catalogue() -> Catalogue {
                             "box": {BOXES} }} }},
         "stats": {STATS},
         "hero-specialty-text": {{ "16": "elves' text" }},
+        "hero-biography": {{ "4": "bio of 4" }},
+        "artifact-text": {{ "1": "holds [the spell] here", "7": "seven's", "19": "helm's" }},
         "secondary-skill-text": {{ "2_basic": "basic logistics",
             "2_advanced": "advanced logistics", "2_expert": "expert logistics" }} }}"#
     );
@@ -131,7 +134,10 @@ const HINTS: &str = r#"{ "quests": "quests", "primary": "primary {{skill}}",
 const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defense's",
     "primary_power": "power's", "primary_knowledge": "knowledge's",
     "experience": "level {{level}}, next {{next}}, now {{experience}}",
-    "mana": "{{hero}}: {{mana}} of {{most}}" }"#;
+    "mana": "{{hero}}: {{mana}} of {{most}}",
+    "button_quests": "quests'", "button_dismiss": "dismiss'", "button_loose": "loose'",
+    "button_tight": "tight'", "button_tactics": "tactics'", "button_split": "split'",
+    "catapult": "equip it", "disassemble": "apart?", "assemble": "make {{combination}}?" }"#;
 
 /// Morale's and luck's boxes' messages (the battle's keys).
 const STATS: &str = r#"{
@@ -143,8 +149,13 @@ const STATS: &str = r#"{
         "temporary_less": "-temp -{{amount}}", "temporary_more": "-temp +{{amount}}" } }"#;
 
 fn game() -> (GameObservation, GameManifest) {
+    game_of(MAP)
+}
+
+/// The engine's game on the writer's `map`, Red's view and the manifest.
+fn game_of(map: &str) -> (GameObservation, GameManifest) {
     let rules = rules();
-    let (map, extras) = h3_map_view::situation::Situation::parse(MAP)
+    let (map, extras) = h3_map_view::situation::Situation::parse(map)
         .unwrap()
         .build(&BTreeMap::new(), &[])
         .unwrap();
@@ -625,6 +636,11 @@ fn a_screen() -> Screen {
         knows_tactics: false,
         tactics: true,
         dismiss: false,
+        biography: None,
+        scrolls: [None; hero::POSITIONS],
+        backpack_scrolls: vec![None; 3],
+        asks: [None; hero::POSITIONS],
+        quick: Vec::new(),
     }
 }
 
@@ -826,13 +842,7 @@ fn a_press_shows_the_items_box() {
     let texts = catalogue();
     let mut screen = a_screen();
     let told = |screen: &Screen, id: u16| hero::told(screen, id, &texts);
-    let plain = |text: &str| {
-        Some(Told {
-            text: text.into(),
-            picture: None,
-            top: None,
-        })
-    };
+    let plain = |text: &str| Some(Told::plain(text.into()));
     // A primary skill: its description, its picture captioned by the value shown, at y 28.
     for (k, text) in ["attack's", "defense's", "power's", "knowledge's"]
         .into_iter()
@@ -846,6 +856,7 @@ fn a_press_shows_the_items_box() {
                 text: text.into(),
                 picture: Some((31 + u32::try_from(k).unwrap(), (n + 1) | 0x1_0000)),
                 top: Some(hero::BOX_TOP),
+                asks: false,
             })
         );
     }
@@ -869,6 +880,7 @@ fn a_press_shows_the_items_box() {
             text: text.into(),
             picture: Some((kind, 0)),
             top: Some(hero::BOX_TOP),
+            asks: false,
         })
     };
     assert_eq!(told(&screen, MORALE), boxed("B|-temp -4", 16));
@@ -888,6 +900,7 @@ fn a_press_shows_the_items_box() {
             text: text.into(),
             picture: Some((20, subtype)),
             top: None,
+            asks: false,
         })
     };
     for id in [SKILLS, hero::SKILL_NAMES, hero::SKILL_LEVELS] {
@@ -902,11 +915,10 @@ fn a_press_shows_the_items_box() {
     // A level the rules do not know: none.
     screen.skills[0].mastery = 0;
     assert_eq!(told(&screen, SKILLS), None);
-    // Any other item: none here (the portrait, the artifacts, the army, the buttons: T3b2b2's
-    // and T3c's).
+    // Any other item: none here (the artifacts, the army, the buttons: one button's, `pressed`'s,
+    // T3b2b2, and T3c's).
     for id in [
         hero::BACKGROUND,
-        PORTRAIT,
         WORN,
         BACKPACK,
         FRAMES,
@@ -931,12 +943,381 @@ fn a_press_tells_the_box_and_the_next_move_writes_the_line_again() {
     // Attack's picture at (32, 111).
     assert!(open.moved(at(50, 130), &texts));
     assert_eq!(open.status(), "primary primary-skill 0");
-    let told = open.press(at(50, 130), &texts).unwrap();
+    let Some(Pressed::Told(told)) = open.press(at(50, 130), false, &texts) else {
+        panic!("no box");
+    };
     assert_eq!(told.text, "attack's");
     // The press made the next move over the same item write its text again.
     assert!(open.moved(at(51, 131), &texts));
     assert!(!open.moved(at(52, 131), &texts));
     // Over an item without a box, or off the screen: none.
-    assert_eq!(open.press(at(300, 10), &texts), None);
-    assert_eq!(open.press(at(-1, 0), &texts), None);
+    assert_eq!(open.press(at(300, 10), true, &texts), None);
+    assert_eq!(open.press(at(-1, 0), false, &texts), None);
+}
+
+#[test]
+fn a_press_of_either_button_on_the_portrait_shows_the_biography() {
+    // E24 M6 T3b2b2 (design §6.9: 0x4DD660): the type's biography when the hero's name is its
+    // type's, else the hero's name.
+    let texts = catalogue();
+    let mut screen = a_screen();
+    screen.biography = Some(4);
+    let bio = Some(Told::plain("bio of 4".into()));
+    assert_eq!(hero::told(&screen, PORTRAIT, &texts), bio);
+    for right in [false, true] {
+        assert_eq!(
+            hero::pressed(&screen, PORTRAIT, right, &texts),
+            bio.clone().map(Pressed::Told)
+        );
+    }
+    screen.biography = Some(99);
+    assert_eq!(
+        hero::told(&screen, PORTRAIT, &texts),
+        Some(Told::plain(String::new()))
+    );
+    screen.biography = None;
+    assert_eq!(
+        hero::told(&screen, PORTRAIT, &texts),
+        Some(Told::plain("Name".into()))
+    );
+}
+
+#[test]
+fn a_press_of_one_button_shows_the_things() {
+    // E24 M6 T3b2b2 (design §6.9): the artifacts', the army's, the list's and the buttons' presses.
+    let texts = catalogue();
+    let mut screen = a_screen();
+    screen.artifacts[16] = Some(3);
+    screen.worn[16] = Some(3);
+    screen.artifacts[9] = Some(1);
+    screen.scrolls[9] = Some(15);
+    screen.backpack = vec![7, 1, 25];
+    screen.backpack_scrolls = vec![None, Some(16), None];
+    let press = |screen: &Screen, id: u16, right: bool| hero::pressed(screen, id, right, &texts);
+    let boxed = |text: &str, picture, top, asks| {
+        Some(Pressed::Told(Told {
+            text: text.into(),
+            picture,
+            top,
+            asks,
+        }))
+    };
+    let top = Some(hero::BOX_TOP);
+    // The left button: the Catapult's box with its picture; the book and any other none (T5, T3c).
+    assert_eq!(
+        press(&screen, WORN + 16, false),
+        boxed("equip it", Some((8, 3)), None, false)
+    );
+    for p in [0, 17, 18] {
+        assert_eq!(press(&screen, WORN + p, false), None, "position {p}");
+    }
+    // The right button: the artifact's box at y 28; a scroll's with its spell's name and picture;
+    // a locked or empty position none.
+    assert_eq!(
+        press(&screen, WORN, true),
+        boxed("helm's", None, top, false)
+    );
+    assert_eq!(
+        press(&screen, WORN + 9, true),
+        boxed("holds spell 15 here", Some((9, 15)), top, false)
+    );
+    for p in [1, 2] {
+        assert_eq!(press(&screen, WORN + p, true), None, "position {p}");
+    }
+    // SoD's questions: the description, a paragraph's break and the question in a yes/no box.
+    screen.asks[0] = Some(Ask::Disassemble);
+    assert_eq!(
+        press(&screen, WORN, true),
+        boxed("helm's\n\napart?", None, top, true)
+    );
+    screen.asks[0] = Some(Ask::Assemble(136));
+    assert_eq!(
+        press(&screen, WORN, true),
+        boxed("helm's\n\nmake artifact 136?", Some((8, 136)), top, true)
+    );
+    // The backpack: the right button's box, a scroll's spell; the left none; a place past it none.
+    assert_eq!(
+        press(&screen, BACKPACK, true),
+        boxed("seven's", None, top, false)
+    );
+    assert_eq!(
+        press(&screen, BACKPACK + 1, true),
+        boxed("holds spell 16 here", Some((9, 16)), top, false)
+    );
+    assert_eq!(press(&screen, BACKPACK, false), None);
+    assert_eq!(press(&screen, BACKPACK + 3, true), None);
+    // The army: a stack's creature dialog held by the right button; an empty slot or the left
+    // button none.
+    assert_eq!(press(&screen, FRAMES, true), Some(Pressed::Creature(0)));
+    assert_eq!(press(&screen, FRAMES + 3, true), Some(Pressed::Creature(3)));
+    assert_eq!(press(&screen, FRAMES + 1, true), None);
+    assert_eq!(press(&screen, FRAMES, false), None);
+    // The list: a listed hero's quick view by the right button; a row past them or the left none.
+    screen.quick = (0..2).map(|_| quick()).collect();
+    assert_eq!(press(&screen, LIST + 1, true), Some(Pressed::Quick(1)));
+    // What the quick view shows: the status window's hero's parts in the owner's colours.
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let art = h3_map_view::tables::parse(&text)
+        .unwrap()
+        .map
+        .unwrap()
+        .status;
+    let shown = hero::quick_view(&art, &screen.quick[1], &texts);
+    assert_eq!(shown.pictures[&2001], "large 4");
+    assert_eq!(shown.players[&2000], 0);
+    assert_eq!(press(&screen, LIST + 2, true), None);
+    assert_eq!(press(&screen, LIST, false), None);
+    // The buttons' texts by the right button, a disabled one's too; the left none, Exit none.
+    for (id, text) in [
+        (hero::QUESTS, "quests'"),
+        (DISMISS, "dismiss'"),
+        (LOOSE, "loose'"),
+        (TIGHT, "tight'"),
+        (TACTICS, "tactics'"),
+        (SPLIT, "split'"),
+    ] {
+        assert_eq!(press(&screen, id, true), boxed(text, None, None, false));
+        assert_eq!(press(&screen, id, false), None);
+    }
+    assert_eq!(press(&screen, hero::EXIT, true), None);
+    // Either button's boxes stay [`hero::told`]'s.
+    assert_eq!(
+        press(&screen, hero::MANA_ICON, true),
+        Some(Pressed::Told(Told::plain("Name: 5 of 20".into())))
+    );
+}
+
+/// A quick view of our own.
+fn quick() -> hero::Quick {
+    hero::Quick {
+        status: h3_map_view::live::HeroStatus {
+            hero: 4,
+            own_name: false,
+            skills: [1, 2, 3, 4],
+            morale: 0,
+            luck: 0,
+            army: [None; 7],
+            mana: None,
+        },
+        portrait: "large 4".into(),
+        name: "hero 4".into(),
+        mana: 3,
+        owner: 0,
+    }
+}
+
+#[test]
+fn an_artifact_s_text_names_a_scroll_s_spell() {
+    // `artifact_description_text` 0x4DB3E0: a scroll's first `[...]` its spell's name.
+    let texts = catalogue();
+    assert_eq!(hero::artifact_text(&texts, 19, Some(15)), "helm's");
+    assert_eq!(
+        hero::artifact_text(&texts, 1, Some(15)),
+        "holds spell 15 here"
+    );
+    assert_eq!(hero::artifact_text(&texts, 1, None), "holds  here");
+    let alone = |text: &str| Catalogue {
+        packs: vec![
+            Pack::from_json(
+                "en",
+                &format!(
+                    r#"{{ "artifact-text": {{ "1": "{text}" }}, "spell": {{ "2": "Bless" }} }}"#
+                ),
+            )
+            .unwrap(),
+        ],
+    };
+    // No `[`: as it is; a `[` without its `]`: the rest dropped.
+    assert_eq!(hero::artifact_text(&alone("plain"), 1, Some(2)), "plain");
+    assert_eq!(
+        hero::artifact_text(&alone("cut [here"), 1, Some(2)),
+        "cut Bless"
+    );
+    // Not a scroll: no picture, whatever the spell.
+    assert_eq!(hero::artifact_box(&texts, 7, Some(2)).picture, None);
+}
+
+/// The original number of the artifact keyed `key`.
+fn artifact_number(key: &str) -> u32 {
+    let at = rules()
+        .core()
+        .artifacts()
+        .iter()
+        .position(|a| a.key.as_str() == key)
+        .unwrap();
+    u32::try_from(at).unwrap()
+}
+
+#[test]
+fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
+    // E24 M6 T3b2b2 (design §6.9).
+    let (view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let knight = at(&view, 12, 10);
+    let shown = screen_of(&view, &manifest, ranger).unwrap();
+    let info = view.heroes.iter().find(|h| h.id == ranger).unwrap().clone();
+    let ty = info.hero_type;
+    // Unnamed: the type's biography; renamed, the name; a name the type's own, the biography.
+    assert_eq!(shown.biography, Some(ty));
+    let named = |name: &str| {
+        let mut looked = view.clone();
+        looked.hero_looks.heroes.push(OwnLook {
+            hero: ranger,
+            look: HeroLook {
+                name: Some(name.into()),
+                portrait: None,
+            },
+        });
+        screen_of(&looked, &manifest, ranger).unwrap().biography
+    };
+    assert_eq!(named("Own"), None);
+    assert_eq!(named(&format!("hero {ty}")), Some(ty));
+    // No scrolls, no questions (a helm and the Catapult).
+    assert_eq!(shown.scrolls, [None; hero::POSITIONS]);
+    assert_eq!(shown.backpack_scrolls, [None; 5]);
+    assert_eq!(shown.asks, [None; hero::POSITIONS]);
+    // A scroll worn in the helm's place and one carried first: their spells.
+    let mut scrolled = view.clone();
+    let i = scrolled.heroes.iter().position(|h| h.id == ranger).unwrap();
+    let details = scrolled.heroes[i].details.as_mut().unwrap();
+    for a in details.worn.iter_mut().flatten() {
+        if a.artifact == 19 {
+            *a = Artifact {
+                artifact: 1,
+                spell: Some(15),
+            };
+        }
+    }
+    details.backpack[0] = Artifact {
+        artifact: 1,
+        spell: Some(16),
+    };
+    let scrolls = screen_of(&scrolled, &manifest, ranger).unwrap();
+    assert_eq!(scrolls.scrolls[0], Some(15));
+    assert_eq!(scrolls.backpack_scrolls[..2], [Some(16), None]);
+    // An artifact the rules lack: no question.
+    let details = scrolled.heroes[i].details.as_mut().unwrap();
+    for a in details.worn.iter_mut().flatten() {
+        if a.artifact == 1 {
+            a.artifact = 9999;
+        }
+    }
+    let unknown = screen_of(&scrolled, &manifest, ranger).unwrap();
+    assert_eq!((unknown.artifacts[0], unknown.asks[0]), (Some(9999), None));
+    // The quick views in the list's order: the Knight's, then the Ranger's own.
+    assert_eq!(shown.quick.len(), 2);
+    let own = &shown.quick[1];
+    assert_eq!(own.status.hero, u8::try_from(ty).unwrap());
+    assert!(!own.status.own_name);
+    let facts = info.facts.as_ref().unwrap();
+    assert_eq!(
+        own.status.skills,
+        facts.primary.map(|v| i8::try_from(v).unwrap())
+    );
+    assert_eq!(
+        own.status.army[..3],
+        [
+            Some(h3_map_view::live::Stack {
+                creature: 0,
+                count: 12
+            }),
+            Some(h3_map_view::live::Stack {
+                creature: 2,
+                count: 1
+            }),
+            None
+        ]
+    );
+    assert_eq!(
+        (own.portrait.as_str(), own.name.as_str(), own.owner),
+        (
+            format!("large {ty}").as_str(),
+            format!("hero {ty}").as_str(),
+            0
+        )
+    );
+    assert_eq!(own.mana, i32::from(info.details.as_ref().unwrap().mana));
+    // The Knight without facts: its base skills, no morale or luck; without details: none, no
+    // spell points; a stack the tables lack: its slot empty.
+    let k = view.heroes.iter().position(|h| h.id == knight).unwrap();
+    let mut bare = view.clone();
+    bare.heroes[k].facts = None;
+    let base = bare.heroes[k].details.as_ref().unwrap().primary;
+    let quick = screen_of(&bare, &manifest, ranger).unwrap().quick[0].clone();
+    assert_eq!(quick.status.skills, base.map(|v| i8::try_from(v).unwrap()));
+    assert_eq!((quick.status.morale, quick.status.luck), (0, 0));
+    bare.heroes[k].details = None;
+    let m = bare
+        .adventure
+        .heroes
+        .iter()
+        .position(|h| h.id == knight)
+        .unwrap();
+    bare.adventure.heroes[m].own.as_mut().unwrap().army[0].creature = 9999;
+    let quick = screen_of(&bare, &manifest, ranger).unwrap().quick[0].clone();
+    assert_eq!((quick.status.skills, quick.mana), ([0; 4], 0));
+    assert_eq!(quick.status.army[0], None);
+    // A listed hero's portrait the large table lacks: none at all.
+    let mut far = view.clone();
+    far.hero_looks.heroes.push(OwnLook {
+        hero: knight,
+        look: HeroLook {
+            name: None,
+            portrait: Some(150),
+        },
+    });
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, small) = portraits();
+    let short = Portraits {
+        large: &large[..100],
+        small: &small,
+    };
+    assert!(usize::from(ty) < 100);
+    assert_eq!(
+        hero::of(&sources, &far, ranger, (&the_layout(), short, false)),
+        None
+    );
+}
+
+#[test]
+fn a_worn_combination_asks_its_disassembly_and_a_whole_set_its_assembly() {
+    // E24 M6 T3b2b2 (design §6.9: 0x4DDC13 to 0x4DDDDD): the Angelic Alliance worn; the Admiral's
+    // Hat's two parts worn; one part alone.
+    let alliance = artifact_number("sod:angelic_alliance");
+    let hat = artifact_number("sod:admirals_hat");
+    let (captain, necklace) = (
+        artifact_number("base:sea_captains_hat"),
+        artifact_number("base:necklace_of_ocean_guidance"),
+    );
+    let map = format!(
+        r#"
+size = 36
+terrain = "grass"
+heroes = [
+    {{ at = [10, 10], class = 0, map_army = [[0, 3]], worn = [[3, {alliance}]] }},
+    {{ at = [12, 10], class = 0, map_army = [[0, 3]], worn = [[0, {captain}], [2, {necklace}]] }},
+    {{ at = [14, 10], class = 0, map_army = [[0, 3]], worn = [[0, {captain}]] }},
+    {{ at = [30, 30], owner = 1, class = 9 }},
+]
+view = [0, 0, 0]
+"#
+    );
+    let (view, manifest) = game_of(&map);
+    let asks = |x| screen_of(&view, &manifest, at(&view, x, 10)).unwrap().asks;
+    let whole = asks(10);
+    assert_eq!(whole[3], Some(Ask::Disassemble));
+    assert_eq!(whole.iter().flatten().count(), 1);
+    let set = asks(12);
+    let assemble = Some(Ask::Assemble(hat));
+    assert_eq!((set[0], set[2]), (assemble, assemble));
+    assert_eq!(asks(14), [None; hero::POSITIONS]);
 }

@@ -20,20 +20,29 @@ lane HANDOFF's (three sessions).
   (thirty-one recordings exact; HEROSCRN's keys `cross-lane` by one word in the client lane's
   test). MCL-Q204 answered (a): **T3b3**, the engine's Catapult, a task of its own after T3b2b
   and before T3c. **T3b2b** cut by the user 2026-12-07 into T3b2b1 (the hero's own boxes) and
-  T3b2b2 (the things' boxes): **T3b2b1 done** 2026-12-07 (twenty recordings exact). **Next:
-  T3b2b2** (the queue's entry, written in full; Wine and the originals staged as T3b1's).
+  T3b2b2 (the things' boxes): **T3b2b1 done** 2026-12-07 (twenty recordings exact); **T3b2b2
+  done** 2026-12-07, whole (the user's choice: thirty recordings exact, the hero quick view
+  built). **Next: T3b3** (the engine's Catapult, `cross-lane`: the queue's entry), then T3c.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q205**, **MCL-STUB-102**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q205**, **MCL-STUB-103**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1503** (T3b2b1, `map-client/e24-m6-t3b2b1`): watch it until it
+- **Open pull requests:** **#1513** (T3b2b2, `map-client/e24-m6-t3b2b2`): watch it until it
   merges.
 
 ## Recent sessions
+
+- **2026-12-07, M6 T3b2b2** (the PC's originals staged first, the PC gone soon after; the setup's
+  baseline passed all gates; Wine set up, a ballast for the disk check). T3b2b2 taken whole (the
+  user's choice). Read the press cases of the portrait, the artifacts, the army, the list and the
+  buttons, `artifact_box`, `artifact_description_text`, `combination_assemble_prompt` and
+  `hero_displayed_army` whole; built `hero::pressed`, `artifact_box`, the quick view
+  (`status::hero_quick_view`, `[hero_quick_view]`); thirty recordings exact at their first run
+  (the presses that show nothing with the cursor kept). PR #1513.
 
 - **2026-12-07, M6 T3b2b1** (the PC's originals staged first; CI green on `master` standing for the
   setup's baseline: its own run failed on serde_json's advisories, fixed on `master` by #1498;
@@ -47,10 +56,3 @@ lane HANDOFF's (three sessions).
   status line, then the boxes), MCL-Q204 answered (a, T3b3 before T3c), HEROSCRN's keys consented
   `cross-lane`. Read `hero_screen_hover` whole; built `hero::hint` and `hero::Open`, the harness's
   hover inputs; thirty-one recordings exact after the Tactics flag was kept apart from the skill.
-
-- **2026-12-06, M6 T3b1** (the PC's originals staged first; CI's fingerprint on `master` for the
-  setup's baseline; Wine set up, a ballast sized once the builds had moved the free space). T3b
-  cut with the user (the still, then the mouse). Two reader sub-agents tabled the window's 138
-  items and the refresh; built `h3_map_view::hero` and `h3map.py hero`; nine recordings exact
-  after the situations gave the experience and the Catapult (MCL-Q204) and the harness wrote a
-  tight hero's formation (ADV-QUIRK-8). PR #1489.

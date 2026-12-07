@@ -5173,9 +5173,10 @@ def hero_point(step):
 def hero_pointer(entry):
     """The pointer kept over the screen after `entry`'s inputs (`pointer = "keep"`: the last
     input's point, the cursor's square masked), else None (parked off the screen, or held by a
-    right press: a held box hides the mouse)."""
+    right press: a held box hides the mouse). Since T3b2b2 a right press keeps it too: a
+    question's modal box (style 2) shows the cursor where a held popup hides it."""
     inputs = entry.get("inputs", [])
-    if entry.get("pointer", "park") == "keep" and inputs and not hero_held(entry):
+    if entry.get("pointer", "park") == "keep" and inputs:
         return hero_point(inputs[-1])
     return None
 

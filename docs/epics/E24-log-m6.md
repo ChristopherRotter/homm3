@@ -442,3 +442,40 @@ list's hero popup).
   and a place past the skills (no box). All sixty hero recordings drawn the same.
 - **Checked:** clients `check.sh` with the originals; `creature --drawn` and `army --drawn` the
   same after the hero list's move; the scoped verify.
+
+### M6 T3b2b2 — the hero screen's things' boxes (2026-12-07)
+
+On `map-client/e24-m6-t3b2b2`. Taken whole at its start (the user's choice over a cut before the
+hero quick view).
+
+- **Read** (design §6.9; `docs/exe/map.toml`): `hero_screen_proc` 0x4DD2D0's press cases for the
+  portrait, the worn positions, the backpack, the army slots, the kingdom list and the buttons;
+  `artifact_box` 0x4D9A00 and `artifact_bits_any` 0x4E64C0 (named), `artifact_description_text`
+  0x4DB3E0 and `combination_assemble_prompt` 0x4D9CC0 whole, `hero_displayed_army` 0x52EAD0
+  whole (the hero quick view's layout); `def_button_message`'s right press (a disabled button
+  tells its text); the town screen holds the same quick view at (320, 370).
+- **Ours:** `h3_map_view::hero::pressed` (`Pressed`: a `Told` box, a yes/no question among them,
+  the army's creature dialog, a listed hero's quick view) over `hero::told` (the portrait's
+  biography added: the type's when the name is its type's, else the name) and
+  `hero::Open::press` with the button; `hero::artifact_text` and `artifact_box` (a scroll's
+  spell's name and picture); `Screen` gained the biography's type, the worn and carried scrolls'
+  spells, SoD's questions (`Ask`: a combination's disassembly, a part's assembly with every part
+  worn) and the listed heroes' quick views (`Quick`); `status::hero_quick_view` (the status
+  window's hero with the army packed, in the owner's colours) on the layout's
+  `[hero_quick_view]`; the families `hero-biography` and `artifact-text` (raw), the keys
+  `map.hero.box.button` (Help.txt 295's second text, HeroScrn 28 to 32), `catapult` (GENRLTXT
+  313), `disassemble` (734), `assemble` (733); `h3-map-view hero`'s presses draw a question's
+  yes/no box, the held creature dialog and the quick view. MCL-STUB-102: a map's own biography is
+  not in the view.
+- **The harness:** `pointer = "keep"` masks the cursor after a right press too: a question's modal
+  box shows it, as a press that shows nothing does; only a held popup hides it.
+- **Recorded:** thirty `box-*` recordings, every one exact at its first run but one whose
+  cursor had to be kept (two new situations, `hero-parts` and `hero-kingdom`): the biography left,
+  held and renamed; worn artifacts' descriptions (a helm, a war machine, the fifth misc, the
+  Catapult, the Spell Book), the Catapult's left box, an empty position; the backpack's first and
+  fifth; the disassembly's and both parts' assembly questions, a part alone; two stacks' creature
+  dialogs held, an empty slot; the list's first hero's, a renamed hero's quick view ("12k", the
+  skills' bounds), the shown hero's own row (the frame over it takes the press: nothing), a row
+  past the heroes; the six buttons' texts (disabled ones too) and Exit (nothing). A scroll is not
+  recorded (a map gives a hero no scroll's spell). All ninety hero recordings drawn the same;
+  `creature --drawn` and `army --drawn` the same.

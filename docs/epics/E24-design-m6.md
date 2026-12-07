@@ -680,3 +680,81 @@ army's creature dialog, the kingdom list's hero popup) are T3b2b2's; the moves T
   keys); the keys `map.hero.box.*` and the families `hero-specialty-text` and
   `secondary-skill-text` (raw); `h3-map-view hero --input click:<x>,<y>` and
   `rpress:<x>,<y>` (a press last, its box laid out over the screen and printed).
+
+## 6.9 The hero screen's boxes of the things (M6 T3b2b2, read 2026-12-07)
+
+The presses of the hero screen that show a box or a dialog over the other items: read at T3b2b2,
+`hero_screen_proc` 0x4DD2D0's cases for the portrait (0x4DD660 to 0x4DD734), the worn positions
+(0x4DDBCD to 0x4DDF4B), the backpack (0x4DE06B to 0x4DE15C), the army (0x4DD962 to 0x4DDA8C),
+the kingdom list (0x4DE2E0 to 0x4DE353) and the buttons (0x4DE3D6 to 0x4DE4F7);
+`artifact_box` 0x4D9A00, `artifact_description_text` 0x4DB3E0, `combination_assemble_prompt`
+0x4D9CC0 and `hero_displayed_army` 0x52EAD0 whole; `def_button_message`'s right press
+(0x45625F to 0x4562BC, 0x4567AD to 0x456830). The moves the left button makes (an artifact
+picked up, a slot selected, another hero's screen, the answers' yes) are T3c's.
+
+- **The press** (§6.8's 0x200 of subtype 12 or 14): the right button's flag (the message's +0xC
+  bit 9) is kept in the procedure's argument (0x4DD31F) and picks the style (1, or 4 held) and the
+  cases a single button takes. A DEF button (`def_button_message` 0x4567AD) turns a right press
+  in its box into 0x200/14 when it is shown (bit 4), disabled or not: a disabled Split, Dismiss
+  or Tactics shows its text. A kingdom list row past the kingdom's heroes lost the flag 2 (§6.7)
+  and takes no press; the background under it shows nothing.
+- **The portrait (45)**, both buttons, centred, no picture: a map's own biography (+0x3D9 set:
+  the text at +0x3DE, empty when none); else, in a campaign other than 20, the hero type 156's
+  campaign text (0x6A6948) for that type; else the hero type's HeroBios record (0x6A66D8) when the
+  hero's name (+0x23) equals its type's (a byte compare), else **the hero's own name** (a renamed
+  hero's box names it: the original's, kept in every profile, harmless).
+- **A worn position (2 to 20)** with an artifact, none held. The left button: the Spell Book's
+  (17) opens the book (T5), the Catapult's (16) GENRLTXT 313 in an OK box (x and y −1) with the
+  Catapult's picture (type 8, subtype 3), any other picked up for a human current player (T3c).
+  The right button: in SoD (game +0x1F698 ≥ 2) a combination (the setup's +0x14 ≠ −1) its
+  description, `"\n\n"` (0x6603B0) and GENRLTXT 734 in a yes/no box (style 2) at y 28, no
+  picture, its yes the disassembly (T3c); a part (+0x18 ≠ −1) whose combination has every part
+  worn (the combination's 160 bits less each worn position's artifact, none left: 0x4E64C0)
+  `combination_assemble_prompt`: the part's description, `"\n\n"` and GENRLTXT 733 with the
+  combination's name, a yes/no box at y 28 with the combination's picture (type 8), its yes the
+  assembly (T3c); else (and any artifact before SoD) `artifact_box` with the flag.
+- **`artifact_box` 0x4D9A00** (named; the altar's, the meeting's and the market's too): the
+  description in a box of style 1 or 4 at y 28, centred across; a Spell Scroll (1) with its
+  spell's picture (type 9, subtype the scroll's spell), any other artifact none.
+  **`artifact_description_text` 0x4DB3E0** (read whole): the setup's +0x10 (ARTRAITS' last
+  column) as it is; a Spell Scroll's with its first `[...]` replaced by the spell's name (the
+  spell table's +0x10), a `[` without its `]` dropping the rest.
+- **A backpack place (40 to 44)** with an artifact, none held: the right button `artifact_box`'s
+  box (inlined at 0x4DE0B2 and 0x4DE10B); the left picks it up (T3c).
+- **An army slot (68 to 74)** with a stack, the right button: `creature_dialog` 0x4C6C50 of the
+  hero's slot, no town, at (119, 20), its Dismiss offered for more than one stack on a screen not
+  view-only, held (`dialog_show_held`); the selection kept, the screen refreshed after it. The
+  left button selects (T3c).
+- **The kingdom list (130 to 137)**, the right button: `hero_displayed_army` of the hero at the
+  list's top plus the row (the player's heroes, +8) at level 2, moved to (420, 370) and held; the
+  left button that hero's screen (T3c).
+- **The buttons**, the right button alone, style 4, centred, no picture: Quest Log (128)
+  Help.txt 295's second text (`adventure_hints` +0x24), Dismiss (129) HeroScrn 28, Loose (122)
+  29, Tight (124) 30, Tactics (126) 31, Split (127) 32; Exit and the backpack's arrows none.
+- **The hero quick view** (`hero_displayed_army` 0x52EAD0, read whole; the hero popup on the map,
+  the town screen's heroes too): `dialog_base_create` 194 × 186 with the flags 0x12 (a shadow);
+  `heroqvbk.pcx` (2000) in the hero's owner's colours (none: the viewing player's); the large
+  portrait (2001) at (12, 13), 58 × 64; the name (2002) at (75, 13), 107 × 17, `smalfont.fnt`
+  colour 4, left. From level 2: the four primary skills (2003 to 2006) at (74, 62), (101, 62),
+  (129, 62) and (157, 62), 23 × 16, `smalfont.fnt` colour 4, centred, bounded as the hero
+  screen's (99 above 99; 0 for Attack and Defense and 1 for Power and Knowledge at 0 and
+  below); morale (2008, `imrl22.def`) at (14, 86) and luck (2009, `ilck22.def`) at (14, 103),
+  22 × 12, the frame `hero_morale` or `hero_luck` held to −3..3 plus 3; the spell points (2010,
+  "%d" of +0x18) at (154, 104), 27 × 13, `tiny.fnt` colour 4, centred. From level 1 with stacks:
+  each stack at the next of seven places (0x682378: (45, 84), (81, 84), (117, 84), (27, 132),
+  (63, 132), (99, 132), (135, 132); **packed**, an empty slot taking none), `cprsmall.def`
+  32 × 32 at the creature + 2, its count below at (x, y + 34), 32 × 11, `tiny.fnt` colour 4,
+  centred: at level 2 "%d", from 10 000 the thousands truncated with "k"; Disguise (+0x10E) as
+  E12 read it (§2 of its survey), the owner seeing its own disguise.
+- **Ours** (*provisional*, the agent's): `h3_map_view::hero::pressed` (a press's [`Pressed`]: a
+  box `Told` of a style, the creature dialog of a slot, the quick view of a list row) over
+  `hero::told` (both buttons' boxes) and `hero::Open::press` with the button; `Screen` gained the
+  biography's source, each worn position's and backpack place's scroll spell, the combinations'
+  questions, the buttons' texts and the listed heroes' quick views (`hero::Quick`: the status
+  window's `HeroStatus` with its portrait, name, spell points and owner); the quick view drawn as
+  the status window's hero (`status::hero_window`) with the army packed on the layout's
+  `[hero_quick_view]`; the families `hero-biography` (HeroBios) and `artifact-text` (ARTRAITS'
+  description, raw), the keys `map.hero.box.*` of the buttons, the Catapult and the
+  combinations' questions. **Not built:** a map's own biography (the view lacks it,
+  `MCL-STUB-102`), the campaign's, Disguise (the engine casts none) and the quick view's level 1
+  (another player's hero: the map's popup, later).

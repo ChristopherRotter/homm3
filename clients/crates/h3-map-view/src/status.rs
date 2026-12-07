@@ -383,7 +383,7 @@ pub fn window<'l>(
                 };
                 // The window's own mana when it has one (E24 M4 T2d3, MCL-Q14).
                 let mana = status.mana.unwrap_or(hero.mana);
-                let shown = hero_window(art, status, portrait, mana, name, texts);
+                let shown = hero_window(art, status, (portrait, mana, name), Places::BySlot, texts);
                 Some((&layout.status_hero, shown))
             }
             None => None,
@@ -521,9 +521,8 @@ fn number(texts: &Catalogue, value: i64) -> String {
 fn hero_window(
     art: &StatusArt,
     status: &HeroStatus,
-    portrait: &str,
-    mana: i32,
-    name: String,
+    (portrait, mana, name): (&str, i32, String),
+    places: Places,
     texts: &Catalogue,
 ) -> Shown {
     let mut shown = Shown::default();
@@ -542,7 +541,26 @@ fn hero_window(
             .frames
             .insert(id, u32::try_from(frame).unwrap_or_default());
     }
-    army(art, &status.army, Places::BySlot, texts, &mut shown);
+    army(art, &status.army, places, texts, &mut shown);
+    shown
+}
+
+/// A hero's quick view (E24 M6 T3b2b2, `docs/epics/E24-design-m6.md` §6.9: `hero_displayed_army`
+/// 0x52EAD0 at the level 2 of an own hero): a hero's window's parts ([`hero_window`]: the
+/// portrait, the name, the skills, the spell points `mana`, morale and luck) with its army packed
+/// from the first place (0x52F328 steps the places with a filled slot only), on its background in
+/// the colours of `owner` (the hero's owner's, `dialog_picture_player_colours` 0x450520 at
+/// 0x52EBFF), as the layout's `hero_quick_view` places them.
+#[must_use]
+pub fn hero_quick_view(
+    art: &StatusArt,
+    status: &HeroStatus,
+    (portrait, mana, name): (&str, i32, String),
+    owner: u8,
+    texts: &Catalogue,
+) -> Shown {
+    let mut shown = hero_window(art, status, (portrait, mana, name), Places::Packed, texts);
+    shown.players.insert(id::PICTURE, owner);
     shown
 }
 
