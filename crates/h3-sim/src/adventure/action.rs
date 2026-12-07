@@ -39,6 +39,7 @@
 //! | 179 + k, k < 2 | Open the Magic University of the town whose entrance is the tile in the tile head for its visitor (`k` 0) or its garrison hero (1) (E09 T59b1) |
 //! | 181 + 7a + s, a < 2, s < 7 | Transform the stack in slot `s` of the town's army `a` (0 the visitor's, 1 the upper bar's) at the Skeleton Transformer of the town whose entrance is the tile in the tile head (E09 T59b2) |
 //! | 195 + 7a + s, a < 2, s < 7 | Upgrade the stack in slot `s` of the town's army `a` into the town's upgrade of its creature, at the town whose entrance is the tile in the tile head (E09 T70) |
+//! | 209 + s, s < 8 | The hero in slot `s` goes through the Castle Gate of the town it visits to the town whose entrance is the tile in the tile head (E09 T79b) |
 //!
 //! A player's hero slots are its list of heroes' first [`HERO_SLOTS`] (since version 20, E08
 //! T141a: its heroes on the map in the order they joined it, GAM-HER-003; before, in the order of
@@ -68,7 +69,8 @@
 //! [`TAVERN_HIRE`] entry those of the listed hires of its slot (E09 T38a2), after [`TOWN_OPEN`]
 //! those of the listed openings (E09 T49a2), after a cast entry of Scuttle Boat or Dimension Door
 //! the targets of its hero's query (E08 T144a2, [`cast_targets`]), after one of Town Portal those
-//! from Advanced and 0 alone below (E09 T78b). A move's destination is a tile the hero's reachable-tiles query
+//! from Advanced and 0 alone below (E09 T78b), after a [`CASTLE_GATE_BASE`] entry the entrances of
+//! the destinations of its hero's listed gates (E09 T79b). A move's destination is a tile the hero's reachable-tiles query
 //! lists, not its own; a tile another player's hero stands on is one (the visit is a battle,
 //! GAM-BAT-004). The action carries no path: the command takes the path the query chose
 //! (`h3_game::legal_moves`). A client may send any other path the hero can pay (`apply` checks
@@ -230,6 +232,15 @@
 //! `legal_commands` lists the cast. The entry is tiled: its tile 0 decodes to the cast without a
 //! target unless tile 0 is one of the hero's targets, any other tile to the cast at it ([`decode`];
 //! `apply` checks the target against the mastery).
+//! Version 29 (E09 T79b, the town lane's, `cross-lane` with the user's consent, E09 decision 301;
+//! the town epic's design note §154) appends the Castle Gate's eight (TWN-CGT-001):
+//! [`CASTLE_GATE_BASE`] plus a hero slot, the slot's hero sent through the gate of the town it
+//! visits (the source: the town whose entrance it stands on as its visitor, its own or an ally's)
+//! to the town whose entrance is the tile in the tile head (`TownCommand::CastleGate`), the
+//! building head 0; one action per listed gate. An ally's visitor at the player's own town, which
+//! `legal_commands` lists with `TWN-QUIRK-29`'s flag on, holds none of the player's slots: its
+//! gate is the command's, not the env's (design note §154). Appended after the upgrades', so that
+//! no entry moves.
 
 use h3_adventure::{
     ALTAR_SLOTS, AdventureCommand, AdventureSpell, AltarPlaces, MarketParams, Pos, Reach,
@@ -248,7 +259,7 @@ use h3_towns::{BuildingId, MAX_BUILDINGS, TownArmy, TownCommand, TownHeroChange}
 use crate::action as battle;
 
 /// Version of this encoding; bump on any change of the layout above.
-pub const ACTION_ENCODING_VERSION: u32 = 28;
+pub const ACTION_ENCODING_VERSION: u32 = 29;
 
 /// Hero slots per player: the most heroes the original allows a player on the map.
 pub const HERO_SLOTS: usize = 8;
@@ -441,8 +452,13 @@ pub const TOWN_TRANSFORM: usize = TOWN_UNIVERSITY + TOWN_STUDENTS;
 /// army `a`'s slot `s` is `TOWN_UPGRADE + a * ARMY_SLOTS + s` ([`Action::town_upgrade`]).
 pub const TOWN_UPGRADE: usize = TOWN_TRANSFORM + TOWN_ARMIES * ARMY_SLOTS;
 
+/// The first of the Castle Gate's entries (E09 T79b; TWN-CGT-001): the hero in slot `s` goes
+/// through the gate of the town it visits to the town whose entrance is the tile in the tile head:
+/// `CASTLE_GATE_BASE + s` ([`Action::castle_gate`]).
+pub const CASTLE_GATE_BASE: usize = TOWN_UPGRADE + TOWN_ARMIES * ARMY_SLOTS;
+
 /// Number of entries.
-pub const ENTRY_COUNT: usize = TOWN_UPGRADE + TOWN_ARMIES * ARMY_SLOTS;
+pub const ENTRY_COUNT: usize = CASTLE_GATE_BASE + HERO_SLOTS;
 
 /// The building head's size (E09 T19c1): the most buildings of a town's record
 /// (`h3_towns::MAX_BUILDINGS`), each named by its index there.
@@ -654,6 +670,12 @@ impl Action {
         Self::map(TOWN_UPGRADE + a * ARMY_SLOTS + slot, tile)
     }
 
+    /// The hero in `slot` goes through the Castle Gate of the town it visits to the town whose
+    /// entrance is `tile` (E09 T79b): [`CASTLE_GATE_BASE`] plus `slot`.
+    pub const fn castle_gate(slot: usize, tile: u32) -> Self {
+        Self::map(CASTLE_GATE_BASE + slot, tile)
+    }
+
     /// The hero in `slot` casts the adventure spell of behaviour `spell` at `tile` (E08 T144a2): its
     /// [`CAST_BASE`] entry; `tile` the target of Scuttle Boat or Dimension Door and Town Portal's
     /// from Advanced (E09 T78b), 0 for the others and Town Portal below Advanced.
@@ -828,6 +850,8 @@ fn bound_spell(rules: &GameRuleset, spell: AdventureSpell) -> Option<SpellId> {
 /// purchase of its building, [`TOWN_BOAT`] a boat, E09 T59a, a [`TOWN_UNIVERSITY`] entry a
 /// University's opening for its student, E09 T59b1, a [`TOWN_TRANSFORM`] entry a transformation of
 /// its army's slot, E09 T59b2, a [`TOWN_UPGRADE`] entry an upgrade of its army's slot, E09 T70, a
+/// [`CASTLE_GATE_BASE`] entry a gate of the town its slot's hero visits, E09 T79b (none for an
+/// ally's visitor), a
 /// hero's cast entry of Summon Boat, Fly or Water Walk its cast, E08 T144a2, and of Town Portal
 /// below Advanced, E09 T78b; or with an open
 /// decision its answers alone: `Decline`, and `Accept` while the offer stands,
@@ -873,7 +897,8 @@ pub fn legal_mask(
 /// [`TOWN_BOAT`] (E09 T59a), and of the listed Universities' openings for a [`TOWN_UNIVERSITY`]
 /// entry's student after it (E09 T59b1), and of the listed transformations of a
 /// [`TOWN_TRANSFORM`] entry's army and slot after it (E09 T59b2), and of the listed upgrades of a
-/// [`TOWN_UPGRADE`] entry's army and slot after it (E09 T70), the targets of its hero's query after a cast entry of
+/// [`TOWN_UPGRADE`] entry's army and slot after it (E09 T70), and of the destinations of the
+/// listed gates of a [`CASTLE_GATE_BASE`] entry's hero after it (E09 T79b), the targets of its hero's query after a cast entry of
 /// Scuttle Boat
 /// or Dimension Door ([`cast_targets`], E08 T144a2; 0 alone after a legal cast entry of another
 /// spell), after one of Town Portal its targets from Advanced and 0 alone below where its cast
@@ -978,6 +1003,15 @@ pub fn tile_mask(
             }) = command
                 && upgrade_entry(army, slot) == Some(entry)
                 && let Some(index) = town_tile(state, town)
+            {
+                mask[index as usize] = true;
+            }
+        }
+    } else if let Some(player) = gate_slot(entry).and(seat.player()) {
+        for command in legal_commands(state, rules, seat.actor()) {
+            if let GameCommand::Town(TownCommand::CastleGate { town, target }) = command
+                && gate_entry(state, player, town) == Some(entry)
+                && let Some(index) = town_tile(state, target)
             {
                 mask[index as usize] = true;
             }
@@ -1167,6 +1201,34 @@ fn army_entry(army: TownArmy, slot: u8, base: usize) -> Option<usize> {
         TownArmy::Garrison => ARMY_SLOTS,
     };
     below(usize::from(slot), ARMY_SLOTS, base + a)
+}
+
+/// The hero slot of a [`CASTLE_GATE_BASE`] entry (E09 T79b); none for another entry.
+fn gate_slot(entry: usize) -> Option<usize> {
+    entry
+        .checked_sub(CASTLE_GATE_BASE)
+        .filter(|&slot| slot < HERO_SLOTS)
+}
+
+/// The [`CASTLE_GATE_BASE`] entry of a gate at `town` for `player` (E09 T79b): its visitor's slot
+/// ([`hero_slot`]); none for a town without a visitor, a visitor of another player's (an ally's at
+/// `player`'s own town, `TWN-QUIRK-29`'s flag on: the command's, not the env's, design note §154)
+/// or a hero past the slots.
+fn gate_entry(state: &GameState, player: PlayerId, town: TownId) -> Option<usize> {
+    let visitor = state.adventure().town_visitor(town);
+    visitor
+        .and_then(|hero| hero_slot(state, player, hero))
+        .map(|slot| CASTLE_GATE_BASE + slot)
+}
+
+/// The town `hero` visits (E09 T79b): the town whose entrance it stands on, if it is that town's
+/// visitor (TWN-VIS-002: not at a town of another team's); none otherwise.
+fn visited_town(state: &GameState, hero: HeroId) -> Option<TownId> {
+    let adventure = state.adventure();
+    adventure
+        .hero(hero)
+        .and_then(|on| adventure.map().town_at(on.pos))
+        .filter(|&town| adventure.town_visitor(town) == Some(hero))
 }
 
 /// The creature the stack in `slot` of `army` at `town` would become by the town's upgrade (E09
@@ -1621,8 +1683,8 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
         // E08 T51a: the management commands have no entry (decision 99: the AI lane's call); a
         // town's build takes a tile ([`command_entry`]'s, E09 T19c1); the system's own commands
         // (E16 M5 T14) are the host's, never listed for a seat. A cast on the map (E08 T142a)
-        // takes its hero's slot ([`command_entry`]'s, E08 T144a2). The Castle Gate (E09 T79a,
-        // TWN-CGT-001) has none until its entries (E09 T79b): the env passes it over.
+        // takes its hero's slot ([`command_entry`]'s, E08 T144a2), and so does the Castle Gate,
+        // its visitor's (E09 T79b).
         GameCommand::Adventure(_)
         | GameCommand::Battle(_)
         | GameCommand::Manage(_)
@@ -1643,7 +1705,8 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
 /// a boat (E09 T59a), a [`TOWN_UNIVERSITY`] entry for a University's opening by its student's
 /// place ([`student_entry`], E09 T59b1), a [`TOWN_TRANSFORM`] entry for a transformation by its
 /// army and slot ([`transform_entry`], E09 T59b2), a [`TOWN_UPGRADE`] entry for an upgrade by its
-/// army and slot ([`upgrade_entry`], E09 T70), or a cast's by its hero's slot and its spell's behaviour (E08 T144a2,
+/// army and slot ([`upgrade_entry`], E09 T70), a [`CASTLE_GATE_BASE`] entry for a gate by its
+/// visitor's slot ([`gate_entry`], E09 T79b: none for an ally's visitor), or a cast's by its hero's slot and its spell's behaviour (E08 T144a2,
 /// [`cast_command_entry`]; `legal_commands` lists those without a target).
 fn command_entry(
     state: &GameState,
@@ -1680,6 +1743,9 @@ fn command_entry(
             transform_entry(*army, *slot)
         }
         GameCommand::Town(TownCommand::Upgrade { army, slot, .. }) => upgrade_entry(*army, *slot),
+        GameCommand::Town(TownCommand::CastleGate { town, .. }) => {
+            gate_entry(state, seat.player()?, *town)
+        }
         other => tileless_entry(other, hire),
     }
 }
@@ -1788,7 +1854,9 @@ fn build_boat(
 /// place (building 0), or since E09 T59b2 its transformation of a [`TOWN_TRANSFORM`] entry's army
 /// and slot (building 0), or since E09 T70 its upgrade of a [`TOWN_UPGRADE`] entry's army and slot
 /// into the town's upgrade of the stack's creature (building 0; none without a stack the town
-/// upgrades), or since E08 T144a2
+/// upgrades), or since E09 T79b the gate of the town the hero in a [`CASTLE_GATE_BASE`] entry's
+/// slot visits to the town whose entrance is the tile (building 0; none for a hero visiting no
+/// town; the destination, whichever town it is, `apply`'s to check), or since E08 T144a2
 /// a cast of its entry's hero and
 /// behaviour's bound spell (building 0): Scuttle Boat and Dimension Door at the tile, whichever
 /// it is (their target is `apply`'s to check, as the cast's other conditions), the others with
@@ -1869,6 +1937,12 @@ pub fn decode(
             target,
         }));
     }
+    if let Some(slot) = gate_slot(action.entry) {
+        let town = visited_town(state, hero_in_slot(state, player, slot)?)?;
+        let target = town_of_tile(state, action.tile)?;
+        return (action.building == 0)
+            .then_some(GameCommand::Town(TownCommand::CastleGate { town, target }));
+    }
     if action.entry == BUILD || action.entry == RECRUIT {
         let town = town_of_tile(state, action.tile)?;
         let building = BuildingId::from_index(usize::from(action.building))?;
@@ -1943,7 +2017,9 @@ pub fn decode(
 /// student's [`TOWN_UNIVERSITY`] entry and the town's entrance (E09 T59b1), a transformation by
 /// its army's and slot's [`TOWN_TRANSFORM`] entry and the town's entrance (E09 T59b2), an upgrade
 /// by its army's and slot's [`TOWN_UPGRADE`] entry and the town's entrance (E09 T70: its target
-/// the town's, which [`decode`] reads back; another target decodes to the town's), a cast by
+/// the town's, which [`decode`] reads back; another target decodes to the town's), a gate by its
+/// visitor's [`CASTLE_GATE_BASE`] entry and its destination's entrance (E09 T79b: none for an
+/// ally's visitor), a cast by
 /// its hero's
 /// slot and its
 /// spell's behaviour, with
@@ -2017,6 +2093,10 @@ pub fn encode(
         }) => {
             let entry = upgrade_entry(*army, *slot)?;
             return town_tile(state, *town).map(|tile| Action::map(entry, tile));
+        }
+        GameCommand::Town(TownCommand::CastleGate { town, target }) => {
+            let entry = gate_entry(state, player, *town)?;
+            return town_tile(state, *target).map(|tile| Action::map(entry, tile));
         }
         GameCommand::Cast {
             hero,

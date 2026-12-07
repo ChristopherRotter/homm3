@@ -10,14 +10,6 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T79b** (queued; `cross-lane`; decision 301): the Castle Gate's env entries (§154):
-`CASTLE_GATE_BASE + slot` (8: the slot's hero, the source the town it visits, the destination's
-entrance in the tile head; an ally's visitor is not the env's), appended after `TOWN_UPGRADE`'s so
-that no entry moves, the action encoding v29; continue `town/e09-t79` (T79a pushed, no pull
-request) and open its one `cross-lane` pull request at the end. T79a's hand-over: `E09-log.md`
-"T79a", §145's As built (the listing's `gate::listed`; `h3-sim`'s `tileless_entry` passes the gate
-over today).
-
 **E09 T80** (queued; `cross-lane`): the Obelisks and the Grail's place (§146, §148, §152;
 TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and the presence (the
 adventure state v33), the place drawn last on the setup stream into the static map, the Thieves'

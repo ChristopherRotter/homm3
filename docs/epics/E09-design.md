@@ -5074,6 +5074,16 @@ and `untargeted`); the decode reads tile 0 as no target unless tile 0 is one of 
 target tile 0. `targeted_casts` and the random agent's draw include it; no `python/` constant names
 the adventure encoding.
 
+**As built at T79b** (decision 301; `E09-log.md`): `CASTLE_GATE_BASE` 209 + the hero slot, after
+`TOWN_UPGRADE`'s fourteen (`ENTRY_COUNT` 217, no entry moved), the action encoding v29. An entry
+is legal where `legal_commands` lists a gate whose source's visitor is the slot's hero
+(`gate_entry`: the visitor's slot by `hero_slot`, so an ally's visitor at the player's own town has
+none); its tile mask the listed destinations' entrances; the decode takes the town the slot's hero
+visits (`visited_town`: the town whose entrance it stands on, if it is that town's visitor) and the
+town whose entrance is the tile, building 0; `apply` checks the destination. The random agent
+draws a listed gate by its action; an ally's visitor's, which has none, ends the turn when drawn
+(`EndTurn`), as any listed command without an action.
+
 ### 155. The increment's ids, versions, quirks and stubs
 
 - **Rules:** TWN-HBL-002 (the parts), TWN-TPT-001 to -003, TWN-CGT-001, TWN-OBL-001, TWN-PUZ-001,
