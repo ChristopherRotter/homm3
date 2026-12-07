@@ -18,9 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1504 `shared/e31-t4e2` (the README's E31 row; merges first) and the
-  T4e2 pull request of `ai/e31-t4e2` (its number in the newest session entry); watch both until
-  they merge. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
+- **Open pull requests:** #1504 `shared/e31-t4e2` (the README's E31 row; merges first) and
+  #1507 `ai/e31-t4e2` (T4e2); watch both until they merge. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v28 (E09 T78b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 18 (E31 T4e2: a guard's attack drops the kept plan, the
@@ -78,7 +77,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   destination, the visit's less 1 at 0 before a Rally Flag's gain); then days 1 to 7 equal, two
   original runs agreeing, T-C equal again; the census of the defaults empty in both profiles. The
   user closed increment 4 and chose increment 5's refinement next. PRs #1504 (`shared/e31-t4e2`)
-  and the T4e2 one (`ai/e31-t4e2`).
+  and #1507 (`ai/e31-t4e2`).
 
 ### 2026-12-05 — E31 T4e1: #86, the last stack, the census of the defaults
 
