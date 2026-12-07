@@ -43,7 +43,7 @@ pub struct TraceOptions {
 /// # Errors
 ///
 /// A map that cannot be read or imported, rules that do not compile, a game that stops or a
-/// battle (none is expected on a trace's map).
+/// refused command.
 pub fn run(options: &TraceOptions) -> Result<String, String> {
     let rules = census::original_rules()?;
     let bytes =
@@ -61,16 +61,29 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
     let mut streams: Vec<Rng> = (0..players)
         .map(|index| Rng::for_stream(options.seed, StreamId::seat(index)))
         .collect();
+    let mut system = Rng::for_stream(options.seed, StreamId::AGENT);
     let mut out = String::new();
     start_line(&mut out, &state, &rules, options);
     let mut turn: Option<Turn> = None;
+    let mut fight: Option<Fight> = None;
     while state.day() <= options.days {
-        let battle = (0..players).any(|index| state.battle(PlayerId::new(index)).is_some());
-        if battle || state.unowned_battle().is_some() {
-            return Err(format!(
-                "day {}: a battle (none expected on a trace's map)",
-                state.day()
-            ));
+        // E31 T4e2: a battle fought as `h3_sim::computer::play` fights it (the computer's side by
+        // the original's battle AI from its seat's stream, an unowned side by the system's),
+        // recorded as a fight event when it closes.
+        if let Some((actor, command)) =
+            h3_sim::computer::battle_command(&state, &rules, &mut streams, &mut system)
+        {
+            if fight.is_none() {
+                fight = open_fight(&state, players);
+            }
+            apply(&mut state, &rules, actor, command.clone(), &mut NoopSink)
+                .map_err(|e| format!("day {}: {command:?} refused: {e:?}", state.day()))?;
+            if open_battle(&state, players).is_none()
+                && let (Some(f), Some(t)) = (fight.take(), turn.as_mut())
+            {
+                t.events.push(fight_json(&state, &f));
+            }
+            continue;
         }
         let mut found = None;
         for index in 0..players {
@@ -113,6 +126,75 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
         .map_err(|e| format!("day {}: {command:?} refused: {e:?}", state.day()))?;
     }
     Ok(out)
+}
+
+/// A battle under way (E31 T4e2): its attacking hero, tile and defenders, the hero's army and
+/// experience before it.
+struct Fight {
+    hero: HeroId,
+    tile: Pos,
+    guards: Vec<(u16, u32)>,
+    army: String,
+    experience: u32,
+}
+
+/// The battle open in `state`, a player's or an unowned one.
+fn open_battle(state: &GameState, players: u8) -> Option<&h3_game::OpenBattle> {
+    (0..players)
+        .find_map(|index| state.battle(PlayerId::new(index)))
+        .or_else(|| state.unowned_battle())
+}
+
+/// The fight of the battle just opened: its attacker's hero, the tile, the defenders' creatures
+/// with their counts summed (a monster's stack split for the battle is one stack in the original's
+/// quick battle), and the attacker's army and experience as they enter.
+fn open_fight(state: &GameState, players: u8) -> Option<Fight> {
+    let battle = open_battle(state, players)?;
+    let hero = battle.heroes()[0]?;
+    let mut guards: Vec<(u16, u32)> = Vec::new();
+    for stack in battle.state().stacks() {
+        if stack.side.index() != 1 {
+            continue;
+        }
+        let creature = stack.creature.raw();
+        match guards.iter_mut().find(|(c, _)| *c == creature) {
+            Some((_, count)) => *count += stack.count,
+            None => guards.push((creature, stack.count)),
+        }
+    }
+    guards.sort_unstable();
+    Some(Fight {
+        hero,
+        tile: battle.tile(),
+        guards,
+        army: army_json(state, hero),
+        experience: state.hero(hero).map_or(0, |d| d.experience),
+    })
+}
+
+/// A closed battle's record: the hero (its type), the tile, the defenders, whether the hero won
+/// (it is still on the map with an army), its army and experience before and after.
+fn fight_json(state: &GameState, fight: &Fight) -> String {
+    let guards: Vec<String> = fight
+        .guards
+        .iter()
+        .map(|(creature, count)| format!("[{creature},{count}]"))
+        .collect();
+    let won = state
+        .adventure()
+        .hero(fight.hero)
+        .is_some_and(|h| !h.army.is_empty());
+    format!(
+        "{{\"event\":\"fight\",\"hero\":{},\"at\":{},\"guards\":[{}],\"won\":{won},\
+         \"army_before\":{},\"army_after\":{},\"experience_before\":{},\"experience_after\":{}}}",
+        hero_type(state, fight.hero),
+        pos_json(fight.tile),
+        guards.join(","),
+        fight.army,
+        army_json(state, fight.hero),
+        fight.experience,
+        state.hero(fight.hero).map_or(0, |d| d.experience),
+    )
 }
 
 /// A computer turn's record being written.

@@ -540,6 +540,10 @@ impl window::Session for Viewed<'_, '_> {
         self.map
     }
 
+    fn bodies(&self) -> crate::paint::Bodies<'_> {
+        self.hot.bodies()
+    }
+
     fn rules(&self) -> &GameRuleset {
         self.rules
     }
@@ -1392,7 +1396,7 @@ pub(crate) mod tests {
                 Some(&record),
                 parse(&hot.record(player).unwrap()).ok().as_ref()
             );
-            let loaded = engine::live(record.clone(), &bytes, &rules, live).unwrap();
+            let loaded = engine::live_on_file(record.clone(), &bytes, &rules, live).unwrap();
             assert_eq!(loaded.first().unwrap().viewer, id);
             // The same setup and seed begin the same game.
             let again = HotSeat::start(&game, &rules).unwrap();
@@ -1906,9 +1910,9 @@ pub(crate) mod tests {
         assert_eq!((left.view.day, &left.facings[..]), (1, &[(ours, 3)][..]));
         let (since, live) = view.hot.since(red, Some(&left)).unwrap();
         let bytes = fs::read(&file.0).unwrap();
-        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
-        let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
+        let loaded = engine::live_on_file(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+        let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
         assert_eq!(played.turns.len(), 1);
         // The next view: day 2's, its End Turn the next day in place.
         let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);

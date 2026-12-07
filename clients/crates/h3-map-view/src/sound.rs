@@ -581,6 +581,18 @@ impl Sound {
         }
     }
 
+    /// The tiles' ambient sounds `tiles` in place of these (E24 M8 T2b3b2: play's view told more
+    /// objects, the start's built again with them).
+    pub fn retile(&mut self, tiles: Arc<TileSounds>) {
+        self.tiles = tiles;
+    }
+
+    /// The tiles' ambient sounds.
+    #[must_use]
+    pub fn tiles(&self) -> &Arc<TileSounds> {
+        &self.tiles
+    }
+
     /// A sound played once (`play_sound_async` 0x59A590; E24 M3 T5b2: the day's status window's,
     /// design §4.9).
     pub fn effect(&mut self, t: u32, name: &str) {

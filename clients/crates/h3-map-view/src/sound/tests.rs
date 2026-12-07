@@ -398,6 +398,7 @@ pub(crate) fn map_with(
         tiles,
         templates: Vec::new(),
         objects: Vec::new(),
+        order: Vec::new(),
         hero_names: BTreeMap::new(),
         town_names: Vec::new(),
     };

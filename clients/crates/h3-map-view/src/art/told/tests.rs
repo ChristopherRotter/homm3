@@ -175,3 +175,155 @@ fn a_view_that_is_no_map_s_has_no_art() {
         ArtError::Anchor(1)
     );
 }
+
+/// A wire object of `object_type` at (`x`, 1) on the surface, of template `template`.
+fn at(x: u16, object_type: Option<u16>, template: u32) -> ObjectPicture {
+    ObjectPicture(x, 1, 0, object_type, template)
+}
+
+#[test]
+fn a_reveal_s_objects_go_after_those_told_each_at_its_place() {
+    let mut first = told();
+    first.objects = vec![at(0, None, 0), at(1, Some(79), 1)];
+    let mut told_art = ToldArt::of(&view(first)).unwrap();
+    assert!(told_art.art.order.is_empty());
+    // A reveal telling a template and two objects: one before both held, one between them.
+    let revealed = Pictures {
+        templates: vec![template("AVCgems0", 79)],
+        objects: vec![at(0, Some(80), 2), at(1, None, 0)],
+        places: vec![0, 2],
+        ..Pictures::default()
+    };
+    // The tiles the view shows now: the hidden one too.
+    let mut folded = view(told());
+    folded.tiles = vec![0, 0, 0, 0];
+    folded.pictures.tiles = vec![1, 2, 2, 1];
+    let new = told_art.reveal(&revealed, &folded).unwrap();
+    assert_eq!(new, 2..4);
+    assert_eq!(told_art.types, [None, Some(79), Some(80), None]);
+    assert_eq!(told_art.art.order, [2, 0, 3, 1]);
+    assert_eq!(told_art.art.in_order().collect::<Vec<_>>(), [2, 0, 3, 1]);
+    assert_eq!(told_art.art.templates[2].def, "AVCgems0");
+    assert_eq!(told_art.art.objects[2].template, 2);
+    assert_eq!(told_art.told, [true; 4]);
+    // A place past those held, or none, goes after them.
+    let revealed = Pictures {
+        objects: vec![at(1, Some(81), 1), at(0, Some(82), 1)],
+        places: vec![9],
+        ..Pictures::default()
+    };
+    assert_eq!(told_art.reveal(&revealed, &folded).unwrap(), 4..6);
+    assert_eq!(told_art.art.order, [2, 0, 3, 1, 4, 5]);
+    // A tile the view no longer shows keeps its pictures.
+    let tiles = told_art.art.tiles.clone();
+    let hidden = view(Pictures::default());
+    told_art.reveal(&Pictures::default(), &hidden).unwrap();
+    assert_eq!(told_art.art.tiles, tiles);
+    // A template past those told, or an anchor off any map, refused.
+    let bad = Pictures {
+        objects: vec![at(0, None, 9)],
+        ..Pictures::default()
+    };
+    assert_eq!(told_art.reveal(&bad, &folded), Err(ArtError::Template(0)));
+    let bad = Pictures {
+        objects: vec![at(300, None, 0)],
+        ..Pictures::default()
+    };
+    assert_eq!(told_art.reveal(&bad, &folded), Err(ArtError::Anchor(0)));
+}
+
+#[test]
+fn a_later_view_s_new_objects_go_after_those_told() {
+    let mut first = told();
+    first.objects = vec![at(0, None, 0), at(1, Some(79), 1)];
+    let mut told_art = ToldArt::of(&view(first)).unwrap();
+    // A snapshot later: an object before both, one after; its templates past those held added.
+    let mut later = told();
+    later.templates.push(template("AVCgems0", 79));
+    later.objects = vec![
+        at(1, Some(80), 2),
+        at(0, None, 0),
+        at(1, Some(79), 1),
+        at(0, Some(81), 0),
+    ];
+    assert_eq!(told_art.view(&view(later.clone())).unwrap(), 2..4);
+    assert_eq!(told_art.art.order, [2, 0, 1, 3]);
+    assert_eq!(told_art.art.templates.len(), 3);
+    // Told again: nothing new.
+    assert_eq!(told_art.view(&view(later)).unwrap(), 4..4);
+    // A view told no pictures (a battle's end's projection) tells nothing.
+    assert_eq!(told_art.view(&view(Pictures::default())).unwrap(), 4..4);
+    // A view whose objects do not hold those told before is refused.
+    let mut fewer = told();
+    fewer.objects = vec![at(0, None, 0)];
+    let e = told_art.view(&view(fewer)).unwrap_err();
+    assert_eq!(e, ArtError::Told);
+    assert_eq!(
+        e.to_string(),
+        "the view's objects do not hold those it was told before"
+    );
+    // Another map's view is refused.
+    let mut other = view(told());
+    other.width = 3;
+    other.height = 3;
+    other.tiles = vec![0; 9];
+    assert_eq!(told_art.view(&other), Err(ArtError::Sides(3, 3)));
+}
+
+#[test]
+fn a_view_s_object_is_the_told_one_of_its_type_on_its_anchor() {
+    use h3_protocol::wire::game::Pos as WirePos;
+    let mut first = told();
+    first.objects = vec![
+        at(0, None, 0),
+        at(1, Some(79), 1),
+        at(1, Some(79), 1),
+        at(1, Some(80), 1),
+    ];
+    let told_art = ToldArt::of(&view(first)).unwrap();
+    let object = |object_type: u16, x: u16| Object {
+        object_type,
+        anchor: WirePos { x, y: 1, level: 0 },
+        blocked: WireU64(0),
+        visitable: WireU64(0),
+        drawn: WireU64(0),
+        monster: None,
+        owner: None,
+        production: None,
+        guards: None,
+        visited: false,
+        boat_tile: None,
+        town: None,
+    };
+    let none = [false; 4];
+    assert_eq!(told_art.find(&object(79, 1), &none), Some(1));
+    // Of alike objects on one anchor the first not taken.
+    assert_eq!(
+        told_art.find(&object(79, 1), &[false, true, false, false]),
+        Some(2)
+    );
+    assert_eq!(told_art.find(&object(80, 1), &none), Some(3));
+    // Scenery is never one; another anchor or type none.
+    assert_eq!(told_art.find(&object(79, 0), &none), None);
+    assert_eq!(told_art.find(&object(81, 1), &none), None);
+}
+
+#[test]
+fn a_reveal_of_another_map_or_a_bad_template_is_refused() {
+    let mut told_art = ToldArt::of(&view(told())).unwrap();
+    let mut wide = view(told());
+    wide.width = 3;
+    assert_eq!(
+        told_art.reveal(&Pictures::default(), &wide),
+        Err(ArtError::Sides(3, 2))
+    );
+    assert_eq!(told_art.view(&wide), Err(ArtError::Sides(3, 2)));
+    let named = Pictures {
+        templates: vec![template("", 79)],
+        ..Pictures::default()
+    };
+    assert_eq!(
+        told_art.reveal(&named, &view(told())),
+        Err(ArtError::Name(2))
+    );
+}

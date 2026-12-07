@@ -100,12 +100,18 @@ pub(super) enum Phase {
         last: bool,
         /// What its end is.
         ending: Ending,
+        /// The hero's day maximum before the move (E31 T4e2: a visit's gain is its rise).
+        maximum: u32,
+        /// Whether the hero was in a boat before the move (a boarding or a landing converts the
+        /// points and the maximum: no gain).
+        boat: bool,
     },
     /// A command that ends the walk was given (the Door, Summon Boat, the visit here).
     Over,
-    /// The stretch to the node `end` entered an own town, whose visit (`super::visit`) ran before
-    /// the step's bookkeeping, which is next (E31 T3e).
-    Visited(usize),
+    /// The stretch to the node `end` (the first) entered an own town, whose visit
+    /// (`super::visit`) ran before the step's bookkeeping, which is next (E31 T3e); the second
+    /// the hero's points before the visit's own gain (E31 T4e2, [`visit_here`]).
+    Visited(usize, u32),
     /// At the node after the attacker's split for its stretch's battle with a human side (E31
     /// T4c, `super::battle::before_attack`): the stretch's move, without the split again.
     Armed,
@@ -292,9 +298,15 @@ impl Walk {
                 Phase::Walking => self.walking(ctx, hero),
                 Phase::Step => self.step(ctx, hero),
                 Phase::Armed => self.stretch(ctx, hero, true),
-                Phase::Moved { end, last, ending } => self.moved(ctx, hero, (end, last, ending)),
-                Phase::Visited(end) => {
-                    visit(ctx, hero, self.path[end].pos);
+                Phase::Moved {
+                    end,
+                    last,
+                    ending,
+                    maximum,
+                    boat,
+                } => self.moved(ctx, hero, (end, last, ending), (maximum, boat)),
+                Phase::Visited(end, before) => {
+                    visit(ctx, hero, self.path[end].pos, before);
                     Next::End
                 }
                 Phase::Over => Next::End,
@@ -323,7 +335,7 @@ impl Walk {
             ctx.zero(hero.id);
             return Next::End;
         }
-        visit_here(ctx, hero.id, hero.pos);
+        visit_here(ctx, hero.id, hero.pos, hero.movement);
         self.phase = Phase::Over;
         Next::Command(revisit)
     }
@@ -501,7 +513,13 @@ impl Walk {
             return Next::Errand(Box::new(errand));
         }
         let path = stretch.iter().map(|node| node.pos).collect();
-        self.phase = Phase::Moved { end, last, ending };
+        self.phase = Phase::Moved {
+            end,
+            last,
+            ending,
+            maximum: hero.max_movement,
+            boat: hero.boat.is_some(),
+        };
         Next::Command(GameCommand::Adventure(AdventureCommand::MoveHero {
             hero: hero.id,
             path,
@@ -510,7 +528,7 @@ impl Walk {
 
     /// After the stretch's move (`ai_hero_step` 0x42FE48.. and `ai_hero_walk` 0x4302EA..0x4303BE;
     /// CPU-WLK-001, CPU-WLK-003): a visit's bookkeeping and the end ([`visit`]); a guard's fight
-    /// the end; else each node's step goes on: the destination's cost less the step's (at least
+    /// the kept plan dropped and the end; else each node's step goes on: the destination's cost less the step's (at least
     /// 0), the hero no longer at its first step, the node's cost the one it stands on; the last
     /// step ends the walk; at a place with 100 points or more left and no must-go the destination
     /// again ([`Self::replan`]).
@@ -519,19 +537,32 @@ impl Walk {
         ctx: &mut Ctx<'_>,
         hero: &HeroOnMap,
         (end, last, ending): (usize, bool, Ending),
+        (maximum, boat): (u32, bool),
     ) -> Next {
         match ending {
             Ending::Visit => {
+                // The points before the visit's own gain (E31 T4e2): the state's less the rise of
+                // the day's maximum (a bonus visitable's and the Stables' points go to both
+                // together, ADV-BON-003); a boarding or a landing converts both, no gain.
+                let rise = hero.max_movement.saturating_sub(maximum);
+                let rise = if hero.boat.is_some() == boat { rise } else { 0 };
+                let before = hero.movement.saturating_sub(rise);
                 let entered = ctx.state.adventure().map().town_at(hero.pos);
                 let town = entered.filter(|&town| owner(ctx.state, town) == Some(ctx.player));
                 if let Some(town) = town {
-                    self.phase = Phase::Visited(end);
+                    self.phase = Phase::Visited(end, before);
                     return Next::Visit(town);
                 }
-                visit(ctx, hero, self.path[end].pos);
+                visit(ctx, hero, self.path[end].pos, before);
                 return Next::End;
             }
-            Ending::Guard => return Next::End,
+            Ending::Guard => {
+                // `guard_attack` 0x481900 sets the attacked hero's destination (+0x35, +0x39) to
+                // -1 before the monster's visit (0x481A0E..0x481A1D), whatever it was (E31 T4e2,
+                // trace T-A's day 2).
+                ctx.plans.set(hero.id, None);
+                return Next::End;
+            }
             Ending::Plain => {}
         }
         if last {
@@ -613,8 +644,9 @@ impl Walk {
     /// cost i32, near and must-go u8 0 or 1) and the score (i32); the reveal's tile (u8 0 none,
     /// else 1 and the tile); the boat marks, their number (u32) and each tile; the phase (u8: 0
     /// the start, 1 a node, 2 walking, 3 the step, 4 moved and its end u32, its last u8 0 or 1, its
-    /// ending u8 0 plain, 1 a visit, 2 a guard; 5 over; 6 visited and its end u32; 7 armed, E31
-    /// T4c).
+    /// ending u8 0 plain, 1 a visit, 2 a guard, the day maximum before the move u32 and the boat
+    /// before u8 0 or 1 (E31 T4e2); 5 over; 6 visited and its end u32, the points before the
+    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         write_count(out, self.path.len());
@@ -644,7 +676,13 @@ impl Walk {
             Phase::Node => out.push(1),
             Phase::Walking => out.push(2),
             Phase::Step => out.push(3),
-            Phase::Moved { end, last, ending } => {
+            Phase::Moved {
+                end,
+                last,
+                ending,
+                maximum,
+                boat,
+            } => {
                 out.push(4);
                 write_count(out, end);
                 out.push(u8::from(last));
@@ -653,11 +691,14 @@ impl Walk {
                     Ending::Visit => 1,
                     Ending::Guard => 2,
                 });
+                out.extend_from_slice(&maximum.to_le_bytes());
+                out.push(u8::from(boat));
             }
             Phase::Over => out.push(5),
-            Phase::Visited(end) => {
+            Phase::Visited(end, before) => {
                 out.push(6);
                 write_count(out, end);
+                out.extend_from_slice(&before.to_le_bytes());
             }
             Phase::Armed => out.push(7),
         }
@@ -708,12 +749,21 @@ impl Walk {
                     [2] => Ending::Guard,
                     _ => return None,
                 };
-                (next <= end && end < path.len()).then_some(Phase::Moved { end, last, ending })?
+                let maximum = reader.word()?;
+                let boat = reader.flag()?;
+                (next <= end && end < path.len()).then_some(Phase::Moved {
+                    end,
+                    last,
+                    ending,
+                    maximum,
+                    boat,
+                })?
             }
             5 => Phase::Over,
             6 => {
                 let end = reader.word()? as usize;
-                (end < path.len()).then_some(Phase::Visited(end))?
+                let before = reader.word()?;
+                (end < path.len()).then_some(Phase::Visited(end, before))?
             }
             7 => Phase::Armed,
             _ => return None,
@@ -803,13 +853,15 @@ fn ending(
 }
 
 /// `hero_visit_here` 0x4ACCA0's bookkeeping for `hero` at `tile` (CPU-WLK-003): its kept plan
-/// dropped when its destination is that tile, its points less 1 (at least 0: the overlay).
-fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos) {
+/// dropped when its destination is that tile, its points less 1, at least 0, before the visit
+/// itself (`visit_object` 0x4A84F0): the overlay's [`super::memory::Turn::visited`], with the
+/// state's points `before` the visit's own gain.
+fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
     let kept = ctx.plans.get(hero).map(|plan: Plan| plan.destination);
     if kept == Some(tile) {
         ctx.plans.set(hero, None);
     }
-    ctx.turn.spend(hero, 1);
+    ctx.turn.visited(hero, before);
 }
 
 /// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`
@@ -817,8 +869,8 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos) {
 /// none, the engine has no Hut (`AI-STUB-20`); the hero's values per unit recomputed in the
 /// record (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
 // rule: CPU-WLK-003
-fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos) {
-    visit_here(ctx, hero.id, tile);
+fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
+    visit_here(ctx, hero.id, tile, before);
     // stub: AI-STUB-20
     let (state, rules) = (ctx.state, ctx.rules);
     let heroes = &mut ctx.turn.record.heroes;

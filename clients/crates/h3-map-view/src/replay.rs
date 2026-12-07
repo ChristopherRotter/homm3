@@ -36,7 +36,7 @@ use crate::reach::{
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Draw, Found, Hero, LevelBox, Loop, Move, NextTurn, Rules, Start,
+    Action, Answer, Cursor, Draw, Found, Grown, Hero, LevelBox, Loop, Move, NextTurn, Rules, Start,
     Unplayable,
 };
 
@@ -326,6 +326,13 @@ impl Replay {
     #[must_use]
     pub fn walk_asked(&self) -> Option<&WalkAsked> {
         self.l.walk_asked()
+    }
+
+    /// What `grown` tells grafted on every loop kept (E24 M8 T2b3b2, [`Loop::tell`]): the objects
+    /// play's view was told since the start, under the shroud until the reveal that told them;
+    /// the host's walks or turns given next run the loop again.
+    pub fn tell(&mut self, grown: &Grown) {
+        self.each(|l| l.tell(grown));
     }
 
     /// The engine's walks and their finds the host gives for the walk asked at `t` (E24 M5 T4a:

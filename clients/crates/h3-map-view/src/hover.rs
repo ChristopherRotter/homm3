@@ -224,6 +224,23 @@ impl Facts {
         }
     }
 
+    /// Objects told after the live part's added up to `objects` (E24 M8 T2b3b2: play's view, the
+    /// objects its reveals told), each as the engine's table gives one the view does not show: no
+    /// word, unarmed, its kind not known and no mark; the visits and scopes a live part wrote
+    /// none of left so.
+    pub fn tell(&mut self, objects: usize) {
+        let grow = |len: usize| len.max(objects);
+        self.words.resize(grow(self.words.len()), None);
+        self.armed.resize(grow(self.armed.len()), false);
+        if !self.visits.is_empty() {
+            self.visits
+                .resize(grow(self.visits.len()), Visit::default());
+        }
+        if !self.scopes.is_empty() {
+            self.scopes.resize(grow(self.scopes.len()), Scope::None);
+        }
+    }
+
     /// The facts of the live part's `[hover]` table for a map of `size` and `levels` with
     /// `objects` objects and `heroes` heroes: `words` (one per object, -1 none), `armed` (one
     /// per object, 0 or 1), `towns` (`[[name, type], ...]` by the game's town index, a name a record or since E24 M4
@@ -787,6 +804,44 @@ impl Hover {
             gone: Vec::new(),
             facts,
         }))
+    }
+
+    /// The objects play's view was told since this mouse-over's start grafted on (E24 M8 T2b3b2,
+    /// *provisional*): `grown` the start's built again with them (`Hover::new` of the live part
+    /// at 0 and the art grown). Every tile this one has not explored takes `grown`'s record and
+    /// what lies under it (the objects told later lie on tiles explored after the start; an
+    /// explored tile keeps what the view did to it); the new objects take `grown`'s entrances,
+    /// owners and the facts of an object the view does not show ([`Facts::tell`]).
+    pub fn graft(&mut self, grown: &Self) {
+        let held = self.owners.len();
+        let count = grown.owners.len();
+        if count > held {
+            self.owners.extend_from_slice(&grown.owners[held..]);
+            let new = grown.entrances.range(held..).map(|(&i, &at)| (i, at));
+            self.entrances.extend(new);
+            self.facts.tell(count);
+        }
+        let side = self.size.max(1);
+        let mut under = (*self.under).clone();
+        for (i, (tile, theirs)) in self.tiles.iter_mut().zip(&grown.tiles).enumerate() {
+            let (x, y, z) = (i % side, i / side % side, i / (side * side));
+            let (x, y) = (to_i32(x), to_i32(y));
+            if self
+                .explored
+                .explored(x, y, u8::try_from(z).unwrap_or(u8::MAX))
+            {
+                continue;
+            }
+            *tile = Tile {
+                hero: tile.hero,
+                ..*theirs
+            };
+            match grown.under.get(&i) {
+                Some(&below) => under.insert(i, below),
+                None => under.remove(&i),
+            };
+        }
+        self.under = Arc::new(under);
     }
 
     /// The game's facts.
