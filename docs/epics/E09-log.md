@@ -9109,3 +9109,46 @@ regions of the E12 T2 note in a pull request of their own (decision 302: `town/e
   scope runs none of them), the plans' properties in release.
 - Versions: the protocol v117, the replay format v37 (the action encoding stays v28 until T79b).
   Ids: decisions next 303, questions `TWN-Q51`.
+
+### T79b — the Castle Gate's eight env entries (2026-12-07)
+
+Baseline ca63c37 (T79a's head of `town/e09-t79`, `master` 20c12ab merged in at T79a's end): the
+setup's full baseline green through `test` (1 430 s), stopped in coverage to free the two CPUs.
+57 files staged from the PC at the start. The cut: T79b whole (decision 301's second half; told to
+the user at the start: one small task, no seam).
+
+- **The env** (`h3-sim`, `cross-lane`): `CASTLE_GATE_BASE` 209 + the hero slot, appended after
+  `TOWN_UPGRADE`'s (`ENTRY_COUNT` 217, no entry moved), `Action::castle_gate`, the action encoding
+  **v29**. `gate_entry` gives a listed gate's entry by its source's visitor's slot (`hero_slot`:
+  none for an ally's visitor, `TWN-QUIRK-29`'s flag on, design note §154); `tile_mask`'s gate
+  branch the listed destinations' entrances; the decode takes `visited_town` of the slot's hero
+  (the town whose entrance it stands on, if it is that town's visitor) and the town whose entrance
+  is the tile, building 0, the destination `apply`'s to check; the encode the visitor's entry and
+  the target's entrance. `tileless_entry`'s comment and the random agent's doc: a drawn gate is
+  played; an ally's visitor's, without an action, ends the turn (`EndTurn`), as any listed command
+  without one.
+- **Tests** (`h3-sim`): the layout (v29, 209 and 216); `check_masks` routes the eight to
+  `gates::check_gate` (the listed gates of the slot's hero, their destinations' entrances, each
+  decoding to its gate and encoding back); `gates.rs`' town map with red's main town, random town
+  and the neutral Inferno made red's gated Infernos, red and blue one team, blue's hero on the
+  Inferno's entrance: red's two listed gates (its visitor's, blue's), the visitor's entry the one
+  legal of the eight with its one tile, the encode and decode, blue's and a visitor-less town's
+  gate without an entry, a roaming hero, an empty slot, a tile no town's entrance, a building and
+  the neutral seat naming nothing, the held Inferno's entrance refused as `Target` and free, the
+  step onto the destination's entrance with the hero's points kept.
+- **Catalog**: TWN-CGT-001 (the env's entries since T79b). Design note §154's As built. The AI
+  lane's inbox note (T79a's) rewritten for both halves.
+- **Measured** by the scoped verify's `bench-check` (no worktree of `master`: the change adds a
+  match arm to `encode` and `command_entry` and a branch to `tile_mask`, none in a reach or
+  search loop): every workload inside the gate; `random-play-spells-36` 6 052 379 275 against
+  T79a's 6 052 554 868 on the same games (the env's draw unchanged: no town map's random game
+  lists a gate); the highest `siege-towns-36` +1.89 %, `random-play-bonuses-36` +1.77 % and the
+  `fork-*` +1.5 to +1.6 %, `master`'s standing drift (the lane's `TRAPS.md`), none re-baselined.
+- **Verified locally** (`verify --scope town --with-original-data`, about 40 minutes) after
+  `master` c8e790b (the AI lane's E31 T5 docs) was merged in (the server lane's inbox: both notes
+  kept): every step but `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok);
+  clippy over the workspace (the scoped one skips `h3-sim`); `h3-sim` tested apart (155, its town
+  map's random games unchanged), `h3-cli`, `h3-ffi` and `h3-server` too (the scope runs none of
+  them). The bots' tables (`python/records/bots-*.json`) are the battle's: untouched.
+- Versions: the action encoding v29 (the protocol's v117 and the replay format's v37 are T79a's).
+  Ids unchanged: decisions next 303, questions `TWN-Q51`.
