@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a done (AI-Q61), T5b next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -137,6 +137,16 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 | T5i | **The close**: the sweep again on the final code, the times by map size, the budget set at the checkpoint (ADR-0030 point 13 amended, `shared/`), the stubs' list current, the exit's audit | — |
 
 Order: T5a to T5f now; T5g and T5h once E09's T82 merges; T5i last.
+
+### Tasks done
+
+T5a (2026-12-07, whole, AI-Q61): the scenario's conditions and the teams in the values
+(`computer/conditions.rs`, CPU-SIM-013: `victory_condition_applies`, the goals' and the losses'
+5 000 000s in the fight estimate, the artifact, the build, the dwelling, the capture, the town,
+the monster and the mine, the goal's hero at half its factor; an ally's dwelling, town and hero);
+§5.5 #6 built both ways (without AI-QUIRK-1 a Lighthouse gets the mines' share); the computer's
+kind never read by the policy, its draw and movement bonus in the adventure lane's inbox;
+AI-STUB-9, -16, -18, -31 lifted; `POLICY_VERSION` 19 (record `E31-log.md` T5a).
 
 ## Not in E31
 

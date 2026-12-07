@@ -603,7 +603,7 @@ whatever the day (0x5292E3), the Rally Flag adds both bare fractions (0x52A6E2),
 Market's backpack test is equality with 64 (0x528406), the Sirens read no mark (#73), the
 Stables count Cavalier stacks (#72). The artifact's pickup conditions 1 to 6 are dead (`E08-
 rewards.md` §3.3), `ai_paid_reward_value` with them. Not ported: the Hut of the Magi, the
-Obelisk and the Seer's Hut (`AI-STUB-20`), the conditions' musts (`AI-STUB-18`), a campaign's
+Obelisk and the Seer's Hut (`AI-STUB-20`), the conditions' musts (`AI-STUB-18`, ported at E31 T5a), a campaign's
 garrison (`AI-STUB-21`), `ai_join_without_room` 0x52BC60 (increment 3, with `ai_army_plan_run`).
 
 ### 2.2 The simulated combat (T1a2b)
@@ -2121,7 +2121,7 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 3 | §2.1 (1) | Fountain and Idol of Fortune worth 0: fraction truncated without the army's strength | 0x528040 (cases 30, 38), 0x435850 | slip | ai | blind 0x528040 | read at T2h: always 0; ported as read (E31 T2h, CPU-OBJ-010); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1a: without it times the strength) |
 | 4 | §2.1 (2) | luck clamp above 3 replaces luck by 3 − luck instead of capping the change | 0x527D80; 0x528040 (cases 14, 28) | slip | ai | blind 0x527D80 | morale's twin caps the change; read at T2h, ported as read (CPU-OBJ-002); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1a) |
 | 5 | §2.1 (3) | War Machine Factory ignores a machine's price within 500 | 0x525120 | slip | ai | blind 0x525120 | read at T2h, ported as read (CPU-OBJ-011); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1a; the visit's cost 0 too) |
-| 6 | §2.1 (4) | "flag all mines" bonus divided by the mines' list, Lighthouses included | 0x528040 (case 53) | slip | ai | blind 0x528040 | stubbed with the conditions at T2h (AI-STUB-18); joins AI-QUIRK-1 when AI-STUB-18 lifts (E31 T4d1a) |
+| 6 | §2.1 (4) | "flag all mines" bonus divided by the mines' list, Lighthouses included | 0x528040 (case 53) | slip | ai | blind 0x528040 | stubbed with the conditions at T2h (AI-STUB-18); built behind AI-QUIRK-1 (E31 T5a: the goal needs the Lighthouses too, GAM-VIC-013, so the slip is the Lighthouse's case without the share; without the flag, the user's fixed side (AI-Q61), a Lighthouse not the team's gets a mine's share, CPU-SIM-013) |
 | 7 | §2.2 (a) | only a defender's engagement fights both sides fully in melee | 0x426D17 | state | battle, adventure (§3.6 row 1) | blind 0x426D17 | quick battle's result and the estimate; may be the model's design |
 | 8 | §2.2 (b) | mass-damage running total carried from stack to stack | 0x425FF6 | state | battle, adventure (§3.6 row 1) | blind 0x425FF6 | quick battle's result and the estimate |
 | 9 | §2.2 (c) | quick battle's Necromancy counts the cleared loser army: raises 1 | 0x427003 | state | battle, adventure (§3.6 row 1) | experiment: unseen computer Necromancer beats neutrals; Skeletons gained = 1? |  |

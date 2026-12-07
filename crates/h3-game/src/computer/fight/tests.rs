@@ -13,11 +13,12 @@ use h3_adventure::{
 };
 use h3_content::{ContentPack, Ruleset};
 use h3_content_battle::BattlefieldDef;
-use h3_contracts::{PlayerId, Rate};
+use h3_contracts::{HeroId, PlayerId, Rate};
 use h3_towns::TownRuleset;
 
 use super::*;
 use crate::GameSetup;
+use crate::conditions::{Goal, Loss, Victory};
 use crate::tests::{adventure_pack, battle_part_with, core_pack, key, setup};
 use crate::town::tests::{towns_rules, towns_setup};
 
@@ -314,4 +315,102 @@ fn necromancy_raises_its_share_of_the_enemys_hit_points_into_the_survivors() {
     assert_eq!(full, before);
     raise_into(&rules, &mut full, None, &gogs);
     assert_eq!(full, before);
+}
+
+/// The special goal to defeat the hero `hero`, without the computers' flag.
+fn defeat(hero: u16) -> Victory {
+    Victory::Special {
+        goal: Goal::Hero(Some(HeroId::new(hero))),
+        standard_also: true,
+        computers_too: false,
+    }
+}
+
+// covers: CPU-SIM-013
+#[test]
+fn the_goals_hero_fights_at_half_its_factor() {
+    let rules = valued_rules();
+    let gogs = |count| {
+        vec![ArmyStack {
+            slot: 0,
+            creature: GOG,
+            count,
+        }]
+    };
+    let worth = |state: &GameState, enemy: &[ArmyStack]| {
+        let opponent = Opponent {
+            hero: None,
+            army: enemy,
+            town: None,
+        };
+        fight(state, &rules, fighter(state, RED), opponent, None)
+    };
+    // Red a computer, its hero the one blue (human) must defeat: its 9 imps lose to 2 gogs at
+    // the factor 0.5 that they beat at 1.0, and lose more against one.
+    let plain = game(&rules, |s| s.players[0].human = false);
+    let wanted = game(&rules, |s| {
+        s.players[0].human = false;
+        s.victory = defeat(0);
+    });
+    assert_eq!(wanted.victory(), defeat(0));
+    assert_eq!(worth(&plain, &gogs(2)), -49);
+    assert_eq!(worth(&wanted, &gogs(2)), LOST);
+    assert_eq!(worth(&plain, &gogs(1)), 0);
+    assert_eq!(worth(&wanted, &gogs(1)), -50);
+}
+
+// covers: CPU-SIM-013
+#[test]
+fn an_enemy_hero_the_scenario_names_is_worth_5_000_000_more() {
+    let rules = valued_rules();
+    let enemy = carts(20);
+    let worth = |state: &GameState| {
+        let opponent = Opponent {
+            hero: Some(fighter(state, BLUE)),
+            army: &enemy,
+            town: None,
+        };
+        fight(state, &rules, fighter(state, RED), opponent, None)
+    };
+    // Blue a computer on Normal: 0.5 of the carts' 1 000 and the 129.
+    let base = worth(&game(&rules, |s| s.players[1].human = false));
+    assert_eq!(base, 629);
+    // Red (human) must defeat blue's hero: the goal counts for red.
+    let goal = game(&rules, |s| {
+        s.players[1].human = false;
+        s.victory = defeat(1);
+    });
+    assert_eq!(worth(&goal), base + MUST);
+    // Red a computer too: the goal counts for no team but with the computers' flag.
+    let computers = |too| {
+        game(&rules, |s| {
+            s.players[0].human = false;
+            s.players[1].human = false;
+            s.victory = Victory::Special {
+                goal: Goal::Hero(Some(HeroId::new(1))),
+                standard_also: true,
+                computers_too: too,
+            };
+        })
+    };
+    let alone = worth(&game(&rules, |s| {
+        s.players[0].human = false;
+        s.players[1].human = false;
+    }));
+    assert_eq!(alone, 629);
+    assert_eq!(worth(&computers(false)), alone);
+    assert_eq!(worth(&computers(true)), alone + MUST);
+    // Red a computer facing blue's (human) hero whose loss loses blue the game: the loss's must.
+    let loss = game(&rules, |s| {
+        s.players[0].human = false;
+        s.loss = Loss::Hero(Some(HeroId::new(1)));
+    });
+    assert_eq!(loss.loss(), Loss::Hero(Some(HeroId::new(1))));
+    assert_eq!(worth(&loss), 629 + MUST);
+    // Another hero's: nothing.
+    let other = game(&rules, |s| {
+        s.players[0].human = false;
+        s.victory = defeat(0);
+    });
+    assert_eq!(worth(&other), 629);
 }
