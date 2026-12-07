@@ -38,8 +38,10 @@ lane HANDOFF's (three sessions).
   games read back exact. **T4** (the hall and its builds) written in full 2026-12-07 at its
   start (T4a the code read, T4b recorded, T4c drawn, T4d in play: the queue): **T4a done**
   (chosen by the user; design §7.25: the hall dialog, the build dialog, the build's show and
-  flash, VCMI compared, T4b's recording list). **Next: T4b** (recorded under Wine), offered with
-  a cut at its start.
+  flash, VCMI compared, T4b's recording list), **T4b done** (taken whole by the user; design
+  §7.26: `h3map.py hall`, `map/town/hall.toml`'s 31 stills and eight `hall-*` sequences recorded
+  twice, the reading confirmed throughout). **Next: T4c** (the hall, the build dialog and the
+  build's show drawn exact), offered with a cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -51,8 +53,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4a's #1506 (`map-client/e24-m7-t4a`; T3b2b's #1501 merged): watch it
-  until it merges.
+- **Open pull requests:** T4b's (`map-client/e24-m7-t4b`; T4a's #1506 merged): watch it until it
+  merges.
 - **The harness:** play's town games (`map/games/town-*.window.txt`, `h3play.py run` with a
   situation's map; since T3b2b `town-heroes` on `castle-pair`): the release build, `xdotool` and
   `x11-utils`, no Wine. `h3map.py town` records the town screen's stills (the runbook's "The town
@@ -69,13 +71,11 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
-- **2026-12-07 (evening), M7 T4b — in progress** (taken whole by the user, offered as T4b1 the
-  stills and T4b2 the sequences): branch `map-client/e24-m7-t4b`. **Done:** `h3map.py hall`
-  (the hall's and a building's dialog's stills), situations `castle-hall`, `castle-today`,
-  `map/town/hall.toml`'s 31 stills recorded twice (all `ok`), their live parts in `kept/hall-*`.
-  **Next:** T4b2's sequences (situations `dungeon-guild`, `castle-horde` written; the hall's
-  click points to find; `town-frames` keeps the hall's and the dialog's items since T4b2), then
-  design §7.26, the docs, `check.sh`, the verify, the PR.
+- **2026-12-07 (evening), M7 T4b** (offered as the stills and the sequences; taken whole by the
+  user). #1506 (T4a) found merged. Built `h3map.py hall`; recorded the 31 hall stills and eight
+  hall sequences twice (the horde's first take needed the Barracks in its situation). The VM
+  restarted three times (a release build and the setup's baseline lost, run again; files kept).
+  `check.sh`, the scoped verify; PR opened.
 
 - **2026-12-07, M7 T4a** (T4 written in full, T4a chosen by the user). #1501 (T3b2b) found
   merged; the originals staged from the user's machine at the start (it left soon after). Read
@@ -90,9 +90,3 @@ lane HANDOFF's (three sessions).
   `town-heroes.window.txt` (its first run found a returning hero facing right: the selected
   hero's walk not written back, fixed, a trap) and the three other town games again, all exact;
   the inbox's `test_h3map` check fixed. `check.sh`, the scoped verify; PR opened.
-
-- **2026-12-06, M7 T3b2a** (T3b2 cut by the user at its start: the map's side first). #1491
-  (T3b1) found merged; the originals staged from the user's machine (it left mid-session).
-  Read the map's side of the moves and of every opening's close (`manager_run`'s full update
-  after any town screen: no stale list); built the model's side with seven tests; `check.sh`
-  and the scoped verify. Nothing recorded; no frames change until T3b2b's host gives `after`.

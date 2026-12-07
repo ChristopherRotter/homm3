@@ -537,3 +537,28 @@ The original data staged from the user's machine at the start; nothing recorded.
   title, a never buildable slot's mark, the built-today hover and the show differ.
 - **Address map:** the six functions' and tables' entries above, five summaries completed.
 - **Checked:** `scripts/exe.py check`, the scoped verify. No code; no question opened.
+
+### M7 T4b — the hall and its builds recorded (2026-12-07)
+
+On `map-client/e24-m7-t4b` (from `master` after T4a's #1506). Offered as T4b1 the stills and T4b2
+the sequences; taken whole by the user. The original data staged at the session's start; the VM
+restarted three times (files kept; a release build and a baseline lost and run again).
+
+- **Harness** (design §7.26; the runbook's "The hall's stills"): `h3map.py hall` (`hall_capture`,
+  `hall_pointer`, `hall_items`, `check_hall_entry`, `run_hall`); `h3lod.label`'s `hall` (HallInfo
+  and the buildings' names, no other label changed); `town_state` keeps the hall's and the build
+  dialog's items over the town screen (`hall_over_items`); `test_h3map`'s `HallStills` (five
+  tests) and the kept files' label check over the hall's live parts.
+- **Situations:** `castle-hall` (the five looks), `castle-today`, `dungeon-guild`, `castle-horde`.
+- **Recorded:** `map/town/hall.toml`'s 31 stills (every faction's hall over its `-few` and `-all`
+  town, the looks and their hovers, a town built today, eleven build dialogs and a popup), twice,
+  all `ok`; eight hall sequences (`hall-exit`, `hall-cancel`, `hall-build`, `-plain`,
+  `-rampart`, `-conflux`, `-vortex`, `-horde`), twice, the second `ok`. The horde's first take
+  found Build greyed (the Barracks, a transitive requirement, missing): situation fixed, taken
+  again.
+- **Settled:** §7.25's reading throughout: the title GENRLTXT 593, the backgrounds by slot count,
+  the never buildable cross, built today's hover, the transitive requirements and the wrap, the
+  cost table, the dissolve (66 ms, the Rampart's union at 33 ms, the Conflux's hall alone), the
+  flash (100 ms, its outline only with the option), the Vortex's +10, the horde's piece.
+- **Checked:** `test_h3map` (73 tests), `h3-map-client`'s `every_sequence_parses`, the client
+  workspace's `check.sh`, the scoped verify.

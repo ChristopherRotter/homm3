@@ -244,9 +244,12 @@ class HallStills(unittest.TestCase):
                  {"id": 65535, "vtable": h3mem.PICTURE_VTABLE, "frame": 6, "text": None,
                   "state": 6},
                  {"id": 7, "vtable": h3mem.TEXT_VTABLE, "frame": 9, "text": "Build Tavern",
+                  "state": 6},
+                 {"id": 5, "vtable": h3mem.TEXT_VTABLE, "frame": 9, "text": "Requires:\nFort",
                   "state": 6}]
         self.assertEqual(h3map.hall_over_items(items, ()),
-                         {2: [6, 5, ""], 7: [6, -1, "[GENRLTXT:596]"]})
+                         {2: [6, 5, ""], 7: [6, -1, "[GENRLTXT:596]"],
+                          5: [6, -1, "[GENRLTXT:53] [BLDGNEUT:7]"]})
 
     def test_the_hall_s_labels_leave_the_others_as_they_were(self):
         self.assertEqual(h3map.hall_label("Cannot afford Capitol"), "[HALLINFO:6]")

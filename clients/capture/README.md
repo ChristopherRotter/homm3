@@ -2112,7 +2112,9 @@ step's time after the click), `counters` and `shown` (the pieces', in the drawin
 `list` (the list's top and the shown town's place), `split`; the town dialog's items whole at
 their first millisecond (`items`, `<id>:<state>:<frame>`, then a `label` line per text, a record
 label) and an `item` line per change after it; another dialog's (a held box, the quick view, an OK
-box) `over` (its box) and `over-item` lines (every item, its label) at each change; `screen
+box; since E24 M7 T4b2 the hall and a building's dialog, their DEF pictures' and buttons' frames
+kept and their texts labelled as the hall's stills', an id two items share left out:
+`hall_over_items`) `over` (its box) and `over-item` lines (every item, its label) at each change; `screen
 x0 y0 x1 y1 <digest>` where the screen changed (the box, the whole screen's digest as a still's;
 `-` until the town dialog is first the topmost: the map's screen and its fade out depend on the
 map's palettes' phase, the load's real time). It is compared with `map/town/timelines/<id>.txt`

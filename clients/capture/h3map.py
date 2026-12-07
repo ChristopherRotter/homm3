@@ -3461,10 +3461,11 @@ def hall_over_items(items, own):
     """The hall's or a building's dialog's items as a town sequence keeps them over the town
     screen (E24 M7 T4b2): {id: [state, frame, label]} as `town_items`, a DEF picture's or button's
     frame (HALL_DEF_VTABLES), a text's `hall_label`; an id two items share (the build dialog's
-    cost, 65535) left out (the hall's stills keep them, in order)."""
+    cost, 65535) left out (the hall's stills keep them, in order); a label's newlines written as
+    spaces (a timeline is a line per change: the requirements' wrap is the stills')."""
     ids = [i["id"] for i in items]
     return {i["id"]: [i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
-                      hall_label(i["text"], own) if i["text"] else ""]
+                      hall_label(i["text"], own).replace("\n", " ") if i["text"] else ""]
             for i in items if ids.count(i["id"]) == 1}
 
 

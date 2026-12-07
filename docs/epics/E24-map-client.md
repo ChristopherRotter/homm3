@@ -303,8 +303,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the close, **done** 2026-12-06: the log's "M7 T3b2a", design §7.23; T3b2b the moves played,
   taken whole, **done** 2026-12-07: the log's "M7 T3b2b", design §7.24, MCL-STUB-203 lifted));
   T4 the hall and its builds (written in full at its start: T4a the code read, chosen by the
-  user, **done** 2026-12-07: the log's "M7 T4a", design §7.25; T4b recorded; T4c drawn; T4d in
-  play); T5 the fort and the Mage Guild; T6 the town-only
+  user, **done** 2026-12-07: the log's "M7 T4a", design §7.25; T4b recorded, taken whole by the
+  user, **done** 2026-12-07: the log's "M7 T4b", design §7.26; T4c drawn; T4d in play); T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
