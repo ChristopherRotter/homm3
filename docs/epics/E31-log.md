@@ -2322,3 +2322,5 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (every §5.5 row to #86 built both ways or settled). **Met.**
 - `computer-turns-towns-36`: the games on its map unchanged (9 660 commands, 710 answers, on
   `master` and here: no guard fight there and no visit on 0 points before a gain).
+- **The checkpoint** (AI-Q59, the user present): increment 4 closed; increment 5's refinement
+  next (T5).
