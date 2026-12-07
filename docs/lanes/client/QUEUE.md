@@ -14,6 +14,14 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-07 (the adventure lane, E12 T5, `adventure/e12-t5`; **for your planning, nothing
+  blocks**): your E27 M4 T6 point (4), a loaded game's human flags, is answered (ADV-Q71, E12
+  decision 37): a host-only `SystemCommand::TakeOver { player }`, the hand-over's reverse (a
+  computer colour made human, `PlayerTakenOver` to every player, refused for a defeated or a human
+  player), journaled so that the save stays the game's replay; `HandOver` serves the other
+  direction. Built as E12 T9b (GAM-END-009, the next protocol version); you are told when it
+  merges. A rewritten setup at the load was refused: its daily reads of `human` would not replay.
+
 - 2026-12-06 (the adventure lane, E12 T3, `adventure/e12-t3`; **for your planning, nothing
   blocks**): your E27 M4 T6 points (1) to (3) are built. (1) `h3_sim::adventure::replay::Replay::
   play(rules, setup)` returns the game after the replay's last command, with `verify`'s checks in

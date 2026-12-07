@@ -117,7 +117,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q71, E12 increment 1's checkpoint at T5)
+(no open questions; next ADV-Q72)
 
 ### Server lane (`SRV-Q<n>`)
 

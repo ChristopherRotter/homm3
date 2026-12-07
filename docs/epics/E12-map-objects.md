@@ -1,6 +1,6 @@
 # E12 — The map objects' long tail: quests, information objects and everything left on the map
 
-Status: **refined** (2026-12-05, the user, ADV-Q68); **T1 done** (2026-12-06: the survey `docs/rules/surveys/E12-objects.md`); **T2 done** (2026-12-06: the cut, ADV-Q70, decisions 10 to 30: four increments); **increment 1 refined, T3, T4a and T4b done, next T4c, then T5** (`docs/lanes/adventure/QUEUE.md`). Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure.
+Status: **refined** (2026-12-05, the user, ADV-Q68); **T1 done** (2026-12-06: the survey `docs/rules/surveys/E12-objects.md`); **T2 done** (2026-12-06: the cut, ADV-Q70, decisions 10 to 30: four increments); **increment 1 refined, T3 to T5 done** (T5: the design note `E12-design.md` and the drafts at the checkpoint ADV-Q71, decisions 36 to 40), **next T6 and T7** (`docs/lanes/adventure/QUEUE.md`). Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure.
 
 ## Goal
 
@@ -68,6 +68,14 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 34. **The flag a task of its own, T4c, before T5** (recommended): a new position of the core's registry moves the core hash in every profile (every lane's replays and bot records re-recorded, as E09 T76) and the harvester gets a gap-fill kind (the battle lane's crate, `cross-lane`). Not chosen: bundled with T9; built in T4b.
 35. *Agent's call:* ERA (d), the Refugee Camp's Pikemen: no SoD defect read (both of SoD's draws uniform over the allowed ids, `random_creature_by_level` 0x4C92C0 read whole); ERA's and HotA's fix most likely meet their own creature ranges (inferred, not read); no row, the wog lane told.
 
+## Decisions at T5's checkpoint (2026-12-07, the user, ADV-Q71; increment 1's design note)
+
+36. **The design note and the three drafts as written, with the re-cut** (recommended; `E12-design.md` §15): T7 the Sign and decision 29 (a); T8 the Sanctuary whole (its kind, visit and passage in one task), so that no Sanctuary stands on the map without its passage. Not chosen: the epic's T7 (both visits) and T8 (the passage); changes first.
+37. **A loaded game's human flags: a host-only `SystemCommand::TakeOver`** (recommended; the client lane's E27 M4 T6 point (4), CLT-Q160 (a), CLT-Q170 (a); design note §12): the hand-over's reverse, journaled in the save, GAM-END-009, the next protocol version `cross-lane`; **T9b** in this increment. Not chosen: a setup step at the load (its daily reads of `human` would not replay); not now.
+38. **The scenery data written by hand** in `packs/base/adventure.toml` (E08 decision 10) **and checked against 0x63A854** by `h3-pack-adventure`'s `original_data` (recommended; design note §8). Not chosen: written by `h3-harvest`.
+39. **The passage's refusal: no new error** (the user: as the original does, if a client can infer the missing interaction without a message of its own): the original's cursor over another owner's hero on a Sanctuary is the plain arrow with no message (`adventure_mouse_move` 0x40E360 finds no stop node, 0x4B2842), and the engine's route query and reach give the client the same "no route"; so a walker's step there is `Blocked`, a flight ending there `NoStop`, nothing on the wire (design note §4). Not chosen: a variant of its own.
+40. *Agent's calls (change freely):* decision 23 moot (E09 T77b merged first: 57 typed, 36 the setup's Grail; no E09 stub); the listed blockers E12's five under `ADV-STUB-24`; the Sanctuary a kind of its own (tag 54), the Sign a `Message` type; the scenery key top-level class ranges, each pack's added; `ImportError::Class` for an unknown class.
+
 ## Exit criteria
 
 1. Every object class of the shipped maps and the generated maps is typed and played as the original's, or scenery, or refused at the import; `original_data`'s census shows no untyped class outside scenery.
@@ -84,12 +92,12 @@ Cut at T2 (2026-12-06, decisions 10 to 30): four, each as E08's and E10's (decis
 
 | Increment | Scope | Tasks | Lifts | MOB-1 | State |
 |---|---|---|---|---|---|
-| 1. The class rule, the Sign and the Sanctuary | survey §3 (ADV-OBJ-009 to -012); decisions 22 to 26, 29 (a); the inbox's small fixes and ledger rows (decision 30) | T3 to T11 | `AI-STUB-23`'s Sanctuary half | row 6; the batch's run (T10) | refined |
+| 1. The class rule, the Sign and the Sanctuary | survey §3 (ADV-OBJ-009 to -012); decisions 22 to 26, 29 (a), 36 to 40; the inbox's small fixes and ledger rows (decision 30) | T3 to T11 (T9b) | `AI-STUB-23`'s Sanctuary half | row 6; the batch's run (T10) | refined |
 | 2. The quests | survey §1 (ADV-QST-001 to -013, the two loader crashes in -012); decisions 12 to 14 | about 8 | `AI-STUB-20` (the Seer's Hut), `-23` (the Quest Guard) | rows 1, 2 | sketched |
 | 3. The information objects and the four spells | survey §2 (ADV-INF-001 to -013); decisions 15 to 21 | about 7 | `ADV-STUB-19`, `AI-STUB-10`, `-20` (the Hut), `TWN-STUB-13` | rows 3 to 5 | sketched |
 | 4. The computer's map rules and the close | decision 27's rows; decision 29 (b); the audit of E12's exit criteria | about 6 | `AI-STUB-5`, `-24`, `-25`, `-39` | — | sketched |
 
-Exit criterion 1 holds after increment 3 with the listed 57 and 36 (decision 23), whole once E09 increment 8 types them.
+Exit criterion 1 holds after increment 3 (the listed blockers are E12's own five; 57 and 36 were settled by E09 T77b, decision 40).
 
 ### Increment 1 — the class rule, the Sign and the Sanctuary
 
@@ -99,13 +107,14 @@ Exit criterion 1 holds after increment 3 with the listed 57 and 36 (decision 23)
 
 - **T3** the small fixes, no rule moved: **done** 2026-12-06 (`adventure/e12-t3`, `cross-lane`: the server's test reads the map's new wording; record `E12-log.md`). Was: (before the design, any time): the scoped coverage gate's regions of the lane's crates (unit tests in the owning crate: `h3-adventure`'s `state/flags.rs`, `state/rewards.rs`; `h3-game`'s `state/cast.rs`; `h3-heroes`' `spells.rs`), the trap in `TRAPS.md` reworded to the town lane's two modules (its inbox); the client lane's E27 M4 T6 points (1) to (3): a `Replay` that applies the commands and returns the state, `ReplayError::Incompatible`'s wording, `h3-files`' two "format v4" comments.
 - **T4** cut in two by the user (2026-12-06): **T4a done** 2026-12-06 (`adventure/e12-t4`: ADV-QUIRK-73 for T-33, ADV-QUIRK-74 for decision 26's row, GAM-BAT-003 and ADV-VIS-008 `verified`; E18's line was T2's; record `E12-log.md`); **T4b done** 2026-12-06 (`adventure/e12-t4b`, decisions 31 to 35: `ADV-QUIRK-71` amended with the route's count, its off side built; `ADV-QUIRK-75`; `ADV-QUIRK-76` recorded; record `E12-log.md`); **T4c done** 2026-12-07 (`shared/e12-t4c`, `cross-lane`: `quirk.content.uland_advanced_wisdom` at `QuirkFlag(84)`, `HeroPatch::skills` (pack format v55), the gap-fill's `hero_skills`, the core hash moved in both base profiles; record `E12-log.md`).
-- **T5** the design note (`E12-design.md` §1 onwards) and the drafts (ADR-0015 point 4, ADR-0016 point 4, ADR-0029's line on the generated Sanctuaries) at the user's checkpoint (ADV-Q71): the two kinds, the passage's refusal and its views, the class rule with its listed blockers and the new E09 stub, the scenery data's harvest and its part version, the import's versions, the security lines, increment 1's exit criteria and rounds; the client lane's point (4) asked there.
-- **T6** the drafts applied (`shared/e12-t6`): ADR-0015, -0016, -0029, the glossary, `docs/06-security.md`.
-- **T7** the Sign and the Sanctuary's visit (ADV-OBJ-009, -010): 91 and 80 typed, entered (not from above), a message event at each visit; a map import version.
-- **T8** the Sanctuary's passage (ADV-OBJ-011) in `reach`, `MoveHero` and the computer's search (an empty entrance flown over in `Threat`, a hero there not stepping off), `AI-STUB-23`'s Sanctuary half lifted (`cross-lane`, decision 7); decision 29 (a), measured (`homm3-bench-regression`).
-- **T9** the import's class rule (ADV-OBJ-012): the decoration data harvested into the adventure part (a part version), the listed blockers, the refusal (an `ImportError`; CT-60 amended), `import::in_static_layer` kept in step with `h3_map::pictures`, `original_data`'s census gate; a map import version.
-- **T10** batch MOB-1, rows 1 to 6, beside the build (decision 11): the maps and recipes, the run on the capture harness (the harness check's growth if a row needs it), each outcome into its increment's rule (row 6 here; rows 1, 2 increment 2; rows 3 to 5 increment 3).
-- **T11** the audit of increment 1 (its exit criteria from the design note, the ADRs and the security doc as built, the README's row) and its move to `E12-archive.md`.
+- **T5** the design note and the drafts: **done** 2026-12-07 (`adventure/e12-t5`, docs only: `E12-design.md` §1 to §17, the drafts `0015-`, `0016-`, `0029-e12-increment-1.md`, the checkpoint ADV-Q71, decisions 36 to 40; record `E12-log.md`).
+- **T6** the drafts applied (`shared/e12-t6`): ADR-0015 point 4, ADR-0016 point 4, ADR-0029's consequence; the glossary (Sign, Sanctuary, scenery); `docs/06-security.md`'s lines (design note §14).
+- **T7** the Sign (ADV-OBJ-009; design note §1): class 91 typed, its visit, map import v35; and decision 29 (a), the landing's points once a query (§11), measured, `reach-sea-xl-144` re-set down.
+- **T8** the Sanctuary whole (ADV-OBJ-010, -011; §2 to §5): the kind (part v30), class 80 typed (map import v36), the passage in `check_step`, `passage`, the walking reach, the computer's search and step-off (`AI-STUB-23`'s Sanctuary half, `cross-lane`, decision 7), the reach's property; measured.
+- **T9** the import's class rule (ADV-OBJ-012; §7 to §10): `scenery` in the adventure part (v31), checked against 0x63A854; the five listed blockers (`ADV-STUB-24`); `ImportError::Class`; CT-60's line; `original_data`'s census gate; the rmg census once; map import v37.
+- **T9b** `SystemCommand::TakeOver` (decision 37; §12): GAM-END-009, the next protocol version `cross-lane`; the client lanes and the server lane told.
+- **T10** batch MOB-1, rows 1 to 6, beside the build (decision 11): T10a the maps and recipes (after T8), T10b the run on the capture harness (the PC), each outcome into its increment's rule (row 6 here; rows 1, 2 increment 2; rows 3 to 5 increment 3).
+- **T11** the audit of increment 1 (§16's exit criteria, the ADRs and the security doc as built, the README's row) and its move to `E12-archive.md`.
 
 ## Tasks
 

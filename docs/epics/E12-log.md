@@ -202,3 +202,30 @@ RUSTSEC-2026-0649 and -0650, published that day against `serde_json` 1.0.151, ev
 Both lockfiles took `serde_json` 1.0.157 (`cargo update -p serde_json`, nothing else moved);
 `cargo deny check advisories` ok in both, the bots' records and `h3-protocol`'s and
 `h3-server`'s tests unchanged.
+
+### T5, increment 1's design note and drafts (2026-12-07, `adventure/e12-t5`, docs only)
+
+Baseline: `master` 72af389 (#1498, T4c, merged; CI green; the setup's baseline the light gates).
+The user's computer connected at the start: both executables, the two text LODs and the two
+sprite LODs, `maps.tar`, `extracted.tar` staged. One task, at the user's checkpoint ADV-Q71.
+
+**Read again for the note** (`scripts/exe.py`): `object_classes_decoration` 0x63A854 (95 classes,
+the runs 114 to 161 and 165 to 211); the lists 0x63AA58 and 0x63AB00 (80, 91 entered, not from
+above; 15, 27, 37, 83 entered too, 215 not entered and from above); `pathfinder_expand`'s two
+sites (0x4B263F: class 80 with the entrance bit in mode 3; 0x4B2842 with 0x4B28D2 to 0x4B28E8: the
+hero record's +0x10, +0xC = 80, +0x22 against the searching hero's +0x22); for the checkpoint's
+fourth answer `adventure_mouse_move` 0x40E360 at 0x40E924 to 0x40E989 (the mouse's node is the
+stop slot: none over another owner's hero on a Sanctuary, the plain arrow). AB's and SoD's
+`Objects.txt` give templates for 38 of the 95 decoration classes, the shipped maps' 38.
+
+**Written:** `docs/epics/E12-design.md` §1 to §17 (Parts A to D); the drafts
+`adr-drafts/0015-`, `0016-`, `0029-e12-increment-1.md`; ADV-Q71 (four questions). **Found on the
+way:** decision 23 is moot (E09 T77b merged first: 57 typed, 36 the setup's Grail), so no E09 stub
+and the listed blockers are E12's five; the Sanctuary needs a kind of its own (the passage reads
+it), the Sign the Bottle's kind; the epic's T7/T8 seam would have put Sanctuaries on the map
+without their passage, hence the re-cut.
+
+**The checkpoint** (ADV-Q71, one round; decisions 36 to 40): the note, the drafts and the re-cut as
+written; `SystemCommand::TakeOver` as T9b; the scenery data by hand and checked; the refusal with no
+error of its own (the user's criterion, the original's arrow). The queue holds T6 to T11; the
+client and map-client lanes told; MCL-Q204's note archived (answered, the sub-lane's T3b3).
