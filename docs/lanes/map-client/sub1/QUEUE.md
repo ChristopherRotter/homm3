@@ -138,13 +138,10 @@ buttons' right-press texts, the army's creature dialog held, a listed hero's qui
 
 ##### E24 M6 T3b3 — every hero's Catapult in the engine (MCL-Q204 (a); the user, 2026-12-06)
 
-- **Scope:** the engine gives every new hero the Catapult at its position (GAM-HER-001 amended,
-  the adventure lane's: `cross-lane` from this sub-lane with the user's consent, as T3a's facts),
-  a state hash bump, the replays re-recorded (`homm3-rerecord-replays`); the hero situations' `[16,
-  3]` then left out.
-- **Acceptance:** the hero screen's recordings exact without the situations' Catapult.
-- **Depends on:** T3b2b2 (done). **Status:** next (the user's choice: a task of its own before
-  T3c).
+**Done** 2026-12-07, whole (the user's choice; the log's "M6 T3b3": the core's Catapult a war
+machine's artifact, "the same way the other war machines are done", every hero record wearing it,
+game state hash v48, `cross-lane`; the replays and reports re-recorded; ninety hero recordings
+exact without the situations' Catapult, `worn = []`).
 
 #### E24 M6 T3c — the screen's actions and the screen in play
 
@@ -153,7 +150,7 @@ buttons' right-press texts, the army's creature dialog held, a listed hero's qui
   hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
   start.
 - **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
-- **Depends on:** T3b3. **Status:** waiting.
+- **Depends on:** T3b3 (done). **Status:** next (cut with the user at its start).
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
@@ -210,6 +207,14 @@ buttons' right-press texts, the army's creature dialog held, a listed hero's qui
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
+
+- 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
+  falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
+  recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
+  disabled Recruit, so the dialog stays and the battle's `await` at line 251 times out (seen with
+  `master`'s release build and T2b3b2's, the same frame). Its dwellings' declines (lines 43, 208,
+  233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
+  still the script's: the runbook, "A game by hand in play"; M6's review list).
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of

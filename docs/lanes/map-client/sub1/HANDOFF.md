@@ -22,7 +22,11 @@ lane HANDOFF's (three sessions).
   and before T3c. **T3b2b** cut by the user 2026-12-07 into T3b2b1 (the hero's own boxes) and
   T3b2b2 (the things' boxes): **T3b2b1 done** 2026-12-07 (twenty recordings exact); **T3b2b2
   done** 2026-12-07, whole (the user's choice: thirty recordings exact, the hero quick view
-  built). **Next: T3b3** (the engine's Catapult, `cross-lane`: the queue's entry), then T3c.
+  built). **T3b3 done** 2026-12-07, whole (the user's choice; the core's Catapult a war
+  machine's artifact "the same way the other war machines are done", every hero record wearing
+  it, game state hash v48, `cross-lane`; ninety recordings exact without the situations'
+  Catapult). **Next: T3c** (the screen's actions and the screen in play; cut with the user at
+  its start).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -31,10 +35,18 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1513** (T3b2b2, `map-client/e24-m6-t3b2b2`): watch it until it
+- **Open pull requests:** T3b3's (`map-client/e24-m6-t3b3`, `cross-lane`): watch it until it
   merges.
 
 ## Recent sessions
+
+- **2026-12-07, M6 T3b3** (the PC's originals staged first, the PC gone soon after; CI's
+  fingerprint on `master` for the setup's baseline; Wine set up). Taken whole (the user's
+  choice); the data the user's: "the same way the other war machines are done". Read
+  `hero_reset`'s and `load_hero_body`'s Catapult; built the gap-fill's link, `h3_heroes::catapult`
+  and every record's Catapult; 169 replays and the reports re-recorded (hash lines only); the
+  situations' `worn = []`; ninety hero recordings exact again. `master` moved under the branch
+  (replay format 37): merged in, the replays re-recorded after it.
 
 - **2026-12-07, M6 T3b2b2** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline passed all gates; Wine set up, a ballast for the disk check). T3b2b2 taken whole (the
@@ -50,9 +62,3 @@ lane HANDOFF's (three sessions).
   the things'). Read the press branch of `hero_screen_proc` and the hero's morale and luck boxes;
   built `hero::told` and `Open::press`, the harness's presses; twenty recordings exact at their
   first run. PR #1503.
-
-- **2026-12-06, M6 T3b2a** (the PC's originals staged first; CI's fingerprint on `master` for the
-  setup's baseline; Wine set up, a ballast for the disk check). T3b2 cut with the user (the
-  status line, then the boxes), MCL-Q204 answered (a, T3b3 before T3c), HEROSCRN's keys consented
-  `cross-lane`. Read `hero_screen_hover` whole; built `hero::hint` and `hero::Open`, the harness's
-  hover inputs; thirty-one recordings exact after the Tactics flag was kept apart from the skill.

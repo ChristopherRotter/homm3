@@ -8,6 +8,11 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
+  user's consent; **in your paths; for your review**): `h3-server`'s `tests/record.rs` literals
+  follow the re-recorded `army-dialog-s1` (core ruleset hash 0x1fd02fa65de7d89f, its checkpoint
+  and final hash): every hero record wears the Catapult since game state hash v48 (GAM-HER-001).
+
 - 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
   the user's consent; **changed in your crate, nothing to build**): the painter's
   `// stub: MCL-STUB-27` marker removed from `session::game::pictures` (lifted: the hero names

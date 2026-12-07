@@ -41,6 +41,16 @@ increment 2's cut queued. **Depends on:** T6 to T10. **Status:** waits.
 
 ## Inbox
 
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
+  user's consent; **in your paths; for your review**): every hero record wears the Catapult
+  (GAM-HER-001 amended, MCL-Q204 (a)): `h3_game::setup::hero_details` wears the artifact of each
+  Catapult (`h3_heroes::catapult`, new: a war machine with the catapult flag; `moves` and
+  `lost_war_machine` use it) at its position where none is worn, before the starting army's
+  machines, a map's own artifacts or not (the original's `hero_reset` 0x4D896D, `load_hero_body`
+  0x502612); `h3_heroes::war_machines` (HER-WAR-001) leaves it out (the siege's is the battle's).
+  Game state hash v48 (the content only); your 169 replays re-recorded from their commands (hash
+  lines only); three `h3-map` test literals and `every_hero_record_wears_the_catapult`.
+
 - 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
   the user's consent; **changed in your crate, nothing to build**): `h3_map::Pictures` loses
   `hero_names` (read by no one: every name the map gives a hero reaches the clients in

@@ -8,7 +8,7 @@
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[3, 129], [6, 94], [9, 49]] }
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[3, 129], [6, 94], [9, 49]] },
     { at = [30, 30], owner = 1, class = 9 },
 ]
 bonus = "gold"

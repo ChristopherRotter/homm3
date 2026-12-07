@@ -6,7 +6,7 @@ use std::vec::Vec;
 
 use h3_content::{
     ArtifactClass, ArtifactDef, ArtifactSlotDef, ArtifactSlotId, ArtifactTypeId, CompileError,
-    ContentKey, ContentPack, CreatureDef, CreatureInfoDef, FactionDef, HeroClassDef, HeroEffect,
+    ContentKey, ContentPack, CreatureDef, CreatureInfoDef, CreatureTypeId, FactionDef, HeroClassDef, HeroEffect,
     HeroParamsDef, HeroTypeDef, HeroTypeId, PackManifest, ProfileDef, ResourceDef, Ruleset,
     SecondarySkillDef, SkillId, SpellCategory, SpellDef, SpellGrant, SpellId, SpellSchoolDef,
     StartingStackDef,
@@ -569,6 +569,23 @@ fn war_machines_come_from_the_worn_artifacts() {
     d.worn[7] = Some(art(&r, "t:hook"));
     d.backpack = vec![art(&r, "t:kit")];
     assert!(war_machines(&d, &r).is_empty());
+    // E24 M6 T3b3: the Catapult's artifact places the Catapult, which the battle sets up itself:
+    // a hero brings none by it, beside a worn Ballista.
+    d.worn = bare(&r);
+    d.worn[6] = Some(art(&r, "t:kit"));
+    d.worn[7] = Some(art(&r, "t:sling"));
+    assert_eq!(war_machines(&d, &r), [ballista]);
+}
+
+// covers: HER-WAR-001, GAM-HER-001
+#[test]
+fn a_catapult_is_a_war_machine_with_the_catapult_flag() {
+    let r = ruleset();
+    let creature = |k: &str| r.creature_by_key(k).unwrap();
+    assert!(catapult(&r, creature("t:catapult")));
+    assert!(!catapult(&r, creature("t:ballista")));
+    assert!(!catapult(&r, creature("t:peasant")));
+    assert!(!catapult(&r, CreatureTypeId::from_raw(99)));
 }
 
 #[test]
