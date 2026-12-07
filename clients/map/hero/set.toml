@@ -6,7 +6,10 @@
 # box ours draws otherwise. drawn.txt holds ours' digests (`--record`). Since T3b2a (design §6.7)
 # `inputs`, the mouse moved in order (`hover:<x>,<y>`, a point from the screen's corner (64, 7)),
 # the frozen clock stepped after each, and `pointer`: `park` (the default) parks it off the screen
-# again, `keep` keeps it at the last point, the cursor's 48-pixel square masked.
+# again, `keep` keeps it at the last point, the cursor's 48-pixel square masked. Since T3b2b1
+# (design §6.8) a press last: `click:<x>,<y>` (the left button: its OK box, the pointer parked
+# after it) or `rpress:<x>,<y>` (the right button held to the capture: its box without buttons,
+# no cursor); compared inside the screen's box and the press's box.
 
 [[screen]]
 id = "map"
@@ -315,3 +318,123 @@ situation = "hero-knight"
 inputs = ["hover:48,51"]
 differing = 0
 why = "The portrait's text, then the pointer parked off the screen: emptied."
+
+[[screen]]
+id = "box-attack"
+situation = "hero-knight"
+inputs = ["click:53,132"]
+why = "Attack's picture clicked: ARRAYTXT 2 in an OK box at y 28 with pskill.def's frame 0 captioned by the value shown and the name."
+
+[[screen]]
+id = "box-defense-held"
+situation = "hero-knight"
+inputs = ["rpress:123,132"]
+why = "Defense's picture held by the right button: the same box without buttons (style 4) at y 28."
+
+[[screen]]
+id = "box-power"
+situation = "hero-magic"
+inputs = ["click:193,132"]
+why = "Power's box, the map's Power of a Wizard."
+
+[[screen]]
+id = "box-knowledge-held"
+situation = "hero-magic"
+inputs = ["rpress:263,132"]
+why = "Knowledge's box held."
+
+[[screen]]
+id = "box-power-zero"
+situation = "hero-extremes"
+inputs = ["rpress:193,132"]
+why = "Power 0 shown 1: the caption by the value shown."
+
+[[screen]]
+id = "box-attack-capped"
+situation = "hero-extremes"
+inputs = ["click:53,132"]
+why = "Attack above 99 shown 99: the caption by the value shown."
+
+[[screen]]
+id = "box-specialty"
+situation = "hero-knight"
+inputs = ["click:40,202"]
+why = "The specialty's picture: HeroSpec's description alone, centred, no picture."
+
+[[screen]]
+id = "box-specialty-name-held"
+situation = "hero-magic"
+inputs = ["rpress:113,193"]
+why = "The specialty's name held: the same box."
+
+[[screen]]
+id = "box-experience"
+situation = "hero-knight"
+inputs = ["click:40,250"]
+why = "The experience's picture: GENRLTXT 3 with the level, the next level's experience and the experience."
+
+[[screen]]
+id = "box-experience-held"
+situation = "hero-extremes"
+inputs = ["rpress:113,261"]
+why = "The experience's number held, another level."
+
+[[screen]]
+id = "box-mana"
+situation = "hero-magic"
+inputs = ["click:183,250"]
+why = "The spell points' picture: GENRLTXT 206 with the name, the points and their most (Intelligence's)."
+
+[[screen]]
+id = "box-mana-held"
+situation = "hero-knight"
+inputs = ["rpress:183,250"]
+why = "The spell points' picture held."
+
+[[screen]]
+id = "box-morale-good"
+situation = "hero-knight"
+inputs = ["click:204,206"]
+why = "Good morale: the header, the hero's list, imrl82.def's frame 4, at y 28."
+
+[[screen]]
+id = "box-morale-neutral-held"
+situation = "hero-magic"
+inputs = ["rpress:204,206"]
+why = "Neutral morale held: the empty list's line, frame 3."
+
+[[screen]]
+id = "box-luck-good"
+situation = "hero-skills"
+inputs = ["click:262,206"]
+why = "Good luck: Basic Luck's line, ilck82.def's frame 4."
+
+[[screen]]
+id = "box-luck-neutral-held"
+situation = "hero-knight"
+inputs = ["rpress:262,206"]
+why = "Neutral luck held: the empty list's line."
+
+[[screen]]
+id = "box-skill"
+situation = "hero-skills"
+inputs = ["click:40,298"]
+why = "A secondary skill's picture: its description at Expert, secsk82.def's frame captioned by its level and name."
+
+[[screen]]
+id = "box-skill-name-held"
+situation = "hero-skills"
+inputs = ["rpress:256,356"]
+why = "The fourth skill's lower line held: its description at its level."
+
+[[screen]]
+id = "box-skill-level-held"
+situation = "hero-magic"
+inputs = ["rpress:113,286"]
+why = "The first skill's upper line held."
+
+[[screen]]
+id = "box-skill-past"
+situation = "hero-knight"
+inputs = ["click:183,394"]
+why = "A place past the hero's skills clicked: no box."
