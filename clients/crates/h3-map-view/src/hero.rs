@@ -724,6 +724,7 @@ pub fn of(
     let type_name = named(format!("hero.{hero_type}"));
     let name = look.name.unwrap_or_else(|| type_name.clone());
     // The type's biography when the name is the type's, a byte compare (0x4DD6D8).
+    // stub: MCL-STUB-102 (a map's own biography, 0x4DD672, not in the view)
     let biography = (name == type_name).then_some(hero_type);
     let class = named(format!("hero-class.{class}"));
     let level = texts.text(

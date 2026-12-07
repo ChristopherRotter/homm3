@@ -276,7 +276,10 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
                     .font(&n.to_ascii_uppercase())
                     .ok_or_else(|| format!("{n}: not decoded"))
             };
-            let fonts = (font(&layout.message.font)?, font(&layout.message.caption_font)?);
+            let fonts = (
+                font(&layout.message.font)?,
+                font(&layout.message.caption_font)?,
+            );
             let question = creature::question(&layout.message, fonts, &catalogue, (0, bugs));
             let mut memory = Memory::new(bugs);
             let held = creature::open(

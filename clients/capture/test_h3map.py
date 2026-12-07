@@ -801,11 +801,14 @@ class HeroScreens(unittest.TestCase):
                                       'inputs = ["hover:1,2", "rpress:10,20"]\n')[0]["id"], "a")
         self.assertTrue(h3map.hero_parks(clicked))
         self.assertFalse(h3map.hero_held(clicked))
-        held = {"inputs": ["rpress:10,20"], "pointer": "keep"}
+        held = {"inputs": ["rpress:10,20"]}
         self.assertTrue(h3map.hero_held(held))
         self.assertFalse(h3map.hero_parks({**held, "pointer": "park"}))
         self.assertIsNone(h3map.hero_pointer(held))
         self.assertFalse(h3map.hero_parks({}))
+        # T3b2b2: a right press whose box is a question (modal, the cursor shown) keeps the
+        # pointer's square masked.
+        self.assertEqual(h3map.hero_pointer({**held, "pointer": "keep"}), (74, 27))
 
     def test_the_digests_written_read_back(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):

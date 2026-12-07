@@ -231,7 +231,13 @@ fn a_hero_s_quick_view() {
     // E24 M6 T3b2b2 (design-m6 §6.9: `hero_displayed_army` 0x52EAD0 at level 2): the window's
     // parts, its army packed from the first place, its background in the owner's colours.
     let layout = layout();
-    let shown = hero_quick_view(&art(), &fiona(), ("HPL048Hr.PCX", 115, "Fiona".into()), 3, &texts());
+    let shown = hero_quick_view(
+        &art(),
+        &fiona(),
+        ("HPL048Hr.PCX", 115, "Fiona".into()),
+        3,
+        &texts(),
+    );
     assert_eq!(shown.players[&id::PICTURE], 3);
     assert_eq!(shown.pictures[&id::PORTRAIT], "HPL048Hr.PCX");
     assert_eq!(

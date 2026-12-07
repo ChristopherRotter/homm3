@@ -1013,7 +1013,10 @@ fn a_press_of_one_button_shows_the_things() {
     }
     // The right button: the artifact's box at y 28; a scroll's with its spell's name and picture;
     // a locked or empty position none.
-    assert_eq!(press(&screen, WORN, true), boxed("helm's", None, top, false));
+    assert_eq!(
+        press(&screen, WORN, true),
+        boxed("helm's", None, top, false)
+    );
     assert_eq!(
         press(&screen, WORN + 9, true),
         boxed("holds spell 15 here", Some((9, 15)), top, false)
@@ -1033,7 +1036,10 @@ fn a_press_of_one_button_shows_the_things() {
         boxed("helm's\n\nmake artifact 136?", Some((8, 136)), top, true)
     );
     // The backpack: the right button's box, a scroll's spell; the left none; a place past it none.
-    assert_eq!(press(&screen, BACKPACK, true), boxed("seven's", None, top, false));
+    assert_eq!(
+        press(&screen, BACKPACK, true),
+        boxed("seven's", None, top, false)
+    );
     assert_eq!(
         press(&screen, BACKPACK + 1, true),
         boxed("holds spell 16 here", Some((9, 16)), top, false)
@@ -1095,20 +1101,28 @@ fn an_artifact_s_text_names_a_scroll_s_spell() {
     // `artifact_description_text` 0x4DB3E0: a scroll's first `[...]` its spell's name.
     let texts = catalogue();
     assert_eq!(hero::artifact_text(&texts, 19, Some(15)), "helm's");
-    assert_eq!(hero::artifact_text(&texts, 1, Some(15)), "holds spell 15 here");
+    assert_eq!(
+        hero::artifact_text(&texts, 1, Some(15)),
+        "holds spell 15 here"
+    );
     assert_eq!(hero::artifact_text(&texts, 1, None), "holds  here");
     let alone = |text: &str| Catalogue {
         packs: vec![
             Pack::from_json(
                 "en",
-                &format!(r#"{{ "artifact-text": {{ "1": "{text}" }}, "spell": {{ "2": "Bless" }} }}"#),
+                &format!(
+                    r#"{{ "artifact-text": {{ "1": "{text}" }}, "spell": {{ "2": "Bless" }} }}"#
+                ),
             )
             .unwrap(),
         ],
     };
     // No `[`: as it is; a `[` without its `]`: the rest dropped.
     assert_eq!(hero::artifact_text(&alone("plain"), 1, Some(2)), "plain");
-    assert_eq!(hero::artifact_text(&alone("cut [here"), 1, Some(2)), "cut Bless");
+    assert_eq!(
+        hero::artifact_text(&alone("cut [here"), 1, Some(2)),
+        "cut Bless"
+    );
     // Not a scroll: no picture, whatever the spell.
     assert_eq!(hero::artifact_box(&texts, 7, Some(2)).picture, None);
 }
@@ -1206,7 +1220,11 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
     );
     assert_eq!(
         (own.portrait.as_str(), own.name.as_str(), own.owner),
-        (format!("large {ty}").as_str(), format!("hero {ty}").as_str(), 0)
+        (
+            format!("large {ty}").as_str(),
+            format!("hero {ty}").as_str(),
+            0
+        )
     );
     assert_eq!(own.mana, i32::from(info.details.as_ref().unwrap().mana));
     // The Knight without facts: its base skills, no morale or luck; without details: none, no
@@ -1219,7 +1237,12 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
     assert_eq!(quick.status.skills, base.map(|v| i8::try_from(v).unwrap()));
     assert_eq!((quick.status.morale, quick.status.luck), (0, 0));
     bare.heroes[k].details = None;
-    let m = bare.adventure.heroes.iter().position(|h| h.id == knight).unwrap();
+    let m = bare
+        .adventure
+        .heroes
+        .iter()
+        .position(|h| h.id == knight)
+        .unwrap();
     bare.adventure.heroes[m].own.as_mut().unwrap().army[0].creature = 9999;
     let quick = screen_of(&bare, &manifest, ranger).unwrap().quick[0].clone();
     assert_eq!((quick.status.skills, quick.mana), ([0; 4], 0));
@@ -1256,8 +1279,8 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
 fn a_worn_combination_asks_its_disassembly_and_a_whole_set_its_assembly() {
     // E24 M6 T3b2b2 (design §6.9: 0x4DDC13 to 0x4DDDDD): the Angelic Alliance worn; the Admiral's
     // Hat's two parts worn; one part alone.
-    let alliance = artifact_number("base:angelic_alliance");
-    let hat = artifact_number("base:admirals_hat");
+    let alliance = artifact_number("sod:angelic_alliance");
+    let hat = artifact_number("sod:admirals_hat");
     let (captain, necklace) = (
         artifact_number("base:sea_captains_hat"),
         artifact_number("base:necklace_of_ocean_guidance"),
@@ -1270,6 +1293,7 @@ heroes = [
     {{ at = [10, 10], class = 0, map_army = [[0, 3]], worn = [[3, {alliance}]] }},
     {{ at = [12, 10], class = 0, map_army = [[0, 3]], worn = [[0, {captain}], [2, {necklace}]] }},
     {{ at = [14, 10], class = 0, map_army = [[0, 3]], worn = [[0, {captain}]] }},
+    {{ at = [30, 30], owner = 1, class = 9 }},
 ]
 view = [0, 0, 0]
 "#

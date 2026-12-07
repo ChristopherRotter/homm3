@@ -214,6 +214,7 @@ impl AdventureLayout {
         layout.status_town = layout.status_town.expanded();
         layout.status_other = layout.status_other.expanded();
         layout.status_found = layout.status_found.expanded();
+        layout.hero_quick_view = layout.hero_quick_view.expanded();
         layout.check()?;
         Ok(layout)
     }

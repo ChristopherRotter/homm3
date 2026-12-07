@@ -2318,6 +2318,11 @@ box it shows is waited for up to 3 s (none: the press shows nothing) and its box
 dialog's) compared beside the screen's, the pixels inside both counted. Ours takes the press
 (`--input click:` or `rpress:`, no park after it: the box takes the move, the status line keeps
 the press's hint) and prints the box's `box` line after the screen's; the digest covers both.
+Since T3b2b2 (design §6.9) the topmost dialog a right press holds may be a dialog (the army's
+creature dialog at (119, 20), a listed hero's quick view at (420, 370)) or a question's modal
+yes/no box (a combination's in SoD), and `pointer = "keep"` masks the cursor's square after a
+right press too: a question's box shows the cursor, as does a press that shows nothing (only a held
+popup hides it).
 
 ## The shell's screens
 

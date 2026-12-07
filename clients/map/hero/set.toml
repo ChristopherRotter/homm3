@@ -9,7 +9,10 @@
 # again, `keep` keeps it at the last point, the cursor's 48-pixel square masked. Since T3b2b1
 # (design §6.8) a press last: `click:<x>,<y>` (the left button: its OK box, the pointer parked
 # after it) or `rpress:<x>,<y>` (the right button held to the capture: its box without buttons,
-# no cursor); compared inside the screen's box and the press's box.
+# no cursor); compared inside the screen's box and the press's box. Since T3b2b2 (design §6.9) a
+# right press's held dialog too (the creature dialog, a hero's quick view) and a question's modal
+# box (`pointer = "keep"`: its cursor's square masked). New entries carry no `differing` until
+# recorded.
 
 [[screen]]
 id = "map"
@@ -458,3 +461,199 @@ situation = "hero-knight"
 inputs = ["click:183,394"]
 differing = 0
 why = "A place past the hero's skills clicked: no box."
+
+[[screen]]
+id = "box-biography"
+situation = "hero-knight"
+inputs = ["click:48,51"]
+why = "The portrait clicked: the type's biography (HeroBios) in an OK box, centred, no picture."
+
+[[screen]]
+id = "box-biography-held"
+situation = "hero-magic"
+inputs = ["rpress:48,51"]
+why = "The portrait held by the right button: the same box without buttons."
+
+[[screen]]
+id = "box-biography-renamed"
+situation = "hero-kingdom"
+hero = 1
+inputs = ["click:48,51"]
+why = "A hero the map renamed: the box names it (0x4DD70E: its name not its type's)."
+
+[[screen]]
+id = "box-artifact-held"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["rpress:466,44"]
+why = "The helm held: its description (ARTRAITS) at y 28, no picture."
+
+[[screen]]
+id = "box-ballista-held"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["rpress:521,44"]
+why = "A war machine's description held."
+
+[[screen]]
+id = "box-misc-held"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["rpress:338,309"]
+why = "The fifth misc position's (SoD's) description held."
+
+[[screen]]
+id = "box-catapult-held"
+situation = "hero-knight"
+inputs = ["rpress:567,136"]
+why = "The Catapult's description held."
+
+[[screen]]
+id = "box-catapult"
+situation = "hero-knight"
+inputs = ["click:567,136"]
+why = "The Catapult clicked: GENRLTXT 313 in an OK box with the Catapult's picture, centred."
+
+[[screen]]
+id = "box-book-held"
+situation = "hero-magic"
+inputs = ["rpress:567,325"]
+why = "The Spell Book's description held."
+
+[[screen]]
+id = "box-empty-worn-held"
+situation = "hero-knight"
+inputs = ["rpress:466,44"]
+pointer = "keep"
+why = "An empty position held: nothing."
+
+[[screen]]
+id = "box-backpack-held"
+situation = "hero-backpack"
+inputs = ["rpress:360,379"]
+why = "The backpack's first held: its description at y 28."
+
+[[screen]]
+id = "box-backpack-fifth-held"
+situation = "hero-backpack"
+inputs = ["rpress:544,379"]
+why = "The backpack's fifth place held."
+
+[[screen]]
+id = "box-disassemble-held"
+situation = "hero-combination"
+inputs = ["rpress:340,83"]
+pointer = "keep"
+why = "The Angelic Alliance held in SoD: its description and GENRLTXT 734 in a yes/no box at y 28, no picture; the modal box shows the cursor."
+
+[[screen]]
+id = "box-assemble-held"
+situation = "hero-parts"
+inputs = ["rpress:466,44"]
+pointer = "keep"
+why = "The Sea Captain's Hat with the Necklace of Ocean Guidance worn: its description and GENRLTXT 733 with the Admiral's Hat's name, its picture, in a yes/no box."
+
+[[screen]]
+id = "box-assemble-neck-held"
+situation = "hero-parts"
+inputs = ["rpress:466,94"]
+pointer = "keep"
+why = "The necklace: the same question under its own description."
+
+[[screen]]
+id = "box-part-held"
+situation = "hero-parts"
+hero = 1
+inputs = ["rpress:466,44"]
+why = "The hat alone (no necklace): its description held."
+
+[[screen]]
+id = "box-army-held"
+situation = "hero-knight"
+inputs = ["rpress:44,517"]
+why = "The first stack held: its creature dialog at (119, 20) without buttons, over the screen."
+
+[[screen]]
+id = "box-army-third-held"
+situation = "hero-extremes"
+inputs = ["rpress:176,517"]
+why = "The third stack's creature dialog held."
+
+[[screen]]
+id = "box-army-empty-held"
+situation = "hero-knight"
+inputs = ["rpress:440,517"]
+pointer = "keep"
+why = "An empty slot held: nothing."
+
+[[screen]]
+id = "box-list-held"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["rpress:635,103"]
+why = "The list's first hero (the Knight) held: its quick view at (420, 370) in its owner's colours."
+
+[[screen]]
+id = "box-list-self-held"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["rpress:635,157"]
+pointer = "keep"
+why = "The shown hero's own row: her quick view, her two stacks."
+
+[[screen]]
+id = "box-list-kingdom-held"
+situation = "hero-kingdom"
+inputs = ["rpress:635,157"]
+why = "A renamed hero's quick view: its name, Attack shown 99, Defense 0 and Power 1, 12 000 as 12k."
+
+[[screen]]
+id = "box-list-past-held"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["rpress:635,211"]
+pointer = "keep"
+why = "A row past the kingdom's heroes held: nothing."
+
+[[screen]]
+id = "box-quests-held"
+situation = "hero-knight"
+inputs = ["rpress:341,448"]
+why = "Quest Log held: Help.txt 295's second text."
+
+[[screen]]
+id = "box-dismiss-held"
+situation = "hero-knight"
+inputs = ["rpress:480,448"]
+why = "Dismiss disabled (one hero, no town) held: its text all the same (HeroScrn 28)."
+
+[[screen]]
+id = "box-loose-held"
+situation = "hero-knight"
+inputs = ["rpress:508,499"]
+why = "Loose held (HeroScrn 29)."
+
+[[screen]]
+id = "box-tight-held"
+situation = "hero-skills"
+inputs = ["rpress:508,535"]
+why = "Tight held (HeroScrn 30), the tight formation selected."
+
+[[screen]]
+id = "box-tactics-held"
+situation = "hero-knight"
+inputs = ["rpress:566,499"]
+why = "Tactics disabled (no Tactics) held: its text (HeroScrn 31)."
+
+[[screen]]
+id = "box-split-held"
+situation = "hero-knight"
+inputs = ["rpress:566,535"]
+why = "Split disabled held: its text (HeroScrn 32)."
+
+[[screen]]
+id = "box-exit-held"
+situation = "hero-knight"
+inputs = ["rpress:636,534"]
+pointer = "keep"
+why = "Exit held: nothing."

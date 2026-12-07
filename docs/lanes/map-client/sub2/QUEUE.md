@@ -50,6 +50,18 @@ be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code 
 
 ## Inbox
 
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b2b2, `map-client/e24-m6-t3b2b2`; **for your town
+  screen's heroes, when you draw their right press; nothing changed in your paths**): the hero
+  quick view (`hero_displayed_army` 0x52EAD0 at level 2, read whole: design-m6 §6.9) is built:
+  `h3_map_view::hero::Quick` (an own hero's: `hero::of`'s `Screen::quick` makes one per listed
+  hero from the view, `quick_of`'s reads), `hero::quick_view` (its items' `Shown`, over
+  `status::hero_quick_view`: the status window's hero with the army packed, the background in
+  the owner's colours) and the layout's `[hero_quick_view]` (`AdventureLayout::hero_quick_view`,
+  at the hero screen's (420, 370)). `town_screen_proc` holds the same dialog at **(320, 370)**
+  (0x5D40BB and 0x5D4138, its two heroes' portraits): place it there. Also `hero::artifact_box`
+  (`artifact_box` 0x4D9A00: an artifact's description at y 28, a scroll's spell's picture), the
+  market's and the altar's artifacts' box too.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
   screen, when you draw a hero's name or portrait**): protocol v114's
   `GameObservation::hero_looks` (`HeroLooks::of(hero, hero_type)`: the map's own name and
