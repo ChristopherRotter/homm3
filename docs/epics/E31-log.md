@@ -2363,3 +2363,44 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   AI-STUB-9, -16, -18 and -33 re-pointed from E10 to E31 in `docs/stubs.toml`. The server lane
   and the town lane told in their inboxes. Moved to `QUEUE-ARCHIVE.md`: the inbox's informational
   notices and the two E10 notices this cut absorbs.
+
+## T5a — the scenario's conditions in the values (2026-12-07, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (the executable, the four
+  LODs, the small DLLs, `.snd`, `maps.tar`, `extracted.tar`; their SHA-256s equal to
+  `sync/staged-sums-2026-11-25.txt`). The setup's baseline stopped (`master`'s latest finished CI
+  green, #1509). The user took T5a whole (AI-Q61 (1)).
+- **The reading** (the ten sites re-read at their deciding bytes; `docs/exe/map.toml` updated):
+  `victory_condition_applies` 0x5F15A0 has three callers only (0x4275E2, 0x529BD7, 0x52ADBB):
+  the fight estimate's goal hero, the dwellings and the transport; every other value tests the
+  goal's kind alone. The fight estimate halves the hero's factor (an f64 × 0.5) for the goal's
+  hero whoever asks, and adds the loss's hero's must without a test of the player. The artifact's
+  must is the switch's default case's start (0x4338CA), so never a part's. The Castle's reads the
+  ever-built set (+0x158) at the original's building 7 + the fort's code, the hall's compares its
+  id with 11 + the hall's code, both codes `movsx`. The dwelling's ally returns 0 before the fight
+  (0x529AAA); its share needs a first creature with a faction (RoE's elementals excluded by the
+  map's kind, here by the ruleset). `ai_town_value`'s Grail adds the must only for a goal 4 in
+  this town (any town's tile is −1: none), its value to the player under any other goal; the
+  strongest hero's part tests the goal's town twice (by `town_at_entrance`, then by the gate) and
+  takes the later of equal sums from 0. The monster's must needs the fight above −500 000 000.
+- **The computer's kind** (player +0x34): no read in the computer's code (`grep "\+ 0x34\]"`
+  over 0x426000 to 0x435800, 0x524000 to 0x52C500 and the search: the plan's offer vector and the
+  search's box only; `+0x20B04`: `new_game_heroes`, `hero_max_land_movement`, the Thieves' Guild).
+  Its draw (0x4C0214) and the movement bonus are untracked engine gaps: the adventure lane's inbox
+  (AI-Q61 (3)).
+- **§5.5 #6** blind-confirmed (a fresh reader, the summaries blanked): the mines' vector (64-byte
+  elements) holds the mines, the abandoned mines and the Lighthouses (`load_mine_body` 0x5010F6,
+  class 42 through 0x50324F; `load_abandoned_mine_body` 0x501226); the Lighthouse's case
+  (0x528FD6 to 0x529254) is 1 000 off the team, no share. As the goal needs the Lighthouses
+  (GAM-VIC-013), the slip is the Lighthouse's missing share: without AI-QUIRK-1 it gets the mine's
+  (the user's, AI-Q61 (2)).
+- **Built** (`computer/conditions.rs`, CPU-SIM-013: `goal`, `loss`, `counts`, the ownables' count
+  and the share; each value's site; CPU-SIM-012, CPU-ART-009, CPU-TWN-001, -002, -005, -008,
+  CPU-OBJ-006, -007, -011 amended): AI-STUB-9, -16, -18, -31 lifted. `POLICY_VERSION` 19, the
+  memory unchanged. Tests in each value's module (the goal kept by the build first: a hero or
+  town goal of a human's team, or a loss of a team without one, is dropped, `TRAPS.md`); the plan
+  test of the doubled budget now has blue an enemy (an ally's hero, worth 0, is no candidate).
+- **The bench** (`computer-turns-towns-36`): `master` 25 706 408 690 Ir (+1.36 % on the file's),
+  the branch 25 804 787 447 (+0.38 % on `master`, +1.75 % on the file's): the same games (the
+  search's loops' counts equal); `entrance_guarded` now out of line in the search's run (+312 M,
+  the run −184 M), the values' new reads about 0.03 G. Not re-baselined (inside the gate).
