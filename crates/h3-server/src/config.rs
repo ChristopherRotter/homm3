@@ -56,6 +56,11 @@
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
 //! host_map_file_bytes = 4194304      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`'
 //! host_map_bytes = 16777216          # a host's map inflated, at most `h3_map::Limits`'
+//! host_map_uploads = 4               # hosts' maps uploading at once (E24 M8 T2c2a), in total
+//! host_map_uploads_per_address = 1   # and from one address
+//! host_map_upload_rate = 1048576     # bytes a second read of one upload (its pieces: no message
+//!                                    # rate); a file of host_map_file_bytes within the time below
+//! host_map_upload_ms = 60000         # an upload not finished within it ends
 //!
 //! [[offer]]                          # what a client may create a game from; at least one
 //! id = "duel"                        # as `CreateGame` names it
@@ -769,6 +774,19 @@ pub struct Limits {
     /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB,
     /// its default).
     pub host_map_bytes: usize,
+    /// Hosts' maps uploading at once, in total (E24 M8 T2c2a): each holds its file in memory until
+    /// its game is created or it is refused, and its acceptance (the parse, the import, the
+    /// game's start) runs on a thread of its own.
+    pub host_map_uploads: usize,
+    /// Hosts' maps uploading at once from one address (E24 M8 T2c2a).
+    pub host_map_uploads_per_address: usize,
+    /// The bytes of a host's map the server reads of one upload a second (E24 M8 T2c2a): an
+    /// upload's pieces are outside the message rates (the user, at T2c2's cut), and its connection's
+    /// next message is read only when its pieces so far are within this pace. A file of
+    /// `host_map_file_bytes` must fit `host_map_upload_ms` at it.
+    pub host_map_upload_rate: u64,
+    /// An upload not finished within this many milliseconds of its opening ends (E24 M8 T2c2a).
+    pub host_map_upload_ms: u64,
 }
 
 impl Default for Limits {
@@ -802,6 +820,10 @@ impl Default for Limits {
             whole_grace_ms: 300_000,
             host_map_file_bytes: h3_map::Limits::default().max_file_bytes,
             host_map_bytes: h3_map::Limits::default().max_map_bytes,
+            host_map_uploads: 4,
+            host_map_uploads_per_address: 1,
+            host_map_upload_rate: 1 << 20,
+            host_map_upload_ms: 60_000,
         }
     }
 }
@@ -909,6 +931,25 @@ impl Limits {
                 1,
                 wide(map.max_map_bytes),
             ),
+            ("host_map_uploads", wide(self.host_map_uploads), 1, 4096),
+            (
+                "host_map_uploads_per_address",
+                wide(self.host_map_uploads_per_address),
+                1,
+                4096,
+            ),
+            (
+                "host_map_upload_rate",
+                self.host_map_upload_rate,
+                4096,
+                1 << 30,
+            ),
+            (
+                "host_map_upload_ms",
+                self.host_map_upload_ms,
+                1000,
+                86_400_000,
+            ),
         ];
         for (name, value, min, max) in bounds {
             if !(min..=max).contains(&value) {
@@ -929,6 +970,16 @@ impl Limits {
             return Err(Error(format!(
                 "limits.record_bytes = {}: a record must fit twice in outbound_bytes = {}",
                 self.record_bytes, self.outbound_bytes
+            )));
+        }
+        // The largest host's map uploads within its time at the pace (E24 M8 T2c2a).
+        let pace_ms =
+            wide(self.host_map_file_bytes).saturating_mul(1000) / self.host_map_upload_rate;
+        if pace_ms > self.host_map_upload_ms {
+            return Err(Error(format!(
+                "limits.host_map_upload_ms = {}: a file of host_map_file_bytes = {} takes {pace_ms} \
+                 ms at host_map_upload_rate = {}",
+                self.host_map_upload_ms, self.host_map_file_bytes, self.host_map_upload_rate
             )));
         }
         let commands = usize::try_from(self.commands_per_game).unwrap_or(usize::MAX);
