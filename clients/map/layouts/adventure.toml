@@ -1226,3 +1226,140 @@ right = "hsbtns5.def"
 loose = "hsbtns6.def"
 tight = "hsbtns7.def"
 tactics = "hsbtns8.def"
+
+# A hero's quick view at the level 2 of an own hero (E24 M6 T3b2b2, design-m6 §6.9:
+# `hero_displayed_army` 0x52EAD0, read whole): the hero screen's kingdom list's right press shows it
+# held at (420, 370) (0x4DE32E). heroqvbk.pcx in the hero's owner's colours, the status window's
+# hero's parts (h3_map_view::status's ids, the original's 2000 to 2010; the army's ours) at the
+# executable's places: the skills at 0x640688's, the army packed from the first place
+# (0x682378's), each count 34 below its creature.
+[hero_quick_view]
+place = [420, 370]
+# dialog_base_create's flags 0x12: a shadow.
+shadow = [194, 186]
+
+[[hero_quick_view.items]]
+kind = "picture"
+id = 2000
+picture = "heroqvbk.pcx"
+at = [0, 0]
+size = [194, 186]
+
+[[hero_quick_view.items]]
+kind = "picture"
+id = 2001
+picture = "HPL000Kn.PCX"
+at = [12, 13]
+size = [58, 64]
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2002
+at = [75, 13]
+size = [107, 17]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2003
+at = [74, 62]
+size = [23, 16]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2004
+at = [101, 62]
+size = [23, 16]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2005
+at = [129, 62]
+size = [23, 16]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2006
+at = [157, 62]
+size = [23, 16]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2010
+at = [154, 104]
+size = [27, 13]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[hero_quick_view.items]]
+kind = "def"
+id = 2008
+def = "imrl22.def"
+at = [14, 86]
+size = [22, 12]
+
+[[hero_quick_view.items]]
+kind = "def"
+id = 2009
+def = "ilck22.def"
+at = [14, 103]
+size = [22, 12]
+
+[[hero_quick_view.items]]
+kind = "def"
+id = 2011
+def = "cprsmall.def"
+at = [45, 84]
+size = [32, 32]
+repeat = { count = [3, 1], step = [36, 0] }
+
+[[hero_quick_view.items]]
+kind = "def"
+id = 2014
+def = "cprsmall.def"
+at = [27, 132]
+size = [32, 32]
+repeat = { count = [4, 1], step = [36, 0] }
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2021
+at = [45, 118]
+size = [32, 11]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+repeat = { count = [3, 1], step = [36, 0] }
+
+[[hero_quick_view.items]]
+kind = "label"
+id = 2024
+at = [27, 166]
+size = [32, 11]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+repeat = { count = [4, 1], step = [36, 0] }

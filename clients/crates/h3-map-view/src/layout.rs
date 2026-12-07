@@ -78,6 +78,10 @@ pub struct AdventureLayout {
     /// The hero screen's assets and fonts (E24 M6 T3b1, design §6.6: `sub_4DE710`, the window
     /// `hero_screen_show` 0x4E1800 builds).
     pub hero: crate::hero::HeroLayout,
+    /// A hero's quick view (E24 M6 T3b2b2, design §6.9: `hero_displayed_army` 0x52EAD0 at level
+    /// 2, held at (420, 370) by the hero screen's kingdom list): the status window's hero's parts
+    /// at its own places ([`crate::status::hero_quick_view`]).
+    pub hero_quick_view: Dialog,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

@@ -42,8 +42,10 @@ use crate::files;
 /// E24 M6 T1b1 a creature's ability text (`creature-ability.13`, the creature dialog's,
 /// `docs/epics/E24-design-m6.md` §6.1); since E24 M6 T3b1 a hero type's specialty and the hero
 /// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6); since E24 M6 T3b2b1 a specialty's
-/// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8).
-pub const FAMILIES: [&str; 33] = [
+/// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
+/// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
+/// `artifact-text.7`, §6.9).
+pub const FAMILIES: [&str; 35] = [
     "hero",
     "town-name",
     "map-hint",
@@ -77,6 +79,8 @@ pub const FAMILIES: [&str; 33] = [
     "hero-screen",
     "hero-specialty-text",
     "secondary-skill-text",
+    "hero-biography",
+    "artifact-text",
 ];
 
 /// The committed key catalogue (`clients/text/keys.toml`).

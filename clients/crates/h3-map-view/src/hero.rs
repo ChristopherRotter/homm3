@@ -42,6 +42,11 @@
 //!   0x4DB660) that item's text ([`hint`]), the item the one that takes the mouse: the last
 //!   whose area holds it and which is not disabled, a hidden one too (`dialog_item_at`
 //!   0x5FF3E0).
+//! - **A press** ([`Open::press`], T3b2b1 and T3b2b2: design §6.8, §6.9): the box or dialog it
+//!   shows over the screen ([`pressed`]): the hero's own items' boxes and the portrait's
+//!   biography by either button ([`told`]); an artifact's description ([`artifact_box`]) or, in
+//!   SoD, a combination's question, the buttons' texts, the army's creature dialog and a listed
+//!   hero's quick view ([`quick_view`]) by the right button; the Catapult's box by the left.
 //!
 //! *Provisional* (the agent's): a hero on the map alone (a town's garrison hero, the town screen's
 //! M7, not built); the list the viewer's heroes on the map in the kingdom list's order
@@ -63,11 +68,14 @@ use h3_view::account::Kind;
 use serde::Deserialize;
 
 use crate::creature::{Sources, hero_list};
+use crate::finds::HeroShown;
+use crate::live::{HeroStatus, Stack};
+use crate::status::{self, StatusArt};
 
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
 /// `hero-class`, `hero-specialty`, `secondary-skill`, `skill-level`, `primary-skill`,
 /// `artifact`, `creature`).
-pub const KEYS: [&str; 25] = [
+pub const KEYS: [&str; 29] = [
     LEVEL,
     NUMBER,
     MANA,
@@ -93,6 +101,10 @@ pub const KEYS: [&str; 25] = [
     BOX_PRIMARY,
     BOX_EXPERIENCE,
     BOX_MANA,
+    BOX_BUTTON,
+    BOX_CATAPULT,
+    BOX_DISASSEMBLE,
+    BOX_ASSEMBLE,
 ];
 
 /// "Level %d %s" (GENRLTXT 343).
@@ -128,6 +140,18 @@ const HINT_PORTRAIT: &str = "map.hero.hint.portrait";
 const BOX_PRIMARY: &str = "map.hero.box.primary";
 const BOX_EXPERIENCE: &str = "map.hero.box.experience";
 const BOX_MANA: &str = "map.hero.box.mana";
+/// A button's right-press text by the button (design §6.9: Quest Log's Help.txt 295's second
+/// text, the others HeroScrn 28 to 32).
+const BOX_BUTTON: &str = "map.hero.box.button";
+/// The Catapult's left press (GENRLTXT 313).
+const BOX_CATAPULT: &str = "map.hero.box.catapult";
+/// A worn combination's question in SoD (GENRLTXT 734).
+const BOX_DISASSEMBLE: &str = "map.hero.box.disassemble";
+/// A part's question when its combination has every part worn (GENRLTXT 733, the combination's
+/// name).
+const BOX_ASSEMBLE: &str = "map.hero.box.assemble";
+/// The break between an artifact's description and its question (0x6603B0).
+const PARAGRAPH: &str = "\n\n";
 /// The top of a primary skill's, morale's and luck's box (`message_box` 0x4F6570's y 28 at
 /// 0x4D99E6, 0x4F34C4 and 0x4F3639; centred across).
 pub const BOX_TOP: i32 = 28;
@@ -224,6 +248,16 @@ pub const PLACES: usize = 5;
 pub const SKILL_PLACES: usize = 8;
 /// The kingdom's heroes shown.
 pub const LISTED: usize = 8;
+/// The Catapult's position (the fourth war machine's).
+pub const CATAPULT_AT: usize = 16;
+/// The Spell Book's position.
+pub const BOOK_AT: usize = 17;
+/// A listed hero's quick view's place (`hero_screen_proc` 0x4DE32E: (420, 370)).
+pub const QUICK_AT: [i32; 2] = [420, 370];
+/// The Spell Scroll's number.
+const SCROLL: u32 = 1;
+/// The Catapult's number, its picture's subtype.
+const CATAPULT: i32 = 3;
 
 /// Each worn position's corner (0x4DFD24 to 0x4E08D0), the original's order (`ArtSlots.txt`).
 const POSITION_AT: [[i32; 2]; POSITIONS] = [
@@ -404,6 +438,46 @@ pub struct Screen {
     pub tactics: bool,
     /// Dismiss enabled.
     pub dismiss: bool,
+    /// The hero type whose biography the portrait's box shows when the hero's name is its type's
+    /// (`hero_screen_proc` 0x4DD705); none: the box shows the hero's name.
+    pub biography: Option<u16>,
+    /// Each worn position's scroll's spell in the original's order (a Spell Scroll's; none for
+    /// any other artifact or none).
+    pub scrolls: [Option<u16>; POSITIONS],
+    /// Each backpack place's scroll's spell, beside [`Self::backpack`].
+    pub backpack_scrolls: Vec<Option<u16>>,
+    /// Each worn position's question in SoD ([`Ask`]): a combination's disassembly, a part's
+    /// assembly when every part of its combination is worn; none for any other.
+    pub asks: [Option<Ask>; POSITIONS],
+    /// The listed heroes' quick views in the list's order ([`Self::list`]'s).
+    pub quick: Vec<Quick>,
+}
+
+/// The question a worn artifact's right press asks in SoD (E24 M6 T3b2b2, design §6.9: in a yes/no
+/// box at [`BOX_TOP`] under the artifact's description); its yes is T3c's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    /// A combination: its disassembly (GENRLTXT 734).
+    Disassemble,
+    /// A part whose combination has every part worn: that combination's assembly (GENRLTXT 733
+    /// with its name, its picture), by the combination's number.
+    Assemble(u32),
+}
+
+/// A listed hero's quick view (E24 M6 T3b2b2, design §6.9: `hero_displayed_army` 0x52EAD0 at level
+/// 2): what [`status::hero_quick_view`] draws of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Quick {
+    /// Its type, skills, morale, luck and army (the status window's).
+    pub status: HeroStatus,
+    /// Its large portrait.
+    pub portrait: String,
+    /// Its name.
+    pub name: String,
+    /// Its spell points.
+    pub mana: i32,
+    /// Its owner's colour (the background's).
+    pub owner: u8,
 }
 
 /// The portraits the screen takes from the map's tables: each by a hero's portrait
@@ -438,7 +512,7 @@ fn engine_positions(sources: &Sources<'_>, positions: &[(String, u8)]) -> Option
 /// The worn positions' frames of `details` in the original's order: an artifact's number, or
 /// `lock` where a worn combination locks the position's slot (the slot's locks on its
 /// highest-numbered empty positions, `sub_4DAF90`); none for an empty position. Beside them each
-/// position's artifact (none for an empty or a locked one).
+/// position's artifact (none for an empty or a locked one) and its scroll's spell (E24 M6 T3b2b2).
 fn worn(
     sources: &Sources<'_>,
     details: &HeroDetails,
@@ -448,13 +522,11 @@ fn worn(
     let engine = engine_positions(sources, positions)?;
     let mut shown = [None; POSITIONS];
     let mut kinds = [None; POSITIONS];
+    let mut spells = [None; POSITIONS];
     for (p, &e) in engine.iter().enumerate().take(POSITIONS) {
-        shown[p] = details
-            .worn
-            .get(e)
-            .copied()
-            .flatten()
-            .map(|a| u32::from(a.artifact));
+        let worn = details.worn.get(e).copied().flatten();
+        shown[p] = worn.map(|a| u32::from(a.artifact));
+        spells[p] = worn.and_then(|a| a.spell);
         kinds[p] = core.artifact_slot_by_key(&positions[p].0).map(|s| s.raw());
     }
     let artifacts = shown;
@@ -475,11 +547,108 @@ fn worn(
             shown[p] = Some(lock);
         }
     }
-    Some((shown, artifacts))
+    Some((shown, artifacts, spells))
 }
 
-/// The worn positions' frames and artifacts ([`worn`]).
-type Worn = ([Option<u32>; POSITIONS], [Option<u32>; POSITIONS]);
+/// The worn positions' frames, artifacts and scrolls' spells ([`worn`]).
+type Worn = (
+    [Option<u32>; POSITIONS],
+    [Option<u32>; POSITIONS],
+    [Option<u16>; POSITIONS],
+);
+
+/// Each worn position's question in SoD (`hero_screen_proc` 0x4DDC13 to 0x4DDDDD): a combination's
+/// disassembly; a part's assembly when the combination it is a part of has every part among
+/// `artifacts` (the combination's parts less each worn position's artifact, none left: 0x4E64C0);
+/// none for any other artifact or none.
+fn asks(sources: &Sources<'_>, artifacts: &[Option<u32>; POSITIONS]) -> [Option<Ask>; POSITIONS] {
+    let core = sources.rules.core();
+    let combination = |number: u32| -> Option<Ask> {
+        let handle = Handle::from_raw(u16::try_from(number).unwrap_or(u16::MAX));
+        let artifact = core.artifact(handle)?;
+        if !artifact.parts.is_empty() {
+            return Some(Ask::Disassemble);
+        }
+        let (at, whole) = core
+            .artifacts()
+            .iter()
+            .enumerate()
+            .find(|(_, c)| c.parts.iter().any(|p| u32::from(p.raw()) == number))?;
+        let worn = |part: u32| artifacts.contains(&Some(part));
+        whole
+            .parts
+            .iter()
+            .all(|p| worn(u32::from(p.raw())))
+            .then(|| Ask::Assemble(u32::try_from(at).unwrap_or(u32::MAX)))
+    };
+    artifacts.map(|a| a.and_then(combination))
+}
+
+/// A listed hero's quick view of `map_hero` and `info` in `view` (E24 M6 T3b2b2): the status
+/// window's facts as `engine::panels` gives them (its skills, morale and luck its facts', else its
+/// base skills and none), its army by the creatures' original numbers, its look's name and large
+/// portrait, its spell points and its owner's colour; none for a portrait past `large`.
+fn quick_of(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (map_hero, info): (&MapHero, &HeroInfo),
+    large: &[String],
+) -> Option<Quick> {
+    let hero_type = info.hero_type;
+    let look = view.hero_looks.of(info.id, hero_type);
+    let shown = info.facts.as_ref().map_or_else(
+        || HeroShown {
+            skills: info.details.as_ref().map_or([0; 4], |d| {
+                d.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX))
+            }),
+            morale: 0,
+            luck: 0,
+        },
+        HeroShown::of,
+    );
+    let mut army = [None; SLOTS];
+    for s in map_hero.own.iter().flat_map(|o| &o.army) {
+        let number = sources
+            .manifest
+            .keys
+            .creatures
+            .get(usize::from(s.creature))
+            .and_then(|key| sources.tables.creatures.get(key))
+            .map(|c| c.original);
+        if let (Some(place), Some(creature)) = (army.get_mut(usize::from(s.slot)), number) {
+            *place = Some(Stack {
+                creature,
+                count: i32::try_from(s.count).unwrap_or(i32::MAX),
+            });
+        }
+    }
+    let portrait = large
+        .get(look.portrait.map_or(usize::from(hero_type), usize::from))?
+        .clone();
+    Some(Quick {
+        status: HeroStatus {
+            hero: u8::try_from(hero_type).unwrap_or(u8::MAX),
+            own_name: look.name.is_some(),
+            skills: shown.skills,
+            morale: shown.morale,
+            luck: shown.luck,
+            army,
+            mana: None,
+        },
+        portrait,
+        name: look.name.unwrap_or_else(|| {
+            sources
+                .catalogue
+                .known(&format!("hero.{hero_type}"), &Args::new())
+                .unwrap_or_default()
+        }),
+        mana: info.details.as_ref().map_or(0, |d| i32::from(d.mana)),
+        owner: view
+            .players
+            .get(usize::from(map_hero.owner))
+            .map_or(0, |p| p.colour),
+    })
+}
 
 /// Each primary skill as shown (0x4E16D0): 99 above 99, else itself above 0, else 0 for Attack
 /// and Defense and 1 for Power and Knowledge.
@@ -550,10 +719,12 @@ pub fn of(
         .take(LISTED)
         .map(|(h, i)| portraits.small.get(face(h.id, i.hero_type)).cloned())
         .collect::<Option<Vec<String>>>()?;
+
     let class = core.hero_type(Handle::from_raw(hero_type))?.class.index();
-    let name = look
-        .name
-        .unwrap_or_else(|| named(format!("hero.{hero_type}")));
+    let type_name = named(format!("hero.{hero_type}"));
+    let name = look.name.unwrap_or_else(|| type_name.clone());
+    // The type's biography when the name is the type's, a byte compare (0x4DD6D8).
+    let biography = (name == type_name).then_some(hero_type);
     let class = named(format!("hero-class.{class}"));
     let level = texts.text(
         LEVEL,
@@ -586,7 +757,7 @@ pub fn of(
         names[usize::from(s.slot)] =
             Some(texts.text(&format!("creature.{number}"), &Args::new().count(1)));
     }
-    let (worn, artifacts) = worn(sources, details, (&layout.positions, layout.lock))?;
+    let (worn, artifacts, scrolls) = worn(sources, details, (&layout.positions, layout.lock))?;
     let tactics_skill = core.skill_by_key("base:tactics");
     let knows_tactics = details
         .skills
@@ -632,18 +803,33 @@ pub fn of(
         army,
         names,
         worn,
+        asks: asks(sources, &artifacts),
         artifacts,
+        scrolls,
         backpack: details
             .backpack
             .iter()
             .take(PLACES)
             .map(|a| u32::from(a.artifact))
             .collect(),
+        backpack_scrolls: details
+            .backpack
+            .iter()
+            .take(PLACES)
+            .map(|a| a.spell)
+            .collect(),
         more: details.backpack.len() > PLACES,
         tight: own.formation == Formation::Tight,
         knows_tactics,
         tactics: own.tactics,
         dismiss: !(critical || visiting || alone),
+        biography,
+        // Last: the shown hero's own portrait is refused first.
+        quick: heroes
+            .iter()
+            .take(LISTED)
+            .map(|&listed| quick_of(sources, view, listed, portraits.large))
+            .collect::<Option<Vec<Quick>>>()?,
     })
 }
 
@@ -1098,6 +1284,10 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
 /// (11 good, 12 neutral, 13 bad: `ilck82.def`) and morale's (14 to 16: `imrl82.def`).
 const PICTURE_PRIMARY: u32 = 31;
 const PICTURE_SECONDARY: u32 = 20;
+/// An artifact's picture (`message_box_picture`'s type 8, the subtype the artifact).
+const PICTURE_ARTIFACT: u32 = 8;
+/// A spell's picture (type 9, the subtype the spell).
+const PICTURE_SPELL: u32 = 9;
 const PICTURE_LUCK: u32 = 11;
 const PICTURE_MORALE: u32 = 14;
 /// A primary skill's picture's subtype's high word: its caption the value and the skill's name
@@ -1117,7 +1307,8 @@ const fn by_sign(first: u32, value: i8) -> u32 {
 /// A box a press on the screen shows (E24 M6 T3b2b1, design §6.8): its text, its picture's type
 /// and subtype (`message_box_picture` 0x4F4EB0's, [`crate::finds::picture`]) and its top ([`BOX_TOP`];
 /// none: centred on the screen), centred across. The left button's is an OK box (style 1), the
-/// right button's the same held (style 4).
+/// right button's the same held (style 4); since T3b2b2 a question a yes/no box (style 2) by either
+/// (design §6.9: a combination's).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Told {
     /// The text.
@@ -1126,6 +1317,33 @@ pub struct Told {
     pub picture: Option<(u32, i32)>,
     /// The box's top; none: centred on the screen.
     pub top: Option<i32>,
+    /// A question: a yes/no box whatever the button.
+    pub asks: bool,
+}
+
+impl Told {
+    /// A box of `text` alone, centred on the screen.
+    #[must_use]
+    pub const fn plain(text: String) -> Self {
+        Self {
+            text,
+            picture: None,
+            top: None,
+            asks: false,
+        }
+    }
+}
+
+/// What a press on the screen shows over it ([`pressed`], design §6.8, §6.9).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pressed {
+    /// A box.
+    Told(Told),
+    /// The army's stack at this slot in its creature dialog, held at the hero screen's place
+    /// (`crate::creature::HERO_SCREEN`; `creature_dialog` 0x4C6C50 from 0x4DDA3F), no buttons.
+    Creature(u8),
+    /// The listed hero at this place in its quick view, held at [`QUICK_AT`] ([`quick_view`]).
+    Quick(usize),
 }
 
 /// The box a press on item `id` of `screen` shows (`hero_screen_proc` 0x4DD2D0's presses, the
@@ -1138,21 +1356,23 @@ pub struct Told {
 /// by the sign of the value shown, the hero's list: `h3_ui::stats::describe::hero_morale`,
 /// `hero_luck`) with the sign's picture, at [`BOX_TOP`]; a secondary skill's picture, lower or
 /// upper line its description at its level (SSTRAITS' columns 1 to 3) with its picture captioned
-/// by its level's and its name, a place past the hero's skills none. *Not built here* (T3b2b2,
-/// T3c): the portrait's biography, an artifact's description, the buttons' right-press texts, the
-/// army's creature dialog, the kingdom list's hero popup; with an artifact held (T3c's) the
-/// original shows none.
+/// by its level's and its name, a place past the hero's skills none; since T3b2b2 (design §6.9)
+/// the portrait's biography: the type's (HeroBios) when the hero's name is its type's, else the
+/// hero's name (0x4DD660). The presses of one button alone are [`pressed`]'s; with an artifact
+/// held (T3c's) the original shows none.
 #[must_use]
 pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
     let at = |first: u16| usize::from(id - first);
-    let plain = |text: String| {
-        Some(Told {
-            text,
-            picture: None,
-            top: None,
-        })
-    };
+    let plain = |text: String| Some(Told::plain(text));
     match id {
+        PORTRAIT => plain(screen.biography.map_or_else(
+            || screen.name.clone(),
+            |ty| {
+                texts
+                    .known(&format!("hero-biography.{ty}"), &Args::new())
+                    .unwrap_or_default()
+            },
+        )),
         PRIMARY_ICONS..ARMY => {
             let k = id - PRIMARY_ICONS;
             let [attack, defense, power, knowledge] = screen.primary;
@@ -1169,6 +1389,7 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
                     i32::from(value) | PRIMARY_COUNTED,
                 )),
                 top: Some(BOX_TOP),
+                asks: false,
             })
         }
         SPECIALTY_LABEL | SPECIALTY_ICON | SPECIALTY => plain(
@@ -1201,11 +1422,13 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
             text: describe::hero_morale(texts, &screen.morale_list, i32::from(screen.morale)),
             picture: Some((by_sign(PICTURE_MORALE, screen.morale), 0)),
             top: Some(BOX_TOP),
+            asks: false,
         }),
         LUCK => Some(Told {
             text: describe::hero_luck(texts, &screen.luck_list, i32::from(screen.luck)),
             picture: Some((by_sign(PICTURE_LUCK, screen.luck), 0)),
             top: Some(BOX_TOP),
+            asks: false,
         }),
         SKILLS..LABELS => {
             let skill = screen.skills.get(at(SKILLS) % SKILL_PLACES)?;
@@ -1228,10 +1451,147 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
                     3 * i32::from(skill.skill) + i32::from(skill.mastery) + 2,
                 )),
                 top: None,
+                asks: false,
             })
         }
         _ => None,
     }
+}
+
+/// What a press of the right button (`right`) or the left on item `id` of `screen` shows over it
+/// (`hero_screen_proc` 0x4DD2D0's presses, design §6.8 and §6.9), none for an item without one:
+/// - either button: [`told`]'s boxes;
+/// - a worn position's artifact: the left button's Catapult GENRLTXT 313 in a box with its picture
+///   (the Spell Book's opens the book, T5; any other is picked up, T3c); the right button's
+///   question in SoD ([`Screen::asks`]: the description, `"\n\n"` and the question in a yes/no box
+///   at [`BOX_TOP`], an assembly's with the combination's picture), else [`artifact_box`];
+/// - a backpack place's artifact, the right button: [`artifact_box`] (the left picks it up, T3c);
+/// - an army slot's stack, the right button: its creature dialog held ([`Pressed::Creature`]; the
+///   left selects, T3c);
+/// - a listed hero, the right button: its quick view held ([`Pressed::Quick`]; the left opens its
+///   screen, T3c); a row past the kingdom's heroes none;
+/// - Quest Log, Dismiss, Loose, Tight, Tactics and Split, the right button: the button's text
+///   held, whether the button is enabled or not (`def_button_message` 0x4567AD).
+#[must_use]
+pub fn pressed(screen: &Screen, id: u16, right: bool, texts: &Catalogue) -> Option<Pressed> {
+    let at = |first: u16| usize::from(id - first);
+    let button = |context: &str| {
+        right.then(|| {
+            Pressed::Told(Told::plain(
+                texts.text(BOX_BUTTON, &Args::new().context(context)),
+            ))
+        })
+    };
+    match id {
+        WORN..UNDER => {
+            let p = at(WORN);
+            let artifact = screen.artifacts.get(p).copied().flatten()?;
+            if !right {
+                return (p == CATAPULT_AT).then(|| {
+                    Pressed::Told(Told {
+                        picture: Some((PICTURE_ARTIFACT, CATAPULT)),
+                        ..Told::plain(texts.text(BOX_CATAPULT, &Args::new()))
+                    })
+                });
+            }
+            let spell = screen.scrolls.get(p).copied().flatten();
+            let asked = |question: String, picture| {
+                let text = artifact_text(texts, artifact, spell);
+                Pressed::Told(Told {
+                    text: format!("{text}{PARAGRAPH}{question}"),
+                    picture,
+                    top: Some(BOX_TOP),
+                    asks: true,
+                })
+            };
+            Some(match screen.asks.get(p).copied().flatten() {
+                Some(Ask::Disassemble) => asked(texts.text(BOX_DISASSEMBLE, &Args::new()), None),
+                Some(Ask::Assemble(whole)) => {
+                    let name = texts
+                        .known(&format!("artifact.{whole}"), &Args::new())
+                        .unwrap_or_default();
+                    asked(
+                        texts.text(BOX_ASSEMBLE, &Args::new().text("combination", &name)),
+                        Some((PICTURE_ARTIFACT, i32::try_from(whole).unwrap_or(-1))),
+                    )
+                }
+                None => Pressed::Told(artifact_box(texts, artifact, spell)),
+            })
+        }
+        BACKPACK..PORTRAIT => {
+            let k = at(BACKPACK);
+            let artifact = *screen.backpack.get(k).filter(|_| right)?;
+            let spell = screen.backpack_scrolls.get(k).copied().flatten();
+            Some(Pressed::Told(artifact_box(texts, artifact, spell)))
+        }
+        FRAMES..=LAST_FRAME => {
+            let slot = at(FRAMES);
+            (right && screen.army.get(slot).copied().flatten().is_some())
+                .then(|| Pressed::Creature(u8::try_from(slot).unwrap_or(u8::MAX)))
+        }
+        LIST..LIST_FRAME => {
+            let k = at(LIST);
+            (right && k < screen.quick.len()).then_some(Pressed::Quick(k))
+        }
+        QUESTS => button("quests"),
+        DISMISS => button("dismiss"),
+        LOOSE => button("loose"),
+        TIGHT => button("tight"),
+        TACTICS => button("tactics"),
+        SPLIT => button("split"),
+        _ => told(screen, id, texts).map(Pressed::Told),
+    }
+}
+
+/// An artifact's description (`artifact_description_text` 0x4DB3E0, design §6.9): ARTRAITS'
+/// description of `artifact` as it is (`artifact-text`); a Spell Scroll's with its first `[...]`
+/// made its spell `spell`'s name (`spell`'s family; none: empty), a `[` without its `]` dropping
+/// the rest.
+#[must_use]
+pub fn artifact_text(texts: &Catalogue, artifact: u32, spell: Option<u16>) -> String {
+    let text = texts
+        .known(&format!("artifact-text.{artifact}"), &Args::new())
+        .unwrap_or_default();
+    if artifact != SCROLL {
+        return text;
+    }
+    let Some((before, rest)) = text.split_once('[') else {
+        return text;
+    };
+    let name = spell
+        .and_then(|n| texts.known(&format!("spell.{n}"), &Args::new()))
+        .unwrap_or_default();
+    let after = rest.split_once(']').map_or("", |(_, after)| after);
+    format!("{before}{name}{after}")
+}
+
+/// An artifact's box (`artifact_box` 0x4D9A00, design §6.9; the altar's, the meeting's and the
+/// market's too): its description ([`artifact_text`]) at [`BOX_TOP`], a Spell Scroll's with its
+/// spell's picture, any other artifact none.
+#[must_use]
+pub fn artifact_box(texts: &Catalogue, artifact: u32, spell: Option<u16>) -> Told {
+    let picture = spell
+        .filter(|_| artifact == SCROLL)
+        .map(|n| (PICTURE_SPELL, i32::from(n)));
+    Told {
+        picture,
+        top: Some(BOX_TOP),
+        ..Told::plain(artifact_text(texts, artifact, spell))
+    }
+}
+
+/// What a listed hero's quick view shows (E24 M6 T3b2b2, design §6.9: `hero_displayed_army`
+/// 0x52EAD0 at level 2, the layout's `hero_quick_view`): the status window's hero's parts with its
+/// army packed ([`status::hero_quick_view`]) in its owner's colours.
+#[must_use]
+pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
+    status::hero_quick_view(
+        art,
+        &quick.status,
+        (&quick.portrait, quick.mana, quick.name.clone()),
+        quick.owner,
+        texts,
+    )
 }
 
 /// The screen on the map (E24 M6 T3b2a): its window and what it shows, and the item under the
@@ -1282,13 +1642,13 @@ impl Open {
         true
     }
 
-    /// A button pressed at `point`, the left (an OK box) or the right (the same box held): the
-    /// box it shows over the screen ([`told`] of the item there, [`Self::item_at`]), none for an
-    /// item without one. As every 0x200 message (`hero_screen_proc` 0x4DD3BC), it makes the next
-    /// mouse move write the status line again, over the same item too.
-    pub fn press(&mut self, point: [i32; 2], texts: &Catalogue) -> Option<Told> {
+    /// A button pressed at `point`, the right (`right`) or the left: what it shows over the
+    /// screen ([`pressed`] of the item there, [`Self::item_at`]), none for an item without
+    /// anything. As every 0x200 message (`hero_screen_proc` 0x4DD3BC), it makes the next mouse
+    /// move write the status line again, over the same item too.
+    pub fn press(&mut self, point: [i32; 2], right: bool, texts: &Catalogue) -> Option<Pressed> {
         self.last = None;
-        told(&self.screen, self.item_at(point)?, texts)
+        pressed(&self.screen, self.item_at(point)?, right, texts)
     }
 
     /// The status line's text.

@@ -227,6 +227,78 @@ fn a_hero_s_window() {
 }
 
 #[test]
+fn a_hero_s_quick_view() {
+    // E24 M6 T3b2b2 (design-m6 §6.9: `hero_displayed_army` 0x52EAD0 at level 2): the window's
+    // parts, its army packed from the first place, its background in the owner's colours.
+    let layout = layout();
+    let shown = hero_quick_view(&art(), &fiona(), ("HPL048Hr.PCX", 115, "Fiona".into()), 3, &texts());
+    assert_eq!(shown.players[&id::PICTURE], 3);
+    assert_eq!(shown.pictures[&id::PORTRAIT], "HPL048Hr.PCX");
+    assert_eq!(
+        texts_of(&shown),
+        [
+            (2002, "Fiona"),
+            (2003, "99"),
+            (2004, "0"),
+            (2005, "1"),
+            (2006, "1"),
+            (2010, "115"),
+            (2021, "22"),
+            (2022, "9999"),
+            (2023, "10k"),
+            (2024, "123k"),
+            (2025, "1"),
+        ]
+    );
+    let frames: Vec<(u16, u32)> = shown.frames.iter().map(|(&i, &f)| (i, f)).collect();
+    assert_eq!(
+        frames,
+        [
+            (2008, 0),
+            (2009, 6),
+            (2011, 44),
+            (2012, 48),
+            (2013, 2),
+            (2014, 151),
+            (2015, 3)
+        ]
+    );
+    assert_eq!(hidden(&shown), [2016, 2017, 2026, 2027]);
+    // Drawn from its corner (420, 370): the name at (495, 383), the fourth stack's count at (447,
+    // 536), the pictures at the places one after another (0x682378).
+    let panel = &layout.hero_quick_view;
+    assert_eq!(panel.place, [420, 370]);
+    let draws = panel.draws(&shown, &layout.player_palette);
+    let at = |id_text: &str| {
+        draws.iter().find_map(|d| match d {
+            Draw::Label { x, y, text, .. } if text == id_text => Some((*x, *y)),
+            _ => None,
+        })
+    };
+    assert_eq!(at("Fiona"), Some((495, 383)));
+    assert_eq!(at("123k"), Some((447, 536)));
+    let pictures: Vec<(i32, i32, u32)> = draws
+        .iter()
+        .filter_map(|d| match d {
+            Draw::Button {
+                def, x, y, frame, ..
+            } if def == "cprsmall.def" => Some((*x, *y, *frame)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        pictures,
+        [
+            (465, 454, 44),
+            (501, 454, 48),
+            (537, 454, 2),
+            (447, 502, 151),
+            (483, 502, 3)
+        ]
+    );
+}
+
+#[test]
 fn a_hero_s_own_name_the_map_s() {
     // A record's name not its type's (a shipped map's hero): the map's; one the map lacks, the
     // type's.
