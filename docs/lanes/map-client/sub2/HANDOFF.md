@@ -53,7 +53,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4b's (`map-client/e24-m7-t4b`; T4a's #1506 merged): watch it until it
+- **Open pull requests:** T4b's #1511 (`map-client/e24-m7-t4b`; T4a's #1506 merged): watch it until it
   merges.
 - **The harness:** play's town games (`map/games/town-*.window.txt`, `h3play.py run` with a
   situation's map; since T3b2b `town-heroes` on `castle-pair`): the release build, `xdotool` and
