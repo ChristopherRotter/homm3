@@ -31,11 +31,14 @@
 //! | 102 | Upgrade every stack that upgrades at the player's open Hill Fort (E08 T135a) |
 //! | 103 | Open the town screen of the town whose entrance is the tile in the tile head: its Mana Vortex, its guild's spells (E09 T49a2) |
 //! | 104 | Buy a spell book at the Mage Guild of the town whose entrance is the tile in the tile head (E09 T49b) |
-//! | 105 + 5s + c, s < 8, c < 5 | The hero in slot `s` casts the adventure spell of behaviour `c` (0 Summon Boat, 1 Scuttle Boat, 2 Fly, 3 Water Walk, 4 Dimension Door): Scuttle Boat's boat and the door's arrival the tile in the tile head, the others tile 0 (E08 T144a2) |
-//! | 145 | Open the market window of the town whose entrance is the tile in the tile head: its Marketplace's trades and transfer, its Artifact Merchants' or Freelancer's Guild's with a hero (E09 T58a2) |
-//! | 146 + p, p < 22 | Sell the artifact at place `p` of the hero of the player's open town market window for the cost resource: worn positions 0 to 13, then backpack indices 0 to 7 (E09 T58b) |
-//! | 168 + k, k < 2 | Buy the war machine of the `k`-th building selling one, in the record's order, of the town whose entrance is the tile in the tile head, for its hero (E09 T59a) |
-//! | 170 | Build a boat at the Shipyard of the town whose entrance is the tile in the tile head, on its spot (E09 T59a) |
+//! | 105 + 6s + c, s < 8, c < 6 | The hero in slot `s` casts the adventure spell of behaviour `c` (0 Summon Boat, 1 Scuttle Boat, 2 Fly, 3 Water Walk, 4 Dimension Door, 5 Town Portal): Scuttle Boat's boat, the door's arrival and Town Portal's town's entrance from Advanced the tile in the tile head, the others and Town Portal below Advanced tile 0 (E08 T144a2, E09 T78b) |
+//! | 153 | Open the market window of the town whose entrance is the tile in the tile head: its Marketplace's trades and transfer, its Artifact Merchants' or Freelancer's Guild's with a hero (E09 T58a2) |
+//! | 154 + p, p < 22 | Sell the artifact at place `p` of the hero of the player's open town market window for the cost resource: worn positions 0 to 13, then backpack indices 0 to 7 (E09 T58b) |
+//! | 176 + k, k < 2 | Buy the war machine of the `k`-th building selling one, in the record's order, of the town whose entrance is the tile in the tile head, for its hero (E09 T59a) |
+//! | 178 | Build a boat at the Shipyard of the town whose entrance is the tile in the tile head, on its spot (E09 T59a) |
+//! | 179 + k, k < 2 | Open the Magic University of the town whose entrance is the tile in the tile head for its visitor (`k` 0) or its garrison hero (1) (E09 T59b1) |
+//! | 181 + 7a + s, a < 2, s < 7 | Transform the stack in slot `s` of the town's army `a` (0 the visitor's, 1 the upper bar's) at the Skeleton Transformer of the town whose entrance is the tile in the tile head (E09 T59b2) |
+//! | 195 + 7a + s, a < 2, s < 7 | Upgrade the stack in slot `s` of the town's army `a` into the town's upgrade of its creature, at the town whose entrance is the tile in the tile head (E09 T70) |
 //!
 //! A player's hero slots are its list of heroes' first [`HERO_SLOTS`] (since version 20, E08
 //! T141a: its heroes on the map in the order they joined it, GAM-HER-003; before, in the order of
@@ -64,7 +67,8 @@
 //! [`TOWN_HEROES`] entry those of the listed hero moves of its kind (E09 T28a), after a
 //! [`TAVERN_HIRE`] entry those of the listed hires of its slot (E09 T38a2), after [`TOWN_OPEN`]
 //! those of the listed openings (E09 T49a2), after a cast entry of Scuttle Boat or Dimension Door
-//! the targets of its hero's query (E08 T144a2, [`cast_targets`]). A move's destination is a tile the hero's reachable-tiles query
+//! the targets of its hero's query (E08 T144a2, [`cast_targets`]), after one of Town Portal those
+//! from Advanced and 0 alone below (E09 T78b). A move's destination is a tile the hero's reachable-tiles query
 //! lists, not its own; a tile another player's hero stands on is one (the visit is a battle,
 //! GAM-BAT-004). The action carries no path: the command takes the path the query chose
 //! (`h3_game::legal_moves`). A client may send any other path the hero can pay (`apply` checks
@@ -217,6 +221,15 @@
 //! upgraded into the town's upgrade of its creature (`TownCommand::Upgrade`, TWN-UPG-001), the
 //! visitor's army's slots, then the upper bar's, as the Transformer's; the target is the town's
 //! (the decode reads the stack and the town's upgraded dwellings); one action per listed upgrade.
+//! Version 28 (E09 T78b, the town lane's, `cross-lane` with the user's consent, E09 decision 300;
+//! the town epic's design note §154) gives Town Portal (TWN-TPT-001 to -003) the sixth cast code:
+//! [`CAST_SPELLS`] 5 → 6, so every entry from [`TOWN_MARKET`] on moves by 8. Its tile depends on
+//! the caster's mastery on its ground (TWN-TPT-002): from Advanced the destination's entrance in
+//! the tile head, the mask the hero's query (`h3_game::legal_cast_targets`, the team's free towns'
+//! entrances in town order); below Advanced the nearest town, no target, so tile 0 alone where
+//! `legal_commands` lists the cast. The entry is tiled: its tile 0 decodes to the cast without a
+//! target unless tile 0 is one of the hero's targets, any other tile to the cast at it ([`decode`];
+//! `apply` checks the target against the mastery).
 
 use h3_adventure::{
     ALTAR_SLOTS, AdventureCommand, AdventureSpell, AltarPlaces, MarketParams, Pos, Reach,
@@ -235,7 +248,7 @@ use h3_towns::{BuildingId, MAX_BUILDINGS, TownArmy, TownCommand, TownHeroChange}
 use crate::action as battle;
 
 /// Version of this encoding; bump on any change of the layout above.
-pub const ACTION_ENCODING_VERSION: u32 = 27;
+pub const ACTION_ENCODING_VERSION: u32 = 28;
 
 /// Hero slots per player: the most heroes the original allows a player on the map.
 pub const HERO_SLOTS: usize = 8;
@@ -367,7 +380,7 @@ pub const SPELL_BOOK: usize = TOWN_OPEN + 1;
 
 /// The cast entries of a hero slot (E08 T144a2): one per behaviour of the adventure spells
 /// (`h3_adventure::AdventureSpell::ALL`, the original's spell order: Summon Boat, Scuttle Boat,
-/// Fly, Water Walk, Dimension Door).
+/// Fly, Water Walk, Dimension Door, since encoding v28 Town Portal, E09 T78b).
 pub const CAST_SPELLS: usize = AdventureSpell::ALL.len();
 
 /// The entry of the hero in slot 0's cast of Summon Boat (E08 T144a2; GAM-SPL-001): slot `s`'s
@@ -642,7 +655,8 @@ impl Action {
     }
 
     /// The hero in `slot` casts the adventure spell of behaviour `spell` at `tile` (E08 T144a2): its
-    /// [`CAST_BASE`] entry; `tile` the target of Scuttle Boat or Dimension Door, 0 for the others.
+    /// [`CAST_BASE`] entry; `tile` the target of Scuttle Boat or Dimension Door and Town Portal's
+    /// from Advanced (E09 T78b), 0 for the others and Town Portal below Advanced.
     pub fn cast(slot: usize, spell: AdventureSpell, tile: u32) -> Self {
         Self::map(cast_entry(slot, spell), tile)
     }
@@ -762,8 +776,9 @@ pub fn cast_targets(
     }
 }
 
-/// Each cast of Scuttle Boat or Dimension Door that `seat`'s heroes have a target for now (E08
-/// T144a2): the hero's slot, the behaviour and its targets in row order ([`legal_cast_targets`]),
+/// Each cast of Scuttle Boat, Dimension Door or, from Advanced, Town Portal (E09 T78b) that
+/// `seat`'s heroes have a target for now (E08 T144a2): the hero's slot, the behaviour and its
+/// targets in the query's order ([`legal_cast_targets`]: row order, Town Portal's town order),
 /// by slot, then in the adventure part's order; none for the neutral seat. Built on every step of
 /// a random game, so it asks only the slots that hold a hero (a list's places are dense) and the
 /// behaviours the part binds.
@@ -813,12 +828,14 @@ fn bound_spell(rules: &GameRuleset, spell: AdventureSpell) -> Option<SpellId> {
 /// purchase of its building, [`TOWN_BOAT`] a boat, E09 T59a, a [`TOWN_UNIVERSITY`] entry a
 /// University's opening for its student, E09 T59b1, a [`TOWN_TRANSFORM`] entry a transformation of
 /// its army's slot, E09 T59b2, a [`TOWN_UPGRADE`] entry an upgrade of its army's slot, E09 T70, a
-/// hero's cast entry of Summon Boat, Fly or Water Walk its cast, E08 T144a2; or with an open
+/// hero's cast entry of Summon Boat, Fly or Water Walk its cast, E08 T144a2, and of Town Portal
+/// below Advanced, E09 T78b; or with an open
 /// decision its answers alone: `Decline`, and `Accept` while the offer stands,
 /// E08 T15a; a level-up's `First` and `Second`, E08 T30; a hire dialog's purchases by their
 /// creatures' places, E08 T95b), each hero slot with a tile to move to ([`legal_moves`]: none
-/// with a decision open), and each hero's cast entry of Scuttle Boat or Dimension Door with a
-/// target ([`targeted_casts`], E08 T144a2: none with a decision open); none in the battle phase, where the listed commands are the battle's
+/// with a decision open), and each hero's cast entry of Scuttle Boat, Dimension Door or, from
+/// Advanced, Town Portal with a target ([`targeted_casts`], E08 T144a2, E09 T78b: none with a
+/// decision open); none in the battle phase, where the listed commands are the battle's
 /// and no hero moves, so none for the neutral seat.
 pub fn legal_mask(
     state: &GameState,
@@ -859,7 +876,9 @@ pub fn legal_mask(
 /// [`TOWN_UPGRADE`] entry's army and slot after it (E09 T70), the targets of its hero's query after a cast entry of
 /// Scuttle Boat
 /// or Dimension Door ([`cast_targets`], E08 T144a2; 0 alone after a legal cast entry of another
-/// spell); none after an illegal entry or in the battle phase (none for the neutral seat).
+/// spell), after one of Town Portal its targets from Advanced and 0 alone below where its cast
+/// without a target is listed (E09 T78b); none after an illegal entry or in the battle phase (none
+/// for the neutral seat).
 pub fn tile_mask(
     state: &GameState,
     rules: &GameRuleset,
@@ -967,6 +986,16 @@ pub fn tile_mask(
         let targets = cast_targets(state, rules, seat, cast).into_iter();
         for index in targets.filter_map(|pos| tile_index(state, pos)) {
             mask[index as usize] = true;
+        }
+        // E09 T78b: Town Portal below Advanced (a tiled entry whose cast may go without a
+        // target, TWN-TPT-002): 0 alone where its cast without a target is listed.
+        if cast.1.untargeted() {
+            mask[0] |= legal_commands(state, rules, seat.actor())
+                .iter()
+                .any(|command| {
+                    matches!(command, GameCommand::Cast { target: None, .. })
+                        && command_entry(state, rules, seat, command, &[]) == Some(entry)
+                });
         }
     } else if let Some(reach) = entry
         .checked_sub(MOVE_BASE)
@@ -1291,6 +1320,21 @@ fn cast_of(entry: usize) -> Option<(usize, AdventureSpell)> {
         .checked_sub(CAST_BASE)
         .filter(|&at| at < HERO_SLOTS * CAST_SPELLS)?;
     Some((at / CAST_SPELLS, AdventureSpell::ALL[at % CAST_SPELLS]))
+}
+
+/// Whether tile 0 is one of the targets of the hero in `slot` casting `spell` now (E09 T78b,
+/// [`cast_targets`]): Town Portal's tile 0 names its cast without a target otherwise.
+fn targets_tile_0(
+    state: &GameState,
+    rules: &GameRuleset,
+    seat: Seat,
+    slot: usize,
+    spell: AdventureSpell,
+) -> bool {
+    let first = tile_pos(state, 0);
+    cast_targets(state, rules, seat, (slot, spell))
+        .into_iter()
+        .any(|pos| Some(pos) == first)
 }
 
 /// The [`MARKET_TRADE`] entry of the pair (`give`, `take`) (E08 T135a): `MARKET_TRADE + give ×
@@ -1699,8 +1743,7 @@ fn cast_command_entry(
     hero: HeroId,
     spell: SpellId,
 ) -> Option<usize> {
-    let effect = rules.adventure().adventure_spell(spell);
-    effect
+    (rules.adventure().adventure_spell(spell))
         .zip(hero_slot(state, player, hero))
         .map(|(effect, slot)| cast_entry(slot, effect))
 }
@@ -1748,7 +1791,9 @@ fn build_boat(
 /// a cast of its entry's hero and
 /// behaviour's bound spell (building 0): Scuttle Boat and Dimension Door at the tile, whichever
 /// it is (their target is `apply`'s to check, as the cast's other conditions), the others with
-/// tile 0 alone (a building other than 0 with another entry names none); none for the neutral
+/// tile 0 alone (a building other than 0 with another entry names none), since E09 T78b Town
+/// Portal at the tile but at tile 0 without a target unless tile 0 is one of its hero's targets
+/// ([`cast_targets`]: below Advanced it has none); none for the neutral
 /// seat. In the battle phase: the battle command the battle's encoding decodes the
 /// action to ([`battle::decode`]), for the seat's battle ([`battle_of`]). Whether the command may
 /// be issued now (whose turn it is, an open decision, the price, the side to act) is `apply`'s.
@@ -1838,6 +1883,11 @@ pub fn decode(
     if let Some((slot, effect)) = cast_of(action.entry) {
         let hero = hero_in_slot(state, player, slot)?;
         let target = match (effect.targets(), action.tile) {
+            (true, 0)
+                if effect.untargeted() && !targets_tile_0(state, rules, seat, slot, effect) =>
+            {
+                None
+            }
             (true, tile) => Some(tile_pos(state, tile)?),
             (false, 0) => None,
             (false, _) => return None,
@@ -1897,7 +1947,8 @@ pub fn decode(
 /// slot and its
 /// spell's behaviour, with
 /// its target for Scuttle Boat and Dimension Door and tile 0 for the others (E08 T144a2: none for
-/// a target with another spell, or none with these two; none of these for the neutral seat), a
+/// a target with another spell, or none with these two; none of these for the neutral seat; since
+/// E09 T78b Town Portal's with its target or, without one, tile 0), a
 /// battle command by the
 /// battle's encoding for the seat's battle ([`battle::encode`]). [`decode`] gives the command back
 /// when a move's path is the one the hero's query chose (a move along another path decodes to the
@@ -1973,9 +2024,9 @@ pub fn encode(
         } => {
             let effect = rules.adventure().adventure_spell(*spell)?;
             let slot = hero_slot(state, player, *hero)?;
-            let tile = match (effect.targets(), target) {
-                (true, Some(pos)) => tile_index(state, *pos)?,
-                (false, None) => 0,
+            let tile = match target {
+                Some(pos) if effect.targets() => tile_index(state, *pos)?,
+                None if effect.untargeted() => 0,
                 _ => return None,
             };
             return Some(Action::cast(slot, effect, tile));

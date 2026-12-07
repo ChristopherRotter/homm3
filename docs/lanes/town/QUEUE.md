@@ -10,20 +10,11 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T78** (queued; `cross-lane`): Town Portal (§144; TWN-TPT-001 to -003; `ADV-STUB-20` lifted):
-the refusals, the destination by mastery, the cost, the arrival with the learning and goal 10's
-moment; `legal_cast_targets`; the env's sixth cast code (§154). Since T77b (§142's As built) the
-part binds it (`AdventureSpell::TownPortal`, code 5, `[params.spells]`' `portal_points`) but it is
-not built: add it to `AdventureSpell::ALL` (the env's stride 5 → 6 follows, `h3-sim`'s
-`CAST_SPELLS`), drop `built` and `bound_spell` (or keep them for the next one), give it its
-targets by mastery (`targets` is per spell today), and replace `ADV-STUB-20`'s markers
-(`AdventureRuleset::adventure_spell`, the sources' filter, `state/spells.rs`' `NoPoints` stand-in
-and empty apply, `ALL`'s doc, `GameState::check_cast`) with its refusals (new `CastError`
-variants: the wire's `SpellReject`, the protocol bumped).
-
 **E09 T79** (queued; `cross-lane`): the Castle Gate (§145; TWN-CGT-001; `TWN-QUIRK-29`):
 `TownCommand::CastleGate`, its refusals, the arrival with the learning and the visit, the listing,
-the env's 8 entries, the wire, the word `castle gate`.
+the env's 8 entries (appended after `TOWN_UPGRADE`'s, so that no entry moves; the action encoding
+the next at merge, v29 after T78b's v28), the wire, the word `castle gate`. T78b's hand-over:
+`E09-log.md` "T78b", §154's As built (Town Portal's tiled entry, its tile 0 by the hero's targets).
 
 **E09 T80** (queued; `cross-lane`): the Obelisks and the Grail's place (§146, §148, §152;
 TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and the presence (the
