@@ -10,9 +10,7 @@ use super::import::SOD;
 use super::play::{lay_out, plan};
 use super::sample;
 use super::strategy::raw_map;
-use crate::model::{
-    Body, HeroBody, Object, Pos, RawMap, Template, Text, Tile, Version,
-};
+use crate::model::{Body, HeroBody, Object, Pos, RawMap, Template, Text, Tile, Version};
 use crate::pictures::{ObjectPicture, PicturesError, TemplatePicture};
 use crate::{Limits, Pictures, import_map, pictures, read};
 
