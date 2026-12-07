@@ -524,3 +524,126 @@ inputs = [
     { at = 690, keyup = "Return" },
     { at = 800, pointer = [233, 470] },
 ]
+
+# The hall (E24 M7 T4b2; design §7.25, §7.26): opened from its building on the town screen at
+# once (no fade), its hover, Exit by a click and by Escape, a building's dialog with Cancel and
+# Enter; then builds, the hall closed and the new building shown on the town screen (the
+# dissolve, the outline's flash, `every` over them). Ours draws none of them yet (`drawn`).
+
+[[sequence]]
+id = "hall-exit"
+situation = "castle-hall"
+town = [20, 20]
+ms = 1600
+drawn = false
+why = "The hall opened by a click on the City Hall (12), the Tavern's slot hovered, closed by Exit's click; opened again, closed by Escape: the town screen refreshed each time."
+inputs = [
+    { at = 400, click = [108, 255] },
+    { at = 600, pointer = [497, 72] },
+    { at = 800, click = [772, 576] },
+    { at = 1100, click = [108, 255] },
+    { at = 1300, keydown = "Escape" },
+    { at = 1350, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "hall-cancel"
+situation = "castle-hall"
+town = [20, 20]
+ms = 1500
+drawn = false
+why = "The Tavern's dialog from its slot, Build's and Cancel's hovers, Cancel (the hall again), Enter (Exit's key: the town screen)."
+inputs = [
+    { at = 400, click = [108, 255] },
+    { at = 600, click = [497, 72] },
+    { at = 800, pointer = [279, 501] },
+    { at = 900, pointer = [524, 501] },
+    { at = 1000, click = [524, 501] },
+    { at = 1200, keydown = "Return" },
+    { at = 1250, keyup = "Return" },
+]
+
+[[sequence]]
+id = "hall-build"
+situation = "castle-hall"
+town = [20, 20]
+ms = 2500
+drawn = false
+every = [[900, 2400]]
+why = "The Tavern built: Build pressed, the hall closed, the Tavern dissolved in (8 x 66 ms), its outline flashed (7 x 100 ms, Town Outlines on), the screen refreshed."
+inputs = [
+    { at = 400, click = [108, 255] },
+    { at = 700, click = [497, 72] },
+    { at = 900, click = [279, 501] },
+]
+
+[[sequence]]
+id = "hall-build-plain"
+situation = "castle-hall"
+town = [20, 20]
+ms = 2500
+outlines = 0
+drawn = false
+every = [[900, 2400]]
+why = "hall-build with Town Outlines off: the dissolve, the flash's steps without an outline."
+inputs = [
+    { at = 400, click = [108, 255] },
+    { at = 700, click = [497, 72] },
+    { at = 900, click = [279, 501] },
+]
+
+[[sequence]]
+id = "hall-build-rampart"
+situation = "rampart-few"
+town = [20, 20]
+ms = 2500
+drawn = false
+every = [[900, 2400]]
+why = "The Rampart's Town Hall (11) built: its companion (27) with it, the dissolve over both pieces' union in steps of 33 ms."
+inputs = [
+    { at = 400, click = [672, 278] },
+    { at = 700, click = [109, 72] },
+    { at = 900, click = [279, 501] },
+]
+
+[[sequence]]
+id = "hall-build-conflux"
+situation = "conflux-few"
+town = [20, 20]
+ms = 2500
+drawn = false
+every = [[900, 2400]]
+why = "The Conflux's Town Hall (11) built: its companion built too but not in the dissolve's union (the hall's piece alone)."
+inputs = [
+    { at = 400, click = [117, 261] },
+    { at = 700, click = [109, 72] },
+    { at = 900, click = [279, 501] },
+]
+
+[[sequence]]
+id = "hall-build-vortex"
+situation = "dungeon-guild"
+town = [20, 20]
+ms = 2500
+drawn = false
+every = [[900, 2400]]
+why = "The Dungeon's Mage Guild 5 built with the Mana Vortex standing: the Vortex's piece's counter + 10 before the dissolve."
+inputs = [
+    { at = 400, click = [89, 266] },
+    { at = 700, click = [303, 176] },
+    { at = 900, click = [279, 501] },
+]
+
+[[sequence]]
+id = "hall-build-horde"
+situation = "castle-horde"
+town = [20, 20]
+ms = 2500
+drawn = false
+every = [[900, 2400]]
+why = "The upgraded Griffin Tower (39) built with the Griffin Bastion (18) standing: both turn into the upgraded Bastion (19), the piece shown."
+inputs = [
+    { at = 400, click = [108, 282] },
+    { at = 700, click = [497, 384] },
+    { at = 900, click = [279, 501] },
+]

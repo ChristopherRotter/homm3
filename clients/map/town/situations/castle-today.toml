@@ -1,0 +1,16 @@
+# E24 M7 T4b1 (design §7.26): `castle-hall` with a building built in it today (the town's
+# +0x2, `built`): its hall offers nothing now. A hero of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [5, 5] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "village", built = true, bits = [
+    0, 1, 7, 8, 11], name = "Ashford" },
+    { at = [30, 14], faction = 0, owner = 0, buildings = "capitol", name = "Brightwater" }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [5, 2, 5, 2, 2, 2, 3000]
+select = { hero = [5, 8] }
