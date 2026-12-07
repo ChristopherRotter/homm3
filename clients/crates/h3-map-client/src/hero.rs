@@ -9,7 +9,11 @@
 //! <points>/<most>`, `worn <p>:<frame> ...`, `backpack <frames> ...`, `dismiss <on|off>`). Since
 //! T3b2a the mouse moved over it first (`--input hover:<x>,<y>`, a point on the screen, in order:
 //! `h3_map_view::hero::Open::moved`), the status line's text printed after the facts (`status
-//! <text>`).
+//! <text>`). Since T3b2b1 (§6.8) a button pressed there last, the mouse moved there first: the
+//! left (`click:<x>,<y>`: its OK box) or the right held (`rpress:<x>,<y>`: the same box without
+//! buttons), the box a press shows (`h3_map_view::hero::Open::press`) laid out over the screen
+//! (`h3_ui::message::told`, its picture `h3_map_view::finds::picture`, placed as
+//! `message_box_layout` places it) and its box printed after the screen's.
 //! *Provisional* (the agent's): the hero is on the map, not a town's visitor (the situations put
 //! none in a town).
 
@@ -20,9 +24,11 @@ use std::process::ExitCode;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::Sources;
+use h3_map_view::finds;
 use h3_map_view::hero::{self, Portraits};
 use h3_map_view::scene::{Draw, Scene};
 use h3_render::Bugs;
+use h3_ui::message::{self, MessageBox, Picture, Style};
 
 use crate::creature::begin;
 use crate::files;
@@ -42,18 +48,38 @@ pub struct Options {
     pub packs: PathBuf,
     /// The picture written.
     pub out: PathBuf,
-    /// The mouse's moves in order, each a point on the screen (`--input hover:<x>,<y>`).
-    pub inputs: Vec<[i32; 2]>,
+    /// The inputs in order (`--input`).
+    pub inputs: Vec<Input>,
 }
 
-/// An input's point (`hover:<x>,<y>`).
-fn hover(input: &str) -> Option<[i32; 2]> {
-    let (x, y) = input.strip_prefix("hover:")?.split_once(',')?;
-    Some([x.parse().ok()?, y.parse().ok()?])
+/// One input, a point on the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Input {
+    /// The mouse moved there (`hover:<x>,<y>`).
+    Hover([i32; 2]),
+    /// The left button pressed and released there, the mouse moved there first
+    /// (`click:<x>,<y>`): the box it shows, an OK box.
+    Click([i32; 2]),
+    /// The right button pressed there and held, the mouse moved there first (`rpress:<x>,<y>`):
+    /// the box it shows, without buttons.
+    RightPress([i32; 2]),
+}
+
+/// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `rpress:<x>,<y>`).
+fn input(text: &str) -> Option<Input> {
+    let (verb, spot) = text.split_once(':')?;
+    let (x, y) = spot.split_once(',')?;
+    let at = [x.parse().ok()?, y.parse().ok()?];
+    match verb {
+        "hover" => Some(Input::Hover(at)),
+        "click" => Some(Input::Click(at)),
+        "rpress" => Some(Input::RightPress(at)),
+        _ => None,
+    }
 }
 
 impl Options {
-    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input hover:<x>,<y>]...
+    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <verb>:<x>,<y>]...
     /// [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
@@ -78,7 +104,7 @@ impl Options {
                         .map_err(|_| format!("hero: `--hero {value}` is no number"))?;
                 }
                 "--input" => inputs.push(
-                    hover(value).ok_or_else(|| format!("hero: `--input {value}` is no input"))?,
+                    input(value).ok_or_else(|| format!("hero: `--input {value}` is no input"))?,
                 ),
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
@@ -179,36 +205,119 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let mut lines = vec![format!("box {x} {y} {w} {h}")];
     lines.extend(facts(&screen));
     let mut open = hero::Open::new(window, screen);
-    for &point in &options.inputs {
-        open.moved(point, &catalogue);
+    let mut pressed = None;
+    for (k, &input) in options.inputs.iter().enumerate() {
+        let (at, style) = match input {
+            Input::Hover(at) => {
+                open.moved(at, &catalogue);
+                continue;
+            }
+            Input::Click(at) => (at, Style::Ok),
+            Input::RightPress(at) => (at, Style::Popup),
+        };
+        if k + 1 != options.inputs.len() {
+            return Err(format!("an input after the press at {at:?}"));
+        }
+        // The mouse comes over the item first: its hint in the status line.
+        open.moved(at, &catalogue);
+        pressed = open.press(at, &catalogue).map(|told| (told, style));
     }
     lines.push(format!("status {}", open.status()));
-    let window = open.window;
     let bugs = Bugs::Original;
+    let mut batch = Batch::default();
+    let load = |batch: &mut Batch, name: &str| -> Result<(), String> {
+        let name = name.to_ascii_uppercase();
+        if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
+            return Ok(());
+        }
+        let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
+        batch.add(&name, &data).map_err(|e| e.to_string())
+    };
+    let mut boxes = vec![open.window];
+    if let Some((told, style)) = pressed {
+        let shown = told
+            .picture
+            .map(|(kind, subtype)| {
+                finds::picture(&map_tables.map.finds, &catalogue, kind, subtype)
+                    .ok_or_else(|| format!("a picture of type {kind}: not built"))
+            })
+            .transpose()?;
+        for name in [&layout.message.font, &layout.message.caption_font] {
+            load(&mut batch, name)?;
+        }
+        if let Some(p) = &shown {
+            load(&mut batch, &p.def)?;
+        }
+        let told_box = laid_out(&batch, &layout.message, (&told, style), shown, bugs)?;
+        let [x, y] = told_box.dialog.place;
+        let [w, h] = told_box.dialog.shadow.unwrap_or_default();
+        lines.push(format!("box {x} {y} {w} {h}"));
+        boxes.push(told_box);
+    }
+    let mut draws = Vec::new();
+    for window in &boxes {
+        draws.extend(
+            window
+                .dialog
+                .draws(&window.shown, &layout.player_palette)
+                .into_iter()
+                .map(Draw::Dialog),
+        );
+    }
     let scene = Scene {
-        draws: window
-            .dialog
-            .draws(&window.shown, &layout.player_palette)
-            .into_iter()
-            .map(Draw::Dialog)
-            .collect(),
+        draws,
         view: None,
         cycles: Vec::new(),
         flags: String::new(),
         bugs,
     };
-    let mut batch = Batch::default();
     for name in batch::names(&scene) {
-        let name = name.to_ascii_uppercase();
-        if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-            continue;
-        }
-        let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-        batch.add(&name, &data).map_err(|e| e.to_string())?;
+        load(&mut batch, &name)?;
     }
     let shown = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
     write_png(&options.out, &h3_render::png::encode(&shown))?;
     Ok(lines)
+}
+
+/// The box `told` of `style` laid out with the fonts and the picture `shown` decoded in `batch`,
+/// in Red's colours, placed as `message_box_layout` 0x4F5D80 places it: centred across, at its
+/// top or centred down.
+fn laid_out(
+    batch: &Batch,
+    layout: &message::MessageLayout,
+    (told, style): (&hero::Told, Style),
+    shown: Option<finds::Shown>,
+    bugs: Bugs,
+) -> Result<MessageBox, String> {
+    let font = |n: &str| {
+        batch
+            .font(&n.to_ascii_uppercase())
+            .ok_or_else(|| format!("{n}: not decoded"))
+    };
+    let pictures = shown
+        .map(|p| {
+            let sprite = batch
+                .sprite(&p.def.to_ascii_uppercase())
+                .ok_or_else(|| format!("{}: not decoded", p.def))?;
+            let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+            Ok::<_, String>(Picture {
+                size: [side(sprite.def.width), side(sprite.def.height)],
+                def: p.def,
+                frame: p.frame,
+                caption: p.caption,
+            })
+        })
+        .transpose()?;
+    let mut told_box = message::told(
+        layout,
+        (font(&layout.font)?, font(&layout.caption_font)?),
+        &told.text,
+        style,
+        pictures.as_slice(),
+        (0, bugs),
+    );
+    told_box.place_at([-1, told.top.unwrap_or(-1)]);
+    Ok(told_box)
 }
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
@@ -230,7 +339,7 @@ mod tests {
     fn the_options_parse() {
         let o = Options::parse(&args(
             "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
-             --input hover:-3,4",
+             --input hover:-3,4 --input click:5,6 --input rpress:7,8",
         ))
         .unwrap();
         assert_eq!(
@@ -242,10 +351,15 @@ mod tests {
                 PathBuf::from("m"),
                 PathBuf::from("p"),
                 PathBuf::from("o.png"),
-                vec![[100, 20], [-3, 4]]
+                vec![
+                    Input::Hover([100, 20]),
+                    Input::Hover([-3, 4]),
+                    Input::Click([5, 6]),
+                    Input::RightPress([7, 8])
+                ]
             )
         );
-        for wrong in ["click:1,2", "hover:1", "hover:x,2", "hover:1,y"] {
+        for wrong in ["press:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
             assert!(Options::parse(&args(&format!("s.toml --out o.png --input {wrong}"))).is_err());
         }
         assert!(Options::parse(&args("s.toml")).is_err());

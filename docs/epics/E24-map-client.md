@@ -214,7 +214,9 @@ today (`MCL-STUB-7`, narrowed per window).
   table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn (cut at its
   start with the user: T3b1 the still, **done** 2026-12-06 (nine recordings exact; MCL-Q204, the
   engine's heroes lack the Catapult), T3b2 the mouse (cut at its start with the user: T3b2a the
-  status line, **done** 2026-12-06 (thirty-one recordings exact), T3b2b the boxes), T3b3 every
+  status line, **done** 2026-12-06 (thirty-one recordings exact), T3b2b the boxes (cut at its
+  start with the user: T3b2b1 the hero's own, **done** 2026-12-07 (twenty recordings exact),
+  T3b2b2 the things')), T3b3 every
   hero's Catapult in the engine (MCL-Q204 (a), the user's)), T3c its actions); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's

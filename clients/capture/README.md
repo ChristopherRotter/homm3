@@ -2310,7 +2310,14 @@ stepped 20 × 10 ms after each; then the pointer is parked off the screen again 
 given the park's move too: the status line emptied) or, with `pointer = "keep"`, kept at the last
 point, the cursor's 48-pixel square masked from the comparison and the digest. Ours takes the same
 points (`--input hover:<x>,<y>` on the screen) and prints the status line's text (`status <text>`
-in `facts.txt`).
+in `facts.txt`). Since T3b2b1 (design §6.8) a press may come last: `click:<x>,<y>` (the mouse
+moved there, the frozen clock stepped, the left button clicked: its OK box; the pointer parked
+after it, the box's cursor then off the boxes) or `rpress:<x>,<y>` (the right button pressed there
+and held to the capture, released after the dump: its box without buttons, no cursor drawn); the
+box it shows is waited for up to 3 s (none: the press shows nothing) and its box (the topmost
+dialog's) compared beside the screen's, the pixels inside both counted. Ours takes the press
+(`--input click:` or `rpress:`, no park after it: the box takes the move, the status line keeps
+the press's hint) and prints the box's `box` line after the screen's; the digest covers both.
 
 ## The shell's screens
 

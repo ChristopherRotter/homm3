@@ -776,8 +776,10 @@ class HeroScreens(unittest.TestCase):
         base = 'id = "a"\nsituation = "s"\n'
         self.assertEqual(self.entries(f'[[screen]]\n{base}open = "list"\n')[0]["open"], "list")
         for rest, why in [("other = 1\n", "unknown"), ('open = "town"\n', "`open`"),
-                          ('inputs = ["click:1,2"]\n', "no input"),
+                          ('inputs = ["press:1,2"]\n', "no input"),
                           ('inputs = ["hover:1"]\n', "no input"),
+                          ('inputs = ["click:1,2", "hover:3,4"]\n', "comes last"),
+                          ('inputs = ["rpress:1,2", "click:3,4"]\n', "comes last"),
                           ('pointer = "away"\n', "`pointer`")]:
             with self.assertRaises(ValueError) as refused:
                 self.entries(f"[[screen]]\n{base}{rest}")
@@ -790,6 +792,20 @@ class HeroScreens(unittest.TestCase):
         self.assertEqual(h3map.hero_pointer(kept), (74, 27))
         self.assertIsNone(h3map.hero_pointer({**kept, "pointer": "park"}))
         self.assertIsNone(h3map.hero_pointer({"pointer": "keep"}))
+
+    def test_a_press_comes_last_and_a_right_press_holds_the_pointer(self):
+        # E24 M6 T3b2b1: a click parks the pointer after it (its box's cursor off the boxes); a
+        # right press holds it, its box hiding the mouse: no park, no square masked.
+        clicked = {"inputs": ["hover:1,2", "click:10,20"]}
+        self.assertEqual(self.entries('[[screen]]\nid = "a"\nsituation = "s"\n'
+                                      'inputs = ["hover:1,2", "rpress:10,20"]\n')[0]["id"], "a")
+        self.assertTrue(h3map.hero_parks(clicked))
+        self.assertFalse(h3map.hero_held(clicked))
+        held = {"inputs": ["rpress:10,20"], "pointer": "keep"}
+        self.assertTrue(h3map.hero_held(held))
+        self.assertFalse(h3map.hero_parks({**held, "pointer": "park"}))
+        self.assertIsNone(h3map.hero_pointer(held))
+        self.assertFalse(h3map.hero_parks({}))
 
     def test_the_digests_written_read_back(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):

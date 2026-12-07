@@ -71,6 +71,9 @@ h3-content-battle = { path = "../crates/h3-content-battle" }
 # pure crate.
 h3-battle-ai = { path = "../crates/h3-battle-ai" }
 h3-content = { path = "../crates/h3-content" }
+# The heroes' rules (E24 M6 T3b2b1): the experience a level needs (`h3_heroes::experience_for`,
+# HER-EXP-002), which the hero screen's experience box tells. Pure, `no_std`.
+h3-heroes = { path = "../crates/h3-heroes" }
 h3-contracts = { path = "../crates/h3-contracts" }
 h3-map = { path = "../crates/h3-map" }
 # The town records (E17 M6 T3c3): a siege's buildings and a hero's Grail building by the engine's
