@@ -249,7 +249,7 @@ decision; nothing to do before T9's census). **Verify:** docs only: `check-docs`
 
 ### T7, the Sign and the landing's points (2026-12-07, `adventure/e12-t7`, `cross-lane`)
 
-Stacked on T6 (`shared/e12-t6`, #1502). **The Sign** (ADV-OBJ-009, design note §1): `base:sign`
+Stacked on T6 (`shared/e12-t6`, #1502), rebased onto `master` once it merged. **The Sign** (ADV-OBJ-009, design note §1): `base:sign`
 (`message = { leaves = false }`, entered, not from above) appended last to `packs/base/adventure.toml`
 (after the Obelisk, the others keep their handles); class 91 at subclass 0 in `import/codes.rs`
 (a subclass past 0 `ImportError::Subclass`); map import v35. No engine code: the kind `Message`
