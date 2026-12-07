@@ -6,10 +6,40 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T4 — the hall and its builds (written in full 2026-12-07 at its start)
 
-- **T4** the hall and its builds (`TownCommand::Build` with `GameQuery::TownOffer`, the static
-  facts from the engine's ruleset; the new building shown).
+The hall from the town screen's hall building, the build dialog, the build through the engine
+and the new building shown (epic M7, decisions: the static facts from the engine's ruleset, the
+dynamic from the view and the hall's offer, faithful first). Four parts in the M7 order; each may
+be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code read, is done
+(design §7.25, the log's "M7 T4a"); next T4b.
+
+- **T4b** recorded under Wine, twice (the harness: `h3adv`'s `hall` and `slot` actions; a new
+  `h3map.py hall` for its stills over the town screen's situations, `kept/` and their facts, as
+  `town`'s; the build's sequence in `sequences.toml` and `town-frames`): design §7.25's list
+  (each faction's hall once, a non-red viewer, the five slot looks, a town built today; the
+  hover's texts; the build dialog's stills: buildable, not paid, not now with one and several
+  missing (a wrap), each refusal, the cost counts, an ally's town, the popup, the hover over its
+  buttons; the sequences: the opening and Exit, Cancel, a build with the outlines on and off, a
+  Rampart hall, a Conflux hall, the Dungeon's Mage Guild 5 with the Vortex, a horde's upgrade).
+  Settles the title (GENRLTXT 593 against the hall's name) and the backgrounds by slot count.
+- **T4c** drawn exact: `h3_map_view::town::hall` (the dialog, its slots' looks and hover) and the
+  build dialog (its cost table, the requirements' hand wrap with the font's widths) from the
+  view (`TownBuildings::built`, `forbidden`, `built_today`), the engine's ruleset (the chains,
+  costs and requirements: the town part of `GameRuleset`) and the hall's `TownOffer` (`possible`,
+  `buildable`, `payable`); the refusals' facts (a Capitol elsewhere from the kingdom's towns'
+  halls, a Shipyard's water from the map, E09 §2.5), a fact neither has an `MCL-Q305` on with a
+  note in the town lane's inbox; the build's show as a town sequence (the dissolve, the flash,
+  the frame steps); `h3-map-view hall` and `town-frames` for them; every T4b recording exact.
+- **T4d** in play: the hall opened from the town screen in play, the offer read through
+  `Host`/`HotSeat` (`GameQuery::TownOffer`), Build as `TownCommand::Build` through the session,
+  the engine's `TownBuilt`/`TownChanged` shown (the show, the panel's icons and income, the
+  list), the map told at the close (§7.23: the town's picture after a fort or the Capitol), a
+  refusal's box; a play game `town-build.window.txt` read back exact; `MCL-STUB-7`'s notice for
+  the hall lifted.
+
+### E24 M7 T5 to T8 (outline; each written in full and cut with the user at its start)
+
 - **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a
   dwelling's hire M6's recruit dialog (its notice until merged).
 - **T6** the town-only windows (the Blacksmith and the Ballista Yard, the Skeleton Transformer,

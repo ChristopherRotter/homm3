@@ -35,8 +35,11 @@ lane HANDOFF's (three sessions).
   Exit, the music; the bars' stacks' moves, the creature and split dialogs over it; the heroes'
   moves played through the session, the map told at every close from the engine's views
   (`engine::town_after`, `Closing::after`); `town-heroes.window.txt` and the three other town
-  games read back exact. **Next: T4** (the hall and its builds), written in full and cut with
-  the user at its start (the queue's outline).
+  games read back exact. **T4** (the hall and its builds) written in full 2026-12-07 at its
+  start (T4a the code read, T4b recorded, T4c drawn, T4d in play: the queue): **T4a done**
+  (chosen by the user; design §7.25: the hall dialog, the build dialog, the build's show and
+  flash, VCMI compared, T4b's recording list). **Next: T4b** (recorded under Wine), offered with
+  a cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -48,7 +51,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T3b2b's (`map-client/e24-m7-t3b2b`; T3b2a's #1493 merged): watch it
+- **Open pull requests:** T4a's #1506 (`map-client/e24-m7-t4a`; T3b2b's #1501 merged): watch it
   until it merges.
 - **The harness:** play's town games (`map/games/town-*.window.txt`, `h3play.py run` with a
   situation's map; since T3b2b `town-heroes` on `castle-pair`): the release build, `xdotool` and
@@ -66,6 +69,12 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-07, M7 T4a** (T4 written in full, T4a chosen by the user). #1501 (T3b2b) found
+  merged; the originals staged from the user's machine at the start (it left soon after). Read
+  the hall's and the build dialog's code whole and the build's show (design §7.25; six entries
+  of the address map named); VCMI compared; T4b's list written. Docs and the map only; the
+  scoped verify; PR opened.
+
 - **2026-12-07, M7 T3b2b** (offered in two or whole; taken whole by the user). #1493 (T3b2a)
   found merged; the originals staged from the user's machine (it left during the release build);
   `master` merged in (#1498's `serde_json` bump: the baseline's `cargo deny` had failed on the
@@ -79,9 +88,3 @@ lane HANDOFF's (three sessions).
   Read the map's side of the moves and of every opening's close (`manager_run`'s full update
   after any town screen: no stale list); built the model's side with seven tests; `check.sh`
   and the scoped verify. Nothing recorded; no frames change until T3b2b's host gives `after`.
-
-- **2026-12-06, M7 T3b1** (T3b taken whole, then cut by the user at the map's side into T3b1
-  and T3b2). #1484 (T3a2) found merged; the originals staged. Six sequences recorded in two rounds
-  (a VM restart mid-round: `--only` per id from a loop); all exact with the kept facts and with
-  play's but `castle-swap` (a staged garrison hero); the windows' driving moved to the client
-  (coverage's two builds); `town-bars.window.txt` played (41 of 41 exact).
