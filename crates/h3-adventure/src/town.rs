@@ -13,12 +13,14 @@
 //! T67a the town's Stables and its once-per-hero mark at the visit of its buildings (TWN-STB-001,
 //! TWN-ONC-001, `visit`). Since E09 T67b a hero of another team on the entrance of a town a player
 //! owns is not its visitor (T-29, `TWN-QUIRK-25`; [`AdventureState::visits_town`]). Since E09 T68c the
-//! towns' sea points the game sets, read with the map's Lighthouses (TWN-LHT-001, `sea`).
+//! towns' sea points the game sets, read with the map's Lighthouses (TWN-LHT-001, `sea`). Since E09
+//! T79a the Castle Gate's move of the visitor to another town's entrance (TWN-CGT-001, `gate`).
 
 use alloc::vec::Vec;
 
 mod boat;
 mod cover;
+mod gate;
 mod hire;
 mod merchants;
 mod reveal;

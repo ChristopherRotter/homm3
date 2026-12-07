@@ -1434,7 +1434,7 @@ mod tests {
                 ladders: Arc::clone(&ladders),
                 ids: Arc::new(GameIds::open(&server.data).unwrap()),
             };
-            let mut registry = Registry::new((vec![], vec![]), &limits, server, stores);
+            let mut registry = Registry::new((vec![], vec![], vec![]), &limits, server, stores);
             registry.host(7, game);
             let registry = Arc::new(Mutex::new(registry));
             let counts = Arc::new(Mutex::new(Counts::default()));

@@ -172,6 +172,21 @@ pub enum TownCommand {
         /// The creature the stack becomes: the town's upgrade of its creature.
         target: CreatureTypeId,
     },
+    /// Sends `town`'s visitor through its Castle Gate to `target`'s entrance (TWN-CGT-001; E09
+    /// T79a, design §145, call 2, as [`Self::BuyWarMachine`]: the original's Inferno building 22
+    /// clicked on the town screen, `town_castle_gate` 0x5D8480, its dialog's row the command
+    /// itself): the actor's own town or an ally's whose visitor is the actor's, a standing
+    /// building of role `castle_gate` ([`crate::check_castle_gate`]), a visitor (with
+    /// `TWN-QUIRK-29`'s flag off the actor's own), `target` a town of the actor's own with the
+    /// role ever built ([`crate::castle_gate_built`]) and no hero on its entrance. Free: no
+    /// movement points, no spell points, no minimum. The hero is never named by the payload; no
+    /// field trusted but the two towns' ids.
+    CastleGate {
+        /// The source: the town whose visitor travels.
+        town: TownId,
+        /// The destination town.
+        target: TownId,
+    },
 }
 
 /// Which of a town's armies a transformation names (TWN-TRF-001; E09 T59b2, design §113,
@@ -222,7 +237,9 @@ pub enum TownHeroChange {
 /// [`Self::NoVisitor`], [`Self::UnknownSlot`], [`Self::EmptySlot`], [`Self::NothingToTransform`]
 /// (E09 T59b2, TWN-TRF-001); for an upgrade the game [`Self::NotOwner`] (the army),
 /// [`Self::EmptySlot`], then [`crate::TownUpgrades::target`] [`Self::NoUpgrade`] (E09 T70,
-/// TWN-UPG-001).
+/// TWN-UPG-001); for the Castle Gate [`crate::check_castle_gate`] [`Self::NoGate`], then the
+/// game [`Self::NoVisitor`], [`Self::NotOwner`] (the visitor's, `TWN-QUIRK-29`'s flag off),
+/// [`Self::Target`] (E09 T79a, TWN-CGT-001).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TownCommandError {
     /// The town is not in the game's store.
@@ -316,6 +333,12 @@ pub enum TownCommandError {
     /// the town faction's base creature of a level whose upgraded dwelling was ever built, or
     /// another target than that level's upgrade; the original's dialog shows no Upgrade).
     NoUpgrade,
+    /// No Castle Gate stands in the town (TWN-CGT-001: a building of role `castle_gate`).
+    NoGate,
+    /// The Castle Gate's target is none of its destinations (TWN-CGT-001: not a town of the
+    /// player's own, the source itself, a town that never built the gate, or one whose entrance a
+    /// hero holds; the original's dialog does not list it).
+    Target,
 }
 
 impl fmt::Display for TownCommandError {
@@ -359,6 +382,8 @@ impl fmt::Display for TownCommandError {
             Self::NoTransformer => f.write_str("no Skeleton Transformer stands in the town"),
             Self::NothingToTransform => f.write_str("the stack is its own transformation"),
             Self::NoUpgrade => f.write_str("the town does not upgrade the stack into that"),
+            Self::NoGate => f.write_str("no Castle Gate stands in the town"),
+            Self::Target => f.write_str("the Castle Gate does not lead to that town"),
         }
     }
 }
@@ -413,6 +438,8 @@ mod tests {
             TownCommandError::NoTransformer,
             TownCommandError::NothingToTransform,
             TownCommandError::NoUpgrade,
+            TownCommandError::NoGate,
+            TownCommandError::Target,
         ];
         for error in errors {
             assert!(!error.to_string().is_empty(), "{error:?}");

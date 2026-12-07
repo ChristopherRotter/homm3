@@ -10,12 +10,6 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T79** (queued; `cross-lane`): the Castle Gate (§145; TWN-CGT-001; `TWN-QUIRK-29`):
-`TownCommand::CastleGate`, its refusals, the arrival with the learning and the visit, the listing,
-the env's 8 entries (appended after `TOWN_UPGRADE`'s, so that no entry moves; the action encoding
-the next at merge, v29 after T78b's v28), the wire, the word `castle gate`. T78b's hand-over:
-`E09-log.md` "T78b", §154's As built (Town Portal's tiled entry, its tile 0 by the hero's targets).
-
 **E09 T80** (queued; `cross-lane`): the Obelisks and the Grail's place (§146, §148, §152;
 TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and the presence (the
 adventure state v33), the place drawn last on the setup stream into the static map, the Thieves'

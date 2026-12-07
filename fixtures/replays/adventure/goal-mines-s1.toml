@@ -2,7 +2,7 @@ commands = ["0 move 0 8,9,0"]
 checkpoints = []
 
 [replay]
-format = 36
+format = 37
 engine = "0.1.0"
 seed = "1"
 difficulty = 1

@@ -4895,6 +4895,20 @@ town gives an ally's visitor: E10 decision 24 serves such a visitor nothing (fix
 decision 279 keeps the original's gate optional. Added at T76 (row TWN-8-4 confirmed T-35); read from
 T79.
 
+**As built at T79a** (decision 301; `E09-log.md`): `TownCommand::CastleGate { town, target }` with
+`TownCommandError::NoGate` and `Target`; the town part's tests `h3_towns::check_castle_gate` (a
+standing building of role `castle_gate`) and `castle_gate_built` (the role ever built), read from
+the record's derived service roles (`ServiceRoles::castle_gate`, unhashed: the part's hash did not
+move); the adventure's move `AdventureState::castle_gate` (`town/gate.rs`, the teleporter's
+`arrival`, now `pub(crate)`); the game's `town/gate.rs` (the refusals in §145's order: `access` for
+the owner or an ally's visit, the gate, `town_visitor`, the flag, `leads_to`) and
+`town::travel::gate_arrival` (the learning, `buildings::by` for the visitor alone, the visit's
+learning); the listing after a town's services, own towns and allies' visits alike
+(`gate::listed`, the destinations in `TownId` order); the plans' candidates (each town and one past
+them) and `check_town_gate`. The env passes the gate over (no entry until T79b). The wire
+`TownCommand::CastleGate`, `TownReject::NoGate`, `Target` (protocol v117); the replay word `town
+gate <town> <target>` (format v37, every golden's `format` line).
+
 ### 146. The Obelisks (TWN-OBL-001; TD-42; `TWN-QUIRK-32`)
 
 **The numbering:** at the new game the static map numbers the `Obelisk` objects by their entrance
@@ -5059,6 +5073,16 @@ and `untargeted`); the decode reads tile 0 as no target unless tile 0 is one of 
 (`targets_tile_0`), so no mastery query is needed in the env; the encode gives a cast without a
 target tile 0. `targeted_casts` and the random agent's draw include it; no `python/` constant names
 the adventure encoding.
+
+**As built at T79b** (decision 301; `E09-log.md`): `CASTLE_GATE_BASE` 209 + the hero slot, after
+`TOWN_UPGRADE`'s fourteen (`ENTRY_COUNT` 217, no entry moved), the action encoding v29. An entry
+is legal where `legal_commands` lists a gate whose source's visitor is the slot's hero
+(`gate_entry`: the visitor's slot by `hero_slot`, so an ally's visitor at the player's own town has
+none); its tile mask the listed destinations' entrances; the decode takes the town the slot's hero
+visits (`visited_town`: the town whose entrance it stands on, if it is that town's visitor) and the
+town whose entrance is the tile, building 0; `apply` checks the destination. The random agent
+draws a listed gate by its action; an ally's visitor's, which has none, ends the turn when drawn
+(`EndTurn`), as any listed command without an action.
 
 ### 155. The increment's ids, versions, quirks and stubs
 

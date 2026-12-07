@@ -72,13 +72,15 @@ impl GameState {
 /// record's order) and its boat where its spot is free (TWN-SHY-001; design §111), then since
 /// E09 T59b1 its University's opening for its visitor, then its garrison hero, where a slot is
 /// open at a price the treasury holds (TWN-UNI-001; design §112; all three `services::listed`),
-/// then since E09 T28a the
+/// then since E09 T79a the Castle Gate's destinations for its visitor (TWN-CGT-001; design §145;
+/// `gate::listed`: its own, with `TWN-QUIRK-29`'s flag on an ally's too), then since E09 T28a the
 /// hero moves between its bars `Enter`, `Leave`, `Swap` the adventure accepts (TWN-ROW-002 to
 /// -004; `rows::legal_moves`). A town built in today offers no build (TWN-BLD-004) and costs no
 /// Capitol test; a map without towns walks nothing. Since E10 T3c2, after its own towns, the
 /// market's window and the services at each ally's town its hero visits ([`visits`]).
 // rule: TWN-BLD-001, TWN-BLD-004, TWN-REC-001, TWN-REC-002, TWN-ROW-002, TWN-ROW-003, TWN-ROW-004
 // rule: TWN-TAV-003, TWN-GLD-006, TWN-GLD-007, TWN-MKT-002, TWN-SMT-001, TWN-SHY-001
+// rule: TWN-CGT-001
 pub(crate) fn legal_builds<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -142,11 +144,14 @@ pub(crate) fn legal_builds<'a>(
             // T59b1 its University's openings (TWN-UNI-001), asked at once of the town's record
             // (`bench-check`'s `legal-towns-36`).
             let services = super::services::listed(state, rules, (town, player, record, false), at);
+            // E09 T79a: the Castle Gate's destinations for its visitor (TWN-CGT-001).
+            let gate = super::gate::listed(state, rules, (town, player, record), on_entrance);
             let guild = open
                 .into_iter()
                 .chain(book)
                 .chain(market)
                 .chain(services)
+                .chain(gate)
                 .map(GameCommand::Town);
             // E09 T28a: the hero moves between the town's bars (TWN-ROW-002 to -004).
             let moves = super::rows::legal_moves(state, rules, player, (town, entrance));
@@ -164,9 +169,10 @@ pub(crate) fn legal_builds<'a>(
 /// towns' (*agent's call*: an own town's order kept), in `TownId` order: the market's window where
 /// it opens and offers a legal answer (TWN-MKT-002, `market::listed` with the visit), then the
 /// services `apply` accepts there, in an own town's order (TWN-SMT-001, TWN-SHY-001, TWN-UNI-001,
-/// TWN-TRF-001; `services::listed` with the visit: the visitor alone served). Nothing in a game
-/// where no player has an ally.
-// rule: TWN-MKT-002, TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001
+/// TWN-TRF-001; `services::listed` with the visit: the visitor alone served), then since E09 T79a
+/// the ally's Castle Gate's destinations for the visitor (TWN-CGT-001: `player`'s own towns,
+/// `gate::listed`). Nothing in a game where no player has an ally.
+// rule: TWN-MKT-002, TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001, TWN-CGT-001
 fn visits<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -189,7 +195,15 @@ fn visits<'a>(
                     .then_some(TownCommand::Market { town });
             let record = state.towns().get(town);
             let services = super::services::listed(state, rules, (town, player, record, true), at);
-            Some(market.into_iter().chain(services).map(GameCommand::Town))
+            // E09 T79a: the ally's Castle Gate for `player`'s visitor (TWN-CGT-001).
+            let gate = super::gate::listed(state, rules, (town, player, record), at.0);
+            Some(
+                market
+                    .into_iter()
+                    .chain(services)
+                    .chain(gate)
+                    .map(GameCommand::Town),
+            )
         })
         .flatten()
 }

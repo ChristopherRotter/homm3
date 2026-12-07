@@ -203,6 +203,16 @@ pub enum TownCommand {
         /// The creature the stack becomes (checked against the town's upgrade).
         target: u16,
     },
+    /// Sends the visitor of a town of the actor's, or the actor's visitor of an ally's town,
+    /// through the town's Castle Gate to the entrance of another town of the actor's own that
+    /// ever built one, free (TWN-CGT-001; E09 T79a, v117). The hero is the town's visitor, never
+    /// named.
+    CastleGate {
+        /// The source town.
+        town: u16,
+        /// The destination town.
+        target: u16,
+    },
 }
 
 /// The army of a town a transformation names (`h3_towns::TownArmy`; E09 T59b2, v90), since v101
@@ -952,6 +962,12 @@ pub enum TownReject {
     /// The town does not upgrade the stack's creature into the command's target (TWN-UPG-001;
     /// E09 T70, v101).
     NoUpgrade {},
+    /// No Castle Gate stands in the town (TWN-CGT-001; E09 T79a, v117).
+    NoGate {},
+    /// The Castle Gate does not lead to the target town (TWN-CGT-001; v117): not a town of the
+    /// actor's own, the source itself, a town that never built the gate, or one whose entrance a
+    /// hero holds.
+    Target {},
 }
 
 /// Why the adventure map refused a command (`h3_adventure::AdventureCommandError`); a step is

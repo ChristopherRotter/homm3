@@ -42,25 +42,46 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`), T2c2 next, then T2c3. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
 
-- **Scope:** the upload (pieces within the frame bound, the whole within `h3_map::Limits` or the
-  server's lower bound, refused whole), the rulesets the server's configuration allows for hosts'
-  maps (none: refused), the map stored by its content hash and named so in the journal (a format
-  bump; restart, resume and verification read it there), a game from a host's map never ranked,
-  the committed table of the shipped maps' identities (names and content hashes), a custom map
-  served on request after the game's end to whoever may fetch its replay, a shipped map never
-  (a client resolves it from its installation by hash); `docs/06-security.md`'s rules. The
-  server lane's paths in `cross-lane` pull requests by this lane (the user's consent per pull
-  request), the server lane told; the lobby's game from a host's map is T4's and T7's.
-- **Acceptance:** the server's tests of the upload's refusals (each bound, a hostile file, a
-  ruleset not allowed: no state touched), of a restart from a stored map and of the fetch's rule;
-  the log's "M8 T2c".
-- **Depends on:** the ADR's `shared/` pull request. **Status:** ready; its cut with the user at
-  its start.
+Cut in three by the user at its start (2026-12-07), each one `cross-lane` pull request into the
+server lane's paths (the user's consent per pull request, the server lane told); the lobby's game
+from a host's map stays T4's and T7's.
+
+#### T2c2 — the upload over the wire
+
+- **Scope:** the next protocol version (v117 is the town lane's Castle Gate): the upload's opening
+  (its size and the ruleset), its pieces within `max_frame`, the game created from the finished
+  upload; one upload per connection, its bound and its time; the card or the lobby naming the
+  rulesets for hosts' maps; the decoder's mutation tests; `h3-server`'s test client uploading; a
+  game created and played end to end.
+- **From T2c1** (design §8.6): the messages call `registry::accept_host_map` (off the async
+  runtime: it parses and imports) and `create_host_map`, whose `expect(dead_code)` then go
+  (`MCL-STUB-29` lifted); `host::Refused`'s kinds map to the wire's refusals. The rates bound an
+  upload's time (`max_frame` 4 KiB at 20 messages a second: a 4 MiB map is over a minute): the
+  design settles a piece's size or the upload's own allowance.
+- **Acceptance:** the wire's refusals (each bound, a piece out of order, a second upload, a hostile
+  file); an end-to-end game from an uploaded map; the log's "M8 T2c2". **Depends on:** T2c1
+  (done 2026-12-07). **Status:** ready; its cut with the user at its start.
+
+#### T2c3 — after the end: the shipped maps' table and a custom map's fetch
+
+- **Scope:** the committed table of the shipped maps' identities (names and content hashes); the
+  archive keeping a custom map beside its replay and dropping it with it; the fetch to whoever may
+  fetch the replay, a shipped map never (also when a host uploaded it); `docs/06-security.md`'s
+  rules for a client's map (a `shared/` pull request).
+- **The table's copies** (the user, 2026-12-07): a map shipped in byte-different copies is listed
+  once per copy. Found at T2c's start: **Faeries** has two (the 1999 SoD copy and the Complete
+  edition's, which HotA's and WoG's installations share); **All for One** and **Ascension** have
+  one each, the 1999 bytes of the SoD and HotA installations: the user's Complete and WoG copies
+  were saved again by accident (2024-12-29 and 2025-01-26; only the unused bytes of colours nobody
+  plays differ), and `original-data` was set back to the shipped bytes the same day. A session
+  without the user's computer needs the SoD copy of Faeries staged (`D:\Heroes3\HoMM 3 SoD\Maps`).
+- **Acceptance:** the fetch's rule tested (a custom map served after the end only to whoever may
+  fetch the replay, a shipped one never); the log's "M8 T2c3". **Depends on:** T2c2.
 
 ## Inbox
 

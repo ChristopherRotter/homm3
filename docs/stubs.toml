@@ -299,6 +299,18 @@ epic   = "E16"
 # reason = "Play's view is drawn from its frames alone since E24 M8 T2b3b2, but the texts of the map's objects its finds show (Pandora's Box's own text, a guarded object's message, `paint::pandora_text`, `guards_ask`) are not told over the wire: the hot seat's views read them from the host's map file (`Bodies::Placed`, by a told object's anchor and template), a server's client would show the defaults; the first stack of a guarded artifact's guards too (MCL-Q84). Lifted by T3 (the user at T2b3c's cut, 2026-12-07: MCL-Q62 (a) and MCL-Q84 (a), the offers carry an object's own text and its guards' first stack, projected for the visitor)"
 # epic   = "E24"
 
+[[stub]]
+id     = "MCL-STUB-29"
+where  = "crates/h3-server/src/whole/host.rs::accept"
+reason = "The server accepts a host's map, creates a whole game of it and restores it from its stored file since E24 M8 T2c1 (registry::accept_host_map, create_host_map), but no message reaches them: the upload over the wire, the ruleset's choice and the game's creation from it are T2c2's (the next protocol version). Until then only the server's tests call them (dead code outside tests, expected). Lifted by E24 M8 T2c2"
+epic   = "E24"
+
+[[stub]]
+id     = "MCL-STUB-30"
+where  = "crates/h3-server/src/whole/host.rs::store"
+reason = "A host's map stored in `<data>/maps/` (E24 M8 T2c1) is never removed: its game's end, void or archive leaves it, and games of one map share its file. T2c3 ties it to the archive (kept while a replay names it, the custom map served with it after the end, ADR-0018 point 8) and removes it with the last replay or void journal that names it. Lifted by E24 M8 T2c3"
+epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 
