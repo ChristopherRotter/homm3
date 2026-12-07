@@ -19,7 +19,9 @@ lane HANDOFF's (three sessions).
   the user into T3b2a (the status line) and T3b2b (the boxes): **T3b2a done** 2026-12-06
   (thirty-one recordings exact; HEROSCRN's keys `cross-lane` by one word in the client lane's
   test). MCL-Q204 answered (a): **T3b3**, the engine's Catapult, a task of its own after T3b2b
-  and before T3c. **Next: T3b2b** (the queue's entry; Wine and the originals staged as T3b1's).
+  and before T3c. **T3b2b** cut by the user 2026-12-07 into T3b2b1 (the hero's own boxes) and
+  T3b2b2 (the things' boxes): **T3b2b1 done** 2026-12-07 (twenty recordings exact). **Next:
+  T3b2b2** (the queue's entry, written in full; Wine and the originals staged as T3b1's).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -28,10 +30,17 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1496** (T3b2a, `map-client/e24-m6-t3b2a`, `cross-lane`): watch it
-  until it merges.
+- **Open pull requests:** **#1503** (T3b2b1, `map-client/e24-m6-t3b2b1`): watch it until it
+  merges.
 
 ## Recent sessions
+
+- **2026-12-07, M6 T3b2b1** (the PC's originals staged first; CI green on `master` standing for the
+  setup's baseline: its own run failed on serde_json's advisories, fixed on `master` by #1498;
+  Wine set up, a ballast for the disk check). T3b2b cut with the user (the hero's own boxes, then
+  the things'). Read the press branch of `hero_screen_proc` and the hero's morale and luck boxes;
+  built `hero::told` and `Open::press`, the harness's presses; twenty recordings exact at their
+  first run. PR #1503.
 
 - **2026-12-06, M6 T3b2a** (the PC's originals staged first; CI's fingerprint on `master` for the
   setup's baseline; Wine set up, a ballast for the disk check). T3b2 cut with the user (the
@@ -45,11 +54,3 @@ lane HANDOFF's (three sessions).
   items and the refresh; built `h3_map_view::hero` and `h3map.py hero`; nine recordings exact
   after the situations gave the experience and the Catapult (MCL-Q204) and the harness wrote a
   tight hero's formation (ADV-QUIRK-8). PR #1489.
-
-- **2026-12-06, M6 T3a** (the PC's originals staged first; CI green on `master` standing for the
-  setup's baseline after a VM restart; Wine set up with a ballast for the disk check). T3 cut
-  with the user (T3a whole; the looks a public table: events are `Copy`). The engine's facts
-  (`h3_game::looks`, `HeroFacts`' totals, `offered_level`), the 169 adventure replays
-  re-recorded, the server's pinned hashes; a worker switched play to them (the client's tables
-  kept for the tooling alone); `engine-start-*` exact, four battle sequences captured again
-  (MCL-Q36's pixels gone); `master` merged (protocol v113 taken by #1478: ours v114).

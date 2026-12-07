@@ -31,7 +31,6 @@ use alloc::vec::Vec;
 use h3_adventure::{ObjectKind, ObjectTypeId};
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
-use h3_map::RawMap;
 use h3_protocol::wire::game::{
     GameObservation, Garrison, HeroDetails, Known, MapHero, Object, ObjectRef, OwnMapHero, Pos,
 };
@@ -90,11 +89,12 @@ pub(super) struct Sight<'a> {
     pub classes: Vec<(u32, u32)>,
 }
 
-/// The `[hover]` table of `observation` on the map `raw` (its art `art`) under `rules`, the map's
-/// objects as `sight` shows them.
+/// The `[hover]` table of `observation` (its art `art`; since E24 M8 T2b3b2 no map file's: the
+/// teams the view's) under `rules`, the map's objects as `sight` shows them, `picks` the seed of
+/// the client's own picks.
 pub(super) fn table(
     observation: &GameObservation,
-    (raw, picks): (&RawMap, Option<u64>),
+    picks: Option<u64>,
     art: &MapArt,
     rules: &GameRuleset,
     sight: &Sight<'_>,
@@ -154,14 +154,7 @@ pub(super) fn table(
     let details = selected
         .and_then(|h| info(h.id))
         .and_then(|i| i.details.as_ref());
-    let teams: Vec<i64> = (0..8u8)
-        .map(|c| {
-            raw.teams
-                .as_ref()
-                .and_then(|t| t.of_player.get(usize::from(c)))
-                .map_or(i64::from(c), |&code| i64::from(code))
-        })
-        .collect();
+    let teams: Vec<i64> = super::teams(observation).map(i64::from).to_vec();
     let kinds: BTreeSet<u16> = adventure.kinds.iter().copied().collect();
     let mut words = Vec::with_capacity(sight.views.len());
     let mut armed = Vec::with_capacity(sight.views.len());

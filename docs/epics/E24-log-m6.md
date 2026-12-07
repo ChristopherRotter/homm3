@@ -408,3 +408,37 @@ lane's pinned table list (the user's consent; the client lane's inbox told).
   Dismiss, Tactics and Split take the hover, as the army dialog's Split (the trap made precise).
 - **Checked:** clients `check.sh` with the originals; `h3map.py drawn` for the hero screen; the
   scoped verify.
+
+### M6 T3b2b1 — the hero screen's own boxes (2026-12-07)
+
+On `map-client/e24-m6-t3b2b1`. T3b2b cut by the user at its start into **T3b2b1** (the hero's own
+boxes: the primary skills', the specialty's, the experience's, the spell points', morale's and
+luck's, the secondary skills') and **T3b2b2** (the things' boxes: the portrait's biography, an
+artifact's description, the buttons' right-press texts, the army's creature dialog, the kingdom
+list's hero popup).
+
+- **Read** (design §6.8; `docs/exe/map.toml`): `hero_screen_proc` 0x4DD2D0's press branch (the
+  left button's 0x200/12 and the right's 14, the style 4 by the message's flag 0x200) and its
+  cases for the hero's own items, the portrait's and the buttons' and the kingdom list's (for
+  T3b2b2), `hero_primary_skill_box` 0x4D9990, `hero_morale_box` 0x4F32A0 and `hero_luck_box`
+  0x4F3540 whole (named), `primary_skill_descriptions` 0x6A7540 (ARRAYTXT 2 to 5), `message_box`'s
+  place: a primary skill's, morale's and luck's box at y 28, centred across.
+- **Ours:** `h3_map_view::hero::told` (`Told`: the text, the picture by type and subtype, the top)
+  and `hero::Open::press` (the next move writes the status line again); `Screen` gained the level
+  and the next level's experience (`h3_heroes::experience_for`: `h3-heroes` a new dependency of
+  `h3-map-view`), morale's and luck's lists (`creature::hero_list`, shared with the creature
+  dialog) and each skill's number and level; `h3_ui::stats::describe::hero_morale` and
+  `hero_luck` (common, additive); the keys `map.hero.box.*` (ARRAYTXT 2 to 5, GENRLTXT 3 and 206)
+  and the families `hero-specialty-text` (HeroSpec's third column) and `secondary-skill-text`
+  (SSTRAITS' columns 1 to 3), raw; `h3-map-view hero --input click:<x>,<y>` and
+  `rpress:<x>,<y>`, the box laid out over the screen (`message::told`, `finds::picture`,
+  `place_at`).
+- **The harness:** `h3map.py hero`'s presses last (`click`, its OK box, the pointer parked
+  after it; `rpress`, held to the capture), the box waited for and compared beside the screen's.
+- **Recorded:** twenty `box-*` recordings, every one exact at its first run: each primary skill
+  left and held (a value above 99 and Power 0 shown by the caption as the stats show them), the
+  specialty, the experience and the spell points by their pictures and texts, good and neutral
+  morale and luck (no situation's hero has a bad one), a skill's picture, lower and upper line,
+  and a place past the skills (no box). All sixty hero recordings drawn the same.
+- **Checked:** clients `check.sh` with the originals; `creature --drawn` and `army --drawn` the
+  same after the hero list's move; the scoped verify.

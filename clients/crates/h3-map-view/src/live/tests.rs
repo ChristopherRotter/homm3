@@ -22,7 +22,7 @@ fn pos(x: u8, y: u8) -> Pos {
 fn a_maps_start_its_objects_owners_and_heroes() {
     let raw = raw(&map());
     let art = MapArt::from_raw(&raw).unwrap();
-    let live = Live::at_start(&raw, &art, 1, &towns());
+    let live = Live::at_start(Some(&raw), &art, 1, &towns());
     assert_eq!(live.viewer, 1);
     let owners: Vec<Option<u8>> = live.objects.iter().map(|o| o.owner).collect();
     assert_eq!(owners, [Some(0), None, Some(1)]);
@@ -69,7 +69,7 @@ fn a_maps_boats_and_the_heroes_it_leaves_out() {
     raw.objects[1].template = 3;
     raw.objects[2].template = 4;
     let art = MapArt::from_raw(&raw).unwrap();
-    let live = Live::at_start(&raw, &art, 0, &towns());
+    let live = Live::at_start(Some(&raw), &art, 0, &towns());
     assert_eq!(
         live.boats,
         [LiveBoat {
@@ -85,7 +85,11 @@ fn a_maps_boats_and_the_heroes_it_leaves_out() {
     };
     hero.owner = 0xFF;
     let art = MapArt::from_raw(&raw).unwrap();
-    assert!(Live::at_start(&raw, &art, 0, &towns()).heroes.is_empty());
+    assert!(
+        Live::at_start(Some(&raw), &art, 0, &towns())
+            .heroes
+            .is_empty()
+    );
     let mut big = raw.clone();
     let Body::Hero(hero) = &mut big.objects[0].body else {
         panic!("object 0 is the hero");
@@ -93,22 +97,38 @@ fn a_maps_boats_and_the_heroes_it_leaves_out() {
     hero.owner = 3;
     big.templates[0].subclass = 256;
     let art = MapArt::from_raw(&big).unwrap();
-    assert!(Live::at_start(&big, &art, 0, &towns()).heroes.is_empty());
+    assert!(
+        Live::at_start(Some(&big), &art, 0, &towns())
+            .heroes
+            .is_empty()
+    );
     big.templates[0].subclass = 5;
     big.objects[0].pos.x = 0;
     let art = MapArt::from_raw(&big).unwrap();
-    assert!(Live::at_start(&big, &art, 0, &towns()).heroes.is_empty());
+    assert!(
+        Live::at_start(Some(&big), &art, 0, &towns())
+            .heroes
+            .is_empty()
+    );
     big.objects[0].pos = pos(5, 0);
     big.templates[0].visitable = [0; 6];
     let art = MapArt::from_raw(&big).unwrap();
-    assert!(Live::at_start(&big, &art, 0, &towns()).heroes.is_empty());
+    assert!(
+        Live::at_start(Some(&big), &art, 0, &towns())
+            .heroes
+            .is_empty()
+    );
     big.templates[0].visitable = [0, 0, 0, 0, 0x40, 0];
     big.objects[0].pos = pos(5, 0);
     let art = MapArt::from_raw(&big).unwrap();
-    assert!(Live::at_start(&big, &art, 0, &towns()).heroes.is_empty());
+    assert!(
+        Live::at_start(Some(&big), &art, 0, &towns())
+            .heroes
+            .is_empty()
+    );
     big.objects[0].pos = pos(5, 3);
     let art = MapArt::from_raw(&big).unwrap();
-    let heroes = Live::at_start(&big, &art, 0, &towns()).heroes;
+    let heroes = Live::at_start(Some(&big), &art, 0, &towns()).heroes;
     assert_eq!(
         heroes
             .iter()
@@ -155,7 +175,7 @@ fn the_owners_every_body_gives() {
     let art = MapArt::from_raw(&raw).unwrap();
     for (body, owner) in bodies {
         raw.objects[1].body = body.clone();
-        let live = Live::at_start(&raw, &art, 0, &towns());
+        let live = Live::at_start(Some(&raw), &art, 0, &towns());
         assert_eq!(live.objects[1].owner, owner, "{body:?}");
     }
 }
@@ -220,7 +240,7 @@ fn every_town_its_picture_by_its_buildings_at_the_start() {
     let art = MapArt::from_raw(&raw).unwrap();
     let town = 2;
     let drawn = |raw: &RawMap| {
-        Live::at_start(raw, &art, 0, &towns()).objects[town]
+        Live::at_start(Some(raw), &art, 0, &towns()).objects[town]
             .drawn
             .clone()
     };
@@ -272,7 +292,7 @@ fn every_town_its_picture_by_its_buildings_at_the_start() {
     random.objects[town].body = with(custom(1 << 3));
     let art77 = MapArt::from_raw(&random).unwrap();
     assert_eq!(
-        Live::at_start(&random, &art77, 0, &towns()).objects[town].drawn,
+        Live::at_start(Some(&random), &art77, 0, &towns()).objects[town].drawn,
         None
     );
     raw.objects[town].body = Body::None;
@@ -285,7 +305,7 @@ fn a_maps_start_its_kingdom_and_buttons() {
     // type, 16) and the town's faction and fort (T4a, §4.5).
     let mut raw = raw(&map());
     let art = MapArt::from_raw(&raw).unwrap();
-    let kingdom = |raw: &RawMap, viewer| Live::at_start(raw, &art, viewer, &towns()).kingdom;
+    let kingdom = |raw: &RawMap, viewer| Live::at_start(Some(raw), &art, viewer, &towns()).kingdom;
     let awake = KingdomHero {
         asleep: false,
         movable: true,
@@ -428,7 +448,11 @@ fn a_maps_start_its_kingdom_and_buttons() {
         halls[hall] = 1;
         assert_eq!(kingdom(&built, 1).realm.map(|r| r.halls), Some(halls));
     }
-    assert!(Live::at_start(&raw, &art, 0, &towns()).buttons.is_none());
+    assert!(
+        Live::at_start(Some(&raw), &art, 0, &towns())
+            .buttons
+            .is_none()
+    );
     // Move hero by a green arrow of the selected hero's path, next hero by an awake hero able to
     // move.
     let arrow = |arrow| Arrow {
@@ -872,7 +896,7 @@ fn a_maps_start_and_a_live_parts_choices() {
     // map gives, a town centred on its entrance; none for a colour without either.
     let raw = raw(&map());
     let art = MapArt::from_raw(&raw).unwrap();
-    let chosen = |viewer| Live::at_start(&raw, &art, viewer, &towns()).chosen;
+    let chosen = |viewer| Live::at_start(Some(&raw), &art, viewer, &towns()).chosen;
     let red = chosen(0);
     let hero = red.heroes[0].as_ref().unwrap();
     assert_eq!((hero.hero, hero.status.hero, hero.path.len()), (0, 16, 0));

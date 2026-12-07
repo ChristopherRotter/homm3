@@ -214,7 +214,9 @@ today (`MCL-STUB-7`, narrowed per window).
   table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn (cut at its
   start with the user: T3b1 the still, **done** 2026-12-06 (nine recordings exact; MCL-Q204, the
   engine's heroes lack the Catapult), T3b2 the mouse (cut at its start with the user: T3b2a the
-  status line, **done** 2026-12-06 (thirty-one recordings exact), T3b2b the boxes), T3b3 every
+  status line, **done** 2026-12-06 (thirty-one recordings exact), T3b2b the boxes (cut at its
+  start with the user: T3b2b1 the hero's own, **done** 2026-12-07 (twenty recordings exact),
+  T3b2b2 the things')), T3b3 every
   hero's Catapult in the engine (MCL-Q204 (a), the user's)), T3c its actions); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
@@ -300,8 +302,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   learns the heroes' moves, then they play, cut by the user at its start: T3b2a the map told at
   the close, **done** 2026-12-06: the log's "M7 T3b2a", design §7.23; T3b2b the moves played,
   taken whole, **done** 2026-12-07: the log's "M7 T3b2b", design §7.24, MCL-STUB-203 lifted));
-  T4 the hall and its builds; T5 the
-  fort and the Mage Guild; T6 the town-only
+  T4 the hall and its builds (written in full at its start: T4a the code read, chosen by the
+  user, **done** 2026-12-07: the log's "M7 T4a", design §7.25; T4b recorded; T4c drawn; T4d in
+  play); T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -375,7 +378,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   **T2b3a done** 2026-12-06 (the hot seat pictured, `ToldArt` from a view's pictures,
   `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) cut by the
   user (2026-12-06): **T2b3b1 done** 2026-12-06 (the wire's map order, protocol v115,
-  `cross-lane`; the log's "M8 T2b3b1"), T2b3b2 (the live part on the told objects) next, T2b3c.
+  `cross-lane`; the log's "M8 T2b3b1"), **T2b3b2 done** 2026-12-07 (kept whole by the user: play's
+view on its told objects, no map file in the live calls, design §8.4; the log's "M8 T2b3b2"),
+T2b3c next.
 
 ### The parallel plan (the user, 2026-12-04)
 

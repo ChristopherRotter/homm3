@@ -225,10 +225,13 @@ fn a_walk_moves_stretch_by_stretch_lowering_its_cost_until_its_last_step() {
         call(reads, (&mut turn, &mut plans), walk(path)),
         moving(&[p(1, 0)])
     );
+    let maximum = state.adventure().hero(HERO).unwrap().max_movement;
     let phase = Phase::Moved {
         end: 0,
         last: false,
         ending: Ending::Plain,
+        maximum,
+        boat: false,
     };
     assert_eq!(kept(&turn).phase, phase);
     for step in 1..=3_u16 {
@@ -425,6 +428,13 @@ fn a_stretch_onto_a_guard_ends_the_walk_and_one_onto_an_object_visits_it() {
         s.heroes[1].pos = p(11, 11);
     });
     let (mut turn, mut plans) = (turn(), Plans::default());
+    // A kept plan beyond the guard (E31 T4e2): the guard's attack drops it.
+    let beyond = Plan {
+        destination: p(9, 0),
+        beyond: 0,
+        must_go: false,
+    };
+    plans.set(HERO, Some(beyond));
     let guarded = vec![node(p(1, 0), STEP, 100), node(p(2, 0), STEP, 200)];
     let reads = (&state, &rules);
     assert_eq!(
@@ -446,12 +456,14 @@ fn a_stretch_onto_a_guard_ends_the_walk_and_one_onto_an_object_visits_it() {
     );
     let ending = Ending::Guard;
     assert!(matches!(kept(&turn).phase, Phase::Moved { ending: e, .. } if e == ending));
+    assert_eq!(plans.get(HERO), Some(beyond));
     let walk = turn.walk.take().unwrap();
     assert_eq!(
         call((&state, &rules), (&mut turn, &mut plans), walk),
         Resumed::Over(HERO)
     );
     assert_eq!(turn.spent, []);
+    assert_eq!(plans.get(HERO), None);
 }
 
 // covers: CPU-WLK-003, CPU-ANS-012
@@ -746,6 +758,8 @@ fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
             end: 0,
             last: false,
             ending: Ending::Plain,
+            maximum: u32::MAX,
+            boat: false,
         },
         ..walk(vec![node(p(1, 0), STEP, 100), node(p(1, 1), STEP, 200)])
     };
@@ -770,6 +784,8 @@ fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
             end: 0,
             last: false,
             ending: Ending::Plain,
+            maximum: u32::MAX,
+            boat: false,
         },
         ..walk(vec![node(p(1, 0), STEP, 100), node(p(1, 1), STEP, 150)])
     };
@@ -1465,7 +1481,9 @@ fn a_marked_tile_s_boat_is_bought_its_town_s_shipyard_first_then_boarded() {
     let board = after((&mut state, &rules), (&mut turn, &mut plans), boat);
     assert_eq!(board, moving(&[p(0, 3)]));
     let end = after((&mut state, &rules), (&mut turn, &mut plans), board);
-    assert_eq!((end, turn.spent), (Resumed::Over(HERO), vec![(HERO, 1)]));
+    // The boarding leaves no points (no Admiral's Hat): the visit's less 1 is lost (E31 T4e2).
+    assert_eq!(state.adventure().hero(HERO).unwrap().movement, 0);
+    assert_eq!((end, turn.spent), (Resumed::Over(HERO), vec![]));
     // The map Shipyard's boat tile.
     let (rules, state) = harbour(false, 10_000);
     let mut yard_turn = self::turn();
@@ -1511,6 +1529,8 @@ fn a_replan_reads_the_boat_marks_and_takes_no_node_dearer_by_its_surcharges() {
             end: 0,
             last: false,
             ending: Ending::Plain,
+            maximum: u32::MAX,
+            boat: false,
         },
         ..walk(vec![node(p(0, 2), STEP, 100), node(p(0, 1), STEP, 200)])
     };
@@ -1624,9 +1644,79 @@ fn a_visit_recomputes_the_hero_s_values_listed_or_not() {
             plans: &mut plans,
             rng: &mut rng,
         };
-        visit(&mut ctx, &hero, p(5, 5));
+        visit(&mut ctx, &hero, p(5, 5), hero.movement);
         assert_eq!(turn.record.heroes.len(), 1);
         assert_eq!(turn.spent, [(HERO, 1)]);
+    }
+}
+
+// covers: CPU-WLK-011
+#[test]
+fn a_visit_takes_no_point_the_hero_had_not_before_its_gain() {
+    // E31 T4e2 (trace T-A, day 6): two visits took 2; the step to a Rally Flag left the original
+    // 0 points, its less 1 was lost, and the flag's 400 counted whole.
+    let mut turn = turn();
+    turn.spend(HERO, 2);
+    turn.visited(HERO, 0);
+    assert_eq!(turn.spent, []);
+    // Points before the gain: one more, at most those points.
+    turn.spend(HERO, 2);
+    turn.visited(HERO, 500);
+    assert_eq!(turn.spent, [(HERO, 3)]);
+    turn.visited(HERO, 3);
+    assert_eq!(turn.spent, [(HERO, 3)]);
+    turn.visited(HERO, 0);
+    turn.visited(HERO, 0);
+    assert_eq!(turn.spent, []);
+}
+
+// covers: CPU-WLK-003, CPU-WLK-011
+#[test]
+fn a_visit_s_own_gain_is_the_day_maximum_s_rise_in_or_out_of_a_boat_alike() {
+    let rules = fixture::rules();
+    let state = fixture::game(&rules, vec![], |s| s.heroes[1].pos = p(11, 11));
+    let hero = state.adventure().hero(HERO).unwrap().clone();
+    let mut plans = Plans::default();
+    let mut rng = stream();
+    let gained = HeroOnMap {
+        movement: 400,
+        max_movement: hero.max_movement + 400,
+        ..hero.clone()
+    };
+    // The maximum rose by 400 with the points: the points before the gain were 0.
+    for (boat, spent) in [(false, vec![]), (true, vec![(HERO, 3)])] {
+        let mut turn = turn();
+        turn.spend(HERO, 2);
+        turn.walk = Some(Walk {
+            phase: Phase::Moved {
+                end: 0,
+                last: true,
+                ending: Ending::Visit,
+                maximum: hero.max_movement,
+                boat,
+            },
+            ..walk(vec![node(p(5, 5), STEP, 100)])
+        });
+        let mut ctx = Ctx {
+            state: &state,
+            rules: &rules,
+            player: RED,
+            turn: &mut turn,
+            plans: &mut plans,
+            rng: &mut rng,
+        };
+        let mut walk = ctx.turn.walk.take().unwrap();
+        // A boarding or landing (the boat flag changed) converts the points: no gain.
+        assert_eq!(
+            walk.moved(
+                &mut ctx,
+                &gained,
+                (0, true, Ending::Visit),
+                (hero.max_movement, boat)
+            ),
+            Next::End
+        );
+        assert_eq!(turn.spent, spent);
     }
 }
 
@@ -1680,19 +1770,25 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
             end: 1,
             last: true,
             ending: Ending::Visit,
+            maximum: 1_960,
+            boat: true,
         },
         Phase::Moved {
             end: 1,
             last: false,
             ending: Ending::Guard,
+            maximum: u32::MAX,
+            boat: false,
         },
         Phase::Moved {
             end: 1,
             last: false,
             ending: Ending::Plain,
+            maximum: u32::MAX,
+            boat: false,
         },
         Phase::Over,
-        Phase::Visited(1),
+        Phase::Visited(1, 399),
         Phase::Armed,
     ];
     for phase in phases {
@@ -1721,14 +1817,18 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
                 end: 1,
                 last: false,
                 ending: Ending::Plain,
+                maximum: u32::MAX,
+                boat: false,
             })
         },
         full(Phase::Moved {
             end: 2,
             last: false,
             ending: Ending::Plain,
+            maximum: u32::MAX,
+            boat: false,
         }),
-        full(Phase::Visited(2)),
+        full(Phase::Visited(2, 7)),
     ];
     for walk in bad_walks {
         let memory = holding(Turn {
@@ -1753,6 +1853,8 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
             end: 1,
             last: false,
             ending: Ending::Plain,
+            maximum: u32::MAX,
+            boat: false,
         })),
         ..turn()
     })
@@ -1760,11 +1862,12 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     // From the end, past the marks' two counts (8): the plans' count (4), the fold's tag (5), the errand's tag (6), the phase
     // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
-    // a move's last (8) and ending (7).
-    let edits: [(&[u8], usize, u8); 8] = [
+    // a move's last (13), ending (12) and boat flag (7; its day maximum 8 to 11, E31 T4e2).
+    let edits: [(&[u8], usize, u8); 9] = [
         (&node, 7, 8),
-        (&moved, 7, 3),
-        (&moved, 8, 2),
+        (&moved, 7, 2),
+        (&moved, 12, 3),
+        (&moved, 13, 2),
         (&node, 27, 2),
         (&node, 32, 2),
         (&node, 33, 2),
@@ -1857,6 +1960,8 @@ fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
         end: 0,
         last: true,
         ending: Ending::Visit,
+        maximum: u32::MAX,
+        boat: false,
     };
     let mut memory = holding(Turn {
         walk: Some(Walk {
@@ -1869,7 +1974,8 @@ fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
     let first = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
     assert!(matches!(first, GameCommand::Manage(_)), "{first:?}");
     let held = frame(&mut memory);
-    assert_eq!(held.walk.map(|w| w.phase), Some(Phase::Visited(0)));
+    let points = state.adventure().hero(HERO).unwrap().movement;
+    assert_eq!(held.walk.map(|w| w.phase), Some(Phase::Visited(0, points)));
     assert!(matches!(
         held.errand.map(|e| e.routine),
         Some(crate::computer::errand::Routine::Visit(_))
@@ -1891,7 +1997,11 @@ fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
     let _ = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
     let after = frame(&mut memory);
     assert_eq!(after.spent.first(), Some(&(HERO, 1)));
-    assert!(after.walk.is_none_or(|w| w.phase != Phase::Visited(0)));
+    assert!(
+        after
+            .walk
+            .is_none_or(|w| w.phase != Phase::Visited(0, points))
+    );
 }
 
 /// Red's hero's computer search (mode 4, no asks) within `bound`.

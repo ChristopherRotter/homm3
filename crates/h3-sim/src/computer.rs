@@ -260,7 +260,8 @@ const fn move_index(change: TownHeroChange) -> usize {
 
 /// The next battle command, if a battle's side is to act: the side an owner owns by its seat's
 /// stream, else an unowned side by the system's (the battle AI of the original, `h3_battle_ai`).
-fn battle_command(
+/// Public for `h3 ai trace` (E31 T4e2), which fights a trace's battles as [`play`] does.
+pub fn battle_command(
     state: &GameState,
     rules: &GameRuleset,
     streams: &mut [Rng],

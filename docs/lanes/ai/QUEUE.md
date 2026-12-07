@@ -19,16 +19,15 @@ resumes (the epic file); its tasks are cut then.
 **E31** (`docs/epics/E31-original-computer-player.md`, AI-Q22; refined 2026-11-21): in progress
 (since T45, AI-Q23); **increment 1 closed 2026-11-24** (AI-Q31), **increment 2 closed
 2026-12-01** (T2k, AI-Q44, AI-Q45), **increment 3 closed 2026-12-03** (T3g, AI-Q51; AI-Q49 not
-reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
+reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59); their tasks in `QUEUE-ARCHIVE.md`
+or `E31-archive.md`, their records in `E31-log.md`.
 
-- **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
-  increment 4, the record `E31-log.md` T4), in order, about one session each:
-  - **T4e2** — trace T-A to day 7 with one-sided guards (the whole Wine set staged), the
-    increment's exit (every open decision answered by the policy on the shipped maps: T4e1's census
-    found none left to the default; trace T-A equal to day 7; each slip tested both ways) and the
-    checkpoint. **Next.** (T4a, T4b done 2026-12-03; T4c, T4d1a to T4d1c done 2026-12-04; T4d2,
-    T4d3 and T4e1 done 2026-12-05: every slip of AI-QUIRK-1 built or settled, #86 too, AI-Q56 to
-    AI-Q58; `E31-log.md`.)
+- **E31 increment 5** (whole games to a day limit; its scope in the epic file, "Increments 5 to 7"):
+  - **T5** — increment 5's refinement with the user (its tasks cut by size: every shipped map with
+    computer players only to 28 days, the env's and the server's computer seats through their
+    lanes' inboxes, the budget at its checkpoint, trace T-B and experiments X1 and X2, the stubs'
+    list current). **Next.** (Increment 4 closed 2026-12-07, AI-Q59: T4a to T4e2, `E31-archive.md`,
+    `E31-log.md`.)
 
 ## Inbox
 

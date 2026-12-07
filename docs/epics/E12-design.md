@@ -6,7 +6,7 @@ Increment 1's note is §1 to §17 (Parts A to D). The code cites each as "increm
 Written by T5 (2026-12-07; E12 decisions 6, 10, 22 to 26, 29, 30). Inputs: the survey
 `docs/rules/surveys/E12-objects.md` ("survey §N" below: §3 the Sign, the Sanctuary and every
 class; §5.3 the lifted reach), E12 decisions 10 to 35, ADR-0015 point 4, ADR-0016 point 4,
-ADR-0029's consequences. Drafts: `docs/lanes/adventure/adr-drafts/` `0015-e12-increment-1.md`
+ADR-0029's consequences. Drafts (applied by T6, 2026-12-07, then deleted): `docs/lanes/adventure/adr-drafts/` `0015-e12-increment-1.md`
 (point 4: the class rule at the import), `0016-e12-increment-1.md` (point 4: two kinds, the
 passage, scenery as data) and `0029-e12-increment-1.md` (the generated maps' Sanctuaries).
 Re-read for the note (`scripts/exe.py`, SoD's `Heroes3.exe`): `object_classes_decoration`

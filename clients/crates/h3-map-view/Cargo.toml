@@ -33,6 +33,8 @@ h3-ui.workspace = true
 # creatures' DEFs (`h3-view`), the creatures' flags (`h3-content`).
 h3-view.workspace = true
 h3-content.workspace = true
+# The experience a level needs (E24 M6 T3b2b1: the hero screen's experience box).
+h3-heroes.workspace = true
 
 [dev-dependencies]
 # A player's id in the engine's tests (E24 M4 T3a: a game observed for Red).

@@ -13,14 +13,22 @@
 # empty garrison, and a daily timed event takes Tan's resources to 0 on both sides at its turn
 # start (after the day's income, GAM-EVT): what the walks pick up is still compared, but nothing
 # is ever affordable. Nothing on the map is a setup draw the harness cannot make equal: the piles
-# have their amounts, no monster stands anywhere, no object with a draw or experience (Learning
-# Stone, Gazebo, Windmill, Wagon, Fountain of Fortune, Pandora, event, Witch Hut, Shrine) is
-# placed. The two Treasure Chests' contents are drawn by both sides: the harness writes the
-# engine's draw into the original's words.
+# have their amounts, no object with a draw or experience (Learning Stone, Gazebo, Windmill,
+# Wagon, Fountain of Fortune, Pandora, event, Witch Hut, Shrine) is placed. The two Treasure
+# Chests' contents are drawn by both sides: the harness writes the engine's draw into the
+# original's words.
+#
+# **The guards** (E31 T4e2; one-sided at the user's word, AI-Q52, so that the original's quick
+# battle, `ai_quick_battle` 0x4270C0 with its two factor draws, and the engine's fought battle
+# agree: the heroes win without losses in both): four savage stacks that never flee and do not
+# grow (the spec's defaults), each too weak to kill a Pikeman: 5 Peasants at (1, 1) guarding 1 000
+# gold in the corner (0, 0) (every tile next to the pile in their zone), 4 Gremlins at (8, 3), 4
+# Peasants at (30, 15), 3 Peasants at (18, 30). The engine's side fights them on days 2 to 5; Tyris
+# and Sorsha meet on day 5.
 #
 # **The heroes** are level 12 (20 600 experience): the chests' experience (at most 1 500 each)
-# cannot reach level 13 (24 320) in three days, so no level-up's offers (a setup draw, the level
-# seed) come into play. A placed hero with experience takes its levels at the new game
+# and the guards' (28 at most) cannot reach level 13 (24 320) in seven days, so no level-up's
+# offers (a setup draw, the level seed) come into play. A placed hero with experience takes its levels at the new game
 # (GAM-SET-002): each of the eleven adds a primary skill drawn from the level seed, and would offer
 # secondary skills; so each hero has eight secondary skills at Expert (no offer is left) and the
 # harness writes the engine's primary skills and spell points into the original's records before
@@ -28,9 +36,10 @@
 # AI-STUB-24); the other seven do nothing on the adventure map. No spell book, no artifacts; each
 # hero's creature specialty is for a creature not in its army.
 #
-# **Red and Blue** (the hot seat's humans) only end their turns: one hero each with a Peasant,
-# walled in by rock in the north-east and south-east corners, so that Tan reaches neither and
-# neither threatens Tan.
+# **Red and Blue** (the hot seat's humans) only end their turns: one hero each with a Peasant and
+# a Castle (since E31 T4e2: a player without a town loses on day 7, which ends the game), walled
+# in by rock in the north-east and south-east corners, so that Tan reaches neither and neither
+# threatens Tan.
 #
 # Layout (column, row): Tan's Castle entrance (8, 30); Tyris (10, 12) with 20 Pikemen and 10
 # Archers; Sorsha (20, 20) with 15 Pikemen and 4 Griffins. Near Tyris: 1 000 gold (13, 9), 4
@@ -38,16 +47,17 @@
 # Sorsha: 5 gems (24, 17), the sulfur dune (entrance (26, 23)), the Rally Flag (17, 24), the Temple
 # (entrance (15, 18)), 3 mercury (22, 26), a chest (25, 12). Near the town: 500 gold (12, 27), the
 # alchemist's lab (entrance (15, 31)). Farther (days 2 and 3): the crystal cavern (entrance (26,
-# 8)), the gem pond (entrance (3, 20)), 4 sulfur (27, 16), 4 mercury (2, 3), 1 500 gold (22, 2).
+# 8)), the gem pond (entrance (3, 20)), 4 sulfur (27, 16), 4 mercury (2, 3), 1 500 gold (22, 2);
+# 1 000 gold in the corner (0, 0) behind its guard. Red's Castle entrance (31, 7), Blue's (31, 33).
 
 [map]
 name = "E31 trace T-A"
-description = "Engine-generated trace map (E31 T2k): one computer Castle (Tan) and two heroes, piles, mines, two chests, a Stables, a Rally Flag and a Temple; Red and Blue walled in, only ending their turns. Played by the capture harness, not by hand."
+description = "Engine-generated trace map (E31 T2k): one computer Castle (Tan) and two heroes, piles, mines, two chests, a Stables, a Rally Flag, a Temple and four weak guards; Red and Blue walled in with a Castle each, only ending their turns. Played by the capture harness, not by hand."
 size = 36
 terrain = "grass"
 difficulty = "normal"
 instructions = [
-    "This map is played by the capture harness (`clients/capture/h3trace.py run`), not by hand: the original's computer player Tan plays days 1 to 3 while Red and Blue only end their turns.",
+    "This map is played by the capture harness (`clients/capture/h3trace.py run`), not by hand: the original's computer player Tan plays days 1 to 7 while Red and Blue only end their turns.",
     "Played by hand anyway: hot seat, Red and Blue human, difficulty **Normal**, every starting bonus Gold; end each human turn at once.",
 ]
 
@@ -178,27 +188,69 @@ at = [16, 18]
 
 [[map.patch]]
 terrain = "rock"
-from = [29, 0]
-to = [35, 6]
+from = [28, 0]
+to = [35, 8]
 
 [[map.patch]]
 terrain = "grass"
-from = [31, 1]
-to = [34, 4]
+from = [29, 1]
+to = [34, 7]
 
 [[map.patch]]
 terrain = "rock"
-from = [29, 29]
+from = [28, 27]
 to = [35, 35]
 
 [[map.patch]]
 terrain = "grass"
-from = [31, 31]
+from = [29, 28]
 to = [34, 34]
+
+
+[[map.monster]]
+creature = "Peasant"
+count = 3
+at = [18, 30]
+
+[[map.monster]]
+creature = "Gremlin"
+count = 4
+at = [8, 3]
+
+[[map.monster]]
+creature = "Peasant"
+count = 4
+at = [30, 15]
+
+[[map.monster]]
+creature = "Peasant"
+count = 5
+at = [1, 1]
+
+[[map.pile]]
+resource = "gold"
+row = 0
+from = 0
+to = 0
+amount = 10
+
+[[map.town]]
+entrance = [31, 7]
+faction = "castle"
+owner = "red"
+buildings = []
+garrison = []
+
+[[map.town]]
+entrance = [31, 33]
+faction = "castle"
+owner = "blue"
+buildings = []
+garrison = []
 
 [[encounter]]
 id = "TA-Red"
-title = "Trace T-A: Tan's days 1 to 3 (played by the harness)"
+title = "Trace T-A: Tan's days 1 to 7 (played by the harness)"
 questions = ["CPU-TRN-002", "CPU-PLN-006", "CPU-WLK-001"]
 procedure = [
     "Each day: Red ends its turn, Blue ends its turn, Tan (the computer) plays. The harness reads Tan's turns from xdd.dll's log (H3AI) and the state at each of Red's turns.",
@@ -223,7 +275,7 @@ type = "Valeska"
 specialty = "creature Archer"
 owner = "blue"
 name = "TA-Blue"
-at = [32, 32]
+at = [32, 29]
 primary = [0, 0, 1, 1]
 army = [["Peasant", 1]]
 

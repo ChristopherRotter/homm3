@@ -2,6 +2,26 @@
 # pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
 artifacts 93ba93cc4d3b2101
 backpack 4d29951823523bfa
+box-attack 9ab24c69a702ba1a
+box-attack-capped fc29f0d92620cbdb
+box-defense-held 1c5afe607db8b86d
+box-experience c80753513d57e3fd
+box-experience-held ca939f9c93452105
+box-knowledge-held 29975d905bb9d219
+box-luck-good 5788eb40ac4e549e
+box-luck-neutral-held 7d52469f139c5c34
+box-mana e2b2e86aba938b7c
+box-mana-held 0f7f81ee5d5b2eeb
+box-morale-good 5682270fbc76abd5
+box-morale-neutral-held 9d5d803c8c4fa73c
+box-power a2c10acf4ec6df3d
+box-power-zero 7020fcfdd531bfe0
+box-skill fbc3a113a3036495
+box-skill-level-held 7b9d97bd56106e4d
+box-skill-name-held 2ba6b288f91790ce
+box-skill-past fc69b77f6297b30d
+box-specialty 6956fb489635dca9
+box-specialty-name-held 872cc38b81689196
 combination 989914ab79297567
 extremes 1d04f895b986a5c7
 first 1c461aa987ffdebc

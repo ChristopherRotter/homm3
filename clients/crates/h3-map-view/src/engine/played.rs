@@ -60,14 +60,15 @@ use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, GameCommand, GameEvent,
-    GameObservation, MapHero, Month, Pos as WirePos, PrimarySkill, SystemCommand, Week,
+    GameObservation, MapHero, Month, Object, Pos as WirePos, PrimarySkill, SystemCommand, Week,
 };
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
 use super::visits::winner;
-use super::{Creatures, Loaded, Refused, int, panels, row};
+use super::{Art, Creatures, Loaded, Refused, int, panels, row};
 use crate::art::MapArt;
+use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Facing, LiveBoat, LiveHero, Stack};
 use crate::timeline::{Move, Sea, SeenHero, Sighted};
@@ -129,6 +130,10 @@ pub struct Played {
     /// T3a, MCL-Q61: [`super::hero_names`]), every hero sighted by then among them: play's names
     /// in place of the map file's.
     pub names: BTreeMap<u8, String>,
+    /// The objects the view's frames told by the record's end (E24 M8 T2b3b2: play's, the start's
+    /// art with those its reveals told after them, each one's index for good); none for a record
+    /// drawn on its map's file.
+    pub told: Option<ToldArt>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -469,11 +474,18 @@ struct Open {
 /// line counted from the header's, blank lines left out).
 pub fn played(
     loaded: &Loaded,
-    art: &MapArt,
+    art: Art<'_>,
     rules: &GameRuleset,
     templates: &[ObjectTemplate],
 ) -> Result<Played, Refused> {
     let mut observation = loaded.first()?.clone();
+    // Play's art grows with what the reveals tell (E24 M8 T2b3b2), each told object's index for
+    // good; a file's holds every object.
+    let mut told: Option<ToldArt> = match art {
+        Art::Told(told) => Some(told.clone()),
+        Art::File(_) => None,
+    };
+    let file_art = art.map();
     let viewer = observation.adventure.viewer;
     // A record starts at the game's start (E24 M4 T6, R1-1): a viewer not acting there waits for
     // the player that acts, whose turn is under way.
@@ -522,7 +534,7 @@ pub fn played(
     // What the reveals with no walk open and no answer's show of the map's objects (E24 M5 T8,
     // R2-10), the next walk's; the import's objects as a start pairs them with the map's.
     let mut told_sighted = Sighted::default();
-    let kept = super::kept(art);
+    let kept = super::kept(file_art);
     let shown: Vec<(u16, Pos)> = observation
         .adventure
         .heroes
@@ -547,6 +559,7 @@ pub fn played(
     let mut defended: Vec<Defended> = Vec::new();
     let mut defending: Option<usize> = None;
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
+        let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
             ServerMessage::GameAccepted { command, .. } => {
                 close(
@@ -888,11 +901,23 @@ pub fn played(
                 let before = observation.adventure.explored.clone();
                 observation.reveal(reveal);
                 // What it shows of the map's objects (E24 M5 T8, R2-10): the answer's, else the
-                // open walk's, else the next walk's (as its boats).
-                let objects = (&loaded.raw, &loaded.setup.map.objects[..], &kept[..]);
+                // open walk's, else the next walk's (as its boats). Play's what it told first
+                // (E24 M8 T2b3b2).
                 let numbers = (rules, &loaded.creatures, templates);
                 let seen = (&observation, &reveal.adventure.objects[..]);
-                let mut sighted = super::sighted(objects, art, numbers, seen, &before);
+                let mut sighted = match (told.as_mut(), &loaded.file) {
+                    (Some(t), _) => {
+                        (t.reveal(&reveal.adventure.pictures, &observation.adventure))
+                            .map_err(Refused::Told)?;
+                        super::sighted_told(t, numbers, seen, &before)
+                    }
+                    (None, Some(file)) => {
+                        let objects = (&file.raw, &file.setup.map.objects[..], &kept[..]);
+                        super::sighted(objects, file_art, numbers, seen, &before)
+                    }
+                    (None, None) => return Err(Refused::Setup),
+                };
+                let art = told.as_ref().map_or(file_art, |t| &t.art);
                 // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)).
                 let revealed = &reveal.adventure.heroes;
                 sighted.heroes = seen_heroes(revealed, &observation, &mut sighted_ids, rules);
@@ -923,7 +948,25 @@ pub fn played(
             ServerMessage::GameSnapshot {
                 observation: snapshot,
                 ..
-            } => observation = snapshot.clone(),
+            } => {
+                let before = core::mem::replace(&mut observation, snapshot.clone());
+                // A later snapshot's objects not told before (E24 M8 T2b3b2, *provisional*), the
+                // next walk's as a reveal's with no walk open.
+                if let Some(t) = told.as_mut() {
+                    let new = t.view(&observation.adventure).map_err(Refused::Told)?;
+                    if !new.is_empty() {
+                        let none = vec![false; t.art.objects.len()];
+                        let fresh: Vec<Object> = (observation.adventure.objects.iter())
+                            .filter(|o| t.find(o, &none).is_some_and(|i| new.contains(&i)))
+                            .cloned()
+                            .collect();
+                        let numbers = (rules, &loaded.creatures, templates);
+                        let seen = (&observation, &fresh[..]);
+                        let explored = &before.adventure.explored;
+                        told_sighted.add(super::sighted_told(t, numbers, seen, explored));
+                    }
+                }
+            }
             // A visit's battle's first snapshot (E24 M5 T6e3, design §5.37): its guards.
             ServerMessage::Snapshot {
                 observation: battle,
@@ -939,6 +982,7 @@ pub fn played(
             _ => {}
         }
     }
+    let art = told.as_ref().map_or(file_art, |t| &t.art);
     close(
         &mut open,
         &observation,
@@ -985,6 +1029,7 @@ pub fn played(
         between,
         defended,
         names: super::hero_names(&observation),
+        told,
     })
 }
 
@@ -1501,7 +1546,7 @@ fn computer_turn(
     let mut table = Table::new();
     let picks = loaded.live.as_ref().and_then(|l| l.picks);
     let numbered = (rules, &loaded.creatures);
-    panels::insert(&mut table, observation, (&loaded.raw, picks), art, numbered);
+    panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
     table.remove("chosen");
     // stub: MCL-Q43 (the computer's heroes' points and kind 5's value: none told)
@@ -1548,7 +1593,7 @@ fn turn(
     let mut table = Table::new();
     let picks = loaded.live.as_ref().and_then(|l| l.picks);
     let numbered = (rules, &loaded.creatures);
-    panels::insert(&mut table, observation, (&loaded.raw, picks), art, numbered);
+    panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
     table.remove("chosen");
     let colour = observation

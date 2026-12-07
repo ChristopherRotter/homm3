@@ -53,8 +53,10 @@ use super::walk::Walk;
 /// v12 (T3f): the visit's Artifact Merchants, stock and arrangement stages, a purchase's stock
 /// after, the steps' artifact move and stock purchase; v13 (T4b): the errands' meeting and
 /// arrangement, an exchange's side (a town, a hero, a map garrison) for its town, a map garrison's
-/// bar; v14 (T4c): the walk's armed phase, after the attacker's split.
-pub const MEMORY_ENCODING_VERSION: u32 = 14;
+/// bar; v14 (T4c): the walk's armed phase, after the attacker's split; v15 (T4e2): the walk's
+/// moved phase's day maximum and boat before the move, its visited phase's points before the
+/// visit's gain.
+pub const MEMORY_ENCODING_VERSION: u32 = 15;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -270,8 +272,8 @@ impl Turn {
         points(&self.spent, hero)
     }
 
-    /// Takes `less` more points from `hero` (CPU-WLK-011): 1 for a visit (`hero_visit_here`
-    /// 0x4ACCA0), [`ZEROED`] for the points set to 0; none for 0.
+    /// Takes `less` more points from `hero` (CPU-WLK-011): [`ZEROED`] for the points set to 0
+    /// (a visit's 1: [`Self::visited`]); none for 0.
     // rule: CPU-WLK-011
     pub(super) fn spend(&mut self, hero: HeroId, less: u32) {
         if less == 0 {
@@ -280,6 +282,28 @@ impl Turn {
         match self.spent.binary_search_by_key(&hero, |&(h, _)| h) {
             Ok(at) => self.spent[at].1 = self.spent[at].1.saturating_add(less),
             Err(at) => self.spent.insert(at, (hero, less)),
+        }
+    }
+
+    /// `hero_visit_here` 0x4ACCA0's points less 1, at least 0, before the visit itself
+    /// (CPU-WLK-011; E31 T4e2): one more taken from `hero`, but no more than the state's points
+    /// `before` the visit's own gain, as the original's points were 0 there (its less 1 lost, and
+    /// whatever it took before with them) and a gain after it counts whole; an overlay of 0 is
+    /// none.
+    // rule: CPU-WLK-011
+    pub(super) fn visited(&mut self, hero: HeroId, before: u32) {
+        let at = self.spent.binary_search_by_key(&hero, |&(h, _)| h);
+        let less = at
+            .map_or(0, |at| self.spent[at].1)
+            .saturating_add(1)
+            .min(before);
+        match (at, less) {
+            (Ok(at), 0) => {
+                self.spent.remove(at);
+            }
+            (Ok(at), less) => self.spent[at].1 = less,
+            (Err(_), 0) => {}
+            (Err(at), less) => self.spent.insert(at, (hero, less)),
         }
     }
 }

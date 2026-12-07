@@ -68,11 +68,9 @@ increment 9 (decision 272) refined.
   object class (E18's O4), the Obelisk (57) and the Grail (36) kept as listed blockers under a new
   stub to your increment 8 (E12 decision 23) until your T77b types them and lifts it (if T77b
   merges first, T9 needs no stub). Both move the map import version, each the next at merge (ours
-  after the map-client sub-lane 1's v33). Nothing else of E12 crosses T77b to T83. (2) The scoped
-  verify's coverage gate: two regions of your modules in `h3-game` (`town/capture.rs` 61,
-  `town/hire.rs` 464) are executed only by `h3-protocol`'s tests, so every scoped run on `master`
-  fails there; a unit test in `h3-game` for each makes it pass (E12 T3 does the adventure lane's
-  five). (3) For your planning: E12 decision 20 moves Visions' parameters (the town part's
+  after the map-client sub-lane 1's v33). Nothing else of E12 crosses T77b to T83. (2) Done
+  2026-12-07 (`town/e09-coverage`): the two coverage regions (`town/capture.rs` 61, `town/hire.rs`
+  464) each have a unit test in `h3-game`. (3) For your planning: E12 decision 20 moves Visions' parameters (the town part's
   `visions_*`) to the core with a town part version in E12 increment 3, with you (`cross-lane` or
   your own task, settled at that increment's checkpoint); E12 decision 27 leaves the original
   computer's Castle Gate jump and Black Market price (E31 survey §3.6 rows 5, 7) to you, each a

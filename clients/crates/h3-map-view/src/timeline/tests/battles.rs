@@ -1355,7 +1355,7 @@ fn mine_answer() -> Answer {
 
 /// The grass map's tiles of the battle sequences with a loop on the mine's tile (6, 4), dirt from
 /// column `dirt` on.
-fn grass_to(dirt: i32) -> crate::sound::TileSounds {
+fn grass_to(dirt: i32) -> TileSounds {
     crate::sound::tests::tiles(
         36,
         |x, _| if x >= dirt { 0 } else { 2 },
@@ -1368,7 +1368,7 @@ fn grass_to(dirt: i32) -> crate::sound::TileSounds {
 fn directed_cues(
     mut start: Start,
     commands: &[Command],
-    tiles: crate::sound::TileSounds,
+    tiles: TileSounds,
 ) -> (Vec<String>, BTreeMap<u32, Vec<Action>>) {
     start.sound = Some(crate::sound::tests::sound(tiles));
     let (d, mut l) = directed(&start, commands);

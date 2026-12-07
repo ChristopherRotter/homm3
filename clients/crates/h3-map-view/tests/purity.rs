@@ -22,7 +22,8 @@ use std::path::{Path, PathBuf};
 /// descriptions' sources both dialogs share, `h3_view::account`, and the battle's asset tables,
 /// the creatures' DEFs) and the engine's pure `h3-content` (the creatures' flags); since E24 M7
 /// T3a the engine's pure `h3-towns` (the town screen in play: the standing buildings and the
-/// growths as the town part derives them, `town::played`).
+/// growths as the town part derives them, `town::played`); since E24 M6 T3b2b1 the engine's pure
+/// `h3-heroes` (the hero screen's experience box: the experience a level needs).
 const PURE: [(&str, &[&str]); 1] = [(
     "h3-map-view",
     &[
@@ -30,6 +31,7 @@ const PURE: [(&str, &[&str]); 1] = [(
         "h3-assets",
         "h3-content",
         "h3-game",
+        "h3-heroes",
         "h3-kernel",
         "h3-map",
         "h3-protocol",

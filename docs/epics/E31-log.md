@@ -2252,3 +2252,79 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   failure (each shard's exit 1 its share of the month maps).
 - **The workload** `computer-turns-towns-36`: 25 220 685 455 Ir (T4d3's branch 25 221 438 140,
   −0.003 %; the file's baseline −0.55 %): its games unchanged. Not re-baselined.
+
+## T4e2 — trace T-A to day 7 with its fights; increment 4's exit (2026-12-07, increment 4)
+
+- **Whole** (the user's choice over a cut at the trace and the close, or at the first diff). A
+  cloud clone; the PC's Wine set staged at the start (the 58 files of
+  `sync/staged-sums-2026-11-25.txt`, every SHA-256 equal); `master`'s CI green, so the setup ran
+  only the light gates; Wine and the harness by `clients/capture/setup.sh` (the disk check's
+  ballast, 1.8 GB outside the run directory).
+- **The map** (`experiments/specs/E31-trace-a.toml`, seven days): four guards, savage, never
+  fleeing, not growing, each too weak to kill a Pikeman (AI-Q52's one-sided fights): 5 Peasants at
+  (1, 1) guarding 1 000 gold in the corner (0, 0), 4 Gremlins at (8, 3), 4 Peasants at (30, 15),
+  3 Peasants at (18, 30); Red and Blue a Castle each in larger pockets (a player without a town
+  loses on day 7, which ended the engine's game: "no player acts"). Tuned on the engine's side in
+  four rounds (a corner pile, so that every tile next to it is in the guard's zone).
+- **The harness.** `xdd.c` section 12's eleventh hook, `adventure_battle`'s call of
+  `ai_quick_battle` 0x4270C0 at 0x4AD5EE (no human side: the simulated combat and its two factor
+  draws; ecx the attacker, edx the defending hero or 0, the defending army the first stack
+  argument): `battle` and `battle-end` lines with the attacker's record and the army before and
+  after, parsed into a `fight` event of the hero's turn; `h3 ai trace` fights its battles as
+  `h3_sim::computer::play` does (`battle_command` made public) and records each the same way;
+  `diff`'s `.f<n>` rows (the guards, the result, the army after, the experience gained); a beaten
+  monster (class 54) taken in the end state's objects; the engine's creature ids mapped to the
+  original's (AB's creatures follow the base's 123: a Peasant is the engine's 140, the original's
+  139; `original_creatures`, from the core packs' `# original id` comments). Tests:
+  `test_h3trace.py` (11: a quick battle a fight of its hero's turn, the fights' comparison, a
+  beaten monster taken, the creature map).
+- **The first diff** (days 1 to 7, the noise forced): days 1 and 2's first rows equal, then one
+  root: after the fight at (1, 1) the original's Tyris starts its next turn with no plan, the
+  engine's keeps (0, 0) (the guarded pile), so its next search draws no noise and the sides part
+  from day 3. **Read:** `guard_attack` 0x481900 sets the attacked hero's destination (+0x35,
+  +0x39) to -1 before the monster's visit, whatever it was (0x481A0E to 0x481A1D), for every
+  player; `visit_from_neighbour` 0x480240 does the same whether or not the view is shown
+  (0x480314; the test at 0x4802B9 skips only the centring: `map.toml` corrected), which no trace
+  can tell from the engine's `hero_visit_here` bookkeeping (every Visit ending the walk's is at
+  its destination). **Fixed** (`walk.rs`, `moved`: a guard's ending drops the kept plan;
+  CPU-WLK-003), both profiles.
+- **The second diff**: days 1 to 5 equal in every row, one root on day 6: Sorsha's walk to the
+  Rally Flag (17, 24) ends with 400 points in the original, 397 in the engine. `hero_visit_here`'s
+  less 1 is at least 0 and comes before `visit_object`: the step had left the original no points
+  (the step's price, then 0 below the cheapest next step), the less 1 was lost and the flag's 400
+  counted whole, while the engine's overlay (CPU-WLK-011) took that 1 and the day's two earlier
+  visits' from the state's 400. **Fixed:** the overlay's visit is one more but at most the
+  state's points before the visit's own gain (`Turn::visited`), the gain the rise of the hero's
+  day maximum across the move (a bonus visitable's and the Stables' points go to both, ADV-BON-003;
+  none across a boarding or a landing), kept in the walk's moved phase with the boat flag and in
+  its visited phase as the points (memory encoding v15). A boarding leaves no points (no Admiral's
+  Hat), so its visit's 1 is lost too (the boat test's overlay now empty; the policy read 0 before
+  as now).
+- **The result:** days 1 to 7 equal in every row (79 + 5, 98 + 3, 86 + 5, 70 + 11, 96 + 5, 104,
+  91 + 1 equal with forced noise; 1 139 draws, all forced: 294, 216, 236, 195, 134, 42, 22), the
+  two original runs (`seed1a`, `seed1b`) agreeing event for event; the four fights equal (the
+  guards, won, no loss on either side, +5, +16, +4, +3 experience). **Exit criterion met**: trace
+  T-A to day 7 equal, its fights included. T-C again with today's engine: days 1 to 7 equal in
+  every row (1 300 draws, all forced).
+- `POLICY_VERSION` 18, `MEMORY_ENCODING_VERSION` 15. Tests: `walk/tests.rs`'s guard test keeps a
+  plan beyond the guard and finds it dropped; `a_visit_takes_no_point_the_hero_had_not_before_its_gain`,
+  `a_visit_s_own_gain_is_the_day_maximum_s_rise_in_or_out_of_a_boat_alike`; the encoding's tests
+  (the phases' new fields, three malformed bytes).
+- **The census** (T4e1's throwaway again on the closing code, not committed: atomics at `choose`'s
+  two `AI-STUB-6` returns and `Errand::resume`'s drop, `h3-sim`'s `original_data` in release with
+  the profile from the environment): 160 shipped maps at difficulties 0 to 4, 800 games a profile,
+  about 40 minutes on two CPUs. No decision left to the default and no errand dropped in either;
+  `faithful` 28 350 turns, 1 183 752 commands (61 561 answers), the longest turn 151;
+  `strict-fixed` 1 179 238 (61 267), 160; no refusal, stall or turn past its bound.
+- **Increment 4's exit** (the epic: every open decision answered by the policy on the shipped
+  maps, `default_answer` only behind a stub; trace T-A to day 7 equal, its fights included; each
+  slip built tested both ways): the census above; this trace; the slips' tests of T4d1a to T4e1
+  (every §5.5 row to #86 built both ways or settled). **Met.**
+- `computer-turns-towns-36`: the games on its map unchanged (9 660 commands, 710 answers, on
+  `master` and here: no guard fight there and no visit on 0 points before a gain); 25 701 893 734
+  Ir, +1.34 % on the file's 25 361 379 803 (inside the gate; F4 had measured `master` at
+  25 580 522 077). The scoped verify: every step but coverage, whose 7 regions are the town lane's
+  (`town/capture.rs:61`, `town/hire.rs:464`, which the ai scope's tests do not run); CI's full
+  verify is the record. The shipped-maps sweep ran in release with the census (both profiles).
+- **The checkpoint** (AI-Q59, the user present): increment 4 closed; increment 5's refinement
+  next (T5).

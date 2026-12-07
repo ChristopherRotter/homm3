@@ -4,6 +4,13 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-07, E12 T6: done whole, `shared/e12-t6`, `cross-lane` (the drafts deleted); the record `docs/epics/E12-log.md`; T7 next.)* **E12 T6 — the drafts applied** (`shared/e12-t6`; decision 36). **Scope:** the three accepted
+drafts (`adr-drafts/0015-`, `0016-`, `0029-e12-increment-1.md`) into ADR-0015 point 4, ADR-0016
+point 4 and ADR-0029's consequences, each with its revision line, the drafts then deleted (the
+design note keeps the reading); `docs/03-domain.md`'s terms (Sign, Sanctuary, scenery);
+`docs/06-security.md`'s lines (design note §14). Docs only; the rmg lane told (ADR-0029 is its
+decision). **Depends on:** nothing. **Status:** ready.
+
 *(Moved 2026-12-07, E12 T5: done whole, `adventure/e12-t5`, docs only; the user's checkpoint ADV-Q71, E12 decisions 36 to 40; the record `docs/epics/E12-log.md`; T6 and T7 next.)* **E12 T5 — increment 1's design note and drafts, at the user's checkpoint** (ADV-Q71; decisions
 6, 10, 22 to 25, 29). **Scope:** `E12-design.md` §1 onwards: the Sign's and the Sanctuary's kinds
 (entered, not from above, a message event at each visit); the Sanctuary's passage (the owner test

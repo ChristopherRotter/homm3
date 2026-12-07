@@ -298,6 +298,44 @@ fn a_sink_that_keeps_nothing_captures_and_starts_a_day_as_one_that_keeps_all() {
     assert_eq!(told.adventure().owner(1), Some(RED));
 }
 
+// covers: TWN-CAP-001, TWN-VEW-002
+#[test]
+fn a_capture_of_a_town_with_a_tavern_tells_its_old_owner_its_lower_level() {
+    // E09 T18b2a (TWN-VEW-002): a standing Tavern counts for its owner's garrison level, so a
+    // capture of a town with one tells the old and the new owner their views of every town that
+    // changed. On the hire tests' rules (both towns stand a Tavern), blue, left without one,
+    // sees red's town 0 at level 0 now, told after the capture; a sink that keeps nothing
+    // reaches the same state.
+    let rules = super::hire::rules();
+    let mut game = GameState::new(&rules, &at(&rules, Pos::new(3, 1, 0), false), 7).unwrap();
+    let mut quiet = game.clone();
+    let seen = |game: &GameState| observe(game, &rules, Viewer::Player(BLUE)).towns[0].clone();
+    let before = seen(&game);
+    assert_eq!(before.garrison.level, 1);
+    let events = step(&rules, &mut game, BLUE_GATE).unwrap();
+    assert_eq!(game.adventure().owner(1), Some(RED));
+    let after = seen(&game);
+    assert_eq!(after.garrison.level, 0);
+    let told = telling(BLUE, &after);
+    assert!(
+        events[2..].windows(told.len()).any(|w| w == told),
+        "{events:?}"
+    );
+    let command = GameCommand::Adventure(AdventureCommand::MoveHero {
+        hero: HERO,
+        path: [BLUE_GATE].to_vec(),
+    });
+    apply(
+        &mut quiet,
+        &rules,
+        Actor::Player(RED),
+        command,
+        &mut NoopSink,
+    )
+    .unwrap();
+    assert_eq!(quiet.state_hash(), game.state_hash());
+}
+
 // covers: TWN-CAP-001
 #[test]
 fn a_capture_of_a_town_the_store_lacks_changes_nothing() {
