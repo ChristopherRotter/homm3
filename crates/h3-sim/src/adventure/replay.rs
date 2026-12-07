@@ -308,7 +308,9 @@ pub struct Replay {
 /// Why a replay does not verify.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReplayError {
-    /// The header or the map does not match this build, the rules or the map file (field name).
+    /// The header, the map or the players' choices do not match this build, the rules or the map
+    /// file: the header's field name, `map.hash` or `map.import_version` (the map file's), or
+    /// `players` (a choice of a colour the map has no player of, or a colour chosen twice).
     Incompatible(&'static str),
     /// The setup does not start a game.
     Setup(GameSetupError),
@@ -342,6 +344,15 @@ pub enum ReplayError {
 impl fmt::Display for ReplayError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            // E12 T3 (E27 M4 T6's point 2): the map and the players' choices are no header
+            // fields, so each has a wording of its own.
+            Self::Incompatible("players") => f.write_str(
+                "replay choices mismatch: players (a colour the map has no player of, or one \
+                 chosen twice)",
+            ),
+            Self::Incompatible(field @ ("map.hash" | "map.import_version")) => {
+                write!(f, "replay map mismatch: {field}")
+            }
             Self::Incompatible(field) => write!(f, "replay header mismatch: {field}"),
             Self::Setup(e) => write!(f, "setup: {e}"),
             Self::Rejected { step, error } => write!(f, "command {step} rejected: {error}"),
@@ -607,11 +618,13 @@ impl Replay {
     /// Re-runs the replay through `h3-game` and compares every recorded hash and the final day.
     /// `map` names the file the caller loaded (its content hash and this build's import version)
     /// and `setup` is that file's import; the game is built from [`Self::setup`]: at the replay's
-    /// difficulty, with its players' choices, endless when the replay's was ([`Self::new_game`]).
+    /// difficulty, with its players' choices, endless when the replay's was ([`Self::new_game`]),
+    /// and played by [`Self::play`].
     ///
     /// # Errors
     ///
-    /// The first [`ReplayError`].
+    /// The first [`ReplayError`]: the header, the map, the checkpoints' count, the players'
+    /// choices, then [`Self::play`]'s.
     pub fn verify(
         &self,
         rules: &GameRuleset,
@@ -625,13 +638,25 @@ impl Replay {
         if self.map.import_version != map.import_version {
             return Err(ReplayError::Incompatible("map.import_version"));
         }
-        let every = self.checkpoint_every as usize;
-        let expected_checkpoints = self.commands.len().checked_div(every).unwrap_or(0);
-        if self.checkpoints.len() != expected_checkpoints {
-            return Err(ReplayError::CheckpointCount);
-        }
+        self.check_checkpoint_count()?;
         let setup = self.setup(setup)?;
-        let mut state = self.new_game(rules, &setup).map_err(ReplayError::Setup)?;
+        self.play(rules, &setup).map(drop)
+    }
+
+    /// The replay's game after its last command (E12 T3, for the client's load, E27 M4 T6's
+    /// point 1): built from `setup` (its [`Self::setup`]) by [`Self::new_game`], each command
+    /// applied through `h3-game` as its actor's, with [`Self::verify`]'s checks in its order: the
+    /// checkpoints' count, each checkpoint's hash, the final hash, the final day. The caller checks
+    /// the header and the map first ([`ReplayHeader::check`], [`MapRef`]), as `verify` does.
+    ///
+    /// # Errors
+    ///
+    /// The first [`ReplayError`]: [`ReplayError::CheckpointCount`], [`ReplayError::Setup`],
+    /// [`ReplayError::Rejected`], [`ReplayError::HashMismatch`], [`ReplayError::DayMismatch`].
+    pub fn play(&self, rules: &GameRuleset, setup: &GameSetup) -> Result<GameState, ReplayError> {
+        self.check_checkpoint_count()?;
+        let every = self.checkpoint_every as usize;
+        let mut state = self.new_game(rules, setup).map_err(ReplayError::Setup)?;
         let mut next_checkpoint = self.checkpoints.iter();
         for (i, (actor, command)) in self.commands.iter().enumerate() {
             apply(&mut state, rules, *actor, command.clone(), &mut NoopSink)
@@ -663,6 +688,137 @@ impl Replay {
                 actual: state.day(),
             });
         }
-        Ok(())
+        Ok(state)
+    }
+
+    /// [`ReplayError::CheckpointCount`] unless the replay holds one checkpoint per
+    /// `checkpoint_every` commands.
+    fn check_checkpoint_count(&self) -> Result<(), ReplayError> {
+        let every = self.checkpoint_every as usize;
+        let expected_checkpoints = self.commands.len().checked_div(every).unwrap_or(0);
+        if self.checkpoints.len() == expected_checkpoints {
+            Ok(())
+        } else {
+            Err(ReplayError::CheckpointCount)
+        }
+    }
+}
+
+// The replay model's own tests (E12 T3): `replay.rs` is the adventure lane's, the env's tests
+// beside it (`tests.rs`) the ai lane's, so these few build their game themselves.
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, LazyLock};
+
+    use h3_game::{GameRuleset, GameSetup};
+
+    use super::{MapRef, RecordOptions, Replay, ReplayError, map_content_hash};
+
+    const DUEL: &[u8] = include_bytes!("../../../../fixtures/maps/e08-duel-36.h3m");
+
+    static RULES: LazyLock<GameRuleset> = LazyLock::new(|| {
+        let profile = "base:faithful";
+        let (core, part) =
+            h3_pack_adventure::compile(&h3_pack_adventure::ORIGINAL_PACKS, profile).unwrap();
+        let battle = h3_pack_battle::compile(
+            &[
+                h3_pack_battle::BASE_PACK,
+                h3_pack_battle::AB_PACK,
+                h3_pack_battle::SOD_PACK,
+            ],
+            profile,
+        )
+        .unwrap();
+        let towns = h3_pack_towns::compile(&h3_pack_towns::ORIGINAL_PACKS, profile).unwrap();
+        GameRuleset::new(
+            Arc::new(core),
+            Arc::new(part),
+            Arc::new(battle),
+            Arc::new(towns),
+        )
+        .unwrap()
+    });
+
+    static IMPORT: LazyLock<Arc<GameSetup>> = LazyLock::new(|| {
+        let m = h3_map::read(DUEL, &h3_map::Limits::default()).unwrap();
+        Arc::new(h3_map::import(&m, &RULES).unwrap())
+    });
+
+    fn duel() -> MapRef {
+        MapRef {
+            path: "fixtures/maps/e08-duel-36.h3m".to_owned(),
+            content_hash: map_content_hash(DUEL),
+            import_version: h3_map::MAP_IMPORT_VERSION,
+        }
+    }
+
+    fn record() -> Replay {
+        let options = RecordOptions {
+            seed: 3,
+            agent_seed: 5,
+            max_days: 3,
+            max_steps: 0,
+            checkpoint_every: 10,
+            endless: true,
+        };
+        Replay::record_random(&RULES, Arc::clone(&IMPORT), duel(), options).unwrap()
+    }
+
+    /// `play` returns the game after the replay's last command (the client's load, E27 M4 T6's
+    /// point 1), refusing it with `verify`'s reasons.
+    #[test]
+    fn play_returns_the_replayed_game() {
+        let good = record();
+        assert!(good.checkpoints.len() > 1, "{}", good.checkpoints.len());
+        let setup = good.setup(&IMPORT).unwrap();
+        let state = good.play(&RULES, &setup).unwrap();
+        assert_eq!(
+            (state.state_hash(), state.day()),
+            (good.final_hash, good.final_day)
+        );
+        assert_eq!(good.verify(&RULES, &duel(), &IMPORT), Ok(()));
+        let mut short = good.clone();
+        short.checkpoints.pop();
+        assert_eq!(
+            short.play(&RULES, &setup).map(drop),
+            Err(ReplayError::CheckpointCount)
+        );
+        let mut wrong = good.clone();
+        wrong.checkpoints[1] ^= 1;
+        assert_eq!(
+            wrong.play(&RULES, &setup).map(drop),
+            Err(ReplayError::HashMismatch {
+                step: 20,
+                expected: good.checkpoints[1] ^ 1,
+                actual: good.checkpoints[1],
+            })
+        );
+        let mut late = good.clone();
+        late.final_day += 1;
+        assert_eq!(
+            late.play(&RULES, &setup).map(drop),
+            Err(ReplayError::DayMismatch {
+                expected: good.final_day + 1,
+                actual: good.final_day,
+            })
+        );
+    }
+
+    /// The map and the players' choices are no header fields: each says what it is (E27 M4 T6's
+    /// point 2).
+    #[test]
+    fn the_map_and_the_players_are_not_called_the_header() {
+        let text = |field| ReplayError::Incompatible(field).to_string();
+        assert_eq!(text("profile"), "replay header mismatch: profile");
+        assert_eq!(text("map.hash"), "replay map mismatch: map.hash");
+        assert_eq!(
+            text("map.import_version"),
+            "replay map mismatch: map.import_version"
+        );
+        assert_eq!(
+            text("players"),
+            "replay choices mismatch: players (a colour the map has no player of, or one chosen \
+             twice)"
+        );
     }
 }

@@ -2997,6 +2997,113 @@ id = "map.hero.mana"
 args = { mana = "number", most = "number" }
 original = [{ at = "EXE:0x679DC8", printf = ["mana", "most"] }]
 
+# The hero screen's status line over the item under the mouse (E24 M6 T3b2a;
+# docs/epics/E24-design-m6.md §6.7, `hero_screen_hover` 0x4DB660): HeroScrn.txt's records as
+# `heroscrn_load` 0x5B97C0 copies them to 0x6A8014 (records 0 to 32), and GENRLTXT 16 the
+# portrait's. Morale's and luck's by the sign of the shown value, the formation's by the button,
+# Tactics' by its flag (`on`: "Disable", `off`: "Enable").
+[[key]]
+id = "map.hero.hint.quests"
+original = [{ at = "HEROSCRN:0" }]
+
+[[key]]
+id = "map.hero.hint.primary"
+args = { skill = "text" }
+original = [{ at = "HEROSCRN:1", printf = ["skill"] }]
+
+[[key]]
+id = "map.hero.hint.morale"
+contexts = ["good", "neutral", "bad"]
+original = [
+    { form = "good", at = "HEROSCRN:3" },
+    { form = "neutral", at = "HEROSCRN:4" },
+    { form = "bad", at = "HEROSCRN:5" },
+]
+
+[[key]]
+id = "map.hero.hint.luck"
+contexts = ["good", "neutral", "bad"]
+original = [
+    { form = "good", at = "HEROSCRN:6" },
+    { form = "neutral", at = "HEROSCRN:7" },
+    { form = "bad", at = "HEROSCRN:8" },
+]
+
+[[key]]
+id = "map.hero.hint.experience"
+original = [{ at = "HEROSCRN:9" }]
+
+[[key]]
+id = "map.hero.hint.select"
+args = { creature = "text" }
+original = [{ at = "HEROSCRN:10", printf = ["creature"] }]
+
+[[key]]
+id = "map.hero.hint.empty"
+original = [{ at = "HEROSCRN:11" }]
+
+[[key]]
+id = "map.hero.hint.spells"
+original = [{ at = "HEROSCRN:14" }]
+
+[[key]]
+id = "map.hero.hint.artifact"
+args = { artifact = "text" }
+original = [{ at = "HEROSCRN:15", printf = ["artifact"] }]
+
+[[key]]
+id = "map.hero.hint.dismiss"
+args = { hero = "text", class = "text" }
+original = [{ at = "HEROSCRN:16", printf = ["hero", "class"] }]
+
+[[key]]
+id = "map.hero.hint.exit"
+original = [{ at = "HEROSCRN:17" }]
+
+[[key]]
+id = "map.hero.hint.skill"
+args = { level = "text", skill = "text" }
+original = [{ at = "HEROSCRN:21", printf = ["level", "skill"] }]
+
+[[key]]
+id = "map.hero.hint.mana"
+original = [{ at = "HEROSCRN:22" }]
+
+# Split's ("Split %s" with GENRLTXT 44, "creatures": the button once a stack is selected).
+[[key]]
+id = "map.hero.hint.split"
+args = { creature = "text" }
+original = [{ at = "HEROSCRN:20", printf = ["creature"] }]
+
+[[key]]
+id = "map.hero.creatures"
+original = [{ at = "GENRLTXT:44" }]
+
+[[key]]
+id = "map.hero.hint.formation"
+contexts = ["loose", "tight"]
+original = [
+    { form = "loose", at = "HEROSCRN:23" },
+    { form = "tight", at = "HEROSCRN:24" },
+]
+
+[[key]]
+id = "map.hero.hint.tactics"
+contexts = ["on", "off"]
+original = [
+    { form = "on", at = "HEROSCRN:25" },
+    { form = "off", at = "HEROSCRN:26" },
+]
+
+[[key]]
+id = "map.hero.hint.specialty"
+original = [{ at = "HEROSCRN:27" }]
+
+[[key]]
+id = "map.hero.hint.portrait"
+args = { hero = "text", class = "text" }
+original = [{ at = "GENRLTXT:16", printf = ["hero", "class"] }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

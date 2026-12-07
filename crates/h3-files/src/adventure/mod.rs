@@ -1291,7 +1291,8 @@ fn parse_player(entry: PlayerEntry) -> Result<PlayerChoices> {
 /// reads as the import's (it is refused by its version), a later one without it is malformed.
 const DIFFICULTY_SINCE: u32 = 2;
 
-/// The replay as TOML (format v4).
+/// The replay as TOML, in this build's format ([`h3_sim::adventure::replay::REPLAY_FORMAT_VERSION`],
+/// the module's docs).
 ///
 /// # Errors
 ///
@@ -1343,8 +1344,8 @@ pub fn replay_to_toml(replay: &Replay) -> Result<String> {
     toml::to_string_pretty(&file).map_err(|e| AdventureFileError::Format(e.to_string()))
 }
 
-/// Parses a replay file (format v4; an earlier file without battle commands parses, and
-/// [`ReplayHeader::check`] refuses it).
+/// Parses a replay file of any format version (an earlier file parses as far as its fields go,
+/// the module's docs, and [`ReplayHeader::check`] refuses it by its version).
 /// Its rules and map are loaded by [`verify_file`].
 ///
 /// # Errors

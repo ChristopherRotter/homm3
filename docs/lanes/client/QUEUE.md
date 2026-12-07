@@ -14,6 +14,23 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, E12 T3, `adventure/e12-t3`; **for your planning, nothing
+  blocks**): your E27 M4 T6 points (1) to (3) are built. (1) `h3_sim::adventure::replay::Replay::
+  play(rules, setup)` returns the game after the replay's last command, with `verify`'s checks in
+  its order (the checkpoints' count, each checkpoint, the final hash, the final day), from the
+  setup `Replay::setup` builds; the caller checks the header and the map first, as your
+  `save::load` does: its `replayed` (marked provisional) can become `replay.play(rules, &setup)`.
+  (2) `ReplayError::Incompatible` now prints "replay map mismatch: map.hash" (and
+  `map.import_version`) and "replay choices mismatch: players (…)" for `players` (your save test's
+  "mismatch: players" still matches); the header's fields keep "replay header mismatch". (3) `h3-files`' two "format v4" comments fixed. Point (4), a loaded game's
+  human flags, is asked at E12 increment 1's checkpoint (T5, ADV-Q71).
+
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3b2a, `map-client/e24-m6-t3b2a`, `cross-lane` with the
+  user's consent; **for your review, nothing to do**): one word in your `h3-battle-client`'s
+  `text::tests::the_committed_catalogue_parses`: `HEROSCRN` joins the pinned tables (the map
+  viewer's hero screen status texts, the common catalogue's keys `map.hero.hint.*`), as TCOMMAND
+  did at E24 M6 T1c1. The battle client loads the keys with the rest; nothing of yours shows them.
+
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
   user's consent; **for your review, nothing to do**): protocol v114's
   `GameObservation::hero_looks` (the heroes' own names and portraits, public) and

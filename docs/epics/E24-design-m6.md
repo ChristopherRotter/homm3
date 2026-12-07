@@ -562,3 +562,67 @@ clicks (`hero_screen_proc` 0x4DD2D0) are T3b2's and T3c's.
   not; the engine's heroes have none); a tight hero is tight in the original by the harness's
   write (`tight`: ADV-QUIRK-8, the original resets every placed hero to loose, fixed in every
   profile). The pointer parked off the screen leaves the status line empty in both.
+
+## 6.7 The hero screen's status line (M6 T3b2a, read 2026-12-06)
+
+The hover of the hero screen (§6.6's window): read whole at T3b2a, `hero_screen_hover` 0x4DB660
+(0x728 bytes) and the top of `hero_screen_proc` 0x4DD2D0 that calls it, with the window's mouse
+move as `dialog_item_message` 0x5FE4F0 names its item. The presses' boxes are T3b2b's, the
+selection's and the moves' texts T3c's.
+
+- **When** (0x4DD31C to 0x4DD344): a mouse move (type 4) whose item (the message's +8) is not the
+  window manager's last (+0x3C): that one kept, then the hover. Shift's press or release (key
+  0x2A or 0x36) and every 0x200 message set +0x3C to −1 (the next move hovers again; Shift
+  changes no text). With an artifact held on the cursor (`held_artifact` 0x698A88 ≠ −1) the hover
+  writes nothing (T3c's).
+- **The item** is the one the items' own handlers name (`dialog_item_message` type 4,
+  0x5FE6DA): the newest whose box holds the point and whose state has the flag 2 (every item's at
+  its build, `dialog_item_init`: state 6). The refresh hides with the flag 4 (an empty worn
+  position or backpack place, an army slot's frame and an empty slot's picture and count:
+  0x200/6 with 4) and disables with 0x1000 (Dismiss, Tactics, Split, the arrows: state 8),
+  neither of which the naming tests: **a hidden or disabled item takes the hover** (as the army
+  dialog's, §6.3). Only the kingdom's rows past its heroes lose the flag 2
+  (`hero_screen_list_slot`); the background under them says the same nothing. Off the window no
+  item: nothing.
+- **The texts** (`HeroScrn.txt`, `heroscrn_load` 0x5B97C0: its records 0 to 32 at 0x6A8014 +
+  4 k), written into the status line 115 by 0x200/3, then items 114 and 115 drawn:
+  - a worn position (2 to 20; the hero's +0x12D) or a backpack place (40 to 44; +0x1D4): none
+    there 11 "Empty" (a position a combination locks holds none: "Empty"), the Spell Book 14
+    "View Spells", else 15 "View %s Info" with the artifact's name;
+  - the portrait 45: GENRLTXT 16 "%s the %s", the name and the class's name (a Gem in campaign
+    15 GENRLTXT 736);
+  - a primary skill's picture (50 to 53): 1 "View %s Info" with PRISKILL's name (0x6A5390);
+  - an army slot's frame (68 to 74) with nothing selected (`hero_screen_selected_slot` −1): an
+    empty slot 11, else 10 "Select %s" with the creature's **singular** name (+0x14) whatever
+    its count. With a stack selected (T3c): the selected one itself 10 too; on the view-only
+    screen 10 or 11; else an empty target 20 "Split %s" in the split mode, 12 "Move %s"
+    otherwise, with the selected's plural (+0x18); the same creature 19 "Combine %s" (plural);
+    another 13 "Exchange %s with %s", the selected's singular then the target's;
+  - a secondary skill's picture, lower or upper line (79 to 102, place k = (id − 79) mod 8):
+    below the hero's count (+0x101) 21 "View %s %s Info" with the level's name (SKILLLEV) and
+    the skill's of the skill at place k + 1 (+0xE5); past it nothing;
+  - the specialty's label 107, picture 118 and name 139: 27; the experience's label 108, number
+    112 and picture 119: 9; the spell points' label 109, text 113 and picture 120: 22;
+  - morale 116 and luck 117 by the sign of `hero_morale` and `hero_luck` with the same
+    arguments as the stats' redraw (0, 0, the clamp): good 3 and 6, neutral 4 and 7, bad 5 and 8;
+  - Loose 122: 23; Tight 124: 24; Tactics 126 by the flag (+0x48 bit 1) alone, the skill known
+    or not (a new hero's flag is on in both games: Tactics disabled reads "Disable"): on 25
+    "Disable", off 26 "Enable"; Split 127: 20 with GENRLTXT 44 ("creatures"); Quest Log 128: 0; Dismiss 129: 16
+    "Dismiss %s the %s" (name, class); Exit 0x7800: 17;
+  - any other item (the name, the level line, the labels 103 to 106, 110 and 111, the numbers,
+    the army's pictures and counts, the layer under the positions, the arrows, the kingdom's
+    list and its frame, the crest, the status line, the background) nothing.
+- **Ours** (*provisional*, the agent's): `h3_map_view::hero::hint` (the text of an item of a
+  `Screen`: its new `class`, `names` the stacks' singular names and `artifacts` the worn
+  positions' artifacts, none at a lock) and `hero::Open` (`moved`: the item by `Dialog::item_at`,
+  hidden and disabled ones too; a change writes the status line); the keys `map.hero.hint.*`
+  over HEROSCRN (a new table: the client lane's pinned list in `h3-battle-client` names it,
+  `cross-lane` with the user's consent) with contexts for morale, luck, the formation and Tactics;
+  `h3-map-view hero --input hover:<x>,<y>`; the `Screen`'s Tactics split into `knows_tactics`
+  (the button) and `tactics` (the flag). The selection's texts (12, 13, 19, 20 on a slot) wait for
+  T3c's selection.
+- **Recorded** (`h3map.py hero` with `inputs` and `pointer`, `clients/map/hero/set.toml`'s
+  `hover-*`): every text above but the bad morale and luck (no situation's hero has them) and the
+  selection's; a hidden item (an empty worn position, an empty backpack place, an empty slot's
+  frame) and a disabled one (Dismiss, Tactics, Split) take the hover; the kingdom's portrait, a
+  skill's place past the count and the pointer parked off the screen empty the line.

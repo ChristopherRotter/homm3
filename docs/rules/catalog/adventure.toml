@@ -453,8 +453,13 @@ id       = "ADV-MOV-012"
 title    = "A hero's route to a tile, past today's reach"
 context  = "adventure"
 status   = "implemented"
-summary  = "The path the original shows to a clicked tile, and the day of each of its steps (F4, MCL-Q88): the mouse's search (movement_calculations_mouse 0x4194A0 into pathfinder_run 0x56B440 in mode 0) from the hero's tile with its points left, in a boat when it is in one, bound 59 999, a fresh run: the computer's port (CPU-PTH-001 to -003) with mode 0's branches, the human fog test (unexplored only flown over, never a place; under ADV-QUIRK-15 off the compromise, the hidden tile an assumed pass), no stop gone on from but a garrison of the team and a border gate whose key the player holds (pathfinder_pass_through 0x56AB61), a guarded node stepping only onto its guard, no teleporters, jumps or danger; an unpayable step from a place starts a new day at the whole land or sea maximum, losing flying and water walking. The run stops once the destination's place is reached (0x56BC7E); the path is that node's chain back to the hero (pathfinder_build_path 0x56A0D0); none when the destination is the hero's tile or not reached as a place. Each step's day is the cursor's count over its node's cost (0x40E98F): 0 within the hero's points left (the arrows' green, make_hero_path 0x418DD0), else (cost - points - 1) / day maximum + 1, uncapped. ADV-QUIRK-71 on (faithful): the stop at the first find, the open list's cap of 500 dropping its best, the new day's step not taken off its points, the diagonal window of the run's start points less the cost; off: the cheapest route (stopped when the destination's place is popped), no cap, the step charged, the node's points as the window. A query (h3_adventure::AdventureState::route, h3_game::legal_route under legal_moves' conditions, protocol v111's GameQuery::Route): no state, event or draw; MoveHero checks each step it is given. The destination is the client's to keep (the user, F4)."
+summary  = "The path the original shows to a clicked tile, and the day of each of its steps (F4, MCL-Q88): the mouse's search (movement_calculations_mouse 0x4194A0 into pathfinder_run 0x56B440 in mode 0) from the hero's tile with its points left, in a boat when it is in one, bound 59 999, a fresh run: the computer's port (CPU-PTH-001 to -003) with mode 0's branches, the human fog test (unexplored only flown over, never a place; under ADV-QUIRK-15 off the compromise, the hidden tile an assumed pass), no stop gone on from but a garrison of the team and a border gate whose key the player holds (pathfinder_pass_through 0x56AB61), a guarded node stepping only onto its guard, no teleporters, jumps or danger; an unpayable step from a place starts a new day at the whole land or sea maximum, losing flying and water walking. The run stops once the destination's place is reached (0x56BC7E); the path is that node's chain back to the hero (pathfinder_build_path 0x56A0D0); none when the destination is the hero's tile or not reached as a place. Each step's day is the cursor's count over its node's cost (0x40E98F): 0 within the hero's points left (the arrows' green, make_hero_path 0x418DD0), else (cost - points - 1) / day maximum + 1, uncapped. ADV-QUIRK-71 on (faithful): the stop at the first find, the open list's cap of 500 dropping its best, the new day's step not taken off its points, the diagonal window of the run's start points less the cost, and (since E12 T4b) the count's day maximum the hero's as kept since its turn's start (+0x49, 0x40E9A5), every day alike; off: the cheapest route (stopped when the destination's place is popped), no cap, the step charged, the node's points as the window, and the days counted over the hero's day maximum on its surface as it stands to the week's end (the calendar's days after today's weekday, GAM-CAL-002), then without its week marks (the Stables' points end with the week). A query (h3_adventure::AdventureState::route, h3_game::legal_route under legal_moves' conditions, protocol v111's GameQuery::Route): no state, event or draw; MoveHero checks each step it is given. The destination is the client's to keep (the user, F4)."
 numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E12 T4b, 2026-12-06): the cursor's count 0x40E98F..0x40E9AF divides by the hero's +0x49 (idiv at 0x40E9A5), the day maximum written at the turn's start (hero_max_movement 0x4E4D90 by next_player_turn 0x4C6FE0), by the objects' gains and the Hat's boarding or landing, else only when the hero screen closes (hero_screen_day_maximum 0x4E1A33); new_day_week_events 0x4C8780 clears the heroes' Stables mark. ERA 2.200's changelog (facts only, E35 decision 7) fixes the stale maximum, the path length's faults and the Stables' end in the days of travel (WOG-Q5 (2) (a), (b); ADV-QUIRK-71 amended, E12 decision 31)"
+  confidence = "high"
 
   [[rule.source]]
   kind       = "original-data"
@@ -1541,6 +1546,7 @@ context  = "adventure"
 status   = "verified"
 summary  = "Its owner dismisses a stack: it leaves the army, nothing given back. A hero's last stack is never dismissed; the group's always may be. E08 T50: `ArmyCommand::Dismiss`."
 numeric  = "integer"
+quirks   = ["ADV-QUIRK-73"]
 
   [[rule.source]]
   kind       = "original-data"
@@ -2263,7 +2269,7 @@ numeric  = "integer"
 id       = "ADV-VIS-008"
 title    = "The Den of Thieves: entered, the Thieves' Guild at everything"
 context  = "adventure"
-status   = "implemented"
+status   = "verified"
 summary  = "The Den of Thieves (`ObjectKind::DenOfThieves`, the original's class 97; E09 T39a, the town epic's design note section 74; the base pack's `base:den_of_thieves`, imported from class 97 since map import v26) has no owner, no mark, no parameter and no draw. It is entered (`Visit::Enter`: class 97 is on neither of the original's lists), not from above: a step onto its visitable tile visits it and ends the move there, every visit the same, a `Revisit` too (ADV-TEL-008). Its visit shows the visitor's owner the Thieves' Guild at everything (TWN-TAV-007 to -009), whatever its Taverns: the outcome's `thieves_guild` (E09 T39b2, design note sections 74 and 75), which the game tells that player alone as `ThievesGuildSeen` (the level, 5) and a `GuildPartSeen` per part (each shown row's places, then each player's best hero and creature), after the step, every visit alike; nothing is stored (a sink that keeps nothing is told nothing). A pack's Den type visited from a neighbour is refused."
 numeric  = "integer"
 
@@ -2283,6 +2289,13 @@ numeric  = "integer"
   kind       = "original-data"
   ref        = "The census of the 159 shipped maps (survey E09-tavern.md section 1): 227 Dens of Thieves on 107 maps, subclass 0, no body"
   confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-4c.md and E09-batch-4c-run2.md, row TWN-4-7 (the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat; scored in survey E09-tavern.md section 14, both runs alike): the Den of Thieves' visit showed the Thieves' Guild at everything, its message ADVEVENT 142"
+  retrieved  = "2026-11-16"
+  confidence = "high"
+  note       = "Marked verified by E12 T4a (the town lane's note of 2026-11-19)."
 
 [[rule]]
 id       = "ADV-RWD-001"
@@ -4662,6 +4675,7 @@ context  = "adventure"
 status   = "verified"
 summary  = "A War Machine Factory (the original's class 106) is entered, none from above, without a mark; its visit asks the hire question and its yes opens the hire dialog of its machines in order (the base pack's Ballista, First Aid Tent and Ammo Cart; never the Catapult), each at its creature's cost, one of each the hero lacks (a count of 1 while the hero lacks its artifact, else 0), bought as the machine's one artifact into its position. E08 T132a2: the kind (each machine a war machine creature with exactly one artifact in the core, at least one, distinct) and its checks. E08 T132b (map import v27, ADV-OBJ-002): class 106 imported as war_machine_factory at subclass 0 without a body. E08 T134b2 (E08 decision 388): the visit asks the hire question naming its machines in order (`OfferKind::Hire`, at every visit, by any player's hero; no mark, nothing free), its yes the hire dialog with the factory as its source (`HireSource::Object`, ADV-HIR-002); the stock is read for the dialog's hero (`AdventureState::hire_stock` takes the dialog): each machine 1 while the hero holds none of its artifact, worn or carried, else 0; a purchase is one machine (`check_hire`: a held one's count 0, so `Amount`; `NoRoom` when its artifact finds no position, `AdventureState::dialog_room`), its artifact given by the game into its position (`HirePurchase::machine`, `HeroChange::AddArtifact`, `HeroChanged`), no army change, the dialog of three open. *Agent's call:* the factory keeps no count (the original's three share one count of 4 000, lowered by each purchase, which no game reaches)."
 numeric  = "integer"
+quirks   = ["ADV-QUIRK-74"]
 
   [[rule.source]]
   kind       = "original-data"

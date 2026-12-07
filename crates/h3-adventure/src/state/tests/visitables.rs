@@ -746,6 +746,17 @@ fn a_kind_mark_is_its_teams_and_shows_in_its_observation_alone() {
     let mut marked = built.clone();
     marked.mark_kind(&rules.1, RED, idol, &mut Vec::new());
     assert_ne!(marked.state_hash(), built.state_hash());
+    // Another player's mark of a type marked already joins the first (E12 T3), told to it alone.
+    let mut events = Vec::new();
+    marked.mark_kind(&rules.1, PlayerId::new(1), idol, &mut events);
+    assert!(marked.knows_kind(RED, idol) && marked.knows_kind(PlayerId::new(1), idol));
+    assert_eq!(
+        events,
+        [AdventureEvent {
+            kind: kind_known(&rules, "t:idol"),
+            seen_by: Viewers::NONE.with(PlayerId::new(1)),
+        }]
+    );
     // A type without the flag marks nothing.
     let fountain = rules.1.object_type_by_key("t:fountain").unwrap();
     let mut events = Vec::new();

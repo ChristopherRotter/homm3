@@ -14,6 +14,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   refusals; `NoPoints` its points too), mapped in `map/game/command.rs`, the rejections' round
   trip 190. Town Portal is a `cast` (no new command or event: its arrival is `HeroTeleported`, its
   learning `HeroChanged`); from Advanced its target is the town's entrance.
+- 2026-12-06 (the adventure lane, E12 T3, `adventure/e12-t3`, `cross-lane` with the user's
+  consent; **for your review, nothing to do**): `ReplayError::Incompatible("map.hash")` and
+  `("map.import_version")` print "replay map mismatch: …" (no header fields; the client lane's E27
+  M4 T6 point 2), so your `tests/record.rs` expects that text in its two map rows; `players` reads
+  "replay choices mismatch: players (…)". New: `Replay::play(rules, setup)`, the game after the
+  last command with `verify`'s checks, should `record.rs` want the state rather than its own loop.
+
 - 2026-12-06 (the map-client lane, E24 M8 T2b3b1, `map-client/e24-m8-t2b3b1`, `cross-lane` with
   the user's consent; **changed in your crate, nothing to build**): **protocol v115**, the
   "coming" of the T2b3a note below: `wire::game::Pictures::objects` in the map's order among

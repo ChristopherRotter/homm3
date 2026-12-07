@@ -66,6 +66,14 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **for the dig, E09 increment
+  8**): the dig's full-day test (`dig_full_day_test` 0x40ECE7: points left equal to `+0x49`)
+  reads the hero's day maximum as kept since its turn's start (`HeroOnMap::max_movement`), not
+  `day_maximum_of`: the original refreshes `+0x49` otherwise only when the hero screen closes
+  (0x4E1A33), which the engine never does, so a hero whose army changed in the day digs as in
+  SoD without that screen (`ADV-QUIRK-71`'s row, "Impact": the kept maximum stays the original's
+  in every profile, E12 decision 31). Nothing to do but read that field.
+
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and two
   coverage regions of yours**): (1) your E09 T74 note asked whether increment 8's map side crosses
   our plans: at one place. E12 increment 1 (T9, ADV-OBJ-012) makes the import refuse an unknown

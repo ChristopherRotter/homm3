@@ -933,7 +933,7 @@ fn a_scholar_gives_its_gift_or_its_fallback_and_leaves() {
     assert!(other.is_removed(0));
 }
 
-// covers: ADV-TCH-007, ADV-VIS-006
+// covers: ADV-TCH-007, ADV-VIS-006, ADV-BON-009
 #[test]
 fn a_university_opens_over_its_skills_at_its_price() {
     let rules = rules(true);
@@ -958,10 +958,14 @@ fn a_university_opens_over_its_skills_at_its_price() {
             price: vec![(GOLD, 2000)],
         })
     );
+    let seen = s.observe(&rules.0, &rules.1, RED);
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known[0].known,
+        seen.known[0].known,
         Known::Skills(vec![PATHFINDING, LOGISTICS])
     );
+    // The team's kind mark at every visit, whoever the player (`ADV-QUIRK-75`: the original's
+    // only after a human's dialog).
+    assert_eq!(seen.kinds, [university]);
     assert_eq!(Resolved::Nothing.skills(), &[][..]);
     assert_eq!(Resolved::Skills(vec![LOGISTICS]).artifact(), None);
 }
@@ -1002,6 +1006,14 @@ fn a_find_gives_its_contents_once_and_turns_an_artifact_the_hero_cannot_receive(
     assert_eq!(
         visit(&rules, &mut s, &store(full(hero()))),
         gains(&[(WOOD, 4)]).visited_by(HERO)
+    );
+    // The Wagon's artifact received: its drawn resources are its turn's, not given beside it
+    // (E12 T3).
+    let mut s = one(&rules, "t:wagon", Holds::Nothing);
+    draw(&mut s, 0, Resolved::Artifact(RING), &[(WOOD, 4)]);
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        gives(&[add(RING)]).visited_by(HERO)
     );
     let mut s = one(&rules, "t:corpse", Holds::Nothing);
     draw(&mut s, 0, Resolved::Nothing, &[]);
