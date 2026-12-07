@@ -172,6 +172,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.adventure.route_slips",
     "quirk.adventure.stopped_flight_unguarded",
     "quirk.town.castle_gate_any_visitor",
+    "quirk.content.uland_advanced_wisdom",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -694,6 +695,12 @@ pub const STOPPED_FLIGHT_UNGUARDED: QuirkFlag = QuirkFlag(82);
 /// E09 T79.
 pub const CASTLE_GATE_ANY_VISITOR: QuirkFlag = QuirkFlag(83);
 
+/// ADV-QUIRK-76 (data; E12 decisions 33, 34, the user at E12 T4b; WOG-Q5 (2) (e)): Uland starts
+/// with the executable's Advanced Wisdom and Basic Ballistics. Off: a gated override gives him
+/// Basic Wisdom, as ERA 2.184 and Horn of the Abyss fix it. Read by the compiler only, as every
+/// `quirk.content` flag (ADR-0007, amendment E04b T8e).
+pub const ULAND_ADVANCED_WISDOM: QuirkFlag = QuirkFlag(84);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -736,7 +743,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 84);
+        assert_eq!(REGISTRY.len(), 85);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -778,6 +785,7 @@ mod tests {
                 "quirk.adventure.route_slips",
                 "quirk.adventure.stopped_flight_unguarded",
                 "quirk.town.castle_gate_any_visitor",
+                "quirk.content.uland_advanced_wisdom",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -820,6 +828,7 @@ mod tests {
                 ROUTE_SLIPS,
                 STOPPED_FLIGHT_UNGUARDED,
                 CASTLE_GATE_ANY_VISITOR,
+                ULAND_ADVANCED_WISDOM,
             ]
             .map(Some)
         );
@@ -1023,7 +1032,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 84);
+        assert_eq!(REGISTRY.len(), 85);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1037,7 +1046,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..84).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..85).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

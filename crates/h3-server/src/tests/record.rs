@@ -238,7 +238,7 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
         ),
         (
             "rules",
-            "ruleset_hash = \"0xd9bdf146153776a6\"",
+            "ruleset_hash = \"0x6c66e4e8aa86d276\"",
             "ruleset_hash = \"0x437388440d9286a0\"",
             "replay header mismatch: ruleset_hash",
         ),

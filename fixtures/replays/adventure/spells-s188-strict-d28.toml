@@ -495,19 +495,19 @@ checkpoints = [
     "0xb673caea5411e833",
     "0x4f9594c043860e7c",
     "0x8d6b16f84b87cca5",
-    "0xe99deea2b889de71",
-    "0x97d734aa7647c465",
-    "0xe4fc493cc7b9283f",
-    "0x32c70e6290445f1c",
-    "0x026b969e0c3e3947",
-    "0xb22442bb59d1071c",
-    "0x38b5cbc77a950acc",
-    "0x905cf6050c6f27a7",
-    "0x6a1941733893bde7",
-    "0x56879a459ee45e9c",
-    "0x980d92af9805ccde",
-    "0xf9f5c9fca2a78f5e",
-    "0x08856de1357e21d0",
+    "0xc4fd68037fd518d6",
+    "0x9b1cd638a5016234",
+    "0xa78ade713447daba",
+    "0x4ec887a9f86c4f09",
+    "0xea5fa9914603b296",
+    "0x83ec55209eade6fd",
+    "0x1432f72346f40d75",
+    "0xdc22e74377890e06",
+    "0xdc7747b38478a2c6",
+    "0xc35340b04cda7b99",
+    "0x8d44abfe493347df",
+    "0x5fce114c440cccf7",
+    "0xaab3c62e1db88635",
 ]
 
 [replay]
@@ -531,7 +531,7 @@ packs = [
 ],
 ]
 profile = "base:strict-fixed"
-ruleset_hash = "0x7f7d965069b0299b"
+ruleset_hash = "0x0975aad5f0879eda"
 adventure_ruleset_hash = "0xdf35822572317f99"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
@@ -549,7 +549,7 @@ import_version = 34
 
 [result]
 day = 29
-final_hash = "0xed14210a882ab6ff"
+final_hash = "0x80677d59f6a214da"
 
 [[players]]
 colour = 0

@@ -272,7 +272,7 @@ pub struct StartingStackDef {
 }
 
 /// A partial change to a hero type of the overriding pack's dependency closure, the pack itself
-/// included (E04b T8e: Roland's specialty, quirk Q-0006).
+/// included (E04b T8e: Roland's specialty, quirk Q-0006; E12 T4c: Uland's skills, ADV-QUIRK-76).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeroOverride {
     /// Key of the hero type to change (`pack:name`).
@@ -289,6 +289,9 @@ pub struct HeroOverride {
 pub struct HeroPatch {
     /// New specialty (replaces the whole list).
     pub specialty: Option<Vec<HeroEffectDef>>,
+    /// New starting secondary skills with their levels (replaces the whole list; pack format
+    /// v55, E12 T4c: Uland's Wisdom, ADV-QUIRK-76).
+    pub skills: Option<Vec<(ContentKey, u8)>>,
 }
 
 /// A hero type (E04a T3): who a hero is when it enters the game. Level, experience, artifacts and
