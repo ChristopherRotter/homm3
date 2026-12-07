@@ -148,6 +148,18 @@ picture = "AdStatOt.pcx"
 at = [0, 0]
 size = [176, 166]
 
+[hero_quick_view]
+place = [420, 370]
+shadow = [194, 186]
+
+[[hero_quick_view.items]]
+kind = "def"
+id = 2011
+def = "cprsmall.def"
+at = [45, 84]
+size = [32, 32]
+repeat = { count = [3, 1], step = [36, 0] }
+
 [panels]
 coloured = [3]
 underground = ["iam010.def", "iam003.def"]
@@ -331,6 +343,9 @@ fn loads_a_layout_and_places_its_tiles() {
     assert_eq!(layout.panels.computer, [6, 7, 8, 12]);
     // A resource found's (E24 M4 T2a2 part B).
     assert_eq!(layout.status_found.items[0].id(), 2000);
+    // The hero quick view's (E24 M6 T3b2b2): its repeats made copies.
+    let ids: Vec<u16> = layout.hero_quick_view.items.iter().map(|i| i.id()).collect();
+    assert_eq!(ids, [2011, 2012, 2013]);
     let names: Vec<String> = layout.names().into_iter().collect();
     assert_eq!(
         names,
