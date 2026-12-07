@@ -405,8 +405,8 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-9"
 where  = "crates/h3-game/src/computer/fight.rs::fight"
-reason = "The original's computer player (E31 T2c): the fight estimate reads the scenario's conditions (ai_army_fight_sim 0x427330: its own factor halved for the victory condition's hero, kind 5; plus 5 000 000 for an enemy hero that is the victory condition's, counting for the player, victory_condition_applies 0x5F15A0, or the loss condition's, kind 1); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4)"
-epic   = "E10"
+reason = "The original's computer player (E31 T2c): the fight estimate reads the scenario's conditions (ai_army_fight_sim 0x427330: its own factor halved for the victory condition's hero, kind 5; plus 5 000 000 for an enemy hero that is the victory condition's, counting for the player, victory_condition_applies 0x5F15A0, or the loss condition's, kind 1); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-10"
@@ -425,8 +425,8 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-16"
 where  = "crates/h3-game/src/computer/artifacts.rs::hero_value"
-reason = "The original's computer player (E31 T2f): an artifact that is the victory condition's (game +0x1F89C kind 0, acquire, or 10, transport, its artifact +0x1F8A0) is worth 5 000 000 before its effects (ai_hero_artifact_value 0x4336C0 at 0x4338CA); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4)"
-epic   = "E10"
+reason = "The original's computer player (E31 T2f): an artifact that is the victory condition's (game +0x1F89C kind 0, acquire, or 10, transport, its artifact +0x1F8A0) is worth 5 000 000 before its effects (ai_hero_artifact_value 0x4336C0 at 0x4338CA); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-17"
@@ -437,8 +437,8 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-18"
 where  = "crates/h3-game/src/computer/towns.rs::town_value"
-reason = "The original's computer player (E31 T2g): the army and town values' reads of the teams and of the victory and loss conditions: an ally's dwelling is worth 0 and an ally's town its visit value (h3_adventure::allied is the player alone until E10's teams); the dwellings to flag (ai_dwelling_value 0x529A30: 5 000 000 over the map's dwellings, victory kind 8), the loss of the capture's town (ai_town_capture_value 0x529CB0: 5 000 000, loss kind 0), and in ai_town_value 0x52AB80 the Grail to build there (kind 4), the artifact to bring there (kind 10) and the town to capture with the threat's and the strongest hero's 5 000 000 (kind 6); since T2h the object value's too (h3_game::computer::objects): an ally's hero is worth 0 (class 34), the mine's share of the flag-all-mines condition (ai_mine_value 0x52A010: 5 000 000 over the mines' list, kind 9; survey 5.5 #6, a slip: the list counts the Lighthouses, ported behind AI-QUIRK-1 when this lifts) and the monster's 5 000 000 as the defeat-a-monster target (ai_monster_value 0x52A140, kind 7); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
-epic   = "E10"
+reason = "The original's computer player (E31 T2g): the army and town values' reads of the teams and of the victory and loss conditions: an ally's dwelling is worth 0 and an ally's town its visit value (h3_adventure::allied is the player alone until E10's teams); the dwellings to flag (ai_dwelling_value 0x529A30: 5 000 000 over the map's dwellings, victory kind 8), the loss of the capture's town (ai_town_capture_value 0x529CB0: 5 000 000, loss kind 0), and in ai_town_value 0x52AB80 the Grail to build there (kind 4), the artifact to bring there (kind 10) and the town to capture with the threat's and the strongest hero's 5 000 000 (kind 6); since T2h the object value's too (h3_game::computer::objects): an ally's hero is worth 0 (class 34), the mine's share of the flag-all-mines condition (ai_mine_value 0x52A010: 5 000 000 over the mines' list, kind 9; survey 5.5 #6, a slip: the list counts the Lighthouses, ported behind AI-QUIRK-1 when this lifts) and the monster's 5 000 000 as the defeat-a-monster target (ai_monster_value 0x52A140, kind 7); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-19"
@@ -521,8 +521,8 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-33"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): in an own town, ai_victory_town_hold 0x525200 (on Normal or above, with two heroes or more, the town not threatened, the victory condition to capture this town, a garrison hero weaker than the visitor, the visitor not the player's strongest) ends the visitor's moves, exchanges with the garrison hero and, without one, takes the garrison's better stacks and empties the garrison (survey section 3.3, quirk candidate (a)); the engine has no victory or loss conditions until E10 increment 2. The emptying is survey §5.5 #26, a slip of AI-QUIRK-1 (as read, issued as dismissals, AI-Q31): built with the hold, the garrison's other stacks kept without the flag (E31 T4d2)"
-epic   = "E10"
+reason = "The original's computer player (E31 T3e): in an own town, ai_victory_town_hold 0x525200 (on Normal or above, with two heroes or more, the town not threatened, the victory condition to capture this town, a garrison hero weaker than the visitor, the visitor not the player's strongest) ends the visitor's moves, exchanges with the garrison hero and, without one, takes the garrison's better stacks and empties the garrison (survey section 3.3, quirk candidate (a)); the engine has no victory or loss conditions until E10 increment 2. The emptying is survey §5.5 #26, a slip of AI-QUIRK-1 (as read, issued as dismissals, AI-Q31): built with the hold, the garrison's other stacks kept without the flag (E31 T4d2). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-34"

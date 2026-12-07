@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5's refinement next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -83,11 +83,7 @@ ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32; c
 draft" below) and the design note (`E31-design.md`: the traces §1, the experiments §2, the seam §3, the memory §4).
 Each increment is refined (its tasks cut by size) at its start.
 
-5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
-   (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at
-   its checkpoint (the draft's point 13), T-B and experiments X1 and X2, the stubs' list current.
-   **Exit:** no refusal, fallback outside the stubs, or stall on any shipped map to the limit at
-   any difficulty; the budget held; the traces' and experiments' results recorded.
+5. **Whole games to a day limit** (refined below, AI-Q60).
 6. **The fair variant.** The player's world (`h3-game`'s lanes, their inboxes) and `choose_fair`
    (the draft's point 14), the hidden reads of §5.2 replaced one by one. **Exit:** on random
    states, two games with one projection give the same command; increment 5's games pass with
@@ -95,6 +91,52 @@ Each increment is refined (its tasks cut by size) at its start.
 7. **The measurement and the closure** (after E10's increment 1): fair against faithful head to
    head on 1v1 small maps (as E26), the turn's cost, the callers' defaults switched to the fair one
    by their lanes; the closure.
+
+## Increment 5 (refined 2026-12-07, AI-Q60)
+
+### Its scope (cut at T1b, AI-Q31; as refined)
+
+**Whole games to a day limit.** Every shipped map with computer players only to 28 days, both
+profiles, the five difficulties; the computer seats of the env and of the server; the budget set
+at its checkpoint (the draft's point 13); trace T-B with experiment X1; the stubs' list current.
+**Exit:** no refusal, fallback outside the stubs, stall or turn past its bound on any shipped map
+to day 28 at any difficulty in either profile; the budget held per map size; the env's and the
+server's computer seats built; T-B's and X1's results recorded.
+
+**The user (AI-Q60):** E10's stubs ported first (E10 closed 2026-12-05), so that the sweep checks
+the games with them; the server's seats built by the ai lane `cross-lane` (a handed-over colour,
+and the colours a game's config gives the computer from the start), the map client's hot seat
+(MCL-STUB-5) the map-client lane's by its inbox; the budget per map size at the checkpoint from
+the sweep's times, the gated workload its regression guard, an optimisation only where a map is
+over; trace T-B whole, with its Grail, after E09 increment 8 (T80 to T82: the Grail's place, the
+puzzle, the dig) and AI-STUB-15's port, so the close waits on the town lane; X2 dropped (the port
+starts its records empty either way; the reading stays its source). **Agent calls:** the sweep a
+committed, resumable release tool, the verify's `original-data` step staying at day 7 with the
+five month maps (all 800 games to day 28 take about three hours in release on two CPUs); the env's
+and the server's computer the faithful one (the fair one is increment 6's), an env seat for
+evaluation only, never training (decision 3).
+
+**The ground** (2026-12-07): the sweep plays every map to day 7 and five to day 28 (800 games, no
+refusal, stall or default; about 40 minutes a profile); Myth and Legend (XL, eight computers,
+Impossible) 268 ms a computer turn on days 1 to 7 and 293 ms to day 28 in release, the 36 × 36
+workload about 10 ms. The env plays every seat from outside (the neutral seat too); the server
+makes every seat a connection's and ends a handed-over colour's turns (`computer_plays`). Each
+task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STUB`s, values in
+`X87`, every command a validated one of the human's).
+
+| Task | Content | Reads (≈ bytes) |
+|---|---|---|
+| T5a | **The scenario's conditions in the values** (AI-STUB-9, -16, -18, -31): `victory_condition_applies` 0x5F15A0; the fight estimate's halved factor and its two 5 000 000s, the victory artifact, the dwellings to flag, the capture town's loss, the town value's Grail, artifact and capture kinds, the mines' share (§5.5 #6 both ways), the monster target, the Citadel's, Castle's and hall's 5 000 000; the teams' reads the stubs name (an ally's dwelling, town and hero); whether the policy reads the computer's kind (P +0x34, E10 design §41) | about 1 000 in ten sites |
+| T5b | **The victory town hold** (AI-STUB-33, `ai_victory_town_hold` 0x525200, §5.5 #26 both ways) and **F4's stand-up** (`Walk::stretch`'s `up_off` workaround and its part of AI-STUB-24 gone, the inbox); both move the games (the workload, the reports) | 464 |
+| T5c | **The host and the env's seats**: one host type in `h3_sim::computer` (each computer player's memory, stream and battle seat; `play` on it); `AdventureEnv`'s computer seats (its setup names them, `human` false; `step` and `reset` play them until an outside seat is to move; their commands journaled), C ABI and `h3env`; the map-client lane's (MCL-STUB-5) and the client lane's inbox notes | — |
+| T5d | **The server's seats** (`cross-lane`, AI-Q60): a handed-over colour played by the host instead of its turns ended; a game's configured computer colours, marked in the offer (`PROTOCOL_VERSION`); each computer player's memory kept with the journal and at a restore (ADR-0030 point 5); cut in two at its start if large | — |
+| T5e | **The sweep**: a committed, resumable release tool over every shipped map, difficulty and profile to day 28 counting refusals, stalls, turns past the bound, the decisions left to the default, the dropped errands (the census, `TRAPS.md`) and the times per turn (mean and worst per map); its first full run, the findings listed | — |
+| T5f… | **The sweep's fixes**, cut by what T5e finds | — |
+| T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
+| T5h | **Trace T-B** (T-A's map, a Grail, Expert, days 1 to 4) with **X1** (the C runtime's seed after `player_puzzle_target` returns on days 2 to 4) | the harness |
+| T5i | **The close**: the sweep again on the final code, the times by map size, the budget set at the checkpoint (ADR-0030 point 13 amended, `shared/`), the stubs' list current, the exit's audit | — |
+
+Order: T5a to T5f now; T5g and T5h once E09's T82 merges; T5i last.
 
 ## Not in E31
 
