@@ -560,5 +560,5 @@ restarted three times (files kept; a release build and a baseline lost and run a
   the never buildable cross, built today's hover, the transitive requirements and the wrap, the
   cost table, the dissolve (66 ms, the Rampart's union at 33 ms, the Conflux's hall alone), the
   flash (100 ms, its outline only with the option), the Vortex's +10, the horde's piece.
-- **Checked:** `test_h3map` (73 tests), `h3-map-client`'s `every_sequence_parses`, the client
+- **Checked:** `test_h3map` (69 tests), `h3-map-client`'s `every_sequence_parses`, the client
   workspace's `check.sh`, the scoped verify.
