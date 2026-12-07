@@ -36,7 +36,7 @@ pub enum AdventureSpell {
     DimensionDoor,
     /// Moves the caster onto the entrance of a town of its owner's team (TWN-TPT-001 to -003;
     /// spell 9; the town epic's design note §144): bound since the part v29 (E09 T77b), cast since
-    /// E09 T78. Not in [`Self::ALL`] until the env's sixth code (E09 T78b, `ADV-STUB-20`).
+    /// E09 T78a, the env's sixth code since E09 T78b.
     TownPortal,
 }
 
@@ -47,15 +47,15 @@ pub enum AdventureSpell {
 pub const PORTAL_CHOSEN_FROM: u8 = 2;
 
 impl AdventureSpell {
-    /// The behaviours the env encodes, in the original's order: its cast codes (`h3-sim`). Town
-    /// Portal's joins them with the env's sixth code (E09 T78b; the town epic's design note §154).
-    // stub: ADV-STUB-20
-    pub const ALL: [Self; 5] = [
+    /// The six behaviours in the original's order: the env's cast codes (`h3-sim`; Town Portal's
+    /// the sixth since E09 T78b, the town epic's design note §154).
+    pub const ALL: [Self; 6] = [
         Self::SummonBoat,
         Self::ScuttleBoat,
         Self::Fly,
         Self::WaterWalk,
         Self::DimensionDoor,
+        Self::TownPortal,
     ];
 
     /// The behaviour's key in the packs (`effect = "..."`).
@@ -70,13 +70,9 @@ impl AdventureSpell {
         }
     }
 
-    /// The behaviour of `key` in the packs, if it names one (Town Portal's too, outside
-    /// [`Self::ALL`] until E09 T78b).
+    /// The behaviour of `key` in the packs, if it names one.
     pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .chain([Self::TownPortal])
-            .find(|spell| spell.key() == key)
+        Self::ALL.into_iter().find(|spell| spell.key() == key)
     }
 
     /// Whether a cast may name a target tile at some mastery (increment 15's design note §14; the
@@ -114,7 +110,7 @@ impl AdventureSpell {
     }
 
     /// Its place in the original's spell order, 0 to 5 (the hash's and the wire's code; [`Self::ALL`]'s
-    /// index, Town Portal's 5 after them).
+    /// index).
     pub const fn code(self) -> u8 {
         match self {
             Self::SummonBoat => 0,

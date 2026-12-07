@@ -70,12 +70,6 @@ reason = "The four information spells (Visions, Disguise, View Earth, View Air: 
 epic   = "E12"
 
 [[stub]]
-id     = "ADV-STUB-20"
-where  = "crates/h3-adventure/src/ruleset/spells.rs::AdventureSpell::ALL"
-reason = "Town Portal (the original's adventure_spell case 9) is cast since E09 T78a (TWN-TPT-001 to -003: the refusals, the destination by mastery, the cost, the arrival; listed by `legal_commands` below Advanced and by `legal_cast_targets` from Advanced) but has no cast code in the env: it stays outside `AdventureSpell::ALL` (`h3-sim`'s `CAST_SPELLS`, five), and the env's entries pass it over (`h3-sim`'s `cast_command_entry` and `targeted_casts` keep the behaviours of `ALL`), so a random agent never casts it. E09 T78b gives it the env's sixth code (the town epic's design note section 154, E09 decision 300: `ALL` six, the stride 5 to 6, every entry from `TOWN_MARKET` on moved by 8, the action encoding v28, `python/`'s constants) on the same branch, `town/e09-t78`, before its one pull request"
-epic   = "E09"
-
-[[stub]]
 id     = "ADV-STUB-23"
 where  = "crates/h3-game/src/state/score.rs::GameState::grail_finder"
 reason = "The score's Grail finder (GAM-SCO-001; the original's grail_finder 0x69950C, set by a human current player's dig, 0x40EFF3, D-88) is kept and hashed when set but never set: the dig comes with the Grail, E09's increment 8, which sets it for a human current player (E10-design.md section 32; the town lane's inbox, E10 T8b)"

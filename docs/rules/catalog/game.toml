@@ -2331,7 +2331,7 @@ id       = "GAM-VIC-014"
 title    = "Goal 10: the artifact carried into the current player's own town"
 context  = "game"
 status   = "verified"
-summary  = "The transport goal is met when a hero of the current player enters the condition's town while the town is the player's own (a visit of its own town, an undefended capture's entry; not an ally's town, not a siege's capture, whose winner stays outside) and the hero holds the artifact or every part of its combination, with the human test (GAM-VIC-003); not while the hero stays (D-90). Town Portal's arrival tests it too once E09's increment 7 builds the spell (`ADV-STUB-20`; the town lane's inbox). E10 T10b2 (`Moment::Entered` at the outcome's `town_entered`)."
+summary  = "The transport goal is met when a hero of the current player enters the condition's town while the town is the player's own (a visit of its own town, an undefended capture's entry; not an ally's town, not a siege's capture, whose winner stays outside) and the hero holds the artifact or every part of its combination, with the human test (GAM-VIC-003); not while the hero stays (D-90). Town Portal's arrival tests it too (E09 T78a, TWN-TPT-003: `town::travel::portal_arrival`'s `Moment::Entered`). E10 T10b2 (`Moment::Entered` at the outcome's `town_entered`)."
 
   [[rule.source]]
   kind       = "original-data"

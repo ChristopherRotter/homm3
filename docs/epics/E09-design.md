@@ -5050,6 +5050,16 @@ fog's rules; a hero's Grail as any artifact; the Thieves' Guild's row 5; the hal
   Merchants' move nothing else, call 6) or numbers obelisks (the hash) — every golden's state hash
   moves with the adventure state hash v33.
 
+**As built at T78b** (decision 300; `E09-log.md`): `AdventureSpell::ALL` six (`ADV-STUB-20`
+lifted), `CAST_SPELLS` 6, every entry from `TOWN_MARKET` on moved by 8 (`TOWN_MARKET` 153,
+`ENTRY_COUNT` 209), the action encoding v28. Town Portal's entry is tiled (not `tileless`): from
+Advanced its mask is the hero's `legal_cast_targets`; below Advanced `tile_mask` sets 0 alone where
+`legal_commands` lists the cast without a target (the cast branch, for a behaviour both `targets`
+and `untargeted`); the decode reads tile 0 as no target unless tile 0 is one of the hero's targets
+(`targets_tile_0`), so no mastery query is needed in the env; the encode gives a cast without a
+target tile 0. `targeted_casts` and the random agent's draw include it; no `python/` constant names
+the adventure encoding.
+
 ### 155. The increment's ids, versions, quirks and stubs
 
 - **Rules:** TWN-HBL-002 (the parts), TWN-TPT-001 to -003, TWN-CGT-001, TWN-OBL-001, TWN-PUZ-001,

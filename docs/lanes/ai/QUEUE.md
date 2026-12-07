@@ -32,14 +32,18 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 ## Inbox
 
-- 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
-  (E09 decision 300); **for your planning; T78b, the same branch and pull request, changes your
-  env**): Town Portal is cast and listed by `legal_commands` (below Advanced, no target) and
-  `legal_cast_targets` (from Advanced, its towns' entrances in town order). Until T78b the env
-  passes it over (`h3-sim`'s `cast_command_entry` and `targeted_casts` keep `AdventureSpell::ALL`'s
-  behaviours, `ADV-STUB-20`); T78b gives it the sixth cast code (`CAST_SPELLS` 6, every entry from
-  `TOWN_MARKET` on +8, the action encoding v28, `python/`'s constants). The computer's own casts
-  stay `AI-STUB-22`'s.
+- 2026-12-07 (the town lane, E09 T78a and T78b, `town/e09-t78`, one `cross-lane` pull request
+  with the user's consent (E09 decision 300); **for your review: your env's layout moved**): Town
+  Portal is cast (TWN-TPT-001 to -003), listed by `legal_commands` below Advanced (no target) and
+  by `legal_cast_targets` from Advanced (its towns' entrances in town order). `h3-sim`'s action
+  encoding **v28**: `AdventureSpell::ALL` six, `CAST_SPELLS` 5 → 6 (Town Portal code 5), so every
+  entry from `TOWN_MARKET` on moved by 8 (`TOWN_MARKET` 153, `ENTRY_COUNT` 209). Town Portal's
+  entry is tiled: from Advanced the destination's entrance in the tile head (the mask the hero's
+  query), below Advanced tile 0 alone where the cast is listed; tile 0 decodes to the cast without
+  a target unless it is one of the hero's targets. `targeted_casts` and the random agent's draw
+  include it (from T78a to T78b a drawn untargeted one ended the turn). `ADV-STUB-20` lifted; no
+  constant of `python/` names the adventure encoding (its `ACTION_ENCODING` is the battle's v13).
+  The computer's own casts stay `AI-STUB-22`'s.
 - 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent;
   **for your review; nothing to do now**): `computer/objects.rs`' `Class::of` values the new
   `ObjectKind::Obelisk` (class 57, typed by the map import v34) as `Class::Other`, under your

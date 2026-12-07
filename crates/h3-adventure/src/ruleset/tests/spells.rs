@@ -243,7 +243,7 @@ fn each_binding_names_an_adventure_spell_of_the_closure_once() {
 
 // covers: ADV-SPL-001
 #[test]
-fn the_five_behaviours_have_their_keys_and_targets() {
+fn the_six_behaviours_have_their_keys_and_targets() {
     let keys = AdventureSpell::ALL.map(AdventureSpell::key);
     assert_eq!(
         keys,
@@ -252,12 +252,15 @@ fn the_five_behaviours_have_their_keys_and_targets() {
             "scuttle_boat",
             "fly",
             "water_walk",
-            "dimension_door"
+            "dimension_door",
+            "town_portal"
         ]
     );
     for spell in AdventureSpell::ALL {
         assert_eq!(AdventureSpell::from_key(spell.key()), Some(spell));
-        // Their targets do not depend on the mastery.
+    }
+    // The first five's targets do not depend on the mastery (Town Portal's: below).
+    for spell in &AdventureSpell::ALL[..5] {
         for mastery in 0..=3 {
             assert_eq!(spell.targets_at(mastery), spell.targets());
         }
@@ -265,10 +268,10 @@ fn the_five_behaviours_have_their_keys_and_targets() {
     }
     assert_eq!(AdventureSpell::from_key("visions"), None);
     let targets = AdventureSpell::ALL.map(AdventureSpell::targets);
-    assert_eq!(targets, [false, true, false, false, true]);
-    // The codes are the places in the original's order.
+    assert_eq!(targets, [false, true, false, false, true, true]);
+    // The codes are the places in the original's order (E09 T78b: Town Portal's the sixth).
     let codes = AdventureSpell::ALL.map(AdventureSpell::code);
-    assert_eq!(codes, [0, 1, 2, 3, 4]);
+    assert_eq!(codes, [0, 1, 2, 3, 4, 5]);
 }
 
 // covers: ADV-SPL-001, TWN-HBL-002, TWN-TPT-002
@@ -276,7 +279,7 @@ fn the_five_behaviours_have_their_keys_and_targets() {
 fn town_portal_is_castable_with_a_target_from_advanced() {
     // E09 T77b, T78 (the town epic's design note §142, §144): the sixth behaviour, code 5, its key
     // and its parameters; without a target below Advanced, with its town's entrance from
-    // Advanced. Not among the env's codes until E09 T78b (`ADV-STUB-20`).
+    // Advanced; the env's sixth code since E09 T78b.
     let portal = AdventureSpell::TownPortal;
     assert_eq!(AdventureSpell::from_key("town_portal"), Some(portal));
     assert_eq!((portal.key(), portal.code()), ("town_portal", 5));
@@ -286,7 +289,7 @@ fn town_portal_is_castable_with_a_target_from_advanced() {
         [0, 1, 2, 3].map(|m| portal.targets_at(m)),
         [false, false, true, true]
     );
-    assert!(!AdventureSpell::ALL.contains(&portal));
+    assert_eq!(AdventureSpell::ALL[5], portal);
     let core = spell_core();
     let id = |k: &str| core.spell_by_key(k).unwrap();
     let part = with(
