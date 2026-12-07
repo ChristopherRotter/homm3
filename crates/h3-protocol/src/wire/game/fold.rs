@@ -670,6 +670,9 @@ impl GameObservation {
             | AdventureEvent::JoinRefused { .. }
             | AdventureEvent::LeadsNowhere { .. }
             | AdventureEvent::NothingGained { .. } => {}
+            // E09 T80a (v118): an Obelisk's visit. The view holds no obelisk count yet (the
+            // puzzle's view, E09 T81).
+            AdventureEvent::ObeliskVisited { .. } => {}
             // E08 T115b: a kind mark the viewer's team learned (ADV-BON-009).
             AdventureEvent::KindKnown { object_type } => {
                 let kinds = &mut self.adventure.kinds;

@@ -433,7 +433,11 @@ pub mod wire;
 /// source's visitor, never named), its refusals `TownReject::NoGate` and `Target`; no new event
 /// (the move a teleporter's `HeroTeleported`, the learning and the visit's gains as
 /// `HeroChanged` and the visit's events).
-pub const PROTOCOL_VERSION: u32 = 117;
+/// v118 (E09 T80a, the town lane's, `cross-lane`; the town epic's design note §146, §153): the
+/// adventure event `ObeliskVisited` (the hero, the Obelisk's type and anchor, whether the visit
+/// marked it), told to the visitor's team; no view changes (the count comes with the puzzle's
+/// view, E09 T81).
+pub const PROTOCOL_VERSION: u32 = 118;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

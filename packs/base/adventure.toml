@@ -75,7 +75,7 @@ flag_radius = 3
 # TWN-OBL-001 (E09 T77b; the town epic's design note sections 142 and 146): a new game numbers at
 # most 48 Obelisks, by their entrance tiles, level, then row, then column (setup_obelisk_index
 # 0x4C19A7 stops counting at 48, the puzzle's pieces; survey E09-travel-grail.md section 4: no
-# shipped map has more than 25). Read by the numbering from E09 T80.
+# shipped map has more than 25). Read by the numbering since E09 T80a.
 obelisks = 48
 
 # GAM-BAT-001 (E08 T19a): where a battle on the map is fought, by the defender's tile, in the
@@ -2366,10 +2366,10 @@ war_machine_factory = { machines = ["ballista", "first_aid_tent", "ammo_cart"] }
 
 # TWN-OBL-001 (E09 T77b; the town epic's design note sections 142 and 146): the Obelisk (class 57),
 # entered (on neither object_classes_not_entered 0x63AA58 nor object_classes_from_above 0x63AB00),
-# owned by nobody; the cap is [params]' obelisks. Its numbering and its visit (visit_obelisk_case
-# 0x4A9872: the visitor's team's marks; survey E09-travel-grail.md section 4) come with E09 T80;
-# until then it is typed and not visited. Last among the base pack's types, so that the others
-# keep their handles.
+# owned by nobody; the cap is [params]' obelisks. Since E09 T80a the new game numbers the first 48
+# by their entrances and its visit marks it for the visitor's team (visit_obelisk_case 0x4A9872;
+# survey E09-travel-grail.md section 4). Last among the base pack's types when it came, so that the
+# others kept their handles.
 [[object_type]]
 id = "obelisk"
 name = "Obelisk"

@@ -149,6 +149,7 @@ mod manage;
 mod markets;
 mod mines;
 mod monsters;
+mod obelisks;
 mod occupancy;
 mod passage;
 mod piles;
@@ -377,6 +378,10 @@ pub struct StaticMap {
     /// of kind [`ObjectKind::Town`]); a town's `TownId` is its place here, so no object stores
     /// its id. Follows from the objects, so the hash leaves it out.
     towns: Vec<usize>,
+    /// The numbered Obelisks' indices by their number (E09 T80a; TWN-OBL-001, the town epic's
+    /// design note §146): the first of the part's `obelisks` by their entrances, level, row, then
+    /// column (`obelisks.rs`). Follows from the objects, so the hash leaves it out.
+    obelisks: Vec<usize>,
     /// The towns' entrances by `TownId` (E09 T28a: the rows' and the visitor's lookups, computed
     /// once from each town's template, `bench-check`'s legal-towns-36): the first tile each is
     /// visited from ([`MapObject::entrance`]), none for a town visited from no tile of the map.
@@ -500,6 +505,7 @@ impl StaticMap {
             ownables: Vec::new(),
             towns: Vec::new(),
             town_entrances: Vec::new(),
+            obelisks: Vec::new(),
             weeklies: Vec::new(),
             fountains: Vec::new(),
             coast_entrances: Vec::new(),
@@ -630,6 +636,8 @@ impl StaticMap {
         map.fix_boat_tiles(part);
         map.hold_prisoners(core, part, prisoners)?;
         map.list_economy(core, part);
+        // rule: TWN-OBL-001
+        map.number_obelisks(part);
         if u16::try_from(map.towns.len().saturating_sub(1)).is_err() {
             return Err(SetupError::Towns(map.towns.len()));
         }
@@ -3060,6 +3068,8 @@ impl AdventureState {
             Effect::PandoraBox => outcome = self.ask(hero, object, OfferKind::OpenBox),
             Effect::Pyramid => outcome = self.ask(hero, object, OfferKind::SearchPyramid),
             // rule: ADV-PIK-017, ADV-OBJ-009, ADV-OBJ-010
+            // E09 T80a: an Obelisk's marks (`obelisks.rs`).
+            Effect::Obelisk => self.visit_obelisk((player, hero), visited, sink),
             // E12 T8a: a Sanctuary's visit tells its message as a Sign's (case 56, 0x4A9D68; E12's
             // increment 1 design note §2), every visit, and nothing else.
             Effect::Message(_) | Effect::Sanctuary => {

@@ -5,7 +5,7 @@ commands = [
     "system for 0 end-turn",
     "system for 1 hand-over",
 ]
-checkpoints = ["0x53e4830a62119d74"]
+checkpoints = ["0x0b7463e3ac66e726"]
 
 [replay]
 format = 37
@@ -35,7 +35,7 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 47
-adventure_state_hash_version = 32
+adventure_state_hash_version = 33
 checkpoint_every = 5
 
 [map]
@@ -45,7 +45,7 @@ import_version = 35
 
 [result]
 day = 2
-final_hash = "0x53e4830a62119d74"
+final_hash = "0x0b7463e3ac66e726"
 
 [[players]]
 colour = 0

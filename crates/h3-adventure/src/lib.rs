@@ -163,8 +163,10 @@ pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 /// §3): each player's team after the number of players ([`StaticMap::team`]), and one explored
 /// layer a team instead of a player ([`AdventureState::explored`]). v32 (E09 T68c, the town lane's,
 /// `cross-lane`; the town epic's design note §127): each player's towns' sea points, last
-/// ([`AdventureState::town_sea_points`], TWN-LHT-001).
-pub const ADVENTURE_STATE_HASH_VERSION: u32 = 32;
+/// ([`AdventureState::town_sea_points`], TWN-LHT-001). v33 (E09 T80a, the town lane's,
+/// `cross-lane`; the town epic's design note §146): the Obelisks' marks in the flags, after the
+/// kind marks ([`AdventureState::obelisks_visited`], TWN-OBL-001).
+pub const ADVENTURE_STATE_HASH_VERSION: u32 = 33;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
 /// adventure lane). v2 (E08 T5a): the setup bounds and the army slots. v3 (E08 T6b): the starting

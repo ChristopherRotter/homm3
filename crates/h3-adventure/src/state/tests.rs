@@ -934,6 +934,7 @@ mod holds;
 mod markets;
 mod mines;
 mod monsters;
+mod obelisks;
 mod piles;
 mod portal;
 mod prisons;

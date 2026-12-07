@@ -45,7 +45,7 @@ pub enum GuildRow {
     Common,
     /// Those of the third (the original's mercury, sulfur, crystal and gems).
     Rare,
-    /// The obelisks it visited: 0 for every player until the obelisks are placed (`TWN-STUB-17`).
+    /// The obelisks its team visited: the Obelisks' marks it holds (TWN-OBL-001, E09 T80a).
     Obelisks,
     /// Its heroes' artifacts on the map: the backpacks' alone under `TWN-QUIRK-13`.
     Artifacts,
@@ -333,8 +333,8 @@ pub(super) fn value(
         GuildRow::Gold => treasury(0),
         GuildRow::Common => treasury(1),
         GuildRow::Rare => treasury(2),
-        // stub: TWN-STUB-17 (the obelisks visited: no obelisk is placed before increment 6)
-        GuildRow::Obelisks => 0,
+        // E09 T80a: the team's marks (`player_obelisks_visited` 0x4BABA0; `TWN-STUB-17` lifted).
+        GuildRow::Obelisks => u64::from(adventure.obelisks_visited(player)),
         // TWN-QUIRK-13: the backpacks alone with its flag on (`faithful`).
         GuildRow::Artifacts => {
             let backpacks = core.quirks().is_enabled(GUILD_ARTIFACTS_BY_BACKPACKS);

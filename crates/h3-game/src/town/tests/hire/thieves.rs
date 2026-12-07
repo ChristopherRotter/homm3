@@ -3,9 +3,13 @@
 //! Tavern), the rows each level shows as places, each row's value, the best hero, its skills and
 //! the best creature. On the hire tests' game: red's hero 0 on (0, 0) with 9 imps, blue's hero 1 on
 //! (2, 2), red's T0 on (1, 1) and blue's T1 on (3, 0), each with a Tavern; the guild's first
-//! resource row the core's one resource (gold), the imp worth 50 and the gog 100.
+//! resource row the core's one resource (gold), the imp worth 50 and the gog 100. Since E09 T80a
+//! the obelisks' row (TWN-OBL-001) with an Obelisk on (1, 2).
 
-use h3_adventure::AdventureCommand;
+use h3_adventure::{
+    AdventureCommand, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, Pos, Scenery, TileMask,
+    Visit,
+};
 use h3_content::ArtifactTypeId;
 use h3_contracts::HeroId;
 use h3_towns::TownHeroChange;
@@ -31,6 +35,19 @@ fn guild_core(core: &mut ContentPack, valued: bool) {
     }
     if let Some(params) = &mut core.hero_params {
         params.primary_max = 120;
+    }
+}
+
+/// The Obelisk the hire tests' rules add (E09 T80a): `t:obelisk`, entered, not from above, as the
+/// base pack's.
+pub(super) fn obelisk_type() -> ObjectTypeDef {
+    ObjectTypeDef {
+        key: key("t:obelisk"),
+        name: "Obelisk".into(),
+        visit: Visit::Enter,
+        from_above: false,
+        kind_mark: false,
+        kind: ObjectKindDef::Obelisk,
     }
 }
 
@@ -219,7 +236,7 @@ fn each_row_counts_the_originals_value() {
     assert_eq!(red(&game, GuildRow::Gold), 5000);
     assert_eq!(red(&game, GuildRow::Common), 0);
     assert_eq!(red(&game, GuildRow::Rare), 0);
-    // `TWN-STUB-17`: the obelisks visited are 0 until they are placed.
+    // No Obelisk on this map: none visited (E09 T80a: `obelisks_row_counts_the_team_s_marks`).
     assert_eq!(red(&game, GuildRow::Obelisks), 0);
     // The army: its hero's power on the map and T0's garrison's value, 2 gogs at 100, no factor.
     let hero = game.adventure().hero(HeroId::new(0)).unwrap().clone();
@@ -362,4 +379,41 @@ fn the_artifacts_row_counts_the_backpacks_alone_under_twn_quirk_13() {
     assert_eq!(artifacts(&guild_rules("t:guild")), ([0, 1], vec![1, 0]));
     // Off: the worn and the backpack's, red first.
     assert_eq!(artifacts(&guild_rules("t:faithful")), ([2, 1], vec![0, 1]));
+}
+
+// covers: TWN-TAV-008, TWN-OBL-001
+#[test]
+fn obelisks_row_counts_the_team_s_marks() {
+    // E09 T80a (`TWN-STUB-17` lifted): an Obelisk on (1, 2), entered from (0, 2) beside it.
+    let rules = guild_rules("t:faithful");
+    let mut setup = towns_setup(&rules);
+    let at = Pos::new(1, 2, 0);
+    setup.map.objects.push(ObjectSetup {
+        anchor: at,
+        blocked: TileMask::from_bits(1),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("t:obelisk"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        scenery: Scenery::Other,
+        holds: Holds::Nothing,
+        owner: None,
+    });
+    let mut game = game(&rules, &setup, 5000);
+    assert_eq!(game.adventure().map().obelisk_count(), 1);
+    let row = |game: &GameState, player| value(game, &rules, GuildRow::Obelisks, player);
+    assert_eq!((row(&game, RED), row(&game, BLUE)), (0, 0));
+    let path = vec![Pos::new(0, 1, 0), Pos::new(0, 2, 0), at];
+    let step = AdventureCommand::MoveHero {
+        hero: HeroId::new(0),
+        path,
+    };
+    run(&rules, &mut game, RED, GameCommand::Adventure(step)).unwrap();
+    assert_eq!((row(&game, RED), row(&game, BLUE)), (1, 0));
+    // Ranked as the other rows: red first, blue second.
+    let guild = thieves_guild_at(&game, &rules, DEN_LEVEL);
+    let obelisks = guild.rows.iter().find(|r| r.row == GuildRow::Obelisks);
+    assert_eq!(obelisks.map(|r| r.places.as_slice()), Some(&[0, 1][..]));
 }

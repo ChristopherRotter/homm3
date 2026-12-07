@@ -1863,12 +1863,15 @@ fn check_told(
             }
             // E08 T62b2: an event's firing, told to its visitor's owner alone (ADV-FOG-007); E08
             // T74a: a message read likewise (ADV-PIK-017; the plans' bottles since T75b); E08
-            // T105a1: a teleporter that leads nowhere likewise (ADV-TEL-004, ADV-TEL-005).
+            // T105a1: a teleporter that leads nowhere likewise (ADV-TEL-004, ADV-TEL-005). E09
+            // T80a: an Obelisk's visit, told to the visitor's team (TWN-OBL-001): the plans'
+            // players each on a team of its own, the visitor alone (no view holds its count yet).
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::EventFired { hero, .. }
                     | AdventureEventKind::MessageRead { hero, .. }
-                    | AdventureEventKind::LeadsNowhere { hero, .. },
+                    | AdventureEventKind::LeadsNowhere { hero, .. }
+                    | AdventureEventKind::ObeliskVisited { hero, .. },
                 seen_by,
             }) => {
                 prop_assert_eq!(seen_by, alone);

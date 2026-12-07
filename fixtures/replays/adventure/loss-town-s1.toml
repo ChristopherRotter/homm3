@@ -32,7 +32,7 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 47
-adventure_state_hash_version = 32
+adventure_state_hash_version = 33
 checkpoint_every = 5
 
 [map]
@@ -42,7 +42,7 @@ import_version = 35
 
 [result]
 day = 1
-final_hash = "0xde8747900458394a"
+final_hash = "0x88ef39b5fad95433"
 
 [[players]]
 colour = 0

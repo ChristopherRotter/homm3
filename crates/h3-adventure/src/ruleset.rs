@@ -223,7 +223,7 @@ pub struct AdventureParamsDef {
     /// The most Obelisks a new game numbers (TWN-OBL-001; E09 T77b, the town epic's design note
     /// §142, §146): the original's 48 (`setup_obelisk_index` 0x4C19A7, the puzzle's pieces;
     /// survey `E09-travel-grail.md` §4). Required when the part has a type of kind
-    /// [`ObjectKindDef::Obelisk`]; read by the numbering from E09 T80.
+    /// [`ObjectKindDef::Obelisk`]; read by the numbering since E09 T80a.
     pub obelisks: Option<NonZeroU8>,
 }
 
