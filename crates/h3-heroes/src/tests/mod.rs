@@ -6,10 +6,10 @@ use std::vec::Vec;
 
 use h3_content::{
     ArtifactClass, ArtifactDef, ArtifactSlotDef, ArtifactSlotId, ArtifactTypeId, CompileError,
-    ContentKey, ContentPack, CreatureDef, CreatureInfoDef, CreatureTypeId, FactionDef, HeroClassDef, HeroEffect,
-    HeroParamsDef, HeroTypeDef, HeroTypeId, PackManifest, ProfileDef, ResourceDef, Ruleset,
-    SecondarySkillDef, SkillId, SpellCategory, SpellDef, SpellGrant, SpellId, SpellSchoolDef,
-    StartingStackDef,
+    ContentKey, ContentPack, CreatureDef, CreatureInfoDef, CreatureTypeId, FactionDef,
+    HeroClassDef, HeroEffect, HeroParamsDef, HeroTypeDef, HeroTypeId, PackManifest, ProfileDef,
+    ResourceDef, Ruleset, SecondarySkillDef, SkillId, SpellCategory, SpellDef, SpellGrant, SpellId,
+    SpellSchoolDef, StartingStackDef,
 };
 use proptest::prelude::*;
 

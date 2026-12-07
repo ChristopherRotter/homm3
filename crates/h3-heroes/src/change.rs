@@ -13,8 +13,7 @@
 use alloc::vec::Vec;
 
 use h3_content::{
-    ArtifactType, CreatureTypeId, MAX_HERO_SKILLS, MAX_SKILL_LEVEL, Ruleset, SkillId,
-    SpellId,
+    ArtifactType, CreatureTypeId, MAX_HERO_SKILLS, MAX_SKILL_LEVEL, Ruleset, SkillId, SpellId,
 };
 
 use crate::details::{

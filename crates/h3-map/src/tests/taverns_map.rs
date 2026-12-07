@@ -654,7 +654,10 @@ fn every_hero_record_wears_the_catapult() {
         .collect();
     assert_eq!(at.len(), 1);
     let offered = tavern(&state, 0).0.into_iter().chain(tavern(&state, 1).0);
-    let records = offered.flatten().filter_map(|t| state.hero_record(t)).count();
+    let records = offered
+        .flatten()
+        .filter_map(|t| state.hero_record(t))
+        .count();
     assert!(records > 0 && state.heroes().len() > records);
     for details in state.heroes() {
         let worn: Vec<usize> = (0..details.worn.len())
