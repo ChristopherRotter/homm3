@@ -541,6 +541,19 @@ and `bonus`; protocol v110: each player's handicap and drawn bonus) and audited 
 - **The computer's factors read the seat's mark:** a player counts as a computer by
   `PlayerSetup::human` as the setup or a hand-over left it, never by a payload's claim.
 
+### The class rule, the Sign and the Sanctuary (E12 increment 1)
+
+ADR-0015 point 4, ADR-0016 point 4 (E12 decisions 22 to 26, 36 to 40; the design note
+`epics/E12-design.md` §1 to §14; rules ADV-OBJ-009 to -012). Built by E12 T7 to T9, audited by T11.
+
+- **A message read:** `MessageRead` for the Sign and the Sanctuary is told to the visitor's owner
+  alone, as the Ocean Bottle's; the text is the client's (the map's for a Sign).
+- **The Sanctuary's passage:** the refusal of a step toward another owner's hero on a Sanctuary's
+  entrance, and the reach that leaves that tile out, tell the mover nothing beyond what it sees on
+  its explored tiles (no error of its own, E12 decision 39).
+- **The class rule** (Untrusted files): an unknown class is refused at the import, by the host,
+  before any player; scenery is data of the ruleset, never of the map.
+
 ## Denial of service and resource limits
 
 - Bounded command size and count per turn; bounded work per command (path search limits, list lengths).
