@@ -1572,7 +1572,14 @@ impl<'a> Painter<'a> {
                 // A whole game's record's start and turns after the kept live part (E24 M4
                 // T4a2), as `render --record` applies its start.
                 if let Some((label, table)) = after {
-                    render::apply_live(label, table, view, &mut art, &mut start, assets.templates)?;
+                    render::apply_live(
+                        label,
+                        table,
+                        view,
+                        &mut art,
+                        &mut start,
+                        (assets.templates, raw.is_some()),
+                    )?;
                 }
             }
             None => {
@@ -1580,7 +1587,14 @@ impl<'a> Painter<'a> {
                 render::hide(&art, &mut start, view.z, hidden);
                 // A record played without a recording (E24 M4 T4c): its start over the map's.
                 if let Some((label, table)) = after {
-                    render::apply_live(label, table, view, &mut art, &mut start, assets.templates)?;
+                    render::apply_live(
+                        label,
+                        table,
+                        view,
+                        &mut art,
+                        &mut start,
+                        (assets.templates, raw.is_some()),
+                    )?;
                 }
             }
         }

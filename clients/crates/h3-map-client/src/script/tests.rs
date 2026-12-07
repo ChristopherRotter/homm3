@@ -389,6 +389,192 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     }
     // E24 M8 T2b3a: on day 8 each view's pictures as told, the shipped map's.
     crate::hot_seat::tests::told_as_the_file(&hot, &map);
+    // E24 M8 T2b3b2: each human's whole game drawn from its frames as on the map's file.
+    told_as_drawn(&hot, &map, &rules);
+}
+
+/// Each human's whole record of `hot`'s game on the map file `map` drawn from its frames alone
+/// (E24 M8 T2b3b2: play's, `h3_map_view::engine::Art::Told`) as on the file (the test tooling's):
+/// each told object the file's (in the map's order, by anchor and template), its start's picture,
+/// class, owner, mouse-over facts and whether it stands the file's object's, every object the view
+/// shows told, the rest of the start's table the file's; each walk's and answer's reveal showing
+/// the file's objects' gone, pictures and words, its owners the file's or the map's own.
+fn told_as_drawn(hot: &HotSeat<'_>, map: &std::path::Path, rules: &GameRuleset) {
+    use h3_map_view::art::MapArt;
+    use h3_map_view::art::told::ToldArt;
+    use h3_map_view::engine::{self, Art};
+    use h3_map_view::timeline::Sighted;
+    use toml::Value;
+    let tables = crate::files::load_tables(&crate::files::default_map()).unwrap();
+    let archived = crate::files::read_archives(&crate::files::default_install()).unwrap();
+    let archives = crate::files::parse_archives(&archived).unwrap();
+    let templates = crate::files::templates(&archives).unwrap();
+    let bytes = std::fs::read(map).unwrap();
+    let start = |loaded: &engine::Loaded, art: Art<'_>| {
+        let towns = &tables.map.towns;
+        engine::start(loaded, art, &templates, towns, &tables.records, rules).unwrap()
+    };
+    for k in 0..2 {
+        let text = hot.record(PlayerId::new(k)).unwrap();
+        let file = engine::load(&text, &bytes, rules).unwrap();
+        let raw = &file.file.as_ref().unwrap().raw;
+        let file_art = MapArt::from_raw(raw).unwrap();
+        let live = engine::live(
+            engine::parse(&text).unwrap(),
+            rules,
+            engine::Live::default(),
+        );
+        let live = live.unwrap();
+        let told = ToldArt::of(&live.first().unwrap().adventure).unwrap();
+        let (ours, theirs) = (
+            start(&live, Art::Told(&told)),
+            start(&file, Art::File(&file_art)),
+        );
+        let played = engine::played(&live, Art::Told(&told), rules, &templates).unwrap();
+        let on_file = engine::played(&file, Art::File(&file_art), rules, &templates).unwrap();
+        let grown = played.told.as_ref().unwrap();
+        // Each told object's place among the file's: the next of its anchor and template.
+        let mut index = vec![usize::MAX; grown.art.objects.len()];
+        let mut next = 0;
+        for i in grown.art.in_order() {
+            let object = &grown.art.objects[i];
+            let template = &grown.art.templates[object.template];
+            let found = (file_art.objects.iter().enumerate().skip(next)).find(|(_, f)| {
+                f.anchor == object.anchor && file_art.templates[f.template] == *template
+            });
+            let (j, _) = found.unwrap_or_else(|| panic!("colour {k}: told object {i}"));
+            (index[i], next) = (j, j + 1);
+        }
+        assert!(
+            grown.art.objects.len() > told.art.objects.len(),
+            "colour {k}: none told later"
+        );
+        // The start: the told objects' per-object keys the file's objects', the rest the file's.
+        let held = told.art.objects.len();
+        let per = |t: &toml::Table, key: &str| -> Vec<Value> {
+            t.get(key)
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()
+        };
+        for key in ["defs", "classes", "owners"] {
+            let (o, t) = (per(&ours.table, key), per(&theirs.table, key));
+            for i in 0..held {
+                assert_eq!(o[i], t[index[i]], "colour {k}: {key} of told object {i}");
+            }
+        }
+        let hover = |t: &toml::Table| t.get("hover").and_then(Value::as_table).cloned().unwrap();
+        let (our_hover, their_hover) = (hover(&ours.table), hover(&theirs.table));
+        for key in ["words", "armed", "visits", "scopes"] {
+            let (o, t) = (per(&our_hover, key), per(&their_hover, key));
+            for i in 0..held {
+                assert_eq!(
+                    o[i], t[index[i]],
+                    "colour {k}: hover {key} of told object {i}"
+                );
+            }
+        }
+        let gone = |t: &toml::Table| -> Vec<usize> {
+            let mut gone: Vec<usize> = per(t, "gone")
+                .iter()
+                .filter_map(|v| usize::try_from(v.as_integer()?).ok())
+                .collect();
+            gone.sort_unstable();
+            gone
+        };
+        let ours_gone: Vec<usize> = gone(&ours.table).iter().map(|&i| index[i]).collect();
+        let told_gone: Vec<usize> = (gone(&theirs.table).into_iter())
+            .filter(|j| index[..held].contains(j))
+            .collect();
+        assert_eq!(ours_gone, told_gone, "colour {k}: the start's gone");
+        for (j, &seen) in theirs.seen.iter().enumerate() {
+            let i = index[..held].iter().position(|&f| f == j);
+            assert_eq!(
+                i.is_some_and(|i| ours.seen[i]),
+                seen,
+                "colour {k}: file object {j} shown"
+            );
+        }
+        let rest = |t: &toml::Table| {
+            let mut t = t.clone();
+            for key in ["defs", "classes", "owners", "gone", "hover"] {
+                t.remove(key);
+            }
+            t
+        };
+        assert_eq!(
+            rest(&ours.table),
+            rest(&theirs.table),
+            "colour {k}: the start's table"
+        );
+        let without_hover = |mut t: toml::Table| {
+            for key in ["words", "armed", "visits", "scopes"] {
+                t.remove(key);
+            }
+            t
+        };
+        // The contents' hints by object (a mine's, a bank's, ...): each its file object's.
+        let mut our_hover = without_hover(our_hover);
+        for key in ["mines", "banks", "shrines", "trees", "witch_huts"] {
+            let Some(Value::Array(rows)) = our_hover.get_mut(key) else {
+                continue;
+            };
+            for row in rows {
+                if let Some(o) = row.as_array_mut().and_then(|r| r.first_mut()) {
+                    let i = usize::try_from(o.as_integer().unwrap()).unwrap();
+                    *o = Value::Integer(i64::try_from(index[i]).unwrap());
+                }
+            }
+        }
+        assert_eq!(our_hover, without_hover(their_hover), "colour {k}: hover");
+        // The reveals: what each shows of the objects, as the file's.
+        // The file's owner of an object the start did not show: its start's (the map's own).
+        let file_owners = per(&theirs.table, "owners");
+        let owner_of = |j: usize| {
+            file_owners[j]
+                .as_integer()
+                .and_then(|c| u8::try_from(c).ok())
+        };
+        let same = |what: &str, ours: &Sighted, theirs: &Sighted| {
+            let mut gone: Vec<usize> = ours.gone.iter().map(|&i| index[i]).collect();
+            let mut file_gone = theirs.gone.clone();
+            gone.sort_unstable();
+            file_gone.sort_unstable();
+            file_gone.retain(|j| index.contains(j));
+            assert_eq!(gone, file_gone, "colour {k}: {what}'s gone");
+            let pictures: Vec<_> = (ours.pictures.iter())
+                .map(|(i, d)| (index[*i], d.clone()))
+                .collect();
+            assert_eq!(pictures, theirs.pictures, "colour {k}: {what}'s pictures");
+            let words: Vec<_> = ours.words.iter().map(|&(i, w)| (index[i], w)).collect();
+            assert_eq!(words, theirs.words, "colour {k}: {what}'s words");
+            let owners: Vec<_> = (ours.owners.iter())
+                .map(|&(i, c)| (index[i], c))
+                .filter(|&(j, c)| owner_of(j) != Some(c))
+                .collect();
+            assert_eq!(owners, theirs.owners, "colour {k}: {what}'s owners");
+        };
+        assert_eq!(played.moves.len(), on_file.moves.len(), "colour {k}: walks");
+        for (w, (ours, theirs)) in played.moves.iter().zip(&on_file.moves).enumerate() {
+            same(&format!("walk {w}"), &ours.sighted, &theirs.sighted);
+        }
+        assert_eq!(
+            played.visits.len(),
+            on_file.visits.len(),
+            "colour {k}: visits"
+        );
+        for (v, (ours, theirs)) in played.visits.iter().zip(&on_file.visits).enumerate() {
+            assert_eq!(
+                ours.revealed.len(),
+                theirs.revealed.len(),
+                "colour {k}: visit {v}"
+            );
+            for ((_, ours), (_, theirs)) in ours.revealed.iter().zip(&theirs.revealed) {
+                same(&format!("visit {v}"), ours, theirs);
+            }
+        }
+        assert_eq!(played.turns, on_file.turns, "colour {k}: the turns' tables");
+    }
 }
 
 #[test]
