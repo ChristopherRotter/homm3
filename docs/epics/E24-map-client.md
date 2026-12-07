@@ -300,7 +300,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the map's side: T3b1 the moves recorded, modelled and played, the heroes' a notice in play,
   **done** 2026-12-06: the log's "M7 T3b1", design §7.22, MCL-STUB-202, -203; T3b2 the map
   learns the heroes' moves, then they play, cut by the user at its start: T3b2a the map told at
-  the close, **done** 2026-12-06: the log's "M7 T3b2a", design §7.23; T3b2b the moves played));
+  the close, **done** 2026-12-06: the log's "M7 T3b2a", design §7.23; T3b2b the moves played,
+  taken whole, **done** 2026-12-07: the log's "M7 T3b2b", design §7.24, MCL-STUB-203 lifted));
   T4 the hall and its builds; T5 the
   fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
@@ -537,6 +538,12 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   asked again after the close); the timeline's `town_asked` and `close_town`
   (`Closing::select`); `Notice::TownWindow`'s text (the client's words); no `Open` at a switch
   (MCL-Q304 (a)).
+- The town screen's heroes' moves in play (M7 T3b2b, *provisional*; design §7.24): the close's
+  `TownAfter` from the engine's views at the opening and the close (`engine::town_after`), given
+  at every town screen's close; a come hero drawn as a reveal's but facing as this view last drew
+  it (the view names no facing, MCL-Q58); a standing hero's sleep kept by the loop (the engine has
+  none; whether a move writes the hero's +0x11C not read); play's ids noting a come hero as the
+  newest map hero on its tile; a refused heroes' move's box in play by the error's name.
 
 **M8's** (queued for its closure, T9):
 

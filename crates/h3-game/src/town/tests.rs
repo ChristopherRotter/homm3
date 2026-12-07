@@ -1112,6 +1112,7 @@ mod siege;
 mod smith;
 mod tavern;
 mod transform;
+mod travel;
 mod university;
 mod upgrade;
 mod view;

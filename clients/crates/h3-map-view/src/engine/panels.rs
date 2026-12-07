@@ -73,12 +73,22 @@ pub(super) fn insert(
     observation: &GameObservation,
     (raw, picks): (&RawMap, Option<u64>),
     art: &MapArt,
-    (rules, creatures): (&GameRuleset, &Creatures),
+    numbered: (&GameRuleset, &Creatures),
 ) {
+    lists(table, observation, picks, art, numbered);
+    let towns = viewer_towns(observation);
+    table.insert(
+        "realm".into(),
+        Value::Table(realm(observation, raw, &towns)),
+    );
+}
+
+/// The viewer's heroes on the map in its hero list's order (GAM-HER-003; E24 M5 T3b: a live
+/// start's), at a new game their types' order (the original's), a hero the list lacks after: each
+/// one's place among the view's map heroes, its map hero and its facts.
+pub(super) fn kingdom_heroes(observation: &GameObservation) -> Vec<(usize, &MapHero, &HeroInfo)> {
     let viewer = observation.adventure.viewer;
     let info = |id: u16| observation.heroes.iter().find(|h| h.id == id);
-    // The viewer's heroes on the map in its hero list's order (GAM-HER-003; E24 M5 T3b: a live
-    // start's), at a new game their types' order (the original's), a hero the list lacks after.
     let mut heroes: Vec<(usize, &MapHero, &HeroInfo)> = observation
         .adventure
         .heroes
@@ -88,6 +98,19 @@ pub(super) fn insert(
         .filter_map(|(i, h)| info(h.id).map(|info| (i, h, info)))
         .collect();
     heroes.sort_by_key(|&(i, hero, info)| (listed(observation, hero.id), info.hero_type, i));
+    heroes
+}
+
+/// The panels' keys but the kingdom's window (`kingdom`, `status`, `chosen`), as [`insert`]
+/// inserts them; since E24 M7 T3b2b also a town screen's close's (`super::after`).
+pub(super) fn lists(
+    table: &mut Table,
+    observation: &GameObservation,
+    picks: Option<u64>,
+    art: &MapArt,
+    (rules, creatures): (&GameRuleset, &Creatures),
+) {
+    let heroes = kingdom_heroes(observation);
     let towns = viewer_towns(observation);
     let looks = &observation.hero_looks;
     let hero_status: Vec<Table> = heroes
@@ -162,10 +185,6 @@ pub(super) fn insert(
     if let Some(status) = status {
         table.insert("status".into(), Value::Table(status));
     }
-    table.insert(
-        "realm".into(),
-        Value::Table(realm(observation, raw, &towns)),
-    );
     let mut chosen = Table::new();
     chosen.insert(
         "heroes".into(),

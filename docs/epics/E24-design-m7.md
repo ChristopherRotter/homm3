@@ -1048,3 +1048,42 @@ map's model told of the moves at the screen's close, T3b2b the moves played in p
   map after its close. The original's level-up of an entry's hero after the screen
   (`town_visit` 0x4AB3CB, the hero taken before the screen, wherever it went) stays with
   `MCL-STUB-201`.
+
+### 7.24 The town screen's heroes' moves played (M7 T3b2b, 2026-12-07)
+
+Taken whole by the user at its start (offered in two: the host first, then the played window
+game; or the builder first; or whole).
+
+- **The moves** (`h3_map_client::town_play::Hosted::answer`): `Ask::Heroes` through
+  `Bars::command`'s `TownCommand::Heroes` and the session, as a stack's move; the facts after it
+  the view's. A move the engine refuses shows T3b1's box in play too (`town_play::refusal`, by the
+  error's name: GENRLTXT 276, 19, 20; before, only `town-frames --engine` showed it), the facts
+  kept. `MCL-STUB-203` lifted, `Notice::TownHeroes` and its key `map.stub.town-heroes` gone.
+- **The close's `TownAfter`** (`h3_map_view::engine::town_after`, *provisional*): from the
+  engine's views at the opening (after its `Open`, or the entry's view) and at the close. The
+  heroes gone: the viewer's map heroes before and not after, by type; the heroes come: the
+  viewer's map heroes after and not before, drawn as a reveal draws a hero it never saw turn
+  (`engine::played`'s `seen_heroes`: its type's class, its owner's colour, facing right; the view
+  names no facing, MCL-Q58); the kingdom's heroes and the towns' windows as a turn's panels
+  (`engine::panels::lists`, split from `insert` with `kingdom_heroes`: the view's hero list's
+  order, each row's portrait, points and mana, each status window with its army after the
+  stacks' moves). Play gives it at **every** town screen's close (the original updates the map
+  whole after any, `manager_run`'s `adventure_full_update` with 1, 0: §7.23), to the replay and to
+  `start`'s `Hosted` alike (the lane's TRAPS: the headless loop's), and its report names the
+  heroes gone, come and listed. A hero come out is a new map hero after the map's (`Loop::see`):
+  play notes it in its ids (`window::note_come_out`: the newest map hero on its tile after the
+  close's run), so the engine's walks find it.
+- **The loop** (`timeline::Loop::town_after`, two additions, *provisional*): the selected hero
+  gone keeps its tile and facing among the map's heroes (the loop holds a selected hero's walk
+  apart, `Loop::hero`, written back only at a choice); a hero come out that this view drew before
+  it went in faces as it last stood (`Loop::left_facing`: the hero's own facing, `hero_place`
+  0x4D7900 draws it), else as told; a row of the same map hero keeps its sleep (the hero's +0x11C:
+  the engine keeps none, so a view's rows are all awake; not read whether a move writes it), a
+  hero come out awake.
+- **Played** (`map/games/town-heroes.window.txt` on `castle-pair`'s map): Orrin's entry, the
+  visitor into the garrison, out and in again by the portraits, Exit (Orrin off the map and the
+  list, none selected, the date's window); the second hero's entry, the swap by the portraits,
+  back and again by Space, Exit (the second hero off the map, Orrin on the entrance facing north as
+  he walked in, at the list's end, chosen); Orrin walks two tiles south. Each move the engine's,
+  every frame read back exact and every change the headless loop's. `town-bars.window.txt`'s
+  last step is the visitor's move into the garrison now (its notice before).

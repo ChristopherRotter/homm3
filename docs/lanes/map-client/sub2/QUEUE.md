@@ -6,48 +6,6 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T3 — the town screen in play (cut by the user at its start, 2026-12-06: T3a, T3b)
-
-Offered in two at the bars (or three, or whole); the user took two, T3a first. The facts found at
-the cut: the engine's view has what the screen shows but the growths' map inputs (`TownBuildings`:
-`built` by the faction's town record's index, `available`, `portal`, `pond`; `TownOwnerFacts`:
-hall, income; `Garrison::army` by slot for the owner's team; `GarrisonHero` with its `OwnMapHero`;
-the visitor the own hero on the entrance); `h3_game`'s `GrowthInputs` are no view's fact. The
-engine's `Open` runs the Vortex, then the learning (E09 design §90); a hero's entry already ran
-both at its visit's end (§89), so it sends none. The original's opening runs
-`town_visit_buildings` 0x5BD8E0 at `town_screen_init`'s end (0x5C65C5, after the load's fades):
-the Vortex's box GENRLTXT 580, the Stables' 581, the hero buildings' 582 to 586 (`docs/exe/
-map.toml`); `town_heroes_learn_spells` 0x5BE030 shows nothing.
-
-#### E24 M7 T3b — the bars in play (offered in two, three or whole; taken whole by the user, then cut at the map's side, 2026-12-06: T3b1, T3b2)
-
-The cut's finding: play's map model (`h3_map_view::timeline`) learns no hero leaving or arriving
-outside a walk or a battle, so a heroes' move on the town screen would leave the map's heroes stale
-after its close. T3b1 (the moves recorded, modelled and played, the heroes' a notice in play) is
-done (the log's "M7 T3b1", design §7.22).
-
-#### E24 M7 T3b2 — the map learns the town screen's heroes' moves (offered in two, the map's side first, or whole; cut by the user at its start, 2026-12-06: T3b2a, T3b2b)
-
-T3b2a (the map's model told of the moves at the screen's close, `reach::TownAfter`,
-`Closing::after`) is done (the log's "M7 T3b2a", design §7.23).
-
-#### E24 M7 T3b2b — the town screen's heroes' moves played
-
-- **Scope:** the heroes' moves played in play (`town_play::Hosted::answer`: `Ask::Heroes` through
-  `Bars::command`'s `TownCommand::Heroes` and the session, the refusals' boxes T3b1's;
-  `MCL-STUB-203` lifted, `Notice::TownHeroes` and its catalogue key gone where unused); the close's
-  `TownAfter` built from the session's views before the screen and after it (the heroes gone and
-  come by their ids, a come one's look and facing as the view's, the kingdom's heroes in the
-  engine's list order with their rows and status windows as `engine::panels` builds a turn's, the
-  towns' windows) into `Closing::after` for the replay and `start`'s `Hosted` (the lane's TRAPS: a
-  hosted screen's close is the start's too); the visitor's army after T3b1's stacks' moves in the
-  map's windows.
-- **Acceptance:** the Definition of Done; a played window game (`castle-pair` or `castle-bars`)
-  with each move (in, out, the swap by the portraits and Space) whose heroes' moves are the
-  engine's, the map after the close as the engine's view (the lists, the windows, the heroes on
-  the view, the mouse-over), every frame read back exact and every change the headless loop's.
-- **Depends on:** T3b2a (done). **Status:** next.
-
 ### E24 M7 T4 to T8 (outline; each written in full and cut with the user at its start)
 
 - **T4** the hall and its builds (`TownCommand::Build` with `GameQuery::TownOffer`, the static
@@ -61,11 +19,6 @@ T3b2a (the map's model told of the moves at the screen's close, `reach::TownAfte
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
-
-- 2026-12-06 (`map-client-sub1`, E24 M6 T3b2a; **for your harness, a failing check on
-  `master`**): `python3 -m unittest test_h3map` from `clients/capture/` fails
-  `TownSequences.test_every_sequence_passes_its_checks` on `master` (9890e4c) as on this branch:
-  `castle-visit`'s situation has no town still (`None != [20, 20]`). Nothing of M6's touches it.
 
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
   screen, when you draw a hero's name or portrait**): protocol v114's

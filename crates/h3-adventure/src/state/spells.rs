@@ -6,7 +6,8 @@
 //! 10). Summon Boat and Scuttle Boat since E08 T143a (`boat_spells`, ADV-SPL-003, ADV-SPL-004:
 //! the chance drawn from the caster's player's stream, a failure charged, [`CastFailure`]);
 //! Dimension Door since E08 T143b (`door`, ADV-SPL-007 to ADV-SPL-009: its movement points and
-//! its casts of the day, the relocation, a wrong target charged).
+//! its casts of the day, the relocation, a wrong target charged); Town Portal since E09 T78
+//! (`portal`, TWN-TPT-001 to -003: its points, the team's towns, the destination by mastery).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -113,7 +114,8 @@ pub enum CastError {
     /// §11.3).
     NoBoat,
     /// Dimension Door with no movement points left (ADV-SPL-007; the original's GENRLTXT 126:
-    /// the points not above 0).
+    /// the points not above 0); since E09 T78 Town Portal with fewer than `[params.spells]`'
+    /// `portal_points` at the mastery (TWN-TPT-001; GENRLTXT 126 too: 300, 200 at Expert).
     NoPoints,
     /// Dimension Door cast today as often as the mastery allows (ADV-SPL-007; GENRLTXT 339): the
     /// core spell's effect column at the mastery, 1 to 4 casts from None to Expert.
@@ -127,6 +129,16 @@ pub enum CastError {
     /// hero in a boat, water for one on land (ADV-SPL-009; increment 15's design note §10.5; on,
     /// the cast is accepted and fails, charged).
     WrongKind,
+    /// Town Portal without a town of the hero owner's team (TWN-TPT-001; E09 T78, the original's
+    /// GENRLTXT 125): its own and its allies' towns, never a neutral one.
+    NoTown,
+    /// Town Portal's destination has a hero on its entrance (TWN-TPT-002; E09 T78): below Advanced
+    /// the nearest town of the team (GENRLTXT 124; a hero in a town of the team is its own nearest
+    /// town's visitor), from Advanced the chosen one (the original's dialog does not list it).
+    Occupied,
+    /// From Advanced, Town Portal's target is not the entrance of a town of the hero owner's team
+    /// (TWN-TPT-002; E09 T78: the original's dialog lists only those).
+    NotDestination,
 }
 
 /// Why an accepted cast on the map failed (increment 15's design note §10, §14; E08 T143a): a
@@ -183,6 +195,11 @@ impl fmt::Display for CastError {
             }
             Self::NotFree => f.write_str("the target is blocked or an entrance"),
             Self::WrongKind => f.write_str("the target is land from a boat or water from land"),
+            Self::NoTown => f.write_str("the hero's team has no town"),
+            Self::Occupied => f.write_str("a hero stands on the town's entrance"),
+            Self::NotDestination => {
+                f.write_str("the target is not the entrance of a town of the hero's team")
+            }
         }
     }
 }
@@ -290,8 +307,9 @@ impl AdventureState {
     /// `hero` may cast `cast`, Scuttle Boat or Dimension Door, its target unset, each given to
     /// `found`: exactly the tiles [`Self::check_cast`] accepts as its target, the hero's own tests
     /// made once and, for the door, the heroes in the window gathered once (E08 T144a1; the
-    /// game's listing, GAM-SPL-001, on every step of a random game). None for another spell, or a
-    /// hero not `player`'s on the map.
+    /// game's listing, GAM-SPL-001, on every step of a random game). Since E09 T78 Town Portal's
+    /// destinations in town order ([`Self::portal_targets`]; the game asks from Advanced, where
+    /// its cast names one). None for another spell, or a hero not `player`'s on the map.
     pub fn cast_targets(
         &self,
         rules: (&Ruleset, &AdventureRuleset),
@@ -303,6 +321,10 @@ impl AdventureState {
         let Some(on) = self.hero(hero).filter(|on| on.owner == player) else {
             return;
         };
+        if cast.effect == AdventureSpell::TownPortal {
+            self.portal_targets(part, (player, on), cast, found);
+            return;
+        }
         let window = self.cast_window(part, on.pos);
         match cast.effect {
             AdventureSpell::ScuttleBoat => window
@@ -360,13 +382,15 @@ impl AdventureState {
     /// - **Dimension Door** (ADV-SPL-007, ADV-SPL-008): refused without movement points, with the
     ///   day's casts at the mastery's count, for a target outside the window, then for one not
     ///   free and (`ADV-QUIRK-55` off) one of the wrong kind ([`Self::check_door`]).
-    /// - **Town Portal** (bound since E09 T77b, built by E09 T78): refused ([`CastError::NoPoints`]
-    ///   stands in until its own refusals, `ADV-STUB-20`).
+    /// - **Town Portal** (E09 T78, TWN-TPT-001, TWN-TPT-002): refused with too few movement
+    ///   points, without a town of the team, in a boat, then for its destination
+    ///   ([`Self::check_portal`]).
     ///
     /// # Errors
     ///
     /// The [`CastError`] of the first test the cast fails.
     // rule: ADV-SPL-003, ADV-SPL-004, ADV-SPL-005, ADV-SPL-006, ADV-SPL-007, ADV-SPL-008
+    // rule: TWN-TPT-001, TWN-TPT-002
     pub fn check_cast(
         &self,
         (core, part): (&Ruleset, &AdventureRuleset),
@@ -404,11 +428,9 @@ impl AdventureState {
             AdventureSpell::DimensionDoor => {
                 return self.check_door((core, part), (player, on), day.doors, cast);
             }
-            // The game never hands Town Portal before its cast is built (the part answers no
-            // behaviour for it); handed one, it is refused as without its points (E09 T78 builds
-            // its refusals, TWN-TPT-001).
-            // stub: ADV-STUB-20
-            AdventureSpell::TownPortal => return Err(CastError::NoPoints),
+            AdventureSpell::TownPortal => {
+                return self.check_portal(part, (player, on), cast).map(|_| ());
+            }
         };
         if core.quirks().is_enabled(SPELL_RECAST_REFUSED) {
             if level.is_some() || worn.is_some() {
@@ -437,13 +459,16 @@ impl AdventureState {
     ///   artifacts' and its spell's from then on (the paths, the prices, the drop to 0:
     ///   [`crate::movement::day_movement`]); no event of their own (the changed spells are told
     ///   after the command, [`crate::AdventureEventKind::DaySpellsChanged`]).
+    /// - **Town Portal** ([`Self::town_portal`], E09 T78, TWN-TPT-003): the hero relocated onto its
+    ///   destination's entrance as a teleporter's arrival, its movement points less
+    ///   `[params.spells]`' `portal_points` at the mastery; never a failure.
     ///
     /// # Errors
     ///
     /// A [`CastFailure`] for a charged failure: the cast stays accepted (the game spends its
     /// points and tells `CastFailed`), nothing changed but a target's reveal and, for Dimension
     /// Door, its points and its casts of the day.
-    // rule: ADV-SPL-003, ADV-SPL-004, ADV-SPL-005, ADV-SPL-006, ADV-SPL-009
+    // rule: ADV-SPL-003, ADV-SPL-004, ADV-SPL-005, ADV-SPL-006, ADV-SPL-009, TWN-TPT-003
     pub fn apply_cast<S: Sink>(
         &mut self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -463,11 +488,12 @@ impl AdventureState {
             AdventureSpell::DimensionDoor => {
                 return self.dimension_door((core, part, heroes), (player, hero), cast, sink);
             }
+            AdventureSpell::TownPortal => {
+                self.town_portal((core, part, heroes), (player, hero), cast, sink);
+                return Ok(());
+            }
             AdventureSpell::Fly => spells.fly = Some(cast.mastery),
             AdventureSpell::WaterWalk => spells.water_walk = Some(cast.mastery),
-            // [`Self::check_cast`] refuses Town Portal until E09 T78 builds its cast.
-            // stub: ADV-STUB-20
-            AdventureSpell::TownPortal => return Ok(()),
         }
         self.set_day_spells(hero, spells);
         Ok(())

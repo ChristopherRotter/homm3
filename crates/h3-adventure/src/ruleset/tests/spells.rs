@@ -243,7 +243,7 @@ fn each_binding_names_an_adventure_spell_of_the_closure_once() {
 
 // covers: ADV-SPL-001
 #[test]
-fn the_five_behaviours_have_their_keys_and_targets() {
+fn the_six_behaviours_have_their_keys_and_targets() {
     let keys = AdventureSpell::ALL.map(AdventureSpell::key);
     assert_eq!(
         keys,
@@ -252,32 +252,44 @@ fn the_five_behaviours_have_their_keys_and_targets() {
             "scuttle_boat",
             "fly",
             "water_walk",
-            "dimension_door"
+            "dimension_door",
+            "town_portal"
         ]
     );
     for spell in AdventureSpell::ALL {
         assert_eq!(AdventureSpell::from_key(spell.key()), Some(spell));
-        assert!(spell.built());
+    }
+    // The first five's targets do not depend on the mastery (Town Portal's: below).
+    for spell in &AdventureSpell::ALL[..5] {
+        for mastery in 0..=3 {
+            assert_eq!(spell.targets_at(mastery), spell.targets());
+        }
+        assert_ne!(spell.targets(), spell.untargeted());
     }
     assert_eq!(AdventureSpell::from_key("visions"), None);
     let targets = AdventureSpell::ALL.map(AdventureSpell::targets);
-    assert_eq!(targets, [false, true, false, false, true]);
-    // The codes are the places in the original's order.
+    assert_eq!(targets, [false, true, false, false, true, true]);
+    // The codes are the places in the original's order (E09 T78b: Town Portal's the sixth).
     let codes = AdventureSpell::ALL.map(AdventureSpell::code);
-    assert_eq!(codes, [0, 1, 2, 3, 4]);
+    assert_eq!(codes, [0, 1, 2, 3, 4, 5]);
 }
 
-// covers: ADV-SPL-001, TWN-HBL-002
+// covers: ADV-SPL-001, TWN-HBL-002, TWN-TPT-002
 #[test]
-fn town_portal_is_bound_with_its_points_but_not_castable_yet() {
-    // E09 T77b (the town epic's design note §142): the sixth behaviour, code 5, its key and its
-    // parameters; its cast comes with E09 T78 (`ADV-STUB-20`), so it is not among the built
-    // behaviours and the part answers none for its spell.
+fn town_portal_is_castable_with_a_target_from_advanced() {
+    // E09 T77b, T78 (the town epic's design note §142, §144): the sixth behaviour, code 5, its key
+    // and its parameters; without a target below Advanced, with its town's entrance from
+    // Advanced; the env's sixth code since E09 T78b.
     let portal = AdventureSpell::TownPortal;
     assert_eq!(AdventureSpell::from_key("town_portal"), Some(portal));
     assert_eq!((portal.key(), portal.code()), ("town_portal", 5));
-    assert!(!portal.built() && !portal.targets());
-    assert!(!AdventureSpell::ALL.contains(&portal));
+    assert!(portal.targets() && portal.untargeted());
+    assert_eq!(PORTAL_CHOSEN_FROM, 2);
+    assert_eq!(
+        [0, 1, 2, 3].map(|m| portal.targets_at(m)),
+        [false, false, true, true]
+    );
+    assert_eq!(AdventureSpell::ALL[5], portal);
     let core = spell_core();
     let id = |k: &str| core.spell_by_key(k).unwrap();
     let part = with(
@@ -286,15 +298,20 @@ fn town_portal_is_bound_with_its_points_but_not_castable_yet() {
         Some(SPELLS),
     )
     .unwrap();
-    assert_eq!(part.bound_spell(id("t:wade")), Some(portal));
-    assert_eq!(part.adventure_spell(id("t:wade")), None);
-    assert_eq!(part.bound_spell(id("t:wings")), Some(AdventureSpell::Fly));
-    assert_eq!(part.bound_spell(id("t:bolt")), None);
+    assert_eq!(part.adventure_spell(id("t:wade")), Some(portal));
+    assert_eq!(
+        part.adventure_spell(id("t:wings")),
+        Some(AdventureSpell::Fly)
+    );
+    assert_eq!(part.adventure_spell(id("t:bolt")), None);
     assert_eq!(
         part.params().spells().map(|p| p.portal_points),
         Some([300, 300, 300, 200])
     );
-    // Its spell is no source of the casts: the listing's pre-test reads the castable spells.
-    assert_eq!(part.cast_sources().spells(), [id("t:wings")]);
-    assert!(part.target_sources().spells().is_empty());
+    // Its spell is a source of both: the listing's casts below Advanced, the targets' query from
+    // Advanced.
+    let mut listed = vec![id("t:wings"), id("t:wade")];
+    listed.sort_unstable();
+    assert_eq!(part.cast_sources().spells(), listed);
+    assert_eq!(part.target_sources().spells(), [id("t:wade")]);
 }

@@ -325,8 +325,11 @@ class TownSequences(unittest.TestCase):
         self.assertEqual(len({e["id"] for e in entries}), len(entries))
         for e in entries:
             h3map.town_sequence_inputs(e)
-            # A still's situation and town: the same staging, its live part kept beside.
-            self.assertEqual(stills.get(e["situation"]), e["town"], e["id"])
+            # A still's situation and town: the same staging, its live part kept beside. Since
+            # E24 M7 T3a2 a sequence may stage a situation no still has (the visits', the bars'):
+            # it records its own live parts (`town_sequence`).
+            if e["situation"] in stills:
+                self.assertEqual(stills[e["situation"]], e["town"], e["id"])
 
 
 class Lists(unittest.TestCase):

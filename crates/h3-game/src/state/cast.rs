@@ -8,15 +8,15 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{Cast, Pos};
+use h3_adventure::{AdventureSpell, Cast, Pos};
 use h3_content::SpellId;
 use h3_content_battle::Battlefield;
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{HeroChange, HeroDetails, MapSpell, SchoolRaise, can_cast_on_map, map_spells};
 
 use super::GameState;
-use crate::GameRuleset;
 use crate::command::{AdventureSink, GameCommand, GameCommandError, GameEvent, MapCastError, Sink};
+use crate::{GameRuleset, town};
 
 /// A cast the game accepted (GAM-SPL-001): the adventure's cast (the spell's behaviour, the
 /// mastery on the hero's ground, the target) and the spell points it costs.
@@ -35,7 +35,9 @@ impl GameState {
     ///    worn scrolls included, no book test, D-79);
     /// 3. a behaviour the adventure part binds to the spell
     ///    ([`h3_adventure::AdventureRuleset::adventure_spell`]);
-    /// 4. a target exactly for Scuttle Boat and Dimension Door;
+    /// 4. a target exactly for Scuttle Boat and Dimension Door and, since E09 T78, for Town
+    ///    Portal from Advanced (its town's entrance; `h3_adventure::AdventureSpell::targets_at` at
+    ///    the mastery on the hero's ground, TWN-TPT-002);
     /// 5. the cost (`h3_heroes::map_spell_cost` at the mastery on the hero's tile's ground: the
     ///    special ground's battlefield raises its `expert_schools` to Expert, ADR-0013 point 17)
     ///    against the spell points (the original's book tests them first, survey `E08-spells.md`
@@ -67,11 +69,10 @@ impl GameState {
             .first()
             .map_or((0, u16::MAX), |known| (known.mastery, known.cost));
         // stub: ADV-STUB-19
-        // stub: ADV-STUB-20
         let effect = part
             .adventure_spell(spell)
             .ok_or(MapCastError::NotOnMap(spell))?;
-        if effect.targets() != target.is_some() {
+        if effect.targets_at(mastery) != target.is_some() {
             return Err(MapCastError::Target);
         }
         self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
@@ -126,9 +127,11 @@ impl GameState {
     /// The casts without a target `player` may make now, as [`Self::check_cast`] accepts them
     /// (GAM-SPL-001; E08 T144a1, increment 15's design note §17, E08 decision 422): for each of
     /// its heroes on the map in its list's order (GAM-HER-003), each spell the adventure part
-    /// binds without a target that the hero may cast (Summon Boat, Fly, Water Walk), in the
-    /// part's order (the core's spell order). Scuttle Boat and Dimension Door are given per hero
-    /// by their targets ([`Self::cast_targets`], `crate::legal_cast_targets`), as the moves are.
+    /// binds without a target at the mastery on its ground that the hero may cast (Summon Boat,
+    /// Fly, Water Walk, and since E09 T78 Town Portal below Advanced), in the part's order (the
+    /// core's spell order). Scuttle Boat, Dimension Door and Town Portal from Advanced are given
+    /// per hero by their targets ([`Self::cast_targets`], `crate::legal_cast_targets`), as the
+    /// moves are.
     /// Each call runs on every step of a random game, so a hero is first tested by the ruleset's
     /// sources of the bound spells, without validating its details
     /// (`h3_heroes::SpellSources::may_have`), and only a possible caster's spells are derived,
@@ -166,10 +169,12 @@ impl GameState {
         for (hero, (pos, details)) in casters {
             let ground = self.ground_of(rules, pos);
             let known = map_spells(details, core, sources.spells(), raise_of(ground));
-            // The sources' spells are the part's without a target.
+            // The sources' spells are the part's cast without a target at some mastery (E09
+            // T78: Town Portal's from Advanced names one).
             let untargeted = known
                 .into_iter()
-                .filter_map(|known| part.adventure_spell(known.spell).map(|e| (known, e)));
+                .filter_map(|known| part.adventure_spell(known.spell).map(|e| (known, e)))
+                .filter(|(known, effect)| !effect.targets_at(known.mastery));
             for (
                 MapSpell {
                     spell,
@@ -204,12 +209,14 @@ impl GameState {
     }
 
     /// The targets at which `player`'s hero `hero` may cast `spell` now, Scuttle Boat or
-    /// Dimension Door, in the window's row order: exactly those [`Self::check_cast`] accepts
+    /// Dimension Door in the window's row order, since E09 T78 Town Portal's destinations from
+    /// Advanced in town order (TWN-TPT-002): exactly those [`Self::check_cast`] accepts
     /// (GAM-SPL-001; E08 T144a1, decision 422; a charged failure too: under `strict-fixed` the
     /// door's and the scuttle's hidden tiles, under `faithful` the door's wrong kind, increment
     /// 15's design note §11), the hero's and the cast's own tests made once
-    /// ([`h3_adventure::AdventureState::cast_targets`]). None for a spell without a target, one
-    /// the hero may not cast there, or a hero not `player`'s on the map.
+    /// ([`h3_adventure::AdventureState::cast_targets`]). None for a spell without a target at the
+    /// mastery on the hero's ground (Town Portal's below Advanced), one the hero may not cast
+    /// there, or a hero not `player`'s on the map.
     // rule: GAM-SPL-001
     pub(crate) fn cast_targets(
         &self,
@@ -245,9 +252,10 @@ impl GameState {
                 .copied()
                 .unwrap_or(first),
         };
-        if self
-            .cast_frame(rules, (pos, details.mana, ground), (spell, cost))
-            .is_err()
+        if !effect.targets_at(mastery)
+            || self
+                .cast_frame(rules, (pos, details.mana, ground), (spell, cost))
+                .is_err()
         {
             return targets;
         }
@@ -271,8 +279,10 @@ impl GameState {
     /// since E08 T143b Dimension Door's arrival with its movement points), a charged failure is
     /// told as [`GameEvent::CastFailed`], and the hero's spell points are set
     /// to the points less the cost, at least 0, in every accepted case (`HeroChange::
-    /// SetSpellPoints`, its `HeroChanged`; the original's `hero_spend_mana`). The changed day
-    /// spells are told after the command (`DaySpellsChanged`).
+    /// SetSpellPoints`, its `HeroChanged`; the original's `hero_spend_mana`); since E09 T78 Town
+    /// Portal's arrival in the game after that, its town's learning and goal 10's test
+    /// ([`town::travel::portal_arrival`], TWN-TPT-003). The changed day spells are told after the
+    /// command (`DaySpellsChanged`).
     ///
     /// # Errors
     ///
@@ -324,6 +334,9 @@ impl GameState {
             HeroChange::SetSpellPoints(points),
             sink,
         );
+        if cast.effect == AdventureSpell::TownPortal {
+            town::travel::portal_arrival(self, rules, (player, hero), sink);
+        }
         Ok(())
     }
 

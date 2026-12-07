@@ -29,25 +29,14 @@ lane HANDOFF's (three sessions).
   (taken whole; design §7.19: the garrison logic shared with M6's army dialog, the selection,
   Split, Space and the switches; every message steps first; the harness's live parts after each
   change): **T2 done**, every one of the 18 sequences and 28 stills exact.
-  **T3** cut by the user 2026-12-06 into T3a (the screen in play, read-only: the facts from the
-  engine's view, the three entries with `Open` and their boxes, the switch, Exit, the music) and
-  T3b (the bars' moves, Space's second press); T3a cut again by the user at its partial end:
-  **T3a1 done** (design §7.20: the screen hosted in play from the town list's picture and the map
-  click with `Open` through the session, the switch by place, Exit, the music; `TownShown`,
-  `town::played`, `town_screen::Kit`; MCL-Q303, Q304), **T3a2 done** (taken whole; design §7.21: a
-  hero's entry hosted with no `Open`, the visit's boxes GENRLTXT 580 to 586 from the engine's
-  events, six `<faction>-visit` sequences recorded and exact, `town-frames --engine` (play's facts
-  against the recordings: the display pieces, the list's top and the Pond's none fixed in play);
-  MCL-STUB-201); T3b taken whole, then cut by the user at the map's side: **T3b1 done** (design
-  §7.22: the bars' moves read, recorded (six sequences, the harness's `enter` and `refused`),
-  modelled (`town::sequence::bars`: `Screen::ask`, `refuse`, the windows) and hosted
-  (`town_play::{Bars, Over, Hosted}`: the stacks' moves and M6's creature and split dialogs
-  through the session; the heroes' moves a notice, MCL-STUB-203; no upgrade, MCL-STUB-202); Space's
-  second press answered); **T3b2** (the map learns the heroes' moves, then they play) cut by the
-  user at its start: **T3b2a done** (design §7.23: the map's model told at the screen's close,
-  `reach::TownAfter`, `Closing::after`, `Loop::town_after`, `Hover::leave`, `relist`; no host
-  gives it yet), **next T3b2b** (the moves played through `TownCommand::Heroes`, the close's
-  `TownAfter` from the engine's view, a played window game; `MCL-STUB-203` lifted).
+  **T3** (the screen in play) cut by the user 2026-12-06 into T3a and T3b, each cut again:
+  **T3 done** 2026-12-07 (T3a1, T3a2, T3b1, T3b2a, T3b2b; design §7.20 to §7.24): the screen
+  hosted in play from the town list, the map and a hero's entry, the visit's boxes, the switch,
+  Exit, the music; the bars' stacks' moves, the creature and split dialogs over it; the heroes'
+  moves played through the session, the map told at every close from the engine's views
+  (`engine::town_after`, `Closing::after`); `town-heroes.window.txt` and the three other town
+  games read back exact. **Next: T4** (the hall and its builds), written in full and cut with
+  the user at its start (the queue's outline).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -55,13 +44,15 @@ lane HANDOFF's (three sessions).
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q305**, **MCL-STUB-204**
   (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
-  upgrade over it; -203, the heroes' moves a notice in play).
+  upgrade over it; -203 lifted by T3b2b).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T3b2a's #1493 (`map-client/e24-m7-t3b2a`; T3b1's #1491 merged): watch it
+- **Open pull requests:** T3b2b's (`map-client/e24-m7-t3b2b`; T3b2a's #1493 merged): watch it
   until it merges.
-- **The harness:** `h3map.py town` records the town screen's stills (the runbook's "The town
+- **The harness:** play's town games (`map/games/town-*.window.txt`, `h3play.py run` with a
+  situation's map; since T3b2b `town-heroes` on `castle-pair`): the release build, `xdotool` and
+  `x11-utils`, no Wine. `h3map.py town` records the town screen's stills (the runbook's "The town
   screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
   ("The town screen's sequences"; about 125 ms a millisecond, the ten about 50 minutes a round:
   one `--only` per run from a loop). Needs `clients/capture/setup.sh`, `cargo build --release -p
@@ -75,6 +66,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-07, M7 T3b2b** (offered in two or whole; taken whole by the user). #1493 (T3b2a)
+  found merged; the originals staged from the user's machine (it left during the release build);
+  `master` merged in (#1498's `serde_json` bump: the baseline's `cargo deny` had failed on the
+  old lock). Built the host's moves and the close's `TownAfter` from the views; played
+  `town-heroes.window.txt` (its first run found a returning hero facing right: the selected
+  hero's walk not written back, fixed, a trap) and the three other town games again, all exact;
+  the inbox's `test_h3map` check fixed. `check.sh`, the scoped verify; PR opened.
+
 - **2026-12-06, M7 T3b2a** (T3b2 cut by the user at its start: the map's side first). #1491
   (T3b1) found merged; the originals staged from the user's machine (it left mid-session).
   Read the map's side of the moves and of every opening's close (`manager_run`'s full update
@@ -86,9 +85,3 @@ lane HANDOFF's (three sessions).
   (a VM restart mid-round: `--only` per id from a loop); all exact with the kept facts and with
   play's but `castle-swap` (a staged garrison hero); the windows' driving moved to the client
   (coverage's two builds); `town-bars.window.txt` played (41 of 41 exact).
-
-- **2026-12-06, M7 T3a2** (offered in two or three; taken whole by the user). #1479 (T3a1) found
-  merged; the originals staged; `master` merged in (M8 T2b2). Built the entry and the boxes; six
-  visit sequences recorded (exact at once) and again with fixed armies; `town-frames --engine`
-  found three gaps in play's facts (fixed): every sequence an engine's map can hold exact with
-  play's facts. Judgement Day's local-only test still fails on `master` (not ours).

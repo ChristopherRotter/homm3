@@ -1,26 +1,31 @@
 //! The env's casts on the map (E08 T144a2, action encoding v21; GAM-SPL-001, E08 decisions 421,
 //! 422): on the duel with a Shipyard of each player's and every hero holding a spell book, the
-//! five adventure spells and spell points to spare ([`caster_setup`]), each hero slot's five
-//! entries: Summon Boat's, Fly's and Water Walk's legal with tile 0 alone where `legal_commands`
-//! lists the hero's cast, Scuttle Boat's and Dimension Door's where the hero's targets query is
-//! not empty, their tile masks its targets ([`check_cast`]); each legal action decodes to its cast
-//! and encodes back; an empty slot, a tile for a spell without a target, a target off the map, a
-//! building and the neutral seat name nothing; the casts step through the env; the random agent
-//! draws both kinds.
+//! six adventure spells and spell points to spare ([`caster_setup`]; the duel has no town, so
+//! Town Portal is never cast there), each hero slot's six entries: Summon Boat's, Fly's and Water
+//! Walk's legal with tile 0 alone where `legal_commands` lists the hero's cast, Scuttle Boat's and
+//! Dimension Door's where the hero's targets query is not empty, their tile masks its targets
+//! ([`check_cast`]); each legal action decodes to its cast and encodes back; an empty slot, a tile
+//! for a spell without a target, a target off the map, a building and the neutral seat name
+//! nothing; the casts step through the env; the random agent draws both kinds. Town Portal's sixth
+//! code (E09 T78b, encoding v28; TWN-TPT-001 to -003) on the town map ([`portal_env`]): below
+//! Advanced its tile 0 alone where its cast without a target is listed, from Advanced its
+//! targets, each decoding to its cast and stepping through the env.
 
 use h3_adventure::AdventureSpell;
 use h3_content::SpellId;
-use h3_game::{GameEvent, HeroArtifactsSetup, legal_cast_targets};
+use h3_contracts::HeroId;
+use h3_game::{GameEvent, HeroArtifactsSetup, MapCastError, legal_cast_targets};
 use h3_heroes::ArtifactInstance;
 
 use super::decisions::legal_entries;
 use super::shipyards::shipyard_setup;
+use super::towns::{entrances, town_setup};
 use super::*;
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 
-/// The five adventure spells' keys in the original packs, in `AdventureSpell::ALL`'s order (the
+/// The six adventure spells' keys in the original packs, in `AdventureSpell::ALL`'s order (the
 /// entries' order within a slot).
 const SPELLS: [&str; CAST_SPELLS] = [
     "base:summon_boat",
@@ -28,17 +33,29 @@ const SPELLS: [&str; CAST_SPELLS] = [
     "base:fly",
     "base:water_walk",
     "base:dimension_door",
+    "base:town_portal",
 ];
 
-/// [`shipyard_setup`] at `difficulty` with every hero holding a spell book, the five adventure
+/// [`shipyard_setup`] at `difficulty` with every hero holding a spell book, the six adventure
 /// spells ([`SPELLS`]) and Knowledge 20 (200 spell points at the start).
 pub(super) fn caster_setup(rules: &GameRuleset, difficulty: u8) -> Arc<GameSetup> {
     let mut setup = GameSetup::clone(&shipyard_setup(rules, difficulty));
+    casters(rules, &mut setup, &[]);
+    Arc::new(setup)
+}
+
+/// Gives every hero of `setup` a spell book, the six adventure spells ([`SPELLS`]), Knowledge 20
+/// (200 spell points at the start) and the secondary skills `skills`.
+fn casters(rules: &GameRuleset, setup: &mut GameSetup, skills: &[(&str, u8)]) {
     let core = rules.core();
     let book = ArtifactInstance::from(core.artifact_by_key("base:spell_book").unwrap());
     let spells: Vec<SpellId> = SPELLS
         .iter()
         .map(|k| core.spell_by_key(k).unwrap())
+        .collect();
+    let skills: Vec<_> = skills
+        .iter()
+        .map(|&(k, level)| (core.skill_by_key(k).unwrap(), level))
         .collect();
     for hero in &mut setup.heroes {
         hero.details.spells = Some(spells.clone());
@@ -47,8 +64,10 @@ pub(super) fn caster_setup(rules: &GameRuleset, difficulty: u8) -> Arc<GameSetup
             backpack: Vec::new(),
         });
         hero.details.primary = Some([1, 1, 1, 20]);
+        if !skills.is_empty() {
+            hero.details.skills = Some(skills.clone());
+        }
     }
-    Arc::new(setup)
 }
 
 /// The core spell the original packs bind to `spell` ([`SPELLS`]).
@@ -69,8 +88,9 @@ fn masked(tiles: &[bool]) -> Vec<u32> {
 /// The cast entry `entry`'s `tiles` for `player` agree with the game (E08 T144a2): Summon Boat's,
 /// Fly's and Water Walk's 0 alone when `commands`, its legal commands, list the cast of the
 /// slot's hero, Scuttle Boat's and Dimension Door's the hero's queried targets
-/// ([`legal_cast_targets`]) in row order; each such action decodes to its cast, which encodes
-/// back to the action; a spell without a target names nothing at another tile.
+/// ([`legal_cast_targets`]) in row order, Town Portal's both (E09 T78b: the one below Advanced,
+/// the other from it); each such action decodes to its cast, which encodes back to the action; a
+/// spell without a target names nothing at another tile.
 pub(super) fn check_cast(
     env: &AdventureEnv,
     (player, entry): (PlayerId, usize),
@@ -87,20 +107,22 @@ pub(super) fn check_cast(
         spell: id,
         target,
     };
-    let expected: Vec<(u32, GameCommand)> = match hero {
-        Some(hero) if spell.targets() => {
-            legal_cast_targets(state, rules, Actor::Player(player), (hero, id))
-                .into_iter()
-                .map(|pos| (tile_index(state, pos).unwrap(), cast(hero, Some(pos))))
-                .collect()
+    let mut expected: Vec<(u32, GameCommand)> = Vec::new();
+    if let Some(hero) = hero {
+        if spell.targets() {
+            let targets = legal_cast_targets(state, rules, Actor::Player(player), (hero, id));
+            expected.extend(
+                targets
+                    .into_iter()
+                    .map(|pos| (tile_index(state, pos).unwrap(), cast(hero, Some(pos)))),
+            );
         }
-        Some(hero) => Some(cast(hero, None))
-            .filter(|command| commands.contains(command))
-            .map(|command| (0, command))
-            .into_iter()
-            .collect(),
-        None => Vec::new(),
-    };
+        if spell.untargeted() && commands.contains(&cast(hero, None)) {
+            expected.push((0, cast(hero, None)));
+        }
+    }
+    // Town Portal's targets are in town order.
+    expected.sort_unstable_by_key(|&(tile, _)| tile);
     let listed: Vec<u32> = expected.iter().map(|&(tile, _)| tile).collect();
     prop_assert_eq!(masked(tiles), listed, "entry {}", entry);
     for (tile, command) in expected.iter().step_by(17) {
@@ -125,7 +147,7 @@ fn caster_env(rules: &GameRuleset) -> AdventureEnv {
 
 // covers: GAM-SPL-001
 #[test]
-fn each_hero_slot_has_five_cast_entries_masked_by_the_game() {
+fn each_hero_slot_has_six_cast_entries_masked_by_the_game() {
     for rules in [&*FAITHFUL, &*STRICT] {
         let env = caster_env(rules);
         let state = env.state();
@@ -350,4 +372,125 @@ fn the_random_agent_draws_both_kinds_of_cast() {
         );
     }
     assert_eq!(drawn, [true, true]);
+}
+
+/// The town map ([`town_setup`]) with every hero given the six adventure spells and Earth Magic
+/// at `level` ([`casters`]: Town Portal's school; 1 Basic, 2 Advanced), seed 1, difficulty 1.
+fn portal_env(level: u8) -> AdventureEnv {
+    let mut setup = GameSetup::clone(&town_setup(&FAITHFUL, 1));
+    casters(&FAITHFUL, &mut setup, &[("base:earth_magic", level)]);
+    AdventureEnv::new(FAITHFUL.clone(), Arc::new(setup), 1, 0)
+        .unwrap()
+        .endless()
+}
+
+/// Red's Town Portal entries: each hero slot's legal entry with its tile mask, checked against
+/// the game ([`check_cast`]).
+fn portal_entries(env: &AdventureEnv) -> Vec<(usize, Vec<u32>)> {
+    let (state, rules) = (env.state(), env.rules());
+    let commands = legal_commands(state, rules, Actor::Player(RED));
+    let legal = legal_entries(env, RED);
+    let mut tiles = Vec::new();
+    let mut entries = Vec::new();
+    for slot in 0..HERO_SLOTS {
+        let entry = CAST_BASE + slot * CAST_SPELLS + usize::from(AdventureSpell::TownPortal.code());
+        env.tile_mask(RED, entry, &mut tiles);
+        check_cast(env, (RED, entry), &commands, &tiles).unwrap();
+        assert_eq!(legal.contains(&entry), tiles.contains(&true), "slot {slot}");
+        if legal.contains(&entry) {
+            entries.push((slot, masked(&tiles)));
+        }
+    }
+    entries
+}
+
+// covers: GAM-SPL-001, TWN-TPT-001, TWN-TPT-002, TWN-TPT-003
+#[test]
+fn town_portal_names_no_target_below_advanced() {
+    // E09 T78b: the sixth code. Red's main Castle's entrance holds its hero, so of red's heroes
+    // only Sorsha, whose nearest town is red's other, may cast it at Basic: tile 0 alone.
+    let mut env = portal_env(1);
+    let gates = entrances(env.state());
+    let sorsha = hero_at(&env, h3_adventure::Pos::new(27, 12, 0));
+    let slot = slot_of(&env, sorsha);
+    assert_eq!(portal_entries(&env), [(slot, vec![0])]);
+    let mut events = Vec::new();
+    env.step_with(
+        RED,
+        Action::cast(slot, AdventureSpell::TownPortal, 0),
+        &mut events,
+    )
+    .unwrap();
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, GameEvent::SpellCast { .. })),
+        "{events:?}"
+    );
+    assert_eq!(env.state().adventure().hero(sorsha).unwrap().pos, gates[1]);
+    // A tile with the cast below Advanced is the target the mastery refuses, and changes nothing.
+    let hash = env.state_hash();
+    let other = hero_at(&env, h3_adventure::Pos::new(11, 8, 0));
+    let tile = tile_index(env.state(), gates[1]).unwrap();
+    let cast = Action::cast(slot_of(&env, other), AdventureSpell::TownPortal, tile);
+    assert_eq!(
+        env.step(RED, cast),
+        Err(StepError::Rejected(GameCommandError::Cast(
+            MapCastError::Target
+        )))
+    );
+    assert_eq!(env.state_hash(), hash);
+}
+
+// covers: GAM-SPL-001, TWN-TPT-001, TWN-TPT-002, TWN-TPT-003
+#[test]
+fn town_portal_targets_its_towns_from_advanced() {
+    // E09 T78b: from Advanced every red hero with the spell may cast it at red's other town's
+    // entrance, the main Castle's held by its hero; tile 0 names the cast without a target, which
+    // the mastery refuses.
+    let mut env = portal_env(2);
+    let gates = entrances(env.state());
+    let to = tile_index(env.state(), gates[1]).unwrap();
+    let entries = portal_entries(&env);
+    assert!(!entries.is_empty());
+    for (slot, tiles) in &entries {
+        assert_eq!(tiles, &[to], "slot {slot}");
+    }
+    let (slot, _) = entries[0];
+    let hero = hero_in_slot(env.state(), RED, slot).unwrap();
+    let (state, rules) = (env.state(), env.rules());
+    let portal = spell_id(rules, AdventureSpell::TownPortal);
+    let untargeted = Action::cast(slot, AdventureSpell::TownPortal, 0);
+    assert_eq!(
+        action::decode(state, rules, RED, untargeted),
+        Some(GameCommand::Cast {
+            hero,
+            spell: portal,
+            target: None,
+        })
+    );
+    let hash = env.state_hash();
+    assert_eq!(
+        env.step(RED, untargeted),
+        Err(StepError::Rejected(GameCommandError::Cast(
+            MapCastError::Target
+        )))
+    );
+    assert_eq!(env.state_hash(), hash);
+    env.step(RED, Action::cast(slot, AdventureSpell::TownPortal, to))
+        .unwrap();
+    assert_eq!(env.state().adventure().hero(hero).unwrap().pos, gates[1]);
+}
+
+/// The hero on `pos`.
+fn hero_at(env: &AdventureEnv, pos: h3_adventure::Pos) -> HeroId {
+    let adventure = env.state().adventure();
+    adventure.heroes().iter().find(|h| h.pos == pos).unwrap().id
+}
+
+/// Red's slot of `hero`.
+fn slot_of(env: &AdventureEnv, hero: HeroId) -> usize {
+    (0..HERO_SLOTS)
+        .find(|&slot| hero_in_slot(env.state(), RED, slot) == Some(hero))
+        .unwrap()
 }
