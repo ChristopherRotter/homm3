@@ -56,16 +56,18 @@ use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero};
 use h3_ui::message::MessageBox;
+use h3_ui::stats::{HeroList, describe};
 use h3_ui::text::{Args, Catalogue};
+use h3_view::account::Kind;
 use h3_ui::ui::{Button, Def, Dialog, Frames, Item, Label, Picture, Shown, State};
 use serde::Deserialize;
 
-use crate::creature::Sources;
+use crate::creature::{Sources, hero_list};
 
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
 /// `hero-class`, `hero-specialty`, `secondary-skill`, `skill-level`, `primary-skill`,
 /// `artifact`, `creature`).
-pub const KEYS: [&str; 22] = [
+pub const KEYS: [&str; 25] = [
     LEVEL,
     NUMBER,
     MANA,
@@ -88,6 +90,9 @@ pub const KEYS: [&str; 22] = [
     HINT_TACTICS,
     HINT_SPECIALTY,
     HINT_PORTRAIT,
+    BOX_PRIMARY,
+    BOX_EXPERIENCE,
+    BOX_MANA,
 ];
 
 /// "Level %d %s" (GENRLTXT 343).
@@ -118,6 +123,18 @@ const HINT_TACTICS: &str = "map.hero.hint.tactics";
 const HINT_SPECIALTY: &str = "map.hero.hint.specialty";
 /// "%s the %s" (GENRLTXT 16).
 const HINT_PORTRAIT: &str = "map.hero.hint.portrait";
+/// The boxes of a press (design §6.8): a primary skill's description (ARRAYTXT 2 to 5), the
+/// experience's (GENRLTXT 3) and the spell points' (GENRLTXT 206).
+const BOX_PRIMARY: &str = "map.hero.box.primary";
+const BOX_EXPERIENCE: &str = "map.hero.box.experience";
+const BOX_MANA: &str = "map.hero.box.mana";
+/// A primary skill's box's form by the skill.
+const PRIMARY_CONTEXTS: [&str; 4] = ["attack", "defense", "power", "knowledge"];
+/// A secondary skill's description's form by its level less 1.
+const MASTERY_CONTEXTS: [&str; 3] = ["basic", "advanced", "expert"];
+/// The top of a primary skill's, morale's and luck's box (`message_box` 0x4F6570's y 28 at
+/// 0x4D99E6, 0x4F34C4 and 0x4F3639; centred across).
+pub const BOX_TOP: i32 = 28;
 
 /// The window's corner (0x4DE743).
 pub const PLACE: [i32; 2] = [64, 7];
@@ -312,7 +329,12 @@ pub struct HeroLayout {
 /// A secondary skill as the screen shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Skill {
-    /// Its picture's frame in `secskill.def` (3 × the skill + the level + 2).
+    /// The skill (its original number, the rules' handle).
+    pub skill: u16,
+    /// Its level, 1 (Basic) to 3 (Expert).
+    pub mastery: u8,
+    /// Its picture's frame in `secskill.def` (3 × the skill + the level + 2), the box's picture's
+    /// subtype too (`message_box_picture`'s type 20).
     pub frame: u32,
     /// Its level's name (the upper line).
     pub level: String,
@@ -345,12 +367,20 @@ pub struct Screen {
     pub morale: i8,
     /// Luck held to −3..3.
     pub luck: i8,
+    /// Its morale's list (`hero_morale_description` 0x4DC320: its facts' effects), its box's.
+    pub morale_list: HeroList,
+    /// Its luck's list (`hero_luck_description` 0x4DCAC0), its box's.
+    pub luck_list: HeroList,
     /// The specialty's picture's frame (the hero type).
     pub specialty: u32,
     /// The specialty's name.
     pub specialty_name: String,
     /// The experience.
     pub experience: u32,
+    /// The level (the experience box's).
+    pub level_number: u8,
+    /// The experience the next level needs (HER-EXP-002: the experience box's "next level").
+    pub next_level: u32,
     /// The spell points and their most.
     pub mana: [u16; 2],
     /// The secondary skills in the hero's order, at most [`SKILL_PLACES`].
@@ -540,6 +570,8 @@ pub fn of(
         .iter()
         .take(SKILL_PLACES)
         .map(|s| Skill {
+            skill: s.skill,
+            mastery: s.level,
             frame: 3 * u32::from(s.skill) + u32::from(s.level) + 2,
             level: named(format!("skill-level.{}", s.level.saturating_sub(1))),
             name: named(format!("secondary-skill.{}", s.skill)),
@@ -577,6 +609,7 @@ pub fn of(
         .players
         .get(usize::from(map_hero.owner))
         .map(|p| p.colour)?;
+    let next_level = h3_heroes::experience_for(core.hero_params()?, details.level.saturating_add(1));
     Some(Screen {
         hero,
         owner: colour,
@@ -589,9 +622,13 @@ pub fn of(
         primary: shown_primary(facts.primary),
         morale: facts.morale.clamp(-3, 3),
         luck: facts.luck.clamp(-3, 3),
+        morale_list: hero_list(sources, &facts.morale_luck, Kind::Morale),
+        luck_list: hero_list(sources, &facts.morale_luck, Kind::Luck),
         specialty: u32::from(hero_type),
         specialty_name: named(format!("hero-specialty.{hero_type}")),
         experience: details.experience,
+        level_number: details.level,
+        next_level,
         mana: [details.mana, facts.mana_max],
         skills,
         army,
@@ -1058,6 +1095,128 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
     }
 }
 
+/// The pictures of a press's box (`message_box_picture` 0x4F4EB0's types, [`crate::finds::picture`]): a
+/// primary skill's (31 + the skill, `pskill.def`), a secondary skill's (20, `secsk82.def`), luck's
+/// (11 good, 12 neutral, 13 bad: `ilck82.def`) and morale's (14 to 16: `imrl82.def`).
+const PICTURE_PRIMARY: u32 = 31;
+const PICTURE_SECONDARY: u32 = 20;
+const PICTURE_LUCK: u32 = 11;
+const PICTURE_MORALE: u32 = 14;
+/// A primary skill's picture's subtype's high word: its caption the value and the skill's name
+/// (`count_name_format`, 0x4DD62C: the value | 0x10000).
+const PRIMARY_COUNTED: i32 = 0x1_0000;
+
+/// A morale or luck picture's type past the good one by the sign of `value` (0x4F32E8 to
+/// 0x4F33B9: good, neutral, bad).
+const fn by_sign(first: u32, value: i8) -> u32 {
+    match value {
+        1.. => first,
+        0 => first + 1,
+        _ => first + 2,
+    }
+}
+
+/// A box a press on the screen shows (E24 M6 T3b2b1, design §6.8): its text, its picture's type
+/// and subtype (`message_box_picture` 0x4F4EB0's, [`crate::finds::picture`]) and its top ([`BOX_TOP`];
+/// none: centred on the screen), centred across. The left button's is an OK box (style 1), the
+/// right button's the same held (style 4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Told {
+    /// The text.
+    pub text: String,
+    /// The picture under it, by type and subtype; none without one.
+    pub picture: Option<(u32, i32)>,
+    /// The box's top; none: centred on the screen.
+    pub top: Option<i32>,
+}
+
+/// The box a press on item `id` of `screen` shows (`hero_screen_proc` 0x4DD2D0's presses, the
+/// left button's 0x200/12 and the right button's 0x200/14 alike, design §6.8), none for an item
+/// without one: a primary skill's picture its description (ARRAYTXT 2 to 5) with its picture
+/// captioned by the value shown and the skill's name, at [`BOX_TOP`]; the specialty's label,
+/// picture and name its description (HeroSpec's third column); the experience's its level, the
+/// next level's experience and the experience (GENRLTXT 3); the spell points' the hero's name,
+/// its points and their most (GENRLTXT 206); morale's and luck's the hero's own boxes (the header
+/// by the sign of the value shown, the hero's list: `h3_ui::stats::describe::hero_morale`,
+/// `hero_luck`) with the sign's picture, at [`BOX_TOP`]; a secondary skill's picture, lower or
+/// upper line its description at its level (SSTRAITS' columns 1 to 3) with its picture captioned
+/// by its level's and its name, a place past the hero's skills none. *Not built here* (T3b2b2,
+/// T3c): the portrait's biography, an artifact's description, the buttons' right-press texts, the
+/// army's creature dialog, the kingdom list's hero popup; with an artifact held (T3c's) the
+/// original shows none.
+#[must_use]
+pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
+    let at = |first: u16| usize::from(id - first);
+    let plain = |text: String| {
+        Some(Told {
+            text,
+            picture: None,
+            top: None,
+        })
+    };
+    match id {
+        PRIMARY_ICONS..ARMY => {
+            let k = at(PRIMARY_ICONS);
+            let value = screen.primary.get(k)?;
+            Some(Told {
+                text: texts.text(BOX_PRIMARY, &Args::new().context(PRIMARY_CONTEXTS.get(k)?)),
+                picture: Some((
+                    PICTURE_PRIMARY + u32::try_from(k).ok()?,
+                    i32::from(*value) | PRIMARY_COUNTED,
+                )),
+                top: Some(BOX_TOP),
+            })
+        }
+        SPECIALTY_LABEL | SPECIALTY_ICON | SPECIALTY => plain(
+            texts
+                .known(
+                    &format!("hero-specialty-text.{}", screen.specialty),
+                    &Args::new(),
+                )
+                .unwrap_or_default(),
+        ),
+        EXPERIENCE_LABEL | EXPERIENCE | EXPERIENCE_ICON => plain(texts.text(
+            BOX_EXPERIENCE,
+            &Args::new()
+                .number("level", i64::from(screen.level_number))
+                .number("next", i64::from(screen.next_level))
+                .number("experience", i64::from(screen.experience)),
+        )),
+        MANA_LABEL | MANA_TEXT | MANA_ICON => plain(texts.text(
+            BOX_MANA,
+            &Args::new()
+                .text("hero", &screen.name)
+                .number("mana", i64::from(screen.mana[0]))
+                .number("most", i64::from(screen.mana[1])),
+        )),
+        MORALE => Some(Told {
+            text: describe::hero_morale(texts, &screen.morale_list, i32::from(screen.morale)),
+            picture: Some((by_sign(PICTURE_MORALE, screen.morale), 0)),
+            top: Some(BOX_TOP),
+        }),
+        LUCK => Some(Told {
+            text: describe::hero_luck(texts, &screen.luck_list, i32::from(screen.luck)),
+            picture: Some((by_sign(PICTURE_LUCK, screen.luck), 0)),
+            top: Some(BOX_TOP),
+        }),
+        SKILLS..LABELS => {
+            let skill = screen.skills.get(at(SKILLS) % SKILL_PLACES)?;
+            let mastery = MASTERY_CONTEXTS.get(usize::from(skill.mastery.checked_sub(1)?))?;
+            Some(Told {
+                text: texts
+                    .known(
+                        &format!("secondary-skill-text.{}", skill.skill),
+                        &Args::new().context(mastery),
+                    )
+                    .unwrap_or_default(),
+                picture: Some((PICTURE_SECONDARY, i32::try_from(skill.frame).ok()?)),
+                top: None,
+            })
+        }
+        _ => None,
+    }
+}
+
 /// The screen on the map (E24 M6 T3b2a): its window and what it shows, and the item under the
 /// mouse at the last move (the window manager's +0x3C, which `hero_screen_proc` 0x4DD2D0
 /// compares at each mouse move).
@@ -1104,6 +1263,15 @@ impl Open {
         let text = hint(&self.screen, now, texts);
         self.window.shown.texts.insert(STATUS, text);
         true
+    }
+
+    /// A button pressed at `point`, the left (an OK box) or the right (the same box held): the
+    /// box it shows over the screen ([`told`] of the item there, [`Self::item_at`]), none for an
+    /// item without one. As every 0x200 message (`hero_screen_proc` 0x4DD3BC), it makes the next
+    /// mouse move write the status line again, over the same item too.
+    pub fn press(&mut self, point: [i32; 2], texts: &Catalogue) -> Option<Told> {
+        self.last = None;
+        told(&self.screen, self.item_at(point)?, texts)
     }
 
     /// The status line's text.
