@@ -51,6 +51,12 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-07 (`map-client-sub2`, E24 M7 T4c1, `map-client/e24-m7-t4c1`; **for your view, when
+  you take MCL-Q300**): the hall names a never buildable Shipyard by its cause (no boat spot
+  HallInfo 1, else HallInfo 2), but the engine forbids a Shipyard without water at the start
+  (TWN-SET-011), so `TownBuildingsView::forbidden` holds it for both: **MCL-Q305** asks whether the
+  town's view could tell its water (a flag or the spot, beside MCL-Q300's ship flag, one
+  `cross-lane` change with the server lane's wire). Nothing blocks before our M7 T4d.
 - 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: one note when
   T82 merges**): E31 increment 5's close waits on your E09 increment 8's T80 to T82 (the Grail's
   place, the puzzle, the dig): the computer's Grail target (`AI-STUB-15`: `player_puzzle_target`

@@ -40,21 +40,27 @@ lane HANDOFF's (three sessions).
   (chosen by the user; design §7.25: the hall dialog, the build dialog, the build's show and
   flash, VCMI compared, T4b's recording list), **T4b done** (taken whole by the user; design
   §7.26: `h3map.py hall`, `map/town/hall.toml`'s 31 stills and eight `hall-*` sequences recorded
-  twice, the reading confirmed throughout). **Next: T4c** (the hall, the build dialog and the
-  build's show drawn exact), offered with a cut at its start.
+  twice, the reading confirmed throughout). **T4c** cut by the user 2026-12-07 at its start:
+  **T4c1 done** (design §7.27: `town::hall`, `town::build` from the engine's ruleset and offer,
+  `h3-map-view hall`, `drawn`'s hall stills; all 31 stills exact; MCL-Q305). **Next: T4c2** (the
+  eight `hall-*` sequences: the opening, Exit, Cancel, the build's show), offered with a cut at
+  its start if the user wants one.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q305**, **MCL-STUB-204**
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q306**, **MCL-STUB-204**
   (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
   upgrade over it; -203 lifted by T3b2b).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4b's #1511 (`map-client/e24-m7-t4b`; T4a's #1506 merged): watch it until it
-  merges.
+- **Open pull requests:** T4c1's (`map-client/e24-m7-t4c1`; T4b's #1511 merged): watch it until
+  it merges.
+- **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
+  with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
+  digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
 - **The harness:** play's town games (`map/games/town-*.window.txt`, `h3play.py run` with a
   situation's map; since T3b2b `town-heroes` on `castle-pair`): the release build, `xdotool` and
   `x11-utils`, no Wine. `h3map.py town` records the town screen's stills (the runbook's "The town
@@ -71,6 +77,13 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-07 (night), M7 T4c1** (T4c offered cut at the stills and the sequences; the user
+  took T4c1). #1511 (T4b) found merged; the originals staged from the user's machine at the start
+  (it left soon after). Built `town::hall`, `town::build`, `h3-map-view hall` and `drawn`'s hall
+  stills; read again the chain switch, the wrap and the constructor's name boxes (the Castle's
+  at x, the others' at x − 1: the first run's 17 differences). All 31 stills exact. MCL-Q305 and
+  the town lane's inbox. `check.sh`, the scoped verify; PR opened.
+
 - **2026-12-07 (evening), M7 T4b** (offered as the stills and the sequences; taken whole by the
   user). #1506 (T4a) found merged. Built `h3map.py hall`; recorded the 31 hall stills and eight
   hall sequences twice (the horde's first take needed the Barracks in its situation). The VM
@@ -82,11 +95,3 @@ lane HANDOFF's (three sessions).
   the hall's and the build dialog's code whole and the build's show (design §7.25; six entries
   of the address map named); VCMI compared; T4b's list written. Docs and the map only; the
   scoped verify; PR opened.
-
-- **2026-12-07, M7 T3b2b** (offered in two or whole; taken whole by the user). #1493 (T3b2a)
-  found merged; the originals staged from the user's machine (it left during the release build);
-  `master` merged in (#1498's `serde_json` bump: the baseline's `cargo deny` had failed on the
-  old lock). Built the host's moves and the close's `TownAfter` from the views; played
-  `town-heroes.window.txt` (its first run found a returning hero facing right: the selected
-  hero's walk not written back, fixed, a trap) and the three other town games again, all exact;
-  the inbox's `test_h3map` check fixed. `check.sh`, the scoped verify; PR opened.
