@@ -243,6 +243,11 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             target: Handle::from_raw(13),
         }));
     }
+    // E09 T79a (protocol v117): the Castle Gate.
+    commands.push(GameCommand::Town(TownCommand::CastleGate {
+        town: TownId::new(3),
+        target: TownId::new(1),
+    }));
     // E08 T142a (v82): a cast without and with a target.
     commands.push(GameCommand::Cast {
         hero: HeroId::new(1),
@@ -437,6 +442,8 @@ fn every_rejection() -> Vec<GameCommandError> {
             TownCommandError::NoTransformer,
             TownCommandError::NothingToTransform,
             TownCommandError::NoUpgrade,
+            TownCommandError::NoGate,
+            TownCommandError::Target,
         ]
         .map(E::Town),
     );
@@ -717,6 +724,8 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
             w::TownReject::NoTransformer {} => TownCommandError::NoTransformer,
             w::TownReject::NothingToTransform {} => TownCommandError::NothingToTransform,
             w::TownReject::NoUpgrade {} => TownCommandError::NoUpgrade,
+            w::TownReject::NoGate {} => TownCommandError::NoGate,
+            w::TownReject::Target {} => TownCommandError::Target,
             w::TownReject::NoMarket {} => TownCommandError::NoMarket,
             w::TownReject::NoWarMachine {} => TownCommandError::NoWarMachine,
             w::TownReject::HasWarMachine {} => TownCommandError::HasWarMachine,
@@ -844,12 +853,13 @@ fn every_rejection_maps_back_and_round_trips() {
     // 16 of the game's own (E16 M5 T14: `SystemOnly`), 33 of the battle's (BAT-Q65 (b):
     // `AutomaticOnly`, `NotAutomatic`), 22 of the adventure's
     // (E08 T105b2: `NothingToRevisit`), 13 of the army's (E08 T114a2: `NoGarrison`, `NotOwn`,
-    // `OnlyEmpty`), 6 of an artifact's move, 3 of a combination's, 5 of a hire's, 36 of a town's
+    // `OnlyEmpty`), 6 of an artifact's move, 3 of a combination's, 5 of a hire's, 38 of a town's
     // (E09 T27: `NotRecruiting`, `NotStanding`, `NothingSummoned`; E09 T28a: `GarrisonHeld` to
     // `EmptyArmy`; E09 T38a1: `NoTavern`, `UnknownSlot`, `EmptySlot`; E09 T49b: `NoGuild`,
     // `NoHero`, `HasSpellBook`; E09 T58a1: `NoMarket`; E09 T59a: `NoWarMachine`,
     // `HasWarMachine`, `BoatSpotTaken`; E09 T59b1: `NoUniversity`, `NotTownHero`; E09 T59b2:
-    // `NoTransformer`, `NothingToTransform`; E09 T70: `NoUpgrade`), 4 of a
+    // `NoTransformer`, `NothingToTransform`; E09 T70: `NoUpgrade`; E09 T79a: `NoGate`,
+    // `Target`), 4 of a
     // dismissal's (E09 T38b2: `NotOnMap`, `InTown`, `LastHero`; E10 T10b2: `Critical`), 4 of a map Tavern's hire (E09 T39a), 13 of a market's (E08 T133b; E09 T58b:
     // `Place` worn and in the backpack, `NotTradable`), 7 of an
     // Altar's (E08 T134a), 3 of a Hill Fort's (E08 T134b1), 21 of a cast's (E08 T142a: 7 of the
@@ -857,7 +867,7 @@ fn every_rejection_maps_back_and_round_trips() {
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
     // `Defeated`, `GameOver`; E10 T6a: `NotHuman`.
-    assert_eq!(errors.len(), 190);
+    assert_eq!(errors.len(), 192);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {

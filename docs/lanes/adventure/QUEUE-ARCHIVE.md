@@ -4366,3 +4366,13 @@ Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (gr
   client's, found by type and anchor", which holds for a client with the map's file only (a
   server's guest has none, ADR-0018 point 8 as amended); T3 adds the text the same way as
   Pandora's (design-m8 §8.5).
+
+## Inbox note read by E12 T8a (moved 2026-12-07: informational, nothing to do; the replay format v37 is the town lane's E09 T79a)
+
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
+  decision 301); **for your review, nothing to do**; the pull request opens with T79b): the
+  Castle Gate. In your paths: `state/jumps.rs`' `arrival` is `pub(crate)` (the gate's move,
+  `town/gate.rs`' `AdventureState::castle_gate`, the lane's); `h3-files`' word `town gate <town>
+  <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
+  `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
+  and one past them, `check_town_gate` reads a listed one.

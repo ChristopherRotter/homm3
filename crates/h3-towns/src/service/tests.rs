@@ -1,7 +1,8 @@
 //! Tests of the services' town part (E09 T59a, design §110, §111): the war machines' purchase
 //! (TWN-SMT-001) and the boat (TWN-SHY-001) on the fixture's Keep; since E09 T59b1 the Magic
 //! University's opening (TWN-UNI-001, design §112); since E09 T59b2 the Skeleton Transformer's
-//! table (TWN-TRF-001, design §113).
+//! table (TWN-TRF-001, design §113); since E09 T79a the Castle Gate's source and destination
+//! (TWN-CGT-001, design §145).
 
 use super::*;
 use crate::fixture::*;
@@ -210,6 +211,42 @@ fn a_standing_university_teaches_the_parts_skills_at_its_price() {
             check_university(&town, part),
             Err(TownCommandError::NoUniversity)
         );
+    }
+}
+
+#[test]
+fn a_standing_castle_gate_is_a_source_and_one_ever_built_a_destination() {
+    // covers: TWN-CGT-001
+    // E09 T79a: the source's gate stands; a destination's was ever built, superseded or not.
+    let gate = part_with_keep(|keep| {
+        keep.buildings[LOOKOUT].roles.castle_gate = true;
+        keep.buildings[OBELISK].supersedes = set(&[LOOKOUT]);
+    });
+    assert_eq!(check_castle_gate(&town(&[LOOKOUT]), &gate), Ok(()));
+    assert!(castle_gate_built(&town(&[LOOKOUT]), &gate));
+    let superseded = town(&[LOOKOUT, OBELISK]);
+    assert!(castle_gate_built(&superseded, &gate));
+    // Never built; superseded (no original record supersedes its Castle Gate: the test's); a
+    // faction without a record; a record without the role.
+    for (town, part) in [
+        (town(&[FORT]), &gate),
+        (superseded, &gate),
+        (town_of(WILD, &[LOOKOUT]), &gate),
+        (town(&[LOOKOUT]), &part()),
+        (town(&[LOOKOUT]), &empty_part()),
+    ] {
+        assert_eq!(
+            check_castle_gate(&town, part),
+            Err(TownCommandError::NoGate)
+        );
+    }
+    for (town, part) in [
+        (town(&[FORT]), &gate),
+        (town_of(WILD, &[LOOKOUT]), &gate),
+        (town(&[LOOKOUT]), &part()),
+        (town(&[LOOKOUT]), &empty_part()),
+    ] {
+        assert!(!castle_gate_built(&town, part));
     }
 }
 

@@ -112,7 +112,7 @@ pub(in crate::town) fn stack(slot: u8, creature: CreatureTypeId, count: u32) -> 
 /// A grass map of 16 × 8 with `owner`'s town anchored on [`ENTRANCE`] (its gate) holding
 /// `garrison`, red's hero 1 on `visitor` with `army`, red's hero 2 on (1, 1) and blue's hero 3 on
 /// (14, 6).
-fn setup(
+pub(in crate::town) fn setup(
     rules: &Rules,
     owner: Option<u8>,
     garrison: Vec<ArmyStack>,

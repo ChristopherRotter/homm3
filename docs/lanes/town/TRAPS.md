@@ -144,7 +144,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   town's own tests (a hero there, a guild) it ran for one town in six. A hero's own book
   (`h3_heroes::wears_spell_book`) walks all its effects (about 170 Ir): ask it last. The
   opening's and the book's questions read the town's derived roles once (`h3_towns::guild_offers`).
-  First build +5.5 % on `master`'s games, +1.6 % after the pass.
+  First build +5.5 % on `master`'s games, +1.6 % after the pass. A walk the listing makes only
+  sometimes (E09 T79a, the Castle Gate's destinations) as a closure iterator carried in the chain
+  cost `legal-towns-36` +1.39 % (`memcpy` +326 k); an iterator of its own with a `fold` that ends at
+  once, its state 24 bytes (`town::gate::Gates`), +0.68 %.
 
 - **A listing's lot is integer, its record by index** (E09 T58a2, the market window): asked of
   every owned town with a market at every listing, `resource_lot` pair by pair (the market's

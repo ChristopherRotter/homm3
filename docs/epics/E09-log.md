@@ -9047,3 +9047,108 @@ T78b whole (decision 300's second half; the user at the start).
   `h3-files`, `h3-protocol` and `h3-server` tested apart (the scope runs none of them).
 - Versions: the action encoding v28 (the protocol's v116 is T78a's). Ids unchanged: decisions
   next 301, questions `TWN-Q50`.
+
+### T79a — the Castle Gate's command: the refusals, the arrival, the visit, the listing (2026-12-07)
+
+Baseline: CI's green full run on `master`'s engine code (8ff3010, T78's #1499; the later commits
+client or docs only); the setup's local baseline lost to a VM restart. 57 files staged from the PC
+at the start. `TWN-Q50`: T79 split (decision 301: T79a now on `town/e09-t79`, pushed without a pull
+request; T79b the env's entries opens the one `cross-lane` pull request) and the two coverage
+regions of the E12 T2 note in a pull request of their own (decision 302: `town/e09-coverage`,
+#1505, a unit test each in `h3-game`).
+
+- **The town part** (`h3-towns`): `TownCommand::CastleGate { town, target }`,
+  `TownCommandError::NoGate` and `Target`; `check_castle_gate` (a standing building of role
+  `castle_gate`) and `castle_gate_built` (the role ever built) over the record's derived
+  `ServiceRoles::castle_gate` (unhashed: the part's hash unchanged; the role joins `read()`, so its
+  superseding buildings are walked).
+- **The adventure** (`h3-adventure` `town/gate.rs`, the lane's): `AdventureState::castle_gate`, the
+  teleporter's `arrival` onto the target's entrance (`state/jumps.rs`' `arrival` now `pub(crate)`,
+  `cross-lane`), free; a hero or a town the map lacks changes nothing.
+- **The game** (`town/gate.rs`, new): the refusals in §145's order (the store; `command::access`,
+  the owner or an ally's visit; the gate; `town_visitor`; the flag by `sends`; `leads_to`: an own
+  town but the source, the role ever built, `town_entrance_hero` free); then the move and
+  `town::travel::gate_arrival` (the target's learning, `buildings::by` for the visitor alone, the
+  visit's learning); no `Moment` (TD-41). `town::command` dispatches it. The listing
+  (`town::offer::legal_builds`): after a town's services, own towns' and allies' visits alike,
+  `gate::listed` returning `Gates` (24 bytes; the walk over the map's towns only where the gate
+  opens, a `fold` that ends at once otherwise).
+- **The env** (`h3-sim`, `cross-lane`): no entry until T79b (`tileless_entry`'s `Town(_)`, a
+  comment); the random agent never draws it, the games unchanged.
+- **The plans** (`h3-map`'s `play.rs`, `cross-lane`): `town_builds` probes the gate to each town
+  and one past them after the upgrades; `check_town_gate` reads a listed one independently (the
+  source's standing role and owner's team, the target's owner and ever-built role, the entrance,
+  the visitor's owner and the flag, the `HeroTeleported`, no point spent, the treasury). `cargo
+  test --release -p h3-map --lib tests::` (286) green.
+- **The wire** (`h3-protocol`, `cross-lane`): `TownCommand::CastleGate`, `TownReject::NoGate`,
+  `Target`; v117; the rejections' round trip 192. **The replay word** (`h3-files`, `cross-lane`):
+  `town gate <town> <target>`, format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, the 169
+  goldens' `format` line by `sed`, the hiring test's pin), as the lane's trap asks (a command on
+  the wire takes its word in the same pull request).
+- **Tests**: `h3-towns` `service/tests.rs` (the source's standing gate, the destination's ever
+  built one, superseded, without a record or the role); `h3-adventure` `town/gate/tests.rs` (the
+  move onto the entrance, its points kept, the `HeroTeleported`; a hero or a town the map lacks);
+  `h3-game` `town/tests/gate.rs` (the move with the target's learning before the Wall's gain, no
+  point spent, the visitors; back through the target's gate the move alone; each refusal in order
+  and free; an ally's gate for red's visitor; `TWN-QUIRK-29` both settings); `h3-files` and
+  `h3-protocol` the word and the round trips.
+- **Catalog and ledger**: TWN-CGT-001 (`verified`: the reading, TWN-8-4, VCMI's and the wiki's
+  sides); `TWN-QUIRK-29`'s entry. Design note §145's As built.
+- **Measured** after the first build against `master`'s worktree (22e7163; callgrind, Ir):
+  `legal-towns-36` master 51 969 926 (+1.52 % over the committed count), the branch +1.39 % on it
+  (a closure walk carried in the chain, `memcpy` +326 k), +0.83 % with an iterator of its own,
+  **+0.68 %** with it 24 bytes (`gate::listed` +151 k, `check_castle_gate` +50 k, the chain about
+  +135 k: the rule's own cost); re-baselined (52 322 762). `random-play-spells-36` 6 052 511 934 →
+  6 052 554 868 (+0.0007 %).
+- **Verified locally** (`verify --scope town --with-original-data`, about 45 minutes): every step
+  but `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage (8: the
+  seven of #1505's regions, then on `master`, and `Gates::next`'s `?` the listing's fold never
+  reaches, given a test); after `master` (#1505 to #1508) was merged in, coverage, clippy,
+  `check-rules` and `check-docs` again: ok; `cargo check --workspace --all-targets`, clippy over
+  the workspace, `h3-files`, `h3-protocol`, `h3-server`, `h3-cli` and `h3-sim` tested apart (the
+  scope runs none of them), the plans' properties in release.
+- Versions: the protocol v117, the replay format v37 (the action encoding stays v28 until T79b).
+  Ids: decisions next 303, questions `TWN-Q51`.
+
+### T79b — the Castle Gate's eight env entries (2026-12-07)
+
+Baseline ca63c37 (T79a's head of `town/e09-t79`, `master` 20c12ab merged in at T79a's end): the
+setup's full baseline green through `test` (1 430 s), stopped in coverage to free the two CPUs.
+57 files staged from the PC at the start. The cut: T79b whole (decision 301's second half; told to
+the user at the start: one small task, no seam).
+
+- **The env** (`h3-sim`, `cross-lane`): `CASTLE_GATE_BASE` 209 + the hero slot, appended after
+  `TOWN_UPGRADE`'s (`ENTRY_COUNT` 217, no entry moved), `Action::castle_gate`, the action encoding
+  **v29**. `gate_entry` gives a listed gate's entry by its source's visitor's slot (`hero_slot`:
+  none for an ally's visitor, `TWN-QUIRK-29`'s flag on, design note §154); `tile_mask`'s gate
+  branch the listed destinations' entrances; the decode takes `visited_town` of the slot's hero
+  (the town whose entrance it stands on, if it is that town's visitor) and the town whose entrance
+  is the tile, building 0, the destination `apply`'s to check; the encode the visitor's entry and
+  the target's entrance. `tileless_entry`'s comment and the random agent's doc: a drawn gate is
+  played; an ally's visitor's, without an action, ends the turn (`EndTurn`), as any listed command
+  without one.
+- **Tests** (`h3-sim`): the layout (v29, 209 and 216); `check_masks` routes the eight to
+  `gates::check_gate` (the listed gates of the slot's hero, their destinations' entrances, each
+  decoding to its gate and encoding back); `gates.rs`' town map with red's main town, random town
+  and the neutral Inferno made red's gated Infernos, red and blue one team, blue's hero on the
+  Inferno's entrance: red's two listed gates (its visitor's, blue's), the visitor's entry the one
+  legal of the eight with its one tile, the encode and decode, blue's and a visitor-less town's
+  gate without an entry, a roaming hero, an empty slot, a tile no town's entrance, a building and
+  the neutral seat naming nothing, the held Inferno's entrance refused as `Target` and free, the
+  step onto the destination's entrance with the hero's points kept.
+- **Catalog**: TWN-CGT-001 (the env's entries since T79b). Design note §154's As built. The AI
+  lane's inbox note (T79a's) rewritten for both halves.
+- **Measured** by the scoped verify's `bench-check` (no worktree of `master`: the change adds a
+  match arm to `encode` and `command_entry` and a branch to `tile_mask`, none in a reach or
+  search loop): every workload inside the gate; `random-play-spells-36` 6 052 379 275 against
+  T79a's 6 052 554 868 on the same games (the env's draw unchanged: no town map's random game
+  lists a gate); the highest `siege-towns-36` +1.89 %, `random-play-bonuses-36` +1.77 % and the
+  `fork-*` +1.5 to +1.6 %, `master`'s standing drift (the lane's `TRAPS.md`), none re-baselined.
+- **Verified locally** (`verify --scope town --with-original-data`, about 40 minutes) after
+  `master` c8e790b (the AI lane's E31 T5 docs) was merged in (the server lane's inbox: both notes
+  kept): every step but `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok);
+  clippy over the workspace (the scoped one skips `h3-sim`); `h3-sim` tested apart (155, its town
+  map's random games unchanged), `h3-cli`, `h3-ffi` and `h3-server` too (the scope runs none of
+  them). The bots' tables (`python/records/bots-*.json`) are the battle's: untouched.
+- Versions: the action encoding v29 (the protocol's v117 and the replay format's v37 are T79a's).
+  Ids unchanged: decisions next 303, questions `TWN-Q51`.
