@@ -4,31 +4,23 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 and T4a done (2026-12-06), T4b and T5 below; T6 to T11 are written here at T5's checkpoint. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3, T4a and T4b done (2026-12-06), T4c and T5 below; T6 to T11 are written here at T5's checkpoint. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T4b — WOG-Q5 (2), the five SoD adventure bugs ERA fixes** (increment 1; E12 decision 30;
-cut from T4 by the user, 2026-12-06: T4a, the other rows, done). **Scope:** each checked in the
-engine; a flag on in `faithful` (off in `strict-fixed`; E35's increment 3 adds the two ERA
-profiles' columns, both off) where the engine keeps SoD's behaviour and should, else a ledger row
-(`ADV-QUIRK`, next 75); an ambiguous class the user's. **ERA's facts** (its `CHANGELOG.md`,
-`game bug fixes extended.dll`, read 2026-12-06 for facts only, E35 decision 7; no need to stage
-it again): (a) 2.200: maximum movement points left stale in many places, several faults in the
-path length's computation, and one wrong construction of the hero's route; (b) 2.200: the
-Stables' effect wearing off now counted in the days of travel (HotA 1.5.0's changelog: the
-Stables' and the Watering Place's); (c) 2.172: a bug in registering players' University visits
-(later releases fix the visited University's right-click hint); (d) 2.205: Pikemen appearing in
-Refugee Camps (HotA's changelog: Pikemen wrongly in Refugee Camps; neither names the cause); (e)
-2.184: Uland wrongly with Advanced Wisdom. **What T4a saw:** (a) and (b) are the original's
-route and its days (the engine's `legal_moves` answer today's reach; the route is ADV-MOV-012,
-ADV-QUIRK-71; a stale maximum may also reach a new day's points, to read); (c) the visit's mark
-and its view (ADV-VIS-006, ADV-TCH-007); (d) to read: `random_creature_by_level` 0x4C92C0,
-`setup_map_objects` and `new_day_week_events` case 78, the hire dialog's write-back, a generated
-map's camps (ADV-RFG-001; the engine draws uniformly, so a fix is likely already the engine's);
-(e) data: the base pack's Uland has Wisdom 2 (Advanced) and Ballistics 1, so the engine keeps
-SoD's (a `content` flag's `fixes` override if the user wants one). **Inputs:**
-`QUEUE-ARCHIVE.md`, "Inbox notes placed by E12 T2" (WOG-Q5, 2026-12-01); survey
-`docs/rules/surveys/E35-wog.md` §4.3, §5.3; `docs/rules/quirks-adventure.md`. **Depends on:**
-nothing. **Status:** ready (a flag is a `shared/` pull request, the core's quirk registry).
+**E12 T4c — Uland's content flag** (increment 1; E12 decisions 33, 34; `ADV-QUIRK-76`).
+**Scope:** a data quirk as Q-0006's (ADR-0007, amendment E04b T8e): (1) the core's registry:
+`quirk.content.uland_advanced_wisdom` at the next position (`QuirkFlag(84)` on `master` at T4b's
+end; the registry's 85 positions), on in `faithful`, off in `strict-fixed`, every expansion; (2)
+`HeroPatch` (`h3-content`'s `pack.rs`) gains `skills` beside `specialty` (a pack format version,
+`packs/README.md`), applied by the override's merge; (3) the harvester (`h3-harvest`, the battle
+lane's, `cross-lane`): a gap-fill kind for a hero's starting skill levels
+(`data_quirks.hero_skills`: flag, quirk, hero, the fixed skills, sources), its entry in
+`data/gapfill.toml` (Uland: Wisdom 1, Ballistics 1), `packs/base/core.toml`'s `[[hero_override]]`
+and both profiles' lines, regenerated; (4) the re-hash: the core hash in every profile, every
+lane's goldens, battle replays, bots' records and hash literals (skill `homm3-rerecord-replays`;
+E09 T76's record in `E09-log.md` is the model); (5) `ADV-QUIRK-76`'s flag line made current and
+its test (`h3-pack`'s `the_data_quirks_are_fixed_in_strict_fixed`), the README's quirk count if
+it names one. Branch `shared/e12-t4c`, label `cross-lane` (the user's consent: decision 34); the
+battle, town, ai and server lanes told. **Depends on:** nothing. **Status:** ready.
 
 **E12 T5 — increment 1's design note and drafts, at the user's checkpoint** (ADV-Q71; decisions
 6, 10, 22 to 25, 29). **Scope:** `E12-design.md` §1 onwards: the Sign's and the Sanctuary's kinds

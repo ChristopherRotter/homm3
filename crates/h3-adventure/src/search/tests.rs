@@ -11,9 +11,10 @@ use std::vec::Vec;
 use h3_content::{FactionId, Formation, SkillId};
 use h3_contracts::ArmyStack;
 
+use super::route::DayMaxima;
 use super::*;
 use crate::ruleset::{
-    BankDef, BankLevelDef, BankQuestion, MonolithWay, ObjectKindDef, ObjectTypeDef,
+    BankDef, BankLevelDef, BankQuestion, MonolithWay, ObjectKindDef, ObjectTypeDef, Weekday,
 };
 use crate::setup::{HeroSetup, Holds, ObjectSetup, Scenery, TileMask};
 use crate::testing::{
@@ -2487,7 +2488,7 @@ fn route_on(
     heroes: &[Arc<HeroDetails>],
     to: Pos,
 ) -> Option<Route> {
-    state.route(&rules.0, &rules.1, heroes, (HERO, to))
+    state.route(&rules.0, &rules.1, heroes, (HERO, to), Weekday::FIRST)
 }
 
 /// A route's steps as (tile, direction, day).
@@ -2540,6 +2541,59 @@ fn a_route_counts_each_step_s_day_as_the_original_s_cursor() {
 
 // covers: ADV-MOV-012
 #[test]
+fn a_route_counts_its_days_over_the_kept_maximum_or_the_day_s_own_without_adv_quirk_71() {
+    // The cursor's swamp row, 250 points left, the day's maximum kept at 3 000 since the turn's
+    // start (as after an army change in the day; the pikeman's day is 1 500): the original's
+    // cursor divides by the kept 3 000 (`ADV-QUIRK-71` on), the count without it by the day's own
+    // 1 500, on the week's first day as on its last (no week marks: the same maximum after).
+    let days = |faithful, weekday| {
+        let rules = rules_of(faithful);
+        let mut state = alone(&rules, &["wwwwwwwwwwwwwwww"], p(0, 0), vec![]);
+        state.set_movement(HERO, 250);
+        state.set_max_movement(HERO, 3000);
+        let route = state.route(&rules.0, &rules.1, &[], (HERO, p(15, 0)), weekday);
+        let days: Vec<u32> = route.unwrap().steps.iter().map(|step| step.day).collect();
+        days
+    };
+    let last = Weekday::new(7).unwrap();
+    let mut kept = vec![1; 15];
+    kept[0] = 0;
+    assert_eq!(days(true, Weekday::FIRST), kept);
+    assert_eq!(days(true, last), kept);
+    let own = [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2];
+    assert_eq!(days(false, Weekday::FIRST), own);
+    assert_eq!(days(false, last), own);
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_route_s_days_past_the_week_s_end_count_without_the_week_marks() {
+    // 1 900 points a day to the week's end (the Stables' 400 on 1 500), two days left, 1 500
+    // after it; 250 points left today.
+    let maxima = DayMaxima {
+        week: 1900,
+        left: 2,
+        after: 1500,
+    };
+    let day = |cost| maxima.day(cost, 250);
+    assert_eq!([day(250), day(251)], [0, 1]);
+    assert_eq!([day(250 + 1900), day(250 + 1901)], [1, 2]);
+    assert_eq!([day(250 + 3800), day(250 + 3801)], [2, 3]);
+    assert_eq!([day(250 + 5300), day(250 + 5301)], [3, 4]);
+    // Today the week's last day: every later day past its end.
+    let last = DayMaxima { left: 0, ..maxima };
+    assert_eq!(
+        [last.day(251, 250), last.day(1750, 250), last.day(1751, 250)],
+        [1, 1, 2]
+    );
+    // The original's count: one maximum every day, no week's end.
+    let kept = DayMaxima::kept(3000);
+    assert_eq!([kept.day(3250, 250), kept.day(3251, 250)], [1, 2]);
+    assert_eq!(kept.day(250 + 3000 * 9 + 1, 250), 10);
+}
+
+// covers: ADV-MOV-012
+#[test]
 fn the_mouse_stops_at_the_first_find_or_takes_the_cheapest_without_adv_quirk_71() {
     // From (1, 1) the swamp (2, 1), the only tile next to (3, 2) at 100, reaches it first, at
     // 100 + 247; the grass (2, 2) at 141 reaches it at 241, after.
@@ -2586,7 +2640,13 @@ fn a_route_goes_on_only_past_a_garrison_or_a_gate_and_ends_on_a_place() {
     assert_eq!(to(&plain, p(9, 1)), None);
     assert!(
         plain
-            .route(&rules.0, &rules.1, &[], (HeroId::new(7), p(4, 1)))
+            .route(
+                &rules.0,
+                &rules.1,
+                &[],
+                (HeroId::new(7), p(4, 1)),
+                Weekday::FIRST
+            )
             .is_none()
     );
 }

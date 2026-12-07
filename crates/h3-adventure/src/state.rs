@@ -4039,6 +4039,15 @@ impl AdventureState {
             .for_each(|h| h.movement = points);
     }
 
+    /// Sets a hero's day's maximum (tests of a maximum kept since the turn's start while the
+    /// hero's army or details changed, E12 T4b).
+    pub(crate) fn set_max_movement(&mut self, hero: HeroId, points: u32) {
+        self.heroes
+            .iter_mut()
+            .filter(|h| h.id == hero)
+            .for_each(|h| h.max_movement = points);
+    }
+
     /// Writes the weekly contents at weekly place `place` (tests of the weekly invariants and
     /// hash, E08 T83b1; the visits and the week's step write them since T84b1 and T85a).
     pub(crate) fn set_weekly(&mut self, place: usize, weekly: Weekly) {

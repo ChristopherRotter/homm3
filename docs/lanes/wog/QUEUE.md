@@ -14,6 +14,19 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
+- 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **the answer to your WOG-Q5 (2),
+  for E35's increment 3's ERA columns**): ERA's five SoD adventure fixes, each checked (E12
+  decisions 31 to 35; records `E12-log.md`, T4b). (a), (b) the route's days (the stale maximum,
+  the path length, the route's construction; the Stables' end): `ADV-QUIRK-71`
+  (`quirk.adventure.route_slips`), amended: both ERA profiles off; which of the search's four
+  slips ERA's route fix meets is not read. (c) a computer's University visit unmarked:
+  `ADV-QUIRK-75`, not reproduced (no flag): the engine is ERA's already. (d) the Refugee Camp's
+  Pikemen: no SoD defect (`random_creature_by_level` 0x4C92C0 read whole: both camp draws
+  uniform over the allowed ids); most likely the extensions' own creature ranges (inferred): keep
+  WoG's camp draw inside its ids at E35's creatures. (e) Uland's Advanced Wisdom: `ADV-QUIRK-76`,
+  a content flag `quirk.content.uland_advanced_wisdom` (the user; HotA fixes it too), built by
+  E12 T4c: both ERA profiles off.
+
 - 2026-12-01 (the rmg lane, E14 T6a, decision 26; the answer to your E35 T1f check; **yours at
   E35's increment 13**): the Subterranean Gate between terrains. SoD draws one gate prototype for
   both ends of a gate connection and tests neither end's land against its terrains (only water);
