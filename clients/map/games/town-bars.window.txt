@@ -6,11 +6,11 @@
 # garrison's Pikemen moved onto an empty slot, merged with the other Pikemen; the Archers' creature
 # dialog, its Dismiss and its yes (Enter): dismissed; the Swordsmen split onto an empty slot (Split,
 # the split dialog's right arrow twice, its OK); each the engine's command, its facts after it the
-# engine's view. Then the visitor's portrait and the garrison's crest: the heroes' move's notice
-# (MCL-STUB-203), Enter; Exit. Points at scale 1: the town list's slot 0 (771, 228), the upper bar's
-# slot i (334 + 62 i, 419), the portraits (270, 419) and (270, 515), Split (768, 397), the
-# creature dialog's Dismiss (162, 273), the split dialog's right arrow (447, 222) and OK
-# (229, 299), Exit (760, 555).
+# engine's view. Then the visitor's portrait and the garrison's crest: since E24 M7 T3b2b the
+# visitor into the garrison (the engine's move; before it a notice, MCL-STUB-203); Exit. Points
+# at scale 1: the town list's slot 0 (771, 228), the upper bar's slot i (334 + 62 i, 419), the
+# portraits (270, 419) and (270, 515), Split (768, 397), the creature dialog's Dismiss (162, 273),
+# the split dialog's right arrow (447, 222) and OK (229, 299), Exit (760, 555).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -58,14 +58,12 @@ wait 0.3
 click 229 299
 wait 1
 shot splitted
-# the visitor into the garrison: the notice
+# the visitor into the garrison (since T3b2b played: the engine's move, `town-heroes.window.txt`)
 click 270 515
 wait 0.5
 click 270 419
 wait 1
-shot notice
-key Return
-wait 1
+shot entered
 click 760 555
 wait 1.5
 shot back

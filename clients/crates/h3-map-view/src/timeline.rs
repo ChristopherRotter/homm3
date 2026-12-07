@@ -5004,6 +5004,11 @@ impl Loop {
         for &index in &gone {
             self.left.push(index);
             if self.index == Some(index) {
+                // Where it last stood and faced kept with the map's heroes (E24 M7 T3b2b: it may
+                // come out again, [`Loop::left_facing`]).
+                for (h, hero) in self.heroes.get_mut(index).into_iter().zip(self.hero) {
+                    *h = hero;
+                }
                 self.hero = None;
                 self.index = None;
                 self.selected_id = None;

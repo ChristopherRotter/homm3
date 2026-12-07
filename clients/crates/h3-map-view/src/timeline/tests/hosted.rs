@@ -1602,10 +1602,15 @@ fn towns_closed(start: &Start, first: TownAfter, second: TownAfter) -> Loop {
 
 #[test]
 fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
-    // E24 M7 T3b2b: A (record 16, facing south) into the garrison at one close and out again onto
-    // its entrance at the next: a new map hero there facing south as A last stood (the view
-    // names no facing), not right as a reveal's; one never drawn here faces as told.
-    let start = town_start();
+    // E24 M7 T3b2b: A (record 16, selected, its walk's last step north) into the garrison at one
+    // close and out again onto its entrance at the next: a new map hero there facing north as A
+    // last stood (the view names no facing), not right as a reveal's; one never drawn here faces
+    // as told.
+    let mut start = town_start();
+    start.hero = Some(Hero {
+        at: at(4, 3),
+        facing: Direction::North,
+    });
     let out = |id| SeenHero {
         hero: LiveHero {
             at: at(4, 3),
@@ -1635,7 +1640,8 @@ fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
     let l = towns_closed(&start, first, second);
     assert_eq!(l.left, [0]);
     assert_eq!(l.heroes.len(), 4);
-    assert_eq!(l.heroes[3].facing, Direction::South);
+    assert_eq!(l.heroes[0].facing, Direction::North);
+    assert_eq!(l.heroes[3].facing, Direction::North);
     assert_eq!(l.chosen.heroes[1].as_ref().unwrap().hero, 3);
     // Without the mouse-over's facts no hero is known gone: the come one faces as told.
     let mut bare = town_start();

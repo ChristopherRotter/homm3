@@ -494,3 +494,27 @@ data staged from the user's machine at the start.
   the garrison hero out chosen, a town's stacks alone, no mouse-over; the mouse-over's leave and
   relist), the client workspace's `check.sh` (its coverage 100 %), the scoped verify. Nothing
   recorded under Wine; no frames change (no host gives `after` yet).
+
+### M7 T3b2b — the town screen's heroes' moves played (2026-12-07)
+
+On `map-client/e24-m7-t3b2b` (from `master` after T3b2a's #1493). Offered in two (the host
+first, then the played window game; or the builder first) or whole; taken whole by the user. The
+original data staged from the user's machine at the start (it left during the release build).
+
+- **Built** (design §7.24): `town_play::Hosted::answer` sends `Ask::Heroes` through the session
+  (`MCL-STUB-203` lifted; `Notice::TownHeroes` and `map.stub.town-heroes` gone), `Hosted::sent`
+  shows T3b1's refusal box in play; `engine::town_after` (new `engine/after.rs`;
+  `engine::panels::lists` and `kingdom_heroes` split from `insert`, `played::seen_heroes` shared);
+  play's close gives `Closing::after` at every town screen's close and notes a come hero in its
+  ids (`window::come_out`, `note_come_out`); `Loop::town_after` keeps a gone selected hero's walk
+  among the map's heroes, a returning hero's facing (`Loop::left_facing`) and a standing hero's
+  sleep. The harness's `test_h3map` check of the sequences' stills (the sub-lane's inbox, from
+  `map-client-sub1`): a sequence whose situation has no still passes (it stages its own).
+- **Played:** `map/games/town-heroes.window.txt` on `castle-pair`'s map (new): 129 of 129 frames
+  read back exact, 133 of 133 changes the headless loop's; a first run found the returning hero
+  facing right (the selected hero's walk was not written back), fixed. Again after the change:
+  `town-bars` (its last step the visitor's move now) 41 of 41 and 42 of 42, `town-list-three`
+  63 of 63 and 67 of 67, `town-visit` 78 of 78 and 81 of 81.
+- **Checked:** `h3-map-view`'s tests (three new: a sleeping hero kept, a returning hero's facing,
+  the engine's views' `town_after` on a game), the client workspace's `check.sh`, the scoped
+  verify. Nothing recorded under Wine.
