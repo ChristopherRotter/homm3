@@ -222,7 +222,7 @@ fn a_first_visit_marks_the_obelisk_for_the_visitor_s_team_and_a_repeat_changes_n
 
 // covers: TWN-OBL-001
 #[test]
-fn an_obelisk_past_the_cap_is_never_marked() {
+fn twn_quirk_32_an_obelisk_past_the_cap_is_never_marked() {
     // TWN-QUIRK-32: under a cap of one the walk numbers the Obelisk on row 1 (object 1), so the
     // one on row 2 (object 0) is past the cap; its visit is a repeat's.
     let rules = obelisk_rules(1);

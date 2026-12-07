@@ -10,19 +10,22 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T80** (queued; `cross-lane`): the Obelisks and the Grail's place (§146, §148, §152;
-TWN-OBL-001, TWN-GRL-001; `TWN-QUIRK-31`, `-32`): the numbering, the marks and the presence (the
-adventure state v33), the place drawn last on the setup stream into the static map, the Thieves'
-Guild's row 5 (`TWN-STUB-17` lifted), `TWN-STUB-25` registered. Since T77b (§143's As built) the
-import gives the Grail object as `MapSetup::grail` (`GrailSetup`, not `AdventureSetup::grail`),
-the Obelisks are typed `base:obelisk` (`ObjectKind::Obelisk`, its `effect` none: the visit's arm
-in `ObjectKind::effect`) and the cap is `AdventureParams::obelisks`; the rules' markers say
-TWN-HBL-002 until TWN-OBL-001 and TWN-GRL-001 enter the catalog.
+**E09 T80b** (queued; `cross-lane`; decision 303: continues `town/e09-t80`, T80a's, and opens
+its one pull request): the Grail's place (§148; TWN-GRL-001; `TWN-QUIRK-31`): the diggable test at
+the new game (§149's: the static map and the map's Holes, heroes and boats), the place drawn last on
+the setup stream (after `town::merchants::at_setup`) into the static map (`StaticMap::grail`), its
+presence in the adventure state (hashed, under T80a's v33: no second bump before the pull request),
+never in any view; `TWN-STUB-25` registered with its marker beside the place. Since T77b the import
+gives the Grail object as `MapSetup::grail` (`GrailSetup`); T80a's `StaticMap::obelisk_count` is
+the "no obelisk numbered" test. The replays re-recorded again (a Grail's presence hashed); the AI
+lane's inbox told of T80's API (`obelisks_visited`, `has_obelisk`, the static map's numbers,
+`ObeliskVisited`; a hero on an Obelisk now lists a `Revisit`).
 
 **E09 T81** (queued; T77a's point: the 19th column's centre lies on the shown edge, 592, in no
 piece but the Conflux's, so the plain centre test would always show it: test the centre of a
 tile's shown part, 584, or leave the column out; `E09-log.md` T77a): the puzzle (§147;
-TWN-PUZ-001, -002; `TWN-QUIRK-28`): the pinned count, the
+TWN-PUZ-001, -002; `TWN-QUIRK-28`; T80a left the views' obelisk count, v of n, to it:
+`AdventureState::obelisks_visited`, `StaticMap::obelisk_count`, `ObeliskVisited`'s fold): the pinned count, the
 colours' walks, the view, the masked view-local projection (decision 284), the observation, the
 wire; the projection's cost measured.
 

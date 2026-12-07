@@ -369,3 +369,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (the visitor whoever owns it), strict-fixed = off (the actor's own visitor alone)
 - Regression test: `crates/h3-pack/src/tests.rs`, `the_harvested_flags_of_e09_increment_8` (the profiles, E09 T76); the rule's `crates/h3-game/src/town/tests/gate.rs`, `twn_quirk_29_an_ally_s_visitor_at_an_own_town_goes_only_with_the_flag` (E09 T79a)
 - Decided by / date: the user, 2026-12-04 (TWN-Q43; decision 279); confirmed by batch TWN-8 (E09 T75, TWN-8-4); the flag added by E09 T76, 2026-12-06; the entry made by E09 T79a, 2026-12-07
+
+### TWN-QUIRK-32 — An Obelisk past the 48th
+- Class: fix, no flag (state-corrupting: an index read past the marks' table; quirk candidate T-38, fixed by construction, the user's acceptance of the survey's calls at the checkpoint, 2026-12-04, TWN-Q43; the epic's decision 281)
+- Context / rules affected: town and adventure, the Obelisks' numbers and marks (TWN-OBL-001; E09 T80a)
+- Original behavior: `setup_obelisk_index` 0x4C19A7 gives the k-th Obelisk the index k in its entrance tile's word only while fewer than 48 are counted; a 49th keeps whatever word the map's load left there, so its visit (`visit_obelisk_case` 0x4A9872) reads and writes the mark byte at that index: another Obelisk's, or a byte past the 48 (the count's and what follows it).
+- Intended/expected behavior: an Obelisk past the cap gets no number; its visit is a repeat's (`ObeliskVisited` without `first`), nothing read or written.
+- Impact: none on the shipped maps (at most 25 Obelisks a map, survey `docs/rules/surveys/E09-travel-grail.md` §1, §4); a map made with more than 48.
+- Community status: VCMI 1.7.5 counts every Obelisk (no cap: TD-42, the original's cap kept); the wiki is silent.
+- Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §4, §12.2 T-38); no batch row (moot by construction).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-adventure/src/state/tests/obelisks.rs`, `twn_quirk_32_an_obelisk_past_the_cap_is_never_marked`
+- Decided by / date: the user, 2026-12-04 (TWN-Q43); entered by E09 T80a, 2026-12-08

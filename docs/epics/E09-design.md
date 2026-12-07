@@ -4922,6 +4922,19 @@ team's marks** v: the numbered obelisks with its player's bit. **`TWN-QUIRK-32`*
 construction): an Obelisk past the 48th is not numbered and its visit is a repeat's (no index read
 past the table).
 
+**As built at T80a** (decision 303; `E09-log.md`): the numbering is `StaticMap::number_obelisks`
+(`h3-adventure`'s `state/obelisks.rs`, after the economy's lists): the typed Obelisks with an
+entrance on the map, ordered by (level, row, column, object index) in a `BTreeSet`, the first
+`AdventureParams::obelisks` kept (`StaticMap::obelisks`, `obelisk_count`, `obelisk_number`; left
+out of the static map's hash). The marks are a `Vec<u8>` in the existing flags block (`Flags`,
+beside the keys and the kind marks: no new field of `AdventureState`), laid out for every numbered
+obelisk at the first mark and hashed after the kind marks (length, then a byte each): the
+adventure state **v33**. The visit is `Effect::Obelisk` (entered, so a hero on it lists a
+`Revisit`, a repeat); the event `ObeliskVisited { hero, object_type, anchor, first }`, the
+Obelisk named by type and anchor (ADR-0016 point 6), told to the team on a repeat too; on the
+wire at protocol **v118**, folded into no view (the count v of n is T81's, with the puzzle's
+view). `AdventureState::obelisks_visited` and `has_obelisk` answer a player's marks.
+
 ### 147. The puzzle map (TWN-PUZ-001, -002; TD-43 to TD-45; `TWN-QUIRK-28`; decision 284)
 
 A **projection** for a viewer player (ADR-0016 point 6), never a command and never a draw: the state
@@ -5034,6 +5047,10 @@ artifact moves; row TWN-8-5 recorded, not followed.
 
 `GuildRow::Obelisks`: each player's team's marks (§146), a defeated player −1, ranked as the other
 rows (equal values one place), shown from 3 taverns (TWN-TAV-008).
+
+**As built at T80a**: `thieves::value`'s row 5 is `AdventureState::obelisks_visited` of the
+player (its team's marks); a defeated player is not among the guild's players since E10, so its
+−1 never shows.
 
 ### 153. The views and events (TWN-VEW-007)
 
