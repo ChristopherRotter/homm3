@@ -54,4 +54,14 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
-None open.
+- 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
+  fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
+  `HeroView { id: HeroId(0), owner: PlayerId(0), pos: (10, 2, 0), .. } shows untold`: a hero
+  entered the viewer's view without a step or an allowed reveal. The same seed fails identically
+  on `master` 9b8d539 (T8a not in it): RoE, side 15, two computer players, towns, teleporters,
+  garrisons, then many end turns, jumps, Legal steps and casts (Town Portal's E09 T78 is a
+  suspect: a relocation the oracle does not count as a reveal, or one the viewer is not told).
+  Reproduce: append `cc aac79f7c0d05e1a335a1e98ab62d4ef9446dc7cfe658d71fb523407d23beb5db` to
+  `crates/h3-map/proptest-regressions/tests/view.txt` and run the test (`--profile fast-test`, 23
+  s); commit the line only with the fix (CI replays it). If the cause is the town lane's, move
+  this to its inbox.

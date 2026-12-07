@@ -401,7 +401,28 @@ fn the_base_pack_types_the_objects_of_increment_2() {
     // the Sanctuary.
     assert_eq!(
         part.object_types().len(),
-        7 + 1 + 1 + 3 + 2 + 8 + 8 + 9 + 2 + 31 + 5 + 13 + 64 + 1 + 11 + 17 + 11 + 2 + 5 + 2 + 1 + 1 + 1
+        7 + 1
+            + 1
+            + 3
+            + 2
+            + 8
+            + 8
+            + 9
+            + 2
+            + 31
+            + 5
+            + 13
+            + 64
+            + 1
+            + 11
+            + 17
+            + 11
+            + 2
+            + 5
+            + 2
+            + 1
+            + 1
+            + 1
     );
     // E09 T8a1: one type for the classes 77 and 98, ownable and entered, not from above; E09
     // T18a: the original's two boat offsets (town_buildings_setup 0x5C08C0).
