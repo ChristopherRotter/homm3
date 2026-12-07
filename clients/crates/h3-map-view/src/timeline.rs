@@ -147,8 +147,8 @@ use crate::levels::{self, LevelArt};
 use crate::lists::{SLOTS, top_showing};
 use crate::live::{
     Arrow, Attacking, Boat, Buttons, Cast, Chosen, ChosenHero, ChosenTown, Covered, Date,
-    DateStatus, Drawn, Facing, FoundStatus, HeroStatus, Kingdom, KingdomStatus, KingdomTown, Live,
-    LiveBoat, Selected, Stack, Status, Summoned, Turn, TurnStatus,
+    DateStatus, Drawn, Facing, FoundStatus, HeroStatus, Kingdom, KingdomHero, KingdomStatus,
+    KingdomTown, Live, LiveBoat, Selected, Stack, Status, Summoned, Turn, TurnStatus,
 };
 use crate::minimap::{MinimapArt, divided};
 use crate::notice::Notice;
@@ -4954,6 +4954,19 @@ impl Loop {
         by_facts.or_else(|| self.chosen_hero(i).map(|c| c.hero))
     }
 
+    /// The facing of the map hero of record index `id` that went into a garrison (E24 M7 T3b2b,
+    /// [`Loop::town_after`]): as it last stood here; none for one this view never drew.
+    fn left_facing(&self, id: u8) -> Option<Facing> {
+        let facts = &self.hover.as_ref()?.facts().heroes;
+        let hero = self
+            .left
+            .iter()
+            .rev()
+            .find(|&&i| facts.get(i).is_some_and(|h| h.0 == id))?;
+        let number = usize::try_from(self.heroes[*hero].facing.number()).unwrap_or(0);
+        Facing::ALL.get(number).copied()
+    }
+
     /// The map hero (its index among the map's heroes) of record index `id` standing on the map by
     /// the mouse-over's facts: not one gone off it (E24 M7 T3b2a: a hero out of a garrison again
     /// stands after the map's heroes, its old place left); none without the facts.
@@ -4968,10 +4981,14 @@ impl Loop {
     /// mouse-over (`hero_hide` 0x4D76E0), the selection cleared when it was one of them
     /// (`town_visitor_to_garrison` 0x4B9FC0: the player's +0x4 −1, the manager's +0x1EC and
     /// +0x20C 0, the hero no longer lifted); the heroes come out of one added after the map's heroes
-    /// as a reveal's ([`Loop::see`]: `hero_place` 0x4D7900 shows them on the entrance). The lists
+    /// as a reveal's ([`Loop::see`]: `hero_place` 0x4D7900 shows them on the entrance), since E24
+    /// M7 T3b2b one this view drew before it went in facing as it last stood (the hero's own
+    /// facing: the engine's view names none, MCL-Q58). The lists
     /// as the engine's view has them after (`hero_place` appends; a hero gone closes the list up):
     /// each slot's choice by its map hero with its status window, the path a choice of the same
-    /// map hero kept (none for one come out), the selected hero's slot where the list moved it, the
+    /// map hero kept (none for one come out), since E24 M7 T3b2b a row of the same map hero still
+    /// asleep (the hero's +0x11C, which the engine does not keep: *provisional*, none of the moves
+    /// read to write it), the selected hero's slot where the list moved it, the
     /// hero list's first slot kept (`hero_list_update` with −1); the towns' status windows. Then
     /// the close's whole update (`manager_run` 0x4B0C70's `adventure_full_update` 0x417420 with 1,
     /// 0): the status window built again, forced (`status_window_choose` with 1, 0, 0: the selected
@@ -5001,7 +5018,9 @@ impl Loop {
             }
         }
         for seen in &after.came {
-            self.see(seen);
+            let mut seen = *seen;
+            seen.hero.facing = self.left_facing(seen.id).unwrap_or(seen.hero.facing);
+            self.see(&seen);
         }
         let indexes: Vec<(u8, Option<usize>)> = after
             .heroes
@@ -5028,7 +5047,22 @@ impl Loop {
                 })
             })
             .collect();
-        self.kingdom.heroes = after.heroes.iter().map(|&(_, row, _)| row).collect();
+        let rows = core::mem::take(&mut self.kingdom.heroes);
+        let asleep = |hero: usize| {
+            before
+                .iter()
+                .zip(&rows)
+                .any(|(c, row)| row.asleep && c.as_ref().is_some_and(|c| c.hero == hero))
+        };
+        self.kingdom.heroes = after
+            .heroes
+            .iter()
+            .zip(&indexes)
+            .map(|(&(_, row, _), &(_, index))| KingdomHero {
+                asleep: index.is_some_and(&asleep),
+                ..row
+            })
+            .collect();
         if let Selected::Hero(_) = self.kingdom.selected {
             self.kingdom.selected = self
                 .index

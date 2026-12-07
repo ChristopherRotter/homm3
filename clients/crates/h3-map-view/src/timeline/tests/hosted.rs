@@ -1537,3 +1537,115 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
     assert_eq!(l.kingdom.selected, Selected::None);
     assert_eq!(l.map_hero(0), None);
 }
+
+#[test]
+fn a_sleeping_hero_stays_asleep_through_the_close() {
+    // E24 M7 T3b2b: the engine keeps no sleep, so the view's rows after the screen are all awake:
+    // B, asleep before and standing still, keeps its sleep; a hero come out has none.
+    let mut start = town_start();
+    start.kingdom.heroes = vec![
+        row(0),
+        KingdomHero {
+            asleep: true,
+            ..row(0)
+        },
+    ];
+    let came = SeenHero {
+        hero: LiveHero {
+            at: at(5, 5),
+            class: 7,
+            owner: 0,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 42,
+        own_name: false,
+    };
+    let after = TownAfter {
+        gone: Vec::new(),
+        came: vec![came],
+        heroes: vec![
+            (16, row(5), hero_status(16, false, 10)),
+            (20, row(6), hero_status(20, true, 20)),
+            (42, row(7), hero_status(42, false, 40)),
+        ],
+        towns: Vec::new(),
+    };
+    let l = town_closed(&start, after, None);
+    let asleep: Vec<bool> = l.kingdom.heroes.iter().map(|h| h.asleep).collect();
+    assert_eq!(asleep, [false, true, false]);
+    assert_eq!(l.kingdom.heroes[1].points, 6);
+}
+
+/// `start`'s loop with two town screens closed: asked at 10 and closed at 20 with `first`, asked
+/// at 30 and closed at 40 with `second`; run to the second close.
+fn towns_closed(start: &Start, first: TownAfter, second: TownAfter) -> Loop {
+    let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
+    let closing = |at, after| Closing {
+        at,
+        point: PARK,
+        told: None,
+        select: None,
+        after: Some(Arc::new(after)),
+    };
+    l.host = Some(Arc::new(Hosted {
+        towns: true,
+        closed: vec![10, 30],
+        closes: vec![(10, closing(20, first)), (30, closing(40, second))],
+        ..Hosted::default()
+    }));
+    for t in 1..=40 {
+        l.run(t, &[]).unwrap();
+    }
+    l
+}
+
+#[test]
+fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
+    // E24 M7 T3b2b: A (record 16, facing south) into the garrison at one close and out again onto
+    // its entrance at the next: a new map hero there facing south as A last stood (the view
+    // names no facing), not right as a reveal's; one never drawn here faces as told.
+    let start = town_start();
+    let out = |id| SeenHero {
+        hero: LiveHero {
+            at: at(4, 3),
+            class: 7,
+            owner: 0,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id,
+        own_name: false,
+    };
+    let first = TownAfter {
+        gone: vec![16],
+        came: Vec::new(),
+        heroes: vec![(20, row(0), hero_status(20, true, 20))],
+        towns: Vec::new(),
+    };
+    let second = TownAfter {
+        gone: Vec::new(),
+        came: vec![out(16)],
+        heroes: vec![
+            (20, row(0), hero_status(20, true, 20)),
+            (16, row(0), hero_status(16, false, 10)),
+        ],
+        towns: Vec::new(),
+    };
+    let l = towns_closed(&start, first, second);
+    assert_eq!(l.left, [0]);
+    assert_eq!(l.heroes.len(), 4);
+    assert_eq!(l.heroes[3].facing, Direction::South);
+    assert_eq!(l.chosen.heroes[1].as_ref().unwrap().hero, 3);
+    // Without the mouse-over's facts no hero is known gone: the come one faces as told.
+    let mut bare = town_start();
+    bare.hover = None;
+    let mut beside = out(16);
+    beside.hero.at = at(5, 5);
+    let second = TownAfter {
+        came: vec![beside],
+        ..TownAfter::default()
+    };
+    let l = towns_closed(&bare, TownAfter::default(), second);
+    assert_eq!(l.heroes[3].facing, Direction::East);
+}
