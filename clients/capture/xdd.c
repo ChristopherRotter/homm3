@@ -182,12 +182,13 @@
       imports DDRAW.dll, not xdd.dll: the harness's run copy names this DLL instead
       (hota-setup.sh), the installation's never changes.
   12. The computer player's trace (E31 T2k, *provisional*; the runbook, "The computer's trace
-      (E31 T2k)"): with H3AI set as well, 9 calls of the computer's turn go through ai_thunk_call,
+      (E31 T2k)"): with H3AI set as well, 11 calls of the computer's turn go through ai_thunk_call,
       each only where its bytes are the call the table names (as 10.'s): ai_player_turn's
       (0x408BD8), ai_turn_start's (0x525F01), ai_hero_turn's two (0x525F9F, the first pass;
       0x526194, the second), ai_turn_middle's (0x525FCA), ai_town_visit's (0x526262),
       ai_hero_destination's two (0x526878, the search; 0x430359, the walk's replan) and
-      ai_hero_walk's (0x5269D0), and the noise's draw (0x42FBE9, below). The computer's turn
+      ai_hero_walk's (0x5269D0), the noise's draw (0x42FBE9, below) and, since E31 T4e2,
+      adventure_battle's quick battle (0x4AD5EE, below). The computer's turn
       runs without waiting for the clock when no
       human sees its heroes, so the memory cannot be polled during it: the hooks log it, one line
       an event, to <dir>\ai.log (dir H3AI's value when it is more than one character, else
@@ -216,8 +217,13 @@
       read at the first draw), the call returns the file's next value instead of calling
       random_between (ai_noise_forced: the generator is not drawn from), logged "forced"; once
       the file's values are used up, and without H3AINOISE, random_between's own, "real" (so a
-      run unforced counts its draws too). The ack's nineteenth field counts the hooks placed (10
-      with H3AI).
+      run unforced counts its draws too). The quick battle (E31 T4e2): the call at 0x4AD5EE in
+      adventure_battle, a battle with no human side (ai_quick_battle 0x4270C0, fastcall: ecx the
+      attacking hero, edx the defending hero or 0, the defending army the first stack argument)
+      logs "battle <site> <attacker index> <defender index or -1> <attacker> <army>" before it
+      and "battle-end <site> <attacker index> <result> <attacker> <army>" after it (the result
+      1 the attacker won; the army seven creature ids, then seven counts, 56 bytes). The ack's
+      nineteenth field counts the hooks placed (11 with H3AI).
   13. The music asked for (E24 M7 T1b2b, *provisional*; the runbook, "The town screen's
       sequences"): with H3MUSIC set as well (any value), play_music 0x59ACB0's first five bytes
       (push ebp; mov ebp, esp; sub esp, 8 begun) become a jump to music_thunk, which appends
@@ -1938,6 +1944,7 @@ enum ai_what {
     AI_SEARCH, /* ai_hero_destination */
     AI_WALK,   /* ai_hero_walk */
     AI_NOISE,  /* ai_candidate_score's random_between: the noise */
+    AI_BATTLE, /* adventure_battle without a human side: ai_quick_battle (E31 T4e2) */
 };
 struct ai_hook {
     DWORD call;   /* the call instruction */
@@ -1955,6 +1962,7 @@ static const struct ai_hook ai_hooks[] = {
     {0x430359, 0x42E0B0u, AI_SEARCH}, /* ai_hero_walk's replan: ai_hero_destination, mode 5 */
     {0x5269D0, 0x42FEE0u, AI_WALK},   /* ai_hero_search_and_walk: ai_hero_walk */
     {0x42FBE9, 0x50B230u, AI_NOISE},  /* ai_candidate_score: random_between(1, 25), the noise */
+    {0x4AD5EE, 0x4270C0u, AI_BATTLE}, /* adventure_battle without a human: ai_quick_battle */
 };
 #define AI_HOOKS (sizeof ai_hooks / sizeof *ai_hooks)
 #define AI_GAME 0x6994E8u      /* the game's pointer */
@@ -2139,6 +2147,15 @@ __attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWO
         }
         return forced ? (DWORD)ai_noise_forced : h->target; /* logged after the call */
     }
+    case AI_BATTLE:
+        /* E31 T4e2: fastcall, ecx the attacking hero, edx the defending hero or 0; the defending
+           army (seven creature ids, then seven counts, 56 bytes) the first stack argument. */
+        fprintf(ai_log, "battle %lX %ld %ld", (unsigned long)h->call, ai_hero_index(ecx),
+                edx ? ai_hero_index(edx) : -1L);
+        ai_hex((const BYTE *)ecx, 0x492);
+        if (args[0])
+            ai_hex((const BYTE *)args[0], 56);
+        break;
     default:
         return h->target; /* AI_START, AI_SEARCH: after the call only */
     }
@@ -2191,6 +2208,16 @@ __attribute__((used)) DWORD __cdecl ai_post(DWORD eax)
             fprintf(ai_log, "walk-end %lX %ld", (unsigned long)h->call, ai_hero_index(ecx));
             ai_hex((const BYTE *)ecx, 0x492);
             ai_hex(ai_player(((signed char *)ecx)[0x22]), 0x168);
+            fputc('\n', ai_log);
+            break;
+        case AI_BATTLE:
+            /* E31 T4e2: the result (1 the attacker won), the attacker and the defending army
+               after the simulation's losses. */
+            fprintf(ai_log, "battle-end %lX %ld %lu", (unsigned long)h->call,
+                    ai_hero_index(ecx), (unsigned long)(eax & 0xFF));
+            ai_hex((const BYTE *)ecx, 0x492);
+            if (args[0])
+                ai_hex((const BYTE *)args[0], 56);
             fputc('\n', ai_log);
             break;
         case AI_NOISE:

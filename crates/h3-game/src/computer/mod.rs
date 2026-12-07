@@ -141,8 +141,9 @@ fn slips(rules: &GameRuleset) -> bool {
 /// a castable one); `faithful` as before; v17 (T4e1): without AI-QUIRK-1 a meeting of two
 /// colleagues and its value compare the heroes' own primary skills, not their artifacts' (survey
 /// §5.5 #86); in both profiles an exchange's swap of a hero's last stack (its errand was dropped),
-/// and an own mine's Leave Guards closed by the policy (as by the default before).
-pub const POLICY_VERSION: u32 = 17;
+/// and an own mine's Leave Guards closed by the policy (as by the default before); v18 (T4e2): a
+/// guard's attack on the walk drops the hero's kept plan (`guard_attack` 0x481900, trace T-A).
+pub const POLICY_VERSION: u32 = 18;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

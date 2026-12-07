@@ -181,3 +181,57 @@ class ParseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def army_raw(stacks):
+    """An army as the game keeps it (E31 T4e2): seven creature ids, then seven counts."""
+    types = [t for t, _ in stacks] + [-1] * (7 - len(stacks))
+    counts = [c for _, c in stacks] + [0] * (7 - len(stacks))
+    return struct.pack("<14i", *types, *counts).hex().upper()
+
+
+class FightTest(unittest.TestCase):
+    """E31 T4e2: a battle without a human side (ai_quick_battle) logged by its hook."""
+
+    def lines(self, won="1", experience=20605):
+        lines = LOG.split("\n")
+        at = next(i for i, l in enumerate(lines) if l.startswith("walk-end"))
+        lines[at:at] = [
+            f"battle 4AD5EE 7 -1 {hero_raw(7, (2, 2, 0), 1077)} {army_raw([(140, 3), (140, 2)])}",
+            f"battle-end 4AD5EE 7 {won} {hero_raw(7, (2, 2, 0), 1077, experience=experience)} "
+            f"{army_raw([])}"]
+        return "\n".join(lines)
+
+    def test_a_quick_battle_is_a_fight_of_its_hero_s_turn(self):
+        (turn,) = h3trace.parse(self.lines())
+        kinds = [e["event"] for e in turn["events"]]
+        self.assertEqual(kinds, ["hero", "search", "fight", "walk", "middle"])
+        fight = turn["events"][2]
+        self.assertEqual((fight["guards"], fight["won"], fight["guards_after"]),
+                         ([[140, 5]], True, []))
+        self.assertEqual(fight["experience_after"] - fight["experience_before"], 5)
+        self.assertEqual(fight["army_after"], [[0, 0, 20]])
+
+    def test_the_fights_compare_by_guards_result_army_and_experience(self):
+        (ours,) = h3trace.parse(self.lines())
+        (same,) = h3trace.parse(self.lines())
+        same["events"][2]["at"] = [1, 1, 0]  # the engine names the tile, the original not
+        table = h3trace.compare_turn(1, ours, same, {})
+        row = next(r for r in table.rows if r[0] == "d1.h7.1.f1")
+        self.assertEqual(row[4], "equal")
+        (other,) = h3trace.parse(self.lines(experience=20604))
+        table = h3trace.compare_turn(1, ours, other, {})
+        row = next(r for r in table.rows if r[0] == "d1.h7.1.f1")
+        self.assertEqual(row[4], "different")
+
+    def test_a_beaten_monster_is_taken(self):
+        state = {"objects": [{"anchor": [1, 1, 0], "picture": "AvWPeas.def", "class": 54,
+                              "now": 0, "owner": None}]}
+        self.assertTrue(h3trace.objects_now(state)[0]["removed"])
+
+
+class CreatureTest(unittest.TestCase):
+    def test_the_engine_s_creatures_map_to_the_original_s(self):
+        creatures = h3trace.original_creatures()
+        self.assertEqual((creatures[0], creatures[28], creatures[140]), (0, 28, 139))
+        self.assertEqual(len(creatures), 146)

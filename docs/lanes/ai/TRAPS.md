@@ -193,6 +193,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the offers again before each computer turn; the humans need a town (none: they lose on day 7,
   and the game ends); the original logs its towns in the player's list order and every hero wears
   a Catapult; tune a map on the engine's side (`h3 ai trace`, under a second) before a run.
+  Fights (T4e2): a battle with no human side is the original's quick battle (the simulated combat
+  and its draws, hooked at 0x4AD5EE) against the engine's fought one, so keep the guards
+  one-sided (each too weak to kill one of the hero's creatures, savage, never fleeing: the spec's
+  defaults) and the experience under the next level; the engine numbers AB's creatures after the
+  base's 123 (`diff` maps them to the original's ids).
 - **A level-up inside an errand** (E31 T3g): a build, a hire or the opening can give a visit-once
   building's experience (TWN-ONC-001) and open a level-up, which the engine holds every other
   command behind: `choose` answers it before resuming the errand, so a new routine whose commands
