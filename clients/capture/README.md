@@ -2541,12 +2541,13 @@ python3 h3rmg.py templates                                                      
 *Provisional* (the ai lane; `docs/epics/E31-design.md` §1, trace T-A). The original's computer
 player plays a trace map's first days in hot seat while Red and Blue only end their turns
 (`h3adv.end_turn`); its turn runs without waiting for the clock when no human sees its heroes, so
-the memory cannot be polled during it. With `H3AI` set, `xdd.dll` (`xdd.c` section 12) puts 10 of
+the memory cannot be polled during it. With `H3AI` set, `xdd.dll` (`xdd.c` section 12) puts 11 of
 the turn's calls through a thunk on its own stack (each only where its bytes are the call the
 table names; the ack's nineteenth field counts them): `ai_player_turn` (0x408BD8),
 `ai_turn_start` (0x525F01), `ai_hero_turn`'s two passes (0x525F9F, 0x526194), `ai_turn_middle`
 (0x525FCA), `ai_town_visit` (0x526262), `ai_hero_destination`'s search and the walk's replan
-(0x526878, 0x430359), `ai_hero_walk` (0x5269D0) and the noise's draw (0x42FBE9, below). Each
+(0x526878, 0x430359), `ai_hero_walk` (0x5269D0), the noise's draw (0x42FBE9, below) and, since
+E31 T4e2, `adventure_battle`'s quick battle (0x4AD5EE, below). Each
 logs a line into the clock folder's
 `ai.log` (`<event> <site> <fields> <hex dumps>`; the format in `xdd.c`): the player's, the
 computer's (`ai_player_records` 0x692950 + 0x98 × colour) and the heroes' records raw, the
@@ -2568,8 +2569,23 @@ be equal. The start state also keeps the 28 bytes at 0x6A8BB8 (`superseded_build
 row, which `building_cost` 0x5C1080 reads as the Conflux's Grail building's cost) as seven i32
 (`before_sync.superseded_row`).
 
+**The fights** (E31 T4e2). A battle with no human side is not fought: `adventure_battle` calls
+`ai_quick_battle` 0x4270C0 at 0x4AD5EE (the simulated combat and two factor draws decide it), so
+the hook there logs `battle <site> <attacker> <defender or -1> <attacker's record> <army>` before
+and `battle-end <site> <attacker> <result> <attacker's record> <army>` after (the army the
+defenders', seven ids then seven counts). `parse` makes them a `fight` event of the hero's turn
+(the guards summed by creature, won, the army and experience before and after); `h3 ai trace`
+fights the engine's battles as `h3_sim::computer::play` does (`h3_sim::computer::battle_command`)
+and records each the same way, with its tile; `diff` compares each hero turn's fights (`.f<n>`
+rows: the guards, the result, the army after, the experience gained). The engine numbers AB's
+creatures after the base's 123 (a Peasant, the original's 139, is its 140): `diff` maps the
+engine's ids to the original's from the core packs' `# original id` comments
+(`original_creatures`). A beaten monster (class 54) counts as taken in the end state's objects.
+T-A's guards are one-sided (AI-Q52): the heroes lose nothing in either battle.
+
 `h3trace.py run` compiles the map when missing (`experiments/specs/E31-trace-a.toml`), runs `h3
-ai trace` for the engine's side unless `--engine` names its lines, starts the map in hot seat at
+ai trace` for the engine's side unless `--engine` names its lines (T-A for seven days since E31
+T4e2, its four guards fought on days 2 to 5), starts the map in hot seat at
 Normal (checked in memory) with every starting bonus Gold and the game's generator seeded
 (`--seed`, default 1: two runs of one seed log the same turns, unseeded ones part at the first
 noisy choice), reads the start state at Red's day 1 and makes the setup's draws the engine's:
@@ -2614,11 +2630,13 @@ half.
 python3 capture/h3trace.py run [--trace a|c] [--engine ../target/e31-t2k/engine/trace.jsonl] [--out ../target/e31-t2k/original/seed1a] [--seed 1] [--no-grail-cost] [--noise ../target/e31-t2k/engine/trace.jsonl]
 python3 capture/h3trace.py parse <ai.log> [--out trace.json]
 python3 capture/h3trace.py diff ../target/e31-t2k/original/seed1a/trace.json ../target/e31-t2k/engine/trace.jsonl --other ../target/e31-t2k/original/seed1b/trace.json [--diagnostic <trace.json>] [--notes notes.json]
-cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-a.h3m --days 3 --out target/e31-t2k/engine/trace.jsonl   # from the repository's root
+cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-a.h3m --days 7 --difficulty 1 --out target/e31-t2k/engine/trace.jsonl   # from the repository's root
 cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-c.h3m --days 7 --difficulty 2 --out target/e31-t3g/engine/trace.jsonl
 ```
 
-A run takes about a minute and a half (three days). The disk check (Traps) applies.
+A run takes about three minutes (T-A's seven days). The disk check (Traps) applies: in a cloud
+sandbox with tens of GB free a ballast file outside the run directory (`fallocate`, the size the
+error names) brings the free bytes into the original's 32-bit range.
 
 ## HotA
 

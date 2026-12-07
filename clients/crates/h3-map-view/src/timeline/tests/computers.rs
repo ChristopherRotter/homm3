@@ -83,6 +83,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         tiles: vec![grass; 36 * 36],
         templates: Vec::new(),
         objects: Vec::new(),
+        order: Vec::new(),
         hero_names: BTreeMap::new(),
         town_names: Vec::new(),
     };

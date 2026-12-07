@@ -357,6 +357,12 @@ between steps; the node's flags carry the walk's marks (`pathfinder_node` +0x4).
   on an object visits it and ends the walk (the hero plans again in the second pass); after a Hut
   of the Magi the record's Eye value (+0x04) is set to 0; after any visit the hero's values are
   recomputed (`ai_hero_effectiveness`, T1a2). A hero no longer the player's (lost) ends it.
+  **E31 T4e2 (trace T-A):** a guard's attack on the step (`guard_attack` 0x481900, 0x481A0E to
+  0x481A1D) sets the hero's destination (+0x35, +0x39) to -1 before the monster's visit, whatever
+  it was, so the hero keeps no plan after the fight; `visit_from_neighbour` 0x480240 does the same
+  for a visit from a neighbouring tile whether or not the view is shown (0x480314). The visit's
+  points less 1 (`hero_visit_here` 0x4ACCA0) come before `visit_object`, at least 0: after a step
+  that left no points it is lost, and a Rally Flag's 400 after it count whole.
 - **Replanning:** after a waypoint (0x400) with 100 points or more left and no must-go, the
   destination is chosen again (`ai_hero_destination`, mode 5, the budget the cost of the eighth
   node ahead or the last, at most the points left, at least 350); a new destination rebuilds the

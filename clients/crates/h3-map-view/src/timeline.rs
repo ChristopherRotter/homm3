@@ -160,7 +160,7 @@ use crate::reach::{
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
-use crate::sound::{Cue, Sound};
+use crate::sound::{Cue, Sound, TileSounds};
 use crate::status::{DateArt, OtherArt};
 use crate::tables::{CastArt, Tables, WalkArt};
 use crate::turn::{self, TurnArt};
@@ -981,6 +981,34 @@ pub struct Start {
     /// A timed turn's clock (E24 M5 T5 part five, design §5.32): the warnings in the chat, the
     /// expiry's box. None: an unlimited turn's game.
     pub clock: Option<TurnClock>,
+}
+
+/// What play's view was told since its start was set up (E24 M8 T2b3b2, *provisional*): the
+/// start's mouse-over, tiles' ambient sounds and water built again on the live part at 0 with the
+/// objects and tiles told since (the painter's: `h3_map_client`'s `Painter::grown`), which a start
+/// and each loop kept from it graft on ([`Start::tell`], [`Loop::tell`]).
+#[derive(Debug, Clone)]
+pub struct Grown {
+    /// The mouse-over at 0; none without its facts.
+    pub hover: Option<Arc<Hover>>,
+    /// The tiles' ambient sounds at 0; none without the sounds' tables.
+    pub tiles: Option<Arc<TileSounds>>,
+    /// Whether each tile is water, by the tiles told.
+    pub water: Arc<Vec<bool>>,
+}
+
+impl Start {
+    /// What `grown` tells grafted on (E24 M8 T2b3b2): the mouse-over's untold tiles and new
+    /// objects ([`Hover::graft`]), the ambient sounds, the water.
+    pub fn tell(&mut self, grown: &Grown) {
+        if let (Some(hover), Some(theirs)) = (&mut self.hover, &grown.hover) {
+            Arc::make_mut(hover).graft(theirs);
+        }
+        if let (Some(sound), Some(tiles)) = (&mut self.sound, &grown.tiles) {
+            sound.retile(Arc::clone(tiles));
+        }
+        self.water = Arc::clone(&grown.water);
+    }
 }
 
 impl Start {
@@ -3175,6 +3203,17 @@ impl Loop {
     #[must_use]
     pub fn walk_asked(&self) -> Option<&WalkAsked> {
         self.walk_asked.as_ref()
+    }
+
+    /// What `grown` tells grafted on (E24 M8 T2b3b2), as [`Start::tell`] grafts it.
+    pub fn tell(&mut self, grown: &Grown) {
+        if let (Some(hover), Some(theirs)) = (&mut self.hover, &grown.hover) {
+            Arc::make_mut(hover).graft(theirs);
+        }
+        if let (Some(sound), Some(tiles)) = (&mut self.sound, &grown.tiles) {
+            sound.retile(Arc::clone(tiles));
+        }
+        self.water = Arc::clone(&grown.water);
     }
 
     /// The engine's walks after the known ones and the finds their ends tell, given by the host

@@ -378,7 +378,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   **T2b3a done** 2026-12-06 (the hot seat pictured, `ToldArt` from a view's pictures,
   `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) cut by the
   user (2026-12-06): **T2b3b1 done** 2026-12-06 (the wire's map order, protocol v115,
-  `cross-lane`; the log's "M8 T2b3b1"), T2b3b2 (the live part on the told objects) next, T2b3c.
+  `cross-lane`; the log's "M8 T2b3b1"), **T2b3b2 done** 2026-12-07 (kept whole by the user: play's
+view on its told objects, no map file in the live calls, design §8.4; the log's "M8 T2b3b2"),
+T2b3c next.
 
 ### The parallel plan (the user, 2026-12-04)
 

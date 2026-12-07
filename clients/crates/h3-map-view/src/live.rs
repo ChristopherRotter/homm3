@@ -1297,9 +1297,11 @@ impl Live {
     /// boats of the map, facing right; every town (not a random one) with its picture by its
     /// buildings at the start (`towns`; E24 M1 T5b1, design §2.9: a new game redraws every town
     /// so, as a copy of its template); every tile explored (*provisional*: what a start reveals
-    /// is the engine's, a comparison reads it); no path shown; the moment 0; no walk.
+    /// is the engine's, a comparison reads it); no path shown; the moment 0; no walk. Without the
+    /// map's file `raw` (E24 M8 T2b3b2: play's art its frames told, the record's start laid over
+    /// it) every object of `art` standing, undrawn and unowned, no hero, boat or town, no player.
     #[must_use]
-    pub fn at_start(raw: &RawMap, art: &MapArt, viewer: u8, towns: &TownArt) -> Self {
+    pub fn at_start(raw: Option<&RawMap>, art: &MapArt, viewer: u8, towns: &TownArt) -> Self {
         let mut heroes = Vec::new();
         let mut boats = Vec::new();
         // The viewer's heroes' portraits and towns, in the map's order (the kingdom below).
@@ -1311,12 +1313,13 @@ impl Live {
         let mut towns_kept = Vec::new();
         let mut towns_built = Vec::new();
         let mut objects = Vec::with_capacity(art.objects.len());
-        for (object, raw_object) in art.objects.iter().zip(&raw.objects) {
+        for (index, object) in art.objects.iter().enumerate() {
+            let body = raw.and_then(|r| r.objects.get(index)).map(|o| &o.body);
             let template = art.templates.get(object.template);
             let at = template.and_then(|t| entrance(object.anchor, t));
             let class = template.map(|t| (t.class, t.subclass));
-            match (class, at, &raw_object.body) {
-                (Some((HERO_CLASS, subclass)), Some(at), Body::Hero(hero)) => {
+            match (class, at, body) {
+                (Some((HERO_CLASS, subclass)), Some(at), Some(Body::Hero(hero))) => {
                     if let (Ok(class), Some(owner)) = (u8::try_from(subclass), colour(hero.owner)) {
                         if owner == viewer {
                             portraits.push(hero.portrait.unwrap_or(hero.hero_type));
@@ -1343,7 +1346,7 @@ impl Live {
                 }
                 _ => {}
             }
-            if let (Some(t), Body::Town(town)) = (template, &raw_object.body)
+            if let (Some(t), Some(Body::Town(town))) = (template, body)
                 && t.class == TOWN_CLASS
                 && colour(town.owner) == Some(viewer)
             {
@@ -1359,8 +1362,8 @@ impl Live {
                     built: false,
                 });
             }
-            let drawn = match (template, &raw_object.body) {
-                (Some(t), Body::Town(town)) if t.class == TOWN_CLASS => towns
+            let drawn = match (template, body) {
+                (Some(t), Some(Body::Town(town))) if t.class == TOWN_CLASS => towns
                     .picture(t.subclass, built_at_start(&town.buildings))
                     .filter(|def| !def.eq_ignore_ascii_case(&t.def))
                     .map(|def| Drawn {
@@ -1374,7 +1377,7 @@ impl Live {
             objects.push(LiveObject {
                 standing: true,
                 drawn,
-                owner: owner(&raw_object.body),
+                owner: body.and_then(owner),
                 phase: 0,
             });
         }
@@ -1463,14 +1466,12 @@ impl Live {
             halls[hall] += 1;
         }
         let team = |colour: usize| {
-            raw.teams
-                .as_ref()
+            raw.and_then(|r| r.teams.as_ref())
                 .and_then(|t| t.of_player.get(colour))
                 .map_or(colour, |&code| usize::from(code))
         };
         let playing = (0..8u8).filter(|&c| {
-            raw.players
-                .get(usize::from(c))
+            raw.and_then(|r| r.players.get(usize::from(c)))
                 .is_some_and(|p| p.human || p.computer)
         });
         let (allies, enemies): (Vec<u8>, Vec<u8>) =

@@ -19,7 +19,7 @@ fn map() -> (MapArt, Live) {
     let raw = h3_map::parse(&bytes, &Limits::default()).unwrap();
     let art = MapArt::from_raw(&raw).unwrap();
     let tables = files::load_tables(&files::default_map()).unwrap();
-    let live = Live::at_start(&raw, &art, 0, &tables.map.towns);
+    let live = Live::at_start(Some(&raw), &art, 0, &tables.map.towns);
     (art, live)
 }
 
@@ -256,7 +256,7 @@ fn a_record_s_start_is_built_on_the_file_s_art() {
     // A capture that read the random dwelling as the dwelling it became: the art changed.
     let mut art = MapArt::from_raw(&raw).unwrap();
     let tables = files::load_tables(&files::default_map()).unwrap();
-    let mut live = Live::at_start(&raw, &art, 0, &tables.map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, 0, &tables.map.towns);
     let dwelling = (0..art.objects.len())
         .find(|&i| art.templates[art.objects[i].template].def == "avrcgen0.def")
         .unwrap();

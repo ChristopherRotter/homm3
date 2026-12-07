@@ -252,7 +252,7 @@ fn render(options: &Options) -> Result<String, String> {
     }
     .map_err(|e| format!("{}: {e}", path.display()))?;
     let mut art = MapArt::from_raw(&raw).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut live = Live::at_start(&raw, &art, options.viewer, &tables.map.towns);
+    let mut live = Live::at_start(Some(&raw), &art, options.viewer, &tables.map.towns);
     live.moment = Moment::at(options.at, tables.map.cycle_ms, tables.map.frame_ms);
     if let Some(cycles) = options.cycles {
         live.moment.cycles = cycles;
@@ -292,7 +292,7 @@ fn render(options: &Options) -> Result<String, String> {
                 options.view,
                 &mut our_art,
                 &mut ours,
-                &templates,
+                (&templates, true),
             )?;
             let hover = hover_differences(&archives, &tables, &our_art, &ours, &art, &live)?;
             return verdict(found, hover, &theirs)
@@ -315,7 +315,7 @@ fn render(options: &Options) -> Result<String, String> {
             options.view,
             &mut art,
             &mut live,
-            &templates,
+            (&templates, true),
         )?;
     }
     hide(&art, &mut live, options.view.z, &options.hidden);
@@ -455,10 +455,15 @@ fn record_start(
 ) -> Result<engine::Start, String> {
     let failed = |why: &dyn std::fmt::Display| format!("{}: {why}", path.display());
     let (loaded, rules) = load_record(path, map, packs)?;
-    let art = MapArt::from_raw(&loaded.raw).map_err(|e| failed(&e))?;
+    let raw = loaded
+        .file
+        .as_ref()
+        .map(|f| &f.raw)
+        .ok_or_else(|| failed(&"no map file"))?;
+    let art = MapArt::from_raw(raw).map_err(|e| failed(&e))?;
     engine::start(
         &loaded,
-        &art,
+        engine::Art::File(&art),
         templates,
         &tables.map.towns,
         &tables.records,
@@ -551,7 +556,7 @@ pub fn read_live(
         view,
         art,
         live,
-        templates,
+        (templates, true),
     )?;
     // A town the map names (E24 M4 T3b2): its name from the map, a capture's alone (since E24 M5
     // T4c, design §5.29: no map text reaches an engine's table, `apply_live`).
@@ -572,14 +577,16 @@ pub fn read_table(path: &Path) -> Result<toml::Table, String> {
 /// A live part's table applied as [`read_live`] applies its file's, `label` naming it in a
 /// message (E24 M4 T3a: a record's start, `h3_map_view::engine`, as a capture's). Since E24 M5
 /// T4c (design §5.29) it puts no map text in (a capture's towns the map names: [`read_live`]'s),
-/// so an engine's table, play's, shows the engine's names alone.
+/// so an engine's table, play's, shows the engine's names alone. `file`: whether `live` is a map
+/// file's start, its towns drawn by their buildings and checked against the table's; play's told
+/// art's is not (E24 M8 T2b3b2: no file, the table's towns as the view shows them).
 pub fn apply_live(
     label: &str,
     table: &toml::Table,
     view: ViewAt,
     art: &mut MapArt,
     live: &mut Live,
-    templates: &[ObjectTemplate],
+    (templates, file): (&[ObjectTemplate], bool),
 ) -> Result<Option<[i32; 2]>, String> {
     let mut resolved = vec![false; art.objects.len()];
     let failed = |why: &str| format!("{label}: {why}");
@@ -654,7 +661,7 @@ pub fn apply_live(
             // A town's picture by its buildings: the start's (`Live::at_start`) must be the
             // table's, the original's or a record's start (E24 M1 T5b1, design §2.9; the message
             // names the table, E24 M4 T6, R4-4).
-            if template.class == TOWN_CLASS {
+            if file && template.class == TOWN_CLASS {
                 let ours = live.objects[index]
                     .drawn
                     .as_ref()

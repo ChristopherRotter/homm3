@@ -30,8 +30,13 @@ pub struct MapArt {
     pub tiles: Vec<TileArt>,
     /// The templates, in the map's order.
     pub templates: Vec<TemplateArt>,
-    /// The objects, in the map's order: an object's index is its place here.
+    /// The objects: a file's in the map's order, an object's index its place there; a view's as
+    /// it was told them ([`told::ToldArt`]), each told object's index for good.
     pub objects: Vec<ObjectArt>,
+    /// The objects' indexes in the map's order where it is not theirs (E24 M8 T2b3b2,
+    /// *provisional*: a view's objects told later go after those told before, a reveal saying
+    /// where each goes among them, MCL-Q99 (a)); empty when it is (a file's art): [`Self::in_order`].
+    pub order: Vec<usize>,
     /// The names the map gives hero types of its own (E24 M3 T5b1, design §4.8: the status
     /// window), by hero type: a hero object's (the first named of the type), else a disposed
     /// hero's (SoD's hero settings); *provisional*: the game's order between them not read. The
@@ -168,6 +173,8 @@ pub enum ArtError {
     Sides(u16, u16),
     /// A told object's anchor lies past the columns and rows a map file can name (E24 M8 T2b3a).
     Anchor(usize),
+    /// A view's objects do not hold those told before in their order (E24 M8 T2b3b2).
+    Told,
 }
 
 impl fmt::Display for ArtError {
@@ -180,6 +187,7 @@ impl fmt::Display for ArtError {
             Self::Template(o) => write!(f, "object {o}: no such template"),
             Self::Sides(width, height) => write!(f, "the map is {width} wide and {height} high"),
             Self::Anchor(o) => write!(f, "object {o}: its anchor lies past any map's edge"),
+            Self::Told => write!(f, "the view's objects do not hold those it was told before"),
         }
     }
 }
@@ -263,9 +271,18 @@ impl MapArt {
             tiles: terrain.tiles.iter().map(tile).collect(),
             templates,
             objects,
+            order: Vec::new(),
             hero_names,
             town_names,
         })
+    }
+
+    /// The objects' indexes in the map's order ([`Self::order`], else their own): the order of
+    /// the draw lists at equal layers (design §2.1) and of every search that takes the map's
+    /// first or last object.
+    pub fn in_order(&self) -> impl DoubleEndedIterator<Item = usize> + '_ {
+        let own = self.order.is_empty().then_some(0..self.objects.len());
+        own.into_iter().flatten().chain(self.order.iter().copied())
     }
 
     /// The tile at (x, y, z), if it is on the map.

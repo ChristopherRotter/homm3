@@ -181,3 +181,55 @@ the map's texts and names play still reads from the file.
   projection, which has no pictures; the seat keeps the pictures it was told (the frames of the
   same call brought its tiles).
 
+
+### 8.4 Play's view on its told objects (M8 T2b3b2, 2026-12-07)
+
+T2b3b2 kept whole by the user at its start (2026-12-07): play's view drawn from its frames, no
+map file read by `paint::for_live`, `live_turns`, `live_walks` or `live_reply`. *Provisional*
+throughout.
+
+- **The index space.** Play's art (`ToldArt::art`, the painter's) holds the told objects in the
+  order they were told: the first view's in the map's order, each reveal's after them
+  (`ToldArt::reveal`, its objects each at its `Pictures::places` in the map's order, as the
+  protocol's fold puts them), a later snapshot's new ones after them too (`ToldArt::view`,
+  matched with those held in the map's order; `ArtError::Told` where they do not hold them). An
+  object's index is its for good: nothing the live part, the timeline, the finds or the
+  mouse-over hold by index ever moves. `MapArt::order` keeps the map's order among them where it
+  is not their indexes' (empty for a file's art), and `MapArt::in_order` is what the draw lists
+  (MCL-Q99 (a): equal layers in the map's order) and every "first or last object" search walk.
+- **Pairing.** A view's object is the told one of its type on its anchor (`ToldArt::find`, as the
+  session tells a typed object: the game's objects' types and anchors, so no shift of a random
+  dwelling's as the file's import needs); of alike ones on one anchor the first not taken. A
+  view object not told is refused as on the file (`Refused::Object`).
+- **Drawing** (`engine::start`'s `told_shown`): a told typed object is drawn while the view holds
+  it (the session tells a typed object when its view shows it, so one not held was taken since:
+  `gone`), scenery once told, a town and a random object as the view shows them (`drawn_as`, the
+  file's rule); no owner but the view's. A reveal (`engine::sighted_told`) gives the objects it
+  shows their owners (always: the told art has no file owner under them), pictures and words; a
+  told typed object newly covered and not held gone (a tile hidden and shown again).
+- **Growth.** Every live call reads the record from the view's first snapshot, so each told object
+  takes the same index in each; `engine::Played::told` is the art by the record's end and
+  `Painter::tell` adds what the painter lacks (each new object standing, undrawn and unowned at
+  0, under the shroud until its reveal's step, whose `Sighted` gives the rest; the templates'
+  shapes loaded; each level's index built again). The replay keeps its own loops, each with an
+  evolved mouse-over: `Painter::grown` builds the start's mouse-over and ambient sounds again on
+  the live part at 0, and the window grafts them on its start and every loop
+  (`Start::tell`, `Replay::tell`: `Hover::graft` takes the grown records of the tiles the loop has
+  not explored and the new objects' facts; `Sound::retile`) before it hands the replay the host's
+  walks, turns or answers.
+- **What the file gave besides.** The teams are the view's players' (`engine::teams`, GAM-TEM-004:
+  a player's the lowest colour of its team, a colour no player has its own; only sharing a team
+  is read), the panels' and the mouse-over's alike, a record on its file too. The live part at 0
+  without a file (`Live::at_start(None, …)`) has no hero, boat, town or player of the file's: the
+  record's start lays them over it, and `render::apply_live` checks a town's picture against its
+  buildings only on a file's start. The army dialog's manifest is the record's. The objects'
+  own texts (Pandora's Box's, a guarded object's message) the wire does not tell: the hot seat's
+  views read them from the host's map file by a told object's anchor and template
+  (`paint::Bodies::Placed`, `MCL-STUB-28`: T2b3c's).
+- **Ambient sounds.** The original scans the tiles within distance 3 of the view's middle (a
+  hero's or a town's tile, §3.11), always in its sight: the objects there are told, so play's
+  sounds are the file's (no question).
+- **The test tooling keeps its files** (`engine::Loaded::file`, `engine::live_on_file`,
+  `Art::File`): records, sequences and situations draw on the map's file as before. The map's
+  pictures as a host gives them (`map_pictures`) moved from `h3_map_client::host` to
+  `h3_map_view::art::told`, where the view crate's tests host a pictured game too.
