@@ -26,7 +26,7 @@
 //! E09 T67a its heroes visit its buildings ([`buildings`]: the Vortex, the Stables, the building
 //! visited once); since E09 T68c it counts the towns' Lighthouses into the adventure's towns' sea
 //! points ([`lighthouse`]); since E09 T70 it upgrades a stack of a town's armies ([`upgrade`];
-//! listed by [`services`]).
+//! listed by [`services`]); since E09 T78 Town Portal's arrival ([`travel`]).
 
 use alloc::vec::Vec;
 
@@ -67,6 +67,7 @@ pub(crate) mod smith;
 pub(crate) mod tavern;
 pub(crate) mod thieves;
 pub(crate) mod transform;
+pub(crate) mod travel;
 pub(crate) mod university;
 pub(crate) mod upgrade;
 pub(crate) mod view;

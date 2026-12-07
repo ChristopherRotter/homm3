@@ -1327,9 +1327,12 @@ fn targets_hidden(game: &GameState, rules: &GameRuleset, viewer: PlayerId) -> bo
         .filter_map(|h| game.hero(h.id))
         .any(|d| {
             let known = h3_heroes::available_spells(d, rules.core()).unwrap_or_default();
-            part.spells()
-                .iter()
-                .any(|&(spell, effect)| effect.targets() && known.contains(&spell))
+            part.spells().iter().any(|&(spell, effect)| {
+                // E09 T78: Town Portal's targets are its team's towns, never hidden.
+                effect.targets()
+                    && effect != h3_adventure::AdventureSpell::TownPortal
+                    && known.contains(&spell)
+            })
         })
 }
 

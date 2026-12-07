@@ -219,11 +219,12 @@ value; the override's target and references are resolved in every profile, and i
 (then validated with its entity) only in profiles that turn the flag off (`strict-fixed`; the
 harvester compiles its packs in both profiles). The flag must be a registered `quirk.content` flag
 (`CompileError::NotADataQuirk`). `[[hero_override]]` changes a hero type of the closure, the
-pack's own included: `target` (a full key), optional `fixes`, and `specialty` (replaces the whole
+pack's own included: `target` (a full key), optional `fixes`, `specialty` (replaces the whole
+list) and, since v55 (E12 T4c), `skills` (the starting skills as a hero's, replacing the whole
 list). Since v44 (E08 T26b) `[[hero_class_override]]` changes a hero class of the closure the same
 way: `target`, optional `fixes`, and `offer_intervals`. The harvested `ab` pack fixes Roland's
 specialty (Q-0006), the Ice, Magma and Energy Elementals' levels (BAT-QUIRK-19) and the
-Elementalist's intervals (ADV-QUIRK-10) so:
+Elementalist's intervals (ADV-QUIRK-10), the `base` pack Uland's Wisdom (ADV-QUIRK-76), so:
 
 ```toml
 [[creature_override]]
@@ -240,6 +241,11 @@ specialty = [{ kind = "creature_specialty", creature = "base:swordsman", bp_per_
 target = "ab:elementalist"
 fixes = "quirk.content.elementalist_offer_intervals"
 offer_intervals = [3, 3]
+
+[[hero_override]]
+target = "base:uland"
+fixes = "quirk.content.uland_advanced_wisdom"
+skills = [{ skill = "wisdom", level = 1 }, { skill = "ballistics", level = 1 }]
 ```
 
 **Creature flags** (`h3_content::CreatureFlag`, mirroring the executable's flag bits,

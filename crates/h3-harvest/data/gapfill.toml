@@ -3851,6 +3851,13 @@ url = "https://heroes.thelazy.net/index.php/Ice_Elemental"
 retrieved = "2026-10-03"
 
 [[source]]
+id = "wiki-uland-wisdom"
+kind = "wiki"
+ref = "Uland (the Druid): the infobox shows his starting Wisdom as Basic and Advanced, with Basic Ballistics: Advanced is SoD's (the executable's hero table), Basic Horn of the Abyss's, which fixes it as ERA 2.184 does (ADV-QUIRK-76, E12 T4b)"
+url = "https://heroes.shoutwiki.com/wiki/Uland"
+retrieved = "2026-12-06"
+
+[[source]]
 id = "wiki-swordsman-specialty"
 kind = "wiki"
 ref = "Swordsman (SoD): the Swordsman specialties are \"bugged to only affect Crusaders. Fixed in Horn of the Abyss\"; batch 1a (E04a, experiments/results/E04a-batch-1a.md B4-B6) observed it for Roland only, whose record in the executable's specialty table names the Crusader (survey S-03, quirk Q-0006)"
@@ -3892,6 +3899,16 @@ quirk = "ADV-QUIRK-10"
 class = "Elementalist"
 intervals = [3, 3]
 sources = ["exe-offers", "wiki-secondary-skill"]
+
+# ADV-QUIRK-76 (E12 decisions 33, 34; WOG-Q5 (2) (e)): Uland starts with the executable's
+# Advanced Wisdom; the fix gives him Basic Wisdom, as ERA 2.184 and Horn of the Abyss do (the
+# whole list, in the record's order).
+[[data_quirks.hero_skills]]
+flag = "quirk.content.uland_advanced_wisdom"
+quirk = "ADV-QUIRK-76"
+hero = "Uland"
+skills = [{ skill = "Wisdom", level = 1 }, { skill = "Ballistics", level = 1 }]
+sources = ["wiki-uland-wisdom"]
 
 # ---------------------------------------------------------------------------------------------
 # Towns (E09 T5b2b2): the town part's files packs/*/towns.toml (format: crates/h3-pack-towns).

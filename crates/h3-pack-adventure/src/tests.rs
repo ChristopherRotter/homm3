@@ -3022,11 +3022,11 @@ fn the_base_pack_binds_the_adventure_spells() {
             ("base:town_portal", AdventureSpell::TownPortal),
         ]
     );
-    // E09 T77b: Town Portal is bound, its cast built by E09 T78 (`ADV-STUB-20`).
+    // E09 T77b, T78: Town Portal is bound and cast.
     let portal = core.spell_by_key("base:town_portal").unwrap();
     assert_eq!(
-        (part.bound_spell(portal), part.adventure_spell(portal)),
-        (Some(AdventureSpell::TownPortal), None)
+        part.adventure_spell(portal),
+        Some(AdventureSpell::TownPortal)
     );
     assert_eq!(
         part.params().spells(),

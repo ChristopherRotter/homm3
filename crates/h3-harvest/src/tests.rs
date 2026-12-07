@@ -1826,6 +1826,13 @@ quirk = "ADV-QUIRK-10"
 class = "Class 5"
 intervals = [3, 3]
 sources = ["s"]
+
+[[data_quirks.hero_skills]]
+flag = "quirk.content.uland_advanced_wisdom"
+quirk = "ADV-QUIRK-76"
+hero = "Hero 2"
+skills = [{ skill = "Skill 6", level = 2 }, { skill = "Skill 7", level = 1 }]
+sources = ["s"]
 "#;
 
 #[test]
@@ -1875,6 +1882,28 @@ fn harvests_data_quirk_fixes() {
             .offer_intervals
     };
     assert_eq!((intervals(&faithful), intervals(&fixed)), ([6, 4], [3, 3]));
+    // E12 T4c: the hero keeps the executable's starting skills in `faithful`, the fixed list
+    // otherwise (ADV-QUIRK-76).
+    assert!(texts[0].contains(
+        "[[hero_override]]\ntarget = \"base:hero_2\"  # ADV-QUIRK-76\n\
+         fixes = \"quirk.content.uland_advanced_wisdom\"\n\
+         skills = [{ skill = \"skill_6\", level = 2 }, { skill = \"skill_7\", level = 1 }]\n"
+    ));
+    let skills = |r: &h3_content::Ruleset| {
+        let hero = r
+            .hero_type(r.hero_type_by_key("base:hero_2").unwrap())
+            .unwrap();
+        let skill = |k: &str| r.skill_by_key(k).unwrap();
+        (
+            hero.skills.clone(),
+            skill("base:skill_6"),
+            skill("base:skill_7"),
+        )
+    };
+    let (list, six, _) = skills(&faithful);
+    assert_eq!(list, [(six, 1)]);
+    let (list, six, seven) = skills(&fixed);
+    assert_eq!(list, [(six, 2), (seven, 1)]);
 }
 
 #[test]
@@ -1919,6 +1948,19 @@ fn data_quirk_fixes_are_checked() {
         "class = \"Class 9\"",
         &none,
         "gapfill: data quirk: unknown class `Class 9`",
+    );
+    // E12 T4c: a skills fix names a hero and skills that exist.
+    fails(
+        "hero = \"Hero 2\"",
+        "hero = \"Hero 9\"",
+        &none,
+        "gapfill: data quirk: unknown hero `Hero 9`",
+    );
+    fails(
+        "skill = \"Skill 7\", level = 1",
+        "skill = \"Skill 99\", level = 1",
+        &none,
+        "hero `Hero 2` with skill `Skill 99`",
     );
     // E08 T26b: the gap-fill's names of classes and skills must exist.
     fails(

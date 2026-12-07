@@ -2910,3 +2910,106 @@ quirks   = ["TWN-QUIRK-26"]
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121 (call 7), 131 and 134; E09 decisions 234, 245 (9a, 9b), 248, 253 and 267; ADR-0028 point 6, ADR-0017 point 10"
   confidence = "high"
+
+[[rule]]
+id       = "TWN-TPT-001"
+title    = "Town Portal: the cast's refusals in the original's order"
+context  = "town"
+status   = "verified"
+summary  = "Town Portal (the adventure part's sixth behaviour, `AdventureSpell::TownPortal`, the base pack's spell 9; E09 T78, design note section 144) is a map cast (GAM-SPL-001): the spell known, the binding, its target by the mastery on the hero's ground (TWN-TPT-002), the cost at that mastery against the spell points, Cursed Ground and an anti-magic garrison (E15-4) first, each free. Then its own refusals in the original's order, each typed, free and changing nothing (`AdventureState::check_cast`, `state/portal.rs`): the hero's movement points below `[params.spells]`' portal_points at the mastery (300 at none to Advanced, 200 at Expert; `CastError::NoPoints`, GENRLTXT 126); no town owned by a player of the hero owner's team, its own or its allies', never a neutral one (`CastError::NoTown`, 125); the hero in a boat (`CastError::InBoat`, 136); then the destination's (TWN-TPT-002). The wire's `SpellReject::NoTown`, `Occupied`, `NotDestination` since protocol v116; the replay's `cast` word (no new word)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md section 2.1, read whole and checked by a second look): adventure_spell 0x41C490 case 9 with hero_spell_mastery 0x4E5080 over the tile's ground; hero_relocate_spell 0x41D360: town_portal_points_test 0x41D3CF (hero +0x4D below 300, 200 at Expert; GENRLTXT 126), the team's towns (owner >= 0, equal team bytes; 125), the boat bit (hero +0x105 0x40000; 136); spell_book_proc 0x59D440 (the cost first, 207); adventure_cast_open 0x41C2F0 (748, 685)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 row TWN-8-3 (the capture harness under Wine, E09 T75): the points 2 000 to 1 700 (none, Basic, Advanced) and 1 800 (Expert), the spell points spent at each rank"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md section 11.1 (TD-39): casts on Cursed Ground and near an anti-magic garrison, tests standing on water last; not followed (the original's, E09 decision 277)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 142 and 144; E09 decisions 277, 281, 287 and 300; ADR-0013 point 17 (the mastery on the ground)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/portal.rs, crates/h3-game/src/town/tests/travel.rs."
+
+[[rule]]
+id       = "TWN-TPT-002"
+title    = "Town Portal: the destination by mastery"
+context  = "town"
+status   = "verified"
+summary  = "From Advanced (`PORTAL_CHOSEN_FROM`, 2: Advanced and Expert, not Expert alone) the cast names a target, the entrance of a town of the hero owner's team (its own or an ally's, never a neutral one; a garrison hero no obstacle), refused when the target is none (`CastError::NotDestination`) or a hero stands on it (`CastError::Occupied`): the original's dialog lists the team's towns without a visitor in the game's town order (`TownId`), `legal_cast_targets` gives the same in that order. Below Advanced the cast names none (a target refused by the game, `MapCastError::Target`) and the destination is the team's town whose entrance minimises dx^2 + dy^2 from the hero's tile, the level ignored (towns on both levels compete), the first in town order on a tie (TD-40), refused when a hero stands on its entrance (`CastError::Occupied`, GENRLTXT 124; no fallback, so a hero in a town of its team, its own nearest town's visitor, is always refused); `legal_commands` lists the cast without a target where it is accepted. The target's shape is by the mastery on the hero's ground (`AdventureSpell::targets_at`; TD-38)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md section 2.2): hero_relocate_spell 0x41D551 (mastery 2 and 3 open the list), town_gate_dialog_add 0x5C2400 (the team's towns with an empty visitor slot, the game's town list without a sort), town_gate_dialog_create 0x5C1AB0, town_gate_dialog_run 0x5C2770, town_gate_dialog_proc 0x5C2840 (the town's index or -1); town_portal_nearest_town 0x41D626 (dx^2 + dy^2 with the level bits dropped, strict <), the visitor test 0x41D7A1 (124)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 row TWN-8-3 (E09 T75): the tie at 32 to the first town in order (not VCMI's), at Basic the nearer town on the other level, no list below Advanced; at Advanced and Expert the lists without the towns holding visitors, an ally's town chosen"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md section 11.1 (TD-40): a tie by team colour, then the order the owner got its towns; not followed"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Town Portal (survey E09-travel-grail.md section 11.2): the nearest town below Advanced, \"some versions\" refuse one on another level; not followed (TWN-8-3)"
+  url        = "https://heroes.thelazy.net/index.php/Town_portal"
+  retrieved  = "2026-12-04"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 144; E09 decisions 277 (TD-37 to TD-40 the original's) and 300"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/portal.rs, crates/h3-adventure/src/ruleset/tests/spells.rs, crates/h3-game/src/town/tests/travel.rs; the plans' oracles in h3-map's play.rs probe the towns' entrances."
+
+[[rule]]
+id       = "TWN-TPT-003"
+title    = "Town Portal: the cost and the arrival"
+context  = "town"
+status   = "verified"
+summary  = "An accepted cast spends the spell points at the mastery (`map_spell_cost`, no army modifier; GAM-SPL-001's `SpellCast` and `HeroChanged`). The adventure relocates the hero onto the destination's entrance as a teleporter's arrival (`AdventureState::arrival`: no guard, no visit, the reveal by its scouting radius for its owner's team, `HeroTeleported`), so it is the town's visitor (TWN-VIS-002, never stored), then its movement points less portal_points at the mastery, at least 0, the day's maximum untouched; never a charged failure, nothing drawn. The game then has the town's heroes learn its guild's spells (TWN-GLD-005: the visitor, then the garrison hero, each `HeroChanged` to its owner) and tests goal 10 (`Moment::Entered`, GAM-VIC-014: in the player's own town). **No town visit** (TD-37, TD-32, decision 239: no building visited, no Stables, no Vortex, no screen). E09 T78: `state/portal.rs`' `town_portal`, `h3_game`'s `town::travel::portal_arrival`."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md sections 2.3 and 2.4): hero_relocate 0x41D930 (the old visitor slot cleared, the hero the town's visitor, the reveal by hero_scouting_radius), 0x41D86C (the points less 300 or 200, at least 0), hero_spell_cost 0x4E5240 and hero_spend_mana 0x4D92D0 (spell 9 at the mastery, no army), town_heroes_learn_spells 0x5BE030 (the visitor and the garrison hero), town_portal_transport_test 0x41D905 (goal 10); no town_visit, no town_visit_buildings"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 row TWN-8-3 (E09 T75): each traveller its town's visitor, no message and no screen, the day's maximum unchanged"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md section 11.1 (TD-37): the full town visit with the screen, the visitor alone learning; not followed"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 144; E09 decisions 239, 277 and 300; ADR-0016 point 3 (the visitor)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/portal.rs (the arrival), crates/h3-game/src/town/tests/travel.rs (the learning, goal 10)."

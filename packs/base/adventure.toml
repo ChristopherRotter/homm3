@@ -2456,8 +2456,8 @@ creatures = true
 
 # ADV-SPL-001 (E08 T142a; increment 15's design note section 3, survey E08-spells.md section 4.2):
 # the core spells that act on the adventure map, by the original's adventure_spell (0x41C490)
-# cases 0, 1, 6, 7, 8 and, since E09 T77b, 9 (Town Portal, the town epic's design note section
-# 142: bound, its cast built by E09 T78, ADV-STUB-20, not castable until then). Visions,
+# cases 0, 1, 6, 7, 8 and, since E09 T77b, 9 (Town Portal, the town epic's design note sections
+# 142 and 144: bound at T77b, cast since E09 T78). Visions,
 # Disguise, View Earth and View Air (cases 2 to 5) wait for E12 (ADV-STUB-19): without an entry
 # a spell is not castable on the map.
 [[spell]]
