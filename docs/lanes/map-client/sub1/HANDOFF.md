@@ -31,7 +31,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#PR** (T3b2b2, `map-client/e24-m6-t3b2b2`): watch it until it
+- **Open pull requests:** **#1513** (T3b2b2, `map-client/e24-m6-t3b2b2`): watch it until it
   merges.
 
 ## Recent sessions
@@ -42,7 +42,7 @@ lane HANDOFF's (three sessions).
   buttons, `artifact_box`, `artifact_description_text`, `combination_assemble_prompt` and
   `hero_displayed_army` whole; built `hero::pressed`, `artifact_box`, the quick view
   (`status::hero_quick_view`, `[hero_quick_view]`); thirty recordings exact at their first run
-  (the presses that show nothing with the cursor kept). PR #PR.
+  (the presses that show nothing with the cursor kept). PR #1513.
 
 - **2026-12-07, M6 T3b2b1** (the PC's originals staged first; CI green on `master` standing for the
   setup's baseline: its own run failed on serde_json's advisories, fixed on `master` by #1498;
