@@ -229,3 +229,20 @@ without their passage, hence the re-cut.
 written; `SystemCommand::TakeOver` as T9b; the scenery data by hand and checked; the refusal with no
 error of its own (the user's criterion, the original's arrow). The queue holds T6 to T11; the
 client and map-client lanes told; MCL-Q204's note archived (answered, the sub-lane's T3b3).
+
+### T6, the drafts applied (2026-12-07, `shared/e12-t6`, `cross-lane`, docs only)
+
+Baseline: `master` 22e7163 (#1501; #1500, T5, merged; CI's last finished run on code green at
+8ff3010). The user's computer connected at the start: the four LODs, both executables, the DLLs,
+both `.snd`, the videos, `maps.tar`, `extracted.tar` and the 40 MP3s staged for T7.
+
+**Applied as accepted** (decision 36): ADR-0015 point 4's sub-point "The import's class rule, from
+E12's increment 1" (after E09's import); ADR-0016 point 4's opening paragraph (the `scenery` list,
+an unknown class refused), its "Visits" line (a hero on a Sanctuary met by no other owner's hero)
+and the entry "E12's increment 1" (the Sign, the kind `Sanctuary`) after E09's diggable test;
+ADR-0029's consequence on E12's objects; a history line each and the index's status and
+Read-when cells. **The glossary:** Sign, Sanctuary, scenery. **`docs/06-security.md`:** the
+section "The class rule, the Sign and the Sanctuary (E12 increment 1)" (design note §14). The
+drafts deleted (the lane's paths, hence `cross-lane` as E10 T2); the design note names them as
+applied. The epic's exit criterion 1 line was already T5's. The rmg lane told (ADR-0029 is its
+decision; nothing to do before T9's census). **Verify:** docs only: `check-docs`.

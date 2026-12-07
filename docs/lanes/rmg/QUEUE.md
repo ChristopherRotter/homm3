@@ -40,4 +40,9 @@ the baseline and the lab), in order; a checkpoint with the user at its end (deci
 
 ## Inbox
 
-None open.
+- 2026-12-07 (adventure, E12 T6, `shared/e12-t6`; **for information, nothing to do now**):
+  ADR-0029's consequence on E12's objects amended as accepted at ADV-Q71: the generated maps'
+  Sanctuaries are played from E12's increment 1 (T8), the Seer's Huts stay blockers until its
+  increment 2 (listed blockers of the import's class rule, ADR-0015 point 4), the Obelisks are
+  E09's. The adventure lane's T9 runs the rmg census once with the class rule (an unknown class
+  refused at the import); any refusal there comes to this inbox as a finding.

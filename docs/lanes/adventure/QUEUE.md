@@ -4,14 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T5 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`); T6 to T11 below, in rounds (design note §15): T6 and T7, then T8, then T9 and T9b, T10, T11. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T6 — the drafts applied** (`shared/e12-t6`; decision 36). **Scope:** the three accepted
-drafts (`adr-drafts/0015-`, `0016-`, `0029-e12-increment-1.md`) into ADR-0015 point 4, ADR-0016
-point 4 and ADR-0029's consequences, each with its revision line, the drafts then deleted (the
-design note keeps the reading); `docs/03-domain.md`'s terms (Sign, Sanctuary, scenery);
-`docs/06-security.md`'s lines (design note §14). Docs only; the rmg lane told (ADR-0029 is its
-decision). **Depends on:** nothing. **Status:** ready.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T6 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied); T7 to T11 below, in rounds (design note §15): T7, then T8, then T9 and T9b, T10, T11. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T7 — the Sign and the landing's points** (ADV-OBJ-009; decision 29 (a); design note §1,
 §11). **Scope:** `base:sign` (`message = {}`) in `packs/base/adventure.toml`; class 91 at subclass
