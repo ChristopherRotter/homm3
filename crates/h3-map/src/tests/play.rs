@@ -7026,8 +7026,8 @@ fn check_build_boat(
 /// of each tavern slot and one past them, then (E09 T49a2) its opening, then (E09 T49b) a spell
 /// book's purchase, then (E09 T58a2) its market window, then (E09 T59a) a war machine's purchase
 /// at each building selling one, at the first building and at one past the record, and its boat,
-/// then (E09 T59b1) its University, (E09 T59b2) its transformations, (E09 T70) its upgrades, then
-/// (E09 T28a) the three hero moves.
+/// then (E09 T59b1) its University, (E09 T59b2) its transformations, (E09 T70) its upgrades, (E09
+/// T79a) its Castle Gate to each town and one past them, then (E09 T28a) the three hero moves.
 fn town_builds<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -7133,6 +7133,12 @@ fn town_builds<'a>(
                     target,
                 })
         });
+        // E09 T79a: its Castle Gate to each town and one past them (TWN-CGT-001: a target of the
+        // actor's own that ever built the gate, its entrance free, not the source).
+        let gates = (0..=state.towns().len()).map(move |place| TownCommand::CastleGate {
+            town,
+            target: town_id(place),
+        });
         // E09 T28a: the hero moves between the town's bars (TWN-ROW-002 to -004).
         let rows = [
             TownHeroChange::Enter,
@@ -7151,6 +7157,7 @@ fn town_builds<'a>(
             .chain(universities)
             .chain(transforms)
             .chain(upgrades)
+            .chain(gates)
             .chain(rows)
             .map(move |command| (town, GameCommand::Town(command)))
     })
@@ -7847,6 +7854,74 @@ fn check_town_boat(
     Ok(())
 }
 
+/// A listed Castle Gate of `actor`'s from `town` to `target` (E09 T79a; TWN-CGT-001), read
+/// independently of `h3_game`: the source a town of the actor's team standing a building of role
+/// `castle_gate`, its visitor the actor's own or (`TWN-QUIRK-29`'s flag on) an ally's at the
+/// actor's own town; the target another town of the actor's own that ever built one, no hero on
+/// its entrance; after it the visitor on the target's entrance, told as its `HeroTeleported`,
+/// none of its points spent, every other hero where it was and the treasury as it was (free; the
+/// visit's gains are `h3_game`'s tests').
+fn check_town_gate(
+    (state, after): (&GameState, &GameState),
+    rules: &GameRuleset,
+    actor: PlayerId,
+    (town, target): (TownId, TownId),
+    events: &[GameEvent],
+) -> Result<(), TestCaseError> {
+    let part = rules.towns();
+    let was = state.adventure();
+    let owner = |town: TownId| was.map().town_object(town).and_then(|i| was.owner(i));
+    let gate = |town: TownId, standing: bool| {
+        state.towns().get(town).is_some_and(|record| {
+            let faction = part.town(record.faction()).unwrap();
+            let set = if standing {
+                record.standing(faction)
+            } else {
+                record.built()
+            };
+            set.iter()
+                .any(|b| faction.building(b).is_some_and(|b| b.roles.castle_gate))
+        })
+    };
+    prop_assert!(owner(town).is_some_and(|o| was.allied(o, actor)));
+    prop_assert!(gate(town, true), "no Castle Gate in {:?}", town);
+    prop_assert!(target != town);
+    prop_assert_eq!(owner(target), Some(actor));
+    prop_assert!(
+        gate(target, false),
+        "no Castle Gate ever built in {:?}",
+        target
+    );
+    let (from, to) = (
+        was.map().town_entrance(town).unwrap(),
+        was.map().town_entrance(target).unwrap(),
+    );
+    prop_assert!(was.heroes().iter().all(|on| on.pos != to));
+    let hero = was.heroes().iter().find(|on| on.pos == from).unwrap();
+    let any = rules
+        .core()
+        .quirks()
+        .is_enabled(h3_content::CASTLE_GATE_ANY_VISITOR);
+    prop_assert!(hero.owner == actor || (any && owner(town) == Some(actor)));
+    let now = after.adventure();
+    let moved = now.hero(hero.id).unwrap();
+    prop_assert_eq!(moved.pos, to);
+    // Free: nothing spent (the target's Stables may add, TWN-STB-001).
+    prop_assert!(moved.movement >= hero.movement);
+    for on in was.heroes().iter().filter(|on| on.id != hero.id) {
+        prop_assert_eq!(now.hero(on.id).map(|h| h.pos), Some(on.pos));
+    }
+    let teleported = events.iter().any(|e| {
+        matches!(e, GameEvent::Adventure(AdventureEvent {
+            kind: AdventureEventKind::HeroTeleported { hero: h, from: f, to: t, .. },
+            ..
+        }) if *h == hero.id && *f == Some(from) && *t == Some(to))
+    });
+    prop_assert!(teleported, "{:?}", events);
+    prop_assert_eq!(after.treasury(actor), state.treasury(actor));
+    Ok(())
+}
+
 /// A listed hire of `actor`'s tavern slot `slot` at `town` (E09 T38a2; TWN-TAV-003), from
 /// `state` to `after`, by an independent reading: the slot's hero in the actor's tavern view
 /// before stands on the town's entrance after as its visitor, the actor's, with the view's army,
@@ -8455,6 +8530,12 @@ fn check_town_builds(
             }) => {
                 let read = (army, slot, target);
                 check_town_upgrade((state, &probe), rules, (actor, town), read, &events)?;
+                continue;
+            }
+            // E09 T79a: a listed Castle Gate, by an independent reading of the two towns'
+            // buildings, owners and entrances and of the visitor.
+            GameCommand::Town(TownCommand::CastleGate { target, .. }) => {
+                check_town_gate((state, &probe), rules, actor, (town, target), &events)?;
                 continue;
             }
             _ => return Err(fail(format!("{command:?}"))),

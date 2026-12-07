@@ -65,7 +65,9 @@ pub fn random_rollout(env: &mut AdventureEnv, agent_seed: u64, max_steps: u32) -
 /// Summon Boat, Fly and Water Walk (encoding v21, E08 T144a2; left out of the draw from T144a1 to
 /// it) and of Town Portal below Advanced (encoding v28, E09 T78b; from T78a to it a drawn one ended
 /// the turn) and its market windows (by its entrance, E09 T58a2, encoding v22; their answers the
-/// market's entries), or with an open decision its answers alone (`Decline`, and `Accept` while the offer
+/// market's entries) and its visitors' Castle Gates (by the visitor's slot and the destination's
+/// entrance, E09 T79b, encoding v29; from T79a to it, and still for an ally's visitor, which has
+/// no action, a drawn gate ends the turn), or with an open decision its answers alone (`Decline`, and `Accept` while the offer
 /// stands; a level-up's `First` and `Second`, E08 T30), each at even odds with each hero's move
 /// (GAM-DEC-001, GAM-DEC-002; E08 T14b, T15a) and each hero's cast of Scuttle Boat, Dimension
 /// Door or, from Advanced, Town Portal (E09 T78b) that has a target (E08 T144a2: the hero's query,
