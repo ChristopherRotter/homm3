@@ -2321,6 +2321,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   slip built tested both ways): the census above; this trace; the slips' tests of T4d1a to T4e1
   (every §5.5 row to #86 built both ways or settled). **Met.**
 - `computer-turns-towns-36`: the games on its map unchanged (9 660 commands, 710 answers, on
-  `master` and here: no guard fight there and no visit on 0 points before a gain).
+  `master` and here: no guard fight there and no visit on 0 points before a gain); 25 701 893 734
+  Ir, +1.34 % on the file's 25 361 379 803 (inside the gate; F4 had measured `master` at
+  25 580 522 077). The scoped verify: every step but coverage, whose 7 regions are the town lane's
+  (`town/capture.rs:61`, `town/hire.rs:464`, which the ai scope's tests do not run); CI's full
+  verify is the record. The shipped-maps sweep ran in release with the census (both profiles).
 - **The checkpoint** (AI-Q59, the user present): increment 4 closed; increment 5's refinement
   next (T5).
