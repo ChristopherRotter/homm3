@@ -425,7 +425,7 @@ pub fn item_text(item: u16, facts: &Facts<'_>, texts: &Catalogue) -> Option<Stri
 }
 
 /// The resource bar's text at its place `n` (0 to 6 the resources, 7 the date).
-fn resource_hint(n: u16, texts: &Catalogue) -> String {
+pub(crate) fn resource_hint(n: u16, texts: &Catalogue) -> String {
     let context = RESOURCE_HINTS
         .get(usize::from(n))
         .copied()
