@@ -206,6 +206,11 @@ NAME_FIELDS = {"ARTRAITS.TXT": (0,), "CRTRAITS.TXT": (0, 1), "SPTRAITS.TXT": (0,
                "CRGEN1.TXT": (0,), "CRGEN4.TXT": (0,), "CRBANKS.TXT": (0,), "RESTYPES.TXT": (0,),
                "PLCOLORS.TXT": (0,), "TOWNNAME.TXT": (0,), "TERRNAME.TXT": (0,),
                "MINENAME.TXT": (0,)}
+# E24 M7 T4b1 (the hall's stills): `label`'s `hall` adds HallInfo's lines to the formats and the
+# buildings' names (each faction's) to the pieces, for the hall's and the build dialog's texts only
+# (every other kept label stays as it was).
+HALL_FORMAT_TABLES = (*FORMAT_TABLES, "HALLINFO.TXT")
+HALL_NAME_FIELDS = {**NAME_FIELDS, "BLDGNEUT.TXT": (0,), "BLDGSPEC.TXT": (0,), "DWELLING.TXT": (0,)}
 KEPT = r"[ \t\r\n0-9+\-,.:;()%/'\"!?]"
 LABELLED = re.compile(rf"(?:\[(?:[A-Z][A-Z0-9]*:\d+(?:\.\d+)?(?:\+\d+)?|other: \d+ characters"
                       rf"|the map's text)\]|{KEPT})*", re.ASCII)  # `\d` the test's ASCII digits
@@ -230,11 +235,11 @@ def groups_pattern(text):
 
 
 @lru_cache(maxsize=None)
-def formats():
-    """Every record of FORMAT_TABLES with a conversion (and each two neighbours' together, as
-    `patterns`): (label, literal length, expression with groups)."""
+def formats(hall=False):
+    """Every record of FORMAT_TABLES (with `hall` HALL_FORMAT_TABLES) with a conversion (and each
+    two neighbours' together, as `patterns`): (label, literal length, expression with groups)."""
     out = []
-    for name in FORMAT_TABLES:
+    for name in HALL_FORMAT_TABLES if hall else FORMAT_TABLES:
         rows = table(name)
         texts = [(str(n), r[0]) for n, r in enumerate(rows) if r and r[0].strip()]
         texts += [(f"{n}+{n + 1}", rows[n][0] + rows[n + 1][0]) for n in range(len(rows) - 1)
@@ -256,17 +261,18 @@ def piece_pattern(text, fold=False):
 
 
 @lru_cache(maxsize=None)
-def pieces(fold=False):
-    """The names of NAME_FIELDS and the records of FORMAT_TABLES without a conversion, longest
+def pieces(fold=False, hall=False):
+    """The names of NAME_FIELDS and the records of FORMAT_TABLES (with `hall` HALL_NAME_FIELDS and
+    HALL_FORMAT_TABLES) without a conversion, longest
     first: (label, expression; with `fold` in any case)."""
     out = []
-    for name, fields in NAME_FIELDS.items():
+    for name, fields in (HALL_NAME_FIELDS if hall else NAME_FIELDS).items():
         for n, record in enumerate(table(name)):
             for f in fields:
                 if f < len(record) and record[f].strip():
                     out.append((f"{name.split('.')[0]}:{n}" + (f".{f}" if f else ""),
                                 record[f].strip()))
-    for name in FORMAT_TABLES:
+    for name in HALL_FORMAT_TABLES if hall else FORMAT_TABLES:
         for n, record in enumerate(table(name)):
             if record and record[0].strip() and not re.search(CONVERSION,
                                                               record[0].replace("%%", "")):
@@ -275,13 +281,13 @@ def pieces(fold=False):
     return [(lab, piece_pattern(text, fold)) for lab, text in out]
 
 
-def by_pieces(text, fold=False):
+def by_pieces(text, fold=False, hall=False):
     """`text` piece by piece: the leftmost, then longest, piece of `pieces` (with `fold` in any
     case) a label each, the rest kept where it is numbers and punctuation (KEPT), else `[other: n
     characters]`."""
     out, rest = [], text
     while rest:
-        hits = [(m.start(), -(m.end() - m.start()), lab, m) for lab, p in pieces(fold)
+        hits = [(m.start(), -(m.end() - m.start()), lab, m) for lab, p in pieces(fold, hall)
                 if (m := p.search(rest))]
         if not hits:
             break
@@ -294,7 +300,7 @@ def by_pieces(text, fold=False):
                    else f"[other: {len(part.strip()) or len(part)} characters]" for part in out)
 
 
-def label(text, own=()):
+def label(text, own=(), hall=False):
     """A kept text by the records it was made of (above): "" for none; `text` itself when it is
     numbers and punctuation, or labels already (LABELLED: a kept file labelled again stays as it
     is); `[the map's text]` when it is one of `own` (the situation's own
@@ -308,13 +314,13 @@ def label(text, own=()):
     if any(plain == " ".join(o.split()) for o in own):
         return "[the map's text]"
     found = []
-    for lab, length, p in formats():
+    for lab, length, p in formats(hall):
         m = p.fullmatch(text.strip())
-        if m and "[other:" not in by_pieces(" ".join(m.groups()), fold=True):
+        if m and "[other:" not in by_pieces(" ".join(m.groups()), fold=True, hall=hall):
             found.append((length, -len(found), lab))
     if found:
         return f"[{max(found)[2]}]"
-    return by_pieces(text)
+    return by_pieces(text, hall=hall)
 
 
 if __name__ == "__main__":

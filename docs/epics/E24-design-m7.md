@@ -1262,3 +1262,85 @@ drawing and the input.
   - sequences: the opening and Exit (Enter, Escape) from the town screen; Cancel; a build from
     Build's press to the screen after the flash, with the outlines on and off; a Rampart hall
     (the union), a Conflux hall, the Dungeon's Mage Guild 5 with the Vortex, a horde's upgrade.
+
+### 7.26 The hall and its builds recorded (M7 T4b, 2026-12-07)
+
+Taken whole by the user (offered as T4b1 the stills, T4b2 the sequences). Recorded under Wine
+from the situations of `clients/map/town/situations/` (new: `castle-hall`, `castle-today`,
+`dungeon-guild`, `castle-horde`); the runbook's "The hall's stills" and "The town screen's
+sequences".
+
+- **The harness:** `h3map.py hall` (new): a town still's staging and opening, then the hall
+  opened at the frozen clock, its hovers read, a slot's dialog opened (left) or held (right:
+  the popup), its hovers read, the pointer placed and **drawn**: the cursor stands where the mouse
+  poll last read it (a 33 ms grid of the clock, its x even), so the frozen clock is stepped until
+  it is there (`hall_pointer`; nothing in the hall or the dialog runs on the clock). Its live
+  part keeps both dialogs' items in order `[id, state, frame, label, box]` (the cost's items
+  share id 65535), the town's sets, the day's mark, the resources and the hovers' labels. Its
+  labels are `h3lod.label`'s with `hall` (HallInfo's lines and the buildings' names; every other
+  label as it was). `town-frames` keeps the hall's and the dialog's items over the town screen
+  with their frames and these labels (an id two items share left out).
+- **The stills** (`map/town/hall.toml`, 31, each recorded twice, all `ok`; `kept/hall-*`): every
+  faction's hall over its `-few` and `-all` town; `castle-looks` (the five looks and 18 hovers);
+  `castle-today`; the build dialog of a buildable Town Hall and Tavern (its hovers), the Fort,
+  Mage Guild 2 (not paid), a Guardhouse (one missing), the Portal of Glory and the Cloud Temple
+  (several: the wrap), the Capitol and the Shipyard (their refusals), the Blacksmith (built), the
+  Tavern's popup.
+- **Settled** (§7.25's reading confirmed throughout):
+  - the title is GENRLTXT 593 ("Hall"), not VCMI's hall building's name; the backgrounds go by
+    the slot count (the Rampart's, the Fortress' and the Conflux's halls on `TPTHBkRm.pcx`);
+  - the looks: built, the gold bar (0) and the check (mark 0); buildable and paid, the green bar
+    (1), no mark (its state 2: not shown, still hit); not paid, the red bar (2) and a coin (mark
+    2); not now, the red bar and the cross (mark 1); never (the Capitol held in another town, the
+    Shipyard without water), the grey bar (3) **and the cross** (VCMI: none);
+  - the hover's texts by state; the bar's own first column (x − 1, outside the name's box)
+    HallInfo 9; a resource's area its name (Help's short text); a town built today GENRLTXT 224
+    on every slot, the built and the never buildable ones too; "Build %s" is GENRLTXT 596's text
+    as well as HallInfo 7's (the label says GENRLTXT 596);
+  - the build dialog: Build's state 6, 14 (disabled) when the hall's test or a refusal says so;
+    the popup's Build, Cancel and their boxes state 0 and no cursor drawn while held; the hover
+    GENRLTXT 596 over Build, 597 over Cancel, empty elsewhere;
+  - the requirements are the **transitive** set less the built ones (the Cloud Temple's: Mage
+    Guild 1, the Parapet, the Golem Factory, the Mage Tower, the Altar of Wishes, the Golden
+    Pavilion), in id order; the wrap leaves the space before the newline ("Golem Factory,
+    \nMage Tower");
+  - the cost's places as §7.25's table for 1, 2, 3, 4, 5 and 7 resources (no building costs
+    six).
+- **The sequences** (`map/town/sequences.toml`, `drawn = false` until ours draws them, M7 T4c;
+  each recorded twice, the second `ok`; `timelines/hall-*.txt` and their live parts), the
+  milliseconds after the town's click:
+  - `hall-exit`: the click on the City Hall at 400 shows the hall **whole at 400** (no fade, its
+    status text empty); a slot's hover writes the status at once, the cursor drawn at the next
+    poll (627); Exit's click at 800 shows the town screen whole at 800 (its frame steps from
+    the clock again: 950, …); opened again at 1100, Escape's press (1300) shows Exit pressed,
+    its release (1350) closes the hall: Exit's keys act at the release.
+  - `hall-cancel`: a slot's click at 600 shows the build dialog over the hall (its box with the
+    shadow: (202, 40) to (605, 568)); Build's and Cancel's hovers (GENRLTXT 596, 597); Cancel's
+    click (1000) the hall again, its status the slot under the pointer's (HallInfo 5); Enter's
+    release closes the hall (1250).
+  - `hall-build` (the Tavern; Town Outlines on): Build's click at 900 shows the town screen whole
+    at 900 (the hall's end and the show's first draw); the **dissolve** over the new piece's
+    rectangle ((0, 230) to (105, 374)) at 966, 1032, …, 1428: 8 screens 66 ms apart (step 0 is the
+    old picture); at 1428 the hovered building the new one and the **flash**'s steps at 1428,
+    1528, …, 2028 over the outline's box, the restore at 2128 (the hover none again, the town
+    list's picture with the day's mark, the status the pointer's hover), the frame steps due
+    again from 2278. The pieces' counters step at every draw of the show (+1 at 1428 and at each
+    flash step, +5 from 2028 to 2128: the flash's last draw, the refreshes), not by the clock.
+  - `hall-build-plain` (outlines off): the same dissolve screens; from 1428 on the screens
+    differ (no outline), the flash's 100 ms steps still taken.
+  - `hall-build-rampart` (the Town Hall): the dissolve over the union of the hall's and its
+    companion's (27) pieces ((294, 187) to (779, 374)) in **33 ms** steps (933 to 1164), the flash
+    from 1164 on (1264, 1364, …).
+  - `hall-build-conflux` (the Town Hall): the hall's piece alone ((0, 164) to (234, 343)), 66 ms
+    steps: its companion (built too) appears at the end's refresh.
+  - `hall-build-vortex` (Mage Guild 5 with the Mana Vortex): the Vortex's piece's counter + 10
+    before the dissolve (3 at 300, 16 at 900: the refresh, the show's first draw, + 10, the
+    dissolve's draw), then 17 to 19 and 10 on (its frames 10 to 19 with the fifth guild); the
+    fourth guild's piece hidden, the fifth's shown.
+  - `hall-build-horde` (the upgraded Griffin Tower, 39, with the Griffin Bastion standing): the
+    piece dissolved is the upgraded Bastion's (19, (76, 35) to (176, 178)), the Bastion's hidden:
+    the building shown is `town_build`'s return. Its requirements are transitive (the Barracks
+    the Griffin Tower needs: the first take found Build greyed until the situation had it).
+- **Not recorded:** a viewer other than Red (the background's colours are the shared
+  0x200/0xD of §7.25 and M6's dialogs); an ally's town (Build greyed: it needs an allied visit);
+  HallInfo 2 (no situation forbids a building; a forbidden bit in the situations would give it).

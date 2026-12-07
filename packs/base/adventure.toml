@@ -2377,6 +2377,19 @@ visit = "enter"
 from_above = false
 obelisk = {}
 
+# ADV-OBJ-009 (E12 T7; E12's increment 1 design note section 1, survey E12-objects.md section 3.4):
+# the Sign (class 91), entered and not visitable from above (on neither object_classes_not_entered
+# 0x63AA58 nor object_classes_from_above 0x63AB00), owned by nobody, never leaving: every visit (a
+# revisit too) tells the visitor's owner its message (case 67, 0x4A9FC0); the text is the map's,
+# the client's (the engine holds no text). After the Obelisk, so that the others keep their
+# handles.
+[[object_type]]
+id = "sign"
+name = "Sign"
+visit = "enter"
+from_above = false
+message = { leaves = false }
+
 # ADV-DWL-005 (E08 T93a, increment 10's design note section 2): what a random dwelling of level n
 # of the faction becomes. The original derives it (random_dwellings_resolve 0x502B60 steps 3 and
 # 4; survey E08-dwellings.md section 3.2): town_creatures 0x6747B4[faction x 14 + level], the

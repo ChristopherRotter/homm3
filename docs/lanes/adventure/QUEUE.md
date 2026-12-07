@@ -4,16 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T6 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied); T7 to T11 below, in rounds (design note §15): T7, then T8, then T9 and T9b, T10, T11. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T7 — the Sign and the landing's points** (ADV-OBJ-009; decision 29 (a); design note §1,
-§11). **Scope:** `base:sign` (`message = {}`) in `packs/base/adventure.toml`; class 91 at subclass
-0 in the import's table (map import v35); its visit's tests (entered, not from above, a
-`Revisit`, the one on water, a computer's hero); the writer's round trip; the rule's catalog row;
-`Search::landed`'s points once a query (a `OnceCell`), measured against `master` first
-(`homm3-bench-regression`: `reach-sea-xl-144` about −7 %, re-set down); the replays' headers
-(`homm3-rerecord-replays`); the map-client lane told (`MessageRead` for 91, the empty text by
-column). **Depends on:** nothing (T6 may come first). **Status:** ready.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 to T11 below, in rounds (design note §15): T8, then T9 and T9b, T10, T11. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T8 — the Sanctuary whole** (ADV-OBJ-010, -011; decisions 7, 22, 39; design note §2 to §6).
 **Scope:** the kind `Sanctuary` (tag 54, adventure part v30), `Effect::Sanctuary` and its
@@ -57,3 +48,14 @@ increment 2's cut queued. **Depends on:** T6 to T10. **Status:** waits.
   <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
   `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
   and one past them, `check_town_gate` reads a listed one.
+- 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
+  the user's consent; **changed in your crate, nothing to build**): `h3_map::Pictures` loses
+  `hero_names` (read by no one: every name the map gives a hero reaches the clients in
+  `HeroLooks`, GAM-HER-006, since E24 M6 T3a; `MCL-STUB-27` lifted); the import is untouched.
+  **For your planning (E12):** the user answered **MCL-Q62 (a)** (a map text told to its viewer
+  with its event or offer, never before it fires) and **MCL-Q84 (a)** (every guards' question's
+  view names its first stack, as `Guarded` does); this lane builds both `cross-lane` at E24 M8 T3
+  (E12 decision 28), E12's Sign (`MessageRead`) included: E12's design note keeps its text "the
+  client's, found by type and anchor", which holds for a client with the map's file only (a
+  server's guest has none, ADR-0018 point 8 as amended); T3 adds the text the same way as
+  Pandora's (design-m8 §8.5).

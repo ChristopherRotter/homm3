@@ -11,18 +11,10 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 The hall from the town screen's hall building, the build dialog, the build through the engine
 and the new building shown (epic M7, decisions: the static facts from the engine's ruleset, the
 dynamic from the view and the hall's offer, faithful first). Four parts in the M7 order; each may
-be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code read, is done
-(design §7.25, the log's "M7 T4a"); next T4b.
+be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code read, and T4b,
+the recordings, are done (design §7.25, §7.26; the log's "M7 T4a", "M7 T4b": `map/town/hall.toml`'s
+31 stills, `kept/hall-*`, the eight `hall-*` sequences with `drawn = false`); next T4c.
 
-- **T4b** recorded under Wine, twice (the harness: `h3adv`'s `hall` and `slot` actions; a new
-  `h3map.py hall` for its stills over the town screen's situations, `kept/` and their facts, as
-  `town`'s; the build's sequence in `sequences.toml` and `town-frames`): design §7.25's list
-  (each faction's hall once, a non-red viewer, the five slot looks, a town built today; the
-  hover's texts; the build dialog's stills: buildable, not paid, not now with one and several
-  missing (a wrap), each refusal, the cost counts, an ally's town, the popup, the hover over its
-  buttons; the sequences: the opening and Exit, Cancel, a build with the outlines on and off, a
-  Rampart hall, a Conflux hall, the Dungeon's Mage Guild 5 with the Vortex, a horde's upgrade).
-  Settles the title (GENRLTXT 593 against the hall's name) and the backgrounds by slot count.
 - **T4c** drawn exact: `h3_map_view::town::hall` (the dialog, its slots' looks and hover) and the
   build dialog (its cost table, the requirements' hand wrap with the font's widths) from the
   view (`TownBuildings::built`, `forbidden`, `built_today`), the engine's ruleset (the chains,
@@ -30,7 +22,9 @@ be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code 
   `buildable`, `payable`); the refusals' facts (a Capitol elsewhere from the kingdom's towns'
   halls, a Shipyard's water from the map, E09 §2.5), a fact neither has an `MCL-Q305` on with a
   note in the town lane's inbox; the build's show as a town sequence (the dissolve, the flash,
-  the frame steps); `h3-map-view hall` and `town-frames` for them; every T4b recording exact.
+  the frame steps; the counters step at every draw of the show, §7.26); `h3-map-view hall` and
+  `town-frames` for them (each `hall-*` sequence's `drawn` true once ours draws it); every T4b
+  recording exact.
 - **T4d** in play: the hall opened from the town screen in play, the offer read through
   `Host`/`HotSeat` (`GameQuery::TownOffer`), Build as `TownCommand::Build` through the session,
   the engine's `TownBuilt`/`TownChanged` shown (the show, the panel's icons and income, the
@@ -49,6 +43,18 @@ be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code 
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b2b2, `map-client/e24-m6-t3b2b2`; **for your town
+  screen's heroes, when you draw their right press; nothing changed in your paths**): the hero
+  quick view (`hero_displayed_army` 0x52EAD0 at level 2, read whole: design-m6 §6.9) is built:
+  `h3_map_view::hero::Quick` (an own hero's: `hero::of`'s `Screen::quick` makes one per listed
+  hero from the view, `quick_of`'s reads), `hero::quick_view` (its items' `Shown`, over
+  `status::hero_quick_view`: the status window's hero with the army packed, the background in
+  the owner's colours) and the layout's `[hero_quick_view]` (`AdventureLayout::hero_quick_view`,
+  at the hero screen's (420, 370)). `town_screen_proc` holds the same dialog at **(320, 370)**
+  (0x5D40BB and 0x5D4138, its two heroes' portraits): place it there. Also `hero::artifact_box`
+  (`artifact_box` 0x4D9A00: an artifact's description at y 28, a scroll's spell's picture), the
+  market's and the altar's artifacts' box too.
 
 - 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for your town
   screen, when you draw a hero's name or portrait**): protocol v114's

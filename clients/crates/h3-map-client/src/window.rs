@@ -239,7 +239,7 @@ pub(crate) trait Session {
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
     /// Where the view's finds read the map's own texts (E24 M8 T2b3b2, `MCL-STUB-28`: the host's
-    /// map file until the wire tells them, T2b3c).
+    /// map file until the wire tells them, T3: MCL-Q62 (a)).
     fn bodies(&self) -> paint::Bodies<'_>;
     /// The game's rules.
     fn rules(&self) -> &GameRuleset;

@@ -121,7 +121,9 @@ pub use pictures::{Pictures, PicturesError, pictures};
 /// but the setup's Grail (`MapSetup::grail`: its anchor and the low byte of its radius, the last
 /// in the file winning; one from subclass 1000 refused), the Obelisks (class 57) typed (the type
 /// `obelisk`, a subclass past 0 refused).
-pub const MAP_IMPORT_VERSION: u32 = 34;
+/// v35 (E12 T7, E12's increment 1 design note §1; ADV-OBJ-009): the Sign (class 91) typed (the
+/// type `sign`, a subclass past 0 refused); its text stays the map's.
+pub const MAP_IMPORT_VERSION: u32 = 35;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

@@ -225,7 +225,12 @@ pub(super) fn rules(faithful: bool) -> Rules {
                     ),
                 ),
                 ty("t:bottle", ObjectKindDef::Message { leaves: true }),
-                ty("t:sign", ObjectKindDef::Message { leaves: false }),
+                // E12 T7: the Sign as the base pack's (`signs.rs`), entered, not from above.
+                ObjectTypeDef {
+                    visit: Visit::Enter,
+                    from_above: false,
+                    ..ty("t:sign", ObjectKindDef::Message { leaves: false })
+                },
             ]);
         },
     )

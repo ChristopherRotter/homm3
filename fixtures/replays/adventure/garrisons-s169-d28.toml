@@ -754,36 +754,36 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xf6f95da152cf96eb",
-    "0x47e1d7327271b201",
-    "0x4e9976f8adfa5661",
-    "0x48e54d5011af7e39",
-    "0x9df9a17fb693cec1",
-    "0xd73c69513810cee4",
-    "0x4ae49e2d048f7f9d",
-    "0x8b887966c773873d",
-    "0xa7faf339a0371720",
-    "0xe885e56fa17cf1ee",
-    "0x233d0afbc8fc20ef",
-    "0xf1eea1825ee3ce1c",
-    "0x92aab3049f63261e",
-    "0x884dcbd955ff8ec7",
-    "0x27f6d1130eb89e17",
-    "0xf7625cac6f05086c",
-    "0x4ecf331f48dc0b71",
-    "0xf7a6b8e104a8df27",
-    "0x4516284ec50979f0",
-    "0x1235aac270972dc0",
-    "0x87e748209e2669c4",
-    "0x4c1ae27a8e86f031",
-    "0x33b3d827ddc553c8",
-    "0x4a134a56b1bc9c1e",
-    "0x6f5b06e3b39584fb",
-    "0x6c009617cd755f8a",
-    "0x40e7d90e79d9c81e",
-    "0x9ae89698368c5b67",
-    "0xd20b939101c93855",
-    "0xfa813df4196b8c92",
+    "0x72861e9978becff6",
+    "0x1014a757339bd820",
+    "0x79399c77c9ee4025",
+    "0x6f08061c31b1e40c",
+    "0x8a4e843a77cc78b8",
+    "0x04853571bb5827c1",
+    "0x4e5bcc902b948ee4",
+    "0xa93d54dacf593b04",
+    "0x8304461cf7c5502d",
+    "0xcff1f889731157b7",
+    "0x1420a835a2b5e83a",
+    "0x336bd22e8c3e8f69",
+    "0xfaeb002059467aa7",
+    "0x95cd58b11fc52082",
+    "0xb59d4aea38392cd2",
+    "0xfbc412fdcd40e3b9",
+    "0x41c586fb2683d228",
+    "0xd84ecc8fe9f84d62",
+    "0xfe839152149543bd",
+    "0x6c8b4d8404d9f54d",
+    "0xbc8bdb9b356f71a1",
+    "0xd55e9df4b9a481e8",
+    "0xa907c43407d80105",
+    "0xb25397726b9ff0a7",
+    "0xbbd834351e80be53",
+    "0x0d9a5448167e5be8",
+    "0xeb792fc98f1e20e1",
+    "0xab090a43d0c6a579",
+    "0x5f4d9c3b0b63322a",
+    "0x9fa508ff6b7d1d57",
 ]
 
 [replay]
@@ -808,7 +808,7 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0x6c66e4e8aa86d276"
-adventure_ruleset_hash = "0xdf35822572317f99"
+adventure_ruleset_hash = "0x820ff3bf96c03749"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -821,11 +821,11 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 34
+import_version = 35
 
 [result]
 day = 29
-final_hash = "0x604447cc4d427265"
+final_hash = "0x89edc49dfb8b636a"
 
 [[players]]
 colour = 0

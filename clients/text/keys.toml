@@ -3131,6 +3131,38 @@ id = "map.hero.box.mana"
 args = { hero = "text", mana = "number", most = "number" }
 original = [{ at = "GENRLTXT:206", printf = ["hero", "mana", "most"] }]
 
+# The hero screen's boxes of the things (E24 M6 T3b2b2; docs/epics/E24-design-m6.md §6.9): a
+# button's right-press text (`hero_screen_proc` 0x4DE3D6 to 0x4DE4F7: Quest Log's Help.txt 295's
+# second text by `adventure_hints` +0x24, the others HeroScrn 28 to 32), the Catapult's left press
+# (GENRLTXT 313), a worn combination's right press in SoD (GENRLTXT 734 after its description) and a
+# part's whose combination has every part worn (GENRLTXT 733 with the combination's name,
+# `combination_assemble_prompt` 0x4D9CC0). The biography and an artifact's description are the
+# families `hero-biography` and `artifact-text`.
+[[key]]
+id = "map.hero.box.button"
+contexts = ["quests", "dismiss", "loose", "tight", "tactics", "split"]
+original = [
+    { form = "quests", at = "HELP:295:1" },
+    { form = "dismiss", at = "HEROSCRN:28" },
+    { form = "loose", at = "HEROSCRN:29" },
+    { form = "tight", at = "HEROSCRN:30" },
+    { form = "tactics", at = "HEROSCRN:31" },
+    { form = "split", at = "HEROSCRN:32" },
+]
+
+[[key]]
+id = "map.hero.box.catapult"
+original = [{ at = "GENRLTXT:313" }]
+
+[[key]]
+id = "map.hero.box.disassemble"
+original = [{ at = "GENRLTXT:734" }]
+
+[[key]]
+id = "map.hero.box.assemble"
+args = { combination = "text" }
+original = [{ at = "GENRLTXT:733", printf = ["combination"] }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to
@@ -3481,6 +3513,33 @@ list = "hero"
 table = "HEROSPEC"
 first = 2
 column = 2
+raw = true
+optional = true
+
+# A hero type's biography (HeroBios.txt's record per hero type, `hero_biographies` 0x6A66D8; E24 M6
+# T3b2b2, docs/epics/E24-design-m6.md §6.9): the hero screen's box of its portrait
+# (`hero_screen_proc` 0x4DD705) when the hero's name is its type's, shown as it is,
+# `hero-biography.<n>`. Only the map viewer lists it (its own list: the table's records, no asset
+# table's, so the battle client gives it no entries).
+[[family]]
+id = "hero-biography"
+table = "HEROBIOS"
+first = 0
+column = 0
+raw = true
+optional = true
+
+# An artifact's description (ARTRAITS.TXT's last column, the artifacts' setup +0x10;
+# `artifact_description_text` 0x4DB3E0, E24 M6 T3b2b2, docs/epics/E24-design-m6.md §6.9): the hero
+# screen's box of a worn or carried artifact's right press (`artifact_box` 0x4D9A00), shown as it
+# is (a Spell Scroll's `[...]` replaced by its spell's name by the viewer), `artifact-text.<n>`.
+# Only the map viewer lists it.
+[[family]]
+id = "artifact-text"
+list = "artifact"
+table = "ARTRAITS"
+first = 2
+column = 22
 raw = true
 optional = true
 

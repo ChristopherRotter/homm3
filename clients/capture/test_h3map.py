@@ -201,6 +201,63 @@ class TownStills(unittest.TestCase):
             self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
 
 
+class HallStills(unittest.TestCase):
+    """E24 M7 T4b1 (docs/epics/E24-design-m7.md §7.26): the hall's stills' entries, their items
+    and labels, without the game."""
+
+    def test_every_hall_still_passes_its_checks(self):
+        stills = tomllib.loads(h3map.HALL_SET.read_text())["still"]
+        self.assertEqual(len({e["id"] for e in stills}), len(stills))
+        for e in stills:
+            h3map.check_hall_entry(e)
+            path = h3map.TOWN_SITUATIONS / f"{e['situation']}.toml"
+            sit = tomllib.loads(path.read_text())
+            h3map.check_situation(path, sit)
+            towns = {tuple(t["at"]): t for t in sit["towns"]}
+            self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
+
+    def test_a_hall_still_s_mistakes_are_refused(self):
+        base = {"id": "h", "situation": "castle-hall", "town": [20, 20]}
+        for wrong in ({"hover": []}, {"right": True}, {"dialog_hovers": [[1, 1]]},
+                      {"slot": 5, "right": True, "pointer": [1, 1]},
+                      {"hovers": [[800, 10]]}):
+            with self.assertRaises(ValueError, msg=wrong):
+                h3map.check_hall_entry({**base, **wrong})
+        h3map.check_hall_entry({**base, "slot": 5, "dialog_hovers": [[279, 501]]})
+
+    def test_the_items_keep_a_def_s_frame_and_label_a_text(self):
+        items = [{"id": 700, "vtable": h3mem.PICTURE_VTABLE, "frame": 11, "text": None,
+                  "state": 6, "box": [34, 37, 150, 70]},
+                 {"id": 0x7800, "vtable": 0x63BB54, "frame": 0, "text": None, "state": 6,
+                  "box": [748, 556, 48, 40]},
+                 {"id": 502, "vtable": h3mem.TEXT_VTABLE, "frame": 1234, "text": "Exit Hall",
+                  "state": 6, "box": [3, 555, 741, 18]}]
+        self.assertEqual(h3map.hall_items(items, ()),
+                         [[700, 6, 11, "", 34, 37, 150, 70], [0x7800, 6, 0, "", 748, 556, 48, 40],
+                          [502, 6, -1, "[HALLINFO:8]", 3, 555, 741, 18]])
+
+    def test_a_sequence_keeps_the_hall_s_items_but_the_shared_ids(self):
+        # E24 M7 T4b2: over the town screen, the hall's and the build dialog's items by id.
+        items = [{"id": 2, "vtable": h3mem.PICTURE_VTABLE, "frame": 5, "text": None, "state": 6},
+                 {"id": 65535, "vtable": h3mem.TEXT_VTABLE, "frame": 0, "text": "500",
+                  "state": 6},
+                 {"id": 65535, "vtable": h3mem.PICTURE_VTABLE, "frame": 6, "text": None,
+                  "state": 6},
+                 {"id": 7, "vtable": h3mem.TEXT_VTABLE, "frame": 9, "text": "Build Tavern",
+                  "state": 6},
+                 {"id": 5, "vtable": h3mem.TEXT_VTABLE, "frame": 9, "text": "Requires:\nFort",
+                  "state": 6}]
+        self.assertEqual(h3map.hall_over_items(items, ()),
+                         {2: [6, 5, ""], 7: [6, -1, "[GENRLTXT:596]"],
+                          5: [6, -1, "[GENRLTXT:53] [BLDGNEUT:7]"]})
+
+    def test_the_hall_s_labels_leave_the_others_as_they_were(self):
+        self.assertEqual(h3map.hall_label("Cannot afford Capitol"), "[HALLINFO:6]")
+        self.assertEqual(h3map.hall_label("Requires:\nTavern,  Blacksmith"),
+                         "[GENRLTXT:53]\n[OBJNAMES:95],  [BLDGNEUT:16]")
+        self.assertEqual(h3lod.label("Exit Hall"), "[GENRLTXT:601] [GENRLTXT:593]")
+
+
 class TownSequences(unittest.TestCase):
     """E24 M7 T1b2a (docs/epics/E24-design-m7.md §7.13): a town sequence's checks, its timeline's
     lines and the screen's changed box, without the game."""
@@ -650,10 +707,15 @@ class KeptTexts(unittest.TestCase):
         count = 0
         town = CLIENTS / "map/town"
         for path in sorted([*(town / "kept").glob("*.toml"), *(town / "timelines").glob("*.toml")]):
-            for item in tomllib.loads(path.read_text())["items"]:
-                if item[3]:
-                    self.assertTrue(h3lod.LABELLED.fullmatch(item[3]),
-                                    f"{path.name}: {json.dumps(item[3])}")
+            part = tomllib.loads(path.read_text())
+            # E24 M7 T4b1: a hall still's items (the hall's, the dialog's) and hovers' texts too.
+            texts = [i[3] for i in [*part.get("items", []), *part.get("hall", []),
+                                    *part.get("build", [])]]
+            texts += [h[2] for h in [*part.get("hovers", []), *part.get("dialog_hovers", [])]]
+            for text in texts:
+                if text:
+                    self.assertTrue(h3lod.LABELLED.fullmatch(text),
+                                    f"{path.name}: {json.dumps(text)}")
                     count += 1
         fields = {"label": 1, "item": 3, "over-item": 3, "over-picture": 2}
         for path in sorted((town / "timelines").glob("*.txt")):
@@ -801,11 +863,14 @@ class HeroScreens(unittest.TestCase):
                                       'inputs = ["hover:1,2", "rpress:10,20"]\n')[0]["id"], "a")
         self.assertTrue(h3map.hero_parks(clicked))
         self.assertFalse(h3map.hero_held(clicked))
-        held = {"inputs": ["rpress:10,20"], "pointer": "keep"}
+        held = {"inputs": ["rpress:10,20"]}
         self.assertTrue(h3map.hero_held(held))
         self.assertFalse(h3map.hero_parks({**held, "pointer": "park"}))
         self.assertIsNone(h3map.hero_pointer(held))
         self.assertFalse(h3map.hero_parks({}))
+        # T3b2b2: a right press whose box is a question (modal, the cursor shown) keeps the
+        # pointer's square masked.
+        self.assertEqual(h3map.hero_pointer({**held, "pointer": "keep"}), (74, 27))
 
     def test_the_digests_written_read_back(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):

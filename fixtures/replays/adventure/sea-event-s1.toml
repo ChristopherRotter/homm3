@@ -6,7 +6,7 @@ commands = [
     "0 end-turn",
     "1 end-turn",
 ]
-checkpoints = ["0xfa7dbf74f9699cc4"]
+checkpoints = ["0xf92d4d83d19a7bb4"]
 
 [replay]
 format = 37
@@ -29,7 +29,7 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0x6c66e4e8aa86d276"
-adventure_ruleset_hash = "0xdf35822572317f99"
+adventure_ruleset_hash = "0x820ff3bf96c03749"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -42,11 +42,11 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-sea-36.h3m"
 hash = "0x22096c6bf8ae59ca"
-import_version = 34
+import_version = 35
 
 [result]
 day = 2
-final_hash = "0xcf0a5eb6c1263f7c"
+final_hash = "0x34b80f275992dd97"
 
 [[players]]
 colour = 0

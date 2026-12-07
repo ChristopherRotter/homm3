@@ -37,7 +37,7 @@ adventure).
 | `h3mem.py` | Reads the running game's state from its memory: the battle's clocks, idle steps, active stack and the mouse's highlight, each stack's group, frame, hex, offsets and draw layer, and each side's hero's group and frame and its flag's frame (M3 T3a), the magic animation drawn and the stacks under it (M3 T3b), the battle's outcome (H1); the adventure map's players, heroes (with their experience, level, army and skills: H1), view and path, the difficulty, a tile's monster, the topmost dialog's text (H1; below); since E08 T47a the topmost dialog's kind and its items' boxes, states and texts, a hero's army slot by slot, worn positions, flags and learned spells, the artifact held, the battle's tactics phase; since E08 T57 a map object's word on its entrance tile, the Universities' skills, a hero's spell points, morale and luck bonuses and status flags, a stack's army slot, a message box's pictures and captions, the game's version; since E08 T68a the battle's ship flag and the obstacles' hexes; since E08 T79a the mines' and Lighthouses' records, a tile's own word, each battle side's owner and controllers, auto combat's flag; since E09 T3b the towns' records (owner, faction, entrance, garrison and visiting heroes, army, the buildings standing and every built: `towns`, `town_record`, `town_at`); since E08 T90 the dwellings' records, the players' teams, the map objects' class and subclass, a tile's blocked and visitable bits, a Refugee Camp's words, the hire dialog (`dwellings`, `teams`, `objects`, `access`, `camp`, `recruit_dialog`), the status bar's text, a player's human flag; since E09 T54 the Artifact Merchants' stock and the town screen's town (`stock`, `screen_town`); since E31 T2k the raw records' decoders (`decode_hero`, `decode_player`, `decode_ai_record`: the H3AI log's records without the game) and the computer's fields of a hero (destination, points beyond, must-go, patrol, done mark, threat, experience weight), `Mem.ai_record`; since E09 T64 a hero's marks of the towns and a town's index and Mystic Pond (`visited_towns`, `number`, `pond`), a disc's explored tiles (`explored_disc`, `disc_tiles`) and the movement table MOVEMENT.TXT filled (`movement_table`); since E24 M7 T1b1 the town screen as its manager holds it (`town_screen`: the pieces and their counters, the hovered building, the town list's top and place, the creature panel's cells) and an army by slot (`army_slots`); since T1b2a the setting Town Outlines (`TOWN_OUTLINES`); since E09 T75 the town list of Town Portal and the Castle Gate (`town_gate`: the towns it lists, its scroll and selection), the Obelisks and the puzzle map (`obelisks`: the count, each map Obelisk's index by its entrance and the marks; `puzzle_mask`, `piece_order`, `puzzle_bonus`, `puzzle_dialog`; the decoders `decode_piece_order`, `mark_colours`); since E09 T75 (batch TWN-8c) a tile's draw list and the objects it holds (`tile_draw_list`, `tile_objects`, the decoder `decode_draw_list`; the Hole's class `HOLE_CLASS`). |
 | `h3adv.py` | The adventure map (M2 T6, H1, H2): hot seat at a chosen difficulty, heroes (the list scrolled), tiles of either level clicked twice, questions answered, battles played, level-ups chosen, turns, artifacts put on from the backpack in the hero screen (E08 T37a), the hero screen's, the exchange's, the army, creature and split dialogs' items clicked by their ids and a tactics phase ended (E08 T47a), a choice between two pictures made, steps run over a grid of tiles and a new game started again until its draws hold what the recipe requires (E08 T57), boats boarded and left, a key pressed for a hero, a second click made on a condition (E08 T68a), the sea pickups' words read and visits picked by them, legs sailed over open water, a table's rows filled step by step (E08 T68b), mine records and Shipyards read, the boat dialog and Leave Guards played, auto combat turned on again at each stop (E08 T79a), since E09 T3b the map started anew within a batch (`new_game`), a battle won by a list of targets, the towns' records read and the town screen noted and closed, since E08 T100a Replay Opponent Turn played on the frozen clock and a step played only on a tile, since E10 T16 each colour's starting bonus and handicap pressed, maps selected in the scenario list and shipped maps played, since E09 T75 Town Portal's town list chosen from (a cast's `town`) and the town screen's Castle Gate played (`gate`), the puzzle window read and closed (after a first obelisk visit, or opened by a step's `puzzle = true`) and the dig (`dig = true`: the Adventure Options' Dig; `dig = "key"`: D), a tavern offer clicked by its hero's name, the find's boxes and a building's line of a morale or luck window named by their records; `batch` plays an experiment batch and fills its results template, `compare` sets two filled templates side by side, `learn-button`. |
 | `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's (with `--noise` its noise's draws too) and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md` (per search its draw count; forced, a noise-bound choice in full). Below, "The computer's trace (E31 T2k)". |
-| `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog" and "The hero screen". |
+| `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences, `hall` (T4b1) the hall's and a building's dialog's stills; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The hall's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog" and "The hero screen". |
 | `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `move`, `key`, `wait`, `await`, `shot`, `quit`) in `h3-map-view play --by-hand` under its own Xvfb (since E24 M5's follow-up `--measure`: the frames timed, none read back); `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
 | `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
@@ -2057,6 +2057,33 @@ about 25 seconds in a sandbox, the set of 28 about 13 minutes; the stills' draws
 (the start's bonus, a standard set's level 2 dwelling, a multi-creature dwelling's creature) are
 taken out by their situations (`docs/epics/E24-design-m7.md` §7.12).
 
+**The hall's stills** (E24 M7 T4b1, `map-client-sub2`; `docs/epics/E24-design-m7.md` §7.25,
+§7.26): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py hall [--only <id>] [--out <dir>] [--keep]   # clients/map/town/hall.toml
+```
+
+A still (`map/town/hall.toml`: its id, a situation of `map/town/situations/` and Red's town's
+anchor; `hovers`, `slot`, `right`, `dialog_hovers`, `pointer`; `check_hall_entry` refuses the
+rest) is staged and its town opened as a town still (above), then the hall opened by a click on
+its building at the frozen clock (`h3adv.open_hall`: neither the hall nor the build dialog
+animates, so the frozen clock is the still's). Each point of `hovers` is read: the pointer moved
+there and the hall's status text (item 502) kept as a label (`hall_label`: `h3lod.label` with
+HallInfo's lines and the buildings' names, `h3lod.label`'s `hall`, so that no other kept label
+changes). With `slot` that building's slot opens its dialog (`h3adv.open_slot`, a left click),
+its `dialog_hovers` read the same way (item 7); with `right` a right press held over the slot's
+picture shows the popup, dumped while held and released after. The pointer then at `pointer`,
+else parked off the slots (`HALL_PARK` (790, 300), the hall's background; `BUILD_PARK` (100,
+300) beside a building's dialog), the screen dumped (`hall.xwd`) and checked unchanged, the live
+part written (`hall.toml`, numbers and labels only: the town's standing and every-built sets,
+its day's mark and boat spot, Red's resources, the hall's items and the dialog's in the dialog's
+order `[id, state, frame, label, x, y, width, height]` (a DEF picture's or button's frame, -1
+another's), the hovers `[x, y, label]`, the pointer). The digest (the whole screen's, as a town
+still's) against the entry's: `ok`, `CHANGED`, `new`; as recorded or new the live part is kept
+as `map/town/kept/hall-<id>.toml`. A new still is recorded twice, the second run `ok` (the first
+run's digest written into `hall.toml` by hand). Ours draws none of them yet (M7 T4c).
+
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,
 
@@ -2085,7 +2112,9 @@ step's time after the click), `counters` and `shown` (the pieces', in the drawin
 `list` (the list's top and the shown town's place), `split`; the town dialog's items whole at
 their first millisecond (`items`, `<id>:<state>:<frame>`, then a `label` line per text, a record
 label) and an `item` line per change after it; another dialog's (a held box, the quick view, an OK
-box) `over` (its box) and `over-item` lines (every item, its label) at each change; `screen
+box; since E24 M7 T4b2 the hall and a building's dialog, their DEF pictures' and buttons' frames
+kept and their texts labelled as the hall's stills', an id two items share left out:
+`hall_over_items`) `over` (its box) and `over-item` lines (every item, its label) at each change; `screen
 x0 y0 x1 y1 <digest>` where the screen changed (the box, the whole screen's digest as a still's;
 `-` until the town dialog is first the topmost: the map's screen and its fade out depend on the
 map's palettes' phase, the load's real time). It is compared with `map/town/timelines/<id>.txt`
@@ -2318,6 +2347,11 @@ box it shows is waited for up to 3 s (none: the press shows nothing) and its box
 dialog's) compared beside the screen's, the pixels inside both counted. Ours takes the press
 (`--input click:` or `rpress:`, no park after it: the box takes the move, the status line keeps
 the press's hint) and prints the box's `box` line after the screen's; the digest covers both.
+Since T3b2b2 (design §6.9) the topmost dialog a right press holds may be a dialog (the army's
+creature dialog at (119, 20), a listed hero's quick view at (420, 370)) or a question's modal
+yes/no box (a combination's in SoD), and `pointer = "keep"` masks the cursor's square after a
+right press too: a question's box shows the cursor, as does a press that shows nothing (only a held
+popup hides it).
 
 ## The shell's screens
 

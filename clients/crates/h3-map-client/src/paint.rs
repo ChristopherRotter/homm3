@@ -1032,7 +1032,7 @@ enum Drawing<'r> {
 }
 
 /// Where play's finds read an object's own text from its map body (Pandora's Box's, a guarded
-/// object's message): the wire tells none (E24 M8 T2b3b2, `MCL-STUB-28`: T2b3c's or T3's).
+/// object's message): the wire tells none (E24 M8 T2b3b2, `MCL-STUB-28`: T3's, MCL-Q62 (a)).
 // stub: MCL-STUB-28
 #[derive(Debug, Clone, Copy)]
 pub enum Bodies<'r> {

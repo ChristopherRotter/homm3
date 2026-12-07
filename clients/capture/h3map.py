@@ -107,6 +107,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       1 if any changed, is new or failed. `--full` dumps every millisecond's screen (else every
       one in the opening and later only where the state or an input says it may have changed).
       <dir> defaults to clients/out/town-frames.
+  h3map.py hall [--only <id>] [--out <dir>] [--keep]
+      the town hall and a building's dialog as stills (E24 M7 T4b1; clients/map/town/hall.toml;
+      the runbook's "The hall's stills"): each staged and its town opened as a town still, the
+      hall opened by a click on its building at the frozen clock, the hall's `hovers` read (each
+      point's status text), then with `slot` that building's dialog opened (a left click; with
+      `right` a right press held: the popup) and its `dialog_hovers` read; the pointer at
+      `pointer` (else parked off the slots), the screen dumped and its digest against the
+      entry's (`ok`, `CHANGED`, `new`), the live part (the hall's and the dialog's items, the
+      town's sets and day's mark, the resources, the hovers' texts as labels) kept as
+      map/town/kept/hall-<id>.toml when as recorded or new; exit 1 if any changed, is new or
+      failed. <dir> defaults to clients/out/hall.
   h3map.py creature [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's creature dialog over the original's hero screen (E24 M6 T1b1;
       clients/map/creature/set.toml; the runbook's "The creature dialog"): each recording's
@@ -2955,6 +2966,199 @@ def run_town(rest):
     return 1 if changed else 0
 
 
+# E24 M7 T4b1 (design §7.25, §7.26): the hall and a building's dialog as stills. Their items are
+# DEF pictures (the bars 400 + k, the pictures 700 + k, the marks 800 + k, the build dialog's
+# picture 2 and its resources) and DEF buttons (Exit 0x7800, Build 0x7802, Cancel 0x7801): their
+# frames kept. The status texts: the hall's item 502, the build dialog's 7. The hall's park, off
+# every slot (the background: "Hall Options"), and the dialog's, beside it (its own hover: none).
+HALL_SET = TOWN / "hall.toml"
+OUT_HALL = CLIENTS / "out/hall"
+HALL_DEF_VTABLES = {h3mem.PICTURE_VTABLE, 0x63BB54}
+HALL_STATUS, BUILD_STATUS = 502, 7
+HALL_PARK, BUILD_PARK = (790, 300), (100, 300)
+HALL_HOVER_WAIT = 0.4
+HALL_POINTER_STEP, HALL_POINTER_STEPS = 10, 20
+
+
+HALL_KEYS = {"id", "situation", "town", "digest", "hovers", "slot", "right", "dialog_hovers",
+             "pointer"}
+
+
+def check_hall_entry(entry):
+    """A hall still's mistakes refused (E24 M7 T4b1): an unknown key, `right` or `dialog_hovers`
+    without `slot`, `dialog_hovers` or `pointer` with `right` (the popup holds the pointer over
+    the slot), a point off the screen."""
+    unknown = set(entry) - HALL_KEYS
+    if unknown:
+        raise ValueError(f"{entry.get('id')}: unknown keys {sorted(unknown)}")
+    if ("right" in entry or "dialog_hovers" in entry) and "slot" not in entry:
+        raise ValueError(f"{entry['id']}: `right` and `dialog_hovers` need a `slot`")
+    if entry.get("right") and ("dialog_hovers" in entry or "pointer" in entry):
+        raise ValueError(f"{entry['id']}: the popup holds the pointer over its slot")
+    points = [*entry.get("hovers", []), *entry.get("dialog_hovers", []),
+              *([entry["pointer"]] if "pointer" in entry else [])]
+    if any(not (0 <= x < 800 and 0 <= y < 600) for x, y in points):
+        raise ValueError(f"{entry['id']}: a point off the screen")
+
+
+def hall_items(items, own):
+    """A dialog's items as the hall's stills keep them (numbers and labels only, ADR-0009), in
+    the dialog's order: [id, state, frame, label, x, y, width, height], a DEF item's frame (a
+    picture or a button, HALL_DEF_VTABLES), -1 another's; a text's `hall_label`."""
+    return [[i["id"], i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
+             hall_label(i["text"], own) if i["text"] else "", *i["box"]] for i in items]
+
+
+def hall_label(text, own=()):
+    """A hall's or a build dialog's text as a label (E24 M7 T4b1): `h3lod.label` with HallInfo's
+    lines among the formats and the buildings' names among the pieces (`h3lod.label`'s `hall`)."""
+    return h3lod.label(text, own=own, hall=True)
+
+
+def hall_status(mem, item):
+    """The text of the topmost dialog's status item `item`, "" for none."""
+    found = next((i for i in mem.dialog_items() if i["id"] == item), None)
+    return (found and found["text"]) or ""
+
+
+def hall_hovers(game, mem, points, item, own):
+    """Each point's status text (E24 M7 T4b1): the pointer moved there, the text read after
+    HALL_HOVER_WAIT; [x, y, label] each."""
+    out = []
+    for point in points:
+        game.move(*point)
+        time.sleep(HALL_HOVER_WAIT)
+        out.append([*point, hall_label(hall_status(mem, item), own)])
+    return out
+
+
+def hall_pointer(game, mem, point):
+    """The pointer at `point` and drawn there (E24 M7 T4b1): the hover answers the move at once,
+    but the cursor is drawn at the mouse poll's (a 33 ms grid of the clock, its x even), so the
+    frozen clock is stepped HALL_POINTER_STEP at a time until the cursor stands there (nothing in
+    the hall or a building's dialog runs on the clock)."""
+    game.move(*point)
+    want = [point[0] & ~1, point[1]]
+    for _ in range(HALL_POINTER_STEPS):
+        if mem.cursor()[2:] == want:
+            break
+        game.clock(f"step {HALL_POINTER_STEP}")
+        time.sleep(0.05)
+    else:
+        raise RuntimeError(f"the cursor not drawn at {point} ({mem.cursor()[2:]})")
+    time.sleep(HALL_HOVER_WAIT)
+
+
+def hall_capture(entry, out, keep=False):
+    """One hall still (E24 M7 T4b1): the situation staged and its town opened as a town still
+    (`town_open`), the hall opened at the frozen clock (h3adv.open_hall), its `hovers` read; with
+    `slot` the building's dialog opened (h3adv.open_slot; with `right` a right press held over
+    the slot's picture: the popup) and its `dialog_hovers` read; the pointer moved to `pointer`
+    (else the park), the screen dumped (`hall.xwd`) and checked unchanged, the live part written
+    (`hall.toml`); a held press released. Returns the screen and the live part's text."""
+    check_hall_entry(entry)
+    path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
+    game, mem, sit, _ = stage(path, out)
+    held = False
+    try:
+        x, y = entry["town"]
+        town = mem.town_at(x - 2, y, 0)
+        if town is None or town["owner"] != mem.current_player():
+            raise ValueError(f"{entry['id']}: no town of Red's anchored at {entry['town']}")
+        own = [t["name"] for t in sit.get("towns", []) if "name" in t]
+        h3adv.select_town(game, mem, town["index"])
+        game.clock("step 100")
+        t0, _ = town_open(game, mem, town["index"])
+        h3adv.open_hall(game, mem)
+        hall_dialog = mem.dialog()
+        hovers = hall_hovers(game, mem, entry.get("hovers", []), HALL_STATUS, own)
+        dialog_hovers = []
+        park = HALL_PARK
+        if "slot" in entry:
+            if entry.get("right"):
+                slot = h3adv.hall_slot(mem, entry["slot"])
+                if slot is None:
+                    raise RuntimeError(f"{entry['id']}: no slot shows {entry['slot']}")
+                point = h3adv.item_centre(mem, h3adv.HALL_SLOT + slot)
+                give_town_input(game, "rpress", point)
+                held = True
+                h3adv.wait_for(lambda: h3adv.screen_kind(mem) == "build",
+                               lambda: f"{entry['id']}: the popup of {entry['slot']} "
+                                       f"({h3adv.screen_kind(mem)})", 5.0)
+                hall_pointer(game, mem, point)
+            else:
+                h3adv.open_slot(game, mem, entry["slot"])
+                dialog_hovers = hall_hovers(game, mem, entry.get("dialog_hovers", []),
+                                            BUILD_STATUS, own)
+                park = BUILD_PARK
+        if not held:
+            hall_pointer(game, mem, entry.get("pointer", park))
+        cap = game.settled()
+        game.dump(out / "hall.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "hall.xwd").read_bytes()), cap):
+            raise RuntimeError("the hall's screen changed at the frozen clock")
+        record = mem.town_record(town["index"])
+        player = mem.player(mem.current_player())
+        build = ([] if "slot" not in entry
+                 else hall_items(mem.dialog_items(), own))
+        hall = hall_items(mem.dialog_items(hall_dialog) if build else mem.dialog_items(), own)
+        live = {"digest": json.dumps(town_digest(cap)), "town": town["index"],
+                "owner": record["owner"], "faction": record["faction"],
+                "standing": record["built"], "every_built": record["every_built"],
+                "mark": record["mark"], "spot": record["spot"],
+                "resources": list(player["resources"].values()), "hall": json.dumps(hall),
+                "build": json.dumps(build), "hovers": json.dumps(hovers),
+                "dialog_hovers": json.dumps(dialog_hovers), "pointer": mem.cursor()[2:]}
+        text = ("# The original's hall at the still (h3map.py hall).\n"
+                + "".join(f"{key} = {value}\n" for key, value in live.items()))
+        (out / "hall.toml").write_text(text)
+    finally:
+        if held:
+            h3drive.run("xdotool", "mouseup", "3")
+        if not keep:
+            game.stop()
+    return cap, text
+
+
+def run_hall(rest):
+    """`hall` (E24 M7 T4b1): every still of clients/map/town/hall.toml (or one), as `town` runs
+    the town screen's: a failure shown once more, each digest against the one recorded, the live
+    part kept as kept/hall-<id>.toml when as recorded or new."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_HALL
+    entries = tomllib.loads(HALL_SET.read_text())["still"]
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no hall still `{only}` in clients/map/town/hall.toml")
+    changed = 0
+    for e in entries:
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            for attempt in (1, 2):
+                try:
+                    cap, _ = hall_capture(e, out, "--keep" in rest)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+        except Exception as err:  # noqa: BLE001 (any failure fails this still alone)
+            changed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        digest, recorded = town_digest(cap), e.get("digest")
+        verdict = "new" if recorded is None else ("ok" if digest == recorded else "CHANGED")
+        changed += verdict != "ok"
+        print(f"{e['id']}: {digest} (recorded {recorded}) {verdict}", flush=True)
+        if verdict == "CHANGED":
+            print(f"{e['id']}: not as recorded, `kept/` left as it was", flush=True)
+            continue
+        shutil.copy(out / "hall.toml", TOWN / "kept" / f"hall-{e['id']}.toml")
+    return 1 if changed else 0
+
 def town_drawn_digests():
     """Ours' digests of the town stills as last recorded (`town/kept/drawn.txt`): {id: digest}."""
     path = TOWN / "kept" / "drawn.txt"
@@ -3253,6 +3457,18 @@ def give_town_input(game, kind, value):
         give_input(game, kind, value)
 
 
+def hall_over_items(items, own):
+    """The hall's or a building's dialog's items as a town sequence keeps them over the town
+    screen (E24 M7 T4b2): {id: [state, frame, label]} as `town_items`, a DEF picture's or button's
+    frame (HALL_DEF_VTABLES), a text's `hall_label`; an id two items share (the build dialog's
+    cost, 65535) left out (the hall's stills keep them, in order); a label's newlines written as
+    spaces (a timeline is a line per change: the requirements' wrap is the stills')."""
+    ids = [i["id"] for i in items]
+    return {i["id"]: [i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
+                      hall_label(i["text"], own).replace("\n", " ") if i["text"] else ""]
+            for i in items if ids.count(i["id"]) == 1}
+
+
 def town_items(items, own):
     """A dialog's items as a town sequence keeps them (numbers and labels only, ADR-0009):
     {id: [state, frame, label]}, a DEF item's frame (TOWN_DEF_ITEMS), -1 another's; a text's
@@ -3285,7 +3501,11 @@ def town_state(mem, t0, own):
     if kind == "town":
         s["items"] = town_items([i for i in mem.dialog_items() if i["id"] in TOWN_ITEMS], own)
     elif shown and kind != "map":
-        s["over"] = {"box": shown["box"], "items": town_items(mem.dialog_items(), own),
+        # E24 M7 T4b2: the hall and a building's dialog keep their DEF items' frames and the
+        # hall's labels (`hall_over_items`).
+        over = (hall_over_items(mem.dialog_items(), own) if kind in ("hall", "build")
+                else town_items(mem.dialog_items(), own))
+        s["over"] = {"box": shown["box"], "items": over,
                      "pictures": [[p["def"], p["frame"],
                                    h3lod.label(p["text"], own=own) if p["text"] else ""]
                                   for p in mem.dialog_pictures()]}
@@ -4953,9 +5173,10 @@ def hero_point(step):
 def hero_pointer(entry):
     """The pointer kept over the screen after `entry`'s inputs (`pointer = "keep"`: the last
     input's point, the cursor's square masked), else None (parked off the screen, or held by a
-    right press: a held box hides the mouse)."""
+    right press: a held box hides the mouse). Since T3b2b2 a right press keeps it too: a
+    question's modal box (style 2) shows the cursor where a held popup hides it."""
     inputs = entry.get("inputs", [])
-    if entry.get("pointer", "park") == "keep" and inputs and not hero_held(entry):
+    if entry.get("pointer", "park") == "keep" and inputs:
         return hero_point(inputs[-1])
     return None
 
@@ -5224,6 +5445,8 @@ def main(args):
         return run_town(args[1:])
     if args[:1] == ["town-frames"]:
         return run_town_frames(args[1:])
+    if args[:1] == ["hall"]:
+        return run_hall(args[1:])
     if args[:1] == ["creature"]:
         return run_creature(args[1:])
     if args[:1] == ["split"]:

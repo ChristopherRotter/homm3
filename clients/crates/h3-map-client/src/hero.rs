@@ -13,7 +13,12 @@
 //! left (`click:<x>,<y>`: its OK box) or the right held (`rpress:<x>,<y>`: the same box without
 //! buttons), the box a press shows (`h3_map_view::hero::Open::press`) laid out over the screen
 //! (`h3_ui::message::told`, its picture `h3_map_view::finds::picture`, placed as
-//! `message_box_layout` places it) and its box printed after the screen's.
+//! `message_box_layout` places it) and its box printed after the screen's. Since T3b2b2 (§6.9) the
+//! right button's too: an artifact's description or a combination's question (a yes/no box), a
+//! button's text, the army's creature dialog held at the hero screen's place
+//! (`h3_map_view::creature::open`) and a listed hero's quick view held at its place
+//! (`h3_map_view::hero::quick_view` on the layout's `hero_quick_view`), each with its box printed;
+//! the left button's Catapult box.
 //! *Provisional* (the agent's): the hero is on the map, not a town's visitor (the situations put
 //! none in a town).
 
@@ -23,12 +28,13 @@ use std::process::ExitCode;
 
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
-use h3_map_view::creature::Sources;
+use h3_map_view::creature::{self, HERO_SCREEN, Sources};
 use h3_map_view::finds;
-use h3_map_view::hero::{self, Portraits};
+use h3_map_view::hero::{self, Portraits, Pressed};
 use h3_map_view::scene::{Draw, Scene};
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, Picture, Style};
+use h3_ui::stats::Memory;
 
 use crate::creature::begin;
 use crate::files;
@@ -207,20 +213,20 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let mut open = hero::Open::new(window, screen);
     let mut pressed = None;
     for (k, &input) in options.inputs.iter().enumerate() {
-        let (at, style) = match input {
+        let (at, right) = match input {
             Input::Hover(at) => {
                 open.moved(at, &catalogue);
                 continue;
             }
-            Input::Click(at) => (at, Style::Ok),
-            Input::RightPress(at) => (at, Style::Popup),
+            Input::Click(at) => (at, false),
+            Input::RightPress(at) => (at, true),
         };
         if k + 1 != options.inputs.len() {
             return Err(format!("an input after the press at {at:?}"));
         }
         // The mouse comes over the item first: its hint in the status line.
         open.moved(at, &catalogue);
-        pressed = open.press(at, &catalogue).map(|told| (told, style));
+        pressed = open.press(at, right, &catalogue).map(|p| (p, right));
     }
     lines.push(format!("status {}", open.status()));
     let bugs = Bugs::Original;
@@ -233,8 +239,77 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
         batch.add(&name, &data).map_err(|e| e.to_string())
     };
+    let screen = open.screen.clone();
     let mut boxes = vec![open.window];
-    if let Some((told, style)) = pressed {
+    let told = match pressed {
+        Some((Pressed::Told(told), right)) => {
+            let style = if told.asks {
+                Style::OkCancel
+            } else if right {
+                Style::Popup
+            } else {
+                Style::Ok
+            };
+            Some((told, style))
+        }
+        Some((Pressed::Creature(slot), _)) => {
+            // Held: neither button nor the Dismiss (0x4DDA3F with the right button's flag).
+            let described = [
+                layout.stats.morale_described.clone(),
+                layout.stats.luck_described.clone(),
+            ];
+            for name in [
+                &layout.message.font,
+                &layout.message.caption_font,
+                &described[0],
+                &described[1],
+            ] {
+                load(&mut batch, name)?;
+            }
+            let sizes = described.map(|d| {
+                batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
+                    [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+                })
+            });
+            let font = |n: &str| {
+                batch
+                    .font(&n.to_ascii_uppercase())
+                    .ok_or_else(|| format!("{n}: not decoded"))
+            };
+            let fonts = (
+                font(&layout.message.font)?,
+                font(&layout.message.caption_font)?,
+            );
+            let question = creature::question(&layout.message, fonts, &catalogue, (0, bugs));
+            let mut memory = Memory::new(bugs);
+            let held = creature::open(
+                &sources,
+                &begun.view,
+                ((begun.hero, slot).into(), false, (false, None)),
+                (&layout.stats, HERO_SCREEN, 0, sizes),
+                question,
+                &mut memory,
+            )
+            .ok_or_else(|| format!("no stack in slot {slot}"))?;
+            boxes.push(held.modal.open.message.clone());
+            None
+        }
+        Some((Pressed::Quick(k), _)) => {
+            let quick = screen.quick.get(k).ok_or("no quick view there")?;
+            boxes.push(MessageBox {
+                dialog: layout.hero_quick_view.clone(),
+                shown: hero::quick_view(&map_tables.map.status, quick, &catalogue),
+            });
+            None
+        }
+        None => None,
+    };
+    if let Some(held) = boxes.get(1) {
+        let [x, y] = held.dialog.place;
+        let [w, h] = held.dialog.shadow.unwrap_or_default();
+        lines.push(format!("box {x} {y} {w} {h}"));
+    }
+    if let Some((told, style)) = told {
         let shown = told
             .picture
             .map(|(kind, subtype)| {

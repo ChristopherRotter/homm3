@@ -1,0 +1,15 @@
+# The map's hero screen with a combination's parts worn (E24 M6 T3b2b2; design §6.9): Red's Knight
+# wearing the Sea Captain's Hat (123) and the Necklace of Ocean Guidance (71), every part of the
+# Admiral's Hat (136), so a right press on either asks its assembly in SoD; Red's Cleric wearing
+# the hat alone, so its right press shows its description.
+# The Catapult given by the map at its position (16), as the original gives every hero one and the
+# engine's heroes lack it (MCL-Q204).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[16, 3], [0, 123], [2, 71]] },
+    { at = [12, 10], class = 1, experience = 300, map_army = [[0, 4]], worn = [[16, 3], [0, 123]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]
