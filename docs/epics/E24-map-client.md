@@ -357,7 +357,8 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   session's seam, no behaviour changed (a host's duties apart from a seat's reads; every
   in-process read of the engine's state listed); T2 the map from the host and its pictures from
   the server (the ADR draft for the user's acceptance, then the `cross-lane` builds: the import,
-  the wire, the server's upload, the view); T3 the wire's gaps (`cross-lane`); T4 a headless
+  the wire, the server's upload, the view); T3 the wire's gaps (`cross-lane`; the objects' own
+  texts and guards among them since T2b3c, MCL-Q62 (a), Q84 (a)); T4 a headless
   client of a whole game (dial, create with the host's map or join, the content check, play by
   script, re-join, the seat's record); T5 the window's live play (the view fed from the
   connection, the others' moves live, the server's clock); T6 battles over the wire (a seat's,
@@ -379,8 +380,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) cut by the
   user (2026-12-06): **T2b3b1 done** 2026-12-06 (the wire's map order, protocol v115,
   `cross-lane`; the log's "M8 T2b3b1"), **T2b3b2 done** 2026-12-07 (kept whole by the user: play's
-view on its told objects, no map file in the live calls, design §8.4; the log's "M8 T2b3b2"),
-T2b3c next.
+  view on its told objects, no map file in the live calls, design §8.4; the log's "M8 T2b3b2"),
+  **T2b3c done** 2026-12-07 (the user's cut: the names now, `MCL-STUB-27` lifted, the hero looks
+  holding them; the objects' texts to T3, MCL-Q62 (a) and Q84 (a), `MCL-STUB-28`; design §8.5;
+  the log's "M8 T2b3c"): **T2b done**. T2c next.
 
 ### The parallel plan (the user, 2026-12-04)
 

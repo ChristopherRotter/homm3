@@ -18,13 +18,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   before another kit. **M8** (live play against the server) refined with the user at T0
   (2026-12-05; the epic's M8 section, design `E24-design-m8.md`, log `E24-log-m8.md`): the
   entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
-  point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1a**, **T2a**, **T1b**, **T2b1**, **T2b2** done (the log); **T2b3** cut by the user
-  2026-12-06 (design §8.3): **T2b3a** done (the hot seat pictured, `h3_map_view::art::told::
-  ToldArt`; `cross-lane`); **T2b3b** cut by the user 2026-12-06: **T2b3b1** done (the wire's
-  objects in the map's order, protocol v115, `Pictures::places`; `cross-lane`), **T2b3b2** done
-  2026-12-07 (kept whole by the user: play's view on its told objects, no map file in the live
-  calls; design-m8 §8.4; `MCL-STUB-28`, the finds' texts from the host's file). **Next:** T2b3c
-  (cut with the user at its start), then **T2c** (the queue).
+  point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** and **T2b** done
+  (2026-12-05 to -07, each cut with the user: the epic's M8 section, the log; play's view drawn
+  from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **Next: T2c** (the host's map on
+  the server; cut with the user at its start; the queue); then T3 (the wire's gaps, the objects'
+  texts among them: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`).
   **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
   copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
   in one place; for `BACKLOG.md` at the next `shared/` PR.
@@ -35,14 +33,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q62 to Q64, Q67 to Q74, Q76 to Q88,
-  Q92, Q93, Q95, Q96, Q98 (none blocks but Q98, Auto Combat over the wire: T6); MCL-Q87 and Q88
-  asked of the engine lanes. Answered lately: Q61, Q65, Q66 (M6 T0, sub1's), Q94 (T12), Q97 (b)
-  (M8 T0), Q99 (a) (T2b3's cut).
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q98 (none blocks but Q98, Auto Combat over the wire: T6);
+  MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q97 (b) (M8 T0), Q99 (a) (T2b3's
+  cut), Q62 (a) and Q84 (a) (T2b3c's cut: T3 builds them).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-28`. Next ids **MCL-Q100**, **MCL-STUB-29**.
-- **Open pull requests** (2026-12-07): T2b3b2's #1508 (`map-client/e24-m8-t2b3b2`): watch it
-  until it merges.
+  `-26`, `-28`. Next ids **MCL-Q100**, **MCL-STUB-29**.
+- **Open pull requests** (2026-12-07): T2b3c's (`map-client/e24-m8-t2b3c`, `cross-lane`): watch
+  it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -68,6 +66,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-07, E24 M8 T2b3c** (the user's cut: names now, texts to T3; the session stops after
+  it, T2c cut at its own start; the original data staged before the user's PC left).
+  `h3_map::Pictures::hero_names` dropped (the hero looks hold every map name since v114;
+  `MCL-STUB-27` lifted, `cross-lane`); MCL-Q62 (a) and Q84 (a) answered, built by T3
+  (`MCL-STUB-28` kept). Inboxes: adventure, server.
+
 - **2026-12-07, E24 M8 T2b3b2** (kept whole by the user; the original data staged before the
   user's PC left, `shell-videos.vid` not: its staging timed out). Play's art the told objects in
   the order told (indexes for good, `MapArt::order` the map's), paired by the wire's type and
@@ -79,9 +83,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   original data staged before the user's PC left). Protocol v115: the told objects' pictures in
   the map's order, a reveal's `places` (relative only), the fold inserting there; checked over
   six golden replays (154 insertions) and in the hot seat's `told_as_the_file`. Inbox: server.
-
-- **2026-12-06, E24 M8 T2b3a** (the user's cut of T2b3: a, b, c; MCL-Q99 (a); the conversion
-  copied, not moved: the protocol is pure). The hot seat's session pictured as a server's; the
-  session's pictures shared (`Arc`); `Adventure::tile_pictures`; `ToldArt` from a view's pictures,
-  checked against the map file in five hot seat tests and Judgement Day's; a battle's end keeps
-  the told pictures. Inbox: server.

@@ -292,17 +292,11 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
-[[stub]]
-id     = "MCL-STUB-27"
-where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter"
-reason = "The names the map gives hero types (`h3_map::pictures::Pictures::hero_names`: a placed hero's, a prisoner's, a disposed hero's) are not told over the wire (E24 M8 T2b2): the pictures are, the names not (ADR-0018 point 8 says which a viewer may learn when; a name with the first hero of its type the viewer sees, its own at once). The map client reads them from the map's file meanwhile (`h3_map_view::art::MapArt::hero_names`). Lifted with T3's wire gaps or T2b3's view, whichever needs them first"
-epic   = "E24"
-
 # MCL-STUB-28, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-28` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-28"
 # where  = "clients/crates/h3-map-client/src/paint.rs::Bodies"
-# reason = "Play's view is drawn from its frames alone since E24 M8 T2b3b2, but the texts of the map's objects its finds show (Pandora's Box's own text, a guarded object's message, `paint::pandora_text`, `guards_ask`) are not told over the wire: the hot seat's views read them from the host's map file (`Bodies::Placed`, by a told object's anchor and template), a server's client would show the defaults. Lifted by T2b3c (the wire's, or T3's list)"
+# reason = "Play's view is drawn from its frames alone since E24 M8 T2b3b2, but the texts of the map's objects its finds show (Pandora's Box's own text, a guarded object's message, `paint::pandora_text`, `guards_ask`) are not told over the wire: the hot seat's views read them from the host's map file (`Bodies::Placed`, by a told object's anchor and template), a server's client would show the defaults; the first stack of a guarded artifact's guards too (MCL-Q84). Lifted by T3 (the user at T2b3c's cut, 2026-12-07: MCL-Q62 (a) and MCL-Q84 (a), the offers carry an object's own text and its guards' first stack, projected for the visitor)"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---

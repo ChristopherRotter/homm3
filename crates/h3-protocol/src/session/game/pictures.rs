@@ -87,7 +87,6 @@ impl fmt::Display for PicturesError {
 }
 
 /// The session's reading of its game's pictures: the static objects by what finds them.
-// stub: MCL-STUB-27
 #[derive(Debug)]
 pub(super) struct Painter {
     pictures: Arc<MapPictures>,

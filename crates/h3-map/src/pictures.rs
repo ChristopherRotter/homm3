@@ -1,7 +1,10 @@
 //! The picture layer of a map (E24 M8 T2b1; ADR-0020 point 8 and ADR-0018 point 8 as amended on
 //! 2026-12-05, *provisional*): what a map file fixes that a client draws or names and the import
-//! keeps none of. Each tile's terrain, river and road pictures with their flags, the templates,
-//! each object of the static layer with its template, and the names the map gives hero types.
+//! keeps none of. Each tile's terrain, river and road pictures with their flags, the templates and
+//! each object of the static layer with its template. No names: a hero's own name and portrait are
+//! the engine's (`h3_game::HeroLooks`, GAM-HER-006, public map text in every observation since
+//! E24 M6 T3a), so the layer no longer holds the hero types' names (E24 M8 T2b3c, `MCL-STUB-27`
+//! lifted).
 //!
 //! The engine's state never holds it (logic crates have no graphics concerns): a server keeps it
 //! beside a whole game and reveals it to each viewer as the viewer discovers the map, and an
@@ -14,11 +17,10 @@
 //! A hero is drawn by its class, a boat by its kind and the objects added in play by their types
 //! (the clients' tables), so none of them needs a template here.
 
-use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::import::in_static_layer;
-use crate::model::{Body, Pos, RawMap, Text, Tile};
+use crate::model::{Pos, RawMap, Tile};
 
 /// The picture layer of one map.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,11 +38,6 @@ pub struct Pictures {
     /// The static layer's objects in the import's order (the file's objects but the heroes, the
     /// hero placeholders and the boats): each one's anchor and template.
     pub objects: Vec<ObjectPicture>,
-    /// The names the map gives hero types of its own, by hero type: a hero object's (a placed
-    /// hero's, a random hero's or a prisoner's; the first named of the type in the file's order),
-    /// else a disposed hero's (SoD's hero settings). The import keeps none: a hero's name is the
-    /// clients' (`import`'s prisoners).
-    pub hero_names: BTreeMap<u8, Text>,
 }
 
 /// A template as a client draws it (`docs/formats/h3m.md`, "Templates").
@@ -165,26 +162,11 @@ pub fn pictures(map: &RawMap) -> Result<Pictures, PicturesError> {
             });
         }
     }
-    let mut hero_names = BTreeMap::new();
-    let named = map
-        .objects
-        .iter()
-        .filter_map(|o| match &o.body {
-            Body::Hero(h) => h.name.as_ref().map(|n| (h.hero_type, n)),
-            _ => None,
-        })
-        .chain(map.disposed_heroes.iter().map(|d| (d.hero_type, &d.name)));
-    for (hero, name) in named {
-        if !name.as_bytes().is_empty() {
-            hero_names.entry(hero).or_insert_with(|| name.clone());
-        }
-    }
     Ok(Pictures {
         size: terrain.size,
         levels: terrain.levels,
         tiles: terrain.tiles.clone(),
         templates,
         objects,
-        hero_names,
     })
 }

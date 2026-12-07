@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
+  the user's consent; **changed in your crate, nothing to build**): the painter's
+  `// stub: MCL-STUB-27` marker removed from `session::game::pictures` (lifted: the hero names
+  ride in `hero_looks` since v114; no wire change). The user answered **MCL-Q62 (a)** (a map text
+  told to its viewer with its event or offer, never before it fires) and **MCL-Q84 (a)** (a
+  guards' question names its first stack): this lane adds both to the wire at E24 M8 T3
+  (`cross-lane`, a protocol bump then).
 - 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
   (E09 decision 300); **changed in your crate, nothing to build**; the pull request opens with
   T78b): protocol **v116** (after the map-client lane's v115): `SpellReject::NoTown`, `Occupied`, `NotDestination` (Town Portal's

@@ -506,19 +506,6 @@ need the frames to carry it. Options: (a) keep `observe` in the hot seat until `
 then read the folded view; (b) a snapshot asked after each command that opens a decision.
 **Recommended (a)**; the server lane's inbox told. Blocks nothing.
 
-#### MCL-Q62 — The record carries no map text (E24 M5 T4c, the facts audit)
-
-Pandora's Box's own message, signs and bottles (`MessageRead`), map events (`EventFired`), timed
-events (`TimedEventFired`, `events_today`), town events (`TownEventFired`), a guarded pile's or
-artifact's message and a Seer's texts: each event or offer names an index or a place, not its
-text (`OfferKind::OpenBox {}` carries none). Play shows none of them but Pandora's, read from the
-map file (`paint::pandora_text`, *provisional*). Options: (a) the event or the offer carries its
-text, projected for its viewer (an unfired text stays hidden); (b) a table of the map's texts
-sent once at the start; (c) the client reads the map file. **Recommended (a)**; the adventure and
-server lanes' inboxes told. Blocks nothing. Since E24 M5 T6e1 a guarded pile's, scroll's and
-artifact's question in play is the map's text read from the file too (`paint::guards_ask`,
-*provisional*, as Pandora's).
-
 #### MCL-Q63 — A monster's offer names no count (E24 M5 T4c, the facts audit)
 
 `OfferKind::Join {}` and `JoinForGold { price }` name neither the creature nor the count the
@@ -744,18 +731,6 @@ adventure CLI's) record that keeps a scripted player a computer, asked of that l
 sequences' frames again; (b) keep it a listed difference until E31's computers take their turns
 (MCL-STUB-5) and play's defended battle is recorded from a real computer. **Recommended (a)** (small,
 additive, and the comparison is then exact). Blocks nothing.
-
-#### MCL-Q84 — A guarded artifact's question names no guards (E24 M5 T6e1, play)
-
-A guarded artifact without a text of its own asks GENRLTXT 421 ("… guarded by %s %s …"), the size
-word and the name of its guards' first stack (`visit_guarded_artifact` 0x49F070; the engine asks it
-always, ADV-PIK-007), but its offer (`OfferKind::Fight {}`) names neither, where a dwelling's guards'
-offer (`Guarded { creature, count_word }`) does. Play's question takes the map file's first stack
-meanwhile (`paint::guards_ask`, *provisional*), which is wrong after a battle the guards survived
-(their survivors stay, ADV-PIK-007). Options: (a) the offer's view carries the guards' first stack
-as `Guarded` does (creature and count word; for a pile and a mine too, one shape for every guards'
-question); (b) the map file's stack (built). **Recommended (a)**; the adventure lane's inbox told.
-Blocks nothing.
 
 #### MCL-Q85 — A bank's win names its strongest guard (E24 M5 T6e2, play)
 

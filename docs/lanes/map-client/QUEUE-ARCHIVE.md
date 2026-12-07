@@ -4,6 +4,42 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-07 (the map-client lane, **E24 M8 T2b done** with T2b3c: the log's "M8 T2b3c"; its
+  entry as it stood in `QUEUE.md`, verbatim).
+
+  ### E24 M8 T2b — the pictures over the wire (the accepted draft's points 4 and 5)
+
+  - **Scope:** the draft `adr-drafts/0020-amendment-map-from-host.md` (accepted by the user at T2a,
+    2026-12-05) built for the pictures: `h3_map` gives the picture layer beside the import's map
+    (the adventure lane's paths: each tile's terrain, river and road pictures and flags, each
+    object's template; never in the engine's state); the protocol's session keeps it and the wire
+    carries it with a viewer's snapshot and reveals, each template once with the first object that
+    uses it (the server lane's paths, a protocol bump; the snapshot's and reveal's sizes measured on
+    an XL map as E16 M5 T7a1 did); `h3_map_view` takes a view's art from its frames, the hot seat's
+    too (this lane's; the captures keep their files, `drawn` as before). `cross-lane` pull requests
+    by this lane with the user's consent per pull request, the adventure and server lanes told;
+    the ADR's `shared/` pull request (ADR-0020 point 8, ADR-0018 points 8, 11, 12) merged before
+    the first build.
+  - **Acceptance:** play's views (the hot seat's, the scripted games') drawn from the wire alone,
+    no map file read in play, as today's (`drawn` the same); the protocol's wire form test; the
+    log's "M8 T2b".
+  - **Cut by the user** (2026-12-06): the ADR's `shared/` pull request (#1474, merges first);
+    **T2b1** the layer (`h3_map::pictures`, done 2026-12-06, the log's "M8 T2b1"); **T2b2** the
+    wire (protocol v113, done 2026-12-06, the log's "M8 T2b2"); **T2b3** the view from the frames,
+    cut by the user at its start (2026-12-06; design §8.3): **T2b3a** done 2026-12-06 (the hot
+    seat's session pictured, `h3_map_view::art::told::ToldArt` from a view's pictures, drawing
+    unchanged; the log's "M8 T2b3a"); **T2b3b** cut by the user at its start (2026-12-06):
+    **T2b3b1** done 2026-12-06 (the wire's objects in the map's order among those told, MCL-Q99
+    (a): protocol v115, `Pictures::places`, `cross-lane`; the log's "M8 T2b3b1"); **T2b3b2** done
+    2026-12-07 (kept whole by the user at its start: play's view on its told objects, no map file
+    in the live calls; the log's "M8 T2b3b2"; `MCL-STUB-28`); **T2b3c** below.
+  - **T2b3c** (next; its cut with the user at its start): what play still reads from the file that
+    is no picture: Pandora's text and a guarded object's message (`paint::Bodies`, `MCL-STUB-28`:
+    the hot seat's host's file since T2b3b2), the hero types' names (`MCL-STUB-27`): over the wire
+    (T3's list, `cross-lane`) or the file's until T3, each a stub. (A hero's portrait and name are
+    the view's looks' since M6 T3a, the towns' names the wire's `Town::name`, the teams the view's
+    since T2b3b2.)
+
 - 2026-12-07 (`map-client-sub2`, **E24 M7 T3 done** with T3b2b: the log's "M7 T3b2b"; its
   entry as it stood in `sub2/QUEUE.md`, verbatim; and the inbox note it acted on, verbatim).
 

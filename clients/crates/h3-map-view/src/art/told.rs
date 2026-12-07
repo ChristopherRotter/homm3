@@ -13,8 +13,9 @@
 //!   lists keep it at equal layers), each with its type ([`ToldArt::types`], none for scenery). No hero, boat, object added in play or random object's drawn picture:
 //!   those are the clients' tables', as from the file.
 //! - **No names** ([`MapArt::hero_names`] and [`MapArt::town_names`] empty): play's hero names
-//!   are the view's looks' (E24 M6 T3a, MCL-Q61), its towns' the wire's `Town::name`; the hero
-//!   types' names the map gives come with T2b3c (`MCL-STUB-27`).
+//!   are the view's looks' (E24 M6 T3a, MCL-Q61: every name the map gives a hero or a hero type,
+//!   so the pictures hold none since E24 M8 T2b3c, `MCL-STUB-27` lifted), its towns' the wire's
+//!   `Town::name`.
 //!
 //! Since E24 M8 T2b3b2 (*provisional*) the art grows as the view is told more: a reveal's objects
 //! ([`ToldArt::reveal`]) and a later snapshot's ([`ToldArt::view`]) go after those told before,
