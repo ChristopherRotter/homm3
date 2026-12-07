@@ -1,5 +1,5 @@
 //! Tests of the picture layer (E24 M8 T2b1, [`crate::pictures`]): what it holds of a map, the
-//! objects it leaves out, the hero types' names, each refusal, and its objects paired with the
+//! objects it leaves out, each refusal, and its objects paired with the
 //! import's static layer on every committed fixture map and on the play tests' laid-out maps.
 
 use std::path::PathBuf;
@@ -10,9 +10,7 @@ use super::import::SOD;
 use super::play::{lay_out, plan};
 use super::sample;
 use super::strategy::raw_map;
-use crate::model::{
-    Body, DisposedHero, HeroBody, Object, Pos, RawMap, Template, Text, Tile, Version,
-};
+use crate::model::{Body, HeroBody, Object, Pos, RawMap, Template, Text, Tile, Version};
 use crate::pictures::{ObjectPicture, PicturesError, TemplatePicture};
 use crate::{Limits, Pictures, import_map, pictures, read};
 
@@ -32,19 +30,11 @@ fn object(x: u8, template: u32, body: Body) -> Object {
     }
 }
 
-fn hero(hero_type: u8, name: Option<&[u8]>) -> Body {
+fn hero(hero_type: u8) -> Body {
     Body::Hero(Box::new(HeroBody {
         hero_type,
-        name: name.map(|n| Text(n.to_vec())),
         ..HeroBody::default()
     }))
-}
-
-fn names(p: &Pictures) -> Vec<(u8, &[u8])> {
-    p.hero_names
-        .iter()
-        .map(|(&t, n)| (t, n.as_bytes()))
-        .collect()
 }
 
 #[test]
@@ -77,11 +67,11 @@ fn the_layer_holds_the_tiles_the_templates_and_the_static_objects() {
     ];
     m.objects = vec![
         object(0, 0, Body::None),
-        object(1, 1, hero(1, None)),
+        object(1, 1, hero(1)),
         object(2, 2, Body::None),
-        object(3, 3, hero(2, None)),
+        object(3, 3, hero(2)),
         object(4, 4, Body::None),
-        object(5, 5, hero(3, None)),
+        object(5, 5, hero(3)),
         object(6, 0, Body::None),
     ];
     let p = pictures(&m).unwrap();
@@ -117,7 +107,6 @@ fn the_layer_holds_the_tiles_the_templates_and_the_static_objects() {
         template,
     };
     assert_eq!(p.objects, [at(0, 0), at(3, 3), at(6, 0)]);
-    assert!(p.hero_names.is_empty());
     assert!(p.templates.iter().all(TemplatePicture::shown));
     for (class, shown) in [(26, false), (36, false), (25, true), (155, true)] {
         let t = TemplatePicture {
@@ -126,42 +115,6 @@ fn the_layer_holds_the_tiles_the_templates_and_the_static_objects() {
         };
         assert_eq!(t.shown(), shown, "class {class}");
     }
-}
-
-#[test]
-fn a_hero_type_takes_the_first_object_s_name_else_a_disposed_hero_s() {
-    let mut m = sample(Version::Sod);
-    m.templates = vec![template(b"AH00_.def", 34), template(b"AVXprsn0.def", 62)];
-    m.objects = vec![
-        object(0, 1, hero(5, Some(b"Ana"))),
-        object(1, 0, hero(5, Some(b"Bob"))),
-        object(2, 0, hero(6, Some(b""))),
-        object(3, 0, hero(7, None)),
-        object(4, 0, hero(9, Some(b"Eve"))),
-    ];
-    let disposed = |hero_type, name: &[u8]| DisposedHero {
-        hero_type,
-        name: Text(name.to_vec()),
-        ..DisposedHero::default()
-    };
-    m.disposed_heroes = vec![
-        disposed(6, b"Cid"),
-        disposed(7, b""),
-        disposed(8, b"Dee"),
-        disposed(9, b"Fay"),
-    ];
-    let p = pictures(&m).unwrap();
-    assert_eq!(
-        names(&p),
-        [
-            (5, &b"Ana"[..]),
-            (6, &b"Cid"[..]),
-            (8, &b"Dee"[..]),
-            (9, &b"Eve"[..])
-        ]
-    );
-    // A prisoner's object is the static layer's; the heroes' are not.
-    assert_eq!(p.objects.len(), 1);
 }
 
 #[test]

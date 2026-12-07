@@ -41,4 +41,14 @@ increment 2's cut queued. **Depends on:** T6 to T10. **Status:** waits.
 
 ## Inbox
 
-(empty)
+- 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
+  the user's consent; **changed in your crate, nothing to build**): `h3_map::Pictures` loses
+  `hero_names` (read by no one: every name the map gives a hero reaches the clients in
+  `HeroLooks`, GAM-HER-006, since E24 M6 T3a; `MCL-STUB-27` lifted); the import is untouched.
+  **For your planning (E12):** the user answered **MCL-Q62 (a)** (a map text told to its viewer
+  with its event or offer, never before it fires) and **MCL-Q84 (a)** (every guards' question's
+  view names its first stack, as `Guarded` does); this lane builds both `cross-lane` at E24 M8 T3
+  (E12 decision 28), E12's Sign (`MessageRead`) included: E12's design note keeps its text "the
+  client's, found by type and anchor", which holds for a client with the map's file only (a
+  server's guest has none, ADR-0018 point 8 as amended); T3 adds the text the same way as
+  Pandora's (design-m8 §8.5).

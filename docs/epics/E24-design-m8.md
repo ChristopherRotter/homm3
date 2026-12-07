@@ -140,7 +140,9 @@ the sub-lanes' screens unchanged).
 
 **T3's list** (the wire's gaps): `SRV-STUB-5` (the decision views), `MCL-STUB-100` (a hero's
 facts), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
-gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures.
+gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures; since
+T2b3c (§8.5) the objects' own texts and a guarded artifact's guards (`MCL-STUB-28`, MCL-Q62 (a),
+MCL-Q84 (a)).
 
 ### 8.3 A view's art as its frames told it (M8 T2b3a, 2026-12-06)
 
@@ -233,3 +235,22 @@ throughout.
   `Art::File`): records, sequences and situations draw on the map's file as before. The map's
   pictures as a host gives them (`map_pictures`) moved from `h3_map_client::host` to
   `h3_map_view::art::told`, where the view crate's tests host a pictured game too.
+
+### 8.5 The map's names and texts (M8 T2b3c, 2026-12-07)
+
+The user's cut at T2b3c's start: the names now, the texts to T3.
+
+- **Names:** every name the map gives a hero (a placed hero's, a random hero's, a prisoner's, a
+  disposed hero's by type) reaches play in the view's looks (`GameObservation::hero_looks`,
+  protocol v114, MCL-Q61), so the picture layer holds none (`h3_map::Pictures::hero_names`
+  dropped, `MCL-STUB-27` lifted); a town's is the wire's `Town::name`; the teams are the view's
+  players' (§8.4).
+- **Texts:** Pandora's Box's own text and a guarded object's message (and a guarded artifact's
+  first guard stack) are the only map facts play still reads from a file, the hot seat's host's
+  (`paint::Bodies::Placed`, `MCL-STUB-28`); a client without the file would show none of
+  them (`Bodies::None`). MCL-Q62 (a) and MCL-Q84 (a) (the user, 2026-12-07): T3 tells each
+  text to its viewer with its event or offer, never before it fires, and every guards' question
+  names its first stack; T3's design settles the shape (events are `Copy`: the offer's view, or the
+  viewer's knowledge of the object after the visit, ADR-0016 point 6), E12's Sign (`MessageRead`)
+  the same. Not chosen: the texts in the picture layer, told with the object at first sight (a
+  box's message often names its contents).

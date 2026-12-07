@@ -309,3 +309,32 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   scenery drawn once told (the session's rule decides what a view sees at the shroud's edge); the
   teams' values (a team's lowest colour, not the map's codes); the replay's loops grafted with the
   start's grown records on the tiles they have not explored.
+
+### M8 T2b3c — the map's names and texts: names lifted, texts to T3 (2026-12-07)
+
+- **The cut** (the user at T2b3c's start, 2026-12-07; offered: names now and the texts to T3,
+  the texts built now too (MCL-Q62 (a) and Q84 (a) through the engine, the wire and play, cut
+  again), or the texts in the picture layer told with the object at first sight (a box's message
+  often names its contents: told before the visit; not recommended)): **names now, texts to T3**,
+  and the session ends with T2b3c (T2c cut at its own start).
+- **The names (`MCL-STUB-27` lifted):** play's hero names have been the view's looks' since M6 T3a
+  (protocol v114, `GameObservation::hero_looks`, GAM-HER-006: each hero body's own name and the
+  disposed heroes' by type, a placed hero's, a random hero's and a prisoner's alike: every name
+  `h3_map::pictures` gave by type), so the picture layer's `hero_names` was read by no one:
+  dropped (`h3_map::Pictures`, the adventure lane's crate, `cross-lane`), with its test and the
+  protocol painter's stub marker (no wire change: the protocol never carried them). The view's
+  `MapArt::hero_names` stays the test tooling's (a record drawn on its file).
+- **The texts (`MCL-STUB-28` kept):** Pandora's Box's own text and a guarded pile's, scroll's or
+  artifact's message stay the hot seat's host's file's (`paint::Bodies::Placed`), the defaults
+  for a client without the file, and so does a guarded artifact's first guard stack
+  (`paint::guards_ask`). The user answered **MCL-Q62 (a)** (a map text told to its viewer with
+  its event or offer, never before it fires) and **MCL-Q84 (a)** (every guards' question names
+  its first stack, as `Guarded` does): **T3** builds both (`cross-lane`: the import, the offers'
+  and events' views, the wire; E12's Sign, `MessageRead`, takes the same shape then: its text the
+  map's by type and anchor in E12's design, the client's file until T3; the adventure lane's
+  inbox told).
+- **Code:** `h3_map::pictures` (the field, its doc, `a_hero_type_takes_the_first_object_s_name_else_a_disposed_hero_s`
+  removed), `h3_protocol::session::game::pictures::Painter` (the marker), the client's comments
+  (`art::told`'s module doc, `paint::Bodies`, `window::Session::bodies`).
+- **Checks:** `h3-map`'s picture tests, `h3-protocol` and `h3-server` built; the scoped verify and
+  the clients' check (the PR's verify line). Not drawn again: no drawing changed.
