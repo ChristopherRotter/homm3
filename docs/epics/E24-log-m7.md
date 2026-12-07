@@ -581,4 +581,7 @@ the sequences; the user took T4c1, the 31 stills. The original data staged at th
 - **Drawn:** all 31 stills exact (every faction's hall, the looks and hovers, built today, eleven
   build dialogs, the popup); the town stills `same`.
 - **Asked:** MCL-Q305 (the Shipyard's water is no fact of the view; the town lane's inbox).
-- **Checked:** the unit tests, `check.sh`, the scoped verify.
+- **Cross-lane** (the user's consent): the battle client's `the_committed_catalogue_parses` lists
+  the catalogue's two new tables (HALLINFO, DWELLING), as M6 T1c1 and T3b2a did. The address map
+  names the three strings the requirements are joined with (0x6603BC, 0x660DB4, 0x68C3D0).
+- **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).

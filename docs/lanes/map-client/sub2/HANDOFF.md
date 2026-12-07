@@ -56,8 +56,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4c1's (`map-client/e24-m7-t4c1`; T4b's #1511 merged): watch it until
-  it merges.
+- **Open pull requests:** T4c1's (`map-client/e24-m7-t4c1`, `cross-lane`; T4b's #1511 merged):
+  watch it until it merges.
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -82,7 +82,8 @@ lane HANDOFF's (three sessions).
   (it left soon after). Built `town::hall`, `town::build`, `h3-map-view hall` and `drawn`'s hall
   stills; read again the chain switch, the wrap and the constructor's name boxes (the Castle's
   at x, the others' at x − 1: the first run's 17 differences). All 31 stills exact. MCL-Q305 and
-  the town lane's inbox. `check.sh`, the scoped verify; PR opened.
+  the town lane's inbox; the battle client's catalogue test lists the two new tables (`cross-lane`,
+  the user's consent). `check.sh`, the scoped verify; PR opened.
 
 - **2026-12-07 (evening), M7 T4b** (offered as the stills and the sequences; taken whole by the
   user). #1506 (T4a) found merged. Built `h3map.py hall`; recorded the 31 hall stills and eight
