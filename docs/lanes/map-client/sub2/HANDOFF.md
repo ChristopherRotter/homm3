@@ -56,7 +56,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4c1's (`map-client/e24-m7-t4c1`, `cross-lane`; T4b's #1511 merged):
+- **Open pull requests:** T4c1's #1517 (`map-client/e24-m7-t4c1`, `cross-lane`; T4b's #1511 merged):
   watch it until it merges.
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
