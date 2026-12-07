@@ -39,7 +39,7 @@ fn signed(rules: &Rules, at: Pos, human: bool) -> AdventureState {
     );
     setup.map.objects.push(ObjectSetup {
         anchor: SIGN,
-        ..super::draws::object(rules, 0, "t:sign", Holds::Nothing)
+        ..draws::object(rules, 0, "t:sign", Holds::Nothing)
     });
     setup.seats[0].human = human;
     started(rules, &setup).unwrap()
