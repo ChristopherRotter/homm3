@@ -311,13 +311,15 @@ struct HeroDto {
 }
 
 /// `[[hero_override]]` (pack format v34, E04b T8e): a hero type of the closure gets a new
-/// specialty (the whole list), gated by `fixes` as a creature override.
+/// specialty (the whole list), gated by `fixes` as a creature override; since v55 (E12 T4c) also
+/// new starting skills (the whole list).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HeroOverrideDto {
     target: String,
     fixes: Option<String>,
     specialty: Option<Vec<EffectDto>>,
+    skills: Option<Vec<HeroSkillDto>>,
 }
 
 #[derive(Deserialize)]
@@ -1263,6 +1265,14 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
                 fixes: o.fixes,
                 patch: HeroPatch {
                     specialty: o.specialty.map(|e| effects(&pack_id, e)).transpose()?,
+                    skills: o
+                        .skills
+                        .map(|list| {
+                            list.into_iter()
+                                .map(|s| Ok((reference(&pack_id, &s.skill)?, s.level)))
+                                .collect::<Result<_, KeyError>>()
+                        })
+                        .transpose()?,
                 },
             })
         })

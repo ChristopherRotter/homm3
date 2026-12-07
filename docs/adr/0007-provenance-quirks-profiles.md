@@ -57,9 +57,10 @@ belongs in the data every context reads.
    ruleset, before any ruleset part reads the entity: every context sees one profile's values.
    The ruleset hash covers the resulting data (and the profile, as before).
 4. **Scope:** gating for `[[creature_override]]` and a new `[[hero_override]]` (for now only
-   `specialty`, replacing the whole list); since E08 T26b also `[[hero_class_override]]`
-   (`offer_intervals`; the class override kind of ADR-0013 point 12); the harvester writes them
-   from its gap-fill file. Per-profile Tier-2 *parameters* stay deferred (ADR-0006).
+   `specialty`, replacing the whole list; since E12 T4c also `skills`, the starting skills,
+   replacing the whole list: Uland's Wisdom, ADV-QUIRK-76); since E08 T26b also
+   `[[hero_class_override]]` (`offer_intervals`; the class override kind of ADR-0013 point 12);
+   the harvester writes them from its gap-fill file. Per-profile Tier-2 *parameters* stay deferred (ADR-0006).
 
 Rejected: overrides inside a profile (`base`'s profiles cannot reach `ab`'s entities, closure
 rule; a profile would become a data patch); a second "level for calculations" field (every
@@ -101,3 +102,5 @@ BAT-QUIRK-9). The user retired both. How a flag is retired:
 - 2026-10-20: Point 4's scope gains the hero class override (E08 T26b; decided with ADR-0013
   point 12 at ADV-Q16).
 - 2026-12-01: Amended by E18 (profiles set flags only; a switch's variant subsumes flags; ADR-0031).
+- 2026-12-07: Point 4's scope gains the hero override's starting skills (E12 T4c; the user's
+  data quirk, E12 decisions 33, 34).

@@ -70,8 +70,14 @@ impl FieldSetters {
             }
         }
         for o in &pack.hero_overrides {
-            if applies(o.fixes.as_deref()) && o.patch.specialty.is_some() {
-                self.set("hero type", &o.target, "specialty", id);
+            if applies(o.fixes.as_deref()) {
+                let fields = [
+                    ("specialty", o.patch.specialty.is_some()),
+                    ("skills", o.patch.skills.is_some()),
+                ];
+                for (field, _) in fields.into_iter().filter(|(_, s)| *s) {
+                    self.set("hero type", &o.target, field, id);
+                }
             }
         }
         for o in &pack.hero_class_overrides {

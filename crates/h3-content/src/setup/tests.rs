@@ -54,6 +54,7 @@ fn specialty(bp_per_level: u16) -> HeroPatch {
             skill: key("t:archery"),
             bp_per_level,
         }]),
+        skills: None,
     }
 }
 

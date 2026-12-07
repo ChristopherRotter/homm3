@@ -1360,6 +1360,8 @@ pub fn harvest_heroes(
     let mut fixed_used = 0;
     let specialty_fixes = &gap.data_quirks.specialty_creature;
     let mut specialty_fixes_used = vec![0usize; specialty_fixes.len()];
+    let skills_fixes = &gap.data_quirks.hero_skills;
+    let mut skills_fixes_used = vec![false; skills_fixes.len()];
     let mut pending = Vec::new();
     for (id, ((row, rec), spec)) in hero_rows
         .iter()
@@ -1406,6 +1408,30 @@ pub fn harvest_heroes(
             }
         }
         let _ = writeln!(text, "skills = [{}]", skill_list.join(", "));
+        // A data quirk (E12 T4c; ADV-QUIRK-76): the record gives a starting skill another level
+        // than every hero of its kind; an override gated by the quirk's flag gives the fixed list.
+        for (fix, used) in skills_fixes
+            .iter()
+            .zip(skills_fixes_used.iter_mut())
+            .filter(|(f, _)| f.hero == name)
+        {
+            let mut fixed = Vec::new();
+            for f in &fix.skills {
+                let (skill, _) = skills.iter().find(|(_, n)| *n == f.skill).ok_or_else(|| {
+                    format!("gapfill: data quirk: {what} with skill `{}`", f.skill)
+                })?;
+                let r = reference(skill, "base", pack, &what)?;
+                fixed.push(format!("{{ skill = \"{r}\", level = {} }}", f.level));
+            }
+            pending.push(format!(
+                "\n[[hero_override]]\ntarget = \"{pack}:{key}\"  # {}\nfixes = \"{}\"\n\
+                 skills = [{}]\n",
+                fix.quirk,
+                fix.flag,
+                fixed.join(", ")
+            ));
+            *used = true;
+        }
         if rec.spell_book {
             let _ = writeln!(text, "spell_book = true");
         }
@@ -1611,6 +1637,13 @@ pub fn harvest_heroes(
         for o in pending.drain(..) {
             text.push_str(&o);
         }
+    }
+    if let Some((f, _)) = skills_fixes
+        .iter()
+        .zip(&skills_fixes_used)
+        .find(|(_, used)| !**used)
+    {
+        return Err(format!("gapfill: data quirk: unknown hero `{}`", f.hero));
     }
     if specialty_fixes_used.iter().any(|&n| n != 1) {
         return Err(

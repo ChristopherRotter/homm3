@@ -942,12 +942,12 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 ### ADV-QUIRK-76 — Uland starts with Advanced Wisdom
 - Class: **fix-optional** (a data quirk; E12 decision 33, the user at T4b, WOG-Q5 (2) (e))
 - Context / rules affected: content (a hero's starting skills, the base pack's `uland`), GAM-HER-001 (a new hero's setup)
-- Original behavior: the executable's hero table gives Uland, a Druid with two starting skills, Advanced Wisdom and Basic Ballistics, where every other hero with two starting skills has both at Basic (the base pack: `skills = [{ skill = "wisdom", level = 2 }, { skill = "ballistics", level = 1 }]`).
+- Original behavior: the executable's hero table gives Uland, a Druid, Advanced Wisdom and Basic Ballistics (the base pack: `skills = [{ skill = "wisdom", level = 2 }, { skill = "ballistics", level = 1 }]`). Not a rule of the table broken: other heroes start with a skill above Basic (Deemer Advanced Scouting, Adrienne Expert Fire Magic; E12 T4c corrected T4b's reading that none does); the fix rests on ERA's and HotA's reading of Uland alone.
 - Intended/expected behavior: Basic Wisdom and Basic Ballistics.
 - Impact: gameplay-altering (small): one hero's Wisdom one level higher from the start (level 4 spells learnable at once).
 - Community status: fixed in ERA 2.184 (its `CHANGELOG.md`, `game bug fixes extended.dll`) and in Horn of the Abyss (the hero wiki's Uland page shows his Wisdom as Basic in HotA and Advanced in SoD).
 - Sources: original-data (the executable's hero table, harvested into `packs/base/core.toml`); ERA's changelog (facts only, E35 decision 7); the user's look (HotA fixes it, 2026-12-06); wiki, Uland (https://heroes.shoutwiki.com/wiki/Uland, retrieved 2026-12-06).
-- Flag: `quirk.content.uland_advanced_wisdom`, a data quirk (ADR-0007, amendment E04b T8e: the base pack keeps the executable's level and a `[[hero_override]]` gated by the flag gives Basic, the harvester's gap-fill); **not registered yet: E12 T4c** (the core's registry position 85, a `shared/` pull request with the re-hash, `cross-lane` for the harvester; E12 decision 34)
+- Flag: `quirk.content.uland_advanced_wisdom` (`QuirkFlag(84)`, `ULAND_ADVANCED_WISDOM`; registered by E12 T4c, E12 decision 34), a data quirk (ADR-0007, amendment E04b T8e, point 4's `skills` since E12 T4c): the base pack keeps the executable's level and a `[[hero_override]]` gated by the flag gives Basic Wisdom and Basic Ballistics (pack format v55; the harvester's gap-fill `data_quirks.hero_skills`)
 - Defaults: faithful = on (Advanced), strict-fixed = off (Basic); E35's two ERA profiles off (E35 increment 3)
-- Regression test: T4c's (`crates/h3-pack`, the data quirks fixed in strict-fixed)
-- Decided by / date: the user 2026-12-06 (E12 decisions 33, 34); recorded by E12 T4b, the flag built by T4c
+- Regression test: `crates/h3-pack`'s `ulands_wisdom_is_fixed_in_strict_fixed` (the harvested packs, every expansion); the override's shape `crates/h3-content`'s `a_gated_skills_override_applies_only_where_the_profile_fixes_the_quirk`, the gap-fill's `crates/h3-harvest`'s `harvests_data_quirk_fixes`
+- Decided by / date: the user 2026-12-06 (E12 decisions 33, 34); recorded by E12 T4b, the flag built by E12 T4c (2026-12-07)
