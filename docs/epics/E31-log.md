@@ -2384,8 +2384,9 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   strongest hero's part tests the goal's town twice (by `town_at_entrance`, then by the gate) and
   takes the later of equal sums from 0. The monster's must needs the fight above −500 000 000.
 - **The computer's kind** (player +0x34): no read in the computer's code (`grep "\+ 0x34\]"`
-  over 0x426000 to 0x435800, 0x524000 to 0x52C500 and the search: the plan's offer vector and the
-  search's box only; `+0x20B04`: `new_game_heroes`, `hero_max_land_movement`, the Thieves' Guild).
+  over its functions, the army plan's to the town values', and the search: the plan's offer
+  vector and the search's box only; `+0x20B04`: `new_game_heroes`, `hero_max_land_movement`, the
+  Thieves' Guild).
   Its draw (0x4C0214) and the movement bonus are untracked engine gaps: the adventure lane's inbox
   (AI-Q61 (3)).
 - **§5.5 #6** blind-confirmed (a fresh reader, the summaries blanked): the mines' vector (64-byte
