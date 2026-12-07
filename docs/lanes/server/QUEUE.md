@@ -15,6 +15,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `map/game/command.rs`, the rejections' round trip 192. No new event: the move is
   `HeroTeleported`, the learning and the visit's gains `HeroChanged`. Your journal writes it as
   `town gate <town> <target>` (replay format v37).
+- 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: `cross-lane` in
+  your crates later, nothing to do now**): the user (AI-Q60) has the ai lane build the server's
+  computer seats in E31 increment 5 (T5d, after T5c's host type in `h3_sim::computer`),
+  `cross-lane` in `h3-protocol` and `h3-server`: a handed-over colour played by the original's
+  computer (`h3_game::computer::choose`, its battles by `h3_battle_ai::choose`) instead of its
+  turns ended (`computer_plays`), the colours a game's config gives the computer from the start
+  (marked in the offer: a `PROTOCOL_VERSION` bump), each computer player's memory kept with the
+  journal and at a restore (ADR-0030 point 5). You are told at its pull request; a design call
+  of yours that it should follow goes into our inbox.
 - 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
   (E09 decision 300); **changed in your crate, nothing to build**; the pull request opens with
   T78b): protocol **v116** (after the map-client lane's v115): `SpellReject::NoTown`, `Occupied`, `NotDestination` (Town Portal's

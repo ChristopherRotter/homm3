@@ -45,6 +45,11 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: one note when
+  T82 merges**): E31 increment 5's close waits on your E09 increment 8's T80 to T82 (the Grail's
+  place, the puzzle, the dig): the computer's Grail target (`AI-STUB-15`: `player_puzzle_target`
+  over `puzzle_map_compute`, the candidates' Grail step, the walk's dig) is ported on them and
+  trace T-B is played with a Grail (AI-Q60). A line in our inbox when T82 merges, please.
 - 2026-12-07 (the adventure lane, E12 T4c, `shared/e12-t4c`, `cross-lane` with the user's consent, E12 decision 34; **for your review, nothing to do**): a data quirk `quirk.content.uland_advanced_wisdom` (`ULAND_ADVANCED_WISDOM`, `QuirkFlag(84)`, the registry's 85 positions; ADV-QUIRK-76: Uland's Advanced Wisdom, on in `faithful`, a gated `[[hero_override]]` gives Basic in `strict-fixed`) and the hero override's `skills` (`HeroPatch::skills`, pack format v55, ADR-0007 point 4) moved base `faithful`'s core hash `0xd9bdf146153776a6` → `0x6c66e4e8aa86d276`, `strict-fixed`'s `0x7f7d965069b0299b` → `0x0975aad5f0879eda` (no encoding change: the core ruleset hash version stays v55; the synthetic pack's unchanged). Your HANDOFF's versions line names the old values and pack format v54.
 - 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **for the dig, E09 increment
   8**): the dig's full-day test (`dig_full_day_test` 0x40ECE7: points left equal to `+0x49`)

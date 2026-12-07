@@ -18,14 +18,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1504 `shared/e31-t4e2` (the README's E31 row; merges first) and
-  #1507 `ai/e31-t4e2` (T4e2); watch both until they merge. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
+- **Open pull requests:** #1510 `ai/e31-t5` (T5, docs only; watch it until it merges); #1504 and #1507 merged
+  2026-12-07. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v28 (E09 T78b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 18 (E31 T4e2: a guard's attack drops the kept plan, the
   visit's less 1 lost where no points were left before its gain) and memory encoding v15
   (`MEMORY_ENCODING_VERSION`, T4e2: the walk's moved phase's day maximum and boat, its visited
-  phase's points) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q60, AI-QUIRK-6 (AI-QUIRK-1
+  phase's points) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q61, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-024,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
@@ -59,8 +59,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   slip to #86 built both ways or settled (AI-Q53 to AI-Q58); no open decision left to the default
   on the shipped maps; trace T-A's days 1 to 7 equal with four one-sided fights (T4e2: a guard's
   attack drops the kept plan, the visit's less 1 lost without points before its gain).
-  **Next: T5, increment 5's refinement with the user** (whole games to a day limit: the env's and
-  the server's computer seats, the budget, T-B, X1 and X2).
+  **Increment 5 refined 2026-12-07** (AI-Q60, T5; the epic file's "Increment 5"): E10's stubs
+  first (T5a, T5b), the host and the env's seats (T5c), the server's seats `cross-lane` (T5d),
+  the sweep to day 28 and its fixes (T5e, T5f…), the Grail and trace T-B after E09's T82 (T5g,
+  T5h; X2 dropped), the close with the budget per map size (T5i). **Next: T5a.**
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -69,6 +71,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-07 — E31 T5: increment 5's refinement
+
+- A cloud clone; the PC's Wine set staged at the start (58 files, all equal). A release
+  measurement for the budget: Myth and Legend (XL, eight computers, Impossible) 268 ms a computer
+  turn to day 7, 293 ms to day 28. The user (AI-Q60, two rounds): E10's stubs before the sweep;
+  the server's seats by the ai lane `cross-lane` (handed-over and configured colours); the budget
+  per map size at the checkpoint; T-B whole after E09's Grail; X2 dropped. The inbox's
+  informational notices moved to `QUEUE-ARCHIVE.md`. PR #1510 (`ai/e31-t5`, docs only).
 
 ### 2026-12-07 — E31 T4e2: trace T-A to day 7 with its fights; increment 4 closed
 
@@ -85,11 +96,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   fixed side (AI-Q58). The VM restarted while a question waited (the census ran again). Checking
   the fix found a second loop, a dropped exchange errand (a hero's single stack moved into a free
   slot, refused): fixed in both profiles. PR #1457 (`ai/e31-t4e1`).
-
-### 2026-12-05 — E31 T4d3: the planning's and the search's slips
-
-- A cloud clone; the PC's engine set staged at the start (the PC not needed after). The user took
-  T4d3 whole over a proposed cut (the planning's four, then the search's six) and chose four
-  fixed sides (AI-Q57). The setup's baseline stopped (CI's run on `master`); the VM restarted
-  while a question waited (the `master` bench saved before). The blind re-read agreed on #34,
-  #56, #58; faithful's workload −1.40 % on `master` by inlining alone (the same games).
