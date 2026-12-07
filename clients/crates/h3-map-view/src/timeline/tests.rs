@@ -3222,3 +3222,48 @@ mod replies;
 mod seats;
 mod turns;
 mod visits;
+
+#[test]
+fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
+    // E24 M8 T2b3b2: the start's mouse-over, ambient sounds and water built again with the objects
+    // a reveal told, grafted on the start and on every loop the replay keeps.
+    let (hover, grown_hover) = hover::tests::told_later();
+    let tiles = crate::sound::tests::tiles(36, |_, _| 2, |_, _| None);
+    let (date, actions, _) = recorded("status-date-end");
+    let mut start = Start {
+        sound: Some(crate::sound::tests::sound(tiles)),
+        hover: Some(Arc::clone(&hover)),
+        ..date
+    };
+    let grown_tiles = Arc::new(crate::sound::tests::tiles(36, |_, _| 3, |_, _| Some(1)));
+    let grown = Grown {
+        hover: Some(Arc::clone(&grown_hover)),
+        tiles: Some(Arc::clone(&grown_tiles)),
+        water: Arc::new(vec![true; 36 * 36]),
+    };
+    let mut replay = crate::replay::Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    replay.at(300).unwrap();
+    replay.tell(&grown);
+    start.tell(&grown);
+    let told = start.hover.as_ref().unwrap();
+    assert_eq!(told.facts().words.len(), 12);
+    assert_eq!(told.base([7, 6, 0]), grown_hover.base([7, 6, 0]));
+    let sound = start.sound.as_ref().unwrap();
+    assert!(Arc::ptr_eq(sound.tiles(), &grown_tiles));
+    assert!(Arc::ptr_eq(&start.water, &grown.water));
+    // The replay runs on with them.
+    replay.at(600).unwrap();
+    // A start and loops with neither mouse-over nor sound take the water alone.
+    let nothing = Grown {
+        hover: None,
+        tiles: None,
+        water: Arc::new(Vec::new()),
+    };
+    replay.tell(&nothing);
+    start.tell(&nothing);
+    assert!(start.water.is_empty());
+    assert!(Arc::ptr_eq(
+        start.sound.as_ref().unwrap().tiles(),
+        &grown_tiles
+    ));
+}

@@ -325,6 +325,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   empty at 0 (no path made): a step's cost is not among Part A's facts (MCL-Q92).
 - **The staging's "Adventure Options" hint can time out** (M5 T9c2: 3 runs of 14, `find-buoy`
   twice, `find-rally-flag` once; the same situation ran the next time): run the sequence again.
+- **Play's objects are the told ones** (E24 M8 T2b3b2, design-m8 §8.4): in play the art's
+  objects are in the order they were told, each index for good; the map's order is
+  `MapArt::in_order` (its `order`), never `0..len`: a search for the map's first or last
+  object, or anything the draw lists' order decides, walks `in_order`. A record on its file
+  (`engine::Art::File`) has them in the map's order, so a test there misses an index taken for
+  the order; `script::tests::told_as_drawn` compares the two on Judgement Day's game.
+- **A live call can grow the painter** (E24 M8 T2b3b2): `paint::live_turns` and `live_walks` add
+  the objects told since (`Painter::tell`); the window grafts `Painter::grown` on its start and
+  its replay (`Start::tell`, `Replay::tell`) before a `replay.add_*`. A new live call whose
+  result reaches the replay without the graft leaves the new objects' tiles without their
+  mouse-over records and ambient sounds.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

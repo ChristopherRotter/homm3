@@ -1033,6 +1033,7 @@ enum Drawing<'r> {
 
 /// Where play's finds read an object's own text from its map body (Pandora's Box's, a guarded
 /// object's message): the wire tells none (E24 M8 T2b3b2, `MCL-STUB-28`: T2b3c's or T3's).
+// stub: MCL-STUB-28
 #[derive(Debug, Clone, Copy)]
 pub enum Bodies<'r> {
     /// A map file's objects by the art's index (a record drawn on its file).
@@ -1769,7 +1770,7 @@ impl<'a> Painter<'a> {
     /// for"). Nothing where nothing was told.
     ///
     /// # Errors
-    /// A new template's DEF that does not load.
+    /// The painter's templates are not the told ones; a new template's DEF that does not load.
     pub fn tell(&mut self, told: Option<&ToldArt>) -> Result<(), String> {
         let Some(art) = told.map(|t| &t.art) else {
             return Ok(());
@@ -1782,10 +1783,14 @@ impl<'a> Painter<'a> {
         if objects.is_empty() && !tiles {
             return Ok(());
         }
-        let templates = art
-            .templates
-            .get(self.art.templates.len()..)
-            .unwrap_or_default();
+        // The told objects name the told templates by their numbers: the painter's must be those
+        // (a captured random dwelling's template `render::apply_live` adds is never an engine
+        // start's: `MCL-STUB-1`).
+        let held = self.art.templates.len();
+        if art.templates.get(..held) != Some(&self.art.templates[..]) {
+            return Err("the painter's templates are not the ones its view was told".to_owned());
+        }
+        let templates = art.templates.get(held..).unwrap_or_default();
         self.art.templates.extend_from_slice(templates);
         self.art.objects.extend_from_slice(objects);
         self.art.order.clone_from(&art.order);

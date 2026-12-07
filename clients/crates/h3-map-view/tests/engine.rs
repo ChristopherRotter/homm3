@@ -14,8 +14,9 @@ use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
 use h3_map::writer::{self, ObjectTemplate};
 use h3_map::{Limits, MAP_IMPORT_VERSION};
-use h3_map_view::art::MapArt;
-use h3_map_view::engine::{self, Refused};
+use h3_map_view::art::told::ToldArt;
+use h3_map_view::art::{ArtError, MapArt};
+use h3_map_view::engine::{self, Art, Refused};
 use h3_map_view::hover::Facts;
 use h3_map_view::live::Drawn;
 use h3_map_view::picks;
@@ -218,7 +219,7 @@ fn start(g: &Game, observation: &GameObservation) -> Result<engine::Start, Refus
     let loaded = engine::load(&record, &g.bytes, rules())?;
     engine::start(
         &loaded,
-        engine::Art::File(&g.art),
+        Art::File(&g.art),
         &templates(),
         &town_art(),
         records(),
@@ -526,7 +527,7 @@ fn records_it_refuses() {
     assert_eq!(
         engine::start(
             &loaded,
-            engine::Art::File(&g.art),
+            Art::File(&g.art),
             &[],
             &town_art(),
             records(),
@@ -542,7 +543,7 @@ fn records_it_refuses() {
     assert_eq!(
         engine::start(
             &loaded,
-            engine::Art::File(&g.art),
+            Art::File(&g.art),
             &[],
             &town_art(),
             records(),
@@ -551,7 +552,7 @@ fn records_it_refuses() {
         Err(Refused::Cut(40))
     );
     assert_eq!(
-        engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).map(|_| ()),
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates()).map(|_| ()),
         Err(Refused::Cut(40))
     );
     // Another map's art; an object, a hero or a player the map or the view does not hold.
@@ -566,7 +567,7 @@ fn records_it_refuses() {
     assert_eq!(
         engine::start(
             &loaded,
-            engine::Art::File(&other),
+            Art::File(&other),
             &[],
             &town_art(),
             records(),
@@ -589,7 +590,7 @@ fn records_it_refuses() {
     assert_eq!(
         engine::start(
             &loaded,
-            engine::Art::File(&shifted),
+            Art::File(&shifted),
             &[],
             &town_art(),
             records(),
@@ -614,7 +615,7 @@ fn records_it_refuses() {
     assert_eq!(
         engine::start(
             &loaded,
-            engine::Art::File(&swapped),
+            Art::File(&swapped),
             &[],
             &town_art(),
             records(),
@@ -1710,6 +1711,12 @@ fn session_record(g: &Game, days: u32) -> String {
 
 /// As [`session_record`], each player's record (E24 M4 T6), by the players' order.
 fn session_records(g: &Game, days: u32) -> Vec<String> {
+    hosted_records(g, days, false)
+}
+
+/// As [`session_records`], the session given the map's pictures with `pictured` (E24 M8 T2b3b2:
+/// play's frames, told as each view discovers the map).
+fn hosted_records(g: &Game, days: u32, pictured: bool) -> Vec<String> {
     use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
     use h3_protocol::wire::game::{AdventureCommand, GameCommand, Pos};
     let rules = rules();
@@ -1727,8 +1734,14 @@ fn session_records(g: &Game, days: u32) -> Vec<String> {
     let mut out = Vec::new();
     // E10 T4 (decision 26): the map's players hold no town, so its game would end after seven of
     // their turns; the fixtures' switch keeps it going.
-    let mut session =
-        GameSession::start_endless(rules, &setup, 7, manifest, options, &mut out).unwrap();
+    let prepared = GameSession::prepare(rules, &setup, 7, manifest, options, true).unwrap();
+    let prepared = if pictured {
+        let pictures = h3_map_view::art::told::map_pictures(&raw).unwrap();
+        prepared.pictured(std::sync::Arc::new(pictures)).unwrap()
+    } else {
+        prepared
+    };
+    let mut session = prepared.launch(&mut out);
     let hero = g
         .observation
         .adventure
@@ -1778,7 +1791,7 @@ fn a_record_of_a_player_not_first() {
     assert!(green > 0);
     let records = session_records(&g, 2);
     let loaded = engine::load(&records[green], &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     assert!(played.waits);
     let player = |i: usize| table(&played.turns[i])["player"].as_integer();
     let kind = |i: usize| table(&table(&played.turns[i])["status"])["kind"].as_integer();
@@ -1819,7 +1832,7 @@ fn a_record_s_walks_and_turns() {
     let g = game();
     let text = session_record(&g, 7);
     let loaded = engine::load(&text, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     // The walk: its tiles, its points at its last step, its whole reveal at its first (MCL-Q39
     // (c)): the rows above the explored circle.
     let [walk] = &played.moves[..] else {
@@ -1955,7 +1968,7 @@ fn a_record_s_rarer_lines() {
     }])));
     let record = lines.join("\n");
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     assert_eq!(played.moves.len(), 3);
     assert!(played.moves[1].tiles.is_empty() && played.moves[1].points.is_empty());
     let last = &played.moves[2];
@@ -1975,7 +1988,7 @@ fn a_record_s_rarer_lines() {
     let no_start = text(&g.header, &[ServerMessage::MatchCancelled {}]);
     let loaded = engine::load(&no_start, &g.bytes, rules()).unwrap();
     assert_eq!(
-        engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()),
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates()),
         Err(Refused::NoStart)
     );
     // A path's tile past a byte refuses the record.
@@ -1987,7 +2000,7 @@ fn a_record_s_rarer_lines() {
     }])));
     let loaded = engine::load(&bad.join("\n"), &g.bytes, rules()).unwrap();
     assert!(matches!(
-        engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()),
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates()),
         Err(Refused::Line(_, why)) if why.contains("off the map")
     ));
 }
@@ -2242,7 +2255,7 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let [visit] = &played.visits[..] else {
         panic!("one visit: {:?}", played.visits);
     };
@@ -2330,7 +2343,7 @@ fn a_record_s_walks_short_of_their_paths() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
     let stops: Vec<_> = played.moves.iter().map(|m| m.stops).collect();
     assert_eq!(stops, [Some(1), Some(1), None]);
@@ -2505,7 +2518,7 @@ fn a_record_s_visits_and_level_ups() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
     let [first, second] = &played.visits[..] else {
         panic!("two visits: {:?}", played.visits);
@@ -2693,7 +2706,7 @@ fn a_record_s_visit_through_its_army_dialog() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let [visit] = &played.visits[..] else {
         panic!("one visit: {:?}", played.visits);
     };
@@ -2863,7 +2876,7 @@ fn a_record_s_other_players_turns() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     assert_eq!(played.commands, [Command::Other, Command::EndTurn]);
     let [other] = &played.others[..] else {
         panic!("one other turn: {:?}", played.others);
@@ -3063,7 +3076,7 @@ fn a_record_s_battles_the_viewer_defends() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
     assert_eq!(
         played.defended,
@@ -4617,7 +4630,7 @@ fn a_record_s_flags_in_their_owners_colours() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let flags: Vec<Option<u8>> = played.visits.iter().map(|v| v.flag).collect();
     assert_eq!(flags, [Some(5), Some(3), Some(5), None, Some(3)]);
     // Laid out on a mine (the first and the last walk's) and a Shipyard: each visit's own flag,
@@ -4751,7 +4764,7 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let blue = g.observation.players[1].colour;
     assert_ne!(blue, 0);
     assert_eq!(
@@ -4866,7 +4879,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let record_type = rules()
         .core()
         .hero_type(h3_kernel::Handle::from_raw(info.hero_type))
@@ -4990,7 +5003,7 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     // What the start makes of both in sight.
     let t = start(&g, &g.observation).unwrap().table;
     let drawn = |i: usize| {
@@ -5015,7 +5028,7 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     );
     // Without the game's templates the monster keeps the file's picture and class, so no word
     // (as a start's: the hint's word is a monster's).
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &[]).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &[]).unwrap();
     assert_eq!(
         played.moves[0].sighted,
         Sighted {
@@ -5107,7 +5120,7 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
     assert_eq!(played.visits.len(), 1);
     let tiles: Vec<_> = played.visits[0].revealed.iter().map(|(t, _)| t).collect();
@@ -5300,7 +5313,7 @@ fn a_record_s_boats() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let seas: Vec<_> = played.moves.iter().map(|m| m.sea).collect();
     let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
     let boat = LiveBoat {
@@ -5452,7 +5465,7 @@ fn a_record_s_battles() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let battles: Vec<_> = played.moves.iter().map(|m| m.battle).collect();
     assert_eq!(battles, [Some(61), None]);
     assert_eq!(played.commands.len(), 4);
@@ -5540,7 +5553,7 @@ fn a_visit_s_battle_in_a_record() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let [visit] = &played.visits[..] else {
         panic!("one visit: {:?}", played.visits);
     };
@@ -5777,7 +5790,7 @@ fn a_live_start_from_a_later_snapshot() {
     let start_of = |loaded: &engine::Loaded| {
         engine::start(
             loaded,
-            engine::Art::File(&g.art),
+            Art::File(&g.art),
             &templates(),
             &town_art(),
             records(),
@@ -5834,7 +5847,7 @@ fn a_live_start_from_a_later_snapshot() {
     assert_eq!(numbers(&heroes[0])[..2], [10, 8]);
     // Its next turn, day 10, as the whole record's: the week's and the month's numbers by the
     // start's day.
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     assert!(played.waits);
     // The day from the date's month, week and weekday.
     let day = |t: &Value| {
@@ -5844,7 +5857,7 @@ fn a_live_start_from_a_later_snapshot() {
         (m - 1) * 28 + (w - 1) * 7 + d
     };
     assert_eq!(day(&played.turns[0]), 10);
-    let all = engine::played(&record, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let all = engine::played(&record, Art::File(&g.art), rules(), &templates()).unwrap();
     let same = all.turns.iter().find(|t| day(t) == 10).unwrap();
     assert_eq!(&played.turns[0], same);
     let later = all.turns.iter().filter(|t| day(t) >= 10).count();
@@ -7124,7 +7137,7 @@ fn a_record_s_dwelling_guards_by_its_battle() {
     let record = session.record(red).unwrap();
     assert!(record.contains("BattleEnded"));
     let loaded = engine::load(&record, &g.bytes, rules).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules, &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules, &templates()).unwrap();
     let visit = &played.visits[0];
     let Some((8, count)) = visit.battle.as_ref().and_then(|b| b.guards) else {
         panic!("the Monks: {:?}", visit.battle);
@@ -7491,7 +7504,7 @@ fn a_record_s_revisit_is_a_visit_past_the_walks() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, engine::Art::File(&g.art), rules(), &templates()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     let keys: Vec<usize> = played.visits.iter().map(|v| v.walk).collect();
     assert_eq!(keys, [engine::REVISIT, engine::REVISIT + 1, 0]);
     assert!(played.visits[0].answers.is_empty());
@@ -7521,7 +7534,7 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
     let start_of = |loaded: &engine::Loaded| {
         engine::start(
             loaded,
-            engine::Art::File(&g.art),
+            Art::File(&g.art),
             &templates(),
             &town_art(),
             records(),
@@ -8115,4 +8128,228 @@ fn what_a_won_guards_battle_leaves() {
         };
         assert_eq!(*w, winner);
     }
+}
+
+/// `MAP` with a wood pile, a random monster and Blue's sawmill north of Red's hero, out of its
+/// sight until its walk two tiles north (E24 M8 T2b3b2).
+fn north_map() -> String {
+    format!(
+        "{MAP}\n[[objects]]\ndef = \"AVTwood0.def\"\nat = [10, 3]\namount = 5\n\n\
+         [[objects]]\ndef = \"AVWmrnd0.def\"\nat = [12, 3]\n\n\
+         [[objects]]\ndef = \"AVMsawg0.def\"\nat = [8, 3]\nowner = 1\n"
+    )
+}
+
+/// Each told object's index among the file's (`art`'s): the next of its anchor and template in
+/// the map's order.
+fn told_in_file(told: &ToldArt, art: &MapArt) -> Vec<usize> {
+    let mut index = vec![usize::MAX; told.art.objects.len()];
+    let mut next = 0;
+    for i in told.art.in_order() {
+        let object = &told.art.objects[i];
+        let template = &told.art.templates[object.template];
+        let (j, _) = (art.objects.iter().enumerate().skip(next))
+            .find(|(_, f)| f.anchor == object.anchor && art.templates[f.template] == *template)
+            .unwrap();
+        (index[i], next) = (j, j + 1);
+    }
+    index
+}
+
+#[test]
+fn play_s_view_drawn_from_its_frames_is_the_file_s() {
+    // E24 M8 T2b3b2 (design-m8 section 8.4): Red's record of a pictured game drawn from its frames
+    // alone (no file) as on the map's file: its start's objects the file's, each walk's reveal
+    // the file's, the objects told by Red's walk north after the start's.
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let file = engine::load(&text, &g.bytes, rules()).unwrap();
+    let record = engine::parse(&text).unwrap();
+    let live = engine::live(record, rules(), engine::Live::default()).unwrap();
+    assert!(live.file.is_none() && file.file.is_some());
+    let told = ToldArt::of(&live.first().unwrap().adventure).unwrap();
+    let start_of = |loaded: &engine::Loaded, art: Art<'_>| {
+        engine::start(loaded, art, &templates(), &town_art(), records(), rules()).unwrap()
+    };
+    let ours = start_of(&live, Art::Told(&told));
+    let theirs = start_of(&file, Art::File(&g.art));
+    let played = engine::played(&live, Art::Told(&told), rules(), &templates()).unwrap();
+    let on_file = engine::played(&file, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert!(on_file.told.is_none());
+    let grown = played.told.as_ref().unwrap();
+    assert!(grown.art.objects.len() >= told.art.objects.len() + 3);
+    assert_eq!(
+        Art::Told(grown).map().objects.len(),
+        grown.art.objects.len()
+    );
+    let index = told_in_file(grown, &g.art);
+    let held = told.art.objects.len();
+    let per = |t: &toml::Table, key: &str| t.get(key).and_then(Value::as_array).cloned().unwrap();
+    for key in ["defs", "classes", "owners"] {
+        let (o, t) = (per(&ours.table, key), per(&theirs.table, key));
+        for i in 0..held {
+            assert_eq!(o[i], t[index[i]], "{key} of {i}");
+        }
+    }
+    for (j, &seen) in theirs.seen.iter().enumerate() {
+        let i = index[..held].iter().position(|&f| f == j);
+        assert_eq!(i.is_some_and(|i| ours.seen[i]), seen, "file object {j}");
+    }
+    // The walk's reveal: the random monster's picture and word, the sawmill's owner, as the file's.
+    let file_owners = per(&theirs.table, "owners");
+    let mut shown = Sighted::default();
+    for (ours, theirs) in played.moves.iter().zip(&on_file.moves) {
+        let pictures: Vec<_> = (ours.sighted.pictures.iter())
+            .map(|(i, d)| (index[*i], d.clone()))
+            .collect();
+        assert_eq!(pictures, theirs.sighted.pictures);
+        let words: Vec<_> = (ours.sighted.words.iter())
+            .map(|&(i, w)| (index[i], w))
+            .collect();
+        assert_eq!(words, theirs.sighted.words);
+        let owners: Vec<_> = (ours.sighted.owners.iter())
+            .map(|&(i, c)| (index[i], c))
+            .filter(|&(j, c)| file_owners[j].as_integer() != Some(i64::from(c)))
+            .collect();
+        assert_eq!(owners, theirs.sighted.owners);
+        shown.add(ours.sighted.clone());
+    }
+    assert!(!shown.pictures.is_empty() && !shown.words.is_empty() && !shown.owners.is_empty());
+}
+
+#[test]
+fn play_s_view_refuses_what_its_frames_do_not_tell() {
+    // E24 M8 T2b3b2: a record of other rules; a file's art with no file; an object the view shows
+    // that it was not told; a later snapshot that does not hold the objects told before.
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let record = engine::parse(&text).unwrap();
+    let mut other = record.clone();
+    other.header.manifest.engine = "another".to_owned();
+    let refused = engine::live(other, rules(), engine::Live::default()).unwrap_err();
+    assert_eq!(refused, Refused::Rules);
+    let live = engine::live(record.clone(), rules(), engine::Live::default()).unwrap();
+    let start =
+        |art: Art<'_>| engine::start(&live, art, &templates(), &town_art(), records(), rules());
+    assert_eq!(start(Art::File(&g.art)).unwrap_err(), Refused::Setup);
+    assert_eq!(
+        engine::played(&live, Art::File(&g.art), rules(), &templates()).unwrap_err(),
+        Refused::Setup
+    );
+    // Told nothing: the view's objects not told.
+    let mut bare = live.first().unwrap().adventure.clone();
+    bare.pictures.objects.clear();
+    let bare = ToldArt::of(&bare).unwrap();
+    assert!(matches!(
+        start(Art::Told(&bare)).unwrap_err(),
+        Refused::Object(..)
+    ));
+    // A later snapshot without the first told object.
+    let first = live.first().unwrap().clone();
+    let mut fewer = first.clone();
+    fewer.adventure.pictures.objects.remove(0);
+    let told = ToldArt::of(&first.adventure).unwrap();
+    let mut later = record;
+    later.messages.truncate(1);
+    later.messages.push(snapshot(&fewer));
+    let later = engine::live(later, rules(), engine::Live::default()).unwrap();
+    let refused = engine::played(&later, Art::Told(&told), rules(), &templates()).unwrap_err();
+    assert_eq!(refused, Refused::Told(ArtError::Told));
+    assert_eq!(
+        refused.to_string(),
+        "the view's pictures: the view's objects do not hold those it was told before"
+    );
+}
+
+#[test]
+fn a_later_snapshot_and_a_reveal_tell_more_objects() {
+    // E24 M8 T2b3b2: a later snapshot holding an object the first did not tell: it goes after
+    // those told, the same snapshot again tells nothing; a told typed object the walk's reveal
+    // shows not in view (a tile shown again) is gone.
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let record = engine::parse(&text).unwrap();
+    let first = engine::live(record.clone(), rules(), engine::Live::default()).unwrap();
+    let first = first.first().unwrap().clone();
+    let mut fewer = first.clone();
+    let last = fewer.adventure.pictures.objects.pop().unwrap();
+    let mut later = record.clone();
+    later.messages = vec![snapshot(&fewer), snapshot(&first), snapshot(&first)];
+    let later = engine::live(later, rules(), engine::Live::default()).unwrap();
+    let told = ToldArt::of(&fewer.adventure).unwrap();
+    let played = engine::played(&later, Art::Told(&told), rules(), &templates()).unwrap();
+    let grown = played.told.unwrap();
+    assert_eq!(grown.art.objects.len(), told.art.objects.len() + 1);
+    assert_eq!(grown.types.last(), Some(&last.object_type()));
+    // A typed object told at the start where Red's walk explores, of a type no view shows: gone.
+    let mut faked = record;
+    let ServerMessage::GameSnapshot { observation, .. } = &mut faked.messages[0] else {
+        panic!("no snapshot first");
+    };
+    let template = observation.adventure.pictures.objects[0].template();
+    let fake = h3_protocol::wire::game::ObjectPicture(10, 4, 0, Some(9999), template);
+    observation.adventure.pictures.objects.push(fake);
+    let at_start = observation.adventure.clone();
+    let faked = engine::live(faked, rules(), engine::Live::default()).unwrap();
+    let told = ToldArt::of(&at_start).unwrap();
+    let fake = told.art.objects.len() - 1;
+    let played = engine::played(&faked, Art::Told(&told), rules(), &templates()).unwrap();
+    assert!(played.moves.iter().any(|m| m.sighted.gone.contains(&fake)));
+    // At the start it is gone too: a typed object told and not in view was taken.
+    let start = engine::start(
+        &faked,
+        Art::Told(&told),
+        &templates(),
+        &town_art(),
+        records(),
+        rules(),
+    )
+    .unwrap();
+    let gone = start.table.get("gone").and_then(Value::as_array).unwrap();
+    assert!(gone.contains(&Value::Integer(i64::try_from(fake).unwrap())));
+}
+
+#[test]
+fn bad_pictures_and_owners_in_play_s_frames_are_refused() {
+    // E24 M8 T2b3b2: a reveal naming a template not told; an object owned by no player; a map
+    // without a picture layer.
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let record = engine::parse(&text).unwrap();
+    let live = engine::live(record.clone(), rules(), engine::Live::default()).unwrap();
+    let told = ToldArt::of(&live.first().unwrap().adventure).unwrap();
+    let mut bad = record.clone();
+    let reveal = bad.messages.iter_mut().find_map(|m| match m {
+        ServerMessage::GameReveal { reveal, .. } => Some(reveal),
+        _ => None,
+    });
+    let reveal = reveal.unwrap();
+    let object = h3_protocol::wire::game::ObjectPicture(1, 1, 0, None, 999);
+    reveal.adventure.pictures.objects.push(object);
+    let bad = engine::live(bad, rules(), engine::Live::default()).unwrap();
+    assert!(matches!(
+        engine::played(&bad, Art::Told(&told), rules(), &templates()),
+        Err(Refused::Told(ArtError::Template(_)))
+    ));
+    let mut owned = record;
+    let ServerMessage::GameSnapshot { observation, .. } = &mut owned.messages[0] else {
+        panic!("no snapshot first");
+    };
+    let sawmill = (observation.adventure.objects.iter_mut())
+        .find(|o| o.owner.is_some())
+        .unwrap();
+    sawmill.owner = Some(9);
+    let owned = engine::live(owned, rules(), engine::Live::default()).unwrap();
+    let refused = engine::start(
+        &owned,
+        Art::Told(&told),
+        &templates(),
+        &town_art(),
+        records(),
+        rules(),
+    );
+    assert_eq!(refused.unwrap_err(), Refused::Player(9));
+    let mut raw = h3_map::read(&g.bytes, &Limits::default()).unwrap();
+    raw.terrain.tiles.pop();
+    assert!(h3_map_view::art::told::map_pictures(&raw).is_err());
 }

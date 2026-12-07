@@ -400,18 +400,18 @@ impl Loaded {
 /// player has its own (a map without teams each colour its own, as the file's gives them; only
 /// whether two colours share a team is read).
 pub(crate) fn teams(observation: &GameObservation) -> [u8; 8] {
-    let mut teams = [0, 1, 2, 3, 4, 5, 6, 7];
-    for player in &observation.players {
-        let first = (observation.players.iter())
-            .filter(|p| p.team == player.team)
-            .map(|p| p.colour)
-            .min()
-            .unwrap_or(player.colour);
-        if let Some(team) = teams.get_mut(usize::from(player.colour)) {
-            *team = first;
-        }
-    }
-    teams
+    let players = &observation.players;
+    let team_of = |colour: u8| {
+        let player = players.iter().find(|p| p.colour == colour);
+        player.map_or(colour, |player| {
+            (players.iter())
+                .filter(|p| p.team == player.team)
+                .map(|p| p.colour)
+                .min()
+                .unwrap_or(colour)
+        })
+    };
+    [0, 1, 2, 3, 4, 5, 6, 7].map(team_of)
 }
 
 /// The heroes' own names by type as `observation`'s looks give them (E24 M6 T3a, MCL-Q61,
@@ -920,10 +920,8 @@ pub(crate) fn sighted_told(
     let objects = &observation.adventure.objects;
     let none = vec![false; art.objects.len()];
     let mut in_view = vec![false; art.objects.len()];
-    for object in objects {
-        if let Some(i) = told.find(object, &none) {
-            in_view[i] = true;
-        }
+    for i in objects.iter().filter_map(|object| told.find(object, &none)) {
+        in_view[i] = true;
     }
     for index in art.in_order() {
         let typed = told.types.get(index).copied().flatten().is_some();
@@ -933,10 +931,10 @@ pub(crate) fn sighted_told(
             sighted.gone.push(index);
         }
     }
-    for object in shown {
-        let Some(index) = told.find(object, &none) else {
-            continue;
-        };
+    let told_ones = shown
+        .iter()
+        .filter_map(|object| told.find(object, &none).map(|index| (object, index)));
+    for (object, index) in told_ones {
         let colour = object
             .owner
             .and_then(|p| observation.players.get(usize::from(p)))
@@ -969,25 +967,25 @@ pub(crate) fn sighted_told(
 /// Whether a tile the told object `index` covers (its template's blocked and visitable cells, as
 /// [`covers`] takes an import's) is one the view's bits `explored` (`stride` words a row) hold.
 fn told_covers(art: &MapArt, index: usize, (explored, stride): (&[WireU64], usize)) -> bool {
-    let Some((object, template)) = art.objects.get(index).zip(objects::template(art, index)) else {
-        return false;
-    };
-    let bit = |(x, y): (usize, usize)| {
-        let row = usize::from(object.anchor.z) * art.size + y;
-        explored
-            .get(row * stride + x / 64)
-            .is_some_and(|w| w.0 >> (x % 64) & 1 == 1)
-    };
-    (0..CELLS.1)
-        .flat_map(|dy| (0..CELLS.0).map(move |dx| (dx, dy)))
-        .filter(|&(dx, dy)| !template.passable(dx, dy) || template.visitable(dx, dy))
-        .any(|(dx, dy)| {
-            let x = usize::from(object.anchor.x).checked_sub(usize::from(dx));
-            let y = usize::from(object.anchor.y).checked_sub(usize::from(dy));
-            x.zip(y)
-                .filter(|&(x, y)| x < art.size && y < art.size)
-                .is_some_and(bit)
-        })
+    let placed = art.objects.get(index).zip(objects::template(art, index));
+    placed.is_some_and(|(object, template)| {
+        let bit = |(x, y): (usize, usize)| {
+            let row = usize::from(object.anchor.z) * art.size + y;
+            explored
+                .get(row * stride + x / 64)
+                .is_some_and(|w| w.0 >> (x % 64) & 1 == 1)
+        };
+        (0..CELLS.1)
+            .flat_map(|dy| (0..CELLS.0).map(move |dx| (dx, dy)))
+            .filter(|&(dx, dy)| !template.passable(dx, dy) || template.visitable(dx, dy))
+            .any(|(dx, dy)| {
+                let x = usize::from(object.anchor.x).checked_sub(usize::from(dx));
+                let y = usize::from(object.anchor.y).checked_sub(usize::from(dy));
+                x.zip(y)
+                    .filter(|&(x, y)| x < art.size && y < art.size)
+                    .is_some_and(bit)
+            })
+    })
 }
 
 /// How far right of its file's anchor a view may show an object of the type `id` that the game

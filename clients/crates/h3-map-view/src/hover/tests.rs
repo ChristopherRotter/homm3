@@ -1078,3 +1078,81 @@ fn the_hero_list_given_again_takes_its_heroes_classes_and_names() {
         [(20, 3, true), (55, 0, false), (16, 0, false)]
     );
 }
+
+/// The fixture's mouse-over as a view told its first ten objects at its start (E24 M8 T2b3b2),
+/// the tent and the chest at (7, 6) told later, that tile and its row's (6, 6) not explored at
+/// the start; and the start's built again with the twelve.
+pub(crate) fn told_later() -> (Arc<Hover>, Arc<Hover>) {
+    let (art, mut live, _) = fixture(false);
+    for x in [6, 7] {
+        live.explored.set(x, 6, 0, false);
+    }
+    let t = tables();
+    let shapes = shapes_of(&art);
+    let grown = {
+        let lists = [DrawLists::build(&art, &live, &shapes, 0).unwrap()];
+        Hover::new(&art, &live, &t.records, &lists).unwrap()
+    };
+    let (mut first, mut at_start) = (art, live);
+    first.objects.truncate(10);
+    at_start.objects.truncate(10);
+    let facts = at_start.hover.as_mut().unwrap();
+    facts.words.truncate(10);
+    facts.armed.truncate(10);
+    let lists = [DrawLists::build(&first, &at_start, &shapes, 0).unwrap()];
+    let hover = Hover::new(&first, &at_start, &t.records, &lists).unwrap();
+    (hover, grown)
+}
+
+#[test]
+fn objects_told_later_are_grafted_on_the_tiles_not_explored() {
+    // E24 M8 T2b3b2: the start's mouse-over grown with the objects a reveal told, grafted on a
+    // loop's: the tiles it has not explored take the grown records, an explored one keeps what
+    // the view did to it, the new objects their owners, entrances and facts.
+    let (start, grown) = told_later();
+    let mut hover = (*start).clone();
+    let tent = [7, 6, 0];
+    assert_ne!(hover.base(tent), grown.base(tent));
+    // A loop that took the chest at (6, 4) off its explored tile.
+    let chest = [6, 4, 0];
+    hover.take(&[4]);
+    let taken = hover.base(chest);
+    assert_ne!(taken, grown.base(chest));
+    hover.graft(&grown);
+    assert_eq!(hover.base(tent), grown.base(tent));
+    assert_eq!(hover.base([6, 6, 0]), grown.base([6, 6, 0]));
+    assert_eq!(hover.base(chest), taken);
+    assert_eq!(hover.facts().words.len(), 12);
+    assert_eq!(hover.facts().armed.len(), 12);
+    assert_eq!(hover.owner(11), grown.owner(11));
+    // The tent's tile records what lies under the chest, as the grown start's.
+    hover.take(&[11]);
+    let mut again = (*grown).clone();
+    again.take(&[11]);
+    assert_eq!(hover.base(tent), again.base(tent));
+    // Grafted again: nothing new.
+    let before = hover.clone();
+    hover.graft(&grown);
+    assert_eq!(hover.facts(), before.facts());
+}
+
+#[test]
+fn facts_told_more_objects_know_nothing_of_them() {
+    // E24 M8 T2b3b2: an object the view does not show: no word, unarmed, its kind not known and no
+    // mark; visits and scopes a live part wrote none of stay none.
+    let mut facts = facts();
+    facts.visits = vec![Visit::default(); 12];
+    facts.scopes = vec![Scope::Object; 12];
+    facts.tell(14);
+    assert_eq!(facts.words[12..], [None, None]);
+    assert_eq!(facts.armed[12..], [false, false]);
+    assert_eq!(facts.visits[12..], [Visit::default(); 2]);
+    assert_eq!(facts.scopes[12..], [Scope::None, Scope::None]);
+    // Fewer than held: nothing changes.
+    facts.tell(3);
+    assert_eq!(facts.words.len(), 14);
+    let mut bare = self::facts();
+    bare.tell(13);
+    assert!(bare.visits.is_empty() && bare.scopes.is_empty());
+    assert_eq!(bare.words.len(), 13);
+}

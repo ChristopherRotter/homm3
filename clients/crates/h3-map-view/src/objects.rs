@@ -259,10 +259,10 @@ impl DrawLists {
         let mut lists = vec![Vec::new(); size.saturating_mul(size)];
         let mut placed: Vec<Option<Placed>> = vec![None; art.objects.len()];
         // In the map's order (a view's told objects too, E24 M8 T2b3b2).
-        for index in art.in_order() {
-            let Some(object) = art.objects.get(index) else {
-                continue;
-            };
+        let ordered = art
+            .in_order()
+            .filter_map(|i| art.objects.get(i).map(|o| (i, o)));
+        for (index, object) in ordered {
             let template = template(art, index);
             let drawn = template.filter(|t| object.anchor.z == z && !NO_ENTRIES.contains(&t.class));
             let Some(template) = drawn else {

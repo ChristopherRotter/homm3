@@ -307,3 +307,23 @@ fn a_view_s_object_is_the_told_one_of_its_type_on_its_anchor() {
     assert_eq!(told_art.find(&object(79, 0), &none), None);
     assert_eq!(told_art.find(&object(81, 1), &none), None);
 }
+
+#[test]
+fn a_reveal_of_another_map_or_a_bad_template_is_refused() {
+    let mut told_art = ToldArt::of(&view(told())).unwrap();
+    let mut wide = view(told());
+    wide.width = 3;
+    assert_eq!(
+        told_art.reveal(&Pictures::default(), &wide),
+        Err(ArtError::Sides(3, 2))
+    );
+    assert_eq!(told_art.view(&wide), Err(ArtError::Sides(3, 2)));
+    let named = Pictures {
+        templates: vec![template("", 79)],
+        ..Pictures::default()
+    };
+    assert_eq!(
+        told_art.reveal(&named, &view(told())),
+        Err(ArtError::Name(2))
+    );
+}

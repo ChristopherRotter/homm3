@@ -4,23 +4,31 @@
 //! E24 M8 T2b2), read as [`MapArt::from_raw`] reads a map's file, so that play's view can be drawn
 //! without the file (T2b3b2 builds the view on it). Only what was told:
 //!
-//! - **The tiles** the view shows, each with its record in the file; a tile never shown (or hidden
-//!   again) is untold ([`ToldArt::told`]; its [`TileArt`] is [`UNTOLD`], which no view draws: a
-//!   hidden tile is the shroud's).
+//! - **The tiles** the view shows, each with its record in the file; a tile never shown (or, in
+//!   the first view, hidden again) is untold ([`ToldArt::told`]; its [`TileArt`] is [`UNTOLD`],
+//!   which no view draws: a hidden tile is the shroud's); once told, its pictures kept.
 //! - **The templates** by the viewer's numbers (the order it was told them, not the file's).
-//! - **The objects** of the map's static layer the viewer saw, in the map's order among them
-//!   (the wire's since E24 M8 T2b3b1, protocol v115; MCL-Q99 (a), the user 2026-12-06: the draw
+//! - **The objects** of the map's static layer the viewer saw, the first view's in the map's order
+//!   among them (the wire's since E24 M8 T2b3b1, protocol v115; MCL-Q99 (a), the user 2026-12-06: the draw
 //!   lists keep it at equal layers), each with its type ([`ToldArt::types`], none for scenery). No hero, boat, object added in play or random object's drawn picture:
 //!   those are the clients' tables', as from the file.
-//! - **No names** yet ([`MapArt::hero_names`] and [`MapArt::town_names`] empty): the hero types'
-//!   (`MCL-STUB-27`) and the towns' (the wire's `Town::name`) come with T2b3b2 and T2b3c.
+//! - **No names** ([`MapArt::hero_names`] and [`MapArt::town_names`] empty): play's hero names
+//!   are the view's looks' (E24 M6 T3a, MCL-Q61), its towns' the wire's `Town::name`; the hero
+//!   types' names the map gives come with T2b3c (`MCL-STUB-27`).
+//!
+//! Since E24 M8 T2b3b2 (*provisional*) the art grows as the view is told more: a reveal's objects
+//! ([`ToldArt::reveal`]) and a later snapshot's ([`ToldArt::view`]) go after those told before,
+//! each told object's index for good, [`MapArt::order`] keeping the map's order among them; a
+//! view's object is the told one of its type on its anchor ([`ToldArt::find`]).
 
 use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::ops::Range;
 
+use h3_map::RawMap;
 use h3_map::model::{self, Pos};
+use h3_protocol::session::game::MapPictures;
 use h3_protocol::wire::game::{
     Adventure, Object, ObjectPicture, Pictures, TemplatePicture, TilePicture,
 };
@@ -252,6 +260,57 @@ fn sides(view: &Adventure) -> Result<(usize, usize, usize), ArtError> {
         });
     }
     Ok((size, levels, expected))
+}
+
+/// The pictures of the map `raw` as the in-process host gives them to its session (E24 M8 T2b3a;
+/// ADR-0020 point 8 as amended: a hot seat's session tells its views the map's pictures as a
+/// server does): `h3_map::pictures`' layer in the protocol's terms, an event's and the Grail's
+/// objects left untold (`h3_map::pictures::TemplatePicture::shown`). The server's
+/// `whole::map_pictures` copied (the user, E24 M8 T2b3a: a refactoring target, not in E24); here
+/// since E24 M8 T2b3b2, where both `h3-map` and the protocol are read (the hot seat's host's and
+/// the tests').
+///
+/// # Errors
+/// [`h3_map::PicturesError`]: the map has no picture layer.
+pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> {
+    let layer = h3_map::pictures(raw)?;
+    let tiles = (layer.tiles.iter())
+        .map(|t| {
+            TilePicture([
+                t.terrain,
+                t.view,
+                t.river,
+                t.river_dir,
+                t.road,
+                t.road_dir,
+                t.flags,
+            ])
+        })
+        .collect();
+    let shown = |template: u32| {
+        usize::try_from(template)
+            .ok()
+            .and_then(|t| layer.templates.get(t))
+            .is_some_and(h3_map::pictures::TemplatePicture::shown)
+    };
+    let objects = (layer.objects.iter())
+        .map(|o| shown(o.template).then_some(o.template))
+        .collect();
+    let templates = (layer.templates.into_iter())
+        .map(|t| TemplatePicture {
+            def: t.def,
+            passable: t.passable,
+            visitable: t.visitable,
+            class: t.class,
+            subclass: t.subclass,
+            priority: t.priority,
+        })
+        .collect();
+    Ok(MapPictures {
+        tiles,
+        templates,
+        objects,
+    })
 }
 
 /// A told tile's record as the file stores it (`TilePicture`'s bytes in the record's order).

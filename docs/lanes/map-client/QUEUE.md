@@ -42,7 +42,7 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b (T2b1, T2b2, T2b3a, T2b3b1 done 2026-12-06; T2b3b2 next) and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b (T2b1, T2b2, T2b3a, T2b3b1 done 2026-12-06, T2b3b2 2026-12-07; T2b3c next) and T2c next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T2b — the pictures over the wire (the accepted draft's points 4 and 5)
@@ -68,19 +68,15 @@ is that sub-lane's to take.
   seat's session pictured, `h3_map_view::art::told::ToldArt` from a view's pictures, drawing
   unchanged; the log's "M8 T2b3a"); **T2b3b** cut by the user at its start (2026-12-06):
   **T2b3b1** done 2026-12-06 (the wire's objects in the map's order among those told, MCL-Q99
-  (a): protocol v115, `Pictures::places`, `cross-lane`; the log's "M8 T2b3b1"); **T2b3b2** and
-  **T2b3c** below.
-- **T2b3b2** (next; cut again with the user at its start): play's views drawn from their
-  frames, no map file read in play's view: the view's objects the told ones (`ToldArt`, in the
-  map's order since T2b3b1), growing as reveals tell more (the timeline's reveals, `Sighted`), in
-  place of the file's object list (the live part's `defs`, `classes`, `owners`, `gone`, the draw
-  lists, the panels' and the mouse-over's tables; `engine::start`'s pairing by type and anchor).
-  Acceptance: `drawn` the same; the window game (`judgement-day.window.txt`) and the scripted
-  games as recorded; `paint::for_live`, `live_turns`, `live_walks`, `live_reply` read no file.
-- **T2b3c:** what play still reads from the file that is no picture: Pandora's text and a guarded
-  object's message (`paint::pandora_text`, `guards_ask`), a hero's portrait and name from its map
-  body (`engine::panels`), the hero types' names (`MCL-STUB-27`), the towns' names (the wire's
-  `Town::name`): over the wire (T3's list, `cross-lane`) or the file's until T3, each a stub.
+  (a): protocol v115, `Pictures::places`, `cross-lane`; the log's "M8 T2b3b1"); **T2b3b2** done
+  2026-12-07 (kept whole by the user at its start: play's view on its told objects, no map file
+  in the live calls; the log's "M8 T2b3b2"; `MCL-STUB-28`); **T2b3c** below.
+- **T2b3c** (next; its cut with the user at its start): what play still reads from the file that
+  is no picture: Pandora's text and a guarded object's message (`paint::Bodies`, `MCL-STUB-28`:
+  the hot seat's host's file since T2b3b2), the hero types' names (`MCL-STUB-27`): over the wire
+  (T3's list, `cross-lane`) or the file's until T3, each a stub. (A hero's portrait and name are
+  the view's looks' since M6 T3a, the towns' names the wire's `Town::name`, the teams the view's
+  since T2b3b2.)
 
 ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
 
@@ -100,6 +96,14 @@ is that sub-lane's to take.
   its start.
 
 ## Inbox
+
+- 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
+  falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
+  recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
+  disabled Recruit, so the dialog stays and the battle's `await` at line 251 times out (seen with
+  `master`'s release build and T2b3b2's, the same frame). Its dwellings' declines (lines 43, 208,
+  233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
+  still the script's: the runbook, "A game by hand in play"; M6's review list).
 
 - 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane`; **for your review,
   nothing to do**): your E24 M8 T2b1 note acted on: `import::in_static_layer` names class 36 (the

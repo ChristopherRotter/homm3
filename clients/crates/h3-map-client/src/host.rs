@@ -46,12 +46,11 @@ use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
-    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession,
-    MapPictures, Spectators,
+    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
     ArmyStack, Decision, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation,
-    GameQuery, GameReject, HeroFacts, MapIdentity, TemplatePicture, TilePicture,
+    GameQuery, GameReject, HeroFacts, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -91,56 +90,9 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
     })
 }
 
-/// The pictures of the map `raw` as the in-process host gives them to its session (E24 M8 T2b3a;
-/// ADR-0020 point 8 as amended: a hot seat's session tells its views the map's pictures as a
-/// server does): `h3_map::pictures`' layer in the protocol's terms, an event's and the Grail's
-/// objects left untold (`h3_map::pictures::TemplatePicture::shown`). The server's
-/// `whole::map_pictures` copied: a refactoring target (the user, E24 M8 T2b3a; not in E24), one
-/// conversion once a crate may read both `h3-map` and `h3-protocol` (the protocol is pure and
-/// reads no map file).
-///
-/// # Errors
-/// [`h3_map::PicturesError`]: the map has no picture layer.
-pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> {
-    let layer = h3_map::pictures(raw)?;
-    let tiles = (layer.tiles.iter())
-        .map(|t| {
-            TilePicture([
-                t.terrain,
-                t.view,
-                t.river,
-                t.river_dir,
-                t.road,
-                t.road_dir,
-                t.flags,
-            ])
-        })
-        .collect();
-    let shown = |template: u32| {
-        usize::try_from(template)
-            .ok()
-            .and_then(|t| layer.templates.get(t))
-            .is_some_and(h3_map::pictures::TemplatePicture::shown)
-    };
-    let objects = (layer.objects.iter())
-        .map(|o| shown(o.template).then_some(o.template))
-        .collect();
-    let templates = (layer.templates.into_iter())
-        .map(|t| TemplatePicture {
-            def: t.def,
-            passable: t.passable,
-            visitable: t.visitable,
-            class: t.class,
-            subclass: t.subclass,
-            priority: t.priority,
-        })
-        .collect();
-    Ok(MapPictures {
-        tiles,
-        templates,
-        objects,
-    })
-}
+/// The map's pictures as the host tells them (E24 M8 T2b3a): since T2b3b2 the view crate's
+/// (`h3_map_view::art::told::map_pictures`, which reads both `h3-map` and the protocol).
+pub use h3_map_view::art::told::map_pictures;
 
 /// What the host tells the seats, in the order it told it.
 #[derive(Debug, Clone, PartialEq, Eq)]
