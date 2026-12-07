@@ -485,8 +485,9 @@ fn the_typed_classes_import_as_their_object_types() {
     // E08 T141a: the Prison (its prisoner a hero's body) and the Market of Time.
     cases.push((62, 0, "base:prison".into()));
     cases.push((50, 0, "base:market_of_time".into()));
-    // E09 T77b: the Obelisk.
+    // E09 T77b: the Obelisk; E12 T7: the Sign (its text the map's, not imported).
     cases.push((57, 0, "base:obelisk".into()));
+    cases.push((91, 0, "base:sign".into()));
     let part = SOD.adventure();
     for (class, subclass, key) in &cases {
         let body = match class {
@@ -511,6 +512,7 @@ fn the_typed_classes_import_as_their_object_types() {
                 rewards: Rewards::default(),
             },
             26 => Body::Event(EventBody::default()),
+            91 => Body::Sign(Text(b"Turn back".to_vec())),
             53 if *subclass < 7 => Body::Mine { owner: 0xFF },
             53 => Body::AbandonedMine(Bits(vec![1, 0, 0, 0])),
             42 | 87 => Body::Owned { owner: 0xFF },
@@ -534,8 +536,8 @@ fn the_typed_classes_import_as_their_object_types() {
     // (`dwellings.rs`; since E08 T103b increment 11's teleporters, since E08 T113b increment 12's
     // garrisons and bonus visitables, since E08 T123b increment 13's creature banks, since E09
     // T39a the map's Tavern and the Den of Thieves, since E08 T132b increment 14's six trade
-    // types, since E08 T141a the Prison and the Market of Time and since E09 T77b the Obelisk
-    // are among the cases).
+    // types, since E08 T141a the Prison and the Market of Time, since E09 T77b the Obelisk and
+    // since E12 T7 the Sign are among the cases).
     let typed = part
         .object_types()
         .iter()

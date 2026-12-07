@@ -246,3 +246,38 @@ section "The class rule, the Sign and the Sanctuary (E12 increment 1)" (design n
 drafts deleted (the lane's paths, hence `cross-lane` as E10 T2); the design note names them as
 applied. The epic's exit criterion 1 line was already T5's. The rmg lane told (ADR-0029 is its
 decision; nothing to do before T9's census). **Verify:** docs only: `check-docs`.
+
+### T7, the Sign and the landing's points (2026-12-07, `adventure/e12-t7`, `cross-lane`)
+
+Stacked on T6 (`shared/e12-t6`, #1502). **The Sign** (ADV-OBJ-009, design note §1): `base:sign`
+(`message = { leaves = false }`, entered, not from above) appended last to `packs/base/adventure.toml`
+(after the Obelisk, the others keep their handles); class 91 at subclass 0 in `import/codes.rs`
+(a subclass past 0 `ImportError::Subclass`); map import v35. No engine code: the kind `Message`
+(E08 T72) already reads at every visit and stays when `leaves` is false, and an entered message is
+revisitable. Tests: `h3-adventure`'s `state/tests/signs.rs` (the test pack's `t:sign` now entered
+and not from above, as the base pack's: read by the owner alone, no path past it, a revisit at no
+points, refused from the three tiles above, from a boat on water, a computer's hero),
+`h3-pack-adventure`'s base type (the last, the Bottle the other message), `h3-map`'s
+`tests/signs.rs` (the writer's Sign reads back with its text in SoD and RoE, imports typed holding
+nothing, a subclass 1 refused; a game: read from beside and below, refused from above, a
+revisit), the typed-classes case. **The census** (`original_data`, checked): 132, 120, 76 Signs by
+version on 21, 26, 19 maps, 58 underground, 4 without a text, one on water (Pandora's Box, (134,
+104, 0)): the survey's §3.3 exactly; all 160 maps import and validate.
+
+**Decision 29 (a)** (design note §11): `Search::landed` derives the land's day points once a
+boat's search. First cut a `OnceCell` field of `Search`: `reach-sea-xl-144` −6.85 % against
+`master`, but `reach-xl-144` +2.19 % (+3.22 % against its baseline; `Reach::search` alone +10 M
+Ir, everything else equal: the walking loop's code moved). Settled: the cell a local of
+`search_sail`, passed to `expand_sail` with the search; `Search` unchanged. Against `master` in
+the same sandbox: `reach-sea-xl-144` 4 953 666 411 (−7.28 %, re-set down), `random-play-sea-36`
+2 943 825 611 (−1.04 %), `reach-xl-144` 449 343 597 (+0.002 %). The trap in `TRAPS.md`.
+
+**Replays and reports** (`homm3-rerecord-replays`): the 169 adventure replays (166 fixtures, the
+three shipped maps') re-recorded from their own commands: only `adventure_ruleset_hash`,
+`import_version` and, where AB's and SoD's type ids moved after the new base type, the checkpoints
+and 50 final hashes changed. The bot reports' `engine.adventure` lines (`820ff3bf96c03749`,
+`cross-lane` with the user's consent; the ai lane told). `h3-server`'s record test reads the import
+version symbolically and `army-dialog-s1`'s hashes did not move: untouched. The map-client lane
+told (`MessageRead` for 91, the text by type and anchor). A replay visiting a Sign and a Sanctuary
+comes with T8 (one walk for both, design note §13).
+

@@ -12,8 +12,8 @@ commands = [
     "0 cast 1 0",
 ]
 checkpoints = [
-    "0x65f88aa44130a6f6",
-    "0xa39b6e1e6064a5cd",
+    "0x1be94f8cf7ba607e",
+    "0x7875b744bd38275a",
 ]
 
 [replay]
@@ -37,7 +37,7 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0x6c66e4e8aa86d276"
-adventure_ruleset_hash = "0xdf35822572317f99"
+adventure_ruleset_hash = "0x820ff3bf96c03749"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -50,11 +50,11 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-spells-36.h3m"
 hash = "0x438f8dcfa05d7cc7"
-import_version = 34
+import_version = 35
 
 [result]
 day = 1
-final_hash = "0xab56a1c4b8e84934"
+final_hash = "0x12d0f5d7e4947bdf"
 
 [[players]]
 colour = 0

@@ -95,7 +95,9 @@
 //! prisoner and built into the store with its type, experience, army, skills and artifacts, its
 //! level its experience's and its spell points full, on no tile, in no player's list, its type
 //! the pool's prisoner's (ADV-PRI-001); the Market of Time typed `empty` (ADV-OBJ-008); against
-//! the survey's census (`E08-spells.md` §1.1, §1.2: 89 on 41 maps, one Market of Time).
+//! the survey's census (`E08-spells.md` §1.1, §1.2: 89 on 41 maps, one Market of Time). Since
+//! E12 T7 the Signs (91), each typed `base:sign` (ADV-OBJ-009), by version, underground, without
+//! a text and on water, against the survey's census (`E12-objects.md` §3.3: 328 on 66 maps).
 //!
 //! `cargo run -p h3-map --example original_data -- original-data/install`
 //!
@@ -154,6 +156,7 @@ struct Peaks(
     Increment15,
     TownTrades,
     HeroBuildings,
+    E12Signs,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -362,6 +365,18 @@ struct Increment15 {
     markets: Vec<(String, Pos)>,
 }
 
+/// The census of E12's Signs (E12 T7, [`signs`]; survey `docs/rules/surveys/E12-objects.md`
+/// §3.3; ADV-OBJ-009): by the map's version, the maps holding one by version, those underground,
+/// those without a text, and those whose entrance lies on water, by map and anchor.
+#[derive(Default)]
+struct E12Signs {
+    signs: [usize; 3],
+    maps: [usize; 3],
+    underground: usize,
+    untitled: usize,
+    water: Vec<(String, Pos)>,
+}
+
 /// What [`Increment15`] counts of the prisoners' bodies (survey §1.1, "Customisations").
 const PRISONER_CUSTOM: [&str; 11] = [
     "experience",
@@ -388,6 +403,12 @@ const SURVEY_MARKETS_OF_TIME: [(&str, (u16, u16, u8)); 1] = [("Titans Winter.h3m
 /// Object classes of increment 15's census.
 const PRISON_CLASS: u32 = 62;
 const MARKET_OF_TIME_CLASS: u32 = 50;
+/// The Sign's class (E12 T7, ADV-OBJ-009).
+const SIGN_CLASS: u32 = 91;
+/// The survey's Signs by version (RoE, AB, SoD), the maps holding one by version, those
+/// underground, those without a text, and the one on water (`E12-objects.md` §3.3).
+const SURVEY_SIGNS: ([usize; 3], [usize; 3], usize, usize) = ([132, 120, 76], [21, 26, 19], 58, 4);
+const SURVEY_SIGNS_ON_WATER: [(&str, (u16, u16, u8)); 1] = [("Pandora's Box .h3m", (134, 104, 0))];
 /// A Prison's body's owner: none.
 const NO_OWNER: u8 = 0xFF;
 /// AB's one spell byte for the hero type's own (`docs/formats/h3m.md`).
@@ -720,6 +741,7 @@ fn main() -> ExitCode {
     failures += increment_15_differences(&peaks.17);
     failures += trade_differences(&peaks.18);
     failures += hero_building_differences(&peaks.19);
+    failures += sign_differences(&peaks.20);
     // E09 T71a (survey `E09-hero-buildings.md` §1.7; TWN-SET-010, `TWN-QUIRK-25`): no shipped
     // map places a hero on another team's town's entrance, so the import refuses none for it.
     let t29 = format!(
@@ -942,6 +964,7 @@ fn check(
     map_taverns(&map, &setup.map, rules, &mut peaks.14)?;
     increment_14(&map, &setup.map, (rules, name), &mut peaks.15)?;
     increment_15(&map, &setup.map, (rules, name), &mut peaks.17)?;
+    signs(&map, &setup.map, (rules, name), &mut peaks.20)?;
     if map.header.version == Version::RoE {
         let counts = &mut peaks.5;
         roe(&map, base, &mut |what, n| {
@@ -2953,6 +2976,93 @@ fn increment_15_differences(census: &Increment15) -> usize {
         census.most.1,
         census.built,
         census.custom
+    );
+    differences
+}
+
+/// E12 increment 1's census of one map's Signs (E12 T7; survey `E12-objects.md` §3.3;
+/// ADV-OBJ-009): each typed as the base pack's `sign` (a message that stays), counted by the
+/// map's version, underground and without a text; those whose entrance lies on water by anchor.
+fn signs(
+    raw: &RawMap,
+    setup: &MapSetup,
+    (rules, name): (&GameRuleset, &str),
+    census: &mut E12Signs,
+) -> Result<(), String> {
+    let part = rules.adventure();
+    let version = match raw.header.version {
+        Version::RoE => 0,
+        Version::Ab => 1,
+        Version::Sod => 2,
+    };
+    let mut found = false;
+    for ((placed, class), object) in placed(raw).zip(&setup.objects) {
+        if class != SIGN_CLASS {
+            continue;
+        }
+        let ty = object.object_type.and_then(|id| part.object_type(id));
+        let a = object.anchor;
+        let sign = ObjectKind::Message { leaves: false };
+        if !ty.is_some_and(|ty| ty.key.as_str() == "base:sign" && ty.kind == sign) {
+            return Err(format!("a Sign at {a:?} imports as {ty:?}"));
+        }
+        found = true;
+        census.signs[version] += 1;
+        census.underground += usize::from(a.level > 0);
+        if matches!(&placed.body, Body::Sign(text) if text.as_bytes().is_empty()) {
+            census.untitled += 1;
+        }
+        let water = object.visitable.offsets().any(|(column, row)| {
+            let (x, y) = (a.x - u16::from(column), a.y - u16::from(row));
+            let index = (usize::from(a.level) * usize::from(setup.height) + usize::from(y))
+                * usize::from(setup.width)
+                + usize::from(x);
+            setup.tiles.get(index).is_some_and(|t| {
+                matches!(
+                    part.passage(t.terrain),
+                    Some(h3_adventure::Passage::Water(_))
+                )
+            })
+        });
+        if water {
+            census.water.push((name.to_owned(), a));
+        }
+    }
+    census.maps[version] += usize::from(found);
+    Ok(())
+}
+
+/// E12's Signs against the survey's census (§3.3; E12 T7): prints a difference and the census;
+/// returns how many differ.
+fn sign_differences(census: &E12Signs) -> usize {
+    let found = (
+        census.signs,
+        census.maps,
+        census.underground,
+        census.untitled,
+    );
+    let water: Vec<(&str, (u16, u16, u8))> = (census.water.iter())
+        .map(|(map, a)| (map.as_str(), (a.x, a.y, a.level)))
+        .collect();
+    let mut differences = 0;
+    if found != SURVEY_SIGNS {
+        println!(
+            "h3-map: the census's Signs ({found:?}: by version, maps by version, underground, \
+             without a text) are not the survey's ({SURVEY_SIGNS:?})"
+        );
+        differences += 1;
+    }
+    if water != SURVEY_SIGNS_ON_WATER {
+        println!(
+            "h3-map: the census's Signs on water ({water:?}) are not the survey's \
+             ({SURVEY_SIGNS_ON_WATER:?})"
+        );
+        differences += 1;
+    }
+    println!(
+        "h3-map: E12's Signs (checked): {:?} by version on {:?} maps, {} underground, {} without \
+         a text, each typed `base:sign`; on water {water:?}",
+        census.signs, census.maps, census.underground, census.untitled
     );
     differences
 }

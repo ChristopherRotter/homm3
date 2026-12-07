@@ -944,6 +944,7 @@ mod sea;
 mod sea_battles;
 mod sea_pickups;
 mod shipyards;
+mod signs;
 mod spells;
 mod teams;
 mod teleporters;

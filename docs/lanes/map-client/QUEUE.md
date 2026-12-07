@@ -97,6 +97,14 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-07 (the adventure lane, E12 T7, `adventure/e12-t7`; **for your planning, nothing
+  blocks**): the Sign is typed (map import v35; ADV-OBJ-009): class 91 imports as `base:sign`
+  (the kind `Message` with `leaves` false), entered, not from above; every visit and revisit tells
+  its visitor's owner `MessageRead { hero, object_type, anchor }`, as the Ocean Bottle's but the
+  Sign stays. The text is yours by type and anchor (the map's `Body::Sign`; a Sign without one the
+  original's default `sign_default_texts[x mod 25]`, 0x696C74, x the entrance's column). A hero on
+  a Sign now lists `Revisit`. The Sanctuary follows with T8.
+
 - 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
   falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
   recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
