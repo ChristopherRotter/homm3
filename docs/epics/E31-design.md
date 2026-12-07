@@ -19,7 +19,7 @@ seat far away that only ends its turns.
 | Trace | Map | Difficulty | Days | Compares | With |
 |---|---|---|---|---|---|
 | T-A | one computer town (Castle) and two heroes, mines, piles, chests, a few visitable objects the engine has | Normal | 1–7 | the heroes' order, each destination and end tile, the visits and their answers, the resources | increment 2 (days 1–3), 4 (to day 7) |
-| T-B | T-A's with a Grail and an Expert computer | Expert | 1–4 | T-A's fields, and the generator's state after the turn start (experiment X1) | increment 2 or 3 |
+| T-B | T-A's with a Grail and an Expert computer | Expert | 1–4 | T-A's fields, and the generator's state after the turn start (experiment X1) | increment 5, after E09 increment 8's Grail and AI-STUB-15's port (AI-Q60) |
 | T-C | two computer towns, a Tavern, a Marketplace, the gold short for the first builds | Hard | 1–7 | the builds, the trades, the hires, the recruits, the garrison, the guild's and the stock's buys | increment 3 |
 
 **What is compared:** after each computer turn, the heroes (tile, points, the destination fields
@@ -58,8 +58,10 @@ Two readings decide a classification and want the original's behaviour seen (Q30
   player's first turn (the human attacks it on day 1 and loses); the record's gold weight (+0x90)
   read at the level-up: expected the first game's last value, not 0 or a fresh one.
 
-Both ride on the trace harness (increment 2 or 3). Until they report, the port does what ADR
-draft points 5 and 8 say (no reseed, a record from the first turn start).
+X1 rides on T-B (increment 5, AI-Q60). **X2 was dropped** (AI-Q60): the port starts its records
+empty whatever it shows, so the reading stays its source and the quirk candidate stays not
+reproduced. Until X1 reports, the port does what ADR-0030 points 5 and 8 say (no reseed, a record
+from the first turn start).
 
 ## 3. What the port needs from the other lanes (the seam)
 
@@ -71,7 +73,7 @@ draft points 5 and 8 say (no reseed, a record from the first turn start).
 | The hero's derived values (the spells and masteries, the movement) | `h3-heroes` (ADR-0013 point 2) | adventure | increment 2 |
 | The level-up's and the retreat's computer facts (ADV-STUB-8, ADV-STUB-9) | `h3-game` | adventure | increment 4 |
 | The rule rows of §3.6 decided (the quick battle, Dimension Door's points, the Castle Gate, the Shipyard, the patrol, the artifact price, the defender's split) | their lanes | battle, adventure, town | their decision; the policy plans as a human until then |
-| A computer seat in the env and the server | `h3-sim`, `h3-server` | ai, server | increment 5 |
+| A computer seat in the env and the server | `h3-sim`, `h3-protocol`, `h3-server` | ai (the server's `cross-lane`, AI-Q60) | increment 5 |
 | The player's world for the fair variant | `h3-game` | adventure (with town, battle) | increment 6 |
 
 ## 4. The memory (ADR draft point 5)

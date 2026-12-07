@@ -22,12 +22,22 @@ resumes (the epic file); its tasks are cut then.
 reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59); their tasks in `QUEUE-ARCHIVE.md`
 or `E31-archive.md`, their records in `E31-log.md`.
 
-- **E31 increment 5** (whole games to a day limit; its scope in the epic file, "Increments 5 to 7"):
-  - **T5** — increment 5's refinement with the user (its tasks cut by size: every shipped map with
-    computer players only to 28 days, the env's and the server's computer seats through their
-    lanes' inboxes, the budget at its checkpoint, trace T-B and experiments X1 and X2, the stubs'
-    list current). **Next.** (Increment 4 closed 2026-12-07, AI-Q59: T4a to T4e2, `E31-archive.md`,
-    `E31-log.md`.)
+- **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
+  file's "Increment 5", the record `E31-log.md` T5), one session each, in this order:
+  - **T5a** — the scenario's conditions in the values (AI-STUB-9, -16, -18, -31; §5.5 #6 both
+    ways; the teams' reads the stubs name; the computer's kind P +0x34 checked). **Next.**
+  - **T5b** — the victory town hold (AI-STUB-33, §5.5 #26 both ways) and F4's stand-up
+    (`Walk::stretch`'s `up_off` and its part of AI-STUB-24 gone; the inbox's F4 item).
+  - **T5c** — the host type in `h3_sim::computer` and the env's computer seats (C ABI, `h3env`;
+    faithful, evaluation only); the map-client (MCL-STUB-5) and client lanes told.
+  - **T5d** — the server's computer seats, `cross-lane` (handed-over and configured colours, the
+    offer, `PROTOCOL_VERSION`, the memory with the journal); cut in two at its start if large.
+  - **T5e** — the sweep tool (resumable, release, every map, difficulty and profile to day 28,
+    the census and the turn times) and its first run; **T5f…** its fixes, cut by its findings.
+  - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
+    (the town lane tells us).
+  - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
+    point 13, `shared/`), the stubs' list, the exit's audit.
 
 ## Inbox
 
@@ -43,15 +53,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   include it (from T78a to T78b a drawn untargeted one ended the turn). `ADV-STUB-20` lifted; no
   constant of `python/` names the adventure encoding (its `ACTION_ENCODING` is the battle's v13).
   The computer's own casts stay `AI-STUB-22`'s.
-- 2026-12-07 (the adventure lane, E12 T4c, `shared/e12-t4c`, `cross-lane` with the user's consent, E12 decision 34; **for your review, nothing to do**): a data quirk `quirk.content.uland_advanced_wisdom` (`ULAND_ADVANCED_WISDOM`, `QuirkFlag(84)`, the registry's 85 positions; ADV-QUIRK-76: Uland's Advanced Wisdom, on in `faithful`, a gated `[[hero_override]]` gives Basic in `strict-fixed`) and the hero override's `skills` (`HeroPatch::skills`, pack format v55, ADR-0007 point 4) moved base `faithful`'s core hash `0xd9bdf146153776a6` → `0x6c66e4e8aa86d276`, `strict-fixed`'s `0x7f7d965069b0299b` → `0x0975aad5f0879eda` (no encoding change: the core ruleset hash version stays v55; the synthetic pack's unchanged); both bots' records regenerated (only `engine.core`, now `6c66e4e8aa86d276`).
-- 2026-12-06 (the town lane, E09 T77b, `town/e09-t77b`, `cross-lane` with the user's consent;
-  **for your review; nothing to do now**): `computer/objects.rs`' `Class::of` values the new
-  `ObjectKind::Obelisk` (class 57, typed by the map import v34) as `Class::Other`, under your
-  AI-STUB-20 (its value stays yours). `AdventureSpell::TownPortal` exists (code 5) but stays
-  outside `AdventureSpell::ALL` until E09 T78 builds its cast, so `h3-sim`'s `CAST_SPELLS` and the
-  action encoding are unchanged now; at T78 the stride goes 5 → 6 (the town epic's design note
-  §154, the encoding v28). The bots' records regenerated: the engine line's adventure part hash
-  alone.
 
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **for your planning,
   nothing to do now**): the original computer's own map rules from your E31 T1b and T2j notes
@@ -68,27 +69,10 @@ or `E31-archive.md`, their records in `E31-log.md`.
   the quests' defeats always (A-69 fixed, E12 decision 14): a computer's own quick battle can
   complete a defeat mission.
 
-- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
-  user's consent; **for your review, nothing to do**): `h3-cli`'s `src/ai/census.rs` builds a
-  `GameSetup`, which gained `hero_looks` (an empty list added); game state hash v47 (the bot
-  reports record the adventure part's hash, unchanged).
-
 - 2026-12-06 (the town lane, E09 T76, `shared/e09-t76`, `cross-lane` with the user's consent, E09 decision 295; **for your review; one item when you choose**): the core ruleset hash v55 and `quirk.town.castle_gate_any_visitor` (`QuirkFlag(83)`, on in `faithful`): both bots' records regenerated (only `engine.core`, now `d9bdf146153776a6`); the `ArtifactDef` literals of `h3-game`'s `computer` tests given `grail: false`. **Yours when you choose:** `Ruleset::grail_artifact()` names the Grail (the base pack's artifact 2) without its id, for any rule of yours that keys on it.
-- 2026-12-06 (the adventure lane, F5, `adventure/f5`, `cross-lane` with the user's consent (ADV-Q69); **for your review; nothing to act on**): `h3_game::Answer::Stop` (a walk in progress's stop, GAM-DEC-014) has no entry in the env (`answer_entry`'s arm: `None`; the env moves with `MoveHero` and holds no walk, the action encoding unchanged); `adventure/tests/hiring.rs`' literal of the replay format moved to 36 (`Walk`, `Step`, `Stop` journaled). `HeroStepped` gains `points` and `owner` (a dropping sink, the env's `NoopSink`, spares their record: `h3_adventure::Sink::RECORDS`). The game state hash v46. The random-play workloads moved +0.04 to +0.05 % against `master`.
-- 2026-12-06 (the adventure lane, F5's `shared/f5-stop-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.stopped_flight_unguarded` (`STOPPED_FLIGHT_UNGUARDED`, `QuirkFlag(82)`, ADV-QUIRK-72: a flyer whose streamed walk its player stops on a guarded tile is not attacked; read only by a stopped walk's end, never by `MoveHero` or the env) is on in `base:faithful`: its core ruleset hash moved `0xc33936950aebe30c` → `0x6b6ea8860569c090`; both bot reports regenerated (only their `engine` line moved).
 - 2026-12-05 (the adventure lane, E12's refinement, `adventure/e12-refine`, docs only; **for your planning: `cross-lane` in your module later, nothing to do now**): E12 (the map objects' long tail, `docs/epics/E12-map-objects.md`) builds the Seer's Hut, the Quest Guard, the Eye and the Hut of the Magi, the Cover of Darkness, the Sign and the Sanctuary. The user (E12 decision 7) has the adventure lane lift your `AI-STUB-10` (re-pointed from the closed E08 to E12 in `docs/stubs.toml`), `AI-STUB-20` (its E12 classes; the Obelisk's stays with E09 increment 8) and `AI-STUB-23` itself, `cross-lane` in `h3_game::computer` and the search, in the pull request of the increment that builds each object; you are told at each. The increments are cut after E12's survey (T1, after the adventure lane's F5).
 - 2026-12-05 (the town lane, E09 T74, `town/e09-t74`, docs only; **for your planning: `cross-lane` in your env later, nothing to do now**): E09 increment 8 (design note `docs/epics/E09-design.md` §154; decision 290, the user) adds 24 env entries, the action encoding 27 → 28: `CAST_SPELLS` 5 → 6 (Town Portal the cast's sixth code, the destination's entrance in the tile head at Advanced and Expert, 0 below; **the stride moves every entry from `TOWN_MARKET` on by 8**), `CASTLE_GATE_BASE + slot` (8; an ally's visitor is not the env's) and `DIG_BASE + slot` (8, as `REVISIT_BASE`); built by T78, T79 and T82 `cross-lane`. The observation gains the obelisk count and the puzzle's projection: masked by the covered pieces, the view's tiles by their place in the view, **never the Grail's place** (decision 284, the user: it can only be inferred); the morale and luck bonuses of the Colossus and the Spirit Guardian (T83) where the hero's are. Your `AI-STUB-15`, `-17`, `-20`, `-22`, `-32` stay yours; T83's input lets `-17` read the +2 (`EffectSource::Building`), T80's marks and T81's projection are what `-15`'s port reads (no Grail tile: the original's computer reads it, the port's question for E31).
 - 2026-12-05 (the adventure lane, F4, `cross-lane` in your port; **for your review, one thing to act on when you like**): (1) `h3-adventure`'s `search.rs` gained mode 0 (`SearchMode::Mouse`, the human's route, ADV-MOV-012), the compromise's fog (`SearchFog::Assumed`) and `ADV-QUIRK-71`'s two sides, merged with your T4d3 (#1448: one `slips` field, AI-QUIRK-1 for the computer's searches, `ADV-QUIRK-71` for a route; a route without its slips has no cap on the open list): `computer-turns-towns-36` measured +1.34 % against master's code after #1448 (25 242 706 952 → 25 580 522 077 Ir, the same 6 128 choices: the shared loop's layout, `expand` forced inline into each loop; out of line it was +3.1 %). (2) **The engine now stands a flyer up off the visitable tile of an object not visited from above** (the user, F4; 0x4B2693 keeps the place, your T2i0 re-read confirmed; ADV-OBJ-004, ADV-MOV-009 amended): `Walk::stretch`'s `up_off` workaround and that part of `AI-STUB-24` can go, which will move the computer's games (its bench, the reports).
-- 2026-12-05 (the adventure lane, F4's `shared/f4-route-flag`, `cross-lane`; **for your review; nothing to act on**): a new quirk flag `quirk.adventure.route_slips` (`ROUTE_SLIPS`, `QuirkFlag(81)`, ADV-QUIRK-71, read only by F4's human route query, never by the computer's modes) is on in `base:faithful`: its core ruleset hash moved `0x00de211bfe1ede6e` → `0xc33936950aebe30c`; both bot reports regenerated, only their `engine.core` moved.
-- 2026-12-05 (the adventure lane, E10 T15c, `adventure/e10-t15c`, `cross-lane` with the user's
-  consent (E10 decisions 59, 61); **informational, nothing breaks**): each player's handicap and
-  drawn bonus are in `h3_game::PlayerView` (`handicap`, `bonus`; GAM-HCP-001, GAM-BON-001),
-  public. `AdventureEnv` takes them with its setup as it stands (`PlayerSetup::bonus`, `handicap`,
-  none by default; design note §49): no env change was needed, a reset knob like the difficulty's
-  is yours if training wants one. In the adventure lane's `replay.rs` of `h3-sim`:
-  `PlayerChoices::set_over` (what `Replay::setup` did, now shared with `h3 adventure run --script`
-  of a replay file, which keeps the replay's own choices). The bots reports are untouched (no part
-  or hash version moved).
 
 - 2026-12-04 (the map-client lane's sub-lane map-client-sub1, E24 M6 T1b1,
   `map-client/e24-m6-t1b1`, `cross-lane` with the user's consent at E24 M6 T0 and, for the moves,
@@ -104,22 +88,7 @@ or `E31-archive.md`, their records in `E31-log.md`.
   in `h3-game`); CPU-ARM-001 and CPU-ART-012's summaries may cite GAM-HER-005. PR #1409 touches
   `equip.rs` and `artifacts.rs` near these lines (its imports, `equipped`, `SLIP`): the moves keep
   apart from its hunks.
-- 2026-12-04 (the adventure lane, E10 T13b, docs only; **for your planning (E31 and the env);
-  nothing to do now**): E10 decision 54 (the user) builds the computer's difficulty factors in E10's
-  increment 3, gated by `PlayerSetup::human`: a computer seat's starting row (GAM-RES-002's computer
-  row; E08 decision 16 ends), its gold income × 3/4, 5/4 or 3/2 on Easy, Expert and Impossible and
-  its resource raise on Expert and Impossible, in `day_income` (T15a, T15b), with the handicap; so
-  the public `day_income` your computer's weights read (E31 T2d) becomes the original's
-  `player_daily_income` whole. Not built: the computer's kind draw (P +0x34), yours. A seat's bonus
-  and handicap join `AdventureEnv`'s setup choices (none by default) in T15c, `cross-lane` only
-  where your build breaks. Design note `docs/epics/E10-design.md` §41, §47, §49.
 
-- 2026-12-04 (the adventure lane, E10 T12, `adventure/e10-t12`, `cross-lane` with the user's
-  consent; **in your paths, for your review; nothing to do**): the audit of E10's increment 2
-  added one test to `h3-sim`'s `src/adventure/tests/end.rs`,
-  `the_scenarios_goal_and_time_end_the_episode` (the duel ended by a resources goal at Red's first
-  End Turn, `Goal` for Red with its score; with a one-day time loss at Red's day-2 turn start,
-  `TimeOut`, no winner). No env code changed: `StepResult::result` already carried the reasons.
 - 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
   decision 267; **in your paths, for your review; and for E31's town visit**): (1) **action
   encoding v27**: `TOWN_UPGRADE` (187) and its 13 next, a stack of a town's army upgraded
@@ -143,14 +112,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   the planes, so a lost tile shows hidden; E31's vision and memory (your note of 2026-12-01) now
   meet a shrinking grid. `AdventureReveal` gained `lost` (`LostSight`), `h3_game::GameReveal`
   `lost_garrisons`.
-- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, E10 decision 49;
-  **informational, nothing to build**): the event goals and losses are tested in play now (a hero
-  defeated, a town captured, a monster gone, an artifact carried into an own town; a town or a
-  hero lost), so the env's games on maps with those conditions can end by them (`Goal`, `Lost`).
-  `legal_management` no longer lists `Manage::Dismiss` for the hero the loss names (refused as
-  `ManageError::Critical`); `start_battle` sets `RetreatFacts::wanted` for the side whose hero
-  goal 5 names, which `h3-battle-ai`'s retreat reads (ADV-STUB-9's other facts stay yours, E31).
-  `h3-sim` and `h3-ffi` build as they were.
 
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decisions 264, 265; **in your paths, for your review; a re-baseline to know of**): (1)
@@ -167,24 +128,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   21 307 277 448, same shape: `Planner::destination` 18.12 G to 21.89 G; the new code 1.7 M Ir;
   the release run about 2.2 s). Nothing to do unless your next trace or census reads these games.
 
-- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, E10 decision 47;
-  **informational, nothing to build**): the game now ends by the scenario's conditions
-  (GAM-VIC-015): `EndReason::Goal { goal, player }` (the goal's player's team the winner, a
-  computer's too, the humans then losing), `Lost { loss, player }` and `TimeOut` (no winner); the
-  conquest counts only when the victory allows the standard (Island of Fire plays on). The env's
-  `StepResult::result` passes them through unchanged (`h3-sim` and `h3-ffi` build as they were);
-  a reward or report reading only `winner` keeps working, one matching on `why` meets the three
-  new reasons. Goals are tested at a turn's end and a human's turn start now (T10b1b adds the
-  moments inside play), so a computer's seat meets a goal only with the map's computers-too flag
-  or goals 3 and 4 (GAM-VIC-003).
-- 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
-  consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
-  `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your
-  `crates/h3-cli/src/ai/census.rs`'s literal gained `victory: Victory::Standard, loss:
-  Loss::Standard` (no number it reports moves). Map import v32: a setup imported from a shipped
-  map carries its scenario's victory and loss; the build checks them now and settles and keeps
-  them from E10 T10a2 (game state hash v44), and from T10b1 a special goal or loss can end an
-  env's game (new `EndReason`s, ADR-0017 point 8).
 - 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
   consent, E10 decisions 26 and 28; **in your paths, for your review; the reward stays E13's**):
   the env's terminal (`h3_sim::adventure::env`). `AdventureEnv::new` builds its games **by the
@@ -205,7 +148,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   human colour a computer's (`GameState::human` false: the battles' human side, the verdict, the
   turn start's check read it); the env's action encoding stays v26 (no player entry). Adventure
   replay format v33 (`system for <p> hand-over`). The env's terminal is E10 T6b's.
-- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). `python/records/bots-neutral-v1.json` regenerated (its hash line); no result moved.
 - 2026-12-01 (the battle lane, #1292, the user's decision; **yours: a test to restructure**):
   `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` is
   **disabled** (`#[ignore]`, AI-STUB-27) at the user's word: "the test appears poorly constructed
@@ -216,16 +158,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   bought, and 1833, 1947, 2011, 2013, all but an undefended capture). Restructure it so that no
   assertion rests on a rare seed (per feature a targeted setup or script, or several seeds each
   asserting what it meets), then lift AI-STUB-27. The rmg lane's note below is answered by this.
-
-- 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`, `cross-lane` with the user's
-  consent; **in your paths; for your review, nothing to do**): `h3-ffi`'s `scenario_env` and
-  `add_to_batch` compile a scenario with its ruleset setup (`ScenarioDef::ruleset_setup`: the
-  profile, the new `ranking` and `[scenario.options]`; `h3_pack_battle::compile_setup`, the
-  built-in packs without options files): the built-in packs declare no options, so a scenario
-  naming one is refused (`packs: …`); a scenario with a ranking or options shares no ruleset in a
-  batch and is not recorded in `rulesets`. `add_encounters` is unchanged (the original packs).
-  Tests: `a_scenario_compiles_with_its_ranking_and_options`, `a_ranked_scenario_shares_no_ruleset`.
-- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). `python/records/bots-neutral-v1.json` and `bots-report-v1.json` regenerated (their `engine.core` lines); no result moved.
 
 - 2026-12-01 (the rmg lane, E14 T5e; **yours, red CI on `master`**): `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` fails since the battle lane's #1288 (eleven battle fixes, `POLICY_VERSION` 21) merged: `master`'s CI at a39bc45 (Actions run 46696750138, job `coverage`) and every pull request after it (E14 T5e's #1291 too) stop at `towns.rs:270` with `Played { undefended: 0, sieges: 3, merged: 1, won: 0, lost: 3, … boats: 0 }`: the random play no longer meets an undefended town (nor wins a siege). The battle lane has the same note.
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
@@ -284,18 +216,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
   request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
   yours to re-baseline, and a later ceiling or ladder run meets the new version.
-- 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14 decisions 36 and 37; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x69e0e2d235178fc9` to `0x6b2b44bcc8ee8b09` (`quirk.rmg.format_content` and `quirk.rmg.edge_walk_chord` registered, positions 78 and 79; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T7c3). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
-- 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **for your planning; the env's
-  change comes `cross-lane` at E10 T6**): E10 increment 1 (the teams and the game's end) is
-  designed (`docs/epics/E10-design.md` §12, §14, §16). The env's step will report the game's
-  result (the winning team or none, why) and each player's defeat; a defeated seat or an ended
-  game has nothing `to_move`; the action encoding stays v21. **The verdict reads
-  `PlayerSetup::human`** (decision 14): once no human is left the game ends, the team left (if
-  one) named the winner; a game built with no human plays to one team, so mark the env's seats as
-  you mean them. A removed player's colour is **handed to the computer player**
-  (`SystemCommand::HandOver`, decision 15): E31's computer player will play such a colour; until
-  then the host ends its turns. The teams become readable (`AdventureState::allied`), which
-  `AI-STUB-18`'s ally values need (stays yours).
 
 Sorted by destination at E06's audit (T9a, 2026-10-27; E05's at its T9a, 2026-10-19); the
 origin stays in brackets. Moved to `QUEUE-ARCHIVE.md` as done or informational: the notices of
