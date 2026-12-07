@@ -77,12 +77,14 @@ use crate::record::Records;
 use crate::tables::{CAPITOL, FORT, TownArt};
 use crate::timeline::Sighted;
 
+mod after;
 mod creatures;
 mod hover;
 mod panels;
 mod played;
 pub mod visits;
 
+pub use after::town_after;
 pub use creatures::{Creatures, NONE};
 
 pub use played::{

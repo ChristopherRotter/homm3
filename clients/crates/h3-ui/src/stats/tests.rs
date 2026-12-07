@@ -1099,6 +1099,33 @@ fn the_heros_lists_come_first_in_their_own_order() {
 }
 
 #[test]
+fn a_heros_own_boxes_show_its_list_alone() {
+    // E24 M6 T3b2b1 (E24 design-m6 §6.8): the hero screen's morale and luck boxes, the header by
+    // the sign of the hero's own value, then the hero's list or the empty list's line.
+    let c = described_catalogue();
+    let list = |total, artifacts: Vec<u32>, skill| HeroList {
+        total,
+        artifacts,
+        skill,
+        grail: None,
+    };
+    assert_eq!(
+        describe::hero_morale(&c, &list(3, vec![49], 1), 3),
+        "G|-badge-L1-temp +1"
+    );
+    assert_eq!(describe::hero_morale(&c, &list(0, vec![], 0), 0), "N|-none");
+    assert_eq!(
+        describe::hero_morale(&c, &list(-2, vec![], 0), -2),
+        "B|-temp -2"
+    );
+    assert_eq!(
+        describe::hero_luck(&c, &list(2, vec![46], 1), 2),
+        "g|-clover4-l1"
+    );
+    assert_eq!(describe::hero_luck(&c, &list(0, vec![], 0), 0), "n|-none");
+}
+
+#[test]
 fn the_heros_changes_are_the_bases() {
     // The minimums test the base with the hero's changes in it, and the spells' line is the
     // value less the base (0x44BF7B, 0x44C462).

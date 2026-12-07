@@ -118,8 +118,13 @@ float and profile rules were written for the game, not for a port of the origina
   environment; Windows' memory and a second map in one game stay out of reach (RMG-QUIRK-1).
 - The writer's seven gaps are increment 7's prerequisite, in the adventure and town lanes'
   inboxes with this order; a generated game parses the bytes it wrote (one map, cheap).
-- A game on a generated map plays E12's objects (Seer's Huts, Obelisks, Sanctuaries) as blockers
-  until E12; Dragons' neutral main town is refused until the town lane answers (RMG-QUIRK-23).
+- A game on a generated map plays the Sanctuaries from E12's increment 1 (visited, and a hero on
+  one met by no hero of another owner; ADR-0016 point 4), the Obelisks from E09's increment 8
+  (typed since its T77b, visited from its T80), and the Seer's Huts as blockers until E12's
+  increment 2 (a listed blocker of the import's class rule, ADR-0015 point 4). Every class the
+  generator writes is typed, scenery or listed: the rmg lane's census imports every map it
+  writes (checked once by E12 T9). Dragons' neutral main town is refused until the town lane
+  answers (RMG-QUIRK-23).
 - The generator is benchmarked when it is whole (increment 7), the baseline for E30.
 
 ## Alternatives considered
@@ -148,3 +153,6 @@ float and profile rules were written for the game, not for a port of the origina
   the user, at T2c's start: one re-hash for the widening and the flags); point 5's executable's
   constants begin with the hero bans' bytes and the limits by object type (`packs/sod/rmg.toml`'s
   `[generator]`).
+- 2026-12-07 (E12 T6 `shared/`; E12 decision 36; ADV-Q71): the consequence on E12's objects (the
+  Sanctuaries played, the Seer's Huts listed blockers until increment 2, the Obelisks E09's).
+  Drafted in E12 T5 (design note `E12-design.md` §2, §7, §10), accepted at ADV-Q71.

@@ -13,13 +13,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   list), **T78** Town Portal (decision 300: T78a its cast, TWN-TPT-001 to -003, protocol v116;
   T78b the env's sixth cast code, the action encoding v28, `ADV-STUB-20` lifted). **Next T79**
   (the Castle Gate; its queue entry); T81 has T77a's point on the half-shown column. The inbox's
-  E12 T2 note (2): two coverage regions of the lane's (`town/capture.rs` 61, a recording capture of
-  a town with a Tavern; `town/hire.rs` 464, a replacement whose type already has a record) fail
-  every scoped verify's coverage step until a unit test each. **Increment 9** (decision 272): the
+  E12 T2 note (2), the two coverage regions, done by `town/e09-coverage`. **Increment 9** (decision 272): the
   inbox's other town rules, refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8`
   (the battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`, `-23` (a pack's type-6 specialty).
-- **Open pull requests:** the one of **`town/e09-t78`** (T78a and T78b, `cross-lane`; protocol
-  v116, action encoding v28): watch it to its merge, merging `master` into it if it conflicts.
+- **Open pull requests:** `town/e09-coverage` (the two coverage tests): watch it to its merge.
+  T78's #1499 merged 2026-12-07.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -29,9 +27,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v12**: T77a; the goldens' town hash
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v47** since
   E24 M6 T3a, replay format **v36** since F5, map import **v34** and adventure part **v29** since
-  T77b, adventure state hash **v32** since T68c), the env's action encoding (**v27** by T70;
-  **v28** on `town/e09-t78`) and the protocol's (**v115**, E24 M8 T2b3b1; **v116** on
-  `town/e09-t78`) are bumped
+  T77b, adventure state hash **v32** since T68c), the env's action encoding (**v28**, T78b) and the
+  protocol's (**v116**, T78a) are bumped
   `cross-lane`. Shared: core ruleset hash **v55** (T76; base `faithful`
   0xd9bdf146153776a6), pack format **v54** (T76), the quirk registry's 84 positions
   (`TWN-QUIRK-29`'s flag at 83).

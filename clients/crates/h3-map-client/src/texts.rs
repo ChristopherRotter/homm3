@@ -41,8 +41,9 @@ use crate::files;
 /// design §5.3); since E24 M4 T2d1 a mine's box when taken (`mine-event.0`, design §5.6); since
 /// E24 M6 T1b1 a creature's ability text (`creature-ability.13`, the creature dialog's,
 /// `docs/epics/E24-design-m6.md` §6.1); since E24 M6 T3b1 a hero type's specialty and the hero
-/// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6).
-pub const FAMILIES: [&str; 31] = [
+/// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6); since E24 M6 T3b2b1 a specialty's
+/// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8).
+pub const FAMILIES: [&str; 33] = [
     "hero",
     "town-name",
     "map-hint",
@@ -74,6 +75,8 @@ pub const FAMILIES: [&str; 31] = [
     "creature-ability",
     "hero-specialty",
     "hero-screen",
+    "hero-specialty-text",
+    "secondary-skill-text",
 ];
 
 /// The committed key catalogue (`clients/text/keys.toml`).
@@ -396,12 +399,15 @@ mod tests {
                 .chain(recruit::KEYS)
                 .chain(hero::KEYS)
                 .collect();
-            // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids.
+            // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
+            // their descriptions.
             ids.extend([
                 "hero.0",
                 "hero.1",
                 "hero-specialty.0",
                 "hero-specialty.1",
+                "hero-specialty-text.0",
+                "hero-specialty-text.1",
                 "town-name.0",
             ]);
             ids.sort_unstable();

@@ -46,6 +46,7 @@ use std::sync::Arc;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
+use h3_map::model::Pos;
 use h3_map_view::asks::Ask;
 use h3_map_view::clock::ChatLine;
 use h3_map_view::damage::{Held, tidy};
@@ -59,7 +60,8 @@ use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
 use h3_map_view::timeline::{
-    self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, LevelBox, Rules, Start, Unplayable,
+    self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, Rules, Start,
+    Unplayable,
 };
 use h3_map_view::town::visit;
 use h3_protocol::wire::WireU64;
@@ -723,6 +725,38 @@ fn facings(replay: &Replay, ids: &[(u16, usize)]) -> Vec<(u16, u8)> {
             Some((id, u8::try_from(facing).ok()?))
         })
         .collect()
+}
+
+/// The viewer's heroes on the map in `after` and not in `before` (E24 M7 T3b2b: come out of a
+/// town's garrison on its screen), by their ids and tiles.
+fn come_out(before: &GameObservation, after: &GameObservation) -> Vec<(u16, Pos)> {
+    let viewer = after.adventure.viewer;
+    after
+        .adventure
+        .heroes
+        .iter()
+        .filter(|h| h.owner == viewer && !before.adventure.heroes.iter().any(|b| b.id == h.id))
+        .filter_map(|h| {
+            let at = Pos {
+                x: u8::try_from(h.pos.x).ok()?,
+                y: u8::try_from(h.pos.y).ok()?,
+                z: h.pos.level,
+            };
+            Some((h.id, at))
+        })
+        .collect()
+}
+
+/// The heroes `came` out of a garrison noted in `ids` (E24 M7 T3b2b): each one's map hero the
+/// newest on its tile among the view's `heroes` after the close (the loop adds it after the
+/// map's), in place of an older one of the same id (one gone in before, off the map).
+fn note_come_out(ids: &mut Vec<(u16, usize)>, heroes: &[Hero], came: &[(u16, Pos)]) {
+    for &(id, at) in came {
+        if let Some(index) = heroes.iter().rposition(|h| h.at == at) {
+            ids.retain(|&(i, _)| i != id);
+            ids.push((id, index));
+        }
+    }
 }
 
 /// Where the window's map is shown (E24 M5 T2b): a window of its own and the sound's device opened
@@ -2225,6 +2259,9 @@ pub(crate) fn window(
                 picks,
                 bugs: options.bugs,
             };
+            // The view at the opening, for what the screen's moves change on the map at its
+            // close (E24 M7 T3b2b, design-m7 §7.24).
+            let before = opened.as_ref().ok().cloned();
             let facts =
                 opened.and_then(|view| town_play::Facts::of(&view, asked.opened, &sources, colour));
             let outlines = s.settings().is_none_or(|g| g.town_outlines);
@@ -2333,12 +2370,41 @@ pub(crate) fn window(
                                 let ms = clock.ms(win.ticks_ns());
                                 player.cue(library, ms, &sound::Cue::Music(track), &mut lines);
                             }
+                            // What the screen's moves changed on the map (E24 M7 T3b2b, design-m7
+                            // §7.24): the engine's views at the opening and now, told at every
+                            // close (the original's close updates the map whole after any town
+                            // screen, `manager_run`'s `adventure_full_update`).
+                            // The heroes come out of a garrison, by their ids and tiles: each a new
+                            // map hero of the view's after the close (`Loop::see`), for its walks.
+                            let came = before
+                                .as_ref()
+                                .zip(s.view())
+                                .map(|(before, view)| come_out(before, &view));
+                            let after = before.as_ref().zip(s.view()).map(|(before, view)| {
+                                let rules = s.rules();
+                                let creatures = Creatures::new(rules);
+                                Arc::new(h3_map_view::engine::town_after(
+                                    (before, &view),
+                                    painter.art(),
+                                    picks,
+                                    (rules, &creatures),
+                                ))
+                            });
+                            if let Some(after) = &after {
+                                lines.push(format!(
+                                    "{t} ms: the town screen's close: heroes gone {:?}, come {:?}, \
+                                     listed {:?}",
+                                    after.gone,
+                                    after.came.iter().map(|c| c.id).collect::<Vec<_>>(),
+                                    after.heroes.iter().map(|h| h.0).collect::<Vec<_>>()
+                                ));
+                            }
                             let closing = Closing {
                                 at: clock.ms(win.ticks_ns()),
                                 point: mouse.unwrap_or(OFF),
                                 told: None,
                                 select: visitor,
-                                after: None,
+                                after,
                             };
                             let host = hosted(&mut start);
                             host.closed.push(t);
@@ -2354,6 +2420,7 @@ pub(crate) fn window(
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
                             // 0, 4, 0: the screen left faded).
                             let back = replay.at(closing.at).map_err(unplayable)?;
+                            note_come_out(&mut ids, &replay.heroes(), &came.unwrap_or_default());
                             let waited = fade_in(
                                 win,
                                 &mut painter,

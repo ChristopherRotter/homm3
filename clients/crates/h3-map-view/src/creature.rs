@@ -64,7 +64,8 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Style};
 use h3_ui::stats::{
-    Account, DISMISS, Described, Form, Hints, Memory, Modal, Pair, Stats, StatsLayout, Texts,
+    Account, DISMISS, Described, Form, HeroList, Hints, Memory, Modal, Pair, Stats, StatsLayout,
+    Texts,
 };
 use h3_ui::text::{Args, Catalogue};
 use h3_view::account::{self as shared, ANGELS, HALFLINGS, Kind, MINOTAURS, Member, Ruled};
@@ -327,6 +328,26 @@ fn alliance_worn(view: &GameObservation) -> bool {
         })
 }
 
+/// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
+/// its changes, the listed artifacts and the skill they name by the manifest's keys, and the
+/// owner's Grail building by its key in its faction's town record (E17 M6 T3c3); the creature
+/// dialog's hero part and, since E24 M6 T3b2b1, the hero screen's morale and luck boxes.
+pub(crate) fn hero_list(sources: &Sources<'_>, effects: &[MoraleLuck], kind: Kind) -> HeroList {
+    let buildings = &sources.manifest.game_keys.buildings;
+    let building = |faction: u16, index: u8| {
+        buildings
+            .get(usize::from(faction))
+            .and_then(|b| b.get(usize::from(index)))
+            .map(String::as_str)
+    };
+    shared::with_grail(
+        shared::hero_list(effects, &sources.manifest.keys, kind),
+        effects,
+        &building,
+        kind,
+    )
+}
+
 /// What morale's and luck's descriptions tell of a stack's sources on the map (the module's
 /// documentation): `info` its creature's core record, `this` its creature as the descriptions read
 /// it, `army` its army, `effects` its hero's morale and luck effects (none without a hero),
@@ -355,21 +376,7 @@ fn account(
         Vec::new()
     };
     let keys = &sources.manifest.keys;
-    let buildings = &sources.manifest.game_keys.buildings;
-    let building = |faction: u16, index: u8| {
-        buildings
-            .get(usize::from(faction))
-            .and_then(|b| b.get(usize::from(index)))
-            .map(String::as_str)
-    };
-    let list = |kind: Kind| {
-        shared::with_grail(
-            shared::hero_list(effects, keys, kind),
-            effects,
-            &building,
-            kind,
-        )
-    };
+    let list = |kind: Kind| hero_list(sources, effects, kind);
     let own = [(effects, true)];
     Account {
         town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),

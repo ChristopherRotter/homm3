@@ -384,6 +384,24 @@ pub fn luck(catalogue: &Catalogue, account: &Account, value: i32, bugs: Bugs) ->
     compose(catalogue, "stats.luck", value, &lines)
 }
 
+/// A hero's own morale box (E24 M6 T3b2b1, `docs/epics/E24-design-m6.md` §6.8: the hero
+/// screen's morale, `hero_morale_box` 0x4F32A0): the header by the sign of `value` (the hero's
+/// morale as `hero_morale` 0x4E39B0 gives it with its clamp), then the hero's list (`list`,
+/// `hero_morale_description` 0x4DC320) or the empty list's line.
+#[must_use]
+pub fn hero_morale(catalogue: &Catalogue, list: &HeroList, value: i32) -> String {
+    let lines = hero_lines(catalogue, "stats.morale", &MORALE_ARTIFACTS, list);
+    compose(catalogue, "stats.morale", value, &lines)
+}
+
+/// A hero's own luck box (E24 M6 T3b2b1, design §6.8: `hero_luck_box` 0x4F3540 with
+/// `hero_luck_description` 0x4DCAC0), as [`hero_morale`].
+#[must_use]
+pub fn hero_luck(catalogue: &Catalogue, list: &HeroList, value: i32) -> String {
+    let lines = hero_lines(catalogue, "stats.luck", &LUCK_ARTIFACTS, list);
+    compose(catalogue, "stats.luck", value, &lines)
+}
+
 /// The siege town's `list` of buildings: their lines appended, their changes' sum.
 fn buildings(catalogue: &Catalogue, lines: &mut String, list: &[Building]) -> i32 {
     let mut sum = 0;

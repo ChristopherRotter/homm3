@@ -106,7 +106,9 @@ fn rules_in_core(
     })
 }
 
-fn rules() -> GameRuleset {
+/// [`rules_with`] unedited (since the E09 coverage fix also `super::capture`'s rules of a town
+/// with a Tavern).
+pub(super) fn rules() -> GameRuleset {
     rules_with(|_| {})
 }
 
@@ -491,6 +493,63 @@ fn no_type_free_leaves_the_slot_empty() {
     )
     .unwrap();
     assert_eq!(quiet.state_hash(), game.state_hash());
+}
+
+// covers: TWN-TAV-004, TWN-TAV-006
+#[test]
+fn a_replacement_of_a_type_with_a_record_keeps_the_record_and_its_points() {
+    // Every allowed type taken or offered (as above): red's first hire leaves its slot 0 empty;
+    // then red dismisses its starting hero, whose type is free with its record (TWN-TAV-006),
+    // the hired hero steps off the entrance, and red hires slot 1: the replacement draws the one
+    // free type, makes no record and keeps its away record's points, as the dismissal left them
+    // (a new record's alone are set, design note §67 point 5).
+    let rules = rules();
+    let mut setup = towns_setup(&rules);
+    let mut game = GameState::new(&rules, &setup, 7).unwrap();
+    let taken: Vec<HeroTypeId> = game
+        .adventure()
+        .heroes()
+        .iter()
+        .map(|h| game.hero(h.id).unwrap().hero_type)
+        .chain(slots(&game, RED).into_iter().flatten())
+        .chain(slots(&game, BLUE).into_iter().flatten())
+        .collect();
+    setup.allowed_heroes.retain(|t| taken.contains(t));
+    game = self::game(&rules, &setup, 5000);
+    let red_hero = h3_contracts::HeroId::new(0);
+    let [Some(first), Some(_)] = slots(&game, RED) else {
+        panic!("red's two slots are filled at the start");
+    };
+    let hired = game.pool().record(first).unwrap();
+    run(&rules, &mut game, RED, hire(T0, 0)).unwrap();
+    assert_eq!(slots(&game, RED)[0], None);
+    let dismissed = game.hero(red_hero).unwrap().hero_type;
+    let dismiss = crate::Manage::Dismiss { hero: red_hero };
+    run(&rules, &mut game, RED, GameCommand::Manage(dismiss)).unwrap();
+    assert!(game.pool().is_free(dismissed));
+    let off = h3_adventure::AdventureCommand::MoveHero {
+        hero: hired,
+        path: [Pos::new(1, 2, 0)].to_vec(),
+    };
+    run(&rules, &mut game, RED, GameCommand::Adventure(off)).unwrap();
+    let away = game.pool().away(dismissed).unwrap().clone();
+    let records = game.heroes().len();
+    game.set_resource(RED, GOLD, 5000);
+    run(&rules, &mut game, RED, hire(T0, 1)).unwrap();
+    assert_eq!(slots(&game, RED), [None, Some(dismissed)]);
+    let pool = game.pool();
+    assert_eq!(pool.status(dismissed), Some(HeroStatus::Offered));
+    assert_eq!(pool.record(dismissed), Some(red_hero));
+    assert_eq!(game.heroes().len(), records);
+    // One creature of its first stack, its points stale for red's next turn start
+    // (TWN-TAV-005) but kept: none set for a record that was there.
+    let now = pool.away(dismissed).unwrap();
+    assert_eq!(now.army.len(), 1);
+    assert_eq!(now.army[0].count, 1);
+    assert_eq!(
+        (now.movement, now.max_movement, now.stale),
+        (away.movement, away.max_movement, true)
+    );
 }
 
 /// `player`'s listed hires (E09 T38a2) in their order.

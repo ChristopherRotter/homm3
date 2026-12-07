@@ -17,13 +17,15 @@ use h3_map_view::creature::Sources;
 use h3_map_view::engine;
 use h3_map_view::hero::{
     self, ARMY, BACKPACK, COUNTS, DISMISS, FRAMES, HeroLayout, LEFT, LIST, LIST_FRAME, LOOSE,
-    MORALE, PORTRAIT, Portraits, RIGHT, SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT, UNDER, WORN,
+    MORALE, PORTRAIT, Portraits, RIGHT, SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT, Told, UNDER,
+    WORN,
 };
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyStack, Artifact, GameManifest, GameObservation, HeroLook, Loss, MapIdentity, OwnLook,
 };
+use h3_ui::stats::HeroList;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::Item;
@@ -101,7 +103,12 @@ fn catalogue() -> Catalogue {
                             "number": "{{{{number}}}}",
                             "mana": "{{{{mana}}}}/{{{{most}}}}",
                             "creatures": "creatures",
-                            "hint": {HINTS} }} }} }}"#
+                            "hint": {HINTS},
+                            "box": {BOXES} }} }},
+        "stats": {STATS},
+        "hero-specialty-text": {{ "16": "elves' text" }},
+        "secondary-skill-text": {{ "2_basic": "basic logistics",
+            "2_advanced": "advanced logistics", "2_expert": "expert logistics" }} }}"#
     );
     Catalogue {
         packs: vec![Pack::from_json("en", &json).unwrap()],
@@ -119,6 +126,21 @@ const HINTS: &str = r#"{ "quests": "quests", "primary": "primary {{skill}}",
     "formation_loose": "loose", "formation_tight": "tight",
     "tactics_on": "tactics on", "tactics_off": "tactics off", "specialty": "specialty",
     "portrait": "{{hero}} the {{class}}" }"#;
+
+/// The boxes' messages (T3b2b1).
+const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defense's",
+    "primary_power": "power's", "primary_knowledge": "knowledge's",
+    "experience": "level {{level}}, next {{next}}, now {{experience}}",
+    "mana": "{{hero}}: {{mana}} of {{most}}" }"#;
+
+/// Morale's and luck's boxes' messages (the battle's keys).
+const STATS: &str = r#"{
+    "morale": { "header": "{{text}}|", "good": "G", "neutral": "N", "bad": "B", "none": "-none",
+        "skill_basic": "-L1", "temporary_less": "-temp -{{amount}}",
+        "temporary_more": "-temp +{{amount}}" },
+    "luck": { "header": "{{text}}|", "good": "g", "neutral": "n", "bad": "b", "none": "-none",
+        "artifact_clover": "-clover", "skill_basic": "-l1",
+        "temporary_less": "-temp -{{amount}}", "temporary_more": "-temp +{{amount}}" } }"#;
 
 fn game() -> (GameObservation, GameManifest) {
     let rules = rules();
@@ -216,6 +238,13 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     );
     assert_eq!(shown.place, 1);
     assert_eq!(shown.experience, 300);
+    // Level 1, the next level's experience the rules' (HER-EXP-002: level 2's 1 000).
+    assert_eq!((shown.level_number, shown.next_level), (1, 1000));
+    // No morale or luck of its own: empty lists.
+    assert_eq!(
+        (&shown.morale_list, &shown.luck_list),
+        (&HeroList::default(), &HeroList::default())
+    );
     assert_eq!(shown.specialty, u32::from(ty));
     assert_eq!(shown.specialty_name, format!("hero-specialty {ty}"));
     // Tactics (19) at Advanced, Wisdom (7) at Basic.
@@ -223,11 +252,15 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
         shown.skills,
         [
             Skill {
+                skill: 19,
+                mastery: 2,
                 frame: 3 * 19 + 2 + 2,
                 level: "skill-level 1".into(),
                 name: "secondary-skill 19".into()
             },
             Skill {
+                skill: 7,
+                mastery: 1,
                 frame: 3 * 7 + 1 + 2,
                 level: "skill-level 0".into(),
                 name: "secondary-skill 7".into()
@@ -559,11 +592,25 @@ fn a_screen() -> Screen {
         primary: [1, 2, 3, 4],
         morale: -3,
         luck: 2,
+        morale_list: HeroList {
+            total: -4,
+            ..HeroList::default()
+        },
+        luck_list: HeroList {
+            total: 2,
+            artifacts: vec![46],
+            skill: 1,
+            grail: None,
+        },
         specialty: 16,
         specialty_name: "Elves".into(),
         experience: 1234,
+        level_number: 3,
+        next_level: 2500,
         mana: [5, 20],
         skills: vec![Skill {
+            skill: 2,
+            mastery: 1,
             frame: 9,
             level: "Basic".into(),
             name: "Logistics".into(),
@@ -770,4 +817,126 @@ fn a_mouse_move_over_another_item_writes_its_text() {
     assert!(open.moved(at(-1, 0), &texts));
     assert_eq!(open.window.shown.texts[&hero::STATUS], "");
     assert!(!open.moved(at(700, 0), &texts));
+}
+
+#[test]
+fn a_press_shows_the_items_box() {
+    // E24 M6 T3b2b1 (design §6.8): the box of a press on an item, the left button's and the right
+    // button's alike.
+    let texts = catalogue();
+    let mut screen = a_screen();
+    let told = |screen: &Screen, id: u16| hero::told(screen, id, &texts);
+    let plain = |text: &str| {
+        Some(Told {
+            text: text.into(),
+            picture: None,
+            top: None,
+        })
+    };
+    // A primary skill: its description, its picture captioned by the value shown, at y 28.
+    for (k, text) in ["attack's", "defense's", "power's", "knowledge's"]
+        .into_iter()
+        .enumerate()
+    {
+        let id = hero::PRIMARY_ICONS + u16::try_from(k).unwrap();
+        let n = i32::try_from(k).unwrap();
+        assert_eq!(
+            told(&screen, id),
+            Some(Told {
+                text: text.into(),
+                picture: Some((31 + u32::try_from(k).unwrap(), (n + 1) | 0x1_0000)),
+                top: Some(hero::BOX_TOP),
+            })
+        );
+    }
+    // The specialty's three items, the experience's and the spell points'.
+    for id in [hero::LABELS + 4, hero::SPECIALTY_ICON, hero::SPECIALTY] {
+        assert_eq!(told(&screen, id), plain("elves' text"), "item {id}");
+    }
+    for id in [hero::LABELS + 5, hero::EXPERIENCE, hero::EXPERIENCE_ICON] {
+        assert_eq!(
+            told(&screen, id),
+            plain("level 3, next 2500, now 1234"),
+            "item {id}"
+        );
+    }
+    for id in [hero::LABELS + 6, hero::MANA_TEXT, hero::MANA_ICON] {
+        assert_eq!(told(&screen, id), plain("Name: 5 of 20"), "item {id}");
+    }
+    // Morale and luck: the hero's lists under the header by the sign shown, the sign's picture.
+    let boxed = |text: &str, kind| {
+        Some(Told {
+            text: text.into(),
+            picture: Some((kind, 0)),
+            top: Some(hero::BOX_TOP),
+        })
+    };
+    assert_eq!(told(&screen, MORALE), boxed("B|-temp -4", 16));
+    assert_eq!(told(&screen, hero::LUCK), boxed("g|-clover-l1", 11));
+    (screen.morale, screen.luck) = (0, 1);
+    screen.morale_list = HeroList::default();
+    assert_eq!(told(&screen, MORALE), boxed("N|-none", 15));
+    (screen.morale, screen.luck) = (1, -1);
+    assert_eq!(told(&screen, MORALE), boxed("G|-none", 14));
+    assert_eq!(told(&screen, hero::LUCK), boxed("b|-clover-l1", 13));
+    (screen.morale, screen.luck) = (0, 0);
+    assert_eq!(told(&screen, hero::LUCK), boxed("n|-clover-l1", 12));
+    // A secondary skill's three items: its description at its level, its picture; a place past
+    // the hero's skills nothing.
+    let skill = |text: &str, subtype| {
+        Some(Told {
+            text: text.into(),
+            picture: Some((20, subtype)),
+            top: None,
+        })
+    };
+    for id in [SKILLS, hero::SKILL_NAMES, hero::SKILL_LEVELS] {
+        assert_eq!(told(&screen, id), skill("basic logistics", 9), "item {id}");
+        assert_eq!(told(&screen, id + 1), None);
+    }
+    // The picture 3 × the skill + the level + 2.
+    screen.skills[0].mastery = 2;
+    assert_eq!(told(&screen, SKILLS), skill("advanced logistics", 10));
+    screen.skills[0].mastery = 3;
+    assert_eq!(told(&screen, SKILLS), skill("expert logistics", 11));
+    // A level the rules do not know: none.
+    screen.skills[0].mastery = 0;
+    assert_eq!(told(&screen, SKILLS), None);
+    // Any other item: none here (the portrait, the artifacts, the army, the buttons: T3b2b2's
+    // and T3c's).
+    for id in [
+        hero::BACKGROUND,
+        PORTRAIT,
+        WORN,
+        BACKPACK,
+        FRAMES,
+        hero::PRIMARY,
+        LOOSE,
+        DISMISS,
+        hero::EXIT,
+        LIST,
+    ] {
+        assert_eq!(told(&screen, id), None, "item {id}");
+    }
+}
+
+#[test]
+fn a_press_tells_the_box_and_the_next_move_writes_the_line_again() {
+    let texts = catalogue();
+    let screen = a_screen();
+    let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
+    let mut open = hero::Open::new(window, screen);
+    let [x, y] = hero::PLACE;
+    let at = |dx: i32, dy: i32| [x + dx, y + dy];
+    // Attack's picture at (32, 111).
+    assert!(open.moved(at(50, 130), &texts));
+    assert_eq!(open.status(), "primary primary-skill 0");
+    let told = open.press(at(50, 130), &texts).unwrap();
+    assert_eq!(told.text, "attack's");
+    // The press made the next move over the same item write its text again.
+    assert!(open.moved(at(51, 131), &texts));
+    assert!(!open.moved(at(52, 131), &texts));
+    // Over an item without a box, or off the screen: none.
+    assert_eq!(open.press(at(300, 10), &texts), None);
+    assert_eq!(open.press(at(-1, 0), &texts), None);
 }

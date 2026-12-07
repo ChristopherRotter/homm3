@@ -912,23 +912,17 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// What `input` at the model's `at` asks answered before the screen plays it (E24 M7 T3b,
-    /// design §7.22; [`Screen::ask`]): a window laid out from the session's view; a stack's move
-    /// or a window's command sent through the session (`Session::manage`, a refusal told) and the
-    /// facts after it given from its view; the heroes' moves (T3b2: the map does not learn them
-    /// yet) and the hero screen (M6 T3) their notices over the screen, the input then dropped
-    /// (false).
+    /// design §7.22; [`Screen::ask`]): a window laid out from the session's view; a stack's move,
+    /// since E24 M7 T3b2b the heroes' moves (`TownCommand::Heroes`: the map learns them at the
+    /// close, design-m7 §7.24) or a window's command sent through the session
+    /// (`Session::manage`, a refusal told) and the facts after it given from its view; the hero
+    /// screen (M6 T3) its notice over the screen, the input then dropped (false).
     fn answer(&mut self, at: u32, input: Input, now: u64) -> bool {
         let Some(ask) = self.screen.ask(input) else {
             return true;
         };
-        let notice = match ask {
-            // stub: MCL-STUB-203 (the town screen's heroes' moves a notice in play)
-            Ask::Heroes(_) => Some(Notice::TownHeroes),
-            Ask::Hero(_) => Some(Notice::Hero),
-            _ => None,
-        };
-        if let Some(notice) = notice {
-            let text = self.kit.texts.text(notice.key(), &Args::new());
+        if let Ask::Hero(_) = ask {
+            let text = self.kit.texts.text(Notice::Hero.key(), &Args::new());
             self.screen.tell(text);
             self.lines.push(format!("at {at} ms: {ask:?}, its notice"));
             return false;
@@ -1001,14 +995,24 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// `command` at the model's `at` sent through the session at the host's `now` (a refusal
     /// told), the facts after it given to the screen from the session's view as it is (a
-    /// refusal's too: the screen takes them).
+    /// refusal's too: the screen takes them); since E24 M7 T3b2b a heroes' move the engine refuses
+    /// its box ([`refusal`], T3b1's: the original's), the facts kept.
     fn sent(&mut self, at: u32, command: GameCommand, now: u64) {
         let place = self.shown();
         match self.s.manage(now, command.clone()) {
             Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
-            Ok(Some(why)) => self
-                .lines
-                .push(format!("at {at} ms: {command:?} refused: {why}")),
+            Ok(Some(why)) => {
+                self.lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}"));
+                let text = self
+                    .s
+                    .view()
+                    .and_then(|view| refusal(&why, &view, self.fixed.texts));
+                if let Some(text) = text {
+                    self.screen.refuse(text);
+                    return;
+                }
+            }
             Err(why) => self.lines.push(format!(
                 "at {at} ms: {command:?}: the session's error: {why}"
             )),
