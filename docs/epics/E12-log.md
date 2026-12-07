@@ -196,3 +196,9 @@ HotA's reading of Uland alone.
 **Docs:** `ADV-QUIRK-76`'s flag, test and decided lines current; ADR-0007's point 4 and its
 revision line; `packs/README.md`. The battle, town, ai and server lanes told (their inboxes).
 Versions: pack format v55, the quirk registry 85 positions; no lane version.
+
+**CI:** the pull request's first run failed only at `deny` (gates) and the clients' `check.sh`:
+RUSTSEC-2026-0649 and -0650, published that day against `serde_json` 1.0.151, every branch's.
+Both lockfiles took `serde_json` 1.0.157 (`cargo update -p serde_json`, nothing else moved);
+`cargo deny check advisories` ok in both, the bots' records and `h3-protocol`'s and
+`h3-server`'s tests unchanged.
