@@ -78,10 +78,10 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
             }
             apply(&mut state, &rules, actor, command.clone(), &mut NoopSink)
                 .map_err(|e| format!("day {}: {command:?} refused: {e:?}", state.day()))?;
-            if open_battle(&state, players).is_none() {
-                if let (Some(f), Some(t)) = (fight.take(), turn.as_mut()) {
-                    t.events.push(fight_json(&state, &f));
-                }
+            if open_battle(&state, players).is_none()
+                && let (Some(f), Some(t)) = (fight.take(), turn.as_mut())
+            {
+                t.events.push(fight_json(&state, &f));
             }
             continue;
         }
