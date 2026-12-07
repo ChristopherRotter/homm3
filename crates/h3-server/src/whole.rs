@@ -92,6 +92,7 @@ use crate::registry::{Hosted, Shared, lock};
 use crate::{Error, config};
 
 mod end;
+pub(crate) mod host;
 
 /// The most characters of a map's name the lobby shows.
 const NAME_CHARS: usize = 64;
@@ -138,30 +139,31 @@ impl MapOffer {
         // Its profile, ranking and options (E16 M7 T4): a `CompileError` refuses the offer.
         let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &config.setup())
             .map_err(|e| at(&e))?;
-        // `read_map` takes a path below a root: the file's name below its directory.
-        let root = config.file.parent().unwrap_or_else(|| Path::new("."));
-        let name = (config.file.file_name().and_then(|name| name.to_str()))
-            .ok_or_else(|| at(&"not a file's name"))?;
-        let (bytes, map) = h3_files::adventure::read_map(root, name).map_err(|e| at(&e))?;
-        let pinned = (config.hash.strip_prefix("0x"))
-            .filter(|hex| hex.len() == 16)
-            .and_then(|hex| u64::from_str_radix(hex, 16).ok())
-            .ok_or_else(|| at(&"its hash is not `0x` and 16 hex digits"))?;
-        if pinned != map.content_hash {
-            return Err(at(&format_args!(
-                "its content hash is {:#018x}, not the configured {}",
-                map.content_hash, config.hash
-            )));
-        }
-        let raw = h3_map::read(&bytes, &h3_map::Limits::default()).map_err(|e| at(&e))?;
-        let mut setup = h3_map::import(&raw, &rules).map_err(|e| at(&e))?;
+        let (bytes, map) = pinned(config).map_err(|e| at(&e))?;
+        Self::build(config, rules, &bytes, map, &h3_map::Limits::default()).map_err(|e| at(&e))
+    }
+
+    /// The offer the map file `bytes` (named `map`) makes with `config`'s setup, clock and
+    /// computer under `rules` (its ruleset compiled from `config`'s setup), read within `limits`
+    /// (E24 M8 T2c1: an offer's map and a host's alike): its game must start at `config`'s
+    /// difficulty, every player a seat, and its pictures must build. Why not: the step that failed.
+    pub(crate) fn build(
+        config: &config::MapOffer,
+        rules: GameRuleset,
+        bytes: &[u8],
+        map: MapRef,
+        limits: &h3_map::Limits,
+    ) -> Result<Self, Failed> {
+        let raw = h3_map::read(bytes, limits).map_err(Failed::Read)?;
+        let mut setup = h3_map::import(&raw, &rules).map_err(|e| Failed::Import(e.to_string()))?;
         setup.difficulty = config.difficulty;
         // Every seat's player is a connection's (E16 M5 2a: no computer player before E13).
         for player in &mut setup.players {
             player.human = true;
         }
-        GameState::new(&rules, &setup, 0).map_err(|e| at(&format_args!("{e:?}")))?;
-        let pictures = Arc::new(map_pictures(&raw).map_err(|e| at(&e))?);
+        GameState::new(&rules, &setup, 0).map_err(|e| Failed::Start(format!("{e:?}")))?;
+        let pictures = map_pictures(&raw).map_err(|e| Failed::Pictures(e.to_string()))?;
+        let pictures = Arc::new(pictures);
         let name = (config.name.clone()).unwrap_or_else(|| latin1(raw.header.name.as_bytes()));
         let identity = MapIdentity {
             content_hash: WireU64(map.content_hash),
@@ -190,6 +192,48 @@ impl MapOffer {
             seeds: config.seeds,
         })
     }
+}
+
+/// Why a map file makes no offer (E24 M8 T2c1): the step of [`MapOffer::build`] that refused it.
+#[derive(Debug)]
+pub(crate) enum Failed {
+    /// The file does not read within the bounds (`h3_map::read`).
+    Read(h3_map::ReadError),
+    /// The map does not import under the rules.
+    Import(String),
+    /// Its game does not start (`GameState::new`).
+    Start(String),
+    /// Its pictures do not build (`h3_map::pictures`).
+    Pictures(String),
+}
+
+impl fmt::Display for Failed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Read(e) => e.fmt(f),
+            Self::Import(why) | Self::Start(why) | Self::Pictures(why) => f.write_str(why),
+        }
+    }
+}
+
+/// A `[[map]]`'s file and its reference, its content hash the configured one.
+fn pinned(config: &config::MapOffer) -> Result<(Vec<u8>, MapRef), String> {
+    // `read_map` takes a path below a root: the file's name below its directory.
+    let root = config.file.parent().unwrap_or_else(|| Path::new("."));
+    let name = (config.file.file_name().and_then(|name| name.to_str()))
+        .ok_or_else(|| String::from("not a file's name"))?;
+    let (bytes, map) = h3_files::adventure::read_map(root, name).map_err(|e| e.to_string())?;
+    let pinned = (config.hash.strip_prefix("0x"))
+        .filter(|hex| hex.len() == 16)
+        .and_then(|hex| u64::from_str_radix(hex, 16).ok())
+        .ok_or_else(|| String::from("its hash is not `0x` and 16 hex digits"))?;
+    if pinned != map.content_hash {
+        return Err(format!(
+            "its content hash is {:#018x}, not the configured {}",
+            map.content_hash, config.hash
+        ));
+    }
+    Ok((bytes, map))
 }
 
 /// A map's pictures as a game's session tells them (E24 M8 T2b2): `h3_map::pictures`' layer in
@@ -298,6 +342,9 @@ pub(crate) struct Prepared {
     grace: Option<u64>,
     /// A new game or a restored one (E16 M5 T9b).
     begin: Begin,
+    /// A host's map's game (E24 M8 T2c1): the content hash its journal names it by and, for a new
+    /// game, its bytes, stored before its journal. `None`: an offer's map.
+    host: Option<(String, Option<Arc<[u8]>>)>,
 }
 
 /// How a whole game's thread begins (E16 M5 T9b).
@@ -366,7 +413,23 @@ impl Prepared {
             empty_game: deadline(limits.empty_game_ms),
             grace: limits.whole_grace(),
             begin: Begin::New,
+            host: None,
         })
+    }
+
+    /// The game of a host's map `map` accepted for it (E24 M8 T2c1; `host::accept`, its offer
+    /// this game's): its thread stores the map before the journal, which names it.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
+        )
+    )]
+    pub(crate) fn of_host(mut self, map: &host::HostMap) -> Self {
+        let hash = format!("{:#018x}", map.offer.map.content_hash);
+        self.host = Some((hash, Some(Arc::clone(&map.bytes))));
+        self
     }
 
     /// The whole game a journal holds, to restore (E16 M5 T9b): the map offer `offer` its first
@@ -437,6 +500,7 @@ impl Prepared {
                 complete: read.complete,
                 listing,
             }),
+            host: read.start.map.map(|hash| (hash, None)),
         })
     }
 
@@ -472,6 +536,7 @@ impl Prepared {
             format: GAME_JOURNAL_FORMAT_VERSION,
             game: self.game,
             offer: offer.id.clone(),
+            map: self.host.as_ref().map(|(hash, _)| hash.clone()),
             origin: self.origin,
             tokens: self.tokens.clone(),
             replay,
@@ -857,13 +922,21 @@ impl Prepared {
             lock(registry).leave(game);
             return None;
         };
-        let journal = self
-            .start(&session)
-            .and_then(|start| journal::create(&self.data, &start).map_err(|e| e.to_string()));
+        // A host's map is stored before the journal that names it (E24 M8 T2c1).
+        let stored = match &self.host {
+            Some((_, Some(bytes))) => host::store(&self.data, offer.map.content_hash, bytes)
+                .map_err(|e| format!("its map: {e}")),
+            _ => Ok(()),
+        };
+        let journal = stored.and_then(|()| {
+            (self.start(&session))
+                .and_then(|start| journal::create(&self.data, &start).map_err(|e| e.to_string()))
+                .map_err(|e| format!("its journal: {e}"))
+        });
         match journal {
             Ok(journal) => Some((session, journal)),
             Err(e) => {
-                eprintln!("h3-server: game {game} not created: its journal: {e}");
+                eprintln!("h3-server: game {game} not created: {e}");
                 lock(registry).leave(game);
                 None
             }

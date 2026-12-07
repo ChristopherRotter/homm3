@@ -54,6 +54,8 @@
 //! commands_per_battle = 4000         # a whole game's seat: its commands in one of its battles
 //! system_commands_per_battle = 10000 # the server's in one battle of a whole game; reached: void
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
+//! host_map_file_bytes = 4194304      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`'
+//! host_map_bytes = 16777216          # a host's map inflated, at most `h3_map::Limits`'
 //!
 //! [[offer]]                          # what a client may create a game from; at least one
 //! id = "duel"                        # as `CreateGame` names it
@@ -86,6 +88,12 @@
 //! [map.options]                      # optional: the game options by key (E16 M7 T4), every
 //! "option.sod.example" = true        # option left out at its default
 //!
+//! [[host_rules]]                     # a ruleset hosts' maps may play on (E24 M8 T2c1; ADR-0018
+//! id = "custom"                      # point 11); none by default: hosts' maps refused. Its id is
+//! packs = ["base", "ab", "sod"]      # distinct from the offers' and the maps'; its other fields
+//! profile = "base:faithful"          # are a [[map]]'s but `file`, `hash` and `name` (the host's
+//! difficulty = 1                     # map is the file)
+//!
 //! [[ladder]]                         # a ranked game configuration (E16 M4); none by default
 //! id = "arena"                       # a-z 0-9 _ -, at most 32: its results log's file name
 //! name = "Arena"                     # shown to clients, as a display name
@@ -107,8 +115,9 @@
 //!
 //! The data directory holds `games/<game>.journal` for every game that is not over (its seed and
 //! its seats' tokens: the operator's copy of them; E16 M2 T2), `whole/<game>.journal` for every
-//! whole game (E16 M5 T9a: the same, a whole game's entries), `replays/` for the finished games
-//! and `void/` for the journals a start could not restore, `players.log`, the accounts (E16 M3
+//! whole game (E16 M5 T9a: the same, a whole game's entries), `maps/<hash>.h3m` for the hosts'
+//! maps their games were created from (E24 M8 T2c1: by content hash, 16 hex digits), `replays/`
+//! for the finished games and `void/` for the journals a start could not restore, `players.log`, the accounts (E16 M3
 //! T2a), `ladders/<id>.log`, each ladder's results (E16 M4 T1), and `lock`, which a running server
 //! holds (E16 M3 T2b: one server, or the operator's `rebind`, at a time). It must be readable by the server's user only: on Unix the server creates
 //! the directories owner-only and its files owner-read-write.
@@ -201,6 +210,10 @@ pub struct Config {
     /// The maps a client may create a whole game from (E16 M5 T9a).
     #[serde(rename = "map", default)]
     pub maps: Vec<MapOffer>,
+    /// The rulesets a host's own map may be played on (E24 M8 T2c1; ADR-0018 point 11): none,
+    /// hosts' maps are refused.
+    #[serde(rename = "host_rules", default)]
+    pub host_rules: Vec<HostRules>,
     /// The ranked game configurations (E16 M4 T1; ADR-0019 point 4).
     #[serde(rename = "ladder", default)]
     pub ladders: Vec<Ladder>,
@@ -446,6 +459,80 @@ pub struct MapOffer {
 /// (`turn_duration_texts`, `docs/epics/E16-timer-survey.md`) but unlimited.
 pub const TURN_MINUTES: [u8; 10] = [1, 2, 4, 6, 8, 10, 15, 20, 25, 30];
 
+/// One `[[host_rules]]` (E24 M8 T2c1; ADR-0018 point 11 as amended at E24 M8 T2): a ruleset a
+/// host's own map may be played on, as the host names it, and how its games are set up and timed.
+/// A `[[map]]` but its file: the host provides the map. *Provisional*: the difficulty and the
+/// clock are the operator's until the network scenario screen (E24 M8 T7) lets the host choose.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostRules {
+    /// The rules' id, as a host names them; distinct from the offers' and the maps'.
+    pub id: String,
+    /// The packs enabled (their order is no ranking: `ranking` is).
+    pub packs: Vec<String>,
+    /// The profile.
+    pub profile: String,
+    /// The packs' ranking: pack ids, the later applied last.
+    #[serde(default)]
+    pub ranking: Vec<String>,
+    /// The game options, by key: every option it leaves out at its default.
+    #[serde(default)]
+    pub options: BTreeMap<String, OptionEntry>,
+    /// The games' difficulty (`h3_game::GameSetup::difficulty`).
+    #[serde(default = "normal")]
+    pub difficulty: u8,
+    /// Who plays its games' unowned battle sides: the fair computer by default.
+    #[serde(default)]
+    pub computer: Computer,
+    /// A turn's duration in minutes: one of [`TURN_MINUTES`]; unlimited without.
+    #[serde(default)]
+    pub turn_minutes: Option<u8>,
+    /// A level-up's time while it holds the game, in milliseconds; 0: the game waits for it.
+    #[serde(default = "level_up_ms")]
+    pub level_up_ms: u32,
+    /// Each side's time at the start of a battle between two players' sides, in milliseconds.
+    #[serde(default = "battle_ms")]
+    pub battle_ms: u32,
+    /// The time a side gains after each of its battle commands there, in milliseconds.
+    #[serde(default = "battle_increment_ms")]
+    pub battle_increment_ms: u32,
+    /// A test's seeds, as a `[[map]]`'s.
+    #[cfg(test)]
+    #[serde(skip)]
+    pub seeds: Option<(u64, u64)>,
+    /// A test's clock, as a `[[map]]`'s.
+    #[cfg(test)]
+    #[serde(skip)]
+    pub test_clock: Option<Clock>,
+}
+
+impl HostRules {
+    /// The `[[map]]` a host's map stored at `file` with the content hash `hash` is under these
+    /// rules: their id, the map's own name.
+    pub fn offer(&self, file: PathBuf, hash: u64) -> MapOffer {
+        MapOffer {
+            id: self.id.clone(),
+            file,
+            hash: format!("{hash:#018x}"),
+            packs: self.packs.clone(),
+            profile: self.profile.clone(),
+            ranking: self.ranking.clone(),
+            options: self.options.clone(),
+            difficulty: self.difficulty,
+            name: None,
+            computer: self.computer,
+            turn_minutes: self.turn_minutes,
+            level_up_ms: self.level_up_ms,
+            battle_ms: self.battle_ms,
+            battle_increment_ms: self.battle_increment_ms,
+            #[cfg(test)]
+            seeds: self.seeds,
+            #[cfg(test)]
+            test_clock: self.test_clock,
+        }
+    }
+}
+
 impl MapOffer {
     /// The ruleset setup of its games (E16 M7 T4): its profile, ranking and options.
     pub fn setup(&self) -> RulesetSetup {
@@ -676,6 +763,12 @@ pub struct Limits {
     /// another seat is held, is handed to the computer (E16 M7 T3, SRV-Q39 (a); 0: never;
     /// *provisional* default, five minutes, a ranked battle's `grace_ms`).
     pub whole_grace_ms: u64,
+    /// The largest map file a host may provide, compressed, in bytes (E24 M8 T2c1; ADR-0018
+    /// point 11): at most `h3_map::Limits`' (4 MiB, its default).
+    pub host_map_file_bytes: usize,
+    /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB,
+    /// its default).
+    pub host_map_bytes: usize,
 }
 
 impl Default for Limits {
@@ -707,6 +800,8 @@ impl Default for Limits {
             commands_per_battle: CommandBounds::DEFAULT.per_battle,
             system_commands_per_battle: CommandBounds::DEFAULT.system_per_battle,
             whole_grace_ms: 300_000,
+            host_map_file_bytes: h3_map::Limits::default().max_file_bytes,
+            host_map_bytes: h3_map::Limits::default().max_map_bytes,
         }
     }
 }
@@ -719,6 +814,7 @@ impl Limits {
     /// outbound queue.
     fn check(&self) -> Result<(), Error> {
         let wide = |n: usize| u64::try_from(n).unwrap_or(u64::MAX);
+        let map = h3_map::Limits::default();
         let bounds = [
             ("max_frame", wide(self.max_frame), 256, 1 << 20),
             (
@@ -801,6 +897,18 @@ impl Limits {
                 1,
                 1_000_000,
             ),
+            (
+                "host_map_file_bytes",
+                wide(self.host_map_file_bytes),
+                1,
+                wide(map.max_file_bytes),
+            ),
+            (
+                "host_map_bytes",
+                wide(self.host_map_bytes),
+                1,
+                wide(map.max_map_bytes),
+            ),
         ];
         for (name, value, min, max) in bounds {
             if !(min..=max).contains(&value) {
@@ -846,6 +954,16 @@ impl Limits {
             per_turn: self.commands_per_turn,
             per_battle: self.commands_per_battle,
             system_per_battle: self.system_commands_per_battle,
+        }
+    }
+
+    /// The bounds a host's map is read within (E24 M8 T2c1): `h3_map::Limits`' with the file's
+    /// and the inflated map's sizes the server's.
+    pub fn host_map(&self) -> h3_map::Limits {
+        h3_map::Limits {
+            max_file_bytes: self.host_map_file_bytes,
+            max_map_bytes: self.host_map_bytes,
+            ..h3_map::Limits::default()
         }
     }
 
@@ -975,14 +1093,23 @@ impl Config {
         within("cards", discovery.cards, CARDS)
     }
 
-    /// At least one offer or map; ids present and distinct, a map's from every offer's too; a
-    /// player's seat in each offer; a map's turn one of the original's, its battle allowance not 0
-    /// (E16 M5 T17).
+    /// At least one offer, map or host rules; ids present and distinct, a map's from every
+    /// offer's too, host rules' from both (E24 M8 T2c1); a player's seat in each offer; a map's
+    /// and host rules' turn one of the original's, its battle allowance not 0 (E16 M5 T17).
     fn check_offers(&self) -> Result<(), Error> {
-        if self.offers.is_empty() && self.maps.is_empty() {
+        if self.offers.is_empty() && self.maps.is_empty() && self.host_rules.is_empty() {
             return Err(Error(String::from(
-                "no [[offer]] and no [[map]]: a server offers a game",
+                "no [[offer]], no [[map]] and no [[host_rules]]: a server offers a game",
             )));
+        }
+        for (i, rules) in self.host_rules.iter().enumerate() {
+            let taken = self.host_rules[..i].iter().any(|r| r.id == rules.id)
+                || self.maps.iter().any(|m| m.id == rules.id)
+                || self.offers.iter().any(|o| o.id == rules.id);
+            if rules.id.is_empty() || taken {
+                return Err(Error(format!("host_rules {i}: its id is empty or taken")));
+            }
+            timed(&rules.id, rules.turn_minutes, rules.battle_ms)?;
         }
         for (i, map) in self.maps.iter().enumerate() {
             let taken = self.maps[..i].iter().any(|m| m.id == map.id)
@@ -990,20 +1117,7 @@ impl Config {
             if map.id.is_empty() || taken {
                 return Err(Error(format!("map {i}: its id is empty or taken")));
             }
-            if let Some(minutes) = map.turn_minutes
-                && !TURN_MINUTES.contains(&minutes)
-            {
-                return Err(Error(format!(
-                    "map `{}`: a turn of {minutes} minutes: the original's are {TURN_MINUTES:?}",
-                    map.id
-                )));
-            }
-            if map.battle_ms == 0 {
-                return Err(Error(format!(
-                    "map `{}`: battle_ms is 0: a side would run out at once",
-                    map.id
-                )));
-            }
+            timed(&map.id, map.turn_minutes, map.battle_ms)?;
         }
         for (i, offer) in self.offers.iter().enumerate() {
             if offer.id.is_empty() || self.offers[..i].iter().any(|o| o.id == offer.id) {
@@ -1071,4 +1185,22 @@ fn within<T: PartialOrd + fmt::Display>(
         range.start(),
         range.end()
     )))
+}
+
+/// Whether a `[[map]]`'s or a `[[host_rules]]`' timing holds (E16 M5 T17): a turn of one of the
+/// original's durations, a battle allowance that is not 0.
+fn timed(id: &str, turn_minutes: Option<u8>, battle_ms: u32) -> Result<(), Error> {
+    if let Some(minutes) = turn_minutes
+        && !TURN_MINUTES.contains(&minutes)
+    {
+        return Err(Error(format!(
+            "map `{id}`: a turn of {minutes} minutes: the original's are {TURN_MINUTES:?}"
+        )));
+    }
+    if battle_ms == 0 {
+        return Err(Error(format!(
+            "map `{id}`: battle_ms is 0: a side would run out at once"
+        )));
+    }
+    Ok(())
 }

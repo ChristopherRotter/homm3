@@ -302,6 +302,40 @@ pub fn check_transformer<'a>(
         .ok_or(TownCommandError::NoTransformer)
 }
 
+/// The town part's test of the Castle Gate's source (TWN-CGT-001; E09 T79a, design §145; survey
+/// `E09-travel-grail.md` §3, the original's town screen's building 22 of the Inferno,
+/// `town_castle_gate_click` 0x5D3B6D): a building of role `castle_gate` stands in `town`, else
+/// [`TownCommandError::NoGate`]. The owner, the visitor and the destination are the game's.
+///
+/// # Errors
+///
+/// [`TownCommandError::NoGate`]; the town is unchanged.
+// rule: TWN-CGT-001
+pub fn check_castle_gate(town: &Town, part: &TownRuleset) -> Result<(), TownCommandError> {
+    let stands = part
+        .town_with_service_roles(town.faction())
+        .is_some_and(|(record, roles)| {
+            !roles.castle_gate.is_empty()
+                && !standing(town, record, roles, roles.castle_gate).is_empty()
+        });
+    if stands {
+        Ok(())
+    } else {
+        Err(TownCommandError::NoGate)
+    }
+}
+
+/// Whether `town` is a Castle Gate's destination by its buildings (TWN-CGT-001; E09 T79a, design
+/// §145; survey `E09-travel-grail.md` §3, `town_castle_gate` 0x5D8480's list: the town of the
+/// Inferno with building 22 ever built): a building of role `castle_gate` was ever built there,
+/// standing or not. The owner, the source and the entrance are the game's.
+// rule: TWN-CGT-001
+#[must_use]
+pub fn castle_gate_built(town: &Town, part: &TownRuleset) -> bool {
+    part.town_with_service_roles(town.faction())
+        .is_some_and(|(_, roles)| town.built().intersects(roles.castle_gate))
+}
+
 /// The part's Transformer table.
 fn transformer_sale(params: &TownParams) -> TransformerSale<'_> {
     TransformerSale {

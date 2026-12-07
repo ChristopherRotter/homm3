@@ -403,3 +403,50 @@ fn map_creations_are_refused_with_their_reason() {
         Err(Refusal::Draining)
     );
 }
+
+#[test]
+fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
+    // A host's map (E24 M8 T2c1): its rules' id, three players, no lobby offer of its own.
+    let hosted = MapOffer {
+        id: "custom".to_string(),
+        players: vec![0, 1, 2],
+        clock: offer_clock(&Clock {
+            turn_ms: Some(120_000),
+            ..Clock::UNLIMITED
+        }),
+        ..maps()[0].clone()
+    };
+    let mut lobby = lobby(3, 2);
+    assert_eq!(
+        lobby.create_hosted(1, (&hosted, 3), false),
+        Err(Refusal::NoSuchSeat)
+    );
+    assert_eq!(lobby.create_map(1, ("duel", 0), false), Ok((1, 0)));
+    assert_eq!(lobby.create_hosted(2, (&hosted, 2), true), Ok(2));
+    let listed = MapGameInfo {
+        game: 2,
+        offer: "custom".to_string(),
+        clock: hosted.clock,
+        phase: Phase::Waiting,
+        open: vec![0, 1, 2],
+        seated: vec![],
+        spectators: true,
+    };
+    assert_eq!(map_games(&lobby)[1..], [listed]);
+    // The limits count them as any game: the origin's, then the total's; a drain refuses them.
+    assert_eq!(
+        lobby.create_hosted(1, (&hosted, 0), false),
+        Ok(3),
+        "the origin's second"
+    );
+    assert_eq!(
+        lobby.create_hosted(2, (&hosted, 0), false),
+        Err(Refusal::TooManyGames)
+    );
+    lobby.remove(3);
+    lobby.drain();
+    assert_eq!(
+        lobby.create_hosted(2, (&hosted, 0), false),
+        Err(Refusal::Draining)
+    );
+}

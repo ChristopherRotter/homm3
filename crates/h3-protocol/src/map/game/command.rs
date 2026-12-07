@@ -125,6 +125,11 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     slot,
                     target: target.raw(),
                 },
+                // E09 T79a (v117).
+                EngineTown::CastleGate { town, target } => TownCommand::CastleGate {
+                    town: town.raw(),
+                    target: target.raw(),
+                },
             },
         },
         // E08 T142a (v82).
@@ -473,6 +478,11 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                     slot,
                     target: CreatureTypeId::from_raw(target),
                 },
+                // E09 T79a (v117).
+                TownCommand::CastleGate { town, target } => EngineTown::CastleGate {
+                    town: TownId::new(town),
+                    target: TownId::new(target),
+                },
             })
         }
         // E16 M5 T14 (v56): the engine refuses it from a seat (`SystemOnly`).
@@ -780,6 +790,8 @@ pub fn reject(error: GameCommandError) -> GameReject {
                 TownCommandError::NothingToTransform => TownReject::NothingToTransform {},
                 // E09 T70 (v101).
                 TownCommandError::NoUpgrade => TownReject::NoUpgrade {},
+                TownCommandError::NoGate => TownReject::NoGate {},
+                TownCommandError::Target => TownReject::Target {},
             },
         },
         E::Tavern(error) => GameReject::Tavern {

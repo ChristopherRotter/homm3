@@ -356,3 +356,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-game/src/town/tests/income.rs`, `twn_quirk_27_two_treasuries_each_pay_a_tenth_of_the_same_gold_and_the_treasury_saturates`; `crates/h3-towns/src/income.rs`, `a_treasury_ever_built_gives_its_percent_of_the_gold`
 - Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 245 (4)); entered by E09 T68a, 2026-12-02
+
+### TWN-QUIRK-29 — The Castle Gate sends an ally's visitor
+- Class: fix-optional (the user, 2026-12-04, TWN-Q43, quirk candidate T-35; the epic's decision 279; the agent recommended `faithful`)
+- Context / rules affected: town, the Castle Gate (TWN-CGT-001; E09 T79a)
+- Original behavior: `town_castle_gate` 0x5D8480, from the town screen's building 22 of the Inferno (`town_castle_gate_click` 0x5D3B6D), moves the screen town's visitor with no owner test: the screen player sends whatever hero visits its town. An ally's hero visiting the player's Inferno is moved to the player's other gated Infernos (the list is the screen player's own towns); from an ally's Inferno the player's own visitor goes to its own. Allies only: an enemy's hero never visits a player's town (`TWN-QUIRK-25`).
+- Intended/expected behavior: with the flag on (the original's) the actor's command sends its own town's visitor whoever of its team owns it, and its own visitor from an ally's town; with it off the visitor must be the actor's own (`TownCommandError::NotOwner` otherwise; VCMI's). Either way the destinations are the actor's own towns that ever built the gate, free, and an ally's visitor is played by the command, never by the env (design note §154). With the flag on the gate is the one service an own town gives an ally's visitor (E10 decision 24 serves it nothing, fixed).
+- Impact: gameplay in team games only: a player may move an ally's hero across its own towns (TWN-8-4: Red's gate sent Blue's visitor to Red's other gated Inferno, at no cost).
+- Community status: VCMI 1.7.5 sends only the town owner's visitor (survey `docs/rules/surveys/E09-travel-grail.md` §11.1, §12.2 T-35); the wiki is silent on an ally's hero.
+- Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §3, §12.2 T-35); batch TWN-8's row TWN-8-4 (`experiments/results/E09-batch-8a.md`, `-8a-run2.md`; survey §13.1: T-35 confirmed).
+- Flag: `quirk.town.castle_gate_any_visitor` (`CASTLE_GATE_ANY_VISITOR`, registry position 83, E09 T76)
+- Defaults: faithful = on (the visitor whoever owns it), strict-fixed = off (the actor's own visitor alone)
+- Regression test: `crates/h3-pack/src/tests.rs`, `the_harvested_flags_of_e09_increment_8` (the profiles, E09 T76); the rule's `crates/h3-game/src/town/tests/gate.rs`, `twn_quirk_29_an_ally_s_visitor_at_an_own_town_goes_only_with_the_flag` (E09 T79a)
+- Decided by / date: the user, 2026-12-04 (TWN-Q43; decision 279); confirmed by batch TWN-8 (E09 T75, TWN-8-4); the flag added by E09 T76, 2026-12-06; the entry made by E09 T79a, 2026-12-07

@@ -254,3 +254,38 @@ The user's cut at T2b3c's start: the names now, the texts to T3.
   viewer's knowledge of the object after the visit, ADR-0016 point 6), E12's Sign (`MessageRead`)
   the same. Not chosen: the texts in the picture layer, told with the object at first sight (a
   box's message often names its contents).
+
+### 8.6 A host's map on the server: acceptance, store and journal (M8 T2c1, 2026-12-07)
+
+The user's cut at T2c's start (2026-12-07): T2c1 the server's side in-process, T2c2 the upload
+over the wire, T2c3 the shipped maps' table and a custom map's fetch after the end. T2c1's shape
+(*provisional*, the server lane's crates in a `cross-lane` pull request):
+
+- **Configuration** (`h3_server::config`): `[[host_rules]]`, each a `[[map]]` without its file,
+  hash and name (packs, profile, ranking, options, difficulty, computer, clock), its id distinct
+  from the offers' and the maps'; none: hosts' maps refused. A server may offer host rules alone.
+  `[limits] host_map_file_bytes` and `host_map_bytes`, at most `h3_map::Limits`' (their default),
+  the counts `h3_map::Limits`' own. The difficulty and the clock are the operator's until T7's
+  network scenario screen lets the host choose.
+- **Acceptance** (`h3_server::whole::host::accept`): the rules by the host's name (`NoSuchRules`),
+  then the offer's own path, `whole::MapOffer::build` (shared with a `[[map]]`'s load since T2c1):
+  `h3_map::read` within the server's bounds (`TooLarge` for the file's or the inflated size,
+  `Unreadable` for the rest), the import under the rules' ruleset compiled once at start
+  (`Unimportable`, e.g. RoE's rules and an AB map: `MissingContent`), the game's start at the
+  rules' difficulty and the pictures (`CannotStart`). Nothing is written: a refusal is the whole
+  answer. The offer's id is the rules' id, its name the map's own, its file `<hash>.h3m`.
+- **The store** (`<data>/maps/<hash>.h3m`, 16 hex digits of the content hash, owner-only): written
+  by the game's thread before its journal, whole or not at all (`journal::replace_bytes`), kept
+  when a file of the same content is there (games of one map share it). A creation the lobby
+  refuses stores nothing. Nothing removes it yet (`MCL-STUB-30`, T2c3's retention).
+- **The journal** (`journal::whole`, format 2): the first line's `map` names the stored map's
+  content hash, `offer` its rules; a format-1 journal still reads (an offer's game). The replay's
+  `[map] path` is the stored file's name. A restart, a paused game's resume and the end's
+  verification read the map there (`host::stored` re-imports it under the rules; the end checks
+  the file's content hash): a file missing or another, or rules gone, voids the game. The store
+  is read outside the registry's lock (`registry::found_source`).
+- **The lobby** (`Lobby::create_hosted`): the game listed with the rules' id as its offer, its seats
+  and clock the host's map's; what the list says of it is T4's and T7's.
+- **Never ranked:** whole games have no ranked path (E28's); host rules are no ladder's pool.
+- **Not yet reachable** (`MCL-STUB-29`): `registry::accept_host_map` and `create_host_map` are
+  called by the tests only (dead code outside tests, expected) until T2c2's messages.
