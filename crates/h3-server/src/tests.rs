@@ -23,6 +23,7 @@ mod accounts;
 mod bounds;
 mod card;
 mod clock;
+mod host_map;
 mod identity;
 mod ladders;
 mod lists;
@@ -98,6 +99,7 @@ fn config(limits: Limits) -> Config {
             },
         ],
         maps: vec![],
+        host_rules: vec![],
         ladders: vec![],
     }
 }
