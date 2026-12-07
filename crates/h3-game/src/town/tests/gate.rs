@@ -305,3 +305,29 @@ fn twn_quirk_29_an_ally_s_visitor_at_an_own_town_goes_only_with_the_flag() {
         }
     }
 }
+
+// covers: TWN-CGT-001
+#[test]
+fn the_listing_s_iterator_ends_where_the_gate_does_not_open_and_after_its_last_target() {
+    // `gate::Gates` read one by one (the listing folds it): T0's gate open for red's visitor,
+    // its one destination T1, then nothing; a town without a visitor nothing at once.
+    let rules = rules(false);
+    let game = game(
+        &rules,
+        &setup(&rules, (&[GATE_SLOT], &[GATE_SLOT]), RED, false),
+    );
+    let record = game.towns().get(T0);
+    let visitor = game.adventure().hero(RED_HERO);
+    let mut open = crate::town::gate::listed(&game, &rules, (T0, RED, record), visitor);
+    assert_eq!(
+        open.next(),
+        Some(TownCommand::CastleGate {
+            town: T0,
+            target: T1
+        })
+    );
+    assert_eq!((open.next(), open.next()), (None, None));
+    let mut closed =
+        crate::town::gate::listed(&game, &rules, (T1, RED, game.towns().get(T1)), None);
+    assert_eq!(closed.next(), None);
+}
