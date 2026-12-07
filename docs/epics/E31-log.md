@@ -2328,3 +2328,38 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   verify is the record. The shipped-maps sweep ran in release with the census (both profiles).
 - **The checkpoint** (AI-Q59, the user present): increment 4 closed; increment 5's refinement
   next (T5).
+
+## T5 — increment 5's refinement (2026-12-07, increment 5)
+
+- **The checkpoint** was T4e2's (AI-Q59: increment 4 closed). A cloud clone; the PC's Wine set
+  staged at the start (the 58 files of `sync/staged-sums-2026-11-25.txt`, all equal) for the
+  tasks after this one. `master`'s CI green after #1507 (run 47904114494).
+- **The measurement** (release, the sandbox, two CPUs one game each; `h3 ai computer`, unchecked,
+  the battles and the engine's steps counted): `Myth and Legend.h3m` (XL, eight computers,
+  difficulty 4, seed 1) to day 7 15.0 s for 56 turns, 268 ms a turn (4 009 commands, the longest
+  turn 113); to day 28 65.5 s for 224 turns, 293 ms a turn (17 121 commands, 1 448 answers,
+  2 413 battle commands, the longest turn 161), so days 8 to 28 about 301 ms a turn: the cost
+  grows little with the days on this map. The 36 × 36 workload about 10 ms a turn (E09 T69a's
+  record); ADR-0030 point 13's placeholder 50 ms. The sweep today: 800 games to day 7 (five maps
+  to day 28), about 40 minutes a profile on one CPU in checked release; all 800 to day 28 about
+  three hours for both profiles on two CPUs.
+- **What the engine has** (2026-12-07): E10 done (the teams, the conditions with their latches,
+  the end, the bonus and handicap with the computer's difficulty factors: `day_income` the
+  original's `player_daily_income` whole), so AI-STUB-9, -16, -18, -31 and -33 can be ported;
+  E09 increment 8 in progress (T78 Town Portal merged; the Grail's place, the puzzle and the dig
+  are T80 to T82), so AI-STUB-15 waits; E12 builds AI-STUB-10, -20, -23 to -25 and the engine
+  rules of AI-STUB-5 and -39. The env plays every seat from outside; the server makes every seat a
+  connection's (`whole.rs`: `human` set for all) and ends a handed-over colour's turns
+  (`computer_plays`, "until E31"); the map client's hot seat ends a computer colour's turns
+  (MCL-STUB-5).
+- **The sizes** (`docs/exe/map.toml`): the conditions' branches about 1 KB in ten sites with
+  `victory_condition_applies` 0x5F15A0 (99 bytes); `ai_victory_town_hold` 0x525200 464 bytes;
+  the Grail about 3.6 KB (`puzzle_map_compute` 0x52C9B0 1 371, `puzzle_target_pick` 0x52CF10
+  1 460 not read, the candidates' step about 500, the walk's dig 232).
+- **The cut** (AI-Q60, the user present, two rounds): T5a the conditions in the values, T5b the
+  victory town hold with F4's stand-up, T5c the host and the env's seats, T5d the server's seats
+  `cross-lane`, T5e the sweep tool and its first run, T5f… its fixes, T5g the Grail and T5h trace
+  T-B with X1 after E09's T82, T5i the close with the budget (the epic file's table). X2 dropped.
+  AI-STUB-9, -16, -18 and -33 re-pointed from E10 to E31 in `docs/stubs.toml`. The server lane
+  and the town lane told in their inboxes. Moved to `QUEUE-ARCHIVE.md`: the inbox's informational
+  notices and the two E10 notices this cut absorbs.
