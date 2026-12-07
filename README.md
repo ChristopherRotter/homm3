@@ -40,7 +40,7 @@ Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-lice
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-06.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-07.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -68,7 +68,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E27](docs/epics/E27-game-shell.md) | Game shell: menus, scenario setup, load/save, options, start clips, the screens around play | client | `██████████` done (M0–M5) | 2026-12-04 |
 | [E25](docs/epics/E25-battle-ai-v2.md) | Battle AI v2: beat the faithful system actor | ai | `▓▓▓▓▓▓▓▓▓▓` 10 I done, open-ended | I10 closed (the ceiling: +0.085 possible against the fair actor, #2 holds +0.026); paused for E31; I11 (expert iteration) when it resumes |
 | [E11](docs/epics/E11-historical-rules.md) | Historical rules of RoE and AB | battle | `░░░░░░░░░░` planned | waits for the original media of the older editions |
-| [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `████░░░░░░` 3/7 I | I1–I3 closed (the reading of 255 functions and the survey; the module `h3_game::computer`: the values, the search, the planning and the walk, trace T-A's days 1 to 3 equal to the original's; the towns: the trades, the builds, the hires, the town visit, trace T-C's days 1 to 7 equal); I4 (the answers and the fights) next, to refine |
+| [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `██████░░░░` 4/7 I | I1–I4 closed (the reading of 255 functions and the survey; the module `h3_game::computer`: the values, the search, the planning and the walk; the towns: the trades, the builds, the hires, the town visit, trace T-C's days 1 to 7 equal; the answers and the fights: every dialog answered by the policy, the retreat facts and the attacker's split, every slip of AI-QUIRK-1 both ways, trace T-A's days 1 to 7 equal to the original's with its fights); I5 (whole games to a day limit) next, to refine |
 | [E30](docs/epics/E30-custom-map-generator.md) | Custom map generator: maps made to configurable objectives (layout, then obstacles and objects, then games as the verdict) | rmg | `░░░░░░░░░░` 0/7 I | refined 2026-12-03 (I1: the objectives, the baseline, the lab, the ADR draft; I2–I7 sketched) |
 | [E12](docs/epics/E12-map-objects.md) | The map objects' long tail: quests, information objects, the Sign, the Sanctuary, everything left on the map | adventure | `░░░░░░░░░░` 0/4 I | started 2026-12-06 (T1 the survey, T2 the cut with the user): I1 the class rule, the Sign and the Sanctuary refined; I2 the quests, I3 the information objects and the four spells, I4 the computer's map rules and the close sketched |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after E31 (E10 done) |
