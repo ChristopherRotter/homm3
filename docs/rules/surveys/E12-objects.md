@@ -997,6 +997,7 @@ Written by the runner from §1 to §5 (each family's "For the cut"); the questio
 | D-97 | Disguise shown to the owner's allies too | reading (no viewer test); VCMI, wiki: enemies only | the reading | MOB-1-4 |
 | A-70 | Visions' monster answer ignores Easy's Diplomacy +1 that the visit gives | reading | `fix-optional`, faithful on | MOB-1-5 |
 | A-71 | Disguise's best-type loop does not skip an empty slot | reading; never changes the result | `preserve`, no flag | — |
+| D-98 | a human's flight over another owner's hero on a Sanctuary (T8b) | reading: no path over it (D-46's mechanics); E12 T8a: a flight passes | T8a's rule until the row (decision 42) | MOB-1-7 |
 
 **Batch MOB-1** (decision 6: only the disputes): rows 1 to 5 above, on the capture harness
 (`docs/experiments/README.md`), with the harness check's growth the client lane offered (§4 #36:
@@ -1008,6 +1009,17 @@ its row's recommended side meanwhile; **row 6** added: an ally's hero steps towa
 on a Sanctuary's entrance (the owner test as read and in VCMI: refused, no meeting; the team test:
 they meet), deciding ADV-OBJ-011 in increment 1. A-69 is always fixed (no row); D-97's row decides
 whether a `fix-optional` quirk exists (decision 16).
+
+**At T8b** (2026-12-08, E12 decision 42, ADV-Q72): **D-98**, a flight over another owner's hero
+on a Sanctuary. The reading (§3.2, and the search as ported at T8b): the tile a flight only,
+without a place, the hero's stop (class 34) with no flying copy, so its stop node is a leaf in the
+human's mouse search (mode 0) and the computer's modes 1 and 2, gone past from mode 3 for an
+enemy's, never for an ally's (`pathfinder_pass_through`'s case 34): no human path over it, as
+D-46's water objects (E08-sea §15, §16, confirmed). E12 T8a's rule (design note §3): a flight
+passes over it for every player (`MoveHero`, the reach). The engine keeps T8a's rule; **row 7**
+added: a human's flyer beside an enemy hero standing on a Sanctuary's entrance, the tile beyond
+reachable only over it (the reading: no path over it, the plain arrow beyond; T8a: a path over
+it), deciding ADV-OBJ-011's flyer half in increment 1.
 
 ### 6.3 What the build touches
 

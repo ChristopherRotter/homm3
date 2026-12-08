@@ -133,7 +133,7 @@ impl<A: SearchAsks> Search<'_, A> {
         for (tile, excluded) in listed {
             let class = self.read(tile).entrance.map(|exit| exit.class);
             let taken = class.is_some_and(|class| match class {
-                Class::Hero(owner) => !self.state.allied(owner, self.owner),
+                Class::Hero { owner, .. } => !self.state.allied(owner, self.owner),
                 class => !excluded && list.fits(class),
             });
             if !taken {
@@ -151,7 +151,7 @@ impl<A: SearchAsks> Search<'_, A> {
                     -WHIRLPOOL
                 };
             }
-            let hero = matches!(class, Some(Class::Hero(_)));
+            let hero = matches!(class, Some(Class::Hero { .. }));
             copy.pos = tile;
             copy.cost2 = cost2;
             let key = entrance.key.wrapping_add(lowest).wrapping_add(whirled);
@@ -175,8 +175,8 @@ impl<A: SearchAsks> Search<'_, A> {
         let direction = node.marks >> DIRECTION_SHIFT & 0xF;
         let pair = self.map.channels().gate_pair(node.pos);
         pair.into_iter().for_each(|pair| {
-            let hero =
-                (self.read(pair).entrance).is_some_and(|exit| matches!(exit.class, Class::Hero(_)));
+            let hero = (self.read(pair).entrance)
+                .is_some_and(|exit| matches!(exit.class, Class::Hero { .. }));
             let mut copy = SearchNode { pos: pair, ..*node };
             self.relax(
                 frame,
