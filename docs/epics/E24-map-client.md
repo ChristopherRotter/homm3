@@ -330,7 +330,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   log's "M7 T4d2", design §7.30, MCL-Q306 and MCL-Q307 answered, the gift into an ally's garrison
   cross-lane: T4 done); T5 the fort and the Mage Guild (written in full at its start: T5a the
   code read, taken whole by the user, **done** 2026-12-08: the log's "M7 T5a", design §7.31; T5b
-  recorded, T5c drawn, T5d in play); T6 the town-only
+  recorded, taken whole by the user, **done** 2026-12-08: the log's "M7 T5b", design §7.32; T5c
+  drawn, T5d in play); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).

@@ -1,0 +1,16 @@
+# E24 M7 T5b (design §7.31, §7.32): a Castle with a Mage Guild of level 4 and a hero of Red's on
+# its entrance from the map's start (a Knight: no spell book), no building that a visit shows;
+# the guild's click offers the visitor a book for 500 gold (Red has 400: GENRLTXT 214, no window);
+# a hero of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [
+    6, 11, 12, 13, 14, 22] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected.
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 400]
+select = { hero = [5, 8] }

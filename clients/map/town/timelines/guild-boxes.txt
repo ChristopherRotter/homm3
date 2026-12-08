@@ -1,0 +1,568 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 1 0 0 0 1 0 0 0 0 0 0 0 1 1 0 0 0 0 0 1 0 0 0 1 0 0 0 0 0 1 0 0 0 1 0 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 8821d1bc1dea0395
+150 top town 64372c
+150 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:2:-1 125:2:1 126:2:0 127:2:0 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:2:-1 134:2:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:0 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:2 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:6:3 165:6:4 166:6:8 167:6:13 168:2:0 169:2:0 170:2:0 171:2:0 172:6:-1 173:6:-1 174:6:-1 175:6:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 0
+150 label 134 0
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 172 +14
+150 label 173 +9
+150 label 174 +4
+150 label 175 +2
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 e3809aab23cdcd25
+250 screen 0 0 800 600 aef7f082436576a7
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 2 0 0 0 0 0 0
+300 screen 47 119 414 309 8f791e725c2f7f48
+300 due 450
+300 counters 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 3 0 0 0 0 0 0
+400 screen 0 0 800 600 401279ef10706ea6
+400 top guild 6437dc
+400 over 0 0 800 600
+400 over-item 0 6 -1
+400 over-item 1 6 -1
+400 over-item 2 6 -1
+400 over-item 3 6 -1
+400 over-item 10 6 0
+400 over-item 11 6 0
+400 over-item 12 6 0
+400 over-item 13 6 0
+400 over-item 14 6 0
+400 over-item 15 2 0
+400 over-item 16 6 0
+400 over-item 17 6 0
+400 over-item 18 6 0
+400 over-item 19 6 0
+400 over-item 20 2 0
+400 over-item 22 6 1
+400 over-item 23 6 1
+400 over-item 24 6 1
+400 over-item 25 2 0
+400 over-item 28 6 1
+400 over-item 29 6 1
+400 over-item 30 2 0
+400 over-item 34 2 0
+400 over-item 35 2 0
+400 over-item 40 6 37
+400 over-item 41 6 32
+400 over-item 42 6 15
+400 over-item 43 6 41
+400 over-item 44 6 5
+400 over-item 45 2 0
+400 over-item 46 6 16
+400 over-item 47 6 17
+400 over-item 48 6 44
+400 over-item 49 6 47
+400 over-item 50 2 0
+400 over-item 52 2 0
+400 over-item 53 2 0
+400 over-item 54 2 0
+400 over-item 55 2 0
+400 over-item 58 2 0
+400 over-item 59 2 0
+400 over-item 60 2 0
+400 over-item 64 2 0
+400 over-item 65 2 0
+400 over-item 1000 6 -1
+400 over-item 1001 6 -1 20
+400 over-item 1002 6 -1 10
+400 over-item 1003 6 -1 20
+400 over-item 1004 6 -1 10
+400 over-item 1005 6 -1 10
+400 over-item 1006 6 -1 10
+400 over-item 1007 6 -1 20000
+400 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+400 over-item 1009 6 -1
+400 over-item 1010 6 -1
+400 over-item 1011 6 -1
+400 over-item 1012 6 -1
+400 over-item 1013 6 -1
+400 over-item 1014 6 -1
+400 over-item 1015 6 -1
+400 over-item 30720 6 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 47
+400 over-picture spellscr.def 44
+400 over-picture spellscr.def 17
+400 over-picture spellscr.def 16
+400 over-picture spellscr.def 0
+400 over-picture spellscr.def 5
+400 over-picture spellscr.def 41
+400 over-picture spellscr.def 15
+400 over-picture spellscr.def 32
+400 over-picture spellscr.def 37
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 1
+400 over-picture tpmages.def 1
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 1
+400 over-picture tpmages.def 1
+400 over-picture tpmages.def 1
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+400 over-picture tpmages.def 0
+429 screen 232 202 762 488 f17cc058096beafb
+429 cursor 1 0 752 202
+600 screen 240 140 762 569 58dc2ca73630f9a4
+600 top message 63db40
+600 cursor 0 0 262 475
+600 over 240 140 320 320
+600 over-item 1 6 -1 [other: 1 characters][SPTRAITS:45][other: 37 characters][GENRLTXT:142][other: 50 characters][GENRLTXT:162].
+600 over-item 200 6 -1
+600 over-item 201 6 -1
+600 over-item 202 6 -1
+600 over-item 203 6 -1
+600 over-item 204 6 -1
+600 over-item 205 6 -1
+600 over-item 206 6 -1
+600 over-item 207 6 -1
+600 over-item 208 6 -1
+600 over-item 209 6 -1
+600 over-item 210 6 -1
+600 over-item 211 6 -1
+600 over-item 212 6 -1
+600 over-item 213 6 -1
+600 over-item 214 6 -1
+600 over-item 215 6 -1
+600 over-item 216 6 -1
+600 over-item 217 6 -1
+600 over-item 218 6 -1
+600 over-item 219 6 -1
+600 over-item 30722 6 -1
+600 over-item 30729 2 -1
+600 over-item 30822 6 -1
+600 over-item 65535 6 -1
+600 over-picture spellscr.def 37 [SPTRAITS:45]
+900 screen 368 399 432 429 e02ffe891e11d5e2
+900 over 240 140 320 320
+900 over-item 1 6 -1 [other: 1 characters][SPTRAITS:45][other: 37 characters][GENRLTXT:142][other: 50 characters][GENRLTXT:162].
+900 over-item 200 6 -1
+900 over-item 201 6 -1
+900 over-item 202 6 -1
+900 over-item 203 6 -1
+900 over-item 204 6 -1
+900 over-item 205 6 -1
+900 over-item 206 6 -1
+900 over-item 207 6 -1
+900 over-item 208 6 -1
+900 over-item 209 6 -1
+900 over-item 210 6 -1
+900 over-item 211 6 -1
+900 over-item 212 6 -1
+900 over-item 213 6 -1
+900 over-item 214 6 -1
+900 over-item 215 6 -1
+900 over-item 216 6 -1
+900 over-item 217 6 -1
+900 over-item 218 6 -1
+900 over-item 219 6 -1
+900 over-item 30722 7 -1
+900 over-item 30729 2 -1
+900 over-item 30822 6 -1
+900 over-item 65535 6 -1
+900 over-picture spellscr.def 37 [SPTRAITS:45]
+950 screen 240 140 568 492 7929056ea05ae2b2
+950 top guild 6437dc
+950 cursor 1 0 262 475
+950 over 0 0 800 600
+950 over-item 0 6 -1
+950 over-item 1 6 -1
+950 over-item 2 6 -1
+950 over-item 3 6 -1 [SPTRAITS:45]
+950 over-item 10 6 0
+950 over-item 11 6 0
+950 over-item 12 6 0
+950 over-item 13 6 0
+950 over-item 14 6 0
+950 over-item 15 2 0
+950 over-item 16 6 0
+950 over-item 17 6 0
+950 over-item 18 6 0
+950 over-item 19 6 0
+950 over-item 20 2 0
+950 over-item 22 6 1
+950 over-item 23 6 1
+950 over-item 24 6 1
+950 over-item 25 2 0
+950 over-item 28 6 1
+950 over-item 29 6 1
+950 over-item 30 2 0
+950 over-item 34 2 0
+950 over-item 35 2 0
+950 over-item 40 7 37
+950 over-item 41 6 32
+950 over-item 42 6 15
+950 over-item 43 6 41
+950 over-item 44 6 5
+950 over-item 45 2 0
+950 over-item 46 6 16
+950 over-item 47 6 17
+950 over-item 48 6 44
+950 over-item 49 6 47
+950 over-item 50 2 0
+950 over-item 52 2 0
+950 over-item 53 2 0
+950 over-item 54 2 0
+950 over-item 55 2 0
+950 over-item 58 2 0
+950 over-item 59 2 0
+950 over-item 60 2 0
+950 over-item 64 2 0
+950 over-item 65 2 0
+950 over-item 1000 6 -1
+950 over-item 1001 6 -1 20
+950 over-item 1002 6 -1 10
+950 over-item 1003 6 -1 20
+950 over-item 1004 6 -1 10
+950 over-item 1005 6 -1 10
+950 over-item 1006 6 -1 10
+950 over-item 1007 6 -1 20000
+950 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+950 over-item 1009 6 -1
+950 over-item 1010 6 -1
+950 over-item 1011 6 -1
+950 over-item 1012 6 -1
+950 over-item 1013 6 -1
+950 over-item 1014 6 -1
+950 over-item 1015 6 -1
+950 over-item 30720 6 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 47
+950 over-picture spellscr.def 44
+950 over-picture spellscr.def 17
+950 over-picture spellscr.def 16
+950 over-picture spellscr.def 0
+950 over-picture spellscr.def 5
+950 over-picture spellscr.def 41
+950 over-picture spellscr.def 15
+950 over-picture spellscr.def 32
+950 over-picture spellscr.def 37
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 1
+950 over-picture tpmages.def 1
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 1
+950 over-picture tpmages.def 1
+950 over-picture tpmages.def 1
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+950 over-picture tpmages.def 0
+1100 screen 240 140 568 493 b31129202986fcae
+1100 top message 63db40
+1100 cursor 0 0 262 475
+1100 over 240 140 320 320
+1100 over-item 1 6 -1 [other: 1 characters][SPTRAITS:45][other: 37 characters][GENRLTXT:142][other: 50 characters][GENRLTXT:162].
+1100 over-item 200 6 -1
+1100 over-item 201 6 -1
+1100 over-item 202 6 -1
+1100 over-item 203 6 -1
+1100 over-item 204 6 -1
+1100 over-item 205 6 -1
+1100 over-item 206 6 -1
+1100 over-item 207 6 -1
+1100 over-item 208 6 -1
+1100 over-item 209 6 -1
+1100 over-item 210 6 -1
+1100 over-item 211 6 -1
+1100 over-item 212 6 -1
+1100 over-item 213 6 -1
+1100 over-item 214 6 -1
+1100 over-item 215 6 -1
+1100 over-item 216 6 -1
+1100 over-item 217 6 -1
+1100 over-item 218 6 -1
+1100 over-item 219 6 -1
+1100 over-item 30729 2 -1
+1100 over-item 65535 6 -1
+1100 over-picture spellscr.def 37 [SPTRAITS:45]
+1300 screen 240 140 568 493 7929056ea05ae2b2
+1300 top guild 6437dc
+1300 cursor 1 0 262 475
+1300 over 0 0 800 600
+1300 over-item 0 6 -1
+1300 over-item 1 6 -1
+1300 over-item 2 6 -1
+1300 over-item 3 6 -1 [SPTRAITS:45]
+1300 over-item 10 6 0
+1300 over-item 11 6 0
+1300 over-item 12 6 0
+1300 over-item 13 6 0
+1300 over-item 14 6 0
+1300 over-item 15 2 0
+1300 over-item 16 6 0
+1300 over-item 17 6 0
+1300 over-item 18 6 0
+1300 over-item 19 6 0
+1300 over-item 20 2 0
+1300 over-item 22 6 1
+1300 over-item 23 6 1
+1300 over-item 24 6 1
+1300 over-item 25 2 0
+1300 over-item 28 6 1
+1300 over-item 29 6 1
+1300 over-item 30 2 0
+1300 over-item 34 2 0
+1300 over-item 35 2 0
+1300 over-item 40 7 37
+1300 over-item 41 6 32
+1300 over-item 42 6 15
+1300 over-item 43 6 41
+1300 over-item 44 6 5
+1300 over-item 45 2 0
+1300 over-item 46 6 16
+1300 over-item 47 6 17
+1300 over-item 48 6 44
+1300 over-item 49 6 47
+1300 over-item 50 2 0
+1300 over-item 52 2 0
+1300 over-item 53 2 0
+1300 over-item 54 2 0
+1300 over-item 55 2 0
+1300 over-item 58 2 0
+1300 over-item 59 2 0
+1300 over-item 60 2 0
+1300 over-item 64 2 0
+1300 over-item 65 2 0
+1300 over-item 1000 6 -1
+1300 over-item 1001 6 -1 20
+1300 over-item 1002 6 -1 10
+1300 over-item 1003 6 -1 20
+1300 over-item 1004 6 -1 10
+1300 over-item 1005 6 -1 10
+1300 over-item 1006 6 -1 10
+1300 over-item 1007 6 -1 20000
+1300 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1300 over-item 1009 6 -1
+1300 over-item 1010 6 -1
+1300 over-item 1011 6 -1
+1300 over-item 1012 6 -1
+1300 over-item 1013 6 -1
+1300 over-item 1014 6 -1
+1300 over-item 1015 6 -1
+1300 over-item 30720 6 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 47
+1300 over-picture spellscr.def 44
+1300 over-picture spellscr.def 17
+1300 over-picture spellscr.def 16
+1300 over-picture spellscr.def 0
+1300 over-picture spellscr.def 5
+1300 over-picture spellscr.def 41
+1300 over-picture spellscr.def 15
+1300 over-picture spellscr.def 32
+1300 over-picture spellscr.def 37
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 1
+1300 over-picture tpmages.def 1
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 1
+1300 over-picture tpmages.def 1
+1300 over-picture tpmages.def 1
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1300 over-picture tpmages.def 0
+1600 screen 747 556 795 596 3f2534d7b4cbad53
+1600 over 0 0 800 600
+1600 over-item 0 6 -1
+1600 over-item 1 6 -1
+1600 over-item 2 6 -1
+1600 over-item 3 6 -1 [SPTRAITS:45]
+1600 over-item 10 6 0
+1600 over-item 11 6 0
+1600 over-item 12 6 0
+1600 over-item 13 6 0
+1600 over-item 14 6 0
+1600 over-item 15 2 0
+1600 over-item 16 6 0
+1600 over-item 17 6 0
+1600 over-item 18 6 0
+1600 over-item 19 6 0
+1600 over-item 20 2 0
+1600 over-item 22 6 1
+1600 over-item 23 6 1
+1600 over-item 24 6 1
+1600 over-item 25 2 0
+1600 over-item 28 6 1
+1600 over-item 29 6 1
+1600 over-item 30 2 0
+1600 over-item 34 2 0
+1600 over-item 35 2 0
+1600 over-item 40 7 37
+1600 over-item 41 6 32
+1600 over-item 42 6 15
+1600 over-item 43 6 41
+1600 over-item 44 6 5
+1600 over-item 45 2 0
+1600 over-item 46 6 16
+1600 over-item 47 6 17
+1600 over-item 48 6 44
+1600 over-item 49 6 47
+1600 over-item 50 2 0
+1600 over-item 52 2 0
+1600 over-item 53 2 0
+1600 over-item 54 2 0
+1600 over-item 55 2 0
+1600 over-item 58 2 0
+1600 over-item 59 2 0
+1600 over-item 60 2 0
+1600 over-item 64 2 0
+1600 over-item 65 2 0
+1600 over-item 1000 6 -1
+1600 over-item 1001 6 -1 20
+1600 over-item 1002 6 -1 10
+1600 over-item 1003 6 -1 20
+1600 over-item 1004 6 -1 10
+1600 over-item 1005 6 -1 10
+1600 over-item 1006 6 -1 10
+1600 over-item 1007 6 -1 20000
+1600 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1600 over-item 1009 6 -1
+1600 over-item 1010 6 -1
+1600 over-item 1011 6 -1
+1600 over-item 1012 6 -1
+1600 over-item 1013 6 -1
+1600 over-item 1014 6 -1
+1600 over-item 1015 6 -1
+1600 over-item 30720 7 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 47
+1600 over-picture spellscr.def 44
+1600 over-picture spellscr.def 17
+1600 over-picture spellscr.def 16
+1600 over-picture spellscr.def 0
+1600 over-picture spellscr.def 5
+1600 over-picture spellscr.def 41
+1600 over-picture spellscr.def 15
+1600 over-picture spellscr.def 32
+1600 over-picture spellscr.def 37
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 1
+1600 over-picture tpmages.def 1
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 1
+1600 over-picture tpmages.def 1
+1600 over-picture tpmages.def 1
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1600 over-picture tpmages.def 0
+1650 screen 0 0 800 600 e04f5a4814e1d687
+1650 top town 64372c
+1650 due 1800
+1650 counters 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0 0 0 0 0 6 0 0 0 0 0 0
+1650 item 151 6 -1 [CRTRAITS:42][other: 5 characters]
+1800 screen 47 119 414 309 35f4e3db7d796827
+1800 due 1950
+1800 counters 0 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 0 0 7 0 0 0 0 0 0
+1950 screen 48 119 414 309 c548963667baf4a7
+1950 due 2100
+1950 counters 0 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 0 0 0 0 0 8 0 0 0 0 0 0

@@ -21,8 +21,10 @@ lane HANDOFF's (three sessions).
   fort's window and the Mage Guild) written in full 2026-12-08 at its start (T5a the code read,
   T5b recorded, T5c drawn, T5d in play; the queue): **T5a done** (taken whole by the user; design
   §7.31: the fort's window, its rows, clock, hover and presses, the dwellings' hire, the guild's
-  window and its boxes, the book's offer; VCMI compared; T5b's recording list). **Next: T5b**
-  (recorded), offered whole or cut at its start.
+  window and its boxes, the book's offer; VCMI compared). **T5b done** (taken whole by the user;
+  design §7.32: `h3map.py fort` and `guild`, 25 and 18 stills, twelve sequences, each twice; the
+  reading settled throughout, the fort's right press opening the hire among it). **Next: T5c**
+  (drawn), offered whole or cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -35,13 +37,17 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5a's **#1549** (`map-client/e24-m7-t5a`, docs and the address map only); watch
-  it until it merges. T4d2's #1544 merged.
+- **Open pull requests:** T5b's **#1556** (`map-client/e24-m7-t5b`); watch it until it merges. T5a's #1549
+  merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
   (`h3play.py run`, the release build; the runbook's "A game by hand in play"), about a minute;
   since T4d2 `town-fort.window.txt` (the same map) and `town-ally.window.txt` (`ally-play`).
+- **The fort's and the guild's stills** (since T5b): `h3map.py fort` and `guild` (the runbook's
+  "The fort's and the guild's stills"; about 30 s a still under Wine, the 43 about 25 minutes),
+  `seed = 1` for every guild still (its spells the start's draw); their sequences in
+  `town-frames` with `seed`, `drawn = false` until T5c.
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -61,6 +67,13 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-08 (late night), M7 T5b** (offered cut at the fort against the guild; the user took it
+  whole). #1549 (T5a) found merged; the originals from T5a's staging, the VM restarted once before
+  the harness's setup. Built `h3map.py fort` and `guild`, the windows' labels, `seed` for stills
+  and sequences (the guild's spells are the start's draw) and a town's `forbidden` bits; five
+  situations. Recorded 25 fort and 18 guild stills and twelve sequences, each twice, all `ok`;
+  §7.31's reading settled throughout. `check.sh`, the scoped verify; PR #1556 opened.
+
 - **2026-12-08 (night), M7 T5a** (T5 written in full in T4's shape; the user took T5a whole).
   #1544 (T4d2) found merged; the originals staged from the user's machine at the start. Read the
   fort's window (its 17 KB constructor listed by a throwaway script), its fill, clock, hover and
@@ -79,15 +92,3 @@ lane HANDOFF's (three sessions).
   `town-fort` and `town-ally` read back exact, the five earlier town games too. Judgement Day's
   script test failed on `master` (local only), fixed by the lane's #1540 meanwhile (merged in).
   `check.sh`, the scoped verify; PR opened.
-
-- **2026-12-08 (afternoon), M7 T4d1** (T4d offered cut at the screen's side against the map's;
-  the user took T4d1 and MCL-Q305 (a) cross-lane in the same PR). #1523 (T4c2) found merged,
-  #1527 (its bench follow-up) merged during the session; the originals staged from the user's
-  machine at the start.
-  Built the hall in play (the view's facts and the engine's offer, Build through the session,
-  each faction's art at the opening and the switches); the town view's boat spot in the engine
-  (protocol v122), checked against the 31 stills and eight sequences; a switch under the hall
-  found and closed in the model. `town-build.window.txt` and the four town games read back
-  exact. MCL-Q300's ship left open (a dynamic fact). `check.sh`, the scoped verify; PR #1532
-  opened; CI's one red job the `h3-server` clock flake (re-run); `master` merged twice (#1530's
-  Judgement Day pin taken).
