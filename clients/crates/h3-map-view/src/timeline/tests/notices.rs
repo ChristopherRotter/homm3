@@ -231,3 +231,88 @@ fn a_town_of_the_viewers_clicked_on_the_map_asks_the_hosted_town_screen() {
     assert!(matches!(asked.opened, TownOpened::Map(_)));
     assert!(l.boxed.is_none());
 }
+
+/// The host's facts with each screen's notice, the hero screen hosted (E24 M6 T3c1b).
+fn heroes() -> Hosted {
+    Hosted {
+        heroes: true,
+        ..notices()
+    }
+}
+
+#[test]
+fn the_hero_screen_hosted_asked_by_its_slot_and_closed() {
+    use crate::reach::{Closing, HeroAsked};
+    use crate::replay::Replay;
+    let (start, _, _, _) = choosing("choose-lists");
+    let r = rules(Bugs::Original);
+    let mut play = start.clone();
+    play.live = true;
+    play.host = Some(heroes());
+    let mut l = Loop::start(r.clone(), &play).unwrap();
+    // The selected hero's slot: the hero screen asked, no notice; asked again before the close,
+    // the first stays.
+    l.run(1, &[Action::Press([641, 228])]).unwrap();
+    let asked = HeroAsked { at: 1, place: 0 };
+    assert_eq!(l.hero_asked(), Some(asked));
+    assert!(l.boxed.is_none());
+    assert!(!l.under_dialog(1) && l.under_dialog(2));
+    l.run(2, &[Action::Press([641, 228])]).unwrap();
+    assert_eq!(l.hero_asked(), Some(asked));
+    // Another millisecond's close leaves it; its own clears it, listed.
+    l.close_hero(3, None);
+    assert_eq!(l.hero_asked(), Some(asked));
+    let closing = Closing {
+        at: 20,
+        point: [700, 300],
+        told: None,
+        select: None,
+        after: None,
+    };
+    l.close_hero(1, Some(closing.clone()));
+    assert_eq!(l.hero_asked(), None);
+    assert!(l.host.as_ref().unwrap().closed.contains(&1));
+    // Through the replay: closed at 1 already, not asked again; the close's redraw keeps the hero.
+    play.host = Some(Hosted {
+        closed: vec![1],
+        closes: vec![(1, closing.clone())],
+        ..heroes()
+    });
+    let mut replay = Replay::new(r.clone(), &play, BTreeMap::new()).unwrap();
+    replay.give(1, Action::Press([641, 228]));
+    replay.close_hero(2, None);
+    assert!(replay.at(10).is_ok());
+    assert_eq!(replay.hero_asked(), None);
+    replay.close_hero(1, Some(closing));
+    let shown = replay.at(30).unwrap();
+    assert_eq!(shown.drawn.kingdom.selected, Selected::Hero(0));
+    // Without the host's heroes: its notice, as before.
+    play.host = Some(notices());
+    let mut l = Loop::start(r.clone(), &play).unwrap();
+    l.run(1, &[Action::Press([641, 228])]).unwrap();
+    assert_eq!(l.hero_asked(), None);
+    assert!(shows(&l, 1, Notice::Hero));
+    // A loop without a host: a close changes nothing.
+    play.host = None;
+    let mut l = Loop::start(r, &play).unwrap();
+    l.close_hero(1, None);
+    assert!(l.host.is_none() && l.hero_asked().is_none());
+}
+
+#[test]
+fn the_selected_hero_clicked_on_the_map_asks_the_hosted_hero_screen() {
+    use crate::reach::HeroAsked;
+    let mut start = hovering_start(true);
+    start.host = Some(heroes());
+    let r = rules(Bugs::Fixed);
+    let mut l = Loop::start(r.clone(), &start).unwrap();
+    l.run(1, &[Action::Click(on(4, 3))]).unwrap();
+    assert_eq!(l.hero_asked(), Some(HeroAsked { at: 1, place: 0 }));
+    assert!(l.boxed.is_none());
+    // No hero of the list selected (the loop's hero alone): its notice.
+    start.kingdom.selected = Selected::None;
+    let mut l = Loop::start(r, &start).unwrap();
+    l.run(1, &[Action::Click(on(4, 3))]).unwrap();
+    assert_eq!(l.hero_asked(), None);
+    assert!(shows(&l, 1, Notice::Hero));
+}

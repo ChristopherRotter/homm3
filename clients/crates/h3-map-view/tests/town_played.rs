@@ -280,9 +280,14 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
     // The visit's heroes (E24 M7 T3a2): the garrison hero alone, no visitor yet; the Dungeon none.
     assert_eq!(played::heroes(&o, &list[0]), [Some(first.id), None]);
     assert_eq!(played::heroes(&o, &list[1]), [None, None]);
+    assert!(!played::visiting(&o, &map, o.adventure.heroes[red[1]].id));
     let visitor = &mut o.adventure.heroes[red[1]];
     (visitor.pos.x, visitor.pos.y, visitor.pos.level) = (14, 8, 0);
     let visitor = visitor.id;
+    // On the Castle's entrance: a town's visitor (E24 M6 T3c1b: the hero screen's Dismiss off);
+    // a hero the view does not hold none.
+    assert!(played::visiting(&o, &map, visitor));
+    assert!(!played::visiting(&o, &map, u16::MAX));
     // The visit's heroes: the garrison hero's id, then the visitor's.
     assert_eq!(
         played::heroes(&o, &list[0]),

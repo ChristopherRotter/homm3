@@ -155,8 +155,8 @@ use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
-    AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, Hosted, LevelAsked, Pick, Reach,
-    RevisitAsked, Stand, TownAfter, TownAsked, TownOpened, WalkAsked,
+    AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked, Pick,
+    Reach, RevisitAsked, Stand, TownAfter, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2209,6 +2209,9 @@ pub struct Loop {
     /// The town screen asked of the host (E24 M7 T3a: [`Hosted::towns`]); none since
     /// [`Loop::close_town`].
     town_asked: Option<TownAsked>,
+    /// The hero screen asked of the host (E24 M6 T3c1b: [`Hosted::heroes`]); none since
+    /// [`Loop::close_hero`].
+    hero_asked: Option<HeroAsked>,
     /// A hero's entry's town screen (E24 M7 T3a2): its ask's millisecond and the find whose visit
     /// ends at its close ([`Loop::dialog_gone`]).
     entered: Option<(u32, usize)>,
@@ -2583,6 +2586,9 @@ enum Then {
     /// A hero a computer's attack on a hot seat's human took off the map (E24 M5 T6c): the
     /// minimap and the lists drawn, the computer's turn going on ([`Loop::defended_left`]).
     Defended,
+    /// A hero the hero screen dismissed (E24 M6 T3c1b, [`Loop::dismissed`]): the minimap and the
+    /// lists drawn, then the screen's other moves and the close's whole update.
+    Dismissed(Arc<TownAfter>),
 }
 
 /// A step onto a boat held by its dissolve (E24 M4 T2d2): the walk, the boat's tile and whether
@@ -2871,6 +2877,7 @@ impl Loop {
             turns_asked: None,
             dialog_asked: None,
             town_asked: None,
+            hero_asked: None,
             entered: None,
             boxed: None,
             waiting: VecDeque::new(),
@@ -3089,11 +3096,7 @@ impl Loop {
     /// ([`Hosted::closes`]) for the loop's run at that millisecond ([`Loop::dialog_gone`]) and
     /// the map's stillness from `t` to it ([`Loop::under_dialog`]).
     pub fn close_dialog(&mut self, t: u32, closing: Option<Closing>) {
-        if let Some(host) = &mut self.host {
-            let host = Arc::make_mut(host);
-            host.closed.push(t);
-            host.closes.extend(closing.map(|c| (t, c)));
-        }
+        self.hosted_closed(t, closing);
         if self.dialog_asked == Some(t) {
             self.dialog_asked = None;
         }
@@ -3111,13 +3114,35 @@ impl Loop {
     /// ([`Loop::close_dialog`]: listed as closed, the screen drawn whole at the close, its
     /// [`Closing::select`]'s hero chosen there), the question cleared.
     pub fn close_town(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.town_asked.is_some_and(|a| a.at == t) {
+            self.town_asked = None;
+        }
+    }
+
+    /// The hero screen asked of the host (E24 M6 T3c1b, design-m6 §6.11): in play with
+    /// [`Hosted::heroes`], by the selected hero's slot or the selected hero clicked on the map;
+    /// the map under it runs the tick alone until [`Loop::close_hero`].
+    #[must_use]
+    pub fn hero_asked(&self) -> Option<HeroAsked> {
+        self.hero_asked
+    }
+
+    /// The hero screen asked at `t` closed by the host (E24 M6 T3c1b): as the town screen's
+    /// ([`Loop::close_town`]); its [`Closing::after`] the screen's moves and its dismissal.
+    pub fn close_hero(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.hero_asked.is_some_and(|a| a.at == t) {
+            self.hero_asked = None;
+        }
+    }
+
+    /// A hosted dialog or screen asked at `t` listed as closed by the host, with its close.
+    fn hosted_closed(&mut self, t: u32, closing: Option<Closing>) {
         if let Some(host) = &mut self.host {
             let host = Arc::make_mut(host);
             host.closed.push(t);
             host.closes.extend(closing.map(|c| (t, c)));
-        }
-        if self.town_asked.is_some_and(|a| a.at == t) {
-            self.town_asked = None;
         }
     }
 
@@ -3131,6 +3156,7 @@ impl Loop {
             // From the millisecond after its ask, as a run again's close (E24 M7 T3a2: a hero's
             // entry asks it inside its walk's end, whose idle step at that millisecond runs).
             || self.town_asked.is_some_and(|a| a.at < t)
+            || self.hero_asked.is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -3162,6 +3188,13 @@ impl Loop {
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
+        // A hero screen's dismissal (E24 M6 T3c1b): the hero dissolved off the map first, the rest
+        // at the dissolve's end (a hero screen's close tells no box, chooses no hero, ends no
+        // entry).
+        if let Some(after) = after.as_ref().filter(|a| a.dismissed.is_some()) {
+            self.dismissed(t, Arc::clone(after));
+            return Ok(());
+        }
         // A town screen's moves (E24 M7 T3b2a), its close's whole update with them.
         if let Some(after) = after {
             self.town_after(t, &after);
@@ -5041,31 +5074,54 @@ impl Loop {
             .filter_map(|&id| self.standing_hero(id))
             .collect();
         for &index in &gone {
-            self.left.push(index);
-            if self.index == Some(index) {
-                // Where it last stood and faced kept with the map's heroes (E24 M7 T3b2b: it may
-                // come out again, [`Loop::left_facing`]).
-                for (h, hero) in self.heroes.get_mut(index).into_iter().zip(self.hero) {
-                    *h = hero;
-                }
-                self.hero = None;
-                self.index = None;
-                self.selected_id = None;
-                self.lifted = false;
-                self.path.clear();
-                self.kingdom.selected = Selected::None;
-                // Sleep and cast a spell stay drawn enabled with none selected, as after a hero
-                // that left the game ([`Buttons::left`]): nothing redraws them here, and an
-                // entry's visit end draws them by the hero taken before the visit
-                // (`visit_and_update` 0x4AAB35, 0x4AAB3E), owned still.
-                self.buttons.left = true;
-            }
+            self.leave(index);
         }
         for seen in &after.came {
             let mut seen = *seen;
             seen.hero.facing = self.left_facing(seen.id).unwrap_or(seen.hero.facing);
             self.see(&seen);
         }
+        self.relist(after);
+        self.choose(t, true);
+        self.asked = 0;
+        self.draw_minimap();
+    }
+
+    /// The map hero `index` off the map, the mouse-over and the selection (a town screen's
+    /// `hero_hide` 0x4D76E0, a dismissal's `hero_leave_game` 0x4D9EC0): listed as left, the
+    /// selection cleared when it was the one (the player's +0x4 −1, the manager's +0x1EC and +0x20C
+    /// 0, the hero no longer lifted).
+    fn leave(&mut self, index: usize) {
+        self.left.push(index);
+        if self.index == Some(index) {
+            // Where it last stood and faced kept with the map's heroes (E24 M7 T3b2b: it may
+            // come out again, [`Loop::left_facing`]).
+            for (h, hero) in self.heroes.get_mut(index).into_iter().zip(self.hero) {
+                *h = hero;
+            }
+            self.hero = None;
+            self.index = None;
+            self.selected_id = None;
+            self.lifted = false;
+            self.path.clear();
+            self.kingdom.selected = Selected::None;
+            // Sleep and cast a spell stay drawn enabled with none selected, as after a hero
+            // that left the game ([`Buttons::left`]): nothing redraws them here, and an
+            // entry's visit end draws them by the hero taken before the visit
+            // (`visit_and_update` 0x4AAB35, 0x4AAB3E), owned still.
+            self.buttons.left = true;
+        }
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).leave(index);
+        }
+    }
+
+    /// The kingdom's lists as `after` has them (a screen's moves: [`Loop::town_after`]): each
+    /// hero slot's choice by its map hero with its status window, the path of the same map hero
+    /// kept, a row of the same map hero still asleep, the selected hero's slot where the list
+    /// moved it (none when it left), the mouse-over's list; the towns' status windows; the
+    /// selection's window.
+    fn relist(&mut self, after: &TownAfter) {
         let indexes: Vec<(u8, Option<usize>)> = after
             .heroes
             .iter()
@@ -5113,14 +5169,9 @@ impl Loop {
                 .and_then(|index| indexes.iter().position(|&(_, i)| i == Some(index)))
                 .map_or(Selected::None, Selected::Hero);
         }
-        // The mouse-over's: the heroes gone off the map, the list's hints (none without its facts,
-        // which find no hero gone).
+        // The mouse-over's list's hints (none without its facts).
         if let Some(hover) = &mut self.hover {
-            let hover = Arc::make_mut(hover);
-            for &index in &gone {
-                hover.leave(index);
-            }
-            hover.relist(&indexes);
+            Arc::make_mut(hover).relist(&indexes);
         }
         for (chosen, status) in self.chosen.towns.iter_mut().zip(&after.towns) {
             if let (Some(chosen), Some(status)) = (chosen, status) {
@@ -5138,9 +5189,6 @@ impl Loop {
                 .map(|c| Status::Town(c.status)),
             Selected::None => None,
         };
-        self.choose(t, true);
-        self.asked = 0;
-        self.draw_minimap();
     }
 
     /// A message box opened (`message_box` 0x4F6570; E17 design §7.19): the default cursor's frame 0
@@ -6228,6 +6276,15 @@ impl Loop {
                 return self.ai_on(t).map(|_| ());
             }
             Then::Lost(monster) => self.left_map(t, queued, monster)?,
+            Then::Dismissed(after) => {
+                self.draw_minimap();
+                self.draw_lists();
+                self.town_after(t, &after);
+                self.draw_lists();
+                self.draw(t);
+                self.cursor.shown = true;
+                return self.resume(t, queued);
+            }
             Then::Beaten(find, defender) => {
                 self.draw_minimap();
                 self.draw_lists();
@@ -6821,6 +6878,28 @@ impl Loop {
         self.resume(t, queued)
     }
 
+    /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11,
+    /// *provisional*: read, not recorded), `after` the screen's moves with the dismissed hero:
+    /// `hero_screen_show` 0x4E19AA, the window manager's result 0x81, calls `hero_leave_game`
+    /// 0x4D9EC0 with 1, 0 (the hero off its tile, its slot out of the kingdom's list drawn again
+    /// at once, the player's selected hero −1 when it was the one; the lists here as the engine's
+    /// view has them after, [`Loop::relist`]), then from the adventure map `hero_loss_effect`
+    /// with 0 ([`Loop::lose`]: `killfade.82M`, the view's middle dissolved into the view without
+    /// it), then [`Then::Dismissed`]: `minimap_redraw`, `hero_list_update` with −1, then the
+    /// caller's whole update (`hero_move_loop` 0x408401: `adventure_full_update` with 1, 0;
+    /// [`Loop::town_after`]). A hero the map does not hold leaves nothing to dissolve: the dissolve
+    /// runs over the view as it is.
+    fn dismissed(&mut self, t: u32, after: Arc<TownAfter>) {
+        let index = after.dismissed.and_then(|id| self.standing_hero(id));
+        self.relist(&after);
+        self.draw_lists();
+        self.draw(t);
+        if let Some(index) = index {
+            self.leave(index);
+        }
+        self.lose(t, Then::Dismissed(after));
+    }
+
     /// `hero_loss_effect` 0x4ACBB0 with 0 (E24 M4 T2d2, design §5.7: a boat boarded or left):
     /// `killfade.82M`, the mouse hidden, the view's middle as the screen last showed it dissolved
     /// into the view drawn now, the palettes cycling on; `then` at its end. The view's draw
@@ -7308,14 +7387,15 @@ impl Loop {
 
     /// A hero list's slot clicked (`adventure_click` 0x409829): the hero in it chosen, unless the
     /// slot lies past the list (the slot, not the top plus it, is tested: 0x409844) or holds the
-    /// selected hero, whose screen it opens (M6: refused; in play its notice since E24 M5 T4c).
+    /// selected hero, whose screen it opens (a recording's refused; in play its notice since E24
+    /// M5 T4c, the hosted screen since E24 M6 T3c1b: [`Loop::hero_screen`]).
     fn hero_slot(&mut self, t: u32, slot: usize, at: [i32; 2]) -> Result<(), Unplayable> {
         let i = self.kingdom.tops[0].saturating_add(slot);
         if slot >= self.kingdom.heroes.len() || i >= self.kingdom.heroes.len() {
             return Ok(());
         }
         if self.kingdom.selected == Selected::Hero(i) {
-            return self.screen(Unplayable::Panel(at), Notice::Hero);
+            return self.hero_screen(t, i, Unplayable::Panel(at));
         }
         let Some(chosen) = self.chosen_hero(i).cloned() else {
             return self.unbuilt(Unplayable::Panel(at));
@@ -7780,6 +7860,12 @@ impl Loop {
             {
                 return self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at));
             }
+            // Since E24 M6 T3c1b the hero screen hosted where the host takes it.
+            if let (Notice::Hero, Some(place)) = (notice, self.selected_hero())
+                && self.host.as_ref().is_some_and(|h| h.heroes)
+            {
+                return self.hero_screen(t, place, Unplayable::OverView(at));
+            }
             if self.notice(notice) {
                 return Ok(());
             }
@@ -7851,6 +7937,20 @@ impl Loop {
         };
         if !host.closed.contains(&t) {
             self.town_asked.get_or_insert(TownAsked { at: t, opened });
+        }
+        Ok(())
+    }
+
+    /// The hero screen of the hero at `place` in the kingdom's list opened at `t` (E24 M6 T3c1b,
+    /// design-m6 §6.11): with a host that takes it ([`Hosted::heroes`]) asked of it
+    /// ([`Loop::hero_asked`]) unless the host closed the one asked at `t` already; else its notice
+    /// ([`Loop::screen`], `why` refused in a recording).
+    fn hero_screen(&mut self, t: u32, place: usize, why: Unplayable) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.heroes) else {
+            return self.screen(why, Notice::Hero);
+        };
+        if !host.closed.contains(&t) {
+            self.hero_asked.get_or_insert(HeroAsked { at: t, place });
         }
         Ok(())
     }

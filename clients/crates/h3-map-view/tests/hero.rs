@@ -454,6 +454,10 @@ fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     let shown = screen_of(&view, &manifest, ranger).unwrap();
     assert_eq!(shown.place, 0);
     assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, 1);
+    // The list's rows by place (E24 M6 T3c1b), none past it.
+    assert_eq!(hero::listed(&view, 0), Some(ranger));
+    assert_eq!(hero::listed(&view, 1), Some(knight));
+    assert_eq!(hero::listed(&view, 2), None);
     // A map hero the view's infos lack is not listed.
     view.heroes.retain(|h| h.id != knight);
     assert_eq!(screen_of(&view, &manifest, ranger).unwrap().list.len(), 1);

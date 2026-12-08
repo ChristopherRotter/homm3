@@ -38,7 +38,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-loss-time-36.h3m"
 hash = "0x4b1b9a1a428ef97f"
-import_version = 35
+import_version = 36
 
 [result]
 day = 2

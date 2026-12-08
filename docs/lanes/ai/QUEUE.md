@@ -38,6 +38,14 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`; **for your review, nothing to
+  build**): class 80 is typed (map import v36; ADV-OBJ-010, -011): every shipped map's Sanctuary
+  (127 on 71 maps; the generator's too) is now `base:sanctuary`, no longer a blocker, so the env's
+  destinations and the computer's games on such maps meet them (a hero may stand on the entrance;
+  another owner's hero there is a walker's blocked tile and a flyer's pass, never a stop). Your
+  bot reports did not move (their maps hold none); `h3-sim`'s `original_data` sweep was run once
+  in release on the branch (the result in `E12-log.md`, "T8c").
+
 - 2026-12-08 (the town lane, E09 T80, `town/e09-t80`, `cross-lane` with the user's consent, E09
   decision 303; **for your Grail target, AI-STUB-15; nothing to build**): the Obelisks and the
   Grail's place are in the engine. The static map numbers the Obelisks (TWN-OBL-001:

@@ -63,7 +63,7 @@ use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, Rules, Start,
     Unplayable,
 };
-use h3_map_view::town::visit;
+use h3_map_view::town::{played, visit};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
     GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves, Pos as WirePos,
@@ -79,6 +79,7 @@ use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
+use crate::hero_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::recruit_play;
@@ -1252,6 +1253,18 @@ fn headless(
     Ok((same, first))
 }
 
+/// Whether the session's map is SoD's (E24 M6 T3c1b: the hero screen's background and fifth misc
+/// position, design-m6 §6.6), by its file's header; a session without a file SoD's
+/// (*provisional*: the wire names no map kind).
+fn sod_map(s: &dyn Session) -> bool {
+    match s.bodies() {
+        paint::Bodies::Indexed(raw) | paint::Bodies::Placed(raw) => {
+            raw.header.version == h3_map::model::Version::Sod
+        }
+        paint::Bodies::None => true,
+    }
+}
+
 /// Opens the window and plays the map until a quit, a close, or the unattended run's end.
 #[allow(clippy::too_many_lines)]
 pub(crate) fn window(
@@ -1471,6 +1484,8 @@ pub(crate) fn window(
             animated_under_dialogs: options.graphics.animated_map_under_dialogs,
             // The town screen hosted (E24 M7 T3a, `crate::town_play`; `MCL-STUB-7` narrowed).
             towns: town_tables.is_some(),
+            // The hero screen hosted (E24 M6 T3c1b, `crate::hero_play`; `MCL-STUB-7` narrowed).
+            heroes: army_sources.is_some(),
             ..Hosted::default()
         });
     }
@@ -2450,6 +2465,145 @@ pub(crate) fn window(
             }
             continue;
         }
+        // The hero screen asked (E24 M6 T3c1b, design-m6 §6.11; `MCL-STUB-7` narrowed): the
+        // selected hero's slot or the selected hero clicked on the map. The screen hosted over the
+        // map, still under it (`crate::hero_play`, `crate::dialogs::host`), its facts the
+        // engine's view's, its moves the session's; then told closed with what its moves changed
+        // on the map (the armies' status windows, a dismissal: `Closing::after`), as the town
+        // screen's close: the map's whole update (`hero_move_loop`'s `adventure_full_update`).
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.hero_asked()
+            && asked.at <= clock.ms(win.ticks_ns())
+            && let Some((battle_tables, manifest)) = &army_sources
+        {
+            let t = asked.at;
+            let before = s.view();
+            let hero = before
+                .as_ref()
+                .and_then(|view| h3_map_view::hero::listed(view, asked.place));
+            // The viewer's heroes on a town's entrance (their Dismiss off): the screen's moves
+            // move none on the map.
+            let visitors: Vec<u16> = before.as_ref().map_or_else(Vec::new, |view| {
+                (view.adventure.heroes.iter())
+                    .filter(|h| h.owner == view.adventure.viewer)
+                    .filter(|h| played::visiting(view, painter.art(), h.id))
+                    .map(|h| h.id)
+                    .collect()
+            });
+            let fixed = hero_play::Fixed {
+                layout: &layout,
+                archives: &archives,
+                tables: battle_tables,
+                art: &tables.map,
+                catalogue: &tables.texts,
+                manifest,
+                visitors: &visitors,
+                sod: sod_map(&*s),
+                no_dismiss: false,
+                player: s.colour(),
+                bugs: options.bugs,
+            };
+            let opened = hero
+                .ok_or_else(|| format!("no hero of the viewer's at row {}", asked.place))
+                .and_then(|hero| hero_play::Hosted::open(&mut *s, fixed, hero));
+            match opened {
+                Ok(mut dialog) => {
+                    let map = dialogs::Map {
+                        painter: &mut painter,
+                        replay: &mut replay,
+                        clock: &clock,
+                        frame: look.frame,
+                        hardware: look.hardware().then_some(&mut hw),
+                        bugs: options.bugs,
+                    };
+                    // The map's cues and the focus as under the host's dialogs.
+                    let mut serve = |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                     -> Result<(), String> {
+                        dialogs::follow_focus(focus, &mut focused, |on| {
+                            if let Some((library, player)) = &mut *audio {
+                                player.focus(library, on, &mut lines);
+                            }
+                        });
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, ms, &cue, &mut lines);
+                        }
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, t, &cue, &mut lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut lines);
+                        Ok(())
+                    };
+                    let stop = stop_ns.map(|s| started.saturating_add(s));
+                    let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let dismissed = dialog.dismissed();
+                    drop(dialog);
+                    lines.push(format!(
+                        "{t} ms: the hero screen hosted, {} frames shown, {}",
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
+                        }
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
+                    }
+                    // What the screen's moves changed on the map, as a town screen's (the
+                    // engine's views at the opening and now), with the dismissed hero by its
+                    // record's index.
+                    let after = before.as_ref().zip(s.view()).map(|(before, view)| {
+                        let rules = s.rules();
+                        let creatures = Creatures::new(rules);
+                        let mut after = h3_map_view::engine::town_after(
+                            (before, &view),
+                            painter.art(),
+                            picks,
+                            (rules, &creatures),
+                        );
+                        after.dismissed = dismissed.and_then(|id| {
+                            let info = before.heroes.iter().find(|i| i.id == id)?;
+                            u8::try_from(info.hero_type).ok()
+                        });
+                        Arc::new(after)
+                    });
+                    let closing = Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after,
+                    };
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    replay.close_hero(t, Some(closing));
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
+                }
+                Err(why) => {
+                    lines.push(format!("{t} ms: the hero screen did not open: {why}"));
+                    hosted(&mut start).closed.push(t);
+                    replay.close_hero(t, None);
+                }
+            }
+            continue;
+        }
         let first = first_asked([
             (Asked::Reach, replay.reach_asked().map(|(t, _)| t)),
             (Asked::Walk, replay.walk_asked().map(|a| a.at)),
@@ -2601,8 +2755,23 @@ pub(crate) fn window(
                         .map(|(_, b)| Arc::clone(b))
                 });
                 let player = s.colour();
+                let sod = sod_map(&*s);
                 let opened: Result<Box<dyn Dialog + '_>, String> = match window {
                     HostedWindow::Army(_) => {
+                        // The portrait's hero screen, without Dismiss (E24 M6 T3c1b).
+                        let screen = hero_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            tables: battle_tables,
+                            art: &tables.map,
+                            catalogue: &tables.texts,
+                            manifest,
+                            visitors: &[],
+                            sod,
+                            no_dismiss: true,
+                            player,
+                            bugs: options.bugs,
+                        };
                         let fixed = army_play::Fixed {
                             layout: &layout,
                             archives: &archives,
@@ -2613,6 +2782,7 @@ pub(crate) fn window(
                             hero: hero_notice.as_deref(),
                             player,
                             bugs: options.bugs,
+                            screen: Some(screen),
                         };
                         army_play::Hosted::open(&mut *s, fixed)
                             .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
