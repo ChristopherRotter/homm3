@@ -1146,6 +1146,21 @@
 //!   Impossible over the week's days (GAM-RES-002, GAM-DIF-001, -002; `start_map.rs`' test pins
 //!   the week).
 //!
+//! **Sanctuaries** (E12 T8c; E12's increment 1 design note `E12-design.md` §13), on
+//! `fixtures/maps/e12-sanctuaries-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`):
+//! SoD, 36 × 36 of grass, Red and Blue human without towns; a Sign (10, 10) and two Sanctuaries,
+//! (14, 10) and (22, 10), each blocking the tile west of its entrance; Red's Orrin (8, 10) and
+//! Tyris (19, 10) wearing Angel Wings, Blue's Adela (25, 10). Recorded with `h3 adventure run
+//! --map fixtures/maps/e12-sanctuaries-36.h3m --seed 1 --script <commands>`; the refusals a script
+//! cannot hold (a walker's step onto Adela, a flight ending on her) are `sanctuaries_map.rs`'
+//! test:
+//!
+//! - `sanctuaries-visit-s1`: Orrin reads the Sign, then the first Sanctuary from below its west
+//!   tile, and again at a revisit, his owner alone told (`MessageRead`; ADV-OBJ-009, -010).
+//! - `sanctuaries-flight-s1`: Adela steps onto the second Sanctuary from beside it and reads it;
+//!   on day 2 Tyris flies over its blocked tile and her to the tile beyond, meeting nobody
+//!   (ADV-OBJ-011's flyer half, T8a's rule until batch MOB-1's row 7, E12 decision 42).
+//!
 //! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
 //! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps
 //! that start Red without a town, recorded with `--difficulty 0` (Easy, as batch GAM-1) from a

@@ -191,7 +191,7 @@ fn the_writer_s_sanctuary_reads_back_and_imports_as_the_base_pack_s_sanctuary() 
         template.subclass = 1;
         wrong.objects[4].template = u32::try_from(wrong.templates.len()).unwrap();
         wrong.templates.push(template);
-        assert_eq!(import(&wrong, rules).err(), Some(ImportError::Subclass(1)));
+        assert_eq!(import(&wrong, rules).err(), Some(ImportError::Subclass(4)));
     }
     // The writer refuses it.
     let mut map = map();
@@ -254,7 +254,8 @@ fn end_turn(state: &mut GameState, player: u8) {
     apply(state, &FAITHFUL, actor, GameCommand::EndTurn, &mut Vec::new()).unwrap();
 }
 
-/// The step refused at `step` of a path: another owner's hero on a Sanctuary (ADV-OBJ-011).
+/// A walker's step refused at `step` of a path: another owner's hero on a Sanctuary
+/// (ADV-OBJ-011), as a blocked tile.
 fn refused(step: usize) -> Result<Vec<GameEvent>, GameCommandError> {
     Err(GameCommandError::Adventure(AdventureCommandError::Blocked {
         step,
@@ -296,9 +297,12 @@ fn the_replays_read_a_sign_and_a_sanctuary_and_fly_over_a_hero_on_one() {
     path.push(second);
     assert_eq!(moved(&mut state, 0, 0, &path), refused(7));
     assert!(state == before);
-    // Tyris may not end a flight on her either; he flies over her and the tile her Sanctuary
+    // Tyris may not end a flight on her either (no stop there); he flies over her and the tile her Sanctuary
     // blocks to the tile beyond, meeting nobody (T8a's rule until MOB-1's row 7).
-    assert_eq!(moved(&mut state, 0, 1, &[(20, 10), (21, 10), second]), refused(2));
+    let no_stop = Err(GameCommandError::Adventure(AdventureCommandError::NoStop {
+        step: 2,
+    }));
+    assert_eq!(moved(&mut state, 0, 1, &[(20, 10), (21, 10), second]), no_stop);
     assert!(state == before);
     let events = moved(&mut state, 0, 1, &[(20, 10), (21, 10), second, (23, 10)]).unwrap();
     assert!(

@@ -35,7 +35,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-creatures-36.h3m"
 hash = "0xde87aa25152d9a8c"
-import_version = 35
+import_version = 36
 
 [result]
 day = 1
