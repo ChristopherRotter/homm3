@@ -2406,7 +2406,7 @@ pub(crate) fn window(
                                 let creatures = Creatures::new(rules);
                                 Arc::new(h3_map_view::engine::town_after(
                                     (before, &view),
-                                    painter.art(),
+                                    (painter.art(), &tables.map.towns),
                                     picks,
                                     (rules, &creatures),
                                 ))
@@ -2414,10 +2414,15 @@ pub(crate) fn window(
                             if let Some(after) = &after {
                                 lines.push(format!(
                                     "{t} ms: the town screen's close: heroes gone {:?}, come {:?}, \
-                                     listed {:?}",
+                                     listed {:?}, towns pictured {:?}",
                                     after.gone,
                                     after.came.iter().map(|c| c.id).collect::<Vec<_>>(),
-                                    after.heroes.iter().map(|h| h.0).collect::<Vec<_>>()
+                                    after.heroes.iter().map(|h| h.0).collect::<Vec<_>>(),
+                                    after
+                                        .pictures
+                                        .iter()
+                                        .map(|(o, d)| (*o, d.def.as_str()))
+                                        .collect::<Vec<_>>()
                                 ));
                             }
                             let closing = Closing {
@@ -2578,7 +2583,7 @@ pub(crate) fn window(
                         let creatures = Creatures::new(rules);
                         let mut after = h3_map_view::engine::town_after(
                             (before, &view),
-                            painter.art(),
+                            (painter.art(), &tables.map.towns),
                             picks,
                             (rules, &creatures),
                         );

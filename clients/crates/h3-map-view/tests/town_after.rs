@@ -1,8 +1,8 @@
 //! `h3_map_view::engine::town_after` (E24 M7 T3b2b; `docs/epics/E24-design-m7.md` §7.24): a
 //! town screen's heroes' moves as the map learns them at its close, from the engine's views of a
 //! game on a situation's map before and after the moves (the repository's packs; no
-//! installation). Integration tests alone (the coverage gate counts the library's two builds
-//! apart).
+//! installation); since E24 M7 T4d2 (§7.30) its builds' town list rows and map pictures.
+//! Integration tests alone (the coverage gate counts the library's two builds apart).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -18,8 +18,11 @@ use h3_map::writer::{self, ObjectTemplate};
 use h3_map_view::art::MapArt;
 use h3_map_view::engine::{Creatures, town_after};
 use h3_map_view::live::{Facing, LiveHero};
+use h3_map_view::live::{Drawn, KingdomTown, TOWN_CLASS};
 use h3_map_view::situation::Situation;
+use h3_map_view::tables::{self, TownArt};
 use h3_map_view::timeline::SeenHero;
+use h3_map_view::town::played::build_index;
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::GameObservation;
 
@@ -30,7 +33,7 @@ const LINES: [&str; 2] = [
 ];
 
 /// Red's Castle with its own garrison and Red's hero on its entrance, another of Red's away,
-/// Blue's.
+/// Blue's; since E24 M7 T4d2 a second Castle of Red's without a Fort, Red rich enough to build.
 const MAP: &str = r#"
 size = 36
 terrain = "grass"
@@ -41,8 +44,10 @@ heroes = [
 ]
 towns = [
     { at = [16, 8], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor", garrison = [[0, 50]] },
+    { at = [24, 20], faction = 0, owner = 0, buildings = "village", name = "Ashford" },
 ]
-select = { town = [16, 8] }
+resources = [50, 50, 50, 50, 50, 50, 90000]
+select = { hero = [8, 10] }
 view = [0, 0, 0]
 "#;
 
@@ -52,6 +57,19 @@ fn rules() -> &'static GameRuleset {
         let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packs");
         let ids = ["base", "ab", "sod"].map(String::from);
         h3_files::adventure::load_rules(&packs, &ids, "base:faithful").unwrap()
+    })
+}
+
+/// The map's towns' pictures (the committed view tables' `[map.towns]`).
+fn town_art() -> &'static TownArt {
+    static ART: OnceLock<TownArt> = OnceLock::new();
+    ART.get_or_init(|| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
+        let text = std::fs::read_to_string(path).unwrap();
+        tables::load(&[tables::parse(&text).unwrap()], "base")
+            .unwrap()
+            .map
+            .towns
     })
 }
 
@@ -113,7 +131,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     let before = red(&state);
     let (visitor, away) = (type_at(&before, 14, 8), type_at(&before, 8, 10));
     // Nothing moved: no hero gone or come, the list and the windows as the view's.
-    let still = town_after((&before, &before), &art, None, numbered);
+    let still = town_after((&before, &before), (&art, town_art()), None, numbered);
     assert!(still.gone.is_empty() && still.came.is_empty());
     let listed: Vec<u8> = still.heroes.iter().map(|h| h.0).collect();
     assert_eq!(listed.len(), 2);
@@ -123,7 +141,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     // Pikemen joined its army).
     moved(&mut state, TownHeroChange::Enter);
     let entered = red(&state);
-    let after = town_after((&before, &entered), &art, None, numbered);
+    let after = town_after((&before, &entered), (&art, town_art()), None, numbered);
     assert_eq!(after.gone, [visitor]);
     assert!(after.came.is_empty());
     assert_eq!(after.heroes.len(), 1);
@@ -145,7 +163,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     // facing right), at the list's end; the town's window its own garrison's, empty.
     moved(&mut state, TownHeroChange::Leave);
     let left = red(&state);
-    let after = town_after((&entered, &left), &art, None, numbered);
+    let after = town_after((&entered, &left), (&art, town_art()), None, numbered);
     assert!(after.gone.is_empty());
     let class = rules()
         .core()
@@ -173,4 +191,84 @@ fn the_visitor_into_the_garrison_and_out_again() {
     assert!(!town.garrison && town.army.iter().all(Option::is_none));
     // The visitor's window after: its army with the garrison's.
     assert_eq!(after.heroes[1].2.army[1].map(|s| s.count), Some(50));
+}
+
+/// Red's build of the building of original id `building` in the town `town` (a Castle's).
+#[track_caller]
+fn built(state: &mut GameState, town: u16, building: u8) {
+    let index = build_index(rules(), 0, building).unwrap();
+    let building = h3_towns::BuildingId::from_index(usize::from(index)).unwrap();
+    let command = GameCommand::Town(TownCommand::Build {
+        town: TownId::new(town),
+        building,
+    });
+    apply(
+        state,
+        rules(),
+        Actor::Player(PlayerId::new(0)),
+        command,
+        &mut NoopSink,
+    )
+    .unwrap();
+}
+
+/// The town list's row of the town at `(x, y)` in `o`, as `after`'s rows give it.
+fn row_of(o: &GameObservation, rows: &[KingdomTown], x: u16, y: u16) -> KingdomTown {
+    let red = o.adventure.viewer;
+    let place = o
+        .towns
+        .iter()
+        .filter(|t| t.owner == Some(red))
+        .position(|t| (t.anchor.x, t.anchor.y) == (x, y))
+        .unwrap();
+    rows[place]
+}
+
+#[test]
+fn a_fort_built_changes_the_towns_picture_and_its_row() {
+    // E24 M7 T4d2 (design-m7 §7.30): nothing built, every row the view's (no day's mark), no
+    // picture changed; the Fort built in Ashford: its row marked with the day and its fort, its
+    // object drawn as a Castle with a Fort (`object_template_redraw`'s copy); Brightmoor's row as
+    // it was. A Town Hall in Brightmoor changes no picture.
+    let (art, mut state) = game();
+    let creatures = Creatures::new(rules());
+    let numbered = (rules(), &creatures);
+    let before = red(&state);
+    let still = town_after((&before, &before), (&art, town_art()), None, numbered);
+    assert!(still.pictures.is_empty());
+    assert_eq!(still.rows.len(), 2);
+    let ashford = row_of(&before, &still.rows, 24, 20);
+    assert!(!ashford.fort && !ashford.built && ashford.faction == 0);
+    assert!(row_of(&before, &still.rows, 16, 8).fort);
+    built(&mut state, 1, 7);
+    let fort = red(&state);
+    let after = town_after((&before, &fort), (&art, town_art()), None, numbered);
+    let ashford = row_of(&fort, &after.rows, 24, 20);
+    assert!(ashford.fort && ashford.built);
+    let brightmoor = row_of(&fort, &after.rows, 16, 8);
+    assert!(brightmoor.fort && !brightmoor.built);
+    let index = art
+        .objects
+        .iter()
+        .position(|o| (o.anchor.x, o.anchor.y) == (24, 20))
+        .unwrap();
+    assert_eq!(
+        after.pictures,
+        [(
+            index,
+            Drawn {
+                def: "AVCcasx0.def".to_owned(),
+                own: None,
+                class: TOWN_CLASS,
+                subclass: 0,
+            }
+        )]
+    );
+    // Brightmoor's Town Hall (no fort level): its row marked, its picture kept.
+    built(&mut state, 0, 11);
+    let hall = red(&state);
+    let after = town_after((&fort, &hall), (&art, town_art()), None, numbered);
+    assert!(after.pictures.is_empty());
+    let brightmoor = row_of(&hall, &after.rows, 16, 8);
+    assert!(brightmoor.fort && brightmoor.built);
 }
