@@ -5,6 +5,10 @@
 //! `[limits] replays_kept` replays in either, the oldest file goes. At start the archive is read
 //! back from the files, oldest first by their last write.
 //!
+//! A whole game's replay of a host's custom map has the map beside it (E24 M8 T2c3a,
+//! `whole::host::Store::beside`): `<id>.h3m` beside `<id>.toml`, written before it and dropped with
+//! it; one without its replay (a crash between the two) goes at the load.
+//!
 //! Provisional: the id (the file's stem: the offer, the game's id and a random suffix, so ids stay
 //! unique across restarts), the page of [`PAGE`], the order.
 
@@ -71,17 +75,21 @@ fn info(path: &Path) -> Option<ReplayInfo> {
 
 /// The replays in `dir`, oldest first by their last write (then by name). A `.part` file is a
 /// replay a crash cut short ([`write`]): it goes, and the game's journal, still there, writes the
-/// replay again at this start.
+/// replay again at this start; so does a map without its replay beside it (E24 M8 T2c3a).
 fn read(dir: &Path) -> VecDeque<Archived> {
-    let mut found: Vec<_> = fs::read_dir(dir)
+    let paths: Vec<_> = (fs::read_dir(dir).into_iter().flatten())
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .collect();
+    for path in &paths {
+        let alone = |e: &std::ffi::OsStr| e == "h3m" && !path.with_extension("toml").exists();
+        if path.extension().is_some_and(|e| e == "part" || alone(e)) {
+            let _ = fs::remove_file(path);
+        }
+    }
+    // A removed file has no metadata; a map is no replay (`info`).
+    let mut found: Vec<_> = paths
         .into_iter()
-        .flatten()
-        .filter_map(|entry| {
-            let path = entry.ok()?.path();
-            if path.extension().is_some_and(|e| e == "part") {
-                let _ = fs::remove_file(&path);
-                return None;
-            }
+        .filter_map(|path| {
             let written = fs::metadata(&path).and_then(|m| m.modified()).ok()?;
             let info = info(&path)?;
             Some((written, Archived { info, path }))
@@ -117,7 +125,8 @@ impl Archive {
         }
     }
 
-    /// The oldest go, files and all, while a part holds more than `kept`.
+    /// The oldest go, files and all (a host's map beside one too, E24 M8 T2c3a), while a part
+    /// holds more than `kept`.
     fn trim(&mut self) {
         for part in [&mut self.listed, &mut self.closed] {
             while part.len() > self.kept
@@ -125,6 +134,13 @@ impl Archive {
             {
                 if let Err(e) = fs::remove_file(&oldest.path) {
                     eprintln!("h3-server: replay {}: {e}", oldest.path.display());
+                }
+                let map = oldest.path.with_extension("h3m");
+                match fs::remove_file(&map) {
+                    Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                        eprintln!("h3-server: replay's map {}: {e}", map.display());
+                    }
+                    _ => {}
                 }
             }
         }

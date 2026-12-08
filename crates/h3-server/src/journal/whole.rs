@@ -18,7 +18,8 @@
 //! Provisional (the 2a review list): the directory, the lines, the replay's map named by its
 //! file's name (its hash is what counts).
 
-use std::io;
+use std::fs;
+use std::io::{self, BufRead};
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
@@ -28,6 +29,7 @@ use h3_protocol::session::game::{Allowance, Clock, GameEntry};
 use serde::{Deserialize, Serialize};
 
 use super::{Writer, read_as};
+use crate::whole::host::parse_hash;
 
 /// The version of a whole game's journal's format: bumped when its lines change (1 since E16 M5
 /// T9a; 2 since E24 M8 T2c1: the first line may name a host's stored map, [`GameStart::map`]). A
@@ -244,6 +246,23 @@ pub(crate) struct GameRead {
     pub entries: Vec<GameEntry>,
     /// The length of its complete lines, in bytes.
     pub complete: u64,
+}
+
+/// The host's stored map the journal at `path` names in its first line (E24 M8 T2c3a: what keeps a
+/// stored map, `whole::host::Store`), its other lines unread; none for an offer's game, a battle's
+/// journal (in `<data>/void/` beside the whole games') or a first line that does not read.
+pub(crate) fn named_map(path: &Path) -> Option<u64> {
+    /// The first line's one field read here; the others (its tokens among them) skipped.
+    #[derive(Deserialize)]
+    struct Named {
+        #[serde(default)]
+        map: Option<String>,
+    }
+    let mut first = String::new();
+    let mut file = io::BufReader::new(fs::File::open(path).ok()?);
+    file.read_line(&mut first).ok()?;
+    let named: Named = serde_json::from_str(&first).ok()?;
+    named.map.as_deref().and_then(parse_hash)
 }
 
 /// Reads the whole game's journal at `path`; why it cannot be read, otherwise.
