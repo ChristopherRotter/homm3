@@ -2697,6 +2697,14 @@ artifact = "First Aid Tent"
 creature = "First Aid Tent"
 sources = ["wiki-war-machine", "vcmi-artifacts"]
 
+# The Catapult places the Catapult as the three others place theirs (E24 M6 T3b3): every hero wears
+# it (GAM-HER-001), it never moves (HER-ART-005) nor is lost (HER-WAR-002), and the battle sets the
+# siege's Catapult up itself (BAT-SIE-009), so a hero's battle machines leave it out (HER-WAR-001).
+[[artifacts.war_machines]]
+artifact = "Catapult"
+creature = "Catapult"
+sources = ["wiki-war-machine", "vcmi-artifacts"]
+
 [[artifacts.combinations]]
 artifact = "Angelic Alliance"
 parts = ["Armor of Wonder", "Sandals of the Saint", "Celestial Necklace of Bliss", "Lion's Shield of Courage", "Sword of Judgement", "Helm of Heavenly Enlightenment"]
@@ -3296,15 +3304,10 @@ sources = ["exe-mana-regain", "vcmi-income", "wiki-income"]
 
 # Effects no epic has modelled yet; the pack marks these artifacts, and every artifact without a
 # modelled effect must be listed here.
-# The Catapult has no effect of its own: every hero carries one, and the battle sets one up for
-# any attacking hero at a fort without testing the artifact (BAT-SIE-009, installation.md 7.29).
-# The Golden Bow's and the Bow of the Sharpshooter's siege effect is their `no_range_penalty`
-# (the walls' halving, BAT-SIE-008, E04c T5).
-[[artifacts.pending]]
-epic = "E08-E10"
-what = "the Catapult every hero carries (the battle's own since E04c T6, BAT-SIE-009)"
-artifacts = ["Catapult"]
-
+# The Catapult left this list in E24 M6 T3b3: its war machine above, every hero wearing it
+# (GAM-HER-001); the battle sets one up for any attacking hero at a fort without testing the
+# artifact (BAT-SIE-009, installation.md 7.29). The Golden Bow's and the Bow of the Sharpshooter's
+# siege effect is their `no_range_penalty` (the walls' halving, BAT-SIE-008, E04c T5).
 
 # The sea's movement left this list in E08 T70 (`navigation`, `sea_movement_points`,
 # `free_boarding`): the Necklace of Ocean Guidance, the Sea Captain's Hat, the Admiral's Hat. The

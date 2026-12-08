@@ -50,6 +50,8 @@ const BROTHERHOOD: u8 = 19;
 /// The Charm of Mana's code (`ARTRAITS.TXT`), in Valeska's backpack (T-14: a dismissed hero's
 /// artifacts come back with it).
 const CHARM_OF_MANA: u16 = 73;
+/// The Catapult (original id 3), which every hero wears (GAM-HER-001, E24 M6 T3b3).
+const CATAPULT: u16 = 3;
 
 /// The towns' positions by `TownId` (each entered two columns left of it): red's main Castle
 /// "Bastion" and blue's main Rampart "Glade".
@@ -632,6 +634,40 @@ fn surrenders_in_the_owners_turn_and_anothers() {
     assert_eq!(army, &griffins());
 }
 
+// covers: GAM-HER-001, TWN-TAV-002, HER-WAR-001
+#[test]
+fn every_hero_record_wears_the_catapult() {
+    // E24 M6 T3b3 (MCL-Q204): the placed heroes (Valeska's own backpack among them) and the
+    // records the start's tavern fill made each wear the Catapult once, at the fourth war
+    // machine's position, as the original's every hero (`hero_reset` 0x4D896D); a battle gets no
+    // Catapult by it (the siege's is the battle's own).
+    let state = game(1);
+    let core = FAITHFUL.core();
+    let catapult = core.artifact_by_key("base:catapult").unwrap();
+    let machine = core.artifact(catapult).and_then(|a| a.war_machine).unwrap();
+    assert!(h3_heroes::catapult(core, machine));
+    // Its slot's one position: the fourth war machine's.
+    let slot = core.artifact(catapult).and_then(|a| a.slot);
+    let positions = h3_heroes::positions(core);
+    let at: Vec<usize> = (0..positions.len())
+        .filter(|&p| Some(positions[p]) == slot)
+        .collect();
+    assert_eq!(at.len(), 1);
+    let offered = tavern(&state, 0).0.into_iter().chain(tavern(&state, 1).0);
+    let records = offered
+        .flatten()
+        .filter_map(|t| state.hero_record(t))
+        .count();
+    assert!(records > 0 && state.heroes().len() > records);
+    for details in state.heroes() {
+        let worn: Vec<usize> = (0..details.worn.len())
+            .filter(|&p| details.worn[p].is_some_and(|i| i.artifact == catapult))
+            .collect();
+        assert_eq!(worn, at, "{details:?}");
+        assert!(!h3_heroes::war_machines(details, core).contains(&machine));
+    }
+}
+
 // covers: GAM-MAN-003, TWN-TAV-002
 #[test]
 fn a_dismissed_type_is_drawn_again() {
@@ -642,7 +678,7 @@ fn a_dismissed_type_is_drawn_again() {
     let mut state = game(1);
     let valeska = type_of(&state, VALESKA);
     let held = artifacts(&state, VALESKA);
-    assert_eq!(held, [u32::from(CHARM_OF_MANA)]);
+    assert_eq!(held, [u32::from(CATAPULT), u32::from(CHARM_OF_MANA)]);
     let dismiss = Manage::Dismiss {
         hero: HeroId::new(VALESKA),
     };

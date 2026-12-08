@@ -892,8 +892,9 @@ def compare_turn(day, ours, theirs, notes):
     return t
 
 
-# The Catapult (artifact 3): every hero of the original wears one (position 16); the engine's
-# heroes none (a siege's catapult is the battle's).
+# The Catapult (artifact 3): every hero of the original wears one (position 16), the engine's
+# too since E24 M6 T3b3 (at its own position; a siege's catapult is the battle's): left out of
+# both sides' kits.
 CATAPULT = 3
 
 

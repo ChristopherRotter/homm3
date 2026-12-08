@@ -5,7 +5,7 @@ use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use h3_content::{
-    ArtifactType, ArtifactTypeId, CreatureTypeId, HeroEffect, HeroParams, HeroTypeId,
+    ArtifactType, ArtifactTypeId, CreatureFlag, CreatureTypeId, HeroEffect, HeroParams, HeroTypeId,
     MAX_HERO_SKILLS, MAX_SKILL_LEVEL, Ruleset, SkillId, SpellCategory, SpellId,
 };
 
@@ -304,9 +304,10 @@ fn validate_spells(spells: &[SpellId], ruleset: &Ruleset) -> Result<(), DetailsE
 }
 
 /// The war machines a hero brings to a battle (`BattleSetup.war_machines`): the war machine of
-/// every worn artifact that places one, in position order. The Catapult's artifact places none:
-/// the battle sets the Catapult up itself (BAT-SIE-009). Artifacts the ruleset does not know are
-/// skipped; validate first.
+/// every worn artifact that places one, in position order, but a machine with the `catapult`
+/// flag: the battle sets the Catapult up itself (BAT-SIE-009), though every hero wears its
+/// artifact (GAM-HER-001, E24 M6 T3b3). Artifacts the ruleset does not know are skipped;
+/// validate first.
 pub fn war_machines(details: &HeroDetails, ruleset: &Ruleset) -> Vec<CreatureTypeId> {
     // rule: HER-WAR-001
     details
@@ -314,5 +315,15 @@ pub fn war_machines(details: &HeroDetails, ruleset: &Ruleset) -> Vec<CreatureTyp
         .iter()
         .flatten()
         .filter_map(|item| ruleset.artifact(item.artifact).and_then(|a| a.war_machine))
+        .filter(|&machine| !catapult(ruleset, machine))
         .collect()
+}
+
+/// Whether `machine` is a Catapult: a war machine with the `catapult` flag (a Cyclops has the
+/// flag alone). Every hero wears its artifact (GAM-HER-001); it is never brought to a battle by
+/// its artifact (HER-WAR-001), never lost (HER-WAR-002) and never moved (HER-ART-005).
+pub fn catapult(ruleset: &Ruleset, machine: CreatureTypeId) -> bool {
+    ruleset.creature(machine).is_some_and(|c| {
+        c.flags.contains(CreatureFlag::WarMachine) && c.flags.contains(CreatureFlag::Catapult)
+    })
 }

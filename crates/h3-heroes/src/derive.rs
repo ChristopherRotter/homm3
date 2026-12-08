@@ -806,8 +806,13 @@ fn worn_types<'a>(
     let mut types = BTreeSet::new();
     for item in details.worn.iter().flatten() {
         let id = item.artifact;
-        types.insert(id);
-        let parts = ruleset.artifact(id).map(|a| a.parts.as_slice());
+        let artifact = ruleset.artifact(id);
+        // An artifact without effects (every hero's Catapult, GAM-HER-001) counts for nothing:
+        // it takes no place in the set, which a hero wearing nothing else then never allocates.
+        if artifact.is_none_or(|a| !a.effects.is_empty()) {
+            types.insert(id);
+        }
+        let parts = artifact.map(|a| a.parts.as_slice());
         types.extend(parts.unwrap_or_default().iter().copied());
     }
     types
@@ -1164,8 +1169,11 @@ fn sourced_artifact_effects<'a>(
             let parts = ruleset.artifact(id).map(|a| a.parts.as_slice());
             core::iter::once(id).chain(parts.unwrap_or_default().iter().copied())
         })
-        .filter(move |&id| count == Count::PerCopy || seen.insert(id.raw()))
         .filter_map(|id| ruleset.artifact(id).map(|a| (id, a)))
+        // An artifact without effects (every hero's Catapult, GAM-HER-001) gives none: it takes
+        // no place in the set, which a hero wearing nothing else then never allocates.
+        .filter(|(_, artifact)| !artifact.effects.is_empty())
+        .filter(move |&(id, _)| count == Count::PerCopy || seen.insert(id.raw()))
         .filter(|(_, artifact)| {
             artifact
                 .needs_skill

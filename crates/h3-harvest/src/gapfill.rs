@@ -1295,7 +1295,7 @@ mod tests {
             usize::from(g.battle.army_slots)
         );
         assert_eq!(g.artifacts.combinations.len(), 12);
-        assert_eq!(g.artifacts.war_machines.len(), 3);
+        assert_eq!(g.artifacts.war_machines.len(), 4);
     }
 
     #[test]

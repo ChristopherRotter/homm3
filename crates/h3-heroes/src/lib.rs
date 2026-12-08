@@ -75,8 +75,8 @@ pub use derive::{
     derive_battle_hero, gained_experience, join_bonus, max_mana, necromancy, power, primary_skills,
 };
 pub use details::{
-    ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, validate, validate_artifact,
-    war_machines,
+    ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, catapult, validate,
+    validate_artifact, war_machines,
 };
 pub use error::{ChangeError, CombineError, DetailsError, MoveError};
 pub use level::{

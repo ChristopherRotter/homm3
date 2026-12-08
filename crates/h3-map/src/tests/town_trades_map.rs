@@ -482,11 +482,16 @@ fn backpack(state: &GameState, hero: u16) -> Vec<ArtifactTypeId> {
     details.backpack.iter().map(|a| a.artifact).collect()
 }
 
-/// Every artifact `hero` holds, worn (in position order) then carried.
+/// Every artifact `hero` holds, worn (in position order) then carried, but the Catapult every
+/// hero wears (GAM-HER-001, E24 M6 T3b3).
 fn holds(state: &GameState, hero: u16) -> Vec<ArtifactTypeId> {
     let details = state.hero(HeroId::new(hero)).unwrap();
+    let catapult = FAITHFUL.core().artifact_by_key("base:catapult");
     let worn = details.worn.iter().flatten();
-    worn.chain(&details.backpack).map(|a| a.artifact).collect()
+    worn.chain(&details.backpack)
+        .map(|a| a.artifact)
+        .filter(|&a| Some(a) != catapult)
+        .collect()
 }
 
 // covers: TWN-MKT-001, TWN-STK-001, TWN-SET-011

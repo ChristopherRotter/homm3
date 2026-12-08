@@ -1,12 +1,13 @@
 # The map's hero screen at its bounds (E24 M6 T3b1; design §6.6): Attack above 99 shown 99,
 # Defense 0 shown 0, Power 0 shown 1; an army of four towns' creatures and the undead, so its
 # morale is the lowest the screen shows (−3); seven stacks, every slot filled.
-# The Catapult given by the map at its position (16), as the original gives every hero one and the
-# engine's heroes lack it (MCL-Q204).
+# Every hero wears the Catapult at its position (16) in both games, the engine's since E24 M6
+# T3b3 (MCL-Q204, GAM-HER-001); `worn = []` gives the map's own artifacts with none worn, so the
+# type's war machines stay off in both.
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [10, 10], class = 12, experience = 999, map_army = [[0, 1], [14, 2], [28, 3], [42, 4], [56, 5], [84, 6], [98, 7]], map_primary = [120, 0, 0, 1], worn = [[16, 3]] },
+    { at = [10, 10], class = 12, experience = 999, map_army = [[0, 1], [14, 2], [28, 3], [42, 4], [56, 5], [84, 6], [98, 7]], map_primary = [120, 0, 0, 1], worn = [] },
     { at = [30, 30], owner = 1, class = 9 },
 ]
 bonus = "gold"
