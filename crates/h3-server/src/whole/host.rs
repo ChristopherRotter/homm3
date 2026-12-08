@@ -15,16 +15,9 @@
 //!   missing or whose content hash differs voids the game. Games of one map share its file.
 //! - **Never ranked**: a whole game has no ranked path (E28's); the rules are no ladder's.
 //!
-//! *Provisional* (E24 M8 T2c1): the store's layout and names. No client reaches [`accept`] before
-//! the upload over the wire (E24 M8 T2c2; stub: MCL-STUB-29), and a stored map stays until T2c3's
-//! retention ties it to the archive's replays (stub: MCL-STUB-30).
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
-    )
-)]
+//! *Provisional* (E24 M8 T2c1): the store's layout and names. A client reaches [`accept`] by its
+//! upload over the wire (E24 M8 T2c2a, `crate::upload`); a stored map stays until T2c3's retention
+//! ties it to the archive's replays (stub: MCL-STUB-30).
 
 use std::io;
 use std::path::{Path, PathBuf};

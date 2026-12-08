@@ -1344,3 +1344,59 @@ sequences".
 - **Not recorded:** a viewer other than Red (the background's colours are the shared
   0x200/0xD of §7.25 and M6's dialogs); an ally's town (Build greyed: it needs an allied visit);
   HallInfo 2 (no situation forbids a building; a forbidden bit in the situations would give it).
+
+### 7.27 The hall and its builds drawn: the stills (M7 T4c1, 2026-12-07)
+
+T4c cut by the user at its start: T4c1 the 31 stills of §7.26 (taken this session), T4c2 the eight
+`hall-*` sequences (the opening and Exit, Cancel, the build's show). Every still is drawn exact
+(the whole screen's digest equal to the original's).
+
+- **The hall** (`h3_map_view::town::hall`): the town table's `[faction.hall]` per faction (`slots`:
+  `hall_slots`' order, each first building's column and row; `next`: the faction's steps of the
+  switch 0x461476; `guild_top`; `name_dx`), the layout's `[hall]` (the dialog's own items, the
+  backgrounds by slot count, the grid, a slot's art) and `[kingdom_bar]` (the kingdom's resource
+  bar, `KResBar.pcx` at (7, 575), its amounts 76 apart). `hall::shown` is `hall_dialog_fill`'s
+  chain, read again whole at T4c1 (0x461209 to 0x4616FF): a dwelling its upgrade once **ever
+  built**; the guild by the **standing** levels 0 to 2, the fourth once ever built, capped by
+  the faction (`guild_top`); the Fort the Citadel while the Fort **stands**, the Castle once the
+  Citadel was ever built; the Village Hall the Town Hall while it stands, the City Hall while the
+  Town Hall stands, the Capitol once the City Hall was ever built; the Marketplace the Silo once
+  ever built; then the faction's own (the hordes by their level's upgraded dwelling ever built;
+  the Castle's 5 → 22 and 6 → 17 ever built; the Rampart's 17 → 21 and the Fortress' 21 → 22 by
+  either standing). A slot's look (`hall::Look`) by the ever-built set and the offer's sets, the
+  bar's and the mark's frames by it; the status text (`hall::slot_text`, `item_text`) as §7.25.
+- **The names' place:** the constructor's faction branches differ: the Castle's names at the
+  picture's x, every other faction's one pixel left (0x5CA874's `dec ecx`; the kept boxes of all
+  nine factions agree), the town table's `name_dx`. The bars and the marks are the same in every
+  branch.
+- **A building's dialog** (`h3_map_view::town::build`): the layout's `[build]` (its items, the
+  cost's places by count, the cost items' ids the client's: 100 on and 110 on, the original's all
+  65535); `build::Record` the faction's town record of the engine's ruleset by original id (the
+  cost in the original's resource order, the requirements' and the supersedes' closures);
+  `Record::missing` `build_dialog_requirements_text`'s set: the requirements less the ever built,
+  less what any other missing one supersedes but a horde's (18, 24), in id order;
+  `build::requirements` its text, read again at T4c1 (0x5D5CD2 to 0x5D5E50): the line's start
+  begins at the text's (so the first line's measure holds "Requires:" and its line break's glyph),
+  a comma ("," 0x660DB4) then a check, two spaces (0x68C3D0), the name, a check; a check finding
+  the text from the line's start wider than the item (332) writes a line break over the
+  character before the last name (at a comma's check the name before it) and starts the line
+  there; `build::description` `town_building_description` with neither flag (from 30 the
+  dwelling's DWELLING.TXT text, no title, no Mystic Pond's lines). Build disabled unless never
+  built, buildable and paid; the popup hides Build, Cancel and their boxes, and no cursor is drawn.
+- **The facts:** the hall's `Facts` by original id (the standing and ever-built sets, the day's
+  mark, `TownOffer`'s three sets, the owner's Capitol, the water). The stills' (`h3-map-view
+  hall`) begin the still's situation by the engine (as the dialogs' tools): the town's sets and
+  `GameState::town_offer`'s `possible` and `buildable` the engine's, checked against the kept sets
+  (the buildings the record has: the display pieces and companions are the screen's); the owner's
+  Capitol the view's towns' `capitol`; three facts the kept part's, as the harness wrote them into
+  the original's game: the treasury (the engine starts from a difficulty's row: `payable` is the
+  buildable ones the kept treasury holds, the original's own test 0x46177A), the day's mark (built
+  today: nothing buildable) and the boat spot. **The water is no fact of the view**: the engine
+  forbids a Shipyard without water at the start (TWN-SET-011), so the view's `forbidden` cannot
+  tell HallInfo 1 from HallInfo 2: **MCL-Q305** (play's T4d needs it).
+- **Checked:** the items of both dialogs against the kept ones (shown, disabled, a DEF's frame,
+  the box, a literal text) and the 31 screens' digests (`h3map.py drawn` over `hall.toml` as
+  `hall-<id>`, ours recorded in `town/kept/drawn.txt`); the unit tests `town::hall::tests`,
+  `town::build::tests` (the ruleset's records, the wrap at its three cases).
+- **Not drawn yet:** Build greyed for an ally's town (the constructor's 0x20, not recorded, T4d);
+  the sequences (T4c2).

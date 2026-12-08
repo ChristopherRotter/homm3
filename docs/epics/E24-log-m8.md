@@ -373,3 +373,35 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `h3-protocol`'s lobby test of `create_hosted` (its seat, limits, drain).
 - **Checks:** `h3-server` and `h3-protocol` tested and linted; the scoped verify (server); the
   pull request's CI.
+
+### M8 T2c2a — a host's map uploaded over the wire (2026-12-08)
+
+- **The cut** (the user at T2c2's start, 2026-12-08; offered: two parts, whole, three): **two
+  parts**, T2c2a the upload end to end now, T2c2b the lobby naming the rules for hosts' maps next.
+  The upload's time (asked: an own deadline under the message rates, or the pieces outside them):
+  **the pieces outside the message rates, paced by a byte allowance**; the creation (asked: at the
+  last piece, or a separate message): **at the last piece**.
+- **Built** (design §8.7; protocol v118; `cross-lane`: `h3-protocol`, `h3-server`):
+  `ClientMessage::UploadMap`, `MapPiece`, `ServerMessage::UploadReady`, ten refusals;
+  `h3_protocol::upload` (base64, `piece_bytes`); the gate's login for an upload; `h3-server`'s
+  `upload` (`Upload`, `piece`, `paced`, `Refused::refusal`), the connection's task (the opening
+  before the lobby's route, a piece before the rates, the read paused by the pace, the upload's
+  time, the lobby's deadline waiting), `net::UploadPlace` (places in total and per address),
+  `Link::create_uploaded` (the acceptance off the task, then the creation); `[limits]
+  host_map_uploads`, `host_map_uploads_per_address`, `host_map_upload_rate`,
+  `host_map_upload_ms` and their check; `Registry::takes_host_maps`; the test client's
+  `upload_map`. `MCL-STUB-29` lifted.
+- **Agent decisions** (change freely): base64 over hex; `UploadReady` naming the piece's size (the
+  operator's `max_frame` is not otherwise told); the opening's checks before its place; a place
+  per address of 1 (a host uploads one map at a time); the pace on the file's bytes (not the
+  frame's), with nothing saved up; a refusal's reason not told (its kind only); a dropped
+  upload's later pieces `NoUpload`, counted as messages (a client streaming past a refusal is
+  closed by the rates).
+- **Tests**: `h3-protocol`'s `tests/upload.rs` (RFC 4648's vectors, strict decoding, a full piece
+  at the largest index fills a frame, the round trip as a property) and the wire's samples (the
+  mutation tests take them); `h3-server`'s `tests/upload.rs`: the goal map uploaded and its game
+  played to its end, its archived replay verifying against the stored map; every refusal over the
+  wire with nothing stored; eleven pieces past a rate of three messages a second, read no faster
+  than the pace, and an upload's time running out; `net`'s places, `upload`'s pace and mapping.
+- **Checks:** `h3-protocol` and `h3-server` tested and linted; the scoped verify (server); the
+  pull request's CI.

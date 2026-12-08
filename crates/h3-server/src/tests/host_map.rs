@@ -3,7 +3,7 @@
 //! rules do not import, a game that does not start); a whole game created from it, the map stored
 //! by its content hash before the journal that names it; restored from its stored file after a
 //! restart on a server that offers no map; void when the file is missing or another, or its rules
-//! are gone. The upload over the wire is T2c2's (`MCL-STUB-29`): the tests call the registry.
+//! are gone. The tests call the registry; the upload over the wire is `upload.rs`' (T2c2a).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -31,7 +31,7 @@ fn duel() -> Vec<u8> {
 }
 
 /// Rules for hosts' maps on the duel map's packs and profile.
-fn custom() -> config::HostRules {
+pub(super) fn custom() -> config::HostRules {
     config::HostRules {
         id: String::from("custom"),
         packs: ["base", "ab", "sod"].map(String::from).to_vec(),

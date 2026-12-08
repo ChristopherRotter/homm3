@@ -106,6 +106,18 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             player: 1,
             spectators: Some(true),
         },
+        // E24 M8 T2c2a (v118): a host's map uploaded, a piece of it.
+        ClientMessage::UploadMap {
+            seq: 13,
+            rules: "custom".to_string(),
+            size: 29_429,
+            player: 0,
+            spectators: None,
+        },
+        ClientMessage::MapPiece {
+            index: 2,
+            data: "H4sIAAAAAAAAAw==".to_string(),
+        },
         // E16 M5 T22a: a whole game's spectator.
         ClientMessage::GameWatch { game: 5 },
         // E16 M7 T3 (v105): a whole game's seat resigns.
@@ -464,6 +476,10 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             }],
         },
         ServerMessage::GameCreated { seq: 13, game: 3 },
+        ServerMessage::UploadReady {
+            seq: 13,
+            piece: 3039,
+        },
         ServerMessage::PauseAsked {
             n: 10,
             seat: Seat::Defender,
@@ -638,6 +654,17 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::NoSuchSeason,
             Refusal::NoSuchSeat,
             Refusal::HandedOver,
+            // E24 M8 T2c2a (v118).
+            Refusal::NoSuchRules,
+            Refusal::MapTooLarge,
+            Refusal::MapUnreadable,
+            Refusal::MapUnimportable,
+            Refusal::MapCannotStart,
+            Refusal::UploadOpen,
+            Refusal::TooManyUploads,
+            Refusal::NoUpload,
+            Refusal::BadPiece,
+            Refusal::UploadExpired,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -1006,6 +1033,35 @@ fn the_json_is_serdes_default_enum_form() {
             player: 1,
             spectators: None,
         })
+    );
+    // A host's map (E24 M8 T2c2a): its opening, a piece in base64, the server's answer.
+    assert_eq!(
+        crate::codec::decode_client(
+            br#"{"UploadMap":{"seq":4,"rules":"custom","size":29429,"player":0}}"#,
+            4096
+        ),
+        Ok(ClientMessage::UploadMap {
+            seq: 4,
+            rules: "custom".to_string(),
+            size: 29_429,
+            player: 0,
+            spectators: None,
+        })
+    );
+    assert_eq!(
+        text(&ClientMessage::MapPiece {
+            index: 0,
+            data: crate::upload::encode(b"\x1f\x8b\x08"),
+        }),
+        r#"{"MapPiece":{"index":0,"data":"H4sI"}}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&ServerMessage::UploadReady {
+            seq: 4,
+            piece: 3039
+        })
+        .unwrap(),
+        r#"{"UploadReady":{"seq":4,"piece":3039}}"#
     );
     assert_eq!(
         text(&ClientMessage::GameWatch { game: 5 }),

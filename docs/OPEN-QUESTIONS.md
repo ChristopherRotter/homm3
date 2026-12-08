@@ -966,6 +966,21 @@ Stables' week bonus the original gives only at an opening); (c) the engine gets 
 without the visit (`TownCommand::Open { visit: false }` or a command of its own: the town lane's,
 `cross-lane`). **Built (a)** meanwhile. **Recommended (c)**, (a) until it exists. Blocks nothing.
 
+#### MCL-Q305 — The hall's Shipyard needs the town's water (E24 M7 T4c1, a fact)
+
+The hall names a never buildable Shipyard by its cause: no boat spot HallInfo 1 ("not near
+water"), else HallInfo 2 (`hall_dialog_proc` 0x461AB0 and `build_dialog_requirements_text`
+0x5D5BE0 test `town_has_boat_spot` 0x5BF4E0 before `town_build_possible`; design-m7 §7.25,
+§7.27; recorded in `castle-looks` and `build-shipyard`). The engine forbids a Shipyard without
+water at the start (TWN-SET-011, `h3_towns::without_water`), so the view's `TownBuildings::forbidden`
+holds it for both causes and the client cannot tell them apart. Options: (a) the town's view
+tells whether it has a boat spot (a flag of `TownBuildings`, or the spot itself, which MCL-Q300's
+ship needs too; the town lane's, with the server lane's wire: `cross-lane`); (b) the client finds
+the spot on its map (the original's rule `town_boat_spot` 0x5C0C90 in the client: refused by M5's
+"facts first"); (c) HallInfo 2 for both. The stills take it from the kept part meanwhile (T4c1);
+play (T4d) needs it. **Recommended (a)**, with MCL-Q300's flag in one change; a note in the town
+lane's inbox. Blocks nothing before T4d.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

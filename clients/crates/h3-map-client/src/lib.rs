@@ -34,6 +34,7 @@ pub mod creature;
 mod dialogs;
 mod files;
 pub mod gate;
+pub mod hall;
 pub mod hero;
 pub mod host;
 pub mod hot_seat;

@@ -562,3 +562,26 @@ restarted three times (files kept; a release build and a baseline lost and run a
   flash (100 ms, its outline only with the option), the Vortex's +10, the horde's piece.
 - **Checked:** `test_h3map` (69 tests), `h3-map-client`'s `every_sequence_parses`, the client
   workspace's `check.sh`, the scoped verify.
+
+### M7 T4c1 — the hall and its builds drawn: the stills (2026-12-07)
+
+On `map-client/e24-m7-t4c1` (from `master` after T4b's #1511). T4c offered cut at the stills and
+the sequences; the user took T4c1, the 31 stills. The original data staged at the session's start
+(the user's PC left soon after).
+
+- **Built** (design §7.27): `h3_map_view::town::hall` (the slots' chains, looks, texts, the hall
+  opened, its hover), `town::build` (the engine's record by original id, the missing set, the
+  requirements' hand wrap, the description, the dialog opened, its hover), `TownLayout`'s `hall`,
+  `kingdom_bar` and `build`, the town table's `[faction.hall]`, `panels::resource_bar_shown`;
+  the keys `map.town.hall-*`, `map.town.build-*`, `map.town.dwelling` and `-text`;
+  `h3-map-view hall` (`h3-map-client`'s `hall`), `h3map.py drawn`'s `drawn_hall`.
+- **Read again:** `hall_dialog_fill`'s chain switch whole (standing against ever built per test),
+  `build_dialog_requirements_text`'s wrap whole, the constructor's name item per faction (the
+  Castle's at x, the others' at x − 1: found by the first run, 17 stills off by the names' boxes).
+- **Drawn:** all 31 stills exact (every faction's hall, the looks and hovers, built today, eleven
+  build dialogs, the popup); the town stills `same`.
+- **Asked:** MCL-Q305 (the Shipyard's water is no fact of the view; the town lane's inbox).
+- **Cross-lane** (the user's consent): the battle client's `the_committed_catalogue_parses` lists
+  the catalogue's two new tables (HALLINFO, DWELLING), as M6 T1c1 and T3b2a did. The address map
+  names the three strings the requirements are joined with (0x6603BC, 0x660DB4, 0x68C3D0).
+- **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).

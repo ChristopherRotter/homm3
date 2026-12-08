@@ -61,6 +61,7 @@ mod players;
 pub mod rating;
 pub mod record;
 mod registry;
+mod upload;
 pub mod whole;
 
 #[cfg(test)]

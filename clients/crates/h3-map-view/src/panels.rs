@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
-use h3_ui::ui::{Draw, Item, Shown, State};
+use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
 
 use crate::layout::AdventureLayout;
 use crate::lists::{self, ListArt, SLOTS};
@@ -315,6 +315,19 @@ pub fn resource_bar_of(
     texts: &Catalogue,
     bugs: Bugs,
 ) -> Shown {
+    resource_bar_shown(&layout.resource_bar, viewer, (resources, date), texts, bugs)
+}
+
+/// What the resource bar `bar` (the adventure layout's, or since E24 M7 T4c1 the kingdom's on the
+/// hall, `resource_bar_create` with 1) shows, as [`resource_bar_of`].
+#[must_use]
+pub fn resource_bar_shown(
+    bar: &Dialog,
+    viewer: u8,
+    (resources, date): (Option<&[i32; 7]>, Date),
+    texts: &Catalogue,
+    bugs: Bugs,
+) -> Shown {
     let mut shown_texts = BTreeMap::new();
     for (place, amount) in (0u16..).zip(resources.into_iter().flatten()) {
         let args = Args::new().number("amount", i64::from(*amount));
@@ -333,8 +346,7 @@ pub fn resource_bar_of(
         .number("day", i64::from(date.day));
     shown_texts.insert(id::DATE, texts.text("map.resources.date", &args));
     Shown {
-        players: layout
-            .resource_bar
+        players: bar
             .items
             .iter()
             .filter(|i| matches!(i, Item::Picture(_)))

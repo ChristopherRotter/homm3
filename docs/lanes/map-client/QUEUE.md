@@ -42,30 +42,27 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`), T2c2 next, then T2c3. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c2b next, then T2c3. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
 
-Cut in three by the user at its start (2026-12-07), each one `cross-lane` pull request into the
+Cut in three by the user at its start (2026-12-07), T2c2 in two at its own (2026-12-08), each one `cross-lane` pull request into the
 server lane's paths (the user's consent per pull request, the server lane told); the lobby's game
 from a host's map stays T4's and T7's.
 
-#### T2c2 — the upload over the wire
+#### T2c2b — the lobby names the rules for hosts' maps
 
-- **Scope:** the next protocol version (v117 is the town lane's Castle Gate): the upload's opening
-  (its size and the ruleset), its pieces within `max_frame`, the game created from the finished
-  upload; one upload per connection, its bound and its time; the card or the lobby naming the
-  rulesets for hosts' maps; the decoder's mutation tests; `h3-server`'s test client uploading; a
-  game created and played end to end.
-- **From T2c1** (design §8.6): the messages call `registry::accept_host_map` (off the async
-  runtime: it parses and imports) and `create_host_map`, whose `expect(dead_code)` then go
-  (`MCL-STUB-29` lifted); `host::Refused`'s kinds map to the wire's refusals. The rates bound an
-  upload's time (`max_frame` 4 KiB at 20 messages a second: a 4 MiB map is over a minute): the
-  design settles a piece's size or the upload's own allowance.
-- **Acceptance:** the wire's refusals (each bound, a piece out of order, a second upload, a hostile
-  file); an end-to-end game from an uploaded map; the log's "M8 T2c2". **Depends on:** T2c1
-  (done 2026-12-07). **Status:** ready; its cut with the user at its start.
+- **Scope:** the protocol version after v118: the server's rules for hosts' maps named where a host
+  chooses (the lobby's `Games`, or the card: settled at the cut), each with what a `[[map]]`
+  offer's entry names but the map (id, packs, profile, options, the ruleset's hash, difficulty,
+  computer, clock), built from `[[host_rules]]` at start; the test client reading them; every
+  build of the changed message in the clients' workspace (`scripts/verify-once.sh clients`).
+- **From T2c2a** (design §8.7): an upload names its rules by id; until T2c2b a client knows the id
+  from its operator. T2c2's split by the user (2026-12-08): the rest of T2c2's scope.
+- **Acceptance:** the rules listed with their hashes, an upload under a listed id creating its
+  game; the decoder's mutation tests with the new field; the log's "M8 T2c2b". **Depends on:**
+  T2c2a (done 2026-12-08). **Status:** ready; its cut with the user at its start.
 
 #### T2c3 — after the end: the shipped maps' table and a custom map's fetch
 

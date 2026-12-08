@@ -424,6 +424,43 @@ impl Client {
         .await
     }
 
+    /// Uploads the map file `bytes` to create a whole game of it under the server's rules for
+    /// hosts' maps `rules`, taking `player`'s seat (E24 M8 T2c2a): its opening numbered `seq`,
+    /// then, once the server is ready, its pieces of the most bytes the server takes, in order. The
+    /// server's answer to the opening when it is not `UploadReady` (a refusal), else `None`: what
+    /// the last piece brings (`GameCreated` and the game's messages, or a refusal) is the caller's
+    /// to read.
+    pub async fn upload_map(
+        &mut self,
+        seq: u32,
+        (rules, player): (&str, u8),
+        bytes: &[u8],
+    ) -> Result<Option<ServerMessage>, Error> {
+        let size =
+            u32::try_from(bytes.len()).map_err(|_| Error(String::from("a map past 4 GiB")))?;
+        self.send(&ClientMessage::UploadMap {
+            seq,
+            rules: rules.to_owned(),
+            size,
+            player,
+            spectators: None,
+        })
+        .await?;
+        let piece = match self.recv().await {
+            Some(ServerMessage::UploadReady { seq: s, piece }) if s == seq => piece,
+            other => return Ok(other),
+        };
+        let piece = usize::try_from(piece).unwrap_or(usize::MAX).max(1);
+        for (index, chunk) in (0u32..).zip(bytes.chunks(piece)) {
+            self.send(&ClientMessage::MapPiece {
+                index,
+                data: h3_protocol::upload::encode(chunk),
+            })
+            .await?;
+        }
+        Ok(None)
+    }
+
     /// Re-keys the logged-in account `login` from `old` to `new` (E16 M3 T2b): both sign the
     /// welcome's server id and challenge, the login name and the new key; the server's answer.
     pub async fn rekey(
