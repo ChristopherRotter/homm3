@@ -150,7 +150,7 @@ const PARTS: &[Part] = &[
             (a.days_without_town, a.result, a.score) == (b.days_without_town, b.result, b.score)
         },
     },
-    // E09 T81b1 (v122, TWN-VEW-007): the viewer's count of the Obelisks, a marking visit's.
+    // E09 T81b1 (v123, TWN-VEW-007): the viewer's count of the Obelisks, a marking visit's.
     Part {
         name: "obelisks",
         stubs: &[],
@@ -978,7 +978,7 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
 
 #[test]
 fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
-    // E09 T81b1 (v122, TWN-VEW-007): the hand-built view's 2 of 5; a repeat visit leaves the view,
+    // E09 T81b1 (v123, TWN-VEW-007): the hand-built view's 2 of 5; a repeat visit leaves the view,
     // a marking one adds one to v and changes nothing else.
     let before = view();
     assert_eq!(
@@ -2203,6 +2203,8 @@ fn town_changed(town: u16, hall: Option<u8>) -> GameEvent {
                 resource: 2,
                 amount: 4,
             }),
+            // E24 M7 T4d1: the boat spot folds as the rest of the buildings.
+            water: true,
         }),
     }
 }
@@ -2296,6 +2298,7 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
                     resource: 2,
                     amount: 4,
                 }),
+                water: true,
             }),
         }
     );

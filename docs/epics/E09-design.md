@@ -4985,7 +4985,7 @@ team's marks).
 
 **As built at T81b1** (decision 305; `E09-log.md`): the count, v of n, in every observation
 (`h3_game::ObeliskCount`, `GameObservation::obelisks`; TWN-VEW-007) and on the wire's (protocol
-v122), a marking `ObeliskVisited` folded as one more (the fold gate's part `obelisks`). The puzzle
+v123), a marking `ObeliskVisited` folded as one more (the fold gate's part `obelisks`). The puzzle
 on the wire is a query, `GameQuery::Puzzle` answered `GameAnswer::Puzzle` at any time (the
 projection changes nothing): `wire::game::Puzzle` with the count, the faction's handle, the pieces
 (a decimal string) and each view tile by its place as a code (0 covered, 1 off the map, else the

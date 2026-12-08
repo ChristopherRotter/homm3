@@ -676,13 +676,13 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
-    /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v122, E09 T81b1): its team's
+    /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v123, E09 T81b1): its team's
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
     pub obelisks: ObeliskCount,
 }
 
-/// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; v122, E09 T81b1;
+/// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; v123, E09 T81b1;
 /// `h3_game::ObeliskCount`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -2109,7 +2109,8 @@ pub struct Town {
 /// value): the standing ones derive from the first with the town part. Since v55 (E09 T26b) its
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
 /// mage guild's shown spells, the Aurora's mark and the Mana Vortex's week flag, the guild
-/// window's; since v97 (E09 T68b) its Mystic Pond's week, the Pond's description's.
+/// window's; since v97 (E09 T68b) its Mystic Pond's week, the Pond's description's; since v122
+/// (E24 M7 T4d1) whether it has a boat spot, the hall's.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownBuildings {
@@ -2134,6 +2135,9 @@ pub struct TownBuildings {
     /// What its Mystic Pond drew this week (TWN-PND-001): the resource and the amount, paid on
     /// the week's first day; none before its first week's draw and in a town without a Pond.
     pub pond: Option<Amount>,
+    /// Whether it has a boat spot (TWN-SET-011; v122, E24 M7 T4d1, MCL-Q305): the hall names a
+    /// never buildable Shipyard by it. Fixed at the start.
+    pub water: bool,
 }
 
 /// What a Portal of Summoning holds (TWN-GRO-007): a creature of one of its owner's dwellings.

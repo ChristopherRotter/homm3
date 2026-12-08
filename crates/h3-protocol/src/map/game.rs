@@ -199,7 +199,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     }
 }
 
-/// A player's count of the Obelisks on the wire (TWN-VEW-007; E09 T81b1, v122).
+/// A player's count of the Obelisks on the wire (TWN-VEW-007; E09 T81b1, v123).
 pub(super) const fn obelisk_count(
     h3_game::ObeliskCount { visited, numbered }: h3_game::ObeliskCount,
 ) -> ObeliskCount {
@@ -1140,6 +1140,7 @@ pub(crate) fn town_buildings(
         aurora,
         vortex,
         pond,
+        water,
     }: TownBuildingsView,
 ) -> TownBuildings {
     TownBuildings {
@@ -1155,6 +1156,7 @@ pub(crate) fn town_buildings(
         aurora,
         vortex,
         pond: pond.map(|p| amount((p.resource, u32::from(p.amount)))),
+        water,
     }
 }
 

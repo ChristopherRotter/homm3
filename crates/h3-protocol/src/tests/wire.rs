@@ -250,7 +250,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 40,
             query: game::GameQuery::ThievesGuild,
         },
-        // E09 T81b1 (v122).
+        // E09 T81b1 (v123).
         ClientMessage::GameQuery {
             seq: 41,
             query: game::GameQuery::Puzzle,
@@ -925,7 +925,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 19,
             answer: game::GameAnswer::ThievesGuild { guild: None },
         },
-        // E09 T81b1 (v122): a puzzle with a view of two tiles, and none.
+        // E09 T81b1 (v123): a puzzle with a view of two tiles, and none.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 20,

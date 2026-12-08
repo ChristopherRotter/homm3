@@ -1028,6 +1028,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                 aurora: b.aurora,
                 vortex: b.vortex,
                 pond: b.pond.map(super::game::pond_back),
+                water: b.water,
             }),
         },
         G::TownStackSeen {
@@ -1607,6 +1608,8 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 aurora: false,
                 vortex: true,
                 pond: None,
+                // E24 M7 T4d1: a town by the sea.
+                water: true,
             }),
         },
         GameEvent::TownStackSeen {

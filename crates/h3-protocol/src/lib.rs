@@ -455,13 +455,16 @@ pub mod wire;
 /// `ClientMessage::FetchArchivedMap` (an archived replay's id, as `FetchArchived`; refused
 /// `Refusal::NoSuchReplay` or the new `NoMapFile`), both answered `ServerMessage::MapFile` (the
 /// file as base64 text, [`upload`]); a shipped map's, an offer's or a battle's game has none.
-/// v122 (E09 T81b1, the town lane's, `cross-lane`; the town epic's design note §147, §153,
+/// v122 (E24 M7 T4d1, the map client's sub-lane `map-client-sub2`, `cross-lane`; MCL-Q305): a
+/// town's buildings as its owner sees them (`wire::game::TownBuildings`) tell whether it has a
+/// boat spot (`water`, TWN-SET-011): the hall names a never buildable Shipyard by it.
+/// v123 (E09 T81b1, the town lane's, `cross-lane`; the town epic's design note §147, §153,
 /// decision 305): the viewer's count of the Obelisks in `GameObservation::obelisks`
 /// (`ObeliskCount`, v of n; a marking `ObeliskVisited` folded as one more) and the puzzle map,
 /// `GameQuery::Puzzle` answered by `GameAnswer::Puzzle` (`Puzzle`: the count, the faction, the
 /// uncovered pieces and the view's tiles by their place in it, covered, off the map or the
 /// terrain; never the view's place on the map nor the Grail's tile).
-pub const PROTOCOL_VERSION: u32 = 122;
+pub const PROTOCOL_VERSION: u32 = 123;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

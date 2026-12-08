@@ -671,7 +671,7 @@ impl GameObservation {
             | AdventureEvent::LeadsNowhere { .. }
             | AdventureEvent::NothingGained { .. } => {}
             // E09 T80a (v118): an Obelisk's visit, told to the visitor's team; since E09 T81b1
-            // (v122, TWN-VEW-007) a marking one adds one to the team's count (a mark is the whole
+            // (v123, TWN-VEW-007) a marking one adds one to the team's count (a mark is the whole
             // team's at once).
             AdventureEvent::ObeliskVisited { first, .. } => {
                 if first {

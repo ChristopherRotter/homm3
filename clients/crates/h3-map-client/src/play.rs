@@ -67,7 +67,7 @@ use h3_game::{
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand,
+    GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -713,6 +713,14 @@ impl window::Session for Viewed<'_, '_> {
 
     fn town(&mut self, now: u64, command: TownCommand) -> Result<Option<String>, String> {
         self.command(now, GameCommand::Town { command })
+    }
+
+    fn offer(&self, town: u16) -> Option<TownOffer> {
+        // E24 M7 T4d1: the hall's offer, the engine's.
+        match self.hot.query(self.player, GameQuery::TownOffer { town })? {
+            GameAnswer::TownOffer { offer, .. } => offer,
+            _ => None,
+        }
     }
 
     fn last_events(&self) -> Vec<GameEvent> {

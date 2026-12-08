@@ -643,7 +643,12 @@ impl<'a> Screen<'a> {
 
     /// The place and the list's top a switch by `input` shows ([`Self::switch_place`]).
     fn switch_target(&self, input: Input) -> Option<(usize, usize)> {
-        if self.switch.is_some() || self.popup.is_some() {
+        // The hall and a build's show take every input (E24 M7 T4d1: play asks no switch there).
+        if self.switch.is_some()
+            || self.popup.is_some()
+            || self.hall.is_some()
+            || self.show.is_some()
+        {
             return None;
         }
         let towns = self.opening.towns;

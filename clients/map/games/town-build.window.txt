@@ -1,0 +1,44 @@
+# E24 M7 T4d1 (design-m7 §7.29): the hall and a build in play, on the town set's `castle-hall`
+# situation's map (Red's Castle Ashford with a Town Hall and no Tavern, a second Castle of Red's
+# with a Capitol): write it with `h3-map-view situation map/town/situations/castle-hall.toml --out
+# <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/town-build.window.txt --map
+# <m>.gz`. Ashford opened from the town list (`town open 0`), its hall (the facts the view's and
+# the engine's offer), the Tavern's dialog, Build (`TownCommand::Build` through the session: the
+# hall closed, the Tavern dissolved in, its outline flashed, the panel after it), the hall again
+# (built today: nothing offered), its Exit, the town's Exit. Points at scale 1: the town list's
+# first slot (771, 228), Ashford's hall (108, 255), the hall's Tavern slot (497, 72), Build (279,
+# 501), the hall's Exit (772, 576), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the hall
+click 108 255
+wait 1
+shot hall
+# the Tavern's slot: its dialog
+click 497 72
+wait 1
+shot build-dialog
+# Build: the show
+click 279 501
+wait 2.5
+shot built
+# the hall again: built today
+click 108 255
+wait 1
+shot hall-today
+# the hall's Exit, then the town's
+click 772 576
+wait 1
+click 760 555
+wait 1.5
+shot map-back
+quit

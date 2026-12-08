@@ -1130,6 +1130,7 @@ fn town_back(t: &Town) -> TownView {
             aurora: b.aurora,
             vortex: b.vortex,
             pond: b.pond.map(pond_back),
+            water: b.water,
         }),
     }
 }
@@ -2055,6 +2056,8 @@ pub(super) fn every_game_part(
                 resource: Handle::from_raw(5),
                 amount: 3,
             }),
+            // E24 M7 T4d1 (MCL-Q305): a town by the sea.
+            water: true,
         }),
     };
     let garrison = |anchor, owner: Option<u8>, level: u8| {
@@ -2216,7 +2219,7 @@ pub(super) fn every_game_part(
             base: 224,
             total: 291,
         }),
-        // E09 T81b1 (v122): the viewer's count of the Obelisks, 2 of 5.
+        // E09 T81b1 (v123): the viewer's count of the Obelisks, 2 of 5.
         obelisks: h3_game::ObeliskCount {
             visited: 2,
             numbered: 5,

@@ -15,6 +15,12 @@
 //!   viewer's hero on the town's entrance; each named by the map or its type, its portrait its
 //!   type's (*provisional*: a map hero's portrait of its own not read here).
 //!
+//! - **The hall** ([`hall`], E24 M7 T4d1, design-m7 §7.29): the buildings standing and ever built
+//!   as the town record's (not the screen's own pieces), the hall's offer the engine's
+//!   (`GameQuery::TownOffer`: never, not now, now and paid), the owner's Capitol and the boat spot
+//!   the view's (`TownBuildings::water`, protocol v122, MCL-Q305); a build's command by the
+//!   record's index ([`build_index`]).
+//!
 //! *Provisional* (M7's review list): [`Sources`], the list's order.
 
 use alloc::format;
@@ -23,7 +29,7 @@ use alloc::vec::Vec;
 
 use h3_content::FactionId;
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::{ArmyStack, GameObservation, MapHero, Town};
+use h3_protocol::wire::game::{ArmyStack, GameObservation, MapHero, Town, TownOffer};
 use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
@@ -32,6 +38,7 @@ use super::dwelling::TownCreatures;
 use super::growth::{self, FACTION_KEYS, Growth};
 use super::panel::{CELLS, LIST_SLOTS, Level};
 use super::quick::{self, QuickView};
+use super::sequence::HallFacts;
 use super::shown::TownShown;
 use super::still::PanelFacts;
 use super::{Buildings, Faction, Table};
@@ -117,6 +124,67 @@ fn code(rules: &GameRuleset, faction: u16) -> Option<u8> {
             .is_some_and(|f| f.raw() == faction)
     })?;
     u8::try_from(at).ok()
+}
+
+/// The hall's facts of the viewer's town `id` in `observation` (E24 M7 T4d1; the module's
+/// documentation): its buildings by the town record of `rules`, the hall's `offer` (none: nothing
+/// offered), the owner's Capitol and the town's boat spot the view's, in the viewer's colour
+/// `colour`.
+///
+/// # Errors
+/// The town is not in the view, its buildings are not shown, its faction is no town's of the rules.
+pub fn hall(
+    observation: &GameObservation,
+    (id, offer): (u16, Option<&TownOffer>),
+    rules: &GameRuleset,
+    colour: u8,
+) -> Result<HallFacts, String> {
+    let town = observation
+        .towns
+        .iter()
+        .find(|t| t.town == id)
+        .ok_or_else(|| format!("town {id}: not in the view"))?;
+    let shown = town
+        .buildings
+        .as_ref()
+        .ok_or_else(|| format!("town {id}: its buildings not shown"))?;
+    let faction_id = FactionId::from_raw(town.faction);
+    let (faction, record) = code(rules, town.faction)
+        .zip(rules.towns().town(faction_id))
+        .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
+    let built = set_of(shown.built.0);
+    let engine_town = h3_towns::Town::new(faction_id, built, set_of(shown.forbidden.0));
+    let offered = |bits: Option<u64>| originals(set_of(bits.unwrap_or(0)), record);
+    let viewer = observation.adventure.viewer;
+    Ok(HallFacts {
+        faction,
+        viewer: colour,
+        standing: originals(engine_town.standing(record), record),
+        every_built: originals(built, record),
+        built_today: town.built_today,
+        possible: offered(offer.map(|o| o.possible.0)),
+        buildable: offered(offer.map(|o| o.buildable.0)),
+        payable: offered(offer.map(|o| o.payable.0)),
+        holds_capitol: observation
+            .towns
+            .iter()
+            .any(|t| t.owner == Some(viewer) && t.capitol),
+        water: shown.water,
+    })
+}
+
+/// The index in its faction's town record of `rules` of the building of original id `building` of
+/// a town of the faction handle `faction` (E24 M7 T4d1: `TownCommand::Build`'s), none where the
+/// record has none.
+#[must_use]
+pub fn build_index(rules: &GameRuleset, faction: u16, building: u8) -> Option<u8> {
+    rules
+        .towns()
+        .town(FactionId::from_raw(faction))?
+        .buildings
+        .iter()
+        .position(|b| b.original_id == Some(building))
+        .and_then(|at| u8::try_from(at).ok())
 }
 
 /// The screen player's towns in its list's order (the module's documentation), each with its name,

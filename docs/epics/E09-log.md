@@ -9337,7 +9337,7 @@ every observation.
   `ObeliskCount { visited, numbered }`, `obelisk_count(state, viewer)` (the team's marks of the
   static map's numbered Obelisks), `GameObservation::obelisks` in every observation
   (TWN-VEW-007). No state, hash or stream touched.
-- **`h3-protocol`** (the server lane's, `cross-lane`; **v122**): `wire::game::ObeliskCount` and
+- **`h3-protocol`** (the server lane's, `cross-lane`; **v123**): `wire::game::ObeliskCount` and
   `GameObservation::obelisks`, mapped by `map::game::observation`; the fold adds one at a
   marking `ObeliskVisited` (`first`), nothing at a repeat (the fold gate's new part `obelisks`, no
   stub). `GameQuery::Puzzle` answered at any time by `GameAnswer::Puzzle { puzzle }`
@@ -9367,7 +9367,7 @@ every observation.
   off the wire; the answer's pictures go by the tiles' places, the objects by their anchors
   relative to the view's top-left. With the pull request, the inboxes' notes (for review): the AI
   lane (`AdventureEnv::puzzle`, `GameObservation::obelisks`; its `AI-STUB-15` reads the puzzle),
-  the server lane (v122's count, fold and query, the session's pictures), the map client (the
+  the server lane (v123's count, fold and query, the session's pictures), the map client (the
   answer its puzzle map draws).
 - **Verified locally** (`verify --scope town --with-original-data`): every step but `check-lane`
   (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage, whose four regions are
@@ -9375,4 +9375,8 @@ every observation.
   inside the gate (no hot path touched), determinism and `original-data` green. Beside it: clippy
   of `h3-protocol`, `h3-sim`, `h3-game` and `h3-server` with every target, `h3-protocol`'s 257
   tests, `h3-server`'s 203, `h3-sim`'s adventure tests; `cargo check --workspace --all-targets`.
-- Versions: protocol **v122** (the next at merge). Ids: decisions next 306.
+- **`master` 12635ed merged at the end** (E24 M7 T4d1, #1532, took protocol v122 for
+  `TownBuildings::water`): T81b1's version is **v123**; the conflicts were the version's history
+  in `h3-protocol`'s `lib.rs` and the inbox (#1532's note kept, MCL-Q305's answered one gone, the
+  T4c2 note archived at T81a). `h3-protocol`'s tests and the workspace's check re-run on the merge.
+- Versions: protocol **v123** (the next at merge). Ids: decisions next 306.

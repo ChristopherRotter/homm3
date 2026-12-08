@@ -8,7 +8,8 @@
 //! viewer's changed views told ([`Told`], SRV-Q26: a server keeps a viewer's views by events).
 //! Since E09 T47b the owner's guild ([`TownBuildingsView::guild`], `aurora`, `vortex`). Since E10
 //! T3c2 the buildings also to an ally's visitor's player while it visits ([`Visits`]). Since E09
-//! T68b the Mystic Pond's week ([`TownBuildingsView::pond`]).
+//! T68b the Mystic Pond's week ([`TownBuildingsView::pond`]). Since E24 M7 T4d1 (MCL-Q305) whether
+//! the town has a boat spot ([`TownBuildingsView::water`]).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -80,7 +81,8 @@ pub struct TownView {
 /// Portal of Summoning (design §47: the town screen's, the owner's alone). Since E09 T47b its mage
 /// guild's shown spells, the Aurora's mark and the Mana Vortex's week flag (design §94: the guild
 /// window's, the owner's alone). Since E09 T68b its Mystic Pond's week (design §126, §133: the
-/// Pond's and the Fountain's descriptions, the owner's alone).
+/// Pond's and the Fountain's descriptions, the owner's alone). Since E24 M7 T4d1 (MCL-Q305, the
+/// map client's, `cross-lane`) whether it has a boat spot (the hall's, the owner's alone).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TownBuildingsView {
     /// Every building it has had, the superseded ones too (`h3_towns::Town::built`).
@@ -107,6 +109,11 @@ pub struct TownBuildingsView {
     /// GENRLTXT 678, else 679 with the amount and the resource). Drawn on a week's first day,
     /// paid that day; a capture's new owner sees the week's draw.
     pub pond: Option<PondDraw>,
+    /// Whether it has a boat spot (TWN-SET-011, [`h3_adventure::StaticMap::town_boat_spot`]; E24
+    /// M7 T4d1, MCL-Q305): the hall names a never buildable Shipyard by it, "not near water"
+    /// without one (`hall_dialog_proc` 0x461AB0's `town_has_boat_spot` 0x5BF4E0), as the forbidden
+    /// set holds a Shipyard for both causes. Fixed at the start: never told by itself.
+    pub water: bool,
 }
 
 /// A town's garrison as a viewer sees it (TWN-VEW-002, -003; survey `E09-towns.md` §12.3,
@@ -286,6 +293,7 @@ impl<'a> Seer<'a> {
                 vortex: record.vortex(),
                 // rule: TWN-PND-001
                 pond: record.pond(),
+                water: map.town_boat_spot(town).is_some(),
             }),
         })
     }

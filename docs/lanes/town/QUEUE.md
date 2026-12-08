@@ -20,7 +20,7 @@ viewer's sight; never heroes nor the flat ones, template priority not 0, as §14
 type), each by its place in the view (its anchor relative
 to the view's top-left, which may be negative), their templates numbered in the answer; the
 view's origin from a server-side engine query (`h3_game`), never on the wire. Then the branch's
-one `cross-lane` pull request (protocol v122 or the next at merge; the inboxes' notes).
+one `cross-lane` pull request (protocol v123 or the next at merge; the inboxes' notes).
 
 **E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
 lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8
@@ -41,12 +41,14 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
-- 2026-12-07 (`map-client-sub2`, E24 M7 T4c1, `map-client/e24-m7-t4c1`; **for your view, when
-  you take MCL-Q300**): the hall names a never buildable Shipyard by its cause (no boat spot
-  HallInfo 1, else HallInfo 2), but the engine forbids a Shipyard without water at the start
-  (TWN-SET-011), so `TownBuildingsView::forbidden` holds it for both: **MCL-Q305** asks whether the
-  town's view could tell its water (a flag or the spot, beside MCL-Q300's ship flag, one
-  `cross-lane` change with the server lane's wire). Nothing blocks before our M7 T4d.
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
+  user's consent; **changed in your view, for your review; nothing to build**): MCL-Q305 answered
+  (a): `TownBuildingsView::water` (whether the town has a boat spot, `StaticMap::town_boat_spot`,
+  TWN-SET-011), the owner's (and an ally's visitor's player's) with the rest of the buildings,
+  fixed at the start and never told by itself; `town/view.rs`'s `Seer::view`, a test in
+  `tests/boat.rs`; TWN-VEW-004 amended; on the wire `TownBuildings::water` (protocol v122). The
+  hall names a never buildable Shipyard by it. MCL-Q300's ship (what stands on the spot) stays
+  open: a flag of it would need a `TownChanged` at every move onto or off a town's spot.
 - 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: one note when
   T82 merges**): E31 increment 5's close waits on your E09 increment 8's T80 to T82 (the Grail's
   place, the puzzle, the dig): the computer's Grail target (`AI-STUB-15`: `player_puzzle_target`

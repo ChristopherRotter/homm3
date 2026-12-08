@@ -14,14 +14,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T81** the puzzle (decision 304): **T81a** the projection (TWN-PUZ-001 `verified`, -002,
   `TWN-QUIRK-28`; `h3_towns`' puzzle arithmetic, `h3_game::puzzle`) and **T81b1** the count and
   the query (decision 305; TWN-VEW-007; `GameObservation::obelisks`, `GameQuery::Puzzle`,
-  `AdventureEnv::puzzle`; protocol v122) done 2026-12-08, pushed to `town/e09-t81` without a pull
+  `AdventureEnv::puzzle`; protocol v123) done 2026-12-08, pushed to `town/e09-t81` without a pull
   request; **next T81b2** the session's pictures of the shown tiles (its queue entry, the log's
   "For T81b2"), then the branch's one `cross-lane` pull request; then T82 the dig. **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** none of the lane's. `town/e09-t81` holds `master` 27e925e (merged at
-  T81b1's start); merge `master` again at T81b2's start (a protocol bump elsewhere moves T81b1's
-  to the next version).
+- **Open pull requests:** none of the lane's. `town/e09-t81` holds `master` 12635ed (merged at
+  T81b1's end: E24 M7 T4d1 took v122, so T81b1's is v123); merge `master` again at T81b2's start
+  (a protocol bump elsewhere moves T81b1's to the next version).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v36** since E12 T8c, adventure part **v30** since E12 T8a, adventure
   state hash **v33** since T80), the env's action encoding (**v29**, T79b), the protocol's
-  (**v121** since E24 M8 T2c3b; **v122** on `town/e09-t81`, T81b1) and the replay format (**v37**,
+  (**v122** since E24 M7 T4d1; **v123** on `town/e09-t81`, T81b1) and the replay format (**v37**,
   T79a) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
   `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
   registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
@@ -56,7 +56,7 @@ Baseline: `master` 27e925e merged at the start (clean), pushed; the setup's base
 cut (decision 305, the user): T81b1 now, T81b2 (the session's pictures, the pull request) next;
 the env's puzzle on request, the count in every observation. Built: `h3_game::ObeliskCount` in
 every observation, the wire's count and its fold, `GameQuery::Puzzle` with the tiles as codes,
-`AdventureEnv::puzzle`; protocol v122; TWN-VEW-007 entered. Checks: the log's T81b1 entry.
+`AdventureEnv::puzzle`; protocol v123; TWN-VEW-007 entered. Checks: the log's T81b1 entry.
 
 ### 2026-12-08 — T81a: the puzzle map's projection
 

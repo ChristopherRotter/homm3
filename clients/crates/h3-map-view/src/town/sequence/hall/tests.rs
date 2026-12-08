@@ -247,6 +247,34 @@ fn a_click_on_the_hall_s_building_opens_the_hall_and_its_keys_close_it() {
 }
 
 #[test]
+fn no_switch_is_found_while_the_hall_is_open() {
+    // E24 M7 T4d1: play asks the switch's town before the model plays a key or a click; over the
+    // hall none (its keys and clicks are the hall's).
+    let f = Fixture::new();
+    let mut town = town_of(0, &[12], &[12]);
+    town.place = Some(0);
+    let mut s = Screen::open(Opening {
+        town,
+        after: Vec::new(),
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 2,
+        music: false,
+        texts: &f.texts,
+        hall: Some(f.kit(0)),
+    });
+    s.play(&[], 299).unwrap();
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), Some(1));
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 301, Input::Click(FIRST)).unwrap();
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), None);
+}
+
+#[test]
 fn exit_s_click_ends_the_hall() {
     let f = Fixture::new();
     let mut s = screen(&f, (town_of(0, &[12], &[12]), Vec::new()), Some(f.kit(0)));
@@ -267,6 +295,11 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
         play(&mut s, 300, Input::Click(FIRST)).unwrap_err().what,
         "a left click there"
     );
+    // Play gives the art of each town's faction (E24 M7 T4d1): the hall then asked, then none again.
+    s.give_hall_kit(Some(f.kit(0)));
+    assert_eq!(s.ask(Input::Click(FIRST)), Some(Ask::Hall));
+    s.give_hall_kit(None);
+    assert_eq!(s.ask(Input::Click(FIRST)), None);
     // Another building, the view where no building is, a point with no item: no ask.
     let s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
     assert_eq!(s.ask(Input::Click(FIRST)), None);
