@@ -17,8 +17,8 @@ use super::hire::rules_with;
 use super::towns_setup;
 use crate::tests::{rules as plain_rules, setup as plain_setup};
 use crate::{
-    GameCommand, GameRuleset, GameSetup, GameState, ObeliskCount, PuzzleTile, Viewer, observe,
-    puzzle,
+    GameCommand, GameRuleset, GameSetup, GameState, ObeliskCount, PuzzleOrigin, PuzzleTile, Viewer,
+    observe, puzzle, puzzle_origin,
 };
 
 const COVERED: PuzzleTile = PuzzleTile::Covered;
@@ -235,4 +235,44 @@ fn a_player_without_a_faction_sees_the_first_record_s_puzzle() {
     let rules = plain_rules();
     let game = GameState::new(&rules, &plain_setup(), 0).unwrap();
     assert_eq!(puzzle(&game, &rules, RED), None);
+}
+
+// covers: TWN-PUZ-002
+#[test]
+fn the_view_s_place_is_the_server_s_and_every_player_s_alike() {
+    // E09 T81b2 (decision 306): the origin the session reads the map's pictures with, the
+    // projection's own: the Grail on (1, 3) gives (2, 2) on its level, whoever looks and whatever
+    // its marks; its view's places map onto the map from there.
+    let rules = rules();
+    let mut game = GameState::new(&rules, &setup(&rules, 2, Some(Pos::new(1, 3, 0))), 3).unwrap();
+    let origin = PuzzleOrigin {
+        column: 2,
+        row: 2,
+        level: 0,
+    };
+    assert_eq!(puzzle_origin(&game, &rules), Some(origin));
+    visit(&rules, &mut game);
+    assert_eq!(puzzle_origin(&game, &rules), Some(origin));
+    // The view's places row by row, three a row: its tile 4 is the map's (3, 3), the one
+    // `terrain(1)` shows in the projection; its last (2, 2) is (4, 4).
+    assert_eq!(origin.tile(4, 3), Some((3, 3)));
+    assert_eq!(origin.tile(8, 3), Some((4, 4)));
+    assert_eq!(puzzle(&game, &rules, RED).unwrap().tiles[4], terrain(1));
+    // Left of or above the map: no tile (the Grail on (0, 0): the origin (−2, −1)).
+    let corner = PuzzleOrigin {
+        column: -2,
+        row: -1,
+        level: 0,
+    };
+    let game = GameState::new(&rules, &setup(&rules, 2, Some(Pos::new(0, 0, 0))), 0).unwrap();
+    assert_eq!(puzzle_origin(&game, &rules), Some(corner));
+    assert_eq!((corner.tile(1, 3), corner.tile(5, 3)), (None, Some((0, 0))));
+    // No map: no Obelisk, or no Grail's place; and a town part without the puzzle's parameters.
+    let game = GameState::new(&rules, &setup(&rules, 0, Some(Pos::new(1, 3, 0))), 0).unwrap();
+    assert_eq!(puzzle_origin(&game, &rules), None);
+    let game = GameState::new(&rules, &setup(&rules, 1, None), 0).unwrap();
+    assert_eq!(puzzle_origin(&game, &rules), None);
+    let rules = plain_rules();
+    let game = GameState::new(&rules, &plain_setup(), 0).unwrap();
+    assert_eq!(puzzle_origin(&game, &rules), None);
 }

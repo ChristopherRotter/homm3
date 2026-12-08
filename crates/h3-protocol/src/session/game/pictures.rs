@@ -20,18 +20,24 @@
 //!
 //! What a viewer was told is the session's per viewer ([`Told`]): its numbers and objects stay
 //! for its later snapshots, so that a view folded with its reveals equals a fresh snapshot.
+//!
+//! A puzzle's pictures (E09 T81b2, decision 306; [`PuzzlePictures`]) are read apart, at the view's
+//! place on the map (`h3_game::puzzle_origin`, the server's alone): what the original's puzzle
+//! map draws on the tiles in sight, told by their place in the view and kept by nobody (the
+//! answer to a query, never a viewer's [`Told`]).
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::fmt;
 
-use h3_game::GameState;
+use h3_game::{GameState, PuzzleOrigin};
 use h3_kernel::order::sort_by_unique_key;
 
 use crate::wire::game::fold::{pack_pictures, revealed};
 use crate::wire::game::{
-    Adventure, AdventureReveal, ObjectPicture, Pictures, Pos, TemplatePicture, Tile, TilePicture,
+    Adventure, AdventureReveal, ObjectPicture, PUZZLE_TERRAIN, Pictures, Pos, Puzzle, PuzzleObject,
+    PuzzlePictures, TemplatePicture, Tile, TilePicture,
 };
 
 /// A game's map's pictures as its host gives them to the session (`h3_map::pictures` in the
@@ -160,6 +166,21 @@ fn ranks(told: &[u64], objects: &[usize]) -> Vec<u32> {
     ranks
 }
 
+/// A tile picture's flags that a puzzle's terrain keeps: the terrain's mirrors, left-right (bit
+/// 0) and top-bottom (bit 1); the river's and road's (bits 2 to 5) and the coast (bit 6) not.
+const TERRAIN_MIRRORS: u8 = 0b11;
+
+/// Whether the original's puzzle map draws an object of `template` (E09 T81b2, decision 306):
+/// under `puzzle_view` (0x6989F4) the view draw skips the flat objects' pass (4), and the
+/// bodies' and shadows' passes (`view_objects_pass` 0x410E6A, `view_objects_shadow_pass`
+/// 0x411806) draw a template not flat (the file's priority byte 0: `structs.toml`'s inference of
+/// the attribute +0x40) only of the classes 114 to 161 their tables keep (0x411504, 0x411B44):
+/// not the Hole's (124) nor 139 to 146 (the river deltas', 143). The heroes and boats are never
+/// drawn there (`view_tile_heroes_boats` 0x40FB36).
+fn puzzle_draws(template: &TemplatePicture) -> bool {
+    template.priority == 0 && matches!(template.class, 114..=123 | 125..=138 | 147..=161)
+}
+
 impl Painter {
     /// The reading of `pictures` for the game `state` starts.
     ///
@@ -230,6 +251,67 @@ impl Painter {
             }
         }
         Ok(painter)
+    }
+
+    /// The pictures of `puzzle`'s tiles in sight, its view's top-left tile on the map at `origin`
+    /// (E09 T81b2, decision 306; [`PuzzlePictures`]): each such tile's terrain picture (its
+    /// terrain's code, picture and mirrors) and the decoration the original's puzzle map draws
+    /// with a tile there ([`puzzle_draws`]; its tiles the scenery's as a snapshot reads them, its
+    /// masks' and its anchor's: `TWN-STUB-26`), each by its place in the view. Nothing of a tile
+    /// the puzzle covers or that lies off the map: the projection's codes say which are in sight.
+    pub(super) fn puzzle(&self, puzzle: &Puzzle, origin: PuzzleOrigin) -> PuzzlePictures {
+        let columns = usize::from(puzzle.columns);
+        // The map's index of each view tile in sight on the map.
+        let shown: Vec<Option<usize>> = (puzzle.tiles.iter().enumerate())
+            .map(|(at, &code)| {
+                (code >= PUZZLE_TERRAIN)
+                    .then(|| origin.tile(at, columns))
+                    .flatten()
+                    .map(|(x, y)| self.tile_index(x, y, origin.level))
+            })
+            .collect();
+        let terrain = |i: usize| {
+            (self.pictures.tiles.get(i)).map(|&TilePicture(p)| {
+                TilePicture([p[0], p[1], 0, 0, 0, 0, p[6] & TERRAIN_MIRRORS])
+            })
+        };
+        let (palette, tiles) = pack_pictures(shown.iter().map(|&i| i.and_then(terrain)));
+        // The decoration with a tile in sight, each once with its template, in the map's order.
+        let drawn: BTreeMap<u32, u32> = (shown.iter().flatten())
+            .filter_map(|i| self.cover.get(i))
+            .flatten()
+            .filter_map(|&object| {
+                let at = usize::try_from(object).unwrap_or(usize::MAX);
+                (self.pictures.objects.get(at).copied().flatten())
+                    .filter(|&t| {
+                        let t = usize::try_from(t).unwrap_or(usize::MAX);
+                        self.pictures.templates.get(t).is_some_and(puzzle_draws)
+                    })
+                    .map(|template| (object, template))
+            })
+            .collect();
+        let mut numbers = BTreeMap::new();
+        let mut templates = Vec::new();
+        let place = |at: u16, from: i32| u16::try_from(i32::from(at) - from).unwrap_or(u16::MAX);
+        let objects = (drawn.into_iter())
+            .map(|(object, template)| {
+                let number = *numbers.entry(template).or_insert_with(|| {
+                    let number = u32::try_from(templates.len()).unwrap_or(u32::MAX);
+                    let t = usize::try_from(template).unwrap_or(usize::MAX);
+                    templates.push(self.pictures.templates[t].clone());
+                    number
+                });
+                let anchor = self.anchors[usize::try_from(object).unwrap_or(usize::MAX)];
+                let (column, row) = (place(anchor.x, origin.column), place(anchor.y, origin.row));
+                PuzzleObject(column, row, number)
+            })
+            .collect();
+        PuzzlePictures {
+            palette,
+            tiles,
+            templates,
+            objects,
+        }
     }
 
     /// The index of the tile at column `x`, row `y` of `level`, in tile order.

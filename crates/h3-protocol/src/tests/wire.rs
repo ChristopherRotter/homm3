@@ -968,6 +968,20 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     pieces: WireU64(0b101),
                     columns: 2,
                     tiles: vec![game::PUZZLE_COVERED, game::PUZZLE_TERRAIN + 4],
+                    // E09 T81b2 (v124): the shown tile's terrain picture and a tree by its place.
+                    pictures: game::PuzzlePictures {
+                        palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
+                        tiles: vec![0, 1],
+                        templates: vec![game::TemplatePicture {
+                            def: "AVLtree0.def".into(),
+                            passable: [255, 255, 255, 255, 255, 127],
+                            visitable: [0; 6],
+                            class: 155,
+                            subclass: 2,
+                            priority: 0,
+                        }],
+                        objects: vec![game::PuzzleObject(2, 0, 0)],
+                    },
                 }),
             },
         },
@@ -1402,6 +1416,22 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         serde_json::to_string(&pictures).unwrap(),
         r#"{"palette":[[2,13,1,4,0,0,65]],"tiles":[1,0,1],"templates":[{"def":"AVLtree0.def","passable":[255,255,255,255,255,127],"visitable":[0,0,0,0,0,1],"class":155,"subclass":2,"priority":0}],"objects":[[4,5,1,null,0],[9,5,1,17,0]],"places":[0,2]}"#
+    );
+    // E09 T81b2 (v124): a puzzle's pictures, each object `[column, row, template]` by its place in
+    // the view (past its last column for one reaching in from the right), never a map coordinate.
+    let puzzle = game::PuzzlePictures {
+        palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
+        tiles: vec![0, 1, 1],
+        templates: vec![],
+        objects: vec![game::PuzzleObject(20, 3, 0)],
+    };
+    assert_eq!(
+        serde_json::to_string(&puzzle).unwrap(),
+        r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"templates":[],"objects":[[20,3,0]]}"#
+    );
+    assert_eq!(
+        (puzzle.objects[0].place(), puzzle.objects[0].template()),
+        ((20, 3), 0)
     );
     // E16 M5 T16 (v58): a clock's times are plain numbers (32 bits: far below 2^53).
     assert_eq!(

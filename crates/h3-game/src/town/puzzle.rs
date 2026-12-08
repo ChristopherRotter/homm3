@@ -12,13 +12,17 @@
 //! come by their place in the view, never with the map's coordinates of its origin, and no tile
 //! is marked, even with every piece uncovered or after the dig; the Grail is inferred from the
 //! terrain, as a player of the original infers it without the mark. The objects' pictures are a
-//! client's (the map's picture layer); the engine gives each tile in sight its terrain.
+//! client's (the map's picture layer); the engine gives each tile in sight its terrain, and the
+//! server alone the view's place on the map ([`puzzle_origin`], E09 T81b2), with which the game's
+//! session reads the map's pictures at the tiles in sight and tells them by their place in the
+//! view.
 
 use alloc::vec::Vec;
 
 use h3_adventure::Pos;
 use h3_content::{FactionId, TerrainId};
 use h3_contracts::PlayerId;
+use h3_towns::PuzzleParams;
 
 use crate::{GameRuleset, GameState};
 
@@ -111,18 +115,14 @@ pub fn puzzle(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Optio
     let ranks = params.ranks(colour, params.uncovered(obelisks, visited));
     let pieces = record.puzzle.pieces(ranks);
     let [columns, _] = params.tiles();
-    let tiles = match map.grail().filter(|_| obelisks > 0) {
+    let tiles = match origin(state, params) {
         None => Vec::new(),
-        Some(grail) => {
-            let (left, top) = params.origin((grail.x, grail.y));
+        Some(origin) => {
             let width = usize::from(columns.max(1));
             let terrain = |at: usize| {
-                let column = left.saturating_add(i32::try_from(at % width).unwrap_or(i32::MAX));
-                let row = top.saturating_add(i32::try_from(at / width).unwrap_or(i32::MAX));
-                let pos = u16::try_from(column)
-                    .ok()
-                    .zip(u16::try_from(row).ok())
-                    .and_then(|(x, y)| map.tile(Pos::new(x, y, grail.level)));
+                let pos = origin
+                    .tile(at, width)
+                    .and_then(|(x, y)| map.tile(Pos::new(x, y, origin.level)));
                 pos.map_or(PuzzleTile::Outside, |tile| {
                     PuzzleTile::Terrain(tile.terrain)
                 })
@@ -148,5 +148,61 @@ pub fn puzzle(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Optio
         pieces,
         columns,
         tiles,
+    })
+}
+
+/// The puzzle view's place on the map (TWN-PUZ-002; E09 T81b2, decision 306): its top-left
+/// tile's column and row, which may lie one tile left of or above the map (the original wraps
+/// them in its 10 bits; such a tile is [`PuzzleTile::Outside`]), on the Grail's level.
+///
+/// **The server's own reading, never a player's** (decision 284, `docs/06-security.md`): it gives
+/// the Grail's place away, so no view, observation, wire message, record or env carries it. The
+/// game's session reads the map's pictures at the shown tiles with it ([`puzzle_origin`]), and
+/// tells them by their place in the view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PuzzleOrigin {
+    /// The view's first column on the map.
+    pub column: i32,
+    /// The view's first row on the map.
+    pub row: i32,
+    /// The Grail's level, the view's.
+    pub level: u8,
+}
+
+impl PuzzleOrigin {
+    /// The map's column and row of the view's tile `at` (row by row, `columns` a row, as
+    /// [`PuzzleView::tiles`]); none for a place left of or above the map.
+    pub fn tile(&self, at: usize, columns: usize) -> Option<(u16, u16)> {
+        let columns = columns.max(1);
+        let column = self
+            .column
+            .saturating_add(i32::try_from(at % columns).unwrap_or(i32::MAX));
+        let row = self
+            .row
+            .saturating_add(i32::try_from(at / columns).unwrap_or(i32::MAX));
+        u16::try_from(column).ok().zip(u16::try_from(row).ok())
+    }
+}
+
+/// The puzzle view's place on the map (TWN-PUZ-002; E09 T81b2, decision 306), the same for every
+/// player: the Grail's tile less the parameters' place of the Grail in the view, shifted by the
+/// tile's own draws ([`h3_towns::PuzzleParams::origin`]). For the server alone ([`PuzzleOrigin`]):
+/// the session's pictures of a puzzle's shown tiles, never a view's. `None` where [`puzzle`]'s
+/// view has no map: no numbered Obelisk, no Grail's place, or a town part without the puzzle's
+/// parameters.
+// rule: TWN-PUZ-002
+pub fn puzzle_origin(state: &GameState, rules: &GameRuleset) -> Option<PuzzleOrigin> {
+    origin(state, &rules.towns().params()?.puzzle)
+}
+
+/// [`puzzle_origin`] by the town part's puzzle parameters `params`.
+fn origin(state: &GameState, params: &PuzzleParams) -> Option<PuzzleOrigin> {
+    let map = state.adventure().map();
+    let grail = map.grail().filter(|_| map.obelisk_count() > 0)?;
+    let (column, row) = params.origin((grail.x, grail.y));
+    Some(PuzzleOrigin {
+        column,
+        row,
+        level: grail.level,
     })
 }

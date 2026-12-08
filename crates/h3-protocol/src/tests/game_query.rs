@@ -29,7 +29,8 @@ use crate::map::game::{answer, events, manifest, moves, pos, puzzle};
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Puzzle, PuzzleTile, Route, TownOffer,
+    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile,
+    Route, TownOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -484,6 +485,8 @@ fn a_puzzle_s_tiles_go_by_their_place_as_codes() {
             pieces: WireU64((1 << 47) | 0b101),
             columns: 2,
             tiles: vec![0, 2, 1, 9],
+            // E09 T81b2: the session's to add.
+            pictures: PuzzlePictures::default(),
         }
     );
     let read: Vec<_> = (0..5).map(|place| wire.tile(place)).collect();

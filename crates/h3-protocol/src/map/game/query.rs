@@ -17,7 +17,7 @@ use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
     GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
-    Route, TownOffer,
+    PuzzlePictures, Route, TownOffer,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
@@ -92,6 +92,8 @@ pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
                 }
             })
             .collect(),
+        // The session's to add (E09 T81b2): the engine keeps no picture.
+        pictures: PuzzlePictures::default(),
     }
 }
 
