@@ -333,7 +333,7 @@ epic   = "E24"
 # [[stub]]
 # id     = "MCL-STUB-105"
 # where  = "clients/crates/h3-map-client/src/hero_play.rs::Opened::play"
-# reason = "The hero screen in play takes no artifact move (E24 M6 T3c2a, design section 6.12): its screen is made without them (`h3_map_view::hero::Open::with_artifact_moves` left off), so a worn or carried artifact's left press and the backpack's arrows take nothing there, while `h3-map-view hero` plays them in-process with the held artifact's reads (`crate::held`). Lifted by M6 T3c2b (the reads through the `Host` seam, the cursor in the window, the give-back at the close)"
+# reason = "The hero screen in play takes no artifact move (E24 M6 T3c2a, design section 6.12): its screen is made without them (`h3_map_view::hero::Open::with_artifact_moves` left off), so a worn or carried artifact's left press and the backpack's arrows take nothing there, while `h3-map-view hero` plays them in-process with the held artifact's reads (`crate::held`). Lifted by M6 T3c2b2 (the reads through the `Host` seam, the cursor in the window, the give-back at the close, the combinations' memory kept per player; the drop's question and `Answer::Commands` built at T3c2b1)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

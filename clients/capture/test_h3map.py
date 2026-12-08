@@ -831,7 +831,8 @@ class HeroScreens(unittest.TestCase):
         ids = [e["id"] for e in entries]
         self.assertIn("map", ids)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(all(e.get("differing") == 0 for e in entries))
+        # Every entry recorded (since T3c2a one differs: `worn-to-backpack-gap`, MCL-Q205).
+        self.assertTrue(all(isinstance(e.get("differing"), int) for e in entries))
         self.assertEqual(set(h3map.hero_drawn_digests()), set(ids))
 
     def test_an_entry_s_refusals(self):
@@ -840,12 +841,14 @@ class HeroScreens(unittest.TestCase):
         for rest, why in [("other = 1\n", "unknown"), ('open = "town"\n', "`open`"),
                           ('inputs = ["press:1,2"]\n', "no input"),
                           ('inputs = ["hover:1"]\n', "no input"),
-                          ('inputs = ["click:1,2", "hover:3,4"]\n', "comes last"),
                           ('inputs = ["rpress:1,2", "click:3,4"]\n', "comes last"),
                           ('pointer = "away"\n', "`pointer`")]:
             with self.assertRaises(ValueError) as refused:
                 self.entries(f"[[screen]]\n{base}{rest}")
             self.assertIn(why, str(refused.exception))
+        # E24 M6 T3c2b1: a right click anywhere (its question's box modal).
+        clicked = self.entries(f'[[screen]]\n{base}inputs = ["rclick:1,2", "click:3,4"]\n')
+        self.assertEqual(clicked[0]["inputs"][0], "rclick:1,2")
 
     def test_the_inputs_points_and_the_kept_pointer(self):
         # E24 M6 T3b2a: a point from the screen's corner (64, 7); the pointer kept at the last.
@@ -875,7 +878,8 @@ class HeroScreens(unittest.TestCase):
     def test_the_digests_written_read_back(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(h3map, "HERO", Path(tmp)):
             self.assertEqual(h3map.hero_drawn_digests(), {})
-            kept = {"b": "00ff", "a": "abcd"}
+            # Since T3c1 a digest with the modal creature dialog's group and frame.
+            kept = {"b": ("00ff", None), "a": ("abcd", [2, 5])}
             h3map.write_hero_digests(kept)
             self.assertEqual(h3map.hero_drawn_digests(), kept)
 

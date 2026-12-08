@@ -377,7 +377,8 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // hash, the window game's (`judgement-day.window.txt`). When it moves (a change of the
     // engine's rules or of play's input), the window file is run again (the map-client TRAPS'
     // "A game by hand"). E24 M8 T3a: moved on `master` since #1532 (the same with T3a's change
-    // undone), pinned from the script's replay; the window file's run not repeated.
+    // undone), pinned from the script's replay; E24 M6 T3c2b1: the window file's run repeated,
+    // the same hash.
     assert_eq!(
         verified(&hot, &game, &rules),
         (128, 8, 0xf52e_ed30_82ca_9bf6)

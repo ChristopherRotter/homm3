@@ -16,7 +16,9 @@
 # `l`, `t`, `b`, `d`, `q`); the right press last; the hero's army and flags after the inputs
 # compared with the engine's. Since T3c2a (design §6.12) its artifacts too (worn by position, the
 # backpack in its order) and the cursor (an artifact held on it: `4:<artifact>`; after Exit's
-# keys the map's, not compared). New entries carry no `differing` until recorded.
+# keys the map's, not compared). Since T3c2b1 (design §6.13) `rclick:<x>,<y>` anywhere (the
+# right button pressed and released: a combination's question stays). New entries carry no
+# `differing` until recorded.
 
 [[screen]]
 id = "map"
@@ -1075,3 +1077,101 @@ situation = "hero-backpack"
 inputs = ["click:360,379", "key:escape"]
 differing = 0
 why = "Closed with the Centaur's Axe held: given back to the first position that takes it, the right hand (hero_screen_destroy)."
+
+# E24 M6 T3c2b1 (design §6.13): SoD's combinations' questions. A drop that completes one asks
+# its assembly once per player and combination, centred over the screen as before the drop (the
+# original's hero wears the artifact already: its after-state read with the question open); a
+# right press's question's yes assembles or disassembles. `rclick:<x>,<y>`: the right button
+# pressed and released (the question's box modal).
+
+[[screen]]
+id = "drop-assemble-ask"
+situation = "hero-carried-part"
+inputs = ["click:360,379", "click:466,94"]
+pointer = "keep"
+differing = 0
+why = "The necklace dropped on the neck completes the Admiral's Hat: GENRLTXT 733 with its name and picture, centred, over the screen as before the drop (the neck lit)."
+
+[[screen]]
+id = "drop-assemble-yes"
+situation = "hero-carried-part"
+inputs = ["click:360,379", "click:466,94", "click:295,407"]
+differing = 0
+why = "Its yes: the Admiral's Hat built from both parts, nothing held."
+
+[[screen]]
+id = "drop-assemble-no"
+situation = "hero-carried-part"
+inputs = ["click:360,379", "click:466,94", "click:376,407"]
+differing = 0
+why = "Its no: the necklace worn, nothing built."
+
+[[screen]]
+id = "drop-assemble-once"
+situation = "hero-carried-part"
+inputs = ["click:360,379", "click:466,94", "click:376,407", "click:466,94", "click:466,94"]
+pointer = "keep"
+differing = 0
+why = "Asked once per player and combination: the necklace picked up again and dropped back, no question."
+
+[[screen]]
+id = "drop-swap-ask"
+situation = "hero-carried-part"
+hero = 1
+inputs = ["click:360,379", "click:466,94"]
+pointer = "keep"
+differing = 0
+why = "The necklace swapped with the Necklace of Swiftness on the neck: the question with the swapped one off the hero."
+
+[[screen]]
+id = "drop-swap-yes"
+situation = "hero-carried-part"
+hero = 1
+inputs = ["click:360,379", "click:466,94", "click:295,407"]
+pointer = "keep"
+differing = 0
+why = "Its yes: the Admiral's Hat built, the Necklace of Swiftness held on the cursor."
+
+[[screen]]
+id = "drop-back-ask"
+situation = "hero-parts"
+inputs = ["click:466,44", "click:466,44"]
+pointer = "keep"
+differing = 0
+why = "The hat picked up and put back where it was: the same question (the drop's path)."
+
+[[screen]]
+id = "drop-back-yes"
+situation = "hero-parts"
+inputs = ["click:466,44", "click:466,44", "click:295,407"]
+differing = 0
+why = "Its yes: the Admiral's Hat built on the head."
+
+[[screen]]
+id = "right-assemble-yes"
+situation = "hero-parts"
+inputs = ["rclick:466,44", "click:295,421"]
+differing = 0
+why = "The hat's right press: its question's yes builds the Admiral's Hat."
+
+[[screen]]
+id = "right-assemble-no"
+situation = "hero-parts"
+inputs = ["rclick:466,44", "click:376,421"]
+differing = 0
+why = "Its no: nothing."
+
+[[screen]]
+id = "right-disassemble-yes"
+situation = "hero-combination"
+inputs = ["rclick:340,83", "click:295,295"]
+differing = 0
+why = "The Angelic Alliance's right press: its question's yes puts each part where it goes first."
+
+[[screen]]
+id = "combination-dropped-remembered"
+situation = "hero-parts"
+inputs = ["rclick:466,44", "click:295,421", "click:466,44", "click:466,44", "rclick:466,44", "click:295,230", "click:466,44", "click:466,44"]
+pointer = "keep"
+differing = 0
+why = "The Admiral's Hat built by the right press (no memory), picked up and put back (remembered), disassembled, then the hat put back: no question."

@@ -494,6 +494,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   rows, the status windows) and `TownAfter::dismissed`, the dismissed hero by its record's index
   (its `hero_type`, as the mouse-over names heroes), not its id. The dismissed hero is the shown
   one, which a kingdom row may have made another than the selected one: the selection stays then.
+- **A combination's question after a drop comes before the original's redraw** (M6 T3c2b1,
+  design-m6 §6.13): `combination_prompt_after_equip` runs after the equip and before the
+  screen's redraws (the hero screen's and the meeting's, T4), so the box shows over the screen
+  as it was before the drop while the original's hero record wears the artifact already; ours
+  sends the drop's move at the answer (`hero::Open::pending` until then), and a recording's
+  after-state read with the question open needs that move applied (`h3-map-view hero` prints it
+  so). The memory of asked combinations (the player record's +0xE8) is the client's, per
+  session (the user's choice): a recording's run starts with none, as a new game.
 - **A hero screen's situation gives the experience and the Catapult** (M6 T3b1): a new game draws
   each hero's starting experience (the original's Orrin 46, the engine's 66) and the original
   gives every hero the Catapult at position 16, a map's artifacts or not, while the engine gives

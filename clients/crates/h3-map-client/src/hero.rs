@@ -18,7 +18,12 @@
 //! button's text, the army's creature dialog held at the hero screen's place
 //! (`h3_map_view::creature::open`) and a listed hero's quick view held at its place
 //! (`h3_map_view::hero::quick_view` on the layout's `hero_quick_view`), each with its box printed;
-//! the left button's Catapult box.
+//! the left button's Catapult box. Since T3c2b1 (§6.13) the right button pressed and released
+//! (`rclick:<x>,<y>`: a combination's question stays, modal), its yes the engine's assembly or
+//! disassembly, a drop's question (`h3_map_view::hero::dropped`) with its move and assembly
+//! played at the answer; while a drop's question shows the hero's artifacts are printed with its
+//! move applied to a copy (the original's hero wears the artifact then). Each run begins with no
+//! combination asked (a new game's player record).
 //! *Provisional* (the agent's): the hero is on the map, not a town's visitor (the situations put
 //! none in a town).
 
@@ -81,6 +86,9 @@ pub enum Input {
     /// The right button pressed there and held, the mouse moved there first (`rpress:<x>,<y>`):
     /// the box it shows, without buttons.
     RightPress([i32; 2]),
+    /// The right button pressed and released there, the mouse moved there first
+    /// (`rclick:<x>,<y>`, T3c2b1): a question's box stays (modal), a held box goes.
+    RightClick([i32; 2]),
     /// A key pressed and released (`key:<name>`, T3c1), by the original's scan code.
     Key(u8),
 }
@@ -100,7 +108,7 @@ fn scan(name: &str) -> Option<u8> {
 }
 
 /// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `sclick:<x>,<y>`, `rpress:<x>,<y>`,
-/// `key:<name>`).
+/// `rclick:<x>,<y>`, `key:<name>`).
 fn input(text: &str) -> Option<Input> {
     let (verb, spot) = text.split_once(':')?;
     if verb == "key" {
@@ -113,6 +121,7 @@ fn input(text: &str) -> Option<Input> {
         "click" => Some(Input::Click(at, false)),
         "sclick" => Some(Input::Click(at, true)),
         "rpress" => Some(Input::RightPress(at)),
+        "rclick" => Some(Input::RightClick(at)),
         _ => None,
     }
 }
@@ -295,6 +304,33 @@ impl Run<'_> {
             .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place))
     }
 
+    /// [`Self::view`] on a copy of the engine's state after `command` (a drop's move a question
+    /// waits for, T3c2b1).
+    fn view_after(
+        &self,
+        command: GameCommand,
+        hero: u16,
+        held: Option<&Held>,
+    ) -> Result<GameObservation, String> {
+        let begun = &*self.begun;
+        let mut state = begun.state.clone();
+        let red = PlayerId::new(0);
+        let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+        h3_game::apply(
+            &mut state,
+            &begun.rules,
+            Actor::Player(red),
+            engine,
+            &mut NoopSink,
+        )
+        .map_err(|e| format!("the drop's move refused: {e:?}"))?;
+        match held {
+            Some(held) => held::view(&state, &begun.rules, red, hero, held)
+                .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place)),
+            None => Ok(observe(&state, &begun.rules, h3_game::Viewer::Player(red))),
+        }
+    }
+
     /// The screen and its window of hero `hero` in the engine's view now, with the artifact
     /// `held` on the cursor (T3c2a): the hero's without it, the positions that take it lit and
     /// the backpack's refusal (`held`'s reads).
@@ -311,6 +347,7 @@ impl Run<'_> {
             let begun = &*self.begun;
             screen.lit = held::lit(&begun.state, &begun.rules, hero, held, &screen.positions);
             screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
+            screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
         }
         // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
         let window = hero::layout(self.layout, &screen, (0, true), self.sources.catalogue);
@@ -331,12 +368,11 @@ impl Run<'_> {
                     open.give(child, texts)
                 }
                 Answer::Command(command) => {
-                    self.lines.push(format!("command {command:?}"));
-                    if let Some(why) = self.apply(command)? {
-                        self.lines.push(format!("refused {why}"));
-                    }
-                    let (screen, window) = self.screen(self.hero, open.held())?;
-                    open.refresh(window, screen, texts);
+                    self.commands(open, vec![command])?;
+                    return Ok(false);
+                }
+                Answer::Commands(commands) => {
+                    self.commands(open, commands)?;
                     return Ok(false);
                 }
                 Answer::Refresh => {
@@ -369,6 +405,19 @@ impl Run<'_> {
                 }
             };
         }
+    }
+
+    /// `commands` applied by the engine in order, then the screen given its view again.
+    fn commands(&mut self, open: &mut Open, commands: Vec<GameCommand>) -> Result<(), String> {
+        for command in commands {
+            self.lines.push(format!("command {command:?}"));
+            if let Some(why) = self.apply(command)? {
+                self.lines.push(format!("refused {why}"));
+            }
+        }
+        let (screen, window) = self.screen(self.hero, open.held())?;
+        open.refresh(window, screen, self.sources.catalogue);
+        Ok(())
     }
 
     /// The artifact held on `open`'s cursor given back at the close (`hero_screen_destroy`
@@ -429,6 +478,14 @@ fn play(mut open: Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<Option<Op
                 }
                 open.moved(at, texts);
                 open.press(at, (true, false), texts)
+            }
+            Input::RightClick(at) => {
+                open.moved(at, texts);
+                let pressed = open.press(at, (true, false), texts);
+                if run.play(&mut open, pressed)? {
+                    return Ok(None);
+                }
+                open.right_release()
             }
             Input::Key(code) => {
                 let by = format!("{code:#x}");
@@ -547,7 +604,11 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     // The first hero's, the recording's (a kingdom row's press shows another).
     lines.extend(after(run.begun, &tables, hero_id));
     let held = shown.as_ref().and_then(Open::held);
-    let view = run.view(hero_id, held)?;
+    let view = match shown.as_ref().and_then(Open::pending) {
+        // A drop's question shows (T3c2b1): the original's hero wears the artifact already.
+        Some(command) => run.view_after(command, hero_id, held)?,
+        None => run.view(hero_id, held)?,
+    };
     let cursor = shown.as_ref().and_then(Open::cursor);
     lines.extend(artifacts_after(&view, hero_id, &positions, cursor));
     let mut draws = Vec::new();
@@ -678,7 +739,7 @@ mod tests {
     fn the_options_parse() {
         let o = Options::parse(&args(
             "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
-             --input hover:-3,4 --input click:5,6 --input rpress:7,8",
+             --input hover:-3,4 --input click:5,6 --input rclick:9,10 --input rpress:7,8",
         ))
         .unwrap();
         assert_eq!(
@@ -694,6 +755,7 @@ mod tests {
                     Input::Hover([100, 20]),
                     Input::Hover([-3, 4]),
                     Input::Click([5, 6], false),
+                    Input::RightClick([9, 10]),
                     Input::RightPress([7, 8])
                 ]
             )
