@@ -20,15 +20,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
   point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** and **T2b** done
   (2026-12-05 to -07, each cut with the user: the epic's M8 section, the log; play's view drawn
-  from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **T2c** (the host's map on the
-  server) cut in three by the user (2026-12-07; the queue): **T2c1 done** (in-process, §8.6),
-  T2c2 cut in two (2026-12-08): **T2c2a done** (the upload over the wire, v118, §8.7), **T2c2b
-  done** (the rules for hosts' maps in the lobby's `Games`, v119, §8.8); T2c3 cut in two
-  (2026-12-08): **T2c3a done** (the shipped maps' table, the base game's 161 copies, and what
-  keeps a stored map, a custom map beside its archived replay; §8.9); **next T2c3b** (the fetch
-  over the wire, the next protocol version after v120, and `06-security.md`'s rules in a
-  `shared/` PR; cut with the user at its start); then T3 (the wire's gaps, the objects' texts
-  among them: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`).
+  from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **T2c done** (2026-12-07 to
+  -08, each part cut with the user: the host's map on the server, its upload, the lobby's rules,
+  the shipped maps' table, what keeps a stored map and its fetch after the game; design-m8 §8.6
+  to §8.10; protocol v118, v119, v121; `[limits] host_map_file_bytes` 1 MiB since T2c3b).
+  **Next T3** (the wire's gaps, the objects' texts among them: MCL-Q62 (a), Q84 (a),
+  `MCL-STUB-28`; queued from the epic's M8 section and cut with the user at its start).
   **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
   copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
   in one place; for `BACKLOG.md` at the next `shared/` PR.
@@ -45,8 +42,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   cut), Q62 (a) and Q84 (a) (T2b3c's cut: T3 builds them).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-28`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-08): T2c3a's (`map-client/e24-m8-t2c3a`, `cross-lane`): watch
-  it until it merges.
+- **Open pull requests** (2026-12-08): T2c3b's (`map-client/e24-m8-t2c3b`, `cross-lane`) and its
+  `shared/e24-m8-t2c3b-security` (`06-security.md`, ADR-0018 point 11): watch them until they
+  merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -72,6 +70,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-08, E24 M8 T2c3b** (kept whole by the user at its start; the map's bytes whole in one
+  frame, the upload's default bound lowered to 1 MiB to fit `outbound_bytes`; the original data
+  and the four installations' `Maps` staged before the user's PC left; CI's green `master` stood
+  for the baseline). Protocol v121: `FetchMap`, `FetchArchivedMap`, `MapFile`, `NoMapFile` (both
+  paths); the seats' copy published with the replay, the archive's read beside it; a shipped map
+  or one past the bound never served; the test client's `fetch_map`; `06-security.md`'s "A host's
+  map" and ADR-0018 point 11 in a `shared/` PR. Inbox: server.
+
 - **2026-12-08, E24 M8 T2c3a** (T2c3 cut in two by the user at its start: the table and the
   retention now, the fetch T2c3b; the table the base game's 161 copies, HotA's to the hota
   lane's inbox; the original data and the four installations' `Maps` staged before the user's PC
@@ -79,17 +85,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `shipped-maps.toml`, checked by `examples/original_data.rs`; `whole::host::Store` (kept while a
   live or void journal names it; `<id>.h3m` beside a custom map's replay, dropped with it);
   `MCL-STUB-30` lifted; `cross-lane`. Inbox: server, hota.
-
-- **2026-12-08, E24 M8 T2c2b** (kept whole by the user at its start: the rules in the lobby's
-  `Games`, not the card; no upload bound listed; the original data and SoD's Faeries, All for One
-  and Ascension staged before the user's PC left). Protocol v119: `wire::game::HostRules`,
-  `Games`' `host_rules`, built at start from `[[host_rules]]`; the rules' identity one function
-  for the manifest, a map offer and the host rules; the test client's `host_rules`;
-  `cross-lane`. Inbox: server.
-
-- **2026-12-08, E24 M8 T2c2a** (T2c2 cut in two by the user at its start: the upload now, the
-  lobby's rules T2c2b; the pieces outside the message rates, paced by a byte allowance; the game
-  created at the last piece; the original data and SoD's Faeries, All for One and Ascension staged
-  before the user's PC left). Protocol v118: `UploadMap`, `UploadReady`, `MapPiece` (base64), ten
-  refusals; the server's upload (places, pace, time, the acceptance off the task, the creation);
-  `MCL-STUB-29` lifted; `cross-lane`. Inbox: server.

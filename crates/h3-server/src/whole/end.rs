@@ -101,7 +101,7 @@ pub(super) fn finish(
                 ),
             }
             // The seats' copy (E24 M8 T2c3b): a custom map the server serves.
-            let served = |(hash, bytes): &(u64, Vec<u8>)| stores.maps.serves(*hash, bytes.len());
+            let served = |(hash, bytes): &Hosted| stores.maps.serves(*hash, bytes.len());
             let map = hosted
                 .filter(served)
                 .map(|(_, bytes)| upload::encode(&bytes));
@@ -139,6 +139,9 @@ fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
     Ok(format!("{offer}-game{game}-{random:016x}.toml"))
 }
 
+/// A host's map as its game verified against it: its content hash and its stored file.
+type Hosted = (u64, Vec<u8>);
+
 /// Verifies the ended game `session` against its journal at `journal` (the module's text), a
 /// host's map against its stored file in the data directory `data` (E24 M8 T2c1: missing or
 /// another, the game is void): the replay as the CLI's file, and a host's map's content hash and
@@ -147,7 +150,7 @@ fn verify(
     offer: &MapOffer,
     (journal, data): (&Path, &Path),
     session: &GameSession<'_>,
-) -> Result<(String, Option<(u64, Vec<u8>)>), Unverified> {
+) -> Result<(String, Option<Hosted>), Unverified> {
     let rules = &offer.rules;
     let intact = hash_of(rules.core()) == rules.core().content_hash()
         && hash_of(rules.battle()) == rules.battle().content_hash()

@@ -401,3 +401,42 @@ pull request; no protocol or journal change):
   `FetchArchived`'s, or a seat's game after the end, as `FetchReplay`'s); no file: a shipped map's
   or an offer's game (refused). A client playing a fetched map names it `<hash>.h3m`, the replay's
   `[map] path`.
+
+### 8.10 A custom map's fetch after its game (M8 T2c3b, 2026-12-08)
+
+The user's cut at T2c3b's start (2026-12-08; offered: two parts, three, whole): **whole**, the
+fetch and `docs/06-security.md`'s rules in one session; the map's bytes (offered: one message,
+client-pulled pieces, server-pushed pieces): **one message**, base64 in one frame, with the
+server's bound on a host's map lowered to fit it. Its shape (*provisional*, the server lane's
+crates in a `cross-lane` pull request, protocol v121):
+
+- **The messages** (`h3_protocol::wire`): `FetchMap { seq }`, a whole game's seat's (routed to its
+  game as `FetchReplay`); `FetchArchivedMap { seq, replay }`, the lobby's (any client, by a listed
+  replay's id, as `FetchArchived`); both answered `MapFile { n, seq, data }` (the file as base64,
+  `upload::encode`; numbered 0 from the archive, the seat's last message's number in the game, as
+  `Replay`). A client plays the replay with the file named as its `[map]` names it
+  (`<hash>.h3m`).
+- **A seat's refusals** (`GameReject`, the session's): `NotOver` before the end (the fog's rule:
+  the file shows the whole map; no client gets it while the game runs), `Unverified` once the
+  replay is withheld (a void game's map stays the operator's), the new `NoMapFile` for a game whose
+  map the server serves no file of (a shipped map's, an offer's, a battle's); `NotSeated` without a
+  seat (a battle's session and a connection in no game too).
+- **The archive's** (`Refusal`): `NoSuchReplay` for an id the archive does not list (an unlisted
+  game's too: its replay is the operator's), the new `NoMapFile` for a replay with none beside
+  (`<id>.h3m`, T2c3a: a shipped map's, an offer's, a battle's), or one the server does not serve.
+- **What is served** (`whole::host::Store::serves`): a custom map within `host_map_file_bytes`;
+  never a shipped map (the table, by the content hash: also a file found beside a replay, also when
+  a host uploaded a shipped map), never a file past the bound (one stored under a larger bound
+  before a restart; the archive checks the size before it reads). The seats' copy is the file the
+  game verified against (`whole::end::verify` reads it), published with the replay
+  (`GameSession::publish_replay(replay, map)`), held while the ended game lingers; the archive's is
+  read off the connection's task.
+- **The bound** (`[limits] host_map_file_bytes`): **1 MiB by default** (was `h3_map::Limits`' 4
+  MiB; the largest real map seen, HotA's Noble Nemesis, is 480 KB, the base game's 123 KB), and the
+  configuration refuses a bound whose `MapFile` frame (`upload::map_file_frame`: its base64 beside
+  55 bytes at the largest numbers) would not fit `outbound_bytes` (2 MiB): the frame goes into a
+  slow client's queue whole, as a long game's replay does. ADR-0018 point 11's "by default
+  `h3_map::Limits`" amended in the `shared/` pull request.
+- **`06-security.md`** (the `shared/` pull request): the rules for a client's map, a new point under
+  "Hosted games": the upload's bounds, refusals and pace, the fog's rule while the game runs, the
+  fetch after the end, the shipped maps never served.
