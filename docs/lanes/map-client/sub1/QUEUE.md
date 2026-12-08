@@ -143,14 +143,35 @@ machine's artifact, "the same way the other war machines are done", every hero r
 game state hash v48, `cross-lane`; the replays and reports re-recorded; ninety hero recordings
 exact without the situations' Catapult, `worn = []`).
 
-#### E24 M6 T3c — the screen's actions and the screen in play
+#### E24 M6 T3c — the screen's actions and the screen in play (cut by the user at its start, 2026-12-08: T3c1, T3c2)
 
-- **Scope:** the army through T1's parts, formation, tactics, the artifacts' moves and
-  combinations, Dismiss with protocol v98's refusal (the inbox's E10 T10b2 note), the screen
-  hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
-  start.
-- **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
-- **Depends on:** T3b3 (done). **Status:** next (cut with the user at its start).
+The user's choice at T3c's start: two pieces, the screen in play with its buttons and the army's
+moves first, then the artifacts' moves; `judgement-day.window.txt`'s fix (the inbox) with T3c1.
+No engine change: the engine's `Manage` (`Army`, `Formation`, `Tactics`, `Artifact`, `Assemble`,
+`Disassemble`, `Dismiss` with protocol v98's `Critical`) is there.
+
+##### E24 M6 T3c1 — the screen in play, its buttons and the army's moves
+
+- **Scope:** the left press and click of `hero_screen_proc` 0x4DD2D0 but the artifacts': the
+  army (select, view with the creature dialog's Dismiss, move, swap, merge, Split's mode and
+  Shift's split dialog, the selection's hover texts), Loose, Tight, Tactics, Split, Dismiss with
+  its question (GENRLTXT 23) and the dismissal at the close (`hero_screen_show` 0x4E1800), the
+  kingdom list's other hero, Exit and the hotkeys; the screen hosted in play in place of its
+  notices (the hero list's portrait, the selected hero clicked on the map, the army dialog's
+  portrait; the town screen's told in `sub2/QUEUE.md`'s inbox); recorded and compared, the
+  original's army and flags after the inputs compared with the engine's; the inbox's
+  `judgement-day.window.txt` fix and window run.
+- **Acceptance:** the hero screen in play in place of its notices with its buttons and the
+  army's moves the engine's commands; their recordings exact.
+- **Depends on:** T3b3 (done). **Status:** in progress (2026-12-08).
+
+##### E24 M6 T3c2 — the artifacts' moves
+
+- **Scope:** an artifact picked up from a worn position or the backpack and put down, swapped or
+  moved (the held artifact as the cursor, the slots that take it, the refusals' boxes), the
+  backpack's arrows, the combinations' yes (assembly, disassembly); read, recorded and compared.
+- **Acceptance:** the artifacts' moves in play the engine's commands; their recordings exact.
+- **Depends on:** T3c1. **Status:** waiting.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
