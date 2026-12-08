@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the T5c branch `ai/e31-t5c` (see "Recent sessions"); #1526 (T5b) and
+- **Open pull requests:** #1534 `ai/e31-t5c` (T5c; watch it until it merges); #1526 (T5b) and
   #1520 (T5a) merged 2026-12-08. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
@@ -83,7 +83,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   the neutral seat nameable. `h3_sim::computer::Host` (`play` on it, the same games),
   `AdventureEnv::with_computers` (`StepError::Hosted`, `::Computer`, `fault`, `reset_journaled`);
   the map-client and client lanes' inboxes; the env's rules and setup behind one `Arc` (the
-  `fork-*` workloads −0.5 % on `master`). No version moved. PR: see `ai/e31-t5c`.
+  `fork-*` workloads −0.5 % on `master`). No version moved. PR #1534 (`ai/e31-t5c`).
 
 ### 2026-12-08 — E31 T5b: the victory town's hold and F4's stand-up
 
