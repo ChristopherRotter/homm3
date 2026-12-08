@@ -40,7 +40,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **T3c1b's** (`map-client/e24-m6-t3c1b`): watch it until it merges.
+- **Open pull requests:** **#1530** (T3c1b, `map-client/e24-m6-t3c1b`, `cross-lane`): watch it
+  until it merges.
 
 ## Recent sessions
 
@@ -51,7 +52,7 @@ lane HANDOFF's (three sessions).
   dismissal, `crate::hero_play`, the army dialog's portrait, `Key::B` (two `h3-client` test
   literals `cross-lane`, the user's consent); played the hero screen in
   play's window (every frame exact, every change the headless loop's); the window file's seven
-  declines Escape, its run and the new hash.
+  declines Escape, its run and the new hash. PR #1530.
 
 - **2026-12-08, M6 T3c1a** (the PC's originals staged first, the PC gone soon after; CI's
   fingerprint on `master` for the setup's baseline; Wine set up, a ballast for the disk check;
