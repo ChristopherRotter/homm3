@@ -35,8 +35,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T3b3's (`map-client/e24-m6-t3b3`, `cross-lane`): watch it until it
-  merges.
+- **Open pull requests:** **#1519** (T3b3, `map-client/e24-m6-t3b3`, `cross-lane`): watch it
+  until it merges.
 
 ## Recent sessions
 
@@ -47,7 +47,7 @@ lane HANDOFF's (three sessions).
   and every record's Catapult; 169 replays and the reports re-recorded (hash lines only); the
   situations' `worn = []`; ninety hero recordings exact again. `master` moved under the branch
   (replay format 37): merged in, every replay verified as it was. Judgement Day's script hash
-  pinned anew; its window run waits on the inbox's item (out of step since T2b).
+  pinned anew; its window run waits on the inbox's item (out of step since T2b). PR #1519.
 
 - **2026-12-07, M6 T3b2b2** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline passed all gates; Wine set up, a ballast for the disk check). T3b2b2 taken whole (the
