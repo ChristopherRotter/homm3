@@ -129,7 +129,10 @@ fn code(rules: &GameRuleset, faction: u16) -> Option<u8> {
 /// The hall's facts of the viewer's town `id` in `observation` (E24 M7 T4d1; the module's
 /// documentation): its buildings by the town record of `rules`, the hall's `offer` (none: nothing
 /// offered), the owner's Capitol and the town's boat spot the view's, in the viewer's colour
-/// `colour`.
+/// `colour`. Since E24 M7 T4d2 (design-m7 §7.30) also an ally's town at its visit: no offer (the
+/// engine's is the owner's), so every building not built greyed as never buildable, Build greyed
+/// (`HallFacts::own`); MCL-Q306 (the user): a harmless deviation, the original marks the town's
+/// buildable set and the visitor's treasury.
 ///
 /// # Errors
 /// The town is not in the view, its buildings are not shown, its faction is no town's of the rules.
@@ -168,8 +171,9 @@ pub fn hall(
         holds_capitol: observation
             .towns
             .iter()
-            .any(|t| t.owner == Some(viewer) && t.capitol),
+            .any(|t| t.owner.is_some() && t.owner == town.owner && t.capitol),
         water: shown.water,
+        own: town.owner == Some(viewer),
     })
 }
 
@@ -197,17 +201,40 @@ pub fn list(observation: &GameObservation, sources: &Sources<'_>) -> Vec<Listed>
         .towns
         .iter()
         .filter(|t| t.owner == Some(viewer))
-        .map(|t| Listed {
-            town: t.town,
-            name: name(t, sources),
-            entrance: entrance(sources.map, t),
-            frame: sources.art.lists.towns.frame(KingdomTown {
-                faction: code(sources.rules, t.faction).unwrap_or(u8::MAX),
-                fort: t.fort > 0,
-                built: t.built_today,
-            }),
-        })
+        .map(|t| listed_of(t, sources))
         .collect()
+}
+
+/// The town anchored at `anchor` that the viewer's screen shows though it is not in its list (E24
+/// M7 T4d2, design-m7 §7.30): another player's whose buildings the view shows (an ally's, at its
+/// visit by the viewer's hero: TWN-VEW-004), with its name, entrance and picture; none else.
+#[must_use]
+pub fn visited(
+    observation: &GameObservation,
+    anchor: [u16; 3],
+    sources: &Sources<'_>,
+) -> Option<Listed> {
+    let viewer = observation.adventure.viewer;
+    observation
+        .towns
+        .iter()
+        .find(|t| [t.anchor.x, t.anchor.y, u16::from(t.anchor.level)] == anchor)
+        .filter(|t| t.owner != Some(viewer) && t.buildings.is_some())
+        .map(|t| listed_of(t, sources))
+}
+
+/// The town `town` as a list shows it: its name, entrance and picture.
+fn listed_of(town: &Town, sources: &Sources<'_>) -> Listed {
+    Listed {
+        town: town.town,
+        name: name(town, sources),
+        entrance: entrance(sources.map, town),
+        frame: sources.art.lists.towns.frame(KingdomTown {
+            faction: code(sources.rules, town.faction).unwrap_or(u8::MAX),
+            fort: town.fort > 0,
+            built: town.built_today,
+        }),
+    }
 }
 
 /// A town's name: the map's own, else the client's draw of its faction's names.
@@ -373,10 +400,6 @@ pub fn heroes(observation: &GameObservation, listed: &Listed) -> [Option<u16>; 2
 /// # Errors
 /// The town is not in the view or not the viewer's (no buildings shown), its faction is not one of
 /// the rules' towns, a hero there is not in the view.
-#[expect(
-    clippy::too_many_lines,
-    reason = "the town's facts one after another, as the still's"
-)]
 pub fn of(
     observation: &GameObservation,
     (list, place, top): (&[Listed], usize, usize),
@@ -385,6 +408,33 @@ pub fn of(
     let listed = list
         .get(place)
         .ok_or_else(|| format!("no town at the list's place {place}"))?;
+    shown(observation, (list, listed, Some(place), top), sources)
+}
+
+/// The town `listed` the screen player's screen shows though it is not in its `list` (E24 M7
+/// T4d2, design-m7 §7.30: an ally's at its visit, [`visited`]), the list's top `top`: as [`of`]
+/// with no place (the list's frame hidden, `town_screen_list_place` −1).
+///
+/// # Errors
+/// As [`of`]'s.
+pub fn outside(
+    observation: &GameObservation,
+    (list, listed, top): (&[Listed], &Listed, usize),
+    sources: &Sources<'_>,
+) -> Result<TownShown, String> {
+    shown(observation, (list, listed, None, top), sources)
+}
+
+/// The town `listed` at `place` of `list` (none: not in it), the list's top `top` ([`of`]).
+#[expect(
+    clippy::too_many_lines,
+    reason = "the town's facts one after another, as the still's"
+)]
+fn shown(
+    observation: &GameObservation,
+    (list, listed, place, top): (&[Listed], &Listed, Option<usize>, usize),
+    sources: &Sources<'_>,
+) -> Result<TownShown, String> {
     let id = listed.town;
     let town = observation
         .towns
@@ -540,7 +590,7 @@ pub fn of(
         portal,
         frames: list.iter().map(|l| l.frame).collect(),
         top,
-        place: Some(place),
+        place,
         garrison: (upper_picture, Some(upper.clone())),
         visitor: (lower_picture, lower.clone()),
     };
@@ -568,7 +618,7 @@ pub fn of(
     };
     Ok(TownShown {
         faction,
-        place: Some(place),
+        place,
         top,
         pond,
         recruits: shown.available.iter().map(|&n| i32::from(n)).collect(),
@@ -583,5 +633,6 @@ pub fn of(
         quick,
         standing,
         every_built,
+        ally: town.owner != Some(viewer),
     })
 }

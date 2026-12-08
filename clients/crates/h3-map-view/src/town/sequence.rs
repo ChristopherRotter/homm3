@@ -521,7 +521,10 @@ impl<'a> Screen<'a> {
             };
             garrison::frames(bar, side.army, selection, shown);
         }
-        if self.selected.is_some() {
+        // Split enabled for a stack of the current player's bar alone (`town_garrison_click`'s
+        // select, 0x5D4C91: E24 M7 T4d2, an ally's upper bar's stack leaves it disabled).
+        let own = |bar: Bar| !(bar == Bar::Upper && self.opening.town.facts.ally);
+        if self.selected.is_some_and(|(bar, _)| own(bar)) {
             shown.states.entry(id::SPLIT).or_default().disabled = false;
         }
         if let Some(switch) = self.switch.as_ref().filter(|s| self.now < s.at + LOAD) {
@@ -666,10 +669,14 @@ impl<'a> Screen<'a> {
                 let place = self.place.filter(|&p| p > 0)?;
                 Some((place - 1, self.top.saturating_sub(1)))
             }
+            // A town not in the list (an ally's, E24 M7 T4d2, design-m7 §7.30: the place −1):
+            // Down shows the list's first town, the top moved down one as from any place (0x5D491F,
+            // 0x5D4940); Up nothing (0x5D49D9).
             Input::KeyUp(Key::Down) => {
-                let place = self.place.filter(|&p| p + 1 < towns)?;
+                let place = self.place.map_or(0, |p| p + 1);
+                (place < towns).then_some(())?;
                 let below = self.top + usize::from(LIST_SLOTS) < towns;
-                Some((place + 1, self.top + usize::from(below)))
+                Some((place, self.top + usize::from(below)))
             }
             _ => None,
         }
@@ -1299,16 +1306,32 @@ impl<'a> Screen<'a> {
 
     /// The garrison logic over the bar slot `target` (`town_screen_hover`: with a stack of the
     /// current player's bar selected `town_garrison_hover` 0x5C7400, else
-    /// `town_garrison_hover_other` 0x5C8080; every bar the screen player's here, *provisional*):
-    /// its text (none on a bar without an army with nothing selected: the text stays) and mode.
-    /// The last stack (with a town, E09 T21's 0x5C7436): the selected bar's only stack with the
-    /// target in the other bar, the lower bar's or the upper's with a garrison hero; the split
-    /// argument the split mode.
+    /// `town_garrison_hover_other` 0x5C8080): its text (none on a bar without an army with nothing
+    /// selected: the text stays) and mode. The last stack (with a town, E09 T21's 0x5C7436): the
+    /// selected bar's only stack with the target in the other bar, the lower bar's or the upper's
+    /// with a garrison hero; the split argument the split mode. Since E24 M7 T4d2 (design-m7
+    /// §7.30) the owner tests (an ally's town: its upper bar another player's): the selected slot
+    /// itself views it whoever's (0x5C747C); a stack of another player's bar selected, or a held
+    /// target in a bar of another owner than the selected's, the hover with nothing selected
+    /// (0x5C74EE, 0x5C7700: its select); the same creature there not merged but taken the
+    /// empty target's way (0x5C7532); an empty target the same for any bar (a move or split into
+    /// another player's empty slot).
     fn bar_hover(&self, target: (Bar, u8)) -> (Option<String>, Mode) {
         let facts = &self.opening.town.facts;
         let held = self.named(target);
         let held = held.as_ref().map(Self::lend);
         let source = self.selected.and_then(|s| self.named(s).map(|n| (s, n)));
+        let foreign = |bar: Bar| facts.ally && bar == Bar::Upper;
+        let other = |held: Option<&Named<'_>>| {
+            let (text, mode) = self.hints.other(target.0, held);
+            (Some(text), mode)
+        };
+        if let Some((selected, _)) = source
+            && selected != target
+            && (foreign(selected.0) || (held.is_some() && foreign(selected.0) != foreign(target.0)))
+        {
+            return other(held.as_ref());
+        }
         let Some((selected, source)) = source else {
             let side = match target.0 {
                 Bar::Upper => facts.garrison,

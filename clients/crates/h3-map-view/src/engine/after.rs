@@ -13,7 +13,13 @@
 //!   town list's, as a turn's panels are made (`super::panels::lists`): each hero's row (its
 //!   portrait, points, mana; never asleep: the engine has no sleep, the model keeps a standing
 //!   hero's) and status window (its army after the screen's stacks' moves too), each town's.
+//! - **The town list's rows** (E24 M7 T4d2, §7.30): each town's portrait by its faction, fort and
+//!   day's mark, as the view gives them after the screen's builds.
+//! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort
+//!   and Capitol (`super::town_drawn`, a start's) the screen changed, by its object in the art.
+//! - **The resources** (E24 M7 T4d2): the kingdom's after the screen (a build's cost spent).
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
@@ -22,16 +28,18 @@ use toml::Table;
 
 use super::{Creatures, panels, played};
 use crate::art::MapArt;
-use crate::live::{Chosen, Kingdom};
+use crate::live::{Chosen, Drawn, Kingdom, TOWN_CLASS};
 use crate::reach::TownAfter;
+use crate::tables::TownArt;
 
 /// What the screen's moves changed between the views `before` (at its opening) and `after` (at
-/// its close) of the same viewer, on the map of the art `art` with the client's picks' seed
-/// `picks` under `rules` (the module's documentation).
+/// its close) of the same viewer, on the map of the art `art` with the towns' pictures
+/// `town_art` (`[map.towns]`) and the client's picks' seed `picks` under `rules` (the module's
+/// documentation).
 #[must_use]
 pub fn town_after(
     (before, after): (&GameObservation, &GameObservation),
-    art: &MapArt,
+    (art, town_art): (&MapArt, &TownArt),
     picks: Option<u64>,
     (rules, creatures): (&GameRuleset, &Creatures),
 ) -> TownAfter {
@@ -92,6 +100,38 @@ pub fn town_after(
         came,
         heroes,
         towns,
+        rows: kingdom.towns,
+        pictures: pictures((before, after), art, town_art),
+        resources: Some(kingdom.resources),
         dismissed: None,
     }
+}
+
+/// The towns of `after` whose picture (by their fort and Capitol, `town_art`'s) differs from
+/// `before`'s (none there: a town not shown before), each by its object in `art` with what it is
+/// drawn as now: a town and its faction (`object_template_redraw` 0x4C9990's copy).
+fn pictures(
+    (before, after): (&GameObservation, &GameObservation),
+    art: &MapArt,
+    town_art: &TownArt,
+) -> Vec<(usize, Drawn)> {
+    after
+        .towns
+        .iter()
+        .filter_map(|town| {
+            let was = before.towns.iter().find(|t| t.town == town.town);
+            let then = was.and_then(|t| super::town_drawn(t, town_art));
+            let now = super::town_drawn(town, town_art).filter(|&now| then != Some(now));
+            now.zip(panels::town_object(art, town))
+                .map(|((def, faction), index)| {
+                    let drawn = Drawn {
+                        def: String::from(def),
+                        own: None,
+                        class: TOWN_CLASS,
+                        subclass: faction,
+                    };
+                    (index, drawn)
+                })
+        })
+        .collect()
 }
