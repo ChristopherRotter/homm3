@@ -1,0 +1,75 @@
+# E12 batch MOB-1, part a, played by the capture harness (E12 T10; h3adv.py batch): the procedure
+# of experiments/specs/E12-batch-MOB-1a.toml as steps, on Easy, hot seat, Red and Blue human and
+# allied (the map's team), Tan the computer (walled in, played inside Blue's End Turn), the
+# starting bonus Gold. Day 1, Red: the reads, End Turn. Blue: MOB-1-6b onto the Sanctuary's
+# entrance (10, 10), then the owner's control (MOB-1-6p onto its own hero there: the exchange
+# screen, closed by the walk); End Turn. Day 2, Red: the status bar over (10, 10), the row
+# (MOB-1-6 onto Blue's MOB-1-6b on the entrance: the second click only if the first showed a
+# path), the plain control (MOB-1-6c onto Blue's MOB-1-6p on grass).
+#
+# The reads: `teams` (the team bytes), `tile:x,y` (the tile's word and the hero and the object
+# under it), a walk's `cursor` (over the target before the first click), `path_tiles` and `mark`
+# (the marks, read only while the map shows a path), `again`, `screens`, `exchange` (the meeting's
+# two heroes), `battles`, `order` (the boxes), `hint` (the status bar).
+
+spec = "experiments/specs/E12-batch-MOB-1a.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- Day 1, Red: the reads -----------------------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-6"
+hero = "MOB-1-6"
+record = { "before (day 1, Red): the players' team bytes; MOB-1-6's tile and points" = ["text:teams: ", "teams", "text:MOB-1-6: ", "hero:tile", "text:points: ", "hero:points"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"], "worn at the start (the starting bonus)" = "hero:equipment" }
+
+[[step]]
+encounter = "MOB-1-6"
+end_turn = true
+
+# --- Day 1, Blue: onto the Sanctuary; the owner's control ----------------------------------------------
+
+[[step]]
+encounter = "MOB-1-6"
+hero = "MOB-1-6b"
+walk = [10, 10]
+battle = "auto"
+record = { "day 1, Blue: MOB-1-6b's walk onto (10, 10): the boxes; its tile; the tile's word and the object under it" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:(10, 10): ", "tile:10,10"] }
+
+[[step]]
+encounter = "MOB-1-6"
+hero = "MOB-1-6p"
+walk = [10, 10]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "the owner's control (day 1, Blue): MOB-1-6p's click on (10, 10): the marks; clicked again; the screens; the meeting; the boxes; MOB-1-6p's tile" = ["text:marks: ", "path_tiles", "text:clicked again: ", "again", "text:screens: ", "screens", "text:meeting: ", "exchange", "text:boxes: ", "order", "text:tile: ", "hero:tile", "text:MOB-1-6b: ", "hero[MOB-1-6b]:tile"] }
+
+[[step]]
+encounter = "MOB-1-6"
+end_turn = true
+
+# --- Day 2, Red: the row and the plain control ---------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-6"
+hero = "MOB-1-6"
+hint = [10, 10]
+record = { "day 2, Red: the status bar over (10, 10)" = ["text:hint: ", "hint", "text:(10, 10): ", "tile:10,10"] }
+
+[[step]]
+encounter = "MOB-1-6"
+hero = "MOB-1-6"
+walk = [10, 10]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "the row: MOB-1-6's first click on (10, 10): points before; the cursor; the marks (tiles, or none)" = ["text:points before: ", "before:hero:points", "text:cursor: ", "cursor", "text:mark: ", "mark", "text:marks: ", "path_tiles"], "the row: the second click (if a path showed): the screens; the meeting; battles; the boxes; MOB-1-6's tile and points; MOB-1-6b's tile" = ["text:clicked again: ", "again", "text:screens: ", "screens", "text:meeting: ", "exchange", "text:battles: ", "battles", "text:boxes: ", "order", "text:MOB-1-6: ", "hero:tile", "text:points: ", "hero:points", "text:MOB-1-6b: ", "hero[MOB-1-6b]:tile"] }
+
+[[step]]
+encounter = "MOB-1-6"
+hero = "MOB-1-6c"
+walk = [11, 11]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "the plain control: MOB-1-6c's click on (11, 11): the cursor; the marks; clicked again; the screens; the meeting; the boxes; MOB-1-6c's tile" = ["text:cursor: ", "cursor", "text:marks: ", "path_tiles", "text:clicked again: ", "again", "text:screens: ", "screens", "text:meeting: ", "exchange", "text:boxes: ", "order", "text:tile: ", "hero:tile", "text:MOB-1-6p: ", "hero[MOB-1-6p]:tile"] }
