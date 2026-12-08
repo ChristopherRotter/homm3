@@ -2,7 +2,7 @@
   "schema": 3,
   "set": "report-v1",
   "max_steps": 2000,
-  "engine": {"encounters": 1, "core": "1fd02fa65de7d89f", "battle": "fdf3b53f6f885cde", "adventure": "820ff3bf96c03749", "system_policy": 21},
+  "engine": {"encounters": 1, "core": "6c66e4e8aa86d276", "battle": "fdf3b53f6f885cde", "adventure": "80a23a50b07e86d8", "system_policy": 21},
   "policies": ["random", "aggressor", "greedy", "system", "system-all-seeing"],
   "defender": null,
   "strata": [

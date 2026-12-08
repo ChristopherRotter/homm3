@@ -626,31 +626,31 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x22152de4c9becf71",
-    "0x4fe067f4047434b0",
-    "0x42c0a01d7f0d2d99",
-    "0x8ae3fddff8908aa5",
-    "0xef9e4012ac2bcca6",
-    "0x1ab69b59392cbe8e",
-    "0xe168272ceaf8f591",
-    "0x8e3c1e56d0395ec3",
-    "0x1b5efe2710c449c9",
-    "0xebfdbafcc0ca72c0",
-    "0x12e0ab15e61b79e0",
-    "0x6eeb82a5a10f632f",
-    "0xba6dfbf724672ca0",
-    "0x1f5f93ff67443b35",
-    "0xafcba322410a8f00",
-    "0x5c3ec577cc590ac2",
-    "0x7888ebebe95199a5",
-    "0x7791d1a419946687",
-    "0xf80ff59d57b3936d",
-    "0x05af7ad64edd9c0a",
-    "0xb600c5a9b0f77215",
-    "0xbf15c493390baa7d",
-    "0x2b1a03baa443cfef",
-    "0x28ac5120663b2765",
-    "0xe06dc9672beead38",
+    "0xec4475fdc15e5742",
+    "0x30eb98a9f2251377",
+    "0x3830554c2c5799f6",
+    "0x5ced914e4623d192",
+    "0x48dab2b701776ca1",
+    "0x84e00d4bd63d3e7d",
+    "0x16924d8573a14dc2",
+    "0x48e1e9632a07715c",
+    "0x2ebb01f92f6a5082",
+    "0x6acc46d79e64d187",
+    "0x086945fcb0f0133e",
+    "0xb8150e9ac5882579",
+    "0xa7d6fb7bac82abfe",
+    "0x47b1664ccdc2cbc7",
+    "0x418ab0dc5390116a",
+    "0x1e4053a8a8df0c74",
+    "0xc8faaceddad899a3",
+    "0xc5459fb9db8d2f8d",
+    "0x950bb9752b2ac021",
+    "0xd4e816d232f5e2ef",
+    "0xc18f2b08e74a1ad7",
+    "0x57995fcc74b3b395",
+    "0x9f6d4bd4c1e09e7e",
+    "0x81eb2b7ab93c84ac",
+    "0xe916d5968b530379",
 ]
 
 [replay]
@@ -674,14 +674,14 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x1fd02fa65de7d89f"
-adventure_ruleset_hash = "0x820ff3bf96c03749"
+ruleset_hash = "0x6c66e4e8aa86d276"
+adventure_ruleset_hash = "0x80a23a50b07e86d8"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 48
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 25
 
@@ -692,7 +692,7 @@ import_version = 35
 
 [result]
 day = 29
-final_hash = "0xe06dc9672beead38"
+final_hash = "0xe916d5968b530379"
 
 [[players]]
 colour = 0

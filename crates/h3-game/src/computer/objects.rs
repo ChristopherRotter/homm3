@@ -222,7 +222,8 @@ impl Class {
             | ObjectKind::DenOfThieves
             | ObjectKind::Market(_)
             | ObjectKind::Empty
-            | ObjectKind::Obelisk => Self::Other,
+            | ObjectKind::Obelisk
+            | ObjectKind::Sanctuary => Self::Other,
             // stub: AI-STUB-20
         }
     }

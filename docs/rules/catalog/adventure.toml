@@ -4815,6 +4815,62 @@ numeric  = "integer"
   note       = "Census (survey E12-objects.md section 3.3): 328 Signs on 66 shipped maps (132 RoE, 120 AB, 76 SoD), 58 underground, 4 without a text, one on water; checked by h3-map's original_data. Regression tests: crates/h3-map/src/tests/signs.rs, crates/h3-adventure/src/state/tests/signs.rs."
 
 [[rule]]
+id       = "ADV-OBJ-010"
+title    = "The Sanctuary: a message read at every visit, entered and not from above"
+context  = "adventure"
+status   = "implemented"
+summary  = "The Sanctuary (the original's class 80, subclass 0; E12 T8a, E12's increment 1 design note section 2; the base pack's `base:sanctuary`, the kind `Sanctuary`, tag 54, no parameter, adventure part v30) has no owner, no mark, no limit of days, no price and no draw, and never leaves the map. It is entered (class 80 is on neither of the original's lists), not from above (the part refuses a Sanctuary type that is not entered or is visited from above): a step onto its entrance from beside or below ends the move there and visits it; every visit, a `Revisit` too (at no points), tells the visitor's owner alone `MessageRead` (its hero, the type and the anchor), as the Sign's (its own effect, so that the computer's search tells its entrance apart); nothing is given or kept. Its text is fixed (ADVEVENT 114), the client's to show by the type. A hero ends its move on the entrance and stays there as on any entered object's, leaving it any way but up (ADV-OBJ-004). One picture, two tiles blocked, the right one its entrance. Class 80 is typed at the import by E12 T8c (map import v36); until then it stays a blocker and no map holds a Sanctuary."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 3.2; E12's increment 1 design note section 2): class 80 on neither object_classes_not_entered 0x63AA58 nor object_classes_from_above 0x63AB00; visit_object's case 56 at 0x4A9D68 to 0x4A9DAF (read whole) shows a human ADVEVENT 114 and changes nothing, a computer to 0x4AA7CE"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "config/objects/generic.json \"sanctuary\"; lib/mapObjects/CGObjectInstance.cpp onHeroVisit's Sanctuary case (text 114)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CGObjectInstance.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Sanctuary: a hero may remain there indefinitely, free"
+  url        = "https://heroes.thelazy.net/index.php/Sanctuary"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+  note       = "Census (survey E12-objects.md section 3.3): 127 Sanctuaries on 71 shipped maps, 18 underground, at most 4 on one map, no placed hero on one; checked at the import by E12 T8c. Regression tests: crates/h3-adventure/src/state/tests/sanctuaries.rs, crates/h3-adventure/src/ruleset/tests/sanctuaries.rs, crates/h3-pack-adventure/src/tests.rs."
+
+[[rule]]
+id       = "ADV-OBJ-011"
+title    = "The Sanctuary's passage: a hero on its entrance is met by no hero of another owner"
+context  = "adventure"
+status   = "implemented"
+summary  = "A step of a hero toward a tile where a hero of another owner stands on a Sanctuary's entrance (the object a step there meets is of the kind `Sanctuary`, ADV-OBJ-010) neither meets nor fights it: the tile is a flight's pass only, never a stop (E12 decision 22; E12's increment 1 design note sections 3, 4; `AdventureState::refuge`, E12 T8a). A walker's step there is refused as onto a blocked tile (`Blocked` with `StandError::Blocked`, after the test from above: a step down onto the entrance stays `FromAbove`; no error of its own, E12 decision 39: the original shows the plain arrow and a click moves nothing); a flyer passes over it and never ends its move there (a path ending there `NoStop`); a water walker never steps there (`NoStop`); a hero in a boat lands on no hero anyway. The owner's own heroes meet it as anywhere (GAM-MET-001); an ally's hero is not met (the owner test, as read; GAM-TEM-003's meeting refused there until batch MOB-1's row 6 says otherwise). The reachable tiles leave such a tile out (a walker's: no destination and no passage; a flyer's: a pass). Nothing else reaches a hero standing on a Sanctuary: monsters stand still, a teleporter's exit is no Sanctuary, Dimension Door and Town Portal land on free tiles only. The computer's search holds the same in every mode and its threat runs take an empty entrance as flown over (0x4B263F), its hero on a Sanctuary does not step off it: E12 T8b (`AI-STUB-23`'s Sanctuary half)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 3.2; E12's increment 1 design note sections 3, 4): pathfinder_expand 0x4B2842 marks a tile whose hero record stands on an object (+0x10) of class 80 (+0xC) and whose owner (+0x22) is not the searching hero's (0x4B28D2 to 0x4B28E8) a flight only, without bit 10 (no stop node), in every mode; adventure_mouse_move 0x40E360 (0x40E924 to 0x40E989) asks the pathfinder and shows the plain arrow over such a hero"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/pathfinder/PathfinderUtil.h evaluateAccessibility: a hero on a Sanctuary is blocked to a hero of another owner (the owners compared, not the teams)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/pathfinder/PathfinderUtil.h"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Sanctuary: a hero there cannot be attacked by enemy heroes; visited by only one hero at a time"
+  url        = "https://heroes.thelazy.net/index.php/Sanctuary"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+  note       = "The wiki names only enemies; the reading and VCMI test the owner (survey E12-objects.md section 3.4: kept as read; batch MOB-1's row 6, an ally's hero stepping toward a hero on a Sanctuary, to confirm). Regression tests: crates/h3-adventure/src/state/tests/sanctuaries.rs, the reachable tiles' property in crates/h3-adventure/src/reach/tests.rs."
+
+[[rule]]
 id       = "ADV-SPL-001"
 title    = "The spells cast on the adventure map, their mastery and cost"
 context  = "adventure"

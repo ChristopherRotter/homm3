@@ -1738,6 +1738,7 @@ mod garrisons;
 mod obelisks;
 mod prisons;
 mod rewards;
+mod sanctuaries;
 mod spells;
 mod start;
 mod taverns;

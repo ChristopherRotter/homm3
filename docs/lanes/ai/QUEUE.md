@@ -41,6 +41,15 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-07 (the adventure lane, E12 T8a, `adventure/e12-t8a`, `cross-lane` with the user's
+  consent, E12 decision 7; **changed in your crate, nothing to build**): the adventure part's new
+  kind `ObjectKind::Sanctuary` (ADV-OBJ-010, -011) is named in `computer/objects.rs`' class match
+  as `Class::Other` (value 0, the reading's); both bot reports' `engine.adventure` lines patched
+  (`80a23a50b07e86d8`, regenerated with `h3 ai eval`, nothing else moved). No map holds a
+  Sanctuary until E12 T8c; **E12 T8b** builds the search's two sites (0x4B2842, 0x4B263F), the
+  step-off and class 80 in `LISTED` in your module, `cross-lane`, and narrows `AI-STUB-23` to the
+  Quest Guard.
+
 - 2026-12-07 (the town lane, E09 T79a and T79b, `town/e09-t79`, one `cross-lane` pull request
   with the user's consent (E09 decision 301); **for your review: your env's layout grew**):
   `legal_commands` lists the Castle Gate (`TownCommand::CastleGate`, TWN-CGT-001) after a town's
@@ -53,6 +62,7 @@ or `E31-archive.md`, their records in `E31-log.md`.
   slots, so its gate has no action (design note §154): the random agent's draw of it ends the turn,
   as any listed command without one. The replay format v37 (`town gate`): your `hiring.rs` pin
   moved.
+
 - 2026-12-07 (the adventure lane, E12 T7, `adventure/e12-t7`, `cross-lane` with the user's
   consent; **for your review, nothing to do**): the base pack's Sign (`base:sign`, ADV-OBJ-009)
   moved the adventure part's hash: both bot reports' `engine.adventure` lines patched

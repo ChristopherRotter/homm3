@@ -940,6 +940,7 @@ mod prisons;
 mod records;
 mod revisits;
 mod rewards;
+mod sanctuaries;
 mod sea;
 mod sea_battles;
 mod sea_pickups;

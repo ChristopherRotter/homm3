@@ -678,33 +678,33 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x6f0e2be1ba54d27f",
-    "0x7029e0ce8be3f219",
-    "0x6321268700056675",
-    "0xee5b04a4d5a31aed",
-    "0x800a891acd93b505",
-    "0x3f80560ef1fd3252",
-    "0x6285e6c88dcce2a6",
-    "0x0ac5a2294d03050c",
-    "0x901f1bc26e5662e4",
-    "0x76fea7e16a1e1a07",
-    "0xdb143064339405a6",
-    "0x44094cd7f62cfb0f",
-    "0xe1973071d3f02053",
-    "0x08835509494dd839",
-    "0xaa67241fe7f74d50",
-    "0x15723b22075dc0c1",
-    "0xcd4bd3e03ba05895",
-    "0x3345accd6a25c2ac",
-    "0x6bc7f6413a89334d",
-    "0xee577e8f86a806b9",
-    "0x3dba5dae8c705f1d",
-    "0xe586f33e40bc531f",
-    "0x20c89d2fb94bf234",
-    "0x37c3ae0ea9f4793b",
-    "0x6eaa014ddf992dcd",
-    "0x86f57ae80fca9392",
-    "0xbb3e97813603999d",
+    "0x76903f3aed416cae",
+    "0xa0172bc5b23d0e88",
+    "0x6c705a65bb0bef24",
+    "0xbb1e993fd18875b0",
+    "0xa3646a806f8f7ca8",
+    "0xfcd3a334485b9fe7",
+    "0x18e893735636d3c9",
+    "0x1c589e89a920cd2f",
+    "0xa6bdc8c7c83802e1",
+    "0x6c22fe4adb5e025a",
+    "0xb40994c21412d8d7",
+    "0xf9d421ec46064842",
+    "0x241556db01b4c80e",
+    "0xf1ab9d6579e522d8",
+    "0xb42be41553c020fd",
+    "0x800de3b6b8fb984a",
+    "0x046f321bf4b7c71a",
+    "0x9522df06df683313",
+    "0x8f0c899ab1059926",
+    "0xb5d548429d74a486",
+    "0x44bf7bc4b691ffee",
+    "0xdc134b4d04d727c0",
+    "0xf1e5f3b4ffa66b5f",
+    "0x6524f51dde276fe0",
+    "0x99ede809b1ea9432",
+    "0x28ce12e05b87bc51",
+    "0x2beda6196d84e56a",
 ]
 
 [replay]
@@ -728,14 +728,14 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x1fd02fa65de7d89f"
-adventure_ruleset_hash = "0x820ff3bf96c03749"
+ruleset_hash = "0x6c66e4e8aa86d276"
+adventure_ruleset_hash = "0x80a23a50b07e86d8"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 48
+game_state_hash_version = 47
 adventure_state_hash_version = 32
 checkpoint_every = 25
 
@@ -746,7 +746,7 @@ import_version = 35
 
 [result]
 day = 29
-final_hash = "0x845cbf641363fe0c"
+final_hash = "0xb5c7ca7960204bd9"
 
 [[players]]
 colour = 0
