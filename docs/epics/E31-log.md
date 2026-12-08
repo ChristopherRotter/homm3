@@ -2405,3 +2405,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the branch 25 804 787 447 (+0.38 % on `master`, +1.75 % on the file's): the same games (the
   search's loops' counts equal); `entrance_guarded` now out of line in the search's run (+312 M,
   the run −184 M), the values' new reads about 0.03 G. Not re-baselined (inside the gate).
+- **Verify** (scoped, with the original data): every step passed (coverage, determinism, the
+  bench-check) but `original-data`, whose debug sweep was stopped after 93 minutes, and
+  `check-exe-map` (the log cited two range bounds; reworded, then passed). The sweep in release
+  by hand after merging `master` (E09 T79, E12 T8a): 800 games of the 160 shipped maps
+  (difficulties 0 to 4, the five month maps to day 28), 28 350 turns, 1 187 114 commands
+  (60 766 answers, 263 742 battle commands), the longest turn 151, no refusal, stall or turn past
+  its bound; 39 minutes. `cargo clippy -p h3-cli -p h3-game --all-targets` clean.
