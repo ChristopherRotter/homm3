@@ -280,9 +280,11 @@ fn derive(rules: &GameRuleset, heroes: &[Parts<'_>]) -> Vec<(HeroId, HeroFacts)>
     let alliance = (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance));
     let mut facts: Vec<(HeroId, HeroFacts)> = (heroes.iter())
         .filter_map(|h| {
-            let details = h.details?;
-            let hero = derive_battle_hero(details, h.bonuses.battle(), rules.core()).ok()?;
-            Some((h.id, hero_facts(rules, details, &hero, h.army, alliance)))
+            h.details.and_then(|details| {
+                derive_battle_hero(details, h.bonuses.battle(), rules.core())
+                    .ok()
+                    .map(|hero| (h.id, hero_facts(rules, details, &hero, h.army, alliance)))
+            })
         })
         .collect();
     // A hero's id is unique (ADR-0003 §9).
