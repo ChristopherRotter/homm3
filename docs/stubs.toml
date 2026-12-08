@@ -75,6 +75,12 @@ where  = "crates/h3-game/src/state/score.rs::GameState::grail_finder"
 reason = "The score's Grail finder (GAM-SCO-001; the original's grail_finder 0x69950C, set by a human current player's dig, 0x40EFF3, D-88) is kept and hashed when set but never set: the dig comes with the Grail, E09's increment 8, which sets it for a human current player (E10-design.md section 32; the town lane's inbox, E10 T8b)"
 epic   = "E09"
 
+[[stub]]
+id     = "ADV-STUB-24"
+where  = "crates/h3-map/src/import/mod.rs::untyped"
+reason = "E12's five untyped classes (`LISTED_BLOCKERS`: the Cover of Darkness 15, the Eye of the Magi 27, the Hut of the Magi 37 of increment 3; the Seer's Hut 83, the Quest Guard 215 of increment 2) import as blockers without a type, neither visited nor refused by the class rule (ADV-OBJ-012, E12 T9): each leaves the list when its increment types it, and the stub closes with increment 3 (E12's increment 1 design note section 9, decision 30)"
+epic   = "E12"
+
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]

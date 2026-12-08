@@ -39,6 +39,12 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T9, `adventure/e12-t9`, `cross-lane` with the user's
+  consent; **changed in your files, nothing to build**): the adventure part v31 (its `scenery`,
+  ADV-OBJ-012) moves its hash: both bot reports' `engine.adventure` lines patched
+  (`57634c3cebf459f2`, regenerated with `h3 ai eval`, nothing else moved). The import's class
+  rule refuses no shipped or generated map, so no game moves.
+
 - 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`; **for your review, nothing to
   build**): class 80 is typed (map import v36; ADV-OBJ-010, -011): every shipped map's Sanctuary
   (127 on 71 maps; the generator's too) is now `base:sanctuary`, no longer a blocker, so the env's

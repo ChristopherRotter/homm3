@@ -470,8 +470,9 @@ pub(crate) fn ground_size(picture: &[u8]) -> (u8, u8) {
 }
 
 /// The object type an object of this class and subclass has (E08 T12a, ADV-OBJ-002; survey
-/// `docs/rules/surveys/E08-objects.md` §1): `None` for a class without a type (a blocker),
-/// `Some(None)` for a subclass its class does not define.
+/// `docs/rules/surveys/E08-objects.md` §1): `None` for a class without a type (a blocker when it is
+/// scenery or listed, else refused: the class rule, ADV-OBJ-012, E12 T9), `Some(None)` for a
+/// subclass its class does not define.
 pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static str>> {
     let by_subclass = |table: &[&'static str]| {
         usize::try_from(subclass)

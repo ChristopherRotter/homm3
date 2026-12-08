@@ -40,6 +40,14 @@ the baseline and the lab), in order; a checkpoint with the user at its end (deci
 
 ## Inbox
 
+- 2026-12-08 (adventure, E12 T9, `adventure/e12-t9`; **for information, nothing to do**): the
+  import's class rule is in (ADV-OBJ-012, map import v37): a class without a type imports as a
+  blocker only when the adventure part names it scenery (base's `scenery`: 114 to 161, 165 to
+  211, your `object_decoration`'s classes) or it is one of E12's five listed classes (15, 27, 37,
+  83, 215); any other is `ImportError::Class`. Your `census` (`--per 20`, each format, both
+  profiles) ran once with it: every generated map imports, no finding. A generator class you add
+  later must be typed, scenery or listed, or the game refuses the map.
+
 - 2026-12-07 (adventure, E12 T6, `shared/e12-t6`; **for information, nothing to do now**):
   ADR-0029's consequence on E12's objects amended as accepted at ADV-Q71: the generated maps'
   Sanctuaries are played from E12's increment 1 (T8), the Seer's Huts stay blockers until its

@@ -27,7 +27,14 @@ use crate::{ImportError, Limits, Unsupported, import, import_map, parse};
 
 /// The rules of RoE to SoD, or of RoE alone.
 fn rules(packs: usize) -> GameRuleset {
-    let (core, part) = compile(&ORIGINAL_PACKS[..packs], "base:faithful").unwrap();
+    rules_of(&ORIGINAL_PACKS[..packs])
+}
+
+/// The rules of these adventure packs, the first of the original packs, with the original
+/// battle and town packs beside them.
+fn rules_of(adventure: &[(&str, &str)]) -> GameRuleset {
+    let packs = adventure.len();
+    let (core, part) = compile(adventure, "base:faithful").unwrap();
     let battle = h3_pack_battle::compile(
         &[
             h3_pack_battle::BASE_PACK,
@@ -2222,4 +2229,85 @@ fn increment_7_bodies_import_with_their_guards_and_records() {
         import(&m, &SOD),
         Err(ImportError::Unsupported(Unsupported::RewardArmy(0)))
     );
+}
+
+// covers: ADV-OBJ-012
+#[test]
+fn the_class_rule_sorts_every_class() {
+    // E12 T9 (E12's increment 1 design note §7): each object is typed, out of the static layer,
+    // refused as before, scenery, a listed blocker or refused for its class.
+    let part = SOD.adventure();
+    let blocker = |class: u32| {
+        let setup = import(&typed_map(class, 0, Body::None), &SOD).unwrap();
+        let o = setup.map.objects[0].clone();
+        assert_eq!(
+            import_map(&typed_map(class, 0, Body::None), &SOD).unwrap(),
+            setup.map
+        );
+        (o.object_type, o.blocked, o.visitable)
+    };
+    let untyped = (None, TileMask::from_bits(0b11), TileMask::from_bits(1 << 8));
+    // 1. Typed: the hole (124) is flagged scenery too, and the typed test comes first.
+    assert!(part.scenery(124));
+    assert_eq!(blocker(124).0, part.object_type_by_key("base:hole"));
+    // 2. Out of the static layer: the hero (34), the boat (8) and the Grail (36) are no object.
+    assert_eq!(import(&map(), &SOD).unwrap().map.objects.len(), 1);
+    // 3. Refused as before: classes 18 and 19, the hero placeholder (214).
+    assert_eq!(
+        import(&typed_map(18, 0, Body::None), &SOD),
+        Err(ImportError::DwellingClass(0))
+    );
+    assert_eq!(
+        import_err(|m| m.templates[1].class = 214),
+        ImportError::Unsupported(Unsupported::HeroPlaceholder(1))
+    );
+    // 4. Scenery: every class of the base pack's two ranges, a blocker without a type.
+    for class in (114..=161).chain(165..=211).filter(|&c| c != 124) {
+        assert_eq!(blocker(class), untyped, "class {class}");
+    }
+    // 5. Listed: E12's five untyped classes until their increments (`ADV-STUB-24`).
+    for class in import::LISTED_BLOCKERS {
+        assert!(codes::object_type(class, 0).is_none() && !part.scenery(class));
+        assert_eq!(blocker(class), untyped, "class {class}");
+    }
+    // 6. Refused: a class unknown to every table, or past them.
+    for class in [0, 1, 3, 40, 232, 255, 1_000, u32::MAX] {
+        assert_eq!(
+            import(&typed_map(class, 0, Body::None), &SOD),
+            Err(ImportError::Class(0)),
+            "class {class}"
+        );
+        assert_eq!(
+            import_map(&typed_map(class, 0, Body::None), &SOD),
+            Err(ImportError::Class(0))
+        );
+    }
+    // The index is the object's in the map's order.
+    let mut m = map();
+    m.templates.push(template(232, &[(0, 0)], &[]));
+    m.objects.push(object(0, 2, 2, Body::None));
+    assert_eq!(import(&m, &SOD), Err(ImportError::Class(2)));
+    assert_eq!(
+        ImportError::Class(2).to_string(),
+        "object 2 is of a class the ruleset neither types nor knows as scenery"
+    );
+}
+
+// covers: ADV-OBJ-012
+#[test]
+fn scenery_is_the_ruleset_s() {
+    // E12 T9: the import asks the adventure part, so a pack's ranges decide; without base's
+    // `scenery` a decoration class is refused like any unknown class.
+    let base = h3_pack_adventure::BASE_ADVENTURE.replace("scenery = [[114, 161], [165, 211]]", "");
+    assert_ne!(base, h3_pack_adventure::BASE_ADVENTURE);
+    let mut packs = ORIGINAL_PACKS;
+    packs[0].1 = &base;
+    let bare = rules_of(&packs);
+    assert!(bare.adventure().scenery_ranges().is_empty());
+    assert_eq!(
+        import(&typed_map(118, 0, Body::None), &bare),
+        Err(ImportError::Class(0))
+    );
+    assert!(import(&typed_map(124, 0, Body::None), &bare).is_ok());
+    assert!(import(&typed_map(83, 0, Body::None), &bare).is_ok());
 }

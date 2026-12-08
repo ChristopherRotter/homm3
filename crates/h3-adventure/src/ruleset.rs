@@ -492,6 +492,10 @@ pub struct AdventurePack {
     pub spells: Vec<AdventureSpellDef>,
     /// The starting bonus Resource of the pack's factions (E10 T15a, GAM-BON-003).
     pub bonus_resources: Vec<BonusResourceDef>,
+    /// The object classes a map's object may have without a type, as ranges from the first class
+    /// to the last, inclusive (E12 T9, ADV-OBJ-012; E12's increment 1 design note §8): read by the
+    /// map import alone.
+    pub scenery: Vec<[u32; 2]>,
 }
 
 /// A terrain walker in a pack (E08 T40, ADV-MOV-003): an army with a stack of `creature` counts
@@ -536,6 +540,7 @@ impl AdventurePack {
             altar_factions: Vec::new(),
             spells: Vec::new(),
             bonus_resources: Vec::new(),
+            scenery: Vec::new(),
         }
     }
 }
@@ -870,6 +875,16 @@ pub enum AdventureCompileError {
         /// Why.
         reason: &'static str,
     },
+    /// A pack's scenery range is invalid (E12 T9, ADV-OBJ-012): it runs from a higher class to a
+    /// lower one, or names a class a range of an enabled pack already names.
+    Scenery {
+        /// The pack.
+        pack: String,
+        /// The range's first class, or the first class named twice.
+        class: u32,
+        /// Why.
+        reason: &'static str,
+    },
     /// A random dwelling table's type of a level does not fit it (E08 T93a, ADV-DWL-005).
     RandomDwelling {
         /// The table's faction.
@@ -951,6 +966,11 @@ impl fmt::Display for AdventureCompileError {
             Self::BonusResource { faction, reason } => {
                 write!(f, "bonus resource of `{faction}`: {reason}")
             }
+            Self::Scenery {
+                pack,
+                class,
+                reason,
+            } => write!(f, "scenery of `{pack}`, class {class}: {reason}"),
             Self::RandomDwelling {
                 faction,
                 level,
@@ -984,6 +1004,9 @@ pub struct AdventureRuleset {
     spells: Vec<(SpellId, AdventureSpell)>,
     /// The starting bonus Resource by faction, in faction order (E10 T15a, GAM-BON-003).
     bonus_resources: Vec<(FactionId, BonusResource)>,
+    /// The scenery's classes (E12 T9, ADV-OBJ-012): ranges from the first class to the last,
+    /// ascending, adjacent ones merged, so one set has one form.
+    scenery: Vec<[u32; 2]>,
     /// What may make the bound spells without a target available to a hero (E08 T144a1, E08
     /// decision 422: the game's listing of the casts on the map), derived from the core and the
     /// bindings at compile; not hashed (it follows from both).
@@ -1012,6 +1035,8 @@ struct Tables {
     altar_factions: BTreeMap<FactionId, AltarScreens>,
     spells: Bindings,
     bonus_resources: BTreeMap<FactionId, BonusResource>,
+    /// The scenery's ranges so far, by their first class: their last (E12 T9).
+    scenery: BTreeMap<u32, u32>,
 }
 
 /// The parameters with the battle terrains, the monsters' price resource and (E08 T83a) the
@@ -1103,6 +1128,7 @@ impl AdventureRuleset {
             altar_factions: tables.altar_factions.into_iter().collect(),
             spells: tables.spells.into_iter().collect(),
             bonus_resources: tables.bonus_resources.into_iter().collect(),
+            scenery: merged(&tables.scenery),
             cast_sources: SpellSources::default(),
             target_sources: SpellSources::default(),
             hash: 0,
@@ -1134,6 +1160,23 @@ impl AdventureRuleset {
     /// Canonical hash of the compiled part (recorded in replays beside the core's).
     pub const fn content_hash(&self) -> u64 {
         self.hash
+    }
+
+    /// Whether a map's object of this class may stand without a type, its footprint a blocker,
+    /// never visited (E12 T9, ADV-OBJ-012; E12's increment 1 design note §7, §8): a class of the
+    /// packs' `scenery`. The map import alone reads it; no rule keys on it.
+    pub fn scenery(&self, class: u32) -> bool {
+        let after = self.scenery.partition_point(|&[first, _]| first <= class);
+        after
+            .checked_sub(1)
+            .and_then(|i| self.scenery.get(i))
+            .is_some_and(|&[_, last]| class <= last)
+    }
+
+    /// The scenery's classes as ranges from the first class to the last, inclusive, ascending,
+    /// adjacent ones merged (E12 T9): the original-data step checks them against the executable.
+    pub fn scenery_ranges(&self) -> &[[u32; 2]] {
+        &self.scenery
     }
 
     /// Every core terrain's movement data, in the core's terrain order.
@@ -1347,8 +1390,9 @@ impl CanonicalHash for AdventureRuleset {
     /// seven types, by faction); since v23 (E08 T132a2) increment 14's four kinds in
     /// [`ObjectType`]'s, then last the market's parameters (0 for none, else 1 and
     /// [`MarketParams`]' hash) and the Altar's factions (their number, then each one's faction and
-    /// whether its heroes sacrifice artifacts, creatures, by faction). The core's hash is not part
-    /// of it: replays record both.
+    /// whether its heroes sacrifice artifacts, creatures, by faction); since v31 (E12 T9) last
+    /// the scenery's merged ranges (their number, then each one's first and last class). The
+    /// core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_RULESET_HASH_VERSION);
         h.write_len(self.terrains.len());
@@ -1509,7 +1553,58 @@ impl CanonicalHash for AdventureRuleset {
                 h.write_u8(cap);
             }
         }
+        // v31 (E12 T9): the scenery's merged ranges.
+        h.write_len(self.scenery.len());
+        for &[first, last] in &self.scenery {
+            h.write_u32(first);
+            h.write_u32(last);
+        }
     }
+}
+
+/// Adds one pack's scenery ranges (E12 T9, ADV-OBJ-012) to the ranges so far, refusing a range
+/// that runs backwards or names a class named before.
+fn compile_scenery(
+    pack: &str,
+    ranges: &[[u32; 2]],
+    scenery: &mut BTreeMap<u32, u32>,
+) -> Result<(), AdventureCompileError> {
+    for &[first, last] in ranges {
+        let refuse = |class, reason| AdventureCompileError::Scenery {
+            pack: String::from(pack),
+            class,
+            reason,
+        };
+        if first > last {
+            return Err(refuse(
+                first,
+                "the range runs from a higher class to a lower",
+            ));
+        }
+        // The ranges so far do not overlap, so the last one starting at or before `last` is the
+        // one reaching furthest.
+        if let Some((&start, _)) = scenery
+            .range(..=last)
+            .next_back()
+            .filter(|&(_, &end)| end >= first)
+        {
+            return Err(refuse(first.max(start), "the class is named twice"));
+        }
+        scenery.insert(first, last);
+    }
+    Ok(())
+}
+
+/// The scenery's ranges in ascending order with adjacent ones merged (E12 T9).
+fn merged(scenery: &BTreeMap<u32, u32>) -> Vec<[u32; 2]> {
+    let mut ranges: Vec<[u32; 2]> = Vec::with_capacity(scenery.len());
+    for (&first, &last) in scenery {
+        match ranges.last_mut() {
+            Some(range) if range[1].checked_add(1) == Some(first) => range[1] = last,
+            _ => ranges.push([first, last]),
+        }
+    }
+    ranges
 }
 
 /// Pairs each core pack, in the core's load order, with its adventure pack and dependency
@@ -1616,6 +1711,7 @@ fn compile_pack(
         compile_bonus_resource(&scope, def, &mut tables.bonus_resources)?;
     }
     compile_spells(&scope, &pack.spells, &mut tables.spells)?;
+    compile_scenery(id, &pack.scenery, &mut tables.scenery)?;
     for key in &pack.not_random_monsters {
         if !closure.contains(key.pack()) {
             return Err(AdventureCompileError::ReferenceOutsideDependencies {
