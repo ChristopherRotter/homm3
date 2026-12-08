@@ -1578,7 +1578,7 @@ fn a_flight_up_off_a_closed_top_stands_at_the_place_as_the_engine_does() {
         assert_eq!(flight, moving(&[p(1, 1)]));
         assert!(turn.spent.is_empty());
         let Resumed::Command(command) = flight else {
-            unreachable!()
+            panic!("no move")
         };
         let (mut moved, mut events) = (state.clone(), Vec::new());
         crate::apply(&mut moved, &rules, Actor::Player(RED), command, &mut events).unwrap();

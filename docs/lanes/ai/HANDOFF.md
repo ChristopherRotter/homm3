@@ -78,8 +78,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 - A cloud clone; the PC's engine set staged at the start (equal but `maps.tar`, the PC's newer
   copy). T5b whole: `ai_victory_town_hold` 0x525200 and `garrison_merge` read again,
   `computer/visit/hold.rs` (CPU-TWN-024, §5.5 #26 both ways), `Walk::stretch`'s `up_off` gone;
-  `POLICY_VERSION` 20, memory v16. The bench −0.39 % on `master` (the same games). In progress:
-  the scoped verify and the release sweep, then the PR.
+  `POLICY_VERSION` 20, memory v16. The bench −0.39 % on `master` (the same games); the release
+  sweep's 800 games clean. PR `ai/e31-t5b`.
 
 ### 2026-12-07 — E31 T5a: the scenario's conditions in the values
 
