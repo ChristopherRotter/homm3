@@ -65,9 +65,9 @@ lane HANDOFF's (three sessions).
   soon after); the VM restarted twice (the setup's baseline lost: CI's run on `master` stands).
   Built the map at the close (rows, pictures, resources), an ally's town outside the list (Down
   from it, the bars' owner tests, Build greyed) and the engine's gift (bench inside the gate).
-  `town-fort` and `town-ally` read back exact, the five earlier town games too. Found: Judgement
-  Day's script hash moved on `master` and its window file out of step (local only: CI skips it;
-  not T4d2's): the lane's inbox. `check.sh`, the scoped verify; PR opened.
+  `town-fort` and `town-ally` read back exact, the five earlier town games too. Judgement Day's
+  script test failed on `master` (local only), fixed by the lane's #1540 meanwhile (merged in).
+  `check.sh`, the scoped verify; PR opened.
 
 - **2026-12-08 (afternoon), M7 T4d1** (T4d offered cut at the screen's side against the map's;
   the user took T4d1 and MCL-Q305 (a) cross-lane in the same PR). #1523 (T4c2) found merged,

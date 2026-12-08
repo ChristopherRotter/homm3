@@ -690,9 +690,9 @@ stands for it).
   2 %). The adventure and town lanes' inboxes told.
 - **Found:** a situation whose players are all one team ends at its first check (Conquest): the
   ally's situation needs an enemy (Tan's hero). Judgement Day's script test (installation only)
-  fails on `master` 12635ed (hash 0xf52eed3082ca9bf6 for the pinned 0x0c8cee928e60a094) and its
-  window file ends at the main menu before line 484: not T4d2's (no town screen on its path; the
-  same failure without T4d2's play side), the lane's inbox told.
+  failed on `master` 12635ed (hash 0xf52eed3082ca9bf6 for the pinned 0x0c8cee928e60a094) and its
+  window file ended at the main menu before line 484: not T4d2's (no town screen on its path);
+  re-pinned by the lane's E24 M8 T3a (#1540), merged in.
 - **Played:** `town-fort.window.txt` (41 of 41 frames exact, 43 of 43 changes the headless
   loop's; the map after the close drawn with the Fort, the town list's and status window's
   portrait, the resource bar) and `town-ally.window.txt` (`ally-play`; 42 of 42, 43 of 43); the

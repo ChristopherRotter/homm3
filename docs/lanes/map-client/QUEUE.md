@@ -47,18 +47,6 @@ is that sub-lane's to take.
 
 ## Inbox
 
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`; **a latent failure of
-  `master`, the lane's to act on; nothing of T4d2's**): `h3-map-client`'s
-  `script::tests::judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay` (run only with
-  the installation staged: CI skips it) fails on `master` 12635ed: the script still plays 128
-  commands to day 8 but its replay's final hash is 0xf52eed3082ca9bf6, not the pinned
-  0x0c8cee928e60a094 (T4d1's check passed with `master` up to #1533, so #1534's `h3-sim` change
-  or #1532's merge moved it; T4d2's changes leave it alike: it opens no town screen). The window
-  file `judgement-day.window.txt` no longer reads back whole: play ends at the main menu before
-  its line 484 (127 commands, day 8, hash 0x41a9411b49d3fb2d; every frame exact until then). Find
-  what moved (the TRAPS' "The shipped game is pinned by its hash"), fix the window file, pin the
-  new hash in the test and both files' headers.
-
 - 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **the host for `MCL-STUB-5`, for your
   planning; nothing blocks**): the original's computer seats of a game have one host type,
   `h3_sim::computer::Host` (your crate depends on `h3-sim` already): `Host::new(seed, players,
