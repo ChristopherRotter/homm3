@@ -61,6 +61,11 @@ class Runs(unittest.TestCase):
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertNotIn("--check", args)
         self.assertEqual(args[args.index("--measure") + 1], "60")
+        # E24 M6 T3c2b2: --drawn-cursor draws the cursor into the frames read back.
+        self.assertNotIn("--drawn-cursor", args)
+        opts.drawn_cursor = True
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[-1], "--drawn-cursor")
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).

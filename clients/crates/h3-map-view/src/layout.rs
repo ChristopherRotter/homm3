@@ -148,6 +148,12 @@ pub struct CursorArt {
     pub battle_frame: u32,
     /// Its hot spot (0x67FF50's).
     pub battle_hot: [i32; 2],
+    /// The DEF of an artifact held on the cursor (the mouse manager's type 4, `artifact.def`;
+    /// E24 M6 T3c2b2): its frame the artifact's number.
+    pub artifact_def: String,
+    /// Every frame's hot spot (0x67FF50 + (4 × 144 + frame) × 8: (22, 22) each, read): the
+    /// 44-pixel picture centred on the mouse.
+    pub artifact_hot: [i32; 2],
 }
 
 /// The scroll's directions, one edge cursor each.

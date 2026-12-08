@@ -40,7 +40,7 @@
 
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
-use h3_map_view::timeline::{CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
+use h3_map_view::timeline::{ARTIFACT_CURSOR, CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, KeyScan, Window};
@@ -266,6 +266,13 @@ pub trait Dialog {
         false
     }
 
+    /// The artifact held on the cursor (E24 M6 T3c2b2: the hero screen's, `mouse_set_cursor` with
+    /// the artifact and type 4, `artifact.def`'s frame by its number, centred on the mouse), none
+    /// while a box shows over it (the default cursor's then). None by default.
+    fn artifact(&self) -> Option<u32> {
+        None
+    }
+
     /// The music track it asks for since it was last asked (E24 M7 T3a: the town screen's
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
@@ -414,8 +421,17 @@ pub(crate) const fn arrow(at: [i32; 2], boxed: bool) -> Cursor {
 }
 
 /// The arrow of [`arrow`], or the adventure cursor's busy frame for a dialog that is `busy`
-/// (E24 M7 T3a: the town screen's load).
-const fn pointer(at: [i32; 2], boxed: bool, busy: bool) -> Cursor {
+/// (E24 M7 T3a: the town screen's load), or the artifact `held` on the cursor (E24 M6 T3c2b2: the
+/// hero screen's, the mouse manager's type 4).
+const fn pointer(at: [i32; 2], boxed: bool, busy: bool, held: Option<u32>) -> Cursor {
+    if let Some(artifact) = held {
+        return Cursor {
+            kind: ARTIFACT_CURSOR,
+            frame: artifact,
+            at,
+            shown: true,
+        };
+    }
     let arrow = arrow(at, boxed);
     Cursor {
         frame: if busy && !boxed { 1 } else { 0 },
@@ -544,7 +560,7 @@ pub(crate) fn host(
         if let Some(set) = hardware.as_deref_mut() {
             let want = Cursor {
                 shown: !dialog.hides_cursor(),
-                ..pointer([0, 0], dialog.boxed(), dialog.busy())
+                ..pointer([0, 0], dialog.boxed(), dialog.busy(), dialog.artifact())
             };
             crate::window::hardware(win, painter, set, Some(want))?;
         }
@@ -552,7 +568,14 @@ pub(crate) fn host(
         if again || shown != Some(change.t) || dialog.changed() {
             let cursor = mouse
                 .filter(|_| !hardware_on && !dialog.hides_cursor())
-                .map(|at| pointer(drawn_at(at, bugs), dialog.boxed(), dialog.busy()));
+                .map(|at| {
+                    pointer(
+                        drawn_at(at, bugs),
+                        dialog.boxed(),
+                        dialog.busy(),
+                        dialog.artifact(),
+                    )
+                });
             compose(painter, &change, dialog, cursor, &mut xrgb)?;
             win.present_part(&xrgb, None)?;
             run.frames += 1;

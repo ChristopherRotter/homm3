@@ -12,44 +12,34 @@ lane HANDOFF's (three sessions).
 - **E24 M6** (the hero's screens: the epic's M6 section and "The parallel plan"): **refined**
   2026-12-04 at T0 with the user (the log's "M6 T0"); **T1 done** (the army's parts: T1a #1406,
   T1b1 #1416/#1427, T1b2 #1438, T1c1 #1446, T1c2 #1456); **T2 done** (the recruit dialog: T2a
-  #1463, T2b #1470). **T3** (the hero screen) cut by the user 2026-12-06 into T3a (the facts,
-  whole; the looks a public table), T3b (the screen drawn), T3c (its actions, in play): **T3a
-  done** (#1483, protocol v114, game state hash v47, map import v33). **T3b** cut by the user
-  2026-12-06 into T3b1 (the still) and T3b2 (the mouse): **T3b1 done** (#1489). **T3b2** cut by
-  the user into T3b2a (the status line) and T3b2b (the boxes): **T3b2a done** 2026-12-06
-  (thirty-one recordings exact; HEROSCRN's keys `cross-lane` by one word in the client lane's
-  test). MCL-Q204 answered (a): **T3b3**, the engine's Catapult, a task of its own after T3b2b
-  and before T3c. **T3b2b** cut by the user 2026-12-07 into T3b2b1 (the hero's own boxes) and
-  T3b2b2 (the things' boxes): **T3b2b1 done** 2026-12-07 (twenty recordings exact); **T3b2b2
-  done** 2026-12-07, whole (the user's choice: thirty recordings exact, the hero quick view
-  built). **T3b3 done** 2026-12-07, whole (#1519: the core's Catapult a war machine's artifact,
-  every hero record wearing it, game state hash v48, `cross-lane`). **T3c** cut by the user
-  2026-12-08 into T3c1 (the screen in play, its buttons and the army's moves) and T3c2 (the
-  artifacts' moves); **T3c1** cut again by the user mid-task into T3c1a (the moves and buttons
-  recorded) and T3c1b (the screen in play, with the inbox's `judgement-day.window.txt` fix):
-  **T3c1a done** 2026-12-08 (twenty-one recordings exact, the engine's army and flags after
-  them the original's; design §6.10); **T3c1b done** 2026-12-08, whole (the user's choice: the
-  hero screen hosted in play from the list and the map, its dismissal dissolved off the map, the
-  army dialog's portrait; `judgement-day.window.txt` in step; design §6.11). **T3c2** cut by the
-  user 2026-12-08 into T3c2a (the held artifact read, drawn and recorded) and T3c2b (the
-  combinations and the moves in play), the stats while one is held a read of the engine:
-  **T3c2a done** 2026-12-08 (`GameState::artifact_off`, `cross-lane`; twenty-two recordings
-  exact, one the original's backpack gap, MCL-Q205; design §6.12). **T3c2b** cut by the user
-  2026-12-08 into T3c2b1 (the combinations' questions) and T3c2b2 (the artifacts' moves in play),
-  the once-per-player memory of a combination's question the client's, per session: **T3c2b1
-  done** 2026-12-08 (twelve recordings exact; design §6.13). **Next: T3c2b2**, then T4.
+  #1463, T2b #1470); **T3 done** (the hero screen, 2026-12-06 to -08, each piece cut with the
+  user: the epic's M6 section, the log; design §6.5 to §6.14): T3a #1483 (protocol v114, game
+  state hash v47, map import v33), T3b1 #1489, T3b2a, T3b2b1, T3b2b2, T3b3 #1519 (the engine's
+  Catapult, game state hash v48, `cross-lane`), T3c1a #1525, T3c1b #1530, T3c2a #1541
+  (`GameState::artifact_off`, `cross-lane`; MCL-Q205, Q206), T3c2b1 #1550 (the combinations'
+  questions; the memory the client's per session), T3c2b2 #1552 (taken whole: the moves in play, the
+  held reads the `Host` seam's G read `MCL-STUB-106`, the artifact cursor; `MCL-STUB-105`
+  lifted). **Next: T4** (the meeting and a garrison's exchange), cut with the user at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q207**, **MCL-STUB-106**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q207**, **MCL-STUB-107**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1550** (T3c2b1, `map-client/e24-m6-t3c2b1`): watch it until it
+- **Open pull requests:** **#1552** (T3c2b2, `map-client/e24-m6-t3c2b2`): watch it until it
   merges.
 
 ## Recent sessions
+
+- **2026-12-08, M6 T3c2b2** (the PC's originals staged first, the PC gone soon after; the
+  setup's clients baseline CI's (light gates); Wine, xdotool, `x11-utils` set up; the VM restarted
+  once before any job). Taken whole (the user's choice). Read the cursor's type 4 and its hot
+  spots; built `Host::artifact_held` (`MCL-STUB-106`), the seat's combinations, play's moves with
+  the give-back, the artifact cursor (`Dialog::artifact`, play's `--drawn-cursor`) and
+  `h3-map-view hero --pointer`; twelve held recordings exact with the cursor;
+  `hero-artifacts.window.txt` run (every frame exact). sub2's inbox told. PR #1552.
 
 - **2026-12-08, M6 T3c2b1** (the PC's originals staged first, the PC gone soon after; the
   setup's clients baseline green; Wine and `x11-utils` set up). T3c2b cut with the user (T3c2b1,
@@ -67,12 +57,3 @@ lane HANDOFF's (three sessions).
   `crate::held`; twenty-three recordings, twenty-two exact, one the original's backpack gap
   (MCL-Q205); MCL-Q206; the harness compares the artifacts and the cursor after the inputs.
   PR #1541.
-
-- **2026-12-08, M6 T3c1b** (the PC's originals staged first, the PC gone soon after; the setup's
-  baseline failed only on `judgement_day`'s pinned hash, moved on `master` by E09 T80's Grail;
-  xdotool, x11-utils, ImageMagick installed for `h3play.py`). Taken whole (the user's choice).
-  Read the close's dismissal and its callers' updates; built the timeline's ask, close and
-  dismissal, `crate::hero_play`, the army dialog's portrait, `Key::B` (two `h3-client` test
-  literals `cross-lane`, the user's consent); played the hero screen in
-  play's window (every frame exact, every change the headless loop's); the window file's seven
-  declines Escape, its run and the new hash. PR #1530.

@@ -177,6 +177,11 @@ pub const DEFAULT_CURSOR: u32 = 0;
 /// `battle_start` 0x462A20 sets it at the black before the battle's fade in.
 pub const BATTLE_CURSOR: u32 = 2;
 
+/// The mouse manager's type of an artifact held on the cursor (4, `artifact.def`, its frame the
+/// artifact's number; E24 M6 T3c2b2, design-m6 §6.14): the hero screen's pick-up sets it
+/// (`mouse_set_cursor(artifact, 4)` 0x4DDF41), drawn centred on the mouse.
+pub const ARTIFACT_CURSOR: u32 = 4;
+
 /// A fade's step, ms (`screen_fade_out` 0x6030E0: each step 50 ms of the clock after the last
 /// began; the fade in, `screen_fade_in` 0x6032E0 not read, observed so: E27 design §32.2).
 pub const FADE_MS: u32 = 50;

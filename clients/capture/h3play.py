@@ -4,7 +4,7 @@ in play"): `h3-map-view play` under Xvfb with --check and --by-hand, driven by x
 command file, as a player's mouse and keys would drive it.
 
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
-                [--upto <n>] [--keep] [--measure]
+                [--upto <n>] [--keep] [--measure] [--drawn-cursor]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
       <out> --replay <out>/game.toml` (the release build of clients/), its report in
@@ -16,7 +16,9 @@ command file, as a player's mouse and keys would drive it.
       that fails stops play and the display too. With --keep play and the display are left
       running for `do` (after a failing line too) until `stop`. With --measure play runs with
       `--measure <s>` in place of `--check <s>`: no frame read back, how late each is reported
-      (E24 M5's follow-up).
+      (E24 M5's follow-up). With --drawn-cursor play draws the cursor into its frames in place of
+      the hardware cursor (E24 M6 T3c2b2: the frames read back then hold it, a held artifact's
+      too).
   h3play.py do <command> [--append <commands>]
       One command's line played in the running play's window (the next step found by looking at
       it), and with --append written at the end of the command file.
@@ -183,6 +185,9 @@ def play_args(binary, opts):
             str(Path(opts.install).resolve()), "--mute", "--scale", "1", run,
             str(opts.seconds), "--by-hand", "--records", str(out), "--replay",
             str(out / "game.toml")]
+    # E24 M6 T3c2b2: the cursor drawn into the frames, so that reading them back checks it.
+    if getattr(opts, "drawn_cursor", False):
+        args.append("--drawn-cursor")
     return args, out
 
 
@@ -278,6 +283,7 @@ def main():
     r.add_argument("--upto", type=int)
     r.add_argument("--keep", action="store_true")
     r.add_argument("--measure", action="store_true")
+    r.add_argument("--drawn-cursor", action="store_true")
     d = sub.add_parser("do")
     d.add_argument("command", nargs="+")
     d.add_argument("--append")
