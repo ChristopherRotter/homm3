@@ -402,7 +402,7 @@ pub fn for_sequence<'a>(
     let hover = painter.hover()?;
     let finds = match &played {
         Some(p) => painter.record_finds(
-            Bodies::Indexed(&raw),
+            Some(&raw),
             (&p.visits, &p.levels, &p.moves),
             hover.as_deref(),
             None,
@@ -529,8 +529,9 @@ pub fn for_record<'a>(
 /// kept in memory) set up to play as [`for_record`] sets up a record's file: the record since the
 /// view was last left (`record`, its first message a snapshot of the view then), its rules and the
 /// facts its host saw (`live`); since E24 M8 T2b3b2 drawn from its frames alone (no map file: the
-/// art its snapshot and reveals told, [`ToldArt`]), the map's own texts its finds show from
-/// `bodies` (`MCL-STUB-28`); with the map's hero each of the start's heroes is (by id:
+/// art its snapshot and reveals told, [`ToldArt`]), since E24 M8 T3b the map's own texts its finds
+/// show too (the decisions' as the session told them, `MCL-STUB-28` lifted); with the map's hero
+/// each of the start's heroes is (by id:
 /// `turn::record_heroes`, what the host keeps of the facings as it leaves the view), named `label`
 /// in messages. Its input is the player's alone (E24 M5 T8, design §5.40): no record player
 /// directs it (since F4, R4-6, `h3_map_view::director` is not run: its answers to the boxes the
@@ -543,7 +544,6 @@ pub fn for_record<'a>(
 pub fn for_live<'a>(
     assets: &'a Assets<'a>,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
-    bodies: Bodies<'_>,
     label: String,
 ) -> Result<(Setup<'a>, Vec<(u16, usize)>), String> {
     let (loaded, told) = told_record(record, rules, live, &label)?;
@@ -551,7 +551,6 @@ pub fn for_live<'a>(
     let drawing = Drawing::Told {
         start: &told,
         end: played.told.as_ref().unwrap_or(&told),
-        bodies,
     };
     let (painter, start) = played_start(assets, drawing, &played)?;
     let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
@@ -629,7 +628,8 @@ pub fn live_turns(
 /// M5 T8 (R2-10) each walk's reveal carries what it shows of the map's objects
 /// (`timeline::Sighted`: the gone ones, the owners), which the view lays over the map's; since
 /// E24 M8 T2b3b2 the objects its frames told since the painter's from here on
-/// ([`Painter::tell`]), the map's own texts its finds show from `bodies` (`MCL-STUB-28`).
+/// ([`Painter::tell`]); since E24 M8 T3b the map's own texts its questions show the decisions' as
+/// the session told them (`MCL-STUB-28` lifted).
 ///
 /// # Errors
 /// As [`for_live`]'s; a find that does not lay out.
@@ -637,7 +637,6 @@ pub fn live_walks(
     painter: &mut Painter<'_>,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     (hover, open): (Option<&Hover>, &[(usize, Decision)]),
-    bodies: Bodies<'_>,
     label: String,
 ) -> Result<(Vec<Move>, Vec<Found>), String> {
     let assets = painter.assets;
@@ -653,7 +652,7 @@ pub fn live_walks(
         .map(|(walk, decision)| (*walk, loaded.creatures.decision(decision)))
         .collect();
     let finds = painter.record_finds(
-        bodies,
+        None,
         (&played.visits, &played.levels, &played.moves),
         hover,
         Some(&open),
@@ -1018,7 +1017,7 @@ fn for_played<'a>(
 
 /// What a record's view is drawn on (E24 M8 T2b3b2): its map's file (a record's, the test
 /// tooling's), or play's art as its frames told it at the record's start (`start`) and by its
-/// end (`end`), the map's own texts its finds show from `bodies` (`MCL-STUB-28`).
+/// end (`end`), the map's own texts its finds show its decisions' (E24 M8 T3b).
 #[derive(Clone, Copy)]
 enum Drawing<'r> {
     /// The map's file.
@@ -1027,43 +1026,19 @@ enum Drawing<'r> {
     Told {
         start: &'r ToldArt,
         end: &'r ToldArt,
-        bodies: Bodies<'r>,
     },
 }
 
-/// Where play's finds read an object's own text from its map body (Pandora's Box's, a guarded
-/// object's message): the wire tells none (E24 M8 T2b3b2, `MCL-STUB-28`: T3's, MCL-Q62 (a)).
-// stub: MCL-STUB-28
-#[derive(Debug, Clone, Copy)]
-pub enum Bodies<'r> {
-    /// A map file's objects by the art's index (a record drawn on its file).
-    Indexed(&'r RawMap),
-    /// A map file's objects by a told object's anchor and template's DEF (play's view on its
-    /// host's file, the hot seat's; *provisional*: the first of alike objects on one anchor).
-    Placed(&'r RawMap),
-    /// No object's own text: the defaults' (a view whose host holds no file).
-    None,
-}
+/// A record's map file whose objects' own texts its finds show (Pandora's Box's, a guarded
+/// object's message: a record holds no offer, its questions are built by the objects' classes,
+/// `engine::visits::guards_asked`), by the art's index: the test tooling's. None in play, whose
+/// questions carry their texts as the session told them (E24 M8 T3b, `MCL-STUB-28` lifted).
+type File<'r> = Option<&'r RawMap>;
 
-impl<'r> Bodies<'r> {
-    /// The map body of the art `art`'s object `o`, if these read one.
-    fn body(self, art: &MapArt, o: usize) -> Option<&'r Body> {
-        match self {
-            Self::Indexed(raw) => raw.objects.get(o).map(|object| &object.body),
-            Self::Placed(raw) => {
-                let object = art.objects.get(o)?;
-                let def = art.templates.get(object.template)?.def.as_bytes();
-                let named = |t: u32| {
-                    let t = usize::try_from(t).ok().and_then(|t| raw.templates.get(t));
-                    t.is_some_and(|t| t.def.0.eq_ignore_ascii_case(def))
-                };
-                (raw.objects.iter())
-                    .find(|r| r.pos == object.anchor && named(r.template))
-                    .map(|r| &r.body)
-            }
-            Self::None => None,
-        }
-    }
+/// The map body of the object `o` of a record's `file`, if any.
+fn body(file: File<'_>, o: usize) -> Option<&Body> {
+    file.and_then(|raw| raw.objects.get(o))
+        .map(|object| &object.body)
 }
 
 /// A record's start and walks (`played`) on what `drawing` draws: its painter and the timeline's
@@ -1075,15 +1050,15 @@ fn played_start<'a>(
 ) -> Result<(Painter<'a>, Start), String> {
     let corner = ViewAt { x: 0, y: 0, z: 0 };
     let after = (played.label.as_str(), &played.table);
-    let (mut painter, bodies) = match drawing {
+    let (mut painter, file) = match drawing {
         Drawing::File(raw) => (
             Painter::new(assets, raw, None, Some(after), corner, &[])?,
-            Bodies::Indexed(raw),
+            Some(raw),
         ),
-        Drawing::Told { start, end, bodies } => {
+        Drawing::Told { start, end } => {
             let mut painter = Painter::of_told(assets, start, after, corner)?;
             painter.tell(Some(end))?;
-            (painter, bodies)
+            (painter, None)
         }
     };
     // The heroes' names the engine's view gives (E24 M6 T3a, MCL-Q61), not the map file's.
@@ -1121,7 +1096,7 @@ fn played_start<'a>(
     let hover = painter.hover()?;
     // Its visits' finds, each with its level-ups (E24 M4 T6, R2-3: none by the thresholds).
     let finds = painter.record_finds(
-        bodies,
+        file,
         (&played.visits, &played.levels, &played.moves),
         hover.as_deref(),
         None,
@@ -2720,12 +2695,13 @@ impl<'a> Painter<'a> {
     /// colour: a mine's and a Lighthouse's find, a dwelling's before its hire. Since E24 M4 T6 (the
     /// reviewers' R2-1 to R2-4, R2-8; `engine::visits::lay`) each visit a find of its own, played
     /// at its walk's end, with its own boxes, gain, flag and level-ups (the record's `levels`,
-    /// [`Painter::record_level`]); Pandora's Box's map text (`bodies`', read at run time) in a box
-    /// of its own before its question. A visit that tells nothing is left out. Since E24 M5 T4c
+    /// [`Painter::record_level`]); Pandora's Box's own text in a box of its own before its
+    /// question (since E24 M8 T3b its question's as the session told it; a record's from its
+    /// `file`, read at run time). A visit that tells nothing is left out. Since E24 M5 T4c
     /// the record's walks `moves` tell a visit from beside (its walk stops one short: a notice's).
     fn record_finds(
         &mut self,
-        bodies: Bodies<'_>,
+        file: File<'_>,
         (visits, leveled, moves): (&[engine::Visit], &[engine::Leveled], &[Move]),
         hover: Option<&Hover>,
         open: Option<&[(usize, Decision)]>,
@@ -2931,11 +2907,12 @@ impl<'a> Painter<'a> {
                     flag,
                     answered,
                 } => {
-                    // Live, a guarded object's question (E24 M5 T6e1, design §5.37): its text the
-                    // map's, which the engine's offer does not carry (MCL-Q62, as Pandora's).
+                    // A record's guarded object's question (E24 M5 T6e1, design §5.37): its text
+                    // the map file's (a record holds no offer); play's the offer's since E24 M8 T3b
+                    // (MCL-Q62 (a), MCL-Q84 (a): `engine::visits::opened`).
                     let ask = match ask {
                         Ask::Text(text) if text.is_empty() => {
-                            guards_ask(bodies.body(&self.art, o)).unwrap_or(Ask::Text(text))
+                            guards_ask(body(file, o)).unwrap_or(Ask::Text(text))
                         }
                         // Another player's mine's guards (E24 M5 T6e2): its flag the view's.
                         ask => engine::visits::owned(ask, owner),
@@ -3011,8 +2988,14 @@ impl<'a> Painter<'a> {
                         spoiled = true;
                     }
                     // Pandora's Box's own text first, a box of its own (design §5.4's table:
-                    // `visit_pandora_box` 0x4A0C50; the map's, read at run time, R2-4).
-                    let text = pandora_text(bodies.body(&self.art, o));
+                    // `visit_pandora_box` 0x4A0C50; the map's, R2-4): its question's as the
+                    // session told it (E24 M8 T3b), a record's read from its file at run time.
+                    let text = match &ask {
+                        Ask::OpenBox {
+                            text: Some(text), ..
+                        } => Some(text.clone()),
+                        _ => pandora_text(body(file, o)),
+                    };
                     if let (Ask::OpenBox { .. }, Some(text)) = (&ask, text) {
                         let said = Told {
                             text,
@@ -4334,7 +4317,8 @@ fn cursor_in<'c>(
 }
 
 /// Pandora's Box's own text in its map body `body` (E24 M4 T6, the reviewer's R2-4: the map
-/// file's, read at run time); none without one, or an empty one.
+/// file's, read at run time; since E24 M8 T3b a record's alone); none without one, or an empty
+/// one.
 fn pandora_text(body: Option<&Body>) -> Option<String> {
     match body {
         Some(Body::Pandora {
@@ -4345,10 +4329,10 @@ fn pandora_text(body: Option<&Body>) -> Option<String> {
 }
 
 /// The question of a guarded object as its map body's (`body`) message has it (E24 M5 T6e1,
-/// design §5.37, *provisional*: the map file's, read at run time as Pandora's text is, MCL-Q62):
-/// a pile's, a scroll's or an artifact's own text, else a guarded artifact's GENRLTXT 421 with its
-/// first stack (the map's guards, not those a battle left: MCL-Q84); none for another object or
-/// a message without guards.
+/// design §5.37, *provisional*: the map file's, read at run time as Pandora's text is; since
+/// E24 M8 T3b a record's alone, play's the offer's): a pile's, a scroll's or an artifact's own
+/// text, else a guarded artifact's GENRLTXT 421 with its first stack (the map's guards, not those
+/// a battle left); none for another object or a message without guards.
 fn guards_ask(body: Option<&Body>) -> Option<Ask> {
     let (message, artifact) = match body {
         Some(
@@ -4367,7 +4351,6 @@ fn guards_ask(body: Option<&Body>) -> Option<Ask> {
         return Some(Ask::Text(decode_windows_1252(message.text.as_bytes())));
     }
     artifact.then(|| {
-        // stub: MCL-Q84 (a guarded artifact's guards from the map file in play)
         Ask::Artifact(Stack {
             creature: first.creature,
             count: i32::from(first.count),
@@ -4571,7 +4554,13 @@ mod tests {
         fn a_question_asked_on_its_object_and_its_owner() {
             // Another player's guarded mine (R3-3): ADVEVENT 187 by the object's owner, which the
             // cursor's tile does not give; the neutral one's 84.
-            let fight = offer(5, OfferKind::Fight {});
+            let fight = offer(
+                5,
+                OfferKind::Fight {
+                    text: None,
+                    guards: None,
+                },
+            );
             let theirs = |o: usize| (o == 1).then_some(3);
             let ask = asked_on(&fight, pos(5), &tile_of, &theirs);
             assert_eq!(ask, Some((1, Ask::MineOwned)));
@@ -4625,7 +4614,13 @@ mod tests {
                 asked_on(&meeting, pos(1), &tile_of, &|_| None),
                 Some((NO_OBJECT, Ask::Notice(Notice::Meeting)))
             );
-            let nowhere = offer(1, OfferKind::Fight {});
+            let nowhere = offer(
+                1,
+                OfferKind::Fight {
+                    text: None,
+                    guards: None,
+                },
+            );
             assert_eq!(asked_on(&nowhere, pos(1), &tile_of, &|_| None), None);
         }
 
@@ -4640,7 +4635,16 @@ mod tests {
             };
             let to_mine = visit(pos(5), Vec::new());
             let join = [(0, offer(6, OfferKind::Join {}))];
-            let fight = [(0, offer(5, OfferKind::Fight {}))];
+            let fight = [(
+                0,
+                offer(
+                    5,
+                    OfferKind::Fight {
+                        text: None,
+                        guards: None,
+                    },
+                ),
+            )];
             let on = |open: &[(usize, Decision)]| {
                 placed(&tile_of, &to_mine, std::slice::from_ref(&walk), Some(open))
             };

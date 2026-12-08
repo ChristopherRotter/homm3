@@ -28,8 +28,9 @@ use h3_protocol::RECORD_FORMAT_VERSION;
 use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::game::{
-    Amount, GameObservation, GameRecordHeader, GarrisonStack, Guards, HeroLook, HeroLooks, Known,
-    KnownObject, MapIdentity, Object, ObjectRef, OwnLook, SkillLevel, TypeLook, VisitBonus,
+    Amount, GameObservation, GameRecordHeader, GarrisonStack, Guards, GuardsSeen, HeroLook,
+    HeroLooks, Known, KnownObject, MapIdentity, Object, ObjectRef, OwnLook, SkillLevel, TypeLook,
+    VisitBonus,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::Value;
@@ -3698,7 +3699,7 @@ fn what_a_record_s_visits_tell() {
     let accept = Answer::Offer {
         consent: Consent::Accept,
     };
-    let Some((Ask::OpenBox { rewards, hero }, Answered::Yes)) = asked(
+    let Some((Ask::OpenBox { rewards, hero, .. }, Answered::Yes)) = asked(
         6,
         accept,
         vec![resource(6, 1500), experience.clone(), primary([1, 0, 0, 0])],
@@ -4029,7 +4030,7 @@ fn what_a_record_s_box_tells() {
         flag: None,
     };
     let Some(Told::Ask {
-        ask: Ask::OpenBox { rewards, hero },
+        ask: Ask::OpenBox { rewards, hero, .. },
         answered: Answered::Yes,
         flag: None,
     }) = visits::told(&visit, [6, 0], "Rion")
@@ -5951,7 +5952,7 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
             leave,
         })
     };
-    let pandora = offer(OfferKind::OpenBox {});
+    let pandora = offer(OfferKind::OpenBox { text: None });
     let ask = |d: &Decision, class| visits::opened(d, [class, 9], Some(14), "Rion");
     // A chest's gold and experience, the Arena's gain, a School's gain and price (none: free),
     // Pandora's Box before its rewards.
@@ -5983,7 +5984,8 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
         ask(&pandora, 6),
         Some(Ask::OpenBox {
             rewards: Rewards::default(),
-            hero: "Rion".into()
+            hero: "Rion".into(),
+            text: None,
         })
     );
     // The yes-or-no offers: the Tomb, the Tree's price in gold or gems, a Cartographer's kind
@@ -6377,7 +6379,10 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
         ),
         (offer(OfferKind::Pursue {}), Box::new(monster)),
         (
-            offer(OfferKind::Fight {}),
+            offer(OfferKind::Fight {
+                text: None,
+                guards: None,
+            }),
             Box::new(|a: &Ask| matches!(a, Ask::Text(t) if t.is_empty())),
         ),
         (
@@ -6388,7 +6393,7 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
         ),
         (offer(OfferKind::Search {}), Box::new(notice(Notice::Visit))),
         (
-            offer(OfferKind::OpenBox {}),
+            offer(OfferKind::OpenBox { text: None }),
             Box::new(notice(Notice::Visit)),
         ),
         (
@@ -6737,7 +6742,10 @@ fn a_live_visit_s_guards_question() {
             kind,
         },
     };
-    let fight = offer(OfferKind::Fight {});
+    let fight = offer(OfferKind::Fight {
+        text: None,
+        guards: None,
+    });
     let search = offer(OfferKind::Search {});
     let peasants = handle("ab:peasant");
     let guarded = offer(OfferKind::Guarded {
@@ -6776,6 +6784,41 @@ fn a_live_visit_s_guards_question() {
     };
     assert_eq!(ask(&numbered, 17), Some(dwelling(false)));
     assert_eq!(ask(&numbered, 20), Some(dwelling(true)));
+    // E24 M8 T3b (MCL-Q62 (a), MCL-Q84 (a)): the object's own text as the session told it; else a
+    // guarded artifact's guards' first stack, numbered as a dwelling's (a random artifact's too),
+    // a scroll's or a pile's none (no text).
+    let told = offer(OfferKind::Fight {
+        text: Some("Turn back".into()),
+        guards: None,
+    });
+    for class in [79, 5, 93] {
+        assert_eq!(ask(&told, class), Some(Ask::Text("Turn back".into())));
+    }
+    let artifact = offer(OfferKind::Fight {
+        text: None,
+        guards: Some(GuardsSeen {
+            creature: peasants,
+            count_word: 2,
+        }),
+    });
+    let numbered = engine::Creatures::new(rules()).decision(&artifact);
+    let first = Ask::Artifact(Stack {
+        creature: 139,
+        count: 10,
+    });
+    for class in [5, 65, 69] {
+        assert_eq!(ask(&numbered, class), Some(first.clone()));
+    }
+    for class in [79, 93] {
+        assert_eq!(ask(&numbered, class), Some(Ask::Text(String::new())));
+    }
+    let pandora = offer(OfferKind::OpenBox {
+        text: Some("A box".into()),
+    });
+    assert!(matches!(
+        ask(&pandora, 6),
+        Some(Ask::OpenBox { text: Some(t), .. }) if t == "A box"
+    ));
     let few = offer(OfferKind::Guarded {
         creature: 0,
         count_word: 0,
@@ -7436,8 +7479,8 @@ fn a_live_visit_s_answer_is_the_record_s() {
     );
     // Pandora's Box's rewards the answer's; what the answers give the panels.
     let opened = visit(vec![(accept, vec![gold])]);
-    let Some((Ask::OpenBox { rewards, hero }, Answered::Yes)) =
-        told(&opened, &offer(OfferKind::OpenBox {}), 6)
+    let Some((Ask::OpenBox { rewards, hero, .. }, Answered::Yes)) =
+        told(&opened, &offer(OfferKind::OpenBox { text: None }), 6)
     else {
         panic!("Pandora's Box opened");
     };
@@ -8089,7 +8132,7 @@ fn what_a_won_guards_battle_leaves() {
         ..
     }) = visits::live(
         &box_rest,
-        &offer(OfferKind::OpenBox {}),
+        &offer(OfferKind::OpenBox { text: None }),
         ([6, 0], None),
         "Rion",
     )
