@@ -673,3 +673,112 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
     assert!(main(&words(&["computer", "--map", "nowhere.h3m"])).is_err());
     assert!(main(&words(&["computer", "--wrong", "1"])).is_err());
 }
+
+/// E31 T5e1: the sweep plays `h3_sim::computer::play`'s games, resumes where its results stop,
+/// records a game started twice without a result as lost and a map that does not read as
+/// unplayable, and sums its results by map and size.
+#[test]
+fn the_sweep_plays_games_resumes_and_sums_them() {
+    use super::sweep::{Outcome, SweepOptions, map_files, results, run, summary};
+    let out = std::env::temp_dir().join(format!("h3-ai-sweep-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    let map = root().join("fixtures/maps/e09-towns-36.h3m");
+    let options = SweepOptions {
+        maps: vec![map.clone()],
+        days: 2,
+        profiles: vec![String::from("base:faithful")],
+        difficulties: vec![1],
+        seed: 1,
+        threads: 2,
+        out: out.clone(),
+        checked: true,
+        hang_s: 600,
+    };
+    let report = run(&options).unwrap();
+    assert_eq!((report.played, report.skipped), (1, 0));
+    let found = results(&out).unwrap();
+    assert_eq!(found.len(), 1);
+    let game = &found[0];
+    assert_eq!(
+        (game.outcome, game.day, game.size),
+        (Outcome::Played, 3, 36)
+    );
+    assert_eq!(
+        (game.refusals, game.stalls, game.too_long, game.unequal),
+        (0, 0, 0, 0)
+    );
+    assert!(game.turns > 0 && game.timed_turns > 0, "{game:?}");
+    // Its game is `play`'s: the seed 1 + the difficulty.
+    let rules = super::census::original_rules().unwrap();
+    let bytes = std::fs::read(&map).unwrap();
+    let raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
+    let mut setup = h3_map::import(&raw, &rules).unwrap();
+    setup.difficulty = 1;
+    let state = h3_game::GameState::new(&rules, &setup, 2)
+        .unwrap()
+        .endless();
+    let played = h3_sim::computer::play(&rules, state, 2, 2, false).unwrap();
+    assert_eq!(game.hash, format!("{:#018x}", played.hash));
+    assert_eq!((game.turns, game.commands), (played.turns, played.commands));
+    // Again: nothing to play. A game started twice without a result is lost; a file that is no
+    // map is unplayable.
+    assert_eq!(run(&options).unwrap().skipped, 1);
+    let dir = out.join("base-faithful/d0");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("e09-towns-36.h3m.toml.started"), "2\n").unwrap();
+    let junk = out.join("junk.h3m");
+    std::fs::write(&junk, b"no map").unwrap();
+    let more = SweepOptions {
+        maps: vec![map, junk],
+        difficulties: vec![0, 1],
+        checked: false,
+        ..options
+    };
+    assert_eq!(
+        run(&more).unwrap(),
+        super::sweep::SweepReport {
+            played: 3,
+            skipped: 1
+        }
+    );
+    let found = results(&out).unwrap();
+    let outcome = |name: &str, d: u8| {
+        let game = found
+            .iter()
+            .find(|g| g.map == name && g.difficulty == d)
+            .unwrap();
+        (game.outcome, game.note.is_empty())
+    };
+    assert_eq!(outcome("e09-towns-36.h3m", 0), (Outcome::Lost, false));
+    assert_eq!(outcome("junk.h3m", 0), (Outcome::Unplayable, false));
+    assert_eq!(outcome("junk.h3m", 1), (Outcome::Unplayable, false));
+    assert!(!dir.join("e09-towns-36.h3m.toml.started").exists());
+    let text = summary(&found);
+    assert!(
+        text.contains("4 games (Played 1, Unplayable 2, Lost 1)"),
+        "{text}"
+    );
+    assert!(text.contains("| e09-towns-36.h3m | 36 |"), "{text}");
+    assert!(text.contains("## Games with a problem"), "{text}");
+    // The command line: the summary alone, written beside the results.
+    let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let folder = out.to_str().unwrap();
+    main(&words(&["sweep", "--summary", "true", "--out", folder])).unwrap();
+    assert!(out.join("summary.md").exists());
+    let folder_maps = root().join("fixtures/maps");
+    assert!(map_files(&[folder_maps]).unwrap().len() > 1);
+    assert!(
+        main(&words(&["sweep"]))
+            .unwrap_err()
+            .contains("needs a maps folder")
+    );
+    assert!(
+        main(&words(&["sweep", "x", "--bogus", "1"]))
+            .unwrap_err()
+            .contains("--bogus")
+    );
+    let bad = words(&["sweep", "x.h3m", "--difficulties", "7", "--out", folder]);
+    assert!(main(&bad).unwrap_err().contains("not 0 to 4"));
+    assert!(main(&words(&["sweep", "nowhere.h3m", "--out", folder])).is_err());
+    let _ = std::fs::remove_dir_all(&out);
+}

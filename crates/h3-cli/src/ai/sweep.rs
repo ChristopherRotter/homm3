@@ -335,7 +335,10 @@ fn write_result(path: &Path, result: &GameResult) -> Result<(), String> {
 
 /// The result of `job`'s game before it plays: its identity, nothing counted.
 fn unplayed(job: &Job, profile: &str, options: &SweepOptions) -> GameResult {
-    let map = job.map.file_name().map(|n| n.to_string_lossy().into_owned());
+    let map = job
+        .map
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned());
     GameResult {
         map: map.unwrap_or_default(),
         profile: profile.to_owned(),
@@ -457,7 +460,12 @@ impl Game {
             let again = copy.next(state, rules);
             if again.as_ref() != Some(&(actor, command.clone())) || copy != self.host {
                 result.unequal += 1;
-                problem(result, day, actor_player(actor), "a command asked again differed");
+                problem(
+                    result,
+                    day,
+                    actor_player(actor),
+                    "a command asked again differed",
+                );
             }
         }
         self.census(state, rules, actor, result);
@@ -514,7 +522,12 @@ impl Game {
         if taken {
             self.applied(day, Actor::System, &command, result);
         } else {
-            problem(result, state.day(), Some(player), "the system's step refused");
+            problem(
+                result,
+                state.day(),
+                Some(player),
+                "the system's step refused",
+            );
         }
         taken
     }
@@ -532,8 +545,8 @@ impl Game {
                 result.answers += 1;
                 None
             }
-            (Actor::Player(player), GameCommand::EndTurn)
-            | (_, GameCommand::System(SystemCommand::EndTurn { player })) => Some(*player),
+            (Actor::Player(player), GameCommand::EndTurn) => Some(player),
+            (_, GameCommand::System(SystemCommand::EndTurn { player })) => Some(*player),
             _ => None,
         };
         let Some(player) = ended else {
@@ -617,7 +630,9 @@ fn decision_kind(state: &GameState, rules: &GameRuleset, player: PlayerId) -> St
         || String::from("none"),
         |view| {
             let text = format!("{view:?}");
-            text.chars().take_while(char::is_ascii_alphanumeric).collect()
+            text.chars()
+                .take_while(char::is_ascii_alphanumeric)
+                .collect()
         },
     )
 }
@@ -748,7 +763,11 @@ pub fn summary(results: &[GameResult]) -> String {
     );
     if !kinds.is_empty() {
         let kinds: Vec<String> = kinds.iter().map(|(k, n)| format!("{k} {n}")).collect();
-        let _ = writeln!(text, "Decisions left to the default: {}.\n", kinds.join(", "));
+        let _ = writeln!(
+            text,
+            "Decisions left to the default: {}.\n",
+            kinds.join(", ")
+        );
     }
     let problems: Vec<&GameResult> = (results.iter())
         .filter(|r| r.outcome != Outcome::Played || !r.first_problem.is_empty())
@@ -756,7 +775,11 @@ pub fn summary(results: &[GameResult]) -> String {
     if !problems.is_empty() {
         text.push_str("## Games with a problem\n\n| map | profile | d | outcome | first problem / note |\n|---|---|---|---|---|\n");
         for r in problems {
-            let what = if r.first_problem.is_empty() { &r.note } else { &r.first_problem };
+            let what = if r.first_problem.is_empty() {
+                &r.note
+            } else {
+                &r.first_problem
+            };
             let _ = writeln!(
                 text,
                 "| {} | {} | {} | {:?} | {} |",

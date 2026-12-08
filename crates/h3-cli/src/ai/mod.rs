@@ -225,7 +225,11 @@ fn sweep(args: &Args) -> Result<(), String> {
         "hang-s",
         "summary",
     ];
-    if let Some((n, _)) = args.options.iter().find(|(n, _)| !known.contains(&n.as_str())) {
+    if let Some((n, _)) = args
+        .options
+        .iter()
+        .find(|(n, _)| !known.contains(&n.as_str()))
+    {
         return Err(format!("unknown option --{n}"));
     }
     let out = args.path("out", "target/sweep");
