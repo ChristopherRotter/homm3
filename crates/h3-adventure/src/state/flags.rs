@@ -129,15 +129,13 @@ impl Flags {
         u8::try_from(held.count()).unwrap_or(u8::MAX)
     }
 
-    /// The players of the bits `players` hold the mark of the obelisk numbered `number`, of
-    /// `count` numbered (the marks laid out for all of them at the first).
+    /// The players of the bits `players` hold the mark of the obelisk numbered `number`, below
+    /// `count`, the numbered (the marks laid out for all of them at the first).
     pub(crate) fn mark_obelisk(&mut self, players: u8, number: u8, count: u8) {
         if self.obelisks.is_empty() {
             self.obelisks = vec![0; usize::from(count)];
         }
-        if let Some(marks) = self.obelisks.get_mut(usize::from(number)) {
-            *marks |= players;
-        }
+        self.obelisks[usize::from(number)] |= players;
     }
 
     /// `player` holds the key of `colour` (a colour of [`KEY_COLOURS`]; another holds nothing).

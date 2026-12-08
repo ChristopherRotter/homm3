@@ -7,8 +7,8 @@
 //! cap is not numbered and its visit is a repeat's (`TWN-QUIRK-32`, fixed by construction: the
 //! original reads an index the load left in the tile's word).
 
-use alloc::collections::BTreeSet;
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 
 use h3_contracts::{HeroId, PlayerId};
 
@@ -25,7 +25,7 @@ impl StaticMap {
     /// visited from no tile of the map is met by no walk and not numbered.
     pub(super) fn number_obelisks(&mut self, part: &AdventureRuleset) {
         let cap = usize::from(part.params().obelisks().unwrap_or(0));
-        let entrances: BTreeSet<(u8, u16, u16, usize)> = (self.objects.iter().enumerate())
+        let entrances: Vec<(u8, u16, u16, usize)> = (self.objects.iter().enumerate())
             .filter(|(_, object)| {
                 object
                     .object_type
@@ -37,7 +37,18 @@ impl StaticMap {
                 Some((at.level, at.y, at.x, index))
             })
             .collect();
-        self.obelisks = entrances.into_iter().take(cap).map(|e| e.3).collect();
+        // The next by (level, row, column, index), each key unique: a selection, no sort (a
+        // map holds a few; a `BTreeSet` here moved the reach loops' codegen unit, the lane's
+        // `TRAPS.md`).
+        let mut last = None;
+        while self.obelisks.len() < cap {
+            let next = (entrances.iter())
+                .filter(|&&key| last.is_none_or(|last| key > last))
+                .min();
+            let Some(&key) = next else { break };
+            self.obelisks.push(key.3);
+            last = Some(key);
+        }
     }
 
     /// The numbered Obelisks' object indices by their number (TWN-OBL-001).

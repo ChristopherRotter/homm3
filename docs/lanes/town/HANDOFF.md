@@ -58,7 +58,8 @@ Baseline: CI's green run on `master` 80a3d09 (T79's merge; the setup's lost to a
 57 files staged from the PC at the start. The cut (decision 303, the user): T80a now, T80b next,
 one branch; the marks in the flags block. Built on `master` c35daee (#1516 merged at the start):
 the numbering, the marks and the visit (`state/obelisks.rs`), `ObeliskVisited`, state v33, protocol
-v118, row 5; the 169 replays re-recorded (hash lines only). Checks: the log's T80a entry.
+v118, row 5; the 169 replays re-recorded (hash lines only). A `BTreeSet` in the numbering moved
+the reach's codegen unit (+7 %); a selection fixed it (the trap). Checks: the log's T80a entry.
 
 ### 2026-12-07 — T79b: the Castle Gate's eight env entries
 

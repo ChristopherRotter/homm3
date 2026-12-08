@@ -9152,3 +9152,52 @@ the user at the start: one small task, no seam).
   them). The bots' tables (`python/records/bots-*.json`) are the battle's: untouched.
 - Versions: the action encoding v29 (the protocol's v117 and the replay format's v37 are T79a's).
   Ids unchanged: decisions next 303, questions `TWN-Q51`.
+
+### T80a — the Obelisks numbered and marked, the Thieves' Guild's row 5 (2026-12-08)
+
+Baseline: CI's green run on `master` 80a3d09 (T79's merge); the setup's full baseline was lost to a
+VM restart. 57 files staged from the PC at the start. Built on `master` c35daee (E12 T8a, #1516,
+merged at the session's start). The cut (decision 303, the user at T80's start): T80a now, T80b
+the Grail's place next, one branch `town/e09-t80`, its one pull request at T80b's end; the marks in
+the existing flags block.
+
+- **The numbering** (`h3-adventure`'s `state/obelisks.rs`, `cross-lane`): `StaticMap::
+  number_obelisks` after the economy's lists, the typed Obelisks with an entrance on the map, the
+  next by (level, row, column, object index) above the last, the first `obelisks` (48) kept;
+  `StaticMap::obelisks`, `obelisk_count`, `obelisk_number`; left out of the static map's hash.
+- **The marks**: `Flags::obelisks`, a byte of player bits per numbered obelisk, laid out at the
+  first mark; hashed after the kind marks (length, then the bytes): the adventure state **v33**.
+  `AdventureState::obelisks_visited` (the team's marks) and `has_obelisk`.
+- **The visit**: `Effect::Obelisk` (`ObjectKind::effect`'s arm; entered, so a hero on it lists a
+  `Revisit`); a first visit marks every player of the visitor's team; a repeat or an Obelisk past
+  the cap (`TWN-QUIRK-32`, fixed by construction) changes nothing; `ObeliskVisited { hero,
+  object_type, anchor, first }` told to the team either way (`observe`'s projection passes it).
+- **The wire** (`h3-protocol`, `cross-lane`): protocol **v118**, the event mapped and folded into
+  no view (the count v of n comes with T81's puzzle view); the round-trip test's two events.
+- **The Thieves' Guild's row 5** (`thieves::value`): the player's `obelisks_visited`
+  (`TWN-STUB-17` lifted); the hire tests' rules add a `t:obelisk` and the cap.
+- **Tests**: `state/tests/obelisks.rs` (the numbering on two levels with the cap and an Obelisk
+  visited from off the map; a team's first visit, the revisit, an ally's and another team's;
+  `twn_quirk_32_…`), the ruleset's Obelisk test (its effect), `thieves.rs`' row test with its
+  ranking; `h3-map`'s views oracle takes the event as a visitor's own message.
+- **Replays**: the 169 golden adventure replays re-recorded from their own headers and commands (a
+  throwaway test in `h3-files`, deleted): hash lines and `adventure_state_hash_version` only (no
+  fixture map holds an Obelisk); `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s new
+  checkpoint and final hash. The bots' tables record no state hash: untouched.
+- **Measured** (`master` c35daee built in `target/wt-master`, the same sandbox): the first build
+  numbered through a `BTreeSet` in a `StaticMap` method, whose ~200 mono items moved the release
+  build's codegen units (`movement` beside `Reach::search`, `walking_step` internal there):
+  `Reach::search` +10.4 % on the same games (`reach-xl-144` +7.07 % against the baseline, nine
+  `random-play-*` +3.8 to +7.2 %, every other function the same count). The selection over a small
+  `Vec` restored `master`'s partition (checked with `-Zprint-mono-items`): `reach-xl-144`
+  449 347 845 Ir against `master`'s 449 300 766 (+0.01 %); every workload inside the gate, the
+  highest `siege-towns-36` +1.90 % (`master` 3 083 876, the branch 3 083 699: `master`'s drift),
+  `random-play-bonuses-36` +1.73 %, the `fork-*` +1.6 %; none re-baselined. The trap in the lane's
+  `TRAPS.md`.
+- **Verified locally** (`verify --scope town --with-original-data`, then the failed steps again):
+  every step but `check-lane` (`cross-lane` by design; `--cross-lane` ok); the first run's coverage
+  found `mark_obelisk`'s untaken `None` (now an index: the number is below the count by
+  construction). Workspace clippy; `h3-protocol`, `h3-server`, `h3-sim`, `h3-cli`, `h3-ffi`,
+  `h3-files` and `h3-game` tested apart.
+- Versions: the adventure state hash v33, the protocol v118 (both the next at merge). Ids:
+  decisions next 304; `TWN-QUIRK-32` entered; `TWN-STUB-25` still planned (T80b).

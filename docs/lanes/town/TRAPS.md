@@ -40,6 +40,15 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (the fork workloads stood at +1.5 to +1.9 % on `master`, 2026-12-03). Keep new per-game
   adventure state in the town lane's always-present block (`town/merchants.rs`' `Merchants`, as
   the towns' sea points) or measure every `fork-*` workload against `master` first.
+- **A generic collection in a `StaticMap` or `AdventureState` method moves the reach's codegen
+  unit** (E09 T80a): the Obelisks' numbering collected into a `BTreeSet<(u8, u16, u16, usize)>`
+  inside `StaticMap::number_obelisks` (a method: `state`'s unit, whatever its file) added about
+  200 mono items (the set, its sort, its nodes); the 16-unit merge then put `movement` beside
+  `Reach::search` (`walking_step` `[Internal]` there) and `Reach::search` cost +10.4 % on the same
+  games (`reach-xl-144` +7 %, nine `random-play-*` +4 to +7 %, every other function the same). A
+  selection over a small `Vec` (the next key above the last, no sort) restored `master`'s units.
+  Check the partition in minutes with the adventure lane's `-Zprint-mono-items` recipe before a
+  bench run.
 - **New code in `h3-adventure`'s `state::draws` slows the reach loops** (E09 T57, as E08
   T124b1's banks; the adventure lane's `TRAPS.md`, the codegen units): the pool's marks and
   restart there cost `Reach::search` +10 % on the same games (`reach-xl-144` +6.6 %, every
