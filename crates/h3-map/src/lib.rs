@@ -123,7 +123,10 @@ pub use pictures::{Pictures, PicturesError, pictures};
 /// `obelisk`, a subclass past 0 refused).
 /// v35 (E12 T7, E12's increment 1 design note §1; ADV-OBJ-009): the Sign (class 91) typed (the
 /// type `sign`, a subclass past 0 refused); its text stays the map's.
-pub const MAP_IMPORT_VERSION: u32 = 35;
+/// v36 (E12 T8c, E12's increment 1 design note §2; ADV-OBJ-010, -011): the Sanctuary (class 80)
+/// typed (the type `sanctuary`, a subclass past 0 refused), no longer a blocker: its entrance is
+/// visited.
+pub const MAP_IMPORT_VERSION: u32 = 36;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

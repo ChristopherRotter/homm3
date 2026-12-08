@@ -35,6 +35,7 @@ mod play;
 mod prisons;
 mod rewards;
 mod rewards_map;
+mod sanctuaries_map;
 mod sea;
 mod sea_map;
 mod sea_xl_map;
