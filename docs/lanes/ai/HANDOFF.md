@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** **#PRNUM** `ai/e31-t5e2` (T5e2, docs only; no `cross-lane`); watch it
+- **Open pull requests:** **#1553** `ai/e31-t5e2` (T5e2, docs only; no `cross-lane`); watch it
   until it merges. #1548 (T5e1) merged 2026-12-08.
   Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -70,7 +70,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   stall, turn past its bound, default or drop; one hung game, an endless battle (a Psychic
   Elemental against regenerating Wights that Defend, round 1 661; found with `gdb` and a
   throwaway diagnostic); the times by map size (XL 93 ms mean, worst 611 ms). T5f1, T5f2 cut.
-  No code changed. PR #PRNUM (`ai/e31-t5e2`).
+  No code changed. PR #1553 (`ai/e31-t5e2`).
 
 ### 2026-12-08 — E31 T5e1: the sweep's tool
 
