@@ -889,10 +889,10 @@ const DEFAULT_EXPERIENCE: (u32, u32) = (40, 50);
 /// from the setup stream, or 0 with a custom experience, which the levels at load give later
 /// (GAM-SET-002, E08 T29); the class's primary skills; the hero type's secondary skills and
 /// spells; worn, the spell book when the type starts with one (the first artifact type with the
-/// `spell_book` effect, at its first position); then, custom artifacts or not, the artifact of
-/// each Catapult ([`catapults`], E24 M6 T3b3) and of each war machine its starting army gave
-/// (GAM-SET-001), each at the first position that takes it, where one does (no worn artifact
-/// takes that slot); the maximum spell points (HER-MAN-001).
+/// `spell_book` effect, at its first position); then, custom artifacts or not, the Catapult's
+/// artifact ([`catapult_artifact`], E24 M6 T3b3) and the artifact of each war machine its
+/// starting army gave (GAM-SET-001), each at the first position that takes it, where one does (no
+/// worn artifact takes that slot); the maximum spell points (HER-MAN-001).
 // rule: GAM-HER-001
 pub(crate) fn hero_details(
     core: &Ruleset,
@@ -901,6 +901,10 @@ pub(crate) fn hero_details(
     machines: &[CreatureTypeId],
     draws: &mut Rng,
 ) -> HeroDetails {
+    // E24 M6 T3b3 (MCL-Q204): every record's Catapult, a map's own artifacts' too (the original's
+    // `hero_reset` 0x4D896D puts artifact 3 at position 16 of every record, `load_hero_body`
+    // 0x502612 into a map body's position 16 whatever the map gives there).
+    let catapult = catapult_artifact(core);
     let (worn, backpack) = custom.artifacts.as_ref().map_or_else(
         || {
             let book = core
@@ -909,8 +913,9 @@ pub(crate) fn hero_details(
                 .position(|a| a.effects.contains(&HeroEffect::SpellBook))
                 .and_then(ArtifactTypeId::from_index)
                 .filter(|_| hero_type.spell_book);
-            let book: Vec<ArtifactInstance> = book.into_iter().map(Into::into).collect();
-            (h3_heroes::wearing(core, &book), Vec::new())
+            let items: Vec<ArtifactInstance> =
+                book.into_iter().chain(catapult).map(Into::into).collect();
+            (h3_heroes::wearing(core, &items), Vec::new())
         },
         |a| (a.worn.clone(), a.backpack.clone()),
     );
@@ -942,24 +947,26 @@ pub(crate) fn hero_details(
         mana: 0,
         // None at a map's start (HER-ADV-008): a map holds no hero's bonuses.
     };
-    // E24 M6 T3b3 (MCL-Q204): every record's Catapult, a map's own artifacts' too (the original's
-    // `hero_reset` 0x4D896D puts artifact 3 at position 16 of every record, `load_hero_body`
-    // 0x502612 into a map body's position 16 whatever the map gives there).
-    wear_machines(&mut details, core, &catapults(core));
+    if custom.artifacts.is_some() {
+        catapult
+            .into_iter()
+            .for_each(|id| wear_artifact(&mut details, core, id));
+    }
     wear_machines(&mut details, core, machines);
     details.mana = h3_heroes::max_mana(&details, core);
     details
 }
 
-/// The Catapults: every war machine of the ruleset with the `catapult` flag
-/// ([`h3_heroes::catapult`]), in id order. Every hero wears the artifact of each (GAM-HER-001,
-/// E24 M6 T3b3), as the original's every hero wears the Catapult; the battle sets the siege's up
-/// itself (BAT-SIE-009, HER-WAR-001).
-fn catapults(core: &Ruleset) -> Vec<CreatureTypeId> {
-    (0..core.creature_count())
-        .filter_map(CreatureTypeId::from_index)
-        .filter(|&machine| h3_heroes::catapult(core, machine))
-        .collect()
+/// The Catapult's artifact: the first artifact type that places a war machine with the
+/// `catapult` flag ([`h3_heroes::catapult`]), as [`wear_machines`] takes a machine's first. Every
+/// hero wears it (GAM-HER-001, E24 M6 T3b3), as the original's every hero wears the Catapult; the
+/// battle sets the siege's up itself (BAT-SIE-009, HER-WAR-001). The packs' is artifact 3, so the
+/// search stops there.
+fn catapult_artifact(core: &Ruleset) -> Option<ArtifactTypeId> {
+    core.artifacts()
+        .iter()
+        .position(|a| a.war_machine.is_some_and(|m| h3_heroes::catapult(core, m)))
+        .and_then(ArtifactTypeId::from_index)
 }
 
 /// The artifact of each war machine in `machines` (a starting army's, GAM-SET-001) worn at the
@@ -976,13 +983,19 @@ pub(crate) fn wear_machines(
             .iter()
             .position(|a| a.war_machine == Some(machine))
             .and_then(ArtifactTypeId::from_index);
-        let at = artifact.and_then(|id| {
-            h3_heroes::first_position(details, core, id).map(|at| (at, ArtifactInstance::from(id)))
-        });
-        at.and_then(|(at, item)| details.worn.get_mut(at.0).map(|place| (place, item)))
+        artifact
             .into_iter()
-            .for_each(|(place, item)| *place = Some(item));
+            .for_each(|id| wear_artifact(details, core, id));
     }
+}
+
+/// `artifact` worn at the first position that takes it, where one does (a worn one's slot takes
+/// no second: nothing).
+fn wear_artifact(details: &mut HeroDetails, core: &Ruleset, artifact: ArtifactTypeId) {
+    let at = h3_heroes::first_position(details, core, artifact);
+    at.and_then(|at| details.worn.get_mut(at.0))
+        .into_iter()
+        .for_each(|place| *place = Some(ArtifactInstance::from(artifact)));
 }
 
 /// A hero type's starting army drawn from `draws` ([`draw_starting_army`], GAM-SET-001) with the

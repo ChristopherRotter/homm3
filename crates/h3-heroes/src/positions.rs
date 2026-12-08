@@ -70,7 +70,11 @@ pub(crate) fn first_free(
         .iter()
         .flatten()
         .filter_map(|item| ruleset.artifact(item.artifact));
-    free.filter(|_| full_slot(ruleset, worn.chain(core::iter::once(artifact))).is_none())
+    // Without locks (no combination worn or placed) each artifact holds a position of its own
+    // slot, so a free one fits: the slots' count matters only with locks (E24 M6 T3b3: every
+    // record's Catapult placed without the count's allocation).
+    let locked = !artifact.locks.is_empty() || worn.clone().any(|a| !a.locks.is_empty());
+    free.filter(|_| !locked || full_slot(ruleset, worn.chain(core::iter::once(artifact))).is_none())
         .map(Position)
 }
 
