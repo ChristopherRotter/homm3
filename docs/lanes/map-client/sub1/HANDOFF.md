@@ -17,7 +17,7 @@ lane HANDOFF's (three sessions).
   state hash v47, map import v33), T3b1 #1489, T3b2a, T3b2b1, T3b2b2, T3b3 #1519 (the engine's
   Catapult, game state hash v48, `cross-lane`), T3c1a #1525, T3c1b #1530, T3c2a #1541
   (`GameState::artifact_off`, `cross-lane`; MCL-Q205, Q206), T3c2b1 #1550 (the combinations'
-  questions; the memory the client's per session), T3c2b2 (taken whole: the moves in play, the
+  questions; the memory the client's per session), T3c2b2 #1552 (taken whole: the moves in play, the
   held reads the `Host` seam's G read `MCL-STUB-106`, the artifact cursor; `MCL-STUB-105`
   lifted). **Next: T4** (the meeting and a garrison's exchange), cut with the user at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
@@ -28,7 +28,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **T3c2b2's** (`map-client/e24-m6-t3c2b2`): watch it until it merges.
+- **Open pull requests:** **#1552** (T3c2b2, `map-client/e24-m6-t3c2b2`): watch it until it
+  merges.
 
 ## Recent sessions
 
@@ -38,7 +39,7 @@ lane HANDOFF's (three sessions).
   spots; built `Host::artifact_held` (`MCL-STUB-106`), the seat's combinations, play's moves with
   the give-back, the artifact cursor (`Dialog::artifact`, play's `--drawn-cursor`) and
   `h3-map-view hero --pointer`; twelve held recordings exact with the cursor;
-  `hero-artifacts.window.txt` run (every frame exact). sub2's inbox told.
+  `hero-artifacts.window.txt` run (every frame exact). sub2's inbox told. PR #1552.
 
 - **2026-12-08, M6 T3c2b1** (the PC's originals staged first, the PC gone soon after; the
   setup's clients baseline green; Wine and `x11-utils` set up). T3c2b cut with the user (T3c2b1,
