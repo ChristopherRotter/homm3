@@ -8396,3 +8396,67 @@ fn bad_pictures_and_owners_in_play_s_frames_are_refused() {
     raw.terrain.tiles.pop();
     assert!(h3_map_view::art::told::map_pictures(&raw).is_err());
 }
+
+#[test]
+fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
+    // E24 M8 T3b (MCL-Q62 (a)): each kind of an object's own text, by its index in the static
+    // layer, as the hot seat's session takes them (`art::told::map_texts`).
+    use h3_map::model::{Body, EventBody, Message, Object, Pos as MapPos, Rewards, Template, Text};
+    use h3_protocol::session::game::TextKind;
+    let mut raw = h3_map::read(&map_file(&north_map()), &Limits::default()).unwrap();
+    let first = u32::try_from(raw.templates.len()).unwrap();
+    let statics = u32::try_from(h3_map::pictures(&raw).unwrap().objects.len()).unwrap();
+    for (class, def) in [
+        (6, "AVA0128.def"),
+        (79, "AVTgold0.def"),
+        (91, "AVXsn100.def"),
+        (26, "AVZevnt0.def"),
+    ] {
+        raw.templates.push(Template {
+            def: Text(def.as_bytes().to_vec()),
+            class,
+            ..Template::default()
+        });
+    }
+    let message = |t: &str| {
+        Some(Message {
+            text: Text(t.as_bytes().to_vec()),
+            guards: None,
+        })
+    };
+    let bodies = [
+        Body::Pandora {
+            message: message("Open"),
+            rewards: Rewards::default(),
+        },
+        Body::Resource {
+            message: message("Fight?"),
+            amount: 0,
+        },
+        Body::Sign(Text(b"Turn back".to_vec())),
+        Body::Event(EventBody {
+            message: message("It fires"),
+            ..EventBody::default()
+        }),
+    ];
+    for (k, (body, x)) in bodies.into_iter().zip(2u8..).enumerate() {
+        raw.objects.push(Object {
+            pos: MapPos { x, y: 15, z: 0 },
+            template: first + u32::try_from(k).unwrap(),
+            body,
+        });
+    }
+    let pictures = h3_map_view::art::told::map_pictures(&raw).unwrap();
+    let told: Vec<_> = (pictures.texts.objects.iter())
+        .map(|o| (o.index - statics, o.kind, o.text.as_str()))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            (0, TextKind::Pandora, "Open"),
+            (1, TextKind::Guards, "Fight?"),
+            (2, TextKind::Sign, "Turn back"),
+            (3, TextKind::Event, "It fires"),
+        ]
+    );
+}

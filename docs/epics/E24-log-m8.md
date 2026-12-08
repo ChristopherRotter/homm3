@@ -568,3 +568,9 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   have none; a session's refusal), `wire.rs` (the round trips), the decision's round trip with
   guards; the map client's `tests/engine.rs` (the asks from the told offer) and the hot seat's
   guards' question (its pile's text now the session's).
+- **Checks:** `h3-adventure`, `h3-game`, `h3-protocol`, `h3-server` tested, `h3-map`'s texts and
+  pictures tests (its play proptests left to CI); clippy on the changed engine crates; the
+  clients' `check.sh` (its coverage found `art::told::map_texts`' kinds untested: a test added);
+  `h3map.py drawn` (56 situations and every sequence the same); the scoped verify (map-client,
+  with the original data; `check-lane` by design), `check-lane --cross-lane` and `cargo check
+  --workspace --all-targets`; the pull requests' CI.
