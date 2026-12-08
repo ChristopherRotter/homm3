@@ -18,8 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** this session's `ai/e31-t5e1` (T5e1; its number in the newest session
-  entry); watch it until it merges. #1537 (T5d1) and #1536 (`shared/`) merged 2026-12-08.
+- **Open pull requests:** **#1548** `ai/e31-t5e1` (T5e1, AI-Q64's hand-over of T5d2; no
+  `cross-lane`); watch it until it merges. #1537 (T5d1) and #1536 (`shared/`) merged 2026-12-08.
   Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
@@ -69,7 +69,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   version moved); `h3 ai sweep` (one result file per game, resumable, `lost`, `hung`, the
   fallbacks of the server's `drive`, the turn times; its games `play`'s). Scoped verify with the
   original data clean but `setup.rs` 953's coverage (`master`'s own); bench inside its gates.
-  PR: see `Current state`.
+  PR #1548 (`ai/e31-t5e1`).
 
 ### 2026-12-08 — E31 T5d1: the server's handed-over colours
 
