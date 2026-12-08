@@ -156,6 +156,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and its first step after the close comes from them (`castle-dismiss`' counters). A window with
   its own tick (the recruit dialog, the hall's) is checked against a recording's `due` lines
   before its model is trusted.
+- **An offset into a palette object counts from its colours at +0x1C** (E24 M7 T4c2, design-m7
+  §7.28): `town_screen_build_flash`'s `+0xDC` is the outline's entry 96, not 110, and
+  `game_palette16`'s `+0x11C` `game.pal`'s 128, not 142 (E17's DEF palettes the same). Read an
+  entry as (offset − 0x1C) / 2, and check it against the PCX's own pixels (`h3lod.entry`).
+- **Play's town list is not the original's order** (E24 M7 T4c2; MCL-Q38): a recording's town is
+  found by its situation's anchor, never by its kept list place in the engine's view
+  (`castle-hall`'s Ashford is the original's second, play's first); facts play builds after a
+  change keep the screen's list (`TownShown::keep_panel`).
 - **The wire's `object_type` is the rules' id** (E24 M7 T3a2): an event's object type
   (`TimedMarkChanged`, `NothingGained`) is the engine's `ObjectTypeId`, an index into the rules'
   object types, never the map's class (the Stables' 94): take it from the rules

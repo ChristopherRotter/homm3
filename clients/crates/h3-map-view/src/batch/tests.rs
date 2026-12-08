@@ -59,6 +59,19 @@ fn holds_sprites_pictures_and_palettes_by_any_case() {
 }
 
 #[test]
+fn keeps_a_picture_made_of_another() {
+    // E24 M7 T4c2: a flashed outline, by its name in any case.
+    let mut batch = Batch::default();
+    let picture = Pcx::Rgb(h3_assets::pcx::RgbImage {
+        width: 1,
+        height: 1,
+        pixels: vec![Rgb::default()],
+    });
+    batch.add_picture("to5@128.pcx", picture.clone());
+    assert_eq!(batch.picture("TO5@128.PCX"), Some(&picture));
+}
+
+#[test]
 fn refuses_what_it_does_not_hold_or_cannot_decode() {
     let mut batch = Batch::default();
     assert_eq!(

@@ -45,6 +45,15 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2, `map-client/e24-m7-t4c2`, `cross-lane` with the
+  user's consent; **for your review**): `h3_towns::build`'s refusal offered *any* building
+  automatic with an upgraded horde that supersedes it as that horde, so an upgraded dwelling
+  beside its standing base horde (a Castle's 39 with 18) was refused as `OfferedAs(19)`, and 19
+  requires 39: never buildable; the original builds it (`hall-build-horde`, recorded at M7 T4b).
+  Now only a building of role `horde` is offered so (`refusal`'s test, `offered_as`'s doc);
+  TWN-BLD-003's summary amended; `the_hall_offers_a_horde_as_its_upgraded_horde` holds the case.
+  No hash moved; the adventure replays verify and the bot reports regenerate unchanged.
+
 - 2026-12-07 (`map-client-sub2`, E24 M7 T4c1, `map-client/e24-m7-t4c1`; **for your view, when
   you take MCL-Q300**): the hall names a never buildable Shipyard by its cause (no boat spot
   HallInfo 1, else HallInfo 2), but the engine forbids a Shipyard without water at the start

@@ -1224,7 +1224,7 @@ drawing and the input.
      adds 10 to the manager's piece 19's frame counter (the Vortex's frames 10 to 19, §7.2);
   4. **the flash** (`town_screen_build_flash`): the new building made the hovered one (its outline
      drawn, as a hovered building's, only with the outlines option on, §7.2), then 7 steps of
-     100 ms: the outline's palette entry 110 the game palette's 142 + i, every piece drawn
+     100 ms: the outline's palette entry 96 the game palette's 128 + i (§7.28), every piece drawn
      (stepped), the rectangle shown; the entry restored, every piece drawn (stepped) and shown;
   5. `wait_for_sample` on the sound (at most 4 s); the hovered building none; Exit's state 0x4008
      cleared; the panel's level creatures (+0x1CC: the upgraded one when its dwelling was ever
@@ -1400,3 +1400,61 @@ T4c cut by the user at its start: T4c1 the 31 stills of §7.26 (taken this sessi
   `town::build::tests` (the ruleset's records, the wrap at its three cases).
 - **Not drawn yet:** Build greyed for an ally's town (the constructor's 0x20, not recorded, T4d);
   the sequences (T4c2).
+
+### 7.28 The hall and its builds drawn: the sequences (M7 T4c2, 2026-12-08)
+
+Taken whole by the user (offered cut at the opening, Exit and Cancel against the build's show).
+Every one of the eight `hall-*` sequences of §7.26 is drawn exact (every screen ours writes equal to
+the original's in effect then, and every number its timeline holds), no `drawn = false` left.
+
+- **The model** (`town::sequence`'s `hall` module): a left click on the hall's building (10 to
+  13: the click map's) asks the host for the hall's facts (`Ask::Hall`, `Screen::give_hall`:
+  `HallFacts`, owned) and opens the hall at once with the opening's art (`Opening::hall`,
+  `HallKit`: the layouts, the faction's slots, the record, the requirements' font, the kingdom
+  bar, the pieces' sizes; none in play until T4d, so the click keeps play's notice,
+  `MCL-STUB-7`). The hall takes every input: the moves its hover, a click its hover first, then a
+  slot its building's dialog, Exit the hall's end; Enter and Escape press Exit, the release ends it.
+  In the dialog the moves its hover, Cancel the hall again with its hover at the mouse, an enabled
+  Build asks the host (`Ask::Build`, the engine's command; the facts after it given as a move's).
+  The frame steps wait while the hall is up and during the show; the mouse poll's cursor runs
+  (the hall's cursor is the map's arrow, `hall_pointer`'s grid as the town's).
+- **The hall's end** (`town_hall_run`): the town the topmost, the screen refreshed, the list
+  updated and the screen refreshed again (each draw steps every piece's counter), then the frame
+  steps due at once (a late step's catch-up: `hall-exit`'s 3 + 4 at 800, `hall-cancel`'s at 1 250).
+  **The town's hover runs again only where the mouse moved since the town's last hover** (the
+  town's `seen` point): Exit's click at (772, 576) leaves the status bar empty (the hover there);
+  Escape and Enter leave the opening click's "City Hall" (the mouse stayed, or moved to a bar slot
+  without an army, whose hover keeps the text); a build's show runs it at its end ("Empty" over
+  `hall-build`'s lower bar).
+- **The build's show** (`town_screen_show_build`, `Display`): at Build's millisecond the hall's
+  end's refresh, the show's first draw (whole on the screen: `Screen::view`), the facts after the
+  build taken (the view's pieces kept with their counters, their shown flags by the new standing
+  set, the new click map; the panel takes them at the show's end), the Dungeon's Vortex + 10 for
+  the fifth guild, the second draw unseen; from one step on the rectangle of the building shown
+  (`town_build`'s return: an upgraded dwelling beside its standing base horde shows the upgraded
+  horde) blended from the screen at the show's start, k eighths at k steps (66 ms; the Rampart's
+  and the Necropolis' halls with their companion's piece (+16) in 33 ms; the Conflux's alone);
+  at the dissolve's end the flash: the building hovered (its outline with the option), seven steps
+  of 100 ms each a draw with the outline's colour flashed, then the restore, nothing hovered, the
+  refresh, the list, the refresh again, the panel's new facts, the hover where the mouse moved and
+  the late steps (two: due 150 later). The flash's rectangle is the dissolve's.
+- **The flash's colours, read again:** `town_screen_build_flash`'s offsets are into palette
+  objects whose colours start at +0x1C (E17 §7's DEF palettes): the outline's entry +0xDC is
+  **96** (every outline's pixels; not 110), `game_palette16`'s +0x11C to +0x128 are `game.pal`'s
+  **128 to 134** (a gold ramp; not 142 to 148). §7.25 and the address map corrected. Ours names a
+  flashed outline `<outline>@<entry>.pcx` (`town::flashed`), which the client makes of the outline
+  and `game.pal` (`town::flash_picture`, `Batch::add_picture`).
+- **The facts** in the replay (`town-frames`): the hall's from the engine as the stills' (§7.27),
+  its town found by the sequence's anchor (play's list orders Red's towns its own way, MCL-Q38:
+  `castle-hall`'s Ashford is the original's second, the engine's first); a build the engine's
+  `TownCommand::Build`, the treasury paid on the resource bar at Build's millisecond, the facts
+  after it play's (no live part is kept after a build) with the panel's picture and the town list
+  the screen's own (`TownShown::keep_panel`: `town_screen_refresh` leaves the picture as the load
+  drew it; the list's slot of the town shows the day's mark).
+- **An engine bug found** (`hall-build-horde`, fixed cross-lane with the user's consent):
+  `h3_towns::build`'s refusal offered any building automatic with an upgraded horde that
+  supersedes it as that horde, so an upgraded dwelling (39) beside its standing base horde (18)
+  was refused as `OfferedAs(19)`, and 19 requires 39: never buildable. Only a horde is offered as
+  its upgraded horde now (TWN-BLD-003); the adventure replays and the bot reports unchanged.
+- **Not drawn yet:** the hall in play (T4d); a right press in the hall (the popup; recorded as a
+  still only), the kingdom bar's boxes, the dialog's keys.

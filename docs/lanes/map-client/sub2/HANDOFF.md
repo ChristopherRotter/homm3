@@ -42,9 +42,10 @@ lane HANDOFF's (three sessions).
   §7.26: `h3map.py hall`, `map/town/hall.toml`'s 31 stills and eight `hall-*` sequences recorded
   twice, the reading confirmed throughout). **T4c** cut by the user 2026-12-07 at its start:
   **T4c1 done** (design §7.27: `town::hall`, `town::build` from the engine's ruleset and offer,
-  `h3-map-view hall`, `drawn`'s hall stills; all 31 stills exact; MCL-Q305). **Next: T4c2** (the
-  eight `hall-*` sequences: the opening, Exit, Cancel, the build's show), offered with a cut at
-  its start if the user wants one.
+  `h3-map-view hall`, `drawn`'s hall stills; all 31 stills exact; MCL-Q305). **T4c2 done** (taken
+  whole; design §7.28: the hall and the build's show in `town::sequence`'s `hall` module, the
+  host's `Ask::Hall` and `Ask::Build`; all eight `hall-*` sequences exact; TWN-BLD-003 fixed
+  `cross-lane`). **Next: T4d** (the hall in play), offered with a cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -56,8 +57,10 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4c1's #1517 (`map-client/e24-m7-t4c1`, `cross-lane`; T4b's #1511 merged):
-  watch it until it merges.
+- **Open pull requests:** T4c2's (`map-client/e24-m7-t4c2`, `cross-lane`: `h3-towns`' fix, the
+  user's consent; T4c1's #1517 merged): watch it until it merges.
+- **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
+  facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -77,6 +80,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-08, M7 T4c2** (offered cut at the opening, Exit and Cancel against the build's show;
+  taken whole). #1517 (T4c1) found merged; the originals staged from the user's machine at the
+  start (it left soon after). Built the hall and the build's show over the town screen; the flash's
+  entries read again (96 and `game.pal`'s 128 on, not 110 and 142); the town's hover at the hall's
+  end where the mouse moved; the town by its anchor (MCL-Q38). All eight sequences exact after an
+  `h3-towns` fix the user consented to (an upgraded dwelling beside its base horde was never
+  buildable; the town lane's inbox). `check.sh`, the scoped verify; PR opened.
+
 - **2026-12-07 (night), M7 T4c1** (T4c offered cut at the stills and the sequences; the user
   took T4c1). #1511 (T4b) found merged; the originals staged from the user's machine at the start
   (it left soon after). Built `town::hall`, `town::build`, `h3-map-view hall` and `drawn`'s hall
@@ -90,9 +101,3 @@ lane HANDOFF's (three sessions).
   hall sequences twice (the horde's first take needed the Barracks in its situation). The VM
   restarted three times (a release build and the setup's baseline lost, run again; files kept).
   `check.sh`, the scoped verify; PR opened.
-
-- **2026-12-07, M7 T4a** (T4 written in full, T4a chosen by the user). #1501 (T3b2b) found
-  merged; the originals staged from the user's machine at the start (it left soon after). Read
-  the hall's and the build dialog's code whole and the build's show (design §7.25; six entries
-  of the address map named); VCMI compared; T4b's list written. Docs and the map only; the
-  scoped verify; PR opened.

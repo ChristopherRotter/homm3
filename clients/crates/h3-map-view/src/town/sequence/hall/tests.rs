@@ -1,1 +1,464 @@
+use super::super::tests::{at, bar, panel, town, zone};
 use super::*;
+use alloc::string::ToString;
+use alloc::vec;
+use h3_assets::fnt::Glyph;
+use h3_render::Bugs;
+use h3_ui::text::Catalogue;
+use h3_ui::text::pack::Pack;
+
+use crate::town::dwelling::TownCreatures;
+use crate::town::hover::ClickMap;
+use crate::town::panel::TownLayout;
+use crate::town::sequence::{Opening, Timed, Town};
+use crate::town::{Buildings, Faction, PieceArt, Table, View, flashed};
+
+/// The Castle's hall's points (`hall-cancel`'s): the Tavern's slot, the Village Hall's, Build,
+/// Cancel, Exit, the kingdom bar's first amount, the background.
+const TAVERN: [i32; 2] = [497, 72];
+const VILLAGE: [i32; 2] = [109, 72];
+const BUILD: [i32; 2] = [279, 501];
+const CANCEL: [i32; 2] = [524, 501];
+const EXIT: [i32; 2] = [772, 576];
+const AMOUNT: [i32; 2] = [40, 586];
+const BACKGROUND: [i32; 2] = [790, 300];
+/// The Dungeon's guild's slot (`hall-build-vortex`'s).
+const GUILD: [i32; 2] = [303, 176];
+/// The view's first piece's zone (every pixel of 4 × 2 at its place).
+const FIRST: [i32; 2] = [11, 21];
+
+/// What the screens are laid out from.
+struct Fixture {
+    layout: TownLayout,
+    table: Table,
+    font: Font,
+    record: Record,
+    sizes: BTreeMap<String, [i32; 2]>,
+    texts: Catalogue,
+    panel: Dialog,
+    bar: Dialog,
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let table = Table::parse(&[include_str!("../../../../../../map/town/base.toml")]).unwrap();
+        let json = r#"{ "map.town.hall-title": "Hall" }"#;
+        Self {
+            layout: TownLayout::parse(include_str!("../../../../../../map/layouts/town.toml"))
+                .unwrap(),
+            table,
+            font: Font {
+                height: 10,
+                y_offset: 0,
+                glyphs: (0..256)
+                    .map(|_| Glyph {
+                        left: 1,
+                        width: 4,
+                        right: 1,
+                        pixels: Vec::new(),
+                    })
+                    .collect(),
+            },
+            record: Record::default(),
+            sizes: ["d4", "d5", "d11", "d12", "d19", "d27"]
+                .into_iter()
+                .map(|d| (d.to_string(), [50, 40]))
+                .collect(),
+            texts: Catalogue {
+                packs: vec![Pack::from_json("en", json).unwrap()],
+            },
+            panel: panel(),
+            bar: bar(),
+        }
+    }
+
+    /// The hall's art of the town of `faction` (the faction's slots).
+    fn kit(&self, faction: u8) -> HallKit<'_> {
+        HallKit {
+            layout: &self.layout.hall,
+            art: self.table.faction(faction).unwrap().hall.as_ref().unwrap(),
+            icons: "hallcstl.def",
+            build: &self.layout.build,
+            font: &self.font,
+            record: &self.record,
+            kingdom: &self.layout.kingdom_bar,
+            sizes: &self.sizes,
+        }
+    }
+}
+
+/// A view of the town of `faction` with `standing`: a piece per building of `pieces` (its DEF
+/// "d<building>", four frames, twenty for the Vortex), the first at (10, 20), the others 100 apart,
+/// each with an outline.
+fn view(faction: u8, pieces: &[u8], standing: &[u8]) -> View {
+    let pieces: Vec<PieceArt> = (0..)
+        .zip(pieces)
+        .map(|(n, &building)| PieceArt {
+            building,
+            def: format!("d{building}"),
+            x: 10 + 100 * n,
+            y: 20,
+            outline: format!("o{building}"),
+        })
+        .collect();
+    let table = Table {
+        factions: vec![Faction {
+            index: faction,
+            background: "Back.pcx".to_string(),
+            music: String::new(),
+            display: Vec::new(),
+            companions: Vec::new(),
+            hall: None,
+            pieces,
+        }],
+    };
+    let town = Buildings {
+        standing,
+        every_built: &[],
+    };
+    View::load(&table, faction, town, &|def| {
+        Some(if def == "d21" { 20 } else { 4 })
+    })
+    .unwrap()
+}
+
+/// The town of `faction` with the pieces `pieces` and `standing`.
+fn town_of<'a>(faction: u8, pieces: &[u8], standing: &'a [u8]) -> Town<'a> {
+    let view = view(faction, pieces, standing);
+    let map = ClickMap::build(&view, &zone).unwrap();
+    let mut town = town(view, map, standing);
+    town.facts.faction = faction;
+    town
+}
+
+/// The screen of `town`, the facts `after` it, with the hall's `kit`, played to 299.
+fn screen<'a>(
+    f: &'a Fixture,
+    (town, after): (Town<'a>, Vec<Town<'a>>),
+    kit: Option<HallKit<'a>>,
+) -> Screen<'a> {
+    let mut screen = Screen::open(Opening {
+        town,
+        after,
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 1,
+        music: false,
+        texts: &f.texts,
+        hall: kit,
+    });
+    screen.play(&[], 299).unwrap();
+    screen
+}
+
+/// The Castle's hall's facts: the City Hall standing, the Tavern buildable (paid when `paid`).
+fn facts(faction: u8, buildable: &[u8], paid: bool) -> HallFacts {
+    HallFacts {
+        faction,
+        viewer: 0,
+        standing: vec![12],
+        every_built: vec![10, 11, 12],
+        built_today: false,
+        possible: buildable.to_vec(),
+        buildable: buildable.to_vec(),
+        payable: if paid { buildable.to_vec() } else { Vec::new() },
+        holds_capitol: false,
+        water: false,
+    }
+}
+
+/// `input` at `t`.
+fn play(screen: &mut Screen<'_>, t: u32, input: Input) -> Result<(), Unmodelled> {
+    screen.play(&[Timed { at: t, input }], t)
+}
+
+/// The hall's status text.
+fn status(screen: &Screen<'_>) -> String {
+    screen.hall_open().unwrap().0.status().to_string()
+}
+
+#[test]
+fn a_click_on_the_hall_s_building_opens_the_hall_and_its_keys_close_it() {
+    let f = Fixture::new();
+    let mut s = screen(&f, (town_of(0, &[12], &[12]), Vec::new()), Some(f.kit(0)));
+    assert_eq!(s.ask(Input::Click(FIRST)), Some(Ask::Hall));
+    // The host's facts not given: not modelled.
+    let refused = play(&mut s, 300, Input::Click(FIRST)).unwrap_err();
+    assert_eq!(refused.what, "the hall without its facts");
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 301, Input::Click(FIRST)).unwrap();
+    assert_eq!(at(&s, 301), ["hovered 12", "hovered -1", "top hall"]);
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    assert_eq!(
+        (s.display(), s.view().len()),
+        (Display::Whole, s.drawn.len())
+    );
+    // Nothing asked over the hall without a building's dialog.
+    assert_eq!(s.ask(Input::Click(TAVERN)), None);
+    // Its hover: a slot's text once, nothing again for the same item; the frame steps wait.
+    play(&mut s, 310, Input::Pointer(TAVERN)).unwrap();
+    assert!(!status(&s).is_empty());
+    assert_eq!(s.changes().last(), Some(&310));
+    play(&mut s, 320, Input::Pointer(TAVERN)).unwrap();
+    assert_eq!(s.changes().last(), Some(&310));
+    s.play(&[], 500).unwrap();
+    assert!(
+        s.lines()
+            .iter()
+            .all(|(t, kind, _)| *t <= 301 || kind != "due")
+    );
+    // A key not the hall's, Escape's release before its press: not modelled, the hall kept.
+    for (t, input) in [
+        (510, Input::KeyDown(Key::Space)),
+        (511, Input::KeyUp(Key::Escape)),
+    ] {
+        assert!(play(&mut s, t, input).is_err());
+        assert!(s.hall_open().is_some());
+    }
+    // A click on the background does nothing; on the kingdom bar not modelled.
+    play(&mut s, 520, Input::Click(BACKGROUND)).unwrap();
+    assert!(play(&mut s, 530, Input::Click(AMOUNT)).is_err());
+    assert!(s.hall_open().is_some());
+    // Escape presses Exit, its release ends the hall: the screen refreshed twice, the frame steps
+    // due at once; the mouse moved since the click: the town's hover there.
+    play(&mut s, 600, Input::KeyDown(Key::Escape)).unwrap();
+    let (hall, _) = s.hall_open().unwrap();
+    assert!(hall.shown.states[&hall::id::EXIT].pressed);
+    play(&mut s, 650, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.hall_open().is_none());
+    let lines = at(&s, 650);
+    assert_eq!(lines[0], "top town");
+    assert_eq!(
+        lines.iter().filter(|l| l.starts_with("counters")).count(),
+        4
+    );
+    assert!(lines.contains(&"due 800".to_string()));
+    // Opened again (its facts asked again), closed by Enter where the mouse stayed: no hover.
+    assert!(play(&mut s, 700, Input::Click(FIRST)).is_err());
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 701, Input::Click(FIRST)).unwrap();
+    play(&mut s, 710, Input::KeyDown(Key::Return)).unwrap();
+    play(&mut s, 720, Input::KeyUp(Key::Return)).unwrap();
+    assert!(!at(&s, 720).iter().any(|l| l.starts_with("hovered")));
+}
+
+#[test]
+fn exit_s_click_ends_the_hall() {
+    let f = Fixture::new();
+    let mut s = screen(&f, (town_of(0, &[12], &[12]), Vec::new()), Some(f.kit(0)));
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 400, Input::Click(EXIT)).unwrap();
+    assert!(s.hall_open().is_none());
+    assert!(at(&s, 400).contains(&"top town".to_string()));
+}
+
+#[test]
+fn no_hall_where_its_art_or_its_building_is_missing() {
+    let f = Fixture::new();
+    // Without the hall's art the click on the hall's building is not modelled (play's notice).
+    let mut s = screen(&f, (town_of(0, &[12], &[12]), Vec::new()), None);
+    assert_eq!(s.ask(Input::Click(FIRST)), None);
+    assert_eq!(
+        play(&mut s, 300, Input::Click(FIRST)).unwrap_err().what,
+        "a left click there"
+    );
+    // Another building, the view where no building is, a point with no item: no ask.
+    let s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
+    assert_eq!(s.ask(Input::Click(FIRST)), None);
+    assert_eq!(s.ask(Input::Click([700, 300])), None);
+    assert_eq!(s.ask(Input::Click([-1, -1])), None);
+    let mut s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
+    assert_eq!(
+        play(&mut s, 300, Input::Click([-1, -1])).unwrap_err().what,
+        "a left click there"
+    );
+}
+
+#[test]
+fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
+    let f = Fixture::new();
+    let after = town_of(0, &[12, 5], &[12, 5]);
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), vec![after]),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    // The Tavern's slot opens its dialog; its hover; a click elsewhere in it does nothing.
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    assert_eq!(at(&s, 310), ["top build"]);
+    play(&mut s, 320, Input::Pointer(BUILD)).unwrap();
+    assert_eq!(s.changes().last(), Some(&320));
+    play(&mut s, 325, Input::Click([300, 200])).unwrap();
+    assert!(at(&s, 325).is_empty());
+    // A key over the dialog is not modelled.
+    assert!(play(&mut s, 326, Input::KeyDown(Key::Escape)).is_err());
+    // Cancel: the hall again, its hover at the mouse.
+    play(&mut s, 330, Input::Click(CANCEL)).unwrap();
+    assert!(at(&s, 330).contains(&"top hall".to_string()));
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    // Build: asked first, then the show.
+    play(&mut s, 340, Input::Click(TAVERN)).unwrap();
+    assert_eq!(s.ask(Input::Pointer(BUILD)), None);
+    assert_eq!(s.ask(Input::Click(BUILD)), Some(Ask::Build(5)));
+    let before = s.drawn.clone();
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    assert!(s.hall_open().is_none() && s.showing());
+    let lines = at(&s, 350);
+    assert_eq!(lines[0], "top town");
+    assert!(lines.contains(&"shown 1 1".to_string()));
+    // The show's first draw is shown; from the dissolve's first step its rectangle blended.
+    assert_eq!(s.display(), Display::Whole);
+    assert_ne!(s.view(), &before[..]);
+    assert_ne!(s.view(), &s.drawn[..]);
+    s.play(&[], 415).unwrap();
+    assert!(!s.changes().contains(&415));
+    s.play(&[], 416).unwrap();
+    let rect = [110, 20, 160, 60];
+    assert_eq!(s.display(), Display::Blend { rect, eighths: 1 });
+    assert_eq!(s.changes().last(), Some(&416));
+    // No input but the mouse's moves; nothing asked.
+    play(&mut s, 420, Input::Pointer(BUILD)).unwrap();
+    assert!(play(&mut s, 421, Input::Click(BUILD)).is_err());
+    assert_eq!(s.ask(Input::Click(BUILD)), None);
+    // The flash from 350 + 528: the Tavern hovered, its outline flashed, 100 ms a step.
+    s.play(&[], 878).unwrap();
+    assert!(at(&s, 878).contains(&"hovered 5".to_string()));
+    assert_eq!(s.display(), Display::Blend { rect, eighths: 8 });
+    let outline = flashed("o5", 128);
+    assert!(s.drawn.iter().any(|d| matches!(
+        d,
+        Draw::Picture { picture, .. } if *picture == outline
+    )));
+    s.play(&[], 978).unwrap();
+    assert!(s.drawn.iter().any(|d| matches!(
+        d,
+        Draw::Picture { picture, .. } if *picture == flashed("o5", 129)
+    )));
+    // The restore at 878 + 700: nothing hovered, the panel's facts the new ones, the steps due.
+    s.play(&[], 1577).unwrap();
+    assert!(s.showing());
+    assert_eq!(s.taken(), 0);
+    s.play(&[], 1578).unwrap();
+    assert!(!s.showing());
+    assert_eq!(s.taken(), 1);
+    assert_eq!(s.display(), Display::Whole);
+    let lines = at(&s, 1578);
+    assert!(lines.contains(&"hovered -1".to_string()));
+    assert!(lines.contains(&"due 1728".to_string()));
+}
+
+#[test]
+fn build_greyed_asks_nothing_and_a_build_needs_its_facts_and_its_piece() {
+    let f = Fixture::new();
+    // Not paid: Build greyed, its click nothing.
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], false));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    assert_eq!(s.ask(Input::Click(BUILD)), None);
+    play(&mut s, 320, Input::Click(BUILD)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_some()));
+    // Paid without the facts after it: not modelled.
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    let refused = play(&mut s, 320, Input::Click(BUILD)).unwrap_err();
+    assert_eq!(refused.what, "a build without the facts after it");
+    // The building without a piece's size: not modelled.
+    let after = town_of(0, &[12, 16], &[12, 16]);
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 16], &[12]), vec![after]),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[16], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click([691, 72])).unwrap();
+    let refused = play(&mut s, 320, Input::Click(BUILD)).unwrap_err();
+    assert_eq!(
+        refused.what,
+        "the show of the building 16 without its piece"
+    );
+}
+
+#[test]
+fn a_rampart_s_hall_dissolves_with_its_companion_in_33_ms_steps() {
+    let f = Fixture::new();
+    let hall = |pieces: &'static [u8], standing: &'static [u8]| {
+        let after = town_of(1, pieces, standing);
+        let mut s = screen(&f, (town_of(1, pieces, &[10]), vec![after]), Some(f.kit(0)));
+        let mut given = facts(1, &[11], true);
+        given.standing = vec![10];
+        given.every_built = vec![10];
+        s.give_hall(given);
+        play(&mut s, 300, Input::Click(FIRST)).unwrap();
+        play(&mut s, 310, Input::Click(VILLAGE)).unwrap();
+        assert_eq!(s.ask(Input::Click(BUILD)), Some(Ask::Build(11)));
+        play(&mut s, 320, Input::Click(BUILD)).unwrap();
+        s.play(&[], 353).unwrap();
+        s.display()
+    };
+    // The union of the hall's piece and its companion's.
+    assert_eq!(
+        hall(&[10, 11, 27], &[11, 27]),
+        Display::Blend {
+            rect: [110, 20, 260, 60],
+            eighths: 1
+        }
+    );
+    // Without the companion's piece the hall's alone, in 66 ms steps.
+    assert_eq!(hall(&[10, 11], &[11]), Display::Whole);
+}
+
+#[test]
+fn the_dungeon_s_fifth_guild_steps_its_vortex_on_by_ten() {
+    let f = Fixture::new();
+    let after = town_of(5, &[12, 4, 21], &[12, 4, 21]);
+    let mut s = screen(
+        &f,
+        (town_of(5, &[12, 4, 21], &[12, 3, 21]), vec![after]),
+        Some(f.kit(5)),
+    );
+    let mut given = facts(5, &[4], true);
+    given.standing = vec![3, 21];
+    given.every_built = vec![0, 1, 2, 3, 21];
+    s.give_hall(given);
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(GUILD)).unwrap();
+    play(&mut s, 320, Input::Click(BUILD)).unwrap();
+    let vortex = s.opening.town.view.pieces[2].counter;
+    assert!(vortex > 10, "{vortex}");
+}
+
+#[test]
+fn an_upgraded_dwelling_beside_its_base_horde_shows_the_upgraded_horde() {
+    let f = Fixture::new();
+    let creatures = TownCreatures {
+        creatures: Vec::new(),
+        hordes: vec![(18, 2), (19, 9)],
+    };
+    let shown = |standing: &'static [u8]| {
+        let mut town = town_of(0, &[18], standing);
+        town.facts.creatures = &creatures;
+        let s = screen(&f, (town, Vec::new()), Some(f.kit(0)));
+        [s.shown_of(39), s.shown_of(32)]
+    };
+    assert_eq!(shown(&[18, 32]), [19, 32]);
+    assert_eq!(shown(&[32]), [39, 32]);
+}

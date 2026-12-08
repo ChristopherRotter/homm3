@@ -585,3 +585,31 @@ the sequences; the user took T4c1, the 31 stills. The original data staged at th
   the catalogue's two new tables (HALLINFO, DWELLING), as M6 T1c1 and T3b2a did. The address map
   names the three strings the requirements are joined with (0x6603BC, 0x660DB4, 0x68C3D0).
 - **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).
+
+### M7 T4c2 — the hall and its builds drawn: the sequences (2026-12-08)
+
+On `map-client/e24-m7-t4c2` (from `master` after T4c1's #1517). Offered cut at the opening, Exit
+and Cancel against the build's show; taken whole by the user. The original data staged at the
+session's start (the user's PC left soon after).
+
+- **Built** (design §7.28): `town::sequence`'s `hall` module (`HallKit`, `HallFacts`, `Display`,
+  `Ask::Hall`, `Ask::Build`, `Screen::give_hall`, `hall_open`, `display`, `view`, `showing`): the
+  hall and a building's dialog over the town screen, the hall's end, the build's show (the
+  dissolve, the flash, the restore); `View::step_flashed`, `town::flashed`, `flashed_of`,
+  `flash_picture`, `Batch::add_picture`, `TownShown::keep_panel`. The client: `Kit::compose_hall`,
+  `Kit::sizes`, the blend in `Kit::compose`, a flashed outline's load; `town-frames` gives the
+  hall's facts and a build's from the engine (the town by the sequence's anchor), the kingdom
+  bar, the treasury paid; play's `answer` leaves the hall's click to its notice (`MCL-STUB-7`).
+- **Read again:** `town_screen_build_flash`'s two offsets count from a palette object's colours
+  at +0x1C: the outline's entry 96 and `game.pal`'s 128 to 134 (§7.25 had 110 and 142 to 148);
+  found by `hall-build`'s seven flash screens, exact after.
+- **Found:** the town's hover runs again at the hall's end only where the mouse moved since the
+  town's last (`hall-exit`'s first close against its second); play's town list is not the
+  original's order (MCL-Q38: the hall's town found by its anchor, the list kept after a build).
+- **Fixed, cross-lane** (the user's consent): `h3_towns::build`'s refusal offered an upgraded
+  dwelling beside its base horde as the upgraded horde (`OfferedAs`), which requires it: never
+  buildable. Only a horde is offered so now (TWN-BLD-003 amended, a test in `build::tests`); the
+  adventure replays verify and the bot reports regenerate unchanged. The town lane's inbox told.
+- **Drawn:** all eight `hall-*` sequences exact; the 26 town sequences before them still exact;
+  `drawn = false` gone from `sequences.toml`.
+- **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).

@@ -2149,7 +2149,7 @@ a loop that marks each done (a VM restart costs one sequence). `<out>` defaults 
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
-does not draw yet; none since T2c3) is played by ours from its kept live parts (since T2c3 the
+does not draw yet; none since T2c3 but the hall's, drawn since T4c2) is played by ours from its kept live parts (since T2c3 the
 ones after each change too), its situation and (since T2c2a, the growth boxes) the repository's
 packs (`target/release/h3-map-view town-frames <id> --out <dir> [--packs <dir>]`, which fails when
 the numbers its timeline holds are not the recorded ones: `due`, `counters`, `shown`, `hovered`,
@@ -2161,6 +2161,13 @@ and with `map/town/timelines/drawn.txt` (`same`, `CHANGED`, `new`; `drawn --reco
 `python3 -c "import h3map; h3map.drawn_town_sequences(h3map.CLIENTS / 'out/drawn/town-frames',
 None, False)"` from `capture/`. A sequence not exact is ours to fix; capture it again (`town-frames
 --only <id>`) only to see the original's pixels (`out/town-frames/<id>/frames/t<ms>.npz`).
+Since E24 M7 T4c2 (design §7.28) the hall's eight `hall-*` sequences are drawn too: a click on the
+hall's building asks the replay for the hall's facts, which begins the situation's engine game (as
+a window's ask does) and reads them as `h3-map-view hall` does (its town by the sequence's anchor:
+play's list orders Red's towns its own way, MCL-Q38; the treasury and the boat spot the first live
+part's); Build plays `TownCommand::Build` there, the resource bar shows the treasury paid at once,
+and the facts after it are play's (no live part is kept after a build) with the panel's picture and
+the town list the screen's own.
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
