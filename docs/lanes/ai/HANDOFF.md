@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t5b` (T5b; watch it until it merges); #1520 (T5a) merged
+- **Open pull requests:** #1526 `ai/e31-t5b` (T5b; watch it until it merges); #1520 (T5a) merged
   2026-12-08. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
@@ -79,7 +79,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   copy). T5b whole: `ai_victory_town_hold` 0x525200 and `garrison_merge` read again,
   `computer/visit/hold.rs` (CPU-TWN-024, §5.5 #26 both ways), `Walk::stretch`'s `up_off` gone;
   `POLICY_VERSION` 20, memory v16. The bench −0.39 % on `master` (the same games); the release
-  sweep's 800 games clean. PR `ai/e31-t5b`.
+  sweep's 800 games clean. PR #1526 (`ai/e31-t5b`).
 
 ### 2026-12-07 — E31 T5a: the scenario's conditions in the values
 
