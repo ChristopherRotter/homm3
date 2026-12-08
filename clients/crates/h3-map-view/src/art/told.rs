@@ -29,7 +29,7 @@ use core::ops::Range;
 
 use h3_map::RawMap;
 use h3_map::model::{self, Pos};
-use h3_protocol::session::game::MapPictures;
+use h3_protocol::session::game::{MapPictures, MapTexts, ObjectText, TextKind};
 use h3_protocol::wire::game::{
     Adventure, Object, ObjectPicture, Pictures, TemplatePicture, TilePicture,
 };
@@ -311,7 +311,34 @@ pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> 
         tiles,
         templates,
         objects,
+        // The texts refuse what the pictures refused already (an object without its template).
+        texts: map_texts(h3_map::texts(raw).unwrap_or_default()),
     })
+}
+
+/// The map's texts as the in-process host gives them to its session with the pictures (E24 M8
+/// T3b, MCL-Q62 (a): a hot seat's session tells each with the event or the question that shows it,
+/// as a server does): `h3_map::texts` in the protocol's terms, the server's `whole::map_texts`
+/// copied (the refactoring target's fourth part).
+fn map_texts(texts: h3_map::Texts) -> MapTexts {
+    use h3_map::texts::TextKind as Kind;
+    let objects = (texts.objects.into_iter())
+        .map(|o| ObjectText {
+            index: o.index,
+            kind: match o.kind {
+                Kind::Pandora => TextKind::Pandora,
+                Kind::Guards => TextKind::Guards,
+                Kind::Sign => TextKind::Sign,
+                Kind::Event => TextKind::Event,
+            },
+            text: o.text,
+        })
+        .collect();
+    MapTexts {
+        objects,
+        timed: texts.timed,
+        towns: texts.towns,
+    }
 }
 
 /// A told tile's record as the file stores it (`TilePicture`'s bytes in the record's order).

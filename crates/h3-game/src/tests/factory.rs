@@ -130,14 +130,17 @@ fn a_factorys_dialog_sells_one_of_each_machine_the_hero_lacks_as_its_artifact() 
         anchor: AT,
     };
     assert_eq!(asked.last(), Some(&offered));
-    let question = DecisionView::Offer(Offer {
-        hero: HERO,
-        object_type: factory,
-        anchor: AT,
-        kind: OfferKind::Hire {
-            creatures: vec![tent, cart],
+    let question = DecisionView::Offer {
+        offer: Offer {
+            hero: HERO,
+            object_type: factory,
+            anchor: AT,
+            kind: OfferKind::Hire {
+                creatures: vec![tent, cart],
+            },
         },
-    });
+        guards: None,
+    };
     let decision = |state: &GameState| observe(state, &rules, Viewer::Player(RED)).decision;
     assert_eq!(decision(&state), Some(question.clone()));
     let source = HireSeen::Object {

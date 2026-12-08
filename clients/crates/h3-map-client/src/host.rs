@@ -244,8 +244,8 @@ pub struct Local<'r> {
     /// The map file as the game's replay names it (E24 M5 T7a, [`Local::replay`]): its name, its
     /// bytes' hash, the import's version.
     map: MapRef,
-    /// The map file as read (E24 M8 T2b3b2: the host's; its views read its objects' own texts
-    /// from it until the wire tells them, `MCL-STUB-28`).
+    /// The map file as read (E24 M8 T2b3b2: the host's; its pictures and since E24 M8 T3b its
+    /// texts given to the session, `MCL-STUB-28` lifted; its edition the hero screen's).
     raw: RawMap,
 }
 
@@ -340,8 +340,8 @@ impl<'r> Local<'r> {
         Ok(local)
     }
 
-    /// The map file the host began the game on, as read (E24 M8 T2b3b2: the host's own; its views
-    /// read their objects' own texts from it until the wire tells them, `MCL-STUB-28`).
+    /// The map file the host began the game on, as read (E24 M8 T2b3b2: the host's own; since E24
+    /// M8 T3b its views take its texts from their frames, `MCL-STUB-28` lifted).
     #[must_use]
     pub fn raw(&self) -> &RawMap {
         &self.raw

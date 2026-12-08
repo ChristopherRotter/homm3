@@ -37,6 +37,11 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your test, nothing to build**): `h3_game::DecisionView::Offer` is a
+  struct variant, `{ offer, guards }` (a guarded artifact's question's first stack, `GuardsSeen`,
+  MCL-Q84 (a)); `adventure/tests/decisions.rs` builds it with `guards: None`. The encodings
+  read the offer as before.
 - 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
   consent, E09 decisions 305 and 306; **changed in your crate, for your review; one item for
   `AI-STUB-15`**): (1) `h3_game::GameObservation::obelisks` (`ObeliskCount { visited, numbered }`,

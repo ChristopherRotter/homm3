@@ -202,6 +202,7 @@ use super::{
 mod bounds;
 mod clock;
 mod pictures;
+mod texts;
 
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
@@ -215,6 +216,7 @@ pub use bounds::CommandBounds;
 pub use clock::{Allowance, Clock, ELAPSED_EVERY_MS};
 use pictures::Painter;
 pub use pictures::{MapPictures, PicturesError};
+pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind};
 
 /// A frame for a player: the host delivers it to the player's client.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -463,6 +465,7 @@ impl Viewer {
             let mut observation = map::game::observe(state, rules, EngineViewer::Player(to));
             if let Some(painter) = painter {
                 painter.snapshot(&mut self.told, &mut observation.adventure);
+                painter.texts.decision(&mut observation.decision);
             }
             self.decision.clone_from(&observation.decision);
             self.post(to, |n| ServerMessage::GameSnapshot { n, observation }, out);
@@ -1127,7 +1130,10 @@ impl<'r> GameSession<'r> {
                 })
                 .collect();
             if !fired.is_empty() {
-                let events = map::game::events(&fired, EngineViewer::Player(player));
+                let mut events = map::game::events(&fired, EngineViewer::Player(player));
+                if let Some(painter) = &self.painter {
+                    painter.texts.events(&mut events);
+                }
                 viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
             }
         }
@@ -1140,6 +1146,7 @@ impl<'r> GameSession<'r> {
         let viewer = &mut self.viewers[player.index()];
         if let Some(painter) = &self.painter {
             painter.snapshot(&mut viewer.told, &mut observation.adventure);
+            painter.texts.decision(&mut observation.decision);
         }
         viewer.battle = own_battle(&self.state, player).map(BattleKey::of);
         viewer.explored = explored(&self.state, player);
@@ -1595,6 +1602,7 @@ impl<'r> GameSession<'r> {
             // The player's pictures as it was told them: its stream goes on from them.
             if let Some(painter) = &self.painter {
                 painter.show(&viewer.told, &mut observation.adventure);
+                painter.texts.decision(&mut observation.decision);
             }
             let mut messages = vec![ServerMessage::GameSnapshot { n, observation }];
             let clock = self.clock.view(&self.state, player, running);
@@ -2406,7 +2414,11 @@ impl<'r> GameSession<'r> {
             let engine_viewer = EngineViewer::Player(player);
             // E10 T10c (v100): the viewer's score with the game's end.
             let score = self.state.score(player);
-            let events = map::game::scored(map::game::events(&events, engine_viewer), score);
+            let mut events = map::game::scored(map::game::events(&events, engine_viewer), score);
+            // The map's texts the events show (E24 M8 T3b, MCL-Q62 (a)).
+            if let Some(painter) = &self.painter {
+                painter.texts.events(&mut events);
+            }
             let started = events
                 .iter()
                 .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
@@ -2438,7 +2450,10 @@ impl<'r> GameSession<'r> {
             viewer.explored = now;
             // Its decision's view, which no event carries whole (E24 M8 T3a, SRV-STUB-5 lifted):
             // when it is not what it was last told.
-            let decision = map::game::decision(&self.state, self.rules, engine_viewer);
+            let mut decision = map::game::decision(&self.state, self.rules, engine_viewer);
+            if let Some(painter) = &self.painter {
+                painter.texts.decision(&mut decision);
+            }
             if decision != viewer.decision {
                 viewer.decision.clone_from(&decision);
                 viewer.post(player, |n| ServerMessage::GameDecision { n, decision }, out);

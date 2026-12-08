@@ -540,8 +540,8 @@ impl window::Session for Viewed<'_, '_> {
         self.map
     }
 
-    fn bodies(&self) -> crate::paint::Bodies<'_> {
-        self.hot.bodies()
+    fn sod(&self) -> bool {
+        self.hot.sod()
     }
 
     fn rules(&self) -> &GameRuleset {

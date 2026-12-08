@@ -203,7 +203,11 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             creature: Handle::from_raw(creature),
             count,
         },
-        A::EventFired { hero, tile } => K::EventFired {
+        A::EventFired {
+            hero,
+            tile,
+            text: _,
+        } => K::EventFired {
             hero: id(hero),
             tile: pos_back(tile),
         },
@@ -236,6 +240,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             hero,
             object_type,
             anchor,
+            text: _,
         } => K::MessageRead {
             hero: id(hero),
             object_type: ty(object_type),
@@ -645,7 +650,11 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             },
         },
         G::TurnStarted { player } => GameEvent::TurnStarted { player: p(player) },
-        G::TimedEventFired { player, event } => GameEvent::TimedEventFired {
+        G::TimedEventFired {
+            player,
+            event,
+            text: _,
+        } => GameEvent::TimedEventFired {
             player: p(player),
             event,
         },
@@ -1211,6 +1220,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player,
             town,
             event,
+            text: _,
         } => GameEvent::TownEventFired {
             player: PlayerId::new(player),
             town: TownId::new(town),

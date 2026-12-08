@@ -625,8 +625,7 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
     // As play sets the view up: from where Blue's view was left, Red's day 8 in its record.
     let (record, live) = hot.since(blue, left.as_ref()).unwrap();
     let label = "Blue's day 8".to_owned();
-    let (mut setup, _) =
-        crate::paint::for_live(&assets, (record, &rules, live), hot.bodies(), label).unwrap();
+    let (mut setup, _) = crate::paint::for_live(&assets, (record, &rules, live), label).unwrap();
     assert!(setup.actions.is_empty(), "{:?}", setup.actions);
     let seated = crate::paint::Seated {
         names: hot
@@ -741,13 +740,8 @@ fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
         bugs: h3_render::Bugs::default(),
     };
     let (record, live) = hot.since(BLUE, left.as_ref()).unwrap();
-    let (setup, _) = crate::paint::for_live(
-        &assets,
-        (record, &rules, live),
-        hot.bodies(),
-        "Blue's day 2".to_owned(),
-    )
-    .unwrap();
+    let (setup, _) =
+        crate::paint::for_live(&assets, (record, &rules, live), "Blue's day 2".to_owned()).unwrap();
     let fights: Vec<_> = setup
         .start
         .finds

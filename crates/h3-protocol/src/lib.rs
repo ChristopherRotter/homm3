@@ -476,7 +476,15 @@ pub mod wire;
 /// terrain; never the view's place on the map nor the Grail's tile); T81b2 (decision 306) the
 /// puzzle's pictures, `Puzzle::pictures` (`PuzzlePictures`: the tiles in sight's terrain and the
 /// decoration standing there, by their place in the view).
-pub const PROTOCOL_VERSION: u32 = 125;
+/// v126 (E24 M8 T3b, the map client lane's, `cross-lane`; MCL-Q62 (a), MCL-Q84 (a), `MCL-STUB-28`
+/// lifted): the map's own texts with the event or question that shows them, never before
+/// (`session::game::texts`, the host's `MapPictures::texts`): Pandora's Box's (`OfferKind::OpenBox`),
+/// a guarded object's message (`OfferKind::Fight`), a sign's or a bottle's
+/// (`AdventureEvent::MessageRead`), an event's (`AdventureEvent::EventFired`), a timed event's and
+/// a town's event's (`GameEvent::TimedEventFired`, `TownEventFired`); a guarded artifact's or
+/// scroll's question's guards' first stack (`OfferKind::Fight`'s `guards`, `wire::game::GuardsSeen`)
+/// when it has no text. `AdventureEvent` is no longer `Copy`.
+pub const PROTOCOL_VERSION: u32 = 126;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

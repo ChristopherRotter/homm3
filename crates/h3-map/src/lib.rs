@@ -24,6 +24,7 @@ mod limits;
 pub mod model;
 mod parse;
 pub mod pictures;
+pub mod texts;
 pub mod writer;
 
 #[cfg(test)]
@@ -36,6 +37,7 @@ pub use limits::Limits;
 pub use model::RawMap;
 pub use parse::parse;
 pub use pictures::{Pictures, PicturesError, pictures};
+pub use texts::{Texts, texts};
 
 /// Version of the import from a map file into the game's setup (ADR-0015, ADV-Q2): a replay names
 /// its map by content hash and path plus this version, and verifying it re-imports the map. Bump

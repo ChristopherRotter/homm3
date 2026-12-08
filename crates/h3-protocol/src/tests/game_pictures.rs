@@ -24,7 +24,8 @@ use super::game_session::{MAP, duel, options};
 use crate::codec;
 use crate::map::game::{command, manifest};
 use crate::session::game::{
-    GameOptions, GameOutbound, GameSession, MapPictures, PicturesError, Spectators,
+    GameOptions, GameOutbound, GameSession, MapPictures, MapTexts, ObjectText, PicturesError,
+    Spectators, TextKind,
 };
 use crate::session::{ConnId, Outbound};
 use crate::wire::game::{
@@ -68,11 +69,34 @@ pub(super) fn map_pictures(raw: &h3_map::RawMap) -> Arc<MapPictures> {
                 priority: t.priority,
             })
             .collect(),
+        texts: map_texts(raw),
     })
 }
 
+/// A map's texts as a host gives them (the server's `whole::map_texts`, E24 M8 T3b).
+pub(super) fn map_texts(raw: &h3_map::RawMap) -> MapTexts {
+    use h3_map::texts::TextKind as Kind;
+    let texts = h3_map::texts(raw).unwrap();
+    MapTexts {
+        objects: (texts.objects.into_iter())
+            .map(|o| ObjectText {
+                index: o.index,
+                kind: match o.kind {
+                    Kind::Pandora => TextKind::Pandora,
+                    Kind::Guards => TextKind::Guards,
+                    Kind::Sign => TextKind::Sign,
+                    Kind::Event => TextKind::Event,
+                },
+                text: o.text,
+            })
+            .collect(),
+        timed: texts.timed,
+        towns: texts.towns,
+    }
+}
+
 /// The golden replay `name`'s map file, read.
-fn raw(path: &str) -> h3_map::RawMap {
+pub(super) fn raw(path: &str) -> h3_map::RawMap {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let bytes = fs::read(root.join(path)).unwrap();
     h3_map::read(&bytes, &h3_map::Limits::default()).unwrap()

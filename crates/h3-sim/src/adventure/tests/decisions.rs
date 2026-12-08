@@ -159,7 +159,10 @@ fn an_open_offer_is_answered_through_the_env() {
     let mut fork = env.fork();
     assert_eq!(
         fork.observation(RED).decision,
-        Some(DecisionView::Offer(offer.clone()))
+        Some(DecisionView::Offer {
+            offer: offer.clone(),
+            guards: None
+        })
     );
     let mut declined = Vec::new();
     fork.step_with(RED, Action::decline(), &mut declined)
@@ -174,7 +177,10 @@ fn an_open_offer_is_answered_through_the_env() {
     assert_eq!(env.state_hash(), hash);
     assert_eq!(
         env.observation(RED).decision,
-        Some(DecisionView::Offer(offer.clone()))
+        Some(DecisionView::Offer {
+            offer: offer.clone(),
+            guards: None
+        })
     );
     let gold = offer.price()[0].0.index();
     let before = env.observation(RED).treasury[gold];
