@@ -2514,3 +2514,13 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   ending four turns, the journal replaying the game; a fork plays on alike, the host copied; a
   hosted seat's step refused with the env unchanged, a player the game lacks refused, no seats
   as before; a reset playing a computer Red's day 1, journaled, as a fresh env of its seed.
+- **Verify** (scoped): every step passed but `coverage`, whose four misses are `master`'s
+  (`setup.rs:953`, #1519's Catapult), and `bench-check`, whose four are `master`'s (#1527
+  re-baselined them; merged in before the pull request); every `fork-*`, `random-play-*` and the
+  ai lane's workloads inside the gate. `cargo clippy` of `h3-cli` and `h3-game` clean. The
+  `original-data` step's debug sweep stopped; the sweep in release by hand: 800 games of the 160
+  shipped maps (difficulties 0 to 4, the five month maps to day 28), 28 350 turns, 1 186 595
+  commands (61 020 answers, 264 583 battle commands; T5b's 1 186 358 before #1523 and #1524), the
+  longest turn 146, no refusal, stall or turn past its bound. After merging `master` (E12 T8c,
+  E24 M6 T3c1b): `h3-sim`'s computer and adventure tests, `fmt`, `clippy`, `check-docs`,
+  `check-lane`, `check-stubs`, `check-rules` again, clean.
