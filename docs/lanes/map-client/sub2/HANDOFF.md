@@ -32,7 +32,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4d2's (`map-client/e24-m7-t4d2`, `cross-lane`: the gift into an ally's
+- **Open pull requests:** T4d2's **#1544** (`map-client/e24-m7-t4d2`, `cross-lane`: the gift into an ally's
   garrison in `h3-adventure` and `h3-game`, MCL-Q307, the user's consent); watch it until it
   merges. T4d1's #1532 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
