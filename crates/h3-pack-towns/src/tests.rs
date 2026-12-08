@@ -1522,7 +1522,9 @@ fn the_original_puzzles(sod: &TownRuleset, core: &Ruleset) {
         .puzzle;
     let pieces = |colour, count| {
         let pieces = castle.pieces(params.ranks(colour, count));
-        (0..48).filter(|&p| pieces >> p & 1 == 1).collect::<Vec<u8>>()
+        (0..48)
+            .filter(|&p| pieces >> p & 1 == 1)
+            .collect::<Vec<u8>>()
     };
     assert_eq!(params.uncovered(5, 1), 6);
     assert_eq!(pieces(0, 6), [2, 4, 7, 19, 45, 47]);
@@ -1530,7 +1532,10 @@ fn the_original_puzzles(sod: &TownRuleset, core: &Ruleset) {
     assert_eq!(params.tiles(), [19, 17]);
     for record in sod.towns() {
         assert_eq!(params.shown(&record.puzzle, 0), vec![false; 19 * 17]);
-        assert_eq!(params.shown(&record.puzzle, (1 << 48) - 1), vec![true; 19 * 17]);
+        assert_eq!(
+            params.shown(&record.puzzle, (1 << 48) - 1),
+            vec![true; 19 * 17]
+        );
     }
 }
 

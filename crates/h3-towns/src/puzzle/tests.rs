@@ -77,7 +77,10 @@ fn the_count_is_the_original_s_x87_arithmetic() {
     }
     // A part of fewer pieces than the map's obelisks: (P − n) below 0, the count still inside
     // 0..=P (r = 0.5, t = 0.375: −2 · 0.375 + 3 = 2.25).
-    let four = PuzzleParams { pieces: 4, ..ORIGINAL };
+    let four = PuzzleParams {
+        pieces: 4,
+        ..ORIGINAL
+    };
     assert_eq!(four.uncovered(6, 3), 2);
     assert_eq!(four.uncovered(6, 6), 4);
 }
@@ -112,7 +115,10 @@ fn the_walk_gives_the_recorded_ranks() {
         }
     }
     // Every piece of a part of 64, or more than its pieces: all of them.
-    let all = PuzzleParams { pieces: 64, ..ORIGINAL };
+    let all = PuzzleParams {
+        pieces: 64,
+        ..ORIGINAL
+    };
     assert_eq!(all.ranks(3, 64), u64::MAX);
     assert_eq!(ORIGINAL.ranks(3, 60), set(&[(0, 47)]));
 }
@@ -207,5 +213,8 @@ fn a_tile_shows_where_its_shown_part_s_centre_lies_under_no_covered_piece() {
     let sliver = puzzle(vec![piece(0, 0, 73, 64)]);
     assert_eq!(params.shown(&sliver, 1), [true; 6]);
     let short = puzzle(vec![piece(0, 0, 72, 64)]);
-    assert_eq!(params.shown(&short, 1), [true, true, false, true, true, false]);
+    assert_eq!(
+        params.shown(&short, 1),
+        [true, true, false, true, true, false]
+    );
 }

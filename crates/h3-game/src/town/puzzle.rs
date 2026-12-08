@@ -81,9 +81,7 @@ pub fn puzzle(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Optio
         .player_tavern(viewer)
         .and_then(|tavern| tavern.faction)
         .and_then(|faction| part.town(faction));
-    let (params, record) = part
-        .params()
-        .zip(own.or_else(|| part.towns().first()))?;
+    let (params, record) = part.params().zip(own.or_else(|| part.towns().first()))?;
     let params = &params.puzzle;
     let adventure = state.adventure();
     let map = adventure.map();

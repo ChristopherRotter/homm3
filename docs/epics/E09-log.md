@@ -9313,5 +9313,11 @@ pull request at T81b's end; the half-shown column at its shown half's centre.
   and the non-flat objects' templates at the tiles' map positions, server-side; a frame query of
   the origin kept off the wire), the env's observation (rebuilt on a change of the team's marks,
   not each step: 24 400 Ir).
+- **Verified locally** (`verify --scope town`, without the original data: T81a changes no data,
+  harvest or behaviour; T81b runs it with them): every step but `check-lane` (`cross-lane` by
+  design: `lib.rs`' export), `bench-check` (#1523's four workloads, #1527's re-baseline; the other
+  41 inside the gate) and coverage, whose four regions are `master`'s `setup.rs` 953 (as T80b's:
+  the Catapult of a hero with custom artifacts, CI's full run covers it); `fmt` fixed after the
+  first run. Every region of the new code covered.
 - Versions: none moved (no state, hash or encoding). Ids: decisions next 305; `TWN-QUIRK-28`
   entered.
