@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t5a` (T5a; watch it until it merges); #1510 (T5) merged 2026-12-07.
+- **Open pull requests:** #1520 `ai/e31-t5a` (T5a; watch it until it merges); #1510 (T5) merged 2026-12-07.
   Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
@@ -79,7 +79,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   chose #6's fixed side and the kind's lane (AI-Q61). Ten sites re-read, #6 blind-confirmed;
   `computer/conditions.rs` (CPU-SIM-013), AI-STUB-9, -16, -18, -31 lifted, `POLICY_VERSION` 19;
   the bench +0.38 % on `master` (the same games). The computer's kind and movement bonus in the
-  adventure lane's inbox. PR `ai/e31-t5a`.
+  adventure lane's inbox. PR #1520 (`ai/e31-t5a`).
 
 ### 2026-12-07 — E31 T5: increment 5's refinement
 
