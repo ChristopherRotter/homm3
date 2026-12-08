@@ -1399,6 +1399,55 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone() {
+        // E24 M6 T3c2b2 (MCL-STUB-106): the host reads its player's hero screen without the
+        // artifact held on the cursor, the positions that take it and where it goes back; the
+        // seat keeps the player's combinations.
+        use h3_protocol::wire::game::ArtifactPlace;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Red's Knight wearing the Sea Captain's Hat (123), the Necklace of Ocean Guidance (71)
+        // carried.
+        let map = "size = 36\nterrain = \"grass\"\nheroes = [{ at = [3, 3], class = 0, \
+            worn = [[0, 123]], backpack = [71] }, { at = [30, 30], owner = 1 }]\nview = [0, 0, 0]\n";
+        let file = MapFile::new("held", map);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, _) = hero(&hot, red);
+        let held = Held {
+            artifact: 71,
+            spell: None,
+            place: ArtifactPlace::Backpack { index: 0 },
+            at: None,
+        };
+        let read = hot.artifact_held(red, ours, &held).unwrap();
+        let details = |view: &GameObservation| {
+            let info = view.heroes.iter().find(|h| h.id == ours).unwrap();
+            info.details.clone().unwrap()
+        };
+        let necklace = details(&observe(hot.state(), &rules, Viewer::Player(red))).backpack[0];
+        // The hero without it; the backpack takes it back; a worn position takes it.
+        assert!(details(&read.view).backpack.is_empty());
+        assert_eq!(read.refusal, None);
+        let ArtifactPlace::Worn { position } = read.back else {
+            panic!("given back to the backpack: {:?}", read.back);
+        };
+        assert!(read.takes.contains(&position));
+        // The close's move plays: the necklace worn there.
+        let back = crate::held::give_back(ours, &held, read.back).unwrap();
+        assert_eq!(hot.play(red, back).unwrap(), None);
+        let view = observe(hot.state(), &rules, Viewer::Player(red));
+        assert_eq!(details(&view).worn[usize::from(position)], Some(necklace));
+        // Another player's hero, a place with nothing: no reads.
+        assert_eq!(hot.artifact_held(blue, ours, &held), None);
+        assert_eq!(hot.artifact_held(red, ours, &held), None);
+        // The seat keeps its player's combinations alone.
+        hot.remember(red, BTreeSet::from([136]));
+        assert_eq!(hot.seat(red).unwrap().combinations, BTreeSet::from([136]));
+        assert!(hot.seat(blue).unwrap().combinations.is_empty());
+    }
+
+    #[test]
     fn a_loaded_game_is_restored_from_its_commands_and_played_on() {
         // E27 M5 T1a (decision 82): a game whose commands were played already (a save's) is
         // restored by re-running them: the same state, the same human in turn, each view the
@@ -1588,6 +1637,7 @@ pub(crate) mod tests {
             clock: None,
             n: 0,
             turns: 0,
+            combinations: BTreeSet::new(),
         };
         let events = |n| ServerMessage::GameEvents {
             n,
