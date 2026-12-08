@@ -4,6 +4,35 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-08 (the map-client lane, **E24 M8 T2c3b done**, kept whole by the user at its start,
+  the map's bytes whole in one frame: a custom map's fetch after its game, protocol v121, and
+  `06-security.md`'s rules in a `shared/` pull request; the log's "M8 T2c3b"; **T2c done**; T2c's
+  entry as it stood in `QUEUE.md`, verbatim).
+
+  ### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
+
+  Cut in three by the user at its start (2026-12-07), T2c2 in two at its own (2026-12-08; both done), T2c3 in two at its own (2026-12-08; T2c3a done), each one `cross-lane` pull request into the
+  server lane's paths (the user's consent per pull request, the server lane told); the lobby's game
+  from a host's map stays T4's and T7's.
+
+  #### T2c3b — after the end: a custom map's fetch over the wire
+
+  - **Scope:** the next protocol version (v120 is the town lane's Obelisks): a client's fetch of a
+    finished game's custom map, read from `<id>.h3m` beside its archived replay (design §8.9, T2c3a):
+    by the archive's id as `FetchArchived` (any client, a listed replay), and by a seat of the game
+    after its end as `FetchReplay`; refused for a shipped map (none beside: the replay names it by
+    hash), an offer's game, a game not over and a replay the archive does not list; the map's bytes
+    within the outgoing frames' bound (base64, as the upload's; pieces if a map's file may exceed
+    one frame: settled at the cut); the test client's fetch; `docs/06-security.md`'s rules for a
+    client's map (the upload's bounds and refusals, the fog's rule while the game runs, the fetch
+    after the end, the shipped maps never served: a `shared/` pull request).
+  - **From T2c3a** (the user's cut, 2026-12-08): the table (the base game's 161 copies), the
+    retention and the map beside its replay are done; the rest of T2c3's scope.
+  - **Acceptance:** the fetch's rule tested (a custom map served after the end only to whoever may
+    fetch the replay, a shipped one never, also when a host uploaded it); the decoder's mutation
+    tests with the new messages; the log's "M8 T2c3b". **Depends on:** T2c3a (2026-12-08).
+    **Status:** ready; its cut with the user at its start.
+
 - 2026-12-08 (the map-client lane, **E24 M8 T2c3a done**, T2c3 cut in two by the user at its
   start: the table (the base game's 161 copies) and the retention now, the fetch over the wire and
   the security doc T2c3b; the log's "M8 T2c3a"; T2c3's entry as it stood in `QUEUE.md`, verbatim).

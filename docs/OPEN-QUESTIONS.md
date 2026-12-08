@@ -907,7 +907,7 @@ the spot and the client looks at the map's objects there (a rule in the client: 
 "facts first"); (c) no ship. **Built (c)** meanwhile (T2). **Recommended (a)**; a note in the
 town lane's inbox. Blocks nothing. **Recorded** (T1b1, design §7.12): `castle-ship`, a boat on the
 spot (17, 22), shows the ship; `castle-all`, the same town without the boat, none. **E24 M7 T4d1** (MCL-Q305 (a), the user's
-choice): the view tells the boat spot (`TownBuildings::water`, v121), not what stands on it: a flag
+choice): the view tells the boat spot (`TownBuildings::water`, v122), not what stands on it: a flag
 of the ship would need a `TownChanged` at every hero's or boat's move onto or off a town's spot
 (the move's hot path), so (a) for the ship stays a decision of its own.
 

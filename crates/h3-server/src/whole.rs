@@ -821,7 +821,7 @@ impl Hosting for Prepared {
                     journal,
                 );
                 match finished {
-                    Some(text) => session.publish_replay(text),
+                    Some((text, map)) => session.publish_replay(text, map),
                     None => session.withhold_replay(),
                 }
             }

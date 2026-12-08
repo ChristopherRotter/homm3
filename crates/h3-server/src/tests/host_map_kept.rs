@@ -22,7 +22,7 @@ use crate::{Running, start};
 
 /// The test servers' configuration with the rules for hosts' maps on the goal map's seed, room for
 /// several games from the tests' one address, and `kept` replays at most.
-fn with_goal_rules(kept: usize) -> Config {
+pub(super) fn with_goal_rules(kept: usize) -> Config {
     let (seed, _) = golden();
     let rules = config::HostRules {
         seeds: Some((seed, 0)),
@@ -39,12 +39,12 @@ fn with_goal_rules(kept: usize) -> Config {
 }
 
 /// The goal map's file.
-fn goal_bytes() -> Vec<u8> {
+pub(super) fn goal_bytes() -> Vec<u8> {
     fs::read(goal_map(golden().0).file).unwrap()
 }
 
 /// A client that uploaded `bytes` under the rules `custom` and holds the first seat of its game.
-async fn hosted(running: &Running, bytes: &[u8]) -> (crate::client::Client, u32) {
+pub(super) async fn hosted(running: &Running, bytes: &[u8]) -> (crate::client::Client, u32) {
     let mut a = greeted(running).await;
     assert_eq!(a.upload_map(7, ("custom", 0), bytes).await.unwrap(), None);
     let Some(ServerMessage::GameCreated { seq: 7, game }) = a.recv().await else {
@@ -56,7 +56,7 @@ async fn hosted(running: &Running, bytes: &[u8]) -> (crate::client::Client, u32)
 
 /// A game of the host's map `bytes` played to its end by two clients (the golden command ends it),
 /// both gone after: its id.
-async fn played(running: &Running, bytes: &[u8]) -> u32 {
+pub(super) async fn played(running: &Running, bytes: &[u8]) -> u32 {
     let (mut a, game) = hosted(running, bytes).await;
     let mut b = greeted(running).await;
     let join = ClientMessage::GameJoin {
@@ -83,7 +83,7 @@ async fn played(running: &Running, bytes: &[u8]) -> u32 {
 
 /// The archived replay of game `game` (closed to spectators: unlisted) in the data directory
 /// `data`, if there is one.
-fn replay_of(data: &Path, game: u32) -> Option<PathBuf> {
+pub(super) fn replay_of(data: &Path, game: u32) -> Option<PathBuf> {
     let marker = format!("custom-game{game}-");
     let dir = data.join("replays/closed");
     let paths = fs::read_dir(dir).into_iter().flatten();

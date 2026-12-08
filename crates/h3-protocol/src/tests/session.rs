@@ -517,6 +517,15 @@ fn a_whole_games_messages_are_no_battles() {
             code: crate::wire::game::GameReject::NotSeated {}
         }]
     );
+    // A whole game's map fetch too (E24 M8 T2c3b): a battle has no map file.
+    assert_eq!(
+        to(&send(&mut s, A, ClientMessage::FetchMap { seq: 6 }), A),
+        [ServerMessage::GameRejected {
+            n: 0,
+            seq: 6,
+            code: crate::wire::game::GameReject::NotSeated {}
+        }]
+    );
     assert_eq!(s.state_hash(), hash);
     assert!(
         drained(&mut s)

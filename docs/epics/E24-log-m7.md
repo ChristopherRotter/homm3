@@ -624,7 +624,8 @@ after). #1527 (T4c2's bench re-baseline) open beside it.
 
 - **Engine, `cross-lane`** (the user's consent): `h3_game::TownBuildingsView::water`
   (`StaticMap::town_boat_spot`, the owner's with the rest of the buildings, fixed at the start),
-  `wire::game::TownBuildings::water`, protocol **v121**; TWN-VEW-004 amended; a test in
+  `wire::game::TownBuildings::water`, protocol **v122** (v121 taken by E24 M8 T2c3b, #1533, at
+  the merge); TWN-VEW-004 amended; a test in
   `town/tests/boat.rs`; the protocol's and `h3-map`'s hand-built views name it. The town and
   server lanes' inboxes told. MCL-Q300's ship (what stands on the spot) left open: a flag of it
   needs a `TownChanged` at every move onto or off a town's spot (the user told).

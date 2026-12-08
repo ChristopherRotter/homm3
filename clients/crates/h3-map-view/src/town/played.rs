@@ -18,7 +18,7 @@
 //! - **The hall** ([`hall`], E24 M7 T4d1, design-m7 §7.29): the buildings standing and ever built
 //!   as the town record's (not the screen's own pieces), the hall's offer the engine's
 //!   (`GameQuery::TownOffer`: never, not now, now and paid), the owner's Capitol and the boat spot
-//!   the view's (`TownBuildings::water`, protocol v121, MCL-Q305); a build's command by the
+//!   the view's (`TownBuildings::water`, protocol v122, MCL-Q305); a build's command by the
 //!   record's index ([`build_index`]).
 //!
 //! *Provisional* (M7's review list): [`Sources`], the list's order.

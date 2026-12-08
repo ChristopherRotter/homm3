@@ -42,7 +42,7 @@ increment 9 (decision 272) refined.
   (a): `TownBuildingsView::water` (whether the town has a boat spot, `StaticMap::town_boat_spot`,
   TWN-SET-011), the owner's (and an ally's visitor's player's) with the rest of the buildings,
   fixed at the start and never told by itself; `town/view.rs`'s `Seer::view`, a test in
-  `tests/boat.rs`; TWN-VEW-004 amended; on the wire `TownBuildings::water` (protocol v121). The
+  `tests/boat.rs`; TWN-VEW-004 amended; on the wire `TownBuildings::water` (protocol v122). The
   hall names a never buildable Shipyard by it. MCL-Q300's ship (what stands on the spot) stays
   open: a flag of it would need a `TownChanged` at every move onto or off a town's spot.
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4c2, `map-client/e24-m7-t4c2`, `cross-lane` with the

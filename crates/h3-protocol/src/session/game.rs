@@ -631,6 +631,9 @@ pub struct GameSession<'r> {
     /// What became of the replay once the game is over (E16 M7 T2, as a battle's): the host's
     /// verdict.
     replay: Published,
+    /// The map file as base64 text, published with the replay for a host's custom map (E24 M8
+    /// T2c3b): none for a shipped map's or an offer's game.
+    map: Option<String>,
     /// How long a seat may stay away before its player is handed over (E16 M7 T3): the host's
     /// ([`Self::hand_over_after`]); none: never.
     grace: Option<u64>,
@@ -1026,6 +1029,7 @@ impl<'r> GameSession<'r> {
             watchers_limit: options.spectators.limit,
             watchers: Vec::new(),
             replay: Published::Not,
+            map: None,
             grace: None,
             painter: None,
         })
@@ -1116,6 +1120,7 @@ impl<'r> GameSession<'r> {
             ClientMessage::Pause { seq } => self.pause(conn, seq, out),
             ClientMessage::FetchRecord { seq } => self.fetch_record(conn, seq, out),
             ClientMessage::FetchReplay { seq } => self.fetch_replay(conn, seq, out),
+            ClientMessage::FetchMap { seq } => self.fetch_map(conn, seq, out),
             ClientMessage::GameWatch { game } => self.watch(conn, game, out),
             ClientMessage::Resign { seq } => self.resign(conn, seq, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
@@ -1139,6 +1144,7 @@ impl<'r> GameSession<'r> {
             | ClientMessage::MapPiece { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
+            | ClientMessage::FetchArchivedMap { .. }
             | ClientMessage::ListLadders { .. }
             | ClientMessage::Queue { .. }
             | ClientMessage::Dequeue { .. }
@@ -1442,6 +1448,29 @@ impl<'r> GameSession<'r> {
                 return out.push(reply(conn, &ServerMessage::Replay { n, seq, replay }));
             }
             (true, Published::Withheld) => GameReject::Unverified {},
+            _ => GameReject::NotOver {},
+        };
+        let mut frames = Vec::new();
+        self.reject(player, seq, code, &mut frames);
+        self.route(frames, out);
+    }
+
+    /// `FetchMap` (E24 M8 T2c3b, as `FetchReplay`): the game's map file, for a seat once the game
+    /// is over and its host published the replay with the map ([`GameSession::publish_replay`]),
+    /// answered `MapFile` with the number of the seat's last message (the answer takes none);
+    /// before the end `NotOver`, with the replay withheld `Unverified`, a published replay without
+    /// a map `NoMapFile` (a shipped map's or an offer's game), each a rejection of its seat's.
+    fn fetch_map(&mut self, conn: ConnId, seq: u32, out: &mut Vec<Outbound>) {
+        let Some(player) = self.seat_of(conn) else {
+            return out.push(game_unseated(conn, seq));
+        };
+        let code = match (self.over(), &self.replay, &self.map) {
+            (true, Published::Replay(_), Some(data)) => {
+                let (n, data) = (self.viewers[player.index()].n, data.clone());
+                return out.push(reply(conn, &ServerMessage::MapFile { n, seq, data }));
+            }
+            (true, Published::Replay(_), None) => GameReject::NoMapFile {},
+            (true, Published::Withheld, _) => GameReject::Unverified {},
             _ => GameReject::NotOver {},
         };
         let mut frames = Vec::new();
@@ -1943,8 +1972,11 @@ impl<'r> GameSession<'r> {
 
     /// The replay file's text, for the seats once the game is over (E16 M7 T2, ADR-0018 point 8,
     /// as a battle's `Session::publish_replay`): the host verified the game against its journal.
-    pub fn publish_replay(&mut self, replay: String) {
+    /// With it a host's custom map's file as base64 text (E24 M8 T2c3b, [`crate::upload::encode`]),
+    /// for the seats' `FetchMap`; none for a shipped map's or an offer's game.
+    pub fn publish_replay(&mut self, replay: String, map: Option<String>) {
         self.replay = Published::Replay(replay);
+        self.map = map;
     }
 
     /// The game did not verify against its journal (E16 M7 T2, as a battle's): its replay is

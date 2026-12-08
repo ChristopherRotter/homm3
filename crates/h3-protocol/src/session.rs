@@ -686,7 +686,8 @@ impl<'r> Session<'r> {
             }
             ClientMessage::GameCommand { seq, .. }
             | ClientMessage::GameQuery { seq, .. }
-            | ClientMessage::Resign { seq } => out.push(game_unseated(conn, seq)),
+            | ClientMessage::Resign { seq }
+            | ClientMessage::FetchMap { seq } => out.push(game_unseated(conn, seq)),
             // The connection's (`crate::connection`: the hello, the ping, the account's) and the
             // lobby's (`crate::lobby`), not the game's.
             ClientMessage::Hello { .. }
@@ -702,6 +703,7 @@ impl<'r> Session<'r> {
             | ClientMessage::MapPiece { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
+            | ClientMessage::FetchArchivedMap { .. }
             | ClientMessage::ListLadders { .. }
             | ClientMessage::Queue { .. }
             | ClientMessage::Dequeue { .. }

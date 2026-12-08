@@ -796,11 +796,17 @@ pub enum GameReject {
         /// The player.
         player: u8,
     },
-    /// The session's (E16 M7 T2, v103): `FetchReplay` before the game is over.
+    /// The session's (E16 M7 T2, v103): `FetchReplay` (or `FetchMap`, E24 M8 T2c3b) before the
+    /// game is over.
     NotOver {},
     /// The session's (E16 M7 T2, v103): `FetchReplay` of a game that ended but did not verify
-    /// against its journal: its replay is withheld (as a battle's `RejectCode::Unverified`).
+    /// against its journal: its replay is withheld (as a battle's `RejectCode::Unverified`), and
+    /// its map file (E24 M8 T2c3b) too.
     Unverified {},
+    /// The session's (E24 M8 T2c3b, v121): `FetchMap` of a game whose map the server serves no
+    /// file of (a shipped map's, an offer's, a file past the server's bound): the replay names the
+    /// map by its content hash.
+    NoMapFile {},
 }
 
 /// Why a cast on the map was refused (`h3_game::MapCastError`, GAM-SPL-001; E08 T142a, v82), in

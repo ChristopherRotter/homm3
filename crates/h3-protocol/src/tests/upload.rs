@@ -1,13 +1,16 @@
 //! A host's map in pieces (E24 M8 T2c2a): base64 round-trips every length and decodes nothing but
-//! its own encodings; a piece of the most bytes at the largest index fills a frame and no more.
+//! its own encodings; a piece of the most bytes at the largest index fills a frame and no more;
+//! the map's fetch after its game (E24 M8 T2c3b) takes a frame of its bound at the largest numbers.
 
 use std::vec;
 
 use proptest::prelude::*;
 
 use crate::codec::{decode_client, encode};
-use crate::upload::{PIECE_FRAME, decode, encode as base64, piece_bytes};
-use crate::wire::ClientMessage;
+use crate::upload::{
+    MAP_FILE_FRAME, PIECE_FRAME, decode, encode as base64, map_file_frame, piece_bytes,
+};
+use crate::wire::{ClientMessage, ServerMessage};
 
 #[test]
 fn base64_is_rfc_4648s() {
@@ -59,6 +62,22 @@ fn a_piece_of_the_most_bytes_at_the_largest_index_fills_a_frame() {
     assert_eq!(piece_bytes(4096), 3039);
     assert_eq!(piece_bytes(PIECE_FRAME), 0);
     assert_eq!(piece_bytes(0), 0);
+}
+
+#[test]
+fn a_map_files_frame_at_the_largest_numbers_is_its_bound() {
+    for len in [0, 1, 2, 3, 4, 1000, 123_343, 1 << 20] {
+        let frame = encode(&ServerMessage::MapFile {
+            n: u32::MAX,
+            seq: u32::MAX,
+            data: base64(&vec![0x5a; len]),
+        });
+        assert_eq!(frame.len(), map_file_frame(len), "{len}");
+    }
+    assert_eq!(map_file_frame(0), MAP_FILE_FRAME);
+    // 1 MiB, the server's default bound, fits its default queue of 2 MiB for a slow client.
+    assert_eq!(map_file_frame(1 << 20), 1_398_159);
+    assert_eq!(map_file_frame(usize::MAX), usize::MAX);
 }
 
 proptest! {

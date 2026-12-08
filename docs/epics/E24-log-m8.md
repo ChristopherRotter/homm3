@@ -463,3 +463,37 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   Ascension saved again).
 - **Checks:** `h3-server` tested and linted; the scoped verify (server, with the original data);
   `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the pull request's CI.
+
+### M8 T2c3b — a custom map's fetch after its game (2026-12-08)
+
+- **The cut** (the user at T2c3b's start, 2026-12-08; offered: two parts, three, whole): **whole**,
+  the fetch (`cross-lane`) and `06-security.md`'s rules (`shared/`); the map's bytes (offered: one
+  message with the upload's default bound lowered to 1 MiB, client-pulled pieces, server-pushed
+  pieces): **one message**. The original data and the four installations' `Maps` staged at the
+  session's start, before the user's PC left; CI's green run on `master` (8a99a1a) stood for the
+  baseline.
+- **Built** (design §8.10; protocol v121; `cross-lane`: `h3-protocol`, `h3-server`):
+  `ClientMessage::FetchMap`, `FetchArchivedMap`; `ServerMessage::MapFile`; `GameReject::NoMapFile`,
+  `Refusal::NoMapFile`; `upload::map_file_frame` and `MAP_FILE_FRAME`; `GameSession::publish_replay`
+  taking the map, `fetch_map`; `whole::end::verify` keeping the stored file's bytes,
+  `finish` publishing a served one; `host::Store::serves`, `within` (the store knows the bound);
+  `registry::replay_map`, `net::archived_map`; `[limits] host_map_file_bytes` 1 MiB by default and
+  its frame checked against `outbound_bytes`; the test client's `fetch_map`.
+- **Agent decisions** (change freely): the names; one refusal per path for every map not served
+  (none beside, shipped, past the bound) over one each; the seat's copy held in the session as
+  base64 text (encoded once) rather than read again per fetch; the shipped check by the content
+  hash on the archive's path too (a table that grew since the replay was archived).
+- **Tests**: `h3-protocol`: `game_end.rs` (`NotOver` before and after the end until the host's
+  verdict, `Unverified`, `NoMapFile` without a map, `MapFile` numbered as `Replay`, `NotSeated`),
+  `session.rs` (a battle's `NotSeated`), `upload.rs` (the frame's bound at the largest numbers, 1
+  MiB fitting 2 MiB), `wire.rs` and `game_command.rs` (the new messages and codes; the mutation
+  tests take them); `h3-server`: `tests/map_fetch.rs` (a custom map fetched by both seats after the
+  end, `NotOver` before, `NotSeated` from the lobby, by its listed replay's id, an unknown and an
+  unlisted id refused, the replay verifying against the fetched map under `<hash>.h3m`, a lower
+  bound after a restart; a shipped map uploaded by a host never served, a file put beside its
+  replay neither), `tests/whole_end.rs` (an offer's game `NotOver`, `NoMapFile` from the seat and
+  the archive, a void game's `Unverified`), `tests/host_map.rs` (the default bound, 4 MiB refused
+  with the default queue and taken with a larger one).
+- **Checks:** `h3-protocol` and `h3-server` tested and linted; the scoped verify (server, with the
+  original data) and `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the pull
+  requests' CI.

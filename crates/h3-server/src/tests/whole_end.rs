@@ -109,7 +109,7 @@ async fn a_whole_game_ends_its_replay_archived_and_downloaded() {
     let running = start(&config).await.unwrap();
     // Open to spectators: its replay is listed in the archive.
     let (mut a, mut b, game, _) = started_with(&running, "goal-map", Some(true)).await;
-    // Before the end: `NotOver`.
+    // Before the end: `NotOver`, the map's fetch too (E24 M8 T2c3b).
     b.send(&ClientMessage::FetchReplay { seq: 0 })
         .await
         .unwrap();
@@ -125,6 +125,17 @@ async fn a_whole_game_ends_its_replay_archived_and_downloaded() {
         .then_some(())
     })
     .await;
+    let early = b.fetch_map(0, None).await.unwrap();
+    assert!(
+        matches!(
+            early,
+            Err(ServerMessage::GameRejected {
+                code: GameReject::NotOver {},
+                ..
+            })
+        ),
+        "{early:?}"
+    );
     let path = journal::dir(data).join(format!("{game}.journal"));
     assert!(path.exists());
     // The first player's move ends the game: both seats hear it.
@@ -153,6 +164,30 @@ async fn a_whole_game_ends_its_replay_archived_and_downloaded() {
     // Each seat downloads it from the game; the lobby lists the game over.
     assert_eq!(fetched(&mut a, 1).await, text);
     assert_eq!(fetched(&mut b, 1).await, text);
+    // An offer's map is no file the server serves (E24 M8 T2c3b): the replay names it, a client
+    // has it.
+    let map = a.fetch_map(1, None).await.unwrap();
+    assert!(
+        matches!(
+            map,
+            Err(ServerMessage::GameRejected {
+                code: GameReject::NoMapFile {},
+                ..
+            })
+        ),
+        "{map:?}"
+    );
+    let mut lobby = greeted(&running).await;
+    let map = lobby.fetch_map(1, Some(&id)).await.unwrap();
+    assert!(
+        matches!(
+            map,
+            Err(ServerMessage::Refused {
+                reason: Refusal::NoMapFile
+            })
+        ),
+        "{map:?}"
+    );
     map_listed_as(&running, game, Some(Phase::Over)).await;
     // Every command is refused now, a pause too.
     let end_turn = ClientMessage::GameCommand {
@@ -267,7 +302,7 @@ async fn a_whole_game_whose_journal_changed_is_void_and_its_replay_withheld() {
     for client in [&mut a, &mut b] {
         next(client, |m| ends(&m).then_some(())).await;
     }
-    // Withheld: `Unverified`; nothing archived.
+    // Withheld: `Unverified`, its map too (E24 M8 T2c3b); nothing archived.
     a.send(&ClientMessage::FetchReplay { seq: 1 })
         .await
         .unwrap();
@@ -279,6 +314,17 @@ async fn a_whole_game_whose_journal_changed_is_void_and_its_replay_withheld() {
         _ => None,
     })
     .await;
+    let map = a.fetch_map(2, None).await.unwrap();
+    assert!(
+        matches!(
+            map,
+            Err(ServerMessage::GameRejected {
+                code: GameReject::Unverified {},
+                ..
+            })
+        ),
+        "{map:?}"
+    );
     let marker = format!("goal-map-game{game}-");
     let named = |dir: PathBuf| -> Vec<PathBuf> {
         fs::read_dir(dir)

@@ -1471,7 +1471,7 @@ left open (a dynamic fact: every hero's or boat's move onto or off a town's spot
 - **The engine's fact** (`cross-lane`, the town lane's view and the server lane's wire, the
   user's consent): `h3_game::TownBuildingsView::water` (`StaticMap::town_boat_spot`, TWN-SET-011),
   the owner's (and an ally's visitor's player's) as the rest of the buildings; fixed at the start,
-  never told by itself; `wire::game::TownBuildings::water`, protocol **v121**. TWN-VEW-004
+  never told by itself; `wire::game::TownBuildings::water`, protocol **v122** (v121 E24 M8 T2c3b's at the merge). TWN-VEW-004
   amended. Checked against the original: the hall's stills (`h3-map-view hall`) and the replay
   (`town-frames`) take it from the engine's view now and fail where it differs from the kept
   part's spot for a faction with a Shipyard. **Found:** the original keeps a town's spot (+0x8)

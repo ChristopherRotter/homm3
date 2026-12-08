@@ -21,7 +21,7 @@ the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Displ
 - **T4d** in play, cut by the user at its start: **T4d1 done** (design §7.29; the log's "M7
   T4d1": the hall and its builds on the town screen in play, the offer through `Session::offer`,
   Build through the session, the boat spot from the view, MCL-Q305 answered (a) `cross-lane`,
-  protocol v121; `town-build.window.txt`). Next **T4d2**:
+  protocol v122; `town-build.window.txt`). Next **T4d2**:
   - **T4d2** the map's side: the map told of a build at the town screen's close (§7.23's
     `adventure_full_update`): the town's picture after a Fort (to a Castle) or the Capitol
     (`engine::town_picture` from the view after the close, the loop's object art changed: a

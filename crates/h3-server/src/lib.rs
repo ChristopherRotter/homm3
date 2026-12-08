@@ -241,7 +241,12 @@ pub(crate) async fn launch(
     let shipped = shipped::Shipped::load()?;
     #[cfg(test)]
     let shipped = shipped.with(&config.server.test_shipped);
-    let stored = Arc::new(whole::host::Store::new(&config.server.data, shipped));
+    let file_bytes = config.limits.host_map_file_bytes;
+    let stored = Arc::new(whole::host::Store::new(
+        &config.server.data,
+        shipped,
+        file_bytes,
+    ));
     let stores = game::Stores {
         accounts: Arc::clone(&accounts),
         ladders: Arc::clone(&ladders),
