@@ -468,7 +468,15 @@ pub mod wire;
 /// colour made human, the reverse of v94's hand-over: a loaded game's seat taken by a person), its
 /// refusal `GameReject::Human` and `GameEvent::PlayerTakenOver` (public, folded into
 /// `Player::human`). No session issues it yet: the server lane's to wire into a load.
-pub const PROTOCOL_VERSION: u32 = 124;
+/// v125 (E09 T81b1, T81b2, the town lane's, `cross-lane`; the town epic's design note §147, §153,
+/// decision 305): the viewer's count of the Obelisks in `GameObservation::obelisks`
+/// (`ObeliskCount`, v of n; a marking `ObeliskVisited` folded as one more) and the puzzle map,
+/// `GameQuery::Puzzle` answered by `GameAnswer::Puzzle` (`Puzzle`: the count, the faction, the
+/// uncovered pieces and the view's tiles by their place in it, covered, off the map or the
+/// terrain; never the view's place on the map nor the Grail's tile); T81b2 (decision 306) the
+/// puzzle's pictures, `Puzzle::pictures` (`PuzzlePictures`: the tiles in sight's terrain and the
+/// decoration standing there, by their place in the view).
+pub const PROTOCOL_VERSION: u32 = 125;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

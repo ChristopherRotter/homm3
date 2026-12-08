@@ -4967,6 +4967,52 @@ profile, decision 278).
 - **Whose:** each player sees its own; the env's observation carries the same projection
   (§154); the server's projection and the protocol the same (`docs/06-security.md`, T76).
 
+**As built at T81a** (decision 304; `E09-log.md`): the arithmetic in `h3-towns` beside the part's
+puzzle (`puzzle.rs`: `PuzzleParams::uncovered`, `ranks`, `origin`, `shown`, `Puzzle::pieces`; the
+C runtime's generator a private port), the projection in `h3-game`'s `town/puzzle.rs`
+(`h3_game::puzzle` → `PuzzleView { obelisks, visited, faction, pieces, columns, tiles }`, each
+`PuzzleTile` `Covered`, `Outside` or `Terrain`). Call 7 amended: the count computed in
+`h3_kernel`'s `X87` (the original's steps exactly, no float), the table pinned by the test against
+an IEEE double model of every cell, not kept as data. The parts' pieces P in place of 48 (the
+walk's last rank P − 1). A centre in no piece stays hidden (the original packs' pieces cover the
+view whole). The player's faction the pool's resolved choice; a player without one sees the
+part's first record's puzzle (the engine's call). The engine's tiles carry the terrain only: the
+non-flat objects' pictures are the map's picture layer's, the server's to add at T81b by the
+shown tiles (never their coordinates on the wire). Cost: about 24 400 Ir a projection on the
+original's 48 pieces (`shown` 21 000 after a span search per piece, 72 100 before; the walk
+2 500, the count 1 000), so the env must not rebuild it each step (T81b: on a change of the
+team's marks).
+
+**As built at T81b1** (decision 305; `E09-log.md`): the count, v of n, in every observation
+(`h3_game::ObeliskCount`, `GameObservation::obelisks`; TWN-VEW-007) and on the wire's (protocol
+v125), a marking `ObeliskVisited` folded as one more (the fold gate's part `obelisks`). The puzzle
+on the wire is a query, `GameQuery::Puzzle` answered `GameAnswer::Puzzle` at any time (the
+projection changes nothing): `wire::game::Puzzle` with the count, the faction's handle, the pieces
+(a decimal string) and each view tile by its place as a code (0 covered, 1 off the map, else the
+terrain's handle plus 2; `Puzzle::tile` reads it back). The env builds it on request,
+`AdventureEnv::puzzle`, and keeps nothing: it moves only with the count, which every observation
+holds (in place of T81a's "rebuilt on a change of the marks"). T81b2: the session's pictures of
+the shown tiles (their terrain pictures without rivers and roads, the non-flat objects drawn
+there by their place in the view, their templates), never a map coordinate.
+
+**As built at T81b2** (decision 306; `E09-log.md`): the code reading at its start narrowed "the
+non-flat objects": the original's puzzle mode draws only the **decoration**, classes 114 to 161
+but the Hole (124) and 139 to 146 (the river deltas), not flat (`view_objects_pass` 0x410E6A,
+`view_objects_shadow_pass` 0x411806, their byte tables 0x411504 and 0x411B44), never a town, a
+mine, a monster, an artifact, a hero or a boat. Such objects never leave the map, so the
+pictures are the map file's alone and no object added in play is drawn (T82's Hole neither).
+`h3_game::puzzle_origin` (`PuzzleOrigin`: the view's top-left column and row, which may be
+negative, and the Grail's level; `PuzzleOrigin::tile` maps a view place onto the map) is the
+server's alone; `puzzle` reads the same origin. On the wire `Puzzle::pictures`
+(`PuzzlePictures`, protocol v125): the shown tiles' terrain pictures (the 7-byte record with the
+terrain's code, picture and mirrors only) as a palette and an index per view tile, the templates
+numbered by first use and each object `[column, row, template]` by its anchor's place in the view
+(never negative, past the view for one reaching in from the right or below), in the map's order;
+empty from the engine alone (the env) and from a session without the map's pictures. The
+session's `Painter::puzzle` reads them at the origin: the shown tiles by the projection's codes,
+the decoration by the scenery's tiles (masks and anchor, as a snapshot tells scenery;
+`TWN-STUB-26`: the user wants the `.msk`'s cells, here and on the regular map).
+
 ### 148. The Grail's place (TWN-GRL-001; TD-46; `TWN-QUIRK-31`)
 
 Drawn once at the new game (decision 283; §6), **after the setup stream's existing draws** (call 6),

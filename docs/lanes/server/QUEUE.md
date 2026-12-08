@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; nothing to
+  build**): protocol **v125** (#1540 and #1542 took v123 and v124): `GameObservation::obelisks` (`ObeliskCount`, v of
+  n) with its fold (a marking `ObeliskVisited` adds one; the fold gate's part `obelisks`);
+  `GameQuery::Puzzle` answered `GameAnswer::Puzzle` (`wire::game::Puzzle`: the count, faction,
+  pieces, each view tile by its place as a code); `Puzzle::pictures` (`PuzzlePictures`: the shown
+  tiles' terrain pictures, the decoration drawn there by its place in the view, its templates),
+  filled by `GameSession::query` from the session's `Painter::puzzle` at
+  `h3_game::puzzle_origin`, never on the wire (decision 284). `TWN-STUB-26` marks
+  `Painter::puzzle`: the decoration by its masks' tiles and anchor until the host gives the
+  session the templates' `.msk` (the map-client lane's note).
+
 - 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane` with the user's
   consent (E12 decision 37); **changed in your crates; for your planning, nothing blocks**):
   protocol **v124**, the host's take-over (GAM-END-009, the hand-over's reverse):

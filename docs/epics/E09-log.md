@@ -9259,3 +9259,179 @@ twice: 5c41003 (E24 M8 T2c2a took protocol v118: T80a's event moved to **v119**)
 - Versions: the adventure state hash v33 (T80a's, with the Grail's block), the protocol v120 (at
   the merges). Ids: decisions next 304; `TWN-QUIRK-31` entered; `TWN-STUB-25` registered (next
   `TWN-STUB-26`).
+
+### T81a — the puzzle map's projection: the count, the walk, the view, the mask (2026-12-08)
+
+Baseline: CI's run on `master` bedc71e (every gate green but the bench, red since #1523, the
+map-client sub-lane 2's `h3-towns` fix, merged with its bench red; #1527 re-baselines the four
+workloads; T80's #1524 and the AI lane's #1526 green on their own). The setup's full run stopped
+in `test`: the task's first files sat in the main clone while it compiled, so it was killed and
+the work moved to a worktree. 57 files staged from the PC at the start. The cut (decision 304, the
+user): T81a now, T81b (the wire, the env's observation) next, one branch `town/e09-t81`, its one
+pull request at T81b's end; the half-shown column at its shown half's centre.
+
+- **The reading re-read** (`scripts/exe.py`): `puzzle_pieces_revealed` 0x4BAF00 (the count's x87
+  steps, the reseed, the walk: a step `random_between(1, 5)` over set ranks below 47, the fallback
+  `random_between(1, ebx)` to the k-th clear rank, `ebx` the clear ranks below the last),
+  `puzzle_origin` 0x4CEA70 (the seed 67843 x + 81901 y + 79451, the column's draw then the row's),
+  `random_between` 0x50B230 (no draw at `high <= low`), `crt_rand` 0x617E5C. A Python model gave
+  every rank set of rows TWN-8-1 and TWN-8-2 before the port (a throwaway, not committed).
+- **`h3-towns`** (`puzzle.rs`, the lane's): `Crt` (the C runtime's generator, private);
+  `PuzzleParams::uncovered(n, v)` (TWN-PUZ-001: `X87` and `SignedX87` in the original's order,
+  each `f32` store rounded to 24 bits; 0 at n = 0, P at v = n), `ranks(colour, count)` (the walk,
+  P pieces in place of 48), `origin(grail)` (TWN-PUZ-002, signed, not clamped), `shown(puzzle,
+  uncovered)` (row by row: a tile in sight when the doubled centre of its shown part lies in some
+  piece and in no covered one; each piece's rows and columns found by `partition_point` over the
+  rising centres); `Puzzle::pieces(ranks)`.
+- **`h3-game`** (`town/puzzle.rs`, the lane's; `lib.rs`' export `cross-lane`): `puzzle(state,
+  rules, viewer) -> Option<PuzzleView>` (none for a player not of the game or a part without a
+  record); the viewer's colour, the pool's faction (else the first record's), the static map's
+  `obelisk_count`, the team's `obelisks_visited`, the place `StaticMap::grail` with n > 0 for a
+  map; each tile `Covered`, `Outside` (off the map: below 0 or past it) or `Terrain` on the
+  Grail's level. Nothing stored, nothing drawn from the game's streams.
+- **Tests**: `h3-towns`' `puzzle/tests.rs` (the generator against MSVC's `rand` after `srand(1)`;
+  the count's TWN-8-1 cells and every cell n ≤ 48 against an IEEE double model of the x87 steps
+  at 53 bits, P below n; the walk's recorded ranks of both rows, each colour's order, P = 64; a
+  rank's piece; the origin against the model at six tiles and its ±2 bounds; the mask's tabs, a
+  gap, the half column at 72 of a view of 80); `h3-pack-towns`' `the_original_puzzles` (the
+  Castle's recorded pieces 2, 4, 7, 19, 45, 47 and 2, 4, 7, 19, 39, 46; every faction's 19 × 17
+  tiles hidden with no piece uncovered and in sight with all, so the 584 test holds on the
+  original pieces); `h3-game`'s `town/tests/puzzle.rs` (a team's mark on a map of two Obelisks,
+  the terrain in sight and off the map, blue's covered view, the state hash unchanged; the
+  Grail by the corner and two game seeds; no map without Obelisks or without a place; a player
+  without a faction; no part, no puzzle). The hire tests' `rules_with` made `pub(super)`.
+- **Measured** (a throwaway test in `h3-pack-towns` under callgrind, release, the Castle's 48
+  pieces, 1 000 projections at varied counts and places): `shown` 72 100 Ir a call, then 21 000
+  with the spans (the scan of every column per piece row dropped); `ranks` 2 500, `uncovered`
+  1 000, `origin` and `pieces` inlined; about 24 400 Ir a projection with the game's 323 terrain
+  reads. No hot path touched (nothing calls it in play), so no bench workload moves.
+- **Docs**: TWN-PUZ-001 (`verified`: the port gives every recorded count and rank set) and
+  TWN-PUZ-002 (`implemented`) in the catalog, `TWN-QUIRK-28` entered, `puzzle_pieces_revealed`
+  and `puzzle_origin` marked ported in `docs/exe/map.toml`, the design note's §147 "As built".
+- **For T81b**: the protocol's puzzle view (the count v of n folded from `ObeliskVisited`, the
+  pieces, the tiles by place), the server's pictures for the shown tiles (the terrain pictures
+  and the non-flat objects' templates at the tiles' map positions, server-side; a frame query of
+  the origin kept off the wire), the env's observation (rebuilt on a change of the team's marks,
+  not each step: 24 400 Ir).
+- **Verified locally** (`verify --scope town`, without the original data: T81a changes no data,
+  harvest or behaviour; T81b runs it with them): every step but `check-lane` (`cross-lane` by
+  design: `lib.rs`' export), `bench-check` (#1523's four workloads, #1527's re-baseline; the other
+  41 inside the gate) and coverage, whose four regions are `master`'s `setup.rs` 953 (as T80b's:
+  the Catapult of a hero with custom artifacts, CI's full run covers it); `fmt` fixed after the
+  first run. Every region of the new code covered.
+- Versions: none moved (no state, hash or encoding). Ids: decisions next 305; `TWN-QUIRK-28`
+  entered.
+
+### T81b1 — the Obelisks' count in the views and the puzzle on the wire and in the env (2026-12-08)
+
+Baseline: `master` 27e925e merged into `town/e09-t81` at the start (clean; E24 M8 T2c3b took
+protocol v121, E12 T8c's map import v36, E31 T5c), pushed. CI on `master`'s last two pushes was
+cancelled (superseded), eaf3480's green; their pull requests were green before merging. The
+setup's full baseline (engine, without the original data) stopped in `test` to build the task;
+the first files were written in a worktree meanwhile (`../wt-t81`), then moved over. 57 files
+staged from the PC at the start. The cut (decision 305, the user): T81b1 the count and the query,
+T81b2 the session's pictures and the pull request; the env's puzzle on request, the count in
+every observation.
+
+- **`h3-game`** (`town/puzzle.rs`, the lane's; `observe.rs` and `lib.rs`' export `cross-lane`):
+  `ObeliskCount { visited, numbered }`, `obelisk_count(state, viewer)` (the team's marks of the
+  static map's numbered Obelisks), `GameObservation::obelisks` in every observation
+  (TWN-VEW-007). No state, hash or stream touched.
+- **`h3-protocol`** (the server lane's, `cross-lane`; **v123**): `wire::game::ObeliskCount` and
+  `GameObservation::obelisks`, mapped by `map::game::observation`; the fold adds one at a
+  marking `ObeliskVisited` (`first`), nothing at a repeat (the fold gate's new part `obelisks`, no
+  stub). `GameQuery::Puzzle` answered at any time by `GameAnswer::Puzzle { puzzle }`
+  (`map::game::puzzle`): `wire::game::Puzzle` (the count, the faction's handle, the pieces as a
+  `WireU64`, the columns, each view tile as a code: `PUZZLE_COVERED` 0, `PUZZLE_OUTSIDE` 1, a
+  terrain's handle plus `PUZZLE_TERRAIN` 2), `Puzzle::tile` reading a code back as `PuzzleTile`.
+  Nothing of the view's place on the map.
+- **`h3-sim`** (the AI lane's, `cross-lane`): `AdventureEnv::puzzle(viewer)`, `h3_game::puzzle`
+  on request; nothing kept or forked.
+- **Clients:** `h3-view`'s game record test's wire observation gains the field (`cargo check -p
+  h3-view -p h3-map-view --all-targets`; `h3-map-client` needs SDL3's build, every match of its
+  on `GameQuery` and `GameAnswer` has a wildcard).
+- **Tests:** `h3-game` `every_observation_tells_its_team_s_count_of_the_obelisks` (red's and
+  blue's counts before and after red's mark, a revisit's repeat, a map without Obelisks);
+  `h3-protocol` `a_marking_obelisk_visit_adds_one_to_the_team_s_count`, the fold gate's part,
+  `the_puzzle_is_the_engines_for_the_asking_player` (every golden replay's start, every player and
+  one not of the game), `a_puzzle_s_tiles_go_by_their_place_as_codes`, the hand-built
+  observation's count (2 of 5) mapped back, the messages' round trip (the query, a puzzle, none);
+  `h3-sim` the duel's env puzzle against the engine's.
+- **Docs:** decision 305; TWN-VEW-007 entered (`implemented`; T81b2, T82 and T83 amend it); the
+  design note's §147 "As built at T81b1"; the queue's T81b2.
+- **For T81b2:** the session's `query` (`session/game.rs`) wraps `map::game::answer`; the
+  pictures' `Painter` (`session/game/pictures.rs`) finds a static object by its type and anchor
+  (`Place`) and holds the tiles' pictures (`h3_map::Pictures::tiles`, 7 bytes: terrain code,
+  picture, river, road, flags with the terrain's mirrors in bits 0 and 1). The view's origin
+  needs a server-side engine query (`h3_towns::PuzzleParams::origin` of `StaticMap::grail`), kept
+  off the wire; the answer's pictures go by the tiles' places, the objects by their anchors
+  relative to the view's top-left. With the pull request, the inboxes' notes (for review): the AI
+  lane (`AdventureEnv::puzzle`, `GameObservation::obelisks`; its `AI-STUB-15` reads the puzzle),
+  the server lane (v123's count, fold and query, the session's pictures), the map client (the
+  answer its puzzle map draws).
+- **Verified locally** (`verify --scope town --with-original-data`): every step but `check-lane`
+  (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage, whose four regions are
+  `master`'s `setup.rs` 953 (as T80b's and T81a's; CI's full run covers them); `bench-check`
+  inside the gate (no hot path touched), determinism and `original-data` green. Beside it: clippy
+  of `h3-protocol`, `h3-sim`, `h3-game` and `h3-server` with every target, `h3-protocol`'s 257
+  tests, `h3-server`'s 203, `h3-sim`'s adventure tests; `cargo check --workspace --all-targets`.
+- **`master` 12635ed merged at the end** (E24 M7 T4d1, #1532, took protocol v122 for
+  `TownBuildings::water`): T81b1's version is **v123**; the conflicts were the version's history
+  in `h3-protocol`'s `lib.rs` and the inbox (#1532's note kept, MCL-Q305's answered one gone, the
+  T4c2 note archived at T81a). `h3-protocol`'s tests and the workspace's check re-run on the merge.
+- Versions: protocol **v123** (the next at merge). Ids: decisions next 306.
+
+### T81b2 — the puzzle's pictures of its tiles in sight; the branch's pull request (2026-12-08)
+
+Baseline: `master` c01761b merged into `town/e09-t81` at the start (E24 M8 T3a, #1540, took
+protocol v123 for the decision views, so T81b1's is **v124**; E12 T9's map import v37 and
+adventure part v31; the one conflict the version's history in `h3-protocol`'s `lib.rs`), pushed.
+The setup's full baseline (engine, without the original data) passed `test` on the merge and was
+stopped in `coverage`; #1540's CI green. The work written in a worktree meanwhile, then moved
+over. 57 files staged from the PC at the start.
+
+- **The reading** (`scripts/exe.py`, decision 306): under `puzzle_view` 0x6989F4 the bodies' pass
+  (`view_objects_pass`, the test at 0x410E6A) and the shadows' pass (`view_objects_shadow_pass`,
+  0x411806) skip a flat template (+0x40) and then index a byte table by the class less 114
+  (0x411504, 0x411B44; a class outside 114 to 161 skipped): 1 for 124 (the Hole) and 139 to 146
+  (143 the river deltas). `view_tile_heroes_boats` 0x40FB36 returns nothing in the puzzle: no
+  hero, no boat. So the puzzle map draws the terrain and the decoration of the other classes from
+  114 to 161 that is not flat (`Objects.txt`: trees, mountains, rocks, cacti at priority 0; lakes,
+  craters, lava, outcroppings, kelp and reefs at 1, flat): the queue entry's "boats to be read"
+  answered, its "non-flat objects" narrowed (the user's choice). The address map: two `site`
+  entries, `puzzle_view`'s summary.
+- **`h3-game`** (`town/puzzle.rs`, the lane's; `lib.rs`' export `cross-lane`): `PuzzleOrigin
+  { column, row, level }` and `PuzzleOrigin::tile(at, columns)` (a view place onto the map, none
+  left of or above it), `puzzle_origin(state, rules)` (the part's parameters' origin of the Grail's
+  tile with numbered Obelisks; none without them, a place or the parameters), the server's alone;
+  `puzzle` reads the same origin. Test `the_view_s_place_is_the_server_s_and_every_player_s_alike`.
+- **`h3-protocol`** (the server lane's, `cross-lane`; protocol **v124**, with T81b1's):
+  `wire::game::PuzzlePictures { palette, tiles, templates, objects }` and `PuzzleObject(column,
+  row, template)` on `Puzzle::pictures` (empty from `map::game::puzzle`); the session's
+  `Painter::puzzle(puzzle, origin)` (`session/game/pictures.rs`): the shown places by the
+  projection's codes, each one's terrain picture (bytes 0 and 1, the flags' bits 0 and 1) packed as
+  a view's (`pack_pictures`), the scenery covering them (`Painter`'s `cover`: masks and anchor,
+  `TWN-STUB-26`) whose template the original draws (`puzzle_draws`), once each in the map's order,
+  its anchor less the origin, the templates numbered by first use; `GameSession::query` fills a
+  puzzle with a map's from the painter and `h3_game::puzzle_origin`. Tests: `game_pictures.rs`
+  `a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight` (the duel's map with two
+  Obelisks on the heroes' tiles and the Grail on a decoration's anchor; red's revisit, 1 of 2, 18
+  pieces: 51 tiles shown, 272 covered, 3 objects of 2 templates told, 2 objects in sight left out;
+  blue's and a bare session's none; the replay's own map no map); `wire.rs`'s JSON of the pictures
+  and the answer's round trip.
+- **`TWN-STUB-26`** registered (the user: exact as the original later, the `.msk`'s cells, here
+  and in the regular view's scenery); the regular view's part in the map-client lane's inbox.
+- Rules: TWN-PUZ-002 amended (what is drawn, the reading as a source, the tests), TWN-VEW-007's
+  "to come" updated. Design note §147 "As built at T81b2".
+- **Verified locally** (`verify --scope town --summary --with-original-data`): every step but
+  `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage's four regions
+  of `master`'s `h3-game/src/setup.rs` 953 (as at T81a and T81b1); determinism, `bench-check`
+  (no hot path touched) and `original-data` green. Beside it: `cargo check --workspace
+  --all-targets`, clippy of `h3-game` and `h3-protocol` with every target, `h3-protocol`'s 261
+  tests and `h3-server`'s 204, the clients' `h3-view` and `h3-map-view` check; `h3-protocol`'s
+  coverage alone (`cargo llvm-cov -p h3-protocol`): the new code whole but `puzzle_draws`'
+  or-pattern's two alternatives, rewritten as a chain of tests every drawn template runs through.
+- **Pull request #1543** opened (CI green on 11af173); then `master` d97af50 merged (E12 T9b, #1542,
+  took protocol v124 for the host's take-over, replay format v38; E24 M6 T3c2a, #1541): the
+  branch's protocol is **v125**; the conflicts were the version's history in `h3-protocol`'s
+  `lib.rs` and the server and map-client lanes' inboxes (both notes kept, ours first).

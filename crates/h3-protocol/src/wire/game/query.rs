@@ -3,8 +3,9 @@
 //! player alone: a hero's moves (`h3_game::legal_moves`, which `GameTurn` leaves out as
 //! `h3_game::legal_commands` does), a town's hall (`h3_game::GameState::town_offer`), a
 //! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle),
-//! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`) and since v111 (F4,
-//! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]).
+//! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
+//! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
+//! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -20,7 +21,7 @@ use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Pos, ThievesGuild};
+use super::{Pos, TemplatePicture, ThievesGuild, TilePicture};
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
@@ -54,6 +55,10 @@ pub enum GameQuery {
         /// The destination.
         to: Pos,
     },
+    /// The player's puzzle map (`h3_game::puzzle`; TWN-PUZ-001, -002, v125): at any time, as
+    /// the original's adventure options open it in the player's turn and the projection changes
+    /// nothing.
+    Puzzle,
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -98,6 +103,123 @@ pub enum GameAnswer {
         /// (`h3_game::legal_route`).
         route: Option<Route>,
     },
+    /// The puzzle map (v125).
+    Puzzle {
+        /// The player's puzzle; none for a player the game does not have or rules without a
+        /// town record (`h3_game::puzzle`).
+        puzzle: Option<Puzzle>,
+    },
+}
+
+/// A player's puzzle map as the player sees it (E09 T81b1, v125; TWN-PUZ-001, -002, TWN-VEW-007;
+/// `h3_game::PuzzleView`, the town epic's design note §147): the Obelisks' count, the pieces
+/// uncovered and the view's tiles they leave in sight, each by its place in the view: **never the
+/// view's place on the map nor the Grail's tile** (decision 284, `docs/06-security.md`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Puzzle {
+    /// The Obelisks the map numbered (n; TWN-OBL-001).
+    pub obelisks: u8,
+    /// The Obelisks whose mark the player's team holds (v).
+    pub visited: u8,
+    /// The faction whose puzzle it is (its pieces' pictures and rectangles), by handle: the
+    /// player's chosen faction, else the town part's first record's.
+    pub faction: u16,
+    /// The pieces uncovered, bit `p` for the faction's piece `p` (a decimal string).
+    pub pieces: WireU64,
+    /// The view's columns: [`Self::tiles`] holds them row by row.
+    pub columns: u16,
+    /// The view's tiles by their place in it, row by row from its top-left, each
+    /// [`PUZZLE_COVERED`], [`PUZZLE_OUTSIDE`] or a terrain's handle plus [`PUZZLE_TERRAIN`]
+    /// ([`Self::tile`]); none without a map (no numbered Obelisk or no Grail's place): the pieces
+    /// alone.
+    pub tiles: Vec<u16>,
+    /// What the original's puzzle map draws on the tiles in sight (E09 T81b2, decision 306): the
+    /// game's session reads it from the map's pictures ([`PuzzlePictures`]); empty from a session
+    /// whose host gave it none, and from the engine's projection alone.
+    pub pictures: PuzzlePictures,
+}
+
+/// The map's pictures a puzzle's view draws (E09 T81b2, v125; decision 306, the town epic's
+/// design note §147): the original's puzzle map (`puzzle_map_show` 0x41A7F0 draws the adventure
+/// view in its puzzle mode, `puzzle_view` 0x6989F4) draws each tile's terrain and the
+/// decoration standing there, never a river, a road, a flat object, a hero, a boat nor any other
+/// object (a town, a mine, a monster). The session reads them at the view's place on the map,
+/// which it never tells (`h3_game::puzzle_origin`, decision 284): each tile and object by its
+/// place in the view, only on the tiles [`Puzzle::tiles`] shows on the map.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PuzzlePictures {
+    /// The distinct terrain pictures of [`Self::tiles`], in the order it first uses them: each the
+    /// map's tile picture with its terrain's code and picture and its mirrors (the flags' bits 0
+    /// and 1) alone, every other byte and bit 0 (no river, road or coast).
+    pub palette: Vec<TilePicture>,
+    /// The view's tiles' pictures, row by row as [`Puzzle::tiles`], each its place in
+    /// [`Self::palette`] from 1: 0 for a tile covered or off the map; the trailing 0s left out.
+    pub tiles: Vec<u32>,
+    /// The templates of [`Self::objects`], numbered by their place, in the order they first use
+    /// them.
+    pub templates: Vec<TemplatePicture>,
+    /// The decoration drawn on the tiles in sight, in the map's order among themselves (a tile's
+    /// draw list keeps it at equal layers, as [`super::Pictures::objects`]): an object of the
+    /// map's file of a class 114 to 161 but the Hole's (124) and 139 to 146 (the river deltas'),
+    /// its template not flat (priority 0), with a tile on a tile in sight. Its tiles are its
+    /// masks' and its anchor's, as the session's own scenery (`TWN-STUB-26`: not yet the cells its
+    /// picture covers). Such objects never leave the map.
+    pub objects: Vec<PuzzleObject>,
+}
+
+/// An object a puzzle's view draws ([`PuzzlePictures::objects`]): on the wire the array
+/// `[column, row, template]`:
+///
+/// - `column`, `row`: its anchor (the template's bottom right tile) by its place relative to the
+///   view's top-left; never negative (an object's tiles lie left of and above its anchor, and one
+///   is in the view), but past the view's last column or row for an object whose picture reaches
+///   in from the right or below;
+/// - `template`: its template, by its number in [`PuzzlePictures::templates`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PuzzleObject(pub u16, pub u16, pub u32);
+
+impl PuzzleObject {
+    /// Its anchor's column and row relative to the view's top-left.
+    pub const fn place(&self) -> (u16, u16) {
+        (self.0, self.1)
+    }
+
+    /// Its template, by its number in [`PuzzlePictures::templates`].
+    pub const fn template(&self) -> u32 {
+        self.2
+    }
+}
+
+/// A tile of [`Puzzle::tiles`] under a covered piece, or in no piece.
+pub const PUZZLE_COVERED: u16 = 0;
+/// A tile of [`Puzzle::tiles`] in sight but off the map: nothing drawn.
+pub const PUZZLE_OUTSIDE: u16 = 1;
+/// The first terrain's code in [`Puzzle::tiles`]: a tile in sight is its terrain's handle plus
+/// this.
+pub const PUZZLE_TERRAIN: u16 = 2;
+
+/// What a player sees on a tile of its puzzle's view ([`Puzzle::tile`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PuzzleTile {
+    /// Under a covered piece (or in no piece): nothing of the map.
+    Covered,
+    /// In sight but off the map: nothing drawn.
+    Outside,
+    /// In sight: the map's terrain there, by handle.
+    Terrain(u16),
+}
+
+impl Puzzle {
+    /// The view's tile at `place` (row by row from its top-left); none past the view.
+    pub fn tile(&self, place: usize) -> Option<PuzzleTile> {
+        self.tiles.get(place).map(|&code| match code {
+            PUZZLE_COVERED => PuzzleTile::Covered,
+            PUZZLE_OUTSIDE => PuzzleTile::Outside,
+            terrain => PuzzleTile::Terrain(terrain - PUZZLE_TERRAIN),
+        })
+    }
 }
 
 /// The steps of a path tree, by direction (E16 M5 T11): `DIRECTIONS[d]` is the column's and the

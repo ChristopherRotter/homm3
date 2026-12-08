@@ -46,7 +46,10 @@ pub use event::{
 };
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
-pub use query::{DIRECTIONS, GameAnswer, GameQuery, Moves, Route, TownOffer};
+pub use query::{
+    DIRECTIONS, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN,
+    Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, TownOffer,
+};
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the
 /// underground).
@@ -673,6 +676,21 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
+    /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v125, E09 T81b1): its team's
+    /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
+    /// Its puzzle is `GameQuery::Puzzle`'s.
+    pub obelisks: ObeliskCount,
+}
+
+/// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; v125, E09 T81b1;
+/// `h3_game::ObeliskCount`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ObeliskCount {
+    /// The Obelisks whose mark the player's team holds (v).
+    pub visited: u8,
+    /// The Obelisks the map numbered (n).
+    pub numbered: u8,
 }
 
 /// A month's kind (GAM-CAL-003): drawn on each month's first day after the first.

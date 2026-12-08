@@ -3,6 +3,21 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-08 — the map-client sub-lane 2's horde offer note, reviewed: archived at E09 T81a
+
+Verbatim. Where its work went: reviewed at T81a, agreed (`refusal` asks `offered_as` for a
+building of role `horde` alone; the original builds the upgraded dwelling beside its standing
+base horde). Its bench re-baseline is #1527's.
+
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2, `map-client/e24-m7-t4c2`, `cross-lane` with the
+  user's consent; **for your review**): `h3_towns::build`'s refusal offered *any* building
+  automatic with an upgraded horde that supersedes it as that horde, so an upgraded dwelling
+  beside its standing base horde (a Castle's 39 with 18) was refused as `OfferedAs(19)`, and 19
+  requires 39: never buildable; the original builds it (`hall-build-horde`, recorded at M7 T4b).
+  Now only a building of role `horde` is offered so (`refusal`'s test, `offered_as`'s doc);
+  TWN-BLD-003's summary amended; `the_hall_offers_a_horde_as_its_upgraded_horde` holds the case.
+  No hash moved; the adventure replays verify and the bot reports regenerate unchanged.
+
 ## 2026-12-06 — the map-client lane's static layer note, acted on: archived at E09 T77b
 
 Verbatim. Where its work went: T77b (decision 298): `in_static_layer` names class 36 (the Grail
