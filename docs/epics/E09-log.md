@@ -9242,4 +9242,18 @@ twice: 5c41003 (E24 M8 T2c2a took protocol v118: T80a's event moved to **v119**)
   `adventure_state_hash_version` only. No fixture map holds an Obelisk or a Grail object.
 - **Codegen units** (`-Zprint-mono-items`, `master` 5c41003 in `target/wt-master`): `walking_step`
   external in another unit than `Reach::search` on both (the fast layout).
-- **Measured and verified**: RESULTS.
+- **Measured** (`bench-check` in the scoped verify): every workload inside the gate; the highest
+  `random-play-bonuses-36` +1.73 %, `manage-army-12` +1.67 %, the `fork-*` +1.59 %,
+  `reach-xl-144` +1.01 %: `master`'s own drift (CI's run on 3996992: 2 663 596 633, 415 358 504,
+  389 200 024 and 449 375 648 Ir against the branch's 2 663 023 089, 415 107 424, 389 200 024 and
+  449 348 894). None re-baselined.
+- **Verified locally** (`verify --scope town --with-original-data`, then the failed steps again):
+  every step but `check-lane` (`cross-lane` by design) and coverage, whose four regions are
+  `master`'s `h3-game` `setup.rs` 953 (E24 M6 T3b3's Catapult for a hero with custom artifacts:
+  covered by CI's full run, green on 3996992, not by the town scope's tests); the first run found
+  the tests' `rule:` markers (now `covers:`) and two never-failing conversions in the box (now
+  without a path). Workspace clippy; `cargo test --workspace --exclude xtask --all-targets` (the
+  static map changed): every binary ok.
+- Versions: the adventure state hash v33 (T80a's, with the Grail's block), the protocol v119 (at
+  the merge). Ids: decisions next 304; `TWN-QUIRK-31` entered; `TWN-STUB-25` registered (next
+  `TWN-STUB-26`).
