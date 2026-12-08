@@ -171,9 +171,9 @@ impl AdventureState {
     /// - land: another hero is visited from a stop node (another player's in a battle,
     ///   GAM-BAT-004; an own one in a meeting, GAM-MET-001, E08 T50) and a flight passes it, but
     ///   since E12 T8a another owner's on a Sanctuary's entrance is met by none (ADV-OBJ-011,
-    ///   [`Self::refuge`]: a flight passes it, a water walk never steps there); a
-    ///   tile an object blocks a flight
-    ///   passes; an object's visitable tile whose visit is not built a flight passes; a border
+    ///   [`Self::refuge`]; since E12 decision 43 rejected as a blocked tile, no flight passes
+    ///   it); a tile an object blocks a flight passes; an object's visitable tile whose visit is
+    ///   not built a flight passes; a border
     ///   gate whose key the owner holds is a free tile (ADV-VIS-005), and so a garrison of the
     ///   owner's team (ADV-GAR-004, E08 T114a1: `MoveHero` visits it where the move ends); an
     ///   entered object is visited
@@ -306,12 +306,7 @@ impl AdventureState {
             _ => return Err(blocked(StandError::Terrain)),
         }
         if let Some(other) = hero {
-            // A battle or a meeting, from a stop node only (GAM-BAT-004, GAM-MET-001); none with
-            // another owner's hero on a Sanctuary's entrance (ADV-OBJ-011, E12 T8a): a flight's
-            // pass only, a water walk's step never (`NoStop`).
-            let met = (node == Node::Stop && !self.refuge(part, player, &self.heroes[other]))
-                .then_some(Meets::Hero(other));
-            return Self::visit_entry(tile, fly, step, met);
+            return self.hero_entry(part, player, other, (tile, fly, node), step);
         }
         if !tile.visitable {
             return match (tile.blocked, fly) {
@@ -340,6 +335,32 @@ impl AdventureState {
                     .then_some(Meets::Object(object)),
             ),
         }
+    }
+
+    /// The entry onto the land tile `tile` where the hero at index `other` stands, for a step
+    /// of `player`'s from a node of kind `node`, flying or not: a battle or a meeting, from a stop
+    /// node only (GAM-BAT-004, GAM-MET-001), a flight's pass; but onto another owner's hero on a
+    /// Sanctuary's entrance (ADV-OBJ-011, E12 T8a; since E12 decision 43, batch MOB-1's row 7) no
+    /// step at all, refused as onto a blocked tile, neither a flight's pass nor a stop. Out of
+    /// [`Self::passage`]'s line, so that its other rows keep their code.
+    // rule: GAM-BAT-004, GAM-MET-001, ADV-OBJ-011
+    #[inline(never)]
+    fn hero_entry<'p>(
+        &self,
+        part: &AdventureRuleset,
+        player: PlayerId,
+        other: usize,
+        (tile, fly, node): (StaticTile, bool, Node),
+        step: usize,
+    ) -> Result<Entry<'p>, AdventureCommandError> {
+        if self.refuge(part, player, &self.heroes[other]) {
+            return Err(AdventureCommandError::Blocked {
+                step,
+                error: StandError::Blocked,
+            });
+        }
+        let met = (node == Node::Stop).then_some(Meets::Hero(other));
+        Self::visit_entry(tile, fly, step, met)
     }
 
     /// What a step that meets `met` on `tile` allows (a hero, or an object entered or met from a

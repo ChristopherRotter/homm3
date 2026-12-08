@@ -33,8 +33,9 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   an empty Sanctuary (80) among them.
     ///
     /// A hero in refuge on a Sanctuary (0x4B2842) is class 34's stop: only flown over, without a
-    /// place, it gets no flying copy, so its stop node is a leaf below mode 3 and an ally's in
-    /// every mode, as D-46's (E12 T8b).
+    /// place, it gets no flying copy (E12 T8b); since E12 decision 43 its stop is a leaf in every
+    /// mode, an enemy's as an ally's, so no flight and no leg goes past it (a recorded deviation:
+    /// the original goes past an enemy's from mode 3, as any other hero's).
     // rule: CPU-PTH-005, CPU-PTH-006
     pub(super) fn pass_through(
         &self,
@@ -74,8 +75,9 @@ impl<A: SearchAsks> Search<'_, A> {
                 owner.is_some_and(|owner| self.state.allied(owner, self.owner))
                     || mode >= SearchMode::Plan
             }
-            Class::Hero { owner, .. } => {
-                !self.state.allied(owner, self.owner) && mode >= SearchMode::Threat
+            // rule: ADV-OBJ-011
+            Class::Hero { owner, refuge } => {
+                !refuge && !self.state.allied(owner, self.owner) && mode >= SearchMode::Threat
             }
             Class::Monster => mode >= SearchMode::Plan,
             // Then the Castle Gate from the town (`pathfinder_castle_gate` 0x56A850, at
