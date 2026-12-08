@@ -70,6 +70,15 @@ from a host's map stays T4's and T7's.
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`; **for your planning, nothing
+  blocks**): the Sanctuary is typed (map import v36; ADV-OBJ-010, -011): class 80 imports as
+  `base:sanctuary` (the kind `Sanctuary`), entered, not from above; every visit and revisit tells
+  its visitor's owner `MessageRead { hero, object_type, anchor }` (the text ADVEVENT 114, yours by
+  the type). Another owner's hero standing on its entrance is never met: the cursor over it is a
+  walker's blocked tile (`Blocked`) and a flyer's pass, never a stop (`NoStop`). A hero on a
+  Sanctuary lists `Revisit`. A writer-made map with one: `fixtures/maps/e12-sanctuaries-36.h3m`
+  and its replays `sanctuaries-visit-s1`, `sanctuaries-flight-s1`.
+
 - 2026-12-07 (the adventure lane, E12 T7, `adventure/e12-t7`; **for your planning, nothing
   blocks**): the Sign is typed (map import v35; ADV-OBJ-009): class 91 imports as `base:sign`
   (the kind `Message` with `leaves` false), entered, not from above; every visit and revisit tells
