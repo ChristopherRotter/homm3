@@ -1,0 +1,13 @@
+# The map's hero screen with a full backpack (E24 M6 T3c2a; design §6.12): Red's hero wearing a
+# helm and a ring and carrying 64 artifacts (the backpack's most, HER-ART-002), so a worn
+# artifact picked up and dropped into the backpack shows the full backpack's box (GENRLTXT 153).
+# Every hero wears the Catapult at its position (16) in both games, the engine's since E24 M6
+# T3b3 (MCL-Q204, GAM-HER-001).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 4, experience = 120, map_army = [[42, 6]], worn = [[0, 19], [6, 94]], backpack = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

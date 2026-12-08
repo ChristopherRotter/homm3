@@ -168,13 +168,30 @@ hosted from the list's slot and the map, its moves the session's, its dismissal 
 the hero dissolved off the map at the close, the army dialog's portrait; `judgement-day.window.txt`
 in step; sub2's and the client lane's inboxes told).
 
-##### E24 M6 T3c2 — the artifacts' moves
+##### E24 M6 T3c2 — the artifacts' moves (cut by the user at its start, 2026-12-08: T3c2a, T3c2b)
 
-- **Scope:** an artifact picked up from a worn position or the backpack and put down, swapped or
-  moved (the held artifact as the cursor, the slots that take it, the refusals' boxes), the
-  backpack's arrows, the combinations' yes (assembly, disassembly); read, recorded and compared.
-- **Acceptance:** the artifacts' moves in play the engine's commands; their recordings exact.
-- **Depends on:** T3c1b (done). **Status:** next.
+The user's choices at T3c2's start: the held artifact first (read, drawn and recorded, the
+engine's moves played in `h3-map-view hero`), then the combinations and play; the hero's stats
+while one is held **a read of the engine, no state** (over the engine's stats kept and over a
+held place in the hero model). The reading: design §6.12.
+
+###### E24 M6 T3c2a — the held artifact read, drawn and recorded
+
+**Done** 2026-12-08 (the log's "M6 T3c2a": `GameState::artifact_off`, `cross-lane`;
+`h3_map_view::hero::Held`, `crate::held`; twenty-two recordings exact, `worn-to-backpack-gap` the
+original's gap, MCL-Q205; MCL-Q206; MCL-STUB-104, -105).
+
+###### E24 M6 T3c2b — the combinations' questions and the artifacts' moves in play
+
+- **Scope:** SoD's combinations: the assembly question after a drop that completes one
+  (`combination_prompt_after_equip` 0x4DC100, once per player and combination) and at the close's
+  give-back (`hero_give_artifact` 0x4E30A6), the right press's yes (the engine's `Assemble`,
+  `Disassemble`); the artifacts' moves in play (`MCL-STUB-105`): the held artifact's reads through
+  the `Host` seam (G, with their stub), the artifact as the window's cursor, the give-back at the
+  close (and before Dismiss's), a run in the window; read, recorded and compared.
+- **Acceptance:** the artifacts' moves and the combinations in play the engine's commands; their
+  recordings exact.
+- **Depends on:** T3c2a (done). **Status:** next.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 

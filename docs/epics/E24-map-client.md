@@ -226,7 +226,10 @@ today (`MCL-STUB-7`, narrowed per window).
   recordings exact, the engine's army and flags after them the original's), and T3c1b the screen
   in play (taken whole by the user), **done** 2026-12-08 (the screen hosted from the list and the
   map, its moves the engine's, the dismissal dissolved off the map, the army dialog's portrait;
-  `judgement-day.window.txt` in step); T3c2 the artifacts' moves)); T4 the meeting and
+  `judgement-day.window.txt` in step); T3c2 the artifacts' moves (cut at its start with the
+  user: T3c2a the held artifact read, drawn and recorded, **done** 2026-12-08 (twenty-two
+  recordings exact, one the original's backpack gap, MCL-Q205; the engine's `artifact_off`,
+  `cross-lane`), T3c2b the combinations' questions and the moves in play))); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:

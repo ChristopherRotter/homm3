@@ -28,15 +28,28 @@
 //!   the selected slot's shown out of it alone; in it every slot's of the selected creature but
 //!   the selected one's.
 //!
-//! *Not built:* the artifacts' presses (T3c2), the Quest Log (unplaced at M6 T0: its click does
-//! nothing, `MCL-STUB-103`), the Spell Book's (T5).
+//! - **An artifact held on the cursor** (T3c2a, design §6.12; `held_artifact` 0x698A88): a worn
+//!   artifact's left press but the Spell Book's and the Catapult's, or a backpack place's, picks
+//!   it up ([`Held`]: the screen then the hero's without it, the host's copy); the positions that
+//!   take it lit (frame 144 over the layer under them); the hover writes nothing; a worn
+//!   position's left press drops it where it goes (the position's artifact held after it: a
+//!   swap), a backpack place's inserts it there or shows the backpack's refusal; the arrows rotate
+//!   the backpack (the engine's move of one artifact). Every other press but the army's, the
+//!   kingdom's right one and the buttons' takes nothing while it is held; the host gives it back
+//!   at the close (`hero_screen_destroy` 0x4E1550: `hero_give_artifact`).
+//!
+//! *Not built:* the combinations' questions after a drop and their yes (T3c2b), the Quest Log
+//! (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`), the Spell Book's (T5,
+//! `MCL-STUB-104`).
 
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_protocol::wire::game::{ArmyCommand, Formation, GameCommand, GameObservation, Manage};
+use h3_protocol::wire::game::{
+    ArmyCommand, ArtifactAt, ArtifactPlace, Formation, GameCommand, GameObservation, Manage,
+};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
 use h3_ui::split::Answer as SplitAnswer;
@@ -45,8 +58,10 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item};
 
 use super::{
-    BOX_DISMISS, DISMISS, EXIT, FRAMES, LAST_FRAME, LIST, LIST_FRAME, LOOSE, Pressed, QUESTS, SIZE,
-    SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, hint_selected, pressed, quick_view,
+    BACKPACK, BOOK_AT, BOX_DISMISS, BOX_FULL, BOX_LARGE, CATAPULT_AT, DISMISS, EXIT, FRAMES,
+    LAST_FRAME, LEFT, LIST, LIST_FRAME, LOOSE, MANA, MANA_TEXT, PLACES, PORTRAIT, Pressed, QUESTS,
+    RIGHT, Refusal, SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, UNDER, WORN,
+    hint_selected, pressed, quick_view,
 };
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::split::{self, Shared};
@@ -113,6 +128,10 @@ pub enum Answer {
     /// formation; the tactics flag), then gives the screen the engine's view again
     /// ([`Open::refresh`]) whether the engine took it or not.
     Command(GameCommand),
+    /// The artifact held on the cursor changed without a command (one picked up, or put back
+    /// where it was): the host lays out the screen again, without the one held now
+    /// ([`Open::held`]), and gives it ([`Open::refresh`]).
+    Refresh,
     /// The listed hero at this place: the host shows its screen ([`Open::show`]).
     Hero(usize),
     /// Dismiss's yes: the host closes the screen, then sends the hero's dismissal
@@ -125,10 +144,27 @@ pub enum Answer {
 /// What a question's yes does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Asked {
-    /// Nothing (a combination's: T3c2).
+    /// Nothing (a combination's: T3c2b).
     Nothing,
     /// The hero's dismissal.
     Dismiss,
+}
+
+/// The artifact held on the mouse's cursor (`held_artifact` 0x698A88; T3c2a, design §6.12): off the
+/// hero in the original (`hero_remove_artifact` 0x4E2BD0), at its place in the engine, whose moves
+/// stay whole (HER-ART-005): the screen shows the hero without it (the host's copy, the engine's
+/// `GameState::artifact_off`) and each drop is one move from that place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Held {
+    /// Its number (the cursor's `artifact.def` frame).
+    pub artifact: u32,
+    /// A Spell Scroll's spell.
+    pub spell: Option<u16>,
+    /// Where the engine keeps it.
+    pub place: ArtifactPlace,
+    /// The worn position (the original's order) it is off, none for the backpack: a drop there
+    /// puts it back, which the engine never saw leave.
+    pub at: Option<usize>,
 }
 
 /// The screen on the map: its window and buttons' input, what it shows, the item under the mouse
@@ -149,6 +185,9 @@ pub struct Open {
     point: [i32; 2],
     again: bool,
     memory: Memory,
+    held: Option<Held>,
+    artifacts: bool,
+    moved: bool,
 }
 
 /// The split dialog `open`'s `answer` as the screen takes it: its OK's counts the engine's command
@@ -179,7 +218,37 @@ impl Open {
             point: [-1, -1],
             again: false,
             memory,
+            held: None,
+            artifacts: false,
+            moved: false,
         }
+    }
+
+    /// The screen with the artifacts' moves (T3c2a: a worn or carried artifact picked up onto the
+    /// cursor, dropped, the backpack's arrows): its host reads the engine for the hero without
+    /// the held artifact ([`Answer::Refresh`]) and gives it back at the close. Without them (play
+    /// until T3c2b) those presses and clicks take nothing but the Catapult's box.
+    #[must_use]
+    pub const fn with_artifact_moves(mut self) -> Self {
+        self.artifacts = true;
+        self
+    }
+
+    /// The artifact held on the cursor, if any (T3c2a): the screen the host lays out is the
+    /// hero's without it.
+    #[must_use]
+    pub const fn held(&self) -> Option<&Held> {
+        self.held.as_ref()
+    }
+
+    /// The cursor's `artifact.def` frame while an artifact is held (`mouse_set_cursor` with type
+    /// 4, 0x4DDF41) and nothing shows over the screen (a box's modal loop draws the default
+    /// cursor, observed: `held-full`), else none (the default cursor, 0x4DDFD4).
+    #[must_use]
+    pub fn cursor(&self) -> Option<u32> {
+        self.held
+            .filter(|_| self.child.is_none())
+            .map(|held| held.artifact)
     }
 
     /// What shows over the screen, if anything.
@@ -228,6 +297,10 @@ impl Open {
 
     /// The status line's text over item `id` with the selection (`hero_screen_hover` 0x4DB660).
     fn hover(&mut self, id: Option<u16>, texts: &Catalogue) {
+        // An artifact held: the hover writes nothing (0x4DB666).
+        if self.held.is_some() {
+            return;
+        }
         let selected = self.selected.map(|s| (s, self.split));
         let text = hint_selected(&self.screen, id, selected, texts);
         self.window.message.shown.texts.insert(STATUS, text);
@@ -291,6 +364,12 @@ impl Open {
             return Answer::Nothing;
         };
         if right {
+            // An artifact held: the army's, the kingdom's and the buttons' right presses alone
+            // show their boxes (every other case tests it first, 0x4DD5EA to 0x4DE4FC).
+            let shows = matches!(id, FRAMES..=LAST_FRAME | LIST..LIST_FRAME | LOOSE..=DISMISS);
+            if self.held.is_some() && !shows {
+                return Answer::Nothing;
+            }
             return match pressed(&self.screen, id, true, texts) {
                 Some(Pressed::Told(told)) => {
                     let style = if told.asks {
@@ -317,15 +396,19 @@ impl Open {
             };
         }
         match id {
+            WORN..UNDER => self.worn_press(usize::from(id - WORN), texts),
+            BACKPACK..PORTRAIT => self.backpack_press(usize::from(id - BACKPACK), texts),
             FRAMES..=LAST_FRAME => self.army_press(id, shift, texts),
             LIST..LIST_FRAME => {
                 let k = usize::from(id - LIST);
-                if self.selected.is_none() && k < self.screen.heroes.len() {
+                // Nothing selected and no artifact held (0x4DE358, 0x4DE369).
+                if self.selected.is_none() && self.held.is_none() && k < self.screen.heroes.len() {
                     Answer::Hero(k)
                 } else {
                     Answer::Nothing
                 }
             }
+            _ if self.held.is_some() => Answer::Nothing,
             // The left button's boxes are OK boxes (a question is a right press's).
             _ => match pressed(&self.screen, id, false, texts) {
                 Some(Pressed::Told(told)) => {
@@ -355,6 +438,181 @@ impl Open {
             }
             Some(Child::Held(_)) | None => Answer::Nothing,
         }
+    }
+
+    /// The left press on worn position `p` (the original's order; 0x4DDBCD): with an artifact
+    /// held, its drop ([`Self::drop_worn`]); else the Spell Book's (T5: nothing yet) and the
+    /// Catapult's box ([`pressed`]); any other artifact picked up onto the cursor, off the hero
+    /// (0x4DDEE7: `hero_remove_artifact`, the facts and the positions drawn again, the cursor the
+    /// artifact's frame); an empty or a locked position nothing.
+    fn worn_press(&mut self, p: usize, texts: &Catalogue) -> Answer {
+        if let Some(held) = self.held {
+            return self.drop_worn(held, p);
+        }
+        let Some(artifact) = self.screen.artifacts.get(p).copied().flatten() else {
+            return Answer::Nothing;
+        };
+        if p == CATAPULT_AT || p == BOOK_AT || !self.artifacts {
+            // stub: MCL-STUB-104 (the Spell Book's press: the spell book on the map, T5)
+            return match pressed(
+                &self.screen,
+                WORN + u16::try_from(p).unwrap_or(0),
+                false,
+                texts,
+            ) {
+                Some(Pressed::Told(told)) => {
+                    self.asked = Asked::Nothing;
+                    Answer::Open(Opening::Told(told, Style::Ok))
+                }
+                _ => Answer::Nothing,
+            };
+        }
+        let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
+        self.held = Some(Held {
+            artifact,
+            spell: self.screen.scrolls.get(p).copied().flatten(),
+            place: ArtifactPlace::Worn { position },
+            at: Some(p),
+        });
+        self.artifact_changed();
+        Answer::Refresh
+    }
+
+    /// The held artifact dropped on worn position `p` (0x4DDF4B): nothing where it does not go
+    /// (`hero_can_replace_artifact` 0x4E2840: [`Screen::lit`]); back where it was off, no command;
+    /// else the engine's move from its place, the position's artifact going back there, which the
+    /// original holds on the cursor instead (a swap: 0x4DDFDE) and so this screen does.
+    fn drop_worn(&mut self, held: Held, p: usize) -> Answer {
+        if !self.screen.lit.get(p).copied().unwrap_or_default() {
+            return Answer::Nothing;
+        }
+        if held.at == Some(p) {
+            self.held = None;
+            self.artifact_changed();
+            return Answer::Refresh;
+        }
+        let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
+        self.held = self
+            .screen
+            .artifacts
+            .get(p)
+            .copied()
+            .flatten()
+            .map(|artifact| Held {
+                artifact,
+                spell: self.screen.scrolls.get(p).copied().flatten(),
+                ..held
+            });
+        self.artifact_move(held.place, ArtifactPlace::Worn { position })
+    }
+
+    /// The left press on backpack place `k` (0x4DE06B): with an artifact held, its drop
+    /// ([`Self::drop_backpack`]); else the place's artifact picked up, off the backpack (the
+    /// later ones move down, 0x4DE16F); an empty place nothing.
+    fn backpack_press(&mut self, k: usize, texts: &Catalogue) -> Answer {
+        if let Some(held) = self.held {
+            return self.drop_backpack(held, k, texts);
+        }
+        let Some(&artifact) = self.screen.backpack.get(k).filter(|_| self.artifacts) else {
+            return Answer::Nothing;
+        };
+        self.held = Some(Held {
+            artifact,
+            spell: self.screen.backpack_scrolls.get(k).copied().flatten(),
+            place: ArtifactPlace::Backpack {
+                index: u16::try_from(k).unwrap_or(u16::MAX),
+            },
+            at: None,
+        });
+        self.artifact_changed();
+        Answer::Refresh
+    }
+
+    /// The held artifact dropped on backpack place `k` (0x4DE22A: `hero_give_backpack_artifact`
+    /// at the place): a backpack that refuses it shows why in an OK box, the artifact still held
+    /// (`backpack_refusal_text` 0x4E2ED0: [`Screen::refusal`]); else the engine's move into the
+    /// backpack at the place, past its end at its end (the engine's backpack keeps no gaps:
+    /// MCL-Q205), the cursor the default. Back where it was off, no command.
+    fn drop_backpack(&mut self, held: Held, k: usize, texts: &Catalogue) -> Answer {
+        if let Some(refusal) = self.screen.refusal {
+            let text = match refusal {
+                Refusal::Full => texts.text(BOX_FULL, &Args::new()),
+                Refusal::Large => {
+                    let name = texts
+                        .known(&alloc::format!("artifact.{}", held.artifact), &Args::new())
+                        .unwrap_or_default();
+                    texts.text(BOX_LARGE, &Args::new().text("artifact", &name))
+                }
+            };
+            self.asked = Asked::Nothing;
+            return Answer::Open(Opening::Told(Told::plain(text), Style::Ok));
+        }
+        self.held = None;
+        let index = u16::try_from(k.min(self.screen.carried)).unwrap_or(u16::MAX);
+        let to = ArtifactPlace::Backpack { index };
+        if held.place == to {
+            self.artifact_changed();
+            return Answer::Refresh;
+        }
+        self.artifact_move(held.place, to)
+    }
+
+    /// The backpack rotated by an arrow (0x4DD46E: 77, the last first; 0x4DD4E2: 78, the first
+    /// last) as the engine's move of one artifact within it, in the backpack the screen shows:
+    /// with an artifact held off the backpack its index in the engine's moved past the rotated
+    /// one where that moves before it.
+    fn rotate(&mut self, last_first: bool) -> Answer {
+        let n = self.screen.carried;
+        if n <= PLACES || !self.artifacts {
+            return Answer::Nothing;
+        }
+        let (from, to) = if last_first { (n - 1, 0) } else { (0, n - 1) };
+        let off = self.held.and_then(|held| match held.place {
+            ArtifactPlace::Backpack { index } => Some(usize::from(index)),
+            ArtifactPlace::Worn { .. } => None,
+        });
+        // The shown backpack's index `c` in the engine's (the held one still there).
+        let engine = |c: usize| c + usize::from(off.is_some_and(|h| c >= h));
+        let source = engine(from);
+        let (target, after) = match off {
+            Some(h) => {
+                let left = h - usize::from(source < h);
+                let target = if to <= left { to } else { to + 1 };
+                (target, Some(left + usize::from(target <= left)))
+            }
+            None => (to, None),
+        };
+        if let (Some(held), Some(index)) = (&mut self.held, after) {
+            held.place = ArtifactPlace::Backpack {
+                index: u16::try_from(index).unwrap_or(u16::MAX),
+            };
+        }
+        let place = |index: usize| ArtifactPlace::Backpack {
+            index: u16::try_from(index).unwrap_or(u16::MAX),
+        };
+        self.artifact_move(place(source), place(target))
+    }
+
+    /// An artifact picked up, dropped or moved: the screen given again keeps the spell points'
+    /// text ([`Self::refresh`]) and hovers again over the item under the mouse, which writes
+    /// nothing while an artifact is held (observed: `held-swap-done`, the text of the dropped
+    /// artifact's position after the drop; *provisional*: the system's mouse move at the button's
+    /// release, as after a button's click, §6.10).
+    fn artifact_changed(&mut self) {
+        self.moved = true;
+        self.again = true;
+    }
+
+    /// The engine's move of the shown hero's artifact at `from` to `to` (`Manage::Artifact`).
+    fn artifact_move(&mut self, from: ArtifactPlace, to: ArtifactPlace) -> Answer {
+        self.artifact_changed();
+        let hero = self.screen.hero;
+        Answer::Command(GameCommand::Manage {
+            manage: Manage::Artifact {
+                from: ArtifactAt { hero, place: from },
+                to: ArtifactAt { hero, place: to },
+            },
+        })
     }
 
     /// The left press on army slot item `id` (0x4DD962), Shift held or not.
@@ -560,8 +818,10 @@ impl Open {
             LOOSE | TIGHT => {
                 let tight = id == TIGHT;
                 if tight == self.screen.tight {
-                    // The same formation: the refresh shows nothing new but Split disabled.
+                    // The same formation: the refresh shows nothing new but Split disabled (and
+                    // the spell points an artifact's move left as they were).
                     self.disable_split();
+                    self.mana_drawn(texts);
                     return Answer::Changed;
                 }
                 let formation = if tight {
@@ -580,6 +840,7 @@ impl Open {
                 self.frames();
                 Answer::Changed
             }
+            LEFT | RIGHT => self.rotate(id == LEFT),
             DISMISS => {
                 self.asked = Asked::Dismiss;
                 Answer::Open(Opening::Told(
@@ -627,6 +888,8 @@ impl Open {
             creature::Answer::Changed => Answer::Changed,
             creature::Answer::Closed(_) => {
                 self.child = None;
+                // The refresh after it (0x4DDA57): the spell points drawn again too.
+                self.mana_drawn(texts);
                 self.pending_end(texts);
                 Answer::Changed
             }
@@ -682,9 +945,18 @@ impl Open {
     /// `hero_screen_refresh` 0x4E2194).
     pub fn refresh(&mut self, window: MessageBox, screen: Screen, texts: &Catalogue) {
         let status = self.status().into();
+        // An artifact's move draws the primary skills, morale, luck and the positions again
+        // (`hero_screen_redraw_stats` 0x4E16D0, `hero_screen_worn`), not the spell points: their
+        // text keeps its most until the next refresh (`hero_screen_refresh` 0x4E1A50; MCL-Q206).
+        let mana = core::mem::take(&mut self.moved)
+            .then(|| self.window.message.shown.texts.get(&MANA_TEXT).cloned())
+            .flatten();
         self.window = message::Open::new(window);
         self.screen = screen;
         self.window.message.shown.texts.insert(STATUS, status);
+        if let Some(mana) = mana {
+            self.window.message.shown.texts.insert(MANA_TEXT, mana);
+        }
         if self.selected.is_some_and(|s| {
             self.screen
                 .army
@@ -714,6 +986,19 @@ impl Open {
         self.screen = screen;
         self.window.message.shown.texts.insert(STATUS, status);
         self.frames();
+    }
+
+    /// The spell points' text drawn again from the screen (`hero_screen_refresh` 0x4E1A50: after
+    /// an artifact's move it kept its most, [`Self::refresh`]).
+    fn mana_drawn(&mut self, texts: &Catalogue) {
+        let [mana, most] = self.screen.mana;
+        let text = texts.text(
+            MANA,
+            &Args::new()
+                .number("mana", i64::from(mana))
+                .number("most", i64::from(most)),
+        );
+        self.window.message.shown.texts.insert(MANA_TEXT, text);
     }
 
     /// Split disabled (0x200/5 with 0x4008).

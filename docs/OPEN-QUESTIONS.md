@@ -892,6 +892,34 @@ bound only narrows the bar). Options: (a) as built; (b) m₁ by the source's tes
 original's behind `--bugs original` for the comparisons. **Recommended (a)**: harmless (a move
 does what the bound forbids) and the meeting (M6 T4) passes the same flags. Blocks nothing.
 
+#### MCL-Q205 — A held artifact dropped past the backpack's end leaves a gap (E24 M6 T3c2a, a reading and a recording)
+
+`hero_give_backpack_artifact` 0x4E2F90 (design §6.12), given the place pressed, writes the artifact
+into that entry when it is empty, without moving it down: a helm dropped on the third place of an
+empty backpack sits at index 2 with two empty entries before it (recorded: `worn-to-backpack-gap`,
+the original's third place shown, the first two empty). The array keeps the gap: the next
+artifact given with −1 fills its first empty entry, the arrows rotate it along, the shown places
+follow the array. The engine's backpack keeps no gaps (HER-ART-002, a list), so ours puts the
+artifact at the backpack's end (`Manage::Artifact` to the index past the last): the same artifacts
+in the same order, drawn at the first free place. Options: (a) as built, the recording's
+difference listed; (b) the engine keeps the original's array with its gaps (the adventure lane's
+hero model; every reader of the backpack); (c) the client draws the gap it saw made until the
+screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
+**Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
+and the engine is the authority on the backpack. Blocks nothing.
+
+#### MCL-Q206 — The spell points' most is not drawn again after an artifact's move (E24 M6 T3c2a, a reading and recordings)
+
+An artifact picked up, dropped or swapped on the hero screen draws the primary skills, morale and
+luck again (`hero_screen_redraw_stats` 0x4E16D0) but not the spell points' text, which only
+`hero_screen_refresh` 0x4E1A50 draws (at the opening, a formation's or the tactics' click, the
+creature dialog's close, another hero's screen): picking up a Knowledge artifact leaves "20/20"
+where the hero's most is 10 (recorded: `held-worn`, `held-hover`). Built as the original's (the
+text kept across the moves until a refresh, `h3_map_view::hero::Open::refresh`). Options: (a) as
+built in every profile; (b) the text drawn again after each move, the original's behind `--bugs
+original` for the comparisons. **Recommended (b)**: a stale number misinforms the player, and
+the engine's facts hold the right one. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

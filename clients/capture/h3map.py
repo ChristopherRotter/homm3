@@ -5231,6 +5231,14 @@ HERO_KEYS = {"enter": "Return", "escape": "Escape", "l": "l", "t": "t", "b": "b"
              "q": "q"}
 # How long a press's box is waited for (none: the press shows nothing).
 HERO_BOX_WAIT = 3.0
+# The cursor's type while an artifact is held on it (`mouse_set_cursor` with 4: `artifact.def`),
+# drawn centred on the pointer: its square masked from 24 above and left of it, 48 wide.
+HELD_CURSOR_TYPE, HELD_CURSOR_FROM = 4, 24
+# The inputs that close the screen (Exit's keys): the cursor is the map's after them, and no box is
+# compared (the after-state alone).
+HERO_CLOSES = ("key:enter", "key:escape")
+# The after-state lines compared (T3c1: the army and flags; T3c2a: the artifacts, the cursor).
+HERO_AFTER = ("army", "formation", "tactics", "artifacts", "bag", "cursor")
 
 
 def hero_point(step):
@@ -5249,6 +5257,19 @@ def hero_pointer(entry):
     if entry.get("pointer", "park") == "keep" and points:
         return hero_point(points[-1])
     return None
+
+
+def hero_masked(screen, entry, facts):
+    """`screen` with the cursor's square masked where `entry` keeps the pointer (`hero_pointer`):
+    the default cursor's (`split_masked`), or since T3c2a an artifact held on it, centred on the
+    pointer (ours' `facts` say `cursor artifact`)."""
+    pointer = hero_pointer(entry)
+    if pointer is None or not any(f.startswith("cursor artifact") for f in facts):
+        return split_masked(screen, pointer)
+    screen = screen.copy()
+    x, y = (v - HELD_CURSOR_FROM for v in pointer)
+    screen[max(y, 0):y + SPLIT_CURSOR, max(x, 0):x + SPLIT_CURSOR] = 0
+    return screen
 
 
 def hero_held(entry):
@@ -5372,11 +5393,23 @@ def hero_capture(entry, out):
         if picture is not None and not hero_held(entry):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         hero = mem.hero(index)
+        # Since T3c2a the hero's artifacts (by worn position in the original's order, then the
+        # backpack in its order; an artifact held on the cursor is off the hero) and the cursor
+        # (`held_artifact`'s type 4 and frame, else the default's 0:0) while the screen shows.
+        worn = hero["worn"]
+        shown = not any(step in HERO_CLOSES for step in entry.get("inputs", []))
+        kind, frame = mem.cursor()[:2]
+        cursor = f"artifact {frame}" if shown and kind == HELD_CURSOR_TYPE else "default"
         after = [
             "army " + " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(hero["slots"])
                                if t >= 0),
             f"formation {'tight' if hero['flags'] & 1 else 'loose'}",
             f"tactics {'on' if hero['flags'] & 2 else 'off'}",
+            "artifacts " + " ".join(f"{p}:{worn[name]}"
+                                    for p, name in enumerate(h3mem.ARTIFACT_SLOTS)
+                                    if name in worn),
+            "bag " + " ".join(str(a) for a in hero["backpack"]),
+            f"cursor {cursor}",
         ]
         cap = game.settled()
         game.dump(out / "hero.xwd")
@@ -5444,9 +5477,8 @@ def write_hero_digests(digests):
 def hero_digest_of(entry, out, creature=None):
     """Ours of `entry` drawn into `out` and its digest inside its boxes (the cursor's square
     masked where the pointer is kept), the creature dialog's picture at `creature`."""
-    boxes, _ = hero_ours(entry, out / "ours.png", creature)
-    return creature_digest(split_masked(h3cap.png565(out / "ours.png"), hero_pointer(entry)),
-                           boxes)
+    boxes, facts = hero_ours(entry, out / "ours.png", creature)
+    return creature_digest(hero_masked(h3cap.png565(out / "ours.png"), entry, facts), boxes)
 
 
 def drawn_hero(base, record):
@@ -5519,9 +5551,11 @@ def run_hero(rest):
             failed += 1
             print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
             continue
-        pointer = hero_pointer(e)
-        ours = split_masked(h3cap.png565(out / "ours.png"), pointer)
-        cap = split_masked(cap, pointer)
+        ours = hero_masked(h3cap.png565(out / "ours.png"), e, facts)
+        cap = hero_masked(cap, e, facts)
+        # Since T3c2a a close (Exit's keys) compares the after-state alone: ours shows no box.
+        if any(step in HERO_CLOSES for step in e.get("inputs", [])):
+            boxes = []
         np.save(out / "cap.npy", cap)
         inside = np.zeros(cap.shape, dtype=bool)
         for x, y, w, h in boxes:
@@ -5529,8 +5563,9 @@ def run_hero(rest):
         differ = (cap != ours) & inside
         n = int(differ.sum())
         same_box = ours_boxes == boxes
-        # Since T3c1 the hero's army and flags after the inputs: the engine's as the original's.
-        ours_after = [f for f in facts if f.split(" ", 1)[0] in ("army", "formation", "tactics")]
+        # Since T3c1 the hero's army and flags after the inputs: the engine's as the original's;
+        # since T3c2a its artifacts and the cursor too.
+        ours_after = [f for f in facts if f.split(" ", 1)[0] in HERO_AFTER]
         same_after = ours_after == after
         recorded = e.get("differing")
         verdict = ("new" if recorded is None and same_after else
