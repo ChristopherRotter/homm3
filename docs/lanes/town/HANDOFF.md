@@ -13,12 +13,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T79** the Castle Gate (#1514). **T80** the Obelisks and the Grail's place (decision 303): T80a
   the Obelisks (TWN-OBL-001, `TWN-QUIRK-32`, row 5), **T80b** the Grail's place (TWN-GRL-001,
   `TWN-QUIRK-31`, `TWN-STUB-25`) done 2026-12-08 on `town/e09-t80`, its one pull request
-  **#PRNUM** `cross-lane` (adventure state v33, protocol v119). **Next T81** the puzzle (its queue
+  **#1524** `cross-lane` (adventure state v33, protocol v119). **Next T81** the puzzle (its queue
   entry; T77a's point on the half-shown column, the views' obelisk count), then T82 the dig.
   **Increment 9** (decision 272): the inbox's other town rules, refined at T85; E09 closes with
   it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`, `-18`,
   `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** **#PRNUM** (`town/e09-t80`, T80a and T80b, `cross-lane`): watch it to
+- **Open pull requests:** **#1524** (`town/e09-t80`, T80a and T80b, `cross-lane`): watch it to
   its merge; a `master` merged meanwhile with another lane's golden replay means re-recording
   them (the state hash v33; the skill `homm3-rerecord-replays`, the throwaway test in the log).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
@@ -56,7 +56,7 @@ The cut: T80b whole (decision 303's). `master` merged twice (5c41003, then 39969
 v118 taken, so T80a's event v119; the goldens master's, then re-recorded). Built:
 `town/grail.rs` (`place_grail`, the candidates, `diggable`), `StaticMap::grail`, the presence in
 the town block, both hashed last under v33; the 169 replays (hash lines only). Checks, the
-codegen units and the bench: the log's T80b entry. Pull request #PRNUM.
+codegen units and the bench: the log's T80b entry. Pull request #1524.
 
 ### 2026-12-08 — T80a: the Obelisks numbered and marked, the guild's row 5
 
