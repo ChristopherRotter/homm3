@@ -48,12 +48,12 @@ use crate::wire::game::{
     GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HillFortRow,
     HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
     KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot, MapGarrison, MapHero,
-    MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
-    OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot,
-    RevealedArea, RevealedView, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object,
+    ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos,
+    PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, Score, SkillLevel, SlotState,
+    StackFacts, StartBonus, StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart,
+    ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen,
+    UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -64,7 +64,7 @@ mod query;
 pub use command::{command, command_to_engine, reject};
 pub use event::{events, scored};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, moves};
+pub use query::{answer, moves, puzzle};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {
@@ -150,6 +150,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         result,
         conditions,
         score,
+        obelisks,
     } = o;
     GameObservation {
         viewer: viewer.raw(),
@@ -194,7 +195,15 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         result: result.map(game_result),
         conditions: conditions_view(*conditions),
         score: score.map(score_wire),
+        obelisks: obelisk_count(*obelisks),
     }
+}
+
+/// A player's count of the Obelisks on the wire (TWN-VEW-007; E09 T81b1, v122).
+pub(super) const fn obelisk_count(
+    h3_game::ObeliskCount { visited, numbered }: h3_game::ObeliskCount,
+) -> ObeliskCount {
+    ObeliskCount { visited, numbered }
 }
 
 /// A won game's score on the wire (GAM-SCO-001, -002; E10 T10c, v100).

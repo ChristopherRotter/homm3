@@ -4983,6 +4983,18 @@ original's 48 pieces (`shown` 21 000 after a span search per piece, 72 100 befor
 2 500, the count 1 000), so the env must not rebuild it each step (T81b: on a change of the
 team's marks).
 
+**As built at T81b1** (decision 305; `E09-log.md`): the count, v of n, in every observation
+(`h3_game::ObeliskCount`, `GameObservation::obelisks`; TWN-VEW-007) and on the wire's (protocol
+v122), a marking `ObeliskVisited` folded as one more (the fold gate's part `obelisks`). The puzzle
+on the wire is a query, `GameQuery::Puzzle` answered `GameAnswer::Puzzle` at any time (the
+projection changes nothing): `wire::game::Puzzle` with the count, the faction's handle, the pieces
+(a decimal string) and each view tile by its place as a code (0 covered, 1 off the map, else the
+terrain's handle plus 2; `Puzzle::tile` reads it back). The env builds it on request,
+`AdventureEnv::puzzle`, and keeps nothing: it moves only with the count, which every observation
+holds (in place of T81a's "rebuilt on a change of the marks"). T81b2: the session's pictures of
+the shown tiles (their terrain pictures without rivers and roads, the non-flat objects drawn
+there by their place in the view, their templates), never a map coordinate.
+
 ### 148. The Grail's place (TWN-GRL-001; TD-46; `TWN-QUIRK-31`)
 
 Drawn once at the new game (decision 283; §6), **after the setup stream's existing draws** (call 6),

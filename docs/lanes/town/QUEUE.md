@@ -10,14 +10,17 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T81b** (queued; `cross-lane`; decision 304: continues `town/e09-t81`, T81a done there,
-`E09-log.md` T81a "For T81b"): the puzzle on the wire and in the env (§147, §153, §154): the
-protocol's puzzle view (the count v of n folded from `ObeliskVisited`, the pieces, the tiles by
-their place; the version the next at merge), the server's projection with the map's pictures for
-the shown tiles (terrain pictures and the non-flat objects' templates, by the tiles' map
-positions server-side; never the origin on the wire), the env's observation (rebuilt on a change
-of the team's marks, not each step: about 24 400 Ir a projection); then the one `cross-lane` pull
-request of the branch.
+**E09 T81b2** (queued; `cross-lane`; decision 305: continues `town/e09-t81`, T81a and T81b1
+done there, `E09-log.md` T81b1 "For T81b2"): the session's pictures of the puzzle's shown tiles
+(§147; decision 284): `GameSession::query`'s `GameQuery::Puzzle` adds, from its `Painter`
+(`session/game/pictures.rs`), each shown tile's terrain picture (the terrain's code, picture and
+mirror bits; no river, road or coast) and the objects drawn there now (the state's, not the
+viewer's sight; never heroes nor the flat ones, template priority not 0, as §147 reads
+`puzzle_map_show`; boats to be read; a static object by its template, one added in play by its
+type), each by its place in the view (its anchor relative
+to the view's top-left, which may be negative), their templates numbered in the answer; the
+view's origin from a server-side engine query (`h3_game`), never on the wire. Then the branch's
+one `cross-lane` pull request (protocol v122 or the next at merge; the inboxes' notes).
 
 **E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
 lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8

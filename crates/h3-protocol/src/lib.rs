@@ -455,7 +455,13 @@ pub mod wire;
 /// `ClientMessage::FetchArchivedMap` (an archived replay's id, as `FetchArchived`; refused
 /// `Refusal::NoSuchReplay` or the new `NoMapFile`), both answered `ServerMessage::MapFile` (the
 /// file as base64 text, [`upload`]); a shipped map's, an offer's or a battle's game has none.
-pub const PROTOCOL_VERSION: u32 = 121;
+/// v122 (E09 T81b1, the town lane's, `cross-lane`; the town epic's design note §147, §153,
+/// decision 305): the viewer's count of the Obelisks in `GameObservation::obelisks`
+/// (`ObeliskCount`, v of n; a marking `ObeliskVisited` folded as one more) and the puzzle map,
+/// `GameQuery::Puzzle` answered by `GameAnswer::Puzzle` (`Puzzle`: the count, the faction, the
+/// uncovered pieces and the view's tiles by their place in it, covered, off the map or the
+/// terrain; never the view's place on the map nor the Grail's tile).
+pub const PROTOCOL_VERSION: u32 = 122;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

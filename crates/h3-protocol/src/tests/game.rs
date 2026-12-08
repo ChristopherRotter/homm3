@@ -1391,6 +1391,10 @@ fn inverse_game(
             base: s.base,
             total: s.total,
         }),
+        obelisks: h3_game::ObeliskCount {
+            visited: g.obelisks.visited,
+            numbered: g.obelisks.numbered,
+        },
     }
 }
 
@@ -2212,6 +2216,11 @@ pub(super) fn every_game_part(
             base: 224,
             total: 291,
         }),
+        // E09 T81b1 (v122): the viewer's count of the Obelisks, 2 of 5.
+        obelisks: h3_game::ObeliskCount {
+            visited: 2,
+            numbered: 5,
+        },
     }
 }
 

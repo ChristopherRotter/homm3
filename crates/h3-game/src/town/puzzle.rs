@@ -65,6 +65,28 @@ impl PuzzleView {
     }
 }
 
+/// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; E09 T81b1, decision 305): v of
+/// n, in every observation ([`crate::GameObservation::obelisks`]), as the puzzle's
+/// ([`PuzzleView::visited`] of [`PuzzleView::obelisks`]). Its team's, never another team's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ObeliskCount {
+    /// The Obelisks whose mark the player's team holds (v).
+    pub visited: u8,
+    /// The Obelisks the map numbered (n), never recounted.
+    pub numbered: u8,
+}
+
+/// `viewer`'s count of the Obelisks (TWN-OBL-001; E09 T81b1): its team's marks of the map's
+/// numbered Obelisks; none marked for a player the game does not have.
+// rule: TWN-VEW-007
+pub(crate) fn obelisk_count(state: &GameState, viewer: PlayerId) -> ObeliskCount {
+    let adventure = state.adventure();
+    ObeliskCount {
+        visited: adventure.obelisks_visited(viewer),
+        numbered: adventure.map().obelisk_count(),
+    }
+}
+
 /// `viewer`'s puzzle map (TWN-PUZ-001, -002; E09 T81a, the town epic's design note §147): the
 /// count from the map's numbered Obelisks and `viewer`'s team's marks, the pieces of its walk
 /// (seeded by its colour) through its faction's order, and, with Obelisks and a Grail's place,

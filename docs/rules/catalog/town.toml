@@ -468,6 +468,25 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "TWN-VEW-007"
+title    = "The views of travel and the Grail: the Obelisks' count and the puzzle"
+context  = "town"
+status   = "implemented"
+summary  = "Each player sees its own team's count of the Obelisks, v of n (TWN-OBL-001: the marks its team holds of the map's numbered Obelisks), in every observation, never another team's (the Thieves' Guild's row 5 ranks the players without counts, TWN-TAV-008); a marking visit's `ObeliskVisited`, told to the visitor's team alone, is the one change of it, so a view kept by events adds one at a marking visit and nothing at a repeat. Its puzzle map (TWN-PUZ-001, -002) is a projection it asks for at any time, never stored and never sent unasked: the count, the faction, the uncovered pieces and the view's tiles by their place in the view (covered, off the map or the terrain's handle), never the view's place on the map nor the Grail's tile (decision 284). E09 T81b1 (design note sections 147, 153; decision 305): `h3_game::ObeliskCount`, `GameObservation::obelisks`; on the wire (protocol v122) `GameObservation::obelisks` with its fold, `GameQuery::Puzzle` answered `GameAnswer::Puzzle` (`wire::game::Puzzle`); the env's `AdventureEnv::puzzle` on request. To come with increment 8: the session's pictures of the puzzle's shown tiles (T81b2), a dug Hole under the fog's rules (T82), the hall's offer of the Grail's building (T83)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, T80a; survey E09-travel-grail.md sections 4 and 5): player_obelisks_visited 0x4BABA0 (the count the puzzle reads, the player's own marks), visit_obelisk_case 0x4A9872 (the mark laid for the visitor's team), puzzle_map_show 0x41A7F0 (the puzzle opened by its own player from the adventure options)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 147 and 153 (the views and events); E09 decisions 284 (the puzzle masked, the place never disclosed) and 305 (T81b's cut; the env's puzzle on request, the count in every observation); docs/06-security.md's increment 8 lines"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/town/tests/puzzle.rs every_observation_tells_its_team_s_count_of_the_obelisks; crates/h3-protocol/src/tests/game_fold.rs (the fold's part `obelisks` over the golden replays, a_marking_obelisk_visit_adds_one_to_the_team_s_count), game_query.rs (the puzzle the engine's, its tiles' codes), game.rs (the count maps back), wire.rs (the messages round-trip); crates/h3-sim/src/adventure/tests.rs (the env's puzzle the engine's)."
+
+[[rule]]
 id       = "TWN-SET-001"
 title    = "A player's factions at the start"
 context  = "town"

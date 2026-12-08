@@ -9321,3 +9321,52 @@ pull request at T81b's end; the half-shown column at its shown half's centre.
   first run. Every region of the new code covered.
 - Versions: none moved (no state, hash or encoding). Ids: decisions next 305; `TWN-QUIRK-28`
   entered.
+
+### T81b1 — the Obelisks' count in the views and the puzzle on the wire and in the env (2026-12-08)
+
+Baseline: `master` 27e925e merged into `town/e09-t81` at the start (clean; E24 M8 T2c3b took
+protocol v121, E12 T8c's map import v36, E31 T5c), pushed. CI on `master`'s last two pushes was
+cancelled (superseded), eaf3480's green; their pull requests were green before merging. The
+setup's full baseline (engine, without the original data) stopped in `test` to build the task;
+the first files were written in a worktree meanwhile (`../wt-t81`), then moved over. 57 files
+staged from the PC at the start. The cut (decision 305, the user): T81b1 the count and the query,
+T81b2 the session's pictures and the pull request; the env's puzzle on request, the count in
+every observation.
+
+- **`h3-game`** (`town/puzzle.rs`, the lane's; `observe.rs` and `lib.rs`' export `cross-lane`):
+  `ObeliskCount { visited, numbered }`, `obelisk_count(state, viewer)` (the team's marks of the
+  static map's numbered Obelisks), `GameObservation::obelisks` in every observation
+  (TWN-VEW-007). No state, hash or stream touched.
+- **`h3-protocol`** (the server lane's, `cross-lane`; **v122**): `wire::game::ObeliskCount` and
+  `GameObservation::obelisks`, mapped by `map::game::observation`; the fold adds one at a
+  marking `ObeliskVisited` (`first`), nothing at a repeat (the fold gate's new part `obelisks`, no
+  stub). `GameQuery::Puzzle` answered at any time by `GameAnswer::Puzzle { puzzle }`
+  (`map::game::puzzle`): `wire::game::Puzzle` (the count, the faction's handle, the pieces as a
+  `WireU64`, the columns, each view tile as a code: `PUZZLE_COVERED` 0, `PUZZLE_OUTSIDE` 1, a
+  terrain's handle plus `PUZZLE_TERRAIN` 2), `Puzzle::tile` reading a code back as `PuzzleTile`.
+  Nothing of the view's place on the map.
+- **`h3-sim`** (the AI lane's, `cross-lane`): `AdventureEnv::puzzle(viewer)`, `h3_game::puzzle`
+  on request; nothing kept or forked.
+- **Clients:** `h3-view`'s game record test's wire observation gains the field (`cargo check -p
+  h3-view -p h3-map-view --all-targets`; `h3-map-client` needs SDL3's build, every match of its
+  on `GameQuery` and `GameAnswer` has a wildcard).
+- **Tests:** `h3-game` `every_observation_tells_its_team_s_count_of_the_obelisks` (red's and
+  blue's counts before and after red's mark, a revisit's repeat, a map without Obelisks);
+  `h3-protocol` `a_marking_obelisk_visit_adds_one_to_the_team_s_count`, the fold gate's part,
+  `the_puzzle_is_the_engines_for_the_asking_player` (every golden replay's start, every player and
+  one not of the game), `a_puzzle_s_tiles_go_by_their_place_as_codes`, the hand-built
+  observation's count (2 of 5) mapped back, the messages' round trip (the query, a puzzle, none);
+  `h3-sim` the duel's env puzzle against the engine's.
+- **Docs:** decision 305; TWN-VEW-007 entered (`implemented`; T81b2, T82 and T83 amend it); the
+  design note's §147 "As built at T81b1"; the queue's T81b2.
+- **For T81b2:** the session's `query` (`session/game.rs`) wraps `map::game::answer`; the
+  pictures' `Painter` (`session/game/pictures.rs`) finds a static object by its type and anchor
+  (`Place`) and holds the tiles' pictures (`h3_map::Pictures::tiles`, 7 bytes: terrain code,
+  picture, river, road, flags with the terrain's mirrors in bits 0 and 1). The view's origin
+  needs a server-side engine query (`h3_towns::PuzzleParams::origin` of `StaticMap::grail`), kept
+  off the wire; the answer's pictures go by the tiles' places, the objects by their anchors
+  relative to the view's top-left. With the pull request, the inboxes' notes (for review): the AI
+  lane (`AdventureEnv::puzzle`, `GameObservation::obelisks`; its `AI-STUB-15` reads the puzzle),
+  the server lane (v122's count, fold and query, the session's pictures), the map client (the
+  answer its puzzle map draws).
+- Versions: protocol **v122** (the next at merge). Ids: decisions next 306.

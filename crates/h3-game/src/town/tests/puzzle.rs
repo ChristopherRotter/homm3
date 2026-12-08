@@ -16,7 +16,10 @@ use super::command::{BLUE, RED, run};
 use super::hire::rules_with;
 use super::towns_setup;
 use crate::tests::{rules as plain_rules, setup as plain_setup};
-use crate::{GameCommand, GameRuleset, GameSetup, GameState, PuzzleTile, puzzle};
+use crate::{
+    GameCommand, GameRuleset, GameSetup, GameState, ObeliskCount, PuzzleTile, Viewer, observe,
+    puzzle,
+};
 
 const COVERED: PuzzleTile = PuzzleTile::Covered;
 const OUTSIDE: PuzzleTile = PuzzleTile::Outside;
@@ -133,6 +136,40 @@ fn a_player_s_puzzle_shows_its_team_s_pieces_and_the_terrain_they_uncover() {
     assert_eq!(blue.tiles, [COVERED; 9]);
     // Nobody else's.
     assert_eq!(puzzle(&game, &rules, PlayerId::new(5)), None);
+}
+
+/// `viewer`'s count in its observation (TWN-VEW-007).
+fn count(rules: &GameRuleset, game: &GameState, viewer: PlayerId) -> (u8, u8) {
+    let ObeliskCount { visited, numbered } = observe(game, rules, Viewer::Player(viewer)).obelisks;
+    (visited, numbered)
+}
+
+// covers: TWN-VEW-007
+#[test]
+fn every_observation_tells_its_team_s_count_of_the_obelisks() {
+    // E09 T81b1 (decision 305): v of n in each player's observation, its own team's marks, as its
+    // puzzle's; a repeat visit marks nothing more; a map without Obelisks 0 of 0.
+    let rules = rules();
+    let mut game = GameState::new(&rules, &setup(&rules, 2, Some(Pos::new(1, 3, 0))), 3).unwrap();
+    assert_eq!(
+        (count(&rules, &game, RED), count(&rules, &game, BLUE)),
+        ((0, 2), (0, 2))
+    );
+    visit(&rules, &mut game);
+    assert_eq!(
+        (count(&rules, &game, RED), count(&rules, &game, BLUE)),
+        ((1, 2), (0, 2))
+    );
+    let view = puzzle(&game, &rules, RED).unwrap();
+    assert_eq!(count(&rules, &game, RED), (view.visited, view.obelisks));
+    // The hero stands on the Obelisk's entrance: a revisit, a repeat.
+    let again = AdventureCommand::Revisit {
+        hero: HeroId::new(0),
+    };
+    run(&rules, &mut game, RED, GameCommand::Adventure(again)).unwrap();
+    assert_eq!(count(&rules, &game, RED), (1, 2));
+    let game = GameState::new(&rules, &setup(&rules, 0, None), 3).unwrap();
+    assert_eq!(count(&rules, &game, RED), (0, 0));
 }
 
 // covers: TWN-PUZ-002

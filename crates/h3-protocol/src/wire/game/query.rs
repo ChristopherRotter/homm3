@@ -3,8 +3,9 @@
 //! player alone: a hero's moves (`h3_game::legal_moves`, which `GameTurn` leaves out as
 //! `h3_game::legal_commands` does), a town's hall (`h3_game::GameState::town_offer`), a
 //! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle),
-//! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`) and since v111 (F4,
-//! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]).
+//! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
+//! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
+//! since v122 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -54,6 +55,10 @@ pub enum GameQuery {
         /// The destination.
         to: Pos,
     },
+    /// The player's puzzle map (`h3_game::puzzle`; TWN-PUZ-001, -002, v122): at any time, as
+    /// the original's adventure options open it in the player's turn and the projection changes
+    /// nothing.
+    Puzzle,
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -98,6 +103,67 @@ pub enum GameAnswer {
         /// (`h3_game::legal_route`).
         route: Option<Route>,
     },
+    /// The puzzle map (v122).
+    Puzzle {
+        /// The player's puzzle; none for a player the game does not have or rules without a
+        /// town record (`h3_game::puzzle`).
+        puzzle: Option<Puzzle>,
+    },
+}
+
+/// A player's puzzle map as the player sees it (E09 T81b1, v122; TWN-PUZ-001, -002, TWN-VEW-007;
+/// `h3_game::PuzzleView`, the town epic's design note §147): the Obelisks' count, the pieces
+/// uncovered and the view's tiles they leave in sight, each by its place in the view: **never the
+/// view's place on the map nor the Grail's tile** (decision 284, `docs/06-security.md`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Puzzle {
+    /// The Obelisks the map numbered (n; TWN-OBL-001).
+    pub obelisks: u8,
+    /// The Obelisks whose mark the player's team holds (v).
+    pub visited: u8,
+    /// The faction whose puzzle it is (its pieces' pictures and rectangles), by handle: the
+    /// player's chosen faction, else the town part's first record's.
+    pub faction: u16,
+    /// The pieces uncovered, bit `p` for the faction's piece `p` (a decimal string).
+    pub pieces: WireU64,
+    /// The view's columns: [`Self::tiles`] holds them row by row.
+    pub columns: u16,
+    /// The view's tiles by their place in it, row by row from its top-left, each
+    /// [`PUZZLE_COVERED`], [`PUZZLE_OUTSIDE`] or a terrain's handle plus [`PUZZLE_TERRAIN`]
+    /// ([`Self::tile`]); none without a map (no numbered Obelisk or no Grail's place): the pieces
+    /// alone.
+    pub tiles: Vec<u16>,
+}
+
+/// A tile of [`Puzzle::tiles`] under a covered piece, or in no piece.
+pub const PUZZLE_COVERED: u16 = 0;
+/// A tile of [`Puzzle::tiles`] in sight but off the map: nothing drawn.
+pub const PUZZLE_OUTSIDE: u16 = 1;
+/// The first terrain's code in [`Puzzle::tiles`]: a tile in sight is its terrain's handle plus
+/// this.
+pub const PUZZLE_TERRAIN: u16 = 2;
+
+/// What a player sees on a tile of its puzzle's view ([`Puzzle::tile`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PuzzleTile {
+    /// Under a covered piece (or in no piece): nothing of the map.
+    Covered,
+    /// In sight but off the map: nothing drawn.
+    Outside,
+    /// In sight: the map's terrain there, by handle.
+    Terrain(u16),
+}
+
+impl Puzzle {
+    /// The view's tile at `place` (row by row from its top-left); none past the view.
+    pub fn tile(&self, place: usize) -> Option<PuzzleTile> {
+        self.tiles.get(place).map(|&code| match code {
+            PUZZLE_COVERED => PuzzleTile::Covered,
+            PUZZLE_OUTSIDE => PuzzleTile::Outside,
+            terrain => PuzzleTile::Terrain(terrain - PUZZLE_TERRAIN),
+        })
+    }
 }
 
 /// The steps of a path tree, by direction (E16 M5 T11): `DIRECTIONS[d]` is the column's and the

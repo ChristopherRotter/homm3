@@ -250,6 +250,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 40,
             query: game::GameQuery::ThievesGuild,
         },
+        // E09 T81b1 (v122).
+        ClientMessage::GameQuery {
+            seq: 41,
+            query: game::GameQuery::Puzzle,
+        },
     ];
     out.extend(
         commands()
@@ -919,6 +924,26 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             seq: 19,
             answer: game::GameAnswer::ThievesGuild { guild: None },
+        },
+        // E09 T81b1 (v122): a puzzle with a view of two tiles, and none.
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 20,
+            answer: game::GameAnswer::Puzzle {
+                puzzle: Some(game::Puzzle {
+                    obelisks: 5,
+                    visited: 2,
+                    faction: 3,
+                    pieces: WireU64(0b101),
+                    columns: 2,
+                    tiles: vec![game::PUZZLE_COVERED, game::PUZZLE_TERRAIN + 4],
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 21,
+            answer: game::GameAnswer::Puzzle { puzzle: None },
         },
         // E16 M5 T22a: a player's message as a spectator sees it.
         ServerMessage::GameWatched {

@@ -15,12 +15,16 @@ use h3_game::{Actor, GameRuleset, GameState};
 use super::{pos, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
-use crate::wire::game::{GameAnswer, GameQuery, Moves, Pos, Route, TownOffer};
+use crate::wire::game::{
+    GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
+    Route, TownOffer,
+};
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
-/// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111).
+/// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
+/// map (`h3_game::puzzle`, v122).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -61,6 +65,33 @@ pub fn answer(
                     .map(|route| route_of(&route)),
             }
         }
+        // rule: TWN-PUZ-001, TWN-PUZ-002, TWN-VEW-007
+        GameQuery::Puzzle => GameAnswer::Puzzle {
+            puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
+        },
+    }
+}
+
+/// A player's puzzle on the wire ([`Puzzle`], v122; E09 T81b1): the engine's projection, each
+/// tile by its place in the view as a code (decision 284: no place on the map).
+pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
+    Puzzle {
+        obelisks: view.obelisks,
+        visited: view.visited,
+        faction: view.faction.raw(),
+        pieces: WireU64(view.pieces),
+        columns: view.columns,
+        tiles: view
+            .tiles
+            .iter()
+            .map(|tile| match *tile {
+                h3_game::PuzzleTile::Covered => PUZZLE_COVERED,
+                h3_game::PuzzleTile::Outside => PUZZLE_OUTSIDE,
+                h3_game::PuzzleTile::Terrain(terrain) => {
+                    terrain.raw().saturating_add(PUZZLE_TERRAIN)
+                }
+            })
+            .collect(),
     }
 }
 
