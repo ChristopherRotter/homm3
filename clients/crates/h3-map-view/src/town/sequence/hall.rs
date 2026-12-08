@@ -200,6 +200,12 @@ impl<'a> Screen<'a> {
         self.hall_facts = Some(facts);
     }
 
+    /// The hall's art of the town shown next, `kit` (E24 M7 T4d1: play gives each town's faction's
+    /// at the opening and at a switch); none: a click on the hall's building is not modelled.
+    pub fn give_hall_kit(&mut self, kit: Option<HallKit<'a>>) {
+        self.opening.hall = kit;
+    }
+
     /// The hall over the screen and a building's dialog over it, none while the hall is closed.
     #[must_use]
     pub fn hall_open(&self) -> Option<(&Hall, Option<&Build>)> {

@@ -1130,6 +1130,7 @@ fn town_back(t: &Town) -> TownView {
             aurora: b.aurora,
             vortex: b.vortex,
             pond: b.pond.map(pond_back),
+            water: b.water,
         }),
     }
 }
@@ -2051,6 +2052,8 @@ pub(super) fn every_game_part(
                 resource: Handle::from_raw(5),
                 amount: 3,
             }),
+            // E24 M7 T4d1 (MCL-Q305): a town by the sea.
+            water: true,
         }),
     };
     let garrison = |anchor, owner: Option<u8>, level: u8| {

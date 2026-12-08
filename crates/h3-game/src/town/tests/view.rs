@@ -164,6 +164,7 @@ fn a_viewer_sees_each_town_with_its_public_facts_and_its_own_with_the_owners() {
                 aurora: false,
                 vortex: true,
                 pond: None,
+                water: false,
             }),
         }
     );

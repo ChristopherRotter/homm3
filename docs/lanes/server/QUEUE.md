@@ -8,6 +8,11 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): protocol **v122**,
+  `wire::game::TownBuildings::water` (whether the town has a boat spot, the engine's
+  `TownBuildingsView::water`, MCL-Q305): `map::game::town_buildings` maps it, the fold keeps it
+  with the rest of a `TownChanged`'s buildings; the tests' hand-built views name it.
 - 2026-12-08 (the map-client lane, E24 M8 T2c3b, `map-client/e24-m8-t2c3b`, `cross-lane` with
   the user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v121**, a custom map's fetch after its game (`docs/epics/E24-design-m8.md` §8.10):

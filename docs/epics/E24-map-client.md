@@ -316,7 +316,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   user, **done** 2026-12-07: the log's "M7 T4b", design §7.26; T4c drawn, cut by the user at its
   start: T4c1 the stills, **done** 2026-12-07: the log's "M7 T4c1", design §7.27, MCL-Q305; T4c2
   the sequences, taken whole, **done** 2026-12-08: the log's "M7 T4c2", design §7.28, TWN-BLD-003
-  fixed cross-lane; T4d in play); T5 the fort and the Mage Guild; T6 the town-only
+  fixed cross-lane; T4d in play, cut by the user at its start: T4d1 the hall on the town screen in
+  play, **done** 2026-12-08: the log's "M7 T4d1", design §7.29, MCL-Q305 answered (a) cross-lane,
+  protocol v122; T4d2 the map's side and an ally's town); T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).

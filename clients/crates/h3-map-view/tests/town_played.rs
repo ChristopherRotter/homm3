@@ -21,7 +21,7 @@ use h3_map_view::town::Table;
 use h3_map_view::town::played::{self, Sources};
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
-use h3_protocol::wire::game::{ArmyRef, ArmySlot, GameObservation, MapIdentity};
+use h3_protocol::wire::game::{ArmyRef, ArmySlot, GameObservation, MapIdentity, TownOffer};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::Tables;
@@ -322,6 +322,55 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
     assert_eq!(town.cells[0], Some(70));
     assert_eq!(town.panel.facts().portal, Some(70));
     assert_eq!(town.growths[0].unwrap().total, 0);
+}
+
+#[test]
+fn the_halls_facts_from_the_view_and_the_offer() {
+    // E24 M7 T4d1 (design-m7 §7.29): the record's buildings (no display piece), the offer's sets by
+    // original id, the owner's Capitol (the Dungeon's), the boat spot the view's (none inland).
+    let (_, o) = game();
+    let castle = o.towns[0].faction;
+    let offer = TownOffer {
+        possible: WireU64(bit(castle, 0) | bit(castle, 11) | bit(castle, 32)),
+        buildable: WireU64(bit(castle, 0) | bit(castle, 11)),
+        payable: WireU64(bit(castle, 0)),
+    };
+    let hall = played::hall(&o, (0, Some(&offer)), rules(), 3).unwrap();
+    assert_eq!((hall.faction, hall.viewer), (0, 3));
+    assert_eq!(hall.standing, [5, 7, 10, 30, 31]);
+    assert_eq!(hall.every_built, [5, 7, 10, 30, 31]);
+    assert_eq!(
+        (&hall.possible[..], &hall.buildable[..], &hall.payable[..]),
+        (&[0, 11, 32][..], &[0, 11][..], &[0][..])
+    );
+    assert_eq!(hall.built_today, o.towns[0].built_today);
+    assert!(hall.holds_capitol && !hall.water);
+    // No offer: nothing offered. The boat spot as the view tells it.
+    let mut wet = o.clone();
+    wet.towns[0].buildings.as_mut().unwrap().water = true;
+    let bare = played::hall(&wet, (0, None), rules(), 0).unwrap();
+    assert!(bare.possible.is_empty() && bare.buildable.is_empty() && bare.payable.is_empty());
+    assert!(bare.water);
+    // What it refuses.
+    let refused = |o: &GameObservation| played::hall(o, (0, None), rules(), 0).unwrap_err();
+    assert_eq!(
+        played::hall(&o, (9, None), rules(), 0).unwrap_err(),
+        "town 9: not in the view"
+    );
+    let mut hidden = o.clone();
+    hidden.towns[0].buildings = None;
+    assert_eq!(refused(&hidden), "town 0: its buildings not shown");
+    let mut odd = o.clone();
+    odd.towns[0].faction = 999;
+    assert_eq!(
+        refused(&odd),
+        "town 0: its faction is no town's of the rules"
+    );
+    // A build's index in the record: the Mage Guild's, none past it or for no town's faction.
+    let index = played::build_index(rules(), castle, 0).unwrap();
+    assert_eq!(1u64 << index, bit(castle, 0));
+    assert_eq!(played::build_index(rules(), castle, 99), None);
+    assert_eq!(played::build_index(rules(), 999, 0), None);
 }
 
 #[test]
