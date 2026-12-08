@@ -278,3 +278,38 @@ fn the_kept_towns_quick_view() {
     assert_eq!(quick.status.silo, [4]);
     assert_eq!(quick.owner, 0);
 }
+
+#[test]
+fn after_a_build_the_panel_keeps_its_picture_and_its_list() {
+    // E24 M7 T4c2: the town after a build as play's facts give it, its list in play's order (the
+    // town first); the screen keeps the panel's picture and its list, the town's slot its new
+    // picture (the day's mark).
+    let still = Still::parse(HEROES).unwrap();
+    let art = art();
+    let facts = still.panel(&town(), &[&town(), &town()], &art).unwrap();
+    let quick = still.quick_view(&facts, Vec::new());
+    let shown = |panel: PanelFacts| {
+        still.shown(
+            panel,
+            (Vec::new(), quick.clone()),
+            TownCreatures::default(),
+            [None, None],
+        )
+    };
+    let mut before = shown(facts.clone());
+    (before.panel.frames, before.panel.place, before.panel.top) = (vec![7, 20], Some(1), 0);
+    (before.place, before.top) = (Some(1), 0);
+    let mut after = shown(facts.clone());
+    (after.panel.picture, after.panel.frames, after.panel.place) = (19, vec![21, 7], Some(0));
+    after.place = Some(0);
+    after.keep_panel(&before);
+    assert_eq!(after.panel.picture, before.panel.picture);
+    assert_eq!(after.panel.frames, [7, 21]);
+    assert_eq!((after.panel.place, after.place), (Some(1), Some(1)));
+    // A town out of the list keeps the list as it was.
+    let mut out = shown(facts);
+    out.panel.place = None;
+    before.panel.place = None;
+    out.keep_panel(&before);
+    assert_eq!(out.panel.frames, before.panel.frames);
+}

@@ -96,6 +96,7 @@ pub(super) fn opened<'a>(
         towns: 1,
         music: false,
         texts,
+        hall: None,
     })
 }
 

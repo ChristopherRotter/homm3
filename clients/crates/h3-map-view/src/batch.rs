@@ -78,6 +78,12 @@ impl Batch {
         Ok(())
     }
 
+    /// Keeps `picture` as `name` (a picture made of another, E24 M7 T4c2: a flashed outline,
+    /// `crate::town::flash_picture`).
+    pub fn add_picture(&mut self, name: &str, picture: Pcx) {
+        self.pictures.insert(name.to_ascii_uppercase(), picture);
+    }
+
     /// The DEF `name`.
     #[must_use]
     pub fn sprite(&self, name: &str) -> Option<&Sprite> {

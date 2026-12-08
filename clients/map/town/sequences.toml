@@ -6,7 +6,7 @@
 # town-frames`), timelines/<id>-live.toml the live part at the opening's first frame step. Since
 # M7 T2c1 `h3map.py drawn` replays each by ours (`h3-map-view town-frames`) against its timeline
 # (timelines/drawn.txt ours' frames): `drawn = false` one ours does not draw yet (since T2c2b a
-# selection, the switches and Space: T2c3's).
+# selection, the switches and Space: T2c3's; since M7 T4c2 none: the hall's eight drawn).
 
 [[sequence]]
 id = "dungeon-opening"
@@ -535,7 +535,6 @@ id = "hall-exit"
 situation = "castle-hall"
 town = [20, 20]
 ms = 1600
-drawn = false
 why = "The hall opened by a click on the City Hall (12), the Tavern's slot hovered, closed by Exit's click; opened again, closed by Escape: the town screen refreshed each time."
 inputs = [
     { at = 400, click = [108, 255] },
@@ -551,7 +550,6 @@ id = "hall-cancel"
 situation = "castle-hall"
 town = [20, 20]
 ms = 1500
-drawn = false
 why = "The Tavern's dialog from its slot, Build's and Cancel's hovers, Cancel (the hall again), Enter (Exit's key: the town screen)."
 inputs = [
     { at = 400, click = [108, 255] },
@@ -568,7 +566,6 @@ id = "hall-build"
 situation = "castle-hall"
 town = [20, 20]
 ms = 2500
-drawn = false
 every = [[900, 2400]]
 why = "The Tavern built: Build pressed, the hall closed, the Tavern dissolved in (8 x 66 ms), its outline flashed (7 x 100 ms, Town Outlines on), the screen refreshed."
 inputs = [
@@ -583,7 +580,6 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 2500
 outlines = 0
-drawn = false
 every = [[900, 2400]]
 why = "hall-build with Town Outlines off: the dissolve, the flash's steps without an outline."
 inputs = [
@@ -597,7 +593,6 @@ id = "hall-build-rampart"
 situation = "rampart-few"
 town = [20, 20]
 ms = 2500
-drawn = false
 every = [[900, 2400]]
 why = "The Rampart's Town Hall (11) built: its companion (27) with it, the dissolve over both pieces' union in steps of 33 ms."
 inputs = [
@@ -611,7 +606,6 @@ id = "hall-build-conflux"
 situation = "conflux-few"
 town = [20, 20]
 ms = 2500
-drawn = false
 every = [[900, 2400]]
 why = "The Conflux's Town Hall (11) built: its companion built too but not in the dissolve's union (the hall's piece alone)."
 inputs = [
@@ -625,7 +619,6 @@ id = "hall-build-vortex"
 situation = "dungeon-guild"
 town = [20, 20]
 ms = 2500
-drawn = false
 every = [[900, 2400]]
 why = "The Dungeon's Mage Guild 5 built with the Mana Vortex standing: the Vortex's piece's counter + 10 before the dissolve."
 inputs = [
@@ -639,7 +632,6 @@ id = "hall-build-horde"
 situation = "castle-horde"
 town = [20, 20]
 ms = 2500
-drawn = false
 every = [[900, 2400]]
 why = "The upgraded Griffin Tower (39) built with the Griffin Bastion (18) standing: both turn into the upgraded Bastion (19), the piece shown."
 inputs = [

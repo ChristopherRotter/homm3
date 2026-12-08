@@ -13,19 +13,13 @@ and the new building shown (epic M7, decisions: the static facts from the engine
 dynamic from the view and the hall's offer, faithful first). Four parts in the M7 order; each may
 be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code read, and T4b,
 the recordings, are done (design §7.25, §7.26; the log's "M7 T4a", "M7 T4b": `map/town/hall.toml`'s
-31 stills, `kept/hall-*`, the eight `hall-*` sequences with `drawn = false`); T4c cut by the user
-at its start: T4c1, the 31 stills drawn exact, done (design §7.27, the log's "M7 T4c1"); next T4c2.
+31 stills, `kept/hall-*`, the eight `hall-*` sequences); T4c, drawn, done: T4c1 the 31 stills,
+T4c2 the eight sequences, every one exact (design §7.27, §7.28; the log's "M7 T4c1", "M7 T4c2":
+the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Display`); next T4d.
 
-- **T4c2** the hall's sequences drawn exact (T4c1 built the hall and the build dialog, `town::hall`
-  and `town::build`, from the engine's ruleset and offer, `h3-map-view hall` and `drawn`'s hall
-  stills: design §7.27): the opening and Exit (no fade; Exit's keys at the release), Cancel, and
-  the build's show as a town sequence (the dissolve 8 × 66 ms over the new piece's rectangle, the
-  Rampart's and the Necropolis' union at 33 ms, the Conflux's hall alone, the flash 7 × 100 ms with
-  the outline only with the option, the counters stepped at every draw of the show, the Vortex's
-  + 10, the horde's piece `town_build`'s return; §7.25, §7.26); the hall and the dialog over the
-  town screen in `town-frames` (the cursor at the mouse poll, `hall_pointer`'s grid); each
-  `hall-*` sequence's `drawn` true once ours draws it, every one exact.
-- **T4d** in play: the hall opened from the town screen in play, the offer read through
+- **T4d** in play: the hall opened from the town screen in play (the model's `Ask::Hall` answered
+  with `HallFacts` and `Opening::hall` given a `HallKit`, as `town-frames` does since T4c2; play's
+  `answer` leaves the click to its notice until then), the offer read through
   `Host`/`HotSeat` (`GameQuery::TownOffer`), Build as `TownCommand::Build` through the session,
   the engine's `TownBuilt`/`TownChanged` shown (the show, the panel's icons and income, the
   list), the map told at the close (§7.23: the town's picture after a fort or the Capitol), a

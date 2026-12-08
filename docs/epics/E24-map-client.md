@@ -309,7 +309,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   user, **done** 2026-12-07: the log's "M7 T4a", design §7.25; T4b recorded, taken whole by the
   user, **done** 2026-12-07: the log's "M7 T4b", design §7.26; T4c drawn, cut by the user at its
   start: T4c1 the stills, **done** 2026-12-07: the log's "M7 T4c1", design §7.27, MCL-Q305; T4c2
-  the sequences; T4d in play); T5 the fort and the Mage Guild; T6 the town-only
+  the sequences, taken whole, **done** 2026-12-08: the log's "M7 T4c2", design §7.28, TWN-BLD-003
+  fixed cross-lane; T4d in play); T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -567,6 +568,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   `[hall]`, `[kingdom_bar]` and `[build]` (the cost's places by count; the cost items' ids 100 and
   110 on, the client's: the original's share 65535); `hall::Facts` by original id; the stills'
   facts the engine's but the treasury, the day's mark and the water (the kept part's).
+- The hall over the town screen and the build's show (M7 T4c2, *provisional*; design §7.28): the
+  opening's `HallKit` and the host's `HallFacts` (`Ask::Hall`, `Ask::Build`), the show's `Display`
+  (the dissolve's eighths over the screen at its start), a flashed outline's name
+  (`<outline>@<entry>.pcx`); the town's hover at the hall's end only where the mouse moved; the
+  replay's facts after a build play's with the panel's picture and list kept.
 
 **M8's** (queued for its closure, T9):
 

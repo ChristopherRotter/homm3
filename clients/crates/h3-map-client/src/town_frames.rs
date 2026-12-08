@@ -22,8 +22,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use h3_contracts::PlayerId;
-use h3_game::{Actor, Viewer};
+use h3_contracts::{PlayerId, TownId};
+use h3_game::{Actor, BuildingSet, Viewer};
 use h3_map::Limits;
 use h3_map_view::art::MapArt;
 use h3_map_view::layout::AdventureLayout;
@@ -33,10 +33,13 @@ use h3_map_view::situation::TownSpec;
 use h3_map_view::situation::{Situation, hero_type};
 use h3_map_view::status::hero_key;
 use h3_map_view::tables::ViewArt;
+use h3_map_view::town::build::Record;
 use h3_map_view::town::dwelling::TownCreatures;
 use h3_map_view::town::panel;
 use h3_map_view::town::quick;
-use h3_map_view::town::sequence::{self, Ask, Input, Key, Opening, Screen, Timed, Town};
+use h3_map_view::town::sequence::{
+    self, Ask, HallFacts, HallKit, Input, Key, Opening, Screen, Timed, Town,
+};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
 use h3_map_view::town::visit;
@@ -279,6 +282,23 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The font of a building's dialog's requirements (E24 M7 T4c2).
+const REQUIREMENTS_FONT: &str = "SMALFONT.FNT";
+
+/// Whether the sequence `id`'s town has a boat spot (E24 M7 T4c2: its first kept live part's
+/// `spot`, [255, 255] none; the view does not tell it, MCL-Q305).
+fn water(timelines: &Path, id: &str) -> Result<bool, String> {
+    #[derive(Deserialize)]
+    struct Spot {
+        #[serde(default)]
+        spot: Option<[u8; 2]>,
+    }
+    let path = timelines.join(format!("{id}-live.toml"));
+    let kept: Spot =
+        toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(kept.spot.is_some_and(|s| s != [255, 255]))
+}
+
 /// The sequence's kept live parts: at the opening's first frame step (`<id>-live.toml`), then
 /// after each change of the town or its heroes (`<id>-live-<n>.toml`, n from 2; E24 M7 T2c3).
 fn stills(timelines: &Path, id: &str) -> Result<Vec<Still>, String> {
@@ -389,6 +409,107 @@ impl Engine {
     ) -> Result<town_play::Facts, String> {
         let sources = self.sources(given, battle);
         town_play::Facts::of(&self.view(), TownOpened::Listed(self.place), &sources, 0)
+    }
+
+    /// The hall's facts of the opened town (E24 M7 T4c2, as `hall`'s stills take them, design
+    /// §7.27): its buildings and the hall's offer the engine's (each by original id), nothing
+    /// buildable once built today, what is paid by the kept `treasury` (the original's own test
+    /// 0x46177A: the engine starts from a difficulty's row), the owner's Capitol the view's, the
+    /// boat spot (`water`) the kept part's (MCL-Q305); the town of `faction` (the original's code).
+    fn hall(
+        &self,
+        (anchor, faction): ([u8; 2], u8),
+        treasury: &[i32; 7],
+        water: bool,
+        record: &Record,
+    ) -> Result<HallFacts, String> {
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        let raw = self.town_at(anchor)?;
+        let id = TownId::new(raw);
+        let town = state.towns().get(id).ok_or("the engine has no such town")?;
+        let town_record = rules
+            .towns()
+            .town(town.faction())
+            .ok_or("the rules have no record of the town's faction")?;
+        let originals = |set: BuildingSet| -> Vec<u8> {
+            let mut ids: Vec<u8> = set
+                .iter()
+                .filter_map(|b| town_record.building(b).and_then(|b| b.original_id))
+                .collect();
+            ids.sort_unstable();
+            ids
+        };
+        let offer = state
+            .town_offer(rules, RED, id)
+            .ok_or("Red has no offer of the town")?;
+        let view = self.view();
+        let built_today = view.towns.iter().any(|t| t.town == raw && t.built_today);
+        let buildable = if built_today {
+            Vec::new()
+        } else {
+            originals(offer.buildable)
+        };
+        let pays = |b: &u8| {
+            record.entry(*b).is_some_and(|e| {
+                e.cost.iter().all(|&(r, amount)| {
+                    treasury
+                        .get(usize::from(r))
+                        .is_some_and(|&have| i64::from(have) >= i64::from(amount))
+                })
+            })
+        };
+        Ok(HallFacts {
+            faction,
+            viewer: 0,
+            standing: originals(town.standing(town_record)),
+            every_built: originals(town.built()),
+            built_today,
+            possible: originals(offer.possible),
+            payable: buildable.iter().copied().filter(pays).collect(),
+            buildable,
+            holds_capitol: view.towns.iter().any(|t| t.owner == Some(0) && t.capitol),
+            water,
+        })
+    }
+
+    /// The engine's command building `building` (an original id) in the opened town (E24 M7 T4c2:
+    /// `TownCommand::Build` with the building's index in its faction's record).
+    fn build(&self, anchor: [u8; 2], building: u8) -> Result<GameCommand, String> {
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        let raw = self.town_at(anchor)?;
+        let town = state
+            .towns()
+            .get(TownId::new(raw))
+            .ok_or("the engine has no such town")?;
+        let record = rules
+            .towns()
+            .town(town.faction())
+            .ok_or("the rules have no record of the town's faction")?;
+        let index = record
+            .buildings
+            .iter()
+            .position(|b| b.original_id == Some(building))
+            .and_then(|at| u8::try_from(at).ok())
+            .ok_or_else(|| format!("no building {building} in the town's record"))?;
+        Ok(GameCommand::Town {
+            command: TownCommand::Build {
+                town: raw,
+                building: index,
+            },
+        })
+    }
+
+    /// The id of the town anchored at `anchor` (on the surface), the sequence's (play's list
+    /// orders Red's towns its own way: MCL-Q38).
+    fn town_at(&self, [x, y]: [u8; 2]) -> Result<u16, String> {
+        self.view()
+            .towns
+            .iter()
+            .find(|t| {
+                t.anchor.x == u16::from(x) && t.anchor.y == u16::from(y) && t.anchor.level == 0
+            })
+            .map(|t| t.town)
+            .ok_or_else(|| format!("no town anchored at ({x}, {y})"))
     }
 
     /// `command` played as Red's: the engine's refusal (its error's name), none when taken.
@@ -609,7 +730,7 @@ fn replay(options: &Options) -> Result<String, String> {
         &texts,
         Bugs::Original,
     );
-    let bar_draws = opening.1.unwrap_or_else(|| {
+    let mut bar_draws = opening.1.unwrap_or_else(|| {
         layout
             .resource_bar
             .draws(&resources, &layout.player_palette)
@@ -637,6 +758,46 @@ fn replay(options: &Options) -> Result<String, String> {
         after.push(town_of(&mut kit, pair, &towns)?);
     }
     let town = town_of(&mut kit, &chain.item, &towns)?;
+    // The hall's art (E24 M7 T4c2): the opened town's faction's, its record the engine's rules',
+    // the pieces' sizes (a build's show's rectangle); the kingdom's resource bar over the hall
+    // with the kept treasury; the boat spot the kept part's (MCL-Q305).
+    let faction = chain.item.0.faction;
+    let hall_table = load_table(&options.map)?;
+    let hall_layout = load_town_layout(&options.map)?;
+    let record = Record::of(&rules, faction);
+    kit.load(REQUIREMENTS_FONT)?;
+    let font = kit.batch.font(REQUIREMENTS_FONT).cloned();
+    let sizes = kit.sizes(faction)?;
+    let hall_kit = match (
+        hall_table.faction(faction).and_then(|f| f.hall.as_ref()),
+        hall_layout.hall_icons.get(usize::from(faction)),
+        record.as_ref(),
+        font.as_ref(),
+    ) {
+        (Some(art), Some(icons), Some(record), Some(font)) => Some(HallKit {
+            layout: &hall_layout.hall,
+            art,
+            icons,
+            build: &hall_layout.build,
+            font,
+            record,
+            kingdom: &hall_layout.kingdom_bar,
+            sizes: &sizes,
+        }),
+        _ => None,
+    };
+    let treasury = first.resources();
+    let kingdom_shown = panels::resource_bar_shown(
+        &hall_layout.kingdom_bar,
+        0,
+        (treasury.as_ref(), date),
+        &texts,
+        Bugs::Original,
+    );
+    let kingdom = hall_layout
+        .kingdom_bar
+        .draws(&kingdom_shown, &hall_layout.player_palette);
+    let water = water(&timelines, &entry.id)?;
     let mut screen = Screen::open(Opening {
         town,
         after,
@@ -649,6 +810,7 @@ fn replay(options: &Options) -> Result<String, String> {
         towns: towns.len(),
         music: entry.music,
         texts: &texts,
+        hall: hall_kit,
     });
     let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
         .chain(pairs.iter().map(|(k, _)| k))
@@ -754,6 +916,52 @@ fn replay(options: &Options) -> Result<String, String> {
                 let Some(engine) = engine.as_mut() else {
                     continue;
                 };
+                // The hall (E24 M7 T4c2): its facts the engine's; a build the engine's command,
+                // the treasury paid on the resource bar at once and the facts after it play's
+                // (no live part is kept after a build), the panel's picture as the load drew it.
+                if let Ask::Hall = ask {
+                    let record = record.as_ref().ok_or("no record of the town's faction")?;
+                    let treasury = treasury.ok_or("no treasury kept")?;
+                    let town = (entry.town, faction);
+                    screen.give_hall(engine.hall(town, &treasury, water, record)?);
+                    continue;
+                }
+                if let Ask::Build(building) = ask {
+                    let command = engine.build(entry.town, building)?;
+                    if let Some(why) = engine.apply(command)? {
+                        notes.push(format!("at {t} ms the engine refused the build: {why}"));
+                        continue;
+                    }
+                    let mut paid = treasury.ok_or("no treasury kept")?;
+                    let cost = record.as_ref().and_then(|r| r.entry(building));
+                    for &(resource, amount) in cost.map(|e| e.cost.as_slice()).unwrap_or_default() {
+                        if let Some(have) = paid.get_mut(usize::from(resource)) {
+                            *have -= i32::try_from(amount).unwrap_or(i32::MAX);
+                        }
+                    }
+                    let paid_shown = panels::resource_bar_of(
+                        &layout,
+                        0,
+                        Some(&paid),
+                        date,
+                        &texts,
+                        Bugs::Original,
+                    );
+                    bar_draws = layout
+                        .resource_bar
+                        .draws(&paid_shown, &layout.player_palette);
+                    let after = engine.facts(given, &battle_tables)?;
+                    let id = engine.town_at(entry.town)?;
+                    let place = after.list.iter().position(|l| l.town == id);
+                    let mut ours = played(&after, place, shown.len(), &mut notes)?;
+                    let before = shown.last().ok_or("no facts shown")?;
+                    ours.keep_panel(before);
+                    let music = kit.music(ours.faction).to_owned();
+                    let link = chain.push((ours, music));
+                    shown.push(&link.item.0);
+                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                    continue;
+                }
                 let view = engine.view();
                 let facts = engine.facts(given, &battle_tables)?;
                 let bars = town_play::Bars::of(&view, &facts, engine.place)
@@ -821,7 +1029,11 @@ fn replay(options: &Options) -> Result<String, String> {
         let window = over
             .as_ref()
             .map_or_else(Vec::new, |o| o.draws(&layout.player_palette));
-        let mut pixels = kit.compose(&screen, (k, &quick), (&bar_draws, &window), &mut last)?;
+        // The hall over the screen (E24 M7 T4c2), else the town screen.
+        let mut pixels = match kit.compose_hall(&screen, &kingdom, &mut last)? {
+            Some(pixels) => pixels,
+            None => kit.compose(&screen, (k, &quick), (&bar_draws, &window), &mut last)?,
+        };
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
             cursor.draw(&mut pixels, cx, cy);
         }

@@ -369,4 +369,40 @@ fn the_hovered_buildings_outline_follows_its_piece() {
         ["Back.pcx", "d9.def", "d13.def"]
     );
     assert_eq!(names(view.step(town)), ["Back.pcx", "d9.def", "d13.def"]);
+    // A build's flash (E24 M7 T4c2): the outline's picture named by its flash's entry.
+    assert_eq!(
+        names(view.step_flashed(town, Some(9), Some(128))),
+        ["Back.pcx", "d9.def", "TO9@128.pcx", "d13.def"]
+    );
+}
+
+#[test]
+fn a_flashed_outline_is_named_and_coloured_by_game_pal() {
+    assert_eq!(flashed("TOCsTav1", 128), "TOCsTav1@128.pcx");
+    assert_eq!(
+        flashed_of("TOCSTAV1@130.PCX"),
+        Some(("TOCSTAV1.PCX".to_string(), 130))
+    );
+    for name in ["TOCSTAV1.PCX", "TOCSTAV1@130", "TOCSTAV1@X.PCX"] {
+        assert_eq!(flashed_of(name), None, "{name}");
+    }
+    let mut game = Palette::default();
+    game.0[128] = h3_assets::palette::Rgb { r: 1, g: 2, b: 3 };
+    let outline = Pcx::Indexed(alloc::boxed::Box::new(h3_assets::pcx::IndexedImage {
+        width: 1,
+        height: 1,
+        pixels: vec![96],
+        palette: Palette::default(),
+    }));
+    let Some(Pcx::Indexed(image)) = flash_picture(&outline, &game, 128) else {
+        panic!("no flashed outline");
+    };
+    assert_eq!(image.palette.0[OUTLINE_ENTRY], game.0[128]);
+    assert_eq!(image.palette.0[OUTLINE_ENTRY - 1], Palette::default().0[0]);
+    let rgb = Pcx::Rgb(h3_assets::pcx::RgbImage {
+        width: 0,
+        height: 0,
+        pixels: Vec::new(),
+    });
+    assert_eq!(flash_picture(&rgb, &game, 128), None);
 }
