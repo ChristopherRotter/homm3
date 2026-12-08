@@ -1,8 +1,9 @@
 //! The game's end in random play on the plans' maps (E10 T6b; increment 1's design note
 //! `E10-design.md` §17's properties): the plans' games by the rules (never endless, so players
 //! without a town are counted down and out, and battles take players' last heroes), their players
-//! on random teams, with the host's hand-overs among the steps. After every step the end's oracles:
-//! the end's events told once each and the hand-over's (`PlayerHandedOver`) as GAM-END-008 says, a
+//! on random teams, with the host's hand-overs and (E12 T9b) take-overs among the steps. After every
+//! step the end's oracles: the end's events told once each, the hand-over's (`PlayerHandedOver`) as
+//! GAM-END-008 says and the take-over's (`PlayerTakenOver`) as GAM-END-009 says, a
 //! defeated player owning nothing and in no loop over players, a team's members seeing the same
 //! tiles; after the end every command refused (GAM-END-007). The check's idempotence is
 //! `h3_game`'s (`tests::end`, where the check is reachable); the other oracles of random play skip
@@ -23,23 +24,40 @@ use super::encode::encode;
 use super::play::{FAITHFUL, Step, lay_out, options, plan, resolve, steps};
 use crate::{Limits, import, parse};
 
-/// A move of random play: a step of the acting player's ([`Step`]) or the host's hand-over of a
-/// player (its number modulo the players and one more).
+/// A move of random play: a step of the acting player's ([`Step`]) or the host's hand-over or
+/// take-over (E12 T9b) of a player (its number modulo the players and one more).
 #[derive(Debug, Clone)]
 enum Move {
     Step(Step),
     HandOver(u8),
+    TakeOver(u8),
 }
 
-/// Random play's steps ([`steps`]) with up to three hand-overs among them.
+/// Random play's steps ([`steps`]) with up to five of the host's hand-overs and take-overs among
+/// them.
 fn moves() -> impl Strategy<Value = Vec<Move>> {
-    (steps(), vec((any::<Index>(), any::<u8>()), 0..4)).prop_map(|(steps, hand_overs)| {
+    let hosts = vec((any::<Index>(), any::<bool>(), any::<u8>()), 0..6);
+    (steps(), hosts).prop_map(|(steps, hosts)| {
         let mut moves: Vec<Move> = steps.into_iter().map(Move::Step).collect();
-        for (at, player) in hand_overs {
-            moves.insert(at.index(moves.len() + 1), Move::HandOver(player));
+        for (at, take, player) in hosts {
+            let host = if take {
+                Move::TakeOver(player)
+            } else {
+                Move::HandOver(player)
+            };
+            moves.insert(at.index(moves.len() + 1), host);
         }
         moves
     })
+}
+
+/// The host's hand-over's or take-over's player and whether it is a take-over.
+const fn host(command: &GameCommand) -> Option<(PlayerId, bool)> {
+    match command {
+        GameCommand::System(SystemCommand::HandOver { player }) => Some((*player, false)),
+        GameCommand::System(SystemCommand::TakeOver { player }) => Some((*player, true)),
+        _ => None,
+    }
 }
 
 /// `teams` relabelled by first appearance (dense: each below the players' number, every team below
@@ -93,15 +111,17 @@ fn check_out(
 proptest! {
     #![proptest_config(ProptestConfig { cases: 24, ..ProptestConfig::default() })]
 
-    /// Random play to the end with hand-overs on random teams (the module's oracles): a rejected
-    /// command changes nothing; each `PlayerDefeated` told once, by the command whose check
-    /// defeated its player, and `GameOver` once, the last event of the command that ended the
-    /// game (E10 decision 31: an `EndTurn` whose turn start's check ended it too); a hand-over
-    /// tells `PlayerHandedOver` first and clears that player's flag alone, or is
-    /// refused for a stranger, a defeated player, a computer or after the end; a defeated player
+    /// Random play to the end with hand-overs and take-overs on random teams (the module's
+    /// oracles): a rejected command changes nothing; each `PlayerDefeated` told once, by the
+    /// command whose check defeated its player, and `GameOver` once, the last event of the command
+    /// that ended the game (E10 decision 31: an `EndTurn` whose turn start's check ended it too); a
+    /// hand-over tells `PlayerHandedOver` first and clears that player's flag alone, or is refused
+    /// for a stranger, a defeated player, a computer or after the end; a take-over tells
+    /// `PlayerTakenOver` alone and sets that player's flag alone, or is refused for a stranger, a
+    /// defeated player, a human or after the end (E12 T9b); a defeated player
     /// owns nothing and is in no loop; allies see the same tiles; after the end every command the
     /// game listed before it, and every player's `EndTurn`, is refused (`GameOver`).
-    // covers: GAM-END-003, GAM-END-007, GAM-END-008, GAM-TEM-002
+    // covers: GAM-END-003, GAM-END-007, GAM-END-008, GAM-END-009, GAM-TEM-002
     #[test]
     fn random_play_to_the_end_keeps_the_ends_invariants(
         plan in plan(),
@@ -124,10 +144,14 @@ proptest! {
         let mut listed: Vec<GameCommand> = Vec::new();
         for step in &moves {
             let (actor, command) = match step {
-                Move::HandOver(raw) => {
+                Move::HandOver(raw) | Move::TakeOver(raw) => {
                     let player = PlayerId::new(raw % (u8::try_from(count).unwrap() + 1));
-                    let hand_over = SystemCommand::HandOver { player };
-                    (Actor::System, GameCommand::System(hand_over))
+                    let host = if matches!(step, Move::TakeOver(_)) {
+                        SystemCommand::TakeOver { player }
+                    } else {
+                        SystemCommand::HandOver { player }
+                    };
+                    (Actor::System, GameCommand::System(host))
                 }
                 Move::Step(_) if state.is_over() => {
                     // After the end: every command listed before it, every player's End Turn.
@@ -158,9 +182,10 @@ proptest! {
                 if before.is_over() {
                     prop_assert_eq!(error, GameCommandError::GameOver);
                 }
-                if let GameCommand::System(SystemCommand::HandOver { player }) = command {
-                    // GAM-END-008's order: the end, another player's level-up holding the game
-                    // (E10 T7: CI met a stranger's hand-over under a level-up), the player.
+                if let Some((player, take)) = host(&command) {
+                    // GAM-END-008's (GAM-END-009's) order: the end, another player's level-up
+                    // holding the game (E10 T7: CI met a stranger's hand-over under a level-up),
+                    // the player.
                     let holder = before.waiting_for().filter(|&owner| owner != player);
                     let expected = if before.is_over() {
                         GameCommandError::GameOver
@@ -170,6 +195,9 @@ proptest! {
                         GameCommandError::UnknownPlayer(player)
                     } else if before.defeated(player).is_some() {
                         GameCommandError::Defeated(player)
+                    } else if take {
+                        prop_assert_eq!(before.human(player), Some(true));
+                        GameCommandError::Human(player)
                     } else {
                         prop_assert_eq!(before.human(player), Some(false));
                         GameCommandError::NotHuman(player)
@@ -179,16 +207,29 @@ proptest! {
                 continue;
             }
             prop_assert!(!before.is_over(), "{:?} accepted after the end", command);
-            if let GameCommand::System(SystemCommand::HandOver { player }) = command {
-                prop_assert_eq!(events.first(), Some(&GameEvent::PlayerHandedOver { player }));
+            if let Some((player, take)) = host(&command) {
+                let told = if take {
+                    // E12 T9b: no check can end the game or defeat a player for a new human.
+                    prop_assert_eq!(events.len(), 1);
+                    GameEvent::PlayerTakenOver { player }
+                } else {
+                    GameEvent::PlayerHandedOver { player }
+                };
+                prop_assert_eq!(events.first(), Some(&told));
                 for &other in &everyone {
-                    let human = before.human(other) == Some(true) && other != player;
+                    let was = before.human(other) == Some(true);
+                    let human = if other == player { take } else { was };
                     prop_assert_eq!(state.human(other), Some(human));
                 }
             }
             let handed = (events.iter()).any(|e| matches!(e, GameEvent::PlayerHandedOver { .. }));
-            let hand_over = matches!(command, GameCommand::System(SystemCommand::HandOver { .. }));
+            let taken = (events.iter()).any(|e| matches!(e, GameEvent::PlayerTakenOver { .. }));
+            let (hand_over, take_over) = match host(&command) {
+                Some((_, take)) => (!take, take),
+                None => (false, false),
+            };
             prop_assert!(!handed || hand_over, "a hand-over's event told by another command");
+            prop_assert!(!taken || take_over, "a take-over's event told by another command");
             // The end's events: each defeat told once, by the command that made it.
             for &player in &everyone {
                 let defeated = (events.iter())

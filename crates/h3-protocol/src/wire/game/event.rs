@@ -376,6 +376,10 @@ pub enum GameEvent {
     PlayerHandedOver {
         player: u8,
     },
+    // E12 T9b (v124): a computer's colour made human by the host (GAM-END-009, public).
+    PlayerTakenOver {
+        player: u8,
+    },
 }
 
 /// Something that happened on the adventure map, projected for its viewer

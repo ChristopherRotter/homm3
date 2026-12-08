@@ -437,3 +437,25 @@ path: its own pull request, `shared/e12-t9-ct60`, #1535). **Checks:** the scoped
 original data green but `check-lane` (`--cross-lane` ok) and `coverage` (`h3-game`'s `setup.rs`
 953, `master`'s); `bench-check` green; `h3-protocol`'s and `h3-server`'s golden tests, the
 workspace's check.
+
+### T9b, the host's take-over (2026-12-08, `adventure/e12-t9b`, `cross-lane`)
+
+GAM-END-009 (design note §12 (a), decision 37), the hand-over's reverse:
+`SystemCommand::TakeOver { player }` (`system.rs`; `GameState::take_over`, `state/end.rs`) sets a
+computer's `human` flag and tells `PlayerTakenOver { player }` to every player (public, as the
+hand-over's); refused after the end, under another player's level-up, for a defeated player, a
+stranger and, new, a human (`GameCommandError::Human`, *agent's call*: the name mirrors
+`NotHuman`). `human_at_build` stays as built. **Why the end's check never moves:** every latch is
+consumed by the previous command's check, and the conquest's (`human || !human_at_build`) and the
+missing human's tests give the same verdict with one more human; `h3-map`'s end property now mixes
+take-overs into random play and asserts `PlayerTakenOver` as the command's only event. **The next
+day's reads follow the flag:** `income.rs`' test (an Easy computer's 375 gold, 500 once taken
+over). **Replay format v38** (`system for <player> take-over`; the 171 goldens' `format` line
+patched, all verify unchanged) and the new golden `towns-takeover-s1` (e09-towns-36 on Easy, blue
+a computer taken over in its own turn: 4 500 gold a day from day 2, an Easy computer's 3 375
+without; checked by a throwaway test, deleted). **Protocol v124** (`cross-lane`, the server
+lane's crate): `wire::game::SystemCommand::TakeOver`, `GameReject::Human`,
+`GameEvent::PlayerTakenOver` (folded into `Player::human`, both branches tested), mapped both
+ways; no session issues it yet (the server and client lanes' to wire into a load, their inboxes
+told). The golden count 168 → 169 in `h3-protocol`'s `game_fold` and `game_session` and
+`h3-server`'s `record` (`cross-lane`). ADR-0017 and `docs/06-security.md` as built at T11.

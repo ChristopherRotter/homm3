@@ -570,6 +570,8 @@ fn commands_round_trip_through_their_text() {
         (SystemCommand::HandOver { player }, "system for 1 hand-over"),
         // Format v36 (F5, GAM-SYS-004): the host's step of a walk.
         (SystemCommand::Step { player }, "system for 1 step"),
+        // Format v38 (E12 T9b, GAM-END-009): the host's take-over.
+        (SystemCommand::TakeOver { player }, "system for 1 take-over"),
     ] {
         let command = GameCommand::System(command);
         assert_eq!(format_command(Actor::System, &command), text);

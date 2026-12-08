@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane` with the user's
+  consent (E12 decision 37); **changed in your crates; for your planning, nothing blocks**):
+  protocol **v124**, the host's take-over (GAM-END-009, the hand-over's reverse):
+  `wire::game::SystemCommand::TakeOver { player }` (a computer's colour made human, the system
+  actor's alone), its refusal `GameReject::Human` and `GameEvent::PlayerTakenOver` (public,
+  folded into `Player::human`; `map::game` both ways, `tests/game_command.rs`, `game_event.rs`,
+  `game_fold.rs`). No session issues it yet: a loaded game whose seat a person takes (the client
+  lanes' hot-seat load, CLT-Q160 (a), CLT-Q170 (a)) journals it as the system's command, as
+  `resign` does `HandOver`; from then the colour gets `GameTurn`s and your computer player stops
+  playing it. The golden adventure replays are 169 (`towns-takeover-s1`): `game_fold`'s and
+  `game_session`'s counts and `h3-server`'s `tests/record.rs` bumped.
+
 - 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v123**, `ServerMessage::GameDecision { n, decision }` (`docs/epics/E24-design-m8.md` §8.11):
