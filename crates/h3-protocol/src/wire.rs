@@ -1423,7 +1423,8 @@ pub enum ClientMessage {
     },
     /// Upload a map file of one's own to create a whole game of it and take `player`'s seat in it
     /// (E24 M8 T2c2a, v118; ADR-0018 point 11 as amended at E24 M8 T2): the file's `size` in
-    /// bytes, played under the server's rules for hosts' maps named `rules`. Answered
+    /// bytes, played under the server's rules for hosts' maps named `rules` (`Games`'
+    /// `host_rules`, since v119). Answered
     /// `UploadReady`, then its pieces follow (`MapPiece`), the last of which creates the game; or
     /// `Refused` (`NoSuchRules`; `MapTooLarge` for a size beyond the server's bound,
     /// `MapUnreadable` for none; `UploadOpen` while the connection uploads another;
@@ -1982,7 +1983,7 @@ pub enum ServerMessage {
         nonce: u32,
     },
     /// The server's offers and its games (E16 M2 T1); its map offers and whole games since v47
-    /// (E16 M5 T9a).
+    /// (E16 M5 T9a); its rules for hosts' maps since v119 (E24 M8 T2c2b).
     Games {
         /// The client's sequence number.
         seq: u32,
@@ -1992,6 +1993,9 @@ pub enum ServerMessage {
         games: Vec<GameInfo>,
         /// What a whole game may be created from (`CreateMapGame`).
         maps: Vec<game::MapOffer>,
+        /// What a host's own map may be played on (`UploadMap`'s `rules`); none: the server takes
+        /// no host's map.
+        host_rules: Vec<game::HostRules>,
         /// The hosted whole games, by id (one id space with the battles).
         map_games: Vec<game::MapGameInfo>,
     },

@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T2c2b, `map-client/e24-m8-t2c2b`, `cross-lane` with
+  the user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v119**, the rules for hosts' maps in the lobby (`docs/epics/E24-design-m8.md` §8.8):
+  `wire::game::HostRules` (a `MapOffer` but the map), `ServerMessage::Games`' `host_rules`;
+  `map::game::host_rules`, and the rules' identity (packs, profile, options, core hash) now one
+  function shared by `manifest`, `map_offer` and `host_rules`; `Lobby::new((offers, maps,
+  host_rules), limits)`; `whole::host::HostRules::info` built at start, `whole::computer`; the
+  test client's `host_rules`. Your trap on a ruleset's identity on the wire names `HostRules` too.
 - 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
   user's consent; **in your paths; for your review**): `h3-server`'s `tests/record.rs` literals
   follow the re-recorded `army-dialog-s1` (core ruleset hash 0x1fd02fa65de7d89f, its checkpoint
