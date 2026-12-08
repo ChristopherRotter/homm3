@@ -244,7 +244,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   d<n>/<map>.toml`), so a VM's restart or a background job lost while the session waits on the
   user costs only the games in play (their markers count a start; two starts without a result:
   `lost`). A hang inside one `choose` (a loop no turn bound sees) is written `hung` and ends the
-  run: rerun to go on, the hung game skipped. Its census (`h3_game::computer::Census`) is never a
+  run: rerun to go on, the hung game skipped. A profile to day 28 takes about 40 minutes on two
+  CPUs (E31 T5e2; the longest game 63 s), so `--hang-s 300` loses less than the default 1800 s;
+  T5e2's one hang was an endless battle (no bound on a battle's rounds anywhere): `gdb -p` on the
+  hung process shows where (`thread apply all bt`). Its census (`h3_game::computer::Census`) is never a
   choice's input: a new count goes beside `Memory::defaulted` (the memory's `Trace`) or
   `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`), and
   a `Record` literal in a test needs `..Record::default()`. Its fallbacks (the system's answer or

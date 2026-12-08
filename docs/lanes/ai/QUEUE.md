@@ -25,11 +25,16 @@ or `E31-archive.md`, their records in `E31-log.md`.
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
   file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
   AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
-  done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done):
-  - **T5e2** — the sweep's first full run (`h3 ai sweep`, T5e1 done: every map, difficulty and
-    profile to day 28, about three hours a profile on two CPUs; `TRAPS.md`, the sweep), the
-    findings listed; **T5f…** its fixes, cut by its findings. **Next.** (T5d2 the server lane's
-    since AI-Q64.)
+  done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
+  its findings in `E31-log.md` T5e2):
+  - **T5f1** — the endless battle (T5e2's finding 1: faithful, Island King Allied, Normal, day 25,
+    a Psychic Elemental against regenerating Wights that Defend every turn): a test from its
+    setup, whether and how the original ends it (its battle loop, the computer's retreat, the
+    neutral side's choice in `h3-battle-ai`, VCMI compared), the fix in its owner's code (the
+    battle lane's inbox, or `cross-lane` with consent); the sweep's own battle bound (finding 2).
+    **Next.**
+  - **T5f2** — the 503-command turn (Battle of the Sexes Allied, faithful, Hard): read it; a fix
+    if it is a loop inside its bound.
   - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
     (the town lane tells us).
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030

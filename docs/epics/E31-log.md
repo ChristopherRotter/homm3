@@ -2627,3 +2627,56 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   commands (61 417 answers, 264 549 battle commands), the longest turn 170, no refusal, stall or
   turn past its bound. `cargo clippy` of `h3-cli` clean. Bench: `computer-turns-towns-36`
   −0.35 % against its baseline file, the rest inside their gates.
+
+## T5e2 — the sweep's first full run (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (`maps.tar` the PC's
+  `fb1dd29c…`, as T5e1's). T5e1's PR (#1548) merged. The VM restarted during the setup's
+  baseline (the tools installed; `master`'s CI the baseline). The user (AI-Q65): T5e2 cut by
+  profile at first (about three hours each, as estimated at T5), then taken whole once the
+  faithful run had taken 52 minutes. No code changed; the tool as T5e1 built it, in release.
+- **The runs.** `h3 ai sweep original-data/install/Maps --days 28 --profiles <one> --difficulties
+  0,1,2,3,4 --threads 2` (no `--checked`), each profile on its own with nothing else running,
+  rerun by a driver script until every game had a result. Faithful: 800 games in 52 minutes
+  (21:29 to 22:22), of which 30 minutes one hung game held a thread (`--hang-s 1800`), then a
+  second run of 13 minutes for the 267 games left; the games themselves 4 448 s, about 37
+  minutes on two CPUs. Strict-fixed: 800 games in 36 minutes in one run (`--hang-s 300`; the
+  faithful run's longest game 63 s, Myth and Legend at Impossible), 4 285 s. So a profile to day 28 takes
+  about 40 minutes, not three hours.
+- **Counts.** 1 599 games played to the end of day 28, one hung. No refusal, stall, turn past
+  its bound, defaulted level-up or decision, or dropped errand in either profile. Faithful:
+  103 964 computer turns, 4 950 220 commands (346 243 answers, 1 095 919 battle commands);
+  strict-fixed: 104 160 turns, 4 912 244 commands (343 439 answers, 1 088 251 battle commands).
+  The longest turn 503 frame commands (Battle of the Sexes Allied, faithful, Hard), the next
+  265 (Myth and Legend, strict-fixed, Expert), each within its bound.
+- **Finding 1: an endless battle** (faithful, Island King Allied, Normal, seed 2; reproduced
+  with `h3 ai sweep "…/Island King Allied.h3m" --profiles base:faithful --difficulties 1`).
+  On day 25 player 2's hero 54 (Pyre) attacks neutral Wights at (45, 87, 0). After 5 000 battle
+  commands the battle is at round 1 661: the hero's last stack, one Psychic Elemental (44 of 75
+  hit points), stands on hex 73 and attacks each round; the Wights left, two stacks of 2 and 4
+  on hexes 57 and 74, Defend every turn. The elemental's damage is halved against them
+  (BAT-DMG-010, mind-immune: at most 14, 20 × 1.45 halved, under a Wight's 18 hit points) and the top Wight regenerates at its turn, so neither side ever loses a creature.
+  Nothing bounds a battle's rounds (the engine, `Host::battle`, the sweep's turn bound counts
+  frame commands only), so the game hangs. Found by attaching `gdb` to the hung game
+  (`Host::battle` called about 4 000 times a second) and a throwaway diagnostic in the sweep
+  (never committed). The strict-fixed game at the same seed differs before day 25 and plays
+  through. Open: whether the original's battle ends there (a round guard, the computer's
+  retreat, the neutral side's stand read in `h3-battle-ai`, the battle lane's); T5f1.
+- **Finding 2: a hang costs the run.** A game that never ends holds its thread for `--hang-s`
+  and then ends the run; a battle's own bound in the sweep would record it as a problem and go
+  on (T5f1).
+- **Finding 3: the times** (wall time per computer turn, two games at once on two CPUs; ADR-0030
+  point 13's interim budget 50 ms):
+
+  | size | faithful mean | worst | strict-fixed mean | worst |
+  |---|---|---|---|---|
+  | S (36) | 10.0 ms | 319 ms (Good to Go, Hard, day 17) | 9.6 ms | 161 ms |
+  | M (72) | 31.5 ms | 411 ms (Wings of War, Impossible, day 9) | 29.7 ms | 599 ms (And One for All, Expert, day 28) |
+  | L (108) | 52.4 ms | 439 ms (Peaceful Ending, Easy, day 16) | 50.1 ms | 441 ms |
+  | XL (144) | 92.9 ms | 611 ms (Myth and Legend, Impossible, day 23) | 91.5 ms | 516 ms |
+
+  41 maps average over 50 ms over both profiles (every XL map but two, most L maps, five M
+  maps); Myth and Legend 211 ms, Race for Ardintinny 131 ms, War of the Mighty 111 ms. The
+  budget per map size is T5i's (its sweep on the final code).
+- **Cut** (the user's checkpoint is T5i's): T5f1 the endless battle and the sweep's battle
+  bound; T5f2 the 503-command turn read (a loop inside its bound, or a long legitimate turn).
