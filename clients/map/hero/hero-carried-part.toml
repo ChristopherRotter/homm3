@@ -1,0 +1,17 @@
+# The map's hero screen with a combination's last part carried (E24 M6 T3c2b1; design §6.13):
+# Red's Knight wearing the Sea Captain's Hat (123) with the Necklace of Ocean Guidance (71) in its
+# backpack, so the necklace dropped on the neck completes the Admiral's Hat (136) and SoD asks its
+# assembly once per player; Red's Cleric the same with the Necklace of Swiftness (97) worn on the
+# neck, so the drop there swaps it onto the cursor first.
+# Every hero wears the Catapult at its position (16) in both games, the engine's since E24 M6
+# T3b3 (MCL-Q204, GAM-HER-001); `worn = []` gives the map's own artifacts with none worn, so the
+# type's war machines stay off in both.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[0, 123]], backpack = [71] },
+    { at = [12, 10], class = 1, experience = 300, map_army = [[0, 4]], worn = [[0, 123], [2, 97]], backpack = [71] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

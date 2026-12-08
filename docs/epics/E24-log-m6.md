@@ -610,3 +610,33 @@ and every artifact move in play; the stats while one is held a read of the engin
   (MCL-Q205: the original's gap), the hero's artifacts and the cursor after each the original's.
   The harness compares the artifacts and the cursor after the inputs, masks the held cursor's
   square centred on the pointer, and compares a close by its after-state alone.
+
+### M6 T3c2b1 — the hero screen's combinations' questions (2026-12-08)
+
+On `map-client/e24-m6-t3c2b1`. T3c2b cut by the user at its start: T3c2b1 the combinations'
+questions (in `h3-map-view hero`), T3c2b2 the artifacts' moves in play; the original's
+once-per-player memory of a combination's question (the player record's bits +0xE8) the
+client's, per session (over the engine's player state, `cross-lane`, and over a question at every
+completing drop): lost when a game is reloaded. No engine change.
+
+- **Read** (design §6.13; `docs/exe/map.toml`): `combination_prompt_after_equip` 0x4DC100 whole
+  (the owner's bits; a combination's own bit; the part's question centred, 733 alone with the
+  combination's picture; asked after the equip and before the screen's redraws), its two calls in
+  `hero_screen_proc`, the worn right press's yes paths (the disassembly's own copy, the build at
+  the part's position), `hero_give_artifact` whole (its question for the viewer only with its
+  flag; a computer's build every time; the bits), `hero_screen_destroy`'s give-back (both flags
+  clear: no question, the bit set).
+- **Ours:** `hero::Dropped`, `Screen::dropped`, `hero::dropped`, `hero::assembly`;
+  `hero::Open::with_combinations`, `combinations`, `pending`; `Answer::Commands`; the right
+  press's yes the engine's `Assemble`/`Disassemble`, a drop's question (the move at the answer,
+  the assembly after it at a yes). `h3-map-view hero` reads `dropped` with the held artifact,
+  plays `Commands`, takes `rclick:<x>,<y>` and prints the after-state of a drop's question with
+  its move applied to a copy (the original's hero wears the artifact then); play's host plays
+  `Commands` too (unreached until T3c2b2, `MCL-STUB-105`). The harness: `rclick`; three stale
+  hero tests of `test_h3map.py` fixed (a set with one differing entry since T3c2a, the digests'
+  creature frame since T3c1, clicks anywhere since T3c1).
+- **Recorded:** twelve recordings (`clients/map/hero/set.toml`, the situation
+  `hero-carried-part`), **every one exact** with the after-state (design §6.13, "Recorded");
+  every other hero recording drawn as kept (`h3map.py hero --drawn`).
+- **`judgement_day`:** the pinned hash was already the script's on `master` (E24 M8 T3a,
+  0xf52eed3082ca9bf6); the window file run again (below in the HANDOFF's session entry).

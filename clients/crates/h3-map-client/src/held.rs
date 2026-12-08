@@ -8,7 +8,7 @@
 //! engine's moves stay whole (HER-ART-005), so the held artifact stays at its place there and
 //! these reads stand in for the original's hero without it: each the engine's own derivation (the
 //! user's choice at T3c2's cut, 2026-12-08: a read, no state), in-process; over the wire they are
-//! T3c2b's (the `Host` seam's reads, with their stub).
+//! T3c2b2's (the `Host` seam's reads, with their stub).
 
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::{GameRuleset, GameState, Viewer};
