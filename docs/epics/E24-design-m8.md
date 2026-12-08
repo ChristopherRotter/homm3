@@ -328,3 +328,29 @@ the server lane's crates in a `cross-lane` pull request, protocol v118):
 - **What T2c2b adds**: the rules for hosts' maps in the lobby's `Games` (their ids, packs, profile,
   options, hashes, difficulty, computer and clock), so a host picks one without knowing the
   server's configuration (protocol v119); until then a client names the id its operator gave it.
+  Built at T2c2b (§8.8).
+
+### 8.8 The rules for hosts' maps in the lobby (M8 T2c2b, 2026-12-08)
+
+The user's cut at T2c2b's start (2026-12-08; offered: the lobby's `Games`, the server's card, or
+both): **the lobby's `Games`**, where a host picks; the card unchanged (it is signed, relayed and
+bounded, and names no game's setup); the server's upload bound not listed (`UploadMap`'s
+`MapTooLarge` tells it at the opening); T2c2b kept whole. Its shape (*provisional*, the server
+lane's crates in a `cross-lane` pull request, protocol v119):
+
+- **The entry** (`h3_protocol::wire::game::HostRules`): a `MapOffer` but the map: `id` (as
+  `UploadMap`'s `rules`), `difficulty`, `packs`, `profile`, `options`, `ruleset_hash`, `computer`,
+  `clock`; the map's name, size, levels and players are the uploaded file's. `ServerMessage::Games`
+  lists them in `host_rules` beside `maps`, in the configuration's order; none: the server takes no
+  host's map.
+- **Built at start** (`h3_server::whole::host::HostRules::load`): from the `[[host_rules]]`'
+  compiled ruleset (`h3_protocol::map::game::host_rules`, beside `map_offer`), its difficulty, its
+  computer and its clock (`config::MapOffer::clock`, a test's clock honoured); the lobby holds
+  them as it holds the offers (`Lobby::new` takes the three lists).
+- **One identity**: the manifest, a map offer and the rules for hosts' maps take the rules'
+  packs, profile, options and core hash from one function (`map::game::manifest`'s `identity`),
+  so a game uploaded under listed rules names them in its `GameJoined` manifest as listed.
+- **The test client** (`h3_server::client::Client::host_rules`) reads them with `ListGames`.
+- **Later**: the host's choice of difficulty and clock at the network scenario screen (T7); a
+  ruleset's description for a person (its name; the packs' names are the client's) when T7's
+  screen needs one.

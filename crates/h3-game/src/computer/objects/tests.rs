@@ -447,6 +447,11 @@ pub(in crate::computer) fn rules_edited(
                 visitable: vec![(0, 0)],
             },
         ),
+        // The Sanctuary (E12 T8b): entered, not from above, as the base pack's.
+        ObjectTypeDef {
+            from_above: false,
+            ..entered("t:sanctuary", ObjectKindDef::Sanctuary)
+        },
     ]);
     adventure.altar_factions = vec![h3_adventure::AltarFactionDef {
         faction: key("t:town"),

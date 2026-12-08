@@ -3,7 +3,8 @@
 //! hears from each game's session where the game is ([`crate::session::Session::phase`],
 //! `open_seats` and `takes_spectators`) and, from the host, the display names of the accounts its
 //! seats belong to (E16 M3 T3). The games themselves run in their own sessions. Since E16 M5 T9a
-//! it lists the server's map offers and its whole games too, under the same limits and ids.
+//! it lists the server's map offers and its whole games too, under the same limits and ids, and
+//! since E24 M8 T2c2b the server's rules for hosts' maps.
 //!
 //! Provisional (E16 M2 T1): game ids counted from 1 and never reused; the limits count the games
 //! that are not over, in total and per origin (the host's notion of where a request came from: a
@@ -14,7 +15,7 @@ use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::wire::game::{MapGameInfo, MapOffer, SeatedPlayer};
+use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage};
 
 /// How many games may be open (not over) at once.
@@ -55,6 +56,8 @@ pub struct Lobby<O> {
     offers: Vec<Offer>,
     /// The map offers (E16 M5 T9a).
     maps: Vec<MapOffer>,
+    /// The rules for hosts' maps (E24 M8 T2c2b).
+    host_rules: Vec<HostRules>,
     limits: Limits,
     games: BTreeMap<u32, Entry<O>>,
     /// The last id handed out.
@@ -64,11 +67,16 @@ pub struct Lobby<O> {
 }
 
 impl<O: Ord> Lobby<O> {
-    /// A lobby for the battles' `offers` and the whole games' `maps` (E16 M5 T9a), with no games.
-    pub const fn new(offers: Vec<Offer>, maps: Vec<MapOffer>, limits: Limits) -> Self {
+    /// A lobby for the battles' `offers`, the whole games' `maps` (E16 M5 T9a) and the rules for
+    /// hosts' maps `host_rules` (E24 M8 T2c2b), with no games.
+    pub fn new(
+        (offers, maps, host_rules): (Vec<Offer>, Vec<MapOffer>, Vec<HostRules>),
+        limits: Limits,
+    ) -> Self {
         Self {
             offers,
             maps,
+            host_rules,
             limits,
             games: BTreeMap::new(),
             last: 0,
@@ -101,7 +109,7 @@ impl<O: Ord> Lobby<O> {
     }
 
     /// The answer to `ListGames`: the offers and the games, by id; the map offers and the whole
-    /// games, by id (E16 M5 T9a).
+    /// games, by id (E16 M5 T9a); the rules for hosts' maps (E24 M8 T2c2b).
     pub fn list(&self, seq: u32) -> ServerMessage {
         let (mut games, mut map_games) = (Vec::new(), Vec::new());
         for entry in self.games.values() {
@@ -115,6 +123,7 @@ impl<O: Ord> Lobby<O> {
             offers: self.offers.clone(),
             games,
             maps: self.maps.clone(),
+            host_rules: self.host_rules.clone(),
             map_games,
         }
     }

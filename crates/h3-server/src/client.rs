@@ -18,6 +18,7 @@ use futures_util::{SinkExt, StreamExt};
 use h3_protocol::PROTOCOL_VERSION;
 use h3_protocol::account::{self, CHALLENGE_BYTES, KEY_BYTES, NONCE_BYTES, SIGNATURE_BYTES};
 use h3_protocol::codec;
+use h3_protocol::wire::game::HostRules;
 use h3_protocol::wire::{
     ClientMessage, RelayedCard, Seat, ServerCard, ServerList, ServerMessage, SignedCard, SignedList,
 };
@@ -422,6 +423,20 @@ impl Client {
             spectators: None,
         })
         .await
+    }
+
+    /// The server's rules for hosts' maps (E24 M8 T2c2b): asks with `ListGames` numbered `seq`
+    /// and reads the lobby's `host_rules`, by which an upload names its rules ([`Self::upload_map`]).
+    pub async fn host_rules(&mut self, seq: u32) -> Result<Vec<HostRules>, Error> {
+        self.send(&ClientMessage::ListGames { seq }).await?;
+        match self.recv().await {
+            Some(ServerMessage::Games {
+                seq: answered,
+                host_rules,
+                ..
+            }) if answered == seq => Ok(host_rules),
+            _ => Err(Error(String::from("no list of the games"))),
+        }
     }
 
     /// Uploads the map file `bytes` to create a whole game of it under the server's rules for

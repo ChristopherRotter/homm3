@@ -4,6 +4,23 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-08 (the map-client lane, **E24 M8 T2c2b done**, kept whole by the user at its start:
+  the rules in the lobby's `Games`, no upload bound listed; the log's "M8 T2c2b"; its entry as it
+  stood in `QUEUE.md`, verbatim).
+
+  #### T2c2b — the lobby names the rules for hosts' maps
+
+  - **Scope:** the protocol version after v118: the server's rules for hosts' maps named where a host
+    chooses (the lobby's `Games`, or the card: settled at the cut), each with what a `[[map]]`
+    offer's entry names but the map (id, packs, profile, options, the ruleset's hash, difficulty,
+    computer, clock), built from `[[host_rules]]` at start; the test client reading them; every
+    build of the changed message in the clients' workspace (`scripts/verify-once.sh clients`).
+  - **From T2c2a** (design §8.7): an upload names its rules by id; until T2c2b a client knows the id
+    from its operator. T2c2's split by the user (2026-12-08): the rest of T2c2's scope.
+  - **Acceptance:** the rules listed with their hashes, an upload under a listed id creating its
+    game; the decoder's mutation tests with the new field; the log's "M8 T2c2b". **Depends on:**
+    T2c2a (done 2026-12-08). **Status:** ready; its cut with the user at its start.
+
 - 2026-12-08 (the map-client lane, **E24 M8 T2c2a done**, T2c2 cut in two by the user at its
   start: the upload now, the lobby's rules T2c2b; the log's "M8 T2c2a"; T2c2's entry as it stood
   in `QUEUE.md`, verbatim).

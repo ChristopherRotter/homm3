@@ -1,5 +1,6 @@
 //! What the lobby shows of the whole game (E16 M5 T9a, v47): the server's map offers and its
-//! hosted whole games, beside a battle's offers and games in `ServerMessage::Games`.
+//! hosted whole games, beside a battle's offers and games in `ServerMessage::Games`; the rules for
+//! hosts' maps since v119 (E24 M8 T2c2b).
 //!
 //! Provisional (the 2a review list): the shapes; a map named by its operator's configuration or
 //! its file's header; the players by colour; no spectators (2c); the computer named by the offer
@@ -43,6 +44,35 @@ pub struct MapOffer {
     /// The computer that plays its games' unowned battle sides (E16 M5 T10, v49).
     pub computer: Computer,
     /// How its games are timed (E16 M5 T17, v60).
+    pub clock: OfferClock,
+}
+
+/// Rules a host's own map may be played on (E24 M8 T2c2b, v119; ADR-0018 point 11 as amended at
+/// E24 M8 T2): one of the server's rules for hosts' maps, as `UploadMap`'s `rules` names it, with
+/// what a [`MapOffer`] names of its rules, its games' setup and their clock, but the map, which the
+/// host provides (its name, size, levels and players are the file's). None listed: the server takes
+/// no host's map. A game of one is never ranked.
+///
+/// *Provisional* (E24 M8 T2c2b): the difficulty and the clock are the operator's until the network
+/// scenario screen (E24 M8 T7) lets the host choose.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostRules {
+    /// The rules' id, as `UploadMap` names it.
+    pub id: String,
+    /// The game's difficulty (0 easy to 4 impossible in the original packs).
+    pub difficulty: u8,
+    /// The packs, in load order.
+    pub packs: Vec<PackRef>,
+    /// The profile's key.
+    pub profile: String,
+    /// The game options off their defaults (the manifest's).
+    pub options: Vec<GameOption>,
+    /// The core ruleset's content hash (the manifest's).
+    pub ruleset_hash: WireU64,
+    /// The computer that plays its games' unowned battle sides.
+    pub computer: Computer,
+    /// How its games are timed.
     pub clock: OfferClock,
 }
 

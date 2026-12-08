@@ -4933,7 +4933,7 @@ obelisk at the first mark and hashed after the kind marks (length, then a byte e
 adventure state **v33**. The visit is `Effect::Obelisk` (entered, so a hero on it lists a
 `Revisit`, a repeat); the event `ObeliskVisited { hero, object_type, anchor, first }`, the
 Obelisk named by type and anchor (ADR-0016 point 6), told to the team on a repeat too; on the
-wire at protocol **v119** (v118 taken by E24 M8 T2c2a at the merge), folded into no view (the count v of n is T81's, with the puzzle's
+wire at protocol **v120** (v118 and v119 taken by E24 M8 T2c2a and T2c2b at the merges), folded into no view (the count v of n is T81's, with the puzzle's
 view). `AdventureState::obelisks_visited` and `has_obelisk` answer a player's marks.
 
 ### 147. The puzzle map (TWN-PUZ-001, -002; TD-43 to TD-45; `TWN-QUIRK-28`; decision 284)

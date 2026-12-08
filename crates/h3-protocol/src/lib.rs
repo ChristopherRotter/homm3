@@ -442,11 +442,14 @@ pub mod wire;
 /// creating the game; the refusals `Refusal::NoSuchRules`, `MapTooLarge`, `MapUnreadable`,
 /// `MapUnimportable`, `MapCannotStart`, `UploadOpen`, `TooManyUploads`, `NoUpload`, `BadPiece`,
 /// `UploadExpired`.
-/// v119 (E09 T80a, the town lane's, `cross-lane`; the town epic's design note §146, §153): the
+/// v119 (E24 M8 T2c2b, the map client lane's, `cross-lane`): the server's rules for hosts' maps in
+/// the lobby's `ServerMessage::Games` (`host_rules`, each a `wire::game::HostRules`: its id as
+/// `UploadMap` names it, its packs, profile, options, core hash, difficulty, computer and clock).
+/// v120 (E09 T80a, the town lane's, `cross-lane`; the town epic's design note §146, §153): the
 /// adventure event `ObeliskVisited` (the hero, the Obelisk's type and anchor, whether the visit
 /// marked it), told to the visitor's team; no view changes (the count comes with the puzzle's
 /// view, E09 T81).
-pub const PROTOCOL_VERSION: u32 = 119;
+pub const PROTOCOL_VERSION: u32 = 120;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

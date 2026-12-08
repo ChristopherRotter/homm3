@@ -27,7 +27,9 @@ pub(super) mod tests;
 
 use alloc::vec::Vec;
 
-use h3_adventure::{ComputerSearch, HeroOnMap, Pos, SearchJumps, SearchMode, SearchNode};
+use h3_adventure::{
+    ComputerSearch, HeroOnMap, ObjectKind, Pos, SearchJumps, SearchMode, SearchNode,
+};
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::Rng;
 
@@ -456,7 +458,7 @@ impl Planner<'_> {
 
     /// The step off an object's entrance (0x42E625..0x42E87D): the hero, hidden, on an entrance
     /// (`objects::beneath`) that is not its own town's (class 98 of its owner) nor a Sanctuary's
-    /// (80, none in the engine: `AI-STUB-23`), takes of its eight neighbours on the map
+    /// (80, the kind [`ObjectKind::Sanctuary`]: E12 T8b), takes of its eight neighbours on the map
     /// (`step_directions` 0x678150's order) the first with no entrance, no guard
     /// (`AdventureState::guard_of`, the vision word's guard flag), its place reached and a danger
     /// not negative, and after it each one strictly cheaper.
@@ -471,8 +473,14 @@ impl Planner<'_> {
                 .and_then(|index| adventure.owner(index))
                 == Some(hero.owner)
         });
-        // stub: AI-STUB-23
-        if !entrance(below.as_ref()) || own_town {
+        let sanctuary = matches!(
+            below,
+            Some(At::Object {
+                kind: ObjectKind::Sanctuary,
+                ..
+            })
+        );
+        if !entrance(below.as_ref()) || own_town || sanctuary {
             return None;
         }
         let mut best: Option<(Pos, u16)> = None;

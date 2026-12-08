@@ -13,7 +13,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T79** the Castle Gate (#1514). **T80** the Obelisks and the Grail's place (decision 303): T80a
   the Obelisks (TWN-OBL-001, `TWN-QUIRK-32`, row 5), **T80b** the Grail's place (TWN-GRL-001,
   `TWN-QUIRK-31`, `TWN-STUB-25`) done 2026-12-08 on `town/e09-t80`, its one pull request
-  **#1524** `cross-lane` (adventure state v33, protocol v119). **Next T81** the puzzle (its queue
+  **#1524** `cross-lane` (adventure state v33, protocol v120). **Next T81** the puzzle (its queue
   entry; T77a's point on the half-shown column, the views' obelisk count), then T82 the dig.
   **Increment 9** (decision 272): the inbox's other town rules, refined at T85; E09 closes with
   it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`, `-18`,
@@ -31,7 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v35** since E12 T7, adventure part **v30** since E12 T8a, adventure
   state hash v32, **v33** on `town/e09-t80`), the env's action encoding (**v29**, T79b), the
-  protocol's (**v118** since E24 M8 T2c2a; **v119** on `town/e09-t80`) and the replay format
+  protocol's (**v119** since E24 M8 T2c2b; **v120** on `town/e09-t80`) and the replay format
   (**v37**, T79a) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
   `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
   registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
@@ -52,8 +52,8 @@ In `TRAPS.md`.
 
 Baseline: CI's green run on `master` b04ad34 (the setup's full run stopped in `test` to build
 the branch). 57 files staged from the PC at the start (gone mid-session, as the user warned).
-The cut: T80b whole (decision 303's). `master` merged twice (5c41003, then 3996992: protocol
-v118 taken, so T80a's event v119; the goldens master's, then re-recorded). Built:
+The cut: T80b whole (decision 303's). `master` merged three times (5c41003, 3996992, 946db05: protocol
+v118 and v119 taken, so T80a's event v120; the goldens master's, then re-recorded). Built:
 `town/grail.rs` (`place_grail`, the candidates, `diggable`), `StaticMap::grail`, the presence in
 the town block, both hashed last under v33; the 169 replays (hash lines only). Checks, the
 codegen units and the bench: the log's T80b entry. Pull request #1524.

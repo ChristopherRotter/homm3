@@ -9254,6 +9254,8 @@ twice: 5c41003 (E24 M8 T2c2a took protocol v118: T80a's event moved to **v119**)
   the tests' `rule:` markers (now `covers:`) and two never-failing conversions in the box (now
   without a path). Workspace clippy; `cargo test --workspace --exclude xtask --all-targets` (the
   static map changed): every binary ok.
-- Versions: the adventure state hash v33 (T80a's, with the Grail's block), the protocol v119 (at
-  the merge). Ids: decisions next 304; `TWN-QUIRK-31` entered; `TWN-STUB-25` registered (next
+- **After the pull request (#1524, CI green on 7cbe064)**: `master` 946db05 (E24 M8 T2c2b took
+  protocol v119, so T80a's event **v120**; E12 T8b's search, no replay or hash moved) merged in.
+- Versions: the adventure state hash v33 (T80a's, with the Grail's block), the protocol v120 (at
+  the merges). Ids: decisions next 304; `TWN-QUIRK-31` entered; `TWN-STUB-25` registered (next
   `TWN-STUB-26`).
