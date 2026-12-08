@@ -3091,7 +3091,8 @@ fn toward(pos: TilePos, direction: u8) -> TilePos {
 /// One step of random play, resolved against the state it is played on.
 #[derive(Debug, Clone)]
 pub(super) enum Step {
-    /// The acting player's `n`-th option ([`options`]), modulo their number.
+    /// The acting player's `n`-th option ([`options`]) but its digs, modulo their number; since E09
+    /// T82a in one step of sixteen (`n % 16 == 15`) its `n / 16`-th listed dig, if it lists one.
     Legal(u16),
     /// The acting player's `n`-th option that moves a hero onto, toward or (E08 T15b: a gate with
     /// its key, a removed object's tile) across an object's visitable tile, or (T19a) toward
@@ -5260,6 +5261,14 @@ pub(super) fn options(state: &GameState, rules: &GameRuleset) -> Vec<GameCommand
     options
 }
 
+/// Whether `command` is a hero's dig (TWN-DIG-001, E09 T82a).
+fn is_dig(command: &GameCommand) -> bool {
+    matches!(
+        command,
+        GameCommand::Adventure(AdventureCommand::Dig { .. })
+    )
+}
+
 /// The `n`-th of the `legal` commands that `kind` picks (modulo their number), or the `n`-th
 /// command if it picks none ([`Step::BuildBoat`], [`Step::Build`]).
 fn nth_listed(legal: &[GameCommand], n: u16, kind: impl Fn(&GameCommand) -> bool) -> GameCommand {
@@ -5286,6 +5295,11 @@ pub(super) fn resolve(
     if state.is_over() {
         return (who, GameCommand::EndTurn);
     }
+    // E09 T82a: the steps pick among the options but the listed digs, as before the dig (so the
+    // plans' coverage holds); `Step::Legal` plays one in sixteen.
+    let digs: Vec<GameCommand> = legal.iter().filter(|c| is_dig(c)).cloned().collect();
+    let picks: Vec<GameCommand> = legal.iter().filter(|c| !is_dig(c)).cloned().collect();
+    let legal = &picks[..];
     let actor = acting(state);
     let players = u8::try_from(state.players()).unwrap();
     let heroes = u16::try_from(state.adventure().heroes().len()).unwrap();
@@ -5302,6 +5316,14 @@ pub(super) fn resolve(
         })
     };
     match step {
+        // E09 T82a: in one step of sixteen the `n / 16`-th listed dig, if the actor lists one.
+        Step::Legal(n) if n % 16 == 15 => {
+            let command = digs
+                .get(usize::from(n / 16) % digs.len().max(1))
+                .cloned()
+                .unwrap_or_else(|| legal[usize::from(*n) % legal.len()].clone());
+            (who, command)
+        }
         Step::Legal(n) => (who, legal[usize::from(*n) % legal.len()].clone()),
         Step::Visit(n) => {
             let visits: Vec<&GameCommand> = legal.iter().filter(visits).collect();
