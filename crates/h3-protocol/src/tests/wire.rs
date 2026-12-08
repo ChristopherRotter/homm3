@@ -13,7 +13,9 @@ use serde::de::DeserializeOwned;
 use super::battle;
 use crate::PROTOCOL_VERSION;
 use crate::map;
-use crate::wire::game::{Computer, MapGameInfo, MapIdentity, MapOffer, OfferClock, SeatedPlayer};
+use crate::wire::game::{
+    Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, OfferClock, SeatedPlayer,
+};
 use crate::wire::*;
 
 /// One of every command.
@@ -427,6 +429,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             ],
             maps: vec![],
+            host_rules: vec![],
             map_games: vec![],
         },
         // E16 M5 T9a: the map offers and the whole games.
@@ -453,6 +456,25 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: Some(60_000),
                     level_up_ms: Some(60_000),
+                    battle_ms: 180_000,
+                    increment_ms: 10_000,
+                },
+            }],
+            // E24 M8 T2c2b (v119): the rules for hosts' maps.
+            host_rules: vec![HostRules {
+                id: "custom".to_string(),
+                difficulty: 4,
+                packs: vec![PackRef {
+                    id: "base".to_string(),
+                    version: "1.0.0".to_string(),
+                }],
+                profile: "base:faithful".to_string(),
+                options: vec![],
+                ruleset_hash: WireU64(u64::MAX - 1),
+                computer: Computer::Fair,
+                clock: OfferClock {
+                    turn_ms: None,
+                    level_up_ms: None,
                     battle_ms: 180_000,
                     increment_ms: 10_000,
                 },

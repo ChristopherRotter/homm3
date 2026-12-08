@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T2c2b, `map-client/e24-m8-t2c2b`, `cross-lane` with
+  the user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v119**, the rules for hosts' maps in the lobby (`docs/epics/E24-design-m8.md` §8.8):
+  `wire::game::HostRules` (a `MapOffer` but the map), `ServerMessage::Games`' `host_rules`;
+  `map::game::host_rules`, and the rules' identity (packs, profile, options, core hash) now one
+  function shared by `manifest`, `map_offer` and `host_rules`; `Lobby::new((offers, maps,
+  host_rules), limits)`; `whole::host::HostRules::info` built at start, `whole::computer`; the
+  test client's `host_rules`. Your trap on a ruleset's identity on the wire names `HostRules` too.
 - 2026-12-08 (the adventure lane, E12 T8b; **yours to look at, a flake seen again**): CI run
   47908852515 on #1509 (E12 T7, 2026-12-07) failed once in `h3-server`'s
   `tests::clock::a_level_up_is_answered_by_its_default_at_its_limit` (`clock.rs:430`,
