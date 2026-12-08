@@ -40,7 +40,7 @@ use super::errand::Errand;
 use super::fight::Fighter;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects;
-use super::plan::{Candidate, Walking, entrance, from_neighbour, spell_of};
+use super::plan::{Candidate, Walking, entrance, spell_of};
 use super::start;
 use super::turn::{owner, planning};
 use crate::{Actor, GameCommand, GameRuleset, GameState, legal_commands};
@@ -435,13 +435,9 @@ impl Walk {
     /// the path's last, or an entrance the hero visits (a flyer only its destination's, the
     /// original's visit of a flyer at its destination, 0x48147D..0x4814E1, which `ai_hero_step`
     /// makes every place's at 0x42FDA4..0x42FDE6). A place a flyer enters up off the visitable
-    /// tile of an object not visited from above, which the search keeps a place (its point 3 only
-    /// flown, `pathfinder_expand` 0x4B2300) and the engine's flight only passes (ADV-OBJ-004),
-    /// does not end it: the engine stands no hero there, so the replan there and the Door at the
-    /// node after it are not taken (the agent's call, CPU-WLK-003); where the walk would end
-    /// there, or visit from there an object visited from the neighbouring tile, the engine has no
-    /// such move (`AI-STUB-24`): taken as a step the hero cannot pay. Refused as the original's step
-    /// it cannot pay
+    /// tile of an object not visited from above ends it as any other: the engine stands the hero
+    /// there as the original does (`pathfinder_up_off_entrance` 0x4B2693, ADV-OBJ-004 as amended
+    /// at the adventure lane's F4; E31 T5b). Refused as the original's step it cannot pay
     /// (`hero_move_step` 0x4805E0 at 0x480864: the points 0 and the walk's end) when the stretch
     /// costs more than the points left, and so when a tile of it is one the player has not
     /// explored, which the engine refuses (`AI-STUB-24`). Its last step is the walk's last when
@@ -457,31 +453,10 @@ impl Walk {
             node.marks & PLACE != 0
                 || (node.marks & STOP != 0 && (!flies || goal == Some(node.pos)))
         };
-        let first_stop = |from: usize| {
-            self.path[from..]
-                .iter()
-                .position(stops)
-                .map_or(self.path.len() - 1, |at| from + at)
-        };
-        let up_off = |k: usize| {
-            let from = k
-                .checked_sub(1)
-                .filter(|&at| at >= i)
-                .map_or(hero.pos, |at| self.path[at].pos);
-            let to = self.path[k].pos;
-            flies && to.level == from.level && to.y < from.y && closed_above((state, rules), from)
-        };
-        let mut end = first_stop(i);
-        while up_off(end) {
-            let after = self.path.get(end + 1).map(|node| node.pos);
-            let visits = after
-                .is_none_or(|pos| from_neighbour(rules, objects::at(state, rules, pos).as_ref()));
-            if visits {
-                ctx.zero(hero.id);
-                return Next::End;
-            }
-            end = first_stop(end + 1);
-        }
+        let end = self.path[i..]
+            .iter()
+            .position(stops)
+            .map_or(self.path.len() - 1, |at| i + at);
         let points = i32::from_ne_bytes(ctx.turn.points(hero).to_ne_bytes());
         let before = i32::from(self.before);
         let stretch = &self.path[i..=end];
@@ -806,17 +781,6 @@ fn lifted(ctx: &Ctx<'_>, hero: &HeroOnMap) -> (bool, bool) {
 /// the Fly effect or Angel Wings): [`lifted`]'s first.
 fn flies(ctx: &Ctx<'_>, hero: &HeroOnMap) -> bool {
     lifted(ctx, hero).0
-}
-
-/// Whether `pos` is the visitable tile of an object not visited from above (ADV-OBJ-004: its
-/// type's `from_above` clear).
-fn closed_above((state, rules): (&GameState, &GameRuleset), pos: Pos) -> bool {
-    let ty = match objects::beneath(state, rules, pos) {
-        Some(objects::At::Object { ty, .. }) => Some(ty),
-        _ => None,
-    };
-    let ty = ty.and_then(|ty| rules.adventure().object_type(ty));
-    ty.is_some_and(|ty| !ty.from_above)
 }
 
 /// What the end of a stretch at `node` is for `hero` (`hero_move_step` 0x4805E0's object and out

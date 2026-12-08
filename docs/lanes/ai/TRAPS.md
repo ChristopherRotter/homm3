@@ -69,8 +69,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   What it cannot compute is the caller's (`SearchAsks`: the danger map, `ai_fight_answer`, the
   boat marks; `SearchJumps`: mode 4's castable jumps and levels, as `pathfinder_run` sets them).
 - The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
-  engine stands a hero (`ADV-MOV-009`): where the search keeps a place the engine's flight only
-  passes (up off an object not visited from above) the stretch goes on, and a move the engine
+  engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
+  up off an object not visited from above too), and a move the engine
   would refuse is never issued (`apply` refuses it whole: the property tests fail). A new
   mismatch between the search's places and the engine's stops is settled in `Walk::stretch`
   from the engine's public reads, never by applying a command on a copy. A walking hero's
@@ -170,7 +170,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   step's visit of the buildings at the entry (TWN-ONC-001), the original at the visit's end. Tests:
   `visit/tests.rs` on the build fixture with a Blacksmith and the skills padded to eight (Wisdom),
   driving each visit with its errand's encoding and every prefix read back; the trades need a
-  Marketplace and the record's means above its demand to sell anything.
+  Marketplace and the record's means above its demand to sell anything. The victory town's hold
+  (E31 T5b, `visit/hold.rs`, CPU-TWN-024) is decided in `turn::visit` before the errand starts:
+  an errand's `Ctx` has no points overlay, so a routine that must set or read a hero's points
+  decides it there. Its fixture `visit::tests::holding` (red a computer: the build drops a capture
+  goal of a human's team; a test checks `state.victory()` first).
 - **The arrangement and the merchants** (E31 T3f, `computer/equip.rs`, the visit's `merchants` and
   `stock`, CPU-ART-012, -013, CPU-TWN-022, -023): the original puts artifacts on and off to value
   them; the port values a copy of the hero's details (`Valued::with` and a caster record per copy:

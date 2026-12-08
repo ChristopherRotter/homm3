@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a done (AI-Q61), T5b next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61) and T5b done, T5c next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -147,6 +147,14 @@ the monster and the mine, the goal's hero at half its factor; an ally's dwelling
 §5.5 #6 built both ways (without AI-QUIRK-1 a Lighthouse gets the mines' share); the computer's
 kind never read by the policy, its draw and movement bonus in the adventure lane's inbox;
 AI-STUB-9, -16, -18, -31 lifted; `POLICY_VERSION` 19 (record `E31-log.md` T5a).
+
+T5b (2026-12-08, whole): the victory town's hold (`computer/visit/hold.rs`, CPU-TWN-024:
+`ai_victory_town_hold` 0x525200 read again whole, its test at the visit's start where the points
+overlay is, the points 0, the recruits' exchange and formation, `garrison_merge` 0x44B820 as the
+human's moves, `army_reset` as the human's dismissals with AI-QUIRK-1: §5.5 #26 both ways) and
+F4's stand-up (`Walk::stretch`'s `up_off` workaround gone: a flight's stretch ends up off a closed
+top as the engine now stands the hero); AI-STUB-33 lifted; `POLICY_VERSION` 20, `Memory` v16
+(record `E31-log.md` T5b).
 
 ## Not in E31
 

@@ -2412,3 +2412,58 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (difficulties 0 to 4, the five month maps to day 28), 28 350 turns, 1 187 114 commands
   (60 766 answers, 263 742 battle commands), the longest turn 151, no refusal, stall or turn past
   its bound; 39 minutes. `cargo clippy -p h3-cli -p h3-game --all-targets` clean.
+
+## T5b — the victory town's hold and F4's stand-up (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (the executable, the four
+  LODs, the five DLLs, both `.snd`, the two `.vid`, `maps.tar`, `extracted.tar`, the 40
+  non-campaign MP3s; their SHA-256s equal to `sync/staged-sums-2026-11-25.txt` but `maps.tar`,
+  the PC's copy of 2026-12-07, equal to the PC's). `master` at #1519 (E24 M6 T3b3, `cross-lane`:
+  every hero wears the Catapult; both bot reports' `engine` lines). The setup's baseline stopped
+  once `master`'s CI had its gates and replays green. T5b whole, no seam (the two parts share one
+  measurement of the games).
+- **The reading.** `ai_victory_town_hold` 0x525200 read again whole (464 bytes): its map entry's
+  summary holds. The tests' widths: the hero count a signed byte `< 2` (0x525215); the difficulty
+  byte 0 (0x52522A); the town's +0x3 unsigned, any count (0x52523D); the garrison hero's
+  `hero_primary_sum` against the visitor's as signed words, `jge` (0x525280); the goal's kind 6
+  and `town_at_entrance` of its tile against the town's id byte (0x525291 to 0x5252C5); the
+  strongest from 0, `jl` skipping, so a tie goes to the later and every sum below 0 names none
+  (0x5252FD to 0x52534B, as `ai_town_value`'s at 0x52AF97 to 0x52AFE5, now one function,
+  `towns::strongest`). The exchange `ai_army_exchange_apply` 0x42C3B0 takes the recruits' own
+  arguments (the town's shown army, the garrison hero or 0, the Alliance flag); the merge and the
+  reset only without a garrison hero (0x5253A4). `garrison_merge` 0x44B820 read again (320 bytes):
+  its values 32-bit `imul`s, the weakest the last of equal ones, a room any slot of the creature
+  or empty (no stack's most: the engine's TWN-SIE-002 merge holds ADV-ARM-007's), a gain above
+  the best (from 0, the first of equal ones), the join `army_add_stack` (its creature's slot,
+  else the first empty), else the swap with the weakest; its locals reset at each round.
+- **Built** (`computer/visit/hold.rs`, `armies::Army::merge`, CPU-TWN-024; CPU-TWN-016 and
+  CPU-WLK-003 amended): the test in `turn::visit` before the visit's errand (an errand's `Ctx`
+  has no points overlay), the points `ZEROED`, the `Visit`'s hold flag; the stages: the exchange
+  and the formation as the recruits', then `Merge` (each round the human's move of the garrison
+  stack onto the army's slot) and `Reset` (with AI-QUIRK-1 each stack left dismissed, without it
+  none: §5.5 #26). A walk into the victory town: its visit's zero, then `visited`'s less 1 capped
+  at the points before the step's gain, so the hero keeps only a building's gain (the Stables),
+  as the original whose `town_visit_buildings` comes after the zero. F4: `Walk::stretch`'s
+  `up_off` loop and `closed_above` gone, a flight's stretch ends at every place of the search
+  (the walk's test now applies the move). AI-STUB-33 lifted; `POLICY_VERSION` 20, `Memory` v16
+  (the visit's hold flag, its stages 20 and 21).
+- **Tests:** the merge on the army plan's fixture (room and order, the swaps over the last of
+  equal weakest, the first of equal gains, nothing to gain); the hold's tests each failing alone
+  (`visit::tests::holding`: a second hero, the goal kept by the build, a keeper entered); the held
+  visit's commands (the exchange, the formation, the merge's move, the book, the University, the
+  opening; no recruits); §5.5 #26 both ways (elves worth 0 left by the merge, dismissed or kept);
+  the frame's zero above Easy and not on Easy.
+- **The bench** (`computer-turns-towns-36`): `master` 25 390 841 146 Ir, the branch
+  25 290 562 692 (−0.39 % on `master`, −0.28 % on the file's): the same games (the search's
+  loops' counts equal; the workload has no capture goal and no flight up off a closed top);
+  `entrance_guarded` back inside the search's run (−312 M, the run +184 M), T5a's codegen shift
+  undone. After merging `master` (E12 T8b's Sanctuary in the search, #1522): 25 351 703 977
+  (−0.04 % on the file's), the tests and `clippy` clean. Not re-baselined.
+- **Verify** (scoped, with the original data): every step passed but `coverage`, whose four
+  misses are `master`'s (`setup.rs:953`, #1519's Catapult, reached only by other crates' tests;
+  `master`'s CI green), and `original-data`, whose debug sweep was stopped; a first `clippy` miss
+  (`unreachable!` in a test) fixed, then `cargo clippy` of the scope's crates and `h3-cli` clean.
+  The sweep in release by hand: 800 games of the 160 shipped maps (difficulties 0 to 4, the five
+  month maps to day 28), 28 350 turns, 1 186 358 commands (60 851 answers, 264 228 battle
+  commands; T5a's 1 187 114: the games moved), the longest turn 151, no refusal, stall or turn
+  past its bound; 39 minutes.

@@ -269,6 +269,42 @@ fn a_hero_done_on_its_town_goes_into_the_empty_garrison() {
     );
 }
 
+// covers: CPU-TWN-024, CPU-TRN-004
+#[test]
+fn a_hero_that_holds_the_victory_town_has_its_points_set_to_0_at_its_visit() {
+    // E31 T5b: red's hero 0 on T0's entrance, a second hero of red's of the same primary skills
+    // (the later in the list the strongest), the goal to capture T0 (red a computer, else the
+    // build drops it): above Easy the visit holds the town (the overlay's points 0, CPU-WLK-011),
+    // on Easy not; either way the hero, with nothing to walk to, goes into the empty garrison.
+    for difficulty in [1, 0] {
+        let (rules, mut game) = town_game(|setup| {
+            setup.difficulty = difficulty;
+            setup.players[0].human = false;
+            setup.heroes[0].pos = ENTRANCE;
+            red_hero(setup, Pos::new(0, 3, 0), 1);
+            setup.victory = crate::conditions::Victory::Special {
+                goal: crate::conditions::Goal::Capture(T0),
+                standard_also: true,
+                computers_too: false,
+            };
+        });
+        assert!(matches!(
+            game.victory(),
+            crate::conditions::Victory::Special { .. }
+        ));
+        let mut memory = Memory::new();
+        let commands = turn(&mut game, &rules, &mut memory);
+        assert!(commands.contains(&open()), "{commands:?}");
+        let zeroed = (HeroId::new(0), memory::ZEROED);
+        let held = frame(&mut memory, 1).spent.contains(&zeroed);
+        assert_eq!(held, difficulty > 0, "{commands:?}");
+        assert_eq!(
+            game.adventure().town_hero(T0).map(|hero| hero.id),
+            Some(HeroId::new(0))
+        );
+    }
+}
+
 // covers: CPU-TRN-004
 #[test]
 fn an_entry_the_engine_refuses_is_no_step() {
@@ -721,7 +757,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [15, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [16, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -743,7 +779,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        15, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        16, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     let record: [u8; 88] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
@@ -835,7 +871,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 15);
+    assert_eq!(MEMORY_ENCODING_VERSION, 16);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,

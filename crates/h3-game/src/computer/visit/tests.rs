@@ -36,6 +36,7 @@ const ENTRANCE: Pos = Pos::new(1, 1, 0);
 const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 const T1: TownId = TownId::new(1);
+const ELF: CreatureTypeId = CreatureTypeId::from_raw(3);
 
 /// A list of stacks: the slot, the creature, the count.
 type Stacks<'s> = &'s [(u8, CreatureTypeId, u32)];
@@ -131,7 +132,17 @@ fn visit(
     record: &mut Record,
     moves: bool,
 ) -> Vec<GameCommand> {
-    let mut errand = Errand::of(Routine::Visit(Visit::new(HERO, T0, moves)));
+    drive(state, rules, record, Visit::new(HERO, T0, (moves, false)))
+}
+
+/// `visit` on `state` with `record` driven to its end as [`visit`]'s: the commands.
+fn drive(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    record: &mut Record,
+    visit: Visit,
+) -> Vec<GameCommand> {
+    let mut errand = Errand::of(Routine::Visit(visit));
     let mut commands = Vec::new();
     loop {
         let mut ctx = Ctx {
@@ -346,7 +357,7 @@ fn the_war_machine_is_bought_above_easy_its_smith_first_unless_the_hero_carries_
 fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() {
     let rules = rules();
     let mut state = game(&rules, (9_000, 20, 1), (&[0], &[(0, IMP, 1)], &[]), |_| {});
-    let mut gone = Visit::new(HeroId::new(9), T0, true);
+    let mut gone = Visit::new(HeroId::new(9), T0, (true, false));
     let mut ctx = Ctx {
         state: &mut state,
         rules: &rules,
@@ -364,6 +375,8 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     };
     let stages = [
         Stage::Start,
+        Stage::Merge,
+        Stage::Reset,
         Stage::Dwelling,
         Stage::Grow,
         Stage::Guild,
@@ -384,7 +397,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     for stage in stages {
         let visit = Visit {
             stage,
-            ..Visit::new(HERO, T1, false)
+            ..Visit::new(HERO, T1, (false, true))
         };
         let mut bytes = Vec::new();
         visit.encode(&mut bytes);
@@ -395,16 +408,16 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     }
     // A stage's tag past the last, a building past a record's most.
     let mut bytes = Vec::new();
-    Visit::new(HERO, T1, true).encode(&mut bytes);
-    bytes[5] = 20;
+    Visit::new(HERO, T1, (true, false)).encode(&mut bytes);
+    bytes[6] = 22;
     assert_eq!(Visit::decode(&mut Reader(&bytes)), None);
     let mut machine = Vec::new();
     Visit {
         stage: Stage::Machine(0, b(17)),
-        ..Visit::new(HERO, T1, true)
+        ..Visit::new(HERO, T1, (true, false))
     }
     .encode(&mut machine);
-    machine[7] = 0xFF;
+    machine[8] = 0xFF;
     assert_eq!(Visit::decode(&mut Reader(&machine)), None);
 }
 
@@ -631,4 +644,162 @@ fn the_price_is_the_humans_in_the_resource_cheapest_at_its_weight() {
         ),
         None
     );
+}
+
+/// The goal to capture `town` (standard victory too, computers not).
+fn capture(town: TownId) -> crate::conditions::Victory {
+    crate::conditions::Victory::Special {
+        goal: crate::conditions::Goal::Capture(town),
+        standard_also: true,
+        computers_too: false,
+    }
+}
+
+/// The hold's fixture: red's hero 0 (primary skills `visitor`) on T0's entrance with 2 imps
+/// (slot 1), T0's garrison `garrison`, the special goal to capture `goal` (none: the standard
+/// victory), at `difficulty`; red's
+/// other heroes of these primary skills on (0, 3) and (1, 3), the first of them T0's garrison
+/// hero when `held` (put on the entrance and entered, hero 0 on (0, 0): the hold's tests read no
+/// place).
+fn holding(
+    rules: &GameRuleset,
+    (difficulty, goal): (u8, Option<TownId>),
+    (visitor, others, held): ([u8; 4], &[[u8; 4]], bool),
+    garrison: Stacks<'_>,
+) -> GameState {
+    let army = [(1, IMP, 2)];
+    let mut state = game(
+        rules,
+        (9_000, 20, difficulty),
+        (&[0, 22, 30], &army, garrison),
+        |s| {
+            if let Some(town) = goal {
+                s.victory = capture(town);
+            }
+            s.heroes[0].details.primary = Some(visitor);
+            for (at, &primary) in (0_u16..).zip(others) {
+                let mut other = s.heroes[0].clone();
+                other.pos = Pos::new(at, 3, 0);
+                other.details.primary = Some(primary);
+                other.army = HeroArmy::Custom(stacks(&[(0, IMP, 1)]));
+                s.heroes.push(other);
+            }
+            if held {
+                s.heroes[0].pos = Pos::new(0, 0, 0);
+                s.heroes[2].pos = ENTRANCE;
+            }
+        },
+    );
+    if held {
+        let enter = town(TownCommand::Heroes {
+            town: T0,
+            change: h3_towns::TownHeroChange::Enter,
+        });
+        run(&mut state, rules, enter);
+    }
+    state
+}
+
+// covers: CPU-TWN-024
+#[test]
+fn the_victory_town_is_held_by_a_lesser_hero_above_easy_unthreatened_past_a_weaker_keeper() {
+    // `ai_victory_town_hold` 0x525200's tests (E31 T5b), each failing alone.
+    let rules = rules();
+    let none = Record::default();
+    let threatened = Record {
+        towns: vec![(T0, 1)],
+        ..Record::default()
+    };
+    let five = [5; 4];
+    let holds_on =
+        |state: &GameState, record: &Record| holds(state, &rules, (RED, record), (HERO, T0));
+    // Two heroes, equal: the later one is the strongest, the visitor holds.
+    let pair = holding(&rules, (1, Some(T0)), (five, &[five], false), &[]);
+    assert_eq!(pair.victory(), capture(T0));
+    assert!(holds_on(&pair, &none));
+    // Threatened, a single hero, on Easy, no town to capture: none.
+    assert!(!holds_on(&pair, &threatened));
+    let single = holding(&rules, (1, Some(T0)), (five, &[], false), &[]);
+    assert!(!holds_on(&single, &none));
+    let easy = holding(&rules, (0, Some(T0)), (five, &[five], false), &[]);
+    assert!(!holds_on(&easy, &none));
+    let standard = holding(&rules, (1, None), (five, &[five], false), &[]);
+    assert!(!holds_on(&standard, &none));
+    // The visitor the strongest (its sum above the other's): none.
+    let strongest = holding(&rules, (1, Some(T0)), ([6; 4], &[five], false), &[]);
+    assert!(!holds_on(&strongest, &none));
+    // A garrison hero whose sum is the visitor's or more: none; below it: held.
+    let keeper = |primary| holding(&rules, (1, Some(T0)), (five, &[primary, [9; 4]], true), &[]);
+    let equal = keeper(five);
+    assert!(equal.adventure().town_hero(T0).is_some());
+    assert!(!holds_on(&equal, &none));
+    let weaker = keeper([4; 4]);
+    assert!(holds_on(&weaker, &none));
+    // With a garrison hero the exchange alone: no merge, no emptying.
+    assert!(hold::merge(&weaker, &rules, (HERO, T0)).is_empty());
+    assert!(hold::reset(&weaker, T0, true).is_empty());
+}
+
+// covers: CPU-TWN-024, CPU-TWN-016
+#[test]
+fn a_held_town_takes_the_garrisons_better_stacks_and_buys_nothing_needing_points() {
+    // The hold's exchange is the recruits' (the gogs swap with the imps, one imp split off, the
+    // formation), then the merge takes the imp left onto the hero's imps; nothing left to empty.
+    // No points: no recruits, no dwelling, no guild; the book, the University and the opening.
+    let rules = rules();
+    let mut state = holding(
+        &rules,
+        (1, Some(T0)),
+        ([5; 4], &[[5; 4]], false),
+        &[(0, GOG, 3)],
+    );
+    let held = Visit::new(HERO, T0, (false, true));
+    let commands = drive(&mut state, &rules, &mut even(), held);
+    let expected = [
+        Step::Move(g(0), h(1)),
+        Step::Split(g(0), h(0), 1),
+        Step::Move(h(1), h(0)),
+        Step::Move(g(0), h(1)),
+        Step::Book(T0),
+        Step::University(T0, HERO),
+        Step::Learn(0),
+        Step::Graduate,
+        Step::Open(T0),
+    ];
+    assert_eq!(commands, expected.map(Step::command));
+    let hero = state.adventure().hero(HERO).unwrap();
+    assert_eq!(hero.army, stacks(&[(0, GOG, 3), (1, IMP, 2)]));
+    assert_eq!(state.adventure().upper_bar(T0), &[][..]);
+}
+
+// covers: CPU-TWN-024
+#[test]
+fn what_the_merge_leaves_is_dismissed_with_ai_quirk_1_and_kept_without() {
+    // §5.5 #26 (E31 T5b): the garrison's elves worth nothing gain nothing in the merge; as read
+    // the garrison is emptied (the human's dismissal), without the flag they stay.
+    let worthless = |core: &mut ContentPack| {
+        let elf = core.creatures.iter_mut().find(|c| c.key == key("t:elf"));
+        elf.unwrap().info.ai_value = 0;
+    };
+    let elves = [(1, ELF, 4)];
+    for slips in [true, false] {
+        let rules = rules_and(|core, _| {
+            worthless(core);
+            if !slips {
+                crate::computer::tests::without_slips(core);
+            }
+        });
+        let mut state = holding(&rules, (1, Some(T0)), ([5; 4], &[[5; 4]], false), &elves);
+        let held = Visit::new(HERO, T0, (false, true));
+        let commands = drive(&mut state, &rules, &mut even(), held);
+        let dismiss = Step::Dismiss(g(1)).command();
+        assert_eq!(commands.contains(&dismiss), slips, "{commands:?}");
+        let left = state.adventure().upper_bar(T0).to_vec();
+        assert_eq!(left.is_empty(), slips, "{left:?}");
+        assert!(
+            !commands
+                .iter()
+                .any(|c| matches!(c, GameCommand::Town(TownCommand::Recruit { .. })))
+        );
+    }
 }

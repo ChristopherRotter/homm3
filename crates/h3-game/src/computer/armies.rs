@@ -145,6 +145,70 @@ impl Army {
         merged
     }
 
+    /// The garrison `garrison` merged into this army (`garrison_merge` 0x44B820; E31 T5b,
+    /// CPU-TWN-024: the victory town's hold, `super::visit`), round after round on the original's
+    /// 32-bit values (a stack's creature's AI value times its count): the army's weakest stack (the
+    /// least value, of equal ones the last slot; none in an empty army, its value 0); each garrison
+    /// stack's gain, its value when the army has a slot of its creature or an empty one, else its
+    /// value less the weakest's; the greatest gain above 0 (of equal ones the first slot) added
+    /// ([`Self::add`]: its creature's slot, else the first empty one) and its slot cleared, or
+    /// without room its creature and count swapped with the weakest stack's. Until no stack gains.
+    /// Returns each round's garrison slot and army slot, in order: the human's move of that
+    /// garrison stack onto that slot does the same (into an empty slot, onto its creature's stack,
+    /// else the two swap). The engine's own merge before a siege (TWN-SIE-002) is the town lane's.
+    pub(super) fn merge(
+        &mut self,
+        rules: &GameRuleset,
+        garrison: &mut Self,
+    ) -> Vec<(usize, usize)> {
+        let value = |(creature, count): (CreatureTypeId, i32)| {
+            ai_value(rules, creature).wrapping_mul(count)
+        };
+        let mut rounds = Vec::new();
+        loop {
+            let weakest = (0..SLOTS)
+                .filter_map(|at| self.0[at].map(|stack| (at, value(stack))))
+                .fold(None, |weakest: Option<(usize, i32)>, (at, worth)| {
+                    if weakest.is_none_or(|(_, least)| least >= worth) {
+                        Some((at, worth))
+                    } else {
+                        weakest
+                    }
+                });
+            let (weak, least) = weakest.unwrap_or((0, 0));
+            let room = |creature: CreatureTypeId| {
+                self.0
+                    .iter()
+                    .any(|slot| slot.is_none_or(|(c, _)| c == creature))
+            };
+            let best = (0..SLOTS)
+                .filter_map(|at| {
+                    let stack = garrison.0[at]?;
+                    let gain = value(stack).wrapping_sub(if room(stack.0) { 0 } else { least });
+                    Some((at, stack, gain))
+                })
+                .fold((None, 0), |(best, most), (at, stack, gain)| {
+                    if gain > most {
+                        (Some((at, stack)), gain)
+                    } else {
+                        (best, most)
+                    }
+                })
+                .0;
+            let Some((from, (creature, count))) = best else {
+                return rounds;
+            };
+            if room(creature) {
+                let to = self.add(creature, count, None).unwrap_or(from);
+                garrison.clear(from);
+                rounds.push((from, to));
+            } else {
+                core::mem::swap(&mut self.0[weak], &mut garrison.0[from]);
+                rounds.push((from, weak));
+            }
+        }
+    }
+
     /// The army as the encoding writes it: each of the seven slots, 0 for none, else 1, the
     /// creature (u16) and the count (i32).
     fn encode(&self, out: &mut Vec<u8>) {
