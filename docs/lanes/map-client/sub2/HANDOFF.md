@@ -37,7 +37,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5b's (`map-client/e24-m7-t5b`); watch it until it merges. T5a's #1549
+- **Open pull requests:** T5b's **#1556** (`map-client/e24-m7-t5b`); watch it until it merges. T5a's #1549
   merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
@@ -72,7 +72,7 @@ lane HANDOFF's (three sessions).
   the harness's setup. Built `h3map.py fort` and `guild`, the windows' labels, `seed` for stills
   and sequences (the guild's spells are the start's draw) and a town's `forbidden` bits; five
   situations. Recorded 25 fort and 18 guild stills and twelve sequences, each twice, all `ok`;
-  §7.31's reading settled throughout. `check.sh`, the scoped verify; PR opened.
+  §7.31's reading settled throughout. `check.sh`, the scoped verify; PR #1556 opened.
 
 - **2026-12-08 (night), M7 T5a** (T5 written in full in T4's shape; the user took T5a whole).
   #1544 (T4d2) found merged; the originals staged from the user's machine at the start. Read the
