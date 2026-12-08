@@ -44,7 +44,7 @@ pub use command::{
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, ShipyardBlock,
 };
-pub use lobby::{Computer, MapGameInfo, MapOffer, SeatedPlayer};
+pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{DIRECTIONS, GameAnswer, GameQuery, Moves, Route, TownOffer};
 

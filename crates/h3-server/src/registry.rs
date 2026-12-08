@@ -152,11 +152,12 @@ impl Registry {
     ) -> Self {
         let infos = offers.iter().map(|o| o.info.clone()).collect();
         let map_infos = maps.iter().map(|m| m.info.clone()).collect();
+        let host_infos = hosts.iter().map(|h| h.info.clone()).collect();
         let games = lobby::Limits {
             games: limits.games,
             games_per_origin: limits.games_per_address,
         };
-        let mut lobby = Lobby::new(infos, map_infos, games);
+        let mut lobby = Lobby::new((infos, map_infos, host_infos), games);
         lobby.skip(stores.ids.last());
         Self {
             lobby,

@@ -390,8 +390,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   2026-12-07 (the server accepts, stores and journals a host's map in-process, `cross-lane`;
   `MCL-STUB-29`, `-30`; design §8.6; the log's "M8 T2c1"), T2c2 cut in two by the user
   (2026-12-08): **T2c2a done** 2026-12-08 (the upload over the wire, protocol v118, `cross-lane`;
-  `MCL-STUB-29` lifted; design §8.7; the log's "M8 T2c2a"), T2c2b (the lobby naming the rules for
-  hosts' maps) next, then T2c3 (the shipped maps' table and the fetch).
+  `MCL-STUB-29` lifted; design §8.7; the log's "M8 T2c2a"), **T2c2b done** 2026-12-08 (kept whole
+  by the user: the rules for hosts' maps in the lobby's `Games`, protocol v119, `cross-lane`;
+  design §8.8; the log's "M8 T2c2b"): **T2c2 done**. T2c3 (the shipped maps' table and the
+  fetch) next.
 
 ### The parallel plan (the user, 2026-12-04)
 

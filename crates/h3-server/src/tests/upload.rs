@@ -3,12 +3,14 @@
 //! stored map; each refusal of an opening (rules, size, a second upload, the places), of a piece
 //! (out of order, not base64, empty, past the size; none open) and of the whole file (a hostile
 //! one, rules that do not import it, a game that does not start, a seat the map lacks), with
-//! nothing stored; the pieces outside the message rates but paced, and an upload's time.
+//! nothing stored; the pieces outside the message rates but paced, and an upload's time; the
+//! lobby's list of the rules for hosts' maps, by which an upload names its rules (E24 M8 T2c2b).
 
 use std::fs;
 use std::time::Duration;
 
 use h3_protocol::upload::{self, piece_bytes};
+use h3_protocol::wire::game::{Computer, HostRules, OfferClock};
 use h3_protocol::wire::{ClientMessage, Phase, Refusal, ServerMessage};
 use h3_sim::adventure::replay::map_content_hash;
 use tokio::time::Instant;
@@ -111,6 +113,86 @@ async fn a_hosts_map_uploaded_over_the_wire_is_played_to_its_end() {
     let verified =
         h3_files::adventure::verify_file(&archived, &config.content.packs, &host::dir(&data));
     assert_eq!(verified.unwrap().commands, 1);
+    running.shutdown().await;
+}
+
+/// E24 M8 T2c2b: the lobby lists the rules for hosts' maps in their configured order, each with
+/// its ruleset's identity, its games' difficulty, computer and clock; an upload under a listed id
+/// creates its game, whose manifest names the rules as listed. A server without any lists none.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_lobby_lists_the_rules_for_hosts_maps_and_an_upload_takes_one() {
+    let roe = config::HostRules {
+        id: String::from("roe"),
+        packs: vec![String::from("base")],
+        difficulty: 3,
+        computer: config::Computer::AllSeeing,
+        turn_minutes: Some(4),
+        ..custom()
+    };
+    let two = Config {
+        host_rules: vec![custom(), roe],
+        ..config(fast())
+    };
+    let running = start(&two).await.unwrap();
+    let mut a = greeted(&running).await;
+    let listed = a.host_rules(4).await.unwrap();
+    let ids: Vec<&str> = listed.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["custom", "roe"]);
+    let (custom, roe) = (&listed[0], &listed[1]);
+    assert_eq!((custom.difficulty, custom.computer), (1, Computer::Fair));
+    let unlimited = OfferClock {
+        turn_ms: None,
+        level_up_ms: Some(60_000),
+        battle_ms: 180_000,
+        increment_ms: 10_000,
+    };
+    assert_eq!(custom.clock, unlimited);
+    assert_eq!((roe.difficulty, roe.computer), (3, Computer::AllSeeing));
+    assert_eq!(roe.clock.turn_ms, Some(240_000));
+    let packs = |rules: &HostRules| rules.packs.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
+    assert_eq!(packs(custom), ["base", "ab", "sod"]);
+    assert_eq!(packs(roe), ["base"]);
+    assert_ne!(
+        custom.ruleset_hash, roe.ruleset_hash,
+        "each its own ruleset's"
+    );
+    // An upload under a listed id: its game's manifest names the rules as listed.
+    assert_eq!(
+        a.upload_map(7, (&custom.id, 0), &duel()).await.unwrap(),
+        None
+    );
+    let Some(ServerMessage::GameCreated { seq: 7, game }) = a.recv().await else {
+        panic!("not created")
+    };
+    let Some(ServerMessage::GameJoined {
+        game: joined,
+        player: 0,
+        manifest,
+        ..
+    }) = a.recv().await
+    else {
+        panic!("not joined")
+    };
+    assert_eq!(joined, game);
+    let named = (manifest.packs, manifest.profile, manifest.options);
+    assert_eq!(
+        (named, manifest.ruleset_hash),
+        (
+            (
+                custom.packs.clone(),
+                custom.profile.clone(),
+                custom.options.clone()
+            ),
+            custom.ruleset_hash
+        )
+    );
+    a.close().await;
+    running.shutdown().await;
+    // A server that takes no host's map lists no rules for them.
+    let running = start(&config(fast())).await.unwrap();
+    let mut a = greeted(&running).await;
+    assert_eq!(a.host_rules(5).await.unwrap(), []);
+    a.close().await;
     running.shutdown().await;
 }
 

@@ -12,28 +12,23 @@ use h3_kernel::rng::{RNG_ALGORITHM, RNG_VERSION};
 use crate::PROTOCOL_VERSION;
 use crate::map::{field, key_tables as battle_key_tables, options, wide};
 use crate::session::game::Clock;
-use crate::wire::game::{Computer, GameKeyTables, GameManifest, MapIdentity, MapOffer, OfferClock};
-use crate::wire::{Algorithm, PackRef};
+use crate::wire::game::{
+    Computer, GameKeyTables, GameManifest, HostRules, MapIdentity, MapOffer, OfferClock,
+};
+use crate::wire::{Algorithm, GameOption, PackRef, WireU64};
 
 /// What a whole game on `rules` and the map `map` is made of: the adventure replay header's
 /// fields (`h3_sim::adventure::replay::ReplayHeader`) with the battle part's hash, the map, the
 /// battlefield's size and the key tables.
 pub fn manifest(rules: &GameRuleset, map: MapIdentity) -> GameManifest {
-    let core = rules.core();
+    let (packs, profile, options, ruleset_hash) = identity(rules);
     GameManifest {
         protocol: PROTOCOL_VERSION,
         engine: String::from(env!("CARGO_PKG_VERSION")),
-        packs: core
-            .packs()
-            .iter()
-            .map(|(id, version)| PackRef {
-                id: id.clone(),
-                version: version.clone(),
-            })
-            .collect(),
-        profile: String::from(core.profile().as_str()),
-        options: options(core),
-        ruleset_hash: wide(core.content_hash()),
+        packs,
+        profile,
+        options,
+        ruleset_hash,
         battle_ruleset_hash: wide(rules.battle().content_hash()),
         adventure_ruleset_hash: wide(rules.adventure().content_hash()),
         town_ruleset_hash: wide(rules.towns().content_hash()),
@@ -66,13 +61,7 @@ pub fn map_offer(
     map: MapIdentity,
     (computer, clock): (Computer, &Clock),
 ) -> MapOffer {
-    let GameManifest {
-        packs,
-        profile,
-        options,
-        ruleset_hash,
-        ..
-    } = manifest(rules, map);
+    let (packs, profile, options, ruleset_hash) = identity(rules);
     MapOffer {
         id: String::from(id),
         name,
@@ -88,6 +77,41 @@ pub fn map_offer(
         computer,
         clock: offer_clock(clock),
     }
+}
+
+/// The lobby's rules for hosts' maps `id` (E24 M8 T2c2b): `rules` (the manifest's packs, profile,
+/// options and core hash), their games at `difficulty`, `computer` playing their unowned battle
+/// sides, `clock` timing them (as a map offer's).
+pub fn host_rules(
+    id: &str,
+    (rules, difficulty): (&GameRuleset, u8),
+    (computer, clock): (Computer, &Clock),
+) -> HostRules {
+    let (packs, profile, options, ruleset_hash) = identity(rules);
+    HostRules {
+        id: String::from(id),
+        difficulty,
+        packs,
+        profile,
+        options,
+        ruleset_hash,
+        computer,
+        clock: offer_clock(clock),
+    }
+}
+
+/// The rules' identity as the manifest and the lobby's entries name it: the core's packs in load
+/// order, its profile, its options off their defaults and its content hash.
+fn identity(rules: &GameRuleset) -> (Vec<PackRef>, String, Vec<GameOption>, WireU64) {
+    let core = rules.core();
+    let packs = (core.packs().iter())
+        .map(|(id, version)| PackRef {
+            id: id.clone(),
+            version: version.clone(),
+        })
+        .collect();
+    let profile = String::from(core.profile().as_str());
+    (packs, profile, options(core), wide(core.content_hash()))
 }
 
 /// How a game under `clock` is timed, as the lobby shows it (E16 M5 T17).

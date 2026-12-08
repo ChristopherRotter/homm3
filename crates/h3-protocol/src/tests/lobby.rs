@@ -1,5 +1,6 @@
 //! The lobby (E16 M2 T1): offers, game ids, the limits in total and per origin, the list and the
-//! games' updates; the map offers and the whole games (E16 M5 T9a).
+//! games' updates; the map offers and the whole games (E16 M5 T9a); the rules for hosts' maps
+//! (E24 M8 T2c2b).
 
 use std::string::ToString;
 use std::vec;
@@ -10,7 +11,7 @@ use crate::lobby::{Limits, Lobby};
 use crate::map;
 use crate::map::game::offer_clock;
 use crate::session::game::Clock;
-use crate::wire::game::{Computer, MapGameInfo, MapIdentity, MapOffer, SeatedPlayer};
+use crate::wire::game::{Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, SeatedPlayer};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage, WireU64};
 
 fn offers() -> Vec<Offer> {
@@ -43,10 +44,23 @@ fn maps() -> Vec<MapOffer> {
     }]
 }
 
+/// The rules for hosts' maps (E24 M8 T2c2b).
+fn host_rules() -> Vec<HostRules> {
+    vec![HostRules {
+        id: "custom".to_string(),
+        difficulty: 2,
+        packs: vec![],
+        profile: "base:faithful".to_string(),
+        options: vec![],
+        ruleset_hash: WireU64(7),
+        computer: Computer::AllSeeing,
+        clock: offer_clock(&Clock::UNLIMITED),
+    }]
+}
+
 fn lobby(games: usize, games_per_origin: usize) -> Lobby<u8> {
     Lobby::new(
-        offers(),
-        maps(),
+        (offers(), maps(), host_rules()),
         Limits {
             games,
             games_per_origin,
@@ -54,19 +68,22 @@ fn lobby(games: usize, games_per_origin: usize) -> Lobby<u8> {
     )
 }
 
-/// The lobby's list: its battles and its whole games, the offers checked.
+/// The lobby's list: its battles and its whole games, the offers checked (the rules for hosts'
+/// maps too, E24 M8 T2c2b: listed as given, whatever the games).
 fn listed(lobby: &Lobby<u8>) -> (Vec<GameInfo>, Vec<MapGameInfo>) {
     let ServerMessage::Games {
         seq: 4,
         offers: listed,
         games,
         maps: listed_maps,
+        host_rules: listed_rules,
         map_games,
     } = lobby.list(4)
     else {
         panic!("not a list")
     };
     assert_eq!((listed, listed_maps), (offers(), maps()));
+    assert_eq!(listed_rules, host_rules());
     (games, map_games)
 }
 

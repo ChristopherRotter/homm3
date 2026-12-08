@@ -22,9 +22,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (2026-12-05 to -07, each cut with the user: the epic's M8 section, the log; play's view drawn
   from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **T2c** (the host's map on the
   server) cut in three by the user (2026-12-07; the queue): **T2c1 done** (in-process, §8.6),
-  T2c2 cut in two (2026-12-08): **T2c2a done** (the upload over the wire, v118, §8.7), **next
-  T2c2b** (the lobby naming the rules for hosts' maps, the next version), then T2c3; then T3 (the
-  wire's gaps, the objects' texts among them: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`).
+  T2c2 cut in two (2026-12-08): **T2c2a done** (the upload over the wire, v118, §8.7), **T2c2b
+  done** (the rules for hosts' maps in the lobby's `Games`, v119, §8.8); **next T2c3** (the
+  shipped maps' table and a custom map's fetch; cut with the user at its start; SoD's Faeries
+  needs staging, the queue); then T3 (the wire's gaps, the objects' texts among them: MCL-Q62
+  (a), Q84 (a), `MCL-STUB-28`).
   **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
   copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
   in one place; for `BACKLOG.md` at the next `shared/` PR.
@@ -41,7 +43,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   cut), Q62 (a) and Q84 (a) (T2b3c's cut: T3 builds them).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-28`, `-30`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-08): T2c2a's (`map-client/e24-m8-t2c2a`, `cross-lane`): watch
+- **Open pull requests** (2026-12-08): T2c2b's (`map-client/e24-m8-t2c2b`, `cross-lane`): watch
   it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -68,6 +70,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-08, E24 M8 T2c2b** (kept whole by the user at its start: the rules in the lobby's
+  `Games`, not the card; no upload bound listed; the original data and SoD's Faeries, All for One
+  and Ascension staged before the user's PC left). Protocol v119: `wire::game::HostRules`,
+  `Games`' `host_rules`, built at start from `[[host_rules]]`; the rules' identity one function
+  for the manifest, a map offer and the host rules; the test client's `host_rules`;
+  `cross-lane`. Inbox: server.
+
 - **2026-12-08, E24 M8 T2c2a** (T2c2 cut in two by the user at its start: the upload now, the
   lobby's rules T2c2b; the pieces outside the message rates, paced by a byte allowance; the game
   created at the last piece; the original data and SoD's Faeries, All for One and Ascension staged
@@ -79,9 +88,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   copies: the queue's T2c3, `original-data` set back to the shipped bytes). The server accepts,
   stores (`<data>/maps/<hash>.h3m`) and journals (format 2) a host's map in-process, a restart
   reading it there; `MCL-STUB-29`, `-30`; `cross-lane`. Inbox: server.
-
-- **2026-12-07, E24 M8 T2b3c** (the user's cut: names now, texts to T3; the session stops after
-  it, T2c cut at its own start; the original data staged before the user's PC left).
-  `h3_map::Pictures::hero_names` dropped (the hero looks hold every map name since v114;
-  `MCL-STUB-27` lifted, `cross-lane`); MCL-Q62 (a) and Q84 (a) answered, built by T3
-  (`MCL-STUB-28` kept). Inboxes: adventure, server.

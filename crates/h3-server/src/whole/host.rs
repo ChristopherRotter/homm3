@@ -24,30 +24,40 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use h3_game::GameRuleset;
+use h3_protocol::map::game::host_rules;
 use h3_sim::adventure::replay::{MapRef, map_content_hash};
 
 use super::{Failed, MapOffer, pinned};
 use crate::{Error, config, journal};
 
 /// One `[[host_rules]]` compiled at start: its ruleset, so that a host's map is imported without
-/// compiling the packs again.
+/// compiling the packs again, and what the lobby shows of it.
 #[derive(Debug)]
 pub(crate) struct HostRules {
     /// As configured.
     pub config: config::HostRules,
     /// Its ruleset, compiled through its setup (its profile, ranking and options).
     rules: GameRuleset,
+    /// What the lobby lists of it (E24 M8 T2c2b): its id, its ruleset's identity, its games'
+    /// difficulty, computer and clock.
+    pub info: h3_protocol::wire::game::HostRules,
 }
 
 impl HostRules {
     /// Compiles `config`'s ruleset on the packs in `packs`: a `CompileError` refuses the start.
     pub(crate) fn load(config: &config::HostRules, packs: &Path) -> Result<Self, Error> {
-        let setup = config.offer(PathBuf::new(), 0).setup();
-        let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &setup)
+        let offer = config.offer(PathBuf::new(), 0);
+        let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &offer.setup())
             .map_err(|e| Error(format!("host_rules `{}`: {e}", config.id)))?;
+        let info = host_rules(
+            &config.id,
+            (&rules, config.difficulty),
+            (super::computer(config.computer), &offer.clock()),
+        );
         Ok(Self {
             config: config.clone(),
             rules,
+            info,
         })
     }
 
