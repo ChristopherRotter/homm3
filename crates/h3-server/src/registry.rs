@@ -1228,6 +1228,8 @@ mod tests {
     use super::*;
     use crate::accounts::{Accounts, Ed25519};
     use crate::ids::GameIds;
+    use crate::shipped::Shipped;
+    use crate::whole::host::Store;
 
     /// A registry without offers, its books in a fresh directory (removed by the caller).
     fn registry() -> (Registry, PathBuf) {
@@ -1241,6 +1243,7 @@ mod tests {
             accounts: Arc::new(Accounts::open(&data, Box::new(Ed25519)).unwrap()),
             ladders: Arc::new(Ladders::default()),
             ids: Arc::new(GameIds::open(&data).unwrap()),
+            maps: Arc::new(Store::new(&data, Shipped::default())),
         };
         let limits = config::Limits::default();
         (

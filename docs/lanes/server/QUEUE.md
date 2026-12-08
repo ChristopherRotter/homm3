@@ -14,6 +14,21 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `h3-protocol`'s `game_fold` and `game_session` and `h3-server`'s `record` are 168 (were 166);
   every golden's `import_version` is 36 (`record.rs` reads it symbolically).
 
+- 2026-12-08 (the map-client lane, E24 M8 T2c3a, `map-client/e24-m8-t2c3a`, `cross-lane` with
+  the user's consent; **changed in your crate, for your review; nothing to build**; no protocol or
+  journal change): the shipped maps' table and what keeps a stored map
+  (`docs/epics/E24-design-m8.md` §8.9). `crates/h3-server/shipped-maps.toml` (the base game's 161
+  copies by file name and content hash) and `h3_server::shipped`, checked and printed by
+  `examples/original_data.rs` (your scope's `--with-original-data` runs it); `whole::host::Store`
+  in `game::Stores` (`keep`: the map's store and the journal's creation one step under its lock;
+  `release`: the file goes when no live or void journal names it, `journal::whole::named_map`;
+  `sweep` after the restore; `beside`: a custom map hard-linked or copied as `<id>.h3m` beside its
+  archived replay, never a shipped one's); `whole::end` puts it there before the replay;
+  `archive`'s trim drops it with its replay, its load removes one without. **A trap for your
+  `TRAPS.md`**: a whole game's journal that leaves `<data>/whole/` without a void journal calls
+  `Prepared::released` (an archive, an abandon, `shut_down` of a game that never started, a
+  failed creation), or its host's map stays until the next start's sweep. `MCL-STUB-30` lifted;
+  T2c3b adds the fetch (the next protocol version).
 - 2026-12-08 (the map-client lane, E24 M8 T2c2b, `map-client/e24-m8-t2c2b`, `cross-lane` with
   the user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v119**, the rules for hosts' maps in the lobby (`docs/epics/E24-design-m8.md` §8.8):
