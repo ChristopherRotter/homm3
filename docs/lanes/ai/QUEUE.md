@@ -47,9 +47,8 @@ or `E31-archive.md`, their records in `E31-log.md`.
   same). In your module `Planner::step_off` leaves a hero on a Sanctuary where it stands,
   `number_of` gives the kind class 80 (listed), the object value fixture has a `t:sanctuary`;
   CPU-PTH-003, CPU-PLN-002 and the step-off's row (`computer.toml`) name them; `AI-STUB-23` is the
-  Quest Guard's alone. **`computer-turns-towns-36`: +0.20 % against `master` (the same games),
-  +1.94 % against its file (`master` itself +1.73 %)**: your next measured change may need the
-  re-baseline. No map holds a Sanctuary until E12 T8c (then the env's destinations on such maps
+  Quest Guard's alone. **`computer-turns-towns-36`: +0.20 % against `master` c35daee (the same
+  games); after `master` 3996992 (your #1520 among it) merged in, +0.25 % against its file.** No map holds a Sanctuary until E12 T8c (then the env's destinations on such maps
   change, no encoding change). Found: the computer's modes 3 to 5 fly over an enemy's hero on a
   Sanctuary, the human's mouse never (D-98; batch MOB-1 row 7 decides the engine's flyer rule,
   E12 decision 42; the computer's side is the user's choice then).

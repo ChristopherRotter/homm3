@@ -361,7 +361,9 @@ against its baseline, `master` itself +1.73 %), the same games (`insert`, `is_ex
 instruction): the read-ahead's tile closure +32.7 M (+1.7 %, its code: the class match), `malloc`
 +22.6 M (the heap's paths, no allocation of the search changed: `Spot`, `Entrance`, `Class`,
 `Occupant` sizes as `master`'s, `-Zprint-type-sizes`), the computer's loop −22.2 M. Neither the
-occupant as a variant nor `Class::Sanctuary` placed last moved a count. Not re-baselined.
+occupant as a variant nor `Class::Sanctuary` placed last moved a count. Not re-baselined. After
+`master` 3996992 (#1517 to #1520, their games) merged in: 25 426 019 671 Ir (+0.25 % against the
+baseline).
 
 **Tests:** `search/tests.rs` (another owner's hero on a Sanctuary in each mode: a walker neither
 stops nor passes, a flyer's stop without a place a leaf below mode 3 and gone past from it, no
