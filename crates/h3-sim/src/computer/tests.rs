@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock};
 use h3_adventure::{AdventureCommand, Pos};
 use h3_content::ResourceId;
 use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_game::computer::{Memory, choose};
+use h3_game::computer::{Census, Memory, choose};
 use h3_game::{
     Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, TimedEventSetup, apply,
 };
@@ -319,6 +319,11 @@ fn a_host_names_its_seats_and_restarts_fresh() {
     assert!(!host.hosts(Seat::Player(red)) && !host.hosts(Seat::Neutral));
     assert_eq!(host.memory(blue), Some(&Memory::new()));
     assert_eq!(host.memory(red), None);
+    // Its census (E31 T5e1) a hosted player's alone.
+    let mut counted = host.clone();
+    assert_eq!(counted.take_census(blue), Some(Census::default()));
+    assert_eq!(counted.take_census(red), None);
+    assert_eq!(counted.take_census(PlayerId::new(5)), None);
     let every = Host::every(3, 2);
     let seats = [Seat::Player(red), Seat::Player(blue), Seat::Neutral];
     assert_eq!(every.seats().collect::<Vec<_>>(), seats);

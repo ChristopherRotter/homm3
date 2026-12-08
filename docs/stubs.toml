@@ -414,7 +414,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting), and the Seer's reward (survey section 3.4; no quests before E12). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting), and the Seer's reward (survey section 3.4; no quests before E12). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
 epic   = "E31"
 
 [[stub]]
@@ -494,7 +494,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-28"
 where  = "crates/h3-game/src/computer/errand.rs::Errand::resume"
-reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map), where a gap that matters becomes a rule row (E31)"
+reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map; h3 ai sweep's census since E31 T5e1), where a gap that matters becomes a rule row (E31)"
 epic   = "E31"
 
 [[stub]]
