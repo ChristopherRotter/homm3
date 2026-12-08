@@ -1443,6 +1443,12 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
     let l = hero_closed(&start, &after, 20);
     assert!(l.left.is_empty() && l.dissolving.is_some());
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
+    // A hero leaving a loop without the mouse-over's facts: off the map and the selection alone.
+    let mut bare = start;
+    bare.hover = None;
+    let mut l = Loop::start(rules(Bugs::Fixed), &bare).unwrap();
+    l.leave(0);
+    assert_eq!((l.left.as_slice(), l.index), (&[0][..], None));
 }
 
 fn row(points: i32) -> KingdomHero {
