@@ -2457,7 +2457,8 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   25 290 562 692 (−0.39 % on `master`, −0.28 % on the file's): the same games (the search's
   loops' counts equal; the workload has no capture goal and no flight up off a closed top);
   `entrance_guarded` back inside the search's run (−312 M, the run +184 M), T5a's codegen shift
-  undone. Not re-baselined.
+  undone. After merging `master` (E12 T8b's Sanctuary in the search, #1522): 25 351 703 977
+  (−0.04 % on the file's), the tests and `clippy` clean. Not re-baselined.
 - **Verify** (scoped, with the original data): every step passed but `coverage`, whose four
   misses are `master`'s (`setup.rs:953`, #1519's Catapult, reached only by other crates' tests;
   `master`'s CI green), and `original-data`, whose debug sweep was stopped; a first `clippy` miss
