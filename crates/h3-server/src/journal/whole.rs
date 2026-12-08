@@ -8,7 +8,8 @@
 //! actor, a seat's with its number; in the replay's text form), a state hash, a pause and a
 //! resume, the time the clock counted (E16 M5 T16: format 1 still, the line is new and every
 //! journal written so far reads the same), a seat's stretch away and its end (E16 M7 T3: format 1
-//! still, as T16's). A whole game's journal has its own format ([`GAME_JOURNAL_FORMAT_VERSION`]), beside the
+//! still, as T16's), a colour's computer's memory (E31 T5d1: format 2 still, additive as T16's).
+//! A whole game's journal has its own format ([`GAME_JOURNAL_FORMAT_VERSION`]), beside the
 //! battle's.
 //!
 //! Format 2 (E24 M8 T2c1): the first line names a host's map by its content hash
@@ -141,6 +142,9 @@ enum GameLine {
     Absent { player: u8, ms: u64 },
     /// [`GameEntry::Back`]: a seat's stretch away ended (E16 M7 T3; additive).
     Back { player: u8 },
+    /// [`GameEntry::Memory`]: a colour's computer's memory in its canonical encoding, as hex
+    /// digits (E31 T5d1; additive).
+    Memory { player: u8, memory: String },
 }
 
 impl GameLine {
@@ -177,6 +181,10 @@ impl GameLine {
             GameEntry::Back(player) => Self::Back {
                 player: player.raw(),
             },
+            GameEntry::Memory(player, memory) => Self::Memory {
+                player: player.raw(),
+                memory: memory.iter().map(|byte| format!("{byte:02x}")).collect(),
+            },
         }
     }
 
@@ -211,8 +219,26 @@ impl GameLine {
             Self::Elapsed { ms } => GameEntry::Elapsed(ms),
             Self::Absent { player, ms } => GameEntry::Absent(PlayerId::new(player), ms),
             Self::Back { player } => GameEntry::Back(PlayerId::new(player)),
+            Self::Memory { player, memory } => {
+                GameEntry::Memory(PlayerId::new(player), hex(&memory).ok_or("bad memory")?)
+            }
         })
     }
+}
+
+/// The bytes `text`'s pairs of hex digits give; none for an odd length or another character.
+fn hex(text: &str) -> Option<Vec<u8>> {
+    let digits: Option<Vec<u8>> = text
+        .chars()
+        .map(|c| c.to_digit(16)?.try_into().ok())
+        .collect();
+    let digits = digits.filter(|digits| digits.len() % 2 == 0)?;
+    Some(
+        digits
+            .chunks(2)
+            .map(|pair| (pair[0] << 4) | pair[1])
+            .collect(),
+    )
 }
 
 /// The whole games' journals' directory in the data directory `data`.
@@ -274,4 +300,24 @@ pub(crate) fn read(path: &Path) -> Result<GameRead, String> {
         entries,
         complete,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GameEntry, GameLine, PlayerId};
+
+    #[test]
+    fn a_memory_line_reads_back_and_one_not_in_hex_digits_does_not() {
+        // E31 T5d1: a colour's computer's memory as hex digits, two a byte.
+        let entry = GameEntry::Memory(PlayerId::new(1), vec![0, 0x1f, 0xa0, 0xff]);
+        let line = GameLine::of(entry.clone());
+        let memory = String::from("001fa0ff");
+        assert_eq!(line, GameLine::Memory { player: 1, memory });
+        assert_eq!(line.entry(), Ok(entry));
+        for memory in ["0", "0g", "zz"] {
+            let memory = String::from(memory);
+            let line = GameLine::Memory { player: 1, memory };
+            assert_eq!(line.entry(), Err(String::from("bad memory")));
+        }
+    }
 }

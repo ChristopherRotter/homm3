@@ -2,10 +2,11 @@
 //! its colour to the computer at once (the system's journaled `HandOver`), answered and told to
 //! every player, its connection then closed and its seat no one's; a seat away beyond the host's
 //! grace while another seat is held is handed over by the host, one taken again before keeps it,
-//! nothing counts while no seat is held, and a restore keeps the stretch; the host ends a
-//! handed-over colour's turns at once and its computer plays the colour's battle sides (a battle
-//! started after the hand-over asks the leave question, BAT-Q65), and the last human handed over
-//! ends the game.
+//! nothing counts while no seat is held, and a restore keeps the stretch; without the host's
+//! computer the host ends a handed-over colour's turns at once, and its computer plays the colour's
+//! battle sides (a battle started after the hand-over asks the leave question, BAT-Q65) and its
+//! decisions (E31 T5d1: `game_players` has its turns), and the last human handed over ends the
+//! game.
 
 use std::boxed::Box;
 use std::vec::Vec;
@@ -71,7 +72,7 @@ fn hosted<'r>(
         send(&mut s, conn(player), join(player, None));
     }
     assert_eq!(s.phase(), Phase::Running);
-    s.computer(Box::new(Striker(7)), &mut Vec::new());
+    s.computer(Box::new(Striker(7)), 0, &mut Vec::new());
     s.drain_entries().for_each(drop);
     s
 }
@@ -431,12 +432,19 @@ fn an_owner_away_its_grace_while_its_level_up_holds_the_game_is_handed_over() {
     let system = |command| GameEntry::Command(Actor::System, h3_game::GameCommand::System(command));
     let entries: Vec<GameEntry> = s.drain_entries().collect();
     assert_eq!(
-        entries[..4],
+        entries[..3],
         [
             GameEntry::Elapsed(10_000),
             GameEntry::Absent(P0, 10_000),
             system(SystemCommand::HandOver { player: P0 }),
-            system(SystemCommand::Answer { player: P0 }),
         ]
+    );
+    // The colour's computer player answers it (E31 T5d1), as the colour's player.
+    assert!(
+        matches!(
+            &entries[3],
+            GameEntry::Command(Actor::Player(P0), h3_game::GameCommand::Answer(_))
+        ),
+        "{entries:?}"
     );
 }

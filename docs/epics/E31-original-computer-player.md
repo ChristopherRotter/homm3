@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b and T5c (AI-Q62) done, T5d next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b, T5c (AI-Q62) and T5d1 (AI-Q63) done, T5d2 next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -129,7 +129,8 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 | T5a | **The scenario's conditions in the values** (AI-STUB-9, -16, -18, -31): `victory_condition_applies` 0x5F15A0; the fight estimate's halved factor and its two 5 000 000s, the victory artifact, the dwellings to flag, the capture town's loss, the town value's Grail, artifact and capture kinds, the mines' share (§5.5 #6 both ways), the monster target, the Citadel's, Castle's and hall's 5 000 000; the teams' reads the stubs name (an ally's dwelling, town and hero); whether the policy reads the computer's kind (P +0x34, E10 design §41) | about 1 000 in ten sites |
 | T5b | **The victory town hold** (AI-STUB-33, `ai_victory_town_hold` 0x525200, §5.5 #26 both ways) and **F4's stand-up** (`Walk::stretch`'s `up_off` workaround and its part of AI-STUB-24 gone, the inbox); both move the games (the workload, the reports) | 464 |
 | T5c | **The host and the env's seats**: one host type in `h3_sim::computer` (each computer player's memory, stream and battle seat; `play` on it); `AdventureEnv`'s computer seats (its setup names them, `human` false; `step` and `reset` play them until an outside seat is to move; their commands journaled); the map-client lane's (MCL-STUB-5) and the client lane's inbox notes. The C ABI and `h3env` moved to E13's increment 1 (AI-Q62: the adventure env has neither yet) | — |
-| T5d | **The server's seats** (`cross-lane`, AI-Q60): a handed-over colour played by the host instead of its turns ended; a game's configured computer colours, marked in the offer (`PROTOCOL_VERSION`); each computer player's memory kept with the journal and at a restore (ADR-0030 point 5); cut in two at its start if large | — |
+| T5d1 | **The server's handed-over colours** (`cross-lane`, AI-Q60; cut at its start, AI-Q63): a handed-over colour played by the server's computer player instead of its turns ended, each command journaled as the colour's player's; its battle sides the offer's computer's; each computer player's memory journaled and taken at a restore (ADR-0030 point 5) | — |
+| T5d2 | **The server's configured computer colours** (`cross-lane`, AI-Q60, AI-Q63): the colours a game's config gives the computer from the start (no seat; the game starts when the human seats are held), marked in the offer and the lobby (`PROTOCOL_VERSION`); the client lanes' inboxes | — |
 | T5e | **The sweep**: a committed, resumable release tool over every shipped map, difficulty and profile to day 28 counting refusals, stalls, turns past the bound, the decisions left to the default, the dropped errands (the census, `TRAPS.md`) and the times per turn (mean and worst per map); its first full run, the findings listed | — |
 | T5f… | **The sweep's fixes**, cut by what T5e finds | — |
 | T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
@@ -164,6 +165,17 @@ by `h3_battle_ai::choose`, the neutral seat by the same as the system actor; `ne
 outside seat is to move, their commands the step's events and journal; `to_move` never names them,
 their step `StepError::Hosted`; a refusal or a stall `StepError::Computer` and `fault`, the episode
 over); the map-client (MCL-STUB-5) and client lanes told (record `E31-log.md` T5c).
+
+T5d1 (2026-12-08, AI-Q63: T5d cut in two, the offer's computer for a computer colour's battles;
+`cross-lane` in `h3-protocol` and `h3-server`): a game of connections' handed-over colour played
+by the original's computer player (`GameSession::computer` takes the host's secret seed, each
+colour's seat stream under it; `drive`'s steps 1 and 4 ask `choose` first, the system's answer or
+turn's end only when it has none or the engine refuses it), each command journaled as the
+colour's player's (`GameEntry::Command`) and the same as `h3_sim::computer::Host`'s on the same
+state; each memory asked journaled at the end of every `drive` (`GameEntry::Memory`, the canonical
+encoding; the whole game's journal a hex line, format 2 still: additive), a restore taking the
+last (another encoding version a fresh memory, so a policy's new version voids no game); no
+version moved (record `E31-log.md` T5d1).
 
 ## Not in E31
 
