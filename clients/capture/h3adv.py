@@ -3487,10 +3487,14 @@ LINE_TABLES = ("ARRAYTXT.TXT", "GENRLTXT.TXT")
 def popup_lines(text):
     """A window's text line by line, each named by the records of LINE_TABLES that format it
     (`ARRAYTXT:96`; several `ARRAYTXT:68|93`), else `[other: n characters]` (ADR-0009: names,
-    not the text)."""
+    not the text). Since E12 T10 (batch MOB-1d) a line of digits (a hero quick view's skills,
+    spell points and counts, `12k` from 10 000) is kept as it is."""
     out = []
     for line in (line.strip() for line in text.split("\n")):
         if not line:
+            continue
+        if re.fullmatch(r"\d+k?", line):
+            out.append(line)
             continue
         found = []
         for name in LINE_TABLES:
@@ -5717,7 +5721,9 @@ def popup_at(game, mem, x, y, level=0, dump=None):
     whether a dialog opened over the map, the record h3lod identifies its text as (`?`) and
     `text_parts`. A message left after the release is closed by its OK. Since E10 T5a (batch
     GAM-1c: a hero's popup draws its army's counts outside its text items) `dump` names the
-    screen dumped while the window shows (`<out>/<dump>.xwd`, for an agent to look at)."""
+    screen dumped while the window shows (`<out>/<dump>.xwd`, for an agent to look at). Since E12
+    T10 (batch MOB-1d) also `lines` (popup_lines) and `army`, a hero quick view's shown stacks
+    (quick_view_army)."""
     try:
         hover(game, mem, x, y, level)
     except ValueError:
@@ -5730,6 +5736,7 @@ def popup_at(game, mem, x, y, level=0, dump=None):
     opened = shown is not None and shown["at"] != before
     text = mem.dialog_text() if opened else ""
     record = (h3lod.identify(text) or "?") if opened else None
+    army = quick_view_army(mem) if opened else []
     if dump:
         game.dump(game.out / f"{dump}.xwd")
     h3drive.run("xdotool", "mouseup", "3")
@@ -5737,7 +5744,27 @@ def popup_at(game, mem, x, y, level=0, dump=None):
     quiet_screen(game)
     if screen_kind(mem) == "message":
         click_item(game, mem, "ok", None)
-    return {"opened": opened, "record": record, "parts": text_parts(mem, text, (x, y, level))}
+    return {"opened": opened, "record": record, "parts": text_parts(mem, text, (x, y, level)),
+            "lines": popup_lines(text) if opened else [], "army": army}
+
+
+def quick_view_army(mem):
+    """E12 T10 (batch MOB-1d): the stacks the topmost window shows as a hero's quick view does
+    (hero_displayed_army 0x52EAD0: a cprsmall.def picture per filled slot from item 2011, its
+    frame the creature + 2; Disguise shows other types there), in item order (`2011: Angel`);
+    [] for a window without them. The counts are text items (popup_lines: the stacks' from the
+    last slot back, then the spell points and the skills from Knowledge back; level 1 words)."""
+    shown = []
+    for item in mem.dialog_items():
+        if item["vtable"] != h3mem.PICTURE_VTABLE or not item["def"]:
+            continue
+        try:
+            name = mem.c_string(item["def"] + h3mem.DEF_NAME, 13).lower()
+        except OSError:
+            continue
+        if name == "cprsmall.def":
+            shown.append(f"{item['id']}: {mem.creature_name(item['frame'] - 2)}")
+    return shown
 
 
 GUILD_DRAWN = (6, 5, 4, 3, 2)  # E09 T44: the slots the start draws a level (5, 4, 3, 2, 1 + 1)
@@ -6403,6 +6430,13 @@ def value(obs, what, mem):
     if what == "popup:lines":
         # E08 T110: the lines of an action's right-click window, each by its records.
         return " / ".join(obs.get("popup_lines", [])) or "none"
+    if what == "popup:army":
+        # E12 T10 (batch MOB-1d): a `popup` step's hero quick view stacks (quick_view_army).
+        found = obs.get("popup")
+        if not found:
+            return "none"
+        return "; ".join(found.get("army", [])) or ("no stacks" if found["opened"]
+                                                     else "no window")
     if what == "bar:clicks":
         # E08 T110: each click of the action with the slot selected after it (`lower:1: lower 1
         # selected, upper:1: none selected`).
@@ -7729,6 +7763,7 @@ def play(recipe, recipe_path, name, out, spec, map_path, template):
                     elif "popup" in step:
                         obs["popup"] = popup_at(game, mem, *step["popup"],
                                                 dump=step.get("popup_dump"))
+                        obs["popup_lines"] = obs["popup"]["lines"]  # E12 T10: `popup:lines`
                 elif "key" in step and "repeat" in step:
                     # E08 T100b (batch E11b): the key again and again, a row each (presses).
                     obs = presses(game, mem, step["hero"], step["key"], step["repeat"],

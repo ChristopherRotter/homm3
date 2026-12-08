@@ -1,0 +1,199 @@
+# Experiment batch MOB-1, part d (E12 T10; survey docs/rules/surveys/E12-objects.md §2.1, §2.2,
+# §2.4 D-97 and A-70): Disguise towards the owner's ally, and Visions' monster answer against the
+# visit's on Easy; in SoD on Easy, hot seat (Red and Blue human and allied; Tan the computer,
+# alone, walled in). Part e (`E12-batch-MOB-1e.toml`): MOB-1-4's control, Red and Blue enemies.
+# Parts a to c (`E12-batch-MOB-1a.toml` to `-1c.toml`): rows 1 to 3, 6 and 7. Build:
+# docs/experiments/README.md. Predictions are for the agent who evaluates the results; the
+# template never shows them. "The reading" is the survey's code reading of Heroes3.exe
+# (`hero_popup` 0x416590, `hero_displayed_army` 0x52EAD0, `monster_popup` 0x417150,
+# `monster_visit_decision` 0x4A7740); VCMI's is VCMI 1.7.5's. The rules it bears on: ADV-MON-007
+# (a wandering monster's answer), ADV-MON-008 (joining), ADV-FOG-006 (what a viewer sees of a hero).
+#
+# | row     | settles              | the reading                         | VCMI, the wiki                |
+# | MOB-1-4 | D-97: Disguise       | no viewer test: Blue's (the ally's) | enemies only: Blue sees the   |
+# |         | towards the owner's  | level 2 view shows every stack as   | true army (10 Pikemen, 4      |
+# |         | team                 | the most valuable type, Angel, the  | Griffins, 1 Angel)            |
+# |         |                      | counts 0 (Advanced)                 |                               |
+# | MOB-1-5 | A-70: Visions'       | the popup without the Easy raise    | (VCMI asks the visit's own    |
+# |         | answer and Easy's    | (L 1), the visit with it (L 2): the | function, without any Easy    |
+# |         | Diplomacy + 1        | two answers differ (below)          | rule: popup = visit, L 1)     |
+#
+# **MOB-1-4's arithmetic** (survey §2.2, the quick view): the army's types' AI values (creature
+# +0x40) Pikeman 80, Griffin 351, Angel 5019: the most valuable Angel. Advanced Air Magic: the
+# cast's mastery 2, written to +0x10E (0x41C646); 0 to 2 shows the best type in every filled slot,
+# the count 0 from 2 on (0x52F12A). The viewer's level: 2 for a hero of the viewing player's team
+# (0x4166A4), so Blue's view (and Red's own) shows the counts as numbers.
+#
+# **MOB-1-5's arithmetic** (ADV-MON-007, survey E08-battles.md §3.2; C = St + Sy + L): MOB-1-5's
+# five Angels: army value 5 x 5019 = 25 095, the factor sqrt(1.05 x 1.05) = 1.05 (Attack 1,
+# Defense 1), the power trunc(26 349.75) = 26 349. M1's twenty Pikemen: strength 20 x 80 = 1 600,
+# r = 16.5 >= 7: St = 11. Sy = 0 (no Pikeman or Halberdier in the army). Basic Diplomacy: the join
+# bonus 1. The visit on Easy (a human, game +0x1F6D8 = 0, 0x4A787E): L = min(1 + 1, 3) = 2; the
+# popup (0x417150, the reading: without the raise): L = 1.
+#   the popup, L 1: C = 12; join free at M <= Sy + L + 1 = 2, for gold at M <= Sy + 2L + 1 = 3;
+#                   else (M < C, it may flee) the flight.
+#   the visit, L 2: C = 13; join free at M <= 3, for gold at M <= 5; else the flight.
+# M1 is friendly (M drawn 1 to 7 when the map loads) and may flee; the recipe starts the map again
+# until M is 3 to 5 (`[[require]]`): M 3: the popup "join for gold" (1 200 gold, 20 x 60), the visit
+# "join" (free); M 4 or 5: the popup "flee", the visit "join for gold". Both differ.
+# **The control** M2: thirty Peasants, savage (M = 10, no draw), may flee: strength 30 x 15 =
+# 450, St = 11, Sy = 0; the popup C = 12, M = 10 > 3: the flight; the visit C = 13, M = 10 > 5: the
+# flight. Both the flight under either reading (and VCMI).
+# Visions' reach: no magic school skill (mastery 0), the effect 1 x Power 6 = 6 (at least 3): both
+# monsters, 3 tiles off (9 < 36), are in reach of MOB-1-5's tile.
+#
+# **The map** (36 x 36, grass). Red's MOB-1-4 at (10, 10) (Disguise); Blue's MOB-1-4b at
+# (13, 10), three tiles east. Red's MOB-1-5 at (10, 20) (Visions); M1 at (13, 20), three tiles
+# east; M2 at (10, 23), three tiles south. Tan's only hero MOB-1-4t alone on one grass tile
+# (30, 30) inside rock (28, 28) to (32, 32): it never moves (the map needs an enemy of the team).
+
+[map]
+name = "E12 batch MOB-1d"
+description = "Engine-generated experiment map (E12, batch MOB-1, part d): Disguise seen by the owner's ally; Visions' monster answer against the visit on Easy. Hot seat, Red and Blue human and allied, Tan the computer; difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+teams = [["red", "blue"]]
+instructions = [
+    "Copy `E12-batch-MOB-1d.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Red and Blue are allied. Before you start it, compare the stamp at the start of the map's description with the stamp above. Right-click M1 (13, 20) at the start: its aggression must make the row's two answers differ (the capture harness reads it, 3 to 5; played by hand, play on and note it).",
+    "Order: day 1, Red: MOB-1-4 (the popup, Disguise, the popup again), then MOB-1-5 (M1's popup, Visions, M1's and M2's popups, the visits of M1 and M2); End Turn. Blue: MOB-1-4b right-clicks MOB-1-4. Then the map is done.",
+    "A right-click popup: hold the right button on the tile, note the window (its lines; a hero's: every stack's creature picture and the number or word under it), release.",
+    "Every question is answered as the procedure says; every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E12-batch-MOB-1d.toml`, E12 T10): a hero's army, spell points and day marks (+0x10E Disguise, +0x129 Visions), the popup's lines as the records they were written from and a hero popup's creature pictures (the screen dumped for its counts), the monster's tile word (creature, count, aggression), a player's gold, the questions' and boxes' records.",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.patch]]  # Tan's cell
+terrain = "rock"
+from = [28, 28]
+to = [32, 32]
+
+[[map.patch]]
+terrain = "grass"
+from = [30, 30]
+to = [30, 30]
+
+[[map.monster]]  # M1: the row's monster, friendly, may flee
+creature = "Pikeman"
+count = 20
+at = [13, 20]
+disposition = "friendly"
+flees = true
+
+[[map.monster]]  # M2: the control, savage (M = 10), may flee
+creature = "Peasant"
+count = 30
+at = [10, 23]
+flees = true
+
+# --- MOB-1-4: Disguise towards the owner's ally -----------------------------------------------------
+
+[[encounter]]
+id = "MOB-1-4"
+title = "Disguise at Advanced seen by the owner's ally: the disguised army or the true one (D-97)"
+questions = ["MOB-1-4", "D-97", "ADV-FOG-006"]
+procedure = [
+    "Day 1, Red's turn: note MOB-1-4's army, spell points and Disguise mark (+0x10E). Right-click MOB-1-4 (10, 10) (the owner's own view before the cast): note the window's lines and every stack shown (the creature and the number under it).",
+    "MOB-1-4 casts Disguise (the spell book, Disguise): note the messages, the spell points and the Disguise mark.",
+    "Right-click MOB-1-4 again (the owner's own view after the cast): note the lines and every stack shown (creature, number).",
+    "(MOB-1-5's steps; End Turn.) Blue's turn, day 1: select MOB-1-4b, right-click MOB-1-4 (10, 10) (the ally's view): note the lines and every stack shown (creature, number), and MOB-1-4's Disguise mark. Then the map is done.",
+]
+record = [
+    { field = "before (day 1, Red): MOB-1-4's army; spell points; the Disguise mark (+0x10E)" },
+    { field = "the owner's view before the cast: the lines; the stacks shown (creature; the number under it)" },
+    { field = "the cast: messages; spell points; the Disguise mark after" },
+    { field = "the owner's view after the cast: the lines; the stacks shown (creature; the number under it)" },
+    { field = "the row (day 1, Blue): the ally's view of MOB-1-4: the lines; the stacks shown (creature; the number under it); MOB-1-4's Disguise mark" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (survey §2.1, §2.2: `hero_displayed_army` has no viewer test; D-97 (a)): Blue's
+  view (level 2, its ally's hero) shows **three stacks, every one an Angel, each count 0**; the
+  four primary skills and spell points shown (level 2). VCMI and the wiki ("from enemy players",
+  D-97 (b)): Blue sees **10 Pikemen, 4 Griffins, 1 Angel** (the true army).
+- The owner's own view after the cast: by the reading the same disguise (no viewer test: three
+  Angels, counts 0); the survey's recommendation keeps the owner's true army in the engine
+  (ADV-FOG-006), which is a projection, not this window. VCMI: the true army (the owner).
+- Before the cast: 10 Pikemen, 4 Griffins, 1 Angel (counts as numbers, level 2). The cast: the
+  Disguise mark -1 then 2 (Advanced), the spell points down by Disguise's cost, no message (the
+  reading: the cast writes the mark and the cost only).
+"""
+[encounter.hero]
+type = "Rion"
+specialty = "skill First Aid"
+owner = "red"
+at = [10, 10]
+primary = [1, 1, 1, 3]
+skills = [["Air Magic", 2]]
+army = [["Pikeman", 10], ["Griffin", 4], ["Angel", 1]]
+artifacts = { "spell book" = "Spell Book" }
+spells = ["Disguise"]
+
+[[encounter.also]]
+type = "Sorsha"
+specialty = "creature Swordsman"
+name = "MOB-1-4b"
+owner = "blue"
+at = [13, 10]
+primary = [1, 1, 1, 1]
+army = [["Swordsman", 5]]
+
+[[encounter.also]]
+type = "Sanya"
+specialty = "skill Eagle Eye"
+name = "MOB-1-4t"
+owner = "tan"
+at = [30, 30]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]
+
+# --- MOB-1-5: Visions' monster answer against the visit on Easy -------------------------------------
+
+[[encounter]]
+id = "MOB-1-5"
+title = "Visions' monster answer on Easy with Basic Diplomacy, against the visit's offer (A-70)"
+questions = ["MOB-1-5", "A-70", "ADV-MON-007", "ADV-MON-008"]
+procedure = [
+    "Day 1, Red's turn (after MOB-1-4): note M1 (13, 20) (creature, count, aggression), M2 (10, 23), MOB-1-5's army, spell points and Visions mark (+0x129), Red's gold. Select MOB-1-5 and right-click M1 (the ordinary popup, before the cast): note its lines.",
+    "MOB-1-5 casts Visions: note the messages, the spell points and the Visions mark.",
+    "With MOB-1-5 selected, right-click M1, then M2: note each window's lines (the count; the answer and any price).",
+    "**The row:** MOB-1-5 walks onto M1 (13, 20): note the question (join, join for gold, flee) and answer the offer to join (free or for gold) **Yes**; an offer to flee No. Note the questions and boxes in order, MOB-1-5's army, Red's gold, M1's tile.",
+    "**The control:** MOB-1-5 walks onto M2 (10, 23): the offer to flee: **No** (it leaves). Note the questions and boxes in order, MOB-1-5's army, M2's tile. End Turn.",
+]
+record = [
+    { field = "before (day 1, Red): M1 (creature, count, aggression); M2; MOB-1-5's army, spell points, Visions mark (+0x129); Red's gold" },
+    { field = "M1's popup before the cast: the lines" },
+    { field = "the cast: messages; spell points; the Visions mark after" },
+    { field = "M1's popup after the cast (Visions): the lines" },
+    { field = "the control M2's popup after the cast: the lines" },
+    { field = "the row: the visit of M1: the questions and boxes in order; battles; MOB-1-5's army; Red's gold; M1's tile" },
+    { field = "the control: the visit of M2: the questions and boxes in order; battles; MOB-1-5's army; M2's tile" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (survey §2.2: `monster_popup` takes the visit's thresholds without its Easy raise
+  of a human's Diplomacy; A-70, `fix-optional`, faithful on): with M1's aggression M = 3, the
+  popup says **join for gold** (1 200) and the visit asks **join** (free: ADVEVENT 86); with M = 4
+  or 5 the popup says **flee** and the visit asks **join for gold** (ADVEVENT 88 or 89 + 90,
+  1 200 gold). Yes: the twenty Pikemen join MOB-1-5 (slot 1), M1 gone, the gold paid for the join
+  for gold.
+- **The other side** (always the visit's answer; VCMI asks the visit's function, though VCMI has
+  no Easy rule at all, D-10): the popup's answer equals the visit's question.
+- **The control** M2 (savage, M = 10): the popup says **flee**, the visit asks **flee**
+  (ADVEVENT 91) under both; No: the Peasants leave, no battle.
+- Before the cast the popup is the ordinary one: a size word, no answer. The cast: the Visions
+  mark -1 then 0 (no magic school skill: mastery 0), GENRLTXT 66 (the cast's message to a human).
+"""
+[encounter.hero]
+type = "Loynis"
+specialty = "spell Prayer"
+owner = "red"
+at = [10, 20]
+primary = [1, 1, 6, 2]
+skills = [["Diplomacy", 1]]
+army = [["Angel", 5]]
+artifacts = { "spell book" = "Spell Book" }
+spells = ["Visions"]

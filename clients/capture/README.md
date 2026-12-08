@@ -1272,6 +1272,9 @@ left…`). Town Portal's town list (vtable 0x642E30, `town_gate_dialog_create` 0
 its texts labelled (`[TOWNNAME:9] / [GENRLTXT:687] / [SPTRAITS:14]`: one town), `cast:town_gate_items`
 its items' ids, the screen dumped (`town-gate.xwd`). A hero's popup draws its army's counts
 outside its text items: a step's `popup_dump = "<name>"` dumps the screen while the window shows.
+Since E12 T10 (batch MOB-1d) `popup:army` its shown stacks (`2011: Angel; 2012: Angel`: the
+cprsmall.def pictures, frame the creature + 2; Disguise's types) and `popup:lines` its lines
+(its counts, skills and spell points are text items: a line of digits is kept as it is).
 Observed (GAM-1a to -1e): the hot seat's turn box is GENRLTXT 14 (`%s's turn.`, the player's
 crest), before the days' box; a capture opens the new owner's town screen; a human eliminated in
 its own turn keeps its map until End Turn; the computer's siege comes with GENRLTXT 48 (`%s's %s
