@@ -697,3 +697,28 @@ stands for it).
   loop's; the map after the close drawn with the Fort, the town list's and status window's
   portrait, the resource bar) and `town-ally.window.txt` (`ally-play`; 42 of 42, 43 of 43); the
   five earlier town games read back exact.
+
+### M7 T5a — the fort's window and the Mage Guild read (2026-12-08)
+
+On `map-client/e24-m7-t5a` (from `master` after T4d2's #1544). T5 written in full at its start
+(T5a the code read, T5b recorded, T5c drawn, T5d in play; the queue); T5a taken whole by the
+user. The original data staged from the user's machine at the start; nothing recorded.
+
+- **Read** (design §7.31): `fort_dialog_create` 0x5D86F0 (named: 17 KB of unrolled items, listed
+  by a throwaway script, not committed), `fort_dialog_fill` 0x5DD390, `fort_dialog_proc`
+  0x5DCF80, `fort_dialog_hover` 0x5DCBF0 (all named), `fort_dialog_hire` and `town_screen_proc`'s
+  fort, dwelling and horde cases again; `mage_guild_dialog_create` (its items; read now),
+  `mage_guild_dialog_proc` 0x5CE370, `mage_guild_dialog_hover` 0x5CE1C0 (named), `mage_guild_open`
+  and `mage_guild_dialog_fill`'s drawing; `castinfo_load` 0x5B96C0 (named), `castle_info_texts`
+  0x6A5C28, `building_names_neutral` 0x6A64E4, `fort_creature_backgrounds` 0x68A2F8,
+  `mage_guild_pictures` 0x68A31C; `dialog_proc_default`'s right press. Found: the fort's rows
+  answer a right press with the hire (no item has a text for `dialog_right_click`, the switch
+  tests no button), the count's two spaces, the growth empty for an unbuilt dwelling, the Portal's
+  area silent, the guild's resource bar silent, the book refused without a window and with its
+  picture. VCMI 1.7.5 compared (§7.31): the places, the creature, the hovers and the guild's boxes
+  agree; the right press, the count's text, the unbuilt growth, the refusal's window and a few
+  places differ.
+- **Address map:** thirteen entries (the eleven above, the two windows' vtables), four summaries
+  completed (`fort_dialog_hire`, `mage_guild_open`, `mage_guild_dialog_create`,
+  `town_screen_proc`'s fort case).
+- **Checked:** `scripts/exe.py check`, the scoped verify. No code; no question opened.
