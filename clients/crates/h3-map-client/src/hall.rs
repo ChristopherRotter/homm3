@@ -297,7 +297,7 @@ fn draw(options: &Options) -> Result<(), String> {
     // The boat spot the view's (E24 M7 T4d1, MCL-Q305), the original's spot kept: the original
     // keeps one only for a faction with a Shipyard (the hall's only reader), the engine the map's.
     let water = town.buildings.as_ref().is_some_and(|b| b.water);
-    let shipyard = record.entry(h3_map_view::town::hall::SHIPYARD).is_some();
+    let shipyard = record.entry(hall::SHIPYARD).is_some();
     if shipyard && water != (kept.spot != NO_SPOT) {
         return Err(format!(
             "the engine's boat spot is not the original's: water {water} (kept spot {:?})",
