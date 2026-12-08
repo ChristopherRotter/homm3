@@ -9,6 +9,10 @@
 //! h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
 //!                [--difficulty 1] [--checked false|true]
 //! h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
+//! h3 ai sweep <maps folder or file>... [--days 28] [--profiles base:faithful,base:strict-fixed]
+//!             [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>] [--out target/sweep]
+//!             [--checked false|true] [--hang-s 1800]
+//! h3 ai sweep --summary [--out target/sweep]
 //! h3 ai eval [--set report-v1|neutral-v1|v0]
 //!            [--policies random,aggressor,greedy,system,system-all-seeing]
 //!            [--max-steps 2000] [--episodes <per kind, 500 | v0: 1000>] [--json <file>]
@@ -24,6 +28,7 @@ pub mod census;
 pub mod computer;
 pub mod eval;
 pub mod rating;
+pub mod sweep;
 pub mod trace;
 
 use std::path::PathBuf;
@@ -41,6 +46,11 @@ pub const USAGE: &str = "usage:
                  [--difficulty 1] [--checked false|true]
   h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
               (E31 T2k: the computer's trace, JSON lines; clients/capture/h3trace.py diffs it)
+  h3 ai sweep <maps folder or file>... [--days 28]
+              [--profiles base:faithful,base:strict-fixed] [--difficulties 0,1,2,3,4] [--seed 1]
+              [--threads <cores>] [--out target/sweep] [--checked false|true] [--hang-s 1800]
+              (E31 T5e1: the computer on every map, resumable; its summary <out>/summary.md)
+  h3 ai sweep --summary [--out target/sweep]
   h3 ai ceiling [--set report-v1|neutral-v1] [--episodes <per kind, 100>]
                 [--opponents system,system-all-seeing] [--budget 8] [--worlds side|true]
                 [--max-steps 2000] [--seed 0] [--threads <cores>] [--out <games file>]
@@ -126,6 +136,7 @@ pub fn main(raw: &[String]) -> Result<(), String> {
         "ceiling" => ceiling(&args),
         "computer" => computer(&args),
         "trace" => trace(&args),
+        "sweep" => sweep(&args),
         "eval" => eval(&args),
         _ => Err(format!("unknown ai command `{command}`\n{USAGE}")),
     }
@@ -197,6 +208,67 @@ fn trace(args: &Args) -> Result<(), String> {
             Ok(())
         }
     }
+}
+
+/// `h3 ai sweep`: the original's computer player over the shipped maps (E31 T5e1; `sweep`'s
+/// documentation), then the summary of every result under `--out`, printed and written to
+/// `<out>/summary.md`; with `--summary` the summary alone.
+fn sweep(args: &Args) -> Result<(), String> {
+    let known = [
+        "days",
+        "profiles",
+        "difficulties",
+        "seed",
+        "threads",
+        "out",
+        "checked",
+        "hang-s",
+        "summary",
+    ];
+    if let Some((n, _)) = args.options.iter().find(|(n, _)| !known.contains(&n.as_str())) {
+        return Err(format!("unknown option --{n}"));
+    }
+    let out = args.path("out", "target/sweep");
+    if !args.num("summary", false)? {
+        if args.positional.is_empty() {
+            return Err(format!("sweep needs a maps folder or file\n{USAGE}"));
+        }
+        let paths: Vec<PathBuf> = args.positional.iter().map(PathBuf::from).collect();
+        let list = |name: &str, default: &str| -> Vec<String> {
+            (args.get(name).unwrap_or(default).split(','))
+                .map(|word| word.trim().to_owned())
+                .filter(|word| !word.is_empty())
+                .collect()
+        };
+        let difficulties = (list("difficulties", "0,1,2,3,4").iter())
+            .map(|d| match d.parse::<u8>() {
+                Ok(d) if d <= 4 => Ok(d),
+                _ => Err(format!("--difficulties: `{d}` is not 0 to 4")),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let cores = std::thread::available_parallelism().map_or(1, usize::from);
+        let options = sweep::SweepOptions {
+            maps: sweep::map_files(&paths)?,
+            days: args.num("days", 28)?,
+            profiles: list("profiles", &sweep::PROFILES.join(",")),
+            difficulties,
+            seed: args.num("seed", 1)?,
+            threads: args.num("threads", cores)?,
+            out: out.clone(),
+            checked: args.num("checked", false)?,
+            hang_s: args.num("hang-s", 1800)?,
+        };
+        let report = sweep::run(&options)?;
+        eprintln!(
+            "sweep: {} games played, {} had their result already",
+            report.played, report.skipped
+        );
+    }
+    let text = sweep::summary(&sweep::results(&out)?);
+    let file = out.join("summary.md");
+    std::fs::write(&file, &text).map_err(|e| format!("{}: {e}", file.display()))?;
+    print!("{text}");
+    Ok(())
 }
 
 /// `h3 ai computer`: the original's computer player playing a map's games (E31 T2a; the gated
