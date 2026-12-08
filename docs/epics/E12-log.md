@@ -514,3 +514,47 @@ reports unchanged. **Bench** against the branch's base (`master` had moved): `re
 hero there (ADV-QUIRK-15's reading, as for any hidden hero), so it may cross a hidden refuge; a
 Dimension Door's leg over the rock beside one still lands beyond (the engine's lands on free tiles
 only).
+
+### T11, the audit of increment 1 (2026-12-08, `adventure/e12-t11`, `shared/e12-t11`, docs only)
+
+Whole (decision 44, the user at the start). Baseline: `master` f0ceba1 (#1555 merged; CI green).
+The original data staged from the PC at the start (the four LODs, the executables, the DLLs, both
+`.snd`, the videos, `maps.tar` `fb1dd29c…`, `extracted.tar`, the 40 MP3s); `h3-map`'s and
+`h3-pack-adventure`'s `original_data` run on `master` as the audit's evidence. **The seven
+criteria of the design note's §16, each holds:**
+
+1. The Signs and Sanctuaries: `original_data` today: 328 Signs (132, 120, 76 by version on 21,
+   26, 19 maps; 58 underground, 4 without a text, one on water), each `base:sign`; 127
+   Sanctuaries (39, 50, 38 on 20, 28, 23 maps; 18 underground), each `base:sanctuary`, entered at
+   its anchor, no placed hero on one. ADV-OBJ-009, -010 `implemented` with their tests and the
+   goldens `sanctuaries-visit-s1`, `-flight-s1`.
+2. The passage: ADV-OBJ-011 `verified` (MOB-1 rows 6 and 7); as amended by decision 43 (no
+   flight over it, the computer's search a leaf in every mode); the reach's property, the
+   search's every mode, the step-off, the map's walker and flyer tests; `AI-STUB-23` holds the
+   Quest Guard alone.
+3. The class rule: `original_data` today: typed 99 128 objects of 122 classes, scenery 278 559 of
+   37, listed 763 of 5 (15: 105, 27: 173, 37: 106, 83: 265, 215: 114, under `ADV-STUB-24`),
+   heroes 284, boats 118, the Grail 21, any other 0; the 160 maps imported and valid;
+   `h3-pack-adventure`: the scenery classes (114 to 161, 165 to 211) the executable's
+   decorations. The generated maps: the rmg census at T9 (the rule unchanged since).
+4. `reach-sea-xl-144` re-set down at T7 (−7.28 %, 4 953 666 411); every workload inside its
+   gate on `master` (T10's bench flat).
+5. Batch MOB-1 run whole at T10, every row the reading's; rows 6 and 7 placed in increment 1
+   (the owner test kept; decision 43), rows 1 and 2 in increment 2's design note (D-95 the part
+   loose; A-68 the original's side of decision 12's fix), rows 3 to 5 and A-72 in increment 3's.
+6. `SystemCommand::TakeOver` (GAM-END-009, T9b; replay format v38, protocol v124).
+7. The gates: the rule ids with sources and tests (ADV-OBJ-009 to -012, GAM-END-009), the 172
+   goldens (169 and `original/`'s 3) and the bot reports as T10 left them, CI's full verify green on #1555 (coverage
+   included); ADR-0016 point 4 (decision 43, row 6), ADR-0017 points 2 and 9 (the take-over,
+   the versions), `docs/06-security.md` (the passage with flights, a Sign's text with
+   `MessageRead` since the map-client lane's protocol v126, the take-over), the glossary
+   (Sanctuary, Take-over) and the README's row (1/4) as built in `shared/e12-t11`; ADR-0015 and
+   -0029 were already as built (T6).
+
+No gap, no engine change. **The epic's criteria at increment 1's close:** 1 waits for
+increments 2 and 3 (the five listed classes); 4 has `AI-STUB-23`'s Sanctuary half; 5 the inbox
+notes of T1's time all placed at T2 and increment 1's built (T3, T4a to T4c, T9b); the ai lane's
+note of 2026-12-07 (the computer's kind and movement bonus) and `h3-map`'s latent seed came
+after T1 and stay in the inbox. Increment 1 moved to `E12-archive.md` (decisions 31 to 44, T3 to
+T11); increment 2's T12 (its design note, ADV-Q73) queued with the map-client lane's quest-texts
+note folded into its inputs.
