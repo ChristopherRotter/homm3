@@ -9380,3 +9380,46 @@ every observation.
   in `h3-protocol`'s `lib.rs` and the inbox (#1532's note kept, MCL-Q305's answered one gone, the
   T4c2 note archived at T81a). `h3-protocol`'s tests and the workspace's check re-run on the merge.
 - Versions: protocol **v123** (the next at merge). Ids: decisions next 306.
+
+### T81b2 — the puzzle's pictures of its tiles in sight; the branch's pull request (2026-12-08)
+
+Baseline: `master` c01761b merged into `town/e09-t81` at the start (E24 M8 T3a, #1540, took
+protocol v123 for the decision views, so T81b1's is **v124**; E12 T9's map import v37 and
+adventure part v31; the one conflict the version's history in `h3-protocol`'s `lib.rs`), pushed.
+The setup's full baseline (engine, without the original data) passed `test` on the merge and was
+stopped in `coverage`; #1540's CI green. The work written in a worktree meanwhile, then moved
+over. 57 files staged from the PC at the start.
+
+- **The reading** (`scripts/exe.py`, decision 306): under `puzzle_view` 0x6989F4 the bodies' pass
+  (`view_objects_pass`, the test at 0x410E6A) and the shadows' pass (`view_objects_shadow_pass`,
+  0x411806) skip a flat template (+0x40) and then index a byte table by the class less 114
+  (0x411504, 0x411B44; a class outside 114 to 161 skipped): 1 for 124 (the Hole) and 139 to 146
+  (143 the river deltas). `view_tile_heroes_boats` 0x40FB36 returns nothing in the puzzle: no
+  hero, no boat. So the puzzle map draws the terrain and the decoration of the other classes from
+  114 to 161 that is not flat (`Objects.txt`: trees, mountains, rocks, cacti at priority 0; lakes,
+  craters, lava, outcroppings, kelp and reefs at 1, flat): the queue entry's "boats to be read"
+  answered, its "non-flat objects" narrowed (the user's choice). The address map: two `site`
+  entries, `puzzle_view`'s summary.
+- **`h3-game`** (`town/puzzle.rs`, the lane's; `lib.rs`' export `cross-lane`): `PuzzleOrigin
+  { column, row, level }` and `PuzzleOrigin::tile(at, columns)` (a view place onto the map, none
+  left of or above it), `puzzle_origin(state, rules)` (the part's parameters' origin of the Grail's
+  tile with numbered Obelisks; none without them, a place or the parameters), the server's alone;
+  `puzzle` reads the same origin. Test `the_view_s_place_is_the_server_s_and_every_player_s_alike`.
+- **`h3-protocol`** (the server lane's, `cross-lane`; protocol **v124**, with T81b1's):
+  `wire::game::PuzzlePictures { palette, tiles, templates, objects }` and `PuzzleObject(column,
+  row, template)` on `Puzzle::pictures` (empty from `map::game::puzzle`); the session's
+  `Painter::puzzle(puzzle, origin)` (`session/game/pictures.rs`): the shown places by the
+  projection's codes, each one's terrain picture (bytes 0 and 1, the flags' bits 0 and 1) packed as
+  a view's (`pack_pictures`), the scenery covering them (`Painter`'s `cover`: masks and anchor,
+  `TWN-STUB-26`) whose template the original draws (`puzzle_draws`), once each in the map's order,
+  its anchor less the origin, the templates numbered by first use; `GameSession::query` fills a
+  puzzle with a map's from the painter and `h3_game::puzzle_origin`. Tests: `game_pictures.rs`
+  `a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight` (the duel's map with two
+  Obelisks on the heroes' tiles and the Grail on a decoration's anchor; red's revisit, 1 of 2, 18
+  pieces: 51 tiles shown, 272 covered, 3 objects of 2 templates told, 2 objects in sight left out;
+  blue's and a bare session's none; the replay's own map no map); `wire.rs`'s JSON of the pictures
+  and the answer's round trip.
+- **`TWN-STUB-26`** registered (the user: exact as the original later, the `.msk`'s cells, here
+  and in the regular view's scenery); the regular view's part in the map-client lane's inbox.
+- Rules: TWN-PUZ-002 amended (what is drawn, the reading as a source, the tests), TWN-VEW-007's
+  "to come" updated. Design note §147 "As built at T81b2".

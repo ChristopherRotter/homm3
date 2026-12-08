@@ -10,21 +10,10 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T81b2** (queued; `cross-lane`; decision 305: continues `town/e09-t81`, T81a and T81b1
-done there, `E09-log.md` T81b1 "For T81b2"): the session's pictures of the puzzle's shown tiles
-(§147; decision 284): `GameSession::query`'s `GameQuery::Puzzle` adds, from its `Painter`
-(`session/game/pictures.rs`), each shown tile's terrain picture (the terrain's code, picture and
-mirror bits; no river, road or coast) and the objects drawn there now (the state's, not the
-viewer's sight; never heroes nor the flat ones, template priority not 0, as §147 reads
-`puzzle_map_show`; boats to be read; a static object by its template, one added in play by its
-type), each by its place in the view (its anchor relative
-to the view's top-left, which may be negative), their templates numbered in the answer; the
-view's origin from a server-side engine query (`h3_game`), never on the wire. Then the branch's
-one `cross-lane` pull request (protocol v123 or the next at merge; the inboxes' notes).
-
 **E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
 lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8
-entries, the word `dig`.
+entries, the word `dig`. The Hole (class 124) is never drawn on the puzzle map (decision 306):
+the puzzle's pictures need nothing.
 
 **E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
 -002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the

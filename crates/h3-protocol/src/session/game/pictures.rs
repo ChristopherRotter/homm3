@@ -259,6 +259,7 @@ impl Painter {
     /// with a tile there ([`puzzle_draws`]; its tiles the scenery's as a snapshot reads them, its
     /// masks' and its anchor's: `TWN-STUB-26`), each by its place in the view. Nothing of a tile
     /// the puzzle covers or that lies off the map: the projection's codes say which are in sight.
+    // stub: TWN-STUB-26
     pub(super) fn puzzle(&self, puzzle: &Puzzle, origin: PuzzleOrigin) -> PuzzlePictures {
         let columns = usize::from(puzzle.columns);
         // The map's index of each view tile in sight on the map.

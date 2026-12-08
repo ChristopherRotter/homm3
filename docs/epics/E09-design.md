@@ -4995,6 +4995,24 @@ holds (in place of T81a's "rebuilt on a change of the marks"). T81b2: the sessio
 the shown tiles (their terrain pictures without rivers and roads, the non-flat objects drawn
 there by their place in the view, their templates), never a map coordinate.
 
+**As built at T81b2** (decision 306; `E09-log.md`): the code reading at its start narrowed "the
+non-flat objects": the original's puzzle mode draws only the **decoration**, classes 114 to 161
+but the Hole (124) and 139 to 146 (the river deltas), not flat (`view_objects_pass` 0x410E6A,
+`view_objects_shadow_pass` 0x411806, their byte tables 0x411504 and 0x411B44), never a town, a
+mine, a monster, an artifact, a hero or a boat. Such objects never leave the map, so the
+pictures are the map file's alone and no object added in play is drawn (T82's Hole neither).
+`h3_game::puzzle_origin` (`PuzzleOrigin`: the view's top-left column and row, which may be
+negative, and the Grail's level; `PuzzleOrigin::tile` maps a view place onto the map) is the
+server's alone; `puzzle` reads the same origin. On the wire `Puzzle::pictures`
+(`PuzzlePictures`, protocol v124): the shown tiles' terrain pictures (the 7-byte record with the
+terrain's code, picture and mirrors only) as a palette and an index per view tile, the templates
+numbered by first use and each object `[column, row, template]` by its anchor's place in the view
+(never negative, past the view for one reaching in from the right or below), in the map's order;
+empty from the engine alone (the env) and from a session without the map's pictures. The
+session's `Painter::puzzle` reads them at the origin: the shown tiles by the projection's codes,
+the decoration by the scenery's tiles (masks and anchor, as a snapshot tells scenery;
+`TWN-STUB-26`: the user wants the `.msk`'s cells, here and on the regular map).
+
 ### 148. The Grail's place (TWN-GRL-001; TD-46; `TWN-QUIRK-31`)
 
 Drawn once at the new game (decision 283; §6), **after the setup stream's existing draws** (call 6),

@@ -8,6 +8,17 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; nothing to
+  build**): protocol **v124** (#1540 took v123): `GameObservation::obelisks` (`ObeliskCount`, v of
+  n) with its fold (a marking `ObeliskVisited` adds one; the fold gate's part `obelisks`);
+  `GameQuery::Puzzle` answered `GameAnswer::Puzzle` (`wire::game::Puzzle`: the count, faction,
+  pieces, each view tile by its place as a code); `Puzzle::pictures` (`PuzzlePictures`: the shown
+  tiles' terrain pictures, the decoration drawn there by its place in the view, its templates),
+  filled by `GameSession::query` from the session's `Painter::puzzle` at
+  `h3_game::puzzle_origin`, never on the wire (decision 284). `TWN-STUB-26` marks
+  `Painter::puzzle`: the decoration by its masks' tiles and anchor until the host gives the
+  session the templates' `.msk` (the map-client lane's note).
 - 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v123**, `ServerMessage::GameDecision { n, decision }` (`docs/epics/E24-design-m8.md` §8.11):
