@@ -25,6 +25,17 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
+  gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held
+  inline, moved out, read in place as before, sorted by hero), `FactsInputs` (`of`, `is_of`: each
+  own hero's details, bonuses on the map and army, compared in place) and `facts_from(rules,
+  inputs)`; `alliance_worn`'s test of a hero factored out (`wears_alliance`), behaviour unchanged.
+  The server's session tells each player its heroes' facts after a command when they changed
+  (protocol v127, `GameFacts`; `MCL-STUB-100` lifted, design-m8 §8.13). If a hero's facts come to
+  depend on more of the state (a town, the ground), `FactsInputs` must hold it too: the facts are
+  derived from it alone (`facts_from`), so the compiler leads there.
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
   user's consent, MCL-Q307; **changed in your crate, for your review; nothing to build**):
   `state/manage.rs`'s `Held` has `AllyTown` and `AllyTownHero` (an ally's town's upper bar, named

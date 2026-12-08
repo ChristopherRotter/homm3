@@ -1602,8 +1602,8 @@ pub struct HeroInfo {
     /// hero's is [`MapHero::own`]'s).
     pub army: Option<Vec<ArmyStack>>,
     /// Its facts, for its owner only (v108, GAM-HER-004: `h3_game::HeroFacts`): what the creature
-    /// dialog on the map shows; derived by `observe` alone, a fold keeps them as they were
-    /// (`MCL-STUB-100`).
+    /// dialog on the map shows; kept current by `ServerMessage::GameFacts` (v127, E24 M8 T3c;
+    /// [`GameObservation::facts_told`]).
     pub facts: Option<HeroFacts>,
 }
 
@@ -1714,6 +1714,39 @@ pub struct StackFacts {
     pub morale: i8,
     /// Luck, held to -3..3.
     pub luck: i8,
+}
+
+/// An own hero's facts as the session tells them after a command (v127, E24 M8 T3c;
+/// `ServerMessage::GameFacts`): a hero of the player's whose facts are not what it was last told.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactsTold {
+    /// The hero.
+    pub hero: u16,
+    /// Its facts now; none once the player has it no more (lost, retired, in a tavern).
+    pub facts: Option<HeroFacts>,
+}
+
+/// What a player is told of its own heroes' facts (v127, E24 M8 T3c): from `last`, the facts it was
+/// last told, to `now`, its heroes' facts now, both by hero in order: first each hero it no longer
+/// has, with none, then each whose facts are new or differ, with them; each by hero.
+#[must_use]
+pub fn facts_changed(last: &[(u16, HeroFacts)], now: &[(u16, HeroFacts)]) -> Vec<FactsTold> {
+    let gone = (last.iter())
+        .filter(|&&(hero, _)| facts_of(now, hero).is_none())
+        .map(|&(hero, _)| FactsTold { hero, facts: None });
+    let changed = (now.iter())
+        .filter(|&(hero, facts)| facts_of(last, *hero) != Some(facts))
+        .map(|(hero, facts)| FactsTold {
+            hero: *hero,
+            facts: Some(facts.clone()),
+        });
+    gone.chain(changed).collect()
+}
+
+/// `hero`'s facts in `list`, by hero in order.
+fn facts_of(list: &[(u16, HeroFacts)], hero: u16) -> Option<&HeroFacts> {
+    (list.binary_search_by_key(&hero, |&(id, _)| id).ok()).map(|at| &list[at].1)
 }
 
 /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is open
