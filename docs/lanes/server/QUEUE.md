@@ -8,6 +8,11 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T8b; **yours to look at, a flake seen again**): CI run
+  47908852515 on #1509 (E12 T7, 2026-12-07) failed once in `h3-server`'s
+  `tests::clock::a_level_up_is_answered_by_its_default_at_its_limit` (`clock.rs:430`,
+  `begun.elapsed() >= 800 ms`) and passed on the re-run: the wall-clock family the F5 note below
+  names (still open).
 - 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
   user's consent; **in your paths; for your review**): `h3-server`'s `tests/record.rs` literals
   follow the re-recorded `army-dialog-s1` (core ruleset hash 0x1fd02fa65de7d89f, its checkpoint
