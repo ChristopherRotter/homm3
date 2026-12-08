@@ -70,6 +70,9 @@ pub struct Faction {
     /// The pieces in the drawing order (`town_screen_draw_order` 0x642EB4): later ones draw over
     /// earlier ones.
     pub pieces: Vec<PieceArt>,
+    /// The hall's slots and their chains (E24 M7 T4c1, [`hall`]), none for a faction without one.
+    #[serde(default)]
+    pub hall: Option<hall::HallArt>,
 }
 
 /// A piece's art (`town_building_defs` 0x643064, `town_building_positions` 0x68A9BC,
@@ -370,9 +373,11 @@ pub fn step_index(at: u32) -> Option<u32> {
     }
 }
 
+pub mod build;
 pub mod describe;
 pub mod dwelling;
 pub mod growth;
+pub mod hall;
 pub mod hover;
 pub mod panel;
 pub mod played;

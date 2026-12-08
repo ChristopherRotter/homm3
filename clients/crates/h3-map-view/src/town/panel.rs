@@ -15,7 +15,9 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Item, Shown, State};
 use serde::Deserialize;
 
+use super::build::BuildLayout;
 use super::dwelling::DwellingArt;
+use super::hall::HallLayout;
 use crate::garrison::{self, Bar};
 
 /// The town screen's layout (`clients/map/layouts/town.toml`).
@@ -38,6 +40,12 @@ pub struct TownLayout {
     pub quick_view: Dialog,
     /// A dwelling's popup's assets (E24 M7 T2c2b, [`super::dwelling`]).
     pub dwelling: DwellingArt,
+    /// The hall (E24 M7 T4c1, [`super::hall`]).
+    pub hall: HallLayout,
+    /// The kingdom's resource bar on the hall (E24 M7 T4c1).
+    pub kingdom_bar: Dialog,
+    /// A building's dialog (E24 M7 T4c1, [`super::build`]).
+    pub build: BuildLayout,
 }
 
 impl TownLayout {
@@ -50,6 +58,7 @@ impl TownLayout {
         Ok(Self {
             panel: layout.panel.expanded(),
             quick_view: layout.quick_view.expanded(),
+            kingdom_bar: layout.kingdom_bar.expanded(),
             ..layout
         })
     }

@@ -9,9 +9,10 @@
 //! here changes the game. Each is asked for one of the computer's own heroes in its own turn (the
 //! object value's, T2h): the original's current player is the hero's owner.
 //!
-//! Not here: the teams and the victory and loss conditions they read (an ally's dwelling and
-//! town, the dwellings to flag, the capture's loss of its town, the Grail to build, the artifact
-//! to bring, the town to capture and the strongest hero's share: `AI-STUB-18`, E10); the buildings a hero visits once and its marks
+//! The teams and the scenario's conditions they read since E31 T5a (`super::conditions`,
+//! CPU-SIM-013): an ally's dwelling and town, the dwellings to flag, the capture's loss of its
+//! town, the Grail to build, the artifact to bring, the town to capture and the strongest hero's
+//! share. Not here: the buildings a hero visits once and its marks
 //! (the Wall of Knowledge, the Order of Fire, the Academy of Battle Scholars, the Hall of
 //! Valhalla, the Cage of Warlords: `AI-STUB-19`, E09 increment 7). The fight against a hero
 //! visiting another's town, whose result the original drops (0x52ACDA), is not run (it changes
@@ -32,18 +33,17 @@ use h3_towns::{BuildingRoles, CREATURE_INDEXES, Town, TownRecord, index_creature
 
 use super::armies::{self, Offer, Plan};
 use super::artifacts::{self, Valued};
+use super::conditions::{self, MUST};
 use super::fight::{self, Fighter, Opponent};
 use super::skills;
 use super::spells;
 use super::start::Record;
 use super::turn::{primary_sum_of, towns_of};
+use crate::conditions::{Goal, Loss};
 use crate::{GameRuleset, GameState};
 
 #[cfg(test)]
 pub(super) mod tests;
-
-/// A must: the value of a capture without a town of one's own, its share by the map's towns.
-const MUST: i32 = 5_000_000;
 
 /// A fight lost by this much or more (0x529B01, 0x529D06: −500 000 000) is the value.
 const LOST: i32 = -500_000_000;
@@ -196,21 +196,27 @@ pub(super) fn carries(details: &h3_heroes::HeroDetails, artifact: ArtifactTypeId
 }
 
 /// The value to the asked hero of the dwelling at object index `index` (`ai_dwelling_value`
-/// 0x529A30; CPU-TWN-001), `cost` the candidate's cost and `tile` the tile it is fought on (an
-/// ally's 0 with E10's teams, `AI-STUB-18`). Another's (or none's) with guards: the fight estimate against them
+/// 0x529A30; CPU-TWN-001), `cost` the candidate's cost and `tile` the tile it is fought on: an
+/// ally's 0 (0x529AAA to 0x529AD9). Another's (or none's) with guards: the fight estimate against them
 /// ([`fight::fight`]), returned when −500 000 000 or less. Plus the purchase: a plan of its
 /// creatures with their counts (the first level's free and whole), [`Plan::purchase_value`] on
 /// the hero's army with no spare, the player's resources, the Alliance's flag and the hero's own
 /// morale; on its own dwelling with a cost of 400 or more it counts only when the AI value the
-/// purchase put in is a third of the army's value or more. The victory to flag all dwellings
-/// waits for the conditions (`AI-STUB-18`).
-// rule: CPU-TWN-001
+/// purchase put in is a third of the army's value or more. Plus, when the special goal is to flag
+/// every dwelling and counts for the player ([`conditions::counts`]), 5 000 000 over the map's
+/// dwellings (unsigned) for a dwelling not of its team whose first creature has a faction (an RoE
+/// game's elementals none in its ruleset; 0x529BC2 to 0x529C8C; CPU-SIM-013).
+// rule: CPU-TWN-001, CPU-SIM-013
 pub(super) fn dwelling_value(asked: Asked<'_, '_>, index: usize, (cost, tile): (i32, Pos)) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let adventure = state.adventure();
     let player = asked.player();
-    let own = adventure.owner(index) == Some(player);
-    // stub: AI-STUB-18
+    let owner = adventure.owner(index);
+    let own = owner == Some(player);
+    let team = owner.is_some_and(|o| adventure.allied(o, player));
+    if team && !own {
+        return 0;
+    }
     let mut value = 0;
     let guards = adventure.dwelling_guards(index);
     if !own && !guards.is_empty() {
@@ -256,11 +262,23 @@ pub(super) fn dwelling_value(asked: Asked<'_, '_>, index: usize, (cost, tile): (
         asked.treasury(),
         (asked.join(&factions), asked.morale()),
     );
-    // stub: AI-STUB-18
-    if cost >= FAR && own && plan.gain < armies::Army::of(army).value(rules) / 3 {
-        return value;
+    let mut value = if cost >= FAR && own && plan.gain < armies::Army::of(army).value(rules) / 3 {
+        value
+    } else {
+        value.wrapping_add(purchase)
+    };
+    let faction = |c: &CreatureTypeId| rules.core().creature(*c).and_then(|c| c.faction);
+    let flag = conditions::goal(state) == Some(Goal::Dwellings)
+        && conditions::counts(state, player)
+        && !team
+        && creatures.first().and_then(faction).is_some();
+    if flag {
+        let dwellings = conditions::ownables(state, rules, |kind| {
+            matches!(kind, ObjectKind::Dwelling { .. })
+        });
+        value = value.wrapping_add(conditions::share(dwellings));
     }
-    value.wrapping_add(purchase)
+    value
 }
 
 /// The low 16 bits of a count as the original's word holds it.
@@ -331,9 +349,9 @@ fn standing(
 /// the day's maximum + the day of the week reaches 7 (without AI-QUIRK-1 passes it, survey §5.5
 /// #19), times the creature's AI value less its weighted cost where that is positive; V = trunc((1 + the owner's difficulty weight) × f32(V)),
 /// the weight `fight::blend`'s; plus 5 000 000 without a town of the player's, else 5 000 000 over
-/// the map's towns. Returns r + V. The loss condition's town waits for the conditions
-/// (`AI-STUB-18`).
-// rule: CPU-TWN-002
+/// the map's towns; plus 5 000 000 when the scenario's loss is to lose this town (loss 0; 0x529F3D
+/// to 0x529F74, CPU-SIM-013). Returns r + V.
+// rule: CPU-TWN-002, CPU-SIM-013
 pub(super) fn capture_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32, Pos)) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let adventure = state.adventure();
@@ -375,8 +393,12 @@ pub(super) fn capture_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i
     } else {
         MUST
     };
-    // stub: AI-STUB-18
-    fought.wrapping_add(value.wrapping_add(share))
+    let lost = if conditions::loss(state) == Some(Loss::Town(town)) {
+        MUST
+    } else {
+        0
+    };
+    fought.wrapping_add(value.wrapping_add(share).wrapping_add(lost))
 }
 
 /// What a capture of `town` (`record_town` its record) gains before its owner's weight
@@ -569,15 +591,19 @@ fn guild_spells(asked: Asked<'_, '_>, town: &Town) -> Vec<SpellId> {
 }
 
 /// The value to the asked hero of the town at `town` (`ai_town_value` 0x52AB80, the object value's
-/// class 98; CPU-TWN-005), `cost` the candidate's cost and `tile` its entrance: another's or none's,
-/// [`capture_value`] (an ally's [`visit_value`] with E10's teams, `AI-STUB-18`); its own, [`own_army_value`] plus
-/// [`visit_value`], plus: with the Grail carried to a town that may build its building and has
-/// not, the Grail's value to the player (`artifacts::value_to_player`); while enemy heroes would
-/// take it (the start's threat count), 5 000 000 over the map's towns; for each part of the
-/// Statue of Legion the hero carries, its value to the garrison hero as it would wear it, counted
-/// (`artifacts::value_to_hero`); at most 5 000 000. The victory conditions' musts wait for them
-/// (`AI-STUB-18`).
-// rule: CPU-TWN-005
+/// class 98; CPU-TWN-005), `cost` the candidate's cost and `tile` its entrance: an ally's,
+/// [`visit_value`] (0x52AC5D to 0x52ACA7); another's or none's, [`capture_value`]; its own,
+/// [`own_army_value`] plus [`visit_value`], plus: with the Grail carried to a town that may build
+/// its building and has not, 5 000 000 when the special goal is to build it in this town (goal 4,
+/// "any town" never this one), nothing under another goal 4, else the Grail's value to the player
+/// (`artifacts::value_to_player`); 5 000 000 when the goal is to carry an artifact to this town,
+/// counts for the player ([`conditions::counts`]) and the hero carries it (goal 10); while enemy
+/// heroes would take it (the start's threat count), 5 000 000 when the goal is to capture this town
+/// (goal 6), else 5 000 000 over the map's towns; for each part of the Statue of Legion the hero
+/// carries, its value to the garrison hero as it would wear it, counted
+/// (`artifacts::value_to_hero`); the strongest hero's share ([`capture_hold`]); at most
+/// 5 000 000 (CPU-SIM-013 the goals' musts).
+// rule: CPU-TWN-005, CPU-SIM-013
 pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32, Pos)) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let adventure = state.adventure();
@@ -585,12 +611,16 @@ pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32,
         return 0;
     };
     let player = asked.player();
-    // stub: AI-STUB-18
-    if adventure.owner(index) != Some(player) {
+    let owner = adventure.owner(index);
+    if owner != Some(player) {
+        if owner.is_some_and(|o| adventure.allied(o, player)) {
+            return visit_value(asked, town);
+        }
         return capture_value(asked, town, (cost, tile));
     }
     let hero = asked.fighter();
     let mut value = own_army_value(asked, town, cost).wrapping_add(visit_value(asked, town));
+    let goal = conditions::goal(state);
     let part = rules.towns();
     let grail_free = state.towns().get(town).is_some_and(|t| {
         part.town(t.faction()).is_some_and(|r| {
@@ -601,18 +631,35 @@ pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32,
             })
         })
     });
-    // stub: AI-STUB-18
     if carries(hero.details, GRAIL) && grail_free {
-        let heroes = artifacts::players_heroes(
-            state,
-            rules,
-            (asked.record, asked.hero.weights),
-            (player, &[]),
-        );
-        value = value.wrapping_add(artifacts::value_to_player(
-            &heroes,
-            ArtifactInstance::from(GRAIL),
-        ));
+        value = value.wrapping_add(match goal {
+            Some(Goal::Grail { town: wanted }) => {
+                if wanted == Some(town) {
+                    MUST
+                } else {
+                    0
+                }
+            }
+            _ => {
+                let heroes = artifacts::players_heroes(
+                    state,
+                    rules,
+                    (asked.record, asked.hero.weights),
+                    (player, &[]),
+                );
+                artifacts::value_to_player(&heroes, ArtifactInstance::from(GRAIL))
+            }
+        });
+    }
+    if let Some(Goal::Transport {
+        artifact,
+        town: wanted,
+    }) = goal
+        && wanted == town
+        && conditions::counts(state, player)
+        && carries(hero.details, artifact)
+    {
+        value = value.wrapping_add(MUST);
     }
     let threatened = asked
         .record
@@ -621,7 +668,11 @@ pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32,
         .is_ok_and(|at| asked.record.towns[at].1 > 0);
     if threatened {
         let towns = i32::try_from(adventure.map().towns().len()).unwrap_or(i32::MAX);
-        value = value.wrapping_add(MUST.checked_div(towns).unwrap_or(0));
+        value = value.wrapping_add(if goal == Some(Goal::Capture(town)) {
+            MUST
+        } else {
+            MUST.checked_div(towns).unwrap_or(0)
+        });
     }
     let garrison = adventure.town_hero(town).and_then(|on_map| {
         state
@@ -644,5 +695,44 @@ pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32,
             }
         }
     }
+    if goal == Some(Goal::Capture(town)) && capture_hold(asked, garrison) {
+        value = value.wrapping_add(MUST);
+    }
     value.min(MOST)
+}
+
+/// Whether the asked hero's own town that the special goal is to capture (goal 6) takes its
+/// 5 000 000 for holding it (0x52AED5 to 0x52B060; CPU-SIM-013): above Easy, with more than one
+/// hero on the player's list, unless the garrison hero's primary sum times 5 / 4 (signed words,
+/// truncated) is at least the hero's, when the hero is not the player's strongest by its primary
+/// sum (`hero_primary_sum` 0x4E5960, the worn artifacts counted; from 0, a tie to the later in
+/// the list).
+fn capture_hold(asked: Asked<'_, '_>, garrison: Option<Fighter<'_>>) -> bool {
+    let (state, core) = (asked.state(), asked.hero.rules.core());
+    let adventure = state.adventure();
+    let list = adventure.hero_list(asked.player());
+    if list.len() <= 1 || adventure.difficulty() == 0 {
+        return false;
+    }
+    let hero = asked.fighter();
+    let sum = |details| {
+        i32::from(i16::from_ne_bytes(
+            primary_sum_of(details, core).to_ne_bytes(),
+        ))
+    };
+    if garrison.is_some_and(|g| sum(g.details).wrapping_mul(5) / 4 >= sum(hero.details)) {
+        return false;
+    }
+    let strongest = list
+        .iter()
+        .filter_map(|&id| state.hero(id).map(|details| (id, sum(details))))
+        .fold((None, 0), |(best, most), (id, s)| {
+            if s >= most {
+                (Some(id), s)
+            } else {
+                (best, most)
+            }
+        })
+        .0;
+    strongest != Some(hero.on_map.id)
 }

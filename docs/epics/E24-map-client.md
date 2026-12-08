@@ -305,7 +305,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   taken whole, **done** 2026-12-07: the log's "M7 T3b2b", design §7.24, MCL-STUB-203 lifted));
   T4 the hall and its builds (written in full at its start: T4a the code read, chosen by the
   user, **done** 2026-12-07: the log's "M7 T4a", design §7.25; T4b recorded, taken whole by the
-  user, **done** 2026-12-07: the log's "M7 T4b", design §7.26; T4c drawn; T4d in play); T5 the fort and the Mage Guild; T6 the town-only
+  user, **done** 2026-12-07: the log's "M7 T4b", design §7.26; T4c drawn, cut by the user at its
+  start: T4c1 the stills, **done** 2026-12-07: the log's "M7 T4c1", design §7.27, MCL-Q305; T4c2
+  the sequences; T4d in play); T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -386,8 +388,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   holding them; the objects' texts to T3, MCL-Q62 (a) and Q84 (a), `MCL-STUB-28`; design §8.5;
   the log's "M8 T2b3c"): **T2b done**. T2c cut in three by the user (2026-12-07): **T2c1 done**
   2026-12-07 (the server accepts, stores and journals a host's map in-process, `cross-lane`;
-  `MCL-STUB-29`, `-30`; design §8.6; the log's "M8 T2c1"), T2c2 (the upload over the wire) next,
-  then T2c3 (the shipped maps' table and the fetch).
+  `MCL-STUB-29`, `-30`; design §8.6; the log's "M8 T2c1"), T2c2 cut in two by the user
+  (2026-12-08): **T2c2a done** 2026-12-08 (the upload over the wire, protocol v118, `cross-lane`;
+  `MCL-STUB-29` lifted; design §8.7; the log's "M8 T2c2a"), T2c2b (the lobby naming the rules for
+  hosts' maps) next, then T2c3 (the shipped maps' table and the fetch).
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -554,6 +558,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   it (the view names no facing, MCL-Q58); a standing hero's sleep kept by the loop (the engine has
   none; whether a move writes the hero's +0x11C not read); play's ids noting a come hero as the
   newest map hero on its tile; a refused heroes' move's box in play by the error's name.
+- The hall and a building's dialog (M7 T4c1, *provisional*; design §7.27): the town table's
+  `[faction.hall]` (slots, the faction's chain steps, `guild_top`, `name_dx`), the layout's
+  `[hall]`, `[kingdom_bar]` and `[build]` (the cost's places by count; the cost items' ids 100 and
+  110 on, the client's: the original's share 65535); `hall::Facts` by original id; the stills'
+  facts the engine's but the treasury, the day's mark and the water (the kept part's).
 
 **M8's** (queued for its closure, T9):
 

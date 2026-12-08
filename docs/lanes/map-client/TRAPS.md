@@ -238,6 +238,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   A window over a screen whose model the unit tests drive (M6's dialogs over the town screen,
   T3b1) is driven by the client (`h3_map_client::town_play::Over`), the model only marking it
   shown (`town::sequence::Window`): driven in the model it ran in both builds.
+- **A unit test that loads the packs needs `std` under its own `#[cfg(test)]`** (E24 M7 T4c1):
+  `h3-map-view`'s purity test (`tests/purity.rs`) refuses an `extern crate std` whose line above
+  is not `#[cfg(test)]`, even in a `src/**/tests.rs` only the tests compile; a unit test that reads
+  the engine's ruleset (`h3_files::adventure::load_rules`, `town::build::tests`) starts with both
+  lines. It runs only in `check.sh`'s coverage step: run `cargo test -p h3-map-view --test purity`
+  before it.
 - **The original's screens are local** (M4 T2a2): a sequence's frame check compares the viewer
   with the screens under `clients/out/map-frames/<id>/`, never in git, so a fresh sandbox records
   each sequence again first (`frames … --only <id>`, one id per run), then checks with `frames

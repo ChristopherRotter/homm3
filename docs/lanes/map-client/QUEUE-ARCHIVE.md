@@ -4,6 +4,26 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-08 (the map-client lane, **E24 M8 T2c2a done**, T2c2 cut in two by the user at its
+  start: the upload now, the lobby's rules T2c2b; the log's "M8 T2c2a"; T2c2's entry as it stood
+  in `QUEUE.md`, verbatim).
+
+  #### T2c2 — the upload over the wire
+
+  - **Scope:** the next protocol version (v117 is the town lane's Castle Gate): the upload's opening
+    (its size and the ruleset), its pieces within `max_frame`, the game created from the finished
+    upload; one upload per connection, its bound and its time; the card or the lobby naming the
+    rulesets for hosts' maps; the decoder's mutation tests; `h3-server`'s test client uploading; a
+    game created and played end to end.
+  - **From T2c1** (design §8.6): the messages call `registry::accept_host_map` (off the async
+    runtime: it parses and imports) and `create_host_map`, whose `expect(dead_code)` then go
+    (`MCL-STUB-29` lifted); `host::Refused`'s kinds map to the wire's refusals. The rates bound an
+    upload's time (`max_frame` 4 KiB at 20 messages a second: a 4 MiB map is over a minute): the
+    design settles a piece's size or the upload's own allowance.
+  - **Acceptance:** the wire's refusals (each bound, a piece out of order, a second upload, a hostile
+    file); an end-to-end game from an uploaded map; the log's "M8 T2c2". **Depends on:** T2c1
+    (done 2026-12-07). **Status:** ready; its cut with the user at its start.
+
 - 2026-12-07 (the map-client lane, **E24 M8 T2c1 done**: the log's "M8 T2c1"; its entry as it
   stood in `QUEUE.md`, verbatim).
 

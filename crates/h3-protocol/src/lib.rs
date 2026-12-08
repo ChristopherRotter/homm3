@@ -17,7 +17,8 @@
 //! - [`ladder`]: the ladders' queues, the matcher and a match's answers (M4 T2);
 //! - [`card`]: the server's signed card, its bounds and its reading (M6 T2), the chain of vouching
 //!   of the cards it relays (M6 T3);
-//! - [`list`]: lists of servers signed by a list's key, their bounds and their reading (M6 T5).
+//! - [`list`]: lists of servers signed by a list's key, their bounds and their reading (M6 T5);
+//! - [`upload`]: a host's map file in pieces, as base64 text (E24 M8 T2c2a).
 //!
 //! Logic crate in the adapter layer (ADR-0018 point 1): pure, deterministic, `no_std` + `alloc`
 //! (ADR-0003, ADR-0005). The lint header below is required and checked by `cargo xtask check-arch`.
@@ -51,6 +52,7 @@ pub mod lobby;
 pub mod map;
 pub mod record;
 pub mod session;
+pub mod upload;
 pub mod wire;
 
 /// The version of the wire protocol: sent in the hello and bumped on every change of the messages
@@ -433,11 +435,18 @@ pub mod wire;
 /// source's visitor, never named), its refusals `TownReject::NoGate` and `Target`; no new event
 /// (the move a teleporter's `HeroTeleported`, the learning and the visit's gains as
 /// `HeroChanged` and the visit's events).
-/// v118 (E09 T80a, the town lane's, `cross-lane`; the town epic's design note §146, §153): the
+/// v118 (E24 M8 T2c2a, the map client lane's, `cross-lane`; ADR-0018 point 11 as amended at E24 M8
+/// T2): a host's own map uploaded to create a whole game of it, `ClientMessage::UploadMap` (its
+/// rules for hosts' maps, its size, the creator's player) answered `ServerMessage::UploadReady`
+/// (a piece's most bytes), then `ClientMessage::MapPiece` in order (base64, [`upload`]), the last
+/// creating the game; the refusals `Refusal::NoSuchRules`, `MapTooLarge`, `MapUnreadable`,
+/// `MapUnimportable`, `MapCannotStart`, `UploadOpen`, `TooManyUploads`, `NoUpload`, `BadPiece`,
+/// `UploadExpired`.
+/// v119 (E09 T80a, the town lane's, `cross-lane`; the town epic's design note §146, §153): the
 /// adventure event `ObeliskVisited` (the hero, the Obelisk's type and anchor, whether the visit
 /// marked it), told to the visitor's team; no view changes (the count comes with the puzzle's
 /// view, E09 T81).
-pub const PROTOCOL_VERSION: u32 = 118;
+pub const PROTOCOL_VERSION: u32 = 119;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

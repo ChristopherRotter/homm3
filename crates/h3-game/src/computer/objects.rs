@@ -16,8 +16,8 @@
 //! and the Pillar of Fire is `super::vision`.
 //!
 //! Not here: the Hut of the Magi (37), the Obelisk (57) and the Seer's Hut (83), which the engine
-//! does not have (`AI-STUB-20`: E12, E09 increment 8); the victory conditions' musts of the Mine
-//! and the Monster (`AI-STUB-18`, E10); a campaign's garrisons (`AI-STUB-21`, E20); the artifact's
+//! does not have (`AI-STUB-20`: E12, E09 increment 8); a campaign's garrisons (`AI-STUB-21`,
+//! E20); the artifact's
 //! pickup conditions 1 to 6, which no map reaches (`E08-rewards.md` §3.3: the loader and the new
 //! game leave the nibble 0); `ai_join_without_room` 0x52BC60, which goes with its
 //! `ai_army_plan_run` 0x42D690 to increment 3.

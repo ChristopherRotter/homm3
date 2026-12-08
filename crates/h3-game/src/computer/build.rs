@@ -23,8 +23,8 @@
 //! (`E09-construction.md` §3), which the town lane has not placed (TWN-BLD-004 marks one day for
 //! every player): the policy keeps the second day itself ([`marks`], [`marked`], CPU-TWN-011).
 //!
-//! The scenario's victory conditions (the upgrade-town condition's 5 000 000 in the Citadel's,
-//! the Castle's and the halls' values) are `AI-STUB-31` (E10 increment 2).
+//! The scenario's victory condition reads since E31 T5a: the upgrade-town goal's 5 000 000 in
+//! the Citadel's, the Castle's and the halls' values (`super::conditions`).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -38,12 +38,14 @@ use h3_towns::{
 };
 
 use super::armies::{creature_costs, weighted_cost};
+use super::conditions::{self, MUST};
 use super::errand::{Ctx, Step};
 use super::fight;
 use super::memory::{Reader, write_count};
 use super::start::{self, Record, long, short};
 use super::trades::{self, Payment, read_ints, write_ints};
 use super::turn::towns_of;
+use crate::conditions::Goal;
 use crate::{GameRuleset, GameState};
 
 #[cfg(test)]
@@ -52,13 +54,18 @@ pub(super) mod tests;
 /// The original's building ids (`building_bits` 0x66CD98's 44).
 const IDS: u8 = 44;
 
-/// The Citadel and the Castle (`ai_build_castle_value`).
+/// The Fort, the Citadel and the Castle (`ai_build_castle_value`; the Fort the upgrade goal's
+/// fort code 0).
+const FORT: u8 = 7;
 const CITADEL: u8 = 8;
 const CASTLE: u8 = 9;
 
 /// The first hall (the Village Hall, 10) and the last (the Capitol, 13): `ai_build_hall_value`.
 const FIRST_HALL: u8 = 10;
 const LAST_HALL: u8 = 13;
+
+/// The Town Hall, the upgrade goal's hall code 0 (0x42B911: 11).
+const TOWN_HALL: u8 = 11;
 
 /// The Resource Silo.
 const SILO: u8 = 15;
@@ -359,11 +366,27 @@ fn value(site: &Site<'_>, original: u8, building: BuildingId, cost: &mut [i32]) 
 /// its cost into `cost`): one creature, not the growth the fort level adds, the Citadel and the
 /// Castle alike (survey §5.5 #23, a slip behind AI-QUIRK-1). Without the flag (the user's fixed
 /// side, AI-Q56) the creatures `building` adds a week ([`added_growth`]) times their AI value,
-/// their cost into `cost`. The upgrade-town condition's 5 000 000 is `AI-STUB-31`.
+/// their cost into `cost`. First 5 000 000 when the special goal is to upgrade this town and the
+/// fort it asks (the original's building 7 plus the fort's code, a signed byte) was never built
+/// (0x42B685 to 0x42B6EC; CPU-SIM-013).
+// rule: CPU-TWN-008, CPU-SIM-013
 fn castle_value(site: &Site<'_>, building: BuildingId, cost: &mut [i32]) -> i32 {
-    // stub: AI-STUB-31
+    let must = match upgrade_goal(site) {
+        Some((_, fort)) => {
+            let id = u8::try_from(i32::from(FORT).wrapping_add(i32::from(signed(fort))));
+            let fort = id
+                .ok()
+                .and_then(|id| site.record.building_by_original_id(id));
+            if fort.is_some_and(|b| site.town.built().contains(b)) {
+                0
+            } else {
+                MUST
+            }
+        }
+        None => 0,
+    };
     if !site.growing() {
-        return 0;
+        return must;
     }
     let slips = super::slips(site.rules);
     let added = (!slips).then(|| added_growth(site, building));
@@ -375,10 +398,24 @@ fn castle_value(site: &Site<'_>, building: BuildingId, cost: &mut [i32]) -> i32 
                 .map_or_else(|| i32::from(site.growth(index) > 0), |added| added[index]);
             (n > 0).then_some((creature, n))
         })
-        .fold(0_i32, |value, (creature, n)| {
+        .fold(must, |value, (creature, n)| {
             add_times(cost, &creature_costs(site.rules, creature), n);
             value.wrapping_add(ai(site.rules, creature).wrapping_mul(n))
         })
+}
+
+/// The special goal's hall and fort codes when it is to upgrade `site`'s town (goal 3; no human
+/// test: `game` +0x1F89C, the town by its gate).
+fn upgrade_goal(site: &Site<'_>) -> Option<(u8, u8)> {
+    match conditions::goal(site.state) {
+        Some(Goal::Upgrade { town, hall, fort }) if town == site.id => Some((hall, fort)),
+        _ => None,
+    }
+}
+
+/// A goal's code as the signed byte the original reads (`movsx`).
+const fn signed(code: u8) -> i8 {
+    i8::from_ne_bytes([code])
 }
 
 /// What `building` adds to each of `site`'s town's indexes a week (AI-QUIRK-1's fixed side of
@@ -407,20 +444,24 @@ fn added_growth(site: &Site<'_>, building: BuildingId) -> [i32; CREATURE_INDEXES
 }
 
 /// A hall's value (`ai_build_hall_value` 0x42B8B0): −1 under threat; else the gold weight times a
-/// week of the hall's added gold ([`HALL_WEEKS`]), in double precision, truncated. The
-/// upgrade-town condition's 5 000 000 is `AI-STUB-31`.
+/// week of the hall's added gold ([`HALL_WEEKS`]), in double precision, plus 5 000 000 when the
+/// special goal is to upgrade this town and the hall is at least the one its hall's code asks (the
+/// original's 11 plus the code, a signed byte; 0x42B8D4 to 0x42B91D; CPU-SIM-013), truncated.
+// rule: CPU-TWN-008, CPU-SIM-013
 fn hall_value(site: &Site<'_>, original: u8) -> i32 {
     if site.threatened {
         return -1;
     }
-    // stub: AI-STUB-31
+    let must = upgrade_goal(site)
+        .filter(|&(hall, _)| i32::from(original) >= i32::from(TOWN_HALL) + i32::from(signed(hall)))
+        .map_or(0, |_| MUST);
     let week = HALL_WEEKS
         .get(usize::from(original - FIRST_HALL))
         .copied()
         .unwrap_or(0);
     site.gold_weight()
         .times(SignedX87::int(week))
-        .plus(SignedX87::ZERO)
+        .plus(SignedX87::int(must.into()))
         .ftol()
 }
 

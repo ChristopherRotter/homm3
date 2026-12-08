@@ -54,6 +54,7 @@ mod armies;
 mod artifacts;
 mod battle;
 mod build;
+mod conditions;
 mod defence;
 mod equip;
 mod errand;
@@ -142,8 +143,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// colleagues and its value compare the heroes' own primary skills, not their artifacts' (survey
 /// §5.5 #86); in both profiles an exchange's swap of a hero's last stack (its errand was dropped),
 /// and an own mine's Leave Guards closed by the policy (as by the default before); v18 (T4e2): a
-/// guard's attack on the walk drops the hero's kept plan (`guard_attack` 0x481900, trace T-A).
-pub const POLICY_VERSION: u32 = 18;
+/// guard's attack on the walk drops the hero's kept plan (`guard_attack` 0x481900, trace T-A);
+/// v19 (T5a): the scenario's conditions and the teams in the values (the goals' and the losses'
+/// 5 000 000s, the goal's hero at half its factor, an ally's dwelling, town and hero), and
+/// without AI-QUIRK-1 a Lighthouse's share of the goal to flag every mine (survey §5.5 #6).
+pub const POLICY_VERSION: u32 = 19;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

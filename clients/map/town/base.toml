@@ -13,7 +13,13 @@
 # faction's record); `companions` [hall, piece]: a piece standing once its hall was ever built;
 # `pieces` in the original's drawing order (later pieces draw over earlier ones and win the click
 # map): the building id, its DEF, its place on the screen, its outline PCX ("" none: no outline,
-# no hit zone; the hit zone's PCX is the outline's name with Z as its second letter).
+# no hit zone; the hit zone's PCX is the outline's name with Z as its second letter). Since E24 M7
+# T4c1 `[faction.hall]`, the hall's (docs/epics/E24-design-m7.md §7.25, §7.27): `slots` in
+# `hall_slots` 0x66CF98's order, each [its chain's first building, its column 0 to 6, its row 0 to
+# 4] (`hall_dialog_create` 0x5C9BE0's grid tables, the switch 0x5CA50B); `next` the faction's own
+# steps of `hall_dialog_fill` 0x461190's switch 0x461476 (the slot of `first` shows `shows` once
+# any of `ever` was ever built or any of `standing` stands); `guild_top` the highest Mage Guild a
+# slot shows; `name_dx` what the slots' names move by in x (the Castle's 0, every other's -1).
 
 [table]
 id = "base"
@@ -66,6 +72,18 @@ pieces = [
     { building = 22, def = "TBCsext1", x = 0, y = 198, outline = "TOCsTav2" },
 ]
 
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 3, 1],
+    [5, 4, 0], [6, 5, 1], [14, 1, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 4, 2], [21, 2, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [39] },
+    { first = 5, shows = 22, ever = [5] },
+    { first = 6, shows = 17, ever = [6] },
+]
+guild_top = 3
+
 [[faction]]
 # rampart
 index = 1
@@ -117,6 +135,20 @@ pieces = [
     { building = 21, def = "TBRmext0", x = 555, y = 297, outline = "TOrgar2a" },
 ]
 
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 3, 1],
+    [5, 4, 0], [14, 1, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [24, 3, 2], [22, 1, 2],
+    [17, 5, 1],
+]
+next = [
+    { first = 18, shows = 19, ever = [38] },
+    { first = 24, shows = 25, ever = [41] },
+    { first = 17, shows = 21, standing = [17, 21] },
+]
+guild_top = 4
+name_dx = -1
+
 [[faction]]
 # tower
 index = 2
@@ -161,6 +193,18 @@ pieces = [
     { building = 15, def = "TBTwsilo", x = 763, y = 214, outline = "TOTMrkS" },
     { building = 17, def = "TBTwspec", x = 674, y = 276, outline = "TOTMrkA" },
 ]
+
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 2, 1],
+    [5, 4, 0], [22, 4, 1], [14, 0, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [21, 3, 2],
+    [23, 6, 1], [17, 1, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [38] },
+]
+guild_top = 4
+name_dx = -1
 
 [[faction]]
 # inferno
@@ -207,6 +251,19 @@ pieces = [
     { building = 19, def = "TBInhrd2", x = 614, y = 221, outline = "TOimp2ha" },
     { building = 16, def = "TBInblak", x = 684, y = 253, outline = "TOiblka" },
 ]
+
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 2, 1],
+    [5, 4, 0], [14, 0, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 3, 2], [21, 6, 1], [22, 1, 2],
+    [23, 4, 1], [24, 5, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [37] },
+    { first = 24, shows = 25, ever = [39] },
+]
+guild_top = 4
+name_dx = -1
 
 [[faction]]
 # necropolis
@@ -259,6 +316,18 @@ pieces = [
     { building = 39, def = "TBNcup_2", x = 0, y = 179, outline = "TONwigh2" },
 ]
 
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 2, 1],
+    [5, 4, 0], [6, 6, 1], [14, 0, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [21, 4, 1],
+    [22, 3, 2], [17, 1, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [37] },
+]
+guild_top = 4
+name_dx = -1
+
 [[faction]]
 # dungeon
 index = 5
@@ -303,6 +372,18 @@ pieces = [
     { building = 23, def = "TBDnext2", x = 313, y = 298, outline = "TODacad" },
     { building = 26, def = "TBDnholy", x = 562, y = 24, outline = "TODHoly" },
 ]
+
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 2, 1],
+    [5, 4, 0], [14, 0, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [17, 1, 2], [21, 4, 1],
+    [22, 6, 1], [23, 3, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [37] },
+]
+guild_top = 4
+name_dx = -1
 
 [[faction]]
 # stronghold
@@ -349,6 +430,18 @@ pieces = [
     { building = 26, def = "TBStholy", x = 321, y = 105, outline = "TOSHolya" },
 ]
 
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 2, 1],
+    [5, 4, 0], [14, 0, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [21, 1, 2], [22, 3, 2],
+    [23, 4, 1], [17, 6, 1],
+]
+next = [
+    { first = 18, shows = 19, ever = [37] },
+]
+guild_top = 2
+name_dx = -1
+
 [[faction]]
 # fortress
 index = 7
@@ -394,3 +487,16 @@ pieces = [
     { building = 6, def = "TBFrdock", x = 197, y = 294, outline = "TOFDck2" },
     { building = 20, def = "TBFrboat", x = 197, y = 294, outline = "TOFDck1" },
 ]
+
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 3, 1],
+    [5, 4, 0], [6, 5, 1], [14, 1, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [21, 3, 2],
+    [17, 1, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [37] },
+    { first = 21, shows = 22, standing = [21, 22] },
+]
+guild_top = 2
+name_dx = -1

@@ -1421,6 +1421,42 @@ pub enum ClientMessage {
         #[serde(default)]
         spectators: Option<bool>,
     },
+    /// Upload a map file of one's own to create a whole game of it and take `player`'s seat in it
+    /// (E24 M8 T2c2a, v118; ADR-0018 point 11 as amended at E24 M8 T2): the file's `size` in
+    /// bytes, played under the server's rules for hosts' maps named `rules`. Answered
+    /// `UploadReady`, then its pieces follow (`MapPiece`), the last of which creates the game; or
+    /// `Refused` (`NoSuchRules`; `MapTooLarge` for a size beyond the server's bound,
+    /// `MapUnreadable` for none; `UploadOpen` while the connection uploads another;
+    /// `TooManyUploads`). Never ranked: the host knows its whole map.
+    UploadMap {
+        /// The client's sequence number, which the game's `GameCreated` echoes.
+        seq: u32,
+        /// The server's rules for hosts' maps it is played under: their id.
+        rules: String,
+        /// The file's size in bytes.
+        size: u32,
+        /// The player whose seat the creator takes: its index among the map's players.
+        player: u8,
+        /// Whether the game takes spectators, as `CreateMapGame`'s: `None`, or left out: it does
+        /// not.
+        #[serde(default)]
+        spectators: Option<bool>,
+    },
+    /// A piece of the map file the connection uploads (E24 M8 T2c2a, v118), in order from 0: its
+    /// bytes as base64 text ([`crate::upload`]), at most `UploadReady`'s `piece` of them and no
+    /// more than the file has left. Outside the message rates: the server reads an upload's
+    /// pieces at its own pace. The last one ends the upload: the map is accepted and its game
+    /// created (`GameCreated` with the upload's `seq`, then the game's `GameJoined` and the
+    /// player's `GameSnapshot`), or `Refused` (`MapTooLarge` inflated beyond the server's bound,
+    /// `MapUnreadable`, `MapUnimportable`, `MapCannotStart`, or `CreateMapGame`'s refusals). Any
+    /// other piece is unanswered; one out of order, empty, not base64 or past the file's size is
+    /// `Refused { BadPiece }` and ends the upload, one with no upload open `Refused { NoUpload }`.
+    MapPiece {
+        /// The piece's number, from 0.
+        index: u32,
+        /// Its bytes, in base64.
+        data: String,
+    },
     /// Take a seat in a game, or re-take it after a disconnect: with its token, or as the account
     /// it belongs to (E16 M3 T3: a seat a logged-in connection took is its account's).
     Join {
@@ -1742,6 +1778,30 @@ pub enum Refusal {
     /// or stayed away beyond the server's grace; it is no one's any more. Told only to the seat's
     /// own claim, its token or account (v107, M7's review): another's is refused as at any seat.
     HandedOver,
+    /// The server has no rules for hosts' maps under this id (E24 M8 T2c2a, v118); with none at
+    /// all it takes no host's map.
+    NoSuchRules,
+    /// A host's map is larger than the server takes (E24 M8 T2c2a): its file, or inflated.
+    MapTooLarge,
+    /// A host's map does not read (E24 M8 T2c2a): no map file the game writes (an empty one too),
+    /// or past the reader's counts.
+    MapUnreadable,
+    /// A host's map does not import under the rules (E24 M8 T2c2a): a feature the engine lacks,
+    /// content the rules do not have.
+    MapUnimportable,
+    /// A host's map's game does not start under the rules (E24 M8 T2c2a).
+    MapCannotStart,
+    /// The connection uploads a map already (E24 M8 T2c2a).
+    UploadOpen,
+    /// The server, or the client's address, has as many uploads open as it allows (E24 M8 T2c2a).
+    TooManyUploads,
+    /// A map's piece with no upload open (E24 M8 T2c2a).
+    NoUpload,
+    /// A map's piece out of order, empty, not base64, or past the file's size (E24 M8 T2c2a): the
+    /// upload ends.
+    BadPiece,
+    /// The upload did not finish within the server's time (E24 M8 T2c2a): it ends.
+    UploadExpired,
 }
 
 /// Why the server closes the connection.
@@ -1941,6 +2001,16 @@ pub enum ServerMessage {
         seq: u32,
         /// The new game's id.
         game: u32,
+    },
+    /// A map's upload opened (`UploadMap`; E24 M8 T2c2a, v118): its pieces may follow, each of at
+    /// most `piece` bytes of the file (what the server's frame bound holds:
+    /// [`crate::upload::piece_bytes`]). The upload ends unless its last piece arrives within the
+    /// server's time (`Refused { UploadExpired }`).
+    UploadReady {
+        /// The upload's sequence number.
+        seq: u32,
+        /// The most bytes of the file a piece carries.
+        piece: u32,
     },
     /// A seat proposed to pause the ranked game for `ms` milliseconds (E16 M4 T6): the other seat
     /// answers with `AnswerPause` before the game moves on, or the proposal lapses.
