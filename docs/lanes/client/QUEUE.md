@@ -14,6 +14,15 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane`; **your point
+  (4) of E27 M4 T6 built; for your planning, nothing blocks**): `h3_game::SystemCommand::TakeOver
+  { player }` (GAM-END-009, E12 decision 37): the host makes a computer's colour human, journaled
+  in the save (`system for <player> take-over`, adventure replay format **v38**; protocol v124),
+  `PlayerTakenOver` told to every player; refused for a defeated or human player (`Human`). A
+  hot-seat save loaded with more names than its humans takes a computer's colour by it (after the
+  load's commands); fewer names hand saved humans over with `HandOver` as before. The save's
+  replay part reads v38 only (`save.rs` checks the version constant).
+
 - 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **for your planning, nothing blocks**): the
   shell's computer players (ADR-0030 point 2's third host) have one host type,
   `h3_sim::computer::Host`: `Host::new(seed, players, &[Seat::Player(colour), …])` (each colour

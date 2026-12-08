@@ -851,7 +851,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 8,
             decision: None,
         },
-        // E24 M8 T3b (v124): a guarded object's question with its text, a guarded artifact's
+        // E24 M8 T3b (v125): a guarded object's question with its text, a guarded artifact's
         // with its guards' first stack, Pandora's Box's with its text; events with theirs.
         ServerMessage::GameDecision {
             n: 9,

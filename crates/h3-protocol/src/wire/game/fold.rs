@@ -547,6 +547,13 @@ impl GameObservation {
                     view.human = false;
                 }
             }
+            // E12 T9b (v124, GAM-END-009): the player a human from then, the hand-over's
+            // reverse; its turn, decisions and pieces stay.
+            GameEvent::PlayerTakenOver { player } => {
+                if let Some(view) = self.players.get_mut(usize::from(player)) {
+                    view.human = true;
+                }
+            }
         }
     }
 

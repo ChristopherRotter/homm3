@@ -1573,7 +1573,7 @@ fn every_decision() -> Vec<DecisionView> {
             guards: None,
         })
         .collect();
-    // E24 M8 T3b (v124): a guarded artifact's question with its guards' first stack.
+    // E24 M8 T3b (v125): a guarded artifact's question with its guards' first stack.
     out.push(DecisionView::Offer {
         offer: h3_adventure::Offer {
             hero,

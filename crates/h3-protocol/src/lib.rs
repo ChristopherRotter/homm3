@@ -463,7 +463,12 @@ pub mod wire;
 /// battle's opening snapshot and the turns whenever it is not what the player was last told: the
 /// views of an offer, a choice, a University, a hire, a market, an Altar and a Hill Fort reach a
 /// seat (their events carry none).
-/// v124 (E24 M8 T3b, the map client lane's, `cross-lane`; MCL-Q62 (a), MCL-Q84 (a), `MCL-STUB-28`
+/// v124 (E12 T9b, the adventure lane's, `cross-lane`; E12's increment 1's design note §12,
+/// decision 37): the host's take-over (GAM-END-009), `SystemCommand::TakeOver` (a computer's
+/// colour made human, the reverse of v94's hand-over: a loaded game's seat taken by a person), its
+/// refusal `GameReject::Human` and `GameEvent::PlayerTakenOver` (public, folded into
+/// `Player::human`). No session issues it yet: the server lane's to wire into a load.
+/// v125 (E24 M8 T3b, the map client lane's, `cross-lane`; MCL-Q62 (a), MCL-Q84 (a), `MCL-STUB-28`
 /// lifted): the map's own texts with the event or question that shows them, never before
 /// (`session::game::texts`, the host's `MapPictures::texts`): Pandora's Box's (`OfferKind::OpenBox`),
 /// a guarded object's message (`OfferKind::Fight`), a sign's or a bottle's
@@ -471,7 +476,7 @@ pub mod wire;
 /// a town's event's (`GameEvent::TimedEventFired`, `TownEventFired`); a guarded artifact's or
 /// scroll's question's guards' first stack (`OfferKind::Fight`'s `guards`, `wire::game::GuardsSeen`)
 /// when it has no text. `AdventureEvent` is no longer `Copy`.
-pub const PROTOCOL_VERSION: u32 = 124;
+pub const PROTOCOL_VERSION: u32 = 125;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

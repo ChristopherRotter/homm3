@@ -18,8 +18,14 @@ army-split-swap f113a2b2dce18849
 army-swap a12b5c86bf1a78f5
 army-view ccda77efe988f89f 2 2
 army-view-dismiss 1794124a9115ceee 2 4
+arrow-held 4403490fa20941cd
+arrow-held-drop abe8337d3a901e60
+arrow-left 6a843e0bc529fa43
+arrow-right e2cd7f8c1b6da09a
 artifacts 93ba93cc4d3b2101
 backpack 4d29951823523bfa
+backpack-held 1715d750fdfcf731
+backpack-to-worn 7b645c9b6ad37192
 box-army-empty-held 1171808fdd643d2f
 box-army-held 1bfaedac4d09b3ae
 box-army-third-held 34fa1484309f59f1
@@ -70,11 +76,24 @@ box-specialty-name-held 872cc38b81689196
 box-split-held 3da2d401c050a4fc
 box-tactics-held ab29ab4378bef115
 box-tight-held e9e3e802bd503e44
+close-held e3b0c44298fc1c14
 combination 989914ab79297567
 dismiss-ask f46a799416afb335
 extremes 1d04f895b986a5c7
 first 1c461aa987ffdebc
 formation-tight 5874620ec694d587
+held-back d843cc10a56bf14a
+held-combination a44c74d4b973e814
+held-full d8327e9ad90ee53c
+held-hover 64db482b5d9ba9ca
+held-machine-refused f169d20d7d302638
+held-machine-refused-ok dc5cc9f647a1bdf6
+held-press-skill 6c3fe37c3253f8cf
+held-refused-place c8f7c3c6b64c4997
+held-ring 1371226c7515c66b
+held-swap d300b4417fce883f
+held-swap-done 547183e5fc536c0d
+held-worn 22dfd86150bd2aa7
 hover-backpack 1da54ae88c33db6c
 hover-backpack-empty b3ab8a0d6ee0a622
 hover-book 06366020874f2ae2
@@ -112,4 +131,8 @@ list-other 21ee29f1ee1b3166
 magic 55aaea4a634276bf
 map fc69b77f6297b30d
 skills 8c413b4a6ca125d2
+swap-from-backpack 64f773fadad57219
+swap-into-backpack 0828a7a2c62ad5bc
 tactics-off 8d6ad3014c8c5f3a
+worn-to-backpack e409316f69c25a87
+worn-to-backpack-gap 3f41d0b978a48c01

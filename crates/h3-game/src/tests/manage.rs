@@ -682,3 +682,67 @@ fn a_flag_off_denies_the_tactics_phase_its_side_would_get() {
     assert_eq!(tactics_battle((2, 1), (true, false)), (attacker, [2, 1]));
     assert_eq!(tactics_battle((2, 2), (false, false)), (None, [2, 2]));
 }
+
+// covers: GAM-HER-004
+#[test]
+fn a_copy_without_an_artifact_gives_a_screen_s_facts_while_it_is_held() {
+    // The rules of the management tests, the ring giving Attack 2 and Knowledge 1.
+    let mut pack = core_pack(false);
+    let ring = pack
+        .artifacts
+        .iter_mut()
+        .find(|a| a.key == key("t:ring"))
+        .unwrap();
+    ring.effects = vec![HeroEffect::PrimarySkills {
+        attack: 2,
+        defense: 0,
+        power: 0,
+        knowledge: 1,
+    }];
+    pack.artifacts.push(artifact("t:band", "t:ring_slot"));
+    let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+    let part = part_with(&core, vec![88, 25], 7);
+    let battle = battle_part(&core, 7);
+    let rules = GameRuleset::new(
+        Arc::clone(&core),
+        Arc::new(part),
+        Arc::new(battle),
+        no_towns(&core),
+    )
+    .unwrap();
+    let game = GameState::new(&rules, &manage_setup(&rules), 1).unwrap();
+    let details = game.hero(RED_HERO).unwrap().clone();
+    let facts = |game: &GameState| {
+        let seen = observe(game, &rules, Viewer::Player(RED)).heroes;
+        let info = seen.into_iter().find(|info| info.id == RED_HERO).unwrap();
+        info.facts.map(|f| (f.primary, f.mana_max)).unwrap()
+    };
+    // The worn ring's Attack and Knowledge, then the copy without it; the game keeps it.
+    let at = details.worn.iter().position(Option::is_some).unwrap();
+    let worn = ArtifactPlace::Worn(Position(at));
+    let off = game.artifact_off(&rules, RED_HERO, worn).unwrap();
+    assert_eq!(facts(&game), ([3, 1, 1, 2], 20));
+    assert_eq!(facts(&off), ([1, 1, 1, 1], 10));
+    assert_eq!(off.hero(RED_HERO).unwrap().worn[at], None);
+    assert_eq!(off.hero(RED_HERO).unwrap().backpack, details.backpack);
+    assert_eq!(*game.hero(RED_HERO).unwrap(), details);
+    // A carried one: the rest move down, the facts as they were.
+    let off = game
+        .artifact_off(&rules, RED_HERO, ArtifactPlace::Backpack(0))
+        .unwrap();
+    assert_eq!(off.hero(RED_HERO).unwrap().backpack, details.backpack[1..]);
+    assert_eq!(facts(&off), ([3, 1, 1, 2], 20));
+    // None: an empty position, an index past the backpack, a hero the game does not have.
+    let empty = details.worn.iter().position(Option::is_none).unwrap();
+    let nowhere = [
+        (RED_HERO, ArtifactPlace::Worn(Position(empty))),
+        (RED_HERO, ArtifactPlace::Backpack(details.backpack.len())),
+        (HeroId::new(99), ArtifactPlace::Backpack(0)),
+    ];
+    for (hero, place) in nowhere {
+        assert!(
+            game.artifact_off(&rules, hero, place).is_none(),
+            "{place:?}"
+        );
+    }
+}

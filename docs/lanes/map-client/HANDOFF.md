@@ -27,7 +27,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T3** cut in five by the user (2026-12-08, design-m8 §8.11): **T3a done** (the session's
   `GameDecision`, protocol v123; `SRV-STUB-5` lifted); **T3b done** (kept whole: the map's texts
   told with their offers and events from a session layer beside the pictures, a guarded
-  artifact's first stack; protocol v124; `MCL-STUB-28` lifted; design-m8 §8.12); **next T3c**
+  artifact's first stack; protocol v125; `MCL-STUB-28` lifted; design-m8 §8.12); **next T3c**
   (facts, `MCL-STUB-100`), then T3d (`SRV-STUB-9`), T3e (`SRV-STUB-6`, `-7`, `-8`, `-10` where
   play needs them); each cut with the user at its start. Auto Combat (MCL-Q98, answered) is T6's.
   The pictures' and texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -74,7 +74,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 - **2026-12-08, E24 M8 T3b** (kept whole by the user at its start; the texts from a session
   layer beside the pictures, the user's over the engine's import; the original data staged before
-  the user's PC left). Protocol v124: `h3_map::texts`, the session's `Teller` telling each text
+  the user's PC left). Protocol v125: `h3_map::texts`, the session's `Teller` telling each text
   with what shows it (bounded per text and per message), `Fight`'s first stack where the original
   names it (a guarded artifact's without a text; `question_guards`, `DecisionView::Offer`'s
   `guards`); play's questions from the told offer, `paint::Bodies` gone. Inbox: server,

@@ -1245,6 +1245,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             },
         },
         G::PlayerHandedOver { player } => GameEvent::PlayerHandedOver { player: p(player) },
+        G::PlayerTakenOver { player } => GameEvent::PlayerTakenOver { player: p(player) },
     }
 }
 
@@ -1917,6 +1918,8 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         },
         // E10 T6a (v94): the host's hand-over, public.
         GameEvent::PlayerHandedOver { player: P0 },
+        // E12 T9b (v124): the host's take-over, public.
+        GameEvent::PlayerTakenOver { player: P0 },
     ]);
     events.extend(
         [
@@ -2323,8 +2326,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
-    // `PlayerHandedOver`; F5: `WalkOpened`).
-    assert_eq!(distinct.len(), 63, "{distinct:?}");
+    // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`).
+    assert_eq!(distinct.len(), 64, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);
@@ -2353,6 +2356,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
         "GameOver",
         // E10 T6a (v94): public.
         "PlayerHandedOver",
+        // E12 T9b (v124): public.
+        "PlayerTakenOver",
     ]
     .map(String::from)
     .into();

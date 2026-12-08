@@ -2,7 +2,7 @@
 //! keeps what `h3_game::project` shows the viewer and maps it, every variant matched without a
 //! wildcard and every field named (ADR-0018 point 5 as amended). A projected event is the
 //! viewer's alone, so its sets of viewers are not sent (`seen_by: _`). The map's texts an event
-//! shows (a sign's, an event's, a timed or town event's message, v124) are none here: the session
+//! shows (a sign's, an event's, a timed or town event's message, v125) are none here: the session
 //! tells them (`session::game::texts`, E24 M8 T3b).
 
 use alloc::vec::Vec;
@@ -589,6 +589,10 @@ fn event(e: &EngineEvent) -> GameEvent {
         },
         // E10 T6a (v94).
         EngineEvent::PlayerHandedOver { player } => GameEvent::PlayerHandedOver {
+            player: player.raw(),
+        },
+        // E12 T9b (v124).
+        EngineEvent::PlayerTakenOver { player } => GameEvent::PlayerTakenOver {
             player: player.raw(),
         },
     }

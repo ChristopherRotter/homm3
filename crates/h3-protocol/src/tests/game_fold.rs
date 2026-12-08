@@ -474,7 +474,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 168, "the golden adventure replays");
+    assert_eq!(files.len(), 169, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -797,6 +797,23 @@ fn the_fold_keeps_a_hand_over() {
     let mut handed = before;
     handed.players[1].human = false;
     assert_eq!(v, handed);
+}
+
+/// The host's take-over (E12 T9b, v124, GAM-END-009), the hand-over's reverse: the player a human
+/// from then, nothing else changed; a player out of the view's changes nothing.
+#[test]
+fn the_fold_keeps_a_take_over() {
+    let mut v = view();
+    fold(&mut v, &[GameEvent::PlayerHandedOver { player: 1 }]);
+    assert!(!v.players[1].human);
+    let before = v.clone();
+    fold(&mut v, &[GameEvent::PlayerTakenOver { player: 9 }]);
+    assert_eq!(v, before);
+    fold(&mut v, &[GameEvent::PlayerTakenOver { player: 1 }]);
+    let mut taken = before;
+    taken.players[1].human = true;
+    assert_eq!(v, taken);
+    assert_eq!(v, view());
 }
 
 /// The game's end (E10 T4, v92): the viewer's days without a town (GAM-END-002) set by

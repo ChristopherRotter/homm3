@@ -539,7 +539,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   DLLs, the sound archives, the videos the gate needs, the maps, the four installations' `Maps`
   and the MP3s) staged at the session's start before the user's PC left; the clients' baseline
   verified in the sandbox (`verify-once.sh clients`: CI's fingerprint, the light gates).
-- **Built** (design §8.12; protocol v124): `h3_map::texts` (`Texts`, `ObjectText`, `TextKind`;
+- **Built** (design §8.12; protocol v125): `h3_map::texts` (`Texts`, `ObjectText`, `TextKind`;
   `import::windows_1252` `pub(crate)`); `AdventureState::question_guards`;
   `h3_game::DecisionView::Offer { offer, guards }` and `GuardsSeen`; the wire's
   `OfferKind::OpenBox { text }`, `Fight { text, guards }`, `GuardsSeen`, the four events' `text`

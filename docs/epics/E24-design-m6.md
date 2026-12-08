@@ -888,3 +888,59 @@ dismissal and the army dialog's portrait into a task of their own. No engine cha
 - **Left:** the town screen's hero portraits (the visitor's, the garrison hero's: edx 1) keep the
   hero screen's notice: M7's, `sub2/QUEUE.md`'s inbox told (`hero_play::HeroScreen` with
   `no_dismiss`). The artifacts' moves: T3c2.
+
+## 6.12 The hero screen's artifact held on the cursor (M6 T3c2a, read 2026-12-08)
+
+T3c2 cut by the user at its start (2026-12-08) into T3c2a (the held artifact read, drawn and
+recorded, the engine's moves played in `h3-map-view hero`) and T3c2b (the combinations' questions
+and every artifact move in play); the stats while one is held **a read of the engine, no state**
+(the user's choice over the engine's stats kept and over a held place in the hero model). Read:
+`hero_screen_proc` 0x4DD2D0's worn case (0x4DDBCD to 0x4DE066) and backpack case (0x4DE06B to
+0x4DE2DB), its press switch's tests of `held_artifact` 0x698A88 (0x4DD5EA to 0x4DE4FC), the arrows
+(0x4DD46E, 0x4DD4E2), `hero_screen_worn` 0x4DAF90 whole, `hero_screen_worn_all` 0x4DB1D0,
+`hero_give_backpack_artifact` 0x4E2F90 whole, `hero_screen_destroy` 0x4E1550's give-back.
+
+- **Pick up** (the left button; a human current player): a worn artifact but the Spell Book's (17:
+  the book, T5) and the Catapult's (16: GENRLTXT 313), or a backpack place's: `held_artifact` set,
+  the artifact off the hero (`hero_remove_artifact`; a backpack's later ones move down, 0x4DE16F),
+  `hero_screen_redraw_stats` (the primary skills, morale and luck: **not the spell points**, whose
+  text only `hero_screen_refresh` draws), every worn position drawn again (and the backpack, for a
+  backpack's), the cursor the artifact (`mouse_set_cursor(artifact, 4)`, drawn centred on the
+  pointer).
+- **Lit positions** (`hero_screen_worn`): a position that takes the held artifact
+  (`hero_can_replace_artifact` 0x4E2840: its slot, the locks with the position's artifact gone)
+  shows frame 144 at its item (2 + p), and what it showed (an artifact or a lock) moves to the layer
+  under it (21 + p), hidden when empty.
+- **With one held:** the hover writes nothing (0x4DB666); a worn left press drops it where it goes
+  (else nothing, no box): equipped (`hero_equip_artifact`), the position's artifact held after it
+  (a swap through the cursor) or the default cursor, in SoD `combination_prompt_after_equip`
+  (T3c2b); a backpack left press inserts it at the place (`hero_give_backpack_artifact`: an entry
+  past the last written as it is, **a gap** in the array, MCL-Q205) or shows `backpack_refusal_text`
+  0x4E2ED0 in an OK box, centred (GENRLTXT 153 at 64, else 154 with its name: a war machine), the
+  artifact still held. The army's presses, the kingdom's right press and the buttons' right
+  presses and clicks work as before; every other press does nothing, the kingdom's left one too.
+- **Arrows** (77: the last first, 78: the first last): the array rotated up to its last filled
+  entry (a held one is off it).
+- **The close** (`hero_screen_destroy`): a held artifact given back (`hero_give_artifact`: the
+  first position that takes it, else the backpack's first empty entry), the default cursor.
+- **Observed:** after a drop the hover runs again over the item under the mouse (`held-swap-done`:
+  the dropped position's text), as after a button's click (§6.10, *provisional*: the system's
+  mouse move at the release); while a box shows over the screen the cursor is the default one
+  (`held-full`), and after its OK the artifact again (`held-machine-refused-ok`).
+- **Ours** (*provisional*, the agent's): the engine's moves stay whole (HER-ART-005), so the held
+  artifact is the client's: `h3_map_view::hero::Held` (its number, its place in the engine, the
+  worn position it is off) in `hero::Open` (`with_artifact_moves`; play's screen without them until
+  T3c2b, `MCL-STUB-105`), `Answer::Refresh` for a pick-up or a put-back, each drop **one**
+  `Manage::Artifact` from the held one's place (the position's artifact going back there, which
+  the screen then holds: the original's swap), a backpack drop at the place or the end, the arrows
+  one move each (in the backpack as shown: with one held off it, its index in the engine's moved
+  along); the spell points' text kept across them until a refresh (MCL-Q206); `Screen::positions`
+  (each position's engine position), `carried`, `lit`, `refusal` (`Refusal::Full`, `Large`). The
+  reads (`crate::held` in `h3-map-client`, each the engine's own derivation, in-process): the hero
+  without the held artifact (**`GameState::artifact_off`**, h3-game, `cross-lane`: a copy with the
+  hero model's removal, observed for the screen), the lit positions (`h3_heroes::check_move` of the
+  drop, its own position too), the backpack's refusal (its most, then `check_move`), the give-back
+  at the close (`h3_heroes::first_position` on the copy, else the backpack's end). `h3-map-view
+  hero` prints the artifacts after the inputs (`artifacts`, `bag`) and the cursor; `h3map.py hero`
+  compares them with the original's hero record and `mouse_set_cursor`'s type and frame, the held
+  cursor's square centred on the pointer, a close (Exit's keys) by its after-state alone.

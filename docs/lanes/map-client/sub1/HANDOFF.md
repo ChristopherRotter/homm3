@@ -30,20 +30,35 @@ lane HANDOFF's (three sessions).
   **T3c1a done** 2026-12-08 (twenty-one recordings exact, the engine's army and flags after
   them the original's; design §6.10); **T3c1b done** 2026-12-08, whole (the user's choice: the
   hero screen hosted in play from the list and the map, its dismissal dissolved off the map, the
-  army dialog's portrait; `judgement-day.window.txt` in step; design §6.11). **Next: T3c2** (the
-  artifacts' moves; cut with the user at its start), then T4.
+  army dialog's portrait; `judgement-day.window.txt` in step; design §6.11). **T3c2** cut by the
+  user 2026-12-08 into T3c2a (the held artifact read, drawn and recorded) and T3c2b (the
+  combinations and the moves in play), the stats while one is held a read of the engine:
+  **T3c2a done** 2026-12-08 (`GameState::artifact_off`, `cross-lane`; twenty-two recordings
+  exact, one the original's backpack gap, MCL-Q205; design §6.12). **Next: T3c2b**, then T4.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q205**, **MCL-STUB-104**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q207**, **MCL-STUB-106**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1530** (T3c1b, `map-client/e24-m6-t3c1b`, `cross-lane`): watch it
+- **Open pull requests:** **#1541** (T3c2a, `map-client/e24-m6-t3c2a`, `cross-lane`): watch it
   until it merges.
+- **To do at T3c2b's start:** `script::tests::judgement_day_s_game…`'s pinned hash moved on
+  `master` after #1530 (E12 T8c, #1532, #1534; now 17667319180829563894, the test with the
+  installation staged): its window run again and the new hash pinned (TRAPS, "The shipped game is
+  pinned by its hash").
 
 ## Recent sessions
+
+- **2026-12-08, M6 T3c2a** (the PC's originals staged first, the PC gone soon after; the setup's
+  baseline lost to a VM restart, CI's green Clients run on `master` taken; Wine set up). T3c2 cut
+  with the user (T3c2a, T3c2b; the stats while held a read of the engine). Read the held
+  artifact's paths; built `GameState::artifact_off` (`cross-lane`), `hero::Held` and
+  `crate::held`; twenty-three recordings, twenty-two exact, one the original's backpack gap
+  (MCL-Q205); MCL-Q206; the harness compares the artifacts and the cursor after the inputs.
+  PR #1541.
 
 - **2026-12-08, M6 T3c1b** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline failed only on `judgement_day`'s pinned hash, moved on `master` by E09 T80's Grail;
@@ -62,14 +77,3 @@ lane HANDOFF's (three sessions).
   and windows (`hero/open.rs`), the CLI's in-process commands and the harness's clicks anywhere,
   Shift, keys and after-state; twenty-one recordings exact (one after the click's hover again).
   PR #1525.
-
-- **2026-12-07, M6 T3b3** (the PC's originals staged first, the PC gone soon after; CI's
-  fingerprint on `master` for the setup's baseline; Wine set up). Taken whole (the user's
-  choice); the data the user's: "the same way the other war machines are done". Read
-  `hero_reset`'s and `load_hero_body`'s Catapult; built the gap-fill's link, `h3_heroes::catapult`
-  and every record's Catapult; 169 replays and the reports re-recorded (hash lines only); the
-  situations' `worn = []`; ninety hero recordings exact again. `master` moved under the branch
-  (replay format 37): merged in, every replay verified as it was. Judgement Day's script hash
-  pinned anew; its window run waits on the inbox's item (out of step since T2b). CI's bench gate:
-  the day starts' +22 % brought to +0.5 to +3.6 % on `master` (the derive sets, the placement),
-  five workloads re-baselined. PR #1519.

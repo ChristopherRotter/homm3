@@ -1329,7 +1329,7 @@ pub enum OfferKind {
     /// A wandering monster's offer to flee (ADV-MON-008): accepted, the hero pursues it.
     Pursue {},
     /// A guarded pile's, artifact's, scroll's or mine's question (ADV-PIK-004, ADV-PIK-007,
-    /// ADV-PIK-008, ADV-MIN-002): accepted, the hero fights its guards. Since v124 (E24 M8 T3b,
+    /// ADV-PIK-008, ADV-MIN-002): accepted, the hero fights its guards. Since v125 (E24 M8 T3b,
     /// MCL-Q62 (a), MCL-Q84 (a)) with what the question shows of the map: the object's own text
     /// (a pile's, a scroll's or an artifact's message), else a guarded artifact's or scroll's
     /// guards' first stack (`h3_game::GuardsSeen`; the original's GENRLTXT 421); never both.
@@ -1347,7 +1347,7 @@ pub enum OfferKind {
     },
     /// A find's question (ADV-PIK-011: the Warrior's Tomb's "search?").
     Search {},
-    /// Pandora's Box's question (ADV-PIK-013). Since v124 (E24 M8 T3b, MCL-Q62 (a)) with the
+    /// Pandora's Box's question (ADV-PIK-013). Since v125 (E24 M8 T3b, MCL-Q62 (a)) with the
     /// box's own text, shown before the question.
     OpenBox {
         /// The box's own text, decoded as Windows-1252; none without one (or past the session's
@@ -1376,7 +1376,7 @@ pub enum OfferKind {
     },
 }
 
-/// The first stack of guards as a question names it (E24 M8 T3b, v124; `h3_game::GuardsSeen`):
+/// The first stack of guards as a question names it (E24 M8 T3b, v125; `h3_game::GuardsSeen`):
 /// its creature and the word of its count, never the count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

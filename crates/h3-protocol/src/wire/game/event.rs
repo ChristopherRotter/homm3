@@ -44,7 +44,7 @@ pub enum GameEvent {
     TurnStarted {
         player: u8,
     },
-    // E24 M8 T3b (v124): the event's message, MCL-Q62 (a).
+    // E24 M8 T3b (v125): the event's message, MCL-Q62 (a).
     TimedEventFired {
         player: u8,
         event: u16,
@@ -337,7 +337,7 @@ pub enum GameEvent {
         building: u8,
         event: Option<u16>,
     },
-    // E24 M8 T3b (v124): the event's message, MCL-Q62 (a).
+    // E24 M8 T3b (v125): the event's message, MCL-Q62 (a).
     TownEventFired {
         player: u8,
         town: u16,
@@ -382,10 +382,14 @@ pub enum GameEvent {
     PlayerHandedOver {
         player: u8,
     },
+    // E12 T9b (v124): a computer's colour made human by the host (GAM-END-009, public).
+    PlayerTakenOver {
+        player: u8,
+    },
 }
 
 /// Something that happened on the adventure map, projected for its viewer
-/// (`h3_adventure::AdventureEventKind`). Not `Copy` since v124 (E24 M8 T3b): a sign's and an
+/// (`h3_adventure::AdventureEventKind`). Not `Copy` since v125 (E24 M8 T3b): a sign's and an
 /// event's message ride with their events. The texts (`text`, MCL-Q62 (a)) are the session's: the
 /// map's own, decoded as Windows-1252, told with the event that shows them and never before; none
 /// without one (or past the session's texts' bound, `session::game::texts`).
@@ -438,7 +442,7 @@ pub enum AdventureEvent {
         creature: u16,
         count: u32,
     },
-    // E24 M8 T3b (v124): the event's message, MCL-Q62 (a).
+    // E24 M8 T3b (v125): the event's message, MCL-Q62 (a).
     EventFired {
         hero: u16,
         tile: Pos,
@@ -460,7 +464,7 @@ pub enum AdventureEvent {
         at: Pos,
         facing: u8,
     },
-    // E24 M8 T3b (v124): the sign's or the bottle's message, MCL-Q62 (a).
+    // E24 M8 T3b (v125): the sign's or the bottle's message, MCL-Q62 (a).
     MessageRead {
         hero: u16,
         object_type: u16,
