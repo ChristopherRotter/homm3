@@ -91,12 +91,14 @@ lane HANDOFF's (three sessions).
 
 - **2026-12-08 (afternoon), M7 T4d1** (T4d offered cut at the screen's side against the map's;
   the user took T4d1 and MCL-Q305 (a) cross-lane in the same PR). #1523 (T4c2) found merged,
-  #1527 (its bench follow-up) open; the originals staged from the user's machine at the start.
+  #1527 (its bench follow-up) merged during the session; the originals staged from the user's
+  machine at the start.
   Built the hall in play (the view's facts and the engine's offer, Build through the session,
   each faction's art at the opening and the switches); the town view's boat spot in the engine
   (protocol v121), checked against the 31 stills and eight sequences; a switch under the hall
-  found and closed in the model. `town-build.window.txt` read back exact. MCL-Q300's ship left
-  open (a dynamic fact). `check.sh`, the scoped verify; PR opened.
+  found and closed in the model. `town-build.window.txt` and the four town games read back
+  exact. MCL-Q300's ship left open (a dynamic fact). Judgement Day's script hash re-pinned after
+  #1524 (its window file sub1's, told). `check.sh`, the scoped verify; PR opened.
 
 - **2026-12-08, M7 T4c2** (offered cut at the opening, Exit and Cancel against the build's show;
   taken whole). #1517 (T4c1) found merged; the originals staged from the user's machine at the
