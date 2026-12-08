@@ -1740,7 +1740,7 @@ id       = "TWN-TAV-008"
 title    = "The Thieves' Guild's rows"
 context  = "town"
 status   = "verified"
-summary  = "The guild shows 2 rows at level 0 or 1, 4 at 2, 6 at 3, 8 at 4 and all 9 from 5, in the original's order: 0 the towns the player owns; 1 its heroes on the map (a garrison hero is not); 2, 3 and 4 its treasury's resources of the town part's three guild rows (`guild_resources`, part v8: the original's gold, wood and ore, then mercury, sulfur, crystal and gems, E09 decision 152); 5 the obelisks it visited (0 for every player until the obelisks are placed, TWN-STUB-17); 6 its heroes' artifacts on the map, the backpacks' alone under TWN-QUIRK-13 (faithful; off: every worn position's artifact and the backpack's, VCMI's); 7 its army strength, its heroes' powers on the map (ADV-MON-007's h3_adventure::power) plus each of its towns' shown armies' value (the garrison hero's, else the town's own; h3_adventure::army_value, no factor; TD-23); 8 its gold income, the town part's gold of a day's start as it stands now (GAM-RES-003, -004, TWN-INC-001, -002, TWN-ROW-005, without the week's resources; no difficulty or handicap). Every sum saturates (the original's 32-bit sums, which no game reaches). A row is its places, never its values: the players by value from the highest, equal values sharing one place, the next lower value the next place; every player of the game is ranked (defeat is E10's). E09 T39b1 (design note section 73): h3_game's town::thieves (value, places), GameState::day_income factored out of the day's start."
+summary  = "The guild shows 2 rows at level 0 or 1, 4 at 2, 6 at 3, 8 at 4 and all 9 from 5, in the original's order: 0 the towns the player owns; 1 its heroes on the map (a garrison hero is not); 2, 3 and 4 its treasury's resources of the town part's three guild rows (`guild_resources`, part v8: the original's gold, wood and ore, then mercury, sulfur, crystal and gems, E09 decision 152); 5 the obelisks it visited, the Obelisks' marks its team holds (TWN-OBL-001; E09 T80a, TWN-STUB-17 lifted); 6 its heroes' artifacts on the map, the backpacks' alone under TWN-QUIRK-13 (faithful; off: every worn position's artifact and the backpack's, VCMI's); 7 its army strength, its heroes' powers on the map (ADV-MON-007's h3_adventure::power) plus each of its towns' shown armies' value (the garrison hero's, else the town's own; h3_adventure::army_value, no factor; TD-23); 8 its gold income, the town part's gold of a day's start as it stands now (GAM-RES-003, -004, TWN-INC-001, -002, TWN-ROW-005, without the week's resources; no difficulty or handicap). Every sum saturates (the original's 32-bit sums, which no game reaches). A row is its places, never its values: the players by value from the highest, equal values sharing one place, the next lower value the next place; every player of the game is ranked (defeat is E10's). E09 T39b1 (design note section 73): h3_game's town::thieves (value, places), GameState::day_income factored out of the day's start."
 numeric  = "integer"
 quirks   = ["TWN-QUIRK-13"]
 
@@ -3052,3 +3052,69 @@ numeric  = "integer"
   ref        = "docs/epics/E09-design.md section 145; E09 decisions 239, 277 (TD-41 the original's), 279 (T-35 fix-optional) and 301; ADR-0017 point 6, ADR-0028 point 6, ADR-0016 point 3 (the visitor)"
   confidence = "high"
   note       = "Regression tests: crates/h3-towns/src/service/tests.rs, crates/h3-adventure/src/town/gate/tests.rs, crates/h3-game/src/town/tests/gate.rs; the plans' oracle in h3-map's play.rs (check_town_gate)."
+
+[[rule]]
+id       = "TWN-OBL-001"
+title    = "The Obelisks: their numbers and their marks"
+context  = "town"
+status   = "verified"
+summary  = "At the new game the static map numbers the Obelisks (`ObjectKind::Obelisk`, the base pack's class 57) by their entrance tiles, level first, then row, then column (two on one entrance by map order), giving the k-th met the number k until the adventure parameters' `obelisks` cap (48) is reached; one past the cap, or visited from no tile of the map, gets no number, and the count is never recounted (`StaticMap::obelisks`, `obelisk_count`, `obelisk_number`; the hash leaves them out, as following from the objects). The marks: a byte of player bits per numbered Obelisk in the adventure state's flags (hashed since the adventure state v33; empty until the first mark). An Obelisk is entered, not from above, owned by nobody; a visit (a step's end or a revisit, no price, no question) by a hero whose player does not hold that Obelisk's mark sets the bits of every player of the visitor's team, humans and computers alike, and tells the team `ObeliskVisited` with `first` set; any other visit (the mark held, by the player or an ally's earlier visit; an Obelisk without a number, TWN-QUIRK-32 fixed by construction) changes nothing and tells the team `ObeliskVisited` without it. The event names the Obelisk by its type and anchor, never its number. A player's count, `AdventureState::obelisks_visited`, is the numbered Obelisks whose mark it holds: its team's marks, which the Thieves' Guild's row 5 ranks (TWN-TAV-008) and the puzzle map uncovers (TWN-PUZ-001, E09 T81). E09 T80a (design note section 146, decision 303): h3_adventure's state/obelisks.rs and the flags block; protocol v120's adventure event (v118 at T80a; v118 and v119 taken by E24 M8 T2c2a and T2c2b at the merges)."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-32"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md sections 4 and 9): setup_obelisk_index 0x4C19A7 in setup_map_objects (the entrance tiles walked level, row, column; the index in the tile's word while the count, game +0x4E3E8, is below 48), visit_obelisk_case 0x4A9872 (a clear bit of the current player: the bits of every colour of its team or-ed into game +0x4E3E9 + index; else the repeat's message), player_obelisks_visited 0x4BABA0 (the bytes holding the colour's bit)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 rows TWN-8-1 and TWN-8-2 (E09 T75; survey E09-travel-grail.md section 13.1): five obelisks numbered 0 to 4 by their entrances; Red's and Blue's marks each their own (two players of two teams), each visit adding the visitor's bit; the first visits' message and the puzzle each time"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-42): every Obelisk counted, no cap; the team's marks as the reading"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 146; E09 decisions 283 (the marks in the state), 287 call 5 (the static map's numbering) and 303 (T80's cut); TD-42 the original's (the cap)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/obelisks.rs (the numbering, the team's marks, TWN-QUIRK-32), crates/h3-game/src/town/tests/hire/thieves.rs (the guild's row 5)."
+
+[[rule]]
+id       = "TWN-GRL-001"
+title    = "The Grail's place"
+context  = "town"
+status   = "implemented"
+summary  = "At the new game, after every other draw of the setup stream (the Artifact Merchants' stock's included), the Grail's place is drawn once from the map's Grail object (the import's MapSetup::grail: its anchor and the low byte of its radius, the last in the file winning) and the static map's Obelisks (TWN-OBL-001): a Grail object of radius 0 places it at its tile with no test and no draw; with no Grail object a map whose static map numbered no Obelisk has no Grail, else the centre (width / 2, height / 2) with the radius 127 on a level drawn uniformly (one draw on two levels, none on one); a Grail object of another radius its anchor's tile and level with that radius. The candidates are the tiles of the square box of the radius round the centre on the level, clipped to columns 10 to width - 10 and rows 9 to width - 9 (the width for both, as the original; a tile off the map is none), column outer, row inner, each diggable as the new game finds it: land (not water, not rock), no object blocking it, no object visited from it (an event's tile included), no Hole lying on it (heroes and boats, no objects of the static map, leave what lies under them). None on the level: the other level, at most the map's levels passes (TWN-QUIRK-31 fixed by construction: a one-level map makes one). Then the k-th candidate in that order, k uniform over them (no draw for one); none on any level: no Grail. Where it places one, the static map keeps the tile (StaticMap::grail) and the Grail lies buried there (AdventureState::grail_buried, the town lane's block of the state; cleared by the dig, TWN-DIG-001, E09 T82); the adventure state hash v33 writes both last. The place is never in a view, the owner's or a spectator's, nor in the env's observation (decision 284). E09 T80b (design note section 148, decision 303): h3_adventure's town/grail.rs (place_grail, the place, the candidates, the diggable test), h3_game's new game."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-31"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md sections 6 and 12.2): grail_place 0x4C0870 read whole (new_game_heroes 0x4C000C after setup_map_objects: radius 0 with an object its tile; no object and no obelisk no Grail; the centre, grail_level_roll 0x4C08E6 and radius 127; the box max(x - r, 10) to min(x + r, w - 10), max(y - r, 9) to min(y + r, w - 9), column outer; tile_diggable 0x4FCCF0 candidates; the other level when none, at most the levels; grail_tile_roll 0x4C0A05 random_between(0, count - 1), none for one; present 1), tile_diggable 0x4FCCF0 read whole (not water or rock, bit 0x40, a hero's or boat's tile by the class under it, class 0, 36 or 3 without a hole in its draw list); the fields game +0x1F690 to +0x1F696 (structs.toml)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8c.md and E09-batch-8c-run2.md, batch TWN-8 row TWN-8-5 (E09 T75; survey E09-travel-grail.md section 13.1): a Grail object of radius 0 on a map without an Obelisk: the Grail present at its tile (30, 30), the object leaving nothing on its tile (walkable)"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-46): a Grail hidden without an object or obelisks, a circle with both levels pooled, margins 9 to size - 10, the whole radius, the object's tile when no candidate; the original's kept"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 148; E09 decisions 283 (the place static, the presence in the state), 284 (never in a view), 287 call 6 (the setup stream's last draws) and 303 (T80's cut); TD-46 the original's"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/town/grail/tests.rs (radius 0, no Grail, the box and its order, the draws, the other level, the diggable test, TWN-QUIRK-31, the hash), crates/h3-game/src/town/tests/grail.rs (the new game's last draws)."

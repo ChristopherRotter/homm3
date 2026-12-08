@@ -149,6 +149,7 @@ mod manage;
 mod markets;
 mod mines;
 mod monsters;
+mod obelisks;
 mod occupancy;
 mod passage;
 mod piles;
@@ -377,6 +378,10 @@ pub struct StaticMap {
     /// of kind [`ObjectKind::Town`]); a town's `TownId` is its place here, so no object stores
     /// its id. Follows from the objects, so the hash leaves it out.
     towns: Vec<usize>,
+    /// The numbered Obelisks' indices by their number (E09 T80a; TWN-OBL-001, the town epic's
+    /// design note §146): the first of the part's `obelisks` by their entrances, level, row, then
+    /// column (`obelisks.rs`). Follows from the objects, so the hash leaves it out.
+    obelisks: Vec<usize>,
     /// The towns' entrances by `TownId` (E09 T28a: the rows' and the visitor's lookups, computed
     /// once from each town's template, `bench-check`'s legal-towns-36): the first tile each is
     /// visited from ([`MapObject::entrance`]), none for a town visited from no tile of the map.
@@ -418,6 +423,11 @@ pub struct StaticMap {
     /// hash leaves it out and the state hash writes it (v31). The entries past the players hold
     /// `NO_TEAM | index`, allied with nobody but themselves.
     teams: [u8; MAX_PLAYERS as usize],
+    /// The Grail's place (TWN-GRL-001; E09 T80b, the town epic's design note §148): the tile it
+    /// lies under, drawn by the new game after every other setup draw (`town`'s `grail.rs`,
+    /// [`AdventureState::place_grail`]); none without a Grail. Never in a view (decision 284).
+    /// Set after the build, so the content hash leaves it out and the state hash writes it (v33).
+    pub(crate) grail: Option<Pos>,
     hash: u64,
 }
 
@@ -500,6 +510,7 @@ impl StaticMap {
             ownables: Vec::new(),
             towns: Vec::new(),
             town_entrances: Vec::new(),
+            obelisks: Vec::new(),
             weeklies: Vec::new(),
             fountains: Vec::new(),
             coast_entrances: Vec::new(),
@@ -509,6 +520,7 @@ impl StaticMap {
             camp_levels: Vec::new(),
             channels: Channels::default(),
             teams: NO_TEAMS,
+            grail: None,
             hash: 0,
         };
         if u16::try_from(setup.objects.len().div_ceil(Occupancy::ROW)).is_err() {
@@ -630,6 +642,8 @@ impl StaticMap {
         map.fix_boat_tiles(part);
         map.hold_prisoners(core, part, prisoners)?;
         map.list_economy(core, part);
+        // rule: TWN-OBL-001
+        map.number_obelisks(part);
         if u16::try_from(map.towns.len().saturating_sub(1)).is_err() {
             return Err(SetupError::Towns(map.towns.len()));
         }
@@ -3060,6 +3074,8 @@ impl AdventureState {
             Effect::PandoraBox => outcome = self.ask(hero, object, OfferKind::OpenBox),
             Effect::Pyramid => outcome = self.ask(hero, object, OfferKind::SearchPyramid),
             // rule: ADV-PIK-017, ADV-OBJ-009, ADV-OBJ-010
+            // E09 T80a: an Obelisk's marks (`obelisks.rs`).
+            Effect::Obelisk => self.visit_obelisk((player, hero), visited, sink),
             // E12 T8a: a Sanctuary's visit tells its message as a Sign's (case 56, 0x4A9D68; E12's
             // increment 1 design note §2), every visit, and nothing else.
             Effect::Message(_) | Effect::Sanctuary => {
@@ -3817,6 +3833,12 @@ impl AdventureState {
         &mut self.merchants
     }
 
+    /// The static map, to write once after the build (E09 T80b: the Grail's place, drawn by the
+    /// new game after every other setup draw, `crate::town`).
+    pub(crate) const fn map_mut(&mut self) -> &mut Arc<StaticMap> {
+        &mut self.map
+    }
+
     /// The heroes on the map and the towns' garrison heroes, to change (E09 T28a: a hero's move
     /// between a town's two bars, `crate::town`).
     pub(crate) fn rows_mut(&mut self) -> (&mut Vec<HeroOnMap>, &mut Option<Arc<TownHeroes>>) {
@@ -3889,8 +3911,10 @@ impl CanonicalHash for AdventureState {
     /// each hero on the map's key in its owner's list after its fields
     /// ([`HeroOnMap::listed`]; a garrison hero's is not hashed); since v29 the heroes' day spells;
     /// since v30 the Artifact Merchants' stock and the random artifacts' marks (`town`'s
-    /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's, last
-    /// (`town`'s `sea.rs`' `hash_town_sea`).
+    /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's (`town`'s
+    /// `sea.rs`' `hash_town_sea`); since v33 the Obelisks' marks in the flags after the kind marks
+    /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
+    /// (`town`'s `grail.rs`' `hash_grail`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -3966,6 +3990,8 @@ impl CanonicalHash for AdventureState {
         self.hash_merchants(h);
         // v32 (E09 T68c, the town lane's, `cross-lane`): the towns' sea points.
         self.hash_town_sea(h);
+        // v33 (E09 T80b, the town lane's, `cross-lane`): the Grail's place and presence.
+        self.hash_grail(h);
     }
 }
 

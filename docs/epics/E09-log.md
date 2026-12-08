@@ -9152,3 +9152,110 @@ the user at the start: one small task, no seam).
   them). The bots' tables (`python/records/bots-*.json`) are the battle's: untouched.
 - Versions: the action encoding v29 (the protocol's v117 and the replay format's v37 are T79a's).
   Ids unchanged: decisions next 303, questions `TWN-Q51`.
+
+### T80a — the Obelisks numbered and marked, the Thieves' Guild's row 5 (2026-12-08)
+
+Baseline: CI's green run on `master` 80a3d09 (T79's merge); the setup's full baseline was lost to a
+VM restart. 57 files staged from the PC at the start. Built on `master` c35daee (E12 T8a, #1516,
+merged at the session's start). The cut (decision 303, the user at T80's start): T80a now, T80b
+the Grail's place next, one branch `town/e09-t80`, its one pull request at T80b's end; the marks in
+the existing flags block.
+
+- **The numbering** (`h3-adventure`'s `state/obelisks.rs`, `cross-lane`): `StaticMap::
+  number_obelisks` after the economy's lists, the typed Obelisks with an entrance on the map, the
+  next by (level, row, column, object index) above the last, the first `obelisks` (48) kept;
+  `StaticMap::obelisks`, `obelisk_count`, `obelisk_number`; left out of the static map's hash.
+- **The marks**: `Flags::obelisks`, a byte of player bits per numbered obelisk, laid out at the
+  first mark; hashed after the kind marks (length, then the bytes): the adventure state **v33**.
+  `AdventureState::obelisks_visited` (the team's marks) and `has_obelisk`.
+- **The visit**: `Effect::Obelisk` (`ObjectKind::effect`'s arm; entered, so a hero on it lists a
+  `Revisit`); a first visit marks every player of the visitor's team; a repeat or an Obelisk past
+  the cap (`TWN-QUIRK-32`, fixed by construction) changes nothing; `ObeliskVisited { hero,
+  object_type, anchor, first }` told to the team either way (`observe`'s projection passes it).
+- **The wire** (`h3-protocol`, `cross-lane`): protocol **v118**, the event mapped and folded into
+  no view (the count v of n comes with T81's puzzle view); the round-trip test's two events.
+- **The Thieves' Guild's row 5** (`thieves::value`): the player's `obelisks_visited`
+  (`TWN-STUB-17` lifted); the hire tests' rules add a `t:obelisk` and the cap.
+- **Tests**: `state/tests/obelisks.rs` (the numbering on two levels with the cap and an Obelisk
+  visited from off the map; a team's first visit, the revisit, an ally's and another team's;
+  `twn_quirk_32_…`), the ruleset's Obelisk test (its effect), `thieves.rs`' row test with its
+  ranking; `h3-map`'s views oracle takes the event as a visitor's own message.
+- **Replays**: the 169 golden adventure replays re-recorded from their own headers and commands (a
+  throwaway test in `h3-files`, deleted): hash lines and `adventure_state_hash_version` only (no
+  fixture map holds an Obelisk); `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s new
+  checkpoint and final hash. The bots' tables record no state hash: untouched.
+- **Measured** (`master` c35daee built in `target/wt-master`, the same sandbox): the first build
+  numbered through a `BTreeSet` in a `StaticMap` method, whose ~200 mono items moved the release
+  build's codegen units (`movement` beside `Reach::search`, `walking_step` internal there):
+  `Reach::search` +10.4 % on the same games (`reach-xl-144` +7.07 % against the baseline, nine
+  `random-play-*` +3.8 to +7.2 %, every other function the same count). The selection over a small
+  `Vec` restored `master`'s partition (checked with `-Zprint-mono-items`): `reach-xl-144`
+  449 347 845 Ir against `master`'s 449 300 766 (+0.01 %); every workload inside the gate, the
+  highest `siege-towns-36` +1.90 % (`master` 3 083 876, the branch 3 083 699: `master`'s drift),
+  `random-play-bonuses-36` +1.73 %, the `fork-*` +1.6 %; none re-baselined. The trap in the lane's
+  `TRAPS.md`.
+- **Verified locally** (`verify --scope town --with-original-data`, then the failed steps again):
+  every step but `check-lane` (`cross-lane` by design; `--cross-lane` ok); the first run's coverage
+  found `mark_obelisk`'s untaken `None` (now an index: the number is below the count by
+  construction). Workspace clippy; `h3-protocol`, `h3-server`, `h3-sim`, `h3-cli`, `h3-ffi`,
+  `h3-files` and `h3-game` tested apart.
+- Versions: the adventure state hash v33, the protocol v118 (both the next at merge). Ids:
+  decisions next 304; `TWN-QUIRK-32` entered; `TWN-STUB-25` still planned (T80b).
+
+### T80b — the Grail's place (2026-12-08)
+
+Baseline: CI's green run on `master` b04ad34 (5c41003's run was cancelled by the next push; the
+setup's full baseline stopped in `test` to build the branch). 57 files staged from the PC at the
+start. The cut: T80b whole, decision 303's (the one pull request at its end). `master` merged
+twice: 5c41003 (E24 M8 T2c2a took protocol v118: T80a's event moved to **v119**) and 3996992
+(E24 M6 T3b3, game state hash v48: the goldens and `h3-server`'s pinned hashes taken from
+`master`, then re-recorded).
+
+- **The place** (`h3-adventure`'s `town/grail.rs`, the town lane's module; `cross-lane` for
+  `state.rs`' field, accessor and hash line): `AdventureState::place_grail(part, grail, draws)`,
+  called by `GameState::new` with `MapSetup::grail` right after the Artifact Merchants' draw, the
+  setup stream's last. Radius 0: the object's tile, no test, no draw. No object: none without a
+  numbered Obelisk, else the centre (w/2, h/2), radius 127, the level `below(levels)` on two
+  levels. The candidates: the box of the radius clipped to columns 10..w−10 and rows 9..w−9 (the
+  width for both), column outer, row inner, each `diggable`; none on the level: the other level
+  (`level ^ 1`), at most the map's levels passes (`TWN-QUIRK-31`, entered); then `below(count)`
+  (none for one) and the k-th. The candidates an iterator walked twice (counted, then `nth`): no
+  collection in a `StaticMap` or `AdventureState` method (the lane's trap).
+- **The diggable test at the new game** (`diggable`, for T82 to extend with the dug Holes): land
+  (`Passage::Land`), not `blocked`, not `visitable`, no `hole`, no event on the tile (the
+  original's class 26 on an event's entrance); heroes and boats are no static objects. A tile off
+  the map is not.
+- **The state**: `StaticMap::grail` (`Option<Pos>`, written through `Arc::make_mut` after the
+  build; the cached content hash leaves it out), `Merchants::grail` (the presence, the town
+  lane's block: no new `AdventureState` field), `AdventureState::grail_buried`; `hash_grail`
+  writes both last (0 none; 1, the tile, the presence) under T80a's v33.
+- **Stubs and ids**: `TWN-STUB-25` registered (the tavern's rumour of the Grail's direction; its
+  marker at `place`); TWN-GRL-001 (`implemented`; TWN-8-5 observes radius 0 alone; T84's census
+  may verify the draws); `grail_place` and `tile_diggable` in `docs/exe/map.toml` marked ported.
+- **Tests**: `town/grail/tests.rs` (radius 0 on the sea with no draw; no object and no Obelisk;
+  the box's margins, order and radius, the rows by the width on a map of 12 rows; the drawn
+  place on one and two levels, the draws replayed; the other level; `twn_quirk_31_…`; each
+  non-diggable kind around one hero's tile; the hash), `h3-game`'s `town/tests/grail.rs` (a game
+  with a Grail is the same game but for it; a radius on a map narrower than the margins).
+- **Replays**: the 169 re-recorded from `master`'s files by the throwaway test of T80a's entry
+  (`h3-files`' `adventure/tests.rs`, `#[ignore]`, fast-test, 6 s; deleted): hash lines and
+  `adventure_state_hash_version` only. No fixture map holds an Obelisk or a Grail object.
+- **Codegen units** (`-Zprint-mono-items`, `master` 5c41003 in `target/wt-master`): `walking_step`
+  external in another unit than `Reach::search` on both (the fast layout).
+- **Measured** (`bench-check` in the scoped verify): every workload inside the gate; the highest
+  `random-play-bonuses-36` +1.73 %, `manage-army-12` +1.67 %, the `fork-*` +1.59 %,
+  `reach-xl-144` +1.01 %: `master`'s own drift (CI's run on 3996992: 2 663 596 633, 415 358 504,
+  389 200 024 and 449 375 648 Ir against the branch's 2 663 023 089, 415 107 424, 389 200 024 and
+  449 348 894). None re-baselined.
+- **Verified locally** (`verify --scope town --with-original-data`, then the failed steps again):
+  every step but `check-lane` (`cross-lane` by design) and coverage, whose four regions are
+  `master`'s `h3-game` `setup.rs` 953 (E24 M6 T3b3's Catapult for a hero with custom artifacts:
+  covered by CI's full run, green on 3996992, not by the town scope's tests); the first run found
+  the tests' `rule:` markers (now `covers:`) and two never-failing conversions in the box (now
+  without a path). Workspace clippy; `cargo test --workspace --exclude xtask --all-targets` (the
+  static map changed): every binary ok.
+- **After the pull request (#1524, CI green on 7cbe064)**: `master` 946db05 (E24 M8 T2c2b took
+  protocol v119, so T80a's event **v120**; E12 T8b's search, no replay or hash moved) merged in.
+- Versions: the adventure state hash v33 (T80a's, with the Grail's block), the protocol v120 (at
+  the merges). Ids: decisions next 304; `TWN-QUIRK-31` entered; `TWN-STUB-25` registered (next
+  `TWN-STUB-26`).

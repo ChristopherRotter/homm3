@@ -958,6 +958,18 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 EnginePart::Visited => KnownPart::Visited,
             },
         },
+        // E09 T80a (v118).
+        K::ObeliskVisited {
+            hero,
+            object_type,
+            anchor,
+            first,
+        } => AdventureEvent::ObeliskVisited {
+            hero: hero.raw(),
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
+            first,
+        },
     }
 }
 

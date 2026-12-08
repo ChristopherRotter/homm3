@@ -907,6 +907,7 @@ impl AdventureEvent {
                 | AdventureEventKind::SirensLoss { .. }
                 | AdventureEventKind::CreaturesUpgraded { .. }
                 | AdventureEventKind::KindKnown { .. }
+                | AdventureEventKind::ObeliskVisited { .. }
                 | AdventureEventKind::ObjectKnown { .. }
                 | AdventureEventKind::BoatCreated { .. }
                 | AdventureEventKind::BoatScuttled { .. } => self.kind,

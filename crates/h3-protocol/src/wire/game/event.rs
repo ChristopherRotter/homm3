@@ -608,6 +608,13 @@ pub enum AdventureEvent {
         pos: Pos,
         boat: Option<u8>,
     },
+    // E09 T80a (v118): an Obelisk's visit told to the visitor's team, `first` when it marked it.
+    ObeliskVisited {
+        hero: u16,
+        object_type: u16,
+        anchor: Pos,
+        first: bool,
+    },
 }
 
 /// A part of what a player learned of an object by its ally's visit (`h3_adventure::KnownPart`;

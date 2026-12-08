@@ -499,6 +499,17 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
         A::KindKnown { object_type } => K::KindKnown {
             object_type: ty(object_type),
         },
+        A::ObeliskVisited {
+            hero,
+            object_type,
+            anchor,
+            first,
+        } => K::ObeliskVisited {
+            hero: id(hero),
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+            first,
+        },
     }
 }
 
@@ -2203,6 +2214,19 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             to: Handle::from_raw(41),
         },
         K::KindKnown { object_type: ty },
+        // E09 T80a (v118): an Obelisk's first visit and a repeat.
+        K::ObeliskVisited {
+            hero,
+            object_type: ty,
+            anchor: at,
+            first: true,
+        },
+        K::ObeliskVisited {
+            hero,
+            object_type: ty,
+            anchor: next,
+            first: false,
+        },
         // E08 T143a (v83): a summoned boat seen at both ends by both, by player 0 at one end
         // only; a made boat; a sunk one.
         summon(Some(at), Some(next), seen_by, seen_by),

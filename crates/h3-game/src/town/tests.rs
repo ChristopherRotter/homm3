@@ -1091,6 +1091,7 @@ mod custom;
 mod events;
 mod garrison;
 mod gate;
+mod grail;
 mod growth;
 mod guild;
 mod heroes;

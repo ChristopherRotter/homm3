@@ -19,9 +19,10 @@ use crate::ruleset::MAX_PLAYERS;
 use crate::state::{AdventureState, ArtifactMarks, ArtifactPool};
 
 /// The merchants' block of the adventure state (E09 T57): the random artifacts' marks and the
-/// stock drawn on them. Since E09 T68c also the towns' sea points (`sea.rs`): the town lane's
-/// block, always present, so that a fork pays nothing for them (a field of their own, even an
-/// empty `Option<Arc>`, cost `bench-check`'s forks 9 to 21 Ir a fork: the state's copy and drop).
+/// stock drawn on them. Since E09 T68c also the towns' sea points (`sea.rs`), since E09 T80b the
+/// Grail's presence (`grail.rs`): the town lane's block, always present, so that a fork pays
+/// nothing for them (a field of their own, even an empty `Option<Arc>`, cost `bench-check`'s
+/// forks 9 to 21 Ir a fork: the state's copy and drop).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Merchants {
     /// The random artifacts' marks as the build's draws and every stock's since left them.
@@ -32,16 +33,21 @@ pub(crate) struct Merchants {
     /// The towns' sea points by player id (TWN-LHT-001, E09 T68c; `sea.rs`), the entries past the
     /// players 0; every one 0 until the game sets them.
     pub(super) sea: TownSea,
+    /// Whether the Grail lies buried at its place (TWN-GRL-001, E09 T80b; `grail.rs`; the
+    /// original's game +0x1F696): set by the new game's draw where it places one, cleared by the
+    /// dig that finds it (E09 T82). Here, in the town lane's block, so a fork pays nothing.
+    pub(super) grail: bool,
 }
 
 impl Merchants {
-    /// The block of a state just built: the build's `marks`, no stock yet and no towns' sea
-    /// points.
+    /// The block of a state just built: the build's `marks`, no stock yet, no towns' sea points
+    /// and no Grail buried.
     pub(crate) const fn new(marks: ArtifactMarks) -> Self {
         Self {
             marks,
             stock: Vec::new(),
             sea: [0; MAX_PLAYERS as usize],
+            grail: false,
         }
     }
 }

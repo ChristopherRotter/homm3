@@ -1,6 +1,6 @@
 //! The Obelisk in the ruleset part (E09 T77b; the town epic's design note §142, §146): a kind
-//! without a parameter, entered, typed but not visited until E09 T80, and the parameters' cap
-//! `obelisks`, required with it; each in the hash (part v29).
+//! without a parameter, entered, visited since E09 T80a (`Effect::Obelisk`), and the parameters'
+//! cap `obelisks`, required with it; each in the hash (part v29).
 
 use super::*;
 
@@ -22,14 +22,14 @@ fn cap_packs(cap: u8) -> Vec<AdventurePack> {
 
 // covers: TWN-HBL-002
 #[test]
-fn the_obelisk_is_entered_with_its_cap_and_not_visited_yet() {
+fn the_obelisk_is_entered_with_its_cap_and_visited() {
     let part = compile(&obelisk_packs(Visit::Enter, Some(48))).unwrap();
     let ty = part
         .object_type(part.object_type_by_key("t:obelisk").unwrap())
         .unwrap();
     assert_eq!(ty.kind, ObjectKind::Obelisk);
-    // Its visit comes with E09 T80: until then a step onto it is refused as an unbuilt visit's.
-    assert_eq!(ty.kind.effect(), None);
+    // E09 T80a: its visit marks the visitor's team (`state/obelisks.rs`).
+    assert_eq!(ty.kind.effect(), Some(Effect::Obelisk));
     assert!(!ty.kind.ownable() && !ty.kind.weekly());
     assert_eq!(ty.kind.timed_mark(), None);
     assert_eq!(ty.kind.battle_terrain(), None);

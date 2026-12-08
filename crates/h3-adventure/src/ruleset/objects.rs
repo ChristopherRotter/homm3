@@ -455,8 +455,9 @@ pub enum ObjectKind {
     Empty,
     /// An Obelisk (TWN-OBL-001; E09 T77b, the town epic's design note §142, §146; the original's
     /// class 57): entered (on neither of the original's class lists), owned by nobody, no
-    /// parameter (the cap is the parameters' `obelisks`). Its numbering and its visit, which
-    /// marks the visitor's team, come with E09 T80; until then it is typed and not visited.
+    /// parameter (the cap is the parameters' `obelisks`). The static map numbers the first
+    /// `obelisks` by their entrances at the new game; a visit marks the visitor's team
+    /// (`Effect::Obelisk`, E09 T80a).
     Obelisk,
     /// A Sanctuary (ADV-OBJ-010, ADV-OBJ-011; E12 T8a, E12's increment 1 design note §2 to §4;
     /// the original's class 80): entered, not visited from above, owned by nobody, no parameter.
@@ -644,6 +645,9 @@ pub(crate) enum Effect<'k> {
     /// E12's increment 1 design note §2: an effect of its own, so that the computer's search
     /// tells its entrance apart).
     Sanctuary,
+    /// Its mark for the visitor's team at a first visit, told to the team either way (an Obelisk,
+    /// TWN-OBL-001; E09 T80a, the town epic's design note §146).
+    Obelisk,
 }
 
 impl ObjectKind {
@@ -753,14 +757,13 @@ impl ObjectKind {
             Self::Empty => Some(Effect::Empty),
             // E12 T8a (E12's increment 1 design note §2).
             Self::Sanctuary => Some(Effect::Sanctuary),
-            // E09 T77b: the Obelisk is typed; its visit comes with E09 T80 (the town epic's
-            // design note §146).
+            // E09 T80a (the town epic's design note §146): typed since T77b.
+            Self::Obelisk => Some(Effect::Obelisk),
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
-            | Self::RandomDwelling
-            | Self::Obelisk => None,
+            | Self::RandomDwelling => None,
         }
     }
 

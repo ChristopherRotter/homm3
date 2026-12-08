@@ -366,12 +366,6 @@ reason = "A change of Visions' reach is not told (E09 T18b2a; SRV-Q26: a server 
 epic   = "E09"
 
 [[stub]]
-id     = "TWN-STUB-17"
-where  = "crates/h3-game/src/town/thieves.rs::value"
-reason = "The Thieves' Guild's obelisks row ranks every player at 0 (TWN-TAV-008; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_row_value 0x5DEE70 case 5 counts the obelisks the player visited (player_obelisks_visited 0x4BABA0). The engine places no obelisks before the Grail (E09 increment 8, decisions 162 and 197); lifted there"
-epic   = "E09"
-
-[[stub]]
 id     = "TWN-STUB-18"
 where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
 reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there"
@@ -381,6 +375,12 @@ epic   = "E09"
 id     = "TWN-STUB-23"
 where  = "crates/h3-towns/src/upgrade.rs::TownUpgrades::target"
 reason = "A hero's specialty of type 6 (Gelu's, Dracon's: the specialty table 0x679C80) replaces the town's upgrade target in the town screen when the creature or its town upgrade is one of the specialty's (creature_dialog 0x4C6DE8; survey E09-hero-buildings.md section 8.2; batch TWN-7's TWN-7-9: Gelu's Archers become Sharpshooters in the town screen, Marksmen from the Kingdom Overview, which passes no hero). The packs give no type-6 specialty yet, so TownCommand::Upgrade (TWN-UPG-001; E09 T70) accepts the town's target alone. Lifted when a pack gives the specialty: the command's target then the town's or, with a hero of the row (the visitor, the garrison hero), its specialty's, the price the cost difference to the target chosen"
+epic   = "E09"
+
+[[stub]]
+id     = "TWN-STUB-25"
+where  = "crates/h3-adventure/src/town/grail.rs::place"
+reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284)"
 epic   = "E09"
 
 # --- ai (AI-STUB-<n>) ---

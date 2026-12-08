@@ -1,12 +1,14 @@
 //! The per-player state of object types (ADR-0016 point 1): the Cartographer types each player
 //! bought (ADV-VIS-001, E08 T14b), the keys each player holds (ADV-VIS-003, T15a) and since E08
-//! T115b the kind marks each player's team holds (ADV-BON-009, decision 302), laid out as the
-//! original's flags, a byte of player bits per entry (bit `n` for the player with id `n`).
+//! T115b the kind marks each player's team holds (ADV-BON-009, decision 302) and since E09 T80a
+//! the Obelisks' marks (TWN-OBL-001; the town epic's design note §146, decision 303), laid out as
+//! the original's flags, a byte of player bits per entry (bit `n` for the player with id `n`).
 //! Only a player's own commands write its bits (ADR-0017 point 7; a kind mark the visitor's team's
 //! bits, its allies' too since E10 T3a). The state holds them as one
 //! small block the forks share, none until the first purchase or key: a fork costs nothing more
 //! before and a reference count after (`bench-check`), and a write copies the block.
 
+use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_contracts::PlayerId;
@@ -15,7 +17,7 @@ use h3_kernel::{CanonicalHash, StateHasher};
 use crate::command::bit;
 use crate::ruleset::{KEY_COLOURS, ObjectTypeId};
 
-/// The Cartographer types bought, the keys held and the kind marks.
+/// The Cartographer types bought, the keys held, the kind marks and the Obelisks' marks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Flags {
     /// The Cartographer types bought, in type order, each with its player bits (game +0x4E372, a
@@ -27,6 +29,10 @@ pub(crate) struct Flags {
     /// The kind marks (E08 T115b; ADV-BON-009), in type order, each with its player bits (game
     /// +0x4E344 + k, a byte per kind; `kinds_visited`).
     kinds: Vec<(ObjectTypeId, u8)>,
+    /// The Obelisks' marks (E09 T80a; TWN-OBL-001), by the static map's obelisk number, each its
+    /// player bits (game +0x4E3E9 + index, a byte per obelisk): empty until the first mark, then
+    /// one byte per numbered obelisk.
+    obelisks: Vec<u8>,
 }
 
 impl Flags {
@@ -35,6 +41,7 @@ impl Flags {
         bought: Vec::new(),
         keys: [0; KEY_COLOURS as usize],
         kinds: Vec::new(),
+        obelisks: Vec::new(),
     };
 
     /// Whether `player` holds the kind mark of `object_type`.
@@ -105,6 +112,32 @@ impl Flags {
             .is_some_and(|&players| players & bit(player) != 0)
     }
 
+    /// Whether `player` holds the mark of the obelisk numbered `number`.
+    pub(crate) fn has_obelisk(&self, player: PlayerId, number: u8) -> bool {
+        self.obelisks
+            .get(usize::from(number))
+            .is_some_and(|&players| players & bit(player) != 0)
+    }
+
+    /// The obelisks whose mark `player` holds (`player_obelisks_visited` 0x4BABA0).
+    pub(crate) fn obelisks(&self, player: PlayerId) -> u8 {
+        let player = bit(player);
+        let held = self
+            .obelisks
+            .iter()
+            .filter(|&&players| players & player != 0);
+        u8::try_from(held.count()).unwrap_or(u8::MAX)
+    }
+
+    /// The players of the bits `players` hold the mark of the obelisk numbered `number`, below
+    /// `count`, the numbered (the marks laid out for all of them at the first).
+    pub(crate) fn mark_obelisk(&mut self, players: u8, number: u8, count: u8) {
+        if self.obelisks.is_empty() {
+            self.obelisks = vec![0; usize::from(count)];
+        }
+        self.obelisks[usize::from(number)] |= players;
+    }
+
     /// `player` holds the key of `colour` (a colour of [`KEY_COLOURS`]; another holds nothing).
     pub(crate) fn give_key(&mut self, player: PlayerId, colour: u8) {
         self.keys
@@ -117,13 +150,18 @@ impl Flags {
 impl CanonicalHash for Flags {
     /// The types bought as length and entries in type order (the type, then its player bits);
     /// then the keys, a byte of player bits per colour; since the adventure state hash v24 (E08
-    /// T115b) the kind marks as the types bought.
+    /// T115b) the kind marks as the types bought; since v33 (E09 T80a) the Obelisks' marks, their
+    /// length and a byte each.
     fn hash_into(&self, h: &mut StateHasher) {
         hash_types(&self.bought, h);
         for players in self.keys {
             h.write_u8(players);
         }
         hash_types(&self.kinds, h);
+        h.write_len(self.obelisks.len());
+        for players in &self.obelisks {
+            h.write_u8(*players);
+        }
     }
 }
 

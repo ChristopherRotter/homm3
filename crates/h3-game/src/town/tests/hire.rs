@@ -100,9 +100,12 @@ fn rules_in_core(
     });
     edit_core(&mut core);
     let core = Ruleset::compile(&[core], profile).unwrap();
-    // E09 T39a: a map Tavern and a Den of Thieves (`hire/map.rs`).
+    // E09 T39a: a map Tavern and a Den of Thieves (`hire/map.rs`); E09 T80a: an Obelisk and its
+    // cap (`hire/thieves.rs`, the guild's row 5).
     rules_edited(core, &towns, false, 4, |adventure| {
         adventure.object_types.extend(map::inn_types());
+        adventure.object_types.push(thieves::obelisk_type());
+        adventure.params.as_mut().unwrap().obelisks = core::num::NonZeroU8::new(48);
     })
 }
 

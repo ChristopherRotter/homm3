@@ -1952,6 +1952,21 @@ pub enum AdventureEventKind {
         /// The type.
         object_type: ObjectTypeId,
     },
+    /// A hero visited an Obelisk (TWN-OBL-001, E09 T80a; the town epic's design note §146,
+    /// §153): `first` when the visit marked it for the visitor's team, else a repeat (its player
+    /// held the mark, or an Obelisk past the cap, `TWN-QUIRK-32`) that changed nothing. Seen by
+    /// every player of the visitor's team, whose marks the visit sets; the Obelisk named by its
+    /// type and anchor, never its number or index (ADR-0016 point 6).
+    ObeliskVisited {
+        /// The hero.
+        hero: HeroId,
+        /// The Obelisk's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+        /// Whether the visit marked it.
+        first: bool,
+    },
     /// A player learned a part of what an object holds by its ally's visit (ADV-VIS-006, E10
     /// T3b2; E10's increment 1's design note §6: the original's tile bits,
     /// `tile_mark_visited_by_team` 0x4FBF90, for every player of the visitor's team): a Shrine's
