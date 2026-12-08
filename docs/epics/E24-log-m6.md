@@ -510,3 +510,12 @@ an adventure parameter or a link found by the creature's flag alone).
 - **The harness:** a situation's `worn` given empty (`worn = []`) gives the map's own artifacts
   with none worn (the type's war machines off in both games); the hero situations' `[16, 3]`
   gone. All ninety hero recordings drawn the same, and recorded again exact under Wine.
+- **The speed gate** (CI's first run: the day starts up to +22 %): every new record scanned the
+  creatures for the Catapult, and every hero's derive walks put the effect-less Catapult into
+  their dedupe sets, an allocation per call. Built: the Catapult's artifact is the first that
+  places one (`catapult_artifact`: artifact 3 in the packs), worn with the default book in one
+  `wearing`; an artifact without effects takes no entry in `worn_types`' and
+  `sourced_artifact_effects`' sets; `first_free` skips the slots' count without locks (each
+  artifact then holds a position of its own slot). Against `master` in the same sandbox: +0.5 to
+  +3.6 % on the day starts (one more worn artifact in each hero's daily walks), random play
+  −0.005 %; five workloads re-baselined with the reason (`benches/adventure/`).

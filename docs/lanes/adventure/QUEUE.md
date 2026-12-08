@@ -62,7 +62,11 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
   machines, a map's own artifacts or not (the original's `hero_reset` 0x4D896D, `load_hero_body`
   0x502612); `h3_heroes::war_machines` (HER-WAR-001) leaves it out (the siege's is the battle's).
   Game state hash v48 (the content only); your 169 replays re-recorded from their commands (hash
-  lines only); three `h3-map` test literals and `every_hero_record_wears_the_catapult`.
+  lines only); three `h3-map` test literals and `every_hero_record_wears_the_catapult`. For the
+  speed gate (the same results): an artifact without effects takes no entry in `derive`'s
+  `worn_types` and `sourced_artifact_effects` sets, `positions::first_free` skips the slots'
+  count without locks; five of your day-start workloads re-baselined (+0.97 to +3.63 % on
+  `master`: one more worn artifact per hero; their descriptions say so).
 
 - 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
   decision 301); **for your review, nothing to do**; the pull request opens with T79b): the

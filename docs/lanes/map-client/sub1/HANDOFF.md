@@ -47,7 +47,9 @@ lane HANDOFF's (three sessions).
   and every record's Catapult; 169 replays and the reports re-recorded (hash lines only); the
   situations' `worn = []`; ninety hero recordings exact again. `master` moved under the branch
   (replay format 37): merged in, every replay verified as it was. Judgement Day's script hash
-  pinned anew; its window run waits on the inbox's item (out of step since T2b). PR #1519.
+  pinned anew; its window run waits on the inbox's item (out of step since T2b). CI's bench gate:
+  the day starts' +22 % brought to +0.5 to +3.6 % on `master` (the derive sets, the placement),
+  five workloads re-baselined. PR #1519.
 
 - **2026-12-07, M6 T3b2b2** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline passed all gates; Wine set up, a ballast for the disk check). T3b2b2 taken whole (the
