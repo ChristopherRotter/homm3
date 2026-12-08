@@ -2092,6 +2092,29 @@ pub(crate) mod tests {
         let own = army.and_then(|h| h.own.as_ref()).unwrap();
         // The seed's battle: some Pikemen fell.
         assert!(own.army.iter().all(|s| s.count < 20), "{:?}", own.army);
+        // Told by the session after the battle's end (E24 M8 T3d, `GameArmies`), as the view has
+        // them.
+        let told = hot.told[red.index()].iter().rev().find_map(|m| match m {
+            ServerMessage::GameArmies { armies, .. } => armies.iter().find(|a| a.hero == ours),
+            _ => None,
+        });
+        assert_eq!(told.map(|a| &a.army), Some(&own.army));
+        // The record player's (E24 M8 T3d): the visit's battle keeps the army its record told
+        // after it, by slot.
+        let bytes = std::fs::read(&file.0).unwrap();
+        let (record, live) = hot.since(red, None).unwrap();
+        let loaded = engine::live_on_file(record, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+        let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
+        let visit = played.visits.iter().find(|v| v.walk == 0).unwrap();
+        let army = visit.battle.as_ref().and_then(|b| b.army).unwrap();
+        let counts: Vec<(usize, i32)> = (army.iter().enumerate())
+            .filter_map(|(slot, s)| s.map(|s| (slot, s.count)))
+            .collect();
+        let survivors: Vec<(usize, i32)> = (own.army.iter())
+            .map(|s| (usize::from(s.slot), i32::try_from(s.count).unwrap()))
+            .collect();
+        assert_eq!(counts, survivors);
     }
 
     #[test]
