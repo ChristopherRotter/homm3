@@ -35,7 +35,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5a's (`map-client/e24-m7-t5a`, docs and the address map only); watch
+- **Open pull requests:** T5a's **#1549** (`map-client/e24-m7-t5a`, docs and the address map only); watch
   it until it merges. T4d2's #1544 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
@@ -68,7 +68,7 @@ lane HANDOFF's (three sessions).
   offer; VCMI 1.7.5 compared; thirteen address-map entries. Found by reading
   (T5b records them): a right press on a fort row opens the hire, the count's two spaces, the
   guild's resource bar silent, the refused book without a window. `exe.py check`, the scoped
-  verify; PR opened.
+  verify; PR #1549 opened.
 
 - **2026-12-08 (evening), M7 T4d2** (T4d2 offered cut at the map's side against an ally's town;
   the user took it whole, MCL-Q306 (the hall greyed) and MCL-Q307 (the gift, `cross-lane`)).
