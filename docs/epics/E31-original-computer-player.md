@@ -134,7 +134,8 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 | T5d2 | **Moved to the server lane** (AI-Q64; its inbox, with the design points found at its start): the server's configured computer colours (no seat; the game starts when the human seats are held), marked in the offer and the lobby (`PROTOCOL_VERSION`). T5d1's `Mind`s play them as a handed-over colour | — |
 | T5e1 | **The sweep's tool** (AI-Q64: the tool and its first full run apart): `h3 ai sweep`, a committed, resumable release tool over the shipped maps, difficulties and profiles to a day limit, one result file per game, counting refusals, stalls, turns past the bound, the decisions left to the default (by kind), the dropped errands (`h3_game::computer::Census`) and the times per computer turn (mean and worst per map); a game that hangs or panics recorded, the others going on; its summary | — |
 | T5e2 | **The sweep's first full run** (every shipped map, the five difficulties, both profiles, to day 28; about three hours a profile on two CPUs), the findings listed; T5f… cut from them | — |
-| T5f… | **The sweep's fixes**, cut by what T5e finds | — |
+| T5f1 | **The endless battle** (T5e2's finding 1: a Psychic Elemental's halved damage against regenerating Wights that Defend every turn, faithful, Island King Allied, Normal, day 25): a test from its setup; whether the original ends it (a round guard in its battle loop, the computer's retreat, the neutral side's choice in `h3-battle-ai`, compared with VCMI); the fix in its owner's code (the battle lane's by its inbox, or `cross-lane` with consent); and the sweep's own battle bound (a battle past it recorded as a problem, the game ended, the run going on) | the battle loop's guard, if any |
+| T5f2 | **The 503-command turn** (T5e2: Battle of the Sexes Allied, faithful, Hard; the next longest 265): which day and player, what the commands repeat; a fix if it is a loop inside its bound | — |
 | T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
 | T5h | **Trace T-B** (T-A's map, a Grail, Expert, days 1 to 4) with **X1** (the C runtime's seed after `player_puzzle_target` returns on days 2 to 4) | the harness |
 | T5i | **The close**: the sweep again on the final code, the times by map size, the budget set at the checkpoint (ADR-0030 point 13 amended, `shared/`), the stubs' list current, the exit's audit | — |
@@ -184,6 +185,12 @@ fallbacks (`h3_game::computer::Census`: `AI-STUB-6`'s defaults, `AI-STUB-28`'s d
 choice's input, no version moved) and `h3 ai sweep` (resumable, one result file per game, the
 refusals, stalls, turns past the bound, defaults by kind, drops and turn times; the summary by map
 and map size; its games `play`'s) (record `E31-log.md` T5e1).
+
+T5e2 (2026-12-08, AI-Q65: both profiles in one session once a profile took 40 minutes, not three
+hours): 1 600 games, every shipped map, difficulty and profile to day 28; no refusal, stall, turn
+past its bound, default or drop; one hung game, an endless battle (faithful, Island King Allied,
+Normal); the times per map size (means 10, 31, 52 and 93 ms, the worst 611 ms; 41 maps over the
+interim 50 ms); T5f1 and T5f2 cut from them (record `E31-log.md` T5e2).
 
 ## Not in E31
 
