@@ -376,10 +376,11 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // The game itself pinned, not its counts alone (E24 M5 T8, F6, R6-5): the replay's final
     // hash, the window game's (`judgement-day.window.txt`). When it moves (a change of the
     // engine's rules or of play's input), the window file is run again (the map-client TRAPS'
-    // "A game by hand").
+    // "A game by hand"). E24 M8 T3a: moved on `master` since #1532 (the same with T3a's change
+    // undone), pinned from the script's replay; the window file's run not repeated.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x0c8c_ee92_8e60_a094)
+        (128, 8, 0xf52e_ed30_82ca_9bf6)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {

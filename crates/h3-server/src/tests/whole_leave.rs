@@ -1,6 +1,7 @@
 //! A hosted whole game's leaving seats (E16 M7 T3; SRV-Q39 (a)): a seat that resigns hands its
 //! colour to the computer at once, its connection closed, and after a restart the colour is still
-//! the computer's (its seat refused, its turns ended by the server); a seat away beyond `[limits]
+//! the computer's (its seat refused, its turns played by the server's computer player with its
+//! memory journaled, E31 T5d1); a seat away beyond `[limits]
 //! whole_grace_ms` while the other is held is handed over, its stretch kept across a restart (the
 //! stop journals it); one taken again before then keeps its seat and its stretch ends; the last
 //! human's resign ends the game, finished before the end is told (M7's review).
@@ -93,7 +94,7 @@ async fn a_resigned_seats_colour_stays_the_computers_through_a_restart() {
     a.close().await;
     running.shutdown().await;
     // Restored: player 1's seat is no one's, player 0 plays on and its turns come back at once
-    // (the server ends player 1's).
+    // (the server's computer player plays player 1's, E31 T5d1).
     let running = start(&config).await.unwrap();
     refused_seat(&running, game, t1).await;
     let mut a = greeted(&running).await;
@@ -109,13 +110,22 @@ async fn a_resigned_seats_colour_stays_the_computers_through_a_restart() {
         })
         .await;
     }
-    let ended = GameEntry::Command(
+    // Its turns are its computer player's, journaled as its own with its memory after them,
+    // never ended by the system (E31 T5d1); the memory lines read back.
+    let entries = journaled(&config, game);
+    let p1 = PlayerId::new(1);
+    let ended = GameEntry::Command(Actor::Player(p1), h3_game::GameCommand::EndTurn);
+    assert!(entries.contains(&ended));
+    let system = GameEntry::Command(
         Actor::System,
-        h3_game::GameCommand::System(SystemCommand::EndTurn {
-            player: PlayerId::new(1),
-        }),
+        h3_game::GameCommand::System(SystemCommand::EndTurn { player: p1 }),
     );
-    assert!(journaled(&config, game).contains(&ended));
+    assert!(!entries.contains(&system));
+    let memory = entries.iter().rev().find_map(|e| match e {
+        GameEntry::Memory(player, bytes) if *player == p1 => Some(bytes),
+        _ => None,
+    });
+    assert!(h3_game::computer::Memory::decode(memory.unwrap()).is_ok());
     a.close().await;
     running.shutdown().await;
 }

@@ -178,7 +178,7 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
     let mut twin = start.unwrap();
     let mut net = seated(&rules, &setup, replay.seed, true);
     let mut out = Vec::new();
-    net.computer(std::boxed::Box::new(Scripted::of(&replay, 0)), &mut out);
+    net.computer(std::boxed::Box::new(Scripted::of(&replay, 0)), 0, &mut out);
     assert!(out.is_empty() && net.journal().accepted == 0);
     let players = twin.state().players();
     let (mut heard, mut told) = (vec![Vec::new(); players], vec![Vec::new(); players]);
@@ -235,7 +235,7 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
         &entries,
     );
     let mut back = reopened.unwrap();
-    back.computer(std::boxed::Box::new(Never), &mut out);
+    back.computer(std::boxed::Box::new(Never), 0, &mut out);
     assert!(out.is_empty() && back.drain_entries().next().is_none());
     same_journal(back.journal(), twin.journal(), &entries);
 }
@@ -256,7 +256,7 @@ fn a_rejected_choice_is_replaced_by_the_first_legal_command() {
     }
     let legal = opens.system_legal();
     assert!(!legal.is_empty());
-    s.computer(std::boxed::Box::new(Retreats::default()), &mut out);
+    s.computer(std::boxed::Box::new(Retreats::default()), 0, &mut out);
     assert!(out.is_empty());
     s.drain_entries().for_each(drop);
     seat_command(&mut s, &replay, first - 1);
@@ -293,7 +293,11 @@ fn a_resumed_or_restored_game_gets_the_computers_answers() {
     );
     let mut back = reopened.unwrap();
     let mut out = Vec::new();
-    back.computer(std::boxed::Box::new(Scripted::of(&replay, first)), &mut out);
+    back.computer(
+        std::boxed::Box::new(Scripted::of(&replay, first)),
+        0,
+        &mut out,
+    );
     assert!(out.is_empty());
     assert_eq!(back.drain_entries().collect::<Vec<_>>(), answers);
     assert!(back.state().unowned_battle().is_none());
@@ -310,7 +314,11 @@ fn a_resumed_or_restored_game_gets_the_computers_answers() {
         [paused]
     );
     s.drain_entries().for_each(drop);
-    s.computer(std::boxed::Box::new(Scripted::of(&replay, first)), &mut out);
+    s.computer(
+        std::boxed::Box::new(Scripted::of(&replay, first)),
+        0,
+        &mut out,
+    );
     assert!(out.is_empty() && s.drain_entries().next().is_none());
     let Actor::Player(fighter) = replay.commands[first - 1].0 else {
         panic!("the battle opens by a player's command");

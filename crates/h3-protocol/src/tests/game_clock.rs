@@ -360,7 +360,7 @@ fn hosted<'r>(rules: &'r GameRuleset, setup: &GameSetup, replay: &Replay) -> Gam
     }
     assert!(s.started());
     let mut out = Vec::new();
-    s.computer(Box::new(Striker(7)), &mut out);
+    s.computer(Box::new(Striker(7)), 0, &mut out);
     let mut frames = Vec::new();
     s.elapse(0, &mut frames);
     s.drain_entries().for_each(drop);

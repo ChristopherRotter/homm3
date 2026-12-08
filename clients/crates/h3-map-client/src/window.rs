@@ -279,8 +279,9 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's (a frame that does not read).
     fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String>;
-    /// The viewer's first open decision but a battle as the engine projects it (E24 M5 T4b: a
-    /// visit's question's facts), none without one.
+    /// The viewer's first open decision but a battle as its frames told it (E24 M5 T4b: a
+    /// visit's question's facts; since E24 M8 T3a the session's `GameDecision`, the view's
+    /// `decision`), none without one.
     fn decision(&self) -> Option<Decision>;
     /// The viewer's `answer` to its first open decision (`GameCommand::Answer`, E24 M5 T4b) at the
     /// host's clock `now` (as [`Session::walk`]'s): why the game or the host refused it, none

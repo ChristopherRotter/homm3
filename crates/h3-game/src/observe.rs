@@ -483,6 +483,87 @@ pub struct PlayerView {
     pub bonus: Option<Bonus>,
 }
 
+/// `player`'s first open decision but a battle as its owner sees it ([`GameObservation::decision`];
+/// a battle is [`GameObservation::battle`]): what a seat's dialog shows. Since E24 M8 T3a (SRV-STUB-5
+/// lifted) the session tells it on its own after a command whenever it changed, since the events
+/// that open an offer, a choice, a University, a hire, a market, an Altar or a Hill Fort carry no
+/// view (`docs/epics/E24-design-m8.md` §8.11).
+pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Option<DecisionView> {
+    state
+        .decision(player)
+        .cloned()
+        .map(DecisionView::Offer)
+        .or_else(|| state.level_up(player).map(DecisionView::LevelUp))
+        .or_else(|| {
+            let heroes = state.meeting(player)?;
+            Some(DecisionView::Meeting { heroes })
+        })
+        .or_else(|| {
+            let (hero, group) = state.army_dialog(player)?;
+            Some(DecisionView::ArmyDialog {
+                hero,
+                group: group.to_vec(),
+                mine: state.leave_guards(player),
+            })
+        })
+        .or_else(|| state.choice(player).cloned().map(DecisionView::Choice))
+        .or_else(|| {
+            let visit = state.university(player)?;
+            Some(DecisionView::University {
+                slots: visit
+                    .skills
+                    .iter()
+                    .map(|&skill| state.slot_state(rules, visit.hero, skill))
+                    .collect(),
+                visit: visit.clone(),
+            })
+        })
+        .or_else(|| {
+            let dialog = state.hire_dialog(player)?;
+            Some(DecisionView::Hire(state.hire_view(rules, dialog)))
+        })
+        .or_else(|| {
+            let exchange = state.exchange(player)?;
+            let index = crate::state::object_index(exchange.garrison);
+            let adventure = state.adventure();
+            Some(DecisionView::Exchange {
+                hero: exchange.hero,
+                garrison: exchange.garrison,
+                object: (exchange.object_type, exchange.anchor),
+                removable: adventure.garrison_removable(index).unwrap_or_default(),
+                army: adventure.garrison_army(index).to_vec(),
+            })
+        })
+        .or_else(|| {
+            let visit = state.tavern(player)?;
+            Some(DecisionView::Tavern {
+                hero: visit.hero,
+                object_type: visit.object_type,
+                anchor: visit.anchor,
+            })
+        })
+        .or_else(|| {
+            let visit = state.market(player)?;
+            Some(DecisionView::Market(
+                state.market_view(rules, player, visit),
+            ))
+        })
+        .or_else(|| {
+            let visit = state.altar(player)?;
+            Some(DecisionView::Altar(state.altar_view(rules, visit)))
+        })
+        .or_else(|| {
+            let visit = state.hill_fort(player)?;
+            Some(DecisionView::HillFort(
+                state.hill_fort_view(rules, player, visit),
+            ))
+        })
+        .or_else(|| {
+            let walk = state.walk(player)?;
+            Some(DecisionView::Walk { hero: walk.hero() })
+        })
+}
+
 /// What `viewer` may know of the game: the public facts and the adventure map as it sees it
 /// (ADV-FOG-004 to ADV-FOG-006). A viewer that is not a player of the game sees the public facts
 /// and no tile.
@@ -520,79 +601,7 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             .treasury(player)
             .map_or_else(Vec::new, <[u32]>::to_vec),
         events_today: state.events_today(player),
-        decision: state
-            .decision(player)
-            .cloned()
-            .map(DecisionView::Offer)
-            .or_else(|| state.level_up(player).map(DecisionView::LevelUp))
-            .or_else(|| {
-                let heroes = state.meeting(player)?;
-                Some(DecisionView::Meeting { heroes })
-            })
-            .or_else(|| {
-                let (hero, group) = state.army_dialog(player)?;
-                Some(DecisionView::ArmyDialog {
-                    hero,
-                    group: group.to_vec(),
-                    mine: state.leave_guards(player),
-                })
-            })
-            .or_else(|| state.choice(player).cloned().map(DecisionView::Choice))
-            .or_else(|| {
-                let visit = state.university(player)?;
-                Some(DecisionView::University {
-                    slots: visit
-                        .skills
-                        .iter()
-                        .map(|&skill| state.slot_state(rules, visit.hero, skill))
-                        .collect(),
-                    visit: visit.clone(),
-                })
-            })
-            .or_else(|| {
-                let dialog = state.hire_dialog(player)?;
-                Some(DecisionView::Hire(state.hire_view(rules, dialog)))
-            })
-            .or_else(|| {
-                let exchange = state.exchange(player)?;
-                let index = crate::state::object_index(exchange.garrison);
-                let adventure = state.adventure();
-                Some(DecisionView::Exchange {
-                    hero: exchange.hero,
-                    garrison: exchange.garrison,
-                    object: (exchange.object_type, exchange.anchor),
-                    removable: adventure.garrison_removable(index).unwrap_or_default(),
-                    army: adventure.garrison_army(index).to_vec(),
-                })
-            })
-            .or_else(|| {
-                let visit = state.tavern(player)?;
-                Some(DecisionView::Tavern {
-                    hero: visit.hero,
-                    object_type: visit.object_type,
-                    anchor: visit.anchor,
-                })
-            })
-            .or_else(|| {
-                let visit = state.market(player)?;
-                Some(DecisionView::Market(
-                    state.market_view(rules, player, visit),
-                ))
-            })
-            .or_else(|| {
-                let visit = state.altar(player)?;
-                Some(DecisionView::Altar(state.altar_view(rules, visit)))
-            })
-            .or_else(|| {
-                let visit = state.hill_fort(player)?;
-                Some(DecisionView::HillFort(
-                    state.hill_fort_view(rules, player, visit),
-                ))
-            })
-            .or_else(|| {
-                let walk = state.walk(player)?;
-                Some(DecisionView::Walk { hero: walk.hero() })
-            }),
+        decision: decision(state, rules, player),
         heroes: hero_infos(
             (state, rules),
             (player, state.meeting_ally_of(player)),

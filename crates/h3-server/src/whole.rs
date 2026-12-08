@@ -690,7 +690,9 @@ impl Hosting for Prepared {
         // A seat away beyond the grace is handed over (E16 M7 T3): at once for a restored game
         // whose journal a crash cut between a stretch's end and its hand-over.
         session.hand_over_after(self.grace);
-        session.computer(Box::new(computer), &mut out);
+        // The handed-over colours' turns are the computer player's (E31 T5d1): each from its
+        // seat's stream under the same secret seed.
+        session.computer(Box::new(computer), self.computer_seed, &mut out);
         // The game's clock (E16 M5 T17): the milliseconds since this thread hosts it, read before
         // every call; its first reading counts nothing (a restore's downtime never counts). The
         // thread wakes at the session's deadline, on a timer of its own.

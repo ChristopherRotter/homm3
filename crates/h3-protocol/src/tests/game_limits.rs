@@ -210,7 +210,7 @@ fn a_battles_commands_past_their_bound_are_the_computers_to_its_end() {
     for player in 0..2 {
         send(&mut s, conn(player), join(player, None));
     }
-    s.computer(Box::new(Striker(7)), &mut Vec::new());
+    s.computer(Box::new(Striker(7)), 0, &mut Vec::new());
     let attack = command(&replay.commands[0].1);
     let message = |seq, command| ClientMessage::GameCommand { seq, command };
     send(&mut s, conn(0), message(0, attack));
@@ -498,7 +498,7 @@ fn a_void_game_of_connections_pauses_no_more() {
     for player in 0..2 {
         send(&mut s, conn(player), join(player, None));
     }
-    s.computer(Box::new(Striker(7)), &mut Vec::new());
+    s.computer(Box::new(Striker(7)), 0, &mut Vec::new());
     let message = |seq, command| ClientMessage::GameCommand { seq, command };
     send(&mut s, conn(0), message(0, command(&replay.commands[0].1)));
     let defend = command(&Engine::Battle(Command::Defend));

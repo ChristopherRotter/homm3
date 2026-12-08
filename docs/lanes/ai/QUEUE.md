@@ -24,10 +24,12 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
   file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
-  AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1):
-  - **T5d** — the server's computer seats, `cross-lane` (handed-over and configured colours, the
-    offer, `PROTOCOL_VERSION`, the memory with the journal; the host `h3_sim::computer::Host`);
-    cut in two at its start if large. **Next.**
+  AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
+  done, AI-Q63: T5d cut in two):
+  - **T5d2** — the server's configured computer colours, `cross-lane` (the colours a game's
+    config gives the computer from the start: no seat, the game starting when the human seats
+    are held; marked in the offer and the lobby, `PROTOCOL_VERSION`; the client and map-client
+    lanes' inboxes). T5d1's `Mind`s play them as they play a handed-over colour. **Next.**
   - **T5e** — the sweep tool (resumable, release, every map, difficulty and profile to day 28,
     the census and the turn times) and its first run; **T5f…** its fixes, cut by its findings.
   - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
@@ -36,6 +38,12 @@ or `E31-archive.md`, their records in `E31-log.md`.
     point 13, `shared/`), the stubs' list, the exit's audit.
 
 ## Inbox
+
+- 2026-12-08 (the adventure lane, E12 T9, `adventure/e12-t9`, `cross-lane` with the user's
+  consent; **changed in your files, nothing to build**): the adventure part v31 (its `scenery`,
+  ADV-OBJ-012) moves its hash: both bot reports' `engine.adventure` lines patched
+  (`57634c3cebf459f2`, regenerated with `h3 ai eval`, nothing else moved). The import's class
+  rule refuses no shipped or generated map, so no game moves.
 
 - 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`; **for your review, nothing to
   build**): class 80 is typed (map import v36; ADV-OBJ-010, -011): every shipped map's Sanctuary

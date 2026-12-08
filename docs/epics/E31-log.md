@@ -2524,3 +2524,54 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   longest turn 146, no refusal, stall or turn past its bound. After merging `master` (E12 T8c,
   E24 M6 T3c1b): `h3-sim`'s computer and adventure tests, `fmt`, `clippy`, `check-docs`,
   `check-lane`, `check-stubs`, `check-rules` again, clean.
+
+## T5d1 — the server's handed-over colours (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (all equal to
+  `staged-sums-2026-11-25.txt` but `maps.tar`, equal to the PC's newer copy). The PC's clone was
+  behind GitHub (T5c #1534 merged there): the task was T5d. The VM restarted while the user
+  answered; the setup's baseline lost, `master`'s CI (#1532) the baseline.
+- **The cut** (AI-Q63, the user present): T5d1 the handed-over colour played and the memory
+  journaled, no protocol bump; T5d2 the configured computer colours, the offer and the lobby
+  (`PROTOCOL_VERSION`). A computer colour's battle sides are the offer's battle computer's (fair
+  by default), as the wandering monsters' and the handed-over colours' before.
+- **Built** (`h3-protocol`'s `session::game`, `cross-lane`). Each player has a `Mind` (its
+  `Memory`, whether it is kept, its seat's stream): `GameSession::computer(bot, seed, out)` takes
+  the host's secret seed and gives each colour `Rng::for_stream(seed, StreamId::seat(index))`
+  (the env's host draws the same streams from the game's seed). `due` returns `(Actor, command)`
+  candidates: in step 1 (a level-up hold) and step 4 (a turn) a handed-over colour's
+  (`computer_plays`) first candidate is `choose` on its `Mind` as `Actor::Player`, whatever its
+  timers, then the system's `Answer` or `EndTurn` (taken only if the computer has none or the
+  engine refuses it; ADR-0030 point 3); without the host's seed the old system steps. Each
+  computer command is journaled as `GameEntry::Command(Actor::Player(_), _)`, so a restore re-runs
+  it and asks no computer. `GameEntry::Memory(player, bytes)` (the canonical encoding): `keep`
+  journals each `Mind` asked since its last entry at the end of a `drive` that left nothing due
+  (`!more`: a turn's end, an answer), at a pause (`halt`) and at the host's stop (`flush_time`);
+  `rerun` takes it (one that does not decode: a fresh memory; a player the game does not have:
+  `Diverged`). In `h3-server`: `whole.rs` passes `computer_seed`; the whole game's journal line
+  `Memory { player, memory }` (hex digits), additive (format 2 still, as T16's `Elapsed`);
+  `whole/end.rs` drops it from the replay. No version moved.
+- **Agent calls (change freely).** The keep's moments: first after every `drive`; measured then
+  (a scratch example, release, every seat hosted, Impossible, days 1 to 7): the memory at a turn's
+  end is small (War of the Mighty, five players: mean 248 B, at most 276 B; Myth and Legend,
+  eight: mean 274 B, at most 347 B), mid-turn up to 19 KB and 35 KB (the selection's danger map),
+  and 40 of Myth and Legend's 56 turns run past `DRIVE_STEPS` (64; 44 cuts): kept at every
+  `drive`, those mid-turn lines would outweigh the journal's commands. So a cut `drive` keeps
+  nothing (the next call goes on at once), a pause and a stop keep what is left; a crash inside a
+  cut turn restores the last kept (ADR-0030 point 5: one turn's destinations). A test's bound
+  `drive_steps` (`#[cfg(test)]`) cuts a turn. The memory travels as bytes, decoded at the
+  restore, so a journal never fails to read on a policy's new version.
+- **Tests** (`h3-protocol`'s `tests/game_players.rs`): on the duel map with the original packs,
+  player 1 handed over at the start, player 0 playing its seat to day 4: player 1's commands are
+  its own (its `EndTurn`s, its heroes' moves; no system `EndTurn`) and each equals
+  `h3_sim::computer::Host::next` (player 1 hosted, the same seed) on the same state, the states'
+  hashes equal; a memory entry after each of its turns, the last equal to the host's; a reopen
+  takes the last memory and plays on with a fresh stream; a memory of another encoding restores
+  fresh, one of player 9 diverges; a turn cut at one step keeps nothing, then once at the stop,
+  again at a pause (before `Paused`), and the paused journal restores it mid-turn.
+  `game_leave`'s level-up hold of a handed-over owner: the computer player's answer.
+  `h3-server`: the journal line both ways and its bad digits (`journal/whole.rs`'s tests);
+  `whole_leave`'s restart: player 1's own `EndTurn`s and a memory line read back, no system
+  `EndTurn`. The other call sites pass a seed.
+- **Docs.** `docs/06-security.md`'s leaving seat (`shared/e31-t5d1-security`, #1536); the server
+  lane's trap on `drive` and its inbox note.

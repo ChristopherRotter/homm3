@@ -939,6 +939,10 @@ pub fn played(
                     }
                 }
             }
+            // E24 M8 T3a (v123): the viewer's decision as the session told it, its view whole.
+            ServerMessage::GameDecision { decision, .. } => {
+                observation.decision_told(decision.as_ref());
+            }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,

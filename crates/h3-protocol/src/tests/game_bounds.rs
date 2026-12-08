@@ -148,6 +148,11 @@ fn check(
                 l.reveal = l.reveal.max(len);
                 l.reveals += 1;
             }
+            ServerMessage::GameDecision { decision, .. } => {
+                view.as_mut().unwrap().decision_told(decision.as_ref());
+                assert!(len <= FRAME, "{at}: a frame of {len} bytes: {frame:.200}");
+                l.other = l.other.max(len);
+            }
             _ => {
                 assert!(len <= FRAME, "{at}: a frame of {len} bytes: {frame:.200}");
                 l.other = l.other.max(len);

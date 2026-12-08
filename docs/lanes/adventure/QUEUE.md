@@ -4,15 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 to T11 below, in rounds (design note §15): T9 and T9b, T10, T11. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T9 — the import's class rule** (ADV-OBJ-012; decisions 23 to 25, 38, 40; design note §7 to
-§10). **Scope:** `scenery = [[114, 161], [165, 211]]` in `packs/base/adventure.toml` (top-level
-ranges, each pack's added; adventure part v31), checked against 0x63A854 by `h3-pack-adventure`'s
-`original_data`; `AdventureRuleset::scenery`; the five listed blockers (`ADV-STUB-24`);
-`ImportError::Class`; CT-60's line in E18's survey; `h3-map`'s `original_data` census gate and the
-rule's tests; the rmg lane's `census` once (any refusal a finding for it); map import v37; the rmg
-lane told. **Depends on:** T8c (80 typed first: done). **Status:** ready.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b to T11 below, in rounds (design note §15): T9b, T10, T11. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T9b — `SystemCommand::TakeOver`** (GAM-END-009; decision 37; design note §12). **Scope:**
 the host's command, the hand-over's reverse (a computer colour made human, `PlayerTakenOver` to
@@ -41,6 +33,12 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
   gifts), so a visitor gives stacks into an ally's town's empty slots (TWN-ROW-001 amended). The
   bench gate: manage-army-12 +1.69 % (inside 2 %), legal-heroes-36 +0.03 %.
 
+- 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::decision`
+  (`observe.rs`), the builder of `GameObservation::decision` that `observe` held inline, moved out
+  unchanged and exported; the server's session tells each player its result after a command
+  (protocol v123, `GameDecision`; `SRV-STUB-5` lifted, design-m8 §8.11). SRV-Q27 (2)'s request that
+  the events carry the decision views (the server lane's note of 2026-11-09) is void.
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
   `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
   workloads, re-baselined on `master` with the reasons in their descriptions:

@@ -230,6 +230,13 @@ in step; sub2's and the client lane's inboxes told).
 
 ## Inbox
 
+- 2026-12-08 (the lane, E24 M8 T3a, `map-client/e24-m8-t3a`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its open decision
+  whole (`ServerMessage::GameDecision`, protocol v123, design-m8 §8.11; `SRV-STUB-5` lifted), so
+  `Host::decision` is gone: `HotSeat::decision` and `Session::decision` read the seat's own view,
+  and `Session::view` shows a hire, a market, a University, an Altar or a Hill Fort open with its
+  view (`recruit_play::hire_view` is the view). `Host::facts` and `Host::army` stay until T3c
+  and T3d.
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
