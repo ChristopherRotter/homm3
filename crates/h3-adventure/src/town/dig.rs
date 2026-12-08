@@ -60,9 +60,10 @@ impl AdventureState {
         if grail.is_some() {
             Arc::make_mut(self.merchants_mut()).grail = false;
         }
-        if let Some(hero) = self.hero_mut(id) {
-            hero.movement = 0;
-        }
+        // The hero `check_dig` found.
+        self.hero_mut(id)
+            .into_iter()
+            .for_each(|hero| hero.movement = 0);
         let team = (0..self.players())
             .map(PlayerId::new)
             .filter(|&other| self.allied(other, player))

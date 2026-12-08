@@ -383,6 +383,11 @@ fn errors_display() {
             E::NothingToRevisit,
             "the hero stands on no object to visit again",
         ),
+        // E09 T82a: the dig's refusals (TWN-DIG-001).
+        (E::NotFullDay, "the hero has moved today"),
+        (E::BackpackFull, "the hero's backpack is full"),
+        (E::Water, "the hero is at sea"),
+        (E::NotDiggable, "the hero's tile cannot be dug"),
     ];
     for (error, text) in shown {
         assert_eq!(error.to_string(), text);

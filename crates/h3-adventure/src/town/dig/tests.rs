@@ -163,7 +163,7 @@ fn new_day(state: &mut AdventureState) {
 
 #[test]
 fn the_refusals_come_in_the_originals_order_each_free() {
-    // covers: TWN-DIG-001, TWN-QUIRK-35
+    // covers: TWN-DIG-001
     let rules = rules();
     let mut state = placed(&rules, &setup(&OPEN, None));
     let (full, room) = (store(&rules, 2), store(&rules, 1));
@@ -231,7 +231,7 @@ fn the_refusals_come_in_the_originals_order_each_free() {
 
 #[test]
 fn a_dig_lays_a_hole_spends_the_day_and_never_digs_there_again() {
-    // covers: TWN-DIG-001, TWN-QUIRK-33
+    // covers: TWN-DIG-001
     let rules = rules();
     let mut state = placed(&rules, &setup(&OPEN, Some(p(4, 4))));
     let room = store(&rules, 1);

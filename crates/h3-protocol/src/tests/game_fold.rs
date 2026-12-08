@@ -1022,6 +1022,56 @@ fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
 }
 
 #[test]
+fn a_dig_s_hole_lies_on_its_tile_and_makes_it_a_hole() {
+    // E09 T82a (v126, TWN-DIG-001): a dig's Hole an object of its type drawn on its one tile,
+    // the tile's hole set where the viewer sees it; a dig without a Hole type changes nothing.
+    let mut v = view();
+    // (0, 0) hidden, (1, 0) ground, the rest seen without a hole or an object.
+    let ground = v.adventure.palette[1];
+    let seen = |hole| Tile::Seen {
+        terrain: 2,
+        road: None,
+        river: None,
+        blocked: false,
+        visitable: false,
+        no_native: false,
+        winds: false,
+        hole,
+    };
+    let open = seen(false);
+    v.adventure.palette = vec![Tile::Hidden {}, ground, open];
+    v.adventure.tiles = vec![0, 1, 2, 2, 2, 2];
+    v.adventure.objects = Vec::new();
+    let tiles = |v: &GameObservation| -> Vec<Tile> {
+        (0..6).map(|i| *v.adventure.tile(i).unwrap()).collect()
+    };
+    let dug = |hole, at| {
+        adventure(AdventureEvent::Dug {
+            hero: 4,
+            hole,
+            at,
+            found: None,
+        })
+    };
+    let before = v.clone();
+    fold(&mut v, &[dug(None, at(1, 1))]);
+    assert_eq!(v, before);
+    // A Hole on the seen (1, 1) and one on the hidden (0, 0): both objects, in tile order, the
+    // seen tile alone a hole.
+    fold(&mut v, &[dug(Some(9), at(1, 1)), dug(Some(9), at(0, 0))]);
+    let holed = seen(true);
+    assert_eq!(
+        tiles(&v),
+        [Tile::Hidden {}, ground, open, open, holed, open]
+    );
+    let hole = |anchor| Object {
+        drawn: WireU64(1),
+        ..object(9, anchor, 0, 0)
+    };
+    assert_eq!(v.adventure.objects, [hole(at(0, 0)), hole(at(1, 1))]);
+}
+
+#[test]
 fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
     let before = view();
     let mut v = before.clone();

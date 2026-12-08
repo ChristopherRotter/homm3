@@ -240,7 +240,7 @@ proptest! {
     /// GAM-DEC-007) and shows nothing while it is held. Since E09 T82a but a hero's dig on the
     /// event's tile (`TWN-QUIRK-35`): refused there, as the original's tile tells of the event (a
     /// landing's too, ADV-SEA-003), so neither listing compares it and its choice ends the case.
-    // covers: ADV-FOG-007, ADV-MOV-011, ADV-OBJ-007, ADV-MON-006, GAM-DEC-007, TWN-QUIRK-35
+    // covers: ADV-FOG-007, ADV-MOV-011, ADV-OBJ-007, ADV-MON-006, GAM-DEC-007, TWN-DIG-001
     #[test]
     fn a_hidden_event_changes_nothing_a_player_sees_until_it_fires(
         tile in 0u16..15,
