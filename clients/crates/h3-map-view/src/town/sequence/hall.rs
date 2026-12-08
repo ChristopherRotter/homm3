@@ -412,8 +412,8 @@ impl<'a> Screen<'a> {
     /// `town_screen_show_build`): the hall closed and the screen refreshed; the view drawn and
     /// shown (the show's first draw); the facts after the build taken (the host's: the pieces'
     /// shown flags by the new standing set, their counters kept), the Dungeon's Vortex's counter
-    /// + 10 for its fifth guild; the view drawn again unseen; the show begun over the rectangle of
-    /// the building shown (`town_build`'s return: [`Self::shown_of`]).
+    /// ten on for its fifth guild; the view drawn again unseen; the show begun over the rectangle
+    /// of the building shown (`town_build`'s return: [`Self::shown_of`]).
     fn build(&mut self, t: u32, built: u8, kit: HallKit<'a>) -> Result<(), Unmodelled> {
         let building = self.shown_of(built);
         self.close_hall(t);
