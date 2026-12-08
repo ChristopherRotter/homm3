@@ -218,7 +218,9 @@ today (`MCL-STUB-7`, narrowed per window).
   start with the user: T3b2b1 the hero's own, **done** 2026-12-07 (twenty recordings exact),
   T3b2b2 the things', **done** 2026-12-07 (thirty recordings exact, the hero quick view built))),
   T3b3 every
-  hero's Catapult in the engine (MCL-Q204 (a), the user's)), T3c its actions); T4 the meeting and
+  hero's Catapult in the engine (MCL-Q204 (a), the user's; taken whole, **done** 2026-12-07:
+  the core's Catapult a war machine's artifact, game state hash v48, `cross-lane`; ninety
+  recordings exact without the situations' Catapult)), T3c its actions); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
