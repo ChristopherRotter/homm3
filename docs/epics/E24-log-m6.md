@@ -546,3 +546,30 @@ fix). No engine change: the engine's `Manage` was there.
   `same` under `--drawn`. `MCL-STUB-103` (the Quest Log, unplaced).
 - **Tests:** `tests/hero.rs` (integration: one build of the library) covers every region of
   `hero/open.rs` and the hint; `check.sh`'s gates.
+
+### M6 T3c1b — the hero screen in play (2026-12-08)
+
+On `map-client/e24-m6-t3c1b`. Taken whole by the user at its start (offered: a cut of the
+dismissal and the army dialog's portrait into a task of their own). No engine change.
+
+- **Read** (design §6.11; `docs/exe/map.toml`): `hero_screen_show`'s close (the dismissal's
+  `hero_leave_game`, `hero_loss_effect` 0, `minimap_redraw`, `hero_list_update` with −1), its
+  adventure map caller's `adventure_full_update(1, 0)` (`hero_move_loop`'s case 2), the army
+  dialog's mode 4 (edx 1: no Dismiss) and `hero_leave_game`'s selection (−1, no next hero).
+- **Ours:** the timeline's `Hosted::heroes`, `Loop::hero_asked` (`HeroAsked`: the hero's place in
+  the kingdom's list) and `close_hero`; `TownAfter::dismissed` and `Then::Dismissed` (the hero off
+  the map with its view dissolved at the close, then the close's whole update); `Loop::leave` and
+  `Loop::relist` split out of `town_after`. The client's `crate::hero_play` (`HeroScreen`, the
+  `Dialog` `Hosted`) on T3c1a's `hero::Open`, play's window asking it, the close's `after` from the
+  engine's views; the army dialog's portrait opening it without Dismiss (`army::Open::hero`);
+  `hero::listed`, `town::played::visiting`; `crate::hero::told_box` shared with `h3-map-view hero`;
+  `h3_sdl::Key::B` (the client lane told). `MCL-STUB-7` narrowed.
+- **Played:** `clients/map/games/hero-screen.window.txt` on `hero-army`'s map (`h3play.py run`):
+  the list's slot, a kingdom row, a move, Tight, Tactics, Enter; the map's click, Dismiss's yes:
+  four commands, 57 of 57 frames read back exact, 61 of 61 changes the headless loop's.
+- **The inbox's window file:** `judgement-day.window.txt`'s seven dwellings' declines answer the
+  hire question No (Escape) in place of the notice's Enter (its Yes opened the recruit dialog,
+  whose Enter pressed the disabled Recruit). Its window run: 128 commands, day 8, final hash
+  0x0c8cee928e60a094 (moved on `master` by E09 T80's Grail since T3b3's 0xf1d280a715f61048), the
+  script's; every view's frames read back exact (sixteen views), every change the headless loop's;
+  the hash pinned in `script::tests` and both files' headers.

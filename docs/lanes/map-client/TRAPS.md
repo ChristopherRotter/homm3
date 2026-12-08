@@ -479,6 +479,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A dialog's hover skips some disabled items, not all** (M6 T2a, the recruit dialog; M6 T3b2a, the hero screen, design-m6 §6.7): a mouse move names the newest item whose box holds it and whose state has the flag 2 (`dialog_item_message` 0x5FE4F0 type 4), hidden (flag 4 cleared) or disabled with 0x1000 (state 8) alike: the hero screen's empty positions, Dismiss, Tactics and Split, the army dialog's Split take it (`Dialog::item_at`). The recruit dialog's Recruit, disabled through its own `enable` (vtable +0x24, state 0x20), shows no hint (`Dialog::item_taking` there). Read how a dialog disables an item before choosing the hit test; record a disabled item's hover. And a disabled scroll bar is drawn darkened (`dialog_item_darken`), a disabled button only by its frame 2.
 - **A situation's `resources` need a hero chosen back** (M6 T2a): the harness writes them before a selection that redraws the bar and refuses the turn start's own hero (`select = { hero }` of Red's one hero fails): select a town and `reselect` the hero. Since T2a `creature::begin` starts the engine at the difficulty whose human start the `resources` are (Normal's `[20, 10, 20, 10, 10, 10, 20000]`, Impossible's zeros), so a dialog that shows the treasury agrees; other values leave the engine at Normal.
 - **A hosted window reads the engine's projection, not the seat's fold** (M6 T2b): the fold of a seat's frames carries no window's facts (SRV-STUB-5: a hire's creatures and costs, a market's, a University's) and places no creatures joined (SRV-STUB-9), so a window hosted in play reads its decision through `Session::decision` and the hero's army through `Session::army` (the `Host` seam's G reads, `Host::decision` and `Host::army`; in-process `observe`); `Session::view` alone shows no hire open (`recruit_play::hire_view` sets its decision).
+- **A hosted hero screen's moves reach the map only at its close** (M6 T3c1b, design-m6 §6.11):
+  the timeline knows nothing of the screen's commands while it shows; the host gives the close's
+  `Closing::after` (`engine::town_after` of the engine's views at the opening and the close: the
+  rows, the status windows) and `TownAfter::dismissed`, the dismissed hero by its record's index
+  (its `hero_type`, as the mouse-over names heroes), not its id. The dismissed hero is the shown
+  one, which a kingdom row may have made another than the selected one: the selection stays then.
 - **A hero screen's situation gives the experience and the Catapult** (M6 T3b1): a new game draws
   each hero's starting experience (the original's Orrin 46, the engine's 66) and the original
   gives every hero the Catapult at position 16, a map's artifacts or not, while the engine gives
@@ -528,7 +534,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   judgement_day`); when the hash moves, run the window file again (`h3play.py run`, its
   `game.toml` the script's replay) and write the new hash in the test and both files' headers.
   A box play newly shows on the game's path needs its Enter in the window file (T9c1's Idols and
-  Camp went unnoticed until T9c2's run): run the window file after a find's box is built too.
+  Camp went unnoticed until T9c2's run): run the window file after a find's box is built too, and
+  after a window is hosted in place of a notice (M6 T2b's recruit dialog: its Enter pressed the
+  disabled Recruit; a dwelling's decline answers the hire question No, Escape, since M6 T3c1b).
 - **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
   hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and

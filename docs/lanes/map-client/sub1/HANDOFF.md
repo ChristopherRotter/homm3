@@ -28,7 +28,10 @@ lane HANDOFF's (three sessions).
   artifacts' moves); **T3c1** cut again by the user mid-task into T3c1a (the moves and buttons
   recorded) and T3c1b (the screen in play, with the inbox's `judgement-day.window.txt` fix):
   **T3c1a done** 2026-12-08 (twenty-one recordings exact, the engine's army and flags after
-  them the original's; design §6.10). **Next: T3c1b** (the queue's entry), then T3c2.
+  them the original's; design §6.10); **T3c1b done** 2026-12-08, whole (the user's choice: the
+  hero screen hosted in play from the list and the map, its dismissal dissolved off the map, the
+  army dialog's portrait; `judgement-day.window.txt` in step; design §6.11). **Next: T3c2** (the
+  artifacts' moves; cut with the user at its start), then T4.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -37,10 +40,17 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1525** (T3c1a, `map-client/e24-m6-t3c1`): watch it until it
-  merges.
+- **Open pull requests:** **T3c1b's** (`map-client/e24-m6-t3c1b`): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-08, M6 T3c1b** (the PC's originals staged first, the PC gone soon after; the setup's
+  baseline failed only on `judgement_day`'s pinned hash, moved on `master` by E09 T80's Grail;
+  xdotool, x11-utils, ImageMagick installed for `h3play.py`). Taken whole (the user's choice).
+  Read the close's dismissal and its callers' updates; built the timeline's ask, close and
+  dismissal, `crate::hero_play`, the army dialog's portrait, `Key::B`; played the hero screen in
+  play's window (every frame exact, every change the headless loop's); the window file's seven
+  declines Escape, its run and the new hash.
 
 - **2026-12-08, M6 T3c1a** (the PC's originals staged first, the PC gone soon after; CI's
   fingerprint on `master` for the setup's baseline; Wine set up, a ballast for the disk check;
@@ -61,11 +71,3 @@ lane HANDOFF's (three sessions).
   pinned anew; its window run waits on the inbox's item (out of step since T2b). CI's bench gate:
   the day starts' +22 % brought to +0.5 to +3.6 % on `master` (the derive sets, the placement),
   five workloads re-baselined. PR #1519.
-
-- **2026-12-07, M6 T3b2b2** (the PC's originals staged first, the PC gone soon after; the setup's
-  baseline passed all gates; Wine set up, a ballast for the disk check). T3b2b2 taken whole (the
-  user's choice). Read the press cases of the portrait, the artifacts, the army, the list and the
-  buttons, `artifact_box`, `artifact_description_text`, `combination_assemble_prompt` and
-  `hero_displayed_army` whole; built `hero::pressed`, `artifact_box`, the quick view
-  (`status::hero_quick_view`, `[hero_quick_view]`); thirty recordings exact at their first run
-  (the presses that show nothing with the cursor kept). PR #1513.

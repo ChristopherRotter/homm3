@@ -1,0 +1,50 @@
+# E24 M6 T3c1b (design-m6 §6.11): the hero screen in play, on the hero set's `hero-army`
+# situation (Red's Knight and Ranger, the Ranger's Pikemen, Centaurs, Pikemen and Dwarves): write
+# its map with `h3-map-view situation map/hero/hero-army.toml --out <m>.h3m`, gzip it (`gzip -c`),
+# then `h3play.py run clients/map/games/hero-screen.window.txt --map <m>.gz`. The selected hero's
+# slot opens its screen; the kingdom's second row the other hero's; that hero's first stack moved
+# onto an empty slot, Tight (T) and Tactics (B): each the engine's command, the screen the
+# engine's view after it; Enter closes it. The selected hero clicked on the map opens its screen
+# again; Dismiss and its yes (Enter): the screen closes, the engine dismisses the hero, the map
+# dissolves it off. Points at scale 1: the hero list's slot 0 (641, 228), the screen's box at
+# (64, 7): the kingdom's row k (699, 110 + 54 k), the army's slot s (108 + 66 s, 524), Dismiss
+# (544, 455); the selected hero on the map (304, 280).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the selected hero's slot: its screen
+click 641 228
+wait 1.5
+shot opened
+# the kingdom's second row: the other hero's screen
+click 699 164
+wait 1
+shot other
+# its first stack onto the empty sixth slot
+click 108 524
+wait 0.5
+click 438 524
+wait 0.5
+shot moved
+# Tight, then Tactics
+key t
+wait 0.5
+key b
+wait 0.5
+shot buttons
+# Enter: Exit
+key Return
+wait 1.5
+shot closed
+# the selected hero on the map: its screen; Dismiss and its yes
+click 304 280
+wait 1.5
+click 544 455
+wait 1
+shot asked
+key Return
+wait 2.5
+shot dismissed
+quit
