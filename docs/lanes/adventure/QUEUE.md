@@ -26,12 +26,21 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c2a, `map-client/e24-m6-t3c2a`, `cross-lane` with the
+  user's consent at the task's cut; **in your paths; for your review, nothing to do**):
+  `GameState::artifact_off(rules, hero, place)` (h3-game, `state.rs`, additive): a copy of the game
+  with the artifact at `place` taken off the hero by the hero model's `RemoveArtifact`, for the
+  hero screen's read while its owner holds that artifact on the cursor (the original shows the
+  hero's facts without it); never played, no hash or replay moves. Its test:
+  `tests::manage::a_copy_without_an_artifact_gives_a_screen_s_facts_while_it_is_held`.
+
 - 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::decision`
   (`observe.rs`), the builder of `GameObservation::decision` that `observe` held inline, moved out
   unchanged and exported; the server's session tells each player its result after a command
   (protocol v123, `GameDecision`; `SRV-STUB-5` lifted, design-m8 §8.11). SRV-Q27 (2)'s request that
   the events carry the decision views (the server lane's note of 2026-11-09) is void.
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
   `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
   workloads, re-baselined on `master` with the reasons in their descriptions:
