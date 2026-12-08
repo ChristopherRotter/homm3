@@ -476,6 +476,43 @@ impl Client {
         Ok(None)
     }
 
+    /// A whole game's map file after the game (E24 M8 T2c3b): asked with `FetchArchivedMap`
+    /// numbered `seq` by an archived replay's id `replay`, else with `FetchMap` as a seat of the
+    /// game, once it is over. Reads up to the answer, past the game's other messages: the file's
+    /// bytes from `MapFile`, else the answer as it came (a rejection, a refusal).
+    pub async fn fetch_map(
+        &mut self,
+        seq: u32,
+        replay: Option<&str>,
+    ) -> Result<Result<Vec<u8>, ServerMessage>, Error> {
+        let ask = match replay {
+            Some(replay) => ClientMessage::FetchArchivedMap {
+                seq,
+                replay: replay.to_owned(),
+            },
+            None => ClientMessage::FetchMap { seq },
+        };
+        self.send(&ask).await?;
+        loop {
+            match self.recv().await {
+                Some(ServerMessage::MapFile { seq: s, data, .. }) if s == seq => {
+                    let bytes = h3_protocol::upload::decode(&data);
+                    return bytes
+                        .map(Ok)
+                        .ok_or_else(|| Error(String::from("a map not base64")));
+                }
+                Some(answer @ ServerMessage::GameRejected { seq: s, .. }) if s == seq => {
+                    return Ok(Err(answer));
+                }
+                Some(answer @ (ServerMessage::Refused { .. } | ServerMessage::Goodbye { .. })) => {
+                    return Ok(Err(answer));
+                }
+                Some(_) => {}
+                None => return Err(Error(String::from("no answer to the map's fetch"))),
+            }
+        }
+    }
+
     /// Re-keys the logged-in account `login` from `old` to `new` (E16 M3 T2b): both sign the
     /// welcome's server id and challenge, the login name and the new key; the server's answer.
     pub async fn rekey(

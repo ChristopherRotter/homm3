@@ -54,7 +54,8 @@
 //! commands_per_battle = 4000         # a whole game's seat: its commands in one of its battles
 //! system_commands_per_battle = 10000 # the server's in one battle of a whole game; reached: void
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
-//! host_map_file_bytes = 4194304      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`'
+//! host_map_file_bytes = 1048576      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`';
+//!                                    # its fetch, base64 in one frame, within outbound_bytes
 //! host_map_bytes = 16777216          # a host's map inflated, at most `h3_map::Limits`'
 //! host_map_uploads = 4               # hosts' maps uploading at once (E24 M8 T2c2a), in total
 //! host_map_uploads_per_address = 1   # and from one address
@@ -776,7 +777,10 @@ pub struct Limits {
     /// *provisional* default, five minutes, a ranked battle's `grace_ms`).
     pub whole_grace_ms: u64,
     /// The largest map file a host may provide, compressed, in bytes (E24 M8 T2c1; ADR-0018
-    /// point 11): at most `h3_map::Limits`' (4 MiB, its default).
+    /// point 11): at most `h3_map::Limits`' (4 MiB). After its game the file goes back whole in one
+    /// frame, base64 (E24 M8 T2c3b, the user's choice at its cut), which must fit `outbound_bytes`
+    /// (`h3_protocol::upload::map_file_frame`): 1 MiB by default (*provisional*; the largest real
+    /// map seen, a HotA map, is 480 KB, the base game's 123 KB).
     pub host_map_file_bytes: usize,
     /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB,
     /// its default).
@@ -825,7 +829,7 @@ impl Default for Limits {
             commands_per_battle: CommandBounds::DEFAULT.per_battle,
             system_commands_per_battle: CommandBounds::DEFAULT.system_per_battle,
             whole_grace_ms: 300_000,
-            host_map_file_bytes: h3_map::Limits::default().max_file_bytes,
+            host_map_file_bytes: 1 << 20,
             host_map_bytes: h3_map::Limits::default().max_map_bytes,
             host_map_uploads: 4,
             host_map_uploads_per_address: 1,
@@ -987,6 +991,15 @@ impl Limits {
                 "limits.host_map_upload_ms = {}: a file of host_map_file_bytes = {} takes {pace_ms} \
                  ms at host_map_upload_rate = {}",
                 self.host_map_upload_ms, self.host_map_file_bytes, self.host_map_upload_rate
+            )));
+        }
+        // A host's map goes back whole in one frame after its game (E24 M8 T2c3b).
+        let map_frame = h3_protocol::upload::map_file_frame(self.host_map_file_bytes);
+        if map_frame > self.outbound_bytes {
+            return Err(Error(format!(
+                "limits.host_map_file_bytes = {}: its fetch (a frame of up to {map_frame} bytes) \
+                 must fit in outbound_bytes = {}",
+                self.host_map_file_bytes, self.outbound_bytes
             )));
         }
         let commands = usize::try_from(self.commands_per_game).unwrap_or(usize::MAX);

@@ -774,6 +774,9 @@ impl Link {
             ClientMessage::FetchArchived { seq, replay } => {
                 Routed::Reply(archived(&self.registry, seq, &replay).await)
             }
+            ClientMessage::FetchArchivedMap { seq, replay } => {
+                Routed::Reply(archived_map(&self.registry, seq, &replay).await)
+            }
             ClientMessage::ListLadders { seq } => {
                 Routed::Reply(text(lock(&self.registry).ladders(seq)))
             }
@@ -1162,6 +1165,33 @@ async fn archived(registry: &Shared, seq: u32, id: &str) -> Frame {
     }
 }
 
+/// The answer to `FetchArchivedMap` (E24 M8 T2c3b): the map file beside the archive's replay `id`
+/// read off the connection's task, sent whole as base64 in `MapFile` (numbered 0);
+/// `Refused { NoSuchReplay }` for an id the archive does not list (the file is never named by the
+/// client), `Refused { NoMapFile }` for a replay with none beside (a shipped map's, an offer's, a
+/// battle's, or gone meanwhile) or one the server does not serve (a shipped map's by its content
+/// hash, a file past its bound on a host's map: checked before it is read).
+async fn archived_map(registry: &Shared, seq: u32, id: &str) -> Frame {
+    let Some((path, maps)) = lock(registry).replay_map(id) else {
+        return refused(Refusal::NoSuchReplay);
+    };
+    let read = tokio::task::spawn_blocking(move || {
+        let len = std::fs::metadata(&path).ok()?.len();
+        let bytes = maps.within(len).then(|| std::fs::read(&path).ok())??;
+        let hash = h3_sim::adventure::replay::map_content_hash(&bytes);
+        maps.serves(hash, bytes.len())
+            .then(|| h3_protocol::upload::encode(&bytes))
+    });
+    match read.await {
+        Ok(Some(data)) => text(codec::encode_text(&ServerMessage::MapFile {
+            n: 0,
+            seq,
+            data,
+        })),
+        _ => refused(Refusal::NoMapFile),
+    }
+}
+
 /// A frame of `text` that keeps the connection open.
 const fn text(text: String) -> Frame {
     Frame {
@@ -1190,7 +1220,8 @@ fn unbound(message: &ClientMessage) -> Frame {
         ClientMessage::Leave {} => return goodbye(GoodbyeReason::Left),
         ClientMessage::GameCommand { seq, .. }
         | ClientMessage::GameQuery { seq, .. }
-        | ClientMessage::Resign { seq } => {
+        | ClientMessage::Resign { seq }
+        | ClientMessage::FetchMap { seq } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,
                 seq: *seq,
@@ -1209,6 +1240,7 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::UploadMap { seq, .. }
         | ClientMessage::ListReplays { seq, .. }
         | ClientMessage::FetchArchived { seq, .. }
+        | ClientMessage::FetchArchivedMap { seq, .. }
         | ClientMessage::Login { seq, .. }
         | ClientMessage::Rekey { seq, .. }
         | ClientMessage::Rename { seq, .. }
@@ -1661,6 +1693,7 @@ mod tests {
                 maps: Arc::new(crate::whole::host::Store::new(
                     &server.data,
                     crate::shipped::Shipped::default(),
+                    usize::MAX,
                 )),
             };
             let mut registry = Registry::new((vec![], vec![], vec![]), &limits, server, stores);
