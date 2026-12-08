@@ -18,9 +18,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   pull request; then T82 the dig. **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** none of the lane's. `master`'s bench is red since #1523 (the map-client
-  sub-lane 2's `h3-towns` fix, merged red); #1527 re-baselines it: merge `master` into
-  `town/e09-t81` once it lands, before T81b's pull request.
+- **Open pull requests:** none of the lane's. `master`'s bench was red from #1523 (the map-client
+  sub-lane 2's `h3-towns` fix) until #1527 (merged 2026-12-08): merge `master` into
+  `town/e09-t81` at T81b's start.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
