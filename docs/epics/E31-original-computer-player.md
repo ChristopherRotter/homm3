@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61) and T5b done, T5c next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b and T5c (AI-Q62) done, T5d next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -128,7 +128,7 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 |---|---|---|
 | T5a | **The scenario's conditions in the values** (AI-STUB-9, -16, -18, -31): `victory_condition_applies` 0x5F15A0; the fight estimate's halved factor and its two 5 000 000s, the victory artifact, the dwellings to flag, the capture town's loss, the town value's Grail, artifact and capture kinds, the mines' share (§5.5 #6 both ways), the monster target, the Citadel's, Castle's and hall's 5 000 000; the teams' reads the stubs name (an ally's dwelling, town and hero); whether the policy reads the computer's kind (P +0x34, E10 design §41) | about 1 000 in ten sites |
 | T5b | **The victory town hold** (AI-STUB-33, `ai_victory_town_hold` 0x525200, §5.5 #26 both ways) and **F4's stand-up** (`Walk::stretch`'s `up_off` workaround and its part of AI-STUB-24 gone, the inbox); both move the games (the workload, the reports) | 464 |
-| T5c | **The host and the env's seats**: one host type in `h3_sim::computer` (each computer player's memory, stream and battle seat; `play` on it); `AdventureEnv`'s computer seats (its setup names them, `human` false; `step` and `reset` play them until an outside seat is to move; their commands journaled), C ABI and `h3env`; the map-client lane's (MCL-STUB-5) and the client lane's inbox notes | — |
+| T5c | **The host and the env's seats**: one host type in `h3_sim::computer` (each computer player's memory, stream and battle seat; `play` on it); `AdventureEnv`'s computer seats (its setup names them, `human` false; `step` and `reset` play them until an outside seat is to move; their commands journaled); the map-client lane's (MCL-STUB-5) and the client lane's inbox notes. The C ABI and `h3env` moved to E13's increment 1 (AI-Q62: the adventure env has neither yet) | — |
 | T5d | **The server's seats** (`cross-lane`, AI-Q60): a handed-over colour played by the host instead of its turns ended; a game's configured computer colours, marked in the offer (`PROTOCOL_VERSION`); each computer player's memory kept with the journal and at a restore (ADR-0030 point 5); cut in two at its start if large | — |
 | T5e | **The sweep**: a committed, resumable release tool over every shipped map, difficulty and profile to day 28 counting refusals, stalls, turns past the bound, the decisions left to the default, the dropped errands (the census, `TRAPS.md`) and the times per turn (mean and worst per map); its first full run, the findings listed | — |
 | T5f… | **The sweep's fixes**, cut by what T5e finds | — |
@@ -155,6 +155,15 @@ human's moves, `army_reset` as the human's dismissals with AI-QUIRK-1: §5.5 #26
 F4's stand-up (`Walk::stretch`'s `up_off` workaround gone: a flight's stretch ends up off a closed
 top as the engine now stands the hero); AI-STUB-33 lifted; `POLICY_VERSION` 20, `Memory` v16
 (record `E31-log.md` T5b).
+
+T5c (2026-12-08, AI-Q62: Rust only, the C ABI and `h3env` to E13's increment 1; the neutral seat
+nameable): `h3_sim::computer::Host` (each hosted player's memory and seat stream, its battle sides
+by `h3_battle_ai::choose`, the neutral seat by the same as the system actor; `next`, `battle`,
+`restarted`), `play` on it with the same games; `AdventureEnv::with_computers` (its players
+`human` false, the game built again; `step`, `reset` and `reset_journaled` play them until an
+outside seat is to move, their commands the step's events and journal; `to_move` never names them,
+their step `StepError::Hosted`; a refusal or a stall `StepError::Computer` and `fault`, the episode
+over); the map-client (MCL-STUB-5) and client lanes told (record `E31-log.md` T5c).
 
 ## Not in E31
 

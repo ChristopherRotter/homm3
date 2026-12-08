@@ -30,6 +30,7 @@ use crate::action as battle;
 
 mod battles;
 mod casts;
+mod computers;
 mod decisions;
 mod end;
 mod gates;
@@ -471,6 +472,8 @@ fn tiles_and_actions_encode_as_documented() {
     for (error, text) in [
         (StepError::InvalidAction, "invalid action"),
         (StepError::EpisodeOver, "the episode is over"),
+        (StepError::Hosted, "a computer seat of the env"),
+        (StepError::Computer, "the env's computer could not go on"),
         (
             StepError::Rejected(GameCommandError::NotYourTurn(PlayerId::new(1))),
             "rejected: it is not player 1's turn",
@@ -1194,6 +1197,9 @@ proptest! {
                         StepError::InvalidAction => prop_assert_eq!(command, None),
                         StepError::Rejected(e) => prop_assert_eq!(applied, Some(Err(e))),
                         StepError::EpisodeOver => prop_assert!(false, "no day limit"),
+                        StepError::Hosted | StepError::Computer => {
+                            prop_assert!(false, "no computer seat");
+                        }
                     }
                 }
             }

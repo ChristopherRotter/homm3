@@ -261,6 +261,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - `BattleSetup.human` and `.difficulty` change the computer's automatic choices (the turrets, the automatic Ballista, the moat avoidance; ADR-0023 point 7): the batch sets `human = [true, true]` for every episode (ADR-0025 point 6) and masks Retreat and Surrender out (point 7); `BattleEnv` and the single-env C functions stay as they are (replays and the battle benchmarks use escapes).
 - `verify --scope ai` skips the golden replays (their crate `h3-cli` is the battle lane's) and the battle benchmarks: after a change to `h3-sim` run `cargo xtask determinism` and `cargo xtask bench-check --workload random-rollouts-full` too.
 - `verify --scope ai`'s clippy lints only the crates the lane owns whole (`h3-sim`, `h3-ffi`), not `h3-cli` (its `src/ai/` is ours) nor `h3-game`: after a change there run `cargo clippy -p h3-cli -p h3-game --all-targets -- -D warnings` before the PR (E31 T4e2: a collapsible `if` in `ai/trace.rs` failed CI's gates).
+- **The env's computer seats** (E31 T5c, `AdventureEnv::with_computers`): the env plays them
+  inside `step`, `reset` and its build (`settle`), so a step can span a computer's whole turn and
+  a reset its start: their commands are the step's events and journal (a recorder of a game's start
+  takes `reset_journaled`; `with_computers`' own start is unjournaled). `to_move` never names them
+  and their step is `StepError::Hosted`; the env answers a handed Ballista turn only for an outside
+  player (a computer seat's is its battle AI's, as in `play`). `StepError::Computer` is the one
+  error after which the env changed (the step's command applied, then a refusal or a stall of the
+  env's own: `fault`, the episode over). The host's streams are drawn from the game's seed
+  (`StreamId::seat`, the neutral seat's `AGENT`, as `play`'s): a caller's agent of `AGENT` under the
+  same seed draws the same numbers as the hosted neutral seat. A `while let` over `to_move()` holds
+  its borrow through the body (a step inside fails to borrow): take the seat in a `let … else`.
+  A field of `AdventureEnv` costs every fork (the adventure lane's `fork-*` workloads, gated at
+  2 %): T5c's first three fields cost +5 % (the env built in a temporary and copied), a boxed
+  one the same; what a fork copies stays one `Option<Arc<_>>` per concern (`computers`, cannot
+  fail) and the rules and the setup one `Arc<Shared>` (E31-log T5c).
 - `legal_commands` lists no casts: the cast heads come from `cast_targets` × `second_targets` (the battle lane's trap; `h3_sim::action`).
 - The batch (`h3_sim::batch`) skips an episode that ends before an external seat could act and gives up after 64 in a row (no side to move until a reset): a scenario whose internal seat always acts first and ends it (a step limit of one) does that. Its per-env values come back as `EnvReport`s, which `h3-ffi` converts for the C arrays.
 - `batch::pool` holds this lane's only `unsafe` outside `h3-ffi`: `Pool::run` erases a job's lifetime and is sound only because it blocks until every worker is done (a worker's panic too). Keep any new call through `run`, never a stored job.

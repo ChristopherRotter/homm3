@@ -308,3 +308,31 @@ fn a_level_up_a_build_opens_is_answered_before_the_builds_go_on() {
     assert_eq!(played.day, 2);
     assert!(played.answers > 0, "{played:?}");
 }
+
+#[test]
+fn a_host_names_its_seats_and_restarts_fresh() {
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    // A player the game does not have is none of its seats.
+    let host = Host::new(3, 2, &[Seat::Player(blue), Seat::Player(PlayerId::new(5))]);
+    assert_eq!(host.seats().collect::<Vec<_>>(), [Seat::Player(blue)]);
+    assert!(host.hosts(Seat::Player(blue)));
+    assert!(!host.hosts(Seat::Player(red)) && !host.hosts(Seat::Neutral));
+    assert_eq!(host.memory(blue), Some(&Memory::new()));
+    assert_eq!(host.memory(red), None);
+    let every = Host::every(3, 2);
+    let seats = [Seat::Player(red), Seat::Player(blue), Seat::Neutral];
+    assert_eq!(every.seats().collect::<Vec<_>>(), seats);
+    assert_eq!(every.restarted(3), every);
+    assert_ne!(every.restarted(4), every);
+    // A host of the town map's game plays `play`'s commands: a battle's first, then the players'.
+    let setup = setup(1, 1);
+    let mut state = game(&setup, 1);
+    let mut host = Host::every(1, 2);
+    while state.day() <= 2 {
+        let (actor, command) = host.next(&state, &FAITHFUL).unwrap();
+        apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+    }
+    let played = play(&FAITHFUL, game(&setup, 1), 1, 2, false).unwrap();
+    assert_eq!(state.state_hash(), played.hash);
+    assert_ne!(host, Host::every(1, 2));
+}
