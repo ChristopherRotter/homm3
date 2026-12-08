@@ -609,3 +609,33 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   --cross-lane` and `cargo check --workspace --all-targets`; no bench workload runs `observe`, the
   whole game's session or `own_facts` (`alliance_worn` refactored, the same test); the pull
   requests' CI.
+
+### M8 T3d — an own hero's army over the wire (2026-12-09)
+
+- **The cut** (the user at T3d's start, 2026-12-09; design §8.14): the shape (offered: a session
+  frame as T3a's and T3c's, or the engine's events naming the slot and the survivors): **the
+  session frame**; the cut (offered: T3d1 the wire and the hot seat, T3d2 the record player; whole;
+  the record player to T5): **kept whole**, one `cross-lane` pull request and its `shared/` line in
+  `06-security.md`. The original data staged at the session's start before the user's PC left
+  (the PC's repo was a day behind GitHub: T3c merged); the clients' baseline verified in the
+  sandbox (`verify-once.sh clients`).
+- **Built** (design §8.14; protocol v128): `h3_game::FactsInputs::armies`;
+  `ServerMessage::GameArmies`, `wire::game::ArmyTold`, `map::game::armies_changed`, the session's
+  frame from T3c's kept inputs; `GameObservation::armies_told`; the hot seat's `Seat::fold` and
+  `HotSeat::army` from the seat's view, `Host::army` dropped, `Told::Ended`'s reason now
+  `SRV-STUB-7` and `-8`; the record player's `Battled::army`, `visits::Told::Fight`'s and
+  `Guarded`'s `army`, `paint`'s fights. `SRV-STUB-9` lifted (`docs/stubs.toml`, the fold's
+  comments, the fold test's part).
+- **Agent decisions** (change freely): the names (`GameArmies`, `ArmyTold`, `armies_told`,
+  `armies_changed`); every change of an own army told (one told by `ArmySlot` events again, whole);
+  the frame right after the facts'; the hero's whole army rather than its changed slots;
+  `Told::Ended` kept for the spoils and the level-ups (measured: the fold test's artifacts and
+  offered levels parts still differ after battles); a plain cut's return and a defended battle's
+  fight left as they were in a record.
+- **Tests:** `h3-protocol`: `game_fold.rs` (the armies part exact over the golden replays, its stub
+  gone; the harness tells the armies as the session does), `game_session.rs` (every `GameArmies`
+  where an own army changed and nowhere else, in its place: 141 frames, 145 heroes),
+  `game_bounds.rs` and `game_mutation.rs` (the frame bounded and folded), `wire.rs` (its round
+  trip); `h3-server`: `tests/record.rs`. The map client: the hot seat's losses test (the frame
+  told, the record player's visit's battle holding the survivors by slot); the record player's
+  literals in `tests/engine.rs`.

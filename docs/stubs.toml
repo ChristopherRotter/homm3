@@ -108,12 +108,6 @@ reason = "A level-up's answer (GameEvent::LevelGained) carries no levels at whic
 epic   = "E16"
 
 [[stub]]
-id     = "SRV-STUB-9"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
-reason = "Where creatures land and what a battle leaves (SRV-Q27 (2)): CreaturesJoined (a hire's purchase among them) and CreaturesRaised name no slot, and BattleEnded no hero's survivors, so the fold keeps the own heroes' armies as they were there. The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
 id     = "SRV-STUB-10"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
 reason = "What an object's new owner's team sees (ADV-OWN-003): ObjectFlagged gives the owner, not a mine's production or a Shipyard's boat tile, so the fold keeps those as they were. The adventure lane's inbox (2026-11-09)"

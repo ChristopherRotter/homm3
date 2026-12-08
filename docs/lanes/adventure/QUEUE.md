@@ -25,6 +25,14 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
 
 ## Inbox
 
+- 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::FactsInputs::armies` (each own hero's army with the hero, in the state's order: T3c's
+  inputs already held them). The server's session tells each player its heroes' armies after a
+  command when they changed (protocol v128, `GameArmies`; `SRV-STUB-9` lifted, design-m8 §8.14),
+  so `CreaturesJoined` and `CreaturesRaised` need no slot and `BattleEnded` no survivors for a
+  client's fold (SRV-Q27 (2)'s item for them is done this way).
+
 - 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
   gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held

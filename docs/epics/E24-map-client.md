@@ -432,7 +432,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). **T3c done** 2026-12-08 (kept whole by
   the user, the session frame: an own hero's facts told when they changed, derived again only when
   what they are made of changed, protocol v127, `cross-lane`; `MCL-STUB-100` lifted; design §8.13;
-  the log's "M8 T3c"). Next T3d.
+  the log's "M8 T3c"). **T3d done** 2026-12-09 (kept whole by the user, the session frame: an own
+  hero's army told when it changed, protocol v128, `cross-lane`; the hot seat and the record player
+  read it; `SRV-STUB-9` lifted; design §8.14; the log's "M8 T3d"). Next T3e.
 
 ### The parallel plan (the user, 2026-12-04)
 
