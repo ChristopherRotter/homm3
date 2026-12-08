@@ -97,6 +97,12 @@ pub enum SystemCommand {
         /// The player.
         player: u8,
     },
+    /// Makes a computer's colour human (GAM-END-009; E12 T9b, v124): the host's, for a loaded
+    /// game's seat taken by a person; the reverse of [`Self::HandOver`].
+    TakeOver {
+        /// The player.
+        player: u8,
+    },
 }
 
 /// A command to a town (`h3_towns::TownCommand`).
@@ -793,6 +799,12 @@ pub enum GameReject {
     /// A hand-over of a player that is not human (`h3_game::GameCommandError::NotHuman`,
     /// GAM-END-008; E10 T6a, v94): a computer's colour, or one handed over already.
     NotHuman {
+        /// The player.
+        player: u8,
+    },
+    /// A take-over of a player that is human (`h3_game::GameCommandError::Human`, GAM-END-009;
+    /// E12 T9b, v124): only a computer's colour is taken over.
+    Human {
         /// The player.
         player: u8,
     },

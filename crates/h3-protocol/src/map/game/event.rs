@@ -587,6 +587,10 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::PlayerHandedOver { player } => GameEvent::PlayerHandedOver {
             player: player.raw(),
         },
+        // E12 T9b (v124).
+        EngineEvent::PlayerTakenOver { player } => GameEvent::PlayerTakenOver {
+            player: player.raw(),
+        },
     }
 }
 

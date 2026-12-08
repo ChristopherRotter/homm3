@@ -163,6 +163,10 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                 EngineSystem::Step { player } => SystemCommand::Step {
                     player: player.raw(),
                 },
+                // E12 T9b (v124).
+                EngineSystem::TakeOver { player } => SystemCommand::TakeOver {
+                    player: player.raw(),
+                },
             },
         },
     }
@@ -503,6 +507,10 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             },
             // F5 (v112).
             SystemCommand::Step { player } => EngineSystem::Step {
+                player: PlayerId::new(player),
+            },
+            // E12 T9b (v124).
+            SystemCommand::TakeOver { player } => EngineSystem::TakeOver {
                 player: PlayerId::new(player),
             },
         }),
@@ -853,6 +861,10 @@ pub fn reject(error: GameCommandError) -> GameReject {
         E::GameOver => GameReject::GameOver {},
         // E10 T6a (v94).
         E::NotHuman(player) => GameReject::NotHuman {
+            player: player.raw(),
+        },
+        // E12 T9b (v124).
+        E::Human(player) => GameReject::Human {
             player: player.raw(),
         },
     }

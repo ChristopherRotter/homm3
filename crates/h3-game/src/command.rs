@@ -486,6 +486,9 @@ pub enum GameCommandError {
     /// A hand-over of a player that is not human (GAM-END-008; E10 T6a, design note §14: a
     /// computer's colour, or one handed over already).
     NotHuman(PlayerId),
+    /// A take-over of a player that is human already (GAM-END-009; E12 T9b, increment 1's design
+    /// note `E12-design.md` §12): only a computer's colour is taken over.
+    Human(PlayerId),
 }
 
 /// Why the game refuses a cast on the adventure map (GAM-SPL-001, ADV-SPL-001; E08 T142a,
@@ -572,6 +575,7 @@ impl fmt::Display for GameCommandError {
             Self::Defeated(p) => write!(f, "player {} is defeated", p.raw()),
             Self::GameOver => f.write_str("the game is over"),
             Self::NotHuman(p) => write!(f, "player {} is not human", p.raw()),
+            Self::Human(p) => write!(f, "player {} is human", p.raw()),
             Self::AllyHero(hero) => write!(
                 f,
                 "hero {} is an ally's: only gifts into its empty places",
@@ -1357,6 +1361,13 @@ pub enum GameEvent {
     /// §14, §15): told by the host's hand-over before its check. Public; the clients show
     /// GENRLTXT 470's chat line with the player's name.
     PlayerHandedOver {
+        /// The player.
+        player: PlayerId,
+    },
+    /// A computer's colour was made human by the host (GAM-END-009; E12 T9b, increment 1's
+    /// design note `E12-design.md` §12): a loaded game's seat taken by a person, the hand-over's
+    /// reverse. Public, as the hand-over.
+    PlayerTakenOver {
         /// The player.
         player: PlayerId,
     },

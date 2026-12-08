@@ -75,7 +75,7 @@ use crate::status::{self, StatusArt};
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
 /// `hero-class`, `hero-specialty`, `secondary-skill`, `skill-level`, `primary-skill`,
 /// `artifact`, `creature`).
-pub const KEYS: [&str; 33] = [
+pub const KEYS: [&str; 35] = [
     LEVEL,
     NUMBER,
     MANA,
@@ -109,6 +109,8 @@ pub const KEYS: [&str; 33] = [
     HINT_EXCHANGE,
     HINT_COMBINE,
     BOX_DISMISS,
+    BOX_FULL,
+    BOX_LARGE,
 ];
 
 /// "Level %d %s" (GENRLTXT 343).
@@ -162,6 +164,10 @@ const HINT_EXCHANGE: &str = "map.hero.hint.exchange";
 const HINT_COMBINE: &str = "map.hero.hint.combine";
 /// GENRLTXT 23, Dismiss's question (T3c1).
 const BOX_DISMISS: &str = "map.hero.box.dismiss";
+/// A drop into a full backpack (GENRLTXT 153, `backpack_refusal_text` 0x4E2ED0; T3c2a).
+const BOX_FULL: &str = "map.hero.box.full";
+/// A drop of a war machine into the backpack (GENRLTXT 154 with its name; T3c2a).
+const BOX_LARGE: &str = "map.hero.box.large";
 /// The break between an artifact's description and its question (0x6603B0).
 const PARAGRAPH: &str = "\n\n";
 /// The top of a primary skill's, morale's and luck's box (`message_box` 0x4F6570's y 28 at
@@ -270,6 +276,9 @@ pub const QUICK_AT: [i32; 2] = [420, 370];
 const SCROLL: u32 = 1;
 /// The Catapult's number, its picture's subtype.
 const CATAPULT: i32 = 3;
+/// The frame of a worn position that takes the artifact held on the cursor (`artifact.def`'s 144,
+/// `hero_screen_worn` 0x4DB0FC; T3c2a).
+const LIT: u32 = 144;
 
 /// Each worn position's corner (0x4DFD24 to 0x4E08D0), the original's order (`ArtSlots.txt`).
 const POSITION_AT: [[i32; 2]; POSITIONS] = [
@@ -468,6 +477,29 @@ pub struct Screen {
     /// The listed heroes in the list's order ([`Self::list`]'s): a row's press shows that
     /// hero's screen (T3c1).
     pub heroes: Vec<u16>,
+    /// The engine's position of each worn position in the original's order (T3c2a: an
+    /// artifact's move names it).
+    pub positions: [u16; POSITIONS],
+    /// The backpack's length (T3c2a: the arrows' rotation, a drop past its end).
+    pub carried: usize,
+    /// The positions that take the artifact held on the cursor, in the original's order
+    /// (`hero_can_replace_artifact` 0x4E2840; T3c2a, design §6.12): the host's, from the engine's
+    /// hero model; none lit when none is held.
+    pub lit: [bool; POSITIONS],
+    /// Why the backpack refuses the artifact held on the cursor (`hero_give_backpack_artifact`
+    /// 0x4E2F90; T3c2a): the host's, from the engine's hero model; none when it takes it or none
+    /// is held.
+    pub refusal: Option<Refusal>,
+}
+
+/// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;
+/// E24 M6 T3c2a, design §6.12): the box a drop there shows, the artifact still held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
+    /// The backpack is full (GENRLTXT 153).
+    Full,
+    /// The backpack carries no such artifact: a war machine (GENRLTXT 154 with its name).
+    Large,
 }
 
 /// The question a worn artifact's right press asks in SoD (E24 M6 T3b2b2, design §6.9: in a yes/no
@@ -785,6 +817,11 @@ pub fn of(
         plurals[usize::from(s.slot)] = Some(creature::plural(texts, number));
     }
     let (worn, artifacts, scrolls) = worn(sources, details, (&layout.positions, layout.lock))?;
+    let mut positions = [u16::MAX; POSITIONS];
+    let engine = engine_positions(sources, &layout.positions).unwrap_or_default();
+    for (p, &e) in positions.iter_mut().zip(&engine) {
+        *p = u16::try_from(e).unwrap_or(u16::MAX);
+    }
     let tactics_skill = core.skill_by_key("base:tactics");
     let knows_tactics = details
         .skills
@@ -859,6 +896,10 @@ pub fn of(
             .map(|&listed| quick_of(sources, view, listed, portraits.large))
             .collect::<Option<Vec<Quick>>>()?,
         heroes: heroes.iter().take(LISTED).map(|(h, _)| h.id).collect(),
+        positions,
+        carried: details.backpack.len(),
+        lit: [false; POSITIONS],
+        refusal: None,
     })
 }
 
@@ -1190,8 +1231,23 @@ fn shown(
         }
     }
     for (p, frame) in screen.worn.iter().enumerate().take(positions) {
-        shown.states.insert(UNDER + i(p), hidden);
-        match *frame {
+        // A position that takes the held artifact (`hero_screen_worn` 0x4DB04F, T3c2a): what it
+        // shows moves to the layer under it, the position itself the lit frame.
+        let lit = screen.lit.get(p).copied().unwrap_or_default();
+        let (under, top) = if lit {
+            (*frame, Some(LIT))
+        } else {
+            (None, *frame)
+        };
+        match under {
+            Some(frame) => {
+                shown.frames.insert(UNDER + i(p), frame);
+            }
+            None => {
+                shown.states.insert(UNDER + i(p), hidden);
+            }
+        }
+        match top {
             Some(frame) => {
                 shown.frames.insert(WORN + i(p), frame);
             }
@@ -1673,4 +1729,4 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
 }
 
 mod open;
-pub use open::{Answer, Child, Kit, Open, Opening, child};
+pub use open::{Answer, Child, Held, Kit, Open, Opening, child};

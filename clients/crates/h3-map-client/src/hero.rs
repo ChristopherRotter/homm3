@@ -33,11 +33,11 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::finds;
-use h3_map_view::hero::{self, Answer, Child, Kit, Open, Portraits};
+use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Portraits};
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::map::game::{command_to_engine, observe};
-use h3_protocol::wire::game::{Formation, GameCommand, Manage};
+use h3_protocol::wire::game::{Formation, GameCommand, GameObservation, Manage};
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
 use h3_ui::message::{self, MessageBox, Picture, Style};
@@ -46,7 +46,7 @@ use h3_ui::ui::Item;
 
 use crate::army::listed;
 use crate::creature::{Begun, begin};
-use crate::files;
+use crate::{files, held};
 
 /// The command's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -234,6 +234,43 @@ fn after(begun: &Begun, tables: &h3_view::tables::Tables, hero: u16) -> Vec<Stri
     ]
 }
 
+/// The hero's artifacts after the inputs as printed (T3c2a): `artifacts <p>:<number> ...` by worn
+/// position in the original's order (`positions` the engine's of each), `bag <number> ...` the
+/// backpack in its order, in `view` (the engine's, or its copy without the artifact held: the
+/// original's hero holds it no more), and the cursor (`cursor artifact <number>` while `held`
+/// shows on it, else `cursor default`).
+fn artifacts_after(
+    view: &GameObservation,
+    hero: u16,
+    positions: &[u16; hero::POSITIONS],
+    held: Option<u32>,
+) -> Vec<String> {
+    let details = view
+        .heroes
+        .iter()
+        .find(|h| h.id == hero)
+        .and_then(|h| h.details.as_ref());
+    let worn: Vec<String> = positions
+        .iter()
+        .enumerate()
+        .filter_map(|(p, &e)| {
+            let item = details?.worn.get(usize::from(e)).copied().flatten()?;
+            Some(format!("{p}:{}", item.artifact))
+        })
+        .collect();
+    let bag: Vec<String> = details
+        .map(|d| d.backpack.iter().map(|a| a.artifact.to_string()).collect())
+        .unwrap_or_default();
+    vec![
+        format!("artifacts {}", worn.join(" ")),
+        format!("bag {}", bag.join(" ")),
+        held.map_or_else(
+            || "cursor default".into(),
+            |n| format!("cursor artifact {n}"),
+        ),
+    ]
+}
+
 /// Where the screen runs: the engine's game, what the screen and its windows are laid out with,
 /// and the report's lines.
 struct Run<'a> {
@@ -247,15 +284,34 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
-    /// The screen and its window of hero `hero` in the engine's view now.
-    fn screen(&self, hero: u16) -> Result<(hero::Screen, MessageBox), String> {
-        let screen = hero::of(
+    /// The view the screen of hero `hero` shows with the artifact `held` on the cursor: the
+    /// engine's copy without it (`held::view`), else the engine's view now.
+    fn view(&self, hero: u16, held: Option<&Held>) -> Result<GameObservation, String> {
+        let Some(held) = held else {
+            return Ok(self.begun.view.clone());
+        };
+        let begun = &*self.begun;
+        held::view(&begun.state, &begun.rules, PlayerId::new(0), hero, held)
+            .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place))
+    }
+
+    /// The screen and its window of hero `hero` in the engine's view now, with the artifact
+    /// `held` on the cursor (T3c2a): the hero's without it, the positions that take it lit and
+    /// the backpack's refusal (`held`'s reads).
+    fn screen(&self, hero: u16, held: Option<&Held>) -> Result<(hero::Screen, MessageBox), String> {
+        let view = self.view(hero, held)?;
+        let mut screen = hero::of(
             self.sources,
-            &self.begun.view,
+            &view,
             hero,
             (self.layout, self.portraits, false),
         )
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
+        if let Some(held) = held {
+            let begun = &*self.begun;
+            screen.lit = held::lit(&begun.state, &begun.rules, hero, held, &screen.positions);
+            screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
+        }
         // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
         let window = hero::layout(self.layout, &screen, (0, true), self.sources.catalogue);
         Ok((screen, window))
@@ -279,7 +335,13 @@ impl Run<'_> {
                     if let Some(why) = self.apply(command)? {
                         self.lines.push(format!("refused {why}"));
                     }
-                    let (screen, window) = self.screen(self.hero)?;
+                    let (screen, window) = self.screen(self.hero, open.held())?;
+                    open.refresh(window, screen, texts);
+                    return Ok(false);
+                }
+                Answer::Refresh => {
+                    self.lines.push(format!("held {:?}", open.held()));
+                    let (screen, window) = self.screen(self.hero, open.held())?;
                     open.refresh(window, screen, texts);
                     return Ok(false);
                 }
@@ -287,16 +349,18 @@ impl Run<'_> {
                     let hero = *open.screen.heroes.get(k).ok_or("no hero listed there")?;
                     self.lines.push(format!("shown hero {hero}"));
                     self.hero = hero;
-                    let (screen, window) = self.screen(hero)?;
+                    let (screen, window) = self.screen(hero, None)?;
                     open.show(window, screen);
                     return Ok(false);
                 }
                 Answer::Exit => {
                     self.lines.push("closed".into());
+                    self.give_back(open)?;
                     return Ok(true);
                 }
                 Answer::Dismiss => {
                     self.lines.push("closed dismissing".into());
+                    self.give_back(open)?;
                     let manage = Manage::Dismiss { hero: self.hero };
                     if let Some(why) = self.apply(GameCommand::Manage { manage })? {
                         self.lines.push(format!("refused {why}"));
@@ -305,6 +369,22 @@ impl Run<'_> {
                 }
             };
         }
+    }
+
+    /// The artifact held on `open`'s cursor given back at the close (`hero_screen_destroy`
+    /// 0x4E1550: `held::give_back`'s move), when one is held.
+    fn give_back(&mut self, open: &Open) -> Result<(), String> {
+        let Some(held) = open.held() else {
+            return Ok(());
+        };
+        let begun = &*self.begun;
+        if let Some(command) = held::give_back(&begun.state, &begun.rules, self.hero, held) {
+            self.lines.push(format!("given back {command:?}"));
+            if let Some(why) = self.apply(command)? {
+                self.lines.push(format!("refused {why}"));
+            }
+        }
+        Ok(())
     }
 
     /// `command` played by Red in the engine, its view taken again: why the engine refused it,
@@ -458,13 +538,18 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         hero: hero_id,
         lines: Vec::new(),
     };
-    let (screen, window) = run.screen(hero_id)?;
+    let (screen, window) = run.screen(hero_id, None)?;
+    let positions = screen.positions;
     let mut lines = facts(&screen);
-    let open = Open::new(window, screen, Memory::new(bugs));
+    let open = Open::new(window, screen, Memory::new(bugs)).with_artifact_moves();
     let shown = play(open, &mut run, &options.inputs)?;
     lines.append(&mut run.lines);
     // The first hero's, the recording's (a kingdom row's press shows another).
     lines.extend(after(run.begun, &tables, hero_id));
+    let held = shown.as_ref().and_then(Open::held);
+    let view = run.view(hero_id, held)?;
+    let cursor = shown.as_ref().and_then(Open::cursor);
+    lines.extend(artifacts_after(&view, hero_id, &positions, cursor));
     let mut draws = Vec::new();
     if let Some(mut open) = shown {
         for [x, y, w, h] in open.boxes() {

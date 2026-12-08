@@ -19,8 +19,8 @@ use h3_adventure::{
 use h3_content::{ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
 use h3_heroes::{
-    ArtifactInstance, HeroChange, HeroDetails, LevelUp, OfferLevels, Offers, SlotState,
-    gained_experience, meeting_spells, university_slot,
+    ArtifactInstance, ArtifactPlace, HeroChange, HeroDetails, LevelUp, OfferLevels, Offers,
+    SlotState, apply_change, check_change, gained_experience, meeting_spells, university_slot,
 };
 use h3_kernel::hash::hash_of;
 use h3_kernel::{CanonicalHash, Rng, StateHasher, StreamId};
@@ -2011,6 +2011,31 @@ impl GameState {
         self.heroes
             .get(usize::from(hero.raw()))
             .map(|details| &**details)
+    }
+
+    /// The game as if the artifact at `place` were off `hero` (GAM-HER-004; E24 M6 T3c2a, the map
+    /// client's `docs/epics/E24-design-m6.md` §6.12): a copy a screen reads while its owner holds
+    /// that artifact on the mouse's cursor, never played. The original's hero screen takes a
+    /// picked-up artifact off the hero (`hero_remove_artifact` 0x4E2BD0) and draws its facts
+    /// without it (`hero_screen_redraw_stats` 0x4E16D0); the engine's moves stay whole
+    /// (HER-ART-005), so the held artifact is the client's and this copy its facts' source (the
+    /// hero model's own removal, [`HeroChange::RemoveArtifact`]). None when the game has no such
+    /// hero or no artifact is there.
+    #[must_use]
+    pub fn artifact_off(
+        &self,
+        rules: &GameRuleset,
+        hero: HeroId,
+        place: ArtifactPlace,
+    ) -> Option<Self> {
+        let change = HeroChange::RemoveArtifact(place);
+        check_change(self.hero(hero)?, rules.core(), change).ok()?;
+        let mut copy = self.clone();
+        let store = Arc::make_mut(&mut copy.heroes);
+        // The hero is there: `hero` found it.
+        let details = Arc::make_mut(&mut store[usize::from(hero.raw())]);
+        apply_change(details, rules.core(), change);
+        Some(copy)
     }
 
     /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and

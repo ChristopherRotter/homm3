@@ -50,6 +50,9 @@ h3-sim.workspace = true
 # The factions and hero types a game drew, fixed in its setup for a restart (E27 M5 T1a, CLT-Q97 (a),
 # CLT-Q178 (a): `play::restarted`).
 h3-content.workspace = true
+# The hero model's checks of an artifact held on the hero screen's cursor (E24 M6 T3c2a: the
+# positions that take it, the backpack's refusal, the give-back's position; `held`).
+h3-heroes.workspace = true
 
 [lints]
 workspace = true
