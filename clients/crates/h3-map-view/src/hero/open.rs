@@ -38,11 +38,19 @@
 //!   kingdom's right one and the buttons' takes nothing while it is held; the host gives it back
 //!   at the close (`hero_screen_destroy` 0x4E1550: `hero_give_artifact`).
 //!
-//! *Not built:* the combinations' questions after a drop and their yes (T3c2b), the Quest Log
-//! (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`), the Spell Book's (T5,
-//! `MCL-STUB-104`).
+//! - **SoD's combinations** (T3c2b1, design §6.13): a worn artifact's right press asks its
+//!   question ([`super::pressed`]), whose yes is the engine's `Assemble` or `Disassemble` at the
+//!   position; a drop on a worn position that completes a combination asks its assembly once per
+//!   player and combination (`combination_prompt_after_equip` 0x4DC100: centred, over the screen
+//!   as before the drop), the drop's move sent at the answer and the assembly after it at a yes;
+//!   a combination dropped is remembered without a question. The memory (the player record's
+//!   bits +0xE8) is the host's, per session ([`Open::with_combinations`]).
+//!
+//! *Not built:* the Quest Log (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`), the
+//! Spell Book's (T5, `MCL-STUB-104`).
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeSet;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -58,10 +66,10 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item};
 
 use super::{
-    BACKPACK, BOOK_AT, BOX_DISMISS, BOX_FULL, BOX_LARGE, CATAPULT_AT, DISMISS, EXIT, FRAMES,
-    LAST_FRAME, LEFT, LIST, LIST_FRAME, LOOSE, MANA, MANA_TEXT, PLACES, PORTRAIT, Pressed, QUESTS,
-    RIGHT, Refusal, SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, UNDER, WORN,
-    hint_selected, pressed, quick_view,
+    Ask, BACKPACK, BOOK_AT, BOX_DISMISS, BOX_FULL, BOX_LARGE, CATAPULT_AT, DISMISS, Dropped, EXIT,
+    FRAMES, LAST_FRAME, LEFT, LIST, LIST_FRAME, LOOSE, MANA, MANA_TEXT, PLACES, PORTRAIT, Pressed,
+    QUESTS, RIGHT, Refusal, SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, UNDER, WORN,
+    assembly, hint_selected, pressed, quick_view,
 };
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::split::{self, Shared};
@@ -125,9 +133,13 @@ pub enum Answer {
     /// Open this over the screen: the host lays it out and gives it back ([`Open::give`]).
     Open(Opening),
     /// The engine's command the host sends (a move, a split or a stack's dismissal; the
-    /// formation; the tactics flag), then gives the screen the engine's view again
-    /// ([`Open::refresh`]) whether the engine took it or not.
+    /// formation; the tactics flag; an artifact's move, a combination's assembly or
+    /// disassembly), then gives the screen the engine's view again ([`Open::refresh`]) whether
+    /// the engine took it or not.
     Command(GameCommand),
+    /// The engine's commands the host sends in order (a drop's move and the assembly its
+    /// question's yes asked, T3c2b1), then gives the screen the engine's view once.
+    Commands(Vec<GameCommand>),
     /// The artifact held on the cursor changed without a command (one picked up, or put back
     /// where it was): the host lays out the screen again, without the one held now
     /// ([`Open::held`]), and gives it ([`Open::refresh`]).
@@ -141,13 +153,28 @@ pub enum Answer {
     Exit,
 }
 
-/// What a question's yes does.
+/// What a question's answer does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Asked {
-    /// Nothing (a combination's: T3c2b).
+    /// Nothing.
     Nothing,
-    /// The hero's dismissal.
+    /// The hero's dismissal at its yes.
     Dismiss,
+    /// At its yes the engine's assembly of the part at this (engine's) position (a right press's
+    /// question, 0x4DDDED: `hero_build_combination`).
+    Assemble(u16),
+    /// At its yes the engine's disassembly of the combination at this position (a right press's
+    /// question, 0x4DDCDF).
+    Disassemble(u16),
+    /// A drop's question (0x4DC100): the drop's move from the held artifact's place to the
+    /// position (none: back where it was off) sent at either answer, the assembly of the part
+    /// at that position after it at its yes.
+    Dropped {
+        /// The drop's move.
+        moved: Option<(ArtifactPlace, ArtifactPlace)>,
+        /// The position.
+        at: u16,
+    },
 }
 
 /// The artifact held on the mouse's cursor (`held_artifact` 0x698A88; T3c2a, design §6.12): off the
@@ -188,6 +215,7 @@ pub struct Open {
     held: Option<Held>,
     artifacts: bool,
     moved: bool,
+    combinations: BTreeSet<u32>,
 }
 
 /// The split dialog `open`'s `answer` as the screen takes it: its OK's counts the engine's command
@@ -221,13 +249,51 @@ impl Open {
             held: None,
             artifacts: false,
             moved: false,
+            combinations: BTreeSet::new(),
         }
+    }
+
+    /// The screen of a player whose questions after a drop were asked of these combinations, or
+    /// who equipped them (T3c2b1, design §6.13: the original's player record bits +0xE8, the
+    /// host's per session): their question is not asked again.
+    #[must_use]
+    pub fn with_combinations(mut self, combinations: BTreeSet<u32>) -> Self {
+        self.combinations = combinations;
+        self
+    }
+
+    /// The drop's move a question waits for (T3c2b1: `combination_prompt_after_equip` asks after
+    /// the original's equip, so its hero wears the artifact while the question shows): the
+    /// engine's command sent at the answer, none while no drop's question shows.
+    #[must_use]
+    pub fn pending(&self) -> Option<GameCommand> {
+        let Asked::Dropped {
+            moved: Some((from, to)),
+            ..
+        } = self.asked
+        else {
+            return None;
+        };
+        let hero = self.screen.hero;
+        Some(GameCommand::Manage {
+            manage: Manage::Artifact {
+                from: ArtifactAt { hero, place: from },
+                to: ArtifactAt { hero, place: to },
+            },
+        })
+    }
+
+    /// The combinations the player was asked of after a drop or equipped, these included
+    /// ([`Self::with_combinations`]): the host keeps them for the player's next screen.
+    #[must_use]
+    pub const fn combinations(&self) -> &BTreeSet<u32> {
+        &self.combinations
     }
 
     /// The screen with the artifacts' moves (T3c2a: a worn or carried artifact picked up onto the
     /// cursor, dropped, the backpack's arrows): its host reads the engine for the hero without
     /// the held artifact ([`Answer::Refresh`]) and gives it back at the close. Without them (play
-    /// until T3c2b) those presses and clicks take nothing but the Catapult's box.
+    /// until T3c2b2) those presses and clicks take nothing but the Catapult's box.
     #[must_use]
     pub const fn with_artifact_moves(mut self) -> Self {
         self.artifacts = true;
@@ -377,7 +443,7 @@ impl Open {
                     } else {
                         Style::Popup
                     };
-                    self.asked = Asked::Nothing;
+                    self.asked = self.right_asked(id);
                     Answer::Open(Opening::Told(told, style))
                 }
                 Some(Pressed::Creature(slot)) => Answer::Open(Opening::Creature {
@@ -420,6 +486,19 @@ impl Open {
         }
     }
 
+    /// What the yes of a right press's question on item `id` does (0x4DDC13 to 0x4DDDF8): on a
+    /// worn position with a question ([`Screen::asks`]) the engine's disassembly or assembly at
+    /// its position; nothing for any other.
+    fn right_asked(&self, id: u16) -> Asked {
+        let p = usize::from(id.wrapping_sub(WORN));
+        let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
+        match self.screen.asks.get(p).copied().flatten() {
+            Some(Ask::Disassemble) => Asked::Disassemble(position),
+            Some(Ask::Assemble(_)) => Asked::Assemble(position),
+            None => Asked::Nothing,
+        }
+    }
+
     /// The left press at `point` over what shows over the screen.
     fn child_press(&mut self, point: [i32; 2], texts: &Catalogue) -> Answer {
         match &mut self.child {
@@ -447,7 +526,7 @@ impl Open {
     /// artifact's frame); an empty or a locked position nothing.
     fn worn_press(&mut self, p: usize, texts: &Catalogue) -> Answer {
         if let Some(held) = self.held {
-            return self.drop_worn(held, p);
+            return self.drop_worn(held, p, texts);
         }
         let Some(artifact) = self.screen.artifacts.get(p).copied().flatten() else {
             return Answer::Nothing;
@@ -481,29 +560,48 @@ impl Open {
     /// The held artifact dropped on worn position `p` (0x4DDF4B): nothing where it does not go
     /// (`hero_can_replace_artifact` 0x4E2840: [`Screen::lit`]); back where it was off, no command;
     /// else the engine's move from its place, the position's artifact going back there, which the
-    /// original holds on the cursor instead (a swap: 0x4DDFDE) and so this screen does.
-    fn drop_worn(&mut self, held: Held, p: usize) -> Answer {
+    /// original holds on the cursor instead (a swap: 0x4DDFDE) and so this screen does. In SoD
+    /// (0x4DDF92, 0x4DE010: `combination_prompt_after_equip` 0x4DC100, design §6.13) a
+    /// combination dropped is remembered; a part that completes its combination there, when the
+    /// player was not asked of it yet, asks its assembly first ([`assembly`], remembered), the
+    /// screen under the box as before the drop: the move goes at the answer
+    /// ([`Self::box_answer`]).
+    fn drop_worn(&mut self, held: Held, p: usize, texts: &Catalogue) -> Answer {
         if !self.screen.lit.get(p).copied().unwrap_or_default() {
             return Answer::Nothing;
         }
-        if held.at == Some(p) {
-            self.held = None;
-            self.artifact_changed();
-            return Answer::Refresh;
-        }
         let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
-        self.held = self
-            .screen
-            .artifacts
-            .get(p)
-            .copied()
-            .flatten()
-            .map(|artifact| Held {
-                artifact,
-                spell: self.screen.scrolls.get(p).copied().flatten(),
-                ..held
-            });
-        self.artifact_move(held.place, ArtifactPlace::Worn { position })
+        let moved = (held.at != Some(p)).then_some((held.place, ArtifactPlace::Worn { position }));
+        self.held = moved.and_then(|_| {
+            self.screen
+                .artifacts
+                .get(p)
+                .copied()
+                .flatten()
+                .map(|artifact| Held {
+                    artifact,
+                    spell: self.screen.scrolls.get(p).copied().flatten(),
+                    ..held
+                })
+        });
+        self.artifact_changed();
+        match self.screen.dropped.get(p).copied().flatten() {
+            Some(Dropped::Whole(whole)) => {
+                self.combinations.insert(whole);
+            }
+            Some(Dropped::Completes(whole)) if self.combinations.insert(whole) => {
+                self.asked = Asked::Dropped {
+                    moved,
+                    at: position,
+                };
+                return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
+            }
+            _ => {}
+        }
+        match moved {
+            Some((from, to)) => self.artifact_move(from, to),
+            None => Answer::Refresh,
+        }
     }
 
     /// The left press on backpack place `k` (0x4DE06B): with an artifact held, its drop
@@ -864,18 +962,46 @@ impl Open {
         Answer::Changed
     }
 
-    /// The box's `outcome`: its close ends the press; a question's yes does what it asked.
+    /// The box's `outcome`: its close ends the press; a question's answer does what it asked.
+    /// A combination's yes is the engine's command, the spell points' text kept across it
+    /// (`hero_screen_redraw_stats` after it, MCL-Q206); a drop's question sends the drop's move
+    /// at either answer and the assembly after it at a yes (a drop back where the artifact was
+    /// off moves nothing: the assembly alone, or the screen laid out again).
     fn box_answer(&mut self, outcome: Outcome) -> Answer {
         match outcome {
             Outcome::Nothing => Answer::Nothing,
             Outcome::Changed => Answer::Changed,
             Outcome::Closed(id) => {
                 self.child = None;
+                let pending = self.pending();
                 let asked = core::mem::replace(&mut self.asked, Asked::Nothing);
-                if asked == Asked::Dismiss && id == message::YES {
-                    return Answer::Dismiss;
+                let yes = id == message::YES;
+                let hero = self.screen.hero;
+                let manage = |manage| GameCommand::Manage { manage };
+                let assemble = |at| manage(Manage::Assemble { hero, at });
+                match asked {
+                    Asked::Dismiss if yes => Answer::Dismiss,
+                    Asked::Assemble(at) if yes => {
+                        self.moved = true;
+                        Answer::Command(assemble(at))
+                    }
+                    Asked::Disassemble(at) if yes => {
+                        self.moved = true;
+                        Answer::Command(manage(Manage::Disassemble { hero, at }))
+                    }
+                    Asked::Dropped { at, .. } => {
+                        let mut commands: Vec<GameCommand> = pending.into_iter().collect();
+                        if yes {
+                            commands.push(assemble(at));
+                        }
+                        match commands.len() {
+                            0 => Answer::Refresh,
+                            1 => commands.pop().map_or(Answer::Refresh, Answer::Command),
+                            _ => Answer::Commands(commands),
+                        }
+                    }
+                    _ => Answer::Changed,
                 }
-                Answer::Changed
             }
         }
     }

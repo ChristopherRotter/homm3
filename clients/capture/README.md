@@ -2377,6 +2377,10 @@ frame read at the capture (item 201) and given to ours (`--shown <group>,<frame>
 bit 0 tight, bit 1 tactics) are read and compared with ours' `army`, `formation` and `tactics`
 lines (the engine's after its commands: `h3-map-view hero` plays each in-process); a difference is
 `CHANGED`. Ours takes the park's move after any last input but a right press.
+Since T3c2b1 (design §6.13) the right button may be pressed and released anywhere
+(`rclick:<x>,<y>`: a combination's question stays, modal, for a click on its yes or no); while a
+drop's question shows, the original's hero wears the dropped artifact already, and ours prints its
+artifacts with the drop's move applied to a copy of the engine's state.
 
 ## The shell's screens
 

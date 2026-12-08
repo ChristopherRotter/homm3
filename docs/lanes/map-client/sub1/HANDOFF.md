@@ -34,7 +34,10 @@ lane HANDOFF's (three sessions).
   user 2026-12-08 into T3c2a (the held artifact read, drawn and recorded) and T3c2b (the
   combinations and the moves in play), the stats while one is held a read of the engine:
   **T3c2a done** 2026-12-08 (`GameState::artifact_off`, `cross-lane`; twenty-two recordings
-  exact, one the original's backpack gap, MCL-Q205; design §6.12). **Next: T3c2b**, then T4.
+  exact, one the original's backpack gap, MCL-Q205; design §6.12). **T3c2b** cut by the user
+  2026-12-08 into T3c2b1 (the combinations' questions) and T3c2b2 (the artifacts' moves in play),
+  the once-per-player memory of a combination's question the client's, per session: **T3c2b1
+  done** 2026-12-08 (twelve recordings exact; design §6.13). **Next: T3c2b2**, then T4.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -43,14 +46,19 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1541** (T3c2a, `map-client/e24-m6-t3c2a`, `cross-lane`): watch it
-  until it merges.
-- **To do at T3c2b's start:** `script::tests::judgement_day_s_game…`'s pinned hash moved on
-  `master` after #1530 (E12 T8c, #1532, #1534; now 17667319180829563894, the test with the
-  installation staged): its window run again and the new hash pinned (TRAPS, "The shipped game is
-  pinned by its hash").
+- **Open pull requests:** the T3c2b1 one (`map-client/e24-m6-t3c2b1`; the session entry): watch
+  it until it merges.
 
 ## Recent sessions
+
+- **2026-12-08, M6 T3c2b1** (the PC's originals staged first, the PC gone soon after; the
+  setup's clients baseline green; Wine and `x11-utils` set up). T3c2b cut with the user (T3c2b1,
+  T3c2b2; the once-per-player memory the client's, per session). Read the combinations' question
+  after a drop, the right press's yes, `hero_give_artifact` and the close's give-back; built the
+  questions in `hero::Open` (`Answer::Commands`, `Open::pending`, `with_combinations`), `rclick`
+  in `h3-map-view hero` and the harness; twelve recordings exact; three stale `test_h3map.py`
+  hero tests fixed. `judgement-day.window.txt` run again: the pinned 0xf52eed3082ca9bf6, every
+  view's frames exact.
 
 - **2026-12-08, M6 T3c2a** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline lost to a VM restart, CI's green Clients run on `master` taken; Wine set up). T3c2 cut
@@ -68,12 +76,3 @@ lane HANDOFF's (three sessions).
   literals `cross-lane`, the user's consent); played the hero screen in
   play's window (every frame exact, every change the headless loop's); the window file's seven
   declines Escape, its run and the new hash. PR #1530.
-
-- **2026-12-08, M6 T3c1a** (the PC's originals staged first, the PC gone soon after; CI's
-  fingerprint on `master` for the setup's baseline; Wine set up, a ballast for the disk check;
-  the VM restarted once mid-recording). T3c cut with the user (T3c1, T3c2), T3c1 cut again
-  mid-task (the play's half being code). Read the click switch, the army's and the kingdom's
-  presses, `hero_screen_army` and `hero_screen_show`'s close; built the screen's moves, buttons
-  and windows (`hero/open.rs`), the CLI's in-process commands and the harness's clicks anywhere,
-  Shift, keys and after-state; twenty-one recordings exact (one after the click's hover again).
-  PR #1525.
