@@ -241,6 +241,13 @@ MCL-STUB-103).
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`; **for your T3c1b's
+  window run**): Judgement Day's script hash moved with E09 T80's adventure state v33 (#1524, the
+  Grail's place hashed): the script's replay is now 128 commands, day 8, final hash
+  **0x0c8cee928e60a094** (`h3-map-view play … --script map/games/judgement-day.txt`). T4d1
+  re-pinned `script::tests::judgement_day_s_game…` and `judgement-day.txt`'s header; the window
+  file's header and its run are yours with its fix (run here it stops at day 3 with the Ogre
+  Fort's recruit dialog open where the file expects the notice, as the note below says).
 - 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
   falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
   recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
