@@ -16,10 +16,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `GameObservation::obelisks`, `GameQuery::Puzzle`, `AdventureEnv::puzzle`) and **T81b2** the
   puzzle's pictures (decision 306: the original's decoration only; `h3_game::puzzle_origin`, the
   server's alone; `Puzzle::pictures`; `TWN-STUB-26`) done 2026-12-08; the branch's one
-  `cross-lane` pull request open (below). **Next T82** the dig (its queue entry). **Increment 9** (decision 272): the inbox's other town rules,
+  `cross-lane` pull request #1543 open (below). **Next T82** the dig (its queue entry). **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** `town/e09-t81` (T81a, T81b1, T81b2; protocol v124, `cross-lane`),
+- **Open pull requests:** #1543, `town/e09-t81` (T81a, T81b1, T81b2; protocol v124, `cross-lane`),
   holding `master` c01761b; watch it to its merge, merge `master` again on a conflict (a protocol
   bump elsewhere moves its version to the next).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
