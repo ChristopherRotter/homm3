@@ -11,8 +11,8 @@ use super::import::SOD;
 use super::sample;
 use super::strategy::raw_map;
 use crate::model::{
-    Body, EventBody, HeroBody, Message, Object, Pos, RawMap, Rewards, Template, Text, TimedEvent,
-    TownBody, TownEvent, Version,
+    Body, EventBody, Message, Object, Pos, RawMap, Rewards, Template, Text, TimedEvent, TownBody,
+    TownEvent, Version,
 };
 use crate::texts::{ObjectText, TextKind};
 use crate::{Limits, PicturesError, import, import_map, pictures, read, texts};
@@ -76,7 +76,7 @@ fn each_object_s_own_text_by_its_index_in_the_static_layer() {
         }))
     };
     m.objects = vec![
-        object(0, 6, Body::Hero(Box::new(HeroBody::default()))),
+        object(0, 6, Body::Hero(Box::default())),
         object(
             1,
             0,

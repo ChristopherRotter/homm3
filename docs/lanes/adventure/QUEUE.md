@@ -26,6 +26,17 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; one item for E12**): `h3_map::texts`
+  (a new module beside `pictures`: the static objects' own texts, the timed events' and the towns'
+  events' messages, by what the engine names them; `import::windows_1252` re-exported
+  `pub(crate)`), `AdventureState::question_guards` (a guarded artifact's or scroll's question's
+  first standing stack, ADV-PIK-007) and `h3_game::DecisionView::Offer { offer, guards }` with
+  `GuardsSeen` (MCL-Q84 (a); the stored offer and the state hash unchanged). **For E12:** a quest's
+  texts (a Seer's Hut's and a Quest Guard's first, next and done texts) are no fact of any event
+  or offer yet; when E12 names them, the session tells them as the others
+  (`h3_protocol::session::game::texts`, a `TextKind` of their own; `docs/epics/E24-design-m8.md`
+  §8.12): say so in the map-client lane's inbox.
 - 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::decision`
   (`observe.rs`), the builder of `GameObservation::decision` that `observe` held inline, moved out

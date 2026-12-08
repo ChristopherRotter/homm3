@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v124**, the map's own texts told with the event or question that shows them, never before
+  (MCL-Q62 (a); `docs/epics/E24-design-m8.md` §8.12): `MapPictures::texts` (`MapTexts`, from
+  `h3_map::texts`; `whole::map_texts` beside `map_pictures`), the painter's `Teller`
+  (`session::game::texts`) filling `OfferKind::OpenBox`'s and `Fight`'s `text`, `MessageRead`'s,
+  `EventFired`'s, `TimedEventFired`'s and `TownEventFired`'s in every frame that carries them;
+  each text at most 4 KiB, a message's at most 64 KiB (a host's map is untrusted);
+  `PicturesError::Text` for texts not of the map's static objects. `Fight`'s `guards`
+  (`GuardsSeen`, MCL-Q84 (a)): a guarded artifact's question's first stack when it has no text.
+  `AdventureEvent` is no longer `Copy`. `docs/06-security.md`'s list and ADR-0018 point 8 name the
+  texts (`shared/e24-m8-t3b-texts`).
 - 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v123**, `ServerMessage::GameDecision { n, decision }` (`docs/epics/E24-design-m8.md` §8.11):

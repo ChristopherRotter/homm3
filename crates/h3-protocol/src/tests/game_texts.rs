@@ -35,8 +35,7 @@ struct Met {
 /// The text of kind `kind` the map gives the static object at `anchor` (the last such).
 fn object_text(m: &MapPictures, anchors: &[Pos], kind: TextKind, anchor: Pos) -> Option<String> {
     (m.texts.objects.iter())
-        .filter(|o| o.kind == kind && anchors[o.index as usize] == anchor)
-        .last()
+        .rfind(|o| o.kind == kind && anchors[o.index as usize] == anchor)
         .map(|o| o.text.clone())
 }
 

@@ -413,7 +413,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   T3b the objects' texts and a guards' question's first stack, T3c a hero's facts, T3d what a
   battle leaves, T3e the fold's other gaps; Auto Combat, MCL-Q98, T6's): **T3a done** 2026-12-08
   (the session's `GameDecision`, the user's shape over the engine's part events, protocol v123,
-  `cross-lane`; `SRV-STUB-5` lifted; design §8.11; the log's "M8 T3a"). Next T3b.
+  `cross-lane`; `SRV-STUB-5` lifted; design §8.11; the log's "M8 T3a"). **T3b done** 2026-12-08
+  (kept whole by the user, the texts from a session layer beside the pictures: the map's texts
+  with their offers and events and a guarded artifact's first stack, protocol v124, `cross-lane`;
+  `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). Next T3c.
 
 ### The parallel plan (the user, 2026-12-04)
 
