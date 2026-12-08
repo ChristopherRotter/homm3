@@ -99,6 +99,10 @@
 //!
 //! not_random_monsters = ["azure_dragon"] # top-level, before any table (E08 T20a2a): creatures
 //!                                  # no random monster becomes (ADV-MON-003)
+//! scenery = [[114, 161]]           # top-level (E12 T9, ADV-OBJ-012): object classes, ranges
+//!                                  # from low to high inclusive, that a map's object may have
+//!                                  # without a type (a blocker); each pack's added, a class
+//!                                  # named twice in the enabled packs an error
 //!
 //! [[terrain]]                      # every core terrain needs one entry, from any pack of
 //! terrain = "grass"                # its closure; `name` means `<own pack>:name`
@@ -380,6 +384,8 @@ impl From<AdventureCompileError> for AdventurePackError {
 struct AdventureFile {
     #[serde(default)]
     not_random_monsters: Vec<String>,
+    #[serde(default)]
+    scenery: Vec<ClassRange>,
     params: Option<ParamsDto>,
     #[serde(default)]
     terrain: Vec<TerrainDto>,
@@ -401,6 +407,22 @@ struct AdventureFile {
     spell: Vec<SpellDto>,
     #[serde(default)]
     bonus_resource: Vec<BonusResourceDto>,
+}
+
+/// A scenery range in the file (E12 T9): exactly two classes, the first and the last (a `[u32; 2]`
+/// field would take a longer array's first two silently).
+#[derive(Deserialize)]
+#[serde(try_from = "Vec<u32>")]
+struct ClassRange([u32; 2]);
+
+impl TryFrom<Vec<u32>> for ClassRange {
+    type Error = &'static str;
+
+    fn try_from(classes: Vec<u32>) -> Result<Self, Self::Error> {
+        <[u32; 2]>::try_from(classes)
+            .map(Self)
+            .map_err(|_| "a scenery range is two classes, the first and the last")
+    }
 }
 
 #[derive(Deserialize)]
@@ -1744,6 +1766,7 @@ pub fn parse_adventure(
         starting_resources,
         not_random_monsters,
         terrain_walkers,
+        scenery: file.scenery.into_iter().map(|range| range.0).collect(),
         params: file
             .params
             .map(|p| {

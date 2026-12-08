@@ -162,6 +162,7 @@ fn number(message: &ServerMessage) -> u32 {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
+        | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -205,6 +206,8 @@ struct Seen {
     last_snapshots: usize,
     start_events: usize,
     clocks: usize,
+    /// The `GameDecision`s (E24 M8 T3a).
+    decisions: usize,
     /// The commands that ended the game, after which nobody has a turn (E10 T10b1a: the goal
     /// replays end at their first or second command).
     ends: usize,
@@ -217,8 +220,9 @@ struct Seen {
 /// `GameAccepted` first if it sent `echo`, then its `GameEvents` (`told`), the last snapshot of
 /// each battle of `ended` it owned a side of unless they open another battle for it, its
 /// `GameReveal` when
-/// its explored tiles grew since `grid`, the grid it was last told (then kept), a battle's
-/// snapshot when one opens for it, its clock when whether the game waits for another player's
+/// its explored tiles grew since `grid`, the grid it was last told (then kept), its
+/// `GameDecision` when its decision is not `decision`, the one it was last told (then kept; E24
+/// M8 T3a), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
 /// level-up changed (`waits`, as last told; E16 M5 T16), its turn if it may act. `battle` is
 /// whether its view holds a battle.
 #[allow(
@@ -233,7 +237,12 @@ fn check(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
-    (battle_held, grid, waits): (&mut bool, &mut BitGrid, &mut GameClock),
+    (battle_held, grid, waits, last): (
+        &mut bool,
+        &mut BitGrid,
+        &mut GameClock,
+        &mut Option<Decision>,
+    ),
     seen: &mut Seen,
 ) {
     for m in messages {
@@ -290,6 +299,16 @@ fn check(
         assert_eq!(now, grid, "the explored tiles grew without a reveal");
     }
     grid.clone_from(now);
+    let decision = map::game::decision(state, rules, Viewer::Player(player));
+    if let Some(ServerMessage::GameDecision { decision: told, .. }) = rest.first() {
+        assert_eq!(*told, decision);
+        assert_ne!(*last, decision, "a decision only when it changed");
+        seen.decisions += 1;
+        rest.remove(0);
+    } else {
+        assert_eq!(*last, decision, "the decision changed untold");
+    }
+    *last = decision;
     if let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() {
         assert_eq!(Some(observation), observed.as_ref());
         assert!(
@@ -375,6 +394,11 @@ fn the_golden_replays_run_through_the_session() {
             .iter()
             .map(|&p| shadow.adventure().explored(p).unwrap().clone())
             .collect();
+        // Each player's decision as its snapshot told it (E24 M8 T3a).
+        let mut decisions: Vec<Option<Decision>> = ids
+            .iter()
+            .map(|&p| map::game::decision(&shadow, rules, Viewer::Player(p)))
+            .collect();
         assert!(session.system_legal().is_empty());
         assert_eq!(
             session.drain_entries().count(),
@@ -442,6 +466,7 @@ fn the_golden_replays_run_through_the_session() {
                         &mut battle[player.index()],
                         &mut grids[player.index()],
                         &mut clocks[player.index()],
+                        &mut decisions[player.index()],
                     ),
                     &mut seen,
                 );
@@ -507,6 +532,7 @@ fn the_golden_replays_run_through_the_session() {
     assert!(seen.last_snapshots > 0, "{seen:?}");
     assert!(seen.start_events > 0, "{seen:?}");
     assert!(seen.clocks > 0, "{seen:?}");
+    assert!(seen.decisions > 0, "{seen:?}");
     assert_eq!(seen.restores, 168, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).

@@ -197,7 +197,8 @@ fn verify(
             | GameEntry::Resumed
             | GameEntry::Elapsed(_)
             | GameEntry::Absent(..)
-            | GameEntry::Back(_) => {}
+            | GameEntry::Back(_)
+            | GameEntry::Memory(..) => {}
         }
     }
     // The hosted game's players (every seat human, E16 M5 2a) over the map's import, so that the

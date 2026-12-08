@@ -24,8 +24,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   -08, each part cut with the user: the host's map on the server, its upload, the lobby's rules,
   the shipped maps' table, what keeps a stored map and its fetch after the game; design-m8 §8.6
   to §8.10; protocol v118, v119, v121; `[limits] host_map_file_bytes` 1 MiB since T2c3b).
-  **Next T3** (the wire's gaps, the objects' texts among them: MCL-Q62 (a), Q84 (a),
-  `MCL-STUB-28`; queued from the epic's M8 section and cut with the user at its start).
+  **T3** cut in five by the user (2026-12-08, design-m8 §8.11): **T3a done** (the session's
+  `GameDecision`, protocol v123; `SRV-STUB-5` lifted, `Host::decision` gone); **next T3b** (the
+  objects' texts and a guards' question's first stack: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`), then
+  T3c (facts, `MCL-STUB-100`), T3d (`SRV-STUB-9`), T3e (`SRV-STUB-6`, `-7`, `-8`, `-10` where
+  play needs them); each cut with the user at its start. Auto Combat (MCL-Q98, answered) is T6's.
   **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
   copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
   in one place; for `BACKLOG.md` at the next `shared/` PR.
@@ -37,14 +40,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q98 (none blocks but Q98, Auto Combat over the wire: T6);
-  MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q97 (b) (M8 T0), Q99 (a) (T2b3's
-  cut), Q62 (a) and Q84 (a) (T2b3c's cut: T3 builds them).
+  Q85 to Q88, Q92, Q93, Q95, Q96 (none blocks); MCL-Q87 and Q88 asked of the engine lanes.
+  Answered lately: Q62 (a) and Q84 (a) (T2b3c's cut: T3b builds them), Q98 (T3's cut: the server
+  plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-28`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-08): T2c3b's (`map-client/e24-m8-t2c3b`, `cross-lane`) and its
-  `shared/e24-m8-t2c3b-security` (`06-security.md`, ADR-0018 point 11): watch them until they
-  merge.
+- **Open pull requests** (2026-12-08): T3a's #1540 (`map-client/e24-m8-t3a`, `cross-lane`) and
+  its `shared/` #1538 (`06-security.md`'s list of what a player gets; merges first): watch them
+  until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -70,6 +73,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-08, E24 M8 T3a** (T3 cut in five by the user at its start, T3a first; the shape, the
+  session's frame over the engine's part events, the user's after the trade-offs; MCL-Q98
+  answered; the original data staged before the user's PC left). Protocol v123:
+  `GameDecision` after a command's events whenever a seat's projected decision changed
+  (`h3_game::decision` moved out of `observe`; measured 5 % of `apply` over the golden replays);
+  the fold's `decision_told`; play's decisions from the seats' frames. MCL-Q84 (a) moved to T3b.
+  Inbox: server, adventure.
+
 - **2026-12-08, E24 M8 T2c3b** (kept whole by the user at its start; the map's bytes whole in one
   frame, the upload's default bound lowered to 1 MiB to fit `outbound_bytes`; the original data
   and the four installations' `Maps` staged before the user's PC left; CI's green `master` stood
@@ -77,11 +88,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   paths); the seats' copy published with the replay, the archive's read beside it; a shipped map
   or one past the bound never served; the test client's `fetch_map`; `06-security.md`'s "A host's
   map" and ADR-0018 point 11 in a `shared/` PR. Inbox: server.
-
-- **2026-12-08, E24 M8 T2c3a** (T2c3 cut in two by the user at its start: the table and the
-  retention now, the fetch T2c3b; the table the base game's 161 copies, HotA's to the hota
-  lane's inbox; the original data and the four installations' `Maps` staged before the user's PC
-  left, kept on the PC as `original-data/maps-installs/`). `h3_server::shipped` and
-  `shipped-maps.toml`, checked by `examples/original_data.rs`; `whole::host::Store` (kept while a
-  live or void journal names it; `<id>.h3m` beside a custom map's replay, dropped with it);
-  `MCL-STUB-30` lifted; `cross-lane`. Inbox: server, hota.

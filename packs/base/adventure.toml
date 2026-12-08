@@ -2,6 +2,14 @@
 # Hand-written source with its sources beside each value: the harvester never writes this file
 # (E08 decision 10). The rules that read it: docs/rules/catalog/adventure.toml.
 
+# ADV-OBJ-012 (E12 T9; E12 decisions 24, 38; increment 1's design note §8): the classes a map's
+# object may have without a type, its footprint a blocker, never visited (scenery). Source: the
+# executable's decoration flag, `object_classes_decoration` 0x63A854 (95 classes, set at the
+# object settings' +0xC by `object_settings_init` 0x41B500), checked by h3-pack-adventure's
+# original-data step. The hole (124) is flagged too and stays typed (`base:hole`): the import's
+# typed test comes first.
+scenery = [[114, 161], [165, 211]]
+
 [params]
 # ADV-MOV-004: a step on terrain native to every creature of the army costs as on dirt. Wiki
 # (Movement): "the penalty is removed"; VCMI 1.7.5 lib/GameConstants.h BASE_MOVEMENT_COST = 100.

@@ -155,7 +155,7 @@ pub use manage::{Manage, ManageError, MeetingPart};
 pub use observe::{
     AltarView, DecisionView, GameObservation, GameReveal, HeroInfo, HillFortRowView, HillFortState,
     HillFortView, HireCreature, HireSeen, HireView, LevelUpView, MarketSeen, MarketView,
-    PlayerView, Viewer, observe, project, reveal,
+    PlayerView, Viewer, decision, observe, project, reveal,
 };
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use setup::{

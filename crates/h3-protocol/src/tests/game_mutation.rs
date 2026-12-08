@@ -165,7 +165,7 @@ fn arb_value_mutation() -> impl Strategy<Value = Mutation> {
 }
 
 /// What a client does with a message of its game: a snapshot replaces its view, the events and a
-/// reveal fold into it; the rest leaves it.
+/// reveal fold into it, a decision replaces its view's (E24 M8 T3a); the rest leaves it.
 fn client(view: &mut Option<GameObservation>, message: &ServerMessage) {
     match (message, view.as_mut()) {
         (ServerMessage::GameSnapshot { observation, .. }, _) => *view = Some(observation.clone()),
@@ -175,6 +175,9 @@ fn client(view: &mut Option<GameObservation>, message: &ServerMessage) {
             }
         }
         (ServerMessage::GameReveal { reveal, .. }, Some(view)) => view.reveal(reveal),
+        (ServerMessage::GameDecision { decision, .. }, Some(view)) => {
+            view.decision_told(decision.as_ref());
+        }
         _ => {}
     }
 }

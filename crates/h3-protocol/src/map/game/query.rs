@@ -24,7 +24,7 @@ use crate::wire::game::{
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
-/// map (`h3_game::puzzle`, v123).
+/// map (`h3_game::puzzle`, v124).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -72,7 +72,7 @@ pub fn answer(
     }
 }
 
-/// A player's puzzle on the wire ([`Puzzle`], v123; E09 T81b1): the engine's projection, each
+/// A player's puzzle on the wire ([`Puzzle`], v124; E09 T81b1): the engine's projection, each
 /// tile by its place in the view as a code (decision 284: no place on the map).
 pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
     Puzzle {

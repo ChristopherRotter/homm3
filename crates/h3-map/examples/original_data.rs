@@ -101,6 +101,10 @@
 //! Since E12 T8c the Sanctuaries (80), each typed `base:sanctuary` (ADV-OBJ-010) and entered at
 //! its anchor alone, by version, the maps by how many they hold, underground, and no placed hero
 //! on one, against the survey's census (§3.3: 127 on 71 maps, 18 underground).
+//! Since E12 T9 every object by the class rule's outcome (ADV-OBJ-012; E12's increment 1 design
+//! note §10): typed, scenery, E12's listed classes, the heroes, the boats, the Grail, and nothing
+//! else, each outcome's classes and objects against the survey's census (§3.3, the classes E09 T77b
+//! and E12 T7, T8c typed since moved to the typed).
 //!
 //! `cargo run -p h3-map --example original_data -- original-data/install`
 //!
@@ -161,6 +165,7 @@ struct Peaks(
     HeroBuildings,
     E12Signs,
     E12Sanctuaries,
+    E12Classes,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -393,6 +398,37 @@ struct E12Sanctuaries {
     underground: usize,
     heroes_on: usize,
 }
+
+/// The census of every object by the class rule's outcome (E12 T9, [`classes`]; ADV-OBJ-012): the
+/// classes and the objects of each outcome in [`OUTCOMES`]' order, and each listed class's objects.
+#[derive(Default)]
+struct E12Classes {
+    classes: [BTreeSet<u32>; OUTCOMES.len()],
+    objects: [usize; OUTCOMES.len()],
+    listed: BTreeMap<u32, usize>,
+}
+
+/// The class rule's outcomes as the census counts them (E12 T9): an object out of the static
+/// layer by its class, one in it by its import.
+const OUTCOMES: [&str; 7] = [
+    "typed",
+    "scenery",
+    "listed",
+    "heroes",
+    "boats",
+    "the Grail",
+    "any other",
+];
+/// E12's listed classes (`h3_map::import::LISTED_BLOCKERS`, `ADV-STUB-24`) with the survey's
+/// objects of each (`E12-objects.md` §0).
+const SURVEY_LISTED: [(u32, usize); 5] = [(15, 105), (27, 173), (37, 106), (83, 265), (215, 114)];
+/// The survey's classes and objects by outcome (§3.3: typed 119 and 97 622 with the Obelisk, the
+/// Sign and the Sanctuary since typed: 1 051, 328 and 127 more; the Grail out of the layer since
+/// E09 T77b).
+const SURVEY_CLASSES: ([usize; 7], [usize; 7]) = (
+    [122, 37, 5, 2, 1, 1, 0],
+    [99_128, 278_559, 763, 284, 118, 21, 0],
+);
 
 /// What [`Increment15`] counts of the prisoners' bodies (survey §1.1, "Customisations").
 const PRISONER_CUSTOM: [&str; 11] = [
@@ -766,6 +802,7 @@ fn main() -> ExitCode {
     failures += hero_building_differences(&peaks.19);
     failures += sign_differences(&peaks.20);
     failures += sanctuary_differences(&peaks.21);
+    failures += class_differences(&peaks.22);
     // E09 T71a (survey `E09-hero-buildings.md` §1.7; TWN-SET-010, `TWN-QUIRK-25`): no shipped
     // map places a hero on another team's town's entrance, so the import refuses none for it.
     let t29 = format!(
@@ -991,6 +1028,7 @@ fn check(
     signs(&map, &setup.map, (rules, name), &mut peaks.20)?;
     let heroes: Vec<Pos> = setup.heroes.iter().map(|h| h.pos).collect();
     sanctuaries(&map, (&setup.map, &heroes), rules, &mut peaks.21)?;
+    classes(&map, &setup.map, rules, &mut peaks.22)?;
     if map.header.version == Version::RoE {
         let counts = &mut peaks.5;
         roe(&map, base, &mut |what, n| {
@@ -3165,6 +3203,80 @@ fn sanctuary_differences(census: &E12Sanctuaries) -> usize {
          heroes on one",
         census.sanctuaries, census.maps, census.per_map, census.underground, census.heroes_on
     );
+    differences
+}
+
+/// Counts the map's objects by the class rule's outcome (E12 T9, ADV-OBJ-012): out of the static
+/// layer by class (the heroes, the boats, the Grail; the hero placeholder is any other), in it by
+/// the import's object, paired in order: typed when it has a type, else scenery, listed or any
+/// other by its class.
+fn classes(
+    raw: &RawMap,
+    setup: &MapSetup,
+    rules: &GameRuleset,
+    census: &mut E12Classes,
+) -> Result<(), String> {
+    let part = rules.adventure();
+    let mut layer = setup.objects.iter();
+    for object in &raw.objects {
+        let class = usize::try_from(object.template)
+            .ok()
+            .and_then(|t| raw.templates.get(t))
+            .ok_or("an object without its template")?
+            .class;
+        let outcome = match class {
+            34 | 70 => 3,
+            BOAT => 4,
+            GRAIL => 5,
+            214 => 6,
+            _ => {
+                let placed = layer.next().ok_or("fewer static objects than placed")?;
+                if placed.object_type.is_some() {
+                    0
+                } else if part.scenery(class) {
+                    1
+                } else if SURVEY_LISTED.iter().any(|&(listed, _)| listed == class) {
+                    *census.listed.entry(class).or_default() += 1;
+                    2
+                } else {
+                    6
+                }
+            }
+        };
+        census.classes[outcome].insert(class);
+        census.objects[outcome] += 1;
+    }
+    if layer.next().is_some() {
+        return Err("more static objects than placed".into());
+    }
+    Ok(())
+}
+
+/// The class rule's census against the survey's (§0, §3.3; E12 T9): prints a difference and the
+/// census; returns how many differ.
+fn class_differences(census: &E12Classes) -> usize {
+    let found = (census.classes.clone().map(|c| c.len()), census.objects);
+    let listed: Vec<(u32, usize)> = census.listed.iter().map(|(&c, &n)| (c, n)).collect();
+    let mut differences = 0;
+    if found != SURVEY_CLASSES {
+        println!(
+            "h3-map: the census's classes and objects by the class rule's outcome ({found:?}; \
+             {OUTCOMES:?}) are not the survey's ({SURVEY_CLASSES:?})"
+        );
+        differences += 1;
+    }
+    if listed != SURVEY_LISTED {
+        println!(
+            "h3-map: the census's listed classes ({listed:?}) are not the survey's \
+             ({SURVEY_LISTED:?})"
+        );
+        differences += 1;
+    }
+    println!("h3-map: every object by the class rule's outcome (checked):");
+    for ((what, classes), objects) in OUTCOMES.iter().zip(&census.classes).zip(census.objects) {
+        println!("    {what}: {objects} objects of {} classes", classes.len());
+    }
+    println!("    listed by class: {listed:?}");
     differences
 }
 

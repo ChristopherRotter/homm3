@@ -458,13 +458,18 @@ pub mod wire;
 /// v122 (E24 M7 T4d1, the map client's sub-lane `map-client-sub2`, `cross-lane`; MCL-Q305): a
 /// town's buildings as its owner sees them (`wire::game::TownBuildings`) tell whether it has a
 /// boat spot (`water`, TWN-SET-011): the hall names a never buildable Shipyard by it.
-/// v123 (E09 T81b1, the town lane's, `cross-lane`; the town epic's design note §147, §153,
+/// v123 (E24 M8 T3a, the map client lane's, `cross-lane`; SRV-STUB-5 lifted): the player's open
+/// decision as it sees it, `ServerMessage::GameDecision`, after a command's other messages but the
+/// battle's opening snapshot and the turns whenever it is not what the player was last told: the
+/// views of an offer, a choice, a University, a hire, a market, an Altar and a Hill Fort reach a
+/// seat (their events carry none).
+/// v124 (E09 T81b1, the town lane's, `cross-lane`; the town epic's design note §147, §153,
 /// decision 305): the viewer's count of the Obelisks in `GameObservation::obelisks`
 /// (`ObeliskCount`, v of n; a marking `ObeliskVisited` folded as one more) and the puzzle map,
 /// `GameQuery::Puzzle` answered by `GameAnswer::Puzzle` (`Puzzle`: the count, the faction, the
 /// uncovered pieces and the view's tiles by their place in it, covered, off the map or the
 /// terrain; never the view's place on the map nor the Grail's tile).
-pub const PROTOCOL_VERSION: u32 = 123;
+pub const PROTOCOL_VERSION: u32 = 124;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

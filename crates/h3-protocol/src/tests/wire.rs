@@ -250,7 +250,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 40,
             query: game::GameQuery::ThievesGuild,
         },
-        // E09 T81b1 (v123).
+        // E09 T81b1 (v124).
         ClientMessage::GameQuery {
             seq: 41,
             query: game::GameQuery::Puzzle,
@@ -825,6 +825,37 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             reveal: reveal(),
         },
+        // E24 M8 T3a (v123): a player's open decision as it sees it, and none.
+        ServerMessage::GameDecision {
+            n: 7,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 12,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 5,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::Boat {
+                        price: vec![
+                            game::Amount {
+                                resource: 6,
+                                amount: 1000,
+                            },
+                            game::Amount {
+                                resource: 0,
+                                amount: 10,
+                            },
+                        ],
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameDecision {
+            n: 8,
+            decision: None,
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,
@@ -925,7 +956,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 19,
             answer: game::GameAnswer::ThievesGuild { guild: None },
         },
-        // E09 T81b1 (v123): a puzzle with a view of two tiles, and none.
+        // E09 T81b1 (v124): a puzzle with a view of two tiles, and none.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 20,

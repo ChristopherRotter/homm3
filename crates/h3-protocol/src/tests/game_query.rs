@@ -435,7 +435,7 @@ fn the_thieves_guild_is_the_engines_for_the_asking_player() {
 
 #[test]
 fn the_puzzle_is_the_engines_for_the_asking_player() {
-    // E09 T81b1 (v123): the puzzle a seat asks for is `h3_game::puzzle` for its player, on the
+    // E09 T81b1 (v124): the puzzle a seat asks for is `h3_game::puzzle` for its player, on the
     // wire by `puzzle`; none for a player not in the game; at the golden replays' starts.
     let (mut shown, mut none) = (0, 0);
     golden(|name, rules, setup, replay| {
@@ -459,7 +459,7 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
 
 #[test]
 fn a_puzzle_s_tiles_go_by_their_place_as_codes() {
-    // E09 T81b1 (v123): each tile covered (0), off the map (1) or its terrain's handle plus 2, in
+    // E09 T81b1 (v124): each tile covered (0), off the map (1) or its terrain's handle plus 2, in
     // the view's order; the count, faction and pieces as the engine's; a client reads each back.
     let view = h3_game::PuzzleView {
         obelisks: 5,
