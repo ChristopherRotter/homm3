@@ -44,7 +44,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-08): T3b's (`map-client/e24-m8-t3b`, `cross-lane`) and its
+- **Open pull requests** (2026-12-08): T3b's #1546 (`map-client/e24-m8-t3b`, `cross-lane`) and its
   `shared/` #1545 (`06-security.md`, ADR-0018 point 8, `BACKLOG.md`; merges first):
   watch them until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
