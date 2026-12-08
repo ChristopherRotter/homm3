@@ -45,7 +45,8 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   (0x4B2591). The relax takes the bare price, the day's rest not counted.
     ///
     /// Then the tile: blocked, only flown over without a place (0x4B2596); unexplored, outside
-    /// mode 3, by [`SearchFog`] (`pathfinder_fog_test` 0x4B25D4); up off the source's entrance
+    /// mode 3, by [`SearchFog`] (`pathfinder_fog_test` 0x4B25D4); in mode 3 an empty Sanctuary's
+    /// entrance, only flown over without a place (0x4B263F); up off the source's entrance
     /// of an object not visited from above, only flown over, its place kept
     /// (`pathfinder_up_off_entrance` 0x4B2693); down onto such an entrance, never (0x4B26C0).
     /// Water from a boat node: onto an empty boat a jump's only (0x4B26EB), a diagonal with a side
@@ -56,7 +57,9 @@ impl<A: SearchAsks> Search<'_, A> {
     /// boat node: from a leg or but onto a free coastal tile (the original's class 3), a jump's
     /// only (0x4B2882); onto one a place below mode 4 a step kept in the boat, a leaf, from mode
     /// 4 the landing with the day's rest ([`Self::landing`], `pathfinder_landing_day` 0x4B28A6).
-    /// From mode 4 a step onto another hero, a garrison or a monster is weighed
+    /// Another owner's hero on a Sanctuary's entrance, in every mode, only flown over without a
+    /// place (0x4B2842; ADV-OBJ-011). From mode 4 a step onto another hero, a garrison or a
+    /// monster is weighed
     /// (`pathfinder_target_weigh_call` 0x4B2932) and refused one only flown over; then any other
     /// step's guard (`pathfinder_guard_call` 0x4B2A51), a refused one losing its place and only
     /// flown over. Mode 4's jumps (CPU-PTH-007), each from a place without the no-magic mark: a
@@ -70,7 +73,7 @@ impl<A: SearchAsks> Search<'_, A> {
     /// onto the entrance of a class visited from the neighbouring tile or of a town
     /// (`pathfinder_stop_relax` 0x4B2CE5); a flying or leaping step onto an entrance as a place is
     /// relaxed again as a pass node, no stop (`pathfinder_flying_copy` 0x4B2D3D).
-    // rule: CPU-PTH-003, CPU-PTH-007, ADV-MOV-012
+    // rule: CPU-PTH-003, CPU-PTH-007, ADV-MOV-012, ADV-OBJ-011
     // Inlined into each loop that calls it, the computer's and F4's route's: called from two, the
     // compiler kept it out of line (+3.1 % on the computer's `bench-check` workload against
     // master's code); forced, +1.3 % (an instantiation per loop, +1.9 %).
@@ -181,8 +184,16 @@ impl<A: SearchAsks> Search<'_, A> {
                 fly_only = true;
                 node.marks &= !PLACE;
             }
-            // Mode 3 onto a Sanctuary's entrance, only flown over (0x4B263F): E12.
-            // stub: AI-STUB-23
+            // Mode 3 onto an empty Sanctuary's entrance, only flown over, without a place: the
+            // danger map rates no threat there (`pathfinder_threat_sanctuary` 0x4B263F; E12 T8b).
+            if THREAT
+                && tile
+                    .entrance
+                    .is_some_and(|entrance| entrance.class == Class::Sanctuary)
+            {
+                fly_only = true;
+                node.marks &= !PLACE;
+            }
             if dy < 0 && closed {
                 fly_only = true;
             }
@@ -207,7 +218,7 @@ impl<A: SearchAsks> Search<'_, A> {
                 }
                 Ground::Water => {
                     match tile.entrance.map(|entrance| entrance.class) {
-                        Some(Class::Hero(_) | Class::Boat | Class::Coast) => {}
+                        Some(Class::Hero { .. } | Class::Boat | Class::Coast) => {}
                         Some(_) => {
                             fly_only = true;
                             node.marks &= !PLACE;
@@ -235,20 +246,25 @@ impl<A: SearchAsks> Search<'_, A> {
                 }
                 _ => {}
             }
-            // Another player's hero on a Sanctuary, only flown over (0x4B2842): E12.
-            // stub: AI-STUB-23
+            // Another owner's hero on a Sanctuary's entrance, only flown over, without a place, in
+            // every mode (`pathfinder_hero_sanctuary` 0x4B2842; E12 T8b); from mode 4 still
+            // weighed as any other hero.
             let entrance = tile.entrance;
-            if mode >= SearchMode::Plan
-                && entrance.is_some_and(|entrance| {
-                    matches!(
+            if let Some(entrance) = entrance {
+                if matches!(entrance.class, Class::Hero { refuge: true, .. }) {
+                    fly_only = true;
+                    node.marks &= !PLACE;
+                }
+                if mode >= SearchMode::Plan
+                    && matches!(
                         entrance.class,
-                        Class::Hero(_) | Class::Garrison(_) | Class::Monster
+                        Class::Hero { .. } | Class::Garrison(_) | Class::Monster
                     )
-                })
-                && !self.target_weigh(&mut node)
-            {
-                fly_only = true;
-                node.marks &= !PLACE;
+                    && !self.target_weigh(&mut node)
+                {
+                    fly_only = true;
+                    node.marks &= !PLACE;
+                }
             }
             if !fly_only
                 && !jump_only

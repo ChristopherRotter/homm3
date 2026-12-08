@@ -87,6 +87,9 @@ const UTOPIA: u8 = 25;
 const BOTTLE: u8 = 59;
 const TRADING_POST: u8 = 99;
 
+/// The class of a Sanctuary (80, listed), which the values count as [`Class::Other`] (E12 T8b).
+const SANCTUARY: u8 = 80;
+
 /// The original's class (map item +0x1E) of what stands at a tile, as far as the claims tell it
 /// apart (the agent's mapping, CPU-PLN-002; change freely): none 0 (no object: 0, a coast's 3, an
 /// event's 26, all below 37 and none listed); a hero 34, a boat 8; an object [`Class::number`]
@@ -99,7 +102,7 @@ const TRADING_POST: u8 = 99;
 /// (the Oasis's 800 points 56, else the Fountain of Youth 31, the Watering Hole's 110 read as it),
 /// a border guard 9, a message that leaves the Ocean Bottle 59 (a sign 91 past 36), a market
 /// that trades resources a Trading Post 99 (AB's 221 read as it; the Freelancer's Guild 213 past
-/// 36); any other of [`Class::Other`] past 36.
+/// 36), a Sanctuary 80 (E12 T8b); any other of [`Class::Other`] past 36.
 // rule: CPU-PLN-002
 pub(in super::super) fn class_number(state: &GameState, rules: &GameRuleset, pos: Pos) -> u8 {
     objects::at(state, rules, pos).map_or(0, |at| number_of(&at, || water(state, rules, pos)))
@@ -135,6 +138,7 @@ pub(super) fn number_of(at: &At<'_>, water: impl FnOnce() -> bool) -> u8 {
             (Class::Other, ObjectKind::Market(market)) if market.shows(MarketScreen::Trade) => {
                 TRADING_POST
             }
+            (Class::Other, ObjectKind::Sanctuary) => SANCTUARY,
             (Class::Other, _) => UNCLAIMED,
             (class, _) => class.number(),
         },
