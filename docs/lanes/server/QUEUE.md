@@ -13,6 +13,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `wire::game::TownBuildings::water` (whether the town has a boat spot, the engine's
   `TownBuildingsView::water`, MCL-Q305): `map::game::town_buildings` maps it, the fold keeps it
   with the rest of a `TownChanged`'s buildings; the tests' hand-built views name it.
+- 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`, `cross-lane` with the user's
+  consent; **changed in your crates, for your review; nothing to build**): two new golden
+  adventure replays (`sanctuaries-visit-s1`, `sanctuaries-flight-s1`), so the exact counts in
+  `h3-protocol`'s `game_fold` and `game_session` and `h3-server`'s `record` are 168 (were 166);
+  every golden's `import_version` is 36 (`record.rs` reads it symbolically).
+
 - 2026-12-08 (the map-client lane, E24 M8 T2c3a, `map-client/e24-m8-t2c3a`, `cross-lane` with
   the user's consent; **changed in your crate, for your review; nothing to build**; no protocol or
   journal change): the shipped maps' table and what keeps a stored map

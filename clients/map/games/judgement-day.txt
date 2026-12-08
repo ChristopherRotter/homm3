@@ -16,11 +16,11 @@
 # Mercenary Camp, a key's step into the town refused, Space's revisit of a dwelling, Blue's Griffins
 # fought by Auto Combat (day 4), Red's hero attacking Blue's (day 8: the two humans' battle, each
 # side's commands its player's, the attacker winning). Every dwelling's offer is declined (T7b, the
-# user's choice: in play a dwelling's recruit question is still M7's notice, whose OK declines it,
-# MCL-STUB-7; T7a's game hired there). The game's report ends `88 lines: 103 commands accepted, 1
+# user's choice: in play a dwelling's recruit question was then M7's notice, whose OK declined it,
+# MCL-STUB-7; since M6 T2b the hire question's No; T7a's game hired there). The game's report ends `88 lines: 103 commands accepted, 1
 # refused, 2 battles; day 8`; its replay (128 commands with the computer's End Turns and the
-# Griffins' turns, final hash 0x0c8cee928e60a094 since E09 T80's adventure state v33, #1524)
-# verifies (`h3 adventure verify`) and is the window game's, byte for byte.
+# Griffins' turns, final hash 0x0c8cee928e60a094) verifies (`h3 adventure verify`) and is the window
+# game's, byte for byte.
 #
 # Written with a simple policy's help (the nearest find, mine, dwelling or monster in today's reach;
 # from day 7 the heroes toward each other; the battle's lines a plain player's: shoot, strike, else

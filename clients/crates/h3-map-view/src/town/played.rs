@@ -312,6 +312,25 @@ fn opened(
     (standing, every_built)
 }
 
+/// Whether the map hero `hero` of `observation` stands on a town's entrance (E24 M6 T3c1b,
+/// design-m6 §6.11: a town's visitor, whose hero screen disables Dismiss, `hero_screen_refresh`
+/// 0x4E1A56, §6.6), the entrances by the map's art `map`; false for a hero the view does not hold.
+#[must_use]
+pub fn visiting(observation: &GameObservation, map: &MapArt, hero: u16) -> bool {
+    let Some(h) = observation.adventure.heroes.iter().find(|h| h.id == hero) else {
+        return false;
+    };
+    let at = [
+        i32::from(h.pos.x),
+        i32::from(h.pos.y),
+        i32::from(h.pos.level),
+    ];
+    observation
+        .towns
+        .iter()
+        .any(|t| entrance(map, t) == Some(at))
+}
+
 /// The viewer's hero on the town `listed`'s entrance (its visitor), none.
 fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
     let viewer = observation.adventure.viewer;

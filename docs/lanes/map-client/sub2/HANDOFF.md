@@ -97,8 +97,9 @@ lane HANDOFF's (three sessions).
   each faction's art at the opening and the switches); the town view's boat spot in the engine
   (protocol v121), checked against the 31 stills and eight sequences; a switch under the hall
   found and closed in the model. `town-build.window.txt` and the four town games read back
-  exact. MCL-Q300's ship left open (a dynamic fact). Judgement Day's script hash re-pinned after
-  #1524 (its window file sub1's, told). `check.sh`, the scoped verify; PR opened.
+  exact. MCL-Q300's ship left open (a dynamic fact). `check.sh`, the scoped verify; PR #1532
+  opened; CI's one red job the `h3-server` clock flake (re-run); `master` merged twice (#1530's
+  Judgement Day pin taken).
 
 - **2026-12-08, M7 T4c2** (offered cut at the opening, Exit and Cancel against the build's show;
   taken whole). #1517 (T4c1) found merged; the originals staged from the user's machine at the

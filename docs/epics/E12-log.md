@@ -371,3 +371,39 @@ route onto it nor over it; an ally's a leaf in mode 3; an own hero a place and a
 mode; an empty Sanctuary in mode 3 only flown over, a stop elsewhere, mode 0's a leaf), `h3-game`'s
 `plan/tests.rs` (the step-off on a Sanctuary none; class 80) with a `t:sanctuary` in the object
 value fixture. No map holds a Sanctuary until T8c: no replay, report or game moved.
+
+### T8c, class 80 typed (2026-12-08, `adventure/e12-t8c`, `cross-lane`)
+
+The last of T8 (decision 41): with the visit, the passage (T8a) and the computer's search (T8b)
+in, the import types class 80 at subclass 0 as `base:sanctuary` (`import/codes.rs`; a subclass
+past 0 `ImportError::Subclass`), **map import v36**; until now a Sanctuary was a blocker. The
+writer places one as a `Plain` object (80 in `PLAIN_OBJECTS`, `SANCTUARY_OBJECT`, a subclass past
+0 refused). **The census** (`original_data`, checked): 39, 50, 38 Sanctuaries by version on 20,
+28, 23 maps (1 to 4 on a map: 41, 10, 14, 6), 18 underground, each typed and entered at its
+anchor alone, no placed hero on one: the survey's §3.3 exactly; all 160 maps import and validate.
+
+**The map and the replays** (design note §13): `fixtures/maps/e12-sanctuaries-36.h3m`
+(`sanctuaries_map.rs`, written by `h3_map::writer`): Red's Orrin beside a Sign and a Sanctuary,
+Red's Tyris with Angel Wings west of a second one, Blue's Adela east of it. `sanctuaries-visit-s1`
+(Orrin reads the Sign, the Sanctuary, a revisit) and `sanctuaries-flight-s1` (Adela onto the
+second; day 2 Tyris flies over its blocked tile and her to the tile beyond). The refusals a script
+cannot hold are the map's test: a walker's step onto her `Blocked` (state untouched), a flight
+ending on her `NoStop`. The flight over her is T8a's rule until batch MOB-1's row 7 (decision 42):
+if the row shows no human flight over her, the second replay's flight is rewritten (the user,
+asked at the start: the flight as queued). The server lane's exact golden counts (`h3-protocol`'s
+`game_fold`, `game_session`, `h3-server`'s `record`: 166 → 168), `cross-lane` with the user's
+consent.
+
+**Replays and reports:** every golden (168 fixtures, the three shipped maps') patched to
+`import_version = 36`; all verify unchanged (the fixture maps hold no Sanctuary; the shipped maps'
+replays end at Red's seven days without meeting one). The bot reports regenerated: no line moved
+(their games hold none). The ai lane's sweep over the shipped maps (`h3-sim`'s `original_data`,
+the computer now meeting the 127 Sanctuaries) run once in release: 800 games of 160 maps, 28 350
+turns, 1 187 727 commands, no refusal and no stall.
+
+**Checks:** the scoped verify with original data green but `check-lane` (`--cross-lane` ok),
+`coverage` (the four regions of `h3-game`'s `setup.rs` 953, `master`'s, E24 M6 T3b3) and
+`bench-check` (`day-start-builds-36` +3.5 %, `legal-heroes-36` −26 %: `master`'s own since the
+merges of #1523, #1524, #1526, re-baselined by the map-client sub-lane's #1527); fmt and clippy
+fixed after it; `h3-protocol`'s and `h3-server`'s golden tests, the workspace's check.
+

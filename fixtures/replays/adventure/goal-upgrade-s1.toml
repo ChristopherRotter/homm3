@@ -35,7 +35,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-upgrade-36.h3m"
 hash = "0xfd4832c26d353bb8"
-import_version = 35
+import_version = 36
 
 [result]
 day = 1

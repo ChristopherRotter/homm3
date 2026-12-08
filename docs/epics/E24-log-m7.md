@@ -648,10 +648,9 @@ after). #1527 (T4c2's bench re-baseline) open beside it.
   read back exact, 43 of 43 changes the headless loop's.
 - **Drawn:** the 38 town sequences (the eight `hall-*` among them) exact and the same; the 31
   hall stills exact with the view's boat spot.
-- **Re-pinned:** Judgement Day's script hash (`script::tests`, `judgement-day.txt`) moved with
-  E09 T80's adventure state v33 (#1524): 0x0c8cee928e60a094 from the script's replay; the window
-  file, out of step since M6 T2b (the recruit dialog where it expects the notice), is
-  `map-client-sub1`'s T3c1b (its inbox told).
+- **Merged:** `master` twice (#1527, #1528; then #1529, #1530): Judgement Day's script hash
+  after E09 T80's state v33 (0x0c8cee928e60a094) as `map-client-sub1`'s #1530 pinned it with its
+  window run (this branch had pinned the same hash from the script's replay).
 - **Checked:** the engine's tests of `h3-game`'s towns, `h3-protocol`, `h3-map`'s views; the
   engine crates' clippy; `check.sh`, the scoped verify (`check-lane` failing by design),
   `check-lane --cross-lane`, the workspace check; the four earlier town games read back exact.

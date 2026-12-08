@@ -163,19 +163,10 @@ MCL-STUB-103).
 
 ###### E24 M6 T3c1b — the screen in play
 
-- **Scope:** the hero screen hosted in play in place of its notices (the hero list's portrait,
-  the selected hero clicked on the map; the army dialog's portrait over it, or its notice kept
-  with the reason told), on T3c1a's model (`hero::Open`, `hero::child`): each `Answer::Command`
-  the session's `manage` and the screen given the engine's view again (`Session::view`; TRAPS,
-  "A hosted window reads the engine's projection"), Exit the close, Dismiss's yes the close then
-  the engine's `Dismiss` (the hero gone from the map, the list and the selection as the
-  original's `hero_loss_effect`), a kingdom row the other hero's screen; the close told to the
-  timeline and its headless loop (TRAPS, "A hosted screen's close is the start's too"); a play
-  run (`h3play.py run`). The town screen's entry told in `sub2/QUEUE.md`'s inbox. The inbox's
-  `judgement-day.window.txt` fix and window run.
-- **Acceptance:** the hero screen in play in place of its notices, its moves the engine's
-  commands; the window file in step, its hash confirmed.
-- **Depends on:** T3c1a (done). **Status:** next.
+**Done** 2026-12-08, whole (the user's choice; the log's "M6 T3c1b": design §6.11; the hero screen
+hosted from the list's slot and the map, its moves the session's, its dismissal the engine's with
+the hero dissolved off the map at the close, the army dialog's portrait; `judgement-day.window.txt`
+in step; sub2's and the client lane's inboxes told).
 
 ##### E24 M6 T3c2 — the artifacts' moves
 
@@ -183,7 +174,7 @@ MCL-STUB-103).
   moved (the held artifact as the cursor, the slots that take it, the refusals' boxes), the
   backpack's arrows, the combinations' yes (assembly, disassembly); read, recorded and compared.
 - **Acceptance:** the artifacts' moves in play the engine's commands; their recordings exact.
-- **Depends on:** T3c1b. **Status:** waiting.
+- **Depends on:** T3c1b (done). **Status:** next.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
@@ -240,23 +231,6 @@ MCL-STUB-103).
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
-
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`; **for your T3c1b's
-  window run**): Judgement Day's script hash moved with E09 T80's adventure state v33 (#1524, the
-  Grail's place hashed): the script's replay is now 128 commands, day 8, final hash
-  **0x0c8cee928e60a094** (`h3-map-view play … --script map/games/judgement-day.txt`). T4d1
-  re-pinned `script::tests::judgement_day_s_game…` and `judgement-day.txt`'s header; the window
-  file's header and its run are yours with its fix (run here it stops at day 3 with the Ogre
-  Fort's recruit dialog open where the file expects the notice, as the note below says).
-- 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
-  falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
-  recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
-  disabled Recruit, so the dialog stays and the battle's `await` at line 251 times out (seen with
-  `master`'s release build and T2b3b2's, the same frame). Its dwellings' declines (lines 43, 208,
-  233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
-  still the script's: the runbook, "A game by hand in play"; M6's review list). *(Sub1, M6 T3b3: every hero's
-  Catapult moved the script's game hash to 0xf1d280a715f61048, pinned in `script::tests` and both
-  files' headers without a window run; the run confirms it.)*
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of

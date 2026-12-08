@@ -22,7 +22,7 @@ const SIGN: (u8, u8) = (10, 10);
 const LINE: &str = "AVXsndg0.def 011111111111111111111111111111111111111111111111 \
                     100000000000000000000000000000000000000000000000 111111111 001000101 91 0 0 0";
 
-fn sign(tile: (u8, u8), text: &str) -> w::MapObject {
+pub(super) fn sign(tile: (u8, u8), text: &str) -> w::MapObject {
     w::MapObject::Reward(w::RewardObject {
         tile,
         template: w::ObjectTemplate::from_objects_txt(LINE).unwrap(),

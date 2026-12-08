@@ -224,7 +224,9 @@ today (`MCL-STUB-7`, narrowed per window).
   the user: T3c1 the screen in play, its buttons and the army's moves, cut again with the user
   into T3c1a the moves and buttons read, drawn and recorded, **done** 2026-12-08 (twenty-one
   recordings exact, the engine's army and flags after them the original's), and T3c1b the screen
-  in play; T3c2 the artifacts' moves)); T4 the meeting and
+  in play (taken whole by the user), **done** 2026-12-08 (the screen hosted from the list and the
+  map, its moves the engine's, the dismissal dissolved off the map, the army dialog's portrait;
+  `judgement-day.window.txt` in step); T3c2 the artifacts' moves)); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:

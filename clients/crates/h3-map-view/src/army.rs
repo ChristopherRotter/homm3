@@ -549,6 +549,12 @@ impl Open {
         }
     }
 
+    /// The lower bar's hero (E24 M6 T3c1b: the portrait's hero screen, hosted by play).
+    #[must_use]
+    pub const fn hero(&self) -> u16 {
+        self.army.hero
+    }
+
     /// The mode a left press on a slot or the portrait clicks in.
     #[must_use]
     pub const fn mode(&self) -> Mode {
