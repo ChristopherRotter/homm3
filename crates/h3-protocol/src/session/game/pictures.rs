@@ -34,6 +34,7 @@ use core::fmt;
 use h3_game::{GameState, PuzzleOrigin};
 use h3_kernel::order::sort_by_unique_key;
 
+use super::texts::{MapTexts, Teller};
 use crate::wire::game::fold::{pack_pictures, revealed};
 use crate::wire::game::{
     Adventure, AdventureReveal, ObjectPicture, PUZZLE_TERRAIN, Pictures, Pos, Puzzle, PuzzleObject,
@@ -52,6 +53,9 @@ pub struct MapPictures {
     /// `h3_map::import_map`'s order), an index into [`Self::templates`]; none for an object
     /// never told (an event's, the Grail's: `h3_map::pictures::TemplatePicture::shown`).
     pub objects: Vec<Option<u32>>,
+    /// The map's own texts (E24 M8 T3b; `h3_map::texts`), each told with the event or the
+    /// question that shows it ([`super::texts`]), never with the pictures.
+    pub texts: MapTexts,
 }
 
 /// Why a game's session takes no pictures ([`super::GameSession::pictured`]).
@@ -75,6 +79,9 @@ pub enum PicturesError {
     },
     /// The object at this index names a template the pictures do not hold.
     Template(usize),
+    /// The text at this index ([`MapTexts::objects`]) names no object of the static layer, or
+    /// one a text before it names (E24 M8 T3b).
+    Text(usize),
 }
 
 impl fmt::Display for PicturesError {
@@ -88,6 +95,7 @@ impl fmt::Display for PicturesError {
                 write!(f, "{found} objects' pictures for {expected} static objects")
             }
             Self::Template(o) => write!(f, "object {o} names a template the pictures lack"),
+            Self::Text(t) => write!(f, "text {t} names no static object, or one named before"),
         }
     }
 }
@@ -107,6 +115,8 @@ pub(super) struct Painter {
     typed: BTreeMap<Place, Vec<Found>>,
     /// The scenery told by each tile it covers, by tile index.
     cover: BTreeMap<usize, Vec<u32>>,
+    /// The map's texts by what names them (E24 M8 T3b).
+    pub(super) texts: Teller,
 }
 
 /// A typed object's place: its type's handle, its anchor's level, row and column.
@@ -218,6 +228,7 @@ impl Painter {
             types: Vec::with_capacity(objects.len()),
             typed: BTreeMap::new(),
             cover: BTreeMap::new(),
+            texts: Teller::default(),
         };
         for (i, (object, &template)) in objects.iter().zip(&pictures.objects).enumerate() {
             let index = u32::try_from(i).unwrap_or(u32::MAX);
@@ -254,6 +265,8 @@ impl Painter {
                 }
             }
         }
+        painter.texts = Teller::new(&pictures.texts, &painter.anchors, &painter.types)
+            .map_err(PicturesError::Text)?;
         Ok(painter)
     }
 

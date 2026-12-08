@@ -123,7 +123,13 @@ fn an_open_offer_leaves_its_owner_its_answers_only() {
         .decision
         .unwrap();
     assert_eq!((seen.offer(), seen.level_up()), (Some(&offer), None));
-    assert_eq!(seen, DecisionView::Offer(offer));
+    assert_eq!(
+        seen,
+        DecisionView::Offer {
+            offer,
+            guards: None
+        }
+    );
     assert_eq!(observe(&state, &rules, Viewer::Player(BLUE)).decision, None);
     // E08 T30: the system actor's default is to decline; a level-up's answers are wrong here.
     assert_eq!(
@@ -423,7 +429,10 @@ fn a_guard_offers_its_key_s_holders_to_pass_without_a_price() {
     assert_eq!(state.decision(RED), Some(&offer));
     assert_eq!(
         observe(&state, &rules, Viewer::Player(RED)).decision,
-        Some(DecisionView::Offer(offer))
+        Some(DecisionView::Offer {
+            offer,
+            guards: None
+        })
     );
     assert_eq!(legal_commands(&state, &rules, red), [ACCEPT, DECLINE]);
     // Declined, the guard stays; accepted, it leaves the map for everyone, and nothing is paid.
@@ -496,7 +505,10 @@ fn an_offer_another_player_s_acceptance_withdrew_may_only_be_declined() {
     );
     assert_eq!(
         observe(&state, &rules, Viewer::Player(BLUE)).decision,
-        Some(DecisionView::Offer(offer))
+        Some(DecisionView::Offer {
+            offer,
+            guards: None
+        })
     );
     // Declining closes it; blue then walks over the guard's tile.
     let events = play(&mut state, &rules, BLUE, DECLINE).unwrap();

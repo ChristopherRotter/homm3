@@ -6,13 +6,38 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T5 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T5 — the fort's window and the Mage Guild (written in full 2026-12-08 at its start)
 
-T1 to T4 done (the log's "M7 T1a1" to "M7 T4d2"; design §7.1 to §7.30). **Next T5**, written in
-full at its start.
+T1 to T4 done (the log's "M7 T1a1" to "M7 T4d2"; design §7.1 to §7.30). The fort's window from
+the Fort, Citadel or Castle with its rows' hire, a dwelling's and a horde's hire from the town
+screen (M6's recruit dialog, merged), and the Mage Guild's window with its spells' boxes and the
+spell book's purchase (`BuySpellBook`) (epic M7, decisions: the static facts from the engine's
+ruleset, the dynamic from the view, faithful first). Four parts in the M7 order; each may be cut
+again at its start. Branches `map-client/e24-m7-t5<part>`.
 
-- **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a
-  dwelling's hire M6's recruit dialog (its notice until merged).
+- **T5a** the code read, taken whole by the user: **done** (design §7.31; the log's "M7 T5a": the
+  fort's window, its rows, clock, hover and presses; the dwellings' hire; the guild's window, its
+  fill, hover, presses and the book's offer; VCMI compared; T5b's list). Next **T5b**:
+- **T5b** recorded (§7.31's list): `h3map.py` gains `fort` and `guild` (stills over the town
+  screen's situations, as `hall`), their sequences in `town-frames`; the fort's stills per faction
+  and row state (eight rows with a Portal, a Citadel's and a Castle's title), the guild's per
+  faction and level (the Library, the Aurora, a forbidden level), the hovers' texts, the openings
+  and Exit, the creatures' animation (a seed), a hire by a left and a right press, the Portal's,
+  the guild's boxes, the book's offer (Yes, No, below 500 gold), a dwelling's and a horde's hire
+  from the town screen; each recorded twice. The reading's points to settle: the fort's right
+  press, the count's two spaces, the guild's silent resource bar, the refused book's missing
+  window.
+- **T5c** drawn: `town::fort` and `town::guild` (static facts from the engine's ruleset: the
+  creatures' stats, a dwelling's growth by `town::growth`; dynamic from the view: the built set,
+  the counts, the Portal, the guild's slots, the Aurora), `h3-map-view fort` and `guild`,
+  `drawn`'s stills and the sequences exact.
+- **T5d** in play: both windows on the town screen in play; the rows', the Portal's and a
+  dwelling's hire through M6's `recruit_play` (a town's dialog closed after a purchase), the book
+  through `BuySpellBook` (its learning from the engine's events), the map told at the close; play
+  games read back exact; `MCL-STUB-7`'s notice narrowed.
+
+### E24 M7 T6 to T8 (outline; each written in full and cut with the user at its start)
+
 - **T6** the town-only windows (the Blacksmith and the Ballista Yard, the Skeleton Transformer,
   the description boxes), the Thieves' Guild's window, the town events' boxes, M6's dialogs hosted.
 - **T7** a whole hot-seat game through the town screen, headless by script and in the window by
@@ -21,6 +46,12 @@ full at its start.
 
 ## Inbox
 
+- 2026-12-08 (the lane, E24 M8 T3b, `map-client/e24-m8-t3b`; **for your screens, nothing to
+  change; merge `master` before your next push**): protocol v126 tells the map's texts
+  (`OfferKind::OpenBox { text }`, `Fight { text, guards }`, the events' `text`; design-m8 §8.12):
+  `window::Session::bodies` and `paint::Bodies` are gone, `Session::sod` tells the hero screen's
+  edition (`sod_map`), `Ask::OpenBox` carries its own text; `paint::for_live` and `live_walks`
+  take no map bodies (`MCL-STUB-28` lifted).
 - 2026-12-08 (the lane, E24 M8 T3a, `map-client/e24-m8-t3a`; **for your screens, nothing to
   change; merge `master` before your next push**): the session tells each seat its open decision
   whole (`ServerMessage::GameDecision`, protocol v123, design-m8 §8.11; `SRV-STUB-5` lifted), so

@@ -36,7 +36,7 @@ use super::errand::Errand;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
-use super::trace::{Trace, TraceEvent};
+use super::trace::{Census, Dropped, Trace, TraceEvent};
 use super::walk::Walk;
 
 /// Version of [`Memory`]'s canonical encoding (`docs/08-work-process.md`, "Versions"; owned by
@@ -318,6 +318,11 @@ impl Memory {
                 Trace {
                     on: false,
                     events: Vec::new(),
+                    census: Census {
+                        level_ups: 0,
+                        decisions: 0,
+                        dropped: 0,
+                    },
                 },
             ),
         }
@@ -332,6 +337,29 @@ impl Memory {
     /// The events recorded since the last call, in order (none while the record is off).
     pub fn take_record(&mut self) -> Vec<TraceEvent> {
         core::mem::take(&mut self.plans.1.events)
+    }
+
+    /// The census of the stubs' fallbacks since the last call (E31 T5e1, [`Census`]): the defaults
+    /// [`super::choose`] took and the errands it dropped. Counted whatever the record's switch; it
+    /// never changes a choice, the encoding, the hash or the memory's equality, and a decoded
+    /// memory's starts at none.
+    pub fn take_census(&mut self) -> Census {
+        let mut census = core::mem::take(&mut self.plans.1.census);
+        if let Some(turn) = self.turn.as_mut() {
+            census.dropped = core::mem::take(&mut turn.record.dropped).0;
+        }
+        census
+    }
+
+    /// One more open decision of its own answered by the default (`AI-STUB-6`; E31 T5e1): a
+    /// level-up's or another's.
+    pub(super) const fn defaulted(&mut self, level_up: bool) {
+        let census = &mut self.plans.1.census;
+        if level_up {
+            census.level_ups = census.level_ups.saturating_add(1);
+        } else {
+            census.decisions = census.decisions.saturating_add(1);
+        }
     }
 
     /// The frame of the turn of `day`, if the memory holds it (no turn started).
@@ -713,6 +741,7 @@ impl Reader<'_> {
             heroes,
             threats,
             towns,
+            dropped: Dropped(0),
         })
     }
 }

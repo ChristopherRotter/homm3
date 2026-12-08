@@ -55,7 +55,7 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     anchor: pos(*anchor),
                 },
                 EngineAdventure::Revisit { hero } => AdventureCommand::Revisit { hero: hero.raw() },
-                // E09 T82 (v126).
+                // E09 T82 (v127).
                 EngineAdventure::Dig { hero } => AdventureCommand::Dig { hero: hero.raw() },
                 // F5 (v112).
                 EngineAdventure::Walk { hero, path } => AdventureCommand::Walk {

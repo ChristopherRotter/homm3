@@ -78,7 +78,16 @@ box-tactics-held ab29ab4378bef115
 box-tight-held e9e3e802bd503e44
 close-held e3b0c44298fc1c14
 combination 989914ab79297567
+combination-dropped-remembered 613d1eb6cc1eb9f0
 dismiss-ask f46a799416afb335
+drop-assemble-ask 125f4e215252af27
+drop-assemble-no e51daa5cd3c1d28b
+drop-assemble-once 351c42ceb94ef06b
+drop-assemble-yes 7c63a5b35b4cbb80
+drop-back-ask cda4ae48ca0a86cc
+drop-back-yes 7c63a5b35b4cbb80
+drop-swap-ask eb64d5db24ca0ac7
+drop-swap-yes cb96fc0d97c1951a
 extremes 1d04f895b986a5c7
 first 1c461aa987ffdebc
 formation-tight 5874620ec694d587
@@ -130,6 +139,9 @@ list fc69b77f6297b30d
 list-other 21ee29f1ee1b3166
 magic 55aaea4a634276bf
 map fc69b77f6297b30d
+right-assemble-no e51daa5cd3c1d28b
+right-assemble-yes 7c63a5b35b4cbb80
+right-disassemble-yes db10ef28e7b2f0c5
 skills 8c413b4a6ca125d2
 swap-from-backpack 64f773fadad57219
 swap-into-backpack 0828a7a2c62ad5bc

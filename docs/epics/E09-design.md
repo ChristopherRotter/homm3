@@ -5084,7 +5084,7 @@ hero, hole, at, found, team }` to the Hole's viewers (`object_viewers`), `found`
 in the projection. The game (`town/dig.rs`): `digs_for_grail` before the command, `found` after the
 outcome (a human's find sets `grail_finder`, `ADV-STUB-23` lifted); `legal_commands` lists the digs
 after the revisits. The env (T82b's): the rollout leaves the listed digs out of its draw. The wire
-v126: `AdventureCommand::Dig`, `AdventureReject::NotFullDay`, `BackpackFull`, `Water`,
+v127 (#1546 took v126): `AdventureCommand::Dig`, `AdventureReject::NotFullDay`, `BackpackFull`, `Water`,
 `NotDiggable`, `AdventureEvent::Dug` folded as an object drawn on its tile and the tile's hole; the
 replay word `<player> dig <hero>` (format v39).
 

@@ -17,7 +17,7 @@ use crate::computer::armies::join::Join;
 use crate::computer::armies::run::{Site, Sold};
 use crate::computer::memory::{Marks, Memory, MemoryError, Pass, Turn};
 use crate::computer::trades::tests::{GOLD, RED, T0, TIMBER, market_game, market_rules, rich, run};
-use crate::computer::{choose, turn};
+use crate::computer::{Census, choose, turn};
 
 const T1: TownId = TownId::new(1);
 const BLUE_HERO: HeroId = HeroId::new(1);
@@ -139,6 +139,13 @@ fn an_army_command_the_engine_refuses_drops_the_errand() {
         let mut memory = holding(&state, errand);
         assert_eq!(turn::errand(&state, &rules, RED, &mut memory), None);
         assert_eq!(memory.today(state.day()).unwrap().errand, None);
+        // Counted in the census (E31 T5e1), once; the record's value unchanged by it.
+        let before = memory.clone();
+        let census = memory.take_census();
+        assert_eq!(census.dropped, 1);
+        assert_eq!((census.level_ups, census.decisions), (0, 0));
+        assert_eq!(memory.take_census(), Census::default());
+        assert_eq!(memory, before);
     }
 }
 

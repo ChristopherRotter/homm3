@@ -144,15 +144,55 @@ pub struct TraceSearch {
     pub plan: Option<TracePlan>,
 }
 
-/// The record's switch and its events, kept in the memory beside the kept plans: never compared
-/// (every two are equal), never encoded.
+/// The record's switch and its events, kept in the memory beside the kept plans, and the census of
+/// the defaults taken ([`Census`]): never compared (every two are equal), never encoded.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Trace {
     /// Whether the record is on.
     pub(super) on: bool,
     /// The events not taken yet.
     pub(super) events: Vec<TraceEvent>,
+    /// The defaults taken since the census was last taken (its `dropped` always 0 here: the
+    /// errands count theirs in the turn's record, [`Dropped`]).
+    pub(super) census: Census,
 }
+
+/// How often the policy fell back where a stub stands (E31 T5e1; the sweep's census, `h3 ai
+/// sweep`): an open decision of its own answered by the system's default (`AI-STUB-6`) and an
+/// errand dropped at a step the engine's listings refuse (`AI-STUB-28`, its dialog then closed by
+/// the default). Counted always, whatever the record's switch; like the record never a choice's
+/// input, never encoded, hashed or compared ([`super::Memory::take_census`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Census {
+    /// Its level-ups answered by the default (before its memory holds a turn).
+    pub level_ups: u32,
+    /// Its other open decisions answered by the default (outside its turn, the Seer's).
+    pub decisions: u32,
+    /// Its errands dropped at a refused step.
+    pub dropped: u32,
+}
+
+/// The errands dropped since the census was last taken (`AI-STUB-28`; E31 T5e1), kept with the
+/// turn's record, which every errand writes to: never compared (every two are equal), never
+/// encoded.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Dropped(pub(super) u32);
+
+impl Dropped {
+    /// One more errand dropped.
+    pub(super) const fn note(&mut self) {
+        self.0 = self.0.saturating_add(1);
+    }
+}
+
+impl PartialEq for Dropped {
+    /// Always: the census is no part of the record's value.
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Dropped {}
 
 impl PartialEq for Trace {
     /// Always: the record is no part of the memory's value.

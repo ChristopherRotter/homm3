@@ -357,7 +357,7 @@ pub(super) fn own_name(text: &Text) -> Option<String> {
 
 /// A stored text decoded as Windows-1252, the code page of the game's own maps (every byte one
 /// character).
-fn windows_1252(text: &Text) -> String {
+pub(crate) fn windows_1252(text: &Text) -> String {
     text.as_bytes()
         .iter()
         .map(|&b| match b {

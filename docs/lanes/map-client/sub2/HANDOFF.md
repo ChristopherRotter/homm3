@@ -17,9 +17,12 @@ lane HANDOFF's (three sessions).
   a hero's entry, the bars' and heroes' moves, the hall and its builds), the map told at every
   close (the heroes, since T4d2 a build's town picture, the list's portraits and the resource
   bar), since T4d2 an ally's town at its visit (outside the list, the bars' owner tests, the hall
-  greyed: MCL-Q306; the visitor's gift into its garrison: MCL-Q307 `cross-lane`). **Next: T5**
-  (the fort's window and the Mage Guild; the queue's outline), written in full and cut with the
-  user at its start.
+  greyed: MCL-Q306; the visitor's gift into its garrison: MCL-Q307 `cross-lane`). **T5** (the
+  fort's window and the Mage Guild) written in full 2026-12-08 at its start (T5a the code read,
+  T5b recorded, T5c drawn, T5d in play; the queue): **T5a done** (taken whole by the user; design
+  §7.31: the fort's window, its rows, clock, hover and presses, the dwellings' hire, the guild's
+  window and its boxes, the book's offer; VCMI compared; T5b's recording list). **Next: T5b**
+  (recorded), offered whole or cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -32,9 +35,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4d2's **#1544** (`map-client/e24-m7-t4d2`, `cross-lane`: the gift into an ally's
-  garrison in `h3-adventure` and `h3-game`, MCL-Q307, the user's consent); watch it until it
-  merges. T4d1's #1532 merged.
+- **Open pull requests:** T5a's **#1549** (`map-client/e24-m7-t5a`, docs and the address map only); watch
+  it until it merges. T4d2's #1544 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
@@ -59,6 +61,15 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-08 (night), M7 T5a** (T5 written in full in T4's shape; the user took T5a whole).
+  #1544 (T4d2) found merged; the originals staged from the user's machine at the start. Read the
+  fort's window (its 17 KB constructor listed by a throwaway script), its fill, clock, hover and
+  presses, the dwellings' hire, the Mage Guild's window, fill, hover and boxes and the book's
+  offer; VCMI 1.7.5 compared; thirteen address-map entries. Found by reading
+  (T5b records them): a right press on a fort row opens the hire, the count's two spaces, the
+  guild's resource bar silent, the refused book without a window. `exe.py check`, the scoped
+  verify; PR #1549 opened.
+
 - **2026-12-08 (evening), M7 T4d2** (T4d2 offered cut at the map's side against an ally's town;
   the user took it whole, MCL-Q306 (the hall greyed) and MCL-Q307 (the gift, `cross-lane`)).
   #1532 (T4d1) found merged; the originals staged from the user's machine at the start (it left
@@ -80,12 +91,3 @@ lane HANDOFF's (three sessions).
   exact. MCL-Q300's ship left open (a dynamic fact). `check.sh`, the scoped verify; PR #1532
   opened; CI's one red job the `h3-server` clock flake (re-run); `master` merged twice (#1530's
   Judgement Day pin taken).
-
-- **2026-12-08, M7 T4c2** (offered cut at the opening, Exit and Cancel against the build's show;
-  taken whole). #1517 (T4c1) found merged; the originals staged from the user's machine at the
-  start (it left soon after). Built the hall and the build's show over the town screen; the flash's
-  entries read again (96 and `game.pal`'s 128 on, not 110 and 142); the town's hover at the hall's
-  end where the mouse moved; the town by its anchor (MCL-Q38). All eight sequences exact after an
-  `h3-towns` fix the user consented to (an upgraded dwelling beside its base horde was never
-  buildable; the town lane's inbox). `check.sh`, the scoped verify; #1523 merged by the user with
-  the bench step red; four workloads re-baselined on a follow-up PR (the adventure inbox told).

@@ -748,6 +748,7 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
             GameEvent::TimedEventFired {
                 player: 0,
                 event: 4,
+                text: None,
             },
             GameEvent::ResourceGained {
                 player: 1,
@@ -1023,7 +1024,7 @@ fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
 
 #[test]
 fn a_dig_s_hole_lies_on_its_tile_and_makes_it_a_hole() {
-    // E09 T82a (v126, TWN-DIG-001): a dig's Hole an object of its type drawn on its one tile,
+    // E09 T82a (v127, TWN-DIG-001): a dig's Hole an object of its type drawn on its one tile,
     // the tile's hole set where the viewer sees it; a dig without a Hole type changes nothing.
     let mut v = view();
     // (0, 0) hidden, (1, 0) ground, the rest seen without a hole or an object.
@@ -1167,6 +1168,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 player: 1,
                 town: 1,
                 event: 0,
+                text: Some("A town's event".into()),
             },
             // Heroes without details or own view, an unknown one, a town not in sight.
             GameEvent::HeroChanged {
@@ -1271,11 +1273,16 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 creature: 3,
                 count: 2,
             }),
-            adventure(AdventureEvent::EventFired { hero: 4, tile: a }),
+            adventure(AdventureEvent::EventFired {
+                hero: 4,
+                tile: a,
+                text: None,
+            }),
             adventure(AdventureEvent::MessageRead {
                 hero: 4,
                 object_type: ty,
                 anchor: a,
+                text: Some("A sign's".into()),
             }),
             adventure(AdventureEvent::ObjectEmpty {
                 object_type: ty,

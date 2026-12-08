@@ -10,6 +10,7 @@ use h3_contracts::{ArmyStack, HeroId};
 use h3_heroes::HeroDetails;
 
 use super::AdventureState;
+use super::rewards::carried;
 use crate::command::{AdventureOutcome, Defender, Offer, OfferKind, Sink};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::Pos;
@@ -25,6 +26,25 @@ impl AdventureState {
             (Some(guards), None) => &guards.army,
             (None, _) => &[],
         }
+    }
+
+    /// The first stack of the guards standing at the artifact or Spell Scroll a guards' question
+    /// `offer` names (ADV-PIK-007; E24 M8 T3b, MCL-Q84 (a)): what the original's question names
+    /// when the object has no text of its own (`visit_guarded_artifact` 0x49F070: GENRLTXT 421,
+    /// the stack's size word and its creature), the stack of the lowest slot of those a battle
+    /// left or the map's. None for another offer or object (a pile's, a mine's and a bank's
+    /// questions name no guards), and with none standing.
+    // rule: ADV-PIK-007
+    pub fn question_guards(&self, offer: &Offer) -> Option<ArmyStack> {
+        if offer.kind != OfferKind::Fight {
+            return None;
+        }
+        let index = self.offer_object(offer)?;
+        carried(self.object_at(index))?;
+        self.guards_left(index)
+            .iter()
+            .min_by_key(|s| s.slot)
+            .copied()
     }
 
     /// The visit of the pile at object index `index`, of type `object_type`, by the hero `hero`

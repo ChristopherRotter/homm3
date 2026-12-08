@@ -57,10 +57,13 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
             price: gold.clone(),
         },
         OfferKind::Search {},
-        OfferKind::OpenBox {},
+        OfferKind::OpenBox { text: None },
         OfferKind::SearchPyramid {},
         // The guards' questions, asked since E24 M5 T6e1 (design §5.37).
-        OfferKind::Fight {},
+        OfferKind::Fight {
+            text: None,
+            guards: None,
+        },
         OfferKind::Guarded {
             creature: 0,
             count_word: 2,

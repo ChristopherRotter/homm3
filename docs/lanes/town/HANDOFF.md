@@ -21,8 +21,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the env's entries and the branch's pull request (its queue entry). **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** none. `town/e09-t82` (T82a) is pushed without one: protocol v126 and
-  replay format v39 there are the next at merge (#1546 also wants the protocol's next).
+- **Open pull requests:** none. `town/e09-t82` (T82a) is pushed without one: protocol v127 (#1546
+  took v126) and replay format v39 there are the next at merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -33,7 +33,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v37** and adventure part **v31** since E12 T9, adventure state hash
   **v33** since T80), the env's action encoding (**v29**, T79b; v30 at T82b), the protocol's (**v125**
-  since T81; **v126** on `town/e09-t82`) and the replay format (**v38**, E12 T9b; **v39** on
+  since E24 M8 T3b, #1546; **v127** on `town/e09-t82`) and the replay format (**v38**, E12 T9b; **v39** on
   `town/e09-t82`) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
   `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
   registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
@@ -57,7 +57,7 @@ restart. 57 files staged from the PC at the start. The cut (decision 307, the us
 T82b (the env's entries, the pull request) next; `cross-lane` consented. Decision 308 (the user):
 the dig on a hidden event's tile refused as the original's (`TWN-QUIRK-35`), found by the events'
 property test. Built: `town/dig.rs` in both crates, the dug Hole an added object, `Dug`, the
-finder, the listing, the plans' oracle, wire v126, word `dig` v39; the rollout leaves digs out of
+finder, the listing, the plans' oracle, wire v127 (after `master` 8e3c73a merged in), word `dig` v39; the rollout leaves digs out of
 its draw until T82b. Checks: the log's T82a entry.
 
 ### 2026-12-08 — T81b2: the puzzle's pictures; the branch's pull request

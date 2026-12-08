@@ -5223,8 +5223,10 @@ HERO_KEY_NAMES = {"id", "situation", "hero", "open", "inputs", "pointer", "diffe
 # Since T3b2a an entry's inputs: `hover:<x>,<y>`, the mouse moved to a point from the box's corner;
 # since T3b2b1 (design §6.8) a press last: `click:<x>,<y>` (the left button pressed and released
 # there: its OK box) or `rpress:<x>,<y>` (the right button pressed there and held to the capture).
-HERO_VERBS = ("hover", "click", "sclick", "rpress", "key")
-HERO_PRESSES = ("click", "sclick", "rpress")
+# Since T3c2b1 `rclick:<x>,<y>` (the right button pressed and released there: a question's box
+# stays, modal).
+HERO_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "key")
+HERO_PRESSES = ("click", "sclick", "rpress", "rclick")
 # The keys a `key:<name>` input presses (E24 M6 T3c1: Exit's Enter and Escape, the buttons'
 # hotkeys).
 HERO_KEYS = {"enter": "Return", "escape": "Escape", "l": "l", "t": "t", "b": "b", "d": "d",
@@ -5366,6 +5368,9 @@ def hero_capture(entry, out):
             elif verb == "rpress":
                 h3drive.run("xdotool", "mousedown", "3")
                 held.append(3)
+            elif verb == "rclick":
+                h3drive.run("xdotool", "click", "3")
+                time.sleep(0.5)
             if verb == "hover":
                 continue
             if k + 1 == len(steps):

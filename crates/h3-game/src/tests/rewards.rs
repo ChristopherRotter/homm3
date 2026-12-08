@@ -4,7 +4,7 @@
 //! answers (T63a), a won guarded artifact and a beaten monster's artifact.
 
 use h3_adventure::{
-    AdventureEvent, AdventureEventKind, Guards, Holds, MonsterSetup, ObjectSetup, OfferKind,
+    AdventureEvent, AdventureEventKind, Guards, Holds, MonsterSetup, ObjectSetup, Offer, OfferKind,
     TileMask, UniversityPlace, Viewers,
 };
 use h3_contracts::{Army, BattleOutcome, BattleResult, BattleSide, HeroOutcome};
@@ -504,6 +504,22 @@ fn a_won_guarded_artifact_and_a_beaten_monsters_artifact_reach_the_hero() {
         }),
         ..reward_at(&rules, "t:monster", Holds::Nothing)
     };
+    // E24 M8 T3b (MCL-Q84 (a)): the artifact's question names its guards' first stack, as the
+    // visitor sees it (the word of its count, never the count).
+    let mut asked = game(&rules, guarded.clone());
+    visit(&mut asked, &rules);
+    let seen = observe(&asked, &rules, Viewer::Player(RED)).decision;
+    let words = rules.adventure().params().monsters().unwrap();
+    assert!(matches!(
+        seen,
+        Some(DecisionView::Offer {
+            offer: Offer {
+                kind: OfferKind::Fight,
+                ..
+            },
+            guards: Some(GuardsSeen { creature, count_word }),
+        }) if creature == IMP && count_word == words.count_word(2)
+    ));
     let sides = ([Some(RED), None], [Some(HERO), None], AT);
     for (object, gained) in [(guarded, 0), (monster, 100)] {
         let mut state = game(&rules, object);

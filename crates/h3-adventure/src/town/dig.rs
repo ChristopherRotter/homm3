@@ -166,8 +166,9 @@ impl AdventureState {
         let Some(&tile) = self.map().tile(pos) else {
             return false;
         };
-        let covered =
-            tile.blocked || tile.visitable || self.added_tiles().is_some_and(|added| added.get(pos));
+        let covered = tile.blocked
+            || tile.visitable
+            || self.added_tiles().is_some_and(|added| added.get(pos));
         let tile = if covered { self.live(pos, tile) } else { tile };
         enterable_terrain(part, &tile)
             && !tile.blocked

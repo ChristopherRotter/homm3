@@ -268,7 +268,7 @@ pub enum AdventureCommand {
         /// The hero.
         hero: u16,
     },
-    /// Digs for the Grail under a hero of the actor's (TWN-DIG-001, E09 T82, v126): a Hole on its
+    /// Digs for the Grail under a hero of the actor's (TWN-DIG-001, E09 T82, v127): a Hole on its
     /// tile, the Grail to it if it lay there, its points 0.
     Dig {
         /// The hero.
@@ -1036,7 +1036,7 @@ pub enum AdventureReject {
     BoatTileTaken {},
     /// The hero stands on no object to visit again (E08 T105b2).
     NothingToRevisit {},
-    /// The digging hero has moved today (E09 T82, v126).
+    /// The digging hero has moved today (E09 T82, v127).
     NotFullDay {},
     /// The digging hero's backpack is full.
     BackpackFull {},
