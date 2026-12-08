@@ -181,17 +181,30 @@ held place in the hero model). The reading: design §6.12.
 `h3_map_view::hero::Held`, `crate::held`; twenty-two recordings exact, `worn-to-backpack-gap` the
 original's gap, MCL-Q205; MCL-Q206; MCL-STUB-104, -105).
 
-###### E24 M6 T3c2b — the combinations' questions and the artifacts' moves in play
+###### E24 M6 T3c2b — the combinations' questions and the artifacts' moves in play (cut by the user at its start, 2026-12-08: T3c2b1, T3c2b2)
 
-- **Scope:** SoD's combinations: the assembly question after a drop that completes one
-  (`combination_prompt_after_equip` 0x4DC100, once per player and combination) and at the close's
-  give-back (`hero_give_artifact` 0x4E30A6), the right press's yes (the engine's `Assemble`,
-  `Disassemble`); the artifacts' moves in play (`MCL-STUB-105`): the held artifact's reads through
-  the `Host` seam (G, with their stub), the artifact as the window's cursor, the give-back at the
-  close (and before Dismiss's), a run in the window; read, recorded and compared.
+The user's choices at T3c2b's start: two pieces, the combinations' questions first (in
+`h3-map-view hero`), then the artifacts' moves in play; the original's once-per-player memory of
+a combination's question (the player record's bits +0xE8) **the client's, per session** (over the
+engine's player state, `cross-lane`, and over a question at every completing drop): lost when a
+game is reloaded.
+
+###### E24 M6 T3c2b1 — the combinations' questions
+
+**Done** 2026-12-08 (the log's "M6 T3c2b1": design §6.13; the right press's yes the engine's
+`Assemble`/`Disassemble`, a drop's question once per player and combination, the move at its
+answer; `hero::Open::with_combinations`; twelve recordings exact; `judgement-day.window.txt` run
+again).
+
+###### E24 M6 T3c2b2 — the artifacts' moves in play
+
+- **Scope:** the artifacts' moves in play (`MCL-STUB-105`): the held artifact's reads through the
+  `Host` seam (G, with their stub), the artifact as the window's cursor, the give-back at the
+  close (and before Dismiss's), the combinations' memory kept per player by the session's host, a
+  run in the window; read, recorded and compared.
 - **Acceptance:** the artifacts' moves and the combinations in play the engine's commands; their
   recordings exact.
-- **Depends on:** T3c2a (done). **Status:** next.
+- **Depends on:** T3c2b1 (done). **Status:** next.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
