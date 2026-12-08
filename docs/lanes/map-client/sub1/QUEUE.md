@@ -143,14 +143,47 @@ machine's artifact, "the same way the other war machines are done", every hero r
 game state hash v48, `cross-lane`; the replays and reports re-recorded; ninety hero recordings
 exact without the situations' Catapult, `worn = []`).
 
-#### E24 M6 T3c — the screen's actions and the screen in play
+#### E24 M6 T3c — the screen's actions and the screen in play (cut by the user at its start, 2026-12-08: T3c1, T3c2)
 
-- **Scope:** the army through T1's parts, formation, tactics, the artifacts' moves and
-  combinations, Dismiss with protocol v98's refusal (the inbox's E10 T10b2 note), the screen
-  hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
-  start.
-- **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
-- **Depends on:** T3b3 (done). **Status:** next (cut with the user at its start).
+The user's choice at T3c's start: two pieces, the screen in play with its buttons and the army's
+moves first, then the artifacts' moves; `judgement-day.window.txt`'s fix (the inbox) with T3c1.
+No engine change: the engine's `Manage` (`Army`, `Formation`, `Tactics`, `Artifact`, `Assemble`,
+`Disassemble`, `Dismiss` with protocol v98's `Critical`) is there.
+
+##### E24 M6 T3c1 — the screen in play, its buttons and the army's moves (cut by the user mid-task, 2026-12-08: T3c1a, T3c1b)
+
+The user's cut mid-task (the play's half being code, not recordings): the moves and buttons first,
+the screen in play after.
+
+###### E24 M6 T3c1a — the moves and buttons read, drawn and recorded
+
+**Done** 2026-12-08 (the log's "M6 T3c1a": design §6.10; `h3_map_view::hero::Open`'s moves,
+buttons and windows; twenty-one recordings exact, the engine's army and flags the original's;
+MCL-STUB-103).
+
+###### E24 M6 T3c1b — the screen in play
+
+- **Scope:** the hero screen hosted in play in place of its notices (the hero list's portrait,
+  the selected hero clicked on the map; the army dialog's portrait over it, or its notice kept
+  with the reason told), on T3c1a's model (`hero::Open`, `hero::child`): each `Answer::Command`
+  the session's `manage` and the screen given the engine's view again (`Session::view`; TRAPS,
+  "A hosted window reads the engine's projection"), Exit the close, Dismiss's yes the close then
+  the engine's `Dismiss` (the hero gone from the map, the list and the selection as the
+  original's `hero_loss_effect`), a kingdom row the other hero's screen; the close told to the
+  timeline and its headless loop (TRAPS, "A hosted screen's close is the start's too"); a play
+  run (`h3play.py run`). The town screen's entry told in `sub2/QUEUE.md`'s inbox. The inbox's
+  `judgement-day.window.txt` fix and window run.
+- **Acceptance:** the hero screen in play in place of its notices, its moves the engine's
+  commands; the window file in step, its hash confirmed.
+- **Depends on:** T3c1a (done). **Status:** next.
+
+##### E24 M6 T3c2 — the artifacts' moves
+
+- **Scope:** an artifact picked up from a worn position or the backpack and put down, swapped or
+  moved (the held artifact as the cursor, the slots that take it, the refusals' boxes), the
+  backpack's arrows, the combinations' yes (assembly, disassembly); read, recorded and compared.
+- **Acceptance:** the artifacts' moves in play the engine's commands; their recordings exact.
+- **Depends on:** T3c1b. **Status:** waiting.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 

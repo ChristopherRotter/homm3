@@ -67,7 +67,7 @@ use h3_ui::ui::{Button, Def, Dialog, Frames, Item, Label, Picture, Shown, State}
 use h3_view::account::Kind;
 use serde::Deserialize;
 
-use crate::creature::{Sources, hero_list};
+use crate::creature::{self, Sources, hero_list};
 use crate::finds::HeroShown;
 use crate::live::{HeroStatus, Stack};
 use crate::status::{self, StatusArt};
@@ -75,7 +75,7 @@ use crate::status::{self, StatusArt};
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
 /// `hero-class`, `hero-specialty`, `secondary-skill`, `skill-level`, `primary-skill`,
 /// `artifact`, `creature`).
-pub const KEYS: [&str; 29] = [
+pub const KEYS: [&str; 33] = [
     LEVEL,
     NUMBER,
     MANA,
@@ -105,6 +105,10 @@ pub const KEYS: [&str; 29] = [
     BOX_CATAPULT,
     BOX_DISASSEMBLE,
     BOX_ASSEMBLE,
+    HINT_MOVE,
+    HINT_EXCHANGE,
+    HINT_COMBINE,
+    BOX_DISMISS,
 ];
 
 /// "Level %d %s" (GENRLTXT 343).
@@ -150,6 +154,14 @@ const BOX_DISASSEMBLE: &str = "map.hero.box.disassemble";
 /// A part's question when its combination has every part worn (GENRLTXT 733, the combination's
 /// name).
 const BOX_ASSEMBLE: &str = "map.hero.box.assemble";
+/// HEROSCRN 12 ("Move %s"): a stack selected, the mouse over an empty slot (T3c1).
+const HINT_MOVE: &str = "map.hero.hint.move";
+/// HEROSCRN 13 ("Exchange %s with %s"): over another creature.
+const HINT_EXCHANGE: &str = "map.hero.hint.exchange";
+/// HEROSCRN 19 ("Combine %s"): over the same creature.
+const HINT_COMBINE: &str = "map.hero.hint.combine";
+/// GENRLTXT 23, Dismiss's question (T3c1).
+const BOX_DISMISS: &str = "map.hero.box.dismiss";
 /// The break between an artifact's description and its question (0x6603B0).
 const PARAGRAPH: &str = "\n\n";
 /// The top of a primary skill's, morale's and luck's box (`message_box` 0x4F6570's y 28 at
@@ -419,6 +431,8 @@ pub struct Screen {
     pub army: [Option<(u16, u32)>; SLOTS],
     /// Each stack's creature's singular name by slot (the creature table's +0x14).
     pub names: [Option<String>; SLOTS],
+    /// Each stack's creature's plural name by slot (+0x18: the selection's texts, T3c1).
+    pub plurals: [Option<String>; SLOTS],
     /// Each worn position's frame in the original's order (an artifact's number, or a lock's),
     /// none an empty position.
     pub worn: [Option<u32>; POSITIONS],
@@ -451,6 +465,9 @@ pub struct Screen {
     pub asks: [Option<Ask>; POSITIONS],
     /// The listed heroes' quick views in the list's order ([`Self::list`]'s).
     pub quick: Vec<Quick>,
+    /// The listed heroes in the list's order ([`Self::list`]'s): a row's press shows that
+    /// hero's screen (T3c1).
+    pub heroes: Vec<u16>,
 }
 
 /// The question a worn artifact's right press asks in SoD (E24 M6 T3b2b2, design §6.9: in a yes/no
@@ -747,6 +764,7 @@ pub fn of(
         .collect();
     let mut army = [None; SLOTS];
     let mut names: [Option<String>; SLOTS] = Default::default();
+    let mut plurals: [Option<String>; SLOTS] = Default::default();
     for s in &own.army {
         let key = sources
             .manifest
@@ -757,6 +775,7 @@ pub fn of(
         *army.get_mut(usize::from(s.slot))? = Some((number, s.count));
         names[usize::from(s.slot)] =
             Some(texts.text(&format!("creature.{number}"), &Args::new().count(1)));
+        plurals[usize::from(s.slot)] = Some(creature::plural(texts, number));
     }
     let (worn, artifacts, scrolls) = worn(sources, details, (&layout.positions, layout.lock))?;
     let tactics_skill = core.skill_by_key("base:tactics");
@@ -803,6 +822,7 @@ pub fn of(
         skills,
         army,
         names,
+        plurals,
         worn,
         asks: asks(sources, &artifacts),
         artifacts,
@@ -831,6 +851,7 @@ pub fn of(
             .take(LISTED)
             .map(|&listed| quick_of(sources, view, listed, portraits.large))
             .collect::<Option<Vec<Quick>>>()?,
+        heroes: heroes.iter().take(LISTED).map(|(h, _)| h.id).collect(),
     })
 }
 
@@ -1218,6 +1239,21 @@ const fn sign(value: i8) -> &'static str {
 /// sign of the value shown, the buttons' (Tactics by its flag), Exit's; any other item nothing.
 #[must_use]
 pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
+    hint_selected(screen, id, None, texts)
+}
+
+/// [`hint`] with the stack at slot `selected.0` selected, the split mode `selected.1` (E24 M6
+/// T3c1, `hero_screen_hover` 0x4DB775): over another slot an empty one's "Split %s" in the split
+/// mode, else "Move %s", the same creature's "Combine %s", each with the selected's plural;
+/// another creature's "Exchange %s with %s" with the selected's singular, then the target's; over
+/// the selected slot itself its "Select %s" as with nothing selected.
+#[must_use]
+pub fn hint_selected(
+    screen: &Screen,
+    id: Option<u16>,
+    selected: Option<(u8, bool)>,
+    texts: &Catalogue,
+) -> String {
     let plain = |key: &str| texts.text(key, &Args::new());
     let context = |key: &str, context: &str| texts.text(key, &Args::new().context(context));
     let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
@@ -1249,10 +1285,44 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
                 &named(format!("primary-skill.{}", at(PRIMARY_ICONS))),
             ),
         ),
-        FRAMES..=LAST_FRAME => match screen.names.get(at(FRAMES)).cloned().flatten() {
-            Some(name) => texts.text(HINT_SELECT, &Args::new().text("creature", &name)),
-            None => plain(HINT_EMPTY),
-        },
+        FRAMES..=LAST_FRAME => {
+            let target = at(FRAMES);
+            let name = |slot: usize| {
+                screen
+                    .names
+                    .get(slot)
+                    .cloned()
+                    .flatten()
+                    .unwrap_or_default()
+            };
+            let source = selected.map(|(s, split)| (usize::from(s), split));
+            match source.filter(|&(s, _)| s != target) {
+                None => match screen.army.get(target).copied().flatten() {
+                    Some(_) => {
+                        texts.text(HINT_SELECT, &Args::new().text("creature", &name(target)))
+                    }
+                    None => plain(HINT_EMPTY),
+                },
+                Some((s, split)) => {
+                    let creature = |slot: usize| screen.army.get(slot).copied().flatten();
+                    let plural = screen.plurals.get(s).cloned().flatten().unwrap_or_default();
+                    let of = |key: &str| texts.text(key, &Args::new().text("creature", &plural));
+                    match creature(target) {
+                        None if split => of(HINT_SPLIT),
+                        None => of(HINT_MOVE),
+                        Some((c, _)) if creature(s).is_some_and(|(d, _)| d == c) => {
+                            of(HINT_COMBINE)
+                        }
+                        Some(_) => texts.text(
+                            HINT_EXCHANGE,
+                            &Args::new()
+                                .text("creature", &name(s))
+                                .text("other", &name(target)),
+                        ),
+                    }
+                }
+            }
+        }
         SKILLS..LABELS => {
             let place = at(SKILLS) % SKILL_PLACES;
             screen.skills.get(place).map_or_else(String::new, |skill| {
@@ -1595,70 +1665,5 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
     )
 }
 
-/// The screen on the map (E24 M6 T3b2a): its window and what it shows, and the item under the
-/// mouse at the last move (the window manager's +0x3C, which `hero_screen_proc` 0x4DD2D0
-/// compares at each mouse move).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Open {
-    /// The laid-out screen ([`layout`]).
-    pub window: MessageBox,
-    /// What it shows ([`of`]).
-    pub screen: Screen,
-    last: Option<Option<u16>>,
-}
-
-impl Open {
-    /// The screen `window` showing `screen`, no mouse move yet.
-    #[must_use]
-    pub const fn new(window: MessageBox, screen: Screen) -> Self {
-        Self {
-            window,
-            screen,
-            last: None,
-        }
-    }
-
-    /// The item a mouse move at `point` on the screen names (`dialog_item_message` 0x5FE4F0's
-    /// type 4: the newest whose area holds it and whose state has the flag 2): the last in the
-    /// executable's order whose area holds it, a hidden one (the refresh's flag 4: an empty worn
-    /// position, an army slot's frame) and a disabled one (0x1000: Dismiss, Tactics, Split, the
-    /// backpack's arrows) too. The kingdom's rows past its heroes lose the flag 2
-    /// (`hero_screen_list_slot` 0x4E1600): the background under them shows the same nothing.
-    #[must_use]
-    pub fn item_at(&self, point: [i32; 2]) -> Option<u16> {
-        self.window.dialog.item_at(point).map(Item::id)
-    }
-
-    /// The mouse moved to `point`: over another item than at the last move, the status line
-    /// takes that item's [`hint`] (`hero_screen_hover` 0x4DB660, items 114 and 115 drawn again).
-    /// Whether it did.
-    pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
-        let now = self.item_at(point);
-        if self.last == Some(now) {
-            return false;
-        }
-        self.last = Some(now);
-        let text = hint(&self.screen, now, texts);
-        self.window.shown.texts.insert(STATUS, text);
-        true
-    }
-
-    /// A button pressed at `point`, the right (`right`) or the left: what it shows over the
-    /// screen ([`pressed`] of the item there, [`Self::item_at`]), none for an item without
-    /// anything. As every 0x200 message (`hero_screen_proc` 0x4DD3BC), it makes the next mouse
-    /// move write the status line again, over the same item too.
-    pub fn press(&mut self, point: [i32; 2], right: bool, texts: &Catalogue) -> Option<Pressed> {
-        self.last = None;
-        pressed(&self.screen, self.item_at(point)?, right, texts)
-    }
-
-    /// The status line's text.
-    #[must_use]
-    pub fn status(&self) -> &str {
-        self.window
-            .shown
-            .texts
-            .get(&STATUS)
-            .map_or("", String::as_str)
-    }
-}
+mod open;
+pub use open::{Answer, Child, Kit, Open, Opening, child};
