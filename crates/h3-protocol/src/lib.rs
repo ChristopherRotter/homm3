@@ -442,7 +442,10 @@ pub mod wire;
 /// creating the game; the refusals `Refusal::NoSuchRules`, `MapTooLarge`, `MapUnreadable`,
 /// `MapUnimportable`, `MapCannotStart`, `UploadOpen`, `TooManyUploads`, `NoUpload`, `BadPiece`,
 /// `UploadExpired`.
-pub const PROTOCOL_VERSION: u32 = 118;
+/// v119 (E24 M8 T2c2b, the map client lane's, `cross-lane`): the server's rules for hosts' maps in
+/// the lobby's `ServerMessage::Games` (`host_rules`, each a `wire::game::HostRules`: its id as
+/// `UploadMap` names it, its packs, profile, options, core hash, difficulty, computer and clock).
+pub const PROTOCOL_VERSION: u32 = 119;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

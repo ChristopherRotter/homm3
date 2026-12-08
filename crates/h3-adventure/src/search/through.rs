@@ -29,8 +29,12 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   `pathfinder_gate_case` 0x56ADCB): no, from mode 3 after their exits are relaxed
     ///   (CPU-PTH-006);
     /// - any other (`pathfinder_not_entered_default` 0x56AF27): a class entered, not visited from
-    ///   the neighbouring tile (the settings' byte `+0` whole, 0x56AF37), a one-way exit (44)
-    ///   among them.
+    ///   the neighbouring tile (the settings' byte `+0` whole, 0x56AF37), a one-way exit (44) and
+    ///   an empty Sanctuary (80) among them.
+    ///
+    /// A hero in refuge on a Sanctuary (0x4B2842) is class 34's stop: only flown over, without a
+    /// place, it gets no flying copy, so its stop node is a leaf below mode 3 and an ally's in
+    /// every mode, as D-46's (E12 T8b).
     // rule: CPU-PTH-005, CPU-PTH-006
     pub(super) fn pass_through(
         &self,
@@ -70,7 +74,7 @@ impl<A: SearchAsks> Search<'_, A> {
                 owner.is_some_and(|owner| self.state.allied(owner, self.owner))
                     || mode >= SearchMode::Plan
             }
-            Class::Hero(owner) => {
+            Class::Hero { owner, .. } => {
                 !self.state.allied(owner, self.owner) && mode >= SearchMode::Threat
             }
             Class::Monster => mode >= SearchMode::Plan,
@@ -84,7 +88,7 @@ impl<A: SearchAsks> Search<'_, A> {
                 }
                 false
             }
-            Class::Exit | Class::Coast | Class::Other => {
+            Class::Exit | Class::Coast | Class::Sanctuary | Class::Other => {
                 !entrance.is_some_and(|entrance| entrance.not_entered)
             }
         }
