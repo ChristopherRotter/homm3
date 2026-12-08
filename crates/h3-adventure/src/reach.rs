@@ -298,8 +298,9 @@ impl Reach {
     /// T8a, E12's increment 1 design note §4; [`AdventureState::refuge`]: another owner's, on a
     /// Sanctuary's entrance), as `MoveHero` refuses a step there: no destination and no passage.
     /// The walking search met such a tile as any other hero's, a visit (a destination it goes no
-    /// further from), which is cleared here; a flight's or a water walk's search never made it a
-    /// stop (`passage`), and a boat lands on no hero. After the search, by its caller, so that the
+    /// further from), which is cleared here; a flight's or a water walk's search never enters it
+    /// (`passage` rejects the step, since E12 decision 43 a flight's pass too), and a boat lands
+    /// on no hero. After the search, by its caller, so that the
     /// search's code is `master`'s: a pass before its loop, however cold, moved the walking loop's
     /// code +1.6 % (`bench-check`, `reach-xl-144`); a map without a Sanctuary never asks.
     // rule: ADV-OBJ-011

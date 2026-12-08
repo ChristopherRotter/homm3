@@ -10,13 +10,24 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
   decisions 307 and 308; **changed in your crate, for your review; nothing to build**; the pull
-  request opens with T82b): protocol **v127** (#1546 took v126; the next at merge): `AdventureCommand::Dig { hero }` and its refusals `AdventureReject::NotFullDay`,
+  request opens with T82b): protocol **v128** (#1546 and #1554 took v126 and v127): `AdventureCommand::Dig { hero }` and its refusals `AdventureReject::NotFullDay`,
   `BackpackFull`, `Water`, `NotDiggable` (the rejections' round trip 197);
   `AdventureEvent::Dug { hero, hole, at, found }` (`found` `None` outside the hero's team), folded
   as an object of the Hole's type drawn on `at` and the tile's `hole` (`Adventure::add_hole`). Your
   journal writes it as `<player> dig <hero>` (replay format v39). Run `cargo xtask verify-step
   coverage --scope server` on your next change there if CI's run on the pull request flags a
   region of the new fold.
+- 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v127**, `ServerMessage::GameFacts { n, facts }` (`wire::game::FactsTold`, `facts_changed`;
+  `docs/epics/E24-design-m8.md` §8.13): the session's viewer keeps the own heroes' facts it last
+  told with what they were made of (`h3_game::FactsInputs`; every `GameSnapshot` sets both) and
+  `tell` posts the heroes whose facts changed right after the `GameDecision`'s place, derived again
+  only when the inputs are no longer the state's (derived anew every time they cost 5.2 times
+  `apply` over the golden replays, so 22 %); the fold's `GameObservation::facts_told`.
+  **`MCL-STUB-100` lifted** (the user chose this session frame as T3a's); the fold test's facts
+  part is exact, `game_session.rs` checks each frame's place, `tests/record.rs` takes it.
+  `docs/06-security.md`'s list of what a player gets names it (`shared/e24-m8-t3c-security`).
 
 - 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol

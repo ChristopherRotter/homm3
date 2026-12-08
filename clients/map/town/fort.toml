@@ -1,0 +1,167 @@
+# The fort's window's stills (E24 M7 T5b; docs/epics/E24-design-m7.md §7.31, §7.32; the runbook's
+# "The fort's and the guild's stills"): each a situation of situations/, the town anchored at
+# `town` (Red's) opened as a town still, then its fort's window by a click on its building at the
+# frozen clock; `hovers` the window's points whose status texts the live part keeps; `press` a
+# point pressed (`right`: a right press held) and `press_opens` what it opens; `digest` the
+# screen's as last recorded (`h3map.py fort`), kept/fort-<id>.toml its live part.
+
+[[still]]
+id = "castle-mixed"
+situation = "castle-mixed"
+town = [20, 20]
+digest = "1f34b7a09a6d60fe"
+hovers = [[320, 35], [320, 50], [320, 70], [320, 95], [320, 112], [320, 150], [100, 30],
+    [200, 80], [100, 200], [450, 200], [770, 575], [60, 585], [400, 10]]
+
+[[still]]
+id = "castle-few"
+situation = "castle-few"
+town = [20, 20]
+digest = "7171c45558c1401d"
+
+[[still]]
+id = "rampart-few"
+situation = "rampart-few"
+town = [20, 20]
+digest = "6be64e77e711a8cf"
+
+[[still]]
+id = "tower-few"
+situation = "tower-few"
+town = [20, 20]
+digest = "c94ac85160a36ea0"
+
+[[still]]
+id = "inferno-few"
+situation = "inferno-few"
+town = [20, 20]
+digest = "a9e5db700afa93e0"
+
+[[still]]
+id = "necropolis-few"
+situation = "necropolis-few"
+town = [20, 20]
+digest = "bf81e115cfab3dbc"
+
+[[still]]
+id = "dungeon-few"
+situation = "dungeon-few"
+town = [20, 20]
+digest = "6ec4d8b457ebc339"
+
+[[still]]
+id = "stronghold-few"
+situation = "stronghold-few"
+town = [20, 20]
+digest = "7c56b6a5179894c4"
+
+[[still]]
+id = "fortress-few"
+situation = "fortress-few"
+town = [20, 20]
+digest = "1f13b9ff52c074c7"
+
+[[still]]
+id = "conflux-few"
+situation = "conflux-few"
+town = [20, 20]
+digest = "7d573a5d41d97a40"
+
+[[still]]
+id = "castle-all"
+situation = "castle-all"
+town = [20, 20]
+digest = "e76a2264fcc8d1f8"
+
+[[still]]
+id = "rampart-all"
+situation = "rampart-all"
+town = [20, 20]
+digest = "15a82028dfffaa40"
+
+[[still]]
+id = "tower-all"
+situation = "tower-all"
+town = [20, 20]
+digest = "392e52bb4050eb17"
+
+[[still]]
+id = "inferno-all"
+situation = "inferno-all"
+town = [20, 20]
+digest = "3cb4413797a1dbbe"
+
+[[still]]
+id = "necropolis-all"
+situation = "necropolis-all"
+town = [20, 20]
+digest = "870aa63108ee9267"
+
+[[still]]
+id = "dungeon-all"
+situation = "dungeon-all"
+town = [20, 20]
+digest = "64749a793ac5e98d"
+
+[[still]]
+id = "stronghold-all"
+situation = "stronghold-all"
+town = [20, 20]
+digest = "7c8068d922453e22"
+
+[[still]]
+id = "fortress-all"
+situation = "fortress-all"
+town = [20, 20]
+digest = "37e639ef2f1014a9"
+
+[[still]]
+id = "conflux-all"
+situation = "conflux-all"
+town = [20, 20]
+digest = "b56b2870ab49a167"
+
+[[still]]
+id = "tower-citadel"
+situation = "tower-citadel"
+town = [20, 20]
+digest = "6caf100a922c67ac"
+
+[[still]]
+id = "dungeon-portal"
+situation = "dungeon-portal"
+town = [20, 20]
+digest = "e308520ca6565844"
+hovers = [[450, 470], [720, 430], [720, 545]]
+
+[[still]]
+id = "castle-hire"
+situation = "castle-mixed"
+town = [20, 20]
+digest = "4c6ba805f8d5fcc2"
+press = [100, 60]
+press_opens = "hire"
+
+[[still]]
+id = "castle-hire-right"
+situation = "castle-mixed"
+town = [20, 20]
+digest = "131fe88c70505f05"
+press = [100, 60]
+right = true
+
+[[still]]
+id = "castle-unbuilt"
+situation = "castle-mixed"
+town = [20, 20]
+digest = "1f34b7a09a6d60fe"
+press = [100, 200]
+press_opens = "fort"
+
+[[still]]
+id = "dungeon-portal-hire"
+situation = "dungeon-portal"
+town = [20, 20]
+digest = "fd7426fb0bf1dab9"
+press = [450, 470]
+press_opens = "hire"

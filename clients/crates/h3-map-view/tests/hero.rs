@@ -2310,6 +2310,27 @@ fn a_drop_completes_a_combination_where_the_position_s_artifact_leaves() {
     );
 }
 
+// T3c2b2 (design §6.14): the close's give-back remembers a combination, never asks.
+
+#[test]
+fn the_close_s_give_back_remembers_a_combination_or_the_one_a_part_completes_where_it_goes() {
+    let mut screen = a_screen();
+    // The positions as the engine numbers them, the neck's (2) the engine's 7.
+    screen.positions[2] = 7;
+    let worn = |position| ArtifactPlace::Worn { position };
+    let carried = ArtifactPlace::Backpack { index: 3 };
+    // Nothing held, or an artifact of no combination: nothing remembered.
+    assert_eq!(hero::given_back(&screen, worn(7)), None);
+    // A part completing the Admiral's Hat (136) on the neck: remembered there alone.
+    screen.dropped[2] = Some(Dropped::Completes(136));
+    assert_eq!(hero::given_back(&screen, worn(7)), Some(136));
+    assert_eq!(hero::given_back(&screen, worn(2)), None);
+    assert_eq!(hero::given_back(&screen, carried), None);
+    // A combination anywhere, carried too: its own.
+    screen.dropped = [Some(Dropped::Whole(129)); hero::POSITIONS];
+    assert_eq!(hero::given_back(&screen, carried), Some(129));
+}
+
 /// The question over `open` answered by a click on its yes (`yes`) or its no.
 fn answered(open: &mut hero::Open, yes: bool) -> Answer {
     let texts = catalogue();

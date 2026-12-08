@@ -56,7 +56,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             anchor: at,
         }),
         GameCommand::Adventure(AdventureCommand::Revisit { hero }),
-        // E09 T82 (v127): a dig.
+        // E09 T82 (v128): a dig.
         GameCommand::Adventure(AdventureCommand::Dig { hero }),
         // F5 (v112): a walk streamed.
         GameCommand::Adventure(AdventureCommand::Walk {

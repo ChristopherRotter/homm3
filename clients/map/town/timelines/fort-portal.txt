@@ -1,0 +1,743 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 0 1 1 0 0 1 0 1 1 1 1 1 0 0 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 0 1 1 1 1
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 272252947a2be684
+150 top town 64372c
+150 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 1 0 0 1 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:2:-1 125:2:1 126:2:0 127:2:0 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:2:-1 134:2:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:10 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:12 156:4:0 157:4:0 158:6:3 159:6:2 160:6:-1 163:4:1 164:6:73 165:6:75 166:6:77 167:6:79 168:6:81 169:6:83 170:6:85 171:6:2 172:6:-1 173:6:-1 174:6:-1 175:6:-1 176:6:-1 177:6:-1 178:6:-1 179:6:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 0
+150 label 134 0
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 9000
+150 label 172 +52
+150 label 173 +24
+150 label 174 +21
+150 label 175 +12
+150 label 176 +9
+150 label 177 +6
+150 label 178 +3
+150 label 179 +0
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 633d0fa84ec9124e
+250 screen 0 0 800 600 b45663482c17e4b9
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 2 0 2 0 0 0 2 0 0 2 0 0
+300 screen 8 10 799 374 6069e94eb18637c9
+300 due 450
+300 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 3 0 3 0 0 0 3 0 0 3 0 0
+400 screen 0 0 800 600 9088dd2d3029b648
+400 top fort 6439bc
+400 due 500
+400 creatures 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0
+400 over 0 0 800 600
+400 over-item 1 6 37
+400 over-item 2 6 38
+400 over-item 3 6 39
+400 over-item 4 6 40
+400 over-item 5 6 41
+400 over-item 6 6 42
+400 over-item 7 6 43
+400 over-item 8 6 22
+400 over-item 9 6 -1 [DWELLING:77]
+400 over-item 10 6 -1 [DWELLING:78]
+400 over-item 11 6 -1 [DWELLING:79]
+400 over-item 12 6 -1 [DWELLING:80]
+400 over-item 13 6 -1 [DWELLING:81]
+400 over-item 14 6 -1 [DWELLING:82]
+400 over-item 15 6 -1 [DWELLING:83]
+400 over-item 16 6 -1 [BLDGSPEC:60]
+400 over-item 17 6 -1
+400 over-item 18 6 -1
+400 over-item 19 6 -1
+400 over-item 20 6 -1
+400 over-item 21 6 -1
+400 over-item 22 6 -1
+400 over-item 23 6 -1
+400 over-item 24 6 -1
+400 over-item 25 6 -1 [CRTRAITS:88.1]
+400 over-item 26 6 -1 [CRTRAITS:90.1]
+400 over-item 27 6 -1 [CRTRAITS:92.1]
+400 over-item 28 6 -1 [CRTRAITS:94.1]
+400 over-item 29 6 -1 [CRTRAITS:96.1]
+400 over-item 30 6 -1 [CRTRAITS:98.1]
+400 over-item 31 6 -1 [CRTRAITS:100.1]
+400 over-item 32 6 -1 [CRTRAITS:2.1]
+400 over-item 33 6 -1 [GENRLTXT:218]  14
+400 over-item 34 6 -1 [GENRLTXT:218]  8
+400 over-item 35 6 -1 [GENRLTXT:218]  7
+400 over-item 36 6 -1 [GENRLTXT:218]  4
+400 over-item 37 6 -1 [GENRLTXT:218]  3
+400 over-item 38 6 -1 [GENRLTXT:218]  2
+400 over-item 39 6 -1 [GENRLTXT:218]  1
+400 over-item 40 6 -1 [GENRLTXT:218]  14
+400 over-item 41 6 -1 5
+400 over-item 42 6 -1 6
+400 over-item 43 6 -1 10
+400 over-item 44 6 -1 10
+400 over-item 45 6 -1 15
+400 over-item 46 6 -1 16
+400 over-item 47 6 -1 25
+400 over-item 48 6 -1 4
+400 over-item 49 6 -1 4
+400 over-item 50 6 -1 6
+400 over-item 51 6 -1 8
+400 over-item 52 6 -1 10
+400 over-item 53 6 -1 15
+400 over-item 54 6 -1 14
+400 over-item 55 6 -1 25
+400 over-item 56 6 -1 5
+400 over-item 57 6 -1 [GENRLTXT:191]
+400 over-item 58 6 -1 [GENRLTXT:191]
+400 over-item 59 6 -1 [GENRLTXT:191]
+400 over-item 60 6 -1 [GENRLTXT:191]
+400 over-item 61 6 -1 [GENRLTXT:191]
+400 over-item 62 6 -1 [GENRLTXT:191]
+400 over-item 63 6 -1 [GENRLTXT:191]
+400 over-item 64 6 -1 [GENRLTXT:191]
+400 over-item 65 6 -1 [GENRLTXT:192]
+400 over-item 66 6 -1 [GENRLTXT:192]
+400 over-item 67 6 -1 [GENRLTXT:192]
+400 over-item 68 6 -1 [GENRLTXT:192]
+400 over-item 69 6 -1 [GENRLTXT:192]
+400 over-item 70 6 -1 [GENRLTXT:192]
+400 over-item 71 6 -1 [GENRLTXT:192]
+400 over-item 72 6 -1 [GENRLTXT:192]
+400 over-item 73 6 -1 [GENRLTXT:200]
+400 over-item 74 6 -1 [GENRLTXT:200]
+400 over-item 75 6 -1 [GENRLTXT:200]
+400 over-item 76 6 -1 [GENRLTXT:200]
+400 over-item 77 6 -1 [GENRLTXT:200]
+400 over-item 78 6 -1 [GENRLTXT:200]
+400 over-item 79 6 -1 [GENRLTXT:200]
+400 over-item 80 6 -1 [GENRLTXT:200]
+400 over-item 81 6 -1 [GENRLTXT:389]
+400 over-item 82 6 -1 [GENRLTXT:389]
+400 over-item 83 6 -1 [GENRLTXT:389]
+400 over-item 84 6 -1 [GENRLTXT:389]
+400 over-item 85 6 -1 [GENRLTXT:389]
+400 over-item 86 6 -1 [GENRLTXT:389]
+400 over-item 87 6 -1 [GENRLTXT:389]
+400 over-item 88 6 -1 [GENRLTXT:389]
+400 over-item 89 6 -1 [GENRLTXT:194]
+400 over-item 90 6 -1 [GENRLTXT:194]
+400 over-item 91 6 -1 [GENRLTXT:194]
+400 over-item 92 6 -1 [GENRLTXT:194]
+400 over-item 93 6 -1 [GENRLTXT:194]
+400 over-item 94 6 -1 [GENRLTXT:194]
+400 over-item 95 6 -1 [GENRLTXT:194]
+400 over-item 96 6 -1 [GENRLTXT:194]
+400 over-item 97 6 -1 [GENRLTXT:195]
+400 over-item 98 6 -1 [GENRLTXT:195]
+400 over-item 99 6 -1 [GENRLTXT:195]
+400 over-item 100 6 -1 [GENRLTXT:195]
+400 over-item 101 6 -1 [GENRLTXT:195]
+400 over-item 102 6 -1 [GENRLTXT:195]
+400 over-item 103 6 -1 [GENRLTXT:195]
+400 over-item 104 6 -1 [GENRLTXT:195]
+400 over-item 105 6 -1 1-3
+400 over-item 106 6 -1 1-4
+400 over-item 107 6 -1 3-5
+400 over-item 108 6 -1 6-8
+400 over-item 109 6 -1 12-20
+400 over-item 110 6 -1 14-20
+400 over-item 111 6 -1 40-50
+400 over-item 112 6 -1 1-3
+400 over-item 113 6 -1 6
+400 over-item 114 6 -1 14
+400 over-item 115 6 -1 22
+400 over-item 116 6 -1 30
+400 over-item 117 6 -1 50
+400 over-item 118 6 -1 80
+400 over-item 119 6 -1 300
+400 over-item 120 6 -1 10
+400 over-item 121 6 -1 5
+400 over-item 122 6 -1 9
+400 over-item 123 6 -1 7
+400 over-item 124 6 -1 6
+400 over-item 125 6 -1 8
+400 over-item 126 6 -1 11
+400 over-item 127 6 -1 15
+400 over-item 128 6 -1 4
+400 over-item 129 6 -1 52
+400 over-item 130 6 -1 24
+400 over-item 131 6 -1 21
+400 over-item 132 6 -1 12
+400 over-item 133 6 -1 9
+400 over-item 134 6 -1 6
+400 over-item 135 6 -1 3
+400 over-item 136 6 -1 0
+400 over-item 137 6 -1
+400 over-item 138 6 -1
+400 over-item 1000 6 -1
+400 over-item 1001 6 -1 20
+400 over-item 1002 6 -1 10
+400 over-item 1003 6 -1 20
+400 over-item 1004 6 -1 10
+400 over-item 1005 6 -1 10
+400 over-item 1006 6 -1 10
+400 over-item 1007 6 -1 20000
+400 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+400 over-item 1009 6 -1
+400 over-item 1010 6 -1
+400 over-item 1011 6 -1
+400 over-item 1012 6 -1
+400 over-item 1013 6 -1
+400 over-item 1014 6 -1
+400 over-item 1015 6 -1
+400 over-item 30720 6 0
+400 over-picture halldung.def 22 [other: 19 characters]
+400 over-picture halldung.def 43 [other: 4 characters][CRGEN1:41]
+400 over-picture halldung.def 42 [other: 4 characters][CRGEN1:32]
+400 over-picture halldung.def 41 [other: 4 characters][CRGEN1:34]
+400 over-picture halldung.def 40 [other: 19 characters]
+400 over-picture halldung.def 39 [other: 4 characters][CRGEN1:2]
+400 over-picture halldung.def 38 [other: 4 characters][CRGEN1:26]
+400 over-picture halldung.def 37 [other: 4 characters][CRGEN1:46]
+429 screen 232 209 472 488 8cfdc723f2fe685a
+429 cursor 1 0 462 209
+500 screen 177 49 657 544 bce700574a01992a
+500 due 600
+500 creatures 2 1 2 1 2 1 2 1 2 1 2 1 2 1 2 1
+600 screen 143 16 796 596 450439df67da2b74
+600 top hire 640c4c
+600 cursor 0 0 462 209
+600 due 700
+600 over 143 16 485 395
+600 over-item 0 6 -1
+600 over-item 500 6 -1 [GENRLTXT:347]
+600 over-item 504 6 -1
+600 over-item 508 0 -1
+600 over-item 512 6 -1 60
+600 over-item 516 0 -1
+600 over-item 520 6 -1 [GENRLTXT:466]
+600 over-item 521 6 -1 14
+600 over-item 525 6 -1 [GENRLTXT:17]
+600 over-item 526 6 -1 0
+600 over-item 527 6 -1 [GENRLTXT:467]
+600 over-item 528 6 -1
+600 over-item 529 0 -1
+600 over-item 530 6 -1 0
+600 over-item 531 0 -1
+600 over-item 532 6 -1
+600 over-item 534 6 -1
+600 over-item 538 6 -1
+600 over-item 542 6 -1
+600 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:2.1]
+600 over-item 551 6 -1
+600 over-item 552 6 -1
+600 over-item 553 6 -1
+600 over-item 554 6 -1
+600 over-item 559 6 -1
+600 over-item 560 6 -1
+600 over-item 561 6 -1
+600 over-item 30721 6 -1
+600 over-item 30722 38 -1
+600 over-item 65535 6 -1
+600 over-picture cpkman.def 0
+600 over-picture resource.def 6 0
+600 over-picture resource.def 6 0
+600 over-picture resource.def 6 60
+600 over-picture resource.def 6 60
+627 screen 450 209 472 488 317919f59c508f7a
+627 cursor 0 0 450 470
+700 screen 363 108 411 203 5b859a6fac027eca
+700 due 800
+700 over 143 16 485 395
+700 over-item 0 6 -1
+700 over-item 500 6 -1 [GENRLTXT:347]
+700 over-item 504 6 -1
+700 over-item 508 0 -1
+700 over-item 512 6 -1 60
+700 over-item 516 0 -1
+700 over-item 520 6 -1 [GENRLTXT:466]
+700 over-item 521 6 -1 14
+700 over-item 525 6 -1 [GENRLTXT:17]
+700 over-item 526 6 -1 0
+700 over-item 527 6 -1 [GENRLTXT:467]
+700 over-item 528 6 -1
+700 over-item 529 0 -1
+700 over-item 530 6 -1 0
+700 over-item 531 0 -1
+700 over-item 532 6 -1
+700 over-item 534 6 -1
+700 over-item 538 6 -1
+700 over-item 542 6 -1
+700 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:2.1]
+700 over-item 551 6 -1
+700 over-item 552 6 -1
+700 over-item 553 6 -1
+700 over-item 554 6 -1
+700 over-item 559 6 -1
+700 over-item 560 6 -1
+700 over-item 561 6 -1
+700 over-item 30721 6 -1
+700 over-item 30722 38 -1
+700 over-item 65535 6 -1
+700 over-picture cpkman.def 1
+700 over-picture resource.def 6 0
+700 over-picture resource.def 6 0
+700 over-picture resource.def 6 60
+700 over-picture resource.def 6 60
+800 screen 335 108 524 399 e2f25b7844a70c80
+800 due 900
+800 over 143 16 485 395
+800 over-item 0 6 -1
+800 over-item 500 6 -1 [GENRLTXT:347]
+800 over-item 504 6 -1
+800 over-item 508 0 -1
+800 over-item 512 6 -1 60
+800 over-item 516 0 -1
+800 over-item 520 6 -1 [GENRLTXT:466]
+800 over-item 521 6 -1 0
+800 over-item 525 6 -1 [GENRLTXT:17]
+800 over-item 526 6 -1 14
+800 over-item 527 6 -1 [GENRLTXT:467]
+800 over-item 528 6 -1
+800 over-item 529 0 -1
+800 over-item 530 6 -1 840
+800 over-item 531 0 -1
+800 over-item 532 6 -1
+800 over-item 534 6 -1
+800 over-item 538 6 -1
+800 over-item 542 6 -1
+800 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:2.1]
+800 over-item 551 6 -1
+800 over-item 552 6 -1
+800 over-item 553 6 -1
+800 over-item 554 6 -1
+800 over-item 559 6 -1
+800 over-item 560 6 -1
+800 over-item 561 6 -1 [other: 7 characters]
+800 over-item 30721 6 -1
+800 over-item 30722 6 -1
+800 over-item 65535 6 -1
+800 over-picture cpkman.def 2
+800 over-picture resource.def 6 840
+800 over-picture resource.def 6 840
+800 over-picture resource.def 6 60
+800 over-picture resource.def 6 60
+825 screen 308 345 460 488 986b818fa72a0236
+825 cursor 0 0 308 345
+900 screen 362 108 413 203 483c9df245ff94bb
+900 due 1000
+900 over 143 16 485 395
+900 over-item 0 6 -1
+900 over-item 500 6 -1 [GENRLTXT:347]
+900 over-item 504 6 -1
+900 over-item 508 0 -1
+900 over-item 512 6 -1 60
+900 over-item 516 0 -1
+900 over-item 520 6 -1 [GENRLTXT:466]
+900 over-item 521 6 -1 0
+900 over-item 525 6 -1 [GENRLTXT:17]
+900 over-item 526 6 -1 14
+900 over-item 527 6 -1 [GENRLTXT:467]
+900 over-item 528 6 -1
+900 over-item 529 0 -1
+900 over-item 530 6 -1 840
+900 over-item 531 0 -1
+900 over-item 532 6 -1
+900 over-item 534 6 -1
+900 over-item 538 6 -1
+900 over-item 542 6 -1
+900 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:2.1]
+900 over-item 551 6 -1
+900 over-item 552 6 -1
+900 over-item 553 6 -1
+900 over-item 554 6 -1
+900 over-item 559 6 -1
+900 over-item 560 6 -1
+900 over-item 561 6 -1 [other: 7 characters]
+900 over-item 30721 6 -1
+900 over-item 30722 6 -1
+900 over-item 65535 6 -1
+900 over-picture cpkman.def 3
+900 over-picture resource.def 6 840
+900 over-picture resource.def 6 840
+900 over-picture resource.def 6 60
+900 over-picture resource.def 6 60
+1000 screen 143 16 796 596 b8bce2f2c03788d6
+1000 top fort 6439bc
+1000 due 1100
+1000 creatures 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+1000 over 0 0 800 600
+1000 over-item 1 6 37
+1000 over-item 2 6 38
+1000 over-item 3 6 39
+1000 over-item 4 6 40
+1000 over-item 5 6 41
+1000 over-item 6 6 42
+1000 over-item 7 6 43
+1000 over-item 8 6 22
+1000 over-item 9 6 -1 [DWELLING:77]
+1000 over-item 10 6 -1 [DWELLING:78]
+1000 over-item 11 6 -1 [DWELLING:79]
+1000 over-item 12 6 -1 [DWELLING:80]
+1000 over-item 13 6 -1 [DWELLING:81]
+1000 over-item 14 6 -1 [DWELLING:82]
+1000 over-item 15 6 -1 [DWELLING:83]
+1000 over-item 16 6 -1 [BLDGSPEC:60]
+1000 over-item 17 6 -1
+1000 over-item 18 6 -1
+1000 over-item 19 6 -1
+1000 over-item 20 6 -1
+1000 over-item 21 6 -1
+1000 over-item 22 6 -1
+1000 over-item 23 6 -1
+1000 over-item 24 7 -1
+1000 over-item 25 6 -1 [CRTRAITS:88.1]
+1000 over-item 26 6 -1 [CRTRAITS:90.1]
+1000 over-item 27 6 -1 [CRTRAITS:92.1]
+1000 over-item 28 6 -1 [CRTRAITS:94.1]
+1000 over-item 29 6 -1 [CRTRAITS:96.1]
+1000 over-item 30 6 -1 [CRTRAITS:98.1]
+1000 over-item 31 6 -1 [CRTRAITS:100.1]
+1000 over-item 32 6 -1 [CRTRAITS:2.1]
+1000 over-item 33 6 -1 [GENRLTXT:218]  14
+1000 over-item 34 6 -1 [GENRLTXT:218]  8
+1000 over-item 35 6 -1 [GENRLTXT:218]  7
+1000 over-item 36 6 -1 [GENRLTXT:218]  4
+1000 over-item 37 6 -1 [GENRLTXT:218]  3
+1000 over-item 38 6 -1 [GENRLTXT:218]  2
+1000 over-item 39 6 -1 [GENRLTXT:218]  1
+1000 over-item 40 6 -1 [GENRLTXT:218]  0
+1000 over-item 41 6 -1 5
+1000 over-item 42 6 -1 6
+1000 over-item 43 6 -1 10
+1000 over-item 44 6 -1 10
+1000 over-item 45 6 -1 15
+1000 over-item 46 6 -1 16
+1000 over-item 47 6 -1 25
+1000 over-item 48 6 -1 4
+1000 over-item 49 6 -1 4
+1000 over-item 50 6 -1 6
+1000 over-item 51 6 -1 8
+1000 over-item 52 6 -1 10
+1000 over-item 53 6 -1 15
+1000 over-item 54 6 -1 14
+1000 over-item 55 6 -1 25
+1000 over-item 56 6 -1 5
+1000 over-item 57 6 -1 [GENRLTXT:191]
+1000 over-item 58 6 -1 [GENRLTXT:191]
+1000 over-item 59 6 -1 [GENRLTXT:191]
+1000 over-item 60 6 -1 [GENRLTXT:191]
+1000 over-item 61 6 -1 [GENRLTXT:191]
+1000 over-item 62 6 -1 [GENRLTXT:191]
+1000 over-item 63 6 -1 [GENRLTXT:191]
+1000 over-item 64 6 -1 [GENRLTXT:191]
+1000 over-item 65 6 -1 [GENRLTXT:192]
+1000 over-item 66 6 -1 [GENRLTXT:192]
+1000 over-item 67 6 -1 [GENRLTXT:192]
+1000 over-item 68 6 -1 [GENRLTXT:192]
+1000 over-item 69 6 -1 [GENRLTXT:192]
+1000 over-item 70 6 -1 [GENRLTXT:192]
+1000 over-item 71 6 -1 [GENRLTXT:192]
+1000 over-item 72 6 -1 [GENRLTXT:192]
+1000 over-item 73 6 -1 [GENRLTXT:200]
+1000 over-item 74 6 -1 [GENRLTXT:200]
+1000 over-item 75 6 -1 [GENRLTXT:200]
+1000 over-item 76 6 -1 [GENRLTXT:200]
+1000 over-item 77 6 -1 [GENRLTXT:200]
+1000 over-item 78 6 -1 [GENRLTXT:200]
+1000 over-item 79 6 -1 [GENRLTXT:200]
+1000 over-item 80 6 -1 [GENRLTXT:200]
+1000 over-item 81 6 -1 [GENRLTXT:389]
+1000 over-item 82 6 -1 [GENRLTXT:389]
+1000 over-item 83 6 -1 [GENRLTXT:389]
+1000 over-item 84 6 -1 [GENRLTXT:389]
+1000 over-item 85 6 -1 [GENRLTXT:389]
+1000 over-item 86 6 -1 [GENRLTXT:389]
+1000 over-item 87 6 -1 [GENRLTXT:389]
+1000 over-item 88 6 -1 [GENRLTXT:389]
+1000 over-item 89 6 -1 [GENRLTXT:194]
+1000 over-item 90 6 -1 [GENRLTXT:194]
+1000 over-item 91 6 -1 [GENRLTXT:194]
+1000 over-item 92 6 -1 [GENRLTXT:194]
+1000 over-item 93 6 -1 [GENRLTXT:194]
+1000 over-item 94 6 -1 [GENRLTXT:194]
+1000 over-item 95 6 -1 [GENRLTXT:194]
+1000 over-item 96 6 -1 [GENRLTXT:194]
+1000 over-item 97 6 -1 [GENRLTXT:195]
+1000 over-item 98 6 -1 [GENRLTXT:195]
+1000 over-item 99 6 -1 [GENRLTXT:195]
+1000 over-item 100 6 -1 [GENRLTXT:195]
+1000 over-item 101 6 -1 [GENRLTXT:195]
+1000 over-item 102 6 -1 [GENRLTXT:195]
+1000 over-item 103 6 -1 [GENRLTXT:195]
+1000 over-item 104 6 -1 [GENRLTXT:195]
+1000 over-item 105 6 -1 1-3
+1000 over-item 106 6 -1 1-4
+1000 over-item 107 6 -1 3-5
+1000 over-item 108 6 -1 6-8
+1000 over-item 109 6 -1 12-20
+1000 over-item 110 6 -1 14-20
+1000 over-item 111 6 -1 40-50
+1000 over-item 112 6 -1 1-3
+1000 over-item 113 6 -1 6
+1000 over-item 114 6 -1 14
+1000 over-item 115 6 -1 22
+1000 over-item 116 6 -1 30
+1000 over-item 117 6 -1 50
+1000 over-item 118 6 -1 80
+1000 over-item 119 6 -1 300
+1000 over-item 120 6 -1 10
+1000 over-item 121 6 -1 5
+1000 over-item 122 6 -1 9
+1000 over-item 123 6 -1 7
+1000 over-item 124 6 -1 6
+1000 over-item 125 6 -1 8
+1000 over-item 126 6 -1 11
+1000 over-item 127 6 -1 15
+1000 over-item 128 6 -1 4
+1000 over-item 129 6 -1 52
+1000 over-item 130 6 -1 24
+1000 over-item 131 6 -1 21
+1000 over-item 132 6 -1 12
+1000 over-item 133 6 -1 9
+1000 over-item 134 6 -1 6
+1000 over-item 135 6 -1 3
+1000 over-item 136 6 -1 0
+1000 over-item 137 6 -1
+1000 over-item 138 6 -1 [CASTINFO:2]
+1000 over-item 1000 6 -1
+1000 over-item 1001 6 -1 20
+1000 over-item 1002 6 -1 10
+1000 over-item 1003 6 -1 20
+1000 over-item 1004 6 -1 10
+1000 over-item 1005 6 -1 10
+1000 over-item 1006 6 -1 10
+1000 over-item 1007 6 -1 19160
+1000 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1000 over-item 1009 6 -1
+1000 over-item 1010 6 -1
+1000 over-item 1011 6 -1
+1000 over-item 1012 6 -1
+1000 over-item 1013 6 -1
+1000 over-item 1014 6 -1
+1000 over-item 1015 6 -1
+1000 over-item 30720 6 0
+1000 over-picture halldung.def 22 [other: 19 characters]
+1000 over-picture halldung.def 43 [other: 4 characters][CRGEN1:41]
+1000 over-picture halldung.def 42 [other: 4 characters][CRGEN1:32]
+1000 over-picture halldung.def 41 [other: 4 characters][CRGEN1:34]
+1000 over-picture halldung.def 40 [other: 19 characters]
+1000 over-picture halldung.def 39 [other: 4 characters][CRGEN1:2]
+1000 over-picture halldung.def 38 [other: 4 characters][CRGEN1:26]
+1000 over-picture halldung.def 37 [other: 4 characters][CRGEN1:46]
+1023 screen 308 345 396 363 e4a40d96b7b4d79f
+1023 cursor 0 0 386 345
+1100 screen 191 49 657 545 2bce85a30551a8c1
+1100 due 1200
+1100 creatures 2 3 2 3 2 3 2 3 2 3 2 3 2 3 2 3
+1200 screen 191 49 658 536 0aac23a533a26977
+1200 due 1300
+1200 creatures 2 4 2 4 2 4 2 4 2 4 2 4 2 4 2 4
+1300 screen 176 49 796 596 28277b897923f8f2
+1300 due 1400
+1300 creatures 2 5 2 5 2 5 2 5 2 5 2 5 2 5 2 5
+1300 over 0 0 800 600
+1300 over-item 1 6 37
+1300 over-item 2 6 38
+1300 over-item 3 6 39
+1300 over-item 4 6 40
+1300 over-item 5 6 41
+1300 over-item 6 6 42
+1300 over-item 7 6 43
+1300 over-item 8 6 22
+1300 over-item 9 6 -1 [DWELLING:77]
+1300 over-item 10 6 -1 [DWELLING:78]
+1300 over-item 11 6 -1 [DWELLING:79]
+1300 over-item 12 6 -1 [DWELLING:80]
+1300 over-item 13 6 -1 [DWELLING:81]
+1300 over-item 14 6 -1 [DWELLING:82]
+1300 over-item 15 6 -1 [DWELLING:83]
+1300 over-item 16 6 -1 [BLDGSPEC:60]
+1300 over-item 17 6 -1
+1300 over-item 18 6 -1
+1300 over-item 19 6 -1
+1300 over-item 20 6 -1
+1300 over-item 21 6 -1
+1300 over-item 22 6 -1
+1300 over-item 23 6 -1
+1300 over-item 24 7 -1
+1300 over-item 25 6 -1 [CRTRAITS:88.1]
+1300 over-item 26 6 -1 [CRTRAITS:90.1]
+1300 over-item 27 6 -1 [CRTRAITS:92.1]
+1300 over-item 28 6 -1 [CRTRAITS:94.1]
+1300 over-item 29 6 -1 [CRTRAITS:96.1]
+1300 over-item 30 6 -1 [CRTRAITS:98.1]
+1300 over-item 31 6 -1 [CRTRAITS:100.1]
+1300 over-item 32 6 -1 [CRTRAITS:2.1]
+1300 over-item 33 6 -1 [GENRLTXT:218]  14
+1300 over-item 34 6 -1 [GENRLTXT:218]  8
+1300 over-item 35 6 -1 [GENRLTXT:218]  7
+1300 over-item 36 6 -1 [GENRLTXT:218]  4
+1300 over-item 37 6 -1 [GENRLTXT:218]  3
+1300 over-item 38 6 -1 [GENRLTXT:218]  2
+1300 over-item 39 6 -1 [GENRLTXT:218]  1
+1300 over-item 40 6 -1 [GENRLTXT:218]  0
+1300 over-item 41 6 -1 5
+1300 over-item 42 6 -1 6
+1300 over-item 43 6 -1 10
+1300 over-item 44 6 -1 10
+1300 over-item 45 6 -1 15
+1300 over-item 46 6 -1 16
+1300 over-item 47 6 -1 25
+1300 over-item 48 6 -1 4
+1300 over-item 49 6 -1 4
+1300 over-item 50 6 -1 6
+1300 over-item 51 6 -1 8
+1300 over-item 52 6 -1 10
+1300 over-item 53 6 -1 15
+1300 over-item 54 6 -1 14
+1300 over-item 55 6 -1 25
+1300 over-item 56 6 -1 5
+1300 over-item 57 6 -1 [GENRLTXT:191]
+1300 over-item 58 6 -1 [GENRLTXT:191]
+1300 over-item 59 6 -1 [GENRLTXT:191]
+1300 over-item 60 6 -1 [GENRLTXT:191]
+1300 over-item 61 6 -1 [GENRLTXT:191]
+1300 over-item 62 6 -1 [GENRLTXT:191]
+1300 over-item 63 6 -1 [GENRLTXT:191]
+1300 over-item 64 6 -1 [GENRLTXT:191]
+1300 over-item 65 6 -1 [GENRLTXT:192]
+1300 over-item 66 6 -1 [GENRLTXT:192]
+1300 over-item 67 6 -1 [GENRLTXT:192]
+1300 over-item 68 6 -1 [GENRLTXT:192]
+1300 over-item 69 6 -1 [GENRLTXT:192]
+1300 over-item 70 6 -1 [GENRLTXT:192]
+1300 over-item 71 6 -1 [GENRLTXT:192]
+1300 over-item 72 6 -1 [GENRLTXT:192]
+1300 over-item 73 6 -1 [GENRLTXT:200]
+1300 over-item 74 6 -1 [GENRLTXT:200]
+1300 over-item 75 6 -1 [GENRLTXT:200]
+1300 over-item 76 6 -1 [GENRLTXT:200]
+1300 over-item 77 6 -1 [GENRLTXT:200]
+1300 over-item 78 6 -1 [GENRLTXT:200]
+1300 over-item 79 6 -1 [GENRLTXT:200]
+1300 over-item 80 6 -1 [GENRLTXT:200]
+1300 over-item 81 6 -1 [GENRLTXT:389]
+1300 over-item 82 6 -1 [GENRLTXT:389]
+1300 over-item 83 6 -1 [GENRLTXT:389]
+1300 over-item 84 6 -1 [GENRLTXT:389]
+1300 over-item 85 6 -1 [GENRLTXT:389]
+1300 over-item 86 6 -1 [GENRLTXT:389]
+1300 over-item 87 6 -1 [GENRLTXT:389]
+1300 over-item 88 6 -1 [GENRLTXT:389]
+1300 over-item 89 6 -1 [GENRLTXT:194]
+1300 over-item 90 6 -1 [GENRLTXT:194]
+1300 over-item 91 6 -1 [GENRLTXT:194]
+1300 over-item 92 6 -1 [GENRLTXT:194]
+1300 over-item 93 6 -1 [GENRLTXT:194]
+1300 over-item 94 6 -1 [GENRLTXT:194]
+1300 over-item 95 6 -1 [GENRLTXT:194]
+1300 over-item 96 6 -1 [GENRLTXT:194]
+1300 over-item 97 6 -1 [GENRLTXT:195]
+1300 over-item 98 6 -1 [GENRLTXT:195]
+1300 over-item 99 6 -1 [GENRLTXT:195]
+1300 over-item 100 6 -1 [GENRLTXT:195]
+1300 over-item 101 6 -1 [GENRLTXT:195]
+1300 over-item 102 6 -1 [GENRLTXT:195]
+1300 over-item 103 6 -1 [GENRLTXT:195]
+1300 over-item 104 6 -1 [GENRLTXT:195]
+1300 over-item 105 6 -1 1-3
+1300 over-item 106 6 -1 1-4
+1300 over-item 107 6 -1 3-5
+1300 over-item 108 6 -1 6-8
+1300 over-item 109 6 -1 12-20
+1300 over-item 110 6 -1 14-20
+1300 over-item 111 6 -1 40-50
+1300 over-item 112 6 -1 1-3
+1300 over-item 113 6 -1 6
+1300 over-item 114 6 -1 14
+1300 over-item 115 6 -1 22
+1300 over-item 116 6 -1 30
+1300 over-item 117 6 -1 50
+1300 over-item 118 6 -1 80
+1300 over-item 119 6 -1 300
+1300 over-item 120 6 -1 10
+1300 over-item 121 6 -1 5
+1300 over-item 122 6 -1 9
+1300 over-item 123 6 -1 7
+1300 over-item 124 6 -1 6
+1300 over-item 125 6 -1 8
+1300 over-item 126 6 -1 11
+1300 over-item 127 6 -1 15
+1300 over-item 128 6 -1 4
+1300 over-item 129 6 -1 52
+1300 over-item 130 6 -1 24
+1300 over-item 131 6 -1 21
+1300 over-item 132 6 -1 12
+1300 over-item 133 6 -1 9
+1300 over-item 134 6 -1 6
+1300 over-item 135 6 -1 3
+1300 over-item 136 6 -1 0
+1300 over-item 137 6 -1
+1300 over-item 138 6 -1 [CASTINFO:2]
+1300 over-item 1000 6 -1
+1300 over-item 1001 6 -1 20
+1300 over-item 1002 6 -1 10
+1300 over-item 1003 6 -1 20
+1300 over-item 1004 6 -1 10
+1300 over-item 1005 6 -1 10
+1300 over-item 1006 6 -1 10
+1300 over-item 1007 6 -1 19160
+1300 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1300 over-item 1009 6 -1
+1300 over-item 1010 6 -1
+1300 over-item 1011 6 -1
+1300 over-item 1012 6 -1
+1300 over-item 1013 6 -1
+1300 over-item 1014 6 -1
+1300 over-item 1015 6 -1
+1300 over-item 30720 7 0
+1300 over-picture halldung.def 22 [other: 19 characters]
+1300 over-picture halldung.def 43 [other: 4 characters][CRGEN1:41]
+1300 over-picture halldung.def 42 [other: 4 characters][CRGEN1:32]
+1300 over-picture halldung.def 41 [other: 4 characters][CRGEN1:34]
+1300 over-picture halldung.def 40 [other: 19 characters]
+1300 over-picture halldung.def 39 [other: 4 characters][CRGEN1:2]
+1300 over-picture halldung.def 38 [other: 4 characters][CRGEN1:26]
+1300 over-picture halldung.def 37 [other: 4 characters][CRGEN1:46]
+1350 screen 0 0 800 600 7677122a5c940270
+1350 top town 64372c
+1350 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 4 0 4 0 0 0 4 0 0 4 0 0
+1350 item 101 6 2
+1350 item 108 6 -1 14
+1350 item 151 6 -1 [GENRLTXT:602]
+1350 item 1007 6 -1 19160
+1400 screen 12 10 798 374 724929b5baffe1b4
+1400 due 1550
+1400 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 5 0 5 0 0 0 5 0 0 5 0 0
+1550 screen 11 10 797 374 9ca6d8c5eaec670a
+1550 due 1700
+1550 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0 0 0 0 0 6 0 6 0 0 0 6 0 0 6 0 0

@@ -2259,7 +2259,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             anchor: next,
             first: false,
         },
-        // E09 T82 (v127): a dig that found the Grail, its team player 1 alone (player 0 told the
+        // E09 T82 (v128): a dig that found the Grail, its team player 1 alone (player 0 told the
         // Hole, not the find); one without a Hole type that found nothing, told to both.
         K::Dug {
             hero,

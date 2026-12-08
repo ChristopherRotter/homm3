@@ -5084,7 +5084,7 @@ hero, hole, at, found, team }` to the Hole's viewers (`object_viewers`), `found`
 in the projection. The game (`town/dig.rs`): `digs_for_grail` before the command, `found` after the
 outcome (a human's find sets `grail_finder`, `ADV-STUB-23` lifted); `legal_commands` lists the digs
 after the revisits. The env (T82b's): the rollout leaves the listed digs out of its draw. The wire
-v127 (#1546 took v126): `AdventureCommand::Dig`, `AdventureReject::NotFullDay`, `BackpackFull`, `Water`,
+v128 (#1546 and #1554 took v126 and v127): `AdventureCommand::Dig`, `AdventureReject::NotFullDay`, `BackpackFull`, `Water`,
 `NotDiggable`, `AdventureEvent::Dug` folded as an object drawn on its tile and the tile's hole; the
 replay word `<player> dig <hero>` (format v39).
 
@@ -5182,6 +5182,13 @@ visits (`visited_town`: the town whose entrance it stands on, if it is that town
 town whose entrance is the tile, building 0; `apply` checks the destination. The random agent
 draws a listed gate by its action; an ally's visitor's, which has none, ends the turn when drawn
 (`EndTurn`), as any listed command without an action.
+
+**As built at T82b** (decision 307; `E09-log.md`): `DIG_BASE` 217 + the hero slot, after the
+Castle Gate's eight (`ENTRY_COUNT` 225, no entry moved), the action encoding v30. An entry is
+legal where `legal_commands` lists the slot's hero's `Dig`, with tile 0 alone (`tileless`, as a
+revisit); the decode takes the slot's hero, the encode its slot (`dig_entry`, none for another
+player's hero or one past the slots). The random agent draws the listed digs again (T82a left them
+out): a hero with all its day's points on land has one, so every random game changed course.
 
 ### 155. The increment's ids, versions, quirks and stubs
 

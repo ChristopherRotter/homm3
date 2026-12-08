@@ -85,12 +85,15 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
+use std::collections::BTreeSet;
+
 use h3_battle_client::game_seat::{GameSeat, ToHost};
 use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_game::GameSetup;
 use h3_map_view::engine::{GameRecord, Live};
+use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
     AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
@@ -99,6 +102,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
 
+use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, GAME, Host, Local, Told, ends};
 pub use crate::host::{TURN_MINUTES, UNLIMITED, clock};
 use crate::play::Game;
@@ -130,6 +134,10 @@ pub struct Seat {
     /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): a view knows its
     /// turn passed even when the same player's next one runs (a timed turn's end with one human).
     turns: u32,
+    /// The combinations its hero screens asked of after a drop or saw equipped (E24 M6 T3c2b2,
+    /// design-m6 §6.14: the original's player record bits +0xE8, the client's per session, the
+    /// user's choice at T3c2b's cut; lost when a game is reloaded), by the combination's number.
+    pub combinations: BTreeSet<u32>,
 }
 
 impl Seat {
@@ -146,6 +154,7 @@ impl Seat {
             clock: None,
             n: 0,
             turns: 0,
+            combinations: BTreeSet::new(),
         }
     }
 
@@ -193,6 +202,11 @@ impl Seat {
                 let unready = unready(self.colour);
                 let view = self.view.as_mut().ok_or(unready)?;
                 view.decision_told(decision.as_ref());
+            }
+            // E24 M8 T3c (v127): its own heroes' facts that changed, which no event carries.
+            ServerMessage::GameFacts { facts, .. } => {
+                let unready = unready(self.colour);
+                self.view.as_mut().ok_or(unready)?.facts_told(&facts);
             }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
             ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
@@ -283,6 +297,7 @@ fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::GameEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameDecision { n, .. }
+        | ServerMessage::GameFacts { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -777,11 +792,27 @@ impl<'r> HotSeat<'r> {
         self.host.army(player, hero)
     }
 
-    /// `player`'s own hero `hero`'s facts as the engine projects them now (E24 M6 T1b1;
-    /// [`Host::facts`], `MCL-STUB-100`), none for a hero not its own.
+    /// What `player`'s own hero `hero`'s screen reads while the artifact `held` is on its cursor
+    /// ([`Host::artifact_held`], E24 M6 T3c2b2, `MCL-STUB-106`), none for a hero not its own.
+    #[must_use]
+    pub fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {
+        self.host.artifact_held(player, hero, held)
+    }
+
+    /// `player`'s hero screens' combinations now `combinations` ([`Seat::combinations`], E24 M6
+    /// T3c2b2): kept for its next screen; nothing for a player not of the game.
+    pub fn remember(&mut self, player: PlayerId, combinations: BTreeSet<u32>) {
+        if let Some(seat) = self.seats.get_mut(player.index()) {
+            seat.combinations = combinations;
+        }
+    }
+
+    /// `player`'s own hero `hero`'s facts as its seat's frames told them (E24 M6 T1b1; since E24
+    /// M8 T3c its snapshot's and `GameFacts`, `MCL-STUB-100` lifted), none for a hero not its own.
     #[must_use]
     pub fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts> {
-        self.host.facts(player, hero)
+        let view = self.seat(player)?.view.as_ref()?;
+        view.heroes.iter().find(|h| h.id == hero)?.facts.clone()
     }
 
     /// `player`'s `query` of the running game ([`Host::query`], E24 M5 T4a: a hero's moves); none
@@ -1248,18 +1279,16 @@ pub(crate) mod tests {
             let record = engine::parse(&text).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
-            // An own hero's facts are `observe`'s alone (protocol v108, `MCL-STUB-100`): the
-            // fold keeps them as they were; the map's pictures the session's alone (E24 M8
-            // T2b3a; [`told_as_the_file`] checks them).
-            let unfacted = |view: &GameObservation| {
+            // The map's pictures are the session's alone (E24 M8 T2b3a; [`told_as_the_file`]
+            // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`).
+            let unpictured = |view: &GameObservation| {
                 let mut view = view.clone();
-                view.heroes.iter_mut().for_each(|hero| hero.facts = None);
                 view.adventure.pictures = Pictures::default();
                 view
             };
             assert_eq!(
-                seat.view.as_ref().map(unfacted),
-                Some(unfacted(&observed)),
+                seat.view.as_ref().map(unpictured),
+                Some(unpictured(&observed)),
                 "colour {}",
                 seat.colour
             );
@@ -1327,9 +1356,10 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_hero_s_facts_are_the_engine_s_not_the_fold_s() {
-        // E24 M6 T1b1 (MCL-STUB-100): the fold keeps an own hero's facts as they were; the host
-        // reads them from the engine's projection, as `observe` gives them.
+    fn a_hero_s_facts_are_told_as_the_engine_projects_them() {
+        // E24 M6 T1b1; since E24 M8 T3c (MCL-STUB-100 lifted) the seat's fold takes an own hero's
+        // facts from the session's `GameFacts` after the command that changed them, as `observe`
+        // gives them.
         use h3_protocol::wire::game::{ArmyCommand, ArmyRef, ArmySlot, Manage};
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("facts", TWO);
@@ -1366,12 +1396,61 @@ pub(crate) mod tests {
         assert_eq!(hot.play(red, moved).unwrap(), None);
         let now = hot.facts(red, ours).unwrap();
         assert_eq!(now, observed(&hot));
-        assert_ne!(now, folded(&hot));
-        assert_eq!(folded(&hot), before);
+        assert_eq!(now, folded(&hot));
+        assert_ne!(now, before);
         assert!(now.stacks.iter().any(|s| s.slot == 6));
         // Another player's hero, or none: no facts.
         assert_eq!(hot.facts(blue, ours), None);
         assert_eq!(hot.facts(red, u16::MAX), None);
+    }
+
+    #[test]
+    fn a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone() {
+        // E24 M6 T3c2b2 (MCL-STUB-106): the host reads its player's hero screen without the
+        // artifact held on the cursor, the positions that take it and where it goes back; the
+        // seat keeps the player's combinations.
+        use h3_protocol::wire::game::ArtifactPlace;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Red's Knight wearing the Sea Captain's Hat (123), the Necklace of Ocean Guidance (71)
+        // carried.
+        let map = "size = 36\nterrain = \"grass\"\nheroes = [{ at = [3, 3], class = 0, \
+            worn = [[0, 123]], backpack = [71] }, { at = [30, 30], owner = 1 }]\nview = [0, 0, 0]\n";
+        let file = MapFile::new("held", map);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, _) = hero(&hot, red);
+        let held = Held {
+            artifact: 71,
+            spell: None,
+            place: ArtifactPlace::Backpack { index: 0 },
+            at: None,
+        };
+        let read = hot.artifact_held(red, ours, &held).unwrap();
+        let details = |view: &GameObservation| {
+            let info = view.heroes.iter().find(|h| h.id == ours).unwrap();
+            info.details.clone().unwrap()
+        };
+        let necklace = details(&observe(hot.state(), &rules, Viewer::Player(red))).backpack[0];
+        // The hero without it; the backpack takes it back; a worn position takes it.
+        assert!(details(&read.view).backpack.is_empty());
+        assert_eq!(read.refusal, None);
+        let ArtifactPlace::Worn { position } = read.back else {
+            panic!("given back to the backpack: {:?}", read.back);
+        };
+        assert!(read.takes.contains(&position));
+        // The close's move plays: the necklace worn there.
+        let back = crate::held::give_back(ours, &held, read.back).unwrap();
+        assert_eq!(hot.play(red, back).unwrap(), None);
+        let view = observe(hot.state(), &rules, Viewer::Player(red));
+        assert_eq!(details(&view).worn[usize::from(position)], Some(necklace));
+        // Another player's hero, a place with nothing: no reads.
+        assert_eq!(hot.artifact_held(blue, ours, &held), None);
+        assert_eq!(hot.artifact_held(red, ours, &held), None);
+        // The seat keeps its player's combinations alone.
+        hot.remember(red, BTreeSet::from([136]));
+        assert_eq!(hot.seat(red).unwrap().combinations, BTreeSet::from([136]));
+        assert!(hot.seat(blue).unwrap().combinations.is_empty());
     }
 
     #[test]
@@ -1564,6 +1643,7 @@ pub(crate) mod tests {
             clock: None,
             n: 0,
             turns: 0,
+            combinations: BTreeSet::new(),
         };
         let events = |n| ServerMessage::GameEvents {
             n,

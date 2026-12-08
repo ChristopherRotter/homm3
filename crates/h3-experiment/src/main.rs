@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use h3_experiment::{Tables, build_only, conditions, map_format, parse};
+use h3_experiment::{Tables, build_only, conditions, extras, map_format, parse};
 
 const USAGE: &str = "usage: h3-experiment <spec.toml> --install <dir> --map <out.h3m> --template <out.md>\n       h3-experiment <spec.toml> --install <dir> --map <out.h3m> --only <encounter>\n       h3-experiment --install <dir> --list heroes|creatures|skills|artifacts|spells";
 
@@ -115,10 +115,10 @@ fn run() -> Result<(), String> {
         .map_or_else(String::new, |f| f.to_string_lossy().into_owned());
     let (map, template) = build_only(&spec, &tables, &file, args.only.as_deref())?;
     // E10 T10c: the scenario's conditions in the header (the standard ones by default, whose
-    // bytes are `write_in`'s).
+    // bytes are `write_in`'s); E12 T10: the Seer's Huts, the writer's extras.
     let bytes = h3_map::writer::write_with_conditions(
         &map,
-        &h3_map::writer::Extras::default(),
+        &extras(&spec, &tables)?,
         &h3_map::writer::Layout::default(),
         map_format(&spec)?,
         conditions(&spec, &tables)?,

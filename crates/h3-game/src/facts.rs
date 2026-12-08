@@ -15,15 +15,17 @@
 //! original names them by id (the base pack's are the original's: the Angels 12 and 13, the Spirit
 //! of Oppression 84, the Angelic Alliance 129).
 
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::{HeroBonuses, HeroOnMap};
 use h3_content::{
     Affects, ArtifactTypeId, CreatureFlag, CreatureInfo, CreatureTypeId, FactionId, HeroEffect,
     Ruleset,
 };
 use h3_content_battle::Ability;
-use h3_contracts::{ArmyStack, BattleEffect, BattleHero, HeroId};
+use h3_contracts::{ArmyStack, BattleEffect, BattleHero, HeroId, PlayerId};
 use h3_heroes::{HeroDetails, derive_battle_hero};
 
 use crate::{GameRuleset, GameState};
@@ -160,27 +162,134 @@ pub fn hero_facts(
     }
 }
 
-/// The facts of a viewer's own heroes (GAM-HER-004), each by its id and army as the viewer sees
-/// it, by id in their order: each hero's details from the game's store, its battle hero derived
-/// with its battle bonuses on the map (`AdventureState::visit_marks`), the Alliance's flag of all
-/// of them (the viewer's heroes on the map and in its towns' garrisons, [`alliance_worn`]). A
-/// hero whose details break the hero model has none.
-pub(crate) fn own_facts(
+/// What a player's own heroes' facts are made of (GAM-HER-004; E24 M8 T3c): each of its heroes on
+/// the map, then in its towns' garrisons, with its details, its bonuses on the map and its army.
+/// The facts ([`facts_from`]) are a function of these and the rules alone, so a session that keeps
+/// what it last derived them from derives them again only when these changed
+/// ([`FactsInputs::is_of`]): derived anew for every player after every command, they cost five
+/// times the commands' `apply` over the golden replays (E24 M8 T3c's measure, design-m8 §8.13).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FactsInputs {
+    /// The heroes, in the state's order.
+    heroes: Vec<HeroInputs>,
+}
+
+/// A hero's part of [`FactsInputs`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct HeroInputs {
+    id: HeroId,
+    /// Its details from the game's store (every hero on the map or in a garrison has them).
+    details: Option<Arc<HeroDetails>>,
+    /// Its bonuses on the map (`AdventureState::visit_marks`): its battle bonuses' source.
+    bonuses: HeroBonuses,
+    /// Its army by slot.
+    army: Vec<ArmyStack>,
+}
+
+impl HeroInputs {
+    /// Whether these are what `hero`'s part is made of in `state`.
+    fn is_of(&self, state: &GameState, hero: &HeroOnMap) -> bool {
+        self.id == hero.id
+            && self.army == hero.army
+            && self.details.as_ref() == state.heroes().get(usize::from(hero.id.raw()))
+            && self.bonuses == *state.adventure().visit_marks(hero.id).bonuses()
+    }
+}
+
+/// `player`'s own heroes in `state`: on the map, then in its towns' garrisons.
+fn own_heroes(state: &GameState, player: PlayerId) -> impl Iterator<Item = &HeroOnMap> {
+    let adventure = state.adventure();
+    let held = adventure.town_heroes().iter().map(|(_, hero)| hero);
+    (adventure.heroes().iter().chain(held)).filter(move |hero| hero.owner == player)
+}
+
+impl FactsInputs {
+    /// What `player`'s own heroes' facts are made of in `state`.
+    #[must_use]
+    pub fn of(state: &GameState, player: PlayerId) -> Self {
+        let heroes = own_heroes(state, player)
+            .map(|hero| HeroInputs {
+                id: hero.id,
+                details: state.heroes().get(usize::from(hero.id.raw())).cloned(),
+                bonuses: state.adventure().visit_marks(hero.id).bonuses().clone(),
+                army: hero.army.clone(),
+            })
+            .collect();
+        Self { heroes }
+    }
+
+    /// Whether these are still what `player`'s own heroes' facts are made of in `state`: compared
+    /// in place, nothing copied (a hero's details first by their place in the store).
+    #[must_use]
+    pub fn is_of(&self, state: &GameState, player: PlayerId) -> bool {
+        let mut kept = self.heroes.iter();
+        own_heroes(state, player).all(|hero| kept.next().is_some_and(|k| k.is_of(state, hero)))
+            && kept.next().is_none()
+    }
+}
+
+/// The facts of `player`'s own heroes (GAM-HER-004), by id: what [`facts_from`] derives from
+/// [`FactsInputs::of`], read in place. What [`crate::observe`] gives as each own hero's `facts`;
+/// since E24 M8 T3c (`MCL-STUB-100`) what a session tells the player after a command whenever a
+/// hero's changed (`h3-protocol`'s `GameFacts`), as [`crate::decision`] is.
+// rule: GAM-HER-004
+#[must_use]
+pub fn own_facts(
     state: &GameState,
     rules: &GameRuleset,
-    own: &[(HeroId, &[ArmyStack])],
+    player: PlayerId,
 ) -> Vec<(HeroId, HeroFacts)> {
-    let alliance = alliance_worn(state, own.iter().map(|&(id, _)| id));
-    own.iter()
-        .filter_map(|&(id, army)| {
-            let bonuses = state.adventure().visit_marks(id).bonuses().battle();
-            state.hero(id).and_then(|details| {
-                derive_battle_hero(details, bonuses, rules.core())
+    let parts: Vec<Parts<'_>> = own_heroes(state, player)
+        .map(|hero| Parts {
+            id: hero.id,
+            details: state.hero(hero.id),
+            bonuses: state.adventure().visit_marks(hero.id).bonuses(),
+            army: &hero.army,
+        })
+        .collect();
+    derive(rules, &parts)
+}
+
+/// The facts of a player's own heroes made of `inputs` (GAM-HER-004), by id.
+#[must_use]
+pub fn facts_from(rules: &GameRuleset, inputs: &FactsInputs) -> Vec<(HeroId, HeroFacts)> {
+    let parts: Vec<Parts<'_>> = (inputs.heroes.iter())
+        .map(|h| Parts {
+            id: h.id,
+            details: h.details.as_deref(),
+            bonuses: &h.bonuses,
+            army: &h.army,
+        })
+        .collect();
+    derive(rules, &parts)
+}
+
+/// A hero's part of its facts' inputs, borrowed from the state or from [`FactsInputs`].
+struct Parts<'a> {
+    id: HeroId,
+    details: Option<&'a HeroDetails>,
+    bonuses: &'a HeroBonuses,
+    army: &'a [ArmyStack],
+}
+
+/// The facts of a player's own heroes `heroes` (GAM-HER-004), by id: each hero's battle hero
+/// derived from its details with its battle bonuses on the map, the Alliance's flag of all of them
+/// (the player's heroes on the map and in its towns' garrisons, as [`alliance_worn`]). A hero
+/// whose details break the hero model has none.
+fn derive(rules: &GameRuleset, heroes: &[Parts<'_>]) -> Vec<(HeroId, HeroFacts)> {
+    let alliance = (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance));
+    let mut facts: Vec<(HeroId, HeroFacts)> = (heroes.iter())
+        .filter_map(|h| {
+            h.details.and_then(|details| {
+                derive_battle_hero(details, h.bonuses.battle(), rules.core())
                     .ok()
-                    .map(|hero| (id, hero_facts(rules, details, &hero, army, alliance)))
+                    .map(|hero| (h.id, hero_facts(rules, details, &hero, h.army, alliance)))
             })
         })
-        .collect()
+        .collect();
+    // A hero's id is unique (ADR-0003 §9).
+    let _ = h3_kernel::order::sort_by_unique_key(&mut facts, |&(id, _)| id);
+    facts
 }
 
 /// Whether a morale or luck effect on `affects` reaches the hero's own stacks.
@@ -216,14 +325,12 @@ pub fn hero_morale_and_luck(hero: &BattleHero) -> (i32, i32) {
 /// 0x4BACB0 with 129 over a player's heroes on the map and in its towns' garrisons; GAM-HER-005):
 /// the Alliance's flag of the player's stacks' morale.
 pub fn alliance_worn(state: &GameState, heroes: impl IntoIterator<Item = HeroId>) -> bool {
-    heroes.into_iter().any(|hero| {
-        state.hero(hero).is_some_and(|d| {
-            d.worn
-                .iter()
-                .flatten()
-                .any(|i| i.artifact == ANGELIC_ALLIANCE)
-        })
-    })
+    (heroes.into_iter()).any(|hero| state.hero(hero).is_some_and(wears_alliance))
+}
+
+/// Whether `details` wear the Angelic Alliance itself ([`alliance_worn`]'s test of a hero).
+fn wears_alliance(details: &HeroDetails) -> bool {
+    (details.worn.iter().flatten()).any(|i| i.artifact == ANGELIC_ALLIANCE)
 }
 
 /// Whether `details` wear `artifact`, alone or as a part of a worn combination

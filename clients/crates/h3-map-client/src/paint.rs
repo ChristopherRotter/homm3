@@ -47,10 +47,10 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover, Cursor,
-    DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight, Found,
-    Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules, Start,
-    Switch, TownBoxes, TurnClock, Walked,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover,
+    Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight,
+    Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules,
+    Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::{clock, engine, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
@@ -1640,6 +1640,7 @@ impl<'a> Painter<'a> {
             assets.layout.cursor.def.to_ascii_uppercase(),
             assets.layout.cursor.default_def.to_ascii_uppercase(),
             assets.layout.cursor.battle_def.to_ascii_uppercase(),
+            assets.layout.cursor.artifact_def.to_ascii_uppercase(),
             assets.layout.message.font.to_ascii_uppercase(),
         ])?;
         painter.preload()?;
@@ -4296,6 +4297,9 @@ fn cursor_in<'c>(
             } else if kind == BATTLE_CURSOR {
                 // The combat cursor a battle's switch sets (E24 M4 T5b2).
                 (&art.battle_def, art.battle_hot)
+            } else if kind == ARTIFACT_CURSOR {
+                // An artifact held on the hero screen's cursor (E24 M6 T3c2b2).
+                (&art.artifact_def, art.artifact_hot)
             } else {
                 let hot = usize::try_from(frame)
                     .ok()

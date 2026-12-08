@@ -12,6 +12,14 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T10, `adventure/e12-t10`, `cross-lane` with the user's
+  consent; **in your paths; for your review, nothing to do**): `h3-experiment` takes a Seer's Hut
+  with a quest (`[[map.seer]]`: class 83, an artifacts or a creatures mission, reward nothing,
+  through `h3_map::writer::Extras`; `main.rs` passes the spec's `extras` where it passed
+  `Extras::default()`, the same for a spec without seers) and, through the writer's
+  `PLAIN_OBJECTS`, the Eye (`AVXeyem0`) and the Hut of the Magi (`AVXhutm0`); its tests
+  `writes_seers_huts_and_the_magi_s_objects`, `refuses_bad_seers`; `docs/experiments/README.md`.
+
 - 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
   user's consent; **in your paths; for your review**): the harvester's gap-fill links the
   Catapult's artifact to the Catapult (`[[artifacts.war_machines]]`; its `pending: E08-E10` entry

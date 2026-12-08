@@ -2090,3 +2090,11 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
   `map.garrison.hint.*` (TCOMMAND 0 to 7, 11, 12, 32 to 34; the town's selects 12 and 32
   included), the table TCOMMAND added to the client lane's test with the user's consent. Recorded:
   the hover over a slot hits its hidden selection frame, the disabled Split takes the hover too.
+
+## From the inbox (2026-12-08, M8 T3c: `Host::facts` gone, `MCL-STUB-100` lifted)
+
+- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`; **for M8, nothing to
+  do**): protocol v114's `GameObservation::hero_looks` (a hero's own name and portrait: public,
+  constant, a fold keeps it from the first observation, so a W read) replaces `MapArt::hero_names`
+  in play; the hero's totals ride in `HeroFacts` (still `Host::facts`' G read, `MCL-STUB-100`);
+  `LevelUp::levels` and `LevelUpOpened`'s `levels` on the wire (design-m6 §6.5).

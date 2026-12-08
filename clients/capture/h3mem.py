@@ -2290,7 +2290,7 @@ class Mem:
                            < f["box"][0] + f["box"][2] and f["box"][1] <= y + height // 2
                            < f["box"][1] + f["box"][3]), None)
             out.append({"def": name, "frame": item["frame"], "text": caption, "box": item["box"],
-                        "choice": choice})
+                        "choice": choice, "at": item["at"]})
         return out
 
     def map_owners(self):

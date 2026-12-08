@@ -4,19 +4,24 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 and T11 below, in rounds (design note §15). E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 below, its design note; the build's tasks cut at its checkpoint. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T10 — batch MOB-1** (decisions 11, 42; survey §6.2, rows 1 to 7). **Scope:** T10a the maps
-and recipes (row 6: an ally's hero stepping toward a hero on a Sanctuary; row 7: a human's flyer
-beside an enemy hero on a Sanctuary, the tile beyond reachable only over it, D-98; the writer's
-Sanctuary, `w::SANCTUARY_OBJECT`; the map `e12-sanctuaries-36` a start), T10b the run on the capture harness with the user's PC, each outcome into its rule
-(row 6 into ADV-OBJ-011: the team test if the ally meets; row 7 into ADV-OBJ-011's flyer half:
-no human flight over it if the mouse offers none, the user's choice of the computer's side then). **Depends on:** T8c for row 6's map (done). **Status:**
-T10a ready.
-
-**E12 T11 — increment 1's audit** (design note §16). **Scope:** the exit criteria checked, the ADRs
-and the security doc as built (`shared/`), the README's row, increment 1 to `E12-archive.md`,
-increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status:** waits.
+**E12 T12 — increment 2's design note and drafts** (the quests; the epic's "Increment 2").
+**Scope:** the design note `E12-design.md` from §18 on survey §1 (the quest record, the nine
+checks, the three takes, the Seer's visit and its reward through the army dialog, the deadline,
+the guard and the search's pass, the defeat records, the identifiers, the bans, the log's
+projection, the import's three forms with the two loader crashes, the generated Seer), with
+decisions 12 to 14 and batch MOB-1's rows 1 and 2 as played at T10 (D-95: the part must be loose;
+A-68: the original takes the whole army, the ledger's side of decision 12's fix; A-69 always
+fixed); the ADR drafts (ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11;
+survey §1.6) in `adr-drafts/`; the security lines; the build's cut (about 8 tasks, survey §1.6
+"Size"), `AI-STUB-20`'s Seer's Hut and `AI-STUB-23` lifted `cross-lane` (decision 7); the
+user's checkpoint ADV-Q73. Docs only. **Inputs:** the map-client lane's note of 2026-12-08 (E24
+M8 T3b, `QUEUE-ARCHIVE.md`): a quest's texts (a Seer's and a Quest Guard's first, next and done
+texts) are no fact of any event or offer yet; when E12 names them, the session tells them as the
+other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own; `E24-design-m8.md`
+§8.12): the design note names them and the map-client lane's inbox is told. **Depends on:** T11
+(done). **Status:** ready.
 
 ## Inbox
 
@@ -46,6 +51,17 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
   or offer yet; when E12 names them, the session tells them as the others
   (`h3_protocol::session::game::texts`, a `TextKind` of their own; `docs/epics/E24-design-m8.md`
   §8.12): say so in the map-client lane's inbox.
+- 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
+  gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held
+  inline, moved out, read in place as before, sorted by hero), `FactsInputs` (`of`, `is_of`: each
+  own hero's details, bonuses on the map and army, compared in place) and `facts_from(rules,
+  inputs)`; `alliance_worn`'s test of a hero factored out (`wears_alliance`), behaviour unchanged.
+  The server's session tells each player its heroes' facts after a command when they changed
+  (protocol v127, `GameFacts`; `MCL-STUB-100` lifted, design-m8 §8.13). If a hero's facts come to
+  depend on more of the state (a town, the ground), `FactsInputs` must hold it too: the facts are
+  derived from it alone (`facts_from`), so the compiler leads there.
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
   user's consent, MCL-Q307; **changed in your crate, for your review; nothing to build**):
   `state/manage.rs`'s `Held` has `AllyTown` and `AllyTownHero` (an ally's town's upper bar, named

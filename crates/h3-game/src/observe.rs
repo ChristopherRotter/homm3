@@ -679,8 +679,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
 /// T28a, its own: their details too), by id; since E10 T3b1 `ally`, the viewer's open meeting's
 /// ally's hero, with its details and army (GAM-TEM-003); since E10 T3b2 each hero of an ally of
 /// the viewer with its army (GAM-TEM-004), which a game without teams never looks for; since E24
-/// M6 T1b1 each of its own with its facts (GAM-HER-004: [`own_facts`] of its own heroes, the
-/// armies as it sees them).
+/// M6 T1b1 each of its own with its facts (GAM-HER-004: [`own_facts`] of the viewer, its heroes
+/// with their armies, by id).
 fn hero_infos(
     (state, rules): (&GameState, &GameRuleset),
     (viewer, ally): (PlayerId, Option<HeroId>),
@@ -688,13 +688,8 @@ fn hero_infos(
     held: &[GarrisonHeroView],
 ) -> Vec<HeroInfo> {
     let adventure = state.adventure();
-    let own: Vec<(HeroId, &[ArmyStack])> = views
-        .iter()
-        .filter_map(|view| view.own.as_ref().map(|own| (view.id, &own.army[..])))
-        .chain(held.iter().map(|g| (g.id, &g.own.army[..])))
-        .collect();
     // rule: GAM-HER-004
-    let facts = own_facts(state, rules, &own);
+    let facts = own_facts(state, rules, viewer);
     let team = adventure.has_allies();
     let seen = views.iter().map(|view| {
         // rule: GAM-TEM-004
@@ -721,10 +716,10 @@ fn hero_infos(
                 army: (allied || met)
                     .then(|| adventure.hero(id).map(|on| on.army.clone()))
                     .flatten(),
-                facts: facts
-                    .iter()
-                    .find(|&&(hero, _)| own && hero == id)
-                    .map(|(_, facts)| facts.clone()),
+                facts: own
+                    .then(|| facts.binary_search_by_key(&id, |&(hero, _)| hero).ok())
+                    .flatten()
+                    .map(|at| facts[at].1.clone()),
             })
         })
         .collect()

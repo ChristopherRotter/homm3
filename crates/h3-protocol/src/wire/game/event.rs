@@ -632,7 +632,7 @@ pub enum AdventureEvent {
         anchor: Pos,
         first: bool,
     },
-    // E09 T82 (v127): a hero's dig, its Hole (the type's handle; none in a part without one) on
+    // E09 T82 (v128): a hero's dig, its Hole (the type's handle; none in a part without one) on
     // `at`, `found` to the hero's team alone (`None` for another viewer).
     Dug {
         hero: u16,

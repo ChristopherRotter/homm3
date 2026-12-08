@@ -980,7 +980,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             anchor: pos(anchor),
             first,
         },
-        // E09 T82 (v127).
+        // E09 T82 (v128).
         K::Dug {
             hero,
             hole,

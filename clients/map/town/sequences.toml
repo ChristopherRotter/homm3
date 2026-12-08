@@ -639,3 +639,201 @@ inputs = [
     { at = 700, click = [497, 384] },
     { at = 900, click = [279, 501] },
 ]
+
+# The fort's window and the Mage Guild (E24 M7 T5b; design §7.31, §7.32): opened from their
+# buildings on the town screen at once (no fade), their hovers, Exit; the fort's creatures stepping
+# every 100 ms (`seed`: the groups the game's generator draws), a row's hire by a left and a right
+# press (M6's recruit dialog over the window; a purchase closes a town's), the Portal's; the guild's
+# boxes, the Aurora's, the spell book's offer (Yes, No, too little gold); a dwelling's and a
+# horde's hire from the town screen. Ours draws none of them yet (`drawn = false`, T5c).
+
+[[sequence]]
+id = "fort-exit"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 1800
+drawn = false
+why = "The fort's window from the Fort (7): its creatures stepping; the Defense label, a built row, an unbuilt row and Exit hovered; closed by Exit's click."
+inputs = [
+    { at = 400, click = [697, 128] },
+    { at = 600, pointer = [320, 50] },
+    { at = 800, pointer = [100, 30] },
+    { at = 1000, pointer = [100, 200] },
+    { at = 1200, pointer = [770, 575] },
+    { at = 1600, click = [772, 576] },
+]
+
+[[sequence]]
+id = "fort-hire"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 2000
+drawn = false
+why = "The fort's first row (the Halberdiers, upgraded) pressed: the town's hire over the window; Max, Recruit (the town's dialog closes after it), the row's count and the bar again; Exit by Enter."
+inputs = [
+    { at = 400, click = [697, 128] },
+    { at = 600, click = [100, 60] },
+    { at = 800, click = [309, 345] },
+    { at = 1000, click = [387, 345] },
+    { at = 1400, keydown = "Return" },
+    { at = 1450, keyup = "Return" },
+]
+
+[[sequence]]
+id = "fort-right"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 1600
+drawn = false
+why = "A right press on the fort's first row opens its hire as a left one does (design §7.31: no item answers the right press, the switch tests no button); Close, then Exit by Enter."
+inputs = [
+    { at = 400, click = [697, 128] },
+    { at = 600, rpress = [100, 60] },
+    { at = 700, rrelease = [100, 60] },
+    { at = 900, click = [465, 345] },
+    { at = 1200, keydown = "Return" },
+    { at = 1250, keyup = "Return" },
+]
+
+[[sequence]]
+id = "fort-portal"
+situation = "dungeon-portal"
+town = [20, 20]
+seed = 1
+ms = 1600
+drawn = false
+why = "The eight rows of a Dungeon whose Portal of Summoning holds the Pikemen: the Portal's row pressed, its hire (Max, Recruit: one creature's dialog closes after it), its count and the bar again; Exit by Enter."
+inputs = [
+    { at = 400, click = [462, 209] },
+    { at = 600, click = [450, 470] },
+    { at = 800, click = [309, 345] },
+    { at = 1000, click = [387, 345] },
+    { at = 1300, keydown = "Return" },
+    { at = 1350, keyup = "Return" },
+]
+
+[[sequence]]
+id = "guild-exit"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 1400
+drawn = false
+why = "The Mage Guild (level 2) from its building: a spell, an empty scroll and the resource bar hovered (the bar silent); closed by Exit's click."
+inputs = [
+    { at = 400, click = [753, 202] },
+    { at = 600, pointer = [263, 475] },
+    { at = 800, pointer = [611, 112] },
+    { at = 1000, pointer = [60, 585] },
+    { at = 1200, click = [771, 576] },
+]
+
+[[sequence]]
+id = "guild-boxes"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 2000
+drawn = false
+why = "A spell's box by a left press (an OK box, closed by Enter) and by a right press held (a held box); Exit by Enter."
+inputs = [
+    { at = 400, click = [753, 202] },
+    { at = 600, click = [263, 475] },
+    { at = 900, keydown = "Return" },
+    { at = 950, keyup = "Return" },
+    { at = 1100, rpress = [263, 475] },
+    { at = 1300, rrelease = [263, 475] },
+    { at = 1600, keydown = "Return" },
+    { at = 1650, keyup = "Return" },
+]
+
+[[sequence]]
+id = "guild-aurora"
+situation = "conflux-all"
+town = [20, 20]
+seed = 1
+ms = 1500
+drawn = false
+why = "A Conflux with the Aurora Borealis: every scroll the all-spells one; a press shows GENRLTXT 715 (closed by Enter); Exit by Enter."
+inputs = [
+    { at = 400, click = [248, 176] },
+    { at = 600, click = [263, 475] },
+    { at = 900, keydown = "Return" },
+    { at = 950, keyup = "Return" },
+    { at = 1150, keydown = "Return" },
+    { at = 1200, keyup = "Return" },
+]
+
+[[sequence]]
+id = "guild-book-yes"
+situation = "castle-book"
+town = [20, 20]
+seed = 1
+ms = 1600
+drawn = false
+why = "The visitor (no spell book) at the guild: GENRLTXT 215 with the book's picture, Yes by Enter: the book bought (500 gold), the window opened; Exit by Enter (the heroes learn, the screen refreshed)."
+inputs = [
+    { at = 400, click = [752, 172] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+    { at = 1100, keydown = "Return" },
+    { at = 1150, keyup = "Return" },
+]
+
+[[sequence]]
+id = "guild-book-no"
+situation = "castle-book"
+town = [20, 20]
+seed = 1
+ms = 1200
+drawn = false
+why = "The book's offer declined by Escape: no window, the town screen again."
+inputs = [
+    { at = 400, click = [752, 172] },
+    { at = 700, keydown = "Escape" },
+    { at = 750, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "guild-book-poor"
+situation = "castle-book-poor"
+town = [20, 20]
+seed = 1
+ms = 1200
+drawn = false
+why = "Red with 400 gold: GENRLTXT 214 with the book's picture in an OK box (Enter), no window."
+inputs = [
+    { at = 400, click = [752, 172] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+]
+
+[[sequence]]
+id = "town-hire"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 1400
+drawn = false
+why = "The upgraded Guardhouse (37) pressed on the town screen: the hire at once (design §7.31); Max, Recruit: the town's dialog closes, the screen refreshed with the garrison's new stack."
+inputs = [
+    { at = 400, click = [336, 120] },
+    { at = 600, click = [309, 345] },
+    { at = 800, click = [387, 345] },
+]
+
+[[sequence]]
+id = "town-hire-horde"
+situation = "castle-horde"
+town = [20, 20]
+seed = 1
+ms = 1200
+drawn = false
+why = "The Griffin Bastion (18) pressed: the hire of its level's index (the Griffins), closed by Close."
+inputs = [
+    { at = 400, click = [126, 115] },
+    { at = 700, click = [465, 345] },
+]

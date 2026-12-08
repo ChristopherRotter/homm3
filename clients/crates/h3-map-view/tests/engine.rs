@@ -942,8 +942,8 @@ fn the_view_s_looks_name_and_portray_the_heroes() {
 fn the_status_window_shows_the_engine_s_facts() {
     // E24 M6 T3a (MCL-Q65, MCL-Q36): a hero's primary skills with its artifacts', its morale and
     // luck as the engine's facts give them, held to -3..3 as drawn (a skill past a byte held at
-    // 127); a hero the view holds no facts of (MCL-STUB-100: hired since its snapshot) its base
-    // skills, morale and luck 0.
+    // 127); a hero the view holds no facts of (none told: one whose details break the hero
+    // model) its base skills, morale and luck 0.
     let g = panels_game(None);
     let mut o = g.observation.clone();
     let rion = o.adventure.heroes[1].id;

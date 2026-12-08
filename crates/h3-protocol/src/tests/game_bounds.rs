@@ -155,6 +155,11 @@ fn check(
                 assert!(len <= FRAME, "{at}: a frame of {len} bytes: {frame:.200}");
                 l.other = l.other.max(len);
             }
+            ServerMessage::GameFacts { facts, .. } => {
+                view.as_mut().unwrap().facts_told(&facts);
+                assert!(len <= FRAME, "{at}: a frame of {len} bytes: {frame:.200}");
+                l.other = l.other.max(len);
+            }
             _ => {
                 assert!(len <= FRAME, "{at}: a frame of {len} bytes: {frame:.200}");
                 l.other = l.other.max(len);

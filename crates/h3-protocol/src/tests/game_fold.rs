@@ -1,8 +1,9 @@
 //! The game fold over the golden replays (E16 M5 T3c1, T3c2, T5c; SRV-Q26, SRV-Q27): each
 //! viewer's view, folded with its projected events after every command, then with what it
 //! newly sees when its explored tiles grew (`h3_game::reveal` against its grid as it was last
-//! told it, as the session sends it) and its decision when it is not what it was last told (E24
-//! M8 T3a, `GameDecision`), against `observe`, part by part. A battle's snapshot
+//! told it, as the session sends it), its decision when it is not what it was last told (E24
+//! M8 T3a, `GameDecision`) and its own heroes' facts that changed (E24 M8 T3c, `GameFacts`),
+//! against `observe`, part by part. A battle's snapshot
 //! replaces the view's battle when it opens (SRV-Q27 (1)); after each command the view is
 //! `observe`'s again, so each difference is that command's own. The gate: a part differs only
 //! where a stub of its own lets it (`PARTS`), and a stubbed part still differs somewhere.
@@ -18,7 +19,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{BitGrid, GameRuleset, GameSetup, GameState, Viewer, apply};
 use h3_sim::adventure::replay::Replay;
 
-use crate::map::game::{decision, events, observe, reveal, scored};
+use crate::map::game::{decision, events, facts, observe, reveal, scored};
 use crate::wire::WireU64;
 use crate::wire::game::*;
 
@@ -195,10 +196,11 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| details(a, b, rest),
     },
-    // E24 M6 T1b1 (v108): an own hero's facts, `observe`'s alone (`MCL-STUB-100`).
+    // E24 M6 T1b1 (v108): an own hero's facts; since E24 M8 T3c (v127) told by the session's
+    // `GameFacts` (`MCL-STUB-100` lifted).
     Part {
         name: "hero facts",
-        stubs: &["MCL-STUB-100"],
+        stubs: &[],
         agree: |a, b| pairs(&a.heroes, &b.heroes, |h| h.id).all(|(x, y)| x.facts == y.facts),
     },
     Part {
@@ -540,14 +542,18 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
         // Each viewer's decision as it was last told it (E24 M8 T3a, as the session keeps it).
         let mut decisions: Vec<Option<Decision>> =
             views.iter().map(|v| v.decision.clone()).collect();
+        // Each viewer's own heroes' facts as it was last told them (E24 M8 T3c, as the session).
+        let mut told_facts: Vec<Vec<(u16, HeroFacts)>> =
+            viewers.iter().map(|&v| facts(&state, rules, v)).collect();
         for (step, (actor, command)) in replay.commands.iter().enumerate() {
             let mut told = Vec::new();
             apply(&mut state, rules, *actor, command.clone(), &mut told).unwrap();
-            for (((&viewer, view), grid), last) in viewers
+            for ((((&viewer, view), grid), last), last_facts) in viewers
                 .iter()
                 .zip(&mut views)
                 .zip(&mut grids)
                 .zip(&mut decisions)
+                .zip(&mut told_facts)
             {
                 // E10 T10c (v100): the viewer's score with the end, as the session tells it.
                 let Viewer::Player(player) = viewer;
@@ -568,6 +574,10 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                     view.decision_told(now.as_ref());
                     *last = now;
                 }
+                // Its own heroes' facts that changed (E24 M8 T3c).
+                let now = facts(&state, rules, viewer);
+                view.facts_told(&facts_changed(last_facts, &now));
+                *last_facts = now;
                 let observed = observe(&state, rules, viewer);
                 // The battle's snapshot when it opens (SRV-Q27 (1)).
                 if told
@@ -1024,7 +1034,7 @@ fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
 
 #[test]
 fn a_dig_s_hole_lies_on_its_tile_and_makes_it_a_hole() {
-    // E09 T82a (v127, TWN-DIG-001): a dig's Hole an object of its type drawn on its one tile,
+    // E09 T82a (v128, TWN-DIG-001): a dig's Hole an object of its type drawn on its one tile,
     // the tile's hole set where the viewer sees it; a dig without a Hole type changes nothing.
     let mut v = view();
     // (0, 0) hidden, (1, 0) ground, the rest seen without a hole or an object.
@@ -3285,16 +3295,10 @@ fn a_hire_folds_as_observe_shows_it() {
                     for event in &wire {
                         view.fold(event);
                     }
-                    // The hired hero's facts are `observe`'s alone (`MCL-STUB-100`, v108): the
-                    // fold has none for it.
-                    let mut observed = observe(&trial, &rules, viewer);
-                    for info in &mut observed.heroes {
-                        let folded = view.heroes.iter().find(|h| h.id == info.id);
-                        if folded.is_some_and(|h| h.facts.is_none()) {
-                            info.facts = None;
-                        }
-                    }
-                    assert_eq!(view, observed, "{name}: {viewer:?}");
+                    // The hired hero's facts come with the session's `GameFacts` (E24 M8 T3c).
+                    let was = facts(&state, &rules, viewer);
+                    view.facts_told(&facts_changed(&was, &facts(&trial, &rules, viewer)));
+                    assert_eq!(view, observe(&trial, &rules, viewer), "{name}: {viewer:?}");
                 }
                 hired += 1;
                 break;

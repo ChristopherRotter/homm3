@@ -463,3 +463,98 @@ lane's crate): `wire::game::SystemCommand::TakeOver`, `GameReject::Human`,
 ways; no session issues it yet (the server and client lanes' to wire into a load, their inboxes
 told). The golden count 168 → 169 in `h3-protocol`'s `game_fold` and `game_session` and
 `h3-server`'s `record` (`cross-lane`). ADR-0017 and `docs/06-security.md` as built at T11.
+
+### T10, batch MOB-1 (2026-12-08, `adventure/e12-t10`, `cross-lane`)
+
+The whole task in one session (the user, asked for a seam: "entire task, use subagents for
+parts"; the `cross-lane` change in `h3-experiment` with it). **Run in the sandbox, not on the PC:**
+the harness's files staged at the start (the four LODs, the executables, the DLLs, both `.snd`,
+`H3ab_ahd.vid`, `battle-videos.vid`), `clients/capture/setup.sh` and the harness's own check green
+(23 steps). Four sub-agents, one after another: rows 6 and 7, `h3-experiment`'s growth, the
+rule change, rows 1 to 3, rows 4 and 5.
+
+**The compiler** (`h3-experiment`, the battle lane's crate): `[[map.seer]]` (class 83, the
+pictures `AVXseer0`, `AVXseey0`, `AVXseeb0`; an artifacts or a creatures mission, reward nothing,
+written through the writer's `Extras`; an RoE map refused); classes 27 and 37 among
+`h3_map::writer::PLAIN_OBJECTS` (no body), so `[[map.object]]` takes `AVXeyem0` and `AVXhutm0`.
+
+**The batch** (`experiments/results/E12-batch-MOB-1a.md` to `-1e.md`; hot seat, Complete 4.0
+under Wine without HD): every row the reading's. Row 6 (part a, `88ec4a5a`): Red's hero below
+Blue's ally on a Sanctuary's entrance gets the plain arrow, no mark, no meeting (the owner test
+stays); the owner's own hero and an ally on grass meet. Row 7 (part b, `6a7078f2`): an Angel
+Wings flyer gets no path over an enemy on the entrance to the tile beyond, nor onto it; a walker
+none; the same pocket with a tree in the hero's place is flown (141 a diagonal step). Rows 1 to
+3 (part c, `a1dac5ad`, SoD): the picked-up Admiral's Hat (worn, the neck locked) meets a Seer
+asking for the Sea Captain's Hat with the progress text, nothing taken (D-95; a loose hat
+completes); a Seer asking for the whole army takes it (A-68): the armyless hero moves, has 2000
+land points the next day, and is defeated at once by a Peasant (GENRLTXT 309, no battle); the Eye
+of the Magi is entered (D-96, ADVEVENT 48). Rows 4 and 5 (parts d `3739e764`, e `1dcff47c`):
+Advanced Disguise shows the ally three Angels with counts 0 (D-97), its owner too (**A-72**, new:
+the survey's ADV-FOG-006 keeps the owner's view true, the original does not); an enemy sees size
+words, the true army the next day. Visions on Easy with Basic Diplomacy: 20 Pikemen "flee" by the
+popup, "join for gold" at the visit; 20 Goblins "for 800 gold" by the popup, "join" at the visit
+(A-70: Diplomacy counted, Easy's +1 not). **The harness**: a Seer's texts by their `SEERHUT.TXT`
+column (`seer_record`), a quick view's army (`popup:army`); the check's growth (§4 #36) not
+needed. A meeting costs its step's price (141 diagonal), as GAM-MET-001 has it.
+
+**Decision 43** (row 7; the user: refused for everyone, not the reading's computer): `passage`'s
+new out-of-line `hero_entry` refuses another owner's hero on a Sanctuary's entrance as `Blocked`
+for every movement and node; the reach follows `passage` unchanged; the computer's
+`pass_through` makes such a hero a leaf in every mode (the reading's modes 3 to 5 went past an
+enemy's: a recorded deviation, `CPU-PTH-003`, `-005` amended, `cross-lane`). ADV-OBJ-011
+rewritten and `verified` (the batch's observation source). Tests: the state's (flyer, water
+walker, ally refused, a flight around), the reach property (no path enters an explored refuge),
+the search's every mode (`another_owner_s_hero_on_a_sanctuary_is_gone_past_in_no_mode`), the
+map's (Tyris refused over and onto Adela, then around). The golden `sanctuaries-flight-s1`: Tyris
+flies around Adela to the same tile (hash lines only); the other 171 verify unchanged; the bot
+reports unchanged. **Bench** against the branch's base (`master` had moved): `reach-xl-144` 0.00 %,
+`reach-lifted-xl-144` +0.12 %, `reach-sea-xl-144` −0.15 %, `reach-towns-36` 0.00 %,
+`computer-turns-towns-36` +0.09 % (malloc; `Search::run` flat; a `continue` in `expand` cost
++0.77 % and was dropped). **Left as is:** in `faithful` a flight over an unexplored tile reads no
+hero there (ADV-QUIRK-15's reading, as for any hidden hero), so it may cross a hidden refuge; a
+Dimension Door's leg over the rock beside one still lands beyond (the engine's lands on free tiles
+only).
+
+### T11, the audit of increment 1 (2026-12-08, `adventure/e12-t11`, `shared/e12-t11`, docs only)
+
+Whole (decision 44, the user at the start). Baseline: `master` f0ceba1 (#1555 merged; CI green).
+The original data staged from the PC at the start (the four LODs, the executables, the DLLs, both
+`.snd`, the videos, `maps.tar` `fb1dd29c…`, `extracted.tar`, the 40 MP3s); `h3-map`'s and
+`h3-pack-adventure`'s `original_data` run on `master` as the audit's evidence. **The seven
+criteria of the design note's §16, each holds:**
+
+1. The Signs and Sanctuaries: `original_data` today: 328 Signs (132, 120, 76 by version on 21,
+   26, 19 maps; 58 underground, 4 without a text, one on water), each `base:sign`; 127
+   Sanctuaries (39, 50, 38 on 20, 28, 23 maps; 18 underground), each `base:sanctuary`, entered at
+   its anchor, no placed hero on one. ADV-OBJ-009, -010 `implemented` with their tests and the
+   goldens `sanctuaries-visit-s1`, `-flight-s1`.
+2. The passage: ADV-OBJ-011 `verified` (MOB-1 rows 6 and 7); as amended by decision 43 (no
+   flight over it, the computer's search a leaf in every mode); the reach's property, the
+   search's every mode, the step-off, the map's walker and flyer tests; `AI-STUB-23` holds the
+   Quest Guard alone.
+3. The class rule: `original_data` today: typed 99 128 objects of 122 classes, scenery 278 559 of
+   37, listed 763 of 5 (15: 105, 27: 173, 37: 106, 83: 265, 215: 114, under `ADV-STUB-24`),
+   heroes 284, boats 118, the Grail 21, any other 0; the 160 maps imported and valid;
+   `h3-pack-adventure`: the scenery classes (114 to 161, 165 to 211) the executable's
+   decorations. The generated maps: the rmg census at T9 (the rule unchanged since).
+4. `reach-sea-xl-144` re-set down at T7 (−7.28 %, 4 953 666 411); every workload inside its
+   gate on `master` (T10's bench flat).
+5. Batch MOB-1 run whole at T10, every row the reading's; rows 6 and 7 placed in increment 1
+   (the owner test kept; decision 43), rows 1 and 2 in increment 2's design note (D-95 the part
+   loose; A-68 the original's side of decision 12's fix), rows 3 to 5 and A-72 in increment 3's.
+6. `SystemCommand::TakeOver` (GAM-END-009, T9b; replay format v38, protocol v124).
+7. The gates: the rule ids with sources and tests (ADV-OBJ-009 to -012, GAM-END-009), the 172
+   goldens (169 and `original/`'s 3) and the bot reports as T10 left them, CI's full verify green on #1555 (coverage
+   included); ADR-0016 point 4 (decision 43, row 6), ADR-0017 points 2 and 9 (the take-over,
+   the versions), `docs/06-security.md` (the passage with flights, a Sign's text with
+   `MessageRead` since the map-client lane's protocol v126, the take-over), the glossary
+   (Sanctuary, Take-over) and the README's row (1/4) as built in `shared/e12-t11`; ADR-0015 and
+   -0029 were already as built (T6).
+
+No gap, no engine change. **The epic's criteria at increment 1's close:** 1 waits for
+increments 2 and 3 (the five listed classes); 4 has `AI-STUB-23`'s Sanctuary half; 5 the inbox
+notes of T1's time all placed at T2 and increment 1's built (T3, T4a to T4c, T9b); the ai lane's
+note of 2026-12-07 (the computer's kind and movement bonus) and `h3-map`'s latent seed came
+after T1 and stay in the inbox. Increment 1 moved to `E12-archive.md` (decisions 31 to 44, T3 to
+T11); increment 2's T12 (its design note, ADV-Q73) queued with the map-client lane's quest-texts
+note folded into its inputs.
