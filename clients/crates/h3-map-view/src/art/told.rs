@@ -311,7 +311,8 @@ pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> 
         tiles,
         templates,
         objects,
-        texts: map_texts(h3_map::texts(raw)?),
+        // The texts refuse what the pictures refused already (an object without its template).
+        texts: map_texts(h3_map::texts(raw).unwrap_or_default()),
     })
 }
 
