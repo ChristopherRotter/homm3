@@ -1018,6 +1018,8 @@ pub(crate) struct ServiceRoles {
     pub(crate) university: BuildingSet,
     /// Of role `transformer` (E09 T59b2).
     pub(crate) transformer: BuildingSet,
+    /// Of role `castle_gate` (E09 T79a).
+    pub(crate) castle_gate: BuildingSet,
     /// Those that supersede one of the others: of a town's buildings only these can make such a
     /// building not stand.
     pub(crate) superseding: BuildingSet,
@@ -1042,6 +1044,7 @@ impl ServiceRoles {
                     add(&mut roles.shipyard, b.roles.shipyard);
                     add(&mut roles.university, b.roles.university);
                     add(&mut roles.transformer, b.roles.transformer);
+                    add(&mut roles.castle_gate, b.roles.castle_gate);
                     roles
                 });
         let read = roles.read();
@@ -1061,6 +1064,7 @@ impl ServiceRoles {
             .union(self.shipyard)
             .union(self.university)
             .union(self.transformer)
+            .union(self.castle_gate)
     }
 }
 

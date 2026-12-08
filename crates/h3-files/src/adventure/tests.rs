@@ -379,6 +379,15 @@ fn commands_round_trip_through_their_text() {
             }),
             "1 town upgrade 2 garrison 6 139",
         ),
+        // Format v37 (E09 T79a): a town's Castle Gate by its town and target.
+        (
+            PlayerId::new(1),
+            GameCommand::Town(TownCommand::CastleGate {
+                town: TownId::new(3),
+                target: TownId::new(0),
+            }),
+            "1 town gate 3 0",
+        ),
         // Format v26 (E08 T142a): a cast on the map, by its hero and spell, its target if any.
         (
             PlayerId::new(0),
@@ -666,6 +675,11 @@ fn commands_round_trip_through_their_text() {
         "0 town upgrade 2 garrison 0 x",
         "0 town upgrade 2 garrison 0 70000",
         "0 town upgrade 2 garrison 0 11 now",
+        "0 town gate 2",
+        "0 town gate x 0",
+        "0 town gate 2 x",
+        "0 town gate 2 70000",
+        "0 town gate 2 0 now",
         "0 cast",
         "0 cast 1",
         "0 cast h1 6",

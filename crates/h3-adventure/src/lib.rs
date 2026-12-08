@@ -199,5 +199,6 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 32;
 /// Resource by faction. v29 (E09 T77b, the town epic's design note §142): Town Portal's binding
 /// (code 5) and its points by mastery in `[params.spells]` after the door's, the Obelisk's kind
 /// (tag 53, no parameter) and the parameters' `obelisks` (0 for none, else 1 and the cap) after
-/// the start's.
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 29;
+/// the start's. v30 (E12 T8a, E12's increment 1 design note §2): the Sanctuary's kind (tag 54, no
+/// parameter).
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 30;

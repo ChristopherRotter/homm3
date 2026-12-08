@@ -4,6 +4,22 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-07 (the map-client lane, **E24 M8 T2c1 done**: the log's "M8 T2c1"; its entry as it
+  stood in `QUEUE.md`, verbatim).
+
+  #### T2c1 — the server accepts a host's map, in-process, no wire (**in progress**, 2026-12-07)
+
+  - **Scope:** the configuration's rulesets for hosts' maps (none: refused) and the server's bound
+    below `h3_map::Limits`; the load (the bound, the parse, the import under the named ruleset, the
+    setup's start, the pictures), any refusal refusing it whole with no state touched; the map
+    stored under its content hash in the data folder, written by the game's thread before its
+    journal; the whole game's journal naming the stored map (a format step), its restart, resume and
+    verification reading it there, a missing or changed map voiding the game; a game from a host's
+    map never ranked (by construction: whole games have no ranked path before E28).
+  - **Acceptance:** the server's tests of the load's refusals (each bound, a hostile file, a ruleset
+    not allowed: no file, no journal, no game), of a game created from a host's map, of a restart
+    from its stored map and of a missing or changed stored map voiding it; the log's "M8 T2c1".
+
 - 2026-12-07 (the map-client lane, **E24 M8 T2b done** with T2b3c: the log's "M8 T2b3c"; its
   entry as it stood in `QUEUE.md`, verbatim).
 

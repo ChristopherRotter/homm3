@@ -428,7 +428,12 @@ pub mod wire;
 /// Portal cast (its arrival a teleporter's `HeroTeleported`, then the town's learning as
 /// `HeroChanged`); `SpellReject::NoTown`, `Occupied`, `NotDestination` (`NoPoints` Town Portal's
 /// points too); a cast's target from Advanced its town's entrance.
-pub const PROTOCOL_VERSION: u32 = 116;
+/// v117 (E09 T79a, the town lane's, `cross-lane`; the town epic's design note §145, §154): the
+/// Castle Gate, `TownCommand::CastleGate` (the source town and the target town; the hero the
+/// source's visitor, never named), its refusals `TownReject::NoGate` and `Target`; no new event
+/// (the move a teleporter's `HeroTeleported`, the learning and the visit's gains as
+/// `HeroChanged` and the visit's events).
+pub const PROTOCOL_VERSION: u32 = 117;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -276,7 +276,7 @@ impl AdventureState {
     /// ADV-SPL-009: the original's same `hero_relocate`), from the caster's tile, a hero in a
     /// boat taking it along.
     // rule: ADV-TEL-007, ADV-FOG-004
-    pub(super) fn arrival<S: Sink>(
+    pub(crate) fn arrival<S: Sink>(
         &mut self,
         (core, part, heroes): Rules<'_>,
         (player, hero): (PlayerId, HeroId),

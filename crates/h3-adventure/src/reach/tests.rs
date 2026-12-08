@@ -307,7 +307,8 @@ fn the_query_keeps_to_the_explored_tiles() {
 }
 
 /// `hero_rules_with`'s rules (the wolf walks sand as swamp) with `skills` and a town `t:town`,
-/// entered and not from above (E09 T8a2), its type the part's last.
+/// entered and not from above (E09 T8a2); since E12 T8a a Sanctuary `t:sanctuary` after it, entered
+/// and not from above.
 fn town_hero_rules(faithful: bool, skills: Vec<SecondarySkillDef>) -> (Ruleset, AdventureRuleset) {
     movement_rules_with(
         faithful,
@@ -328,6 +329,14 @@ fn town_hero_rules(faithful: bool, skills: Vec<SecondarySkillDef>) -> (Ruleset, 
                 kind: ObjectKindDef::Town {
                     boat_offsets: Vec::new(),
                 },
+            });
+            part.object_types.push(ObjectTypeDef {
+                key: key("t:sanctuary"),
+                name: "Sanctuary".into(),
+                visit: Visit::Enter,
+                from_above: false,
+                kind_mark: false,
+                kind: ObjectKindDef::Sanctuary,
             });
         },
     )
@@ -354,7 +363,9 @@ proptest! {
     /// garrison or none, a hero standing on one's entrance its visitor: an own or undefended town
     /// entered; since E09 T8b2a one its garrison defends visited from the tile before (the
     /// siege); since E09 T8b2b one another team's visitor defends the same, a step onto that
-    /// visitor included.
+    /// visitor included. E12 T8a: a Sanctuary (one tile, entered, not from above) under each of
+    /// some heroes on land without an object, the mover's, its owner's other heroes' or blue's,
+    /// whose blue hero there no step of red's meets (ADV-OBJ-011).
     #[test]
     fn the_query_and_move_hero_agree(
         cells in proptest::collection::vec(0usize..TILES.len(), 64),
@@ -368,6 +379,7 @@ proptest! {
         key in any::<bool>(),
         (mode, level, both, free) in (0usize..4, 1u8..=3, any::<bool>(), any::<bool>()),
         towns in proptest::collection::vec((0usize..8, 0usize..8, 0usize..6), 0..4),
+        refuges in proptest::collection::vec(any::<bool>(), 4),
     ) {
         let rules = town_hero_rules(faithful, [hero_skills(), sea_skills()].concat());
         let mut skills: Vec<_> = match mode {
@@ -445,14 +457,36 @@ proptest! {
             anchor,
             ..monster.clone()
         }));
+        let plain = |c: char| matches!(c, 'g' | 's' | 'w' | 'G' | 'S' | 'W' | 'd');
+        // A Sanctuary blocks and is entered on its one tile, under hero `k` when `refuges[k]` and
+        // it stands on land without an object.
+        let mut placed: Vec<Pos> = Vec::new();
+        for (hero, _) in setup.heroes.iter().zip(&refuges).filter(|(_, refuge)| **refuge) {
+            let at = hero.pos;
+            if !plain(grid[usize::from(at.y)][usize::from(at.x)]) {
+                continue;
+            }
+            placed.push(at);
+            setup.map.objects.push(ObjectSetup {
+                scenery: Scenery::default(),
+                anchor: at,
+                blocked: TileMask::from_bits(1),
+                visitable: TileMask::from_bits(1),
+                object_type: rules.1.object_type_by_key("t:sanctuary"),
+                amount: None,
+                drawn: TileMask::default(),
+                monster: None,
+                guards: None,
+                holds: Holds::Nothing,
+                owner: None,
+            });
+        }
         // A town blocks and is entered on its one tile, of red, blue or none by `kind % 3`,
         // defended from `kind` 3 on.
-        let mut placed: Vec<Pos> = Vec::new();
         for &(x, y, kind) in &towns {
             let (x, y) = (x % width, y % height);
             let anchor = p(x as u16, y as u16);
-            if !matches!(grid[y][x], 'g' | 's' | 'w' | 'G' | 'S' | 'W' | 'd')
-                || placed.contains(&anchor)
+            if !plain(grid[y][x]) || placed.contains(&anchor)
             {
                 continue;
             }

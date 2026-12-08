@@ -220,6 +220,10 @@ pub(crate) async fn launch(
     let maps = (config.maps.iter())
         .map(|map| whole::MapOffer::load(map, &config.content.packs).map(Arc::new))
         .collect::<Result<Vec<_>, _>>()?;
+    // The rules hosts' maps may play on (E24 M8 T2c1), compiled once.
+    let hosts = (config.host_rules.iter())
+        .map(|rules| whole::host::HostRules::load(rules, &config.content.packs).map(Arc::new))
+        .collect::<Result<Vec<_>, _>>()?;
     // Beyond every game the ladders' logs name, should `next-game` be lost (E16 M4 T7).
     let ids = ids::GameIds::open(&config.server.data)?;
     (ids.reach(ladders.last_game())).map_err(|e| {
@@ -236,7 +240,7 @@ pub(crate) async fn launch(
         ids: Arc::new(ids),
     };
     let registry = Arc::new(Mutex::new(Registry::new(
-        (offers, maps),
+        (offers, maps, hosts),
         &config.limits,
         config.server.clone(),
         stores,

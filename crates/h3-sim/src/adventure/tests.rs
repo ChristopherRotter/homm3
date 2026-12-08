@@ -32,6 +32,7 @@ mod battles;
 mod casts;
 mod decisions;
 mod end;
+mod gates;
 mod hiring;
 mod monsters;
 mod revisits;
@@ -181,8 +182,14 @@ fn tiles_and_actions_encode_as_documented() {
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 36, 0)), None);
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 0, 2)), None);
     assert_eq!(tile_pos(state, 36 * 36 * 2), None);
-    assert_eq!(ACTION_ENCODING_VERSION, 28);
-    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 209));
+    assert_eq!(ACTION_ENCODING_VERSION, 29);
+    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 217));
+    // E09 T79b (v29): the Castle Gate's eight by the visitor's slot, after the upgrades.
+    assert_eq!(CASTLE_GATE_BASE, 209);
+    assert_eq!(
+        [Action::castle_gate(0, 9), Action::castle_gate(7, 9)],
+        [Action::map(209, 9), Action::map(216, 9)]
+    );
     // E09 T78b (v28): every entry from the town's market window on moved by 8 (the casts' stride
     // 5 → 6, below).
     // E09 T59a (v24): a town's two war machines' purchases by their buildings' places, then its
@@ -536,8 +543,9 @@ fn is_move(entry: usize) -> bool {
 /// [`SPELL_BOOK`]'s those of the listed spell books' purchases (E09 T49b) and [`TOWN_MARKET`]'s
 /// those of the listed market windows (E09 T58a2); a cast entry's 0 alone
 /// for its hero's listed cast without a target, the targets of its hero's query for Scuttle Boat
-/// and Dimension Door, each decoding to that cast ([`casts::check_cast`], E08 T144a2); after
-/// another entry the building head allows 0 alone at its first legal tile, nothing after an
+/// and Dimension Door, each decoding to that cast ([`casts::check_cast`], E08 T144a2); a
+/// [`CASTLE_GATE_BASE`] entry's the entrances of the destinations of its hero's listed gates, each
+/// decoding to that gate ([`gates::check_gate`], E09 T79b); after another entry the building head allows 0 alone at its first legal tile, nothing after an
 /// illegal entry, and a building other than 0 decodes to nothing. In the battle phase (the neutral
 /// seat's only phase) every map mask is empty. The battle masks: [`check_battle_masks`].
 fn check_masks(env: &AdventureEnv, seat: impl Into<Seat>) -> Result<(), TestCaseError> {
@@ -609,9 +617,13 @@ fn check_masks(env: &AdventureEnv, seat: impl Into<Seat>) -> Result<(), TestCase
             || entry == TOWN_OPEN
             || entry == SPELL_BOOK
             || entry == TOWN_MARKET
-            || (WAR_MACHINE..ENTRY_COUNT).contains(&entry)
+            || (WAR_MACHINE..CASTLE_GATE_BASE).contains(&entry)
         {
             check_town_heroes(env, (player, entry), &commands, &tiles)?;
+            continue;
+        }
+        if (CASTLE_GATE_BASE..ENTRY_COUNT).contains(&entry) {
+            gates::check_gate(env, (player, entry), &commands, &tiles)?;
             continue;
         }
         if (CAST_BASE..TOWN_MARKET).contains(&entry) {

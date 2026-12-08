@@ -248,12 +248,17 @@ pub(crate) fn append_line(file: &mut Option<File>, line: &str) -> io::Result<()>
 /// reviewer's finding): to a `.part` file beside it, synced, then renamed and its directory synced.
 /// For the archive's replays and `next-game` (E16 M4 T3b).
 pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
+    replace_bytes(path, text.as_bytes())
+}
+
+/// [`replace`] for bytes (E24 M8 T2c1: a host's stored map).
+pub(crate) fn replace_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");
     let mut file = File::create(&part)?;
-    file.write_all(text.as_bytes())?;
+    file.write_all(bytes)?;
     file.sync_all()?;
     fs::rename(&part, path)?;
     #[cfg(unix)]
@@ -375,8 +380,11 @@ pub(crate) struct Read {
 
 /// Reads the journal at `path`; why it cannot be read, otherwise.
 pub(crate) fn read(path: &Path) -> Result<Read, String> {
-    let (start, entries, complete) =
-        read_as::<Start, _, _>(path, JOURNAL_FORMAT_VERSION, Line::entry)?;
+    let (start, entries, complete) = read_as::<Start, _, _>(
+        path,
+        JOURNAL_FORMAT_VERSION..=JOURNAL_FORMAT_VERSION,
+        Line::entry,
+    )?;
     Ok(Read {
         start,
         entries,
@@ -390,7 +398,7 @@ pub(crate) fn read(path: &Path) -> Result<Read, String> {
 /// without its end is a write a crash cut short, and left out.
 fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
     path: &Path,
-    version: u32,
+    versions: std::ops::RangeInclusive<u32>,
     entry: impl Fn(L) -> Result<E, String>,
 ) -> Result<(S, Vec<E>, u64), String> {
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
@@ -402,7 +410,7 @@ fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
         .and_then(|line| {
             serde_json::from_str(line).map_err(|e| format!("first line: {}", json(&e)))
         })?;
-    if start.format() != version {
+    if !versions.contains(&start.format()) {
         return Err(format!("journal format {}", start.format()));
     }
     let entries = lines

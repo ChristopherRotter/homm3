@@ -4352,3 +4352,27 @@ Places: **increment 1** (`E12-map-objects.md`): #7 and #27 (1) to (3) T3, #27 (4
 - 2026-10-20 (T22b, E3-9's reading; for E10's computer players or the formation command: increment 6 since decision 90, T44a's survey point 4): the battle places an army in the tight formation only for a human player's side (`battle_war_machine_stacks` 0x463679, the side's +0x54A4): a computer player's hero always fights loose, whatever its formation. The engine has no computer player and keeps the map's formation (`ADV-QUIRK-8`); decide then whether a computer player's side fights loose (a rule or a quirk; the battle lane's inbox has the tables).
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
+
+## Inbox note read by E12 T8a (moved 2026-12-07: informational, nothing to build; the Sign's and the Sanctuary's texts reach a server's guest with the map-client lane's E24 M8 T3, `cross-lane`, E12 decision 28)
+
+- 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
+  the user's consent; **changed in your crate, nothing to build**): `h3_map::Pictures` loses
+  `hero_names` (read by no one: every name the map gives a hero reaches the clients in
+  `HeroLooks`, GAM-HER-006, since E24 M6 T3a; `MCL-STUB-27` lifted); the import is untouched.
+  **For your planning (E12):** the user answered **MCL-Q62 (a)** (a map text told to its viewer
+  with its event or offer, never before it fires) and **MCL-Q84 (a)** (every guards' question's
+  view names its first stack, as `Guarded` does); this lane builds both `cross-lane` at E24 M8 T3
+  (E12 decision 28), E12's Sign (`MessageRead`) included: E12's design note keeps its text "the
+  client's, found by type and anchor", which holds for a client with the map's file only (a
+  server's guest has none, ADR-0018 point 8 as amended); T3 adds the text the same way as
+  Pandora's (design-m8 §8.5).
+
+## Inbox note read by E12 T8a (moved 2026-12-07: informational, nothing to do; the replay format v37 is the town lane's E09 T79a)
+
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
+  decision 301); **for your review, nothing to do**; the pull request opens with T79b): the
+  Castle Gate. In your paths: `state/jumps.rs`' `arrival` is `pub(crate)` (the gate's move,
+  `town/gate.rs`' `AdventureState::castle_gate`, the lane's); `h3-files`' word `town gate <town>
+  <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
+  `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
+  and one past them, `check_town_gate` reads a listed one.

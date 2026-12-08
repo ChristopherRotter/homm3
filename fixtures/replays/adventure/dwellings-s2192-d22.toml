@@ -178,7 +178,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 36
+format = 37
 engine = "0.1.0"
 seed = "2192"
 difficulty = 1
@@ -199,7 +199,7 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0x6c66e4e8aa86d276"
-adventure_ruleset_hash = "0x820ff3bf96c03749"
+adventure_ruleset_hash = "0x80a23a50b07e86d8"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1

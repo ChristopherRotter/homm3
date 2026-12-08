@@ -21,7 +21,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Open pull requests:** `ai/e31-t5a` (T5a; watch it until it merges); #1510 (T5) merged 2026-12-07.
   Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
-  block), replay format v33 (BAT-Q65), the adventure env's action encoding v28 (E09 T78b, `cross-lane`), C ABI
+  block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 19 (E31 T5a: the scenario's conditions and the teams
   in the values) and memory encoding v15
   (`MEMORY_ENCODING_VERSION`, T4e2: the walk's moved phase's day maximum and boat, its visited
