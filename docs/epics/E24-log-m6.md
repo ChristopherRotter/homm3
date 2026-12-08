@@ -563,7 +563,8 @@ dismissal and the army dialog's portrait into a task of their own). No engine ch
   `Dialog` `Hosted`) on T3c1a's `hero::Open`, play's window asking it, the close's `after` from the
   engine's views; the army dialog's portrait opening it without Dismiss (`army::Open::hero`);
   `hero::listed`, `town::played::visiting`; `crate::hero::told_box` shared with `h3-map-view hero`;
-  `h3_sdl::Key::B` (the client lane told). `MCL-STUB-7` narrowed.
+  `h3_sdl::Key::B` (the client lane told; two literals of its `replay_play` tests that named B as
+  an unnamed key name G, `cross-lane` with the user's consent). `MCL-STUB-7` narrowed.
 - **Played:** `clients/map/games/hero-screen.window.txt` on `hero-army`'s map (`h3play.py run`):
   the list's slot, a kingdom row, a move, Tight, Tactics, Enter; the map's click, Dismiss's yes:
   four commands, 57 of 57 frames read back exact, 61 of 61 changes the headless loop's.

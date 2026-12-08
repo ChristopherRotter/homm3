@@ -874,7 +874,8 @@ dismissal and the army dialog's portrait into a task of their own. No engine cha
     visitor's Dismiss off (`town::played::visiting`: the viewer's heroes on a town's entrance at the
     opening, which the screen's moves cannot change); no fade (the army dialog's way). The keys L,
     T, B, D, Q, Enter, Escape and Backspace: `h3_sdl::Key::B` added (it was `Key::Other`; the client
-    lane's inbox told).
+    lane's inbox told; two of its `h3-client` test literals that named B as an unnamed key name G,
+    `cross-lane` with the user's consent).
   - **The army dialog's portrait:** the lower bar's hero's screen over the army dialog without
     Dismiss, the inputs its own until it closes; then the click's end and the dialog drawn again
     from the engine's view (`army::again`, `army::Open::hero`).

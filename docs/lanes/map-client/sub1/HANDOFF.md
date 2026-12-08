@@ -48,7 +48,8 @@ lane HANDOFF's (three sessions).
   baseline failed only on `judgement_day`'s pinned hash, moved on `master` by E09 T80's Grail;
   xdotool, x11-utils, ImageMagick installed for `h3play.py`). Taken whole (the user's choice).
   Read the close's dismissal and its callers' updates; built the timeline's ask, close and
-  dismissal, `crate::hero_play`, the army dialog's portrait, `Key::B`; played the hero screen in
+  dismissal, `crate::hero_play`, the army dialog's portrait, `Key::B` (two `h3-client` test
+  literals `cross-lane`, the user's consent); played the hero screen in
   play's window (every frame exact, every change the headless loop's); the window file's seven
   declines Escape, its run and the new hash.
 

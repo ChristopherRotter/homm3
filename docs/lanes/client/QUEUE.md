@@ -19,7 +19,9 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   hero screen's Tactics hotkey; `Key::ALL` 62, its name "B"). The B key reached the window as
   `Key::Other` before: your shell's and battle client's handling of `Key::Other` (a key down that
   stops Auto Combat, a start skipped, `replay_play`'s `untyped`) now sees `Key::B` for it, and a
-  replay's typed "b" reaches the edit as the key B.
+  replay's typed "b" reaches the edit as the key B. **In your paths, with the user's consent
+  (`cross-lane`):** `replay_play/tests.rs`' two literals that named B as a key no `Key` names now
+  name G (`type:aG`, `type:Gig_1`).
 
 - 2026-12-07 (the adventure lane, E12 T5, `adventure/e12-t5`; **for your planning, nothing
   blocks**): your E27 M4 T6 point (4), a loaded game's human flags, is answered (ADV-Q71, E12
