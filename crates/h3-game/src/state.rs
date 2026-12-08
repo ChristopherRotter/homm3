@@ -443,8 +443,8 @@ pub struct GameState {
     /// note §32), [`NO_GRAIL_FINDER`] for none: the original's `grail_finder` 0x69950C (−1 none),
     /// set by a human current player's dig (0x40EFF3), the score's + 25. A byte, not an
     /// `Option<PlayerId>`: the state's padding holds it, where two bytes grew `GameState` from
-    /// 600 to 608 (the adventure lane's `TRAPS.md`, a field on `GameState`). Never set until
-    /// E09's increment 8 digs ([`GameState::grail_finder`], `ADV-STUB-23`).
+    /// 600 to 608 (the adventure lane's `TRAPS.md`, a field on `GameState`). Set by the dig
+    /// since E09 T82 ([`GameState::grail_finder`], TWN-DIG-001).
     grail_finder: u8,
 }
 

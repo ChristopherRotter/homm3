@@ -42,7 +42,9 @@ use crate::{GameRuleset, GameState, OpenBattle};
 /// `AdventureState::buildable_shipyards`), then since E08 T105b2 a `Revisit` for each of the
 /// player's heroes on the visitable tile of an entered object whose visit is built, in the order
 /// of their ids (ADV-TEL-008: `AdventureState::revisitable`; at 0 points too, so a turn may
-/// revisit without end, increment 11's design note §18), then since E09 T18b2b a town's build
+/// revisit without end, increment 11's design note §18), then since E09 T82 a `Dig` for each of
+/// the player's heroes that may dig now, in the order of their ids (TWN-DIG-001:
+/// `AdventureState::diggers`), then since E09 T18b2b a town's build
 /// (`GameCommand::Town`) for each town the player owns, in `TownId` order, and each building its
 /// hall offers whose price the treasury holds, in the record's order (TWN-BLD-001:
 /// `GameState::town_offer`'s payable set; none for a town built in today, TWN-BLD-004), each
@@ -57,7 +59,7 @@ use crate::{GameRuleset, GameState, OpenBattle};
 /// exchange's management commands [`legal_management`]'s. None for any actor once the game is
 /// over (GAM-END-007, E10 T4: `apply` refuses every command).
 // rule: GAM-DEC-001, GAM-DEC-002, GAM-DEC-003, GAM-DEC-004, GAM-DEC-005, GAM-DEC-006, GAM-BAT-001
-// rule: GAM-DEC-008, GAM-DEC-009, ADV-SHY-003, ADV-TEL-008, TWN-BLD-001, TWN-TAV-003
+// rule: GAM-DEC-008, GAM-DEC-009, ADV-SHY-003, ADV-TEL-008, TWN-BLD-001, TWN-TAV-003, TWN-DIG-001
 // rule: GAM-DEC-010, GAM-DEC-011, GAM-DEC-012, GAM-DEC-013, GAM-SPL-001, GAM-END-007
 pub fn legal_commands(state: &GameState, rules: &GameRuleset, actor: Actor) -> Vec<GameCommand> {
     if state.is_over() || state.check_held(actor).is_err() {
@@ -99,6 +101,11 @@ pub fn legal_commands(state: &GameState, rules: &GameRuleset, actor: Actor) -> V
         .adventure()
         .revisitable(rules.adventure(), player)
         .map(|hero| GameCommand::Adventure(AdventureCommand::Revisit { hero }));
+    // E09 T82 (TWN-DIG-001): a dig for each hero that may dig now.
+    let digs = state
+        .adventure()
+        .diggers((rules.core(), rules.adventure(), state.heroes()), player)
+        .map(|hero| GameCommand::Adventure(AdventureCommand::Dig { hero }));
     // E09 T38a2: folded into a list sized for a turn's usual commands (the end, a town's builds,
     // recruitments and hires), so that the chain's parts run without the nested `next` and the
     // list without its first regrowths (`legal-towns-36`).
@@ -106,6 +113,7 @@ pub fn legal_commands(state: &GameState, rules: &GameRuleset, actor: Actor) -> V
     core::iter::once(GameCommand::EndTurn)
         .chain(boats)
         .chain(revisits)
+        .chain(digs)
         .chain(crate::town::legal_builds(state, rules, player))
         .for_each(|command| listed.push(command));
     state.legal_casts(rules, player, &mut listed);

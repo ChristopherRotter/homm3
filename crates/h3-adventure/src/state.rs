@@ -2035,6 +2035,7 @@ impl AdventureState {
             AdventureCommand::Revisit { hero } => {
                 self.revisit((core, part, heroes), (player, *hero), turn, sink)
             }
+            AdventureCommand::Dig { hero } => self.dig((core, part, heroes), (player, *hero), sink),
         }
     }
 

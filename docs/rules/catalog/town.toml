@@ -3144,6 +3144,46 @@ quirks   = ["TWN-QUIRK-31"]
   note       = "Regression tests: crates/h3-adventure/src/town/grail/tests.rs (radius 0, no Grail, the box and its order, the draws, the other level, the diggable test, TWN-QUIRK-31, the hash), crates/h3-game/src/town/tests/grail.rs (the new game's last draws)."
 
 [[rule]]
+id       = "TWN-DIG-001"
+title    = "The dig"
+context  = "town"
+status   = "implemented"
+summary  = "A player's hero digs on its own tile in its owner's turn with no decision open (AdventureCommand::Dig). Refused, free and changing nothing, in the original's order: its points left not equal to its day's maximum (NotFullDay, GENRLTXT 57); a backpack holding the core's hero parameters' backpack (64; BackpackFull, 248), whether or not the Grail lies there; in a boat (Water, 61); its tile not diggable (NotDiggable, 98): water or rock, an object still on the map blocking it or visited from it (an entrance under the hero), an event still on the map on it (whoever it fires for: the refusal and the listing tell of the event under the hero, as the original's tile does and a landing's refusal, ADV-SEA-003; TWN-QUIRK-35 kept, decision 308), or a Hole, the map's or a dug one; no road or river test. Then a Hole lies on the tile from now on (an object added in play of the adventure part's first Hole type, the base pack's hole, class 124: drawn on its one tile, never blocked, never visited, no landing onto it, ADV-SEA-003; none in a part without the kind), told as Dug to the players that see the tile, as a placed Hole (ADV-FOG-004); where the Grail lies buried (TWN-GRL-001) the core's Grail artifact goes to the hero (HER-CHG-002: the Grail has no worn position, so the backpack; the artifact moment, GAM-VIC-004) and lies buried no more, and a find by a player that counts as human makes it the Grail's finder (GAM-SCO-001: + 25 to its score; a computer's find leaves the finder as it was); the hero's points are 0, found or not, its day's maximum unchanged, so one dig a hero a day. Whether the Grail was there is told to the hero's team alone (Dug's found); its place never otherwise (decision 284). No draw (the original's draw of the Hole's animation phase is a picture's). TWN-QUIRK-33 fixed by construction (no hero screen rewrites the day's maximum). Listed by h3_game::legal_commands after the revisits for each hero that may dig (AdventureState::diggers). E09 T82a (design note section 149, decision 307): h3_adventure's town/dig.rs (dig, check_dig, diggers, diggable), the added Hole in the occupancy's added objects (the live tile's hole), h3_game's town/dig.rs (the finder), protocol v126, replay word dig (format v39); the env's entries come with T82b."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-33", "TWN-QUIRK-35"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md section 7): hero_dig 0x40EC90 read whole twice (dig_full_day_test 0x40ECE7, GENRLTXT 57; dig_backpack_full_test 0x40ED51, 248; water, 61; tile_diggable 0x4FCCF0, 98; dig_hole_place 0x40EF3C, place_object 0x4C9890 class 124 with place_object_phase_draw 0x4C98CF; grail_finder_set 0x40EFF3 for a human; dig_grail_give 0x40F0D7, hero_give_artifact of 2 with the artifact goal's test; dig_grail_no_room 0x40EF92 unreachable; dig_points_spent 0x40F16C, the maximum unchanged)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8c.md and E09-batch-8c-run2.md, batch TWN-8 row TWN-8-5 (E09 T75; survey E09-travel-grail.md section 13.1): a full backpack on the Grail's tile refused with 248, no Hole, the points kept; a dig elsewhere 60, a Hole, the points 0; on the Grail's tile 59, the Grail in the backpack, a Hole, the points 0, the maximum kept, the finder Red; the hero screen's rewrite of the maximum refusing a dig (T-39, TWN-QUIRK-33)"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md section 11.1: server/CGameHandler.cpp dig and lib/mapObjects/CGHeroInstance.cpp diggingStatus agree: the full-day test, the Hole placed in both outcomes, the points to 0, the Grail to the backpack"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Grail (survey E09-travel-grail.md section 11.2): digging needs a full day and a backpack place"
+  url        = "https://heroes.thelazy.net/index.php/Grail"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 149; E09 decisions 283 (the Hole an added object), 284 (the place never in a view), 285 (TWN-QUIRK-33), 287 (the dig an adventure command) and 307 (T82's cut and the agent's calls)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/town/dig/tests.rs (the refusals in order and free, the Hole, the points, the find once, the projection of found, no landing onto a dug Hole), crates/h3-game/src/town/tests/dig.rs (the listing, the Grail given after Dug, the finder human or not), h3-map's plans (check_digs: every listed dig, the oracle's listing; view.rs: the told Hole), h3-protocol's round trips."
+
+[[rule]]
 id       = "TWN-PUZ-001"
 title    = "The puzzle map's count and pieces"
 context  = "town"

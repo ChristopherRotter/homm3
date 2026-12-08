@@ -5069,6 +5069,25 @@ an artifact moved changes neither the points nor the day's maximum (the maximum 
 turn's start and with the Stables and the like), so a hero that has not moved digs after any
 artifact moves; row TWN-8-5 recorded, not followed.
 
+**As built at T82a** (decisions 307, 308; `E09-log.md`): `h3-adventure`'s `town/dig.rs` (the town
+lane's): `AdventureState::dig`, `check_dig` (the four refusals in order, the backpack from the
+hero's details and the core's `HeroParams::backpack`), `diggers` (the listing's) and `diggable` (the
+live tile: `enterable_terrain`, neither blocked nor visitable, no hole, no event still on the map,
+`event_at`; `TWN-QUIRK-35`: an event's tile whoever it fires for). The Hole: an added object
+(`add_object`) of the part's first type of the Hole kind (none in a part without one), drawn on its
+one tile, neither blocked nor visited from; `Added::push` marks its drawn tile, `added_live` sets the
+live tile's `hole` there (so `free_coast`, the reach's landings and the observation's tile read
+it), `check_added` takes a Hole beside the monsters. The find: the presence cleared
+(`Merchants::grail`), the outcome's `HeroChange::AddArtifact` of `Ruleset::grail_artifact` (the
+game's `change_hero`, so `HeroChanged` and the artifact moment after `Dug`); the points 0. `Dug {
+hero, hole, at, found, team }` to the Hole's viewers (`object_viewers`), `found` filtered to `team`
+in the projection. The game (`town/dig.rs`): `digs_for_grail` before the command, `found` after the
+outcome (a human's find sets `grail_finder`, `ADV-STUB-23` lifted); `legal_commands` lists the digs
+after the revisits. The env (T82b's): the rollout leaves the listed digs out of its draw. The wire
+v126: `AdventureCommand::Dig`, `AdventureReject::NotFullDay`, `BackpackFull`, `Water`,
+`NotDiggable`, `AdventureEvent::Dug` folded as an object drawn on its tile and the tile's hole; the
+replay word `<player> dig <hero>` (format v39).
+
 ### 150. The Grail's building (TWN-GRB-001, -002; TD-47; `TWN-STUB-2` lifted)
 
 - **The build** (TWN-GRB-001; call 10): `TownCommand::Build` of a building with the role `grail`

@@ -1684,7 +1684,7 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
         // town's build takes a tile ([`command_entry`]'s, E09 T19c1); the system's own commands
         // (E16 M5 T14) are the host's, never listed for a seat. A cast on the map (E08 T142a)
         // takes its hero's slot ([`command_entry`]'s, E08 T144a2), and so does the Castle Gate,
-        // its visitor's (E09 T79b).
+        // its visitor's (E09 T79b). A hero's dig (E09 T82a) has none until T82b.
         GameCommand::Adventure(_)
         | GameCommand::Battle(_)
         | GameCommand::Manage(_)

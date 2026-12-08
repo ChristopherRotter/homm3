@@ -31,10 +31,17 @@ fn indices(set: BuildingSet) -> Vec<usize> {
 }
 
 fn listed(game: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<GameCommand> {
-    // E09 T27: the recruitments each town lists after its builds are `recruit.rs`' tests'.
+    // E09 T27: the recruitments each town lists after its builds are `recruit.rs`' tests'; E09
+    // T82: the heroes' digs listed before them `dig.rs`'.
     legal_commands(game, rules, Actor::Player(player))
         .into_iter()
-        .filter(|c| !matches!(c, GameCommand::Town(TownCommand::Recruit { .. })))
+        .filter(|c| {
+            !matches!(
+                c,
+                GameCommand::Town(TownCommand::Recruit { .. })
+                    | GameCommand::Adventure(h3_adventure::AdventureCommand::Dig { .. })
+            )
+        })
         .collect()
 }
 

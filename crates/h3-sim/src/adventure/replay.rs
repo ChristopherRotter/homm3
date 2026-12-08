@@ -83,9 +83,10 @@ use super::rollout::choose;
 /// (`h3_game::Answer::Stop`, GAM-DEC-014); version 37 (E09 T79a): a town's visitor sent
 /// through its Castle Gate (`h3_towns::TownCommand::CastleGate` by its town and target,
 /// TWN-CGT-001); version 38 (E12 T9b): the host's take-over of a computer's colour
-/// (`h3_game::SystemCommand::TakeOver` by its player, GAM-END-009). A replay of another version
-/// is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 38;
+/// (`h3_game::SystemCommand::TakeOver` by its player, GAM-END-009); version 39 (E09 T82): a hero's
+/// dig (`h3_adventure::AdventureCommand::Dig` by its hero, TWN-DIG-001). A replay of another
+/// version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 39;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]

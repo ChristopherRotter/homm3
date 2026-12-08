@@ -20,6 +20,21 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
+  decisions 307 and 308; **changed in your crates, for your review; nothing to do**; the pull
+  request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`
+  are the town lane's). In your paths: `AdventureCommand::Dig`, the errors `NotFullDay`,
+  `BackpackFull`, `Water`, `NotDiggable`, `AdventureEventKind::Dug` and its projection
+  (`command.rs`, `observe.rs`, `apply`'s arm); the dug Hole an added object (`occupancy.rs`:
+  `Added::push` marks a drawn tile, `added_live` sets the live tile's `hole`, `check_added` takes a
+  Hole); `h3-game`'s `legal_commands` lists the digs after the revisits, `command.rs` asks
+  `town::dig` before and after the outcome, `set_grail_finder` no longer test-only; twelve tests'
+  exact listings name the digs (`tests::dig`); the events' property exempts the dig on the
+  event's tile (`TWN-QUIRK-35`: the original's tile class 26 refuses it, as a landing's;
+  ADV-FOG-007's summary amended); `h3-map`'s plans list and check the digs (`diggers`,
+  `check_digs`) and `view.rs` folds `Dug`; `h3-files`' word `dig <hero>` and the replay format
+  **v39** (every golden's `format` line, nothing else moved).
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
   user's consent, MCL-Q307; **changed in your crate, for your review; nothing to build**):
   `state/manage.rs`'s `Held` has `AllyTown` and `AllyTownHero` (an ally's town's upper bar, named

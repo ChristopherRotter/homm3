@@ -652,7 +652,7 @@ id       = "ADV-FOG-007"
 title    = "An event is never observed; its firing is told to its visitor's owner alone"
 context  = "adventure"
 status   = "implemented"
-summary  = "No player's view holds an event: its tile is no object's in the tile views and the objects leave it out, whatever the player explored; its removal is told to nobody. Its firing is told to the mover's owner alone (`EventFired`, with the hero and the tile), then what its guards' battle or its record gives as any visit's; other players see the hero's steps as any steps (ADV-FOG-004). With ADV-MOV-011 nothing tells of an event before it fires: two games that differ by an event give every player the same observation, legal commands, legal moves and told events until it fires (the property test). E08 T62b2: `AdventureState::observe`, `AdventureEventKind::EventFired`."
+summary  = "No player's view holds an event: its tile is no object's in the tile views and the objects leave it out, whatever the player explored; its removal is told to nobody. Its firing is told to the mover's owner alone (`EventFired`, with the hero and the tile), then what its guards' battle or its record gives as any visit's; other players see the hero's steps as any steps (ADV-FOG-004). With ADV-MOV-011 nothing tells of an event before it fires: two games that differ by an event give every player the same observation, legal commands, legal moves and told events until it fires (the property test), but a hero's dig on its tile (E09 T82a, TWN-DIG-001: refused there, as the original's tile class 26; TWN-QUIRK-35) and a landing onto it (ADV-SEA-003). E08 T62b2: `AdventureState::observe`, `AdventureEventKind::EventFired`."
 numeric  = "integer"
 
   [[rule.source]]

@@ -5,8 +5,8 @@
 
 use h3_adventure::{
     AdventureCommand, AdventureEvent, AdventureEventKind, AdventureObservation, CastFailure,
-    GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos, TileMask, TileView,
-    Viewers,
+    GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos, StaticTile,
+    TileMask, TileView, Viewers,
 };
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
@@ -1419,6 +1419,8 @@ fn check_told(
     // E08 T85a: the monsters a creature month added that the viewer is told of (the game emits
     // them from T85b).
     let mut added = Vec::new();
+    // E09 T82: the Holes the viewer is told were dug, by type and tile (TWN-DIG-001).
+    let mut dug = Vec::new();
     let mut decision = before.decision.as_ref().map(named);
     let mut bought = before.adventure.bought.clone();
     let mut keys = before.adventure.keys;
@@ -2167,6 +2169,25 @@ fn check_told(
             }) => {
                 prop_assert_eq!(seen_by, alone);
                 added.push(((object_type, anchor), creature, count_word));
+            }
+            // E09 T82 (TWN-DIG-001): a dig told to the players that see its tile, its Hole lying
+            // there from now on, what it found to the hero's team alone.
+            GameEvent::Adventure(AdventureEvent {
+                kind:
+                    AdventureEventKind::Dug {
+                        hero,
+                        hole,
+                        at,
+                        found,
+                        team,
+                    },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                prop_assert_eq!(found.is_some(), team == alone, "{:?} of {:?}", event, hero);
+                if let Some(ty) = hole {
+                    dug.push((ty, at));
+                }
             }
             GameEvent::Adventure(AdventureEvent {
                 kind:
@@ -2928,6 +2949,13 @@ fn check_told(
         covered[(usize::from(a.level) * height + usize::from(a.y)) * width + usize::from(a.x)] =
             true;
     }
+    // A dug Hole's tile, which holds a hole now and is covered as before (E09 T82).
+    let mut holed = vec![false; before.adventure.tiles.len()];
+    for &(ty, a) in &dug {
+        holed[(usize::from(a.level) * height + usize::from(a.y)) * width + usize::from(a.x)] = true;
+        let shown = after.adventure.objects.iter().any(|o| named(o) == (ty, a));
+        prop_assert!(shown || hidden > 0, "{:?} dug untold", (ty, a));
+    }
     for object in before
         .adventure
         .objects
@@ -2945,17 +2973,22 @@ fn check_told(
             }
         }
     }
-    for (((was, is), freed), covered) in before
+    for ((((was, is), freed), covered), holed) in before
         .adventure
         .tiles
         .iter()
         .zip(&after.adventure.tiles)
         .zip(freed)
         .zip(covered)
+        .zip(holed)
     {
         // E09 T69b: a tile a Cover's hide took shows less.
         prop_assert!(depth(was) <= depth(is) || hidden > 0);
         match (was, is) {
+            (TileView::Seen(was), TileView::Seen(is)) if holed => {
+                prop_assert!(is.hole);
+                prop_assert_eq!(StaticTile { hole: true, ..*was }, *is);
+            }
             (TileView::Seen(was), TileView::Seen(is)) if covered => {
                 prop_assert_eq!(
                     (was.terrain, was.road, was.river),

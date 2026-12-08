@@ -842,6 +842,16 @@ impl GameObservation {
                 kind: boat_type,
                 facing: BUILT_FACING,
             }),
+            // E09 T82 (v126): a dig's Hole lies on its tile, never blocked nor visited from.
+            AdventureEvent::Dug {
+                hole: Some(object_type),
+                at,
+                ..
+            } => self.adventure.add_hole(ObjectRef {
+                object_type,
+                anchor: at,
+            }),
+            AdventureEvent::Dug { hole: None, .. } => {}
             AdventureEvent::MonsterAdded {
                 object_type,
                 anchor,
@@ -1597,6 +1607,33 @@ impl Adventure {
             *blocked = true;
             *visitable = true;
         });
+    }
+
+    /// A dig's Hole came onto the map (TWN-DIG-001, E09 T82): an object in its place drawn on its
+    /// one tile, which holds a hole from now on (no landing onto it, ADV-SEA-003).
+    fn add_hole(&mut self, at: ObjectRef) {
+        self.add_object(Object {
+            object_type: at.object_type,
+            anchor: at.anchor,
+            blocked: WireU64(0),
+            visitable: WireU64(0),
+            drawn: WireU64(ONE_TILE),
+            monster: None,
+            owner: None,
+            production: None,
+            guards: None,
+            visited: false,
+            boat_tile: None,
+            town: None,
+        });
+        let mut tiles: Vec<Tile> = (0..self.tiles.len())
+            .map(|i| self.tile(i).copied().unwrap_or(Tile::Hidden {}))
+            .collect();
+        if let Some(Tile::Seen { hole, .. }) = self.index(at.anchor).and_then(|i| tiles.get_mut(i))
+        {
+            *hole = true;
+        }
+        (self.palette, self.tiles) = pack(&tiles);
     }
 
     /// Changes the objects' flags of the seen tiles of `mask` anchored at `anchor` by `change`,

@@ -60,17 +60,13 @@ impl GameState {
     }
 
     /// The player whose human dug the Grail up last (GAM-SCO-001; the original's `grail_finder`
-    /// 0x69950C): none until E09's increment 8's dig sets it (`ADV-STUB-23`).
+    /// 0x69950C): none until a dig finds it (E09 T82, TWN-DIG-001: `town::dig::found`).
     pub fn grail_finder(&self) -> Option<PlayerId> {
-        // stub: ADV-STUB-23
         (self.grail_finder != NO_GRAIL_FINDER).then_some(PlayerId::new(self.grail_finder))
     }
-}
 
-#[cfg(test)]
-impl GameState {
-    /// Sets the Grail's finder (tests of the score's + 25 and the hash, E10 T10c, until E09's
-    /// increment 8's dig sets it in play).
+    /// Sets the Grail's finder (E09 T82: a human current player's dig that found it; the tests of
+    /// the score's + 25 and the hash, E10 T10c).
     pub(crate) fn set_grail_finder(&mut self, finder: Option<PlayerId>) {
         self.grail_finder = finder.map_or(NO_GRAIL_FINDER, PlayerId::raw);
     }

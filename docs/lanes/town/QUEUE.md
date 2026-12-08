@@ -10,10 +10,14 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
-lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8
-entries, the word `dig`. The Hole (class 124) is never drawn on the puzzle map (decision 306):
-the puzzle's pictures need nothing.
+**E09 T82b** (queued; `cross-lane`; on `town/e09-t82`, T82a's branch): the dig's eight env
+entries (decision 307; §154): `DIG_BASE + slot` (as `REVISIT_BASE`), the action encoding the next
+(v30), `command_entry` and the decode, the rollout's draw taking the digs again (T82a leaves them
+out), `check_masks`, the bench (every random game moves: the bots' reports and the `random-play-*`
+and `*-towns-36` workloads, skills `homm3-rerecord-replays`, `homm3-bench-regression`); then the
+branch's one `cross-lane` pull request (protocol and replay format the next at merge), with a
+`shared/` pull request for `docs/06-security.md`'s Events line (the dig on an event's tile tells of
+it, `TWN-QUIRK-35`, as the landing). The AI lane asked for an inbox line when it merges.
 
 **E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
 -002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the

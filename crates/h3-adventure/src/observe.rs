@@ -826,6 +826,20 @@ impl AdventureEvent {
                     seen_from: seen_from.intersection(alone),
                     seen_to: seen_to.intersection(alone),
                 },
+                // TWN-DIG-001 (E09 T82): whether the Grail was there to the hero's team alone.
+                AdventureEventKind::Dug {
+                    hero,
+                    hole,
+                    at,
+                    found,
+                    team,
+                } => AdventureEventKind::Dug {
+                    hero,
+                    hole,
+                    at,
+                    found: found.filter(|_| team.contains(viewer)),
+                    team: team.intersection(alone),
+                },
                 // A garrison move (E09 T31, TWN-ROW-002 to -004; `docs/06-security.md`, "Towns"):
                 // by name to a viewer that sees the town's garrison hero, else as the original's
                 // map shows it, a hero leaving the map or coming into sight on the entrance.

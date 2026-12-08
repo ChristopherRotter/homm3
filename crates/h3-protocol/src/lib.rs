@@ -476,7 +476,12 @@ pub mod wire;
 /// terrain; never the view's place on the map nor the Grail's tile); T81b2 (decision 306) the
 /// puzzle's pictures, `Puzzle::pictures` (`PuzzlePictures`: the tiles in sight's terrain and the
 /// decoration standing there, by their place in the view).
-pub const PROTOCOL_VERSION: u32 = 125;
+/// v126 (E09 T82a, the town lane's, `cross-lane`; the town epic's design note §149, §153): the
+/// dig (TWN-DIG-001), `AdventureCommand::Dig` and its four refusals (`NotFullDay`,
+/// `BackpackFull`, `Water`, `NotDiggable`), and `AdventureEvent::Dug` (the Hole's type and tile,
+/// folded as an object drawn there and the tile's hole; whether the Grail was found to the hero's
+/// team alone, never where it lies).
+pub const PROTOCOL_VERSION: u32 = 126;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

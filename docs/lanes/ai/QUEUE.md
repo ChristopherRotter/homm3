@@ -39,6 +39,14 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
+  decision 307; **changed in your crate, for your review; the env's entries come with T82b**):
+  `h3_game::legal_commands` lists a hero's `Dig` (TWN-DIG-001) after the revisits for each hero
+  with all its day's points on a diggable tile; it has no entry yet (`tileless_entry`'s comment),
+  and `adventure::rollout::choose` leaves the listed digs out of its draw until T82b gives them
+  `DIG_BASE + slot` (8 entries, the action encoding the next), so no random game, bench workload
+  or bot report moved. The replay format is v39 (`REPLAY_FORMAT_VERSION`, the hiring test's pin).
+
 - 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
   consent, E09 decisions 305 and 306; **changed in your crate, for your review; one item for
   `AI-STUB-15`**): (1) `h3_game::GameObservation::obelisks` (`ObeliskCount { visited, numbered }`,

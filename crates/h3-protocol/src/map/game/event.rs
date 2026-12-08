@@ -974,6 +974,19 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             anchor: pos(anchor),
             first,
         },
+        // E09 T82 (v126).
+        K::Dug {
+            hero,
+            hole,
+            at,
+            found,
+            team: _,
+        } => AdventureEvent::Dug {
+            hero: hero.raw(),
+            hole: hole.map(|ty| ty.raw()),
+            at: pos(at),
+            found,
+        },
     }
 }
 

@@ -619,6 +619,14 @@ pub enum AdventureEvent {
         anchor: Pos,
         first: bool,
     },
+    // E09 T82 (v126): a hero's dig, its Hole (the type's handle; none in a part without one) on
+    // `at`, `found` to the hero's team alone (`None` for another viewer).
+    Dug {
+        hero: u16,
+        hole: Option<u16>,
+        at: Pos,
+        found: Option<bool>,
+    },
 }
 
 /// A part of what a player learned of an object by its ally's visit (`h3_adventure::KnownPart`;

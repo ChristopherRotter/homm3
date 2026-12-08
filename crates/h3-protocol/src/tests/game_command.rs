@@ -56,6 +56,8 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             anchor: at,
         }),
         GameCommand::Adventure(AdventureCommand::Revisit { hero }),
+        // E09 T82 (v126): a dig.
+        GameCommand::Adventure(AdventureCommand::Dig { hero }),
         // F5 (v112): a walk streamed.
         GameCommand::Adventure(AdventureCommand::Walk {
             hero,
@@ -339,6 +341,10 @@ fn every_rejection() -> Vec<GameCommandError> {
                     A::NoBoatTile,
                     A::BoatTileTaken,
                     A::NothingToRevisit,
+                    A::NotFullDay,
+                    A::BackpackFull,
+                    A::Water,
+                    A::NotDiggable,
                 ])
                 .map(E::Adventure),
         );
@@ -602,6 +608,10 @@ fn adventure_back(error: w::AdventureReject) -> AdventureCommandError {
         R::NoBoatTile {} => A::NoBoatTile,
         R::BoatTileTaken {} => A::BoatTileTaken,
         R::NothingToRevisit {} => A::NothingToRevisit,
+        R::NotFullDay {} => A::NotFullDay,
+        R::BackpackFull {} => A::BackpackFull,
+        R::Water {} => A::Water,
+        R::NotDiggable {} => A::NotDiggable,
     }
 }
 
@@ -857,8 +867,9 @@ fn a_building_beyond_every_record_is_refused_before_the_engine() {
 fn every_rejection_maps_back_and_round_trips() {
     let errors = every_rejection();
     // 16 of the game's own (E16 M5 T14: `SystemOnly`), 33 of the battle's (BAT-Q65 (b):
-    // `AutomaticOnly`, `NotAutomatic`), 22 of the adventure's
-    // (E08 T105b2: `NothingToRevisit`), 13 of the army's (E08 T114a2: `NoGarrison`, `NotOwn`,
+    // `AutomaticOnly`, `NotAutomatic`), 26 of the adventure's
+    // (E08 T105b2: `NothingToRevisit`; E09 T82: `NotFullDay`, `BackpackFull`, `Water`,
+    // `NotDiggable`), 13 of the army's (E08 T114a2: `NoGarrison`, `NotOwn`,
     // `OnlyEmpty`), 6 of an artifact's move, 3 of a combination's, 5 of a hire's, 38 of a town's
     // (E09 T27: `NotRecruiting`, `NotStanding`, `NothingSummoned`; E09 T28a: `GarrisonHeld` to
     // `EmptyArmy`; E09 T38a1: `NoTavern`, `UnknownSlot`, `EmptySlot`; E09 T49b: `NoGuild`,
@@ -873,7 +884,7 @@ fn every_rejection_maps_back_and_round_trips() {
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
     // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`.
-    assert_eq!(errors.len(), 193);
+    assert_eq!(errors.len(), 197);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {
