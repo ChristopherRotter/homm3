@@ -680,6 +680,13 @@ fn shown_primary(primary: [u8; 4]) -> [u8; 4] {
     shown
 }
 
+/// The id of the viewer's hero at `place` in the kingdom's list of `view` (E24 M6 T3c1b: the hero
+/// list's row a hosted hero screen is asked by, `crate::reach::HeroAsked`), none past the list.
+#[must_use]
+pub fn listed(view: &GameObservation, place: usize) -> Option<u16> {
+    kingdom(view).get(place).map(|(h, _)| h.id)
+}
+
 /// The viewer's heroes on the map in the kingdom list's order (the view's `hero_list`, a hero it
 /// lacks after, then by type and place, as `engine::panels`' list).
 fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {

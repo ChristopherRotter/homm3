@@ -6,8 +6,14 @@
 //! the session's management command (`Session::manage`) with the dialog drawn again from the
 //! engine's view after it (`h3_map_view::army::again`), the windows it opens laid out over it
 //! (`h3_map_view::army::child`: the creature dialog with its Dismiss and question, held by the
-//! right button, the split dialog, the hero screen's notice until M6 T3); its OK closes it, the
-//! window then answering the decision's `Close` as the notice's OK did.
+//! right button, the split dialog; the portrait's hero screen since E24 M6 T3c1b,
+//! `crate::hero_play`, its notice where the host gives no screen); its OK closes it, the window
+//! then answering the decision's `Close` as the notice's OK did.
+//! - **The portrait's hero screen** (E24 M6 T3c1b, design-m6 §6.11; the click's mode 4,
+//!   `town_garrison_click` 0x5D4EB7 to 0x5D4F06): the lower bar's hero's screen without Dismiss
+//!   (`hero_screen_show` with `hero_screen_no_dismiss` 1) over the dialog, the inputs its own
+//!   until it closes; then the click's end and the dialog drawn again whole from the engine's
+//!   view (`adventure_full_update`, the dialog's redraw and the screen shown).
 //!
 //! - **No freeze for loading content** (the epic's decision): the dialog's own assets and the
 //!   message box's fonts are decoded as it opens, before its first frame; a window over it decodes
@@ -41,6 +47,7 @@ use h3_view::tables::Tables;
 
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
+use crate::hero_play::{self, HeroScreen};
 use crate::window::Session;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
@@ -57,6 +64,9 @@ pub(crate) struct Fixed<'a> {
     pub hero: Option<&'a MessageBox>,
     pub player: u8,
     pub bugs: Bugs,
+    /// What the portrait's hero screen is laid out with (E24 M6 T3c1b; its `no_dismiss` set);
+    /// none: the notice.
+    pub screen: Option<hero_play::Fixed<'a>>,
 }
 
 /// The army dialog hosted over play's map: the session its moves go through, the dialog, the
@@ -74,12 +84,19 @@ pub(crate) struct Hosted<'s, 'a> {
     mouse: [i32; 2],
     changed: bool,
     closed: Option<Closed>,
+    /// The portrait's hero screen over the dialog (E24 M6 T3c1b), while it shows.
+    hero: Option<HeroScreen<'a>>,
     /// The lines for play's report.
     pub lines: Vec<String>,
 }
 
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
+/// `name` decoded into `batch` from `archives` unless it is already (since E24 M6 T3c1b the hosted
+/// hero screen's too, `crate::hero_play`).
+pub(crate) fn decode(
+    batch: &mut Batch,
+    archives: &[LodArchive<'_>],
+    name: &str,
+) -> Result<(), String> {
     let name = name.to_ascii_uppercase();
     if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
         return Ok(());
@@ -155,6 +172,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             mouse: [0, 0],
             changed: true,
             closed: None,
+            hero: None,
             lines: Vec::new(),
         };
         hosted.decode_shown()?;
@@ -189,6 +207,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// again, the OK's close.
     fn play(&mut self, mut answer: Answer, now: u64) -> Result<(), String> {
         loop {
+            // The portrait's hero screen (E24 M6 T3c1b) where the host lays it out.
+            if let (Answer::Open(army::Opening::Hero), Some(fixed)) = (&answer, self.fixed.screen) {
+                let mut screen = HeroScreen::open(&*self.s, fixed, self.open.hero())?;
+                self.lines.extend(screen.report());
+                self.hero = Some(screen);
+                self.changed = true;
+                return Ok(());
+            }
             answer = match answer {
                 Answer::Nothing => return Ok(()),
                 Answer::Changed => {
@@ -248,8 +274,37 @@ impl<'s, 'a> Hosted<'s, 'a> {
         }
     }
 
+    /// `input` given to the portrait's hero screen at the host's `now`; at its close the click's
+    /// end and the dialog drawn again from the engine's view (the module's documentation).
+    fn take_hero(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        let Some(screen) = &mut self.hero else {
+            return Ok(());
+        };
+        screen.input(&mut *self.s, input, now);
+        self.lines.extend(screen.report());
+        if screen.closed() {
+            self.hero = None;
+            self.open.give(None);
+            let view = self.view()?;
+            let layout = self.fixed.layout;
+            let sources = sources(&self.fixed, &*self.s);
+            army::again(
+                &mut self.open,
+                &sources,
+                &view,
+                (&layout.army, self.fixed.portraits),
+            );
+            self.decode_shown()?;
+            self.changed = true;
+        }
+        Ok(())
+    }
+
     /// `input` given to the dialog at the host's `now` (the module's documentation).
     fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        if self.hero.is_some() {
+            return self.take_hero(input, now);
+        }
         let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
         let answer = match *input {
             Input::Event(Event::Pointer(Some((x, y))), _) => {
@@ -309,7 +364,7 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn changed(&self) -> bool {
-        self.changed
+        self.changed || self.hero.as_ref().is_some_and(HeroScreen::changed)
     }
 
     fn report(&mut self) -> Vec<String> {
@@ -320,20 +375,32 @@ impl Dialog for Hosted<'_, '_> {
         for draw in self.open.draws(&self.fixed.layout.player_palette) {
             h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
         }
+        if let Some(hero) = &mut self.hero {
+            hero.draw(screen)?;
+        }
         self.changed = false;
         Ok(())
     }
 
     fn types(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Split(_)))
+        match &self.hero {
+            Some(hero) => hero.types(),
+            None => matches!(self.open.child(), Some(Child::Split(_))),
+        }
     }
 
     fn boxed(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Creature(c)) if c.asked.is_some())
+        match &self.hero {
+            Some(hero) => hero.boxed(),
+            None => matches!(self.open.child(), Some(Child::Creature(c)) if c.asked.is_some()),
+        }
     }
 
     fn hides_cursor(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Held(_)))
+        match &self.hero {
+            Some(hero) => hero.hides_cursor(),
+            None => matches!(self.open.child(), Some(Child::Held(_))),
+        }
     }
 
     fn closed(&self) -> Option<Closed> {

@@ -184,6 +184,10 @@ pub struct Hosted {
     /// slot and a town of the viewer's clicked on the map ask it
     /// ([`crate::timeline::Loop::town_asked`]); not taken, the town screen's notice, as before.
     pub towns: bool,
+    /// The host takes the hero screen (E24 M6 T3c1b, design-m6 §6.11: play's window hosts it):
+    /// the selected hero's slot and the selected hero clicked on the map ask it
+    /// ([`crate::timeline::Loop::hero_asked`]); not taken, the hero screen's notice, as before.
+    pub heroes: bool,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
@@ -210,7 +214,8 @@ pub struct Closing {
     /// screen's visitor, `town_screen_open` 0x5BE210's `hero_select`); none after any other close.
     pub select: Option<[i32; 3]>,
     /// What a town screen's moves changed on the map (E24 M7 T3b2a), taken before the redraw;
-    /// none after any other close, or a town screen's whose facts the host does not give.
+    /// since E24 M6 T3c1b a hero screen's too (its army's moves, its dismissal); none after any
+    /// other close, or a screen's whose facts the host does not give.
     pub after: Option<Arc<TownAfter>>,
 }
 
@@ -239,6 +244,11 @@ pub struct TownAfter {
     /// The kingdom's towns' status windows after the moves, by the town list's place (their
     /// garrisons'); none: the choice's as it was.
     pub towns: Vec<Option<TownStatus>>,
+    /// The hero the hero screen dismissed (E24 M6 T3c1b, design-m6 §6.11), by its record's index:
+    /// taken off the map with its view dissolved before the rest
+    /// (`crate::timeline::Loop::dialog_gone`); none at a town screen's close or a hero screen's
+    /// without a dismissal.
+    pub dismissed: Option<u8>,
 }
 
 impl Hosted {
@@ -355,6 +365,17 @@ pub enum TownOpened {
     /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
     /// buildings and the learning, so no `Open` is sent.
     Entered(usize),
+}
+
+/// The hero screen asked of the host (E24 M6 T3c1b, `crate::timeline::Loop::hero_asked`): its
+/// millisecond and the selected hero's place in the kingdom's hero list (the engine's view's
+/// order, as the list's rows).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HeroAsked {
+    /// The millisecond it was asked at.
+    pub at: u32,
+    /// The hero's place in the kingdom's hero list.
+    pub place: usize,
 }
 
 /// The town screen asked of the host (E24 M7 T3a, `crate::timeline::Loop::town_asked`): its
