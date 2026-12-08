@@ -242,6 +242,7 @@ impl Still {
             creatures,
             quick,
             panel,
+            ally: false,
         }
     }
 

@@ -479,6 +479,7 @@ impl Engine {
             buildable,
             holds_capitol: view.towns.iter().any(|t| t.owner == Some(0) && t.capitol),
             water: seen,
+            own: true,
         })
     }
 

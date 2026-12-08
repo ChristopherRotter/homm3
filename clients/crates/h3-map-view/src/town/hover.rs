@@ -188,6 +188,9 @@ pub struct Facts<'a> {
     pub visitor: Side<'a>,
     /// The town's creatures (a dwelling's or a horde's hover names its creature; E24 M7 T2c2b).
     pub creatures: &'a TownCreatures,
+    /// Another player's town (an ally's at its visit, E24 M7 T4d2, design-m7 §7.30): the upper
+    /// bar not the screen player's, the garrison logic's owner tests.
+    pub ally: bool,
 }
 
 /// What the item under the mouse is (`town_screen_hover`'s message's item, as the dialog finds

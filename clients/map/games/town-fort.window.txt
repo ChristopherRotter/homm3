@@ -1,0 +1,40 @@
+# E24 M7 T4d2 (design-m7 §7.30): a Fort built in play and the map after the town screen's close,
+# on the town set's `castle-hall` situation's map (Red's Castle Ashford with a Town Hall and no
+# Fort, a second Castle of Red's with a Capitol): write it with `h3-map-view situation
+# map/town/situations/castle-hall.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/town-fort.window.txt --map <m>.gz`. Ashford opened from the town list, its
+# hall, the Fort's dialog, Build (`TownCommand::Build` through the session: the hall closed, the
+# Fort dissolved in, its outline flashed), the town's Exit: the map with Ashford drawn as a Castle
+# with a Fort (its object's new picture, `object_template_redraw` at the build), its list slot's
+# portrait and the status window with the Fort and the day's mark, the resource bar with the
+# Fort's cost spent. Points at scale 1: the town list's first slot (771, 228), Ashford's hall
+# (108, 255), the hall's Fort slot (303, 72), Build (279, 501), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+shot map-before
+click 771 228
+wait 1.5
+shot town-open
+# the hall
+click 108 255
+wait 1
+shot hall
+# the Fort's slot: its dialog
+click 303 72
+wait 1
+shot build-dialog
+# Build: the show
+click 279 501
+wait 2.5
+shot built
+# the town's Exit: the map with the Fort
+click 760 555
+wait 1.5
+shot map-after
+quit

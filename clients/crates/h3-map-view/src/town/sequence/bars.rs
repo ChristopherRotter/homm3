@@ -30,7 +30,8 @@
 //! - **The hero screen** (mode 4): not built (M6 T3): asked of the host, which shows its notice
 //!   in play; refused as [`Unmodelled`] in a sequence.
 //!
-//! The owner tests are the hovers' (every bar the screen player's here, *provisional*).
+//! The owner tests are the hovers' (since E24 M7 T4d2, design-m7 §7.30: an ally's town's upper
+//! bar another player's, `Screen::bar_hover`, `garrison::Hints::heroes`).
 
 use alloc::format;
 use alloc::string::String;
@@ -277,7 +278,7 @@ impl Screen<'_> {
         let facts = &self.opening.town.facts;
         if let Some(selected) = self.portrait {
             let heroes = (facts.garrison.hero, facts.visitor.hero);
-            return match self.hints.heroes((selected, bar), heroes) {
+            return match self.hints.heroes((selected, bar), heroes, facts.ally) {
                 Some((text, mode)) => (Some(text), mode),
                 None => (None, Mode::None),
             };

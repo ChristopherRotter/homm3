@@ -11,65 +11,35 @@ lane HANDOFF's (three sessions).
 
 - **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **refined**
   2026-12-04 at T0 with the user (the full town; the static facts from the engine's ruleset;
-  faithful first). **T1 done** (T1a1, T1a2, T1b1, T1b2a, T1b2b; design §7.1 to §7.13: the code
-  readings, 28 stills recorded twice (`clients/map/town/set.toml`, `kept/`, their view's digest
-  `view` since T2a), 18 sequences recorded twice (`sequences.toml`, `timelines/`)). **T2** cut by
-  the user 2026-12-05 into T2a, T2b, T2c: **T2a done** (design §7.14: `h3_map_view::town`, the
-  town tables read; every still's view exact), **T2b done** (design §7.15: the panel's layout
-  `layouts/town.toml`, `h3_map_view::garrison` (shared with M6's army dialog),
-  `town::panel`, `town::still`; every still exact whole, `h3map.py drawn`). **T2c** cut by the
-  user 2026-12-05 into T2c1, T2c2, T2c3 (whole sequences of §7.13): **T2c1 done** (design §7.16:
-  `town::hover`, `town::sequence`, `h3-map-view town-frames`; the opening, the closing and the
-  hover's eight sequences exact, `drawn` compares every frame ours writes, `timelines/drawn.txt`).
-  **T2c2** cut by the user 2026-12-05 into T2c2a and T2c2b: **T2c2a done** (design §7.17: the
-  held box and the OK box, the arrows' scroll, the growth box (`town::growth`, the engine's
-  ruleset), `MessageBox::place_at`; `list-five-left` and `dungeon-portal-cells` exact).
-  **T2c2b done** (taken whole; design §7.18: `town::describe`, `town::quick`, `town::dwelling`,
-  `Shows`; `castle-panel-right` and `rampart-right` exact; MCL-STUB-200 lifted). **T2c3 done**
-  (taken whole; design §7.19: the garrison logic shared with M6's army dialog, the selection,
-  Split, Space and the switches; every message steps first; the harness's live parts after each
-  change): **T2 done**, every one of the 18 sequences and 28 stills exact.
-  **T3** (the screen in play) cut by the user 2026-12-06 into T3a and T3b, each cut again:
-  **T3 done** 2026-12-07 (T3a1, T3a2, T3b1, T3b2a, T3b2b; design §7.20 to §7.24): the screen
-  hosted in play from the town list, the map and a hero's entry, the visit's boxes, the switch,
-  Exit, the music; the bars' stacks' moves, the creature and split dialogs over it; the heroes'
-  moves played through the session, the map told at every close from the engine's views
-  (`engine::town_after`, `Closing::after`); `town-heroes.window.txt` and the three other town
-  games read back exact. **T4** (the hall and its builds) written in full 2026-12-07 at its
-  start (T4a the code read, T4b recorded, T4c drawn, T4d in play: the queue): **T4a done**
-  (chosen by the user; design §7.25: the hall dialog, the build dialog, the build's show and
-  flash, VCMI compared, T4b's recording list), **T4b done** (taken whole by the user; design
-  §7.26: `h3map.py hall`, `map/town/hall.toml`'s 31 stills and eight `hall-*` sequences recorded
-  twice, the reading confirmed throughout). **T4c** cut by the user 2026-12-07 at its start:
-  **T4c1 done** (design §7.27: `town::hall`, `town::build` from the engine's ruleset and offer,
-  `h3-map-view hall`, `drawn`'s hall stills; all 31 stills exact; MCL-Q305). **T4c2 done** (taken
-  whole; design §7.28: the hall and the build's show in `town::sequence`'s `hall` module, the
-  host's `Ask::Hall` and `Ask::Build`; all eight `hall-*` sequences exact; TWN-BLD-003 fixed
-  `cross-lane`). **T4d** cut by the user 2026-12-08 at its start: **T4d1 done** (design §7.29:
-  the hall and its builds on the town screen in play, the offer through `Session::offer`, Build
-  through the session; MCL-Q305 answered (a) `cross-lane`: `TownBuildingsView::water`, protocol
-  v122; `town-build.window.txt`). **Next: T4d2** (the map's side at the close, an ally's town;
-  the queue's entry), offered whole or cut at its start.
+  faithful first). **T1 to T4 done** (the epic's M7 task list and the log `E24-log-m7.md` hold
+  each part; design §7.1 to §7.30): the code readings and recordings (28 stills, 18 sequences,
+  the hall's 31 stills and eight sequences, all exact), the screen in play (the list, the map and
+  a hero's entry, the bars' and heroes' moves, the hall and its builds), the map told at every
+  close (the heroes, since T4d2 a build's town picture, the list's portraits and the resource
+  bar), since T4d2 an ally's town at its visit (outside the list, the bars' owner tests, the hall
+  greyed: MCL-Q306; the visitor's gift into its garrison: MCL-Q307 `cross-lane`). **Next: T5**
+  (the fort's window and the Mage Guild; the queue's outline), written in full and cut with the
+  user at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q306**, **MCL-STUB-204**
-  (MCL-Q305 answered at T4d1; protocol **v122** since T4d1, v121 M8 T2c3b's)
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q308**, **MCL-STUB-204**
+  (MCL-Q305 answered at T4d1, MCL-Q306 and -Q307 at T4d2; protocol **v122** since T4d1)
   (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
   upgrade over it; -203 lifted by T3b2b).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4d1's **#1532** (`map-client/e24-m7-t4d1`, `cross-lane`: the town view's boat
-  spot and protocol v122, the user's consent); watch it until it merges (another protocol bump
-  merged first moves T4d1's to the next version, as M8 T2c3b's v121 did). T4c2's bench follow-up
-  #1527 merged.
+- **Open pull requests:** T4d2's **#1544** (`map-client/e24-m7-t4d2`, `cross-lane`: the gift into an ally's
+  garrison in `h3-adventure` and `h3-game`, MCL-Q307, the user's consent); watch it until it
+  merges. T4d1's #1532 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
-  (`h3play.py run`, the release build; the runbook's "A game by hand in play"), about a minute.
+  (`h3play.py run`, the release build; the runbook's "A game by hand in play"), about a minute;
+  since T4d2 `town-fort.window.txt` (the same map) and `town-ally.window.txt` (`ally-play`).
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -88,6 +58,16 @@ lane HANDOFF's (three sessions).
   sandbox").
 
 ## Recent sessions
+
+- **2026-12-08 (evening), M7 T4d2** (T4d2 offered cut at the map's side against an ally's town;
+  the user took it whole, MCL-Q306 (the hall greyed) and MCL-Q307 (the gift, `cross-lane`)).
+  #1532 (T4d1) found merged; the originals staged from the user's machine at the start (it left
+  soon after); the VM restarted twice (the setup's baseline lost: CI's run on `master` stands).
+  Built the map at the close (rows, pictures, resources), an ally's town outside the list (Down
+  from it, the bars' owner tests, Build greyed) and the engine's gift (bench inside the gate).
+  `town-fort` and `town-ally` read back exact, the five earlier town games too. Judgement Day's
+  script test failed on `master` (local only), fixed by the lane's #1540 meanwhile (merged in).
+  `check.sh`, the scoped verify; PR opened.
 
 - **2026-12-08 (afternoon), M7 T4d1** (T4d offered cut at the screen's side against the map's;
   the user took T4d1 and MCL-Q305 (a) cross-lane in the same PR). #1523 (T4c2) found merged,
@@ -109,11 +89,3 @@ lane HANDOFF's (three sessions).
   `h3-towns` fix the user consented to (an upgraded dwelling beside its base horde was never
   buildable; the town lane's inbox). `check.sh`, the scoped verify; #1523 merged by the user with
   the bench step red; four workloads re-baselined on a follow-up PR (the adventure inbox told).
-
-- **2026-12-07 (night), M7 T4c1** (T4c offered cut at the stills and the sequences; the user
-  took T4c1). #1511 (T4b) found merged; the originals staged from the user's machine at the start
-  (it left soon after). Built `town::hall`, `town::build`, `h3-map-view hall` and `drawn`'s hall
-  stills; read again the chain switch, the wrap and the constructor's name boxes (the Castle's
-  at x, the others' at x − 1: the first run's 17 differences). All 31 stills exact. MCL-Q305 and
-  the town lane's inbox; the battle client's catalogue test lists the two new tables (`cross-lane`,
-  the user's consent). `check.sh`, the scoped verify; PR opened.

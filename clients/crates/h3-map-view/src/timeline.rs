@@ -1883,9 +1883,10 @@ pub struct Minimap {
 pub type Owners = Arc<Vec<(usize, u8)>>;
 
 /// The random objects a reveal showed since the sequence's 0 (E24 M5 T9a, `MCL-STUB-18` lifted:
-/// [`Sighted::pictures`]), each by its index in the map's order with what it became, in the
-/// order first shown: the live part at 0's pictures with these over them (each new picture
-/// loaded, each level's index built again).
+/// [`Sighted::pictures`]) and since E24 M7 T4d2 the towns a town screen's build gave a new
+/// picture ([`TownAfter::pictures`]), each by its index in the map's order with what it is drawn
+/// as, in the order shown (a town's later picture after its earlier): the live part at 0's
+/// pictures with these over them (each new picture loaded, each level's index built again).
 pub type Pictures = Arc<Vec<(usize, Drawn)>>;
 
 /// A draw of the view: its corner, the objects' frame steps and the palette steps since the
@@ -1951,7 +1952,8 @@ pub struct Draw {
     /// the flags' colours; the minimap's are [`Minimap::owners`]).
     pub owners: Owners,
     /// The random objects' pictures a reveal named since 0 (E24 M5 T9a: shown from the reveal's
-    /// draw, as the objects it shows gone).
+    /// draw, as the objects it shows gone); since E24 M7 T4d2 a town's after a build, from the
+    /// town screen's close.
     pub pictures: Pictures,
     /// The selected hero off its tile and not lifted (E24 M4 T2d2, design §5.7: +0x1EC 0 after
     /// `hero_select` took it off its tile, +0x20C; a boarding's dissolve and step, a landing's
@@ -5061,7 +5063,11 @@ impl Loop {
     /// map hero kept (none for one come out), since E24 M7 T3b2b a row of the same map hero still
     /// asleep (the hero's +0x11C, which the engine does not keep: *provisional*, none of the moves
     /// read to write it), the selected hero's slot where the list moved it, the
-    /// hero list's first slot kept (`hero_list_update` with −1); the towns' status windows. Then
+    /// hero list's first slot kept (`hero_list_update` with −1); the towns' status windows; since
+    /// E24 M7 T4d2 (design-m7 §7.30) the town list's rows (a build's day's mark, a Fort's
+    /// portrait), the towns' new pictures (a first fort level's or the Capitol's,
+    /// `object_template_redraw` 0x4C9990 at the build) drawn from the view's next draw and the
+    /// resources (a build's cost: the resource bar). Then
     /// the close's whole update (`manager_run` 0x4B0C70's `adventure_full_update` 0x417420 with 1,
     /// 0): the status window built again, forced (`status_window_choose` with 1, 0, 0: the selected
     /// hero's, else the selected town's, else the date's at its first frame with its sound), the
@@ -5080,6 +5086,16 @@ impl Loop {
             let mut seen = *seen;
             seen.hero.facing = self.left_facing(seen.id).unwrap_or(seen.hero.facing);
             self.see(&seen);
+        }
+        for (row, now) in self.kingdom.towns.iter_mut().zip(&after.rows) {
+            *row = *now;
+        }
+        if !after.pictures.is_empty() {
+            Arc::make_mut(&mut self.drawn.pictures).extend(after.pictures.iter().cloned());
+        }
+        if let Some(resources) = after.resources {
+            self.kingdom.resources = resources;
+            Arc::make_mut(&mut self.drawn.kingdom).resources = resources;
         }
         self.relist(after);
         self.choose(t, true);
@@ -8851,7 +8867,8 @@ impl Loop {
         for &owned in &sighted.owners {
             self.raise(Some(owned));
         }
-        // A view shows each object newly once (`crate::engine`'s `sighted`): none twice.
+        // A view shows each object newly once (`crate::engine`'s `sighted`): none twice (a town's
+        // build gives its object a later picture, [`Loop::town_after`]).
         if !sighted.pictures.is_empty() {
             let pictures = Arc::make_mut(&mut self.drawn.pictures);
             pictures.extend(sighted.pictures.iter().cloned());
