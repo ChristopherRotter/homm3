@@ -5234,8 +5234,9 @@ HERO_KEYS = {"enter": "Return", "escape": "Escape", "l": "l", "t": "t", "b": "b"
 # How long a press's box is waited for (none: the press shows nothing).
 HERO_BOX_WAIT = 3.0
 # The cursor's type while an artifact is held on it (`mouse_set_cursor` with 4: `artifact.def`),
-# drawn centred on the pointer: its square masked from 24 above and left of it, 48 wide.
-HELD_CURSOR_TYPE, HELD_CURSOR_FROM = 4, 24
+# drawn centred on the pointer: since T3c2b2 ours draws it at the kept pointer too (`--pointer`),
+# so it is compared (until then its square was masked).
+HELD_CURSOR_TYPE = 4
 # The inputs that close the screen (Exit's keys): the cursor is the map's after them, and no box is
 # compared (the after-state alone).
 HERO_CLOSES = ("key:enter", "key:escape")
@@ -5263,15 +5264,12 @@ def hero_pointer(entry):
 
 def hero_masked(screen, entry, facts):
     """`screen` with the cursor's square masked where `entry` keeps the pointer (`hero_pointer`):
-    the default cursor's (`split_masked`), or since T3c2a an artifact held on it, centred on the
-    pointer (ours' `facts` say `cursor artifact`)."""
+    the default cursor's (`split_masked`). An artifact held on it (ours' `facts` say `cursor
+    artifact`) is compared since T3c2b2: ours draws it at the kept pointer (T3c2a masked it)."""
     pointer = hero_pointer(entry)
-    if pointer is None or not any(f.startswith("cursor artifact") for f in facts):
-        return split_masked(screen, pointer)
-    screen = screen.copy()
-    x, y = (v - HELD_CURSOR_FROM for v in pointer)
-    screen[max(y, 0):y + SPLIT_CURSOR, max(x, 0):x + SPLIT_CURSOR] = 0
-    return screen
+    if pointer is not None and any(f.startswith("cursor artifact") for f in facts):
+        return screen
+    return split_masked(screen, pointer)
 
 
 def hero_held(entry):
@@ -5444,6 +5442,10 @@ def hero_ours(entry, png, creature=None):
         args += ["--input", f"{step.partition(':')[0]}:{x},{y}"]
     if creature is not None:
         args += ["--shown", f"{creature[0]},{creature[1]}"]
+    # Since T3c2b2 the kept pointer: an artifact held on the cursor drawn there.
+    pointer = hero_pointer(entry)
+    if pointer is not None:
+        args += ["--pointer", f"{pointer[0]},{pointer[1]}"]
     # Since T3c1 the park's move after any last input but a right press: over a box it changes
     # nothing (a box's own hover), over the screen it empties the line as the original's does.
     if hero_parks(entry):

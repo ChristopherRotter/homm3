@@ -35,7 +35,7 @@ use h3_contracts::PlayerId;
 use h3_formats::lod::LodArchive;
 use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
-use h3_map_view::compose::compose;
+use h3_map_view::compose::{FORMAT, compose};
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::finds;
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Portraits};
@@ -73,6 +73,9 @@ pub struct Options {
     /// The modal creature dialog's creature shown at this group and frame (`--shown`: the
     /// original's at its capture).
     pub shown: Option<[u32; 2]>,
+    /// The mouse kept there after the inputs (`--pointer`, the harness's kept pointer; T3c2b2):
+    /// an artifact held on the cursor drawn there, as the original's screen shows it.
+    pub pointer: Option<[i32; 2]>,
 }
 
 /// One input, a point on the screen.
@@ -128,12 +131,12 @@ fn input(text: &str) -> Option<Input> {
 
 impl Options {
     /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown
-    /// <group>,<frame>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// <group>,<frame>] [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let (mut file, mut hero, mut shown) = (None, 0, None);
+        let (mut file, mut hero, mut shown, mut pointer) = (None, 0, None, None);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
         let mut inputs = Vec::new();
         let mut rest = args.iter();
@@ -160,6 +163,12 @@ impl Options {
                         .and_then(|(g, f)| Some([g.parse().ok()?, f.parse().ok()?]));
                     shown = Some(pair.ok_or_else(|| format!("hero: `--shown {value}`"))?);
                 }
+                "--pointer" => {
+                    let pair = value
+                        .split_once(',')
+                        .and_then(|(x, y)| Some([x.parse().ok()?, y.parse().ok()?]));
+                    pointer = Some(pair.ok_or_else(|| format!("hero: `--pointer {value}`"))?);
+                }
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
                 "--packs" => packs = Some(PathBuf::from(value)),
@@ -176,6 +185,7 @@ impl Options {
             out: out.ok_or("hero: --out is required")?,
             inputs,
             shown,
+            pointer,
         })
     }
 }
@@ -645,7 +655,25 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     for name in batch::names(&scene) {
         load(&mut batch, &name)?;
     }
-    let shown = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    load(&mut batch, &layout.cursor.artifact_def)?;
+    let mut shown = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    if let (Some(at), Some(frame)) = (options.pointer, cursor) {
+        // The artifact held on the cursor at the kept pointer (T3c2b2, design §6.14): its
+        // `artifact.def` frame centred there, the x rounded down to even (the original's drawing
+        // bug, 0x50CE04), as play's window draws it (`crate::dialogs`).
+        let def = &layout.cursor.artifact_def;
+        let sprite = batch
+            .sprite(&def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{def}: not decoded"))?;
+        let [hx, hy] = layout
+            .cursor
+            .artifact_hot
+            .map(|v| u32::try_from(v).unwrap_or(0));
+        let cursor = h3_ui::cursor::Cursor::read(sprite, frame, (hx, hy), FORMAT)
+            .ok_or_else(|| format!("{def}: no frame {frame}"))?;
+        let [x, y] = crate::dialogs::drawn_at(at, bugs);
+        cursor.draw(&mut shown, x, y);
+    }
     write_png(&options.out, &h3_render::png::encode(&shown))?;
     Ok(lines)
 }

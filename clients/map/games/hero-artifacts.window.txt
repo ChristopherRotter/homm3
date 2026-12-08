@@ -1,0 +1,69 @@
+# E24 M6 T3c2b2 (design-m6 §6.14): the hero screen's artifact moves in play, on the hero set's
+# `hero-carried-part` situation (Red's Knight wearing the Sea Captain's Hat with the Necklace of
+# Ocean Guidance carried, Red's Cleric the same with the Necklace of Swiftness worn on the neck):
+# write its map with `h3-map-view situation map/hero/hero-carried-part.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/hero-artifacts.window.txt --map <m>.gz`.
+# The Knight's screen from the hero list's slot: the necklace picked up from the backpack (the
+# cursor the necklace, the neck lit), dropped on the neck (SoD's question: the Admiral's Hat), its
+# No (the necklace worn), picked up and put back (no question: asked once per player), picked up
+# again and Enter (Exit: given back to the neck by the engine's move). The screen again: picked up
+# and put back, no question (the player's memory kept by the session). The Cleric's screen from
+# the kingdom's second row: its necklace dropped on the neck (no question: the same player and
+# combination), the Necklace of Swiftness then on the cursor; Enter gives it back to the backpack.
+# Points at scale 1: the hero list's slot 0 (641, 228), the screen's box at (64, 7): the backpack's
+# first place (424, 386), the neck (530, 101), the question's No (440, 414), the kingdom's row k
+# (699, 110 + 54 k).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the selected hero's slot: the Knight's screen
+click 641 228
+wait 1.5
+shot opened
+# the carried necklace picked up: on the cursor, the neck lit
+click 424 386
+wait 0.5
+shot held
+# dropped on the neck: the Admiral's Hat's question
+click 530 101
+wait 1
+shot asked
+# its No: the necklace worn
+click 440 414
+wait 1
+shot worn
+# picked up and put back: no question
+click 530 101
+wait 0.5
+click 530 101
+wait 0.5
+shot remembered
+# picked up again, then Exit: given back to the neck
+click 530 101
+wait 0.5
+key Return
+wait 1.5
+shot closed
+# the screen again: picked up and put back, no question
+click 641 228
+wait 1.5
+click 530 101
+wait 0.5
+click 530 101
+wait 0.5
+shot again
+# the Cleric's screen: its necklace onto the neck, the Necklace of Swiftness on the cursor
+click 699 164
+wait 1
+click 424 386
+wait 0.5
+click 530 101
+wait 1
+shot swapped
+# Exit: the Necklace of Swiftness given back to the backpack
+key Return
+wait 1.5
+shot given
+quit
