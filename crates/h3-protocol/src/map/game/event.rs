@@ -1,7 +1,9 @@
 //! The whole game's events on the wire, projected for their viewer (E16 M5 T3b): [`events`]
 //! keeps what `h3_game::project` shows the viewer and maps it, every variant matched without a
 //! wildcard and every field named (ADR-0018 point 5 as amended). A projected event is the
-//! viewer's alone, so its sets of viewers are not sent (`seen_by: _`).
+//! viewer's alone, so its sets of viewers are not sent (`seen_by: _`). The map's texts an event
+//! shows (a sign's, an event's, a timed or town event's message, v126) are none here: the session
+//! tells them (`session::game::texts`, E24 M8 T3b).
 
 use alloc::vec::Vec;
 
@@ -70,6 +72,7 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::TimedEventFired { player, event } => GameEvent::TimedEventFired {
             player: player.raw(),
             event,
+            text: None,
         },
         EngineEvent::Adventure(EngineAdventure {
             kind,
@@ -565,6 +568,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             player: player.raw(),
             town: town.raw(),
             event,
+            text: None,
         },
         // E10 T4 (v92).
         EngineEvent::LastTownLost { player } => GameEvent::LastTownLost {
@@ -664,6 +668,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
         K::EventFired { hero, tile } => AdventureEvent::EventFired {
             hero: hero.raw(),
             tile: pos(tile),
+            text: None,
         },
         K::MonsterChanged {
             object_type,
@@ -698,6 +703,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hero: hero.raw(),
             object_type: object_type.raw(),
             anchor: pos(anchor),
+            text: None,
         },
         K::BoatRemoved { hero, boat, at } => AdventureEvent::BoatRemoved {
             hero: hero.raw(),

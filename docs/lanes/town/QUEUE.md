@@ -30,6 +30,11 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your module, for your review; nothing to build**):
+  `h3_map::import::town::windows_1252` is `pub(crate)` (the map's texts layer, `h3_map::texts`,
+  decodes as the import does), and a town's event's message now rides with `TownEventFired` to its
+  owner (protocol v126, the session's; `docs/epics/E24-design-m8.md` §8.12).
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
   user's consent, MCL-Q307; **changed in your rule, for your review; nothing to build**): an
   ally's town's upper bar takes its visitor's stacks into its empty slots alone, as the original's

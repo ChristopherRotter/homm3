@@ -70,7 +70,8 @@ use h3_game::{GameRuleset, GameSetup, GameState};
 use h3_kernel::{Rng, StreamId};
 use h3_protocol::map::game::{manifest, map_offer};
 use h3_protocol::session::game::{
-    Clock, GameEntry, GameOptions, GameRestoreError, GameSession, MapPictures, Spectators,
+    Clock, GameEntry, GameOptions, GameRestoreError, GameSession, MapPictures, MapTexts,
+    ObjectText, Spectators, TextKind,
 };
 use h3_protocol::session::{Bot, ConnId, Outbound};
 use h3_protocol::wire::game::{
@@ -285,7 +286,32 @@ pub(crate) fn map_pictures(raw: &h3_map::RawMap) -> Result<MapPictures, h3_map::
         tiles,
         templates,
         objects,
+        // The texts refuse what the pictures refused already (an object without its template).
+        texts: map_texts(h3_map::texts(raw).unwrap_or_default()),
     })
+}
+
+/// A map's texts as a game's session tells them (E24 M8 T3b): `h3_map::texts` in the protocol's
+/// terms (the refactoring target's fourth part, as [`map_pictures`]).
+pub(crate) fn map_texts(texts: h3_map::Texts) -> MapTexts {
+    use h3_map::texts::TextKind as Kind;
+    let objects = (texts.objects.into_iter())
+        .map(|o| ObjectText {
+            index: o.index,
+            kind: match o.kind {
+                Kind::Pandora => TextKind::Pandora,
+                Kind::Guards => TextKind::Guards,
+                Kind::Sign => TextKind::Sign,
+                Kind::Event => TextKind::Event,
+            },
+            text: o.text,
+        })
+        .collect();
+    MapTexts {
+        objects,
+        timed: texts.timed,
+        towns: texts.towns,
+    }
 }
 
 /// A map file's name as the lobby shows it: its bytes as Latin-1, control characters left out,

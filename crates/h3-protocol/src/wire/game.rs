@@ -1347,8 +1347,17 @@ pub enum OfferKind {
     /// A wandering monster's offer to flee (ADV-MON-008): accepted, the hero pursues it.
     Pursue {},
     /// A guarded pile's, artifact's, scroll's or mine's question (ADV-PIK-004, ADV-PIK-007,
-    /// ADV-PIK-008, ADV-MIN-002): accepted, the hero fights its guards.
-    Fight {},
+    /// ADV-PIK-008, ADV-MIN-002): accepted, the hero fights its guards. Since v126 (E24 M8 T3b,
+    /// MCL-Q62 (a), MCL-Q84 (a)) with what the question shows of the map: the object's own text
+    /// (a pile's, a scroll's or an artifact's message), else a guarded artifact's or scroll's
+    /// guards' first stack (`h3_game::GuardsSeen`; the original's GENRLTXT 421); never both.
+    Fight {
+        /// The object's own text, decoded as Windows-1252; none without one (or past the
+        /// session's texts' bound, `session::game::texts`).
+        text: Option<String>,
+        /// The guards' first stack the question names, when it has no text.
+        guards: Option<GuardsSeen>,
+    },
     /// A once-per-hero gift's price (ADV-TCH-003: the Tree of Knowledge's).
     Gift {
         /// The price, by resource.
@@ -1356,8 +1365,13 @@ pub enum OfferKind {
     },
     /// A find's question (ADV-PIK-011: the Warrior's Tomb's "search?").
     Search {},
-    /// Pandora's Box's question (ADV-PIK-013).
-    OpenBox {},
+    /// Pandora's Box's question (ADV-PIK-013). Since v126 (E24 M8 T3b, MCL-Q62 (a)) with the
+    /// box's own text, shown before the question.
+    OpenBox {
+        /// The box's own text, decoded as Windows-1252; none without one (or past the session's
+        /// texts' bound).
+        text: Option<String>,
+    },
     /// The Pyramid's question (ADV-TCH-008).
     SearchPyramid {},
     /// A Shipyard's boat for its price (ADV-SHY-002).
@@ -1378,6 +1392,17 @@ pub enum OfferKind {
         /// The word of the guards' total count.
         count_word: u8,
     },
+}
+
+/// The first stack of guards as a question names it (E24 M8 T3b, v126; `h3_game::GuardsSeen`):
+/// its creature and the word of its count, never the count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GuardsSeen {
+    /// The creature's handle.
+    pub creature: u16,
+    /// The word of the stack's count.
+    pub count_word: u8,
 }
 
 /// A level-up with two offers as its owner sees it (GAM-DEC-002): what the original's dialog

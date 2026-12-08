@@ -49,6 +49,7 @@ mod teams_map;
 mod teleporters;
 mod teleporters_map;
 mod teleporters_xl_map;
+mod texts;
 mod town_heroes_map;
 mod town_trades_map;
 mod towns;
