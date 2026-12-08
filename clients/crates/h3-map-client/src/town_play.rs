@@ -105,9 +105,17 @@ pub(crate) struct Sources<'a> {
 
 /// The facts of one opening, owned (the hosted screen lends them): each town of the screen
 /// player's list as the view shows it, their names and music, the panel's dialog (its items'
-/// areas), the resource bar's draws and the town opened.
+/// areas), the resource bar's draws and the town opened. Since E24 M7 T4d2 (design-m7 §7.30) a
+/// town opened that is not in the list (an ally's at its visit) after the list's towns, at
+/// `listed`: the list's frame hidden (`town_screen_list_place` −1), no switch back to it.
 pub(crate) struct Facts {
     pub list: Vec<Listed>,
+    /// The screen player's towns' count: the list's own places (`list` and `towns` hold one more
+    /// for a town opened outside it).
+    pub listed: usize,
+    /// How the screen was opened: a town outside the list is found again by it
+    /// ([`Self::reopened`]).
+    pub opened: TownOpened,
     pub towns: Vec<TownShown>,
     pub names: Vec<String>,
     pub musics: Vec<String>,
@@ -144,13 +152,26 @@ impl Facts {
             picks: sources.picks,
             town: &sources.town.0,
         };
-        let list = played::list(view, &played);
-        let place = place_of(view, &list, opened, sources.map)
-            .ok_or("the town opened is not in the viewer's list")?;
-        let top = played::top(place, list.len());
-        let towns = (0..list.len())
-            .map(|p| played::of(view, (&list, p, top), &played))
+        let mut list = played::list(view, &played);
+        let listed = list.len();
+        // A town outside the list (an ally's at its visit, E24 M7 T4d2): after the list's, the top
+        // 0 (`town_dialog_create` 0x5C352E: the place −1 less one, kept within 0).
+        let (place, top) = match place_of(view, &list, opened, sources.map) {
+            Some(place) => (place, played::top(place, listed)),
+            None => {
+                let outside = outside_of(view, opened, &played)
+                    .ok_or("the town opened is not in the viewer's list")?;
+                list.push(outside);
+                (listed, 0)
+            }
+        };
+        let own = &list[..listed];
+        let mut towns = (0..listed)
+            .map(|p| played::of(view, (own, p, top), &played))
             .collect::<Result<Vec<_>, _>>()?;
+        if let Some(outside) = list.get(listed) {
+            towns.push(played::outside(view, (own, outside, top), &played)?);
+        }
         let names = list.iter().map(|l| l.name.clone()).collect();
         let musics = towns
             .iter()
@@ -201,6 +222,8 @@ impl Facts {
         let heroes = played::heroes(view, &list[place]);
         Ok(Self {
             list,
+            listed,
+            opened,
             towns,
             names,
             musics,
@@ -210,6 +233,16 @@ impl Facts {
             place,
             heroes,
         })
+    }
+
+    /// How the town at `place` is opened again for its facts after a change: by its place in the
+    /// list, a town outside it as the screen was opened (E24 M7 T4d2).
+    pub fn reopened(&self, place: usize) -> TownOpened {
+        if place < self.listed {
+            TownOpened::Listed(place)
+        } else {
+            self.opened
+        }
     }
 
     /// The tile of the shown town's visitor, the viewer's (`town_screen_open`'s `hero_select`
@@ -231,7 +264,7 @@ impl Facts {
             view,
             buildings: shown.buildings(),
             map,
-            place: Some(place),
+            place: (place < self.listed).then_some(place),
             facts: shown.hover(&self.names),
             growths: &shown.growths,
             pond: shown.pond,
@@ -292,7 +325,8 @@ impl Halls {
 }
 
 /// The id of the town `opened` opened in the view `view` (its object's anchor a town's of the
-/// viewer's list), none where none is.
+/// viewer's list; since E24 M7 T4d2 an ally's at its visit, [`played::visited`]), none where none
+/// is.
 pub(crate) fn opened_town(
     view: &GameObservation,
     opened: TownOpened,
@@ -310,7 +344,27 @@ pub(crate) fn opened_town(
         town: &sources.town.0,
     };
     let list = played::list(view, &played);
-    place_of(view, &list, opened, sources.map).and_then(|p| list.get(p).map(|l| l.town))
+    place_of(view, &list, opened, sources.map)
+        .and_then(|p| list.get(p).map(|l| l.town))
+        .or_else(|| outside_of(view, opened, &played).map(|l| l.town))
+}
+
+/// The town `opened` opened on the map (its object) in `view` that is not in the viewer's list:
+/// an ally's whose buildings the view shows ([`played::visited`]); none for a list's opening.
+fn outside_of(
+    view: &GameObservation,
+    opened: TownOpened,
+    played: &played::Sources<'_>,
+) -> Option<Listed> {
+    let (TownOpened::Map(object) | TownOpened::Entered(object)) = opened else {
+        return None;
+    };
+    let a = played.map.objects.get(object)?.anchor;
+    played::visited(
+        view,
+        [u16::from(a.x), u16::from(a.y), u16::from(a.z)],
+        played,
+    )
 }
 
 /// The place in `list` of the town `opened` opened in `view`.
@@ -869,7 +923,7 @@ impl<'f, 's> Hosted<'f, 's> {
             bugs,
             panel: &facts.panel,
             bar: &kit.layout.resource_bar,
-            towns: facts.list.len(),
+            towns: facts.listed,
             music: true,
             texts: kit.texts,
             hall,
@@ -1153,7 +1207,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 let sources = self.fixed.sources(self.s.rules());
                 Facts::of(
                     &view,
-                    TownOpened::Listed(place),
+                    self.facts.reopened(place),
                     &sources,
                     self.fixed.colour,
                 )
@@ -1234,7 +1288,7 @@ impl<'f, 's> Hosted<'f, 's> {
             let sources = self.fixed.sources(self.s.rules());
             Facts::of(
                 &view,
-                TownOpened::Listed(place),
+                self.facts.reopened(place),
                 &sources,
                 self.fixed.colour,
             )
@@ -1312,7 +1366,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 let pressed = match hover::under(
                     &self.facts.panel,
                     &self.kit.layout.resource_bar,
-                    self.facts.list.len(),
+                    self.facts.listed,
                     [x, y],
                 ) {
                     Under::Item(id::UP | id::DOWN) => true,

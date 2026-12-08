@@ -3276,6 +3276,10 @@ args = { creature = "text", other = "text" }
 original = [{ at = "TCOMMAND:7", printf = ["creature", "other"] }]
 
 [[key]]
+id = "map.garrison.hint.allied-heroes"
+original = [{ at = "TCOMMAND:9" }]
+
+[[key]]
 id = "map.garrison.hint.empty"
 original = [{ at = "TCOMMAND:11" }]
 
@@ -3558,6 +3562,17 @@ original = [{ at = "GENRLTXT:734" }]
 id = "map.hero.box.assemble"
 args = { combination = "text" }
 original = [{ at = "GENRLTXT:733", printf = ["combination"] }]
+
+# A held artifact dropped into the backpack that refuses it (E24 M6 T3c2a, `backpack_refusal_text`
+# 0x4E2ED0: an OK box): a full backpack's, a war machine's with its name.
+[[key]]
+id = "map.hero.box.full"
+original = [{ at = "GENRLTXT:153" }]
+
+[[key]]
+id = "map.hero.box.large"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:154", printf = ["artifact"] }]
 
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`

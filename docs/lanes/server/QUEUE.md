@@ -33,6 +33,30 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   player and no empty seat before E13") changes with it (`shared/`); the client and map-client
   lanes' inboxes for the lobby's marks. Nothing of the ai lane's waits on it.
 
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; nothing to
+  build**): protocol **v125** (#1540 and #1542 took v123 and v124): `GameObservation::obelisks` (`ObeliskCount`, v of
+  n) with its fold (a marking `ObeliskVisited` adds one; the fold gate's part `obelisks`);
+  `GameQuery::Puzzle` answered `GameAnswer::Puzzle` (`wire::game::Puzzle`: the count, faction,
+  pieces, each view tile by its place as a code); `Puzzle::pictures` (`PuzzlePictures`: the shown
+  tiles' terrain pictures, the decoration drawn there by its place in the view, its templates),
+  filled by `GameSession::query` from the session's `Painter::puzzle` at
+  `h3_game::puzzle_origin`, never on the wire (decision 284). `TWN-STUB-26` marks
+  `Painter::puzzle`: the decoration by its masks' tiles and anchor until the host gives the
+  session the templates' `.msk` (the map-client lane's note).
+
+- 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane` with the user's
+  consent (E12 decision 37); **changed in your crates; for your planning, nothing blocks**):
+  protocol **v124**, the host's take-over (GAM-END-009, the hand-over's reverse):
+  `wire::game::SystemCommand::TakeOver { player }` (a computer's colour made human, the system
+  actor's alone), its refusal `GameReject::Human` and `GameEvent::PlayerTakenOver` (public,
+  folded into `Player::human`; `map::game` both ways, `tests/game_command.rs`, `game_event.rs`,
+  `game_fold.rs`). No session issues it yet: a loaded game whose seat a person takes (the client
+  lanes' hot-seat load, CLT-Q160 (a), CLT-Q170 (a)) journals it as the system's command, as
+  `resign` does `HandOver`; from then the colour gets `GameTurn`s and your computer player stops
+  playing it. The golden adventure replays are 169 (`towns-takeover-s1`): `game_fold`'s and
+  `game_session`'s counts and `h3-server`'s `tests/record.rs` bumped.
+
 - 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v123**, `ServerMessage::GameDecision { n, decision }` (`docs/epics/E24-design-m8.md` §8.11):

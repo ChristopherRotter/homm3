@@ -226,7 +226,10 @@ today (`MCL-STUB-7`, narrowed per window).
   recordings exact, the engine's army and flags after them the original's), and T3c1b the screen
   in play (taken whole by the user), **done** 2026-12-08 (the screen hosted from the list and the
   map, its moves the engine's, the dismissal dissolved off the map, the army dialog's portrait;
-  `judgement-day.window.txt` in step); T3c2 the artifacts' moves)); T4 the meeting and
+  `judgement-day.window.txt` in step); T3c2 the artifacts' moves (cut at its start with the
+  user: T3c2a the held artifact read, drawn and recorded, **done** 2026-12-08 (twenty-two
+  recordings exact, one the original's backpack gap, MCL-Q205; the engine's `artifact_off`,
+  `cross-lane`), T3c2b the combinations' questions and the moves in play))); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
@@ -318,7 +321,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the sequences, taken whole, **done** 2026-12-08: the log's "M7 T4c2", design §7.28, TWN-BLD-003
   fixed cross-lane; T4d in play, cut by the user at its start: T4d1 the hall on the town screen in
   play, **done** 2026-12-08: the log's "M7 T4d1", design §7.29, MCL-Q305 answered (a) cross-lane,
-  protocol v122; T4d2 the map's side and an ally's town); T5 the fort and the Mage Guild; T6 the town-only
+  protocol v122; T4d2 the map's side and an ally's town, taken whole, **done** 2026-12-08: the
+  log's "M7 T4d2", design §7.30, MCL-Q306 and MCL-Q307 answered, the gift into an ally's garrison
+  cross-lane: T4 done); T5 the fort and the Mage Guild; T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).

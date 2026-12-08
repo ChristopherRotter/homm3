@@ -574,3 +574,39 @@ dismissal and the army dialog's portrait into a task of their own). No engine ch
   0x0c8cee928e60a094 (moved on `master` by E09 T80's Grail since T3b3's 0xf1d280a715f61048), the
   script's; every view's frames read back exact (sixteen views), every change the headless loop's;
   the hash pinned in `script::tests` and both files' headers.
+
+### M6 T3c2a — the hero screen's artifact held on the cursor (2026-12-08)
+
+On `map-client/e24-m6-t3c2a`. T3c2 cut by the user at its start: T3c2a the held artifact read,
+drawn and recorded (the engine's moves in `h3-map-view hero`), T3c2b the combinations' questions
+and every artifact move in play; the stats while one is held a read of the engine with no state
+(over the engine's stats kept, and over a held place in the hero model). `cross-lane` into
+`h3-game` (the adventure lane's: one additive function) under that choice.
+
+- **Read** (design §6.12; `docs/exe/map.toml`): `hero_screen_proc`'s worn and backpack cases with
+  an artifact held and without, its press switch's tests of `held_artifact`, the arrows,
+  `hero_screen_worn` (the lit frame 144 over the layer under it), `hero_screen_worn_all` 0x4DB1D0
+  (named), `hero_give_backpack_artifact` (a gap past the last entry: MCL-Q205),
+  `hero_screen_destroy`'s give-back; `hero_screen_redraw_stats` draws no spell points (MCL-Q206).
+- **The engine:** `GameState::artifact_off` (h3-game): a copy without the artifact at a place,
+  the hero model's removal, for a screen's read (never played); a test of its facts.
+- **Ours:** `h3_map_view::hero::Held`, `Open::with_artifact_moves`, `Open::held`, `Open::cursor`,
+  `Answer::Refresh`; a worn or carried artifact picked up, dropped (one `Manage::Artifact` each,
+  the position's artifact then held: the swap), refused (`Refusal::Full`, `Large`: GENRLTXT 153,
+  154), the arrows one move each; the hover writing nothing while held, the other presses taking
+  nothing, the hover again after a drop, the spell points' text kept across the moves;
+  `Screen::positions`, `carried`, `lit`, `refusal`; the keys `map.hero.box.full`, `.large`.
+  `h3-map-client`'s `crate::held` (the copy's view, the lit positions by `h3_heroes::check_move`,
+  the backpack's refusal, the give-back by `h3_heroes::first_position`), `h3-map-view hero` playing
+  them with the give-back at Exit and printing `artifacts`, `bag`, `cursor`. Play's screen takes
+  none until T3c2b (`MCL-STUB-105`); the Spell Book's press `MCL-STUB-104`.
+- **Recorded:** twenty-three recordings (`clients/map/hero/set.toml`, the situations
+  `hero-full` and `hero-pack-worn` new): a pick-up from a worn position and the backpack, the lit
+  positions (empty and over an artifact), the put-back, a refused position, the hover and a press
+  while held, the swap through the cursor and its end, the Ballista's and a full backpack's
+  refusals and the OK after one, the Angelic Alliance picked up with its locks, the moves between
+  worn and the backpack both ways, the arrows with and without one held, a close with one held
+  (given back to its first position); **twenty-two exact**, `worn-to-backpack-gap` 2 323 pixels
+  (MCL-Q205: the original's gap), the hero's artifacts and the cursor after each the original's.
+  The harness compares the artifacts and the cursor after the inputs, masks the held cursor's
+  square centred on the pointer, and compares a close by its after-state alone.

@@ -65,6 +65,7 @@ fn facts() -> Facts<'static> {
         payable: &PAYABLE,
         holds_capitol: true,
         water: false,
+        own: true,
     }
 }
 

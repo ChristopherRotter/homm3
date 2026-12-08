@@ -47,6 +47,32 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T81b2, `town/e09-t81`, `cross-lane` with the user's consent,
+  E09 decision 306; **two items: the puzzle map to draw, and a fidelity gap of your session's
+  pictures the user wants closed**): (1) `GameQuery::Puzzle` answers the puzzle map whole for a
+  client to draw (protocol v125): `Puzzle` (the count v of n, the faction's handle for its pieces'
+  pictures, the uncovered pieces as bits, the view's tiles by place as codes) and
+  `Puzzle::pictures` (`PuzzlePictures`: the tiles in sight's terrain pictures, the decoration the
+  original draws there, classes 114 to 161 but 124 and 139 to 146, not flat, each `[column, row,
+  template]` by its anchor's place in the view, past the view's edge for one reaching in). Never the
+  view's place on the map nor the Grail's tile (decision 284): draw the pieces over the view as
+  the original does (`puzzle_map_show` 0x41A7F0). (2) **The user (2026-12-08): the tiles an object
+  counts as seen on must be made exact as the original**, here and in the regular map's view: the
+  session tells scenery once a tile of its masks or its anchor is `Seen` (`Painter::scenery`,
+  E24 M8 T2b2), but the original places an object on every tile of its picture's width × height
+  (the `.msk`'s, placement 0x505B20, `E24-design.md` §2.1) and draws a body only in the colour
+  mask's cells, a shadow only in the shadow mask's (§2.2). The map's file holds no `.msk`: the
+  host would give the session each template's size and two masks. Yours to plan (a stub of yours
+  for the regular view; `TWN-STUB-26` marks the puzzle's, to lift with it).
+
+- 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane`; **for your
+  planning, nothing blocks**): protocol **v124**: `wire::game::SystemCommand::TakeOver { player }`
+  (GAM-END-009: the host makes a computer's colour human, the hand-over's reverse, for a loaded
+  game's seat taken by a person; E24 M5's play of a load with its saved flags can use it once the
+  server lane wires it), `GameReject::Human` and `GameEvent::PlayerTakenOver` (public, folded into
+  `Player::human`; the original has no chat line for it). Adventure replay format **v38**
+  (`system for <player> take-over`).
+
 - 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **the host for `MCL-STUB-5`, for your
   planning; nothing blocks**): the original's computer seats of a game have one host type,
   `h3_sim::computer::Host` (your crate depends on `h3-sim` already): `Host::new(seed, players,

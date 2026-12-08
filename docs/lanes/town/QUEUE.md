@@ -10,17 +10,10 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T81** (queued; T77a's point: the 19th column's centre lies on the shown edge, 592, in no
-piece but the Conflux's, so the plain centre test would always show it: test the centre of a
-tile's shown part, 584, or leave the column out; `E09-log.md` T77a): the puzzle (§147;
-TWN-PUZ-001, -002; `TWN-QUIRK-28`; T80a left the views' obelisk count, v of n, to it:
-`AdventureState::obelisks_visited`, `StaticMap::obelisk_count`, `ObeliskVisited`'s fold): the pinned count, the
-colours' walks, the view, the masked view-local projection (decision 284), the observation, the
-wire; the projection's cost measured.
-
 **E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
 lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8
-entries, the word `dig`.
+entries, the word `dig`. The Hole (class 124) is never drawn on the puzzle map (decision 306):
+the puzzle's pictures need nothing.
 
 **E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
 -002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the
@@ -37,6 +30,15 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
+  user's consent, MCL-Q307; **changed in your rule, for your review; nothing to build**): an
+  ally's town's upper bar takes its visitor's stacks into its empty slots alone, as the original's
+  `town_garrison_hover` 0x5C7400 offers (design-m7 §7.30): `h3_adventure`'s `ally_held`
+  (`Held::AllyTown`, `Held::AllyTownHero`), `h3_game::legal`'s `town_partner` (an ally's town's
+  visitor lists the gifts), `GameState::tell_town_ally_stack` (a garrison hero's slot told to its
+  owner); TWN-ROW-001 amended with a source; `town/tests/gift.rs`. MCL-Q306 (the user): the hall at
+  an ally's town has no offer (`town_offer` stays the owner's); the client greys it.
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
   user's consent; **changed in your view, for your review; nothing to build**): MCL-Q305 answered
   (a): `TownBuildingsView::water` (whether the town has a boat spot, `StaticMap::town_boat_spot`,
@@ -45,15 +47,6 @@ increment 9 (decision 272) refined.
   `tests/boat.rs`; TWN-VEW-004 amended; on the wire `TownBuildings::water` (protocol v122). The
   hall names a never buildable Shipyard by it. MCL-Q300's ship (what stands on the spot) stays
   open: a flag of it would need a `TownChanged` at every move onto or off a town's spot.
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2, `map-client/e24-m7-t4c2`, `cross-lane` with the
-  user's consent; **for your review**): `h3_towns::build`'s refusal offered *any* building
-  automatic with an upgraded horde that supersedes it as that horde, so an upgraded dwelling
-  beside its standing base horde (a Castle's 39 with 18) was refused as `OfferedAs(19)`, and 19
-  requires 39: never buildable; the original builds it (`hall-build-horde`, recorded at M7 T4b).
-  Now only a building of role `horde` is offered so (`refusal`'s test, `offered_as`'s doc);
-  TWN-BLD-003's summary amended; `the_hall_offers_a_horde_as_its_upgraded_horde` holds the case.
-  No hash moved; the adventure replays verify and the bot reports regenerate unchanged.
-
 - 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: one note when
   T82 merges**): E31 increment 5's close waits on your E09 increment 8's T80 to T82 (the Grail's
   place, the puzzle, the dig): the computer's Grail target (`AI-STUB-15`: `player_puzzle_target`

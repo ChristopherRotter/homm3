@@ -26,7 +26,8 @@
 //! E09 T67a its heroes visit its buildings ([`buildings`]: the Vortex, the Stables, the building
 //! visited once); since E09 T68c it counts the towns' Lighthouses into the adventure's towns' sea
 //! points ([`lighthouse`]); since E09 T70 it upgrades a stack of a town's armies ([`upgrade`];
-//! listed by [`services`]); since E09 T78 Town Portal's arrival ([`travel`]).
+//! listed by [`services`]); since E09 T78 Town Portal's arrival ([`travel`]); since E09 T81a a player's
+//! puzzle map ([`puzzle`]).
 
 use alloc::vec::Vec;
 
@@ -60,6 +61,7 @@ pub(crate) mod necromancy;
 pub(crate) mod offer;
 pub(crate) mod pool;
 pub(crate) mod portal;
+pub(crate) mod puzzle;
 pub(crate) mod recruit;
 pub(crate) mod rows;
 pub(crate) mod services;

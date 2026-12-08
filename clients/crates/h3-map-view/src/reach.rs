@@ -64,7 +64,7 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
-use crate::live::{Arrow, HeroStatus, KingdomHero, Stack, TownStatus};
+use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, KingdomTown, Stack, TownStatus};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox, SeenHero};
 
@@ -244,6 +244,20 @@ pub struct TownAfter {
     /// The kingdom's towns' status windows after the moves, by the town list's place (their
     /// garrisons'); none: the choice's as it was.
     pub towns: Vec<Option<TownStatus>>,
+    /// The town list's rows after the screen (E24 M7 T4d2, design-m7 §7.30), by its place: each
+    /// one's portrait by its faction, fort and day's mark (a build marks the day, a Fort its
+    /// portrait), as the engine's view gives them; a place past them as it was.
+    pub rows: Vec<KingdomTown>,
+    /// The towns whose map picture the screen's builds changed (E24 M7 T4d2, design-m7 §7.30:
+    /// `town_build_effects` 0x5BEDE0 gives the town's object a new picture,
+    /// `object_template_redraw` 0x4C9990, when a first fort level or the Capitol stands where
+    /// none stood), each by its object's index in the map's art with what it is drawn as now;
+    /// shown from the close's whole update.
+    pub pictures: Vec<(usize, Drawn)>,
+    /// The kingdom's resources after the screen (E24 M7 T4d2: a build's cost spent; the close's
+    /// whole update draws the resource bar again, `resource_bar_update` 0x403F00); none: as they
+    /// were.
+    pub resources: Option<[i32; 7]>,
     /// The hero the hero screen dismissed (E24 M6 T3c1b, design-m6 §6.11), by its record's index:
     /// taken off the map with its view dissolved before the rest
     /// (`crate::timeline::Loop::dialog_gone`); none at a town screen's close or a hero screen's

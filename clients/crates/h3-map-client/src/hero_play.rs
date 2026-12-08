@@ -233,7 +233,9 @@ impl<'a> HeroScreen<'a> {
         loop {
             answer = match answer {
                 Answer::Nothing => return Ok(()),
-                Answer::Changed => {
+                // stub: MCL-STUB-105 (the artifacts' moves in play: the screen is made without
+                // them, so it never asks a refresh for a held artifact; T3c2b)
+                Answer::Changed | Answer::Refresh => {
                     self.changed = true;
                     return Ok(());
                 }

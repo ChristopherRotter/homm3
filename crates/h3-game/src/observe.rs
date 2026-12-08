@@ -27,6 +27,7 @@ use crate::end::{Defeat, GameResult, Score};
 use crate::facts::{HeroFacts, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::looks::HeroLooks;
+use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
 use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, WeekKind};
@@ -118,6 +119,10 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; E10 T10c, increment 2's design note §32, [`GameState::score`]): its
     /// own, never another player's (`docs/06-security.md`).
     pub score: Option<Score>,
+    /// The viewer's count of the Obelisks, v of n (TWN-OBL-001, TWN-VEW-007; E09 T81b1, decision
+    /// 305): its team's marks, never another team's; its puzzle is [`crate::puzzle`]'s, on
+    /// request.
+    pub obelisks: ObeliskCount,
 }
 
 /// An open decision as its owner sees it (E08 T30): a battle is [`GameObservation::battle`].
@@ -630,6 +635,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         }),
         // rule: GAM-SCO-001, GAM-SCO-002
         score: state.score(player),
+        // rule: TWN-VEW-007
+        obelisks: crate::town::puzzle::obelisk_count(state, player),
     }
 }
 
@@ -869,9 +876,10 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::LastTownLost { player: owner }
         | GameEvent::DaysLeft { player: owner, .. }
         | GameEvent::TimedEventFired { player: owner, .. } => (owner == player).then_some(*event),
-        // rule: GAM-END-003, GAM-END-007, GAM-END-008
+        // rule: GAM-END-003, GAM-END-007, GAM-END-008, GAM-END-009
         GameEvent::PlayerDefeated { .. }
         | GameEvent::PlayerHandedOver { .. }
+        | GameEvent::PlayerTakenOver { .. }
         | GameEvent::GameOver { .. }
         | GameEvent::TurnEnded { .. }
         | GameEvent::DayStarted { .. }

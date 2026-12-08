@@ -125,6 +125,7 @@ pub(super) fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a
                 army: None,
             },
             creatures: &NO_CREATURES,
+            ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -798,6 +799,7 @@ pub(super) fn bar_texts() -> Catalogue {
         r#""map.garrison.hint.move": "Move {{creature}}", "#,
         r#""map.garrison.hint.last-move": "Cannot move last army to garrison", "#,
         r#""map.garrison.hint.exchange": "Exchange {{creature}} with {{other}}", "#,
+        r#""map.garrison.hint.allied-heroes": "Cannot move allied heroes to garrison.", "#,
         r#""map.town.view": "View {{town}}", "#,
         r#""creature.0_one": "Pikeman", "creature.0_other": "Pikemen", "#,
         r#""creature.4_one": "Griffin", "creature.4_other": "Griffins", "#,
@@ -837,6 +839,81 @@ pub(super) fn side<'a>(hero: &'a str, army: &'a [[i32; 2]]) -> Side<'a> {
 
 pub(super) fn state(shown: &Shown, id: u16) -> bool {
     !shown.state(id).hidden
+}
+
+#[test]
+fn an_allys_upper_bar_takes_the_visitors_stacks_into_its_empty_slots_alone() {
+    // E24 M7 T4d2 (design-m7 §7.30): an ally's town, its upper bar another player's
+    // (`town_garrison_hover` 0x5C7400's owner tests). The visitor's Griffins selected (Split
+    // enabled): the ally's stacks the select's texts (another owner's held target, the same
+    // creature not merged), its empty slot the move's.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let mut opening = opened(&[9], true, (&p, &b, &t)).opening;
+    opening.town.facts.garrison = side("Valeska", &GARRISON);
+    opening.town.facts.visitor = side("Ryland", &VISITOR);
+    opening.town.facts.ally = true;
+    let mut screen = Screen::open(opening);
+    let status = |screen: &mut Screen<'_>, at: u32, input: Input| {
+        screen.play(&[timed(at, input)], at).unwrap();
+        screen.status.clone()
+    };
+    assert_eq!(
+        status(&mut screen, 400, Input::Click([458, 515])),
+        "View Griffins"
+    );
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.state(id::SPLIT).disabled);
+    assert_eq!(
+        status(&mut screen, 420, Input::Pointer([334, 419])),
+        "Select Griffins (in garrison)"
+    );
+    assert_eq!(screen.mode, Mode::Select);
+    assert_eq!(
+        status(&mut screen, 440, Input::Pointer([520, 419])),
+        "Select Swordsmen (in garrison)"
+    );
+    assert_eq!(
+        status(&mut screen, 460, Input::Pointer([396, 419])),
+        "Move Griffins"
+    );
+    assert_eq!(screen.mode, Mode::Move);
+    // The ally's Griffins selected: Split stays disabled; every other slot the hover with
+    // nothing selected (an empty one "Empty", no mode); the slot itself its view.
+    assert_eq!(
+        status(&mut screen, 480, Input::Click([334, 419])),
+        "View Griffins"
+    );
+    assert_eq!(screen.selected, Some((Bar::Upper, 0)));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.states.contains_key(&id::SPLIT));
+    assert_eq!(
+        status(&mut screen, 500, Input::Pointer([334, 515])),
+        "Select Pikemen (visiting)"
+    );
+    assert_eq!(
+        status(&mut screen, 520, Input::Pointer([396, 515])),
+        "Empty"
+    );
+    assert_eq!(screen.mode, Mode::None);
+    // The portraits: no hero's move between the two owners.
+    let hints = Hints::town(&t);
+    assert_eq!(
+        hints.heroes(
+            (Bar::Lower, Bar::Upper),
+            (Some("Valeska"), Some("Ryland")),
+            true
+        ),
+        Some((
+            String::from("Cannot move allied heroes to garrison."),
+            Mode::None
+        ))
+    );
+    assert_eq!(
+        hints.heroes((Bar::Upper, Bar::Lower), (Some("Valeska"), None), true),
+        Some((String::from("Move Valeska"), Mode::Out))
+    );
 }
 
 #[test]
@@ -1252,14 +1329,26 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
         .play(&[timed(400, Input::KeyUp(Key::Down))], 400)
         .unwrap();
     assert!(at(&screen, 400).contains(&"list 0 2".to_string()));
-    // A town not in the list: neither switches.
-    let mut screen = listed_three(&[], (3, 0, None), (&p, &b, &t), &names);
-    let none = [
-        timed(400, Input::KeyUp(Key::Up)),
-        timed(500, Input::KeyUp(Key::Down)),
-    ];
-    screen.play(&none, 600).unwrap();
+    // A town not in the list (an ally's, E24 M7 T4d2, design-m7 §7.30: the place −1): Up
+    // nothing; Down the list's first town, the top moved down one while three are below it (its
+    // frame out of view), as from any place.
+    let mut screen = listed_three(&[0], (5, 0, None), (&p, &b, &t), &names);
+    screen
+        .play(&[timed(400, Input::KeyUp(Key::Up))], 400)
+        .unwrap();
     assert_eq!(screen.taken(), 0);
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(0));
+    screen
+        .play(&[timed(500, Input::KeyUp(Key::Down))], 800)
+        .unwrap();
+    assert_eq!((screen.list(), screen.taken()), ((1, Some(0)), 1));
+    assert!(at(&screen, 500).contains(&"list 1 0".to_string()));
+    // Three towns: the top kept.
+    let mut screen = listed_three(&[0], (3, 0, None), (&p, &b, &t), &names);
+    screen
+        .play(&[timed(500, Input::KeyUp(Key::Down))], 800)
+        .unwrap();
+    assert_eq!(screen.list(), (0, Some(0)));
 }
 
 #[test]

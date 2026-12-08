@@ -305,6 +305,34 @@ impl GameState {
         Ok(())
     }
 
+    /// The host's take-over of `player` (GAM-END-009; E12 T9b, increment 1's design note
+    /// `E12-design.md` §12, decision 37), the hand-over's reverse: a computer's colour made human,
+    /// its `human` flag set, so that every reader of it takes the colour as a human's from then
+    /// (the next day's computer bonuses and quarter resources, a battle started later, the
+    /// verdict), and [`GameEvent::PlayerTakenOver`] told to every player. Its turn, its decisions
+    /// and its pieces stay; `human_at_build` stays as built (a game built without humans still
+    /// never ends for want of one). A defeated player is refused before (`system::run`).
+    ///
+    /// # Errors
+    ///
+    /// `UnknownPlayer` for a player not in the game, then `Human` for one that is human; nothing
+    /// changed.
+    // rule: GAM-END-009
+    pub(crate) fn take_over<S: Sink>(
+        &mut self,
+        player: PlayerId,
+        sink: &mut S,
+    ) -> Result<(), GameCommandError> {
+        let state = (self.players.get_mut(player.index()))
+            .ok_or(GameCommandError::UnknownPlayer(player))?;
+        if state.human {
+            return Err(GameCommandError::Human(player));
+        }
+        state.human = true;
+        sink.emit(GameEvent::PlayerTakenOver { player });
+        Ok(())
+    }
+
     /// The outgoing `player`'s count-down at its turn's end, after the turn end's check
     /// (GAM-END-002; design note §10: every player's, a computer's too): its days lowered by one
     /// when above 0.

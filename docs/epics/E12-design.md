@@ -290,7 +290,8 @@ replay differently and the save's checkpoints fail.
 | adventure part | v30: the kind `Sanctuary` (tag 54) | T8 |
 | adventure part | v31: `scenery`, after the parameters | T9 |
 | adventure, game state hash | none: no new state (a hero may stand on a Sanctuary; nothing is kept) | — |
-| protocol | none; the next version with §12 (a) | T9b |
+| protocol | v124 with §12 (a): `SystemCommand::TakeOver`, `GameReject::Human`, `PlayerTakenOver` | T9b |
+| replay format | v38: `system for <player> take-over` | T9b |
 | env encoding | none: the destinations' masks move on maps with the two objects | — |
 
 - **Rule ids** (`docs/rules/catalog/adventure.toml`): ADV-OBJ-009 (the Sign), -010 (the

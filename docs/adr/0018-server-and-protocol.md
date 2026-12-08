@@ -85,7 +85,12 @@ from inputs to outputs, with sockets, clock and files outside.
    end a host's custom map is served on request to whoever may fetch the game's replay; a shipped
    map (known to the server by a committed table of the shipped maps' names and content hashes)
    never is: the replay names it, and a client resolves it from its own installation by its hash.
-   The host's own client knows its whole map, as the original's host does.
+   The host's own client knows its whole map, as the original's host does. *Amended 2026-12-08
+   (E24 M8 T3b; the user's MCL-Q62 (a) and Q84 (a), the map client lane's):* the map's own texts
+   (Pandora's Box's, a guarded object's message, a sign's, an event's, a timed or a town's
+   event's) reach a viewer with the event or the question that shows them, never before, bounded
+   per text and per message; a guards' question names its guards' first stack only where the
+   original's does (a guarded artifact's without a text).
 9. **Bounds, all configured:** frame size, messages per second per connection, one command in
    flight per seat, connections in total and per address, idle timeout. Decoder and session core
    are property-tested on arbitrary input and on mutated valid messages (*amended 2026-10-11*,
