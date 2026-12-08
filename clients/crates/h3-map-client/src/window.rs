@@ -111,7 +111,9 @@ pub struct Options {
     scale: Option<u32>,
     vsync: bool,
     fullscreen: bool,
-    drawn_cursor: bool,
+    /// The cursor drawn into the frames, no hardware cursor (`--drawn-cursor`; since E24 M6
+    /// T3c2b2 play's too).
+    pub(crate) drawn_cursor: bool,
     bugs: Bugs,
     install: PathBuf,
     map: PathBuf,

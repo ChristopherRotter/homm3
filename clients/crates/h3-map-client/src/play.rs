@@ -925,6 +925,9 @@ pub struct Options {
     /// An unattended run's battles played by hand (E24 M5 T7b, *provisional*): their humans take
     /// the window's mouse and keys, not the unattended presses.
     by_hand: bool,
+    /// The cursor drawn into the frames in place of the hardware cursor (E24 M6 T3c2b2, the
+    /// window's `--drawn-cursor`: an unattended run's frames read back hold it).
+    drawn_cursor: bool,
     /// Headless: this many End Turns of the humans in turn, no window.
     turns: Option<u32>,
     /// Headless: the script's file (E24 M5 T7a, `crate::script`), no window.
@@ -941,8 +944,8 @@ pub struct Options {
 impl Options {
     /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
-    /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--records <dir>]
-    /// [--replay <file>] [--cues <file>]`.
+    /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--drawn-cursor] [--records
+    /// <dir>] [--replay <file>] [--cues <file>]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -952,6 +955,7 @@ impl Options {
             (None, Bugs::Fixed, None, None, None);
         let (mut duration, mut turns, mut records) = (hot_seat::UNLIMITED, None, None);
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
+        let mut drawn_cursor = false;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -987,6 +991,7 @@ impl Options {
                 "--scale" => scale = Some(small(&value()?)?.clamp(1, 16)),
                 "--mute" => mute = true,
                 "--by-hand" => by_hand = true,
+                "--drawn-cursor" => drawn_cursor = true,
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -1031,6 +1036,7 @@ impl Options {
             },
             run,
             by_hand,
+            drawn_cursor,
             turns,
             script,
             replay,
@@ -1203,6 +1209,7 @@ fn in_window(
     let mut window_options = window::Options::for_play(game, &folders, options.run, options.mute);
     window_options.cues.clone_from(&options.cues);
     window_options.by_hand = options.by_hand;
+    window_options.drawn_cursor = options.drawn_cursor;
     let host = (&mut win, &mut sound, None);
     let (mut lines, ok, end) = played(game, rules, hot, host, &window_options)?;
     // The sound handed back (the shell's to use again), as play promises.
@@ -1530,6 +1537,10 @@ pub(crate) mod tests {
         // E24 M5 T7b: an unattended run's battles by hand.
         let o = Options::parse(&args(&["m.h3m", "--check", "60", "--by-hand"])).unwrap();
         assert_eq!((o.run, o.by_hand), (Some((60, true)), true));
+        // E24 M6 T3c2b2: the cursor drawn into the frames read back.
+        assert!(!o.drawn_cursor);
+        let o = Options::parse(&args(&["m.h3m", "--check", "60", "--drawn-cursor"])).unwrap();
+        assert!(o.drawn_cursor);
         assert_eq!(
             Options::parse(&args(&["m.h3m", "--by-hand"])),
             Err("play: --by-hand is for an unattended run (--check or --measure)".into())
