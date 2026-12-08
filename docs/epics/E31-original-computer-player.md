@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b, T5c (AI-Q62) and T5d1 (AI-Q63) done, T5d2 next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b, T5c (AI-Q62) and T5d1 (AI-Q63) done, T5d2 the server lane's (AI-Q64), T5e1 next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -100,8 +100,9 @@ Each increment is refined (its tasks cut by size) at its start.
 profiles, the five difficulties; the computer seats of the env and of the server; the budget set
 at its checkpoint (the draft's point 13); trace T-B with experiment X1; the stubs' list current.
 **Exit:** no refusal, fallback outside the stubs, stall or turn past its bound on any shipped map
-to day 28 at any difficulty in either profile; the budget held per map size; the env's and the
-server's computer seats built; T-B's and X1's results recorded.
+to day 28 at any difficulty in either profile; the budget held per map size; the env's computer
+seats and the server's handed-over colours built (its configured colours the server lane's since
+AI-Q64); T-B's and X1's results recorded.
 
 **The user (AI-Q60):** E10's stubs ported first (E10 closed 2026-12-05), so that the sweep checks
 the games with them; the server's seats built by the ai lane `cross-lane` (a handed-over colour,
@@ -130,14 +131,15 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 | T5b | **The victory town hold** (AI-STUB-33, `ai_victory_town_hold` 0x525200, §5.5 #26 both ways) and **F4's stand-up** (`Walk::stretch`'s `up_off` workaround and its part of AI-STUB-24 gone, the inbox); both move the games (the workload, the reports) | 464 |
 | T5c | **The host and the env's seats**: one host type in `h3_sim::computer` (each computer player's memory, stream and battle seat; `play` on it); `AdventureEnv`'s computer seats (its setup names them, `human` false; `step` and `reset` play them until an outside seat is to move; their commands journaled); the map-client lane's (MCL-STUB-5) and the client lane's inbox notes. The C ABI and `h3env` moved to E13's increment 1 (AI-Q62: the adventure env has neither yet) | — |
 | T5d1 | **The server's handed-over colours** (`cross-lane`, AI-Q60; cut at its start, AI-Q63): a handed-over colour played by the server's computer player instead of its turns ended, each command journaled as the colour's player's; its battle sides the offer's computer's; each computer player's memory journaled and taken at a restore (ADR-0030 point 5) | — |
-| T5d2 | **The server's configured computer colours** (`cross-lane`, AI-Q60, AI-Q63): the colours a game's config gives the computer from the start (no seat; the game starts when the human seats are held), marked in the offer and the lobby (`PROTOCOL_VERSION`); the client lanes' inboxes | — |
-| T5e | **The sweep**: a committed, resumable release tool over every shipped map, difficulty and profile to day 28 counting refusals, stalls, turns past the bound, the decisions left to the default, the dropped errands (the census, `TRAPS.md`) and the times per turn (mean and worst per map); its first full run, the findings listed | — |
+| T5d2 | **Moved to the server lane** (AI-Q64; its inbox, with the design points found at its start): the server's configured computer colours (no seat; the game starts when the human seats are held), marked in the offer and the lobby (`PROTOCOL_VERSION`). T5d1's `Mind`s play them as a handed-over colour | — |
+| T5e1 | **The sweep's tool** (AI-Q64: the tool and its first full run apart): `h3 ai sweep`, a committed, resumable release tool over the shipped maps, difficulties and profiles to a day limit, one result file per game, counting refusals, stalls, turns past the bound, the decisions left to the default (by kind), the dropped errands (`h3_game::computer::Census`) and the times per computer turn (mean and worst per map); a game that hangs or panics recorded, the others going on; its summary | — |
+| T5e2 | **The sweep's first full run** (every shipped map, the five difficulties, both profiles, to day 28; about three hours a profile on two CPUs), the findings listed; T5f… cut from them | — |
 | T5f… | **The sweep's fixes**, cut by what T5e finds | — |
 | T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
 | T5h | **Trace T-B** (T-A's map, a Grail, Expert, days 1 to 4) with **X1** (the C runtime's seed after `player_puzzle_target` returns on days 2 to 4) | the harness |
 | T5i | **The close**: the sweep again on the final code, the times by map size, the budget set at the checkpoint (ADR-0030 point 13 amended, `shared/`), the stubs' list current, the exit's audit | — |
 
-Order: T5a to T5f now; T5g and T5h once E09's T82 merges; T5i last.
+Order: T5a to T5f now (T5d2 the server lane's); T5g and T5h once E09's T82 merges; T5i last.
 
 ### Tasks done
 

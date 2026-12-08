@@ -25,13 +25,12 @@ or `E31-archive.md`, their records in `E31-log.md`.
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
   file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
   AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
-  done, AI-Q63: T5d cut in two):
-  - **T5d2** — the server's configured computer colours, `cross-lane` (the colours a game's
-    config gives the computer from the start: no seat, the game starting when the human seats
-    are held; marked in the offer and the lobby, `PROTOCOL_VERSION`; the client and map-client
-    lanes' inboxes). T5d1's `Mind`s play them as they play a handed-over colour. **Next.**
-  - **T5e** — the sweep tool (resumable, release, every map, difficulty and profile to day 28,
-    the census and the turn times) and its first run; **T5f…** its fixes, cut by its findings.
+  done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64):
+  - **T5e1** — the sweep's tool (AI-Q64: `h3 ai sweep`, resumable, release, one result file per
+    game; the census of the defaults and the dropped errands in `h3_game::computer`; the turn
+    times; its summary), checked on a few maps. **Next.** (T5d2 the server lane's since AI-Q64.)
+  - **T5e2** — its first full run (every map, difficulty and profile to day 28, about three hours
+    a profile), the findings listed; **T5f…** its fixes, cut by its findings.
   - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
     (the town lane tells us).
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
