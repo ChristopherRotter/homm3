@@ -9435,3 +9435,75 @@ over. 57 files staged from the PC at the start.
   took protocol v124 for the host's take-over, replay format v38; E24 M6 T3c2a, #1541): the
   branch's protocol is **v125**; the conflicts were the version's history in `h3-protocol`'s
   `lib.rs` and the server and map-client lanes' inboxes (both notes kept, ours first).
+
+### T82a — the dig: the command, its refusals, the dug Hole, the Grail's find (2026-12-08)
+
+Baseline: CI's green run on `master` 62b9b32 (#1543, T81, merged; the setup's local baseline lost
+to a VM restart in `test`). 57 files staged from the PC at the start. The cut (decision 307, the
+user, `AskUserQuestion`): T82a now on `town/e09-t82`, T82b (the env's entries, the pull request)
+next; `cross-lane` consented. Decision 308 (the user): the dig on a hidden event's tile kept as
+the original's (`TWN-QUIRK-35`), found by `h3-game`'s events property.
+
+- **The adventure** (`h3-adventure`; `town/dig.rs` the lane's): `AdventureCommand::Dig { hero }`
+  (`apply`'s arm, `cross-lane`); `check_dig` in the original's order: `NotYourHero`, `NotFullDay`
+  (points left ≠ the day's maximum), `BackpackFull` (the hero's details' backpack against the
+  core's `HeroParams::backpack`; a hero without details or a core without parameters too),
+  `Water` (in a boat), `NotDiggable` (`diggable`: the live tile, land, neither blocked nor visited
+  from, no hole, no event still on the map, `event_at`, whoever it fires for). Then the Hole: an
+  added object of the part's first Hole type (`base:hole`; none in a part without one) on the
+  hero's tile, drawn there, neither blocked nor visited from (`add_object`; `Added::push` marks a
+  drawn tile, `added_live` sets the live tile's `hole`, `check_added` takes a Hole: `cross-lane`
+  in `occupancy.rs`), so the reach's landings, `free_coast` and the observation read it; the
+  find where the Grail lies buried (`Merchants::grail` cleared; the outcome's
+  `HeroChange::AddArtifact` of `Ruleset::grail_artifact`); the points 0, the maximum kept; `Dug {
+  hero, hole, at, found, team }` to the Hole's viewers (`object_viewers`), `found` to the team in
+  the projection. `diggers` lists the heroes `check_dig` accepts. No draw (the original's draw of
+  the Hole's animation phase is a picture's).
+- **The game** (`h3-game`; `town/dig.rs` the lane's): `digs_for_grail` before the command and
+  `found` after the outcome (a human's find sets `grail_finder`, `set_grail_finder` no longer
+  test-only; `ADV-STUB-23` lifted); `legal_commands` lists the digs after the revisits (`cross-lane`).
+  The Grail comes as the outcome's `HeroChanged` after `Dug`, with the artifact moment
+  (`change_hero`).
+- **The env** (`h3-sim`, `cross-lane`): no entry until T82b (`tileless_entry`'s comment); the
+  rollout's `choose` leaves the listed digs out of its draw (decision 56's way), so no random game,
+  workload or bot report moves.
+- **The plans** (`h3-map`, `cross-lane`): `diggers` (an oracle of the listing: the points, the
+  backpack, the boat, the tile by its live objects, events and Holes) and `check_digs` (every
+  listed dig applies: `Dug` of its hero on its tile with the find, the Hole added, the points 0,
+  the presence, the artifacts and the finder); `resolve` picks among the options but the digs
+  and plays one in a `Legal` step of sixteen (the plans' coverage of `the_plans_visit_every_kind`
+  held: a plain listing missed a gift's decline); `view.rs` folds `Dug` (the Hole shown, the
+  tile's hole). `cargo test --release -p h3-map --lib tests::` 293 green.
+- **The wire** (`h3-protocol`, `cross-lane`): v127 (#1546 took v126; `master` 8e3c73a merged in), `AdventureCommand::Dig`, the four rejects
+  (round trip 197), `AdventureEvent::Dug` folded by `add_hole` (an object drawn on its tile, the
+  seen tile's `hole`); a fold test. **The word** (`h3-files`): `<player> dig <hero>`, replay format
+  **v39** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, the 172 goldens' `format` line by `sed`).
+- **Tests**: `h3-adventure` `town/dig/tests.rs` (the refusals in order and free, an event's tile,
+  the map's Hole; the dug Hole, the points, one dig a day; the find once and `found`'s projection;
+  no landing onto a dug Hole), the refusals' texts; `h3-game` `town/tests/dig.rs` (the listing, the
+  Grail after `Dug`, the finder human or not, a part without a Hole type), twelve exact listings
+  naming the digs (`tests::dig`), the events property's exemption (its regression seed kept in
+  `proptest-regressions/tests/events.txt`); `h3-protocol`, `h3-files` round trips.
+- **Catalog and ledger**: TWN-DIG-001 (`implemented`); `TWN-QUIRK-33` (fixed by construction) and
+  `TWN-QUIRK-35` (kept) entered; ADV-FOG-007's summary names the dig. Design note §149's As built.
+- **Measured** (callgrind, Ir; `master` 62b9b32 built in a worktree of the same sandbox):
+  `legal-towns-36` master 44 717 365, the first build +5.67 % (`check_dig` by id per hero, the
+  live tile and `events_at` out of line, the digs carried in the listing's chain), +4.92 % with
+  the cheap tests first and the static tile's fast path, **+3.29 %** pushed apart from the chain
+  with `events_at` inlined (the heroes' walk about 1.17 M Ir, ~300 Ir a listing: the rule's own
+  cost); `legal-heroes-36` master 81 077 588, **+1.77 %**; both re-baselined with the reason.
+  Every other workload inside the gate; `manage-army-12` (+1.69 %) and `random-play-bonuses-36`
+  (+1.77 %) are `master`'s own (the branch equal on them in the same sandbox).
+- **Verified locally** (`verify --scope town --summary --with-original-data`, then its failed
+  steps again): every step but `check-lane` (`cross-lane` by design) and coverage's four regions
+  of `master`'s `h3-game/src/setup.rs` 953; the first run's `check-rules` (quirk ids as `covers`
+  markers), coverage (the four refusals' texts, an `if let`'s untaken `else`) and determinism
+  (the worktree's `original-data` a link: "leads outside", a hard-linked copy since) fixed.
+  `cargo check --workspace --all-targets`, clippy over the workspace, `h3-files`, `h3-protocol`,
+  `h3-sim` and `h3-server` tested apart, the plans in release (293); after `master` 8e3c73a was
+  merged in (#1546 took v126: T82a's protocol v127), `h3-adventure`, `h3-game`, `h3-files`,
+  `h3-protocol` and the plans again.
+- Versions: the protocol v127, the replay format v39 (the action encoding stays v29 until T82b).
+  Ids: decisions next 309, quirks next `TWN-QUIRK-36`, questions `TWN-Q51`.
+- **Inboxes**: server (v127), AI (the listing, the rollout until T82b), map-client (the dig to
+  issue and draw), adventure (the changes in its crates).

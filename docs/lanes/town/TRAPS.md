@@ -77,6 +77,14 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   T38a2, encoding v12) every game hires 10 to 16 heroes and spends its gold on them: a siege
   against a visitor with the garrison merged met 8 games of 399; search a few thousand seeds
   (400 games of 21 days about 50 s in release, without the masks' checks).
+- **A command listed without an env entry shifts every random game** (E09 T82a): the rollout's
+  `choose` draws uniformly over `legal_commands` and ends the turn on one it cannot encode, so a
+  command listed for most heroes (the dig) moves every game, workload and bot report. Leave it out
+  of the draw (`commands.retain`) until its entries land, as decision 56 did for the builds.
+- **A listed command refused on a hidden event's tile breaks the events property** (E09 T82a):
+  `h3-game`'s `a_hidden_event_changes_nothing_a_player_sees_until_it_fires` compares the listings
+  of two games that differ by an event; the dig's refusal there (`TWN-QUIRK-35`) is its one
+  exemption. A new command that reads the tile's events asks the user (ADV-FOG-007) first.
 - **A new listed town command needs the plans' oracle in the same pull request** (E09 T70):
   `h3-map`'s `play.rs` lists what `apply` accepts of `town_builds`' candidates (add the command
   there, in the listing's order), checks each listed one (`check_town_builds`' dispatch fails on
@@ -354,6 +362,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   three others at another frequency (thin counts gone, two oracle gaps met). Draw a new object
   apart, as `tavern_plan()` (`plan()`'s, then the taverns) for the properties and the object's
   own cover test: every other cover test keeps its cases.
+
+- **A command listed for most heroes dilutes the plans' coverage** (E09 T82a): every step's
+  `n`-th pick shifts, and `the_plans_visit_every_kind_and_answer_every_decision` missed a gift's
+  decline once the digs were listed. `resolve` picks among the options but the digs and plays one
+  in a `Legal` step of sixteen; the listing's own oracle (`diggers`, `check_digs`) still probes
+  every listed dig. Do the same for the next such command.
 
 ## The views (`h3-game` `src/town/view.rs`)
 
